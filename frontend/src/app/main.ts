@@ -3,7 +3,7 @@ import '../presentation/style.css';
 import { fromSave, newGame } from '../domain';
 import { BackendDialogue } from '../services/dialogue';
 import { BackendSaveStore, LocalSaveStore, savesFor } from '../services/save';
-import { type Game, builtInGame, loadBundle } from './games';
+import { type Game, builtInGame, dialogueGame, loadBundle } from './games';
 import { playGame } from './game';
 import { createRenderer } from './renderers';
 import { GameSession } from './session';
@@ -46,7 +46,7 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
       container.hidden = false;
       const session = new GameSession(content, save ? fromSave(save, content) : newGame(content), store);
       session.save();
-      await playGame(container, session, await createRenderer(registry), new BackendDialogue({ game: game.id }));
+      await playGame(container, session, await createRenderer(registry), new BackendDialogue({ game: dialogueGame(game) }));
     },
   });
 }

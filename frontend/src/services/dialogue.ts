@@ -1,14 +1,15 @@
 // The dialogue client: one turn of a conversation is one POST /dialogue/turn to the backend
 // (#6), which holds the model key and answers with a canned line itself when the AI is
 // unavailable or the player's turn limit is reached. Keyed by the anonymous player id and the
-// game being played; the backend holds every game's character sheets, so none is ever sent.
+// game being played; the backend reads every game's character sheets itself, so none is ever sent.
 
 import type { DialogueTurn } from '../domain';
 import { apiBase } from './api';
 import { playerId } from './player';
 
 export interface DialogueOptions {
-  game: string;
+  /** The game being played; null for the one whose sheets the backend keeps itself, Tune Story. */
+  game: string | null;
   base: string;
   player: string;
   fetch: typeof globalThis.fetch;

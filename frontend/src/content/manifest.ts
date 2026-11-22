@@ -6,7 +6,7 @@ import type { ContentIssue } from './validate';
  * bundle, since a static host can't list a folder. Fields it doesn't know are ignored.
  */
 export interface Manifest {
-  /** The game's id, which its saves carry. */
+  /** The game's id, which its saves carry and its bundle's folder is named by. */
   game: string;
   name: string;
   files: string[];
@@ -16,6 +16,14 @@ export interface Manifest {
 export const SUPPORTED_SCHEMA = { major: 1, minor: 0 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
+
+/**
+ * What a game id may be. The backend reads a bundle's character sheets from bundles/<game>/ and
+ * keeps its conversations under "<game>/<character>" (backend/src/punland_api/bundles.py), and
+ * refuses a turn for any other id.
+ */
+const GAME_ID = /^[a-z0-9][a-z0-9-]*$/;
+const GAME_ID_MAX = 40;
 
 export type ManifestResult = { manifest: Manifest; issues: [] } | { manifest: null; issues: ContentIssue[] };
 
@@ -28,7 +36,9 @@ export function readManifest(json: unknown): ManifestResult {
     return { manifest: null, issues };
   }
   const { game, name, schemaVersion, files } = json as Record<string, unknown>;
-  if (!isText(game)) problem('game', 'must be the id of the game');
+  const isGameId = typeof game === 'string' && GAME_ID.test(game) && game.length <= GAME_ID_MAX;
+  if (!isGameId)
+    problem('game', `must be the id of the game: lowercase letters, digits and dashes, at most ${GAME_ID_MAX}`);
   if (!isText(name)) problem('name', 'must be the name of the game');
   const supported = `${SUPPORTED_SCHEMA.major}.x`;
   const version = typeof schemaVersion === 'string' ? /^(\d+)\.(\d+)$/.exec(schemaVersion) : null;
@@ -37,7 +47,7 @@ export function readManifest(json: unknown): ManifestResult {
     problem('schemaVersion', `is ${schemaVersion as string}, and this game plays schema version ${supported} only`);
   const isFiles = Array.isArray(files) && files.every((f) => typeof f === 'string');
   if (!isFiles) problem('files', 'must be a list of file paths');
-  if (issues.length > 0 || !isText(game) || !isText(name) || !version || !isFiles) return { manifest: null, issues };
+  if (issues.length > 0 || !isGameId || !isText(name) || !version || !isFiles) return { manifest: null, issues };
   return { manifest: { game, name, files }, issues: [] };
 }
 

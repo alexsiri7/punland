@@ -30,7 +30,7 @@ describe('BackendDialogue', () => {
 
   it('answers null when the backend is down, refuses or answers something else', async () => {
     const answering = (respond: () => Promise<Response>) =>
-      new BackendDialogue({ game: 'tune-story', base: '', player: 'p1', fetch: respond }).turn('bartender', 'Hi.', []);
+      new BackendDialogue({ game: null, base: '', player: 'p1', fetch: respond }).turn('bartender', 'Hi.', []);
     expect(await answering(() => Promise.reject(new TypeError('offline')))).toBeNull();
     expect(await answering(async () => new Response('', { status: 404 }))).toBeNull();
     expect(await answering(async () => new Response('{not json', { status: 200 }))).toBeNull();

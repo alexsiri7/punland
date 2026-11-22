@@ -15,6 +15,14 @@ export interface Game {
 
 const TUNE_STORY = 'tune-story';
 
+/**
+ * The game the backend is told a conversation belongs to: none for Tune Story, whose character
+ * sheets it keeps itself, and another game's id, whose sheets it reads from that game's bundle.
+ */
+export function dialogueGame({ id }: Game): string | null {
+  return id === TUNE_STORY ? null : id;
+}
+
 /** The game built into this engine: Tune Story's content in this repository, checked as it loads. */
 export function builtInGame(): Game {
   return { id: TUNE_STORY, name: 'Tune Story', content: loadContent(), registry: models };
@@ -26,8 +34,8 @@ export type Loaded = { game: Game } | { problems: string[] };
  * The game in the bundle whose manifest is at `manifestUrl` (bundle-loading spec), checked with
  * the validators the built-in game is: its content as it loads, and its registry against its
  * content and its model files. Models are named by their path on this site (`site`), not in the
- * bundle. A bundle on another origin, with a schema version this engine doesn't play, or with
- * any problem is refused, its problems listed by file and field.
+ * bundle. A bundle on another origin, outside bundles/<its game>/, with a schema version this
+ * engine doesn't play, or with any problem is refused, its problems listed by file and field.
  */
 export async function loadBundle(
   manifestUrl: URL,
@@ -40,6 +48,9 @@ export async function loadBundle(
   if (!manifestJson.ok) return { problems: [`${MANIFEST_FILE}: ${manifestJson.error}`] };
   const { manifest, issues } = readManifest(manifestJson.value);
   if (!manifest) return { problems: issues.map(describe) };
+  const folder = `/bundles/${manifest.game}/${MANIFEST_FILE}`;
+  if (manifestUrl.pathname !== folder)
+    return { problems: [`${manifestUrl.href}: the bundle of ${manifest.game} must be at ${folder}`] };
 
   const wanted = manifest.files.filter((file) => file.startsWith('content/') || file === MODELS_FILE);
   const fetched = await Promise.all(
