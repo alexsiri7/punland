@@ -12,7 +12,7 @@ import httpx
 from fastapi.testclient import TestClient
 
 from punland_api.app import create_app
-from punland_api.bundles import BundleSheets
+from punland_api.bundles import KEY_MAX, TTL, BundleSheets
 from punland_api.characters import load_characters
 from punland_api.config import Settings
 
@@ -52,21 +52,56 @@ def system_prompt(model: FakeModel) -> str:
 
 
 class Site:
-    def __init__(self) -> None:
+    """The production site, serving `files` by their path under bundles/.
+
+    A path in `broken` drops the connection instead.
+    """
+
+    def __init__(self, files: dict[str, object] = LIGHTHOUSE) -> None:
+        self.files = dict(files)
+        self.broken: set[str] = set()
         self.requested: list[str] = []
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         url = str(request.url)
         self.requested.append(url)
         path = url.removeprefix(SITE)
-        if path in LIGHTHOUSE:
-            return httpx.Response(200, content=json.dumps(LIGHTHOUSE[path]))
+        if path in self.broken:
+            raise httpx.ReadError("connection reset", request=request)
+        if path in self.files:
+            body = self.files[path]
+            return httpx.Response(
+                200, content=body if isinstance(body, bytes) else json.dumps(body)
+            )
         return httpx.Response(404)
 
 
-def bundle_client(model: FakeModel, site: Site) -> TestClient:
-    bundles = BundleSheets(transport=httpx.MockTransport(site.handler))
+class Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def bundle_client(model: FakeModel, site: Site, clock: Clock | None = None) -> TestClient:
+    transport = httpx.MockTransport(site.handler)
+    bundles = BundleSheets(transport=transport, clock=clock or Clock())
     return TestClient(create_app(Settings(), model=model, bundles=bundles))
+
+
+def with_sheets(game: str, sheets: dict[str, object]) -> dict[str, object]:
+    """A bundle for `game` whose manifest lists `sheets`, a sheet's contents by its file name."""
+    manifest = {
+        "game": game,
+        "name": game,
+        "schemaVersion": "1.0",
+        "files": [f"characters/{name}" for name in sheets],
+    }
+    return {
+        f"{game}/manifest.json": manifest,
+        **{f"{game}/characters/{name}": data for name, data in sheets.items()},
+    }
 
 
 def post(client: TestClient, body: dict) -> httpx.Response:
@@ -134,3 +169,70 @@ def test_no_game_is_tune_story() -> None:
         assert post(client, body).status_code == 200
         assert bouncer in system_prompt(model)
     assert site.requested == []
+
+
+def test_a_republished_bundle_is_read_again() -> None:
+    # Requirement: Loading a bundle. A bundle published again, with no backend deploy, is the
+    # one its characters talk from once the cached copy is old.
+    site = Site()
+    clock = Clock()
+    model = FakeModel()
+    client = bundle_client(model, site, clock)
+    post(client, {"game": "lighthouse", "character": "keeper"})
+    asked = len(site.requested)
+
+    site.files["lighthouse/characters/keeper.json"] = sheet("Keeper", "You love the foghorn now.")
+    clock.now = TTL - 1
+    post(client, {"game": "lighthouse", "character": "keeper"})
+    assert KEEPER_SHEET in system_prompt(model)
+    assert len(site.requested) == asked
+
+    clock.now = TTL + 1
+    post(client, {"game": "lighthouse", "character": "keeper"})
+    assert "You love the foghorn now." in system_prompt(model)
+    assert len(site.requested) > asked
+
+
+def test_a_broken_sheet_leaves_the_others_talking() -> None:
+    # Requirement: Loading a bundle. One sheet that can't be read is that character's
+    # problem only: the bundle's other characters still talk from theirs.
+    site = Site(
+        with_sheets(
+            "reef",
+            {
+                "keeper.json": sheet("Keeper", KEEPER_SHEET),
+                "diver.json": {"name": "Diver", "canned": "Glub.", "goal": "Swim."},
+                "crab.json": b"{not json",
+                "gull.json": sheet("Gull", "You steal chips."),
+            },
+        )
+    )
+    site.broken.add("reef/characters/gull.json")
+    model = FakeModel()
+    client = bundle_client(model, site)
+    for character in ["diver", "crab", "gull"]:
+        assert post(client, {"game": "reef", "character": character}).status_code == 404
+    assert post(client, {"game": "reef", "character": "keeper"}).status_code == 200
+    assert KEEPER_SHEET in system_prompt(model)
+
+
+def test_a_character_too_long_to_remember_is_left_out() -> None:
+    # Requirement: Loading a bundle. A conversation is stored under "<game>/<character>", which
+    # must fit the conversations table; a character whose key wouldn't is left out of its game.
+    game = "a-very-long-game-name"
+    fits = "c" * (KEY_MAX - len(game) - 1)
+    too_long = fits + "x"
+    site = Site(
+        with_sheets(
+            game,
+            {
+                f"{fits}.json": sheet("Fits", "Short enough."),
+                f"{too_long}.json": sheet("Long", "Too long."),
+            },
+        )
+    )
+    model = FakeModel()
+    client = bundle_client(model, site)
+    assert post(client, {"game": game, "character": too_long}).status_code == 404
+    assert post(client, {"game": game, "character": fits}).status_code == 200
+    assert "Short enough." in system_prompt(model)

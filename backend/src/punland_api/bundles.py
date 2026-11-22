@@ -19,6 +19,7 @@ from dataclasses import dataclass
 import httpx
 
 from .characters import TUNE_STORY, Character, character_from
+from .saves import conversations
 
 BUNDLE_SITE = "https://punland.interstellarai.net"
 GAME_ID = r"^[a-z0-9][a-z0-9-]*$"
@@ -28,8 +29,7 @@ TTL = 300.0
 MAX_GAMES = 100
 MAX_BYTES = 256_000
 MAX_SHEETS = 50
-# conversations.character is a String(40).
-KEY_MAX = 40
+KEY_MAX = conversations.c.character.type.length
 
 log = logging.getLogger(__name__)
 
@@ -102,7 +102,7 @@ class BundleSheets:
                     try:
                         data = await _json(client, base + match[0])
                         sheets[character_id] = character_from(data, character_id, match[0])
-                    except (Unavailable, ValueError) as exc:
+                    except (Unavailable, ValueError, httpx.HTTPError) as exc:
                         log.warning("bundle %s: %s skipped: %s", game, match[0], exc)
                 return sheets
         except (Unavailable, httpx.HTTPError) as exc:
