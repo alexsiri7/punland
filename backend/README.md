@@ -22,9 +22,12 @@ when there is none.
 
 ## Dialogue
 
-`POST /dialogue/turn` (header `X-Player-Id: <uuid>`, body `{"character", "reply", "carrying"}`, `reply`
+`POST /dialogue/turn` (header `X-Player-Id: <uuid>`, body `{"game", "character", "reply", "carrying"}`,
+`game` the id of the bundle game being played, absent or null for Tune Story, `reply`
 null to start, `carrying` the item ids the cat carries, for the character's `must_say` lines) answers `{"line", "options": [{"text", "reaches_goal"}], "goal_reached", "ended"}`.
-Character sheets are content data in `src/punland_api/content/characters/<id>.json`.
+Tune Story's character sheets are content data in `src/punland_api/content/characters/<id>.json`.
+Another game's are the `characters/<id>.json` its bundle's manifest lists, read from
+`https://punland.interstellarai.net/bundles/<game>/` and kept for 5 minutes (`bundles.py`).
 
 - `REQUESTY_API_KEY` is the Requesty key (server-side only); `PUNLAND_DIALOGUE_MODEL` overrides
   the model. Without a key, or when the model fails, the character says its canned line and the
@@ -32,5 +35,6 @@ Character sheets are content data in `src/punland_api/content/characters/<id>.js
 - Each player gets `TURNS_PER_DAY` (100) model-backed turns per UTC day, shared across every
   character and counted in memory (a restart resets them). Past that, every character says its
   canned line and the conversation ends (`ended: true`, no options) until the day turns over.
-- Conversations are kept per player and character in the `conversations` table, next to the save;
+- Conversations are kept per player and character in the `conversations` table (a bundle
+  game's character under `<game>/<character>`), next to the save;
   `DELETE /saves` (New game) clears them. Without a usable database they are kept in memory.

@@ -1,7 +1,9 @@
 """POST /dialogue/turn: one improvised line from a character and three suggested replies.
 
 The rules of the conversation are in conversation.py; this route only takes the turn from
-HTTP to them and back, keeping the conversation in a DialogueStore between turns.
+HTTP to them and back, keeping the conversation in a DialogueStore between turns. A turn
+names its game: Tune Story's characters are packaged with the backend, any other game's come
+from its published bundle (bundles.py). The browser never sends a sheet.
 """
 
 import logging
@@ -11,7 +13,8 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from . import saves
-from .characters import Character
+from .bundles import GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
+from .characters import TUNE_STORY, Character
 from .conversation import Option, Outcome, canned, conclude, parse_answer, prepare
 from .dialogue_store import DialogueStore, TurnAllowance
 from .model import Model
@@ -22,6 +25,8 @@ log = logging.getLogger(__name__)
 
 
 class TurnRequest(BaseModel):
+    # The game whose character this is; none means Tune Story.
+    game: str | None = Field(default=None, max_length=GAME_ID_MAX, pattern=GAME_ID)
     character: str = Field(max_length=40)
     reply: str | None = Field(default=None, max_length=REPLY_MAX)
     # The item ids the cat carries, for the character's must_say lines.
@@ -51,19 +56,23 @@ def router(
     characters: dict[str, Character],
     store: DialogueStore,
     allowance: TurnAllowance,
+    bundles: BundleSheets,
 ) -> APIRouter:
     api = APIRouter()
 
     @api.post("/dialogue/turn")
     async def turn(body: TurnRequest, player: saves.Player) -> TurnAnswer:
-        character = characters.get(body.character)
+        game = body.game or TUNE_STORY
+        sheets = characters if game == TUNE_STORY else await bundles.characters(game)
+        character = sheets.get(body.character)
         if character is None:
             raise HTTPException(status_code=404, detail="unknown character")
         if not allowance.take(player):
             return TurnAnswer.of(canned(character))
 
-        async with store.lock(player, character.id):
-            conv = await store.get(player, character.id)
+        key = conversation_key(game, character.id)
+        async with store.lock(player, key):
+            conv = await store.get(player, key)
             prompt = prepare(character, conv, body.reply, frozenset(body.carrying))
             try:
                 answer = parse_answer(await model(prompt.messages))
@@ -73,7 +82,7 @@ def router(
             if answer is None:
                 return TurnAnswer.of(canned(character))
             conv, outcome = conclude(conv, prompt, answer)
-            await store.put(player, character.id, conv)
+            await store.put(player, key, conv)
             return TurnAnswer.of(outcome)
 
     return api

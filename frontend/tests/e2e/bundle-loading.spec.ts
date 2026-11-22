@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { validateContent } from '../../src/content/validate';
+import { SAVE_KEY } from '../../src/services/save';
 import { expect, test } from './fixtures';
 import {
   type Bundle,
@@ -8,6 +9,7 @@ import {
   bundleUrl,
   clickHotspot,
   content,
+  conversation,
   enterPub,
   game,
   manifest,
@@ -15,6 +17,7 @@ import {
   playerPosition,
   seedSave,
   serveBundle,
+  stubDialogue,
   toOutsidePub,
   tuneStoryBundle,
 } from './play';
@@ -27,17 +30,21 @@ type Json = Record<string, any>;
 
 /**
  * A small second game, The Lighthouse: one world, one room on the jetty with a tide table to
- * look at. Its room is laid out on the coach station's scene model, whose bytes it serves as
+ * look at and its keeper to talk to. Its room is laid out on the coach station's scene model, whose bytes it serves as
  * its own, so its floor and its hit_board node are real. `edit` changes its files before the
  * manifest lists them; `extra` adds fields to the manifest.
  */
 function lighthouse(edit?: (json: Json) => void, extra: Json = {}, version = `${SUPPORTED_SCHEMA.major}.${SUPPORTED_SCHEMA.minor}`): Bundle {
   const station = tuneStoryBundle().json['content/rooms/coach-station.json'] as Json;
   const board = station.hotspots.find((spot: Json) => spot.id === 'board');
+  const cop = station.hotspots.find((spot: Json) => spot.id === 'cop');
   const json: Json = {
     'content/worlds.json': { worlds: [{ id: 'island', name: 'Island', start: 'jetty' }] },
     'content/items.json': { start: [], items: { lamp: { name: 'Lamp', noUse: 'Not the lamp.' } } },
-    'content/characters.json': { protagonist: { model: 'character/protagonist' }, characters: [] },
+    'content/characters.json': {
+      protagonist: { model: 'character/protagonist' },
+      characters: [{ id: 'keeper', name: 'Keeper', model: 'character/keeper' }],
+    },
     'content/objects.json': { objects: [] },
     'content/stats.json': { stats: [] },
     'content/acts.json': { acts: [{ id: 'one', name: 'Chapter One', goals: [{ id: 'light', name: 'Light the lamp' }] }] },
@@ -51,6 +58,14 @@ function lighthouse(edit?: (json: Json) => void, extra: Json = {}, version = `${
       walkable: station.walkable,
       hotspots: [
         { ...board, name: 'Tide table', interactions: [{ verb: 'look', effects: [{ say: 'High tide at nine.' }] }] },
+        {
+          id: 'keeper',
+          name: 'Keeper',
+          verb: 'Talk to',
+          target: { entity: 'keeper', at: cop.target.at },
+          walkTo: cop.walkTo,
+          interactions: [{ verb: 'talk', effects: [{ talk: 'keeper' }] }],
+        },
       ],
     },
     'assets/models.json': {
@@ -61,6 +76,7 @@ function lighthouse(edit?: (json: Json) => void, extra: Json = {}, version = `${
           kind: 'character',
           model3d: { file: 'models/characters/protagonist.glb', placeholder: false },
         },
+        { id: 'character/keeper', kind: 'character', model3d: { file: 'models/characters/keeper.glb', placeholder: false } },
       ],
     },
   };
@@ -71,6 +87,7 @@ function lighthouse(edit?: (json: Json) => void, extra: Json = {}, version = `${
     models: {
       'models/scenes/jetty.glb': 'models/scenes/coach-station.glb',
       'models/characters/protagonist.glb': 'models/characters/protagonist.glb',
+      'models/characters/keeper.glb': 'models/characters/cop.glb',
     },
   };
 }
@@ -176,11 +193,34 @@ test('A different game', async ({ page }) => {
   await page.goto(bundleUrl('lighthouse'));
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+  await expect
+    .poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.gameId, SAVE_KEY))
+    .toBe('lighthouse');
   await expect(game(page)).toHaveAttribute('data-world', 'island');
   await expect(page.locator('#game canvas')).toBeVisible();
   await expect.poll(() => playerPosition(page)).not.toBeNull();
   await clickHotspot(page, /tide table/i);
   await expect(game(page)).toHaveAttribute('data-say', 'High tide at nine.');
+});
+
+test("A bundle's characters talk from its sheets", async ({ page }) => {
+  // Requirement: Loading a bundle. The game SHALL load its ... character sheets from a bundle:
+  // the backend reads them from the bundle, so each turn names the bundle's game, never a sheet
+  // (backend/tests/test_bundle_loading.py has the sheets).
+  const asked: unknown[] = [];
+  await stubDialogue(page, (body) => {
+    asked.push(body);
+    return { line: 'Mind the lamp.', options: [{ text: 'Sorry.', reaches_goal: false }], goal_reached: false, ended: false };
+  });
+  await serveBundle(page, 'lighthouse', lighthouse());
+  await page.goto(bundleUrl('lighthouse'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+  await expect.poll(() => playerPosition(page)).not.toBeNull();
+  await clickHotspot(page, /keeper/i);
+  await expect(conversation(page)).toHaveAccessibleName('Keeper');
+  await expect(conversation(page)).toContainText('Mind the lamp.');
+  expect(asked).toEqual([{ game: 'lighthouse', character: 'keeper', reply: null, carrying: [] }]);
 });
 
 test('A save from another game', async ({ page }) => {

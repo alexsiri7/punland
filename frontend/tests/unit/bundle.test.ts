@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { builtInGame, dialogueFor, loadBundle } from '../../src/app/games';
+import { describe, expect, it } from 'vitest';
+import { builtInGame, dialogueGame, loadBundle } from '../../src/app/games';
 import { readManifest, SUPPORTED_SCHEMA } from '../../src/content';
 import type { RoomId } from '../../src/domain';
 import { fakeFetch, lighthouse, MANIFEST_URL, SITE } from './fixtures/bundle';
@@ -27,6 +27,13 @@ describe('the manifest', () => {
 
   it('refuses a manifest without a game, a name, a version or its files', () => {
     expect(readManifest({}).issues.map((issue) => issue.field)).toEqual(['game', 'name', 'schemaVersion', 'files']);
+  });
+
+  it('refuses a game id the backend could not answer its characters for', () => {
+    const version = { schemaVersion: '1.0' };
+    for (const game of ['Lighthouse', 'light house', '-light', 'light/house', 'g'.repeat(41)])
+      expect(readManifest({ ...manifest, ...version, game }).issues.map((issue) => issue.field), game).toEqual(['game']);
+    expect(readManifest({ ...manifest, ...version, game: 'g'.repeat(40) }).issues).toEqual([]);
   });
 });
 
@@ -74,6 +81,17 @@ describe('loading a bundle', () => {
       problems: ['https://elsewhere.test/bundles/lighthouse/manifest.json: is not on this site'],
     });
     expect(fetch.asked).toEqual([]);
+  });
+
+  it('refuses a manifest outside the folder its game names, having fetched only the manifest', async () => {
+    const elsewhere = `${SITE}bundles/lamp/manifest.json`;
+    const files = lighthouse();
+    files.set(elsewhere, files.get(MANIFEST_URL)!);
+    const { fetch, loaded } = load(files, elsewhere);
+    expect(await loaded).toEqual({
+      problems: [`${elsewhere}: the bundle of lighthouse must be at /bundles/lighthouse/manifest.json`],
+    });
+    expect(fetch.asked).toEqual([elsewhere]);
   });
 
   it('lists a file it cannot fetch rather than throwing', async () => {
@@ -127,17 +145,11 @@ describe('the built-in game', () => {
   it('is Tune Story, whose saves a Tune Story bundle continues', () => {
     expect(builtInGame()).toMatchObject({ id: 'tune-story', name: 'Tune Story' });
   });
-});
 
-describe('who answers a game\'s characters', () => {
-  const backend = { turn: vi.fn(async () => null) };
-
-  it('is the backend, whose character sheets are Tune Story\'s, for Tune Story', () => {
-    expect(dialogueFor(builtInGame().id, backend)).toBe(backend);
-  });
-
-  it('is no one for another game, so its characters never reach a Tune Story sheet', async () => {
-    expect(await dialogueFor('lighthouse', backend).turn('bartender', null, [])).toBeNull();
-    expect(backend.turn).not.toHaveBeenCalled();
+  it("is the one game whose characters' sheets the backend keeps itself", async () => {
+    expect(dialogueGame(builtInGame())).toBeNull();
+    const result = await load(lighthouse()).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(dialogueGame(result.game)).toBe('lighthouse');
   });
 });

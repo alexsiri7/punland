@@ -118,8 +118,8 @@ test('Talking to the beetroot cop', async ({ page }) => {
   await expect(conversation(page)).toBeVisible();
   await expect.poll(() => asked).toHaveLength(2);
   expect(asked).toEqual([
-    { character: 'cop', reply: null, carrying: ['broken-guitar'] },
-    { character: 'cop', reply: null, carrying: ['broken-guitar', 'map'] },
+    { game: null, character: 'cop', reply: null, carrying: ['broken-guitar'] },
+    { game: null, character: 'cop', reply: null, carrying: ['broken-guitar', 'map'] },
   ]);
 });
 
