@@ -20,7 +20,8 @@ export const MANIFEST_FILE = 'manifest.json';
 /**
  * What a game id may be. The backend reads a bundle's character sheets from bundles/<game>/ and
  * keeps its conversations under "<game>/<character>" (backend/src/punland_api/bundles.py), and
- * refuses a turn for any other id.
+ * refuses a turn for any other id. Its GAME_ID and GAME_ID_MAX there are these two, which
+ * backend/tests/test_bundle_loading.py keeps equal.
  */
 const GAME_ID = /^[a-z0-9][a-z0-9-]*$/;
 const GAME_ID_MAX = 40;

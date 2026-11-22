@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from . import saves
-from .bundles import GAME_ID, BundleSheets, conversation_key
+from .bundles import GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
 from .characters import TUNE_STORY, Character
 from .conversation import Option, Outcome, canned, conclude, parse_answer, prepare
 from .dialogue_store import DialogueStore, TurnAllowance
@@ -26,7 +26,7 @@ log = logging.getLogger(__name__)
 
 class TurnRequest(BaseModel):
     # The game whose character this is; none means Tune Story.
-    game: str | None = Field(default=None, max_length=40, pattern=GAME_ID)
+    game: str | None = Field(default=None, max_length=GAME_ID_MAX, pattern=GAME_ID)
     character: str = Field(max_length=40)
     reply: str | None = Field(default=None, max_length=REPLY_MAX)
     # The item ids the cat carries, for the character's must_say lines.

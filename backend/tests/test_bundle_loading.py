@@ -7,12 +7,14 @@ given to the app as create_app(settings, bundles=BundleSheets(transport=...)).
 """
 
 import json
+import re
+from pathlib import Path
 
 import httpx
 from fastapi.testclient import TestClient
 
 from punland_api.app import create_app
-from punland_api.bundles import KEY_MAX, TTL, BundleSheets
+from punland_api.bundles import GAME_ID, GAME_ID_MAX, KEY_MAX, TTL, BundleSheets
 from punland_api.characters import load_characters
 from punland_api.config import Settings
 
@@ -236,3 +238,11 @@ def test_a_character_too_long_to_remember_is_left_out() -> None:
     assert post(client, {"game": game, "character": too_long}).status_code == 404
     assert post(client, {"game": game, "character": fits}).status_code == 200
     assert "Short enough." in system_prompt(model)
+
+
+def test_the_frontend_refuses_the_game_ids_the_backend_refuses() -> None:
+    # The frontend refuses a bundle whose game id this backend would not answer turns for, with
+    # its own copy of the rule; a drift would load a bundle whose characters never speak.
+    manifest_ts = (Path(__file__).parents[2] / "frontend/src/content/manifest.ts").read_text()
+    assert re.search(r"^const GAME_ID = /(.*)/;$", manifest_ts, re.M)[1] == GAME_ID
+    assert re.search(r"^const GAME_ID_MAX = (\d+);$", manifest_ts, re.M)[1] == str(GAME_ID_MAX)
