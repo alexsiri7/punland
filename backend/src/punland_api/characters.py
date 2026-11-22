@@ -9,6 +9,9 @@ import json
 from dataclasses import dataclass
 from importlib.resources import files
 
+# The game whose sheets are packaged in content/characters/.
+TUNE_STORY = "tune-story"
+
 
 @dataclass(frozen=True)
 class MustSay:
@@ -48,19 +51,27 @@ def _must_say(data: dict, source: str) -> tuple[MustSay, ...]:
     )
 
 
+def character_from(data: dict, character_id: str, source: str) -> Character:
+    """The character a sheet's JSON describes; ValueError if it isn't a valid sheet."""
+    if not isinstance(data, dict):
+        raise ValueError(f"{source}: must be a JSON object")
+    return Character(
+        id=character_id,
+        name=_text(data, "name", source),
+        sheet=_text(data, "sheet", source),
+        canned=_text(data, "canned", source),
+        goal=_text(data, "goal", source) if "goal" in data else None,
+        must_say=_must_say(data, source),
+    )
+
+
 def load_characters() -> dict[str, Character]:
+    """Tune Story's sheets, packaged with the backend; other games' come from bundles.py."""
     characters = {}
     for entry in (files("punland_api") / "content" / "characters").iterdir():
         if not entry.name.endswith(".json"):
             continue
         data = json.loads(entry.read_text(encoding="utf-8"))
         character_id = entry.name.removesuffix(".json")
-        characters[character_id] = Character(
-            id=character_id,
-            name=_text(data, "name", entry.name),
-            sheet=_text(data, "sheet", entry.name),
-            canned=_text(data, "canned", entry.name),
-            goal=_text(data, "goal", entry.name) if "goal" in data else None,
-            must_say=_must_say(data, entry.name),
-        )
+        characters[character_id] = character_from(data, character_id, entry.name)
     return characters
