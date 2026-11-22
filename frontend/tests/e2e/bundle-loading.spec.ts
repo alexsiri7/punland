@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { validateContent } from '../../src/content/validate';
+import { SAVE_KEY } from '../../src/services/save';
 import { expect, test } from './fixtures';
 import {
   type Bundle,
@@ -176,6 +177,9 @@ test('A different game', async ({ page }) => {
   await page.goto(bundleUrl('lighthouse'));
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+  await expect
+    .poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.gameId, SAVE_KEY))
+    .toBe('lighthouse');
   await expect(game(page)).toHaveAttribute('data-world', 'island');
   await expect(page.locator('#game canvas')).toBeVisible();
   await expect.poll(() => playerPosition(page)).not.toBeNull();

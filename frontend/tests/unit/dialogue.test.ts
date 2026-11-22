@@ -4,9 +4,10 @@ import { BackendDialogue } from '../../src/services/dialogue';
 const turn = { line: 'Evening.', options: [{ text: 'Hi.', reaches_goal: false }], goal_reached: false, ended: false };
 
 describe('BackendDialogue', () => {
-  it('posts the turn for the player, with what the cat carries, and returns the answer', async () => {
+  it('posts the turn for the player and the game, with what the cat carries, and returns the answer', async () => {
     const calls: [string, RequestInit | undefined][] = [];
     const dialogue = new BackendDialogue({
+      game: 'lighthouse',
       base: 'https://api.test',
       player: 'p1',
       fetch: async (url, init) => {
@@ -21,7 +22,7 @@ describe('BackendDialogue', () => {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Player-Id': 'p1' },
-          body: JSON.stringify({ character: 'bartender', reply: null, carrying: ['broken-guitar', 'map'] }),
+          body: JSON.stringify({ game: 'lighthouse', character: 'bartender', reply: null, carrying: ['broken-guitar', 'map'] }),
         },
       ],
     ]);
@@ -29,7 +30,7 @@ describe('BackendDialogue', () => {
 
   it('answers null when the backend is down, refuses or answers something else', async () => {
     const answering = (respond: () => Promise<Response>) =>
-      new BackendDialogue({ base: '', player: 'p1', fetch: respond }).turn('bartender', 'Hi.', []);
+      new BackendDialogue({ game: 'tune-story', base: '', player: 'p1', fetch: respond }).turn('bartender', 'Hi.', []);
     expect(await answering(() => Promise.reject(new TypeError('offline')))).toBeNull();
     expect(await answering(async () => new Response('', { status: 404 }))).toBeNull();
     expect(await answering(async () => new Response('{not json', { status: 200 }))).toBeNull();

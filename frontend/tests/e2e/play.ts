@@ -287,12 +287,12 @@ export type { DialogueTurn };
 
 /**
  * Stands in for the backend's dialogue endpoint (#6): `turn` gets the request body
- * ({ character, reply, carrying }; reply is null when the conversation starts, carrying the
- * items the cat carries) and returns the response the game should see.
+ * ({ game, character, reply, carrying }; reply is null when the conversation starts, carrying
+ * the items the cat carries) and returns the response the game should see.
  */
 export async function stubDialogue(
   page: Page,
-  turn: (body: { character: string; reply: string | null; carrying: string[] }) => DialogueTurn,
+  turn: (body: { game: string; character: string; reply: string | null; carrying: string[] }) => DialogueTurn,
 ): Promise<void> {
   await page.route(apiPath('/dialogue/'), (route: Route) =>
     route.fulfill({

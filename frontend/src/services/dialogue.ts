@@ -1,12 +1,14 @@
 // The dialogue client: one turn of a conversation is one POST /dialogue/turn to the backend
 // (#6), which holds the model key and answers with a canned line itself when the AI is
-// unavailable or the player's turn limit is reached. Keyed by the anonymous player id.
+// unavailable or the player's turn limit is reached. Keyed by the anonymous player id and the
+// game being played; the backend holds every game's character sheets, so none is ever sent.
 
 import type { DialogueTurn } from '../domain';
 import { apiBase } from './api';
 import { playerId } from './player';
 
 export interface DialogueOptions {
+  game: string;
   base: string;
   player: string;
   fetch: typeof globalThis.fetch;
@@ -31,8 +33,9 @@ function isDialogueTurn(value: unknown): value is DialogueTurn {
 export class BackendDialogue {
   private readonly options: DialogueOptions;
 
-  constructor(options: Partial<DialogueOptions> = {}) {
+  constructor(options: Pick<DialogueOptions, 'game'> & Partial<DialogueOptions>) {
     this.options = {
+      game: options.game,
       base: options.base ?? apiBase(),
       player: options.player ?? playerId(),
       fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
@@ -48,7 +51,7 @@ export class BackendDialogue {
       const res = await this.options.fetch(`${this.options.base}/dialogue/turn`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Player-Id': this.options.player },
-        body: JSON.stringify({ character, reply, carrying }),
+        body: JSON.stringify({ game: this.options.game, character, reply, carrying }),
       });
       if (!res.ok) return null;
       const turn: unknown = await res.json();
