@@ -1,0 +1,3 @@
+# feed
+
+- **Type:** location
