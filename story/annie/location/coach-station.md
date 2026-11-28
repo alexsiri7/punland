@@ -1,0 +1,3 @@
+# coach-station
+
+- **Type:** location
