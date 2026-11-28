@@ -1,0 +1,3 @@
+# mayors-office
+
+- **Type:** location
