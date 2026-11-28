@@ -7,7 +7,7 @@ The story the game implements. Only settled material from the Annie story bible
 tentative, and every place where the game decided something Annie leaves open, is in
 `story/PENDING.md`.
 
-Last sync: 2026-11-15. Act 1's outline scenes in `story/annie/outline/` are all `draft`,
+Last sync: 2026-11-28 (no change to the story since 2026-11-15). Act 1's outline scenes in `story/annie/outline/` are all `draft`,
 and a draft is built: their lines are copied verbatim under "Act 1: the outline" below
 (without their `OPEN:` lines, which are in PENDING). They are the most exact spec the
 game has for Act 1; where the prose sections here summarise them, the outline lines win.
