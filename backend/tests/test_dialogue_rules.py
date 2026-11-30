@@ -137,10 +137,9 @@ def test_character_content_loads() -> None:
         characters.keys()
     )
     assert characters["cop"].goal is None
-    assert [(m.line, m.unless_carrying) for m in characters["cop"].must_say] == [
-        ("The music lot go to The Three Crows, the pub up the road.", None),
-        ("Grab a map from the stand, or you'll get lost.", "map"),
-    ]
+    cop_lines = [(m.line, m.unless_carrying) for m in characters["cop"].must_say]
+    assert any("Three Crows" in line for line, _ in cop_lines)
+    assert ("Grab a map from the stand, or you'll get lost.", "map") in cop_lines
     assert characters["bouncer"].goal == GOAL
     bartender = characters["bartender"].goal
     assert bartender is not None and "kitchen" in bartender and "third crow" in bartender

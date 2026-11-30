@@ -182,8 +182,18 @@ export async function arrive(page: Page): Promise<void> {
   await expect.poll(() => playerPosition(page)).not.toBeNull();
 }
 
-/** Up the road from the coach station to outside The Three Crows. */
+/**
+ * Up the road from the coach station to outside The Three Crows. The road needs a map with the
+ * pub marked on it: the cat takes a free map, if he hasn't yet, and talks to the cop, who marks it.
+ */
 export async function toOutsidePub(page: Page): Promise<void> {
+  if ((await hotspot(page, content.mapStand).count()) > 0) {
+    await clickHotspot(page, content.mapStand);
+    await expect(inventoryItem(page, content.mapItem)).toBeVisible();
+  }
+  // With an unmarked map, talking to the cop has him mark it.
+  await clickHotspot(page, content.cop);
+  await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
   await clickHotspot(page, content.upTheRoad);
   await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 10_000 });
 }

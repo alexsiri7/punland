@@ -15,6 +15,7 @@ import json
 from fastapi.testclient import TestClient
 
 from punland_api.app import create_app
+from punland_api.characters import load_characters
 from punland_api.config import Settings
 
 PLAYER = {"X-Player-Id": "6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94"}
@@ -114,24 +115,30 @@ def system_prompt(model: FakeModel) -> str:
 
 def test_talking_to_the_beetroot_cop() -> None:
     # Requirement: Act 1 conversations. The beetroot cop says the music lot go to The Three
-    # Crows, the pub up the road, and only while the cat has no map, to grab one.
+    # Crows, and only while the cat has no map, to grab one. The lines are the story's
+    # (authored in Annie), read from his sheet.
+    cop = load_characters()["cop"]
+    always = [m.line for m in cop.must_say if m.unless_carrying is None]
+    without_map = [m.line for m in cop.must_say if m.unless_carrying == "map"]
+    assert any("Three Crows" in line for line in always) and without_map
     model = FakeModel()
     client = dialogue_client(model)
     turn(client, "cop", carrying=["broken-guitar"])
     assert "beetroot" in system_prompt(model)
-    assert "music lot go to The Three Crows, the pub up the road" in system_prompt(model)
-    assert "Grab a map from the stand" in system_prompt(model)
+    for line in always + without_map:
+        assert line in system_prompt(model)
     turn(client, "cop", "Thanks.", carrying=["broken-guitar", "map"])
-    assert "music lot go to The Three Crows" in system_prompt(model)
-    assert "Grab a map" not in system_prompt(model)
+    for line in always:
+        assert line in system_prompt(model)
+    for line in without_map:
+        assert line not in system_prompt(model)
 
 
 def test_the_beetroot_cop_with_the_ai_unavailable() -> None:
     # Requirement: Leaving and failure. With the AI unavailable the cop points up the road.
-    assert turn(dialogue_client(UnreachableModel()), "cop")["line"] == (
-        "The beetroot cop points his truncheon up the road: The Three Crows, son. "
-        "And take a map. Move along."
-    )
+    canned = load_characters()["cop"].canned
+    assert "Three Crows" in canned
+    assert turn(dialogue_client(UnreachableModel()), "cop")["line"] == canned
 
 
 def test_the_bartender_with_the_ai_unavailable() -> None:

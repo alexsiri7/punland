@@ -93,6 +93,7 @@ export function placeholders() {
     'models/characters/rival.glb': glb(rival()),
     'models/characters/song-master.glb': glb(songMaster()),
     'models/characters/mayor.glb': glb(mayor()),
+    'models/characters/shop-owner.glb': glb(shopOwner()),
     'models/objects/flyer.glb': glb(flyer()),
     'models/objects/broken-guitar.glb': glb(brokenGuitar()),
     'models/objects/coach.glb': glb(coach()),
@@ -400,6 +401,36 @@ function songMaster() {
           at: [side === 'l' ? 0.09 : -0.09, 0.16, 0],
           part: 'clay',
           shape: rotateX(frustum(6, 0.06, 0.05, 0.02), Math.PI / 2),
+        })),
+      ],
+    },
+  });
+}
+
+/**
+ * The music shop's owner, about 1.4 m: a stand-in until the design is decided (Annie's model
+ * entry says so): a stout figure in a shop apron, with a round head and small round ears.
+ */
+function shopOwner() {
+  return figure({
+    name: 'shop-owner',
+    hips: 0.56,
+    legs: { part: 'jeans', width: 0.06, length: 0.56, apart: 0.08 },
+    body: { part: 'cardigan', bottom: 0.2, top: 0.15, height: 0.46 },
+    arms: { part: 'cardigan', at: 0.38, length: 0.42, hand: 'muzzle' },
+    wearing: [{ name: 'apron', part: 'apron', shape: box([-0.13, 0.02, 0.17], [0.26, 0.36, 0.03]) }],
+    head: {
+      part: 'muzzle',
+      shape: frustum(6, 0.12, 0.1, 0.22),
+      top: 0.36,
+      on: [
+        { name: 'nose', part: 'feathers', shape: box([-0.025, 0.08, 0.12], [0.05, 0.03, 0.02]) },
+        { name: 'eyes', part: 'feathers', shape: box([-0.07, 0.13, 0.1], [0.14, 0.025, 0.02]) },
+        ...['l', 'r'].map((side) => ({
+          name: `ear_${side}`,
+          at: [side === 'l' ? 0.1 : -0.1, 0.22, 0],
+          part: 'muzzle',
+          shape: rotateX(frustum(6, 0.045, 0.04, 0.02), Math.PI / 2),
         })),
       ],
     },

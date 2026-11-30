@@ -10,6 +10,8 @@ import { apply, isPresent } from '../../src/rules';
 
 const content = loadContent();
 const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
+/** Takes a free map and has the cop mark The Three Crows on it: what the road up to the pub needs. */
+const markedMap: Command[] = [activate('map-stand'), { type: 'select', item: 'map' }, activate('cop')];
 
 /** Applies each command, ticking after each until the player stands still and no wait is left. */
 function play(state: GameState, commands: readonly Command[]): { state: GameState; events: GameEvent[] } {
@@ -30,6 +32,10 @@ const present = (state: GameState, id: string) =>
   content.rooms[state.room]!.hotspots.some((h) => h.id === id && isPresent(state, h));
 
 describe('the coach station', () => {
+  const arrivalLines = (content.rooms['coach-station']?.onStart?.[0]?.effects ?? []).flatMap((e) =>
+    'say' in e ? [{ say: e.say, by: e.by }] : [],
+  );
+
   it('plays the Arrival on a new game: the coach comes and goes, then the lines in order', () => {
     const { state, events } = play(newGame(content), [{ type: 'begin' }]);
     const shown = events.flatMap((e) => (e.type === 'hotspotShown' || e.type === 'hotspotHidden' ? [e] : []));
@@ -38,15 +44,9 @@ describe('the coach station', () => {
       { type: 'hotspotHidden', hotspot: 'coach' },
     ]);
     const said = events.flatMap((e) => (e.type === 'said' ? [[e.by, e.line]] : []));
-    expect(said).toEqual([
-      ['player', 'Punland.'],
-      ['player', `Hi, I'm ${PROTAGONIST.name}, and I want to be a star!`],
-      ['cop', 'A star? Son, the only star I know about is the one on my badge.'],
-      ['cop', "But you could try The Three Crows. That's where the music lot go."],
-      ['player', 'Three crows? We only had the one crow in Literal Village.'],
-      ['cop', "It's a pub, son. Grab a map from the stand. You'll get lost otherwise."],
-      ['player', 'Oh! Right. Thanks. Bye!'],
-    ]);
+    // The lines are the story's (authored in Annie): the Arrival says each in its order.
+    expect(said).toEqual(arrivalLines.map(({ by, say }) => [by ?? 'player', say]));
+    expect(said[1]?.[1]).toContain(PROTAGONIST.name);
     expect(state).toMatchObject({ room: 'coach-station', cue: null, flags: { arrived: true } });
     expect(apply(content, state, { type: 'begin' })).toEqual({ state, events: [] });
   });
@@ -61,16 +61,16 @@ describe('the coach station', () => {
       ms += 50;
       for (const e of step.events) if (e.type === 'said') lines.push({ line: e.line, at: ms });
     }
-    expect(lines).toHaveLength(7);
+    expect(lines).toHaveLength(arrivalLines.length);
     lines.forEach(({ line, at }, i) => {
       expect((lines[i + 1]?.at ?? ms) - at, line).toBeGreaterThanOrEqual(speechMs(line));
     });
 
     let state = apply(content, newGame(content), { type: 'begin' }).state;
-    for (let ms = 0; ms < 3300 + speechMs('Punland.') / 2; ms += 50) {
+    for (let ms = 0; ms < 3300 + speechMs(arrivalLines[0]!.say) / 2; ms += 50) {
       state = apply(content, state, { type: 'tick', dtMs: 50 }).state;
     }
-    expect(state.saying?.line).toBe('Punland.');
+    expect(state.saying?.line).toBe(arrivalLines[0]!.say);
     expect(apply(content, state, { type: 'walk', to: state.at })).toEqual({ state, events: [] });
   });
 
@@ -95,8 +95,17 @@ describe('the coach station', () => {
     );
   });
 
+  it('keeps the cat in the station until he has a map with The Three Crows marked on it', () => {
+    const noMap = play(newGame(content), [activate('road')]).state;
+    expect(noMap.room).toBe('coach-station');
+    const unmarked = play(newGame(content), [activate('map-stand'), activate('road')]).state;
+    expect(unmarked.room).toBe('coach-station');
+    const marked = play(newGame(content), markedMap).state;
+    expect(marked.flags['crows-marked']).toBe(true);
+  });
+
   it('leads up the road to outside The Three Crows, where the cop is not, and back', () => {
-    const { state } = play(newGame(content), [activate('road')]);
+    const { state } = play(newGame(content), [...markedMap, activate('road')]);
     expect(state.room).toBe('opening');
     expect(content.rooms.opening!.hotspots.map((h) => h.id)).not.toContain('cop');
     expect(play(state, [activate('station')]).state.room).toBe('coach-station');
@@ -104,7 +113,7 @@ describe('the coach station', () => {
 });
 
 describe('the map', () => {
-  const withMap = play(newGame(content), [activate('map-stand'), activate('road')]).state;
+  const withMap = play(newGame(content), [...markedMap, activate('road')]).state;
   const useMap: Command = { type: 'useItem', item: 'map' };
 
   it('opens from the inventory, marking only the places the cat knows about', () => {
