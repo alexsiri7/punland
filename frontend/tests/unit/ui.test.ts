@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameSession } from '../../src/app/session';
-import { type Content, type DialogueTurn, type GameState, newGame, speechMs } from '../../src/domain';
+import { type Content, type DialogueTurn, type GameState, newGame, type Rect, speechMs } from '../../src/domain';
 import type { ScenePoint } from '../../src/presentation/renderer';
 import { type DialogueBackend, mountUi } from '../../src/presentation/ui';
 import { createProgress } from '../../src/presentation/ui/progress';
-import { bounds, content, edited } from './fixtures/content';
+import { bounds, content, edited, editedRoom } from './fixtures/content';
 import { readBytes } from './support/files';
 
 // The DOM UI (presentation/ui, docs/ARCHITECTURE.md section 5): the UI bar, the speech line and
@@ -43,12 +43,14 @@ describe('the DOM UI', () => {
     state = newGame(given),
     picksHotspots = false,
     anchors = {},
+    boundsOf,
   }: {
     given?: Content;
     head?: ScenePoint;
     state?: GameState;
     picksHotspots?: boolean;
     anchors?: Record<string, ScenePoint>;
+    boundsOf?: (id: string) => Rect | null;
   } = {}) {
     const game = new GameSession(given, state, { save: async () => {} });
     const canvas = document.createElement('canvas');
@@ -61,7 +63,7 @@ describe('the DOM UI', () => {
         frames.push(callback);
         return () => {};
       },
-      hotspotBounds: (id: string) => bounds[given.rooms[game.state.room]!.model]?.[id] ?? null,
+      hotspotBounds: boundsOf ?? ((id: string) => bounds[given.rooms[game.state.room]!.model]?.[id] ?? null),
       anchor: (who: string) => (who === 'player' ? head : (anchors[who] ?? null)),
     };
     const ui = mountUi(container, game, renderer, { hover: (name) => hovered.push(name), left: () => {} }, dialogue);
@@ -185,6 +187,29 @@ describe('the DOM UI', () => {
     expect(speech.hidden).toBe(true);
     vi.advanceTimersByTime(60_000);
     expect(speech.hidden).toBe(true);
+  });
+
+  it("keeps a hotspot's button over it while a move takes it, hidden once it is off-screen", () => {
+    const given = editedRoom('street', (room) => {
+      room.onStart = [{ effects: [{ move: 'flyer', to: { x: 1700, y: 520 } }] }];
+    });
+    let flyerAt = { x: 180, y: 480, width: 40, height: 40 };
+    const { game, frame, button } = mount({
+      given,
+      boundsOf: (id) => (id === 'flyer' ? flyerAt : null),
+    });
+    const flyer = button('Hotspots', 'Flyer');
+    game.dispatch({ type: 'begin' });
+    flyerAt = { ...flyerAt, x: 640 };
+    frame();
+    expect([flyer.style.left, flyer.hidden]).toEqual(['50%', false]);
+    flyerAt = { ...flyerAt, x: 1690 };
+    while (game.state.cue) {
+      game.dispatch({ type: 'tick', dtMs: 16 });
+      frame();
+    }
+    frame();
+    expect(flyer.hidden).toBe(true);
   });
 
   it('uses a selected item on another inventory item, or selects that one when it does nothing to it', () => {

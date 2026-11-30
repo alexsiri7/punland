@@ -80,8 +80,9 @@ export class Three3dRenderer implements Renderer {
     gl.setAnimationLoop((time) => {
       const dtMs = last === undefined ? 0 : time - last;
       last = time;
-      for (const callback of this.frames) callback(dtMs);
+      // The room's trips first: a cue the frame ends finds the move it waited for over.
       this.room?.animate(dtMs);
+      for (const callback of this.frames) callback(dtMs);
       this.draw();
     });
     return Promise.resolve();
