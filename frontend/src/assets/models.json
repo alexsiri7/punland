@@ -103,7 +103,7 @@
     {
       "id": "object/map-pin",
       "kind": "object",
-      "model3d": { "file": "models/objects/map-pin.glb", "placeholder": true }
+      "model3d": { "file": "models/objects/map-pin.glb", "placeholder": false }
     }
   ]
 }
