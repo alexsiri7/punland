@@ -5,12 +5,12 @@ import type { JourneyState, Place } from './journey';
 /** Who says a line: the protagonist, or a character by id. */
 export type Speaker = 'player' | string;
 
-/** How long a spoken line stays up, in ms: longer lines for longer. */
 /** Where a placed entity stands: where a `move` left it, else where its hotspot puts it. */
 export function placedAt(state: Pick<GameState, 'placed'>, room: string, hotspot: string, at: FloorPoint): FloorPoint {
   return state.placed[`${room}/${hotspot}`] ?? at;
 }
 
+/** How long a spoken line stays up, in ms: longer lines for longer. */
 export function speechMs(line: string): number {
   return Math.max(3000, 60 * line.length);
 }

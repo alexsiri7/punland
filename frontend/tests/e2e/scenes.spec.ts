@@ -1,8 +1,12 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { fixtures } from '../fixtures/models/glb';
 import {
   ARRIVAL,
   arrive,
+  type Bundle,
+  bundleProblem,
+  bundleUrl,
   clickHotspot,
   clickScene,
   content,
@@ -10,15 +14,19 @@ import {
   game,
   hotspot,
   inventoryItem,
+  manifest,
   openingSceneModel,
   playerPosition,
   pointAtHotspot,
   scenePixel,
   seedSave,
   continueGame,
+  serveBundle,
   startOutsidePub,
+  SUPPORTED_SCHEMA,
   toHighStreet,
   toOutsidePub,
+  tuneStoryBundle,
 } from './play';
 
 // Acceptance tests for openspec/specs/scenes/spec.md.
@@ -225,4 +233,184 @@ test('Swapping art (scene model)', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-hover', content.pubDoor);
   await clickHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-scene', content.pubInterior);
+});
+
+type Json = Record<string, any>;
+
+/** Where the Coach Stop's coach stops, where its cop walks to, and where the coach drives off to. */
+const STOP = { x: 300, y: 541 };
+const COP_TO = { x: 700, y: 560 };
+const GONE = { x: 1900, y: 541 };
+/** Far enough off-screen that the coach is out of sight for a few seconds as it drives in. */
+const COMING = { x: -2000, y: 541 };
+
+/**
+ * A fixture game, the Coach Stop, laid out on the coach station's scene model with its coach and
+ * cop (Tune Story's own content stays as it is: its cutscenes come from Annie). A new game's
+ * cutscene drives the coach in from off-screen to its stop, the cop says a line, the coach drives
+ * out past the frame's other edge, and the cop walks over and says another. `edit` changes its
+ * files before the manifest lists them.
+ */
+function coachStop(edit?: (json: Json) => void): Bundle {
+  const station = tuneStoryBundle().json['content/rooms/coach-station.json'] as Json;
+  const coach = station.hotspots.find((spot: Json) => spot.id === 'coach');
+  const cop = station.hotspots.find((spot: Json) => spot.id === 'cop');
+  const json: Json = {
+    'content/worlds.json': { worlds: [{ id: 'town', name: 'Town', start: 'stop' }] },
+    'content/items.json': { start: [], items: {} },
+    'content/characters.json': {
+      protagonist: { model: 'character/protagonist' },
+      characters: [{ id: 'cop', name: 'Cop', model: 'character/cop' }],
+    },
+    'content/objects.json': { objects: [{ id: 'coach', name: 'Coach', model: 'object/coach' }] },
+    'content/stats.json': { stats: [] },
+    'content/acts.json': { acts: [{ id: 'one', name: 'Chapter One', goals: [{ id: 'arrive', name: 'Arrive' }] }] },
+    'content/rooms/stop.json': {
+      model: 'scene/stop',
+      world: 'town',
+      label: 'THE COACH STOP',
+      place: { verb: 'At', name: 'the coach stop' },
+      hint: 'Mind the coach.',
+      start: station.start,
+      walkable: station.walkable,
+      hotspots: [
+        { id: 'coach', name: 'Coach', verb: 'Look at', target: { entity: 'coach', at: STOP }, walkTo: coach.walkTo, interactions: [] },
+        { ...cop, name: 'Cop', interactions: [{ verb: 'talk', effects: [{ say: 'Move along.', by: 'cop' }] }] },
+      ],
+      onStart: [
+        {
+          when: [{ not: { flag: 'arrived' } }],
+          effects: [
+            { move: 'coach', from: COMING, to: STOP },
+            { say: 'All change!', by: 'cop' },
+            { move: 'coach', to: GONE },
+            { move: 'cop', to: COP_TO },
+            { say: 'Welcome to town.', by: 'cop' },
+            { set: 'arrived', to: true },
+          ],
+        },
+      ],
+    },
+    'assets/models.json': {
+      models: [
+        { id: 'scene/stop', kind: 'scene', model3d: { file: 'models/scenes/stop.glb', placeholder: false } },
+        {
+          id: 'character/protagonist',
+          kind: 'character',
+          model3d: { file: 'models/characters/protagonist.glb', placeholder: false },
+        },
+        { id: 'character/cop', kind: 'character', model3d: { file: 'models/characters/cop.glb', placeholder: false } },
+        { id: 'object/coach', kind: 'object', model3d: { file: 'models/objects/coach.glb', placeholder: false } },
+      ],
+    },
+  };
+  edit?.(json);
+  const version = `${SUPPORTED_SCHEMA.major}.${SUPPORTED_SCHEMA.minor}`;
+  return {
+    manifest: manifest('coach-stop', 'The Coach Stop', version, 'town', json),
+    json,
+    models: {
+      'models/scenes/stop.glb': 'models/scenes/coach-station.glb',
+      'models/characters/protagonist.glb': 'models/characters/protagonist.glb',
+      'models/characters/cop.glb': 'models/characters/cop.glb',
+      'models/objects/coach.glb': 'models/objects/coach.glb',
+    },
+  };
+}
+
+/** The centre of a hotspot's button, in scene pixels: it lies over where the hotspot is drawn. */
+async function drawnAt(page: Page, name: RegExp): Promise<{ x: number; y: number }> {
+  const canvas = await page.locator('#game canvas').boundingBox();
+  const box = await hotspot(page, name).boundingBox();
+  if (!canvas || !box) throw new Error(`no hotspot ${name}`);
+  const scale = canvas.width / 1280;
+  return { x: (box.x + box.width / 2 - canvas.x) / scale, y: (box.y + box.height / 2 - canvas.y) / scale };
+}
+
+/**
+ * Where a hotspot's button is, in scene pixels, the moment `line` is said: the effects after a
+ * line run at once, so a move after it is already under way by the time a test polls.
+ */
+async function drawnWhenSaid(page: Page, line: string, id: string): Promise<{ x: number; y: number }> {
+  return page.evaluate(
+    ([line, id]) =>
+      new Promise<{ x: number; y: number }>((resolve) => {
+        const game = document.querySelector<HTMLElement>('#game')!;
+        new MutationObserver((_, observer) => {
+          if (game.dataset.say !== line) return;
+          observer.disconnect();
+          const canvas = game.querySelector('canvas')!.getBoundingClientRect();
+          const box = game.querySelector(`button[data-hotspot="${id}"]`)!.getBoundingClientRect();
+          const scale = canvas.width / 1280;
+          resolve({ x: (box.x + box.width / 2 - canvas.x) / scale, y: (box.y + box.height / 2 - canvas.y) / scale });
+        }).observe(game, { attributeFilter: ['data-say'] });
+      }),
+    [line, id] as const,
+  );
+}
+
+/**
+ * Starts a new game of the Coach Stop, and waits for its cutscene to begin. The cutscene takes
+ * about ten seconds: a test that calls this is `test.slow()`.
+ */
+async function coachStopGame(page: Page): Promise<void> {
+  await serveBundle(page, 'coach-stop', coachStop());
+  await page.goto(bundleUrl('coach-stop'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'stop');
+  await expect(game(page)).toHaveAttribute('data-cue', 'on');
+}
+
+test('Driving in and out of the frame', async ({ page }) => {
+  // Requirement: Moves. A `move` effect SHALL send a character or object that a hotspot of the
+  // current room places to a scene point, first putting it at a `from` point when given; an
+  // object glides, the effects after it run once it arrives, and its points MAY be off-screen.
+  test.slow();
+  await coachStopGame(page);
+  const stopped = drawnWhenSaid(page, 'All change!', 'coach');
+  await expect(hotspot(page, /^coach$/i)).toHaveCount(0);
+  expect(Math.abs((await stopped).x - STOP.x)).toBeLessThan(200);
+  await expect(hotspot(page, /^coach$/i)).toHaveCount(0, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-moved', new RegExp(`coach:${GONE.x},${GONE.y}`));
+});
+
+test('Walking, then speaking', async ({ page }) => {
+  // Requirement: Moves. A character walks to where a `move` sends it, and the line after the
+  // move is said once it gets there.
+  test.slow();
+  await coachStopGame(page);
+  const start = await drawnAt(page, /^cop$/i);
+  const there = await drawnWhenSaid(page, 'Welcome to town.', 'cop');
+  expect(Math.abs(there.x - COP_TO.x)).toBeLessThan(Math.abs(start.x - COP_TO.x));
+  expect(Math.abs(there.x - COP_TO.x)).toBeLessThan(100);
+});
+
+test('Where it was left', async ({ page }) => {
+  // Requirement: Moves. Where a moved entity ends up SHALL be kept in the save.
+  test.slow();
+  await coachStopGame(page);
+  await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 20_000 });
+  const there = await drawnAt(page, /^cop$/i);
+  await page.goto(bundleUrl('coach-stop'));
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'stop');
+  await expect(game(page)).toHaveAttribute('data-moved', `coach:${GONE.x},${GONE.y} cop:${COP_TO.x},${COP_TO.y}`);
+  await expect(hotspot(page, /^cop$/i)).toBeAttached();
+  const again = await drawnAt(page, /^cop$/i);
+  expect(Math.abs(again.x - there.x)).toBeLessThan(20);
+  await expect(hotspot(page, /^coach$/i)).toHaveCount(0);
+  await expect(game(page)).toHaveAttribute('data-say', '');
+});
+
+test('Moving what is not placed', async ({ page }) => {
+  // Requirement: Moves. The player's points stay on the floor, and a move of anything else
+  // than the player or a placed character or object is refused by the content check.
+  const offFloor = coachStop((json) =>
+    json['content/rooms/stop.json'].onStart[0].effects.push({ move: 'player', to: { x: 640, y: 100 } }),
+  );
+  await serveBundle(page, 'coach-stop', offFloor);
+  await page.goto(bundleUrl('coach-stop'));
+  await expect(bundleProblem(page)).toContainText('rooms/stop.json');
+  await expect(bundleProblem(page)).toContainText('onStart[0].effects[6].to');
+  await expect(page.getByRole('button', { name: 'New game', disabled: false })).toBeHidden();
 });

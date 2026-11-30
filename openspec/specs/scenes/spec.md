@@ -52,12 +52,16 @@ A `move` effect SHALL send a character or object that a hotspot of the current r
 - WHEN a room's cutscene moves an object from an off-screen point to a point in the room, says a line, and moves it past the frame's other edge
 - THEN the object travels in, the line plays once it has arrived, and it travels out of the frame
 
+#### Scenario: Walking, then speaking
+- WHEN a room's cutscene moves a character to a point and then has it say a line
+- THEN the character walks there, and the line plays once it has arrived
+
 #### Scenario: Where it was left
 - WHEN the player leaves a room after a move and comes back, or reloads the save
 - THEN the moved entity stands where the move left it
 
 #### Scenario: Moving what is not placed
-- WHEN content moves something that is neither "player" nor a hotspot that places a character or object
+- WHEN a room's content moves the player to a point off its floor, or moves something that is neither "player" nor a hotspot of the room that places a character or object
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: The coach station
