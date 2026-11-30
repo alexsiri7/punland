@@ -57,7 +57,7 @@ test('Clicking during the Arrival', async ({ page }) => {
   test.slow();
   await page.goto('/');
   await page.getByRole('button', { name: 'New game' }).click();
-  await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[0], { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[0]!, { timeout: 10_000 });
   const start = await playerPosition(page);
   await clickScene(page, content.pavement);
   for (const line of ARRIVAL.slice(1)) {

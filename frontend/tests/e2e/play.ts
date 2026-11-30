@@ -6,8 +6,16 @@ import type { Model } from '../../src/assets/registry';
 import type { DialogueTurn, SaveGame, World } from '../../src/domain';
 import { SUPPORTED_SCHEMA } from '../../src/content/manifest';
 import { PROTAGONIST } from '../../src/content/protagonist';
+
 import { SAVE_KEY } from '../../src/services/save';
 import { expect } from './fixtures';
+
+/** The story's content (authored in Annie), read as the game's files. */
+const contentFile = (path: string) =>
+  JSON.parse(readFileSync(fileURLToPath(new URL(`../../src/content/${path}`, import.meta.url)), 'utf8'));
+const items = contentFile('items.json');
+const coachStation = contentFile('rooms/coach-station.json');
+const musicShop = contentFile('rooms/music-shop.json');
 
 /**
  * The public interface the acceptance tests for spec change #1 play the game through
@@ -42,6 +50,9 @@ import { expect } from './fixtures';
  */
 
 /** Content the tests rely on: the opening rooms and Act 1, the Three Crows' conditions (#4, #5, #11, #71, #116). */
+/** A name from the content, as a whole-name pattern: the story's names come from Annie. */
+const named = (name: string): RegExp => new RegExp(`^${name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+
 export const content = {
   /** Where a new game starts, once the Arrival has played: the coach station (#116). */
   coachStation: 'coach-station',
@@ -87,11 +98,11 @@ export const content = {
   flatDoor: /song master's door/i,
   songMaster: /song master$/i,
   musicShop: /music shop/i,
-  strings: /guitar strings/i,
+  strings: named(musicShop.hotspots.find((h: { id: string }) => h.id === 'strings').name),
   toMayor: /to the mayor's/i,
   mayor: /^the mayor$/i,
   brokenGuitar: /broken guitar/i,
-  maneString: /mane string/i,
+  maneString: named(items.items['mane-string'].name),
   /** The guitar the mane string mends: a working guitar. */
   guitar: /^guitar$/i,
   ownSong: /my own song/i,
@@ -146,16 +157,13 @@ export const openingSceneModel = '/models/scenes/opening.glb';
 /** The protagonist's model, which the renderer draws the player with in every room. */
 export const playerModel = '/models/characters/protagonist.glb';
 
-/** The Arrival's lines, in order: the player has control once the last has gone. */
-export const ARRIVAL = [
-  'Punland.',
-  `Hi, I'm ${PROTAGONIST.name}, and I want to be a star!`,
-  'A star? Son, the only star I know about is the one on my badge.',
-  "But you could try The Three Crows. That's where the music lot go.",
-  'Three crows? We only had the one crow in Literal Village.',
-  "It's a pub, son. Grab a map from the stand. You'll get lost otherwise.",
-  'Oh! Right. Thanks. Bye!',
-] as const;
+/**
+ * The Arrival's lines, in order: the player has control once the last has gone. They are the
+ * story's (authored in Annie), read from the coach station's content, not copied here.
+ */
+export const ARRIVAL: readonly string[] = coachStation.onStart[0].effects.flatMap((effect: { say?: unknown }) =>
+  'say' in effect && typeof effect.say === 'string' ? [effect.say.replaceAll('{protagonist}', PROTAGONIST.name)] : [],
+);
 
 /**
  * Starts a new game, and waits in the coach station until the Arrival hands the player control.
@@ -170,7 +178,7 @@ export async function newGame(page: Page, url = '/'): Promise<void> {
   await expect
     .poll(() => requested.some((path) => path.endsWith(playerModel)), 'the renderer loads the player model')
     .toBe(true);
-  await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[6], { timeout: 40_000 });
+  await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[ARRIVAL.length - 1]!, { timeout: 40_000 });
   await expect(game(page)).toHaveAttribute('data-say', '', { timeout: 10_000 });
 }
 
