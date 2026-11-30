@@ -4,39 +4,91 @@
       "id": "1",
       "name": "Act 1: The first show",
       "goals": [
-        { "id": "working-guitar", "name": "A working guitar" },
-        { "id": "own-song", "name": "A song of my own" },
-        { "id": "lives-here", "name": "Someone who lives here" }
+        {
+          "id": "working-guitar",
+          "name": "A working guitar"
+        },
+        {
+          "id": "own-song",
+          "name": "A song of my own"
+        },
+        {
+          "id": "lives-here",
+          "name": "Someone who lives here"
+        }
       ],
-      "next": [{ "act": "2" }]
+      "next": [
+        {
+          "act": "2"
+        }
+      ]
     },
     {
       "id": "2",
       "name": "Act 2",
       "goals": [
-        { "id": "act2-first", "name": "Find a band" },
-        { "id": "act2-last", "name": "Play a full set" }
+        {
+          "id": "act2-first",
+          "name": "Find a band"
+        },
+        {
+          "id": "act2-last",
+          "name": "Play a full set"
+        }
       ],
-      "next": [{ "act": "3" }]
+      "next": [
+        {
+          "act": "3"
+        }
+      ]
     },
     {
       "id": "3",
       "name": "Act 3",
       "goals": [
-        { "id": "act3-first", "name": "Name the band" },
-        { "id": "act3-last", "name": "Get a festival slot" }
+        {
+          "id": "act3-first",
+          "name": "Name the band"
+        },
+        {
+          "id": "act3-last",
+          "name": "Get a festival slot"
+        }
       ],
-      "next": [{ "act": "4-star", "when": [{ "stat": "followers", "atLeast": 1000 }] }, { "act": "4-band" }]
+      "next": [
+        {
+          "act": "4-star",
+          "when": [
+            {
+              "stat": "followers",
+              "atLeast": 1000
+            }
+          ]
+        },
+        {
+          "act": "4-band"
+        }
+      ]
     },
     {
       "id": "4-star",
       "name": "Act 4: The Star",
-      "goals": [{ "id": "star-headline", "name": "Headline the Three Crows" }]
+      "goals": [
+        {
+          "id": "star-headline",
+          "name": "Headline the Three Crows"
+        }
+      ]
     },
     {
       "id": "4-band",
       "name": "Act 4: The Band",
-      "goals": [{ "id": "band-record", "name": "Record the album" }]
+      "goals": [
+        {
+          "id": "band-record",
+          "name": "Record the album"
+        }
+      ]
     }
   ]
 }

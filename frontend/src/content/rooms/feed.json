@@ -1,34 +1,78 @@
 {
-  "model": "scene/feed",
   "world": "online",
+  "model": "scene/feed",
   "label": "TUNE STORY · THE BAND'S PAGE",
-  "place": { "verb": "Scrolling", "name": "The band's page" },
+  "place": {
+    "verb": "Scrolling",
+    "name": "The band's page"
+  },
   "hint": "No name, no posts, no followers. Yet.",
-  "start": { "x": 300, "y": 585 },
+  "start": {
+    "x": 300,
+    "y": 585
+  },
   "walkable": [
-    { "x": 145, "y": 566 },
-    { "x": 1140, "y": 566 },
-    { "x": 1160, "y": 606 },
-    { "x": 120, "y": 606 }
+    {
+      "x": 145,
+      "y": 566
+    },
+    {
+      "x": 1140,
+      "y": 566
+    },
+    {
+      "x": 1160,
+      "y": 606
+    },
+    {
+      "x": 120,
+      "y": 606
+    }
   ],
   "hotspots": [
     {
       "id": "page",
       "name": "Band page",
       "verb": "Look at",
-      "target": { "node": "page" },
-      "walkTo": { "x": 640, "y": 585 },
+      "target": {
+        "node": "page"
+      },
+      "walkTo": {
+        "x": 640,
+        "y": 585
+      },
       "interactions": [
-        { "verb": "look", "effects": [{ "say": "Our page. It'll need a band name before anyone follows it." }] }
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Our page. It'll need a band name before anyone follows it."
+            }
+          ]
+        }
       ]
     },
     {
       "id": "likes",
       "name": "Likes",
       "verb": "Look at",
-      "target": { "node": "likes" },
-      "walkTo": { "x": 1000, "y": 585 },
-      "interactions": [{ "verb": "look", "effects": [{ "say": "Zero likes. Even my mum hasn't found us yet." }] }]
+      "target": {
+        "node": "likes"
+      },
+      "walkTo": {
+        "x": 1000,
+        "y": 585
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Zero likes. Even my mum hasn't found us yet."
+            }
+          ]
+        }
+      ]
     }
   ]
 }

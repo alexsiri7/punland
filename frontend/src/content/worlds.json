@@ -1,6 +1,10 @@
 {
   "worlds": [
-    { "id": "street", "name": "Street", "start": "coach-station" },
+    {
+      "id": "street",
+      "name": "Street",
+      "start": "coach-station"
+    },
     {
       "id": "online",
       "name": "Online",
@@ -12,7 +16,11 @@
       "name": "Dream",
       "start": "dream",
       "locked": "Nothing to dream about yet.",
-      "unlockWhen": [{ "flag": "song-stolen" }]
+      "unlockWhen": [
+        {
+          "flag": "song-stolen"
+        }
+      ]
     }
   ]
 }

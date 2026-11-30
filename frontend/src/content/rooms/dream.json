@@ -1,23 +1,46 @@
 {
-  "model": "scene/dream",
   "world": "dream",
+  "model": "scene/dream",
   "label": "TUNE STORY · THE DREAM",
-  "place": { "verb": "Dreaming of", "name": "The stage" },
+  "place": {
+    "verb": "Dreaming of",
+    "name": "The stage"
+  },
   "hint": "Things from the street turn up here as songs.",
-  "start": { "x": 300, "y": 585 },
+  "start": {
+    "x": 300,
+    "y": 585
+  },
   "walkable": [
-    { "x": 150, "y": 540 },
-    { "x": 1170, "y": 540 },
-    { "x": 1215, "y": 620 },
-    { "x": 105, "y": 620 }
+    {
+      "x": 150,
+      "y": 540
+    },
+    {
+      "x": 1170,
+      "y": 540
+    },
+    {
+      "x": 1215,
+      "y": 620
+    },
+    {
+      "x": 105,
+      "y": 620
+    }
   ],
   "hotspots": [
     {
       "id": "stage",
       "name": "Dream stage",
       "verb": "Look at",
-      "target": { "node": "stage" },
-      "walkTo": { "x": 820, "y": 560 },
+      "target": {
+        "node": "stage"
+      },
+      "walkTo": {
+        "x": 820,
+        "y": 560
+      },
       "interactions": [
         {
           "verb": "look",
@@ -33,8 +56,17 @@
       "id": "stolen-song",
       "name": "Dream of the stolen song",
       "verb": "Write about",
-      "target": { "entity": "rival", "at": { "x": 826, "y": 545 } },
-      "walkTo": { "x": 820, "y": 560 },
+      "target": {
+        "entity": "rival",
+        "at": {
+          "x": 826,
+          "y": 545
+        }
+      },
+      "walkTo": {
+        "x": 820,
+        "y": 560
+      },
       "interactions": [
         {
           "verb": "look",
@@ -42,12 +74,26 @@
             {
               "say": "The dog, singing my song back at me. But I didn't come to the city to find a dream: I brought my own. That's a line. And another."
             },
-            { "give": "own-song" },
-            { "set": "wrote-song", "to": true }
+            {
+              "give": "own-song"
+            },
+            {
+              "set": "wrote-song",
+              "to": true
+            }
           ]
         }
       ],
-      "presentWhen": [{ "gathered": "same-song" }, { "not": { "flag": "wrote-song" } }]
+      "presentWhen": [
+        {
+          "gathered": "same-song"
+        },
+        {
+          "not": {
+            "flag": "wrote-song"
+          }
+        }
+      ]
     }
   ]
 }
