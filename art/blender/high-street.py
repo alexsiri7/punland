@@ -12,42 +12,79 @@ Built from scratch every run, in glTF axes, metres, placed in the reference art'
 through `cam_main` (lib/scene.py).
 """
 
+import math
 import os
 import sys
+from collections.abc import Sequence
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from lib.build import limb
-from lib.export import arguments, empty_scene, export_glb
-from lib.scene import FRONT, UP, Room, border, box, ellipse, rect
+import bmesh
+from mathutils import Vector
 
-# STYLE.md's palette, and the reference art's own tones for the shop and the house.
+from lib.build import Body, Point, blender
+from lib.export import arguments, empty_scene, export_glb
+from lib.scene import FRONT, UP, Room, border, box, rect
+
+# STYLE.md's indie-dusk palette, plus warm/cool architectural tones harmonious with opening.py
+# and docs/design/rooms/high-street.svg.
 COLOURS = {
+    # Street & ground
     "pavement": "#5E5A62",
-    "paving-joints": "#55515A",
+    "pavement-alt": "#58545D",
+    "paving-joints": "#4C4852",
     "kerb": "#4A464E",
+    "kerb-cap": "#545059",
     "road": "#2F2D35",
+    "road-marking": "#8A8478",
+    "iron": "#1E1E24",
+    "iron-dark": "#16161A",
+    # Music shop architecture
     "stucco": "#96805F",
+    "stucco-trim": "#ABA08E",
     "cornice": "#A89F8E",
+    "cornice-deep": "#8A8275",
+    "roof-slate": "#3A3C46",
+    "roof-ridge": "#4A4A5E",
     "shopfront": "#2F4A36",
+    "shopfront-deep": "#23382F",
     "frame": "#2A1C1A",
     "fascia": "#1A2822",
     "sign-gold": "#E3C58A",
     "window-glow": "#E8B566",
+    "window-inner": "#D9A052",
+    "dark-pane": "#2E3A52",
+    "bulb": "#FFE3A0",
+    "lamp-amber": "#C99A54",
+    # Guitars & shop interior props
     "guitar": "#8A5A34",
+    "guitar-spruce": "#C99A54",
+    "guitar-red": "#C8483B",
+    "guitar-teal": "#5FA39A",
     "fretboard": "#4A3A30",
+    "headstock": "#2A1C1A",
+    "soundhole": "#16161A",
+    "strings": "#CFC9BE",
     "sill": "#A89F8E",
     "door": "#1A2822",
     "door-glass": "#E8B566",
     "brass": "#C9A86A",
+    "brass-bright": "#E3C58A",
     "card": "#D9CDB4",
     "poster-red": "#C8483B",
+    "poster-violet": "#8A7FA8",
+    "spray-teal": "#5FA39A",
     "step": "#4A464E",
+    # Brick house (Song Master's building)
     "brick": "#6E4038",
+    "brick-warm": "#7E4B40",
     "mortar": "#5A332D",
+    "stone": "#A89F8E",
+    "stone-shade": "#8A8478",
     "window-frame": "#C9C0AE",
     "curtain": "#C99A54",
-    "silhouette": "#8A5A34",
+    "curtain-fold": "#B38444",
+    "silhouette": "#7A4C2C",
     "green-door": "#2F4A36",
     "door-panel": "#23382F",
     "lintel": "#A89F8E",
@@ -55,45 +92,343 @@ COLOURS = {
     "intercom-shade": "#C99A54",
     "button": "#2A1C1A",
     "drainpipe": "#2F2D35",
+    # Organic accents (STYLE.md Leaf / Stem / Terracotta)
+    "leaf": "#3E5E44",
+    "stem": "#2F4A36",
+    "terracotta": "#9C5542",
+    "soil": "#3A2A24",
+    # Side streets & sky
+    "side-wall": "#3E3A44",
+    "side-brick": "#5A3835",
+    "side-dark-pane": "#2A2830",
     "dusk": "#2E3A52",
+    "dusk-mid": "#4E4F65",
     "haze": "#6E6478",
+    "haze-warm": "#9B7772",
     "horizon": "#C98A6C",
 }
 
 #: The kerb's drop from the pavement to the road, in front of the walk line and in the side
 #: streets.
 KERB = 0.12
-#: How deep the two buildings are, back from their fronts.
-BUILDING_DEPTH = 1.0
+#: Real architectural building depth so overview & side streets look solid and grounded.
+BUILDING_DEPTH = 7.6
 #: The side streets, either side of the row: the pixel columns the buildings stand between.
 ROW_LEFT, ROW_RIGHT = 150, 1040
 #: Across a side street from the row's end: its pavement, then its road.
 SIDE_PAVEMENT, SIDE_ROAD = 1.0, 3.0
 #: Where the side streets end, at the blocks across their far ends.
 SIDE_END = -60
-#: The far side of each side street, from the High Street back: the corner building, its yard's
-#: wall, then the terrace, each block as where it ends and how tall it is, in metres.
-TERRACE = (
-    (-8.0, 6.0),
-    (-18.0, 1.2),
-    (-24.0, 3.4),
-    (-31.0, 2.8),
-    (-39.0, 3.8),
-    (-48.0, 3.2),
-    (SIDE_END, 4.0),
-)
-#: The city's towers through the side streets, after the reference art: (x, width) in pixels
-#: at depth z, and how tall each is, in metres.
-TOWERS = (
-    (0, 54, -40, 6.2),
-    (96, 44, -40, 5.4),
-    (1060, 64, -40, 5.8),
-    (1170, 52, -40, 7.0),
-    (-40, 130, -90, 11.5),
-    (100, 70, -90, 9.5),
-    (1040, 120, -90, 12.5),
-    (1190, 120, -90, 10.0),
-)
+
+
+# -------------------------------------------------------------------------------------------------
+# Sculpting primitives writing directly into lib.build.Body's bmesh (clean normals, bevels, lofts).
+# -------------------------------------------------------------------------------------------------
+
+
+def _ensure_slot(body: Body, part: str) -> int:
+    if part not in body.slots:
+        body.slots.append(part)
+    return body.slots.index(part)
+
+
+def _paint_faces(
+    body: Body,
+    faces: Sequence[bmesh.types.BMFace],
+    part: str,
+    *,
+    smooth: bool = False,
+    recalc: bool = True,
+) -> list[bmesh.types.BMFace]:
+    faces = list(faces)
+    slot = _ensure_slot(body, part)
+    for f in faces:
+        f.material_index = slot
+        f.smooth = smooth
+    if recalc and faces:
+        bmesh.ops.recalc_face_normals(body.bm, faces=faces)
+    return faces
+
+
+def add_loft(
+    body: Body,
+    rings: Sequence[Sequence[Point]],
+    part: str,
+    *,
+    cap_start: bool = True,
+    cap_end: bool = True,
+    smooth: bool = True,
+    pole_start: Point | None = None,
+    pole_end: Point | None = None,
+) -> list[bmesh.types.BMFace]:
+    """Lofts a closed tube through equal-length rings of 3D points (glTF axes)."""
+    bm = body.bm
+    n = len(rings[0])
+    v_rings = [[bm.verts.new(blender(p)) for p in r] for r in rings]
+    faces: list[bmesh.types.BMFace] = []
+    for r0, r1 in zip(v_rings, v_rings[1:], strict=False):
+        for i in range(n):
+            j = (i + 1) % n
+            try:
+                faces.append(bm.faces.new((r0[i], r0[j], r1[j], r1[i])))
+            except ValueError:
+                pass
+    if cap_start:
+        if pole_start is not None:
+            pv = bm.verts.new(blender(pole_start))
+            r0 = v_rings[0]
+            for i in range(n):
+                j = (i + 1) % n
+                try:
+                    faces.append(bm.faces.new((pv, r0[j], r0[i])))
+                except ValueError:
+                    pass
+        else:
+            try:
+                faces.append(bm.faces.new(list(reversed(v_rings[0]))))
+            except ValueError:
+                pass
+    if cap_end:
+        if pole_end is not None:
+            pv = bm.verts.new(blender(pole_end))
+            rn = v_rings[-1]
+            for i in range(n):
+                j = (i + 1) % n
+                try:
+                    faces.append(bm.faces.new((rn[i], rn[j], pv)))
+                except ValueError:
+                    pass
+        else:
+            try:
+                faces.append(bm.faces.new(v_rings[-1]))
+            except ValueError:
+                pass
+    return _paint_faces(body, faces, part, smooth=smooth, recalc=True)
+
+
+def add_bevel_box(
+    body: Body,
+    low: Point,
+    high: Point,
+    part: str,
+    bevel: float = 0.012,
+    *,
+    smooth: bool = False,
+    bevel_z: float | None = None,
+) -> list[bmesh.types.BMFace]:
+    """Axis-aligned box with true 45° chamfered edges that catch crisp upper-left toon highlights."""
+    x0, y0, z0 = min(low[0], high[0]), min(low[1], high[1]), min(low[2], high[2])
+    x1, y1, z1 = max(low[0], high[0]), max(low[1], high[1]), max(low[2], high[2])
+    dx, dy, dz = x1 - x0, y1 - y0, z1 - z0
+    bx = min(bevel, dx * 0.35)
+    by = min(bevel, dy * 0.35)
+    bz = min(bevel if bevel_z is None else bevel_z, dz * 0.35)
+    if bx <= 1e-5 or by <= 1e-5 or bz <= 1e-5:
+        return body.hull(box((x0, y0, z0), (x1, y1, z1)), part)
+
+    def oct_ring(z: float, inset_x: float, inset_y: float) -> list[Point]:
+        ix0, ix1 = x0 + inset_x, x1 - inset_x
+        iy0, iy1 = y0 + inset_y, y1 - inset_y
+        # 8-point chamfered rectangle in XY plane at depth z
+        return [
+            (ix0 + bx * 0.65, iy0, z),
+            (ix1 - bx * 0.65, iy0, z),
+            (ix1, iy0 + by * 0.65, z),
+            (ix1, iy1 - by * 0.65, z),
+            (ix1 - bx * 0.65, iy1, z),
+            (ix0 + bx * 0.65, iy1, z),
+            (ix0, iy1 - by * 0.65, z),
+            (ix0, iy0 + by * 0.65, z),
+        ]
+
+    rings = [
+        oct_ring(z0, bx, by),
+        oct_ring(z0 + bz, 0.0, 0.0),
+        oct_ring(z1 - bz, 0.0, 0.0),
+        oct_ring(z1, bx, by),
+    ]
+    return add_loft(body, rings, part, cap_start=True, cap_end=True, smooth=smooth)
+
+
+def add_chamfer_box(
+    body: Body,
+    low: Point,
+    high: Point,
+    part: str,
+    bevel: float = 0.010,
+) -> list[bmesh.types.BMFace]:
+    """Lean 4-corner bevelled masonry block (~28 tris vs 60 for add_bevel_box): crisp bevels on
+    all front/side/top edges for repeated stonework (kerbs, quoins, relief bricks)."""
+    x0, y0, z0 = min(low[0], high[0]), min(low[1], high[1]), min(low[2], high[2])
+    x1, y1, z1 = max(low[0], high[0]), max(low[1], high[1]), max(low[2], high[2])
+    bx = min(bevel, (x1 - x0) * 0.32)
+    by = min(bevel, (y1 - y0) * 0.32)
+    bz = min(bevel, (z1 - z0) * 0.32)
+    if bx <= 1e-5 or by <= 1e-5 or bz <= 1e-5:
+        return body.hull(box((x0, y0, z0), (x1, y1, z1)), part)
+    rings = [
+        [(x0 + bx, y0 + by, z0), (x1 - bx, y0 + by, z0), (x1 - bx, y1 - by, z0), (x0 + bx, y1 - by, z0)],
+        [(x0, y0, z0 + bz), (x1, y0, z0 + bz), (x1, y1, z0 + bz), (x0, y1, z0 + bz)],
+        [(x0, y0, z1 - bz), (x1, y0, z1 - bz), (x1, y1, z1 - bz), (x0, y1, z1 - bz)],
+        [(x0 + bx, y0 + by, z1), (x1 - bx, y0 + by, z1), (x1 - bx, y1 - by, z1), (x0 + bx, y1 - by, z1)],
+    ]
+    return add_loft(body, rings, part, cap_start=True, cap_end=True, smooth=False)
+
+
+def add_extruded_profile_x(
+    body: Body,
+    x0: float,
+    x1: float,
+    profile_yz: Sequence[tuple[float, float]],
+    part: str,
+    *,
+    bevel_x: float = 0.01,
+    smooth: bool = False,
+) -> list[bmesh.types.BMFace]:
+    """Sweeps a closed 2D `(y, z)` architectural moulding profile along X from `x0` to `x1`."""
+    lo, hi = min(x0, x1), max(x0, x1)
+    bx = min(bevel_x, (hi - lo) * 0.25)
+    cy = sum(y for y, _ in profile_yz) / len(profile_yz)
+    cz = sum(z for _, z in profile_yz) / len(profile_yz)
+
+    def ring_at(x: float, shrink: float = 0.0) -> list[Point]:
+        out = []
+        for y, z in profile_yz:
+            if shrink > 0:
+                dy, dz = y - cy, z - cz
+                length = math.hypot(dy, dz)
+                k = max(0.2, (length - shrink) / length) if length > 1e-5 else 1.0
+                out.append((x, cy + dy * k, cz + dz * k))
+            else:
+                out.append((x, y, z))
+        return out
+
+    if bx > 1e-4:
+        rings = [ring_at(lo, bx * 0.6), ring_at(lo + bx), ring_at(hi - bx), ring_at(hi, bx * 0.6)]
+    else:
+        rings = [ring_at(lo), ring_at(hi)]
+    return add_loft(body, rings, part, cap_start=True, cap_end=True, smooth=smooth)
+
+
+def add_lathe(
+    body: Body,
+    cx: float,
+    cz: float,
+    profile_yr: Sequence[tuple[float, float]],
+    part: str,
+    *,
+    sides: int = 12,
+    smooth: bool = True,
+    cap_bottom: bool = True,
+    cap_top: bool = True,
+) -> list[bmesh.types.BMFace]:
+    """Revolves `(y, radius)` around vertical axis `(cx, *, cz)`."""
+    rings = [
+        [
+            (cx + r * math.cos(2 * math.pi * i / sides), y, cz + r * math.sin(2 * math.pi * i / sides))
+            for i in range(sides)
+        ]
+        for y, r in profile_yr
+    ]
+    return add_loft(
+        body,
+        rings,
+        part,
+        cap_start=cap_bottom,
+        cap_end=cap_top,
+        smooth=smooth,
+        pole_start=(cx, profile_yr[0][0], cz) if cap_bottom else None,
+        pole_end=(cx, profile_yr[-1][0], cz) if cap_top else None,
+    )
+
+
+def add_tube(
+    body: Body,
+    spine: Sequence[Point],
+    radii: Sequence[float] | float,
+    part: str,
+    *,
+    sides: int = 8,
+    cap_start: bool = True,
+    cap_end: bool = True,
+    smooth: bool = True,
+    up_hint: Point = (0.0, 0.0, 1.0),
+) -> list[bmesh.types.BMFace]:
+    """Lofts a cylindrical or tapered tube along a 3D polyline `spine`."""
+    pts = [Vector(p) for p in spine]
+    n_pts = len(pts)
+    rad_list = [radii] * n_pts if isinstance(radii, (int, float)) else list(radii)
+    hint = Vector(up_hint).normalized()
+    rings: list[list[Point]] = []
+    prev_n: Vector | None = None
+    for i, p in enumerate(pts):
+        if i == 0:
+            t_vec = (pts[1] - pts[0]).normalized()
+        elif i == n_pts - 1:
+            t_vec = (pts[-1] - pts[-2]).normalized()
+        else:
+            t_vec = (pts[i + 1] - pts[i - 1]).normalized()
+        if prev_n is None:
+            ref = hint if abs(t_vec.dot(hint)) < 0.92 else Vector((1.0, 0.0, 0.0))
+            n_vec = (ref - t_vec * ref.dot(t_vec)).normalized()
+        else:
+            n_vec = prev_n - t_vec * prev_n.dot(t_vec)
+            if n_vec.length < 1e-5:
+                n_vec = Vector((1.0, 0.0, 0.0))
+            n_vec.normalize()
+        prev_n = n_vec
+        b_vec = t_vec.cross(n_vec).normalized()
+        r = rad_list[i]
+        rings.append([
+            tuple(p + r * (math.cos(a) * n_vec + math.sin(a) * b_vec))
+            for a in (2 * math.pi * k / sides for k in range(sides))
+        ])
+    return add_loft(body, rings, part, cap_start=cap_start, cap_end=cap_end, smooth=smooth)
+
+
+def add_ellipsoid(
+    body: Body,
+    center: Point,
+    radii: tuple[float, float, float],
+    part: str,
+    *,
+    u_segs: int = 12,
+    v_segs: int = 6,
+    rot_xyz: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    smooth: bool = True,
+) -> list[bmesh.types.BMFace]:
+    """Smooth oriented ellipsoid."""
+    cx, cy, cz = center
+    rx, ry, rz = radii
+    ax, ay, az = (math.radians(a) for a in rot_xyz)
+
+    def xform(x: float, y: float, z: float) -> Point:
+        y1 = y * math.cos(ax) - z * math.sin(ax)
+        z1 = y * math.sin(ax) + z * math.cos(ax)
+        x2 = x * math.cos(ay) + z1 * math.sin(ay)
+        z2 = -x * math.sin(ay) + z1 * math.cos(ay)
+        x3 = x2 * math.cos(az) - y1 * math.sin(az)
+        y3 = x2 * math.sin(az) + y1 * math.cos(az)
+        return (cx + x3, cy + y3, cz + z2)
+
+    rings: list[list[Point]] = []
+    for iv in range(1, v_segs):
+        phi = -math.pi / 2 + math.pi * iv / v_segs
+        cp, sp = math.cos(phi), math.sin(phi)
+        rings.append([
+            xform(rx * cp * math.cos(t), ry * sp, rz * cp * math.sin(t))
+            for t in (2 * math.pi * iu / u_segs for iu in range(u_segs))
+        ])
+    return add_loft(
+        body,
+        rings,
+        part,
+        cap_start=True,
+        cap_end=True,
+        pole_start=xform(0.0, -ry, 0.0),
+        pole_end=xform(0.0, ry, 0.0),
+        smooth=smooth,
+    )
 
 
 def main() -> None:
@@ -107,10 +442,11 @@ def main() -> None:
     street.house()
     street.flat_door()
     street.intercom()
+    street.street_details()
     street.side_streets()
-    room.signpost("pub-signpost", "back", 112, "PUB", "sign-gold", -1)
-    room.signpost("mayor-signpost", "mayor", 1112, "MAYOR", "poster-red", 1)
-    street.buildings.finish("buildings")
+    street.sculpted_signpost("pub-signpost", "back", 112, "PUB", "sign-gold", -1)
+    street.sculpted_signpost("mayor-signpost", "mayor", 1112, "MAYOR", "poster-red", 1)
+    street.finish_parts()
     room.camera()
     export_glb(os.path.abspath(args.out), cameras=True)
     if args.previews:
@@ -118,46 +454,168 @@ def main() -> None:
 
 
 class HighStreet:
-    """The room's set pieces: the street, the two buildings and what is on their fronts in one
-    mesh, the hotspots each on their own, and the city and the sky."""
+    """The room's set pieces: spatially partitioned meshes for fast raycasting and clean
+    frustum culling, the hotspots each on their own, the atmospheric side streets, city and sky."""
 
     def __init__(self, room: Room):
         self.room = room
         self.lens = room.lens
         #: The buildings' fronts, where the pavement meets them in the art.
         self.wall = self.lens.depth_at(518)
-        self.buildings = room.body()
+        # Spatially localized meshes (tight AABBs keep Three.js raycasting & look3d lightning fast)
+        self.parts: dict[str, Body] = {}
+        self.buildings = self.part("music-shop-shell")
 
-    def front(self, points, out: float, depth: float, part: str) -> None:
+    def part(self, name: str) -> Body:
+        if name not in self.parts:
+            self.parts[name] = self.room.body()
+        return self.parts[name]
+
+    def finish_parts(self) -> None:
+        for name, body in self.parts.items():
+            if len(body.bm.verts) > 0:
+                body.finish(name)
+
+    def front(self, points, out: float, depth: float, part: str, body: Body | None = None) -> None:
         """The pixel outline `points`, standing `out` off the buildings' fronts, `depth` deep."""
-        self.buildings.hull(self.lens.outline(points, self.wall + out, depth), part)
+        target = self.buildings if body is None else body
+        target.hull(self.lens.outline(points, self.wall + out, depth), part)
+
+    def px_box(
+        self,
+        body: Body,
+        x: float,
+        y: float,
+        w: float,
+        h: float,
+        out: float,
+        depth: float,
+        part: str,
+        bevel: float = 0.01,
+    ) -> None:
+        """Bevelled box over pixel rect `(x, y, w, h)` with front face at `wall + out`."""
+        z_front = self.wall + out
+        left, top = self.lens.at(x, y, z_front)[:2]
+        right, bottom = self.lens.at(x + w, y + h, z_front)[:2]
+        add_bevel_box(body, (left, bottom, z_front - depth), (right, top, z_front), part, bevel)
+
+    def px_chamfer(
+        self,
+        body: Body,
+        x: float,
+        y: float,
+        w: float,
+        h: float,
+        out: float,
+        depth: float,
+        part: str,
+        bevel: float = 0.008,
+    ) -> None:
+        """Lean chamfered masonry block over pixel rect `(x, y, w, h)`."""
+        z_front = self.wall + out
+        left, top = self.lens.at(x, y, z_front)[:2]
+        right, bottom = self.lens.at(x + w, y + h, z_front)[:2]
+        add_chamfer_box(body, (left, bottom, z_front - depth), (right, top, z_front), part, bevel)
 
     # --- The street. ---------------------------------------------------------------------------
 
     def ground(self) -> None:
-        """`floor`, the pavement from the buildings to the front of the walk line, its joints,
-        and the kerb and the road in front of it."""
+        """`floor`, the pavement from the buildings to the front of the walk line, its bevelled
+        granite kerb stones, paving flagstone joints, gully grate, and the road with lane dashes."""
         room, lens, wall = self.room, self.lens, self.wall
         room.floor([(-14, wall), (14, wall), (14, FRONT), (-14, FRONT)], "pavement")
         body = room.body()
         road = -KERB
+
+        # Road surface in front of the High Street pavement
         body.plate(
             [(-30, road, FRONT), (30, road, FRONT), (30, road, 6), (-30, road, 6)], "road", UP
         )
-        body.hull(box((-30, road, FRONT - 0.09), (30, 0.004, FRONT)), "kerb")
+        # Road lane centre dashes (matching opening.py street language)
+        for x in (110, 350, 590, 830, 1070):
+            a = lens.on(x, 626, (0, road, 0), UP)
+            b = lens.on(x + 86, 631, (0, road, 0), UP)
+            body.plate(
+                [
+                    (a.x, road + 0.002, b.z),
+                    (b.x, road + 0.002, b.z),
+                    (b.x, road + 0.002, a.z),
+                    (a.x, road + 0.002, a.z),
+                ],
+                "road-marking",
+                UP,
+            )
+
+        # Individual chamfered granite kerb blocks in their own tight-AABB mesh
+        kerb_body = room.body()
+        kerb_back = FRONT - 0.12
+        # Continuous backing kerb far left & right outside the hero stretch
+        kerb_body.hull(box((-30, road, kerb_back), (-6.4, 0.006, FRONT)), "kerb")
+        kerb_body.hull(box((6.4, road, kerb_back), (30, 0.006, FRONT)), "kerb")
+        block_w = 0.62
+        gap = 0.012
+        kx = -6.4
+        idx = 0
+        while kx < 6.4:
+            x_end = min(6.4, kx + block_w - gap)
+            part = "kerb" if idx % 3 != 1 else "kerb-cap"
+            add_chamfer_box(
+                kerb_body,
+                (kx, road, kerb_back),
+                (x_end, 0.009, FRONT + 0.004),
+                part,
+                bevel=0.014,
+            )
+            kx += block_w
+            idx += 1
+
+        # Cast-iron gutter drain grate nestled into the road just off the kerb (left-center)
+        gx0, gx1 = -2.85, -2.42
+        gz0, gz1 = FRONT + 0.02, FRONT + 0.24
+        add_bevel_box(kerb_body, (gx0, road, gz0), (gx1, road + 0.012, gz1), "iron", bevel=0.004)
+        for k in range(6):
+            sx = gx0 + 0.045 + k * ((gx1 - gx0 - 0.09) / 5)
+            kerb_body.hull(
+                box((sx - 0.012, road + 0.01, gz0 + 0.025), (sx + 0.012, road + 0.016, gz1 - 0.025)),
+                "iron-dark",
+            )
+        kerb_body.finish("street-kerb")
+
+        # Paving stone flagstone grid (subtle low-relief seams, keeping floor completely clear)
         joint = 0.002
-        z = lens.depth_at(562)
-        body.plate(
-            [
-                (-14, joint, z - 0.01),
-                (14, joint, z - 0.01),
-                (14, joint, z + 0.01),
-                (-14, joint, z + 0.01),
-            ],
-            "paving-joints",
-            UP,
-        )
-        for x0, x1 in (
+        for row_px in (548, 578):
+            z = lens.depth_at(row_px)
+            body.plate(
+                [
+                    (-14, joint, z - 0.009),
+                    (14, joint, z - 0.009),
+                    (14, joint, z + 0.009),
+                    (-14, joint, z + 0.009),
+                ],
+                "paving-joints",
+                UP,
+            )
+
+        # Subtle alternating flagstone tonal inlays between joints for handcrafted paving rhythm
+        z_back = wall + 0.02
+        z_mid1 = lens.depth_at(548)
+        z_mid2 = lens.depth_at(578)
+        z_front = kerb_back - 0.01
+        cols = (100, 260, 420, 580, 740, 900, 1060, 1220)
+        for c_idx, (x0, x1) in enumerate(zip(cols, cols[1:], strict=False)):
+            for r_idx, (za, zb) in enumerate(((z_back, z_mid1), (z_mid1, z_mid2), (z_mid2, z_front))):
+                if (c_idx + r_idx) % 2 == 0:
+                    xa = lens.at(x0, 560, (za + zb) * 0.5).x + 0.018
+                    xb = lens.at(x1, 560, (za + zb) * 0.5).x - 0.018
+                    body.plate(
+                        [(xa, 0.001, za + 0.014), (xb, 0.001, za + 0.014),
+                         (xb, 0.001, zb - 0.014), (xa, 0.001, zb - 0.014)],
+                        "pavement-alt",
+                        UP,
+                    )
+
+        # Running-bond cross joints along pavement
+        for i, (x0, x1) in enumerate((
             (100, 96),
             (260, 258),
             (420, 420),
@@ -166,212 +624,1704 @@ class HighStreet:
             (900, 906),
             (1060, 1068),
             (1220, 1230),
-        ):
+        )):
             a, b = lens.floor(x0, 518), lens.floor(x1, 604)
             body.plate(
                 [
-                    (a.x - 0.01, joint, a.z),
-                    (a.x + 0.01, joint, a.z),
-                    (b.x + 0.01, joint, b.z),
-                    (b.x - 0.01, joint, b.z),
+                    (a.x - 0.009, joint, a.z),
+                    (a.x + 0.009, joint, a.z),
+                    (b.x + 0.009, joint, b.z),
+                    (b.x - 0.009, joint, b.z),
                 ],
                 "paving-joints",
                 UP,
             )
         body.finish("street")
 
+    # --- Roofs & side walls for realistic 3D townhouse massing. --------------------------------
+
+    def _pitched_roof(
+        self,
+        x0: float,
+        x1: float,
+        y_eave: float,
+        ridge_rise: float,
+        z_front: float,
+        z_back: float,
+        gable_part: str,
+        chimney_x: float,
+    ) -> None:
+        """Pitched slate roof with bevelled ridge beam, end gable walls, chimney stack & pots."""
+        body = self.part("roofs")
+        z_mid = (z_front + z_back) * 0.5
+        y_ridge = y_eave + ridge_rise
+        # Pitched slate prism swept along X
+        roof_prof = [
+            (y_eave - 0.04, z_front + 0.14),
+            (y_eave + 0.06, z_front + 0.14),
+            (y_ridge + 0.08, z_mid),
+            (y_eave + 0.06, z_back - 0.14),
+            (y_eave - 0.04, z_back - 0.14),
+            (y_eave - 0.04, z_front + 0.14),
+        ]
+        add_extruded_profile_x(body, x0 - 0.06, x1 + 0.06, roof_prof[:-1], "roof-slate", bevel_x=0.02)
+        # Bevelled ridge cap beam along top
+        add_bevel_box(
+            body,
+            (x0 - 0.07, y_ridge + 0.04, z_mid - 0.11),
+            (x1 + 0.07, y_ridge + 0.20, z_mid + 0.11),
+            "roof-ridge",
+            bevel=0.025,
+        )
+        # Triangular gable fills at left & right edges
+        for gx0, gx1 in ((x0, x0 + 0.22), (x1 - 0.22, x1)):
+            add_extruded_profile_x(
+                body,
+                gx0,
+                gx1,
+                [(y_eave, z_front), (y_ridge, z_mid), (y_eave, z_back)],
+                gable_part,
+                bevel_x=0.0,
+            )
+        # Brick chimney stack + stepped crown + twin turned terracotta chimney pots
+        ch_w, ch_d = 0.62, 0.44
+        ch_y0 = y_eave + 0.45
+        ch_y1 = y_ridge + 0.95
+        add_bevel_box(
+            body,
+            (chimney_x - ch_w / 2, ch_y0, z_mid - ch_d / 2),
+            (chimney_x + ch_w / 2, ch_y1, z_mid + ch_d / 2),
+            "brick",
+            bevel=0.018,
+        )
+        add_bevel_box(
+            body,
+            (chimney_x - ch_w / 2 - 0.05, ch_y1 - 0.08, z_mid - ch_d / 2 - 0.05),
+            (chimney_x + ch_w / 2 + 0.05, ch_y1 + 0.05, z_mid + ch_d / 2 + 0.05),
+            "stone",
+            bevel=0.015,
+        )
+        for dx in (-0.15, 0.15):
+            add_lathe(
+                body,
+                chimney_x + dx,
+                z_mid,
+                [
+                    (ch_y1 + 0.04, 0.082),
+                    (ch_y1 + 0.10, 0.070),
+                    (ch_y1 + 0.30, 0.062),
+                    (ch_y1 + 0.36, 0.078),
+                    (ch_y1 + 0.40, 0.072),
+                ],
+                "terracotta",
+                sides=10,
+                smooth=True,
+            )
+
+    def _upstairs_sash_window(
+        self,
+        x: float,
+        y: float,
+        w: float,
+        h: float,
+        *,
+        lit: bool,
+        curtains: bool = True,
+        header_stone: bool = True,
+        window_box: bool = False,
+        target: Body | None = None,
+    ) -> None:
+        """Sculpted Victorian upstairs sash window in pixel coordinates `(x, y, w, h)`,
+        with keyed stone header, bevelled sash frame, smoothly draped tie-back curtains,
+        corbelled stone sill, and optional planted timber window box."""
+        body, lens, wall = (self.buildings if target is None else target), self.lens, self.wall
+        # Stone header lintel with projecting keystone
+        if header_stone:
+            self.px_box(body, x - 11, y - 16, w + 22, 13, 0.055, 0.065, "stone", bevel=0.011)
+            self.px_box(body, x + w * 0.5 - 9, y - 20, 18, 19, 0.072, 0.075, "cornice", bevel=0.010)
+
+        # Outer moulded timber frame (bevelled surround)
+        frame_bar = 7
+        self.px_box(body, x - frame_bar, y - frame_bar, w + 2 * frame_bar, frame_bar + 2, 0.042, 0.05, "window-frame", 0.008)
+        self.px_box(body, x - frame_bar, y - frame_bar, frame_bar + 1, h + 2 * frame_bar, 0.042, 0.05, "window-frame", 0.008)
+        self.px_box(body, x + w - 1, y - frame_bar, frame_bar + 1, h + 2 * frame_bar, 0.042, 0.05, "window-frame", 0.008)
+        self.px_box(body, x - frame_bar, y + h - 1, w + 2 * frame_bar, frame_bar, 0.042, 0.05, "window-frame", 0.008)
+
+        # Warm glowing or dusk-blue glass backdrop (recessed cleanly behind frame)
+        pane_part = "window-glow" if lit else "dark-pane"
+        self.front(rect(x, y, w, h), 0.018, 0.015, pane_part, body=body)
+
+        # Smoothly sculpted draped curtains gathered gracefully toward each side
+        if lit and curtains:
+            z_curt = wall + 0.025
+            top_y = lens.at(x, y + 1, z_curt).y
+            bot_y = lens.at(x, y + h - 1, z_curt).y
+            px_m = lens.metres(z_curt)
+            for side in (-1, 1):
+                outer_x = lens.at(x + 1 if side < 0 else x + w - 1, y, z_curt).x
+                inward = -side  # +1 from left jamb, -1 from right jamb
+                # 3 smoothly undulating vertical pleats curving inward at top, pinched at tie-back (65% down)
+                for fold in range(3):
+                    spine: list[Point] = []
+                    rads: list[float] = []
+                    for step in range(7):
+                        t = step / 6.0  # 0=top, 1=bottom
+                        cy = top_y + (bot_y - top_y) * t
+                        # Graceful drape profile: fuller at top & hem, cinched at tie-back t=0.65
+                        pinch = 1.0 - 0.34 * math.exp(-((t - 0.65) / 0.24) ** 2)
+                        flare = 1.0 + 0.14 * (t ** 2)
+                        width_px = (5.0 + fold * 5.2) * pinch * flare
+                        fx = outer_x + inward * width_px * px_m
+                        fz = z_curt + 0.004 + (0.004 if fold % 2 == 0 else 0.0)
+                        spine.append((fx, cy, fz))
+                        rads.append((0.020 if fold == 2 else 0.017) * (0.88 + 0.16 * pinch))
+                    f_part = "curtain" if fold % 2 == 0 else "curtain-fold"
+                    add_tube(body, spine, rads, f_part, sides=6, smooth=True)
+                # Subtle brass curtain tie-back band at 65% height
+                ty = top_y + (bot_y - top_y) * 0.65
+                add_tube(
+                    body,
+                    [
+                        (outer_x, ty, z_curt + 0.004),
+                        (outer_x + inward * 12.5 * px_m, ty - 0.01, z_curt + 0.020),
+                    ],
+                    0.005,
+                    "brass",
+                    sides=6,
+                )
+
+        # Sash meeting rail (classic Victorian 40/60 proportion so lower pane frames interior cleanly)
+        self.px_box(body, x, y + h * 0.38, w, 5.2, 0.036, 0.016, "window-frame", 0.005)
+        self.px_box(body, x + w * 0.5 - 2, y, 4, h, 0.033, 0.014, "window-frame", 0.004)
+
+        # Deep bevelled stone sill supported by twin sculpted corbel brackets
+        self.px_box(body, x - 14, y + h + 2, w + 28, 10, 0.095, 0.11, "sill", bevel=0.012)
+        for cx in (x - 4, x + w - 6):
+            self.px_box(body, cx, y + h + 11, 10, 12, 0.072, 0.08, "stone-shade", bevel=0.008)
+            self.px_box(body, cx + 1.5, y + h + 21, 7, 7, 0.045, 0.05, "stone-shade", bevel=0.006)
+
+        # Optional charming wooden window box with sculpted curved leaves & small blooms
+        if window_box:
+            bx0 = lens.at(x - 2, y + h + 2, wall + 0.095).x
+            bx1 = lens.at(x + w + 2, y + h + 2, wall + 0.095).x
+            by_bot = lens.at(x, y + h + 2, wall + 0.095).y
+            by_top = by_bot + 0.115
+            add_bevel_box(body, (bx0, by_bot, wall + 0.02), (bx1, by_top, wall + 0.135), "fretboard", bevel=0.008)
+            add_bevel_box(body, (bx0 - 0.012, by_top - 0.022, wall + 0.02), (bx1 + 0.012, by_top + 0.006, wall + 0.148), "guitar", bevel=0.006)
+            # Sculpted mound of leafy foliage + trailing ivy leaves
+            n_clumps = 7
+            for i in range(n_clumps):
+                u = (i + 0.5) / n_clumps
+                lx = bx0 + 0.05 + (bx1 - bx0 - 0.10) * u
+                ly = by_top + 0.035 + 0.024 * math.sin(i * 1.9)
+                lz = wall + 0.088 + 0.018 * math.cos(i * 2.3)
+                add_ellipsoid(
+                    body,
+                    (lx, ly, lz),
+                    (0.052, 0.042 + 0.012 * (i % 2), 0.045),
+                    "leaf" if i % 2 == 0 else "stem",
+                    u_segs=8,
+                    v_segs=5,
+                    rot_xyz=(10, (i - 3) * 14, (i % 3 - 1) * 12),
+                )
+            # Three warm blossoms peeking from the greenery
+            for u, part in ((0.22, "poster-red"), (0.52, "sign-gold"), (0.80, "poster-red")):
+                fx = bx0 + 0.06 + (bx1 - bx0 - 0.12) * u
+                add_ellipsoid(body, (fx, by_top + 0.068, wall + 0.122), (0.018, 0.016, 0.016), part, u_segs=7, v_segs=4)
+
     # --- The music shop. -----------------------------------------------------------------------
 
     def music_shop(self) -> None:
-        """The music shop's stucco front, its cornice, and its green shopfront: the fascia with
-        its name, the frame round it, and the lit window with three guitars in it."""
+        """The music shop's stucco front with upper sash windows, stepped Victorian cornice and
+        corbels, green shopfront with fascia and lit guitar window, plus pitched roof and side wall."""
         room, lens, wall, body = self.room, self.lens, self.wall, self.buildings
-        body.hull(lens.box(ROW_LEFT, -200, 620 - ROW_LEFT, 718, wall, BUILDING_DEPTH), "stucco")
-        self.front(
-            rect(ROW_LEFT - 6, 160, 620 - ROW_LEFT + 6, 12), 0.08, 0.08 + BUILDING_DEPTH, "cornice"
+        x_left = lens.at(ROW_LEFT, 518, wall).x
+        x_right = lens.at(620, 518, wall).x
+        y_eave = lens.at(640, -140, wall).y
+
+        # Main 3D stucco townhouse volume (full architectural depth)
+        body.hull(box((x_left, 0.0, wall - BUILDING_DEPTH), (x_right, y_eave, wall)), "stucco")
+
+        # Pitched slate roof & chimney stack (visible in overview & adds real 3D silhouette)
+        self._pitched_roof(
+            x_left,
+            x_right,
+            y_eave,
+            ridge_rise=1.35,
+            z_front=wall,
+            z_back=wall - BUILDING_DEPTH,
+            gable_part="stucco",
+            chimney_x=x_left + 0.72,
         )
-        self.front(rect(170, 180, 430, 338), 0.05, 0.05, "shopfront")
+
+        # Left side wall details (visible down the left side street!)
+        side_x = x_left
+        # Stone plinth along left side wall
+        add_bevel_box(
+            body, (side_x - 0.04, 0.0, wall - BUILDING_DEPTH), (side_x + 0.01, 0.42, wall), "stone", 0.012
+        )
+        # Side cornice return continuing down the side street
+        add_bevel_box(
+            body,
+            (side_x - 0.08, lens.at(ROW_LEFT, 172, wall).y, wall - BUILDING_DEPTH),
+            (side_x + 0.02, lens.at(ROW_LEFT, 158, wall).y, wall + 0.08),
+            "cornice",
+            0.014,
+        )
+        # Side wall windows down the left alley (alternating lit & dark)
+        for i, sz in enumerate((wall - 1.8, wall - 4.1, wall - 6.2)):
+            lit = i == 0
+            add_bevel_box(body, (side_x - 0.03, 2.65, sz - 0.38), (side_x + 0.01, 3.55, sz + 0.38), "window-frame", 0.008)
+            body.hull(
+                box((side_x - 0.036, 2.72, sz - 0.31), (side_x - 0.02, 3.48, sz + 0.31)),
+                "window-glow" if lit else "dark-pane",
+            )
+            add_bevel_box(body, (side_x - 0.09, 2.57, sz - 0.44), (side_x + 0.01, 2.65, sz + 0.44), "sill", 0.01)
+
+        # Upper-storey architectural detailing on the Music Shop front (x=150..620, y=0..160)
+        # Subtle corner quoins on left edge of stucco upper facade
+        for q_idx, qy in enumerate(range(14, 154, 24)):
+            qw = 22 if q_idx % 2 == 0 else 15
+            self.px_chamfer(body, ROW_LEFT - 1, qy, qw, 18, 0.022, 0.03, "stucco-trim", bevel=0.007)
+        # Subtle recessed stucco band near top of view (framing the upper story)
+        self.px_box(body, ROW_LEFT - 4, -8, 620 - ROW_LEFT + 4, 14, 0.045, 0.06, "cornice", bevel=0.01)
+
+        # Two handsome upstairs sash windows above the Music Shop (in their own tight-AABB mesh):
+        upper = self.part("music-shop-upper")
+        self._upstairs_sash_window(252, 30, 86, 102, lit=False, curtains=False, target=upper)
+        # Subtle pulled-up dark Venetian blind valance inside the dark left window (calm behind UI)
+        for slat_y in (33, 39, 45):
+            upper.hull(lens.box(254, slat_y, 82, 3.2, wall + 0.024, 0.008), "iron")
+        self._upstairs_sash_window(464, 30, 86, 102, lit=True, curtains=True, target=upper)
+        # Cozy interior silhouette inside Music Shop upstairs right window: hanging lamp + fern/guitar corner
+        z_u = wall + 0.023
+        ul_x = lens.at(507, 50, z_u).x
+        ul_top = lens.at(507, 30, z_u).y
+        ul_sh = lens.at(507, 52, z_u).y
+        add_tube(upper, [(ul_x, ul_top, z_u), (ul_x, ul_sh + 0.03, z_u)], 0.0035, "silhouette", sides=5)
+        add_lathe(
+            upper,
+            ul_x,
+            z_u,
+            [(ul_sh, 0.072), (ul_sh + 0.044, 0.042), (ul_sh + 0.056, 0.014)],
+            "silhouette",
+            sides=10,
+            smooth=True,
+        )
+        # Silhouette of a standing acoustic guitar leaning gently in the lower-left of the upstairs room
+        px_u = lens.metres(z_u)
+        gp = lens.at(494, 122, z_u)
+        add_ellipsoid(upper, (gp.x, gp.y, z_u), (11 * px_u, 13 * px_u, 0.005), "silhouette", u_segs=10, v_segs=4, rot_xyz=(0, 0, -12))
+        add_tube(
+            upper,
+            [tuple(lens.at(494, 118, z_u)), tuple(lens.at(486, 84, z_u))],
+            [3.2 * px_u, 2.4 * px_u],
+            "silhouette",
+            sides=6,
+        )
+        add_ellipsoid(
+            upper, tuple(lens.at(485, 81, z_u)), (4.5 * px_u, 5.5 * px_u, 0.005), "silhouette", u_segs=8, v_segs=4, rot_xyz=(0, 0, -12)
+        )
+
+        # Sculpted stepped Victorian cornice separating upper floor from shopfront (y=154..174)
+        y_c_bot = lens.at(640, 174, wall).y
+        y_c_mid = lens.at(640, 165, wall).y
+        y_c_top = lens.at(640, 155, wall).y
+        cornice_prof = [
+            (y_c_bot, wall - 0.02),
+            (y_c_bot, wall + 0.065),
+            (y_c_mid - 0.015, wall + 0.09),
+            (y_c_mid + 0.015, wall + 0.13),
+            (y_c_top, wall + 0.145),
+            (y_c_top + 0.02, wall + 0.12),
+            (y_c_top + 0.02, wall - 0.02),
+        ]
+        add_extruded_profile_x(body, x_left - 0.05, x_right + 0.01, cornice_prof, "cornice", bevel_x=0.014)
+        # Subtle cornice soffit dentil blocks (clean crisp hulls to keep triangle count lean)
+        for dx_px in range(166, 608, 22):
+            body.hull(lens.box(dx_px, 172, 9, 6, wall + 0.072, 0.035), "cornice-deep")
+        # Carved console brackets supporting each end of the shopfront cornice
+        for bx_px in (160, 598):
+            self.px_box(body, bx_px, 174, 16, 26, 0.095, 0.10, "cornice", bevel=0.01)
+            self.px_box(body, bx_px + 2, 198, 12, 16, 0.068, 0.07, "cornice-deep", bevel=0.008)
+
+        # --- Green Victorian Shopfront (x=170..600, y=180..518) ---
+        # Base shopfront timber carcass (recessed slightly around display window so window has depth)
+        # Top spandrel behind fascia
+        self.px_box(body, 170, 180, 430, 82, 0.058, 0.062, "shopfront", bevel=0.006)
+        # Left pilaster zone, middle pier between window & door, right pier beside door
+        self.px_box(body, 170, 260, 26, 258, 0.062, 0.066, "shopfront", bevel=0.006)
+        self.px_box(body, 396, 260, 42, 258, 0.062, 0.066, "shopfront", bevel=0.006)
+        self.px_box(body, 562, 260, 38, 258, 0.062, 0.066, "shopfront", bevel=0.006)
+        # Stallriser below the shop window
+        self.px_box(body, 194, 462, 204, 56, 0.062, 0.066, "shopfront", bevel=0.006)
+
+        # Granite base plinth under the shopfront (left, under window, right)
+        for px0, pw in ((168, 268), (562, 40)):
+            self.px_box(body, px0, 505, pw, 13, 0.078, 0.082, "step", bevel=0.008)
+
+        # Three sculpted timber pilasters framing left, center-divider, and right of shopfront
+        for px, pw in ((170, 18), (408, 22), (576, 24)):
+            # Pilaster plinth block
+            self.px_box(body, px - 2, 488, pw + 4, 20, 0.086, 0.032, "shopfront-deep", bevel=0.007)
+            # Pilaster shaft
+            self.px_box(body, px, 242, pw, 248, 0.078, 0.024, "shopfront", bevel=0.006)
+            # Recessed vertical flute channel inside shaft
+            self.px_box(body, px + 5, 256, pw - 10, 220, 0.082, 0.008, "shopfront-deep", bevel=0.004)
+            # Moulded pilaster capital under fascia
+            self.px_box(body, px - 3, 234, pw + 6, 12, 0.094, 0.04, "shopfront-deep", bevel=0.007)
+
+        # Outer dark ink architectural frame moulding (faithful to STYLE.md frame accent)
         for points in border(170, 180, 430, 338, 4):
-            self.front(points, 0.06, 0.01, "frame")
-        self.front(rect(180, 190, 410, 44), 0.1, 0.05, "fascia")
+            self.front(points, 0.068, 0.014, "frame")
+
+        # --- Fascia signboard & twin vintage brass gooseneck lamps ---
+        # Moulded surround frame around the fascia
+        self.px_box(body, 176, 184, 418, 54, 0.088, 0.045, "shopfront-deep", bevel=0.009)
+        # Main deep slate-green fascia board
+        self.px_box(body, 181, 189, 408, 44, 0.104, 0.03, "fascia", bevel=0.007)
+        # Crisp gold pinstriped border lines top & bottom of fascia
+        for row_y in (193, 228):
+            body.hull(lens.box(189, row_y, 392, 2.2, wall + 0.108, 0.006), "sign-gold")
+        # Decorative brass corner medallions flanking the fascia lettering
+        for mx in (204, 566):
+            p = lens.at(mx, 211, wall + 0.108)
+            add_ellipsoid(body, (p.x, p.y, p.z), (0.022, 0.022, 0.010), "brass", u_segs=8, v_segs=4)
+
         room.sign(
             "shop-name",
             "MUSIC SHOP",
             "sign-gold",
             20 * lens.metres(wall),
-            tuple(lens.at(385, 213, wall + 0.102)),
+            tuple(lens.at(385, 213, wall + 0.108)),
             spacing=1.5,
         )
-        self.front(rect(196, 262, 200, 200), 0.052, 0.01, "window-glow")
-        for x, y, w, h in (
-            (192, 258, 208, 5),
-            (192, 459, 208, 5),
-            (192, 258, 5, 206),
-            (395, 258, 5, 206),
-        ):
-            self.front(rect(x, y, w, h), 0.07, 0.02, "frame")
-        self.front(rect(188, 462, 216, 8), 0.1, 0.06, "sill")
-        for cx, top in ((231, 300), (281, 290), (331, 305)):
-            self.guitar(cx, top, 420)
-        # A card in the window's corner: strings for sale.
-        self.front(rect(346, 432, 44, 22), 0.064, 0.004, "card")
+
+        # Twin vintage brass gooseneck shop lamps above fascia (in their own tight-AABB mesh)
+        lamps = self.part("music-shop-lamps")
+        for lx_px in (246, 524):
+            self._gooseneck_lamp(lx_px, 186, target=lamps)
+
+        # --- Recessed Lit Display Window (x=196..396, y=262..462) in its own tight-AABB mesh ---
+        win = self.part("music-shop-window")
+        z_back = wall + 0.020
+        w_left, w_top = lens.at(196, 262, z_back)[:2]
+        w_right, w_bot = lens.at(396, 462, z_back)[:2]
+        # Warm glowing interior back panel
+        win.plate(
+            [(w_left, w_bot, z_back), (w_right, w_bot, z_back),
+             (w_right, w_top, z_back), (w_left, w_top, z_back)],
+            "window-glow",
+            (0, 0, 1),
+        )
+        # Interior top & side reveals in warmer amber tone
+        reveal_front = wall + 0.075
+        win.plate(
+            [(w_left, w_bot, z_back), (w_left, w_top, z_back),
+             (w_left, w_top, reveal_front), (w_left, w_bot, reveal_front)],
+            "window-inner",
+            (1, 0, 0),
+        )
+        win.plate(
+            [(w_right, w_bot, reveal_front), (w_right, w_top, reveal_front),
+             (w_right, w_top, z_back), (w_right, w_bot, z_back)],
+            "window-inner",
+            (-1, 0, 0),
+        )
+        win.plate(
+            [(w_left, w_top, z_back), (w_right, w_top, z_back),
+             (w_right, w_top, reveal_front), (w_left, w_top, reveal_front)],
+            "window-inner",
+            (0, -1, 0),
+        )
+        # Interior warm wood display floor / riser shelf at bottom of window
+        shelf_top = lens.at(296, 448, z_back).y
+        add_bevel_box(
+            win,
+            (w_left + 0.01, w_bot, z_back),
+            (w_right - 0.01, shelf_top, wall + 0.068),
+            "fretboard",
+            bevel=0.006,
+        )
+        # Wooden hanging batten bar across upper interior where guitars hang
+        batten_y = lens.at(296, 294, z_back).y
+        add_bevel_box(
+            win,
+            (w_left + 0.04, batten_y - 0.025, z_back),
+            (w_right - 0.04, batten_y + 0.025, z_back + 0.022),
+            "guitar",
+            bevel=0.005,
+        )
+
+        # Bevelled outer timber window surround frame & upper transom mullion bar
+        self.px_box(win, 190, 255, 212, 9, 0.084, 0.066, "frame", bevel=0.008)
+        self.px_box(win, 190, 458, 212, 7, 0.084, 0.066, "frame", bevel=0.007)
+        self.px_box(win, 190, 255, 8, 210, 0.084, 0.066, "frame", bevel=0.007)
+        self.px_box(win, 394, 255, 8, 210, 0.084, 0.066, "frame", bevel=0.007)
+        # Delicate Victorian upper transom bar & corner spandrel brackets inside top of window
+        self.px_box(win, 196, 281, 200, 3.5, 0.078, 0.016, "frame", bevel=0.003)
+        for bx in (260, 332):
+            self.px_box(win, bx, 262, 3.5, 21, 0.078, 0.016, "frame", bevel=0.003)
+
+        # Deep chamfered stone/timber window sill with subtle brackets underneath
+        self.px_box(win, 184, 463, 224, 10, 0.118, 0.095, "sill", bevel=0.011)
+        for sx in (196, 386):
+            self.px_box(win, sx, 472, 10, 10, 0.088, 0.04, "cornice-deep", bevel=0.006)
+
+        # Two bevelled recessed stallriser timber panels under the shop window
+        for sx0 in (198, 298):
+            self.px_box(body, sx0, 476, 94, 28, 0.070, 0.014, "shopfront-deep", bevel=0.005)
+            self.px_box(body, sx0 + 7, 481, 80, 18, 0.075, 0.010, "shopfront", bevel=0.005)
+
+        # --- THREE sculpted 3D hero guitars hanging inside the display window ---
+        self._sculpted_guitar(228, 298, 424, style="acoustic", body_part="guitar-spruce", rim_part="guitar", yaw_deg=14, target=win)
+        self._sculpted_guitar(284, 287, 424, style="acoustic", body_part="guitar", rim_part="fretboard", yaw_deg=-10, target=win)
+        self._sculpted_guitar(340, 303, 424, style="electric", body_part="guitar-red", rim_part="headstock", yaw_deg=-15, target=win)
+
+        # Miniature vintage practice amp tucked in the left window corner (on the display shelf)
+        amp_x = lens.at(214, 448, z_back + 0.03).x
+        add_bevel_box(
+            win,
+            (amp_x - 0.10, shelf_top, z_back + 0.006),
+            (amp_x + 0.10, shelf_top + 0.15, z_back + 0.048),
+            "iron",
+            bevel=0.008,
+        )
+        add_bevel_box(
+            win,
+            (amp_x - 0.082, shelf_top + 0.018, z_back + 0.044),
+            (amp_x + 0.082, shelf_top + 0.108, z_back + 0.052),
+            "pavement",
+            bevel=0.004,
+        )
+        add_bevel_box(
+            win,
+            (amp_x - 0.082, shelf_top + 0.115, z_back + 0.045),
+            (amp_x + 0.082, shelf_top + 0.138, z_back + 0.052),
+            "brass",
+            bevel=0.003,
+        )
+        # Tiny leather carry handle on top of amp & 3 control knobs
+        add_tube(
+            win,
+            [
+                (amp_x - 0.048, shelf_top + 0.148, z_back + 0.028),
+                (amp_x - 0.042, shelf_top + 0.168, z_back + 0.028),
+                (amp_x + 0.042, shelf_top + 0.168, z_back + 0.028),
+                (amp_x + 0.048, shelf_top + 0.148, z_back + 0.028),
+            ],
+            0.0055,
+            "iron-dark",
+            sides=5,
+        )
+        for kdx in (-0.045, 0.0, 0.045):
+            add_ellipsoid(
+                win, (amp_x + kdx, shelf_top + 0.126, z_back + 0.053), (0.007, 0.007, 0.005), "iron-dark", u_segs=6, v_segs=3
+            )
+
+        # Framed easel "STRINGS" display card in the window's lower-right corner
+        self.px_box(win, 344, 430, 48, 25, 0.068, 0.014, "frame", bevel=0.005)
+        self.px_box(win, 347, 433, 42, 19, 0.071, 0.008, "card", bevel=0.003)
         room.sign(
             "shop-strings",
             "STRINGS",
             "poster-red",
-            9 * lens.metres(wall),
-            tuple(lens.at(368, 443, wall + 0.066)),
+            8.8 * lens.metres(wall),
+            tuple(lens.at(368, 443, wall + 0.074)),
             spacing=1.1,
         )
 
-    def guitar(self, cx: float, top: float, bottom: float) -> None:
-        """A guitar hanging in the shop window, head up, between pixel rows `top` and `bottom`."""
-        z = self.wall + 0.06
-        length = bottom - top
-        neck = top + 0.12 * length
-        waist = top + 0.62 * length
-        self.front(rect(cx - 5, top, 10, 0.12 * length), 0.06, 0.004, "fretboard")
-        self.front(rect(cx - 3, neck, 6, waist - neck), 0.06, 0.004, "fretboard")
-        lower, upper = 0.24 * length, 0.17 * length
-        for cy, r in ((bottom - lower / 1.2, lower / 1.2), (waist - upper / 2.4, upper / 1.6)):
-            self.buildings.hull(
-                self.lens.outline(ellipse(cx, cy, r * 0.75, r, sides=10), z - 0.002, 0.006),
-                "guitar",
-            )
-        self.buildings.hull(
-            self.lens.outline(
-                ellipse(cx, bottom - lower / 1.2 - 0.25 * lower, 3, 3, sides=6), z + 0.001, 0.002
-            ),
-            "fretboard",
+    def _gooseneck_lamp(self, x_px: float, y_px: float, target: Body | None = None) -> None:
+        """Vintage curved brass gooseneck lamp mounted above the music shop fascia."""
+        body, lens, wall = (self.buildings if target is None else target), self.lens, self.wall
+        mount = lens.at(x_px, y_px, wall + 0.088)
+        # Circular brass wall rose mount
+        add_ellipsoid(body, (mount.x, mount.y, mount.z), (0.026, 0.026, 0.014), "brass", u_segs=10, v_segs=5)
+        # Graceful arched gooseneck tube curving up, out, and down toward the fascia
+        spine = [
+            (mount.x, mount.y, mount.z),
+            (mount.x, mount.y + 0.03, mount.z + 0.045),
+            (mount.x, mount.y + 0.055, mount.z + 0.105),
+            (mount.x, mount.y + 0.042, mount.z + 0.160),
+            (mount.x, mount.y + 0.005, mount.z + 0.180),
+        ]
+        add_tube(body, spine, 0.008, "brass", sides=8, smooth=True)
+        # Turned flared enamel green shade (with brass collar) & warm glowing bulb
+        sx, sy, sz = spine[-1]
+        add_lathe(
+            body,
+            sx,
+            sz,
+            [
+                (sy - 0.056, 0.092),
+                (sy - 0.038, 0.076),
+                (sy - 0.012, 0.042),
+                (sy + 0.016, 0.018),
+            ],
+            "shopfront-deep",
+            sides=12,
+            smooth=True,
+        )
+        add_lathe(
+            body,
+            sx,
+            sz,
+            [(sy - 0.060, 0.094), (sy - 0.052, 0.092)],
+            "brass",
+            sides=12,
+            smooth=True,
+        )
+        add_ellipsoid(body, (sx, sy - 0.058, sz), (0.030, 0.028, 0.030), "bulb", u_segs=10, v_segs=5)
+
+    def _sculpted_guitar(
+        self,
+        cx_px: float,
+        top_px: float,
+        bottom_px: float,
+        *,
+        style: str,
+        body_part: str,
+        rim_part: str,
+        yaw_deg: float = 0.0,
+        target: Body | None = None,
+    ) -> None:
+        """A genuinely 3D sculpted guitar hanging inside the display window, with smooth curved
+        figure-8 acoustic or single-cutaway electric silhouette, bevelled rim, neck, headstock,
+        six brass tuning pegs, bridge, rosette/pickups, and hanging wall hook."""
+        body, lens, wall = (self.buildings if target is None else target), self.lens, self.wall
+        z_mid = wall + 0.048
+        top_pt = lens.at(cx_px, top_px, z_mid)
+        bot_pt = lens.at(cx_px, bottom_px, z_mid)
+        total_h = top_pt.y - bot_pt.y
+        cx, y_bot = top_pt.x, bot_pt.y
+
+        # Local guitar transform (rotated gently around Y axis by `yaw_deg` for 3D depth)
+        ang = math.radians(yaw_deg)
+        ca, sa = math.cos(ang), math.sin(ang)
+
+        def gx(lx: float, ly: float, lz: float) -> Point:
+            return (cx + lx * ca + lz * sa, y_bot + ly, z_mid - lx * sa + lz * ca)
+
+        # Wall hanger hook behind the headstock
+        hook_y = total_h * 0.96
+        add_tube(
+            body,
+            [(cx, y_bot + hook_y, wall + 0.02), (cx, y_bot + hook_y, z_mid + 0.012)],
+            0.005,
+            "iron",
+            sides=6,
         )
 
+        # Dimensions proportional to total height (~0.85–0.95 m)
+        body_h = total_h * 0.50
+        neck_y0 = body_h * 0.94
+        neck_y1 = total_h * 0.87
+        head_y1 = total_h * 1.00
+        thick = 0.038 if style == "acoustic" else 0.026
+
+        # Silky-smooth guitar contour built via Catmull-Rom spline over classic luthier control points!
+        # Coordinates are (x_metres, y_fraction_of_body_h) going CCW starting at bottom center.
+        if style == "acoustic":
+            # Classic dreadnought / concert figure-8: full circular bottom, smooth waist, rounded shoulders
+            ctrl = [
+                (0.000, 0.00),
+                (0.082, 0.03),
+                (0.146, 0.14),
+                (0.166, 0.29),
+                (0.145, 0.43),
+                (0.100, 0.56),  # graceful pinched waist
+                (0.126, 0.72),  # rounded upper bout
+                (0.116, 0.86),
+                (0.068, 0.96),
+                (0.000, 1.00),
+                (-0.068, 0.96),
+                (-0.116, 0.86),
+                (-0.126, 0.72),
+                (-0.100, 0.56),
+                (-0.145, 0.43),
+                (-0.166, 0.29),
+                (-0.146, 0.14),
+                (-0.082, 0.03),
+            ]
+        else:
+            # Classic single-cutaway electric (Les Paul silhouette): lush rounded lower bout,
+            # classic bass upper bout on left, crisp curved Florentine cutaway horn on right!
+            ctrl = [
+                (0.000, 0.00),
+                (0.082, 0.03),
+                (0.142, 0.15),
+                (0.158, 0.30),
+                (0.136, 0.45),
+                (0.096, 0.57),  # waist
+                (0.120, 0.73),  # outer treble horn edge
+                (0.106, 0.85),  # horn tip
+                (0.072, 0.78),  # cutaway inner dip
+                (0.032, 0.93),  # neck joint treble side
+                (0.000, 0.99),  # neck heel center
+                (-0.064, 0.97),  # full rounded bass upper bout
+                (-0.114, 0.87),
+                (-0.124, 0.73),
+                (-0.096, 0.57),
+                (-0.136, 0.45),
+                (-0.158, 0.30),
+                (-0.142, 0.15),
+                (-0.082, 0.03),
+            ]
+
+        def catmull_loop(pts: Sequence[tuple[float, float]], subdiv: int = 2) -> list[tuple[float, float]]:
+            n = len(pts)
+            out: list[tuple[float, float]] = []
+            for i in range(n):
+                p0 = pts[(i - 1) % n]
+                p1 = pts[i]
+                p2 = pts[(i + 1) % n]
+                p3 = pts[(i + 2) % n]
+                for s in range(subdiv):
+                    t = s / subdiv
+                    t2, t3 = t * t, t * t * t
+                    cx_i = 0.5 * (
+                        (2 * p1[0])
+                        + (-p0[0] + p2[0]) * t
+                        + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2
+                        + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3
+                    )
+                    cy_i = 0.5 * (
+                        (2 * p1[1])
+                        + (-p0[1] + p2[1]) * t
+                        + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2
+                        + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3
+                    )
+                    out.append((cx_i, cy_i * body_h))
+            return out
+
+        contour = catmull_loop(ctrl, subdiv=2)
+
+        # Loft ONE closed watertight 3D guitar body (guaranteed outward normals!) with arched front pole
+        body_cy = body_h * 0.48
+        rings: list[list[Point]] = []
+        for z_off, shrink in (
+            (-thick * 0.50, 0.88),
+            (-thick * 0.34, 1.0),
+            (thick * 0.34, 1.0),
+            (thick * 0.50, 0.91),
+        ):
+            rings.append([
+                gx(px * shrink, body_cy + (py - body_cy) * shrink, z_off)
+                for px, py in contour
+            ])
+        body_faces = add_loft(
+            body,
+            rings,
+            rim_part,
+            cap_start=True,
+            cap_end=True,
+            pole_start=gx(0.0, body_cy, -thick * 0.54),
+            pole_end=gx(0.0, body_cy, thick * 0.54),
+            smooth=True,
+        )
+        # Paint front bevel + arched front soundboard with `body_part` while keeping side rim `rim_part`
+        front_slot = _ensure_slot(body, body_part)
+        front_dir = blender((sa, 0.0, ca)).normalized()
+        for f in body_faces:
+            if f.normal.dot(front_dir) > 0.35:
+                f.material_index = front_slot
+
+        # Front face details (z = thick * 0.54)
+        zf = thick * 0.54
+
+        def disc_on_face(
+            lx: float, ly: float, rx: float, ry: float, z0: float, z1: float, part: str, sides: int = 20
+        ) -> None:
+            r0 = [gx(lx + rx * math.cos(2 * math.pi * i / sides), ly + ry * math.sin(2 * math.pi * i / sides), z0) for i in range(sides)]
+            r1 = [gx(lx + rx * 0.94 * math.cos(2 * math.pi * i / sides), ly + ry * 0.94 * math.sin(2 * math.pi * i / sides), z1) for i in range(sides)]
+            add_loft(
+                body,
+                [r0, r1],
+                part,
+                cap_start=True,
+                cap_end=True,
+                pole_start=gx(lx, ly, z0),
+                pole_end=gx(lx, ly, z1),
+                smooth=False,
+            )
+
+        if style == "acoustic":
+            # Silky-smooth 20-sided circular cream rosette ring + dark soundhole!
+            sh_y = body_h * 0.62
+            disc_on_face(0.0, sh_y, 0.044, 0.044, zf - 0.002, zf + 0.004, "card", sides=20)
+            disc_on_face(0.0, sh_y, 0.035, 0.035, zf + 0.002, zf + 0.007, "soundhole", sides=20)
+            # Bridge & bone saddle
+            br_y = body_h * 0.28
+            body.hull(
+                [gx(dx, br_y + dy, zf + dz) for dx in (-0.056, 0.056) for dy in (-0.012, 0.012) for dz in (-0.002, 0.010)],
+                "headstock",
+            )
+            body.hull(
+                [gx(dx, br_y + dy, zf + dz) for dx in (-0.040, 0.040) for dy in (-0.003, 0.003) for dz in (0.008, 0.013)],
+                "strings",
+            )
+        else:
+            # Sleek tucked cream pickguard sitting cleanly INSIDE the electric body contour!
+            disc_on_face(0.046, body_h * 0.49, 0.028, 0.055, zf - 0.002, zf + 0.004, "card", sides=16)
+            for py_frac in (0.44, 0.66):
+                py = body_h * py_frac
+                body.hull(
+                    [gx(dx, py + dy, zf + dz) for dx in (-0.035, 0.035) for dy in (-0.013, 0.013) for dz in (-0.002, 0.010)],
+                    "soundhole",
+                )
+            # Tune-o-matic brass bridge & tailpiece
+            br_y = body_h * 0.28
+            body.hull(
+                [gx(dx, br_y + dy, zf + dz) for dx in (-0.042, 0.042) for dy in (-0.007, 0.007) for dz in (-0.002, 0.009)],
+                "brass",
+            )
+            # 3 brass tone/volume knobs neatly tucked inside the lower-right bout
+            for kx, ky in ((0.062, 0.20), (0.084, 0.27), (0.046, 0.29)):
+                disc_on_face(kx, body_h * ky, 0.0095, 0.0095, zf, zf + 0.008, "brass", sides=10)
+
+        # Tapered sculpted guitar neck + dark fretboard + nut + fine strings
+        body.hull(
+            [
+                gx(sx * (0.023 if y == neck_y0 else 0.016), y, dz)
+                for y in (neck_y0, neck_y1)
+                for sx in (-1, 1)
+                for dz in (-0.008, zf + 0.006)
+            ],
+            "fretboard",
+        )
+        # Ivory nut at top of fretboard
+        body.hull(
+            [gx(dx, neck_y1 + dy, zf + dz) for dx in (-0.017, 0.017) for dy in (-0.003, 0.003) for dz in (0.003, 0.010)],
+            "strings",
+        )
+        # Two delicate outer string threads so the dark fretboard still reads crisply
+        for s_off in (-0.007, 0.007):
+            add_tube(
+                body,
+                [gx(s_off * 1.4, body_h * 0.28, zf + 0.010), gx(s_off, neck_y1, zf + 0.010)],
+                0.0018,
+                "strings",
+                sides=4,
+            )
+
+        # Tapered headstock + 6 brass tuning pegs (3 per side)
+        body.hull(
+            [
+                gx(sx * (0.018 if y == neck_y1 else 0.029), y, dz)
+                for y in (neck_y1, head_y1)
+                for sx in (-1, 1)
+                for dz in (-0.006, 0.012)
+            ],
+            "headstock",
+        )
+        for p_idx in range(3):
+            py = neck_y1 + (head_y1 - neck_y1) * (0.24 + 0.27 * p_idx)
+            hw = 0.018 + 0.011 * (0.24 + 0.27 * p_idx)
+            for s in (-1, 1):
+                add_ellipsoid(
+                    body,
+                    gx(s * (hw + 0.013), py, 0.003),
+                    (0.010, 0.007, 0.007),
+                    "brass-bright",
+                    u_segs=6,
+                    v_segs=4,
+                )
+
     def shop_door(self) -> None:
-        """`hit_shop`: the music shop's door, its lit glass, its handle and its step."""
+        """`hit_shop`: the music shop's sculpted Victorian door, bevelled architrave frame,
+        recessed paned glass with hanging OPEN sign, curved brass pull handle, kickplate & step."""
         lens, wall = self.lens, self.wall
         door = self.room.body()
-        door.hull(lens.box(436, 258, 128, 260, wall + 0.08, 0.03), "frame")
-        door.hull(lens.box(440, 262, 120, 256, wall + 0.1, 0.02), "door")
-        door.hull(lens.box(456, 280, 88, 110, wall + 0.104, 0.004), "door-glass")
-        for x, y, w, h in (
-            (456, 280, 88, 4),
-            (456, 386, 88, 4),
-            (456, 280, 4, 110),
-            (540, 280, 4, 110),
-            (498, 280, 4, 110),
-        ):
-            door.hull(lens.box(x, y, w, h, wall + 0.108, 0.006), "door")
-        door.hull(lens.box(456, 404, 88, 96, wall + 0.104, 0.004), "fascia")
-        door.hull(lens.box(530, 400, 6, 34, wall + 0.12, 0.02), "brass")
-        # The sign hung inside the glass: OPEN.
-        door.hull(lens.box(474, 330, 52, 22, wall + 0.106, 0.002), "card")
+
+        # Bevelled outer architrave frame (strictly inside x=436..564, y=258..518)
+        self.px_box(door, 436, 256, 128, 10, 0.092, 0.048, "frame", bevel=0.008)
+        self.px_box(door, 436, 258, 9, 260, 0.088, 0.045, "frame", bevel=0.007)
+        self.px_box(door, 555, 258, 9, 260, 0.088, 0.045, "frame", bevel=0.007)
+
+        # Main bevelled dark-green door leaf
+        self.px_box(door, 444, 265, 112, 251, 0.098, 0.032, "door", bevel=0.006)
+
+        # Recessed warm-glowing upper glazing (x=456..544, y=279..390)
+        self.px_box(door, 453, 276, 94, 117, 0.103, 0.014, "shopfront-deep", bevel=0.005)
+        door.hull(lens.box(457, 280, 86, 109, wall + 0.105, 0.006), "door-glass")
+
+        # Slender bevelled Victorian glazing bars (2x2 pane cross)
+        self.px_box(door, 456, 332, 88, 3.8, 0.111, 0.010, "door", bevel=0.003)
+        self.px_box(door, 498, 280, 4.0, 109, 0.111, 0.010, "door", bevel=0.003)
+
+        # Charming hanging "OPEN" plaque with dark frame, hanging cord & brass button hook
+        self.px_box(door, 472, 328, 56, 26, 0.112, 0.008, "frame", bevel=0.004)
+        self.px_box(door, 475, 331, 50, 20, 0.115, 0.005, "card", bevel=0.003)
         sign = self.room.sign(
             "shop-open",
             "OPEN",
             "poster-red",
-            12 * lens.metres(wall),
-            tuple(lens.at(500, 341, wall + 0.108)),
+            11.5 * lens.metres(wall),
+            tuple(lens.at(500, 341, wall + 0.117)),
             spacing=1.3,
         )
-        for a, b in ((478, 498), (522, 502)):
-            door.hull(
-                limb(
-                    tuple(lens.at(a, 330, wall + 0.106)),
-                    tuple(lens.at(b, 300, wall + 0.106)),
-                    0.002,
-                    0.002,
-                    4,
-                ),
+        # Hanging string V + brass peg on upper window rail
+        hook_pt = lens.at(500, 297, wall + 0.112)
+        add_ellipsoid(door, (hook_pt.x, hook_pt.y, hook_pt.z), (0.010, 0.010, 0.007), "brass", u_segs=8, v_segs=4)
+        for ax in (479, 521):
+            add_tube(
+                door,
+                [tuple(lens.at(ax, 329, wall + 0.111)), (hook_pt.x, hook_pt.y, hook_pt.z)],
+                0.0025,
                 "frame",
+                sides=5,
             )
+
+        # Lower deeply bevelled fielded timber panel
+        self.px_box(door, 456, 404, 88, 90, 0.103, 0.010, "shopfront-deep", bevel=0.006)
+        self.px_box(door, 464, 412, 72, 74, 0.110, 0.010, "door", bevel=0.008)
+
+        # Polished brass kickplate along bottom of shop door
+        self.px_box(door, 450, 501, 100, 12, 0.105, 0.008, "brass", bevel=0.004)
+
+        # Sculptural curved brass pull handle on bevelled backplate (right stile)
+        self.px_box(door, 531, 396, 11, 44, 0.106, 0.008, "brass", bevel=0.004)
+        hx = lens.at(536.5, 418, wall + 0.106).x
+        hy_top = lens.at(536.5, 402, wall + 0.106).y
+        hy_bot = lens.at(536.5, 434, wall + 0.106).y
+        hz = wall + 0.106
+        handle_spine = [
+            (hx, hy_top, hz),
+            (hx, hy_top, hz + 0.030),
+            (hx, hy_top - 0.025, hz + 0.044),
+            (hx, (hy_top + hy_bot) * 0.5, hz + 0.046),
+            (hx, hy_bot + 0.025, hz + 0.044),
+            (hx, hy_bot, hz + 0.030),
+            (hx, hy_bot, hz),
+        ]
+        add_tube(door, handle_spine, 0.0085, "brass-bright", sides=8, smooth=True)
+
+        # Twin cylindrical brass door hinges along left jamb
+        for hy_px in (306, 466):
+            hp = lens.at(445, hy_px, wall + 0.100)
+            add_tube(
+                door,
+                [(hp.x, hp.y - 0.036, hp.z), (hp.x, hp.y + 0.036, hp.z)],
+                0.007,
+                "brass",
+                sides=8,
+            )
+
+        # Chamfered bullnose stone doorstep
         step = lens.at(430, 518, wall)
         end = lens.at(570, 518, wall)
-        door.hull(box((step.x, 0, wall), (end.x, 0.05, wall + 0.16)), "step")
+        add_bevel_box(door, (step.x, 0.0, wall), (end.x, 0.056, wall + 0.17), "step", bevel=0.012)
         self.room.hotspot("shop", door.finish("shop-door"), sign)
 
     # --- The house next door: the Song Master's flat. -----------------------------------------
 
     def house(self) -> None:
-        """The brick house: its mortar courses, its cornice, a drainpipe, and its two lit
-        upstairs windows, the Song Master's stooped shadow at one."""
-        lens, wall, body = self.lens, self.wall, self.buildings
-        body.hull(lens.box(620, -200, ROW_RIGHT - 620, 718, wall, BUILDING_DEPTH), "brick")
-        for row in range(64, 449, 64):
-            self.front(rect(620, row - 1, ROW_RIGHT - 620, 2), 0.004, 0.01, "mortar")
-        for x, row in ((640, 96), (900, 224), (700, 256), (980, 352), (640, 416), (930, 480)):
-            self.front(rect(x, row, 34, 14), 0.004, 0.01, "mortar")
-        self.front(rect(616, -20, ROW_RIGHT - 612, 14), 0.1, 0.1 + BUILDING_DEPTH, "cornice")
-        self.front(rect(1006, -20, 10, 538), 0.08, 0.06, "drainpipe")
-        for x in (660, 860):
-            self.front(rect(x - 6, 34, 102, 132), 0.02, 0.03, "window-frame")
-            self.front(rect(x, 40, 90, 120), 0.024, 0.01, "window-glow")
-            self.front(rect(x, 96, 90, 5), 0.03, 0.01, "window-frame")
-            self.front(rect(x + 43, 40, 4, 120), 0.03, 0.01, "window-frame")
-            for curtain in (x, x + 74):
-                self.front(rect(curtain, 40, 16, 120), 0.027, 0.01, "curtain")
-            self.front(rect(x - 12, 164, 114, 9), 0.08, 0.1, "sill")
-        # The Song Master at his window: a stooped old rat, his baton up.
-        z = 0.026
-        self.front(ellipse(902, 138, 20, 22), z, 0.003, "silhouette")
-        self.front(ellipse(893, 112, 13, 11, turn=-20), z, 0.003, "silhouette")
-        self.front([(880, 112), (870, 120), (884, 118)], z, 0.003, "silhouette")
-        for ear in (ellipse(888, 99, 6, 7), ellipse(902, 101, 6, 7)):
-            self.front(ear, z, 0.003, "silhouette")
-        self.front([(914, 140), (936, 108), (939, 110), (918, 144)], z, 0.003, "silhouette")
-        self.front([(936, 108), (946, 82), (948, 83), (939, 110)], z, 0.003, "silhouette")
+        """The brick house: full 3D townhouse massing, roof, party-wall parapet, stone plinth,
+        corner quoins, stone string course, relief brickwork, cylindrical cast-iron downpipe with
+        hopper & brackets, sculpted upstairs sash windows with draped curtains, window box, and
+        the Song Master conducting at his window."""
+        lens, wall = self.lens, self.wall
+        body = self.part("house-shell")
+        x_left = lens.at(620, 518, wall).x
+        x_right = lens.at(ROW_RIGHT, 518, wall).x
+        y_eave = lens.at(640, -140, wall).y
+
+        # Full-depth brick house volume + pitched slate roof & chimney
+        body.hull(box((x_left, 0.0, wall - BUILDING_DEPTH), (x_right, y_eave, wall)), "brick")
+        self._pitched_roof(
+            x_left,
+            x_right,
+            y_eave,
+            ridge_rise=1.46,
+            z_front=wall,
+            z_back=wall - BUILDING_DEPTH,
+            gable_part="brick",
+            chimney_x=x_right - 0.68,
+        )
+        # Victorian terraced party-wall firewall parapet matching roof pitch cleanly (+0.18m proud)
+        z_mid = wall - BUILDING_DEPTH * 0.5
+        add_extruded_profile_x(
+            self.part("roofs"),
+            x_left - 0.10,
+            x_left + 0.10,
+            [
+                (y_eave - 0.04, wall + 0.16),
+                (y_eave + 0.20, wall + 0.16),
+                (y_eave + 1.66, z_mid),
+                (y_eave + 0.20, wall - BUILDING_DEPTH - 0.16),
+                (y_eave - 0.04, wall - BUILDING_DEPTH - 0.16),
+            ],
+            "stone",
+            bevel_x=0.015,
+        )
+
+        # Right side wall architectural details (visible down the right side street!)
+        side_x = x_right
+        add_bevel_box(
+            body, (side_x - 0.01, 0.0, wall - BUILDING_DEPTH), (side_x + 0.04, 0.42, wall), "stone", 0.012
+        )
+        add_bevel_box(
+            body,
+            (side_x - 0.01, lens.at(ROW_RIGHT, 224, wall).y, wall - BUILDING_DEPTH),
+            (side_x + 0.05, lens.at(ROW_RIGHT, 214, wall).y, wall + 0.04),
+            "stone",
+            0.01,
+        )
+        for i, sz in enumerate((wall - 1.9, wall - 4.3, wall - 6.3)):
+            lit = i == 1
+            add_bevel_box(body, (side_x - 0.01, 2.58, sz - 0.36), (side_x + 0.03, 3.48, sz + 0.36), "window-frame", 0.008)
+            body.hull(
+                box((side_x + 0.02, 2.65, sz - 0.29), (side_x + 0.036, 3.41, sz + 0.29)),
+                "window-glow" if lit else "dark-pane",
+            )
+            add_bevel_box(body, (side_x - 0.01, 2.50, sz - 0.42), (side_x + 0.09, 2.58, sz + 0.42), "sill", 0.01)
+
+        # Stone masonry base plinth along bottom of brick house (flanking flat-door)
+        self.px_box(body, 620, 498, 72, 20, 0.042, 0.05, "stone-shade", bevel=0.008)
+        self.px_box(body, 822, 498, ROW_RIGHT - 822, 20, 0.042, 0.05, "stone-shade", bevel=0.008)
+        # Subtle bevelled stone capping lip on top of plinth
+        self.px_box(body, 620, 494, 72, 5, 0.050, 0.055, "stone", bevel=0.005)
+        self.px_box(body, 822, 494, ROW_RIGHT - 822, 5, 0.050, 0.055, "stone", bevel=0.005)
+
+        # Alternating bevelled stone quoins along right corner & dividing party line (lean chamfer)
+        for q_idx, qy in enumerate(range(12, 488, 28)):
+            qw = 20 if q_idx % 2 == 0 else 13
+            self.px_chamfer(body, ROW_RIGHT - qw + 1, qy, qw, 20, 0.020, 0.028, "stone-shade", bevel=0.006)
+            if qy < 150 or qy > 224:
+                self.px_chamfer(body, 620, qy, qw - 2, 20, 0.018, 0.024, "stone-shade", bevel=0.006)
+
+        # Sculpted horizontal stone belt/string course wrapping seamlessly into right side wall!
+        self.px_box(body, 619, 214, ROW_RIGHT - 619 + 7, 11, 0.056, 0.065, "stone", bevel=0.009)
+        self.px_box(body, 620, 224, ROW_RIGHT - 620 + 5, 5, 0.036, 0.045, "stone-shade", bevel=0.005)
+
+        # Stepped stone roof cornice at top of brick house (y=-20..-4)
+        self.px_box(body, 616, -22, ROW_RIGHT - 610, 15, 0.115, 0.125, "cornice", bevel=0.012)
+        for dx_px in range(632, ROW_RIGHT - 10, 24):
+            body.hull(lens.box(dx_px, -7, 9, 6, wall + 0.070, 0.035), "cornice-deep")
+
+        # Subtle mortar courses + curated relief accent bricks for handcrafted warmth
+        for row in range(64, 480, 64):
+            if row == 256:
+                continue
+            self.front(rect(620, row - 1, ROW_RIGHT - 620, 2), 0.003, 0.008, "mortar", body=body)
+        for bx, by, part in (
+            (638, 92, "brick-warm"),
+            (780, 74, "mortar"),
+            (802, 146, "brick-warm"),
+            (968, 86, "brick-warm"),
+            (656, 250, "brick-warm"),
+            (726, 246, "mortar"),
+            (840, 258, "brick-warm"),
+            (912, 242, "mortar"),
+            (956, 294, "brick-warm"),
+            (646, 336, "mortar"),
+            (886, 344, "brick-warm"),
+            (948, 366, "mortar"),
+            (642, 412, "brick-warm"),
+            (896, 434, "brick-warm"),
+            (960, 444, "mortar"),
+            (650, 462, "mortar"),
+            (844, 468, "brick-warm"),
+            (924, 470, "mortar"),
+        ):
+            self.px_chamfer(body, bx, by, 28, 12, 0.011, 0.014, part, bevel=0.004)
+
+        # True cylindrical cast-iron downpipe at x=1008 in its own tight-AABB mesh
+        self._drainpipe(1008)
+
+        # Two sculpted upstairs sash windows (each in its own tight-AABB mesh!)
+        w_left = self.part("house-window-left")
+        w_right = self.part("house-window-right")
+        self._upstairs_sash_window(660, 40, 90, 120, lit=True, curtains=True, window_box=True, target=w_left)
+        self._upstairs_sash_window(860, 40, 90, 120, lit=True, curtains=True, window_box=False, target=w_right)
+
+        # Left upstairs window cozy flat interior silhouette: vintage dome lampshade + upright piano
+        # with open music book silhouette and a slender metronome!
+        z_sil = wall + 0.023
+        lp_x = lens.at(705, 58, z_sil).x
+        lp_top = lens.at(705, 40, z_sil).y
+        lp_shade = lens.at(705, 65, z_sil).y
+        add_tube(w_left, [(lp_x, lp_top, z_sil), (lp_x, lp_shade + 0.05, z_sil)], 0.004, "silhouette", sides=5)
+        add_lathe(
+            w_left,
+            lp_x,
+            z_sil,
+            [(lp_shade, 0.095), (lp_shade + 0.052, 0.052), (lp_shade + 0.068, 0.018)],
+            "silhouette",
+            sides=10,
+            smooth=True,
+        )
+        # Upright piano top & open tilted sheet-music folio + slender pyramid metronome
+        self.front(rect(676, 130, 56, 29), 0.023, 0.004, "silhouette", body=w_left)
+        self.front([(684, 116), (703, 120), (703, 132), (684, 130)], 0.023, 0.004, "silhouette", body=w_left)
+        self.front([(706, 120), (724, 115), (724, 130), (706, 132)], 0.023, 0.004, "silhouette", body=w_left)
+        # Metronome silhouette perched on piano corner
+        self.front([(678, 130), (684, 130), (681, 112)], 0.023, 0.004, "silhouette", body=w_left)
+
+        # Right upstairs window: sculpted unmistakable Song Master rat silhouette conducting!
+        self._song_master_silhouette(w_right)
+
+    def _drainpipe(self, x_px: float) -> None:
+        """Cylindrical cast-iron rainwater downpipe with decorative hopper head, swan-neck bend,
+        wall collar brackets, and curved discharge shoe at pavement level."""
+        body, lens, wall = self.part("house-drainpipe"), self.lens, self.wall
+        px = lens.at(x_px, 260, wall + 0.065).x
+        z_pipe = wall + 0.062
+        y_top = lens.at(x_px, -16, z_pipe).y
+        y_hop_bot = lens.at(x_px, 16, z_pipe).y
+        y_bend_end = lens.at(x_px, 46, z_pipe).y
+
+        # Moulded cast-iron hopper head near cornice
+        add_bevel_box(
+            body,
+            (px - 0.095, y_hop_bot + 0.08, wall + 0.01),
+            (px + 0.095, y_top, wall + 0.14),
+            "drainpipe",
+            bevel=0.012,
+        )
+        add_bevel_box(
+            body,
+            (px - 0.112, y_top - 0.045, wall + 0.01),
+            (px + 0.112, y_top + 0.012, wall + 0.158),
+            "iron",
+            bevel=0.010,
+        )
+        add_bevel_box(
+            body,
+            (px - 0.065, y_hop_bot, wall + 0.02),
+            (px + 0.065, y_hop_bot + 0.09, wall + 0.12),
+            "drainpipe",
+            bevel=0.010,
+        )
+
+        # Swan-neck bend from hopper down to main vertical pipe + curved discharge shoe at pavement
+        pipe_spine = [
+            (px, y_hop_bot + 0.01, wall + 0.085),
+            (px, (y_hop_bot + y_bend_end) * 0.5, wall + 0.072),
+            (px, y_bend_end, z_pipe),
+            (px, 0.24, z_pipe),
+            (px, 0.14, z_pipe + 0.018),
+            (px, 0.07, z_pipe + 0.062),
+            (px, 0.045, z_pipe + 0.095),
+        ]
+        add_tube(body, pipe_spine, 0.036, "drainpipe", sides=10, smooth=True)
+
+        # Five cast-iron pipe mounting collars & wall lugs down the brick face
+        for cy_px in (90, 195, 305, 410, 488):
+            cy = lens.at(x_px, cy_px, z_pipe).y
+            add_lathe(
+                body,
+                px,
+                z_pipe,
+                [(cy - 0.028, 0.044), (cy - 0.018, 0.049), (cy + 0.018, 0.049), (cy + 0.028, 0.044)],
+                "iron",
+                sides=10,
+                smooth=True,
+            )
+            add_bevel_box(
+                body,
+                (px - 0.072, cy - 0.018, wall),
+                (px + 0.072, cy + 0.018, z_pipe + 0.01),
+                "iron",
+                bevel=0.005,
+            )
+
+    def _song_master_silhouette(self, target: Body | None = None) -> None:
+        """The Song Master conducting at his upstairs window (`x=860..950, y=40..160`): smoothly
+        sculpted stooped wise old rat with big round ears, pointed snout, whiskers, raised arm,
+        tapered baton, and a slender music stand corner."""
+        body, lens, wall = (self.buildings if target is None else target), self.lens, self.wall
+        z = wall + 0.024
+        px_m = lens.metres(z)
+
+        def pt(x: float, y: float, dz: float = 0.0) -> Point:
+            p = lens.at(x, y, z)
+            return (p.x, p.y, z + dz)
+
+        # Stooped hunched rat torso & cardigan shoulders (shifted 4px left so BOTH ears & snout
+        # clear the center vertical muntin bar cleanly!)
+        add_ellipsoid(body, pt(902, 150), (19 * px_m, 20 * px_m, 0.008), "silhouette", u_segs=12, v_segs=6, rot_xyz=(0, 0, 14))
+        add_ellipsoid(body, pt(897, 132), (14 * px_m, 13 * px_m, 0.008), "silhouette", u_segs=10, v_segs=5)
+        # Forward-stooped rat head & iconic pointed snout (cleanly inside lower-left pane!)
+        add_ellipsoid(body, pt(890, 118), (12.5 * px_m, 10.5 * px_m, 0.008), "silhouette", u_segs=12, v_segs=5, rot_xyz=(0, 0, 18))
+        # Tapered pointed rat snout & nose tip
+        add_tube(
+            body,
+            [pt(886, 118), pt(877, 122), pt(869, 125)],
+            [7.8 * px_m, 4.8 * px_m, 2.2 * px_m],
+            "silhouette",
+            sides=8,
+            smooth=True,
+        )
+        # Big iconic round rat ears clearly framed in the golden pane (zero muntin overlap!)
+        add_ellipsoid(body, pt(886, 104), (6.5 * px_m, 7.5 * px_m, 0.007), "silhouette", u_segs=10, v_segs=4, rot_xyz=(0, 0, 14))
+        add_ellipsoid(body, pt(898, 107), (6.5 * px_m, 7.5 * px_m, 0.008), "silhouette", u_segs=10, v_segs=4, rot_xyz=(0, 0, -10))
+        # Delicate rat whiskers catching the golden window glow
+        for dy in (-3.2, 0.5, 3.8):
+            add_tube(
+                body,
+                [pt(872, 124), pt(865, 124 + dy)],
+                0.0018,
+                "silhouette",
+                sides=4,
+            )
+        # Expressive raised conducting arm (shoulder -> bent elbow -> raised paw)
+        add_tube(
+            body,
+            [pt(912, 141), pt(925, 130), pt(931, 112)],
+            [5.6 * px_m, 4.5 * px_m, 3.5 * px_m],
+            "silhouette",
+            sides=8,
+            smooth=True,
+        )
+        # Sleek tapered conductor's baton sweeping cleanly upward inside the golden pane!
+        add_tube(
+            body,
+            [pt(928, 114), pt(932, 68)],
+            [2.6 * px_m, 1.3 * px_m],
+            "silhouette",
+            sides=6,
+            smooth=True,
+        )
+        # Hint of his vintage music stand on the left edge of the window
+        add_tube(body, [pt(872, 159), pt(872, 139)], 2.0 * px_m, "silhouette", sides=5)
+        self.front([(863, 134), (880, 142), (878, 147), (862, 139)], 0.024, 0.005, "silhouette", body=body)
 
     def flat_door(self) -> None:
-        """`hit_flat-door`: the Song Master's green door, its panels, letterbox and knob, under
-        its stone lintel, on its step."""
+        """`hit_flat-door`: the Song Master's sculpted green townhouse door with stone hood lintel
+        and corbels, four deeply bevelled fielded panels, brass ring door knocker, letterbox,
+        lathed spherical doorknob, hinges, and bullnose stone step."""
         lens, wall = self.lens, self.wall
         door = self.room.body()
-        door.hull(lens.box(692, 278, 128, 12, wall + 0.06, 0.06), "lintel")
-        door.hull(lens.box(696, 290, 120, 228, wall + 0.04, 0.04), "frame")
-        door.hull(lens.box(700, 294, 112, 224, wall + 0.06, 0.03), "green-door")
-        for y, h in ((308, 86), (408, 96)):
-            for x in (712, 760):
-                door.hull(lens.box(x, y, 40, h, wall + 0.065, 0.005), "door-panel")
-                door.hull(lens.box(x + 5, y + 5, 30, h - 10, wall + 0.068, 0.003), "green-door")
-        door.hull(lens.box(736, 398, 40, 7, wall + 0.068, 0.006), "brass")
-        door.hull(lens.outline(ellipse(800, 412, 4, 4, sides=8), wall + 0.08, 0.02), "brass")
+
+        # Sculpted stepped stone hood lintel + twin side corbels (strictly within hotspot footprint)
+        self.px_box(door, 690, 275, 132, 15, 0.072, 0.078, "lintel", bevel=0.011)
+        self.px_box(door, 686, 272, 140, 6, 0.090, 0.095, "cornice", bevel=0.008)
+        for cx in (694, 808):
+            self.px_box(door, cx, 289, 10, 12, 0.062, 0.065, "stone-shade", bevel=0.006)
+
+        # Bevelled dark timber surround jambs & head
+        self.px_box(door, 696, 290, 120, 9, 0.056, 0.060, "frame", bevel=0.007)
+        self.px_box(door, 696, 290, 9, 228, 0.056, 0.060, "frame", bevel=0.007)
+        self.px_box(door, 807, 290, 9, 228, 0.056, 0.060, "frame", bevel=0.007)
+
+        # Main rich green bevelled townhouse door leaf
+        self.px_box(door, 703, 296, 106, 220, 0.068, 0.036, "green-door", bevel=0.006)
+
+        # Four deeply bevelled 3D fielded Victorian door panels
+        for y, h in ((309, 82), (412, 90)):
+            for x in (713, 761):
+                self.px_box(door, x, y, 38, h, 0.073, 0.010, "door-panel", bevel=0.005)
+                self.px_box(door, x + 6, y + 7, 26, h - 14, 0.080, 0.010, "green-door", bevel=0.007)
+
+        # Sculpted brass ring door knocker centered on upper middle stile
+        kn = lens.at(756, 344, wall + 0.074)
+        add_ellipsoid(door, (kn.x, kn.y + 0.022, kn.z), (0.018, 0.024, 0.010), "brass", u_segs=8, v_segs=5)
+        ring_pts = [
+            (
+                kn.x + 0.030 * math.cos(2 * math.pi * i / 12),
+                kn.y - 0.014 + 0.030 * math.sin(2 * math.pi * i / 12),
+                kn.z + 0.010,
+            )
+            for i in range(13)
+        ]
+        add_tube(door, ring_pts, 0.0065, "brass-bright", sides=6, cap_start=False, cap_end=False)
+
+        # Sculpted bevelled brass letterbox with projecting rain lip
+        self.px_box(door, 734, 396, 44, 11, 0.076, 0.012, "brass", bevel=0.004)
+        self.px_box(door, 739, 399, 34, 5, 0.081, 0.008, "brass-bright", bevel=0.003)
+
+        # Turned spherical brass doorknob on circular brass rose + keyhole escutcheon
+        kp = lens.at(797, 412, wall + 0.070)
+        # Circular backplate rose
+        add_ellipsoid(door, (kp.x, kp.y, kp.z), (0.024, 0.024, 0.008), "brass", u_segs=10, v_segs=4)
+        # Neck stem + rounded brass knob sphere
+        add_tube(door, [(kp.x, kp.y, kp.z), (kp.x, kp.y, kp.z + 0.034)], [0.012, 0.009], "brass", sides=8)
+        add_ellipsoid(door, (kp.x, kp.y, kp.z + 0.044), (0.022, 0.022, 0.018), "brass-bright", u_segs=10, v_segs=6)
+        # Tiny brass keyhole plate beneath knob
+        self.px_box(door, 795, 424, 5, 9, 0.073, 0.006, "brass", bevel=0.002)
+
+        # Twin brass door hinges along left jamb
+        for hy_px in (322, 474):
+            hp = lens.at(704, hy_px, wall + 0.070)
+            add_tube(
+                door,
+                [(hp.x, hp.y - 0.032, hp.z), (hp.x, hp.y + 0.032, hp.z)],
+                0.0065,
+                "brass",
+                sides=8,
+            )
+
+        # Chamfered bullnose stone doorstep
         step = lens.at(688, 518, wall)
         end = lens.at(824, 518, wall)
-        door.hull(box((step.x, 0, wall), (end.x, 0.05, wall + 0.14)), "step")
+        add_bevel_box(door, (step.x, 0.0, wall), (end.x, 0.056, wall + 0.155), "step", bevel=0.012)
         self.room.hotspot("flat-door", door.finish("flat-door"))
 
     def intercom(self) -> None:
-        """`hit_intercom`: the brass buzzer by the door, its grille, its button and S.M. on it."""
+        """`hit_intercom`: the sculpted brass buzzer by the Song Master's door (strictly within
+        x=838..868, y=380..426), with dark backing frame, bevelled brass plate, corner rivets,
+        recessed louvre speaker grille, turned button bezel & dome button, and embossed S.M."""
         lens, wall = self.lens, self.wall
         buzzer = self.room.body()
-        buzzer.hull(lens.box(838, 380, 30, 46, wall + 0.04, 0.04), "intercom")
-        buzzer.hull(lens.box(864, 380, 4, 46, wall + 0.042, 0.04), "intercom-shade")
-        for row in (384, 388):
-            buzzer.hull(lens.box(844, row, 18, 2, wall + 0.042, 0.002), "button")
-        buzzer.hull(lens.outline(ellipse(853, 398, 4.5, 4.5, sides=8), wall + 0.05, 0.01), "button")
+
+        # Dark chamfered mounting plate behind brass faceplate
+        self.px_box(buzzer, 837, 379, 32, 48, 0.036, 0.040, "iron", bevel=0.005)
+        # Thick bevelled solid brass faceplate (catches crisp highlight & warm right/bottom bevel!)
+        self.px_box(buzzer, 839, 381, 28, 44, 0.050, 0.020, "intercom", bevel=0.006)
+        # Subtle recessed right trim shadow edge for extra metallic pop
+        self.px_box(buzzer, 864, 382, 3, 42, 0.049, 0.016, "intercom-shade", bevel=0.003)
+
+        # Four tiny brass corner rivets
+        for rx, ry in ((842, 384), (864, 384), (842, 422), (864, 422)):
+            rp = lens.at(rx, ry, wall + 0.051)
+            add_ellipsoid(buzzer, (rp.x, rp.y, rp.z), (0.0045, 0.0045, 0.0035), "intercom-shade", u_segs=6, v_segs=3)
+
+        # Sculpted speaker grille louvre slots (3 crisp recessed bars + tiny overhanging brass lip)
+        self.px_box(buzzer, 843, 383, 20, 2.5, 0.055, 0.008, "intercom-shade", bevel=0.002)
+        for row in (386, 389.5, 393):
+            buzzer.hull(lens.box(845, row, 16, 1.8, wall + 0.052, 0.004), "button")
+
+        # Turned bevelled brass button collar + protruding dark glossy push-button dome
+        bp = lens.at(853, 402, wall + 0.051)
+        add_ellipsoid(buzzer, (bp.x, bp.y, bp.z), (0.034, 0.034, 0.009), "intercom-shade", u_segs=10, v_segs=4)
+        add_ellipsoid(buzzer, (bp.x, bp.y, bp.z + 0.008), (0.024, 0.024, 0.014), "button", u_segs=10, v_segs=5)
+
+        # Embossed S.M. nameplate initials
         initials = self.room.sign(
             "intercom-initials",
             "S.M.",
             "button",
-            7 * lens.metres(wall),
-            tuple(lens.at(853, 415, wall + 0.042)),
-            spacing=1.1,
+            7.2 * lens.metres(wall),
+            tuple(lens.at(853, 417, wall + 0.052)),
+            spacing=1.15,
         )
         self.room.hotspot("intercom", buzzer.finish("intercom"), initials)
 
+    # --- Storytelling street details & sculpted Victorian signposts. ---------------------------
+
+    def street_details(self) -> None:
+        """Grounded street-life details clear of all walkable, entity, and hotspot zones, each in
+        its own tight-AABB mesh: Victorian party-wall lantern, hanging iron music sign with
+        continuous 360° gold trim, terracotta planter, drainpipe ivy, cellar vent & gig poster."""
+        lens, wall = self.lens, self.wall
+
+        # 1. Victorian cast-iron wall-mounted street lantern at the party wall (x=620, y=236..286)
+        lantern = self.part("street-lantern")
+        lp = lens.at(620, 260, wall + 0.02)
+        lx, ly, lz = lp.x, lp.y, wall + 0.02
+        add_bevel_box(lantern, (lx - 0.032, ly - 0.11, wall), (lx + 0.032, ly + 0.11, wall + 0.028), "iron", bevel=0.005)
+        arm_end = (lx, ly + 0.08, lz + 0.24)
+        add_tube(
+            lantern,
+            [(lx, ly - 0.07, lz), (lx, ly + 0.02, lz + 0.11), (lx, ly + 0.09, lz + 0.18), arm_end],
+            0.009,
+            "iron",
+            sides=6,
+        )
+        add_tube(
+            lantern,
+            [(lx, ly - 0.09, lz + 0.01), (lx, ly - 0.04, lz + 0.09), (lx, ly + 0.03, lz + 0.16)],
+            0.006,
+            "iron",
+            sides=6,
+        )
+        cx, cy, cz = arm_end[0], arm_end[1] - 0.15, arm_end[2]
+        add_lathe(
+            lantern,
+            cx,
+            cz,
+            [(cy - 0.055, 0.010), (cy - 0.025, 0.032), (cy, 0.058)],
+            "iron",
+            sides=6,
+            smooth=False,
+        )
+        add_lathe(
+            lantern,
+            cx,
+            cz,
+            [(cy, 0.052), (cy + 0.145, 0.084)],
+            "bulb",
+            sides=6,
+            smooth=False,
+        )
+        for i in range(6):
+            a = 2 * math.pi * i / 6
+            add_tube(
+                lantern,
+                [
+                    (cx + 0.057 * math.cos(a), cy, cz + 0.057 * math.sin(a)),
+                    (cx + 0.090 * math.cos(a), cy + 0.148, cz + 0.090 * math.sin(a)),
+                ],
+                0.005,
+                "iron",
+                sides=4,
+                smooth=False,
+            )
+        add_lathe(
+            lantern,
+            cx,
+            cz,
+            [
+                (cy + 0.142, 0.112),
+                (cy + 0.162, 0.095),
+                (cy + 0.215, 0.040),
+                (cy + 0.238, 0.024),
+                (cy + 0.268, 0.005),
+            ],
+            "iron",
+            sides=6,
+            smooth=False,
+        )
+
+        # 2. Hanging wrought-iron Music Shop sign on the left corner (clean 360° gold oval border!)
+        hsign = self.part("shop-hanging-sign")
+        sx = lens.at(ROW_LEFT, 200, wall).x
+        sy = lens.at(ROW_LEFT, 200, wall).y
+        sz = wall - 0.06
+        add_tube(hsign, [(sx + 0.02, sy, sz), (sx - 0.44, sy, sz)], 0.011, "iron", sides=6)
+        add_tube(
+            hsign,
+            [(sx + 0.02, sy - 0.22, sz), (sx - 0.14, sy - 0.10, sz), (sx - 0.28, sy, sz)],
+            0.007,
+            "iron",
+            sides=6,
+        )
+        add_ellipsoid(hsign, (sx - 0.45, sy, sz), (0.020, 0.020, 0.012), "brass", u_segs=8, v_segs=4)
+        for dx in (-0.14, -0.32):
+            add_tube(hsign, [(sx + dx, sy, sz), (sx + dx, sy - 0.07, sz)], 0.004, "iron", sides=4)
+        sign_cx, sign_cy = sx - 0.23, sy - 0.21
+        # Flat-faced bevelled oval sign medallion (watertight loft along Z so faces stay cleanly layered!)
+        oval_n = 16
+        def oval_ring(rx: float, ry: float, z: float) -> list[Point]:
+            return [
+                (sign_cx + rx * math.cos(2 * math.pi * i / oval_n),
+                 sign_cy + ry * math.sin(2 * math.pi * i / oval_n),
+                 z)
+                for i in range(oval_n)
+            ]
+        # Outer dark green bevelled disc
+        add_loft(
+            hsign,
+            [
+                oval_ring(0.155, 0.135, sz - 0.016),
+                oval_ring(0.168, 0.148, sz - 0.008),
+                oval_ring(0.168, 0.148, sz + 0.008),
+                oval_ring(0.155, 0.135, sz + 0.016),
+            ],
+            "fascia",
+            smooth=True,
+        )
+        # Continuous 360° tubular gold border ring on both front & back faces!
+        for z_side in (-0.017, 0.017):
+            ring_pts = oval_ring(0.138, 0.118, sz + z_side)
+            ring_pts.append(ring_pts[0])
+            add_tube(hsign, ring_pts, 0.0065, "sign-gold", sides=5, cap_start=False, cap_end=False)
+            # Stylized golden eighth-note emblem centered cleanly inside the oval
+            add_ellipsoid(
+                hsign, (sign_cx - 0.025, sign_cy - 0.040, sz + z_side + (0.003 if z_side > 0 else -0.003)),
+                (0.030, 0.022, 0.005), "sign-gold", u_segs=8, v_segs=4, rot_xyz=(0, 0, 22)
+            )
+            add_tube(
+                hsign,
+                [
+                    (sign_cx - 0.002, sign_cy - 0.036, sz + z_side),
+                    (sign_cx - 0.002, sign_cy + 0.060, sz + z_side),
+                    (sign_cx + 0.044, sign_cy + 0.038, sz + z_side),
+                    (sign_cx + 0.035, sign_cy + 0.008, sz + z_side),
+                ],
+                0.008,
+                "sign-gold",
+                sides=5,
+            )
+
+        # 3. Sculpted terracotta planter with lush curved stylised greenery right of party wall (x=656)
+        planter = self.part("street-planter")
+        pot_x = lens.at(656, 518, wall + 0.14).x
+        pot_z = wall + 0.15
+        add_lathe(
+            planter,
+            pot_x,
+            pot_z,
+            [
+                (0.0, 0.102),
+                (0.03, 0.108),
+                (0.20, 0.138),
+                (0.24, 0.150),
+                (0.285, 0.154),
+                (0.290, 0.132),
+            ],
+            "terracotta",
+            sides=12,
+            smooth=True,
+        )
+        add_ellipsoid(planter, (pot_x, 0.278, pot_z), (0.125, 0.022, 0.125), "soil", u_segs=10, v_segs=4)
+        for i in range(9):
+            ang = 2 * math.pi * i / 9 + 0.2
+            tilt = 22 + 12 * (i % 2)
+            r_off = 0.065 if i % 2 == 0 else 0.095
+            lx_p = pot_x + r_off * math.cos(ang)
+            lz_p = pot_z + r_off * math.sin(ang) * 0.72
+            ly_p = 0.36 + 0.06 * (i % 3)
+            add_ellipsoid(
+                planter,
+                (lx_p, ly_p, lz_p),
+                (0.068, 0.050, 0.056),
+                "leaf" if i % 2 == 0 else "stem",
+                u_segs=8,
+                v_segs=5,
+                rot_xyz=(tilt * math.sin(ang), math.degrees(ang), -tilt * math.cos(ang)),
+            )
+        add_ellipsoid(planter, (pot_x, 0.44, pot_z), (0.082, 0.072, 0.068), "leaf", u_segs=9, v_segs=5)
+
+        # 4. Delicate climbing ivy vine hugging the lower drainpipe (in house-drainpipe mesh)
+        pipe_body = self.part("house-drainpipe")
+        px = lens.at(1008, 450, wall + 0.062).x
+        z_p = wall + 0.062
+        ivy_spine: list[Point] = []
+        for k in range(11):
+            t = k / 10.0
+            iy = 0.14 + 0.95 * t
+            a = t * 2.8 * math.pi
+            ivy_spine.append((px + 0.044 * math.cos(a), iy, z_p + 0.044 * math.sin(a)))
+        add_tube(pipe_body, ivy_spine, 0.007, "stem", sides=5, smooth=True)
+        for k in range(1, 10):
+            vx, vy, vz = ivy_spine[k]
+            side_x = 1 if k % 2 == 0 else -1
+            add_ellipsoid(
+                pipe_body,
+                (vx + side_x * 0.028, vy + 0.012, max(wall + 0.03, vz + 0.020)),
+                (0.032, 0.022, 0.014),
+                "leaf" if k % 3 != 0 else "stem",
+                u_segs=7,
+                v_segs=4,
+                rot_xyz=(18, side_x * 24, side_x * 28),
+            )
+
+        # 5. Subtle cast-iron cellar ventilation grate low in the brick plinth (x=908..952, y=498..514)
+        house_body = self.part("house-shell")
+        self.px_chamfer(house_body, 908, 498, 44, 16, 0.046, 0.012, "iron", bevel=0.004)
+        for gx in range(914, 949, 7):
+            house_body.hull(lens.box(gx, 500, 3, 12, wall + 0.048, 0.006), "iron-dark")
+
+        # 6. Small tasteful framed concert poster on the narrow green pier between window & shop door
+        shop_body = self.part("music-shop-shell")
+        self.px_chamfer(shop_body, 408, 290, 22, 34, 0.084, 0.008, "frame", bevel=0.003)
+        self.px_chamfer(shop_body, 410, 292, 18, 30, 0.086, 0.005, "poster-violet", bevel=0.002)
+        shop_body.hull(lens.box(412, 296, 14, 5, wall + 0.088, 0.003), "sign-gold")
+        shop_body.hull(lens.box(413, 305, 12, 12, wall + 0.088, 0.003), "card")
+
+    def sculpted_signpost(
+        self, name: str, node: str, x: float, text: str, band: str, pointing: int
+    ) -> None:
+        """`hit_<node>`: sculpted Victorian cast-iron wayfinding bollard-signpost standing in the
+        exact same screen footprint (`x..x+56, y=384..544`) as the original signpost: stepped
+        octagonal cast-iron plinth, fluted chamfered post, moulded collar, turned brass-tipped
+        finial cap, bevelled framed sign plaque with corner rivets, Bebas Neue lettering, and
+        a crisp 3D bevelled directional arrow."""
+        lens = self.lens
+        post = self.room.body()
+        front = lens.depth_at(544)
+        x_left = lens.at(x, 544, front).x
+        x_right = lens.at(x + 56, 544, front).x
+        cx = (x_left + x_right) * 0.5
+        half_w = (x_right - x_left) * 0.5
+        cz = front - 0.075
+        y_top = lens.at(x + 28, 384, front).y
+        y_plaque_top = lens.at(x + 28, 391, front).y
+        y_plaque_bot = lens.at(x + 28, 431, front).y
+
+        # 1. Stepped chamfered cast-iron plinth pedestal at pavement level (y=0..0.24m)
+        add_bevel_box(
+            post,
+            (cx - half_w * 0.94, 0.0, cz - 0.082),
+            (cx + half_w * 0.94, 0.14, cz + 0.082),
+            "fascia",
+            bevel=0.014,
+        )
+        add_bevel_box(
+            post,
+            (cx - half_w * 0.80, 0.13, cz - 0.072),
+            (cx + half_w * 0.80, 0.24, cz + 0.072),
+            "shopfront-deep",
+            bevel=0.012,
+        )
+        # Decorative cast-iron torus collar ring transitioning base into post shaft
+        add_lathe(
+            post,
+            cx,
+            cz,
+            [(0.23, 0.095), (0.255, 0.106), (0.28, 0.086)],
+            "iron",
+            sides=10,
+            smooth=True,
+        )
+
+        # 2. Tapered chamfered/fluted main iron-green post shaft up to collar under finial
+        add_bevel_box(
+            post,
+            (cx - half_w * 0.62, 0.26, cz - 0.058),
+            (cx + half_w * 0.62, y_plaque_top + 0.01, cz + 0.058),
+            "fascia",
+            bevel=0.016,
+        )
+        # Subtle decorative recessed front groove on lower shaft
+        add_bevel_box(
+            post,
+            (cx - half_w * 0.28, 0.34, cz + 0.048),
+            (cx + half_w * 0.28, y_plaque_bot - 0.06, cz + 0.064),
+            "shopfront-deep",
+            bevel=0.006,
+        )
+
+        # 3. Moulded cap & turned finial ball crowning top of post (reaching exact y_top!)
+        add_bevel_box(
+            post,
+            (cx - half_w * 0.90, y_plaque_top, cz - 0.075),
+            (cx + half_w * 0.90, y_plaque_top + 0.036, cz + 0.075),
+            "iron",
+            bevel=0.010,
+        )
+        add_lathe(
+            post,
+            cx,
+            cz,
+            [
+                (y_plaque_top + 0.032, 0.052),
+                (y_plaque_top + 0.052, 0.026),
+                (y_plaque_top + 0.076, 0.042),
+                (y_plaque_top + 0.104, 0.036),
+                (max(y_top, y_plaque_top + 0.118), 0.008),
+            ],
+            "brass",
+            sides=10,
+            smooth=True,
+        )
+
+        # 4. Ornate bevelled framed sign plaque (matching exact x..x+56 width, y=391..431!)
+        # Dark cast-iron moulded surround frame
+        add_bevel_box(
+            post,
+            (x_left, y_plaque_bot, cz - 0.068),
+            (x_right, y_plaque_top, front + 0.006),
+            "iron",
+            bevel=0.010,
+        )
+        # Coloured enamel sign face (`sign-gold` for PUB, `poster-red` for MAYOR)
+        p_l, p_t = lens.at(x + 4, 395, front + 0.008)[:2]
+        p_r, p_b = lens.at(x + 52, 427, front + 0.008)[:2]
+        add_bevel_box(
+            post,
+            (p_l, p_b, front - 0.004),
+            (p_r, p_t, front + 0.012),
+            band,
+            bevel=0.005,
+        )
+        # Small wrought-iron scroll brackets tucked neatly under the sign plaque
+        for side_s in (-1, 1):
+            bx = cx + side_s * (half_w * 0.72)
+            add_tube(
+                post,
+                [
+                    (cx + side_s * (half_w * 0.56), y_plaque_bot - 0.085, cz + 0.02),
+                    (bx, y_plaque_bot - 0.035, cz + 0.035),
+                    (bx, y_plaque_bot + 0.005, cz + 0.025),
+                ],
+                0.007,
+                "iron",
+                sides=6,
+            )
+
+        # 5. Crisp Bebas Neue lettering + sculpted 3D bevelled directional arrow
+        lettering = self.room.sign(
+            f"{node}-sign",
+            text,
+            "fascia",
+            12 * lens.metres(front),
+            tuple(lens.at(x + 28, 406, front + 0.014)),
+            spacing=1.2,
+        )
+        ends = (lens.at(x + 13, 420, front + 0.014), lens.at(x + 43, 420, front + 0.014))
+        tip, tail = ends if pointing < 0 else ends[::-1]
+        # Crisp arrowhead + tubular shaft
+        post.hull(
+            [
+                (tip.x, tip.y, tip.z + 0.003),
+                (tip.x - pointing * 0.034, tip.y + 0.022, tip.z + 0.002),
+                (tip.x - pointing * 0.034, tip.y - 0.022, tip.z + 0.002),
+                (tip.x - pointing * 0.012, tip.y, tip.z - 0.004),
+            ],
+            "fascia",
+        )
+        add_tube(
+            post,
+            [(tip.x - pointing * 0.024, tip.y, tip.z), (tail.x, tail.y, tail.z)],
+            0.006,
+            "fascia",
+            sides=6,
+        )
+        self.room.hotspot(node, post.finish(name), lettering)
+
     # --- The side streets and the city beyond, in the depth ramp. ------------------------------
 
+    def _alley_lamp(self, body: Body, x: float, z: float) -> None:
+        """Classic Victorian cast-iron street lamp standing down a side street."""
+        # Stepped iron base + tapered fluted post
+        add_lathe(
+            body,
+            x,
+            z,
+            [(0.0, 0.11), (0.35, 0.095), (0.44, 0.068), (2.72, 0.042), (2.82, 0.072)],
+            "iron",
+            sides=8,
+            smooth=True,
+        )
+        # Glowing hexagonal amber lantern & pagoda roof cap
+        add_lathe(body, x, z, [(2.82, 0.070), (3.16, 0.118)], "bulb", sides=6, smooth=False)
+        add_lathe(
+            body,
+            x,
+            z,
+            [(3.15, 0.155), (3.24, 0.110), (3.38, 0.025), (3.44, 0.006)],
+            "iron",
+            sides=6,
+            smooth=False,
+        )
+
+    def _festoon_strand(
+        self, body: Body, a: Point, b: Point, sag: float, bulbs: int = 5
+    ) -> None:
+        """Graceful catenary festoon cable with warm glowing bulbs strung across a side street."""
+        steps = bulbs * 2
+        pts: list[Point] = []
+        for k in range(steps + 1):
+            t = k / steps
+            px = a[0] + t * (b[0] - a[0])
+            py = a[1] + t * (b[1] - a[1]) - sag * 4 * t * (1 - t)
+            pz = a[2] + t * (b[2] - a[2])
+            pts.append((px, py, pz))
+        add_tube(body, pts, 0.008, "iron-dark", sides=4, smooth=False)
+        for k in range(1, steps, 2):
+            bx, by, bz = pts[k]
+            add_ellipsoid(body, (bx, by - 0.048, bz), (0.042, 0.052, 0.042), "bulb", u_segs=6, v_segs=4)
+
     def side_streets(self) -> None:
-        """The side streets either side of the row, running back from the High Street: the
-        pavement along the row's end, the road, and the terrace across it; the city's towers
-        through them; and the dusk sky in flat bands. Every block is a far set piece, lighter
-        and bluer with distance."""
+        """Atmospheric side streets framing the High Street on both sides: shadowed alley
+        facades with cornices, warm selective upper windows, posters, iron railings, draped
+        festoon lights, receding Victorian lamps, pitched-roof terraces in the STYLE.md depth
+        ramp, an iconic Punland skyline (water tower left, civic dome right), and banded dusk sky."""
         room, lens, wall = self.room, self.lens, self.wall
-        ground = room.body()
         city = room.body()
         road = -KERB
-        for column, side in ((ROW_LEFT, -1), (ROW_RIGHT, 1)):
+
+        for column, side, label in ((ROW_LEFT, -1, "left"), (ROW_RIGHT, 1, "right")):
+            ground = room.body()
+            alley = room.body()
             corner = lens.at(column, 518, wall).x
             kerb = corner + side * SIDE_PAVEMENT
             across = kerb + side * SIDE_ROAD
+
+            # Side-street pavement, kerb, road, and far sidewalk
             ground.plate(
                 [(corner, 0, wall), (kerb, 0, wall), (kerb, 0, SIDE_END), (corner, 0, SIDE_END)],
                 "pavement",
@@ -388,22 +2338,227 @@ class HighStreet:
                 "road",
                 UP,
             )
-            ground.hull(box((across, road, SIDE_END), (across + side * 0.6, 0, wall)), "kerb")
-            face = across + side * 0.6
-            front = wall
-            for back, height in TERRACE:
-                room.far(city, box((face, road, back), (face + side * 8, height, front)))
-                front = back
-            room.far(
-                city, box((corner - side * 0.5, road, SIDE_END - 8), (face + side * 8, 6, SIDE_END))
+            ground.hull(box((across, road, SIDE_END), (across + side * 0.65, 0, wall)), "kerb")
+            ground.finish(f"{label}-side-ground")
+
+            # Near across-the-alley corner building (z = wall..-9.5) with real architectural detail!
+            face = across + side * 0.65
+            inward = -side  # points back into the alley toward the High Street buildings
+            b_back = -9.5
+            b_h = 6.2 if side < 0 else 6.4
+            alley_part = "side-wall" if side < 0 else "side-brick"
+            alley.hull(box((face, road, b_back), (face + side * 7.5, b_h, wall)), alley_part)
+            # Cornice & pitched roof on near corner building (visible in overview & skyline edge!)
+            alley.hull(
+                box((face + inward * 0.10, b_h - 0.14, b_back - 0.1), (face + side * 7.6, b_h + 0.08, wall + 0.08)),
+                "roof-ridge",
             )
-        ground.finish("side-streets")
-        for x, w, z, height in TOWERS:
-            left, right = lens.at(x, 0, z).x, lens.at(x + w, 0, z).x
-            room.far(city, box((left, road, z - 8), (right, height, z)))
+            z_roof_mid = (wall + b_back) * 0.5
+            add_extruded_profile_x(
+                alley,
+                face,
+                face + side * 7.5,
+                [(b_h, wall), (b_h + 1.1, z_roof_mid), (b_h, b_back)],
+                "roof-slate",
+                bevel_x=0.0,
+            )
+
+            # Upper-storey windows on the near alley wall (selective warm amber glow!)
+            for floor_y in (2.55, 4.35):
+                for idx_w, wz in enumerate((-3.8, -6.1, -8.3)):
+                    lit = (side < 0 and ((floor_y > 3 and idx_w == 1) or (floor_y < 3 and idx_w == 2))) or (
+                        side > 0 and floor_y < 3 and idx_w == 1
+                    )
+                    alley.hull(
+                        box(
+                            (face, floor_y, wz - 0.42),
+                            (face + inward * 0.03, floor_y + 1.15, wz + 0.42),
+                        ),
+                        "window-glow" if lit else "side-dark-pane",
+                    )
+                    # Stone sill under alley window
+                    alley.hull(
+                        box(
+                            (face, floor_y - 0.08, wz - 0.48),
+                            (face + inward * 0.09, floor_y, wz + 0.48),
+                        ),
+                        "stone-shade",
+                    )
+
+            # Ground-floor alley accents: shutter & posters on left (nod to opening.py), stone band on right
+            if side < 0:
+                # Slatted dark shutter + narrow awning + gig posters
+                alley.hull(box((face, 0.0, -7.8), (face + inward * 0.05, 2.05, -5.0)), "pavement")
+                alley.hull(box((face, 2.05, -7.9), (face + inward * 0.28, 2.25, -4.9)), "iron")
+                alley.hull(box((face, 1.15, -4.4), (face + inward * 0.02, 1.75, -3.95)), "poster-red")
+                alley.hull(box((face, 1.25, -3.75), (face + inward * 0.02, 1.70, -3.35)), "card")
+            else:
+                # Stone belt course + recessed cellar arch door on right alley wall
+                alley.hull(box((face, 2.15, b_back), (face + inward * 0.06, 2.28, wall)), "stone-shade")
+                alley.hull(box((face, 0.0, -6.5), (face + inward * 0.04, 1.95, -5.2)), "fascia")
+
+            # Front-facing architectural windows & trim on the across-the-alley building (for overview!)
+            for f_wx in (face + side * 2.2, face + side * 5.0):
+                for f_wy in (2.55, 4.35):
+                    alley.hull(
+                        box((f_wx - 0.45, f_wy, wall - 0.02), (f_wx + 0.45, f_wy + 1.15, wall + 0.03)),
+                        "window-glow" if (f_wy < 3 and side > 0) else "side-dark-pane",
+                    )
+                    alley.hull(
+                        box((f_wx - 0.52, f_wy - 0.08, wall - 0.02), (f_wx + 0.52, f_wy, wall + 0.08)),
+                        "stone-shade",
+                    )
+
+            # Yard wall + low iron railings along the terrace stretch (z = -9.5..-18)
+            alley.hull(box((face, road, -18.0), (face + side * 0.4, 1.15, b_back)), "depth-0")
+            alley.hull(box((face + inward * 0.04, 1.15, -18.0), (face + side * 0.44, 1.24, b_back)), "stone-shade")
+            # Top iron rail + spaced vertical posts
+            alley.hull(box((face + side * 0.14, 1.75, -18.0), (face + side * 0.20, 1.80, b_back)), "iron")
+            for rz in range(-10, -18, -1):
+                alley.hull(
+                    box((face + side * 0.15, 1.24, rz - 0.02), (face + side * 0.19, 1.84, rz + 0.02)),
+                    "iron",
+                )
+
+            # Draped festoon lights + Victorian alley street lamps positioned on the FAR alley
+            # sidewalk edge so BOTH warm glowing lanterns are cleanly silhouetted in `cam_main`!
+            if side < 0:
+                self._festoon_strand(alley, (corner, 3.45, -5.0), (face, 3.60, -6.2), sag=0.45, bulbs=6)
+                self._festoon_strand(alley, (corner, 3.55, -9.8), (face, 3.65, -11.0), sag=0.40, bulbs=6)
+                self._alley_lamp(alley, across + side * 0.28, -10.8)
+            else:
+                self._festoon_strand(alley, (corner, 3.48, -5.8), (face, 3.62, -7.2), sag=0.46, bulbs=6)
+                self._festoon_strand(alley, (corner, 3.55, -10.5), (face, 3.65, -11.8), sag=0.38, bulbs=5)
+                self._alley_lamp(alley, across + side * 0.28, -11.4)
+
+            alley.finish(f"{label}-side-street")
+
+            # Receding Victorian terrace blocks with pitched rooflines in the STYLE.md depth ramp!
+            front_z = -18.0
+            for back_z, height in (
+                (-24.0, 2.7),
+                (-31.0, 2.3),
+                (-39.0, 3.0),
+                (-48.0, 2.6),
+                (SIDE_END, 3.1),
+            ):
+                room.far(city, box((face, road, back_z), (face + side * 8, height, front_z)))
+                zm = (front_z + back_z) * 0.5
+                ridge = height + 0.65
+                room.far(
+                    city,
+                    [
+                        (face, height, front_z),
+                        (face + side * 8, height, front_z),
+                        (face, height, back_z),
+                        (face + side * 8, height, back_z),
+                        (face, ridge, zm),
+                        (face + side * 8, ridge, zm),
+                    ],
+                )
+                front_z = back_z
+            # Lower end block closing the far alley mouth so warm violet haze peeks above!
+            room.far(
+                city, box((corner - side * 0.5, road, SIDE_END - 8), (face + side * 8, 2.9, SIDE_END))
+            )
+
+        # --- Iconic Punland Skyline in STYLE.md depth ramp (z = -44 and z = -92) ---
+        # Carefully framed INSIDE the upper-left and upper-right sky windows with breathing room
+        # so warm dusk-to-violet-to-horizon sky shines between the stepped rooftops!
+        left_skyline = (
+            (-10, 54, -44, 4.4, "gable"),
+            (52, 40, -44, 3.7, "flat"),
+            (96, 44, -44, 4.8, "pitch"),
+            (-50, 96, -92, 8.6, "gable"),
+            (52, 54, -92, 7.2, "flat"),
+            (108, 42, -92, 8.8, "spire"),
+        )
+        right_skyline = (
+            (1055, 58, -44, 4.3, "gable"),
+            (1120, 44, -44, 3.7, "flat"),
+            (1172, 56, -44, 4.9, "pitch"),
+            (1234, 52, -44, 4.2, "flat"),
+            (1046, 86, -92, 8.8, "dome"),
+            (1142, 48, -92, 10.2, "clock"),
+            (1198, 92, -92, 7.8, "gable"),
+        )
+        for x, w, z, height, roof_kind in (*left_skyline, *right_skyline):
+            left_x, right_x = lens.at(x, 0, z).x, lens.at(x + w, 0, z).x
+            mid_x = (left_x + right_x) * 0.5
+            span = right_x - left_x
+            room.far(city, box((left_x, road, z - 8), (right_x, height, z)))
+            if roof_kind == "gable":
+                room.far(
+                    city,
+                    [
+                        (left_x, height, z),
+                        (right_x, height, z),
+                        (mid_x, height + span * 0.30, z),
+                        (left_x, height, z - 8),
+                        (right_x, height, z - 8),
+                        (mid_x, height + span * 0.30, z - 8),
+                    ],
+                )
+            elif roof_kind == "pitch":
+                room.far(city, box((left_x + span * 0.18, height, z - 4), (left_x + span * 0.42, height + 1.1, z - 1)))
+            elif roof_kind == "spire":
+                room.far(city, box((mid_x - span * 0.26, height, z - 5), (mid_x + span * 0.26, height + 1.8, z - 1)))
+                room.far(
+                    city,
+                    [
+                        (mid_x - span * 0.32, height + 1.8, z - 1),
+                        (mid_x + span * 0.32, height + 1.8, z - 1),
+                        (mid_x - span * 0.32, height + 1.8, z - 5),
+                        (mid_x + span * 0.32, height + 1.8, z - 5),
+                        (mid_x, height + 3.8, z - 3),
+                    ],
+                )
+            elif roof_kind == "dome":
+                # Distant civic dome silhouette cleanly framed below the top edge!
+                dome_r = span * 0.36
+                drum_h = height + 1.1
+                add_lathe(
+                    city,
+                    mid_x,
+                    z - 4.0,
+                    [
+                        (height, dome_r),
+                        (drum_h, dome_r * 0.96),
+                        (drum_h + dome_r * 0.55, dome_r * 0.72),
+                        (drum_h + dome_r * 0.90, dome_r * 0.30),
+                        (drum_h + dome_r * 1.08, dome_r * 0.08),
+                        (drum_h + dome_r * 1.48, 0.06),
+                    ],
+                    room.depth(z),
+                    sides=10,
+                    smooth=False,
+                )
+            elif roof_kind == "clock":
+                # Slender civic clock tower steeple cleanly framed inside the dusk sky!
+                tw = span * 0.50
+                room.far(city, box((mid_x - tw * 0.5, height, z - 5), (mid_x + tw * 0.5, height + 2.0, z - 1)))
+                room.far(
+                    city,
+                    [
+                        (mid_x - tw * 0.54, height + 2.0, z - 1),
+                        (mid_x + tw * 0.54, height + 2.0, z - 1),
+                        (mid_x - tw * 0.54, height + 2.0, z - 5),
+                        (mid_x + tw * 0.54, height + 2.0, z - 5),
+                        (mid_x, height + 4.8, z - 3),
+                    ],
+                )
+
         city.finish("city")
+
+        # Five-band indie dusk sky positioned so rich dusk->haze->warm horizon glows through skyline gaps!
         sky = room.body()
-        for part, top, bottom in (("dusk", -200, 60), ("haze", 60, 150), ("horizon", 150, 500)):
+        for part, top, bottom in (
+            ("dusk", -200, 38),
+            ("dusk-mid", 38, 76),
+            ("haze", 76, 122),
+            ("haze-warm", 122, 175),
+            ("horizon", 175, 500),
+        ):
             sky.hull(lens.box(-400, top, 2100, bottom - top, -300, 1), part)
         sky.finish("sky")
 
