@@ -10,6 +10,10 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // CI draws WebGL in software (no GPU), and the game's walking and dialogue run off drawn
+  // frames. Two tests in parallel on a hosted runner starve each other's frames once the
+  // sculpted models land, so clicks and walks time out; one at a time keeps them green.
+  workers: process.env.CI ? 1 : undefined,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
