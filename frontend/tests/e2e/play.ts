@@ -99,6 +99,7 @@ export const content = {
   songMaster: /song master$/i,
   musicShop: /music shop/i,
   strings: named(musicShop.hotspots.find((h: { id: string }) => h.id === 'strings').name),
+  shopOwner: named(musicShop.hotspots.find((h: { id: string }) => h.id === 'shop-owner').name),
   toMayor: /to the mayor's/i,
   mayor: /^the mayor$/i,
   brokenGuitar: /broken guitar/i,

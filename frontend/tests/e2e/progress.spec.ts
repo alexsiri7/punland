@@ -165,9 +165,10 @@ test('A working guitar', async ({ page }) => {
   await expect(hotspot(page, content.toMayor)).toHaveCount(0);
   await clickHotspot(page, content.musicShop);
   await expect(game(page)).toHaveAttribute('data-scene', 'music-shop');
-  await clickHotspot(page, content.strings);
-  await expect(game(page)).toHaveAttribute('data-say', /the last string\? mine/i);
-  await expect(game(page)).toHaveAttribute('data-say', /bought the last guitar string/i, { timeout: 15_000 });
+  // The shop owner explains the dog bought the last string.
+  await clickHotspot(page, content.shopOwner);
+  await expect(game(page)).toHaveAttribute('data-say', /bad luck/i);
+  await expect(game(page)).toHaveAttribute('data-say', /very long mane/i, { timeout: 15_000 });
   await clickHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
   await clickHotspot(page, content.toMayor);
