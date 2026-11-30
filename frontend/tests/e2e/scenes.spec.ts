@@ -54,14 +54,16 @@ test('Opening scene', async ({ page }) => {
 test('Clicking during the Arrival', async ({ page }) => {
   // Requirement: Rooms. The player has control once the Arrival ends: a click while its lines
   // are said walks nowhere and hushes none of them.
+  // The coach station's sculpted model makes each line's wait a tight fit for 10s on the CI
+  // runner's slower, shared CPU.
   test.slow();
   await page.goto('/');
   await page.getByRole('button', { name: 'New game' }).click();
-  await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[0]!, { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[0]!, { timeout: 20_000 });
   const start = await playerPosition(page);
   await clickScene(page, content.pavement);
   for (const line of ARRIVAL.slice(1)) {
-    await expect(game(page)).toHaveAttribute('data-say', line, { timeout: 10_000 });
+    await expect(game(page)).toHaveAttribute('data-say', line, { timeout: 20_000 });
   }
   expect(await playerPosition(page)).toEqual(start);
 });
@@ -113,6 +115,9 @@ test('Up the road', async ({ page }) => {
 test('The map', async ({ page }) => {
   // Requirement: The map. Using the map shows the places the cat knows about; a marked place
   // goes there, and closing the map goes back where it was opened.
+  // Visits the coach station and its sculpted model twice: a tight fit for the default timeout
+  // on the CI runner's slower, shared CPU.
+  test.setTimeout(45_000);
   await arrive(page);
   await clickHotspot(page, content.mapStand);
   await expect(inventoryItem(page, content.mapItem)).toBeVisible();
