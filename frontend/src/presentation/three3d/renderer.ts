@@ -108,6 +108,10 @@ export class Three3dRenderer implements Renderer {
     this.room?.setVisible(hotspot, visible);
   }
 
+  moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number): void {
+    this.room?.moveEntity(hotspot, from, to, ms);
+  }
+
   play(who: string, clip: AnimationName): void {
     if (who === 'player') this.playerClip = clip;
     this.room?.play(who, clip);

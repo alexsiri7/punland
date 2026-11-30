@@ -9,7 +9,9 @@ import type { GameSession } from './session';
  * data-hover (the hotspot under the pointer), data-say (the line being said, by anyone, each
  * in turn as the speech line shows them; empty when silent), data-act (the act being played),
  * data-player-animation (the clip the player plays) and data-cue (on while a cutscene holds the
- * player's input, off otherwise; first written once the room's cutscene, if any, has begun). The player, speech and the act follow
+ * player's input, off otherwise; first written once the room's cutscene, if any, has begun), and
+ * data-moved (each placed entity a `move` sent somewhere, "hotspot:x,y" joined by spaces, where it
+ * is going). The player, speech and the act follow
  * the session's events, and the clip follows the app's animator (app/animation.ts) and the cue the app's frames. The room follows the
  * view, which says when it has drawn it and takes clicks there, and hover follows the UI
  * (presentation/ui), which reports it: it is the pointer's and not the session's.
@@ -40,7 +42,15 @@ export function createMirror(container: HTMLElement, session: GameSession): View
     else if (event.type === 'said') lines.say(event.line, event.by);
     else if (event.type === 'hushed') lines.hush();
     else if (event.type === 'actStarted') data.act = event.act;
+    else if (event.type === 'entityMoved') moved();
   });
+  const moved = () => {
+    const prefix = `${session.state.room}/`;
+    data.moved = Object.entries(session.state.placed)
+      .filter(([key]) => key.startsWith(prefix))
+      .map(([key, at]) => `${key.slice(prefix.length)}:${Math.round(at.x)},${Math.round(at.y)}`)
+      .join(' ');
+  };
   return {
     shown() {
       const { room, at } = session.state;
@@ -49,6 +59,7 @@ export function createMirror(container: HTMLElement, session: GameSession): View
       data.hover = '';
       data.act = session.state.act;
       place(at);
+      moved();
       lines.hush();
     },
     hover(name) {

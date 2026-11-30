@@ -128,6 +128,7 @@ describe('the #game mirror', () => {
       say: '',
       act: 'one',
       playerAnimation: 'idle',
+      moved: '',
     });
   });
 

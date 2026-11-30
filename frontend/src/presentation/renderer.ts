@@ -62,6 +62,8 @@ export interface Renderer {
   setPlayer(at: FloorPoint, facing: 'left' | 'right'): void;
   setVisible(hotspot: string, visible: boolean): void;
   play(who: 'player' | string, clip: AnimationName): void;
+  /** A placed entity goes from `from` to `to` over `ms` (a `move` effect); points may be off-screen. */
+  moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number): void;
   /** `screen` is in scene pixels. Nothing is picked while no room is drawn. */
   pick(screen: ScenePoint): Pick;
   /** In scene pixels, for the DOM hotspot buttons. */

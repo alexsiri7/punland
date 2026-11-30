@@ -94,6 +94,19 @@ export function readContent(files: ContentFiles): ContentResult {
     stat: ids(statsFile.get('stats')),
     act: ids(actsFile.get('acts')),
     goal: new Set(actsFile.get('acts').elements.flatMap((act) => [...ids(act.get('goals'))])),
+    mover: new Set([
+      'player',
+      ...roomFiles.flatMap(({ field }) =>
+        field
+          .get('hotspots')
+          .elements.filter((h) => {
+            const target = h.get('target').value;
+            return isObject(target) && 'entity' in target;
+          })
+          .map((h) => h.get('id').value)
+          .filter(isString),
+      ),
+    ]),
   };
 
   const worlds = readWorlds(worldsFile, known);
@@ -140,7 +153,11 @@ export function readContent(files: ContentFiles): ContentResult {
 const NOWHERE: FloorPoint = { x: 0, y: 0 };
 
 /** The ids each kind of thing has, and the protagonist's name for `{protagonist}` in content text. */
-type Known = Record<keyof Ids, ReadonlySet<string>> & { protagonist: string };
+type Known = Record<keyof Ids, ReadonlySet<string>> & {
+  protagonist: string;
+  /** What a `move` can move: "player", or a hotspot that places a character or object. */
+  mover: ReadonlySet<string>;
+};
 
 function readWorlds(file: Field, known: Known): World[] {
   const seen = new Set<string>();
@@ -439,6 +456,7 @@ const EFFECTS = kindsOf<Effect>()([
   'talk',
   'changeStat',
   'reachGoal',
+  'move',
 ]);
 
 function readEffect(effect: Field, known: Known): Effect {
@@ -478,6 +496,16 @@ function readEffect(effect: Field, known: Known): Effect {
       return { changeStat: effect.get('changeStat').id('stat', known.stat), by: effect.get('by').number() };
     case 'reachGoal':
       return { reachGoal: effect.get('reachGoal').id('goal', known.goal) };
+    case 'move': {
+      const who = effect.get('move');
+      const move = who.text();
+      if (typeof who.value === 'string' && !known.mover.has(move)) {
+        who.problem('must be "player" or a hotspot that places a character or object');
+      }
+      const to = effect.get('to').checked((f) => f.point()) ?? { x: 0, y: 0 };
+      const from = effect.get('from').optional((field) => field.checked((f) => f.point()));
+      return { move, to, ...(from !== undefined && { from }) };
+    }
     case undefined:
       return { say: '' };
   }

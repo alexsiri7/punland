@@ -1,4 +1,4 @@
-import { Box3, Color, Mesh, type Object3D, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3 } from 'three';
+import { Box3, Color, Mesh, type Object3D, PerspectiveCamera, Plane, Raycaster, Scene, Vector2, Vector3 } from 'three';
 import type { FloorPoint, Rect } from '../../domain';
 import type { AnimationName, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH } from '../theme';
@@ -90,9 +90,42 @@ export class Room {
     this.actors.get(who)?.play(clip);
   }
 
-  /** Advances every clip by `dtMs`. */
+  /** Entities on their way somewhere (a `move`), by hotspot id. */
+  private readonly trips = new Map<string, { from: Vector3; to: Vector3; elapsed: number; ms: number }>();
+
+  /**
+   * Sends a placed entity from one scene point to another over `ms`: it faces the way it goes and
+   * walks (an object with no walk clip just glides), then stands idle. Points may be off-screen.
+   */
+  moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number): void {
+    const object = this.entities.get(hotspot);
+    const start = this.ground(from);
+    const end = this.ground(to);
+    if (!object || !start || !end) return;
+    object.position.copy(start);
+    const step = end.clone().sub(start);
+    if (step.lengthSq() > 1e-8) object.rotation.y = Math.atan2(step.x, step.z);
+    if (ms <= 0) {
+      object.position.copy(end);
+      return;
+    }
+    this.actors.get(hotspot)?.play('walk');
+    this.trips.set(hotspot, { from: start, to: end, elapsed: 0, ms });
+  }
+
+  /** Advances every clip and every trip by `dtMs`. */
   animate(dtMs: number): void {
     for (const actor of this.actors.values()) actor.update(dtMs / 1000);
+    for (const [hotspot, trip] of this.trips) {
+      const object = this.entities.get(hotspot);
+      trip.elapsed += dtMs;
+      const t = Math.min(1, trip.elapsed / trip.ms);
+      object?.position.lerpVectors(trip.from, trip.to, t);
+      if (t >= 1) {
+        this.trips.delete(hotspot);
+        this.actors.get(hotspot)?.play('idle');
+      }
+    }
   }
 
   setVisible(hotspot: string, visible: boolean): void {
@@ -165,9 +198,22 @@ export class Room {
   }
 
   private stand(object: Object3D, at: FloorPoint): boolean {
-    const world = this.floor(at);
+    const world = this.ground(at);
     if (world) object.position.copy(world);
     return world !== null;
+  }
+
+  /**
+   * The ground under a point of the scene, even one the camera doesn't see (off-screen, past the
+   * floor's edge): the floor where there is one, else the floor's plane.
+   */
+  private ground(screen: ScenePoint): Vector3 | null {
+    const floor = this.floor(screen);
+    if (floor) return floor;
+    if (!this.floorMesh) return null;
+    const height = new Box3().setFromObject(this.floorMesh).max.y;
+    this.aim(screen);
+    return this.raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -height), new Vector3());
   }
 
   /** The floor under a point of the scene, or null where the camera sees no floor. */

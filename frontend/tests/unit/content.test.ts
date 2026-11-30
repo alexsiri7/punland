@@ -348,6 +348,20 @@ describe('content validation', () => {
       message: /"encore" is not a known goal/,
     },
     {
+      problem: 'a move of something no hotspot places',
+      file: CHARACTERS,
+      edit: (file) => (file.characters[0].onGoal[1].effects[3] = { move: 'bandstand', to: { x: 1, y: 2 } }),
+      field: 'characters[0].onGoal[1].effects[3].move',
+      message: /must be "player" or a hotspot that places a character or object/,
+    },
+    {
+      problem: 'a move with no point to go to',
+      file: CHARACTERS,
+      edit: (file) => (file.characters[0].onGoal[1].effects[3] = { move: 'player' }),
+      field: 'characters[0].onGoal[1].effects[3].to',
+      message: /./,
+    },
+    {
       problem: 'an unknown stat to change',
       file: CHARACTERS,
       edit: (file) => (file.characters[0].onGoal[0].effects[1].changeStat = 'fame'),

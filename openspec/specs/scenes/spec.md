@@ -45,6 +45,21 @@ Rooms SHALL have exits that take the player to other rooms.
 - WHEN the player takes the way down the High Street from outside The Three Crows
 - THEN the High Street is shown, with the music shop, the Song Master's flyer and his intercom
 
+### Requirement: Moves
+A `move` effect SHALL send a character or object that a hotspot of the current room places, or the player, to a scene point, first putting it at a `from` point when given. A character walks and an object glides at a steady pace, and the effects after it run once it arrives. A placed entity's points MAY be off-screen, and where it ends up SHALL be kept in the save. The player's points stay on the floor.
+
+#### Scenario: Driving in and out of the frame
+- WHEN a room's cutscene moves an object from an off-screen point to a point in the room, says a line, and moves it past the frame's other edge
+- THEN the object travels in, the line plays once it has arrived, and it travels out of the frame
+
+#### Scenario: Where it was left
+- WHEN the player leaves a room after a move and comes back, or reloads the save
+- THEN the moved entity stands where the move left it
+
+#### Scenario: Moving what is not placed
+- WHEN content moves something that is neither "player" nor a hotspot that places a character or object
+- THEN the content check names the file and the field, and the game does not start
+
 ### Requirement: The coach station
 The coach station SHALL be where every new game starts: a street room with the beetroot cop, a map stand with free maps, a departures board, and the way up the road to outside The Three Crows.
 
