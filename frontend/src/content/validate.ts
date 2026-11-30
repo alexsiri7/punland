@@ -94,19 +94,7 @@ export function readContent(files: ContentFiles): ContentResult {
     stat: ids(statsFile.get('stats')),
     act: ids(actsFile.get('acts')),
     goal: new Set(actsFile.get('acts').elements.flatMap((act) => [...ids(act.get('goals'))])),
-    mover: new Set([
-      'player',
-      ...roomFiles.flatMap(({ field }) =>
-        field
-          .get('hotspots')
-          .elements.filter((h) => {
-            const target = h.get('target').value;
-            return isObject(target) && 'entity' in target;
-          })
-          .map((h) => h.get('id').value)
-          .filter(isString),
-      ),
-    ]),
+    mover: new Set(['player', ...roomFiles.flatMap(({ field }) => placing(field))]),
   };
 
   const worlds = readWorlds(worldsFile, known);
@@ -155,9 +143,23 @@ const NOWHERE: FloorPoint = { x: 0, y: 0 };
 /** The ids each kind of thing has, and the protagonist's name for `{protagonist}` in content text. */
 type Known = Record<keyof Ids, ReadonlySet<string>> & {
   protagonist: string;
-  /** What a `move` can move: "player", or a hotspot that places a character or object. */
+  /** What a `move` can move: "player", or a hotspot that places a character or object (of the room, in a room's file). */
   mover: ReadonlySet<string>;
+  /** In a room's file, its floor, which the player's `move` points must be on. */
+  floor?: readonly FloorPoint[];
 };
+
+/** The ids of a room file's hotspots that place a character or object. */
+function placing(room: Field): string[] {
+  return room
+    .get('hotspots')
+    .elements.filter((h) => {
+      const target = h.get('target').value;
+      return isObject(target) && 'entity' in target;
+    })
+    .map((h) => h.get('id').value)
+    .filter(isString);
+}
 
 function readWorlds(file: Field, known: Known): World[] {
   const seen = new Set<string>();
@@ -288,14 +290,14 @@ function readActs(file: Field, known: Known): Act[] {
   return acts;
 }
 
-function readRoom(room: Field, known: Known): Room {
-  const world = room.get('world').id('world', known.world);
+function readRoom(room: Field, everywhere: Known): Room {
+  const world = room.get('world').id('world', everywhere.world);
   const model = room.get('model').text();
   const label = room.get('label').text();
   const place = room.get('place');
   const verb = place.get('verb').text();
   const name = place.get('name').text();
-  const hint = named(room.get('hint').string(), known);
+  const hint = named(room.get('hint').string(), everywhere);
   const floor = room.get('walkable').checked((field) => field.list((point) => point.point()));
   if (floor && !isConvex(floor)) room.get('walkable').problem('must be a convex polygon of at least 3 points');
   const walkable = floor && isConvex(floor) ? floor : undefined;
@@ -305,6 +307,7 @@ function readRoom(room: Field, known: Known): Room {
     return point ?? NOWHERE;
   };
   const start = onFloor(room.get('start'));
+  const known: Known = { ...everywhere, mover: new Set(['player', ...placing(room)]), ...(walkable && { floor: walkable }) };
 
   const seen = new Set<string>();
   const hotspots = room.get('hotspots').list((hotspot): Hotspot => {
@@ -502,8 +505,15 @@ function readEffect(effect: Field, known: Known): Effect {
       if (typeof who.value === 'string' && !known.mover.has(move)) {
         who.problem('must be "player" or a hotspot that places a character or object');
       }
-      const to = effect.get('to').checked((f) => f.point()) ?? { x: 0, y: 0 };
-      const from = effect.get('from').optional((field) => field.checked((f) => f.point()));
+      const point = (field: Field): FloorPoint => {
+        const at = field.checked((f) => f.point());
+        if (at && move === 'player' && known.floor && !insidePolygon(at, known.floor)) {
+          field.problem("is not on the room's floor");
+        }
+        return at ?? NOWHERE;
+      };
+      const to = point(effect.get('to'));
+      const from = effect.get('from').optional(point);
       return { move, to, ...(from !== undefined && { from }) };
     }
     case undefined:

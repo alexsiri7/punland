@@ -797,11 +797,17 @@ describe('moves', () => {
     expect(state.cue?.ms).toBeCloseTo((Math.hypot(420 - at.x, 550 - at.y) / WALK_SPEED) * 1000);
   });
 
-  it('moves nothing for a hotspot the room does not have', () => {
-    const given = editedRoom('pub', (room) => {
-      room.onStart = [{ effects: [{ move: 'flyer', to: { x: 1, y: 1 } }, { set: 'after', to: true }] }];
+  it("moves nothing for a hotspot the room does not have, from a character's goal", () => {
+    const given = edited({
+      characters: (file) => {
+        file.characters[0].onGoal = [{ effects: [{ move: 'flyer', to: { x: 1, y: 1 } }, { set: 'after', to: true }] }];
+      },
     });
-    const { state, events } = apply(given, { ...newGame(given), room: 'pub' }, begin);
+    const { state, events } = apply(given, { ...newGame(given), room: 'pub' }, {
+      type: 'dialogueResult',
+      character: 'bartender',
+      goalReached: true,
+    });
     expect(events.some((e) => e.type === 'entityMoved')).toBe(false);
     expect(state.flags).toEqual({ after: true });
   });
