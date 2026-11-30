@@ -1,4 +1,4 @@
-import type { FloorPoint } from '../domain';
+import { type FloorPoint, placedAt } from '../domain';
 import type { Renderer, SceneEntity, SceneView } from '../presentation/renderer';
 import { SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../presentation/theme';
 import { type DialogueBackend, mountUi } from '../presentation/ui';
@@ -20,7 +20,7 @@ export function sceneView(session: GameSession): SceneView {
       if (!('entity' in target)) return { hotspot: h.id, node: target.node, visible };
       const entity = content.characters[target.entity] ?? content.objects[target.entity];
       if (!entity) throw new Error(`entity "${target.entity}" is not in the content`);
-      return { hotspot: h.id, model: entity.model, at: target.at, visible };
+      return { hotspot: h.id, model: entity.model, at: placedAt(state, state.room, h.id, target.at), visible };
     }),
     player: { model: content.protagonist.model, at: state.at },
   };
@@ -65,6 +65,8 @@ export async function playGame(
     } else if (event.type === 'roomChanged') {
       last = session.state.at;
       void show();
+    } else if (event.type === 'entityMoved') {
+      renderer.moveEntity(event.hotspot, event.from, event.to, event.ms);
     } else if (event.type === 'hotspotShown' || event.type === 'hotspotHidden') {
       renderer.setVisible(event.hotspot, event.type === 'hotspotShown');
     }

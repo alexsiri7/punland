@@ -209,7 +209,14 @@ export type Effect =
    * The goal is reached, if it is the current act's. Reaching the act's last goal ends the act and
    * starts the next at once, so effects after this one run in the new act.
    */
-  | { reachGoal: GoalId };
+  | { reachGoal: GoalId }
+  /**
+   * A character or object a hotspot of the current room places, or the player ("player"), moves
+   * to `to`, put at `from` first when given. The effects after it run once it gets there.
+   * Points are scene points: a placed entity's may be off-screen, to come into or leave the frame;
+   * the player's are on the floor. Where an entity ends up is kept, and saved.
+   */
+  | { move: string; to: FloorPoint; from?: FloorPoint };
 
 /** What a hotspot is in the scene: a placed character or object, or a part of the scene itself. */
 export type HotspotTarget =

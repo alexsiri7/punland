@@ -38,6 +38,16 @@ describe('toSave', () => {
     expect(isSaveGame({ ...save, savedAt: 'now' })).toBe(true);
     expect(fromSave(save, content)).toMatchObject({ visited: state.visited, back });
   });
+
+  it('saves where moves left placed entities, and drops ones the content no longer has', () => {
+    const placed = { 'coach-station/coach': { x: 1700, y: 541 }, 'coach-station/gone': { x: 1, y: 1 } };
+    const save = toSave({ ...newGame(content), placed });
+    expect(save.placed).toEqual(placed);
+    expect(isSaveGame({ ...save, savedAt: 'now' })).toBe(true);
+    expect(isSaveGame({ ...save, savedAt: 'now', placed: { x: 'here' } })).toBe(false);
+    expect(fromSave(save, content).placed).toEqual({ 'coach-station/coach': { x: 1700, y: 541 } });
+    expect(toSave(newGame(content))).not.toHaveProperty('placed');
+  });
 });
 
 describe('fromSave', () => {
