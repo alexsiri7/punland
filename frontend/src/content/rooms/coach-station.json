@@ -117,6 +117,44 @@
         },
         {
           "verb": "talk",
+          "when": [
+            {
+              "has": "map"
+            },
+            {
+              "not": {
+                "flag": "crows-marked"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Hand it here. Right. You are here: the coach station.",
+              "by": "cop"
+            },
+            {
+              "say": "Up the road, round the corner, and... there. The Three Crows.",
+              "by": "cop"
+            },
+            {
+              "say": "I've drawn three crows on it. Accuracy is the law, son.",
+              "by": "cop"
+            },
+            {
+              "say": "Thanks! Now I can't get lost."
+            },
+            {
+              "say": "Anyone can get lost. Just not on my beat.",
+              "by": "cop"
+            },
+            {
+              "set": "crows-marked",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "talk",
           "effects": [
             {
               "talk": "cop"
