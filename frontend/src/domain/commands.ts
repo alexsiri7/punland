@@ -23,6 +23,8 @@ export type Command =
 /** What changed, for the renderer, the UI and autosave. */
 export type GameEvent =
   | { type: 'moved'; at: FloorPoint }
+  /** A `move` of a placed entity: it goes from `from` to `to` over `ms`. */
+  | { type: 'entityMoved'; hotspot: string; from: FloorPoint; to: FloorPoint; ms: number }
   | { type: 'arrived' }
   | { type: 'said'; line: string; by: Speaker }
   | { type: 'hushed' }

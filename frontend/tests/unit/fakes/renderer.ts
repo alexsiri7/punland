@@ -12,7 +12,8 @@ export type RendererCall =
   | { method: 'show'; view: SceneView }
   | { method: 'setPlayer'; at: FloorPoint; facing: 'left' | 'right' }
   | { method: 'setVisible'; hotspot: string; visible: boolean }
-  | { method: 'play'; who: string; clip: AnimationName };
+  | { method: 'play'; who: string; clip: AnimationName }
+  | { method: 'moveEntity'; hotspot: string; from: FloorPoint; to: FloorPoint; ms: number };
 
 /**
  * A renderer for jsdom (docs/ARCHITECTURE.md, section 5): it draws nothing and records what it
@@ -55,6 +56,10 @@ export class FakeRenderer implements Renderer {
 
   play(who: string, clip: AnimationName): void {
     this.calls.push({ method: 'play', who, clip });
+  }
+
+  moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number): void {
+    this.calls.push({ method: 'moveEntity', hotspot, from, to, ms });
   }
 
   pick(screen: ScenePoint): Pick {

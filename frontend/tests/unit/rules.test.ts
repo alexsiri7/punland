@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { type Content, type GameState, newGame, speechMs } from '../../src/domain';
-import { apply, type Command, type GameEvent } from '../../src/rules';
+import { apply, type Command, type GameEvent, GLIDE_SPEED, WALK_SPEED } from '../../src/rules';
 import { content, edited, editedRoom } from './fixtures/content';
 
 const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
@@ -53,6 +53,7 @@ describe('newGame', () => {
       act: 'one',
       goals: [],
       visited: ['street'],
+      placed: {},
       back: null,
       selected: null,
       walk: null,
@@ -748,5 +749,66 @@ describe('apply', () => {
         expect(state).toEqual(initial);
       }
     }
+  });
+});
+
+describe('moves', () => {
+  const begin: Command = { type: 'begin' };
+  const drive = (effects: unknown[]) =>
+    editedRoom('street', (room) => {
+      room.onStart = [{ effects }];
+    });
+
+  it('sends an object in from off-screen, keeps where it ends up, and waits for it before the next effect', () => {
+    const given = drive([{ move: 'flyer', from: { x: -400, y: 520 }, to: { x: 200, y: 520 } }, { set: 'there', to: true }]);
+    const { state, events } = apply(given, newGame(given), begin);
+    const ms = (600 / GLIDE_SPEED) * 1000;
+    expect(events[0]).toEqual({ type: 'entityMoved', hotspot: 'flyer', from: { x: -400, y: 520 }, to: { x: 200, y: 520 }, ms });
+    expect(state.placed).toEqual({ 'street/flyer': { x: 200, y: 520 } });
+    expect(state.cue).toEqual({ ms, effects: [{ set: 'there', to: true }], hotspot: null });
+    expect(apply(given, state, tick(ms)).state.flags).toEqual({ there: true });
+  });
+
+  it('moves on from where the last move left it, off-screen too', () => {
+    const given = drive([
+      { move: 'flyer', to: { x: 300, y: 520 } },
+      { move: 'flyer', to: { x: 1700, y: 520 } },
+    ]);
+    let step = apply(given, newGame(given), begin);
+    expect(step.events[0]).toMatchObject({ from: { x: 200, y: 520 }, to: { x: 300, y: 520 } });
+    step = apply(given, step.state, tick(step.state.cue!.ms));
+    expect(step.events[0]).toMatchObject({ type: 'entityMoved', from: { x: 300, y: 520 }, to: { x: 1700, y: 520 } });
+    expect(step.state.placed['street/flyer']).toEqual({ x: 1700, y: 520 });
+  });
+
+  it('walks a character at walking pace', () => {
+    const given = editedRoom('pub', (room) => {
+      room.onStart = [{ effects: [{ move: 'bartender', to: { x: 1020, y: 520 } }] }];
+    });
+    const { events } = apply(given, { ...newGame(given), room: 'pub' }, begin);
+    expect(events[0]).toMatchObject({ type: 'entityMoved', hotspot: 'bartender', ms: (320 / WALK_SPEED) * 1000 });
+  });
+
+  it('walks the player there, the next effect waiting as long', () => {
+    const given = drive([{ move: 'player', to: { x: 420, y: 550 } }, { say: 'Here.' }]);
+    const at = newGame(given).at;
+    const { state } = apply(given, newGame(given), begin);
+    expect(state.walk).toEqual({ target: { x: 420, y: 550 }, then: null });
+    expect(state.cue?.ms).toBeCloseTo((Math.hypot(420 - at.x, 550 - at.y) / WALK_SPEED) * 1000);
+  });
+
+  it("moves nothing for a hotspot the room does not have, from a character's goal", () => {
+    const given = edited({
+      characters: (file) => {
+        file.characters[0].onGoal = [{ effects: [{ move: 'flyer', to: { x: 1, y: 1 } }, { set: 'after', to: true }] }];
+      },
+    });
+    const { state, events } = apply(given, { ...newGame(given), room: 'pub' }, {
+      type: 'dialogueResult',
+      character: 'bartender',
+      goalReached: true,
+    });
+    expect(events.some((e) => e.type === 'entityMoved')).toBe(false);
+    expect(state.flags).toEqual({ after: true });
   });
 });

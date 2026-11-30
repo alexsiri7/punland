@@ -29,6 +29,8 @@ export interface SaveGame {
   visited?: string[];
   /** Where a `goBack` returns to; absent in saves from before #116, and when there is nowhere: none. */
   back?: Place;
+  /** Where `move` effects left placed entities, by `<room>/<hotspot>`; absent in older saves: none moved. */
+  placed?: Record<string, FloorPoint>;
   /** The game the save was made for; absent in saves from before #143: the game being played. */
   gameId?: string;
 }
@@ -81,6 +83,7 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.stats === undefined || isStats(value.stats)) &&
     (value.visited === undefined || isStrings(value.visited)) &&
     (value.back === undefined || isPlace(value.back)) &&
+    (value.placed === undefined || isRecordOf(value.placed, isPoint)) &&
     (value.gameId === undefined || typeof value.gameId === 'string')
   );
 }
@@ -103,6 +106,7 @@ export function toSave(state: GameState): UnstampedSave {
     stats: { ...state.stats },
     visited: [...state.visited],
     ...(state.back && { back: structuredClone(state.back) }),
+    ...(Object.keys(state.placed).length > 0 && { placed: structuredClone(state.placed) }),
   };
 }
 
@@ -144,5 +148,12 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
     goals: act ? (save.goals ?? []).filter((goal) => act.goals.some((g) => g.id === goal)) : game.goals,
     visited: save.visited ? [...save.visited] : [room ? save.room : game.room],
     back: save.back && Object.hasOwn(content.rooms, save.back.room) ? structuredClone(save.back) : null,
+    placed: Object.fromEntries(
+      Object.entries(save.placed ?? {}).filter(([key]) => {
+        const [room = '', hotspot = ''] = key.split('/');
+        const saved = Object.hasOwn(content.rooms, room) ? content.rooms[room] : undefined;
+        return saved?.hotspots.some((h) => h.id === hotspot) ?? false;
+      }),
+    ),
   };
 }

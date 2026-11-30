@@ -131,6 +131,20 @@ describe('content validation', () => {
       message: /floor of "opening"/,
     },
     {
+      problem: "a move of another room's hotspot",
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.push({ move: 'coach', to: { x: 300, y: 541 } }),
+      field: 'hotspots[0].interactions[0].effects[1].move',
+      message: /must be "player" or a hotspot that places a character or object/,
+    },
+    {
+      problem: 'a move of the player off the floor',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.push({ move: 'player', to: { x: 0, y: 0 } }),
+      field: 'hotspots[0].interactions[0].effects[1].to',
+      message: /is not on the room's floor/,
+    },
+    {
       problem: 'a floor that is not convex',
       file: OPENING,
       edit: (room) => room.walkable.splice(2, 0, { x: 800, y: 560 }),
@@ -346,6 +360,20 @@ describe('content validation', () => {
       edit: (file) => (file.characters[0].onGoal[1].effects[3].reachGoal = 'encore'),
       field: 'characters[0].onGoal[1].effects[3].reachGoal',
       message: /"encore" is not a known goal/,
+    },
+    {
+      problem: 'a move of something no hotspot places',
+      file: CHARACTERS,
+      edit: (file) => (file.characters[0].onGoal[1].effects[3] = { move: 'bandstand', to: { x: 1, y: 2 } }),
+      field: 'characters[0].onGoal[1].effects[3].move',
+      message: /must be "player" or a hotspot that places a character or object/,
+    },
+    {
+      problem: 'a move with no point to go to',
+      file: CHARACTERS,
+      edit: (file) => (file.characters[0].onGoal[1].effects[3] = { move: 'player' }),
+      field: 'characters[0].onGoal[1].effects[3].to',
+      message: /./,
     },
     {
       problem: 'an unknown stat to change',

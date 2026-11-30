@@ -94,13 +94,13 @@ interface RoomControls {
  * The controls of a room the renderer has drawn: a button for each hotspot in it, at its bounds,
  * and the world switcher. In the order a keyboard reaches them: the hotspots, then `inventory`,
  * then the worlds. A hotspot that comes into the room or leaves it gets or loses its button, and
- * the switcher is made again when a world unlocks. The hotspot under the pointer or focus goes
- * to `on.hover`.
+ * the switcher is made again when a world unlocks. A hotspot's button follows it while a `move`
+ * takes it somewhere. The hotspot under the pointer or focus goes to `on.hover`.
  */
 function createRoomControls(
   doc: Document,
   session: Session,
-  renderer: Pick<Renderer, 'hotspotBounds' | 'picksHotspots'>,
+  renderer: Pick<Renderer, 'hotspotBounds' | 'picksHotspots' | 'frame'>,
   room: Room,
   inventory: HTMLElement,
   on: { hover(h: Hotspot | null): void },
@@ -123,8 +123,20 @@ function createRoomControls(
   };
   showWorlds();
 
+  /** The hotspots a `move` is taking somewhere, and how much longer it takes, in ms. */
+  const moving = new Map<string, number>();
+  // A move a frame's tick starts counts that frame here, not in the renderer: one more frame catches up.
+  const unframe = renderer.frame((dtMs) => {
+    for (const [hotspot, left] of moving) {
+      hotspots.place(hotspot);
+      if (left <= 0) moving.delete(hotspot);
+      else moving.set(hotspot, left - dtMs);
+    }
+  });
   const unsubscribe = session.subscribe((event) => {
-    if (event.type === 'hotspotShown') {
+    if (event.type === 'entityMoved') {
+      moving.set(event.hotspot, event.ms);
+    } else if (event.type === 'hotspotShown') {
       const shown = room.hotspots.find((h) => h.id === event.hotspot);
       if (shown) hotspots.add(shown);
     } else if (event.type === 'hotspotHidden') {
@@ -136,6 +148,7 @@ function createRoomControls(
   return {
     destroy() {
       unsubscribe();
+      unframe();
       hotspots.destroy();
       switcher?.destroy();
     },

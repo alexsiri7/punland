@@ -20,6 +20,9 @@ import {
 /** Floor px per second. */
 export const WALK_SPEED = 320;
 
+/** How fast a moved object (not a character, which walks) glides, in px per second. */
+export const GLIDE_SPEED = 480;
+
 /**
  * The rules: the state after `command`, and the events that say what changed. Pure: the inputs
  * are never mutated, and the same inputs give equal outputs. A command that doesn't apply (a
@@ -224,6 +227,15 @@ function runEffects(
       next = { ...next, cue: { ms: effect.wait, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null } };
       break;
     }
+    if ('move' in effect) {
+      const moved = move(content, next, effect, events);
+      next = moved.state;
+      if (moved.ms > 0) {
+        next = { ...next, cue: { ms: moved.ms, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null } };
+        break;
+      }
+      continue;
+    }
     next = run(content, next, effect, hotspot, events);
   }
   if (next.room === state.room) {
@@ -243,7 +255,7 @@ function runEffects(
 function run(
   content: Content,
   state: GameState,
-  effect: Exclude<Effect, { wait: number }>,
+  effect: Exclude<Effect, { wait: number } | { move: string }>,
   hotspot: Hotspot | null,
   events: GameEvent[],
 ): GameState {
@@ -264,6 +276,39 @@ function run(
   if ('reachGoal' in effect) return reachGoal(content, state, effect.reachGoal, events);
   events.push({ type: 'conversationStarted', character: effect.talk });
   return state;
+}
+
+/**
+ * A `move`: the player walks (the walk carries them; the cue waits as long), and a placed entity
+ * is put where it ends up at once, the renderer showing the trip over `ms`. A hotspot the current
+ * room doesn't have moves nothing.
+ */
+function move(
+  content: Content,
+  state: GameState,
+  effect: Extract<Effect, { move: string }>,
+  events: GameEvent[],
+): { state: GameState; ms: number } {
+  if (effect.move === 'player') {
+    const walkable = roomOf(content, state.room).walkable;
+    let next = state;
+    if (effect.from) {
+      const at = nearestWalkable(effect.from, walkable);
+      events.push({ type: 'moved', at });
+      next = { ...next, at };
+    }
+    const target = nearestWalkable(effect.to, walkable);
+    const ms = (Math.hypot(target.x - next.at.x, target.y - next.at.y) / WALK_SPEED) * 1000;
+    return { state: { ...next, walk: { target, then: null } }, ms };
+  }
+  const hotspot = roomOf(content, state.room).hotspots.find((h) => h.id === effect.move);
+  if (!hotspot || !('entity' in hotspot.target)) return { state, ms: 0 };
+  const key = `${state.room}/${hotspot.id}`;
+  const from = effect.from ?? state.placed[key] ?? hotspot.target.at;
+  const walks = Object.hasOwn(content.characters, hotspot.target.entity);
+  const ms = (Math.hypot(effect.to.x - from.x, effect.to.y - from.y) / (walks ? WALK_SPEED : GLIDE_SPEED)) * 1000;
+  events.push({ type: 'entityMoved', hotspot: hotspot.id, from: { ...from }, to: { ...effect.to }, ms });
+  return { state: { ...state, placed: { ...state.placed, [key]: { ...effect.to } } }, ms };
 }
 
 /** The player leaves this world where they stand, and comes back to the same spot; its start the first time. */

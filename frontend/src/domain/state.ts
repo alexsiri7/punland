@@ -5,6 +5,11 @@ import type { JourneyState, Place } from './journey';
 /** Who says a line: the protagonist, or a character by id. */
 export type Speaker = 'player' | string;
 
+/** Where a placed entity stands: where a `move` left it, else where its hotspot puts it. */
+export function placedAt(state: Pick<GameState, 'placed'>, room: string, hotspot: string, at: FloorPoint): FloorPoint {
+  return state.placed[`${room}/${hotspot}`] ?? at;
+}
+
 /** How long a spoken line stays up, in ms: longer lines for longer. */
 export function speechMs(line: string): number {
   return Math.max(3000, 60 * line.length);
@@ -28,6 +33,8 @@ export interface GameState {
   goals: string[];
   /** The rooms the player has been in. */
   visited: string[];
+  /** Where `move` effects left placed entities, by `<room>/<hotspot>`; the rest stand where their hotspot puts them. */
+  placed: Record<string, FloorPoint>;
   /** Where a `goBack` effect returns to: where the player last left a room by `goTo` or `goBack`. */
   back: Place | null;
   selected: string | null;
@@ -54,6 +61,7 @@ export function newGame(content: Content): GameState {
     act: act.id,
     goals: [],
     visited: [content.start.room],
+    placed: {},
     back: null,
     selected: null,
     walk: null,
