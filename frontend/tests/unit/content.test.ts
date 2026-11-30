@@ -42,7 +42,7 @@ describe('content validation', () => {
   it('reads {protagonist} in a line or a hint as his name', () => {
     const { rooms } = loadContent();
     expect(rooms['coach-station']?.onStart?.[0]?.effects).toContainEqual({
-      say: `Hi, I'm ${PROTAGONIST.name}, and I want to be a star!`,
+      say: `Hi! I'm ${PROTAGONIST.name}, and I'm going to be a star!`,
     });
     expect(rooms.map?.hint).toBe(`Punland from above. Only the places ${PROTAGONIST.name} knows about are marked.`);
   });
@@ -413,8 +413,8 @@ describe('content validation', () => {
     {
       problem: 'a goal id in two acts',
       file: ACTS,
-      edit: (file) => (file.acts[1].goals[0].id = 'working-guitar'),
-      field: 'acts[1].goals[0].id',
+      edit: (file) => (file.acts[3].goals[0].id = 'working-guitar'),
+      field: 'acts[3].goals[0].id',
       message: /another goal/,
     },
     {

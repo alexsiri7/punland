@@ -1,80 +1,260 @@
 {
-  "model": "scene/music-shop",
   "world": "street",
+  "model": "scene/music-shop",
   "label": "PUNLAND · THE MUSIC SHOP",
-  "place": { "verb": "Inside", "name": "The music shop" },
+  "place": {
+    "verb": "Inside",
+    "name": "The music shop"
+  },
   "hint": "Guitars on every wall, and strings on the rack.",
-  "start": { "x": 250, "y": 585 },
+  "start": {
+    "x": 250,
+    "y": 585
+  },
   "walkable": [
-    { "x": 60, "y": 525 },
-    { "x": 1240, "y": 525 },
-    { "x": 1240, "y": 615 },
-    { "x": 40, "y": 615 }
+    {
+      "x": 60,
+      "y": 525
+    },
+    {
+      "x": 1240,
+      "y": 525
+    },
+    {
+      "x": 1240,
+      "y": 615
+    },
+    {
+      "x": 40,
+      "y": 615
+    }
   ],
   "hotspots": [
     {
       "id": "door",
       "name": "Door",
       "verb": "Go out",
-      "target": { "node": "door" },
-      "walkTo": { "x": 150, "y": 545 },
+      "target": {
+        "node": "door"
+      },
+      "walkTo": {
+        "x": 150,
+        "y": 545
+      },
       "interactions": [
         {
           "verb": "go",
-          "effects": [{ "goTo": "high-street", "at": { "x": 500, "y": 575 } }]
+          "effects": [
+            {
+              "goTo": "high-street",
+              "at": {
+                "x": 500,
+                "y": 575
+              }
+            }
+          ]
         }
       ]
     },
     {
       "id": "rival",
-      "name": "Dog at the counter",
+      "name": "Dog in the doorway",
       "verb": "Look at",
-      "target": { "entity": "rival", "at": { "x": 860, "y": 535 } },
-      "walkTo": { "x": 740, "y": 565 },
+      "target": {
+        "entity": "rival",
+        "at": {
+          "x": 340,
+          "y": 560
+        }
+      },
+      "walkTo": {
+        "x": 250,
+        "y": 585
+      },
       "interactions": [
         {
           "verb": "look",
           "effects": [
             {
-              "say": "A dog in a leather jacket, leaning on the counter like he owns the place."
+              "say": "A dog in a leather jacket, coming at me like I'm not here."
             }
           ]
         }
       ],
-      "presentWhen": [{ "not": { "flag": "song-lesson" } }]
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "dog-left"
+          }
+        },
+        {
+          "not": {
+            "flag": "song-lesson"
+          }
+        },
+        {
+          "not": {
+            "flag": "string-sold-out"
+          }
+        }
+      ]
     },
     {
-      "id": "strings",
-      "name": "Guitar strings",
-      "verb": "Buy",
-      "target": { "node": "strings" },
-      "walkTo": { "x": 680, "y": 565 },
+      "id": "shop-owner",
+      "name": "Shop owner",
+      "verb": "Talk to",
+      "target": {
+        "entity": "shop-owner",
+        "at": {
+          "x": 860,
+          "y": 535
+        }
+      },
+      "walkTo": {
+        "x": 740,
+        "y": 565
+      },
       "interactions": [
         {
           "verb": "look",
-          "when": [{ "not": { "flag": "string-sold-out" } }, { "not": { "flag": "song-lesson" } }],
+          "when": [
+            {
+              "not": {
+                "flag": "string-sold-out"
+              }
+            },
+            {
+              "flag": "dog-left"
+            }
+          ],
           "effects": [
             {
-              "say": "The last string? Mine. Better luck next time, kitty.",
-              "by": "rival"
+              "say": "A guitar string? Oh, love. Bad luck.",
+              "by": "shop-owner"
             },
-            { "say": "He bought the last guitar string in Punland. Now what?" },
-            { "set": "string-sold-out", "to": true }
+            {
+              "say": "That dog who nearly flattened you just bought the last one. Last guitar string in Punland.",
+              "by": "shop-owner"
+            },
+            {
+              "say": "The last one? In the whole city?"
+            },
+            {
+              "say": "Nothing coming in till next month. Unless you know someone with a very long mane.",
+              "by": "shop-owner"
+            },
+            {
+              "set": "string-sold-out",
+              "to": true
+            }
           ]
         },
         {
           "verb": "look",
-          "when": [{ "not": { "flag": "string-sold-out" } }],
+          "when": [
+            {
+              "not": {
+                "flag": "string-sold-out"
+              }
+            }
+          ],
           "effects": [
             {
-              "say": "Sold out. A dog bought the last string this morning. Now what?"
+              "say": "A guitar string? Bad luck, love. A dog bought the last one this morning.",
+              "by": "shop-owner"
             },
-            { "set": "string-sold-out", "to": true }
+            {
+              "say": "Nothing coming in till next month. Unless you know someone with a very long mane.",
+              "by": "shop-owner"
+            },
+            {
+              "set": "string-sold-out",
+              "to": true
+            }
           ]
         },
         {
           "verb": "look",
-          "effects": [{ "say": "Sold out. Not a string left in Punland." }]
+          "effects": [
+            {
+              "say": "Still no strings, love. Find yourself a very long mane.",
+              "by": "shop-owner"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "strings",
+      "name": "String rack",
+      "verb": "Look at",
+      "target": {
+        "node": "strings"
+      },
+      "walkTo": {
+        "x": 680,
+        "y": 565
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "string-sold-out"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Empty hooks. I'd better ask at the counter."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Sold out. Not a string left in Punland."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "not": {
+            "flag": "dog-left"
+          }
+        },
+        {
+          "not": {
+            "flag": "song-lesson"
+          }
+        },
+        {
+          "not": {
+            "flag": "string-sold-out"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 600
+        },
+        {
+          "say": "Move! Some of us have a gig tonight.",
+          "by": "rival"
+        },
+        {
+          "set": "dog-left",
+          "to": true
+        },
+        {
+          "say": "Charming. City manners, I suppose."
         }
       ]
     }

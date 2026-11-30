@@ -114,6 +114,10 @@ test('Talking to the beetroot cop', async ({ page }) => {
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await clickHotspot(page, content.mapStand);
   await expect(inventoryItem(page, content.mapItem)).toBeVisible();
+  // With an unmarked map, talking to him first has him mark it; then he talks.
+  await clickHotspot(page, content.cop);
+  await expect(game(page)).toHaveAttribute('data-say', /three crows/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', '', { timeout: 40_000 });
   await clickHotspot(page, content.cop);
   await expect(conversation(page)).toBeVisible();
   await expect.poll(() => asked).toHaveLength(2);

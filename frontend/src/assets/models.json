@@ -1,109 +1,185 @@
 {
   "models": [
     {
-      "id": "scene/opening",
-      "kind": "scene",
-      "model3d": { "file": "models/scenes/opening.glb", "placeholder": false }
-    },
-    {
-      "id": "scene/pub",
-      "kind": "scene",
-      "model3d": { "file": "models/scenes/pub.glb", "placeholder": false }
-    },
-    {
-      "id": "scene/feed",
-      "kind": "scene",
-      "model3d": { "file": "models/scenes/feed.glb", "placeholder": false }
-    },
-    {
-      "id": "scene/dream",
-      "kind": "scene",
-      "model3d": { "file": "models/scenes/dream.glb", "placeholder": false }
-    },
-    {
-      "id": "scene/high-street",
-      "kind": "scene",
-      "model3d": { "file": "models/scenes/high-street.glb", "placeholder": false }
-    },
-    {
-      "id": "scene/music-shop",
-      "kind": "scene",
-      "model3d": { "file": "models/scenes/music-shop.glb", "placeholder": false }
-    },
-    {
-      "id": "scene/flat",
-      "kind": "scene",
-      "model3d": { "file": "models/scenes/flat.glb", "placeholder": false }
-    },
-    {
-      "id": "scene/mayors-office",
-      "kind": "scene",
-      "model3d": { "file": "models/scenes/mayors-office.glb", "placeholder": false }
-    },
-    {
-      "id": "scene/coach-station",
-      "kind": "scene",
-      "model3d": { "file": "models/scenes/coach-station.glb", "placeholder": false }
-    },
-    {
-      "id": "scene/map",
-      "kind": "scene",
-      "model3d": { "file": "models/scenes/map.glb", "placeholder": true }
-    },
-    {
-      "id": "character/protagonist",
-      "kind": "character",
-      "model3d": { "file": "models/characters/protagonist.glb", "placeholder": false, "height": 1.5 }
-    },
-    {
       "id": "character/bartender",
       "kind": "character",
-      "model3d": { "file": "models/characters/bartender.glb", "placeholder": false, "height": 1.55 }
+      "model3d": {
+        "file": "models/characters/bartender.glb",
+        "placeholder": false,
+        "height": 1.55
+      }
     },
     {
       "id": "character/cop",
       "kind": "character",
-      "model3d": { "file": "models/characters/cop.glb", "placeholder": false, "height": 1.2 }
+      "model3d": {
+        "file": "models/characters/cop.glb",
+        "placeholder": false,
+        "height": 1.2
+      }
     },
     {
       "id": "character/crow",
       "kind": "character",
-      "model3d": { "file": "models/characters/crow.glb", "placeholder": false, "height": 1.15 }
-    },
-    {
-      "id": "character/rival",
-      "kind": "character",
-      "model3d": { "file": "models/characters/rival.glb", "placeholder": false, "height": 1.6 }
-    },
-    {
-      "id": "character/song-master",
-      "kind": "character",
-      "model3d": { "file": "models/characters/song-master.glb", "placeholder": false, "height": 1.2 }
+      "model3d": {
+        "file": "models/characters/crow.glb",
+        "placeholder": false,
+        "height": 1.15
+      }
     },
     {
       "id": "character/mayor",
       "kind": "character",
-      "model3d": { "file": "models/characters/mayor.glb", "placeholder": false, "height": 1.8 }
+      "model3d": {
+        "file": "models/characters/mayor.glb",
+        "placeholder": false,
+        "height": 1.8
+      }
     },
     {
-      "id": "object/flyer",
-      "kind": "object",
-      "model3d": { "file": "models/objects/flyer.glb", "placeholder": false }
+      "id": "character/protagonist",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/protagonist.glb",
+        "placeholder": false,
+        "height": 1.5
+      }
+    },
+    {
+      "id": "character/rival",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/rival.glb",
+        "placeholder": false,
+        "height": 1.6
+      }
+    },
+    {
+      "id": "character/song-master",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/song-master.glb",
+        "placeholder": false,
+        "height": 1.2
+      }
     },
     {
       "id": "object/broken-guitar",
       "kind": "object",
-      "model3d": { "file": "models/objects/broken-guitar.glb", "placeholder": false }
+      "model3d": {
+        "file": "models/objects/broken-guitar.glb",
+        "placeholder": false
+      }
     },
     {
       "id": "object/coach",
       "kind": "object",
-      "model3d": { "file": "models/objects/coach.glb", "placeholder": false }
+      "model3d": {
+        "file": "models/objects/coach.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/flyer",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/flyer.glb",
+        "placeholder": false
+      }
     },
     {
       "id": "object/map-pin",
       "kind": "object",
       "model3d": { "file": "models/objects/map-pin.glb", "placeholder": false }
+    },
+    {
+      "id": "scene/coach-station",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/coach-station.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/dream",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/dream.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/feed",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/feed.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/flat",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/flat.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/high-street",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/high-street.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/map",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/map.glb",
+        "placeholder": true
+      }
+    },
+    {
+      "id": "scene/mayors-office",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/mayors-office.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/music-shop",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/music-shop.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/opening",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/opening.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/pub",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/pub.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "character/shop-owner",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/shop-owner.glb",
+        "placeholder": true,
+        "height": 1.4
+      }
     }
   ]
 }

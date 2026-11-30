@@ -27,6 +27,9 @@ describe('Rules as commands and events', () => {
   it('Playing without a renderer', async () => {
     const { content, state } = await newGame();
     const played = await play(content, state, [
+      activate('map-stand'),
+      select('map'),
+      activate('cop'),
       activate('road'),
       activate('street'),
       activate('lesson-flyer'),
@@ -34,7 +37,7 @@ describe('Rules as commands and events', () => {
     ]);
     expect(played.state.room).toBe('high-street');
     expect(played.state.inventory.carried).toContain('lesson-flyer');
-    expect(played.state.flags).toEqual({ invited: true });
+    expect(played.state.flags).toEqual({ 'crows-marked': true, invited: true });
     expect(played.events).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: 'roomChanged', room: 'high-street' }),

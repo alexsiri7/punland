@@ -17,6 +17,9 @@ function hotspotIn(rooms: Content['rooms'], room: string, id: string) {
 type Json = Record<string, any>;
 
 /** models.json, with `edit` applied to a copy of the entry `id`. */
+/** Where a model sits in the registry: Annie's export decides the order. */
+const indexOf = (id: string) => registryFile.models.findIndex((model) => model.id === id);
+
 function broken(id: string, edit: (model: Json) => void): Json {
   const copy = structuredClone(registryFile) as Json;
   edit(copy.models.find((model: Json) => model.id === id));
@@ -40,14 +43,14 @@ describe('the model registry', () => {
       problem: 'a duplicate id',
       registry: broken('object/flyer', (model) => (model.id = 'character/bartender')),
       file: 'assets/models.json',
-      field: 'models[17].id',
+      field: `models[${indexOf('object/flyer')}].id`,
       message: /another model/,
     },
     {
       problem: 'an unknown kind',
       registry: broken('object/flyer', (model) => (model.kind = 'prop')),
       file: 'assets/models.json',
-      field: 'models[17].kind',
+      field: `models[${indexOf('object/flyer')}].kind`,
       message: /must be scene, character or object/,
     },
     {
@@ -75,7 +78,7 @@ describe('the model registry', () => {
       problem: 'a model with no model file',
       registry: broken('object/broken-guitar', (model) => delete model.model3d),
       file: 'assets/models.json',
-      field: 'models[18].model3d',
+      field: `models[${indexOf('object/broken-guitar')}].model3d`,
       message: /must be an object/,
     },
     {

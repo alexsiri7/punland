@@ -1,5 +1,7 @@
 {
-  "start": ["broken-guitar"],
+  "start": [
+    "broken-guitar"
+  ],
   "items": {
     "broken-guitar": {
       "name": "Broken guitar",
@@ -9,11 +11,17 @@
           "item": "mane-string",
           "effects": [
             {
-              "say": "I tie her mane on as a new string. It holds. It plays!"
+              "say": "I tie her mane on as a new string. It holds... It plays!"
             },
-            { "take": "broken-guitar" },
-            { "take": "mane-string" },
-            { "give": "guitar" }
+            {
+              "take": "broken-guitar"
+            },
+            {
+              "take": "mane-string"
+            },
+            {
+              "give": "guitar"
+            }
           ]
         }
       ]
@@ -25,10 +33,32 @@
     "map": {
       "name": "Map",
       "noUse": "The map won't help with that.",
-      "onUse": [{ "when": [{ "world": "street" }], "effects": [{ "goTo": "map" }] }]
+      "onUse": [
+        {
+          "when": [
+            {
+              "world": "street"
+            }
+          ],
+          "effects": [
+            {
+              "goTo": "map"
+            }
+          ]
+        }
+      ]
     },
-    "mane-string": { "name": "Mane string", "noUse": "This string is for my guitar." },
-    "guitar": { "name": "Guitar", "noUse": "It plays now. Just not for that." },
-    "own-song": { "name": "My own song", "noUse": "My song is for the crows." }
+    "mane-string": {
+      "name": "Mayor Mane ",
+      "noUse": "A lucky hair the Mayor gave to me. I'll treasure this forever."
+    },
+    "guitar": {
+      "name": "Guitar",
+      "noUse": "It plays now. Just not for that."
+    },
+    "own-song": {
+      "name": "My own song",
+      "noUse": "My song is for the crows."
+    }
   }
 }

@@ -1,31 +1,68 @@
 {
-  "model": "scene/opening",
   "world": "street",
+  "model": "scene/opening",
   "label": "PUNLAND · HIGH STREET",
-  "place": { "verb": "Outside", "name": "The Three Crows" },
+  "place": {
+    "verb": "Outside",
+    "name": "The Three Crows"
+  },
   "hint": "Live music below.",
-  "start": { "x": 560, "y": 590 },
+  "start": {
+    "x": 560,
+    "y": 590
+  },
   "walkable": [
-    { "x": 400, "y": 540 },
-    { "x": 1250, "y": 540 },
-    { "x": 1250, "y": 610 },
-    { "x": 390, "y": 610 }
+    {
+      "x": 400,
+      "y": 540
+    },
+    {
+      "x": 1250,
+      "y": 540
+    },
+    {
+      "x": 1250,
+      "y": 610
+    },
+    {
+      "x": 390,
+      "y": 610
+    }
   ],
   "hotspots": [
     {
       "id": "door",
       "name": "Pub door",
       "verb": "Go in",
-      "target": { "node": "door" },
-      "walkTo": { "x": 705, "y": 560 },
-      "interactions": [{ "verb": "go", "effects": [{ "goTo": "pub" }] }]
+      "target": {
+        "node": "door"
+      },
+      "walkTo": {
+        "x": 705,
+        "y": 560
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "pub"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "board",
       "name": "Chalkboard",
       "verb": "Look at",
-      "target": { "node": "board" },
-      "walkTo": { "x": 840, "y": 590 },
+      "target": {
+        "node": "board"
+      },
+      "walkTo": {
+        "x": 840,
+        "y": 590
+      },
       "interactions": [
         {
           "verb": "look",
@@ -41,12 +78,25 @@
       "id": "street",
       "name": "Down the High Street",
       "verb": "Walk",
-      "target": { "node": "street" },
-      "walkTo": { "x": 440, "y": 575 },
+      "target": {
+        "node": "street"
+      },
+      "walkTo": {
+        "x": 440,
+        "y": 575
+      },
       "interactions": [
         {
           "verb": "go",
-          "effects": [{ "goTo": "high-street", "at": { "x": 150, "y": 575 } }]
+          "effects": [
+            {
+              "goTo": "high-street",
+              "at": {
+                "x": 150,
+                "y": 575
+              }
+            }
+          ]
         }
       ]
     },
@@ -54,12 +104,25 @@
       "id": "station",
       "name": "To the coach station",
       "verb": "Walk",
-      "target": { "node": "station" },
-      "walkTo": { "x": 1166, "y": 588 },
+      "target": {
+        "node": "station"
+      },
+      "walkTo": {
+        "x": 1166,
+        "y": 588
+      },
       "interactions": [
         {
           "verb": "go",
-          "effects": [{ "goTo": "coach-station", "at": { "x": 1180, "y": 585 } }]
+          "effects": [
+            {
+              "goTo": "coach-station",
+              "at": {
+                "x": 1180,
+                "y": 585
+              }
+            }
+          ]
         }
       ]
     }
