@@ -46,7 +46,8 @@ A save SHALL record which game it was made for. The game MUST NOT load a save ma
 - THEN the game does not load it, and starts a new game or says why it cannot continue
 
 ### Requirement: Playing from Annie
-The dev site (https://punland-dev.pages.dev, a second Cloudflare Pages project built from main) SHALL play a game straight from Annie: `#annie=<project>` reads that GAME project's export from Annie with the game-export token the author connected the browser with, checks it as a bundle is checked, and offers it on the title screen, or plays it from a start the link names (a room and one of its cutscenes or a character). Its conversations SHALL talk from the character sheets in that export, which the backend reads from Annie with the same token. Only the dev build's CSP SHALL let the page reach Annie.
+
+The dev site (https://punland-dev.pages.dev) SHALL play a game straight from Annie's export, read with a game-export token the author connected the browser with, and its conversations SHALL talk from the sheets in that export. Only the dev build's CSP SHALL let the page reach Annie.
 
 #### Scenario: Playing from Annie
 - WHEN the dev site opens with an Annie project and a connected token
