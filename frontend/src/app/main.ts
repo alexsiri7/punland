@@ -2,8 +2,9 @@ import '../presentation/fonts';
 import '../presentation/style.css';
 import { fromSave, newGame } from '../domain';
 import { BackendDialogue } from '../services/dialogue';
-import { BackendSaveStore, LocalSaveStore, savesFor } from '../services/save';
-import { type Game, builtInGame, dialogueGame, loadBundle } from './games';
+import { BackendSaveStore, LocalSaveStore, type SaveStore, savesFor } from '../services/save';
+import { readDraft, startState } from './draft';
+import { type Game, builtInGame, dialogueGame, gameFromFiles, loadBundle } from './games';
 import { playGame } from './game';
 import { createRenderer } from './renderers';
 import { GameSession } from './session';
@@ -34,7 +35,41 @@ async function chooseGame(newGameButton: HTMLButtonElement): Promise<Game | null
   return loaded.game;
 }
 
+/** Saves nowhere: a draft played from Annie must never touch the player's real save. */
+const NO_SAVES: SaveStore = { load: async () => null, save: async () => {}, clear: async () => {} };
+
+/**
+ * A Play from Annie (#draft= in the fragment): the draft is checked like any bundle and played
+ * straight away from where it says, past the title screen and with no saves; a draft that fails
+ * is refused on the title screen with its problems, as a bundle is. False when there is no draft.
+ */
+async function playDraft(container: HTMLElement, newGameButton: HTMLButtonElement): Promise<boolean> {
+  const read = await readDraft(location.hash);
+  if (read === null) return false;
+  newGameButton.hidden = true;
+  const refuse = (problems: string[]) => refuseGame(document, problems);
+  if ('problems' in read) return (refuse(read.problems), true);
+  const loaded = await gameFromFiles(read.draft.files, new URL(location.href));
+  if ('problems' in loaded) return (refuse(loaded.problems), true);
+  const { game } = loaded;
+  const start = startState(game.content, read.draft.start);
+  if ('problem' in start) return (refuse([start.problem]), true);
+  document.title = `${game.name} (draft)`;
+  document.querySelector<HTMLElement>('#title-screen')?.setAttribute('hidden', '');
+  container.hidden = false;
+  const session = new GameSession(game.content, start.state, NO_SAVES);
+  await playGame(
+    container,
+    session,
+    await createRenderer(game.registry),
+    new BackendDialogue({ game: dialogueGame(game) }),
+    read.draft.start.cutscene,
+  );
+  return true;
+}
+
 async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): Promise<void> {
+  if (await playDraft(container, newGameButton)) return;
   const game = await chooseGame(newGameButton);
   if (!game) return;
   const { content, registry } = game;

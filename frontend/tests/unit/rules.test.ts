@@ -821,6 +821,19 @@ describe('moves', () => {
     expect(hiddenOnBegin(saysFirst, newGame(saysFirst))).toBe(false);
   });
 
+  it('begins with the cutscene it is told to, whatever its conditions (a Play from Annie)', () => {
+    const given = editedRoom('street', (room) => {
+      room.onStart = [
+        { effects: [{ set: 'first', to: true }] },
+        { when: [{ flag: 'never' }], effects: [{ hide: 'player' }, { set: 'second', to: true }, { show: 'player' }] },
+      ];
+    });
+    expect(apply(given, newGame(given), begin).state.flags).toEqual({ first: true });
+    expect(apply(given, newGame(given), { type: 'begin', reaction: 1 }).state.flags).toEqual({ second: true });
+    expect(hiddenOnBegin(given, newGame(given))).toBe(false);
+    expect(hiddenOnBegin(given, newGame(given), 1)).toBe(true);
+  });
+
   it("moves nothing for a hotspot the room does not have, from a character's goal", () => {
     const given = edited({
       characters: (file) => {

@@ -49,10 +49,20 @@ export function isPresent(state: GameState, hotspot: Hotspot): boolean {
  * (a wait, a move, a line or a show): the first room is then drawn without them, not with them
  * for a frame first.
  */
-export function hiddenOnBegin(content: Content, state: GameState): boolean {
-  const reaction = roomOf(content, state.room).onStart?.find(({ when }) => allHold(state, when));
-  const first = reaction?.effects.find((e) => 'hide' in e || 'show' in e || 'wait' in e || 'move' in e || 'say' in e);
+export function hiddenOnBegin(content: Content, state: GameState, reaction?: number): boolean {
+  const effects = beginning(content, state, reaction)?.effects;
+  const first = effects?.find((e) => 'hide' in e || 'show' in e || 'wait' in e || 'move' in e || 'say' in e);
   return first !== undefined && 'hide' in first;
+}
+
+/**
+ * The onStart reaction `begin` runs: the one numbered `reaction`, whatever its conditions (a Play
+ * of that cutscene from Annie), else the first whose conditions hold.
+ */
+function beginning(content: Content, state: GameState, reaction?: number) {
+  const onStart = roomOf(content, state.room).onStart;
+  if (reaction !== undefined) return onStart?.[reaction];
+  return onStart?.find(({ when }) => allHold(state, when));
 }
 
 export function isUnlocked(state: GameState, world: World): boolean {
@@ -99,7 +109,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
     case 'useItem':
       return useItem(content, state, command.item, events);
     case 'begin': {
-      const reaction = roomOf(content, state.room).onStart?.find(({ when }) => allHold(state, when));
+      const reaction = beginning(content, state, command.reaction);
       return reaction ? runEffects(content, state, paced(reaction.effects), null, events) : state;
     }
     case 'enterWorld':

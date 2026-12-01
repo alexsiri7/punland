@@ -14,7 +14,8 @@ export type Command =
   | { type: 'useItem'; item: string }
   | { type: 'enterWorld'; world: string }
   /** Once the room is first shown in a play: the room's `onStart` cutscene, if one holds. */
-  | { type: 'begin' }
+  /** Runs the room's cutscene: the first onStart reaction whose conditions hold, or the one `reaction` names (a Play from Annie). */
+  | { type: 'begin'; reaction?: number }
   /** Advances walking and a `wait`: runs what the walk was for on arrival, and what the wait held back once it is over. */
   | { type: 'tick'; dtMs: number }
   /** From the dialogue panel, when a reply reaches the conversation's goal. */

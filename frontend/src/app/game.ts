@@ -8,7 +8,7 @@ import { createMirror } from './mirror';
 import type { GameSession } from './session';
 
 /** What the renderer draws for the session's state: its room, the room's hotspots and the player. */
-export function sceneView(session: GameSession, beforeBegin = false): SceneView {
+export function sceneView(session: GameSession, beforeBegin = false, reaction?: number): SceneView {
   const { content, state } = session;
   const current = content.rooms[state.room];
   if (!current) throw new Error(`room "${state.room}" is not in the content`);
@@ -23,7 +23,7 @@ export function sceneView(session: GameSession, beforeBegin = false): SceneView 
       if (!entity) throw new Error(`entity "${target.entity}" is not in the content`);
       return { hotspot: h.id, model: entity.model, at: placedAt(state, state.room, h.id, target.at), visible };
     }),
-    player: { model: content.protagonist.model, at: state.at, visible: !state.hidden && !(beforeBegin && hiddenOnBegin(content, state)) },
+    player: { model: content.protagonist.model, at: state.at, visible: !state.hidden && !(beforeBegin && hiddenOnBegin(content, state, reaction)) },
   };
 }
 
@@ -40,6 +40,8 @@ export async function playGame(
   session: GameSession,
   renderer: Renderer,
   dialogue: DialogueBackend,
+  /** The onStart reaction to begin with, whatever its conditions: a Play of that cutscene from Annie. */
+  reaction?: number,
 ): Promise<void> {
   const mirror = createMirror(container, session);
   const animation = animate(session, (who, clip) => {
@@ -53,7 +55,7 @@ export async function playGame(
   let latest = 0;
   const show = async (beforeBegin = false) => {
     const showing = ++latest;
-    await renderer.show(sceneView(session, beforeBegin));
+    await renderer.show(sceneView(session, beforeBegin, reaction));
     if (showing !== latest) return;
     ui.shown();
     mirror.shown();
@@ -105,6 +107,6 @@ export async function playGame(
 
   // Lines said before a room is drawn are dropped, so a cutscene can't start sooner.
   await show(true);
-  session.dispatch({ type: 'begin' });
+  session.dispatch(reaction === undefined ? { type: 'begin' } : { type: 'begin', reaction });
   mirror.cue(session.state.cue !== null);
 }
