@@ -101,6 +101,24 @@ describe('the 3D renderer, picking', () => {
     expect(node(r).visible).toBe(true);
   });
 
+  it('turns the player to face the camera when they appear', async () => {
+    const r = await Room.build(
+      {
+        room: 'opening',
+        model: 'scene/opening',
+        entities: [],
+        player: { model: 'character/protagonist', at: { x: 640, y: 600 }, visible: false },
+      } as SceneView,
+      fakeModels({ 'scene/opening': sceneModel, 'character/protagonist': flyerModel }),
+    );
+    const player = (r as unknown as { player: Group }).player;
+    r.placePlayer({ x: 300, y: 600 });
+    expect(player.rotation.y).not.toBe(0);
+    r.setVisible('player', true);
+    expect(player.visible).toBe(true);
+    expect(player.rotation.y).toBe(0);
+  });
+
   it("picks an entity by its model's hit proxy when it has one", async () => {
     const withProxy = () => {
       const flyer = flyerModel();
