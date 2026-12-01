@@ -9,10 +9,14 @@ import { newGame } from '../domain';
  */
 export const DRAFT_KEY = 'draft';
 
-/** Where a draft starts: a new game in `room`, beginning with its onStart reaction `cutscene` when given. */
+/**
+ * Where a draft starts: a new game in `room`, beginning with its onStart reaction `cutscene`, or
+ * in a conversation with the character `talk`, when given.
+ */
 export interface DraftStart {
   room: string;
   cutscene?: number;
+  talk?: string;
 }
 
 export interface Draft {
@@ -47,10 +51,17 @@ function readDraftJson(json: unknown): DraftResult {
   const { cutscene } = start;
   if (cutscene !== undefined && !(Number.isInteger(cutscene) && (cutscene as number) >= 0))
     return { problems: ['draft start.cutscene: must be a whole number'] };
+  const { talk } = start;
+  if (talk !== undefined && typeof talk !== 'string') return { problems: ['draft start.talk: must be a character id'] };
+  if (talk !== undefined && cutscene !== undefined) return { problems: ['draft start: a cutscene or a conversation, not both'] };
   return {
     draft: {
       files: json.files,
-      start: cutscene === undefined ? { room: start.room } : { room: start.room, cutscene: cutscene as number },
+      start: {
+        room: start.room,
+        ...(cutscene === undefined ? {} : { cutscene: cutscene as number }),
+        ...(talk === undefined ? {} : { talk }),
+      },
     },
   };
 }
@@ -64,6 +75,8 @@ export function startState(content: Content, start: DraftStart): { state: GameSt
   if (!room) return { problem: `draft start.room: "${start.room}" is not a room of this game` };
   if (start.cutscene !== undefined && room.onStart?.[start.cutscene] === undefined)
     return { problem: `draft start.cutscene: ${start.room} has no cutscene ${start.cutscene}` };
+  if (start.talk !== undefined && content.characters[start.talk] === undefined)
+    return { problem: `draft start.talk: "${start.talk}" is not a character of this game` };
   const game = newGame(content);
   return { state: { ...game, room: start.room, at: { ...room.start }, visited: [start.room] } };
 }

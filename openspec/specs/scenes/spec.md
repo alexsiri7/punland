@@ -92,18 +92,22 @@ A `hide` effect SHALL take the player out of the scene and a `show` effect SHALL
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: Playing a draft
-The game SHALL play an author's draft from Annie carried in its link's fragment (`#draft=`), with no server between them: the bundle's files, checked as a bundle is and drawn with this site's models, and where to start. It SHALL start a new game in the start's room, past the title screen, and begin with the room cutscene the start names, whatever its conditions. A draft SHALL never write the player's save.
+The game SHALL play an author's draft from Annie carried in its link's fragment (`#draft=`), with no server between them: the bundle's files, checked as a bundle is and drawn with this site's models, and where to start. It SHALL start a new game in the start's room, past the title screen, and begin with the room cutscene the start names, whatever its conditions, or with the conversation it names open and no cutscene. A draft SHALL never write the player's save.
 
 #### Scenario: Playing a cutscene from Annie
 - WHEN a link carries a draft whose start names a room and one of its cutscenes
 - THEN the game opens in that room with no title screen and plays that cutscene, not the first whose conditions hold
+
+#### Scenario: Playing a conversation from Annie
+- WHEN a link carries a draft whose start names a room and a character
+- THEN the game opens in that room with the conversation with that character open, and the room's cutscene does not run
 
 #### Scenario: A draft leaves the save alone
 - WHEN a draft is played
 - THEN the player's save is as it was before
 
 #### Scenario: A draft that does not hold together
-- WHEN a link's draft fails the content checks, is damaged, or starts at a room or cutscene the draft does not have
+- WHEN a link's draft fails the content checks, is damaged, or starts at a room, cutscene or character the draft does not have
 - THEN the game is refused on the title screen with the problems, file and field named, as a bundle is
 
 ### Requirement: The coach station

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { type Content, type GameState, newGame, speechMs } from '../../src/domain';
+import { type CharacterId, type Content, type GameState, newGame, speechMs } from '../../src/domain';
 import { apply, type Command, type GameEvent, GLIDE_SPEED, hiddenOnBegin, WALK_SPEED } from '../../src/rules';
 import { content, edited, editedRoom } from './fixtures/content';
 
@@ -832,6 +832,9 @@ describe('moves', () => {
     expect(apply(given, newGame(given), { type: 'begin', reaction: 1 }).state.flags).toEqual({ second: true });
     expect(hiddenOnBegin(given, newGame(given))).toBe(false);
     expect(hiddenOnBegin(given, newGame(given), 1)).toBe(true);
+    const talking = apply(given, newGame(given), { type: 'begin', talk: 'bartender' as CharacterId });
+    expect(talking.state.flags).toEqual({});
+    expect(talking.events).toContainEqual({ type: 'conversationStarted', character: 'bartender' });
   });
 
   it("moves nothing for a hotspot the room does not have, from a character's goal", () => {

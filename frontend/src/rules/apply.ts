@@ -109,6 +109,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
     case 'useItem':
       return useItem(content, state, command.item, events);
     case 'begin': {
+      if (command.talk !== undefined) return runEffects(content, state, [{ talk: command.talk }], null, events);
       const reaction = beginning(content, state, command.reaction);
       return reaction ? runEffects(content, state, paced(reaction.effects), null, events) : state;
     }

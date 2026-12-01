@@ -1,11 +1,11 @@
 import '../presentation/fonts';
 import '../presentation/style.css';
-import { fromSave, newGame } from '../domain';
+import { type CharacterId, fromSave, newGame } from '../domain';
 import { BackendDialogue } from '../services/dialogue';
 import { BackendSaveStore, LocalSaveStore, type SaveStore, savesFor } from '../services/save';
-import { readDraft, startState } from './draft';
+import { type DraftStart, readDraft, startState } from './draft';
 import { type Game, builtInGame, dialogueGame, gameFromFiles, loadBundle } from './games';
-import { playGame } from './game';
+import { type Begin, playGame } from './game';
 import { createRenderer } from './renderers';
 import { GameSession } from './session';
 import { initTitleScreen, refuseGame } from './title';
@@ -33,6 +33,11 @@ async function chooseGame(newGameButton: HTMLButtonElement): Promise<Game | null
   const heading = document.querySelector('#game-title');
   if (heading) heading.textContent = loaded.game.name;
   return loaded.game;
+}
+
+/** How a draft's play begins: with the cutscene or in the conversation its start names. */
+function beginOf({ cutscene, talk }: DraftStart): Begin {
+  return { ...(cutscene === undefined ? {} : { reaction: cutscene }), ...(talk === undefined ? {} : { talk: talk as CharacterId }) };
 }
 
 /** Saves nowhere: a draft played from Annie must never touch the player's real save. */
@@ -63,7 +68,7 @@ async function playDraft(container: HTMLElement, newGameButton: HTMLButtonElemen
     session,
     await createRenderer(game.registry),
     new BackendDialogue({ game: dialogueGame(game) }),
-    read.draft.start.cutscene,
+    beginOf(read.draft.start),
   );
   return true;
 }

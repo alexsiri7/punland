@@ -1,7 +1,7 @@
 import { deflateRawSync } from 'node:zlib';
 import { SAVE_KEY } from '../../src/services/save';
 import { expect, test } from './fixtures';
-import { bundleProblem, game, tuneStoryBundle } from './play';
+import { bundleProblem, conversation, game, stubDialogue, tuneStoryBundle } from './play';
 
 // Acceptance tests for "Playing a draft" in openspec/specs/scenes/spec.md: Annie's Play button
 // opens the game with the author's draft and where to start carried in the link's fragment.
@@ -43,6 +43,15 @@ test('Playing a cutscene from Annie', async ({ page }) => {
   expect(said).not.toContain('The first cutscene, not the one asked for.');
 });
 
+test('Playing a conversation from Annie', async ({ page }) => {
+  // Requirement: Playing a draft. A draft played at a conversation starts in its room with the
+  // conversation open, and the room's cutscene does not run.
+  await stubDialogue(page, () => ({ line: 'What can I get you?', options: [], goal_reached: false, ended: false }));
+  await page.goto(draftUrl({ room: 'pub', talk: 'bartender' }));
+  await expect(game(page)).toHaveAttribute('data-scene', 'pub');
+  await expect(conversation(page)).toContainText('What can I get you?');
+});
+
 test('A draft leaves the save alone', async ({ page }) => {
   // Requirement: Playing a draft. Playing a draft never writes the player's save.
   await page.goto('/');
@@ -69,6 +78,10 @@ test('A draft that does not hold together', async ({ page }) => {
   await page.goto('about:blank');
   await page.goto(draftUrl({ room: 'nowhere' }));
   await expect(bundleProblem(page)).toContainText('"nowhere" is not a room of this game');
+
+  await page.goto('about:blank');
+  await page.goto(draftUrl({ room: 'pub', talk: 'nobody' }));
+  await expect(bundleProblem(page)).toContainText('"nobody" is not a character of this game');
 
   await page.goto('about:blank');
   await page.goto('/#draft=not-a-draft');

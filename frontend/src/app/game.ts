@@ -1,4 +1,4 @@
-import { type FloorPoint, placedAt } from '../domain';
+import { type CharacterId, type FloorPoint, placedAt } from '../domain';
 import { hiddenOnBegin } from '../rules';
 import type { Renderer, SceneEntity, SceneView } from '../presentation/renderer';
 import { SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../presentation/theme';
@@ -7,8 +7,17 @@ import { animate } from './animation';
 import { createMirror } from './mirror';
 import type { GameSession } from './session';
 
+/**
+ * How a play begins when not as usual (a Play from Annie): with the room's onStart reaction
+ * `reaction` whatever its conditions, or in a conversation with the character `talk`.
+ */
+export interface Begin {
+  reaction?: number;
+  talk?: CharacterId;
+}
+
 /** What the renderer draws for the session's state: its room, the room's hotspots and the player. */
-export function sceneView(session: GameSession, beforeBegin = false, reaction?: number): SceneView {
+export function sceneView(session: GameSession, beforeBegin = false, begin: Begin = {}): SceneView {
   const { content, state } = session;
   const current = content.rooms[state.room];
   if (!current) throw new Error(`room "${state.room}" is not in the content`);
@@ -23,7 +32,7 @@ export function sceneView(session: GameSession, beforeBegin = false, reaction?: 
       if (!entity) throw new Error(`entity "${target.entity}" is not in the content`);
       return { hotspot: h.id, model: entity.model, at: placedAt(state, state.room, h.id, target.at), visible };
     }),
-    player: { model: content.protagonist.model, at: state.at, visible: !state.hidden && !(beforeBegin && hiddenOnBegin(content, state, reaction)) },
+    player: { model: content.protagonist.model, at: state.at, visible: !state.hidden && !(beforeBegin && begin.talk === undefined && hiddenOnBegin(content, state, begin.reaction)) },
   };
 }
 
@@ -40,8 +49,8 @@ export async function playGame(
   session: GameSession,
   renderer: Renderer,
   dialogue: DialogueBackend,
-  /** The onStart reaction to begin with, whatever its conditions: a Play of that cutscene from Annie. */
-  reaction?: number,
+  /** How to begin when not as usual: a Play from Annie of a cutscene or a conversation. */
+  begin: Begin = {},
 ): Promise<void> {
   const mirror = createMirror(container, session);
   const animation = animate(session, (who, clip) => {
@@ -55,7 +64,7 @@ export async function playGame(
   let latest = 0;
   const show = async (beforeBegin = false) => {
     const showing = ++latest;
-    await renderer.show(sceneView(session, beforeBegin, reaction));
+    await renderer.show(sceneView(session, beforeBegin, begin));
     if (showing !== latest) return;
     ui.shown();
     mirror.shown();
@@ -107,6 +116,6 @@ export async function playGame(
 
   // Lines said before a room is drawn are dropped, so a cutscene can't start sooner.
   await show(true);
-  session.dispatch(reaction === undefined ? { type: 'begin' } : { type: 'begin', reaction });
+  session.dispatch({ type: 'begin', ...begin });
   mirror.cue(session.state.cue !== null);
 }
