@@ -150,7 +150,10 @@ export class Room {
   /** Shows or hides a hotspot's entity, or the player ("player"). */
   setVisible(hotspot: string, visible: boolean): void {
     if (hotspot === 'player') {
-      if (this.player) this.player.visible = visible;
+      if (!this.player) return;
+      // Someone who appears (a `show`) stands facing the camera, whichever way they were put there.
+      if (visible && !this.player.visible) this.player.rotation.y = 0;
+      this.player.visible = visible;
       return;
     }
     if (visible) this.hidden.delete(hotspot);

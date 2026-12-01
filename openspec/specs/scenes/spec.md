@@ -81,7 +81,7 @@ A `hide` effect SHALL take the player out of the scene and a `show` effect SHALL
 
 #### Scenario: Stepping off the coach
 - WHEN a room's cutscene hides the player, moves a coach in, and shows the player at a point behind it
-- THEN the player is not seen until the `show`, and then stands at that point
+- THEN the player is not seen until the `show`, and then stands at that point facing the camera, whichever way they were moved there
 
 #### Scenario: Not seen before the cutscene hides them
 - WHEN a new game starts in a room whose cutscene hides the player before any line, wait or move
