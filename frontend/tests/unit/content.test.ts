@@ -281,8 +281,8 @@ describe('content validation', () => {
     {
       problem: 'a wait of no time',
       file: COACH_STATION,
-      edit: (room) => (room.onStart[0].effects[0].wait = 0),
-      field: 'onStart[0].effects[0].wait',
+      edit: (room) => (room.onStart[0].effects[1].wait = 0),
+      field: 'onStart[0].effects[1].wait',
       message: /more than 0/,
     },
     {
