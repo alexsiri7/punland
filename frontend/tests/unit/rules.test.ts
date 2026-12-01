@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { type Content, type GameState, newGame, speechMs } from '../../src/domain';
-import { apply, type Command, type GameEvent, GLIDE_SPEED, WALK_SPEED } from '../../src/rules';
+import { apply, type Command, type GameEvent, GLIDE_SPEED, hiddenOnBegin, WALK_SPEED } from '../../src/rules';
 import { content, edited, editedRoom } from './fixtures/content';
 
 const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
@@ -812,6 +812,13 @@ describe('moves', () => {
     step = apply(given, step.state, tick(step.state.cue!.ms));
     expect(step.events.slice(0, 2)).toEqual([{ type: 'moved', at: { x: 420, y: 550 } }, { type: 'playerShown' }]);
     expect(step.state).toMatchObject({ hidden: false, at: { x: 420, y: 550 } });
+  });
+
+  it('knows the first room is drawn without the player when its cutscene hides them first', () => {
+    const hides = drive([{ set: 'x', to: true }, { hide: 'player' }, { show: 'player' }]);
+    expect(hiddenOnBegin(hides, newGame(hides))).toBe(true);
+    const saysFirst = drive([{ say: 'Hi.' }, { hide: 'player' }, { show: 'player' }]);
+    expect(hiddenOnBegin(saysFirst, newGame(saysFirst))).toBe(false);
   });
 
   it("moves nothing for a hotspot the room does not have, from a character's goal", () => {
