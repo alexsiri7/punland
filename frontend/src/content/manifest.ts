@@ -13,7 +13,7 @@ export interface Manifest {
 }
 
 /** The schema version of bundle files this engine plays: any minor of this major. */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 2 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 3 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

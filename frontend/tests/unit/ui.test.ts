@@ -3,7 +3,7 @@ import { GameSession } from '../../src/app/session';
 import { type Content, type DialogueTurn, type GameState, newGame, type Rect, speechMs } from '../../src/domain';
 import type { ScenePoint } from '../../src/presentation/renderer';
 import { type DialogueBackend, mountUi } from '../../src/presentation/ui';
-import { createProgress } from '../../src/presentation/ui/progress';
+import { createProgress, NEWS_MS } from '../../src/presentation/ui/progress';
 import { bounds, content, edited, editedRoom } from './fixtures/content';
 import { readBytes } from './support/files';
 
@@ -115,6 +115,76 @@ describe('the DOM UI', () => {
     expect(stats()).toEqual(['Fame 10', 'Skill 1']);
     expect(container.querySelector('.goals-act')?.textContent).toBe('Act Two');
     expect(goals()).toEqual(['[ ] Play a gig']);
+  });
+
+  it('shows the shown goals as a tree that folds a reached parent, and announces goals added and reached', () => {
+    const tree = edited({
+      acts: (file) =>
+        file.acts[0].goals.push({
+          id: 'star',
+          name: 'Become a star',
+          hidden: true,
+          goals: [
+            {
+              id: 'crows',
+              name: 'Win the crows',
+              hidden: true,
+              goals: [
+                { id: 'crow-1', name: 'The first crow', hidden: true },
+                { id: 'crow-2', name: 'The second crow', hidden: true },
+              ],
+            },
+            { id: 'stage', name: 'Find the stage' },
+          ],
+        }),
+      characters: (file) =>
+        (file.characters[0].onGoal = [
+          { when: [{ not: { shown: 'crow-1' } }], effects: [{ addGoal: 'crow-1' }, { addGoal: 'crow-2' }] },
+          { when: [{ not: { goal: 'crow-1' } }], effects: [{ reachGoal: 'crow-1' }] },
+          { effects: [{ reachGoal: 'crow-2' }] },
+        ]),
+    });
+    const game = new GameSession(tree, { ...newGame(tree), room: 'pub' }, { save: async () => {} });
+    const progress = createProgress(document, game);
+    container.append(progress.goals, progress.news);
+    const talked = () => game.dispatch({ type: 'dialogueResult', character: 'bartender', goalReached: true });
+    const goals = () =>
+      [...container.querySelectorAll<HTMLInputElement>('[aria-label="Goals"] input')].map((box) => {
+        const depth = [...container.querySelectorAll('.goals-list')].filter((list) => list.contains(box)).length;
+        const dim = box.closest('li')!.classList.contains('goals-reached') ? ' (dim)' : '';
+        return `${'  '.repeat(depth - 1)}${box.checked ? '[x]' : '[ ]'}${box.closest('label')!.textContent}${dim}`;
+      });
+    const news = () => [...progress.news.children].map((toast) => toast.textContent);
+    expect(progress.news.getAttribute('role')).toBe('status');
+    expect(goals()).toEqual(['[ ] Fix the guitar', '[ ] Get a job']);
+
+    talked();
+    expect(goals()).toEqual([
+      '[ ] Fix the guitar',
+      '[ ] Get a job',
+      '[ ] Become a star',
+      '  [ ] Win the crows',
+      '    [ ] The first crow',
+      '    [ ] The second crow',
+      '  [ ] Find the stage',
+    ]);
+    expect(news()).toEqual(['New objective: The first crow', 'New objective: The second crow']);
+
+    talked();
+    expect(goals()).toContain('    [x] The first crow (dim)');
+    expect(news()).toContain('Objective complete: The first crow');
+    vi.advanceTimersByTime(NEWS_MS);
+    expect(news()).toEqual([]);
+
+    talked();
+    expect(goals()).toEqual([
+      '[ ] Fix the guitar',
+      '[ ] Get a job',
+      '[ ] Become a star',
+      '  [x] Win the crows (dim)',
+      '  [ ] Find the stage',
+    ]);
+    expect(news()).toEqual(['Objective complete: Win the crows']);
   });
 
   it('lets the pointer through the hotspot buttons to the canvas only when the renderer picks hotspots', () => {

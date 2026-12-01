@@ -31,6 +31,50 @@ The game SHALL be divided into acts. Acts 1 to 3 SHALL be the same for every pla
 - WHEN the player finishes the act before the last
 - THEN the last act that matches their decisions and stats starts
 
+### Requirement: Goals as a tree
+An act's goals SHALL form a tree that grows during play: a goal MAY hold child goals, at any depth, and MAY be hidden until an effect adds it. Goal ids SHALL be unique across the game, nested ones included. A parent SHALL be reached the moment its last child is reached, hidden children included, and an act SHALL end when all its top-level goals are reached.
+
+#### Scenario: Adding a hidden goal
+- GIVEN a hidden goal whose parents are hidden too
+- WHEN an effect adds it
+- THEN it is shown with its hidden parents, and their goals that are not hidden
+- AND adding it again does nothing
+
+#### Scenario: Reaching a hidden goal
+- WHEN an effect reaches a goal that is still hidden
+- THEN it is shown at the same moment, already ticked
+
+#### Scenario: A parent reached by its last child
+- GIVEN a parent with a hidden child that was never added
+- WHEN all its other children are reached
+- THEN the parent is not reached
+- AND WHEN that last child is reached too
+- THEN the parent is reached
+
+#### Scenario: A chain of parents
+- WHEN reaching a goal completes its parent, and that parent its own
+- THEN they are reached child first, upward
+- AND what happens after the goal, and the next act starting, come once the whole chain is reached
+
+#### Scenario: A condition on a shown goal
+- WHEN content gates something on a goal being shown, or not
+- THEN it holds once the goal and every goal above it is shown, or the goal is reached, and not before
+
+#### Scenario: Goals across a reload
+- WHEN the player reloads after goals were added and reached
+- THEN the same goals are shown and ticked
+- AND a save from before goal trees loads with only the act's goals that are not hidden shown
+
+### Requirement: The goals panel
+The game SHALL show the current act's shown goals as an indented tree in the act's order, with no trace of a hidden goal not yet added, and SHALL announce each goal added and reached.
+
+#### Scenario: A goal tree that grows
+- GIVEN an act with a hidden parent holding three hidden children
+- WHEN the player plays it
+- THEN the panel shows nothing of them until they are added, then shows them as an indented tree
+- AND WHEN the three children are reached
+- THEN the parent is reached, folds into one ticked line, and one announcement names it
+
 ### Requirement: Act 1: the first show
 Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree to let the cat perform, each for its own condition.
 

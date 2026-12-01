@@ -574,10 +574,43 @@ body {
   gap: calc(4px * var(--s));
 }
 
+.goals-list .goals-list {
+  margin-top: calc(4px * var(--s));
+  padding-left: calc(19px * var(--s));
+}
+
+.goals-reached > label {
+  color: var(--label-text);
+}
+
 .goals-list input {
   width: calc(13px * var(--s));
   height: calc(13px * var(--s));
   margin: 0 calc(6px * var(--s)) 0 0;
   vertical-align: middle;
   accent-color: var(--sign-gold);
+}
+
+/* Goals added and reached (ui/progress.ts): short toasts at the top of the scene, which a live region reads out. */
+.goals-news {
+  position: absolute;
+  top: calc(24px * var(--s));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(6px * var(--s));
+  pointer-events: none;
+}
+
+.goals-news p {
+  margin: 0;
+  padding: calc(8px * var(--s)) calc(16px * var(--s));
+  background: var(--ui-ground);
+  border: calc(1px * var(--s)) solid var(--sign-gold);
+  border-radius: calc(10px * var(--s));
+  font-size: calc(13px * var(--s));
+  color: var(--ui-text);
+  white-space: nowrap;
 }
