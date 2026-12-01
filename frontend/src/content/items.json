@@ -59,10 +59,6 @@
     "own-song": {
       "name": "My own song",
       "noUse": "My song is for the crows."
-    },
-    "zz-probe": {
-      "name": "probe (delete me)",
-      "noUse": "x"
     }
   }
 }
