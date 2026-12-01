@@ -40,6 +40,8 @@ export type GameEvent =
   /** The world's unlock conditions came to hold: it can be entered now. */
   | { type: 'worldUnlocked'; world: string }
   | { type: 'hotspotShown' | 'hotspotHidden'; hotspot: string }
+  /** The player leaves the scene or comes back into it (a `hide` or `show` effect). */
+  | { type: 'playerShown' | 'playerHidden' }
   | { type: 'gathered'; material: string }
   /** The player talks to a character: the dialogue panel takes over. */
   | { type: 'conversationStarted'; character: string }

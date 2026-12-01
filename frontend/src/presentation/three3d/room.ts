@@ -57,6 +57,7 @@ export class Room {
       room.actors.set('player', new Actor(player));
       room.scene.add(player);
       room.stand(player, view.player.at);
+      player.visible = view.player.visible;
     }
     view.entities.forEach((entity, i) => {
       if (!entity.visible) room.hidden.add(entity.hotspot);
@@ -128,7 +129,12 @@ export class Room {
     }
   }
 
+  /** Shows or hides a hotspot's entity, or the player ("player"). */
   setVisible(hotspot: string, visible: boolean): void {
+    if (hotspot === 'player') {
+      if (this.player) this.player.visible = visible;
+      return;
+    }
     if (visible) this.hidden.delete(hotspot);
     else this.hidden.add(hotspot);
     const entity = this.entities.get(hotspot);

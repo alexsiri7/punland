@@ -230,12 +230,10 @@ function readReaction(
   inWorld = false,
 ): Reaction {
   const when = reaction.get('when').optional((field) => conditions(field, known, inWorld));
-  const effects = reaction.get('effects').list((field) => {
-    const effect = readEffect(field, known);
+  const effects = readEffects(reaction.get('effects'), known, (field, effect) => {
     if (HOTSPOT_ONLY.some((kind) => kind in effect && !allowed.includes(kind))) {
       field.problem("goes only in a hotspot's interactions");
     }
-    return effect;
   });
   return { ...(when !== undefined && { when }), effects };
 }
@@ -366,7 +364,7 @@ function readInteraction(interaction: Field, known: Known): Interaction {
     verb: verb ?? 'look',
     ...(item !== undefined && { item }),
     ...(when !== undefined && { when }),
-    effects: interaction.get('effects').list((effect) => readEffect(effect, known)),
+    effects: readEffects(interaction.get('effects'), known),
   };
 }
 
@@ -460,7 +458,21 @@ const EFFECTS = kindsOf<Effect>()([
   'changeStat',
   'reachGoal',
   'move',
+  'hide',
+  'show',
 ]);
+
+/** A list of effects, each checked by `check` too; one that hides the player shows them again. */
+function readEffects(list: Field, known: Known, check?: (field: Field, effect: Effect) => void): Effect[] {
+  const effects = list.list((field) => {
+    const effect = readEffect(field, known);
+    check?.(field, effect);
+    return effect;
+  });
+  const hidden = effects.reduce((out, effect) => ('hide' in effect ? true : 'show' in effect ? false : out), false);
+  if (hidden) list.problem('hides the player with no `show` after it: the player would be left out of the scene');
+  return effects;
+}
 
 function readEffect(effect: Field, known: Known): Effect {
   switch (kindOf(effect, EFFECTS)) {
@@ -515,6 +527,19 @@ function readEffect(effect: Field, known: Known): Effect {
       const to = point(effect.get('to'));
       const from = effect.get('from').optional(point);
       return { move, to, ...(from !== undefined && { from }) };
+    }
+    case 'hide': {
+      if (effect.get('hide').value !== 'player') effect.get('hide').problem('must be "player"');
+      return { hide: 'player' };
+    }
+    case 'show': {
+      if (effect.get('show').value !== 'player') effect.get('show').problem('must be "player"');
+      const at = effect.get('at').optional((field) => {
+        const point = field.checked((f) => f.point());
+        if (point && known.floor && !insidePolygon(point, known.floor)) field.problem("is not on the room's floor");
+        return point ?? NOWHERE;
+      });
+      return { show: 'player', ...(at !== undefined && { at }) };
     }
     case undefined:
       return { say: '' };

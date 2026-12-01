@@ -145,6 +145,28 @@ describe('content validation', () => {
       message: /is not on the room's floor/,
     },
     {
+      problem: 'a player hidden and never shown again',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ hide: 'player' }),
+      field: 'hotspots[0].interactions[0].effects',
+      message: /hides the player with no `show` after it/,
+    },
+    {
+      problem: 'a show of the player off the floor',
+      file: PUB,
+      edit: (room) =>
+        hotspot(room, 'door').interactions[0].effects.unshift({ hide: 'player' }, { show: 'player', at: { x: 0, y: 0 } }),
+      field: 'hotspots[0].interactions[0].effects[1].at',
+      message: /is not on the room's floor/,
+    },
+    {
+      problem: 'a hide of something other than the player',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ hide: 'bartender' }, { show: 'player' }),
+      field: 'hotspots[0].interactions[0].effects[0].hide',
+      message: /must be "player"/,
+    },
+    {
       problem: 'a floor that is not convex',
       file: OPENING,
       edit: (room) => room.walkable.splice(2, 0, { x: 800, y: 560 }),

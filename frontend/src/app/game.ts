@@ -22,7 +22,7 @@ export function sceneView(session: GameSession): SceneView {
       if (!entity) throw new Error(`entity "${target.entity}" is not in the content`);
       return { hotspot: h.id, model: entity.model, at: placedAt(state, state.room, h.id, target.at), visible };
     }),
-    player: { model: content.protagonist.model, at: state.at },
+    player: { model: content.protagonist.model, at: state.at, visible: !state.hidden },
   };
 }
 
@@ -69,6 +69,8 @@ export async function playGame(
       renderer.moveEntity(event.hotspot, event.from, event.to, event.ms);
     } else if (event.type === 'hotspotShown' || event.type === 'hotspotHidden') {
       renderer.setVisible(event.hotspot, event.type === 'hotspotShown');
+    } else if (event.type === 'playerShown' || event.type === 'playerHidden') {
+      renderer.setVisible('player', event.type === 'playerShown');
     }
   });
 
