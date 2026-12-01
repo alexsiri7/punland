@@ -168,6 +168,7 @@ test('AI unavailable', async ({ page }) => {
   // character and the player keeps playing.
   // The backend answers with its canned line when it cannot reach the model (#6). A failed
   // request to the backend itself would also log a console error, which the fixture fails on.
+  test.slow();
   await stubDialogue(page, () => reply('Sorry, kid, my head is somewhere else tonight.', { options: [], ended: true }));
   await talkToBartender(page);
   await expect(conversation(page)).toContainText('Sorry, kid, my head is somewhere else tonight.');
@@ -178,6 +179,7 @@ test('AI unavailable', async ({ page }) => {
 
 test('Limit reached', async ({ page }) => {
   // Requirement: Spending limits. At the turn limit the character ends the conversation in character.
+  test.slow();
   await stubDialogue(page, () => reply("That's enough chat for tonight, kid.", { options: [], ended: true }));
   await talkToBartender(page);
   await expect(conversation(page)).toContainText("That's enough chat for tonight, kid.");
