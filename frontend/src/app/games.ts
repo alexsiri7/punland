@@ -63,7 +63,30 @@ export async function loadBundle(
     else problems.push(`${file}: ${result.error}`);
   }
   if (problems.length > 0) return { problems };
+  return checkGame(manifest, files, site, fetch);
+}
 
+/**
+ * The game in a bundle's files carried whole, not fetched (a Play from Annie: the draft rides in
+ * the link), checked as loadBundle checks a bundle: its manifest, its content and its registry
+ * against models on this site.
+ */
+export async function gameFromFiles(
+  files: Record<string, unknown>,
+  site: URL,
+  fetch: typeof globalThis.fetch = globalThis.fetch.bind(globalThis),
+): Promise<Loaded> {
+  const { manifest, issues } = readManifest(files[MANIFEST_FILE]);
+  if (!manifest) return { problems: issues.map(describe) };
+  return checkGame(manifest, files, site, fetch);
+}
+
+async function checkGame(
+  manifest: { game: string; name: string },
+  files: Record<string, unknown>,
+  site: URL,
+  fetch: typeof globalThis.fetch,
+): Promise<Loaded> {
   const { content, issues: contentIssues } = readContent(files);
   if (!content) return { problems: contentIssues.map(describe) };
 
