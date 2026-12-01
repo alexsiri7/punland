@@ -359,7 +359,13 @@
           "to": "gone"
         },
         {
+          "wait": 1000
+        },
+        {
           "say": "Punland. The big city."
+        },
+        {
+          "wait": 800
         },
         {
           "move": "player",
