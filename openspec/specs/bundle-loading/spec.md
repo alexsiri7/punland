@@ -44,3 +44,20 @@ A save SHALL record which game it was made for. The game MUST NOT load a save ma
 #### Scenario: A save from another game
 - WHEN the player continues and the save was made for a different game
 - THEN the game does not load it, and starts a new game or says why it cannot continue
+
+### Requirement: Playing from Annie
+
+The dev site (https://punland-dev.pages.dev) SHALL play a game straight from Annie's export, read with a game-export token the author connected the browser with, and its conversations SHALL talk from the sheets in that export. Only the dev build's CSP SHALL let the page reach Annie.
+
+#### Scenario: Playing from Annie
+- WHEN the dev site opens with an Annie project and a connected token
+- THEN the game is read from Annie's export and offered on the title screen, and the token is no longer in the address
+
+#### Scenario: Playing a conversation from Annie with its sheet
+- WHEN a conversation is played in a game from Annie
+- THEN the character talks from its sheet in Annie's export, and an edit to it shows within seconds
+
+#### Scenario: Connecting to Annie
+- WHEN the dev site has no token for Annie, or Annie refuses it
+- THEN the title screen says so and links to Annie's page that connects the browser, carrying the start through
+

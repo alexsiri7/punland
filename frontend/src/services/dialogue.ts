@@ -10,6 +10,11 @@ import { playerId } from './player';
 export interface DialogueOptions {
   /** The game being played; null for the one whose sheets the backend keeps itself, Tune Story. */
   game: string | null;
+  /**
+   * A game played straight from Annie (the dev site): the backend reads its character sheets from
+   * Annie's export with this token, so a conversation plays the author's latest saved sheet.
+   */
+  annie?: { project: string; token: string };
   base: string;
   player: string;
   fetch: typeof globalThis.fetch;
@@ -34,9 +39,10 @@ function isDialogueTurn(value: unknown): value is DialogueTurn {
 export class BackendDialogue {
   private readonly options: DialogueOptions;
 
-  constructor(options: Pick<DialogueOptions, 'game'> & Partial<DialogueOptions>) {
+  constructor(options: Pick<DialogueOptions, 'game' | 'annie'> & Partial<DialogueOptions>) {
     this.options = {
       game: options.game,
+      ...(options.annie ? { annie: options.annie } : {}),
       base: options.base ?? apiBase(),
       player: options.player ?? playerId(),
       fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
@@ -52,7 +58,7 @@ export class BackendDialogue {
       const res = await this.options.fetch(`${this.options.base}/dialogue/turn`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Player-Id': this.options.player },
-        body: JSON.stringify({ game: this.options.game, character, reply, carrying }),
+        body: JSON.stringify({ game: this.options.game, character, reply, carrying, ...(this.options.annie ? { annie: this.options.annie } : {}) }),
       });
       if (!res.ok) return null;
       const turn: unknown = await res.json();

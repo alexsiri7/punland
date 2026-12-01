@@ -3,9 +3,13 @@
 import os
 from dataclasses import dataclass, field
 
-# The production site and its Cloudflare Pages preview deployments
-# (<hash>.punland.pages.dev and <branch>.punland.pages.dev).
-DEFAULT_ORIGINS = ("https://punland.interstellarai.net", "https://punland.pages.dev")
+# The production site, its Cloudflare Pages preview deployments (<hash>.punland.pages.dev and
+# <branch>.punland.pages.dev), and the dev site (the Pages project punland-dev, built from main).
+DEFAULT_ORIGINS = (
+    "https://punland.interstellarai.net",
+    "https://punland.pages.dev",
+    "https://punland-dev.pages.dev",
+)
 DEFAULT_ORIGIN_REGEX = r"https://[a-z0-9-]+\.punland\.pages\.dev"
 DEFAULT_DIALOGUE_MODEL = "anthropic/claude-haiku-4-5"
 LOCAL_ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173")

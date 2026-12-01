@@ -48,10 +48,17 @@ export async function initTitleScreen(root: ParentNode, deps: TitleScreenDeps): 
 }
 
 /** Says on the title screen why the game can't be played, listing its problems. */
-export function refuseGame(root: ParentNode, problems: readonly string[]): void {
+export function refuseGame(root: ParentNode, problems: readonly string[], action?: { text: string; href: string }): void {
   const problem = root.querySelector<HTMLElement>('#title-problem');
   if (!problem) throw new Error('title screen markup missing');
   tell(problem, "This game can't be played:", problems);
+  if (action) {
+    const link = problem.ownerDocument.createElement('a');
+    link.href = action.href;
+    link.textContent = action.text;
+    link.className = 'title-action';
+    problem.append(link);
+  }
 }
 
 /** Bundle text is untrusted, so it only ever goes in as text. */

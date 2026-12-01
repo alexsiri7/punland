@@ -3,7 +3,8 @@
 The rules of the conversation are in conversation.py; this route only takes the turn from
 HTTP to them and back, keeping the conversation in a DialogueStore between turns. A turn
 names its game: Tune Story's characters are packaged with the backend, any other game's come
-from its published bundle (bundles.py). The browser never sends a sheet.
+from its published bundle (bundles.py), and a game played from Annie on the dev site names its
+Annie project and token, whose export holds its sheets (annie.py). The browser never sends a sheet.
 """
 
 import logging
@@ -12,7 +13,9 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from . import annie as annie_sheets
 from . import saves
+from .annie import AnnieSheets
 from .bundles import GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
 from .characters import TUNE_STORY, Character
 from .conversation import Option, Outcome, canned, conclude, parse_answer, prepare
@@ -24,6 +27,13 @@ REPLY_MAX = 300
 log = logging.getLogger(__name__)
 
 
+class AnnieRef(BaseModel):
+    """An Annie GAME project and the game-export token the dev site was connected with."""
+
+    project: str = Field(max_length=40, pattern=annie_sheets.PROJECT_ID)
+    token: str = Field(max_length=110, pattern=annie_sheets.TOKEN_PATTERN, repr=False)
+
+
 class TurnRequest(BaseModel):
     # The game whose character this is; none means Tune Story.
     game: str | None = Field(default=None, max_length=GAME_ID_MAX, pattern=GAME_ID)
@@ -33,6 +43,8 @@ class TurnRequest(BaseModel):
     carrying: list[Annotated[str, Field(max_length=40)]] = Field(
         default_factory=list, max_length=20
     )
+    # A game played straight from Annie: its sheets come from that project's export.
+    annie: AnnieRef | None = None
 
 
 class TurnAnswer(BaseModel):
@@ -57,20 +69,30 @@ def router(
     store: DialogueStore,
     allowance: TurnAllowance,
     bundles: BundleSheets,
+    annie: AnnieSheets,
 ) -> APIRouter:
     api = APIRouter()
 
     @api.post("/dialogue/turn")
     async def turn(body: TurnRequest, player: saves.Player) -> TurnAnswer:
         game = body.game or TUNE_STORY
-        sheets = characters if game == TUNE_STORY else await bundles.characters(game)
+        if body.annie is not None:
+            sheets = await annie.characters(body.annie.project, body.annie.token)
+        elif game == TUNE_STORY:
+            sheets = characters
+        else:
+            sheets = await bundles.characters(game)
         character = sheets.get(body.character)
         if character is None:
             raise HTTPException(status_code=404, detail="unknown character")
         if not allowance.take(player):
             return TurnAnswer.of(canned(character))
 
-        key = conversation_key(game, character.id)
+        key = (
+            annie_sheets.conversation_key(character.id)
+            if body.annie is not None
+            else conversation_key(game, character.id)
+        )
         async with store.lock(player, key):
             conv = await store.get(player, key)
             prompt = prepare(character, conv, body.reply, frozenset(body.carrying))
