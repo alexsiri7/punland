@@ -9,6 +9,7 @@ import {
   type Entity,
   type FlagValue,
   type FloorPoint,
+  type Goal,
   type GoalId,
   type Hotspot,
   type HotspotId,
@@ -93,7 +94,7 @@ export function readContent(files: ContentFiles): ContentResult {
     object: ids(objectsFile.get('objects')),
     stat: ids(statsFile.get('stats')),
     act: ids(actsFile.get('acts')),
-    goal: new Set(actsFile.get('acts').elements.flatMap((act) => [...ids(act.get('goals'))])),
+    goal: new Set(actsFile.get('acts').elements.flatMap((act) => goalTreeIds(act.get('goals')))),
     mover: new Set(['player', ...roomFiles.flatMap(({ field }) => placing(field))]),
   };
 
@@ -148,6 +149,11 @@ type Known = Record<keyof Ids, ReadonlySet<string>> & {
   /** In a room's file, its floor, which the player's `move` points must be on. */
   floor?: readonly FloorPoint[];
 };
+
+/** The ids of a list of goals and of all their children. */
+function goalTreeIds(goals: Field): string[] {
+  return goals.elements.flatMap((goal) => [goal.get('id').value, ...goalTreeIds(goal.get('goals'))]).filter(isString);
+}
 
 /** The ids of a room file's hotspots that place a character or object. */
 function placing(room: Field): string[] {
@@ -258,12 +264,16 @@ function readActs(file: Field, known: Known): Act[] {
     seen.add(id);
     return id;
   };
+  const readGoal = (goal: Field): Goal => {
+    const id = unique(goal.get('id'), goalIds, 'goal') as GoalId;
+    const name = goal.get('name').text();
+    const goals = goal.get('goals').optional((field) => field.list(readGoal));
+    const hidden = goal.get('hidden').optional((field) => field.boolean());
+    return { id, name, ...(goals !== undefined && { goals }), ...(hidden !== undefined && { hidden }) };
+  };
   const list = file.get('acts');
   const acts = list.list((act): Act => {
-    const goals = act.get('goals').list((goal) => ({
-      id: unique(goal.get('id'), goalIds, 'goal') as GoalId,
-      name: goal.get('name').text(),
-    }));
+    const goals = act.get('goals').list(readGoal);
     if (Array.isArray(act.get('goals').value) && goals.length === 0) act.get('goals').problem('must list at least one goal');
     const next = act.get('next').optional((field) => {
       const entries = field.list((entry) => {
@@ -407,6 +417,7 @@ const CONDITIONS = kindsOf<Condition>()([
   'stat',
   'act',
   'goal',
+  'shown',
   'visited',
   'world',
   'not',
@@ -430,6 +441,8 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
       return { act: condition.get('act').id('act', known.act) };
     case 'goal':
       return { goal: condition.get('goal').id('goal', known.goal) };
+    case 'shown':
+      return { shown: condition.get('shown').id('goal', known.goal) };
     case 'visited':
       return { visited: condition.get('visited').id('room', known.room) };
     case 'world': {
@@ -457,6 +470,7 @@ const EFFECTS = kindsOf<Effect>()([
   'talk',
   'changeStat',
   'reachGoal',
+  'addGoal',
   'move',
   'hide',
   'show',
@@ -511,6 +525,8 @@ function readEffect(effect: Field, known: Known): Effect {
       return { changeStat: effect.get('changeStat').id('stat', known.stat), by: effect.get('by').number() };
     case 'reachGoal':
       return { reachGoal: effect.get('reachGoal').id('goal', known.goal) };
+    case 'addGoal':
+      return { addGoal: effect.get('addGoal').id('goal', known.goal) };
     case 'move': {
       const who = effect.get('move');
       const move = who.text();
@@ -677,6 +693,12 @@ class Field {
     const id = this.string();
     if (isString(this.value) && !known.has(id)) this.problem(`"${id}" is not a known ${kind}`);
     return id as Ids[K];
+  }
+
+  boolean(): boolean {
+    if (typeof this.value === 'boolean') return this.value;
+    this.wrong('true or false');
+    return false;
   }
 
   flagValue(): FlagValue {

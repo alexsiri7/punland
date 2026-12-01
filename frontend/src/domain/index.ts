@@ -12,6 +12,7 @@ export {
   type FlagValue,
   type Goal,
   type GoalId,
+  goalTree,
   type Hotspot,
   type HotspotId,
   type HotspotTarget,
@@ -21,6 +22,7 @@ export {
   type ItemUse,
   type ModelId,
   type ObjectId,
+  type PlacedGoal,
   type Prop,
   type Reaction,
   type Room,
@@ -36,4 +38,4 @@ export { type FloorPoint, insidePolygon, isConvex, nearestWalkable, type Rect, S
 export type { InventoryState } from './inventory';
 export type { JourneyState, Place } from './journey';
 export { fromSave, isSaveFor, isSaveGame, type SaveGame, toSave, type UnstampedSave } from './save';
-export { type GameState, newGame, placedAt, type Speaker, speechMs } from './state';
+export { type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';

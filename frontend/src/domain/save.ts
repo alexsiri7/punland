@@ -1,4 +1,4 @@
-import type { Content, FlagValue } from './content';
+import { type Act, type Content, type FlagValue, goalTree } from './content';
 import type { FloorPoint } from './geometry';
 import type { InventoryState } from './inventory';
 import type { JourneyState, Place } from './journey';
@@ -23,6 +23,8 @@ export interface SaveGame {
   act?: string;
   /** The reached goals of `act`; absent in saves from before #11: none. */
   goals?: string[];
+  /** The hidden goals of `act` that were added; absent in saves from before #188, and when none were: none. */
+  addedGoals?: string[];
   /** Career stats by stat id; absent in saves from before #11: each stat's start. */
   stats?: Record<string, number>;
   /** The rooms the player has been in; absent in saves from before #116: the save's room. */
@@ -80,6 +82,7 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.flags === undefined || isFlags(value.flags)) &&
     (value.act === undefined || typeof value.act === 'string') &&
     (value.goals === undefined || isStrings(value.goals)) &&
+    (value.addedGoals === undefined || isStrings(value.addedGoals)) &&
     (value.stats === undefined || isStats(value.stats)) &&
     (value.visited === undefined || isStrings(value.visited)) &&
     (value.back === undefined || isPlace(value.back)) &&
@@ -103,6 +106,7 @@ export function toSave(state: GameState): UnstampedSave {
     flags: { ...state.flags },
     act: state.act,
     goals: [...state.goals],
+    ...(state.addedGoals.length > 0 && { addedGoals: [...state.addedGoals] }),
     stats: { ...state.stats },
     visited: [...state.visited],
     ...(state.back && { back: structuredClone(state.back) }),
@@ -111,10 +115,10 @@ export function toSave(state: GameState): UnstampedSave {
 }
 
 /**
- * The game a save resumes. A save can name items, rooms, acts, goals and stats the content no
- * longer has (content changed since): they are dropped, an unknown room resumes at the start of
- * a new game, and an unknown act at the first act. A stat the save lacks starts at its start, and
- * a save without visited rooms has visited the room it resumes in.
+ * The game a save resumes. A save can name items, rooms, acts, goals (nested ones too) and stats
+ * the content no longer has (content changed since): they are dropped, an unknown room resumes at
+ * the start of a new game, and an unknown act at the first act. A stat the save lacks starts at
+ * its start, and a save without visited rooms has visited the room it resumes in.
  */
 export function fromSave(save: UnstampedSave, content: Content): GameState {
   const game = newGame(content);
@@ -145,7 +149,8 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
     flags: { ...save.flags },
     stats: Object.fromEntries(content.stats.map(({ id, start }) => [id, saved(id) ?? start])),
     act: act ? act.id : game.act,
-    goals: act ? (save.goals ?? []).filter((goal) => act.goals.some((g) => g.id === goal)) : game.goals,
+    goals: act ? inAct(act, save.goals) : game.goals,
+    addedGoals: act ? inAct(act, save.addedGoals) : game.addedGoals,
     visited: save.visited ? [...save.visited] : [room ? save.room : game.room],
     back: save.back && Object.hasOwn(content.rooms, save.back.room) ? structuredClone(save.back) : null,
     placed: Object.fromEntries(
@@ -156,4 +161,10 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
       }),
     ),
   };
+}
+
+/** The goals of `act`'s tree that `goals` names. */
+function inAct(act: Act, goals: readonly string[] = []): string[] {
+  const tree = goalTree(act);
+  return goals.filter((id) => tree.some(({ goal }) => goal.id === id));
 }

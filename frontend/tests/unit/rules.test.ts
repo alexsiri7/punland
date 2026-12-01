@@ -52,6 +52,7 @@ describe('newGame', () => {
       stats: { fame: 0, skill: 1 },
       act: 'one',
       goals: [],
+      addedGoals: [],
       visited: ['street'],
       placed: {},
       hidden: false,
@@ -850,5 +851,128 @@ describe('moves', () => {
     });
     expect(events.some((e) => e.type === 'entityMoved')).toBe(false);
     expect(state.flags).toEqual({ after: true });
+  });
+});
+
+describe('goal trees', () => {
+  /** A hidden goal in act one, the first two levels hidden, with a goal that shows with its parent. */
+  const star = {
+    id: 'star',
+    name: 'Become a star',
+    hidden: true,
+    goals: [
+      {
+        id: 'crows',
+        name: 'Win the crows',
+        hidden: true,
+        goals: [
+          { id: 'crow-1', name: 'The first crow', hidden: true },
+          { id: 'crow-2', name: 'The second crow', hidden: true },
+        ],
+      },
+      { id: 'stage', name: 'Find the stage' },
+    ],
+  };
+  /** The fixture content with `star` in act one, and the bar running `effects` when looked at, while `when` holds. */
+  const given = (effects: unknown[], when?: unknown[], more: Record<string, (file: any) => void> = {}) =>
+    edited({
+      acts: (file) => file.acts[0].goals.push(structuredClone(star)),
+      'rooms/pub': (room) =>
+        room.hotspots
+          .find((h: { id: string }) => h.id === 'bar')
+          .interactions.unshift({ verb: 'look', ...(when && { when }), effects }),
+      ...more,
+    });
+  const inPub = (state: Partial<GameState> = {}, at = content): GameState => ({
+    ...newGame(at),
+    room: 'pub',
+    at: { x: 800, y: 550 },
+    ...state,
+  });
+  const look = (effects: unknown[], state: Partial<GameState> = {}) => {
+    const c = given(effects);
+    return play(inPub(state, c), [activate('bar')], c);
+  };
+  const goalEvents = (events: GameEvent[]) =>
+    events.filter((e) => e.type === 'goalAdded' || e.type === 'goalReached' || e.type === 'actStarted');
+
+  // Requirement: Goals as a tree (progress spec). An added goal shows with its hidden parents, once.
+  it('Adding a hidden goal', () => {
+    const { state, events } = look([{ addGoal: 'crow-1' }, { addGoal: 'crow-1' }]);
+    expect(state.addedGoals).toEqual(['star', 'crows', 'crow-1']);
+    expect(state.goals).toEqual([]);
+    expect(goalEvents(events)).toEqual([{ type: 'goalAdded', goal: 'crow-1' }]);
+  });
+
+  it('adds nothing for a goal already shown or of another act', () => {
+    const effects = [{ addGoal: 'guitar' }, { addGoal: 'stage' }, { addGoal: 'gig' }];
+    const { state, events } = look(effects, { addedGoals: ['star'] });
+    expect(state.addedGoals).toEqual(['star']);
+    expect(goalEvents(events)).toEqual([]);
+  });
+
+  // Requirement: Goals as a tree. A hidden goal reached is added at the same moment, ticked.
+  it('Reaching a hidden goal', () => {
+    const { state, events } = look([{ reachGoal: 'crow-2' }]);
+    expect(state.goals).toEqual(['crow-2']);
+    expect(state.addedGoals).toEqual(['star', 'crows', 'crow-2']);
+    expect(goalEvents(events)).toEqual([{ type: 'goalReached', goal: 'crow-2' }]);
+  });
+
+  // Requirement: Goals as a tree. A parent is reached with its last child, hidden children included.
+  it('A parent reached by its last child', () => {
+    const first = look([{ reachGoal: 'crow-1' }]);
+    expect(first.state.goals).toEqual(['crow-1']);
+    expect(first.state.addedGoals).not.toContain('crow-2');
+    const { state, events } = look([{ reachGoal: 'crow-2' }], first.state);
+    expect(state.goals).toEqual(['crow-1', 'crow-2', 'crows']);
+    expect(goalEvents(events)).toEqual([
+      { type: 'goalReached', goal: 'crow-2' },
+      { type: 'goalReached', goal: 'crows', completedBy: 'crow-2' },
+    ]);
+  });
+
+  it('reaches a parent aimed at, leaving its children as they are', () => {
+    const { state, events } = look([{ reachGoal: 'crows' }]);
+    expect(state.goals).toEqual(['crows']);
+    expect(goalEvents(events)).toEqual([{ type: 'goalReached', goal: 'crows' }]);
+  });
+
+  // Requirement: Goals as a tree. A chain is reached child first, upward; the effects after it
+  // and the next act come after.
+  it('A chain of parents', () => {
+    const c = given([], undefined, {
+      characters: (file) =>
+        file.characters[0].onGoal.unshift({ effects: [{ reachGoal: 'crow-2' }, { say: 'Showtime.' }] }),
+    });
+    const before = inPub({ goals: ['guitar', 'job', 'crow-1', 'stage'], addedGoals: ['star', 'crows', 'crow-1'] }, c);
+    const { state, events } = apply(c, before, { type: 'dialogueResult', character: 'bartender', goalReached: true });
+    expect(state).toMatchObject({ act: 'two', goals: [], addedGoals: [] });
+    expect(events).toEqual([
+      { type: 'goalReached', goal: 'crow-2' },
+      { type: 'goalReached', goal: 'crows', completedBy: 'crow-2' },
+      { type: 'goalReached', goal: 'star', completedBy: 'crows' },
+      { type: 'actStarted', act: 'two' },
+      { type: 'said', line: 'Showtime.', by: 'player' },
+      { type: 'saved' },
+    ]);
+  });
+
+  // Requirement: Goals as a tree. `shown` holds once a goal and the goals above it show, or it is
+  // reached; `not: shown` until then.
+  it('A condition on a shown goal', () => {
+    const said = (goal: string, state: Partial<GameState>) => {
+      const c = given([{ say: 'Shown.' }], [{ shown: goal }]);
+      const shown = play(inPub(state, c), [activate('bar')], c).state.saying?.line;
+      const notShown = given([{ say: 'Not yet.' }], [{ not: { shown: goal } }]);
+      const hidden = play(inPub(state, notShown), [activate('bar')], notShown).state.saying?.line;
+      return [shown, hidden];
+    };
+    expect(said('guitar', {})).toEqual(['Shown.', 'A bar.']);
+    expect(said('stage', {})).toEqual(['A bar.', 'Not yet.']);
+    expect(said('stage', { addedGoals: ['star'] })).toEqual(['Shown.', 'A bar.']);
+    expect(said('crows', { addedGoals: ['star'] })).toEqual(['A bar.', 'Not yet.']);
+    expect(said('crows', { goals: ['crows'] })).toEqual(['Shown.', 'A bar.']);
+    expect(said('gig', {})).toEqual(['A bar.', 'Not yet.']);
   });
 });

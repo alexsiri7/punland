@@ -12,7 +12,7 @@ import {
   conversation,
   enterPub,
   game,
-  manifest,
+  lighthouse,
   newGame,
   playerPosition,
   seedSave,
@@ -23,74 +23,10 @@ import {
 } from './play';
 
 // Acceptance tests for openspec/specs/bundle-loading/spec.md (spec change #141, built in #143);
-// the interface they play through is in play.ts. The first test is not a scenario: it checks the
+// the interface they play through, and the bundles they serve, are in play.ts. The first test is not a scenario: it checks the
 // bundles the scenarios serve.
 
 type Json = Record<string, any>;
-
-/**
- * A small second game, The Lighthouse: one world, one room on the jetty with a tide table to
- * look at and its keeper to talk to. Its room is laid out on the coach station's scene model, whose bytes it serves as
- * its own, so its floor and its hit_board node are real. `edit` changes its files before the
- * manifest lists them; `extra` adds fields to the manifest.
- */
-function lighthouse(edit?: (json: Json) => void, extra: Json = {}, version = `${SUPPORTED_SCHEMA.major}.${SUPPORTED_SCHEMA.minor}`): Bundle {
-  const station = tuneStoryBundle().json['content/rooms/coach-station.json'] as Json;
-  const board = station.hotspots.find((spot: Json) => spot.id === 'board');
-  const cop = station.hotspots.find((spot: Json) => spot.id === 'cop');
-  const json: Json = {
-    'content/worlds.json': { worlds: [{ id: 'island', name: 'Island', start: 'jetty' }] },
-    'content/items.json': { start: [], items: { lamp: { name: 'Lamp', noUse: 'Not the lamp.' } } },
-    'content/characters.json': {
-      protagonist: { model: 'character/protagonist' },
-      characters: [{ id: 'keeper', name: 'Keeper', model: 'character/keeper' }],
-    },
-    'content/objects.json': { objects: [] },
-    'content/stats.json': { stats: [] },
-    'content/acts.json': { acts: [{ id: 'one', name: 'Chapter One', goals: [{ id: 'light', name: 'Light the lamp' }] }] },
-    'content/rooms/jetty.json': {
-      model: 'scene/jetty',
-      world: 'island',
-      label: 'THE JETTY',
-      place: { verb: 'On', name: 'the jetty' },
-      hint: 'Look around.',
-      start: station.start,
-      walkable: station.walkable,
-      hotspots: [
-        { ...board, name: 'Tide table', interactions: [{ verb: 'look', effects: [{ say: 'High tide at nine.' }] }] },
-        {
-          id: 'keeper',
-          name: 'Keeper',
-          verb: 'Talk to',
-          target: { entity: 'keeper', at: cop.target.at },
-          walkTo: cop.walkTo,
-          interactions: [{ verb: 'talk', effects: [{ talk: 'keeper' }] }],
-        },
-      ],
-    },
-    'assets/models.json': {
-      models: [
-        { id: 'scene/jetty', kind: 'scene', model3d: { file: 'models/scenes/jetty.glb', placeholder: false } },
-        {
-          id: 'character/protagonist',
-          kind: 'character',
-          model3d: { file: 'models/characters/protagonist.glb', placeholder: false },
-        },
-        { id: 'character/keeper', kind: 'character', model3d: { file: 'models/characters/keeper.glb', placeholder: false } },
-      ],
-    },
-  };
-  edit?.(json);
-  return {
-    manifest: manifest('lighthouse', 'The Lighthouse', version, 'island', json, extra),
-    json,
-    models: {
-      'models/scenes/jetty.glb': 'models/scenes/coach-station.glb',
-      'models/characters/protagonist.glb': 'models/characters/protagonist.glb',
-      'models/characters/keeper.glb': 'models/characters/cop.glb',
-    },
-  };
-}
 
 /** New game, offered as a button the player can press. */
 const offeredNewGame = (page: Page) => page.getByRole('button', { name: 'New game', disabled: false });

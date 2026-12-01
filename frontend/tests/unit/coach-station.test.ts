@@ -29,7 +29,7 @@ function play(state: GameState, commands: readonly Command[]): { state: GameStat
 }
 
 const present = (state: GameState, id: string) =>
-  content.rooms[state.room]!.hotspots.some((h) => h.id === id && isPresent(state, h));
+  content.rooms[state.room]!.hotspots.some((h) => h.id === id && isPresent(content, state, h));
 
 describe('the coach station', () => {
   const arrivalLines = (content.rooms['coach-station']?.onStart?.[0]?.effects ?? []).flatMap((e) =>

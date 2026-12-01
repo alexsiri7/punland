@@ -49,11 +49,11 @@ export class GameSession {
   }
 
   isPresent(hotspot: Hotspot): boolean {
-    return isPresent(this.current, hotspot);
+    return isPresent(this.content, this.current, hotspot);
   }
 
   isUnlocked(world: World): boolean {
-    return isUnlocked(this.current, world);
+    return isUnlocked(this.content, this.current, world);
   }
 
   /** Saves the state now, stamped with the time: the rules read no clock. */

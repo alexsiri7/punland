@@ -23,11 +23,11 @@ export interface Ui {
 
 /**
  * All of the game's text and controls, as DOM over the canvas (docs/ARCHITECTURE.md, section 5):
- * the UI bar, the career stats and the act's goals, the inventory, the speech line and the
- * dialogue panel, which talks to `dialogue`, each following the session itself, and the room's
- * controls (its hotspot buttons and the world switcher) while the room is drawn. A new part is
- * created here and appended to the overlay's root. The overlay lines up with the renderer's
- * canvas. The name of the hotspot under the pointer goes to `on.hover`, and the player leaving a
+ * the UI bar, the career stats, the act's goals and the news of them, the inventory, the speech
+ * line and the dialogue panel, which talks to `dialogue`, each following the session itself, and
+ * the room's controls (its hotspot buttons and the world switcher) while the room is drawn. A new
+ * part is created here and appended to the overlay's root. The overlay lines up with the
+ * renderer's canvas. The name of the hotspot under the pointer goes to `on.hover`, and the player leaving a
  * conversation (Leave or Escape) to `on.left`, the character ending it to `on.ended`.
  */
 export function mountUi(
@@ -46,6 +46,7 @@ export function mountUi(
   const progress = createProgress(doc, session);
   overlay.root.append(
     progress.goals,
+    progress.news,
     bar.element,
     progress.stats,
     inventory.element,

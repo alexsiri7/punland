@@ -61,6 +61,21 @@ describe('content validation', () => {
     expect(sheets).toEqual(expect.arrayContaining(talked));
   });
 
+  it('reads goals nested at any depth and hidden, and the effect and condition that name them', () => {
+    const files = broken(ACTS, (file) => {
+      file.acts[3].goals[0].goals = [
+        { id: 'tour', name: 'Tour', hidden: true, goals: [{ id: 'van', name: 'Get a van', hidden: false }] },
+      ];
+      file.acts[2].next[0].when.push({ shown: 'van' }, { not: { shown: 'tour' } });
+    });
+    (files[PUB] as Json).hotspots[0].interactions[0].effects.push({ addGoal: 'van' }, { reachGoal: 'van' });
+    expect(validateContent(files)).toEqual([]);
+    const star = loadContent(files).acts[3]!;
+    expect(star.goals[0]?.goals).toEqual([
+      { id: 'tour', name: 'Tour', hidden: true, goals: [{ id: 'van', name: 'Get a van', hidden: false }] },
+    ]);
+  });
+
   it('needs an act to start a new game in', () => {
     const content = broken(ACTS, (file) => (file.acts = []));
     expect(validateContent(content)).toContainEqual({ file: ACTS, field: 'acts', message: 'must list at least one act' });
@@ -384,6 +399,13 @@ describe('content validation', () => {
       message: /"encore" is not a known goal/,
     },
     {
+      problem: 'an unknown goal to add',
+      file: CHARACTERS,
+      edit: (file) => (file.characters[0].onGoal[1].effects[3] = { addGoal: 'encore' }),
+      field: 'characters[0].onGoal[1].effects[3].addGoal',
+      message: /"encore" is not a known goal/,
+    },
+    {
       problem: 'a move of something no hotspot places',
       file: CHARACTERS,
       edit: (file) => (file.characters[0].onGoal[1].effects[3] = { move: 'bandstand', to: { x: 1, y: 2 } }),
@@ -438,6 +460,27 @@ describe('content validation', () => {
       edit: (file) => (file.acts[3].goals[0].id = 'working-guitar'),
       field: 'acts[3].goals[0].id',
       message: /another goal/,
+    },
+    {
+      problem: 'a nested goal id used by another goal',
+      file: ACTS,
+      edit: (file) => (file.acts[3].goals[0].goals = [{ id: 'working-guitar', name: 'Again' }]),
+      field: 'acts[3].goals[0].goals[0].id',
+      message: /another goal/,
+    },
+    {
+      problem: 'a hidden that is not true or false',
+      file: ACTS,
+      edit: (file) => (file.acts[3].goals[0].hidden = 'yes'),
+      field: 'acts[3].goals[0].hidden',
+      message: /true or false/,
+    },
+    {
+      problem: 'an unknown goal shown',
+      file: ACTS,
+      edit: (file) => (file.acts[2].next[0].when[0] = { shown: 'encore' }),
+      field: 'acts[2].next[0].when[0].shown',
+      message: /"encore" is not a known goal/,
     },
     {
       problem: 'an act without goals',
