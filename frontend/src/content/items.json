@@ -49,7 +49,7 @@
       ]
     },
     "mane-string": {
-      "name": "Mayor Mane ",
+      "name": "Mayor Mane",
       "noUse": "A lucky hair the Mayor gave to me. I'll treasure this forever."
     },
     "guitar": {
@@ -59,6 +59,10 @@
     "own-song": {
       "name": "My own song",
       "noUse": "My song is for the crows."
+    },
+    "zz-probe": {
+      "name": "probe (delete me)",
+      "noUse": "x"
     }
   }
 }
