@@ -117,7 +117,7 @@ describe('the DOM UI', () => {
     expect(goals()).toEqual(['[ ] Play a gig']);
   });
 
-  it('shows the shown goals as a tree that folds a reached parent, and announces goals added and reached', () => {
+  it('shows the shown goals as a tree in data order that folds a reached parent, and announces goals added and reached', () => {
     const tree = edited({
       acts: (file) =>
         file.acts[0].goals.push({
@@ -139,7 +139,7 @@ describe('the DOM UI', () => {
         }),
       characters: (file) =>
         (file.characters[0].onGoal = [
-          { when: [{ not: { shown: 'crow-1' } }], effects: [{ addGoal: 'crow-1' }, { addGoal: 'crow-2' }] },
+          { when: [{ not: { shown: 'crow-1' } }], effects: [{ addGoal: 'crow-2' }, { addGoal: 'crow-1' }] },
           { when: [{ not: { goal: 'crow-1' } }], effects: [{ reachGoal: 'crow-1' }] },
           { effects: [{ reachGoal: 'crow-2' }] },
         ]),
@@ -168,7 +168,7 @@ describe('the DOM UI', () => {
       '    [ ] The second crow',
       '  [ ] Find the stage',
     ]);
-    expect(news()).toEqual(['New objective: The first crow', 'New objective: The second crow']);
+    expect(news()).toEqual(['New objective: The second crow', 'New objective: The first crow']);
 
     talked();
     expect(goals()).toContain('    [x] The first crow (dim)');
