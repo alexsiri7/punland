@@ -67,7 +67,7 @@ describe('the coach station', () => {
     });
 
     let state = apply(content, newGame(content), { type: 'begin' }).state;
-    for (let ms = 0; ms < 3300 + speechMs(arrivalLines[0]!.say) / 2; ms += 50) {
+    for (let ms = 0; ms < lines[0]!.at + speechMs(arrivalLines[0]!.say) / 2; ms += 50) {
       state = apply(content, state, { type: 'tick', dtMs: 50 }).state;
     }
     expect(state.saying?.line).toBe(arrivalLines[0]!.say);
