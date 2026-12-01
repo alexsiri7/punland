@@ -224,7 +224,9 @@ export async function clickScene(page: Page, at: { x: number; y: number }): Prom
   const box = await canvas.boundingBox();
   if (!box) throw new Error('no game canvas');
   const scale = box.width / 1280;
-  await canvas.click({ position: { x: at.x * scale, y: at.y * scale } });
+  // A mouse click at the spot, as clickHotspot does: a locator click first waits for the canvas
+  // to hold still over animation frames, seconds on CI's software-rendered browser.
+  await page.mouse.click(box.x + at.x * scale, box.y + at.y * scale);
 }
 
 /**

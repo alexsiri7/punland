@@ -55,14 +55,22 @@ test('Clicking during the Arrival', async ({ page }) => {
   // Requirement: Rooms. The player has control once the Arrival ends: a click while its lines
   // are said walks nowhere and hushes none of them.
   test.slow();
+  // Every line said, recorded in the page as it changes: polling could miss a short one.
+  await page.addInitScript(() => {
+    const said: string[] = [];
+    (window as unknown as { said: string[] }).said = said;
+    new MutationObserver(() => {
+      const line = document.getElementById('game')?.getAttribute('data-say');
+      if (line && said[said.length - 1] !== line) said.push(line);
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-say'] });
+  });
   await page.goto('/');
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[0]!, { timeout: 10_000 });
   const start = await playerPosition(page);
   await clickScene(page, content.pavement);
-  for (const line of ARRIVAL.slice(1)) {
-    await expect(game(page)).toHaveAttribute('data-say', line, { timeout: 10_000 });
-  }
+  await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[ARRIVAL.length - 1]!, { timeout: 40_000 });
+  expect(await page.evaluate(() => (window as unknown as { said: string[] }).said)).toEqual(ARRIVAL);
   expect(await playerPosition(page)).toEqual(start);
 });
 
@@ -113,6 +121,7 @@ test('Up the road', async ({ page }) => {
 test('The map', async ({ page }) => {
   // Requirement: The map. Using the map shows the places the cat knows about; a marked place
   // goes there, and closing the map goes back where it was opened.
+  test.slow();
   await arrive(page);
   await clickHotspot(page, content.mapStand);
   await expect(inventoryItem(page, content.mapItem)).toBeVisible();
@@ -131,7 +140,7 @@ test('The map', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
   await expect(hotspot(page, content.places.highStreet)).toBeAttached();
   await clickHotspot(page, content.places.coachStation);
-  await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
+  await expect(game(page)).toHaveAttribute('data-scene', content.coachStation, { timeout: 15_000 });
 });
 
 test('The map marks the Mayor’s office once the strings are sold out', async ({ page }) => {

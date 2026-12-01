@@ -25,6 +25,7 @@ test.use({ actionTimeout: 5_000 });
 
 test('Picking up', async ({ page }) => {
   // Requirement: Picking up items. Items can be picked up from rooms into the inventory.
+  test.slow();
   await startOutsidePub(page);
   await toHighStreet(page);
   await expect.poll(() => playerPosition(page)).not.toBeNull();
