@@ -17,16 +17,16 @@ export interface LineQueue {
 
 /**
  * Lines said one after another, as in a cutscene: each is up for its time, then the next.
- * `show` gets each line as it comes up, and null once none is.
+ * `show` gets each line as it comes up, with the one waiting after it if any, and null once none is.
  */
-export function createLineQueue(show: (line: SpokenLine | null) => void): LineQueue {
+export function createLineQueue(show: (line: SpokenLine | null, next?: SpokenLine) => void): LineQueue {
   const waiting: SpokenLine[] = [];
   let up = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const next = () => {
     const line = waiting.shift();
     up = line !== undefined;
-    show(line ?? null);
+    show(line ?? null, waiting[0]);
     if (line) timer = setTimeout(next, speechMs(line.text));
   };
   return {

@@ -447,7 +447,7 @@ body {
 }
 
 .dialogue-options button,
-.dialogue-own input,
+.dialogue-own textarea,
 .dialogue-own button,
 .dialogue-leave {
   font: 500 calc(16px * var(--s)) / 1.25 var(--font-ui);
@@ -477,13 +477,19 @@ body {
   position: absolute;
   right: calc(32px * var(--s));
   bottom: calc(24px * var(--s));
-  width: calc(50% - 52px * var(--s));
+  /* A percentage of its grid column, which holds it, not of the panel. */
+  width: 100%;
 }
 
-.dialogue-own input {
+.dialogue-own textarea {
   flex: 1;
   min-width: 0;
   padding: calc(9px * var(--s)) calc(12px * var(--s));
+  resize: none;
+}
+
+.dialogue-own button {
+  align-self: flex-end;
 }
 
 .dialogue-own button,
@@ -501,18 +507,18 @@ body {
 
 .dialogue button:hover,
 .dialogue button:focus-visible,
-.dialogue input:focus-visible {
+.dialogue textarea:focus-visible {
   border-color: var(--sign-gold);
   color: var(--sign-gold);
   outline: none;
 }
 
-.dialogue-own input::placeholder {
+.dialogue-own textarea::placeholder {
   color: var(--label-text);
 }
 
 .dialogue button:disabled,
-.dialogue input:disabled {
+.dialogue textarea:disabled {
   color: var(--label-text);
   cursor: wait;
 }

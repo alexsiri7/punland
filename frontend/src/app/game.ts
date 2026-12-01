@@ -4,6 +4,7 @@ import type { Renderer, SceneEntity, SceneView } from '../presentation/renderer'
 import { SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../presentation/theme';
 import { type DialogueBackend, mountUi } from '../presentation/ui';
 import { animate } from './animation';
+import { frameShots } from './framing';
 import { createMirror } from './mirror';
 import type { GameSession } from './session';
 
@@ -57,7 +58,19 @@ export async function playGame(
     renderer.play(who, clip);
     if (who === 'player') mirror.playerAnimation(clip);
   });
-  const ui = mountUi(container, session, renderer, { hover: mirror.hover, left: animation.conversationLeft }, dialogue);
+  const shots = frameShots(session, (hotspot) => renderer.setCloseUp(hotspot));
+  const left = () => {
+    animation.conversationLeft();
+    shots.conversationLeft();
+  };
+  const ui = mountUi(
+    container,
+    session,
+    renderer,
+    // A conversation the character ends goes back to the room's view, where the way out is.
+    { hover: mirror.hover, left, ended: shots.conversationLeft },
+    dialogue,
+  );
   await renderer.mount(container);
 
   // Only the latest room drawn takes input: one asked for since replaces it.
@@ -111,6 +124,7 @@ export async function playGame(
   canvas.addEventListener('pointerleave', () => ui.pointed(null));
   renderer.frame((dtMs) => {
     if (session.state.walk || session.state.cue) session.dispatch({ type: 'tick', dtMs });
+    shots.frame();
     mirror.cue(session.state.cue !== null);
   });
 

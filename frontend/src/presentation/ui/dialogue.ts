@@ -19,18 +19,18 @@ const REPLY_MAX = 300;
 
 /**
  * The conversation panel (dialogue spec): the character's line, three numbered suggested
- * replies, a field to type one's own, and Leave. It opens on the session's `conversationStarted`
+ * replies, a box to type one's own (Enter says it, Shift+Enter starts a new line), and Leave. It opens on the session's `conversationStarted`
  * and closes when the player walks away or the room changes, dropping an answer still on its way.
  * The backend answers every turn, with a canned line of the character's when the AI is
  * unavailable or the turn limit is reached; a reply that reaches the conversation's goal
- * dispatches `dialogueResult`. Keys 1 to 3 pick a reply, Escape leaves; leaving, with Escape or
- * Leave, goes to `on.left`.
+ * dispatches `dialogueResult`, and one that ends it goes to `on.ended`. Keys 1 to 3 pick a reply,
+ * Escape leaves; leaving, with Escape or Leave, goes to `on.left`.
  */
 export function createDialoguePanel(
   doc: Document,
   session: Session,
   backend: DialogueBackend,
-  on: { left(): void },
+  on: { left(): void; ended?(): void },
 ): DialoguePanel {
   const panel = doc.createElement('section');
   panel.className = 'dialogue';
@@ -47,8 +47,8 @@ export function createDialoguePanel(
   options.className = 'dialogue-options';
   const own = doc.createElement('form');
   own.className = 'dialogue-own';
-  const field = doc.createElement('input');
-  field.type = 'text';
+  const field = doc.createElement('textarea');
+  field.rows = 2;
   field.maxLength = REPLY_MAX;
   field.autocomplete = 'off';
   field.placeholder = 'Or say something of your own';
@@ -77,6 +77,7 @@ export function createDialoguePanel(
     if (turn?.goal_reached) session.dispatch({ type: 'dialogueResult', character, goalReached: true });
     const over = !turn || turn.ended;
     own.hidden = over;
+    if (over) on.ended?.();
     options.replaceChildren(
       ...(over ? [] : turn.options).map((option, i) => {
         const button = doc.createElement('button');
@@ -109,6 +110,13 @@ export function createDialoguePanel(
     if (asked === conversation) answered(turn);
   };
 
+  // Enter says the reply, as it would in a one-line field; Shift+Enter starts a new line.
+  field.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      own.requestSubmit();
+    }
+  });
   own.addEventListener('submit', (event) => {
     event.preventDefault();
     const text = field.value.trim();

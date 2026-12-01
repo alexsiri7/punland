@@ -65,7 +65,14 @@ export interface Renderer {
   play(who: 'player' | string, clip: AnimationName): void;
   /** A placed entity goes from `from` to `to` over `ms` (a `move` effect); points may be off-screen. */
   moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number): void;
-  /** `screen` is in scene pixels. Nothing is picked while no room is drawn. */
+  /**
+   * Draws the player and the character of `hotspot` close up, from behind the player's head and
+   * turned to face each other, or with null the room's own view (dialogue spec, "Close-up").
+   * The setting carries over into the next room drawn.
+   */
+  setCloseUp(hotspot: string | null): void;
+  /** `screen` is in scene pixels. Nothing is picked while no room is drawn; in a
+   * close-up, what the close-up draws there, a floor point still as the room's camera sees it. */
   pick(screen: ScenePoint): Pick;
   /** In scene pixels, for the DOM hotspot buttons. */
   hotspotBounds(hotspot: string): Rect | null;

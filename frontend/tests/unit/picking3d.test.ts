@@ -64,7 +64,9 @@ describe('the 3D renderer, picking', () => {
     expect(r.hotspotAt(flyer)).toBe('flyer');
     expect(r.hotspotAt({ x: door.x + 4, y: door.y + 4 })).toBe('door');
     expect(r.hotspotAt({ x: 20, y: 620 })).toBeNull();
-    expect(r.isFloor({ x: 20, y: 620 })).toBe(true);
+    const floor = r.floorAt({ x: 20, y: 620 })!;
+    expect(floor.x).toBeCloseTo(20, 3);
+    expect(floor.y).toBeCloseTo(620, 3);
   });
 
   it('does not pick a hotspot that is not in the room', async () => {

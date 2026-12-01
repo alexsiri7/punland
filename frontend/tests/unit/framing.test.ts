@@ -1,0 +1,120 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { playGame } from '../../src/app/game';
+import { GameSession } from '../../src/app/session';
+import { type Content, type GameState, newGame, speechMs } from '../../src/domain';
+import { FakeRenderer } from './fakes/renderer';
+import { content } from './fixtures/content';
+
+// Close-up (dialogue spec): the room is drawn close up on the player and the character they talk
+// to, in a conversation and while lines go between them, and in its own view otherwise.
+
+describe('close-ups', () => {
+  let container: HTMLElement;
+  let renderer: FakeRenderer;
+  let game: GameSession;
+
+  async function start(state: GameState, from: Content = content) {
+    container?.remove();
+    container = document.createElement('div');
+    document.body.append(container);
+    renderer = new FakeRenderer();
+    game = new GameSession(from, state, { save: async () => {} });
+    await playGame(container, game, renderer, { turn: () => new Promise(() => {}) });
+  }
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    container.remove();
+    vi.useRealTimers();
+  });
+
+  async function walk() {
+    while (game.state.walk) {
+      renderer.step(100);
+      await vi.advanceTimersByTimeAsync(0);
+    }
+  }
+
+  const closeUps = () =>
+    renderer.calls.flatMap((call) => (call.method === 'setCloseUp' ? [call.hotspot] : []));
+
+  it('is on the character for a conversation, until the player leaves it', async () => {
+    await start({ ...newGame(content), room: 'pub' });
+    game.dispatch({ type: 'activate', hotspot: 'bartender' });
+    await walk();
+    expect(closeUps()).toEqual(['bartender']);
+    container.querySelector<HTMLButtonElement>('.dialogue-leave')!.click();
+    expect(closeUps()).toEqual(['bartender', null]);
+  });
+
+  it('goes back to the room when the character ends the conversation', async () => {
+    container?.remove();
+    container = document.createElement('div');
+    document.body.append(container);
+    renderer = new FakeRenderer();
+    game = new GameSession(content, { ...newGame(content), room: 'pub' }, { save: async () => {} });
+    await playGame(container, game, renderer, {
+      turn: async () => ({ line: 'Not tonight, kid.', options: [], goal_reached: false, ended: true }),
+    });
+    game.dispatch({ type: 'activate', hotspot: 'bartender' });
+    await walk();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(closeUps()).toEqual(['bartender', null]);
+  });
+
+  it('ends a conversation close-up when the player walks away', async () => {
+    await start({ ...newGame(content), room: 'pub' });
+    game.dispatch({ type: 'activate', hotspot: 'bartender' });
+    await walk();
+    game.dispatch({ type: 'walk', to: { x: 600, y: 585 } });
+    renderer.step(100);
+    expect(closeUps()).toEqual(['bartender', null]);
+  });
+
+  it('holds while a character and the player trade lines in a cutscene, then goes back to the room', async () => {
+    const pub = content.rooms.pub!;
+    const lines = [
+      { say: 'Hello?' },
+      { say: 'Evening.', by: 'busker' },
+      { say: 'Any requests?', by: 'busker' },
+      { say: 'Not tonight.' },
+    ];
+    const cutscene = {
+      ...content,
+      rooms: { ...content.rooms, pub: { ...pub, onStart: [{ effects: [{ wait: 500 }, { say: 'Quiet in here.' }, { wait: 500 }, ...lines] }] } },
+    } as Content;
+    await start({ ...newGame(cutscene), room: 'pub' }, cutscene);
+    const run = async (ms: number) => {
+      for (let t = 0; t < ms; t += 50) {
+        renderer.step(50);
+        await vi.advanceTimersByTimeAsync(50);
+      }
+    };
+    await run(500 + speechMs('Quiet in here.'));
+    // A line of the player's alone stays on the room.
+    expect(closeUps()).toEqual([]);
+    await run(500);
+    // The player's line that the busker answers is already close up.
+    expect(closeUps()).toEqual(['busker']);
+    await run(lines.reduce((ms, l) => ms + speechMs(l.say), 0) + 200);
+    expect(closeUps()).toEqual(['busker', null]);
+  });
+
+  it('stays on the room for lines said on a click, which still takes clicks', async () => {
+    await start({ ...newGame(content), room: 'pub' });
+    game.dispatch({ type: 'activate', hotspot: 'busker' });
+    await walk();
+    await vi.advanceTimersByTimeAsync(speechMs('Evening.') + speechMs('Any requests?') + speechMs('Not tonight.'));
+    renderer.step(16);
+    expect(closeUps()).toEqual([]);
+  });
+
+  it('stays on the room for a line of the player alone', async () => {
+    await start(newGame(content));
+    game.dispatch({ type: 'activate', hotspot: 'sign' });
+    await walk();
+    await vi.advanceTimersByTimeAsync(speechMs('A sign.'));
+    renderer.step(16);
+    expect(closeUps()).toEqual([]);
+  });
+});

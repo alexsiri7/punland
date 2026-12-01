@@ -14,7 +14,7 @@ Talking to a character SHALL show an AI-written line from that character, in cha
 - THEN the character says an improvised line that fits who they are
 
 ### Requirement: Three options or your own
-Each turn SHALL offer three suggested replies and a field to type a reply of the player's own.
+Each turn SHALL offer three suggested replies and a box of several lines to type a reply of the player's own: Enter sends it, Shift+Enter starts a new line.
 
 #### Scenario: Picking an option
 - WHEN the player picks a suggested reply
@@ -23,6 +23,17 @@ Each turn SHALL offer three suggested replies and a field to type a reply of the
 #### Scenario: Typing a reply
 - WHEN the player types and sends their own reply
 - THEN the cat says it and the character answers
+
+### Requirement: Close-up
+While the player is in a conversation, and while a cutscene's lines go between the player and another character, the room SHALL be drawn close up from behind the player's head, at the other character's face, the two turned to face each other. A line of the player's alone, and lines said on a click, SHALL stay in the room's own view. Floor points SHALL still go by the room's camera.
+
+#### Scenario: Talking to a character
+- WHEN the player starts a conversation
+- THEN the view moves in behind the player's head, facing the character, until the player leaves or the character ends the conversation
+
+#### Scenario: A cutscene exchange
+- WHEN a cutscene has the player say a line that a character answers
+- THEN the view is close up from that line until the exchange ends, then goes back to the room
 
 ### Requirement: Conversation goals
 A conversation MAY have a goal (such as getting past the bouncer). The suggested replies SHALL lean further towards the goal the more the player tries: at first none of the three reaches it, later one does, eventually all three do. A clever typed reply MAY reach the goal at any time.
