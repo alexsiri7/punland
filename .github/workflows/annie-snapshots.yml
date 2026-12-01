@@ -3,9 +3,11 @@ name: Annie snapshots
 # After each deploy of main, screenshots every room that has an Annie location and posts it with
 # its hotspots to Annie (#130, frontend/scripts/annie-snapshots.mjs). Cloudflare Pages deploys on
 # its own, outside Actions, so this waits for the commit's Cloudflare Pages check run and captures
-# that deployment's own URL. It is not a gate: its failure fails only this workflow, never the
-# deploy. It does nothing while ANNIE_API_TOKEN or ANNIE_PROJECT_ID is unset, and nothing again for
-# a build it has already sent, marked by the commit status annie-snapshots.
+# that deployment's own URL. While a second Pages project (punland-dev) also builds main, that check
+# run is named "Cloudflare Pages: punland" rather than "Cloudflare Pages"; either is production's.
+# It is not a gate: its failure fails only this workflow, never the deploy. It does nothing while
+# ANNIE_API_TOKEN or ANNIE_PROJECT_ID is unset, and nothing again for a build it has already sent,
+# marked by the commit status annie-snapshots.
 
 on:
   push:
@@ -56,8 +58,9 @@ jobs:
         if: steps.annie.outputs.run == 'true'
         run: |
           for _ in $(seq 60); do
-            check=$(gh api "repos/$GITHUB_REPOSITORY/commits/$BUILD/check-runs?check_name=Cloudflare%20Pages" \
-              --jq '[.check_runs[] | select(.app.slug == "cloudflare-workers-and-pages")][0] // {}')
+            check=$(gh api "repos/$GITHUB_REPOSITORY/commits/$BUILD/check-runs?per_page=100" \
+              --jq '[.check_runs[] | select(.app.slug == "cloudflare-workers-and-pages"
+                and (.name == "Cloudflare Pages" or .name == "Cloudflare Pages: punland"))][0] // {}')
             if [ "$(jq -r '.status' <<< "$check")" = "completed" ]; then
               conclusion=$(jq -r '.conclusion' <<< "$check")
               if [ "$conclusion" != "success" ]; then
