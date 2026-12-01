@@ -166,6 +166,11 @@ export const ARRIVAL: readonly string[] = coachStation.onStart[0].effects.flatMa
   'say' in effect && typeof effect.say === 'string' ? [effect.say.replaceAll('{protagonist}', PROTAGONIST.name)] : [],
 );
 
+/** Where the Arrival's own scripted move leaves the player once it ends, regardless of any click during it. */
+export const ARRIVAL_END: { x: number; y: number } = coachStation.onStart[0].effects.find(
+  (effect: { move?: unknown }) => effect.move === 'player',
+).to;
+
 /**
  * Starts a new game, and waits in the coach station until the Arrival hands the player control.
  * The Arrival takes about half a minute: a test that calls this is `test.slow()`.

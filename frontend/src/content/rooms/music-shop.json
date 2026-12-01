@@ -58,13 +58,13 @@
     },
     {
       "id": "rival",
-      "name": "Dog in the doorway",
+      "name": "Dog",
       "verb": "Look at",
       "target": {
         "entity": "rival",
         "at": {
-          "x": 340,
-          "y": 560
+          "x": 760,
+          "y": 555
         }
       },
       "walkTo": {
@@ -243,11 +243,25 @@
       ],
       "effects": [
         {
-          "wait": 600
+          "wait": 400
+        },
+        {
+          "move": "rival",
+          "to": {
+            "x": 340,
+            "y": 570
+          }
         },
         {
           "say": "Move! Some of us have a gig tonight.",
           "by": "rival"
+        },
+        {
+          "move": "rival",
+          "to": {
+            "x": 100,
+            "y": 550
+          }
         },
         {
           "set": "dog-left",

@@ -317,6 +317,9 @@
       ],
       "effects": [
         {
+          "hide": "player"
+        },
+        {
           "wait": 800
         },
         {
@@ -324,7 +327,32 @@
           "to": "in"
         },
         {
-          "wait": 2500
+          "move": "coach",
+          "to": {
+            "x": 300,
+            "y": 688
+          },
+          "from": {
+            "x": -700,
+            "y": 688
+          }
+        },
+        {
+          "show": "player",
+          "at": {
+            "x": 300,
+            "y": 600
+          }
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "move": "coach",
+          "to": {
+            "x": 1900,
+            "y": 688
+          }
         },
         {
           "set": "coach",
@@ -332,6 +360,13 @@
         },
         {
           "say": "Punland. The big city."
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": 960,
+            "y": 585
+          }
         },
         {
           "say": "Hi! I'm {protagonist}, and I'm going to be a star!"
