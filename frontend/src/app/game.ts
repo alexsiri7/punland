@@ -1,4 +1,5 @@
 import { type FloorPoint, placedAt } from '../domain';
+import { hiddenOnBegin } from '../rules';
 import type { Renderer, SceneEntity, SceneView } from '../presentation/renderer';
 import { SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../presentation/theme';
 import { type DialogueBackend, mountUi } from '../presentation/ui';
@@ -7,7 +8,7 @@ import { createMirror } from './mirror';
 import type { GameSession } from './session';
 
 /** What the renderer draws for the session's state: its room, the room's hotspots and the player. */
-export function sceneView(session: GameSession): SceneView {
+export function sceneView(session: GameSession, beforeBegin = false): SceneView {
   const { content, state } = session;
   const current = content.rooms[state.room];
   if (!current) throw new Error(`room "${state.room}" is not in the content`);
@@ -22,7 +23,7 @@ export function sceneView(session: GameSession): SceneView {
       if (!entity) throw new Error(`entity "${target.entity}" is not in the content`);
       return { hotspot: h.id, model: entity.model, at: placedAt(state, state.room, h.id, target.at), visible };
     }),
-    player: { model: content.protagonist.model, at: state.at, visible: !state.hidden },
+    player: { model: content.protagonist.model, at: state.at, visible: !state.hidden && !(beforeBegin && hiddenOnBegin(content, state)) },
   };
 }
 
@@ -50,9 +51,9 @@ export async function playGame(
 
   // Only the latest room drawn takes input: one asked for since replaces it.
   let latest = 0;
-  const show = async () => {
+  const show = async (beforeBegin = false) => {
     const showing = ++latest;
-    await renderer.show(sceneView(session));
+    await renderer.show(sceneView(session, beforeBegin));
     if (showing !== latest) return;
     ui.shown();
     mirror.shown();
@@ -103,7 +104,7 @@ export async function playGame(
   });
 
   // Lines said before a room is drawn are dropped, so a cutscene can't start sooner.
-  await show();
+  await show(true);
   session.dispatch({ type: 'begin' });
   mirror.cue(session.state.cue !== null);
 }

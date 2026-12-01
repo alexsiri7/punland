@@ -28,7 +28,15 @@ export class Room {
   /** The player's and each placed entity's clips, by 'player' or hotspot id; each starts idle. */
   private readonly actors = new Map<string, Actor>();
 
-  private constructor(model: Object3D | null) {
+  /** Whether an object of the scene model is part of a hotspot's `hit_<node>`. */
+  private inHotspot(object: Object3D): boolean {
+    for (let o: Object3D | null = object; o && o !== this.model; o = o.parent) {
+      if (o.name.startsWith('hit_')) return true;
+    }
+    return false;
+  }
+
+  private constructor(private readonly model: Object3D | null) {
     const camera = model?.getObjectByName('cam_main');
     this.camera = camera instanceof PerspectiveCamera ? camera : new PerspectiveCamera();
     this.camera.aspect = SCENE_WIDTH / SCENE_HEIGHT;
@@ -63,7 +71,10 @@ export class Room {
       if (!entity.visible) room.hidden.add(entity.hotspot);
       if (entity.model === undefined) {
         const hit = scene?.getObjectByName(`hit_${entity.node}`);
-        if (hit) room.hotspots.set(entity.hotspot, hit);
+        if (hit) {
+          room.hotspots.set(entity.hotspot, hit);
+          room.nodes.set(entity.hotspot, hit);
+        }
         return;
       }
       const object = entities[i];
@@ -75,6 +86,10 @@ export class Room {
       room.hotspots.set(entity.hotspot, object);
       room.scene.add(object);
     });
+    // A part of the scene is drawn while any hotspot on it is present.
+    for (const node of new Set(room.nodes.values())) {
+      node.visible = [...room.nodes].some(([id, n]) => n === node && !room.hidden.has(id));
+    }
     return room;
   }
 
@@ -90,6 +105,9 @@ export class Room {
   play(who: string, clip: AnimationName): void {
     this.actors.get(who)?.play(clip);
   }
+
+  /** The scene's own parts that are hotspots (`hit_<node>`), by hotspot id. */
+  private readonly nodes = new Map<string, Object3D>();
 
   /** Entities on their way somewhere (a `move`), by hotspot id. */
   private readonly trips = new Map<string, { from: Vector3; to: Vector3; elapsed: number; ms: number }>();
@@ -139,6 +157,13 @@ export class Room {
     else this.hidden.add(hotspot);
     const entity = this.entities.get(hotspot);
     if (entity) entity.visible = visible;
+    // A part of the scene is drawn only while its hotspot is present, as a placed entity is,
+    // unless another present hotspot of the room shows the same node.
+    const node = this.nodes.get(hotspot);
+    if (node) {
+      const shownByAnother = [...this.nodes].some(([id, n]) => n === node && id !== hotspot && !this.hidden.has(id));
+      node.visible = visible || shownByAnother;
+    }
   }
 
   /** Whether a point of the scene is on the floor. */
@@ -211,12 +236,26 @@ export class Room {
 
   /**
    * The ground under a point of the scene, even one the camera doesn't see (off-screen, past the
-   * floor's edge): the floor where there is one, else the floor's plane.
+   * floor's edge): the floor where there is one, else the scene's own ground there (a road below
+   * the kerb, say: the nearest upward-facing surface of the scene model that is no hotspot), else
+   * the floor's plane.
    */
   private ground(screen: ScenePoint): Vector3 | null {
     const floor = this.floor(screen);
     if (floor) return floor;
     if (!this.floorMesh) return null;
+    if (this.model) {
+      this.aim(screen);
+      const ground = this.raycaster
+        .intersectObject(this.model, true)
+        .find(
+          (hit) =>
+            !!hit.face &&
+            hit.face.normal.clone().transformDirection(hit.object.matrixWorld).y > 0.7 &&
+            !this.inHotspot(hit.object),
+        );
+      if (ground) return ground.point;
+    }
     const height = new Box3().setFromObject(this.floorMesh).max.y;
     this.aim(screen);
     return this.raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -height), new Vector3());

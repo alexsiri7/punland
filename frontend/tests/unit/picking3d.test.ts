@@ -78,6 +78,29 @@ describe('the 3D renderer, picking', () => {
     expect(r.hotspotAt(flyer)).toBe('flyer');
   });
 
+  it('draws a part of the scene only while a hotspot on it is present', async () => {
+    const build = (taken: boolean) =>
+      Room.build(
+        {
+          room: 'opening',
+          model: 'scene/opening',
+          entities: [
+            { hotspot: 'door', node: 'door', visible: !taken },
+            { hotspot: 'door-open', node: 'door', visible: taken },
+          ],
+          player: { model: 'character/protagonist', at: { x: 640, y: 600 }, visible: true },
+        } as SceneView,
+        fakeModels({ 'scene/opening': sceneModel }),
+      );
+    const node = (r: Room) => (r as unknown as { scene: Group }).scene.getObjectByName('hit_door')!;
+    const r = await build(true);
+    expect(node(r).visible).toBe(true);
+    r.setVisible('door-open', false);
+    expect(node(r).visible).toBe(false);
+    r.setVisible('door', true);
+    expect(node(r).visible).toBe(true);
+  });
+
   it("picks an entity by its model's hit proxy when it has one", async () => {
     const withProxy = () => {
       const flyer = flyerModel();
