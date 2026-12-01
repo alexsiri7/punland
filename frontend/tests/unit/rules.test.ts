@@ -54,6 +54,7 @@ describe('newGame', () => {
       goals: [],
       visited: ['street'],
       placed: {},
+      hidden: false,
       back: null,
       selected: null,
       walk: null,
@@ -795,6 +796,22 @@ describe('moves', () => {
     const { state } = apply(given, newGame(given), begin);
     expect(state.walk).toEqual({ target: { x: 420, y: 550 }, then: null });
     expect(state.cue?.ms).toBeCloseTo((Math.hypot(420 - at.x, 550 - at.y) / WALK_SPEED) * 1000);
+  });
+
+  it('hides the player, ignores their clicks, and shows them again where the cutscene says', () => {
+    const given = drive([
+      { hide: 'player' },
+      { move: 'flyer', to: { x: 300, y: 520 } },
+      { show: 'player', at: { x: 420, y: 550 } },
+    ]);
+    let step = apply(given, newGame(given), begin);
+    expect(step.events[0]).toEqual({ type: 'playerHidden' });
+    expect(step.state.hidden).toBe(true);
+    const hidden = { ...step.state, cue: null };
+    expect(apply(given, hidden, { type: 'walk', to: { x: 600, y: 560 } }).state).toEqual(hidden);
+    step = apply(given, step.state, tick(step.state.cue!.ms));
+    expect(step.events.slice(0, 2)).toEqual([{ type: 'moved', at: { x: 420, y: 550 } }, { type: 'playerShown' }]);
+    expect(step.state).toMatchObject({ hidden: false, at: { x: 420, y: 550 } });
   });
 
   it("moves nothing for a hotspot the room does not have, from a character's goal", () => {
