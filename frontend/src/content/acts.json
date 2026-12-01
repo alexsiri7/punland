@@ -1,20 +1,69 @@
 {
   "acts": [
     {
+      "id": "arrive",
+      "name": "Arrive in Punland",
+      "goals": [
+        {
+          "id": "arrive-punland",
+          "name": "Arrive in Punland"
+        }
+      ],
+      "next": [
+        {
+          "act": "star"
+        }
+      ]
+    },
+    {
+      "id": "star",
+      "name": "Become a star",
+      "goals": [
+        {
+          "id": "ask-around",
+          "name": "Find out where musicians play"
+        }
+      ],
+      "next": [
+        {
+          "act": "crows"
+        }
+      ]
+    },
+    {
+      "id": "crows",
+      "name": "Become a star",
+      "goals": [
+        {
+          "id": "reach-crows",
+          "name": "Go to The Three Crows"
+        }
+      ],
+      "next": [
+        {
+          "act": "1"
+        }
+      ]
+    },
+    {
       "id": "1",
-      "name": "Act 1: The first show",
+      "name": "Play in The Three Crows",
       "goals": [
         {
           "id": "working-guitar",
-          "name": "A working guitar"
+          "name": "A working guitar (Sheryl Caw)"
         },
         {
           "id": "own-song",
-          "name": "A song of my own"
+          "name": "A song of my own (Edgar Allan Caw)"
         },
         {
           "id": "lives-here",
-          "name": "Someone who lives here"
+          "name": "Prove I live here (Russell Caw)"
+        },
+        {
+          "id": "first-show",
+          "name": "Play my first show"
         }
       ],
       "next": [

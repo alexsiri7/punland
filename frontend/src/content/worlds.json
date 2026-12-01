@@ -18,7 +18,7 @@
       "locked": "Nothing to dream about yet.",
       "unlockWhen": [
         {
-          "flag": "song-stolen"
+          "flag": "dream-open"
         }
       ]
     }

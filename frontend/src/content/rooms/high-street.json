@@ -139,12 +139,12 @@
           "verb": "look",
           "when": [
             {
-              "flag": "song-stolen"
+              "flag": "song-lesson"
             }
           ],
           "effects": [
             {
-              "say": "I buzz. And buzz. Nobody answers any more."
+              "say": "I buzz. And buzz. Nobody's home any more."
             }
           ]
         },
@@ -202,7 +202,7 @@
         },
         {
           "not": {
-            "flag": "song-stolen"
+            "flag": "song-lesson"
           }
         }
       ]
@@ -230,7 +230,7 @@
       ],
       "presentWhen": [
         {
-          "flag": "string-sold-out"
+          "flag": "mayor-lead"
         }
       ]
     }

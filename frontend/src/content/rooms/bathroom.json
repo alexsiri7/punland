@@ -1,0 +1,123 @@
+{
+  "world": "street",
+  "model": "scene/bathroom",
+  "label": "PUNLAND · THE HOLDING PEN BATHROOM",
+  "place": {
+    "verb": "In",
+    "name": "The bathroom"
+  },
+  "hint": "A sink, a cracked mirror, and somewhere to panic.",
+  "start": {
+    "x": 300,
+    "y": 585
+  },
+  "walkable": [
+    {
+      "x": 60,
+      "y": 525
+    },
+    {
+      "x": 1240,
+      "y": 525
+    },
+    {
+      "x": 1240,
+      "y": 615
+    },
+    {
+      "x": 40,
+      "y": 615
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "door",
+      "name": "Back to the stage",
+      "verb": "Go out",
+      "target": {
+        "node": "door"
+      },
+      "walkTo": {
+        "x": 150,
+        "y": 545
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "holding-pen",
+              "at": {
+                "x": 1100,
+                "y": 580
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mirror",
+      "name": "Mirror",
+      "verb": "Look at",
+      "target": {
+        "node": "mirror"
+      },
+      "walkTo": {
+        "x": 700,
+        "y": 560
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "has": "own-song"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A scared cat looks back at me. He needs a song of his own."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Same cat. Better song."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "not": {
+            "flag": "dream-open"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "say": "Breathe. Just breathe."
+        },
+        {
+          "say": "The Song Master said the best songs come to you in a dream."
+        },
+        {
+          "say": "I can't sleep now... but I can dream."
+        },
+        {
+          "set": "dream-open",
+          "to": true
+        }
+      ]
+    }
+  ]
+}

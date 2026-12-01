@@ -128,7 +128,7 @@
     },
     {
       "id": "cop",
-      "name": "Beetroot cop",
+      "name": "Beet cop",
       "model": "character/cop"
     },
     {
@@ -138,17 +138,17 @@
     },
     {
       "id": "second-crow",
-      "name": "Second crow",
+      "name": "Edgar Allan Caw",
       "model": "character/crow"
     },
     {
       "id": "third-crow",
-      "name": "Third crow",
+      "name": "Russell Caw",
       "model": "character/crow"
     },
     {
       "id": "rival",
-      "name": "The dog",
+      "name": "Bark Anthony",
       "model": "character/rival"
     },
     {
