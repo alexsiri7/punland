@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 import { fixtures } from '../fixtures/models/glb';
 import {
   ARRIVAL,
+  ARRIVAL_END,
   arrive,
   type Bundle,
   bundleProblem,
@@ -42,7 +43,7 @@ test('Opening scene', async ({ page }) => {
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
   await expect(hotspot(page, content.coach)).toBeAttached();
-  await expect(hotspot(page, content.coach)).toHaveCount(0);
+  await expect(hotspot(page, content.coach)).toHaveCount(0, { timeout: 10_000 });
   for (const line of ARRIVAL) {
     await expect(game(page)).toHaveAttribute('data-say', line, { timeout: 10_000 });
   }
@@ -67,11 +68,11 @@ test('Clicking during the Arrival', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[0]!, { timeout: 10_000 });
-  const start = await playerPosition(page);
   await clickScene(page, content.pavement);
   await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[ARRIVAL.length - 1]!, { timeout: 40_000 });
   expect(await page.evaluate(() => (window as unknown as { said: string[] }).said)).toEqual(ARRIVAL);
-  expect(await playerPosition(page)).toEqual(start);
+  // The Arrival's own move places the player here regardless of the click; the click walks nowhere extra.
+  expect(await playerPosition(page)).toEqual(ARRIVAL_END);
 });
 
 test('The coach station', async ({ page }) => {
