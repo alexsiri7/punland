@@ -44,6 +44,17 @@ export function isPresent(state: GameState, hotspot: Hotspot): boolean {
 }
 
 /** Whether the world can be entered: it isn't locked, or all its `unlockWhen` conditions hold. */
+/**
+ * Whether the cutscene `begin` is about to run hides the player before anything else happens
+ * (a wait, a move, a line or a show): the first room is then drawn without them, not with them
+ * for a frame first.
+ */
+export function hiddenOnBegin(content: Content, state: GameState): boolean {
+  const reaction = roomOf(content, state.room).onStart?.find(({ when }) => allHold(state, when));
+  const first = reaction?.effects.find((e) => 'hide' in e || 'show' in e || 'wait' in e || 'move' in e || 'say' in e);
+  return first !== undefined && 'hide' in first;
+}
+
 export function isUnlocked(state: GameState, world: World): boolean {
   return world.locked === undefined || (world.unlockWhen !== undefined && allHold(state, world.unlockWhen));
 }

@@ -34,6 +34,10 @@ Rooms SHALL contain hotspots (objects and characters) that show their name on ho
 - WHEN the player clicks a hotspot
 - THEN the character walks to it and the hotspot's action happens (a description, picking it up, talking, or using it)
 
+#### Scenario: A part of the scene comes and goes
+- WHEN a hotspot on a part of the scene (its scene model's `hit_<node>`) stops being present, by its conditions
+- THEN that part is no longer drawn, unless another present hotspot is on the same part; and it is drawn again once one is present
+
 ### Requirement: Exits
 Rooms SHALL have exits that take the player to other rooms.
 
@@ -60,6 +64,10 @@ A `move` effect SHALL send a character or object that a hotspot of the current r
 - WHEN the player leaves a room after a move and comes back, or reloads the save
 - THEN the moved entity stands where the move left it
 
+#### Scenario: On the road, off the floor
+- WHEN an entity is moved to a point below the floor's front edge, where the scene model has a road
+- THEN it stands on that road's surface, not floating at the floor's height
+
 #### Scenario: Facing the way it goes
 - WHEN a character or object moves
 - THEN it turns to face the way it goes: every model's front is its +Z, the side a character shows the camera standing still
@@ -74,6 +82,10 @@ A `hide` effect SHALL take the player out of the scene and a `show` effect SHALL
 #### Scenario: Stepping off the coach
 - WHEN a room's cutscene hides the player, moves a coach in, and shows the player at a point behind it
 - THEN the player is not seen until the `show`, and then stands at that point
+
+#### Scenario: Not seen before the cutscene hides them
+- WHEN a new game starts in a room whose cutscene hides the player before any line, wait or move
+- THEN the room is drawn without the player from its first frame
 
 #### Scenario: Never left out of the scene
 - WHEN a room's content hides the player with no `show` after it in the same effects, hides anything but "player", or shows the player off the room's floor
