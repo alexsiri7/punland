@@ -216,7 +216,14 @@ export type Effect =
    * Points are scene points: a placed entity's may be off-screen, to come into or leave the frame;
    * the player's are on the floor. Where an entity ends up is kept, and saved.
    */
-  | { move: string; to: FloorPoint; from?: FloorPoint };
+  | { move: string; to: FloorPoint; from?: FloorPoint }
+  /**
+   * The player leaves the scene (`hide`) or comes back into it (`show`), at `at` when given: for a
+   * cutscene, such as the cat stepping off a coach. A `hide` is followed by a `show` in the same
+   * effects, so the player is never left out of the scene.
+   */
+  | { hide: 'player' }
+  | { show: 'player'; at?: FloorPoint };
 
 /** What a hotspot is in the scene: a placed character or object, or a part of the scene itself. */
 export type HotspotTarget =

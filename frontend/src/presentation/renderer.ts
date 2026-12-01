@@ -16,7 +16,8 @@ export interface SceneView {
   model: ModelId;
   /** The room's hotspots, with the model of the character or object each one places, if it places one. */
   entities: SceneEntity[];
-  player: { model: ModelId; at: FloorPoint };
+  /** `visible` false: out of the scene, between a cutscene's `hide` and `show`. */
+  player: { model: ModelId; at: FloorPoint; visible: boolean };
 }
 
 /**

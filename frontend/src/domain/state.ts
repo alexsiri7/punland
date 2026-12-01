@@ -35,6 +35,8 @@ export interface GameState {
   visited: string[];
   /** Where `move` effects left placed entities, by `<room>/<hotspot>`; the rest stand where their hotspot puts them. */
   placed: Record<string, FloorPoint>;
+  /** The player is out of the scene, between a cutscene's `hide` and `show`; not saved. */
+  hidden: boolean;
   /** Where a `goBack` effect returns to: where the player last left a room by `goTo` or `goBack`. */
   back: Place | null;
   selected: string | null;
@@ -62,6 +64,7 @@ export function newGame(content: Content): GameState {
     goals: [],
     visited: [content.start.room],
     placed: {},
+    hidden: false,
     back: null,
     selected: null,
     walk: null,

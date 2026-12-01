@@ -60,8 +60,23 @@ A `move` effect SHALL send a character or object that a hotspot of the current r
 - WHEN the player leaves a room after a move and comes back, or reloads the save
 - THEN the moved entity stands where the move left it
 
+#### Scenario: Facing the way it goes
+- WHEN a character or object moves
+- THEN it turns to face the way it goes: every model's front is its +Z, the side a character shows the camera standing still
+
 #### Scenario: Moving what is not placed
 - WHEN a room's content moves the player to a point off its floor, or moves something that is neither "player" nor a hotspot of the room that places a character or object
+- THEN the content check names the file and the field, and the game does not start
+
+### Requirement: Hiding the player
+A `hide` effect SHALL take the player out of the scene and a `show` effect SHALL bring them back, at an `at` floor point when given, for a cutscene such as the cat stepping off a coach. While hidden, the player's clicks do nothing. Every `hide` SHALL be followed by a `show` in the same effects.
+
+#### Scenario: Stepping off the coach
+- WHEN a room's cutscene hides the player, moves a coach in, and shows the player at a point behind it
+- THEN the player is not seen until the `show`, and then stands at that point
+
+#### Scenario: Never left out of the scene
+- WHEN a room's content hides the player with no `show` after it in the same effects, hides anything but "player", or shows the player off the room's floor
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: The coach station

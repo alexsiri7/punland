@@ -9,7 +9,9 @@ arches.
         [--previews docs/screenshots/blender/coach]
 
 Built from scratch every run. Points are in glTF axes, metres: +Y up, the front of the coach
-towards +X (it drives in from the left), the door's side facing +Z, towards the camera.
+towards +X (it drives in from the left), the door's side facing +Z, towards the camera. The glb
+is turned a quarter to the engine's convention, front towards +Z (docs/ARCHITECTURE.md: a model
+faces +Z, and a `move` turns it to face the way it goes), so driving right it shows its door side.
 """
 
 import math
@@ -20,6 +22,7 @@ from collections.abc import Sequence
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
+from mathutils import Matrix
 from lib.build import Body, Point, blender
 from lib.export import arguments, empty_scene, export_glb
 from lib.palette import material
@@ -1241,7 +1244,12 @@ def main() -> None:
     build_roof_details(body)
     build_wheels_and_arches(body)
     coach = body.finish("coach")
+    # Front from +X to +Z (glTF): a quarter turn about Blender's Z, glTF +Z being Blender -Y.
+    quarter = Matrix.Rotation(math.radians(-90), 4, "Z")
+    coach.data.transform(quarter)
     export_glb(os.path.abspath(args.out))
+    # The previews show it side-on, as it drives in.
+    coach.data.transform(quarter.inverted())
     if args.previews:
         from lib.preview import object_previews
 

@@ -69,7 +69,7 @@ function holds(state: GameState, condition: Condition, world: string | null): bo
 const INPUT = new Set<Command['type']>(['walk', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'begin']);
 
 function step(content: Content, state: GameState, command: Command, events: GameEvent[]): GameState {
-  if (state.cue && INPUT.has(command.type)) return state;
+  if ((state.cue || state.hidden) && INPUT.has(command.type)) return state;
   switch (command.type) {
     case 'walk': {
       const target = nearestWalkable(command.to, roomOf(content, state.room).walkable);
@@ -259,6 +259,22 @@ function run(
   hotspot: Hotspot | null,
   events: GameEvent[],
 ): GameState {
+  if ('hide' in effect) {
+    if (state.hidden) return state;
+    events.push({ type: 'playerHidden' });
+    return { ...state, hidden: true, walk: null };
+  }
+  if ('show' in effect) {
+    let next = state;
+    if (effect.at) {
+      const at = nearestWalkable(effect.at, roomOf(content, state.room).walkable);
+      events.push({ type: 'moved', at });
+      next = { ...next, at };
+    }
+    if (!next.hidden) return next;
+    events.push({ type: 'playerShown' });
+    return { ...next, hidden: false };
+  }
   if ('say' in effect) return say(state, effect.say, effect.by ?? 'player', events);
   if ('goTo' in effect) {
     return go(content, state, effect.at ? { room: effect.goTo, at: effect.at } : { room: effect.goTo }, events);

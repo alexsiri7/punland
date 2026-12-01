@@ -68,7 +68,7 @@ describe('the game, drawn by a renderer', () => {
           { hotspot: 'sign', node: 'sign', visible: true },
           { hotspot: 'echo', node: 'echo', visible: false },
         ],
-        player: { model: 'character/protagonist', at: { x: 100, y: 550 } },
+        player: { model: 'character/protagonist', at: { x: 100, y: 550 }, visible: true },
       },
     });
   });
