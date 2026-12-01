@@ -3,7 +3,8 @@ import '../presentation/style.css';
 import { type CharacterId, fromSave, newGame } from '../domain';
 import { BackendDialogue } from '../services/dialogue';
 import { BackendSaveStore, LocalSaveStore, type SaveStore, savesFor } from '../services/save';
-import { type DraftStart, readDraft, startState } from './draft';
+import { type AnnieLink, connectUrl, readAnnieGame, readAnnieLink, TOKEN_KEY, withoutToken } from './annie';
+import { type DraftResult, type DraftStart, readDraft, startState } from './draft';
 import { type Game, builtInGame, dialogueGame, gameFromFiles, loadBundle } from './games';
 import { type Begin, playGame } from './game';
 import { createRenderer } from './renderers';
@@ -44,39 +45,21 @@ function beginOf({ cutscene, talk }: DraftStart): Begin {
 const NO_SAVES: SaveStore = { load: async () => null, save: async () => {}, clear: async () => {} };
 
 /**
- * A Play from Annie (#draft= in the fragment): the draft is checked like any bundle and played
- * straight away from where it says, past the title screen and with no saves; a draft that fails
- * is refused on the title screen with its problems, as a bundle is. False when there is no draft.
+ * Plays `game` from `start`, past the title screen and with no saves (a Play from Annie), or
+ * refuses it when the start is not in the game.
  */
-async function playDraft(container: HTMLElement, newGameButton: HTMLButtonElement): Promise<boolean> {
-  const read = await readDraft(location.hash);
-  if (read === null) return false;
-  newGameButton.hidden = true;
-  const refuse = (problems: string[]) => refuseGame(document, problems);
-  if ('problems' in read) return (refuse(read.problems), true);
-  const loaded = await gameFromFiles(read.draft.files, new URL(location.href));
-  if ('problems' in loaded) return (refuse(loaded.problems), true);
-  const { game } = loaded;
-  const start = startState(game.content, read.draft.start);
-  if ('problem' in start) return (refuse([start.problem]), true);
+async function playFrom(game: Game, start: DraftStart, container: HTMLElement, dialogue: BackendDialogue): Promise<void> {
+  const state = startState(game.content, start);
+  if ('problem' in state) return refuseGame(document, [state.problem]);
   document.title = `${game.name} (draft)`;
   document.querySelector<HTMLElement>('#title-screen')?.setAttribute('hidden', '');
   container.hidden = false;
-  const session = new GameSession(game.content, start.state, NO_SAVES);
-  await playGame(
-    container,
-    session,
-    await createRenderer(game.registry),
-    new BackendDialogue({ game: dialogueGame(game) }),
-    beginOf(read.draft.start),
-  );
-  return true;
+  const session = new GameSession(game.content, state.state, NO_SAVES);
+  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start));
 }
 
-async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): Promise<void> {
-  if (await playDraft(container, newGameButton)) return;
-  const game = await chooseGame(newGameButton);
-  if (!game) return;
+/** The title screen for `game`: New game, or Continue its save. */
+async function offer(game: Game, container: HTMLElement, dialogue: BackendDialogue): Promise<void> {
   const { content, registry } = game;
   const store = savesFor(game.id, new BackendSaveStore(new LocalSaveStore()));
   await initTitleScreen(document, {
@@ -86,9 +69,85 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
       container.hidden = false;
       const session = new GameSession(content, save ? fromSave(save, content) : newGame(content), store);
       session.save();
-      await playGame(container, session, await createRenderer(registry), new BackendDialogue({ game: dialogueGame(game) }));
+      await playGame(container, session, await createRenderer(registry), dialogue);
     },
   });
+}
+
+/**
+ * A Play from Annie (#draft= in the fragment): the draft is checked like any bundle and played
+ * straight away from where it says; a draft that fails is refused on the title screen with its
+ * problems, as a bundle is.
+ */
+async function playDraft(read: DraftResult, container: HTMLElement): Promise<void> {
+  if ('problems' in read) return refuseGame(document, read.problems);
+  const loaded = await gameFromFiles(read.draft.files, new URL(location.href));
+  if ('problems' in loaded) return refuseGame(document, loaded.problems);
+  await playFrom(loaded.game, read.draft.start, container, new BackendDialogue({ game: dialogueGame(loaded.game) }));
+}
+
+/**
+ * The dev site playing a game straight from Annie (#annie=): read with the token this browser
+ * was connected with, checked like any bundle, then played from the link's start or offered on
+ * the title screen. With no token, or one Annie no longer takes, the title screen links to
+ * Annie's page that connects this browser.
+ */
+async function playFromAnnie(
+  link: AnnieLink | { problem: string },
+  container: HTMLElement,
+  newGameButton: HTMLButtonElement,
+): Promise<void> {
+  newGameButton.disabled = true;
+  const refuse = (problems: string[], action?: { text: string; href: string }) => {
+    newGameButton.hidden = true;
+    refuseGame(document, problems, action);
+  };
+  if ('problem' in link) return refuse([link.problem]);
+  const storage = safeStorage();
+  if (link.token !== null) {
+    try {
+      storage?.setItem(TOKEN_KEY, link.token);
+    } catch {
+      // Kept for this page only: a reload will ask to connect again.
+    }
+    history.replaceState(null, '', withoutToken(location.href));
+  }
+  const token = link.token ?? storage?.getItem(TOKEN_KEY) ?? null;
+  const connect = { text: 'Connect this browser to Annie', href: connectUrl(link.project, link.start) };
+  if (token === null) return refuse(['this browser is not connected to Annie yet'], connect);
+  const read = await readAnnieGame(link.project, token);
+  if ('problems' in read) return refuse(read.problems, read.reconnect ? connect : undefined);
+  const loaded = await gameFromFiles(read.files, new URL(location.href));
+  if ('problems' in loaded) return refuse(loaded.problems);
+  const dialogue = new BackendDialogue({ game: dialogueGame(loaded.game), annie: { project: link.project, token } });
+  if (link.start) {
+    newGameButton.hidden = true;
+    return playFrom(loaded.game, link.start, container, dialogue);
+  }
+  newGameButton.disabled = false;
+  document.title = `${loaded.game.name} (from Annie)`;
+  await offer(loaded.game, container, dialogue);
+}
+
+function safeStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): Promise<void> {
+  const annie = readAnnieLink(location.hash);
+  if (annie) return playFromAnnie(annie, container, newGameButton);
+  const draft = await readDraft(location.hash);
+  if (draft) {
+    newGameButton.hidden = true;
+    return playDraft(draft, container);
+  }
+  const game = await chooseGame(newGameButton);
+  if (!game) return;
+  await offer(game, container, new BackendDialogue({ game: dialogueGame(game) }));
 }
 
 const container = document.querySelector<HTMLElement>('#game');

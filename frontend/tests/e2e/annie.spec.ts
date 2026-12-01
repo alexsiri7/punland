@@ -1,0 +1,76 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { bundleProblem, conversation, game, stubDialogue, tuneStoryBundle } from './play';
+
+// Acceptance tests for "Playing from Annie" in openspec/specs/bundle-loading/spec.md: the dev
+// site reads a game straight from Annie's export, with the token the author connected it with.
+
+type Json = Record<string, any>;
+const EXPORT = 'https://annie.interstellarai.net/api/projects/p1/game/export';
+
+/** Annie, answering the export with Tune Story's bundle (edited), for the token "annie_pat_ok" only. */
+async function annie(page: Page, edit?: (files: Json) => void): Promise<string[]> {
+  const bundle = tuneStoryBundle();
+  const json: Json = { 'manifest.json': bundle.manifest, ...structuredClone(bundle.json) };
+  edit?.(json);
+  const tokens: string[] = [];
+  await page.route(EXPORT, async (route) => {
+    const auth = route.request().headers().authorization ?? '';
+    tokens.push(auth);
+    const headers = { 'Access-Control-Allow-Origin': '*' };
+    if (auth !== 'Bearer annie_pat_ok') return route.fulfill({ status: 401, headers, json: { error: 'Unauthorized' } });
+    const files = Object.entries(json).map(([path, value]) => ({ path, encoding: 'utf8', content: JSON.stringify(value) }));
+    return route.fulfill({ headers, json: { files, warnings: [] } });
+  });
+  return tokens;
+}
+
+test('Playing from Annie', async ({ page }) => {
+  // Requirement: Playing from Annie. With a connected token, the game is read from Annie's
+  // export, offered on the title screen, and the token leaves the address bar.
+  test.slow();
+  await annie(page, (files) => {
+    files['content/rooms/coach-station.json'].hint = 'Edited in Annie a moment ago.';
+  });
+  await page.goto('/#annie=p1&token=annie_pat_ok');
+  await expect(page).toHaveURL(/#annie=p1$/);
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'coach-station');
+  await expect(page.getByText('Edited in Annie a moment ago.')).toBeAttached();
+});
+
+test('Playing a conversation from Annie with its sheet', async ({ page }) => {
+  // Requirement: Playing from Annie. A conversation's turns carry the Annie project and token,
+  // so the backend plays the character's sheet from Annie.
+  await annie(page);
+  const turns: Json[] = [];
+  await stubDialogue(page, (body) => {
+    turns.push(body);
+    return { line: 'What can I get you?', options: [], goal_reached: false, ended: false };
+  });
+  await page.goto('/#annie=p1&token=annie_pat_ok&room=pub&talk=bartender');
+  await expect(conversation(page)).toContainText('What can I get you?');
+  expect(turns[0]).toMatchObject({ character: 'bartender', annie: { project: 'p1', token: 'annie_pat_ok' } });
+});
+
+test('Connecting to Annie', async ({ page, problems }) => {
+  // Requirement: Playing from Annie. With no token, or one Annie refuses, the title screen says
+  // so and links to Annie's page that connects this browser, carrying the start through.
+  const tokens = await annie(page);
+  await page.goto('/#annie=p1&room=pub&cutscene=0');
+  await expect(bundleProblem(page)).toContainText('not connected to Annie');
+  await expect(page.getByRole('link', { name: 'Connect this browser to Annie' })).toHaveAttribute(
+    'href',
+    'https://annie.interstellarai.net/project/p1/dev-site?room=pub&cutscene=0',
+  );
+  expect(tokens).toEqual([]);
+
+  await page.goto('about:blank');
+  await page.goto('/#annie=p1&token=annie_pat_revoked');
+  await expect(bundleProblem(page)).toContainText('token was revoked');
+  await expect(page.getByRole('link', { name: 'Connect this browser to Annie' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New game' })).toBeHidden();
+  // The browser logs Annie's 401 itself; that one is expected.
+  const expected = problems.findIndex((p) => p.includes('status of 401'));
+  if (expected >= 0) problems.splice(expected, 1);
+});

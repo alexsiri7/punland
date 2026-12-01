@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import __version__, dialogue, dialogue_store, saves
+from .annie import AnnieSheets
 from .bundles import BundleSheets
 from .characters import load_characters
 from .config import Settings
@@ -22,6 +23,7 @@ def create_app(
     model: Model | None = None,
     allowance: dialogue_store.TurnAllowance | None = None,
     bundles: BundleSheets | None = None,
+    annie: AnnieSheets | None = None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
 
@@ -72,6 +74,7 @@ def create_app(
             dialogue_store.DialogueStore(lambda: getattr(app.state, "saves_engine", None)),
             allowance or dialogue_store.TurnAllowance(),
             bundles or BundleSheets(),
+            annie or AnnieSheets(),
         )
     )
     return app

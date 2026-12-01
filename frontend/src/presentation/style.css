@@ -128,6 +128,13 @@ body {
   padding-left: 1.25rem;
 }
 
+.title-problem .title-action {
+  display: inline-block;
+  margin-top: 0.75rem;
+  color: var(--ui-text);
+  font-weight: 600;
+}
+
 .menu button:disabled {
   cursor: progress;
   color: var(--label-text);

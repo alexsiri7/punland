@@ -1,0 +1,109 @@
+import type { DraftStart } from './draft';
+
+/**
+ * The dev site playing a game straight from Annie (bundle-loading spec, "Playing from Annie"):
+ * `#annie=<project>` names an Annie GAME project; the page reads its export from Annie with a
+ * game-export token the author connected it with (`&token=` once, then kept in this browser), so a
+ * reload plays the latest saved edits. `&room=` with `&cutscene=` or `&talk=` says where to start.
+ * Only the dev build's CSP lets the page reach Annie; production can't.
+ */
+export const ANNIE_ORIGIN = 'https://annie.interstellarai.net';
+export const TOKEN_KEY = 'punland.annie.token.v1';
+
+const PROJECT = /^[a-z0-9]{1,40}$/;
+const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+export interface AnnieLink {
+  project: string;
+  /** Where to start, past the title screen; null to show the title screen as usual. */
+  start: DraftStart | null;
+  /** A token the link brought, to keep; it is then taken out of the address. */
+  token: string | null;
+}
+
+/** What `#annie=` asks for, or null when the fragment names no Annie project. */
+export function readAnnieLink(hash: string): AnnieLink | { problem: string } | null {
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const project = params.get('annie');
+  if (project === null) return null;
+  if (!PROJECT.test(project)) return { problem: `annie: "${project}" is not an Annie project id` };
+  const room = params.get('room');
+  const cutscene = params.get('cutscene');
+  const talk = params.get('talk');
+  let start: DraftStart | null = null;
+  if (room !== null) {
+    if (!ID.test(room)) return { problem: 'room: must be a room id' };
+    if (cutscene !== null) {
+      if (!/^\d{1,3}$/.test(cutscene)) return { problem: 'cutscene: must be a whole number' };
+      start = { room, cutscene: Number(cutscene) };
+    } else if (talk !== null) {
+      if (!ID.test(talk)) return { problem: 'talk: must be a character id' };
+      start = { room, talk };
+    } else start = { room };
+  }
+  return { project, start, token: params.get('token') };
+}
+
+/** The address without the token, for history.replaceState: a token never stays in the address bar. */
+export function withoutToken(href: string): string {
+  const url = new URL(href);
+  const params = new URLSearchParams(url.hash.replace(/^#/, ''));
+  params.delete('token');
+  url.hash = params.toString();
+  return url.href;
+}
+
+/** Annie's page that connects this site to the project, bringing the start back with it. */
+export function connectUrl(project: string, start: DraftStart | null): string {
+  const url = new URL(`/project/${encodeURIComponent(project)}/dev-site`, ANNIE_ORIGIN);
+  if (start) {
+    url.searchParams.set('room', start.room);
+    if (start.cutscene !== undefined) url.searchParams.set('cutscene', String(start.cutscene));
+    if (start.talk !== undefined) url.searchParams.set('talk', start.talk);
+  }
+  return url.href;
+}
+
+export type AnnieRead = { files: Record<string, unknown> } | { problems: string[]; reconnect: boolean };
+
+/**
+ * The project's export from Annie as a bundle's files, parsed. A token Annie doesn't take (401,
+ * 403) means connecting again; a refused export lists Annie's reasons.
+ */
+export async function readAnnieGame(
+  project: string,
+  token: string,
+  fetch: typeof globalThis.fetch = globalThis.fetch.bind(globalThis),
+): Promise<AnnieRead> {
+  let res: Response;
+  try {
+    res = await fetch(`${ANNIE_ORIGIN}/api/projects/${encodeURIComponent(project)}/game/export`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+  } catch {
+    return { problems: ['Annie could not be reached'], reconnect: false };
+  }
+  if (res.status === 401 || res.status === 403)
+    return { problems: ['this browser is not connected to Annie, or its token was revoked'], reconnect: true };
+  const body: unknown = await res.json().catch(() => null);
+  if (!res.ok) {
+    const error = isObject(body) && typeof body.error === 'string' ? body.error : `Annie answered ${res.status}`;
+    return { problems: error.split('\n').filter(Boolean), reconnect: false };
+  }
+  if (!isObject(body) || !Array.isArray(body.files)) return { problems: ["Annie's answer is not a game export"], reconnect: false };
+  const files: Record<string, unknown> = {};
+  for (const file of body.files) {
+    if (!isObject(file) || typeof file.path !== 'string' || typeof file.content !== 'string') continue;
+    try {
+      files[file.path] = JSON.parse(file.content);
+    } catch {
+      return { problems: [`${file.path}: is not JSON`], reconnect: false };
+    }
+  }
+  return { files };
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}

@@ -1,0 +1,127 @@
+"""The character sheets of a game played straight from Annie, on the dev site.
+
+The dev site reads a game from Annie's export with a game-export token the author connected it
+with, and each dialogue turn names that Annie project and token. The sheets are then read from
+the same export, server to server, so a conversation plays the author's latest saved sheet.
+This is the one way the backend reads a sheet that is not on main: the token is Annie's proof
+that the author wrote it (a game-export token reads only its owner's exports), and only Annie's
+own address is ever fetched. The browser still never sends a sheet. Tokens are never logged.
+"""
+
+import asyncio
+import hashlib
+import json
+import logging
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import httpx
+
+from .bundles import KEY_MAX, MAX_SHEETS, SHEET_FILE
+from .characters import Character, character_from
+
+ANNIE_ORIGIN = "https://annie.interstellarai.net"
+# Annie's project ids (cuid) and personal tokens (annie_pat_ + 32 random bytes in base64url).
+PROJECT_ID = r"^[a-z0-9]{1,40}$"
+TOKEN_PATTERN = r"^annie_pat_[A-Za-z0-9_-]{20,100}$"  # noqa: S105 (a pattern, not a secret)
+# Short, so an edit saved in Annie shows within seconds, yet a conversation's turns don't each
+# spend one of the author's Annie reads.
+TTL = 15.0
+MAX_ENTRIES = 50
+MAX_BYTES = 4_000_000
+# Their conversations are kept apart from Tune Story's and every bundle's.
+GAME_KEY = "annie"
+
+log = logging.getLogger(__name__)
+
+
+def conversation_key(character: str) -> str:
+    return f"{GAME_KEY}/{character}"
+
+
+@dataclass
+class _Entry:
+    sheets: dict[str, Character]
+    read_at: float
+
+
+class AnnieSheets:
+    """A project's sheets from its Annie export, per project and token, cached for TTL."""
+
+    def __init__(
+        self,
+        origin: str = ANNIE_ORIGIN,
+        transport: httpx.AsyncBaseTransport | None = None,
+        ttl: float = TTL,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._origin = origin
+        self._transport = transport
+        self._ttl = ttl
+        self._clock = clock
+        self._cache: dict[tuple[str, str], _Entry] = {}
+        self._locks: dict[tuple[str, str], asyncio.Lock] = {}
+
+    async def characters(self, project: str, token: str) -> dict[str, Character]:
+        key = (project, hashlib.sha256(token.encode()).hexdigest())
+        async with self._locks.setdefault(key, asyncio.Lock()):
+            entry = self._cache.get(key)
+            if entry is not None and self._clock() - entry.read_at < self._ttl:
+                return entry.sheets
+            sheets = await self._read(project, token)
+            self._cache.pop(key, None)
+            while len(self._cache) >= MAX_ENTRIES:
+                oldest = next(iter(self._cache))
+                del self._cache[oldest]
+                self._locks.pop(oldest, None)
+            self._cache[key] = _Entry(sheets, self._clock())
+            return sheets
+
+    async def _read(self, project: str, token: str) -> dict[str, Character]:
+        url = f"{self._origin}/api/projects/{project}/game/export"
+        try:
+            async with httpx.AsyncClient(transport=self._transport, timeout=10) as client:
+                headers = {"Authorization": f"Bearer {token}"}
+                async with client.stream("GET", url, headers=headers) as res:
+                    if res.status_code != 200:
+                        log.warning("annie %s: export answered %s", project, res.status_code)
+                        return {}
+                    body = bytearray()
+                    async for chunk in res.aiter_bytes():
+                        body += chunk
+                        if len(body) > MAX_BYTES:
+                            log.warning("annie %s: export too large", project)
+                            return {}
+        except httpx.HTTPError as exc:
+            log.warning("annie %s unavailable: %s", project, type(exc).__name__)
+            return {}
+        try:
+            export = json.loads(body)
+        except ValueError:
+            log.warning("annie %s: export is not JSON", project)
+            return {}
+        files = export.get("files") if isinstance(export, dict) else None
+        if not isinstance(files, list):
+            return {}
+        sheets: dict[str, Character] = {}
+        for file in files:
+            if len(sheets) >= MAX_SHEETS:
+                break
+            if not isinstance(file, dict) or not isinstance(file.get("content"), str):
+                continue
+            path = file.get("path")
+            match = SHEET_FILE.fullmatch(path) if isinstance(path, str) else None
+            if match is None:
+                continue
+            character_id = match[1]
+            if len(conversation_key(character_id)) > KEY_MAX:
+                log.warning("annie %s: %s skipped, its id is too long", project, path)
+                continue
+            try:
+                sheets[character_id] = character_from(
+                    json.loads(file["content"]), character_id, path
+                )
+            except ValueError as exc:
+                log.warning("annie %s: %s skipped: %s", project, path, exc)
+        return sheets
