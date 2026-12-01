@@ -7,4 +7,6 @@ export interface DialogueTurn {
   goal_reached: boolean;
   /** The conversation is over: no more replies. */
   ended: boolean;
+  /** What the cat said first, on the turn that opened the conversation (it speaks first). */
+  opener?: string;
 }

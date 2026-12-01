@@ -351,6 +351,16 @@ describe('the DOM UI', () => {
       expect(field.closest('form')?.hidden).toBe(false);
     });
 
+    it('shows the cat speaking first, then the character answering it', async () => {
+      const { panel } = talk();
+      expect(panel.querySelector<HTMLElement>('.dialogue-said')!.hidden).toBe(true);
+      await answer(turn('What can I get you?', { opener: 'Evening! Busy night?' }));
+      const said = panel.querySelector<HTMLElement>('.dialogue-said')!;
+      expect(said.hidden).toBe(false);
+      expect(said.textContent).toBe('Evening! Busy night?');
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('What can I get you?');
+    });
+
     it('sends a picked reply, by click or by its number, and a typed one', async () => {
       const { panel, field } = talk();
       await answer(turn('Evening.'));
