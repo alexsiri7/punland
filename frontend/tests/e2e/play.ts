@@ -272,10 +272,11 @@ export async function clickHotspot(page: Page, name: string | RegExp): Promise<v
 /** Where a hotspot is drawn once the camera holds still: a close-up eases in and out. */
 async function steadyCentre(page: Page, name: string | RegExp): Promise<{ x: number; y: number }> {
   let at = await hotspotCentre(page, name);
-  for (let i = 0; i < 30; i++) {
-    await page.waitForTimeout(150);
+  // A held close-up sways a little, so "still" allows a few pixels, and the wait is short.
+  for (let i = 0; i < 8; i++) {
+    await page.waitForTimeout(100);
     const now = await hotspotCentre(page, name);
-    if (Math.hypot(now.x - at.x, now.y - at.y) < 1) return now;
+    if (Math.hypot(now.x - at.x, now.y - at.y) < 4) return now;
     at = now;
   }
   return at;
