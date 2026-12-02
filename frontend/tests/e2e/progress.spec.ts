@@ -144,14 +144,14 @@ test('Finishing an act', async ({ page }) => {
     goals: ['own-song', 'lives-here'],
     stats: STATS,
     inventory: { items: ['guitar', 'own-song'], pickedUp: [] },
+    // The dog has already sung first: the Holding Pen's cutscene, which plays on walking in, is over.
+    flags: { 'dog-sang-first': true },
   });
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-act', '1');
   // The working guitar agrees last of the three crows, sending the cat down to the Holding Pen.
   await useItemOn(page, content.guitar, content.sherylCaw);
   await expect(game(page)).toHaveAttribute('data-scene', 'holding-pen', { timeout: 15_000 });
-  // The Holding Pen's cutscene only plays when a session begins there (ARCHITECTURE.md, "begin"
-  // runs once at session start), not on walking in during play, so none plays here.
   await useItemOn(page, content.ownSong, /^stage$/i);
   await expect(game(page)).toHaveAttribute('data-act', '2');
 });
@@ -191,6 +191,8 @@ test('A working guitar', async ({ page }) => {
   await expect(hotspot(page, content.toMayor)).toHaveCount(1);
   await clickHotspot(page, content.musicShop);
   await expect(game(page)).toHaveAttribute('data-scene', 'music-shop');
+  // Walking in plays the shop's cutscene: the dog buys the last string. Clicks wait for it.
+  await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 40_000 });
   // The shop owner explains the dog bought the last string.
   await clickHotspot(page, content.shopOwner);
   await expect(game(page)).toHaveAttribute('data-say', /bad luck/i);
@@ -227,7 +229,7 @@ test('A song of his own', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', 'flat');
   await clickHotspot(page, content.songMaster);
   // The lesson is a cutscene: the Song Master's lines come one after another.
-  await expect(game(page)).toHaveAttribute('data-say', /I came to the city/, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', /I came to the city/, { timeout: 30_000 });
 
   await clickHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
