@@ -79,7 +79,8 @@
                 },
                 {
                   "id": "talk-edgar",
-                  "name": "Talk to Edgar Allan Caw"
+                  "name": "Talk to Edgar Allan Caw",
+                  "hidden": true
                 },
                 {
                   "id": "own-song",
@@ -88,7 +89,8 @@
                 },
                 {
                   "id": "talk-russell",
-                  "name": "Talk to Russell Caw"
+                  "name": "Talk to Russell Caw",
+                  "hidden": true
                 },
                 {
                   "id": "lives-here",

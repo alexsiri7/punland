@@ -149,6 +149,12 @@
               "reachGoal": "talk-sheryl"
             },
             {
+              "addGoal": "talk-edgar"
+            },
+            {
+              "addGoal": "talk-russell"
+            },
+            {
               "addGoal": "working-guitar"
             }
           ]
@@ -162,6 +168,9 @@
       "onGoal": [
         {
           "when": [
+            {
+              "shown": "talk-edgar"
+            },
             {
               "not": {
                 "goal": "talk-edgar"
@@ -186,6 +195,9 @@
       "onGoal": [
         {
           "when": [
+            {
+              "shown": "talk-russell"
+            },
             {
               "not": {
                 "goal": "talk-russell"

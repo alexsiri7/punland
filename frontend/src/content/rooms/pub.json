@@ -290,35 +290,6 @@
       "interactions": [
         {
           "verb": "talk",
-          "when": [
-            {
-              "not": {
-                "goal": "go-crows"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "reachGoal": "go-crows"
-            },
-            {
-              "addGoal": "play-crows"
-            },
-            {
-              "say": "Caw! A new face. We're the Three Crows: Sheryl Caw, Edgar Allan Caw and Russell Caw. Nobody plays here unless all three of us agree.",
-              "by": "sheryl-caw"
-            },
-            {
-              "set": "talked-sheryl-caw",
-              "to": true
-            },
-            {
-              "talk": "sheryl-caw"
-            }
-          ]
-        },
-        {
-          "verb": "talk",
           "effects": [
             {
               "set": "talked-sheryl-caw",
@@ -408,35 +379,6 @@
         "y": 570
       },
       "interactions": [
-        {
-          "verb": "talk",
-          "when": [
-            {
-              "not": {
-                "goal": "go-crows"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "reachGoal": "go-crows"
-            },
-            {
-              "addGoal": "play-crows"
-            },
-            {
-              "say": "Caw! A new face. We're the Three Crows: Sheryl Caw, Edgar Allan Caw and Russell Caw. Nobody plays here unless all three of us agree.",
-              "by": "second-crow"
-            },
-            {
-              "set": "talked-second-crow",
-              "to": true
-            },
-            {
-              "talk": "second-crow"
-            }
-          ]
-        },
         {
           "verb": "talk",
           "effects": [
@@ -544,35 +486,6 @@
       "interactions": [
         {
           "verb": "talk",
-          "when": [
-            {
-              "not": {
-                "goal": "go-crows"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "reachGoal": "go-crows"
-            },
-            {
-              "addGoal": "play-crows"
-            },
-            {
-              "say": "Caw! A new face. We're the Three Crows: Sheryl Caw, Edgar Allan Caw and Russell Caw. Nobody plays here unless all three of us agree.",
-              "by": "third-crow"
-            },
-            {
-              "set": "talked-third-crow",
-              "to": true
-            },
-            {
-              "talk": "third-crow"
-            }
-          ]
-        },
-        {
-          "verb": "talk",
           "effects": [
             {
               "set": "talked-third-crow",
@@ -626,6 +539,25 @@
               "say": "The Wall of Fame: the Rolling Stones, a pile of rocks. The Beetles, beetles with 60s haircuts. Tuna and Pike Turner. Katty Purry."
             }
           ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "not": {
+            "shown": "play-crows"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "go-crows"
+        },
+        {
+          "addGoal": "play-crows"
         }
       ]
     }
