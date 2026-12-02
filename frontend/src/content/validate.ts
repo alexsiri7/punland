@@ -342,7 +342,10 @@ function readRoom(room: Field, everywhere: Known): Room {
     };
   });
 
-  const onStart = room.get('onStart').optional((field) => field.list((reaction) => readReaction(reaction, known)));
+  // A cutscene may end by leaving the room, as an item's use may.
+  const onStart = room
+    .get('onStart')
+    .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack'])));
   return {
     world,
     model,

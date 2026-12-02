@@ -61,6 +61,11 @@ describe('content validation', () => {
     expect(sheets).toEqual(expect.arrayContaining(talked));
   });
 
+  it('lets a room cutscene end by leaving the room', () => {
+    const files = broken(COACH_STATION, (room) => room.onStart[0].effects.push({ goTo: 'opening' }, { goBack: true }));
+    expect(validateContent(files)).toEqual([]);
+  });
+
   it('reads goals nested at any depth and hidden, and the effect and condition that name them', () => {
     const files = broken(ACTS, (file) => {
       file.acts[3].goals[0].goals = [
@@ -301,9 +306,9 @@ describe('content validation', () => {
       message: /only in a hotspot's interactions/,
     },
     {
-      problem: 'an exit in a cutscene',
+      problem: 'a pick-up in a cutscene',
       file: COACH_STATION,
-      edit: (room) => (room.onStart[0].effects[1] = { goTo: 'opening' }),
+      edit: (room) => (room.onStart[0].effects[1] = { pickUp: 'map' }),
       field: 'onStart[0].effects[1]',
       message: /only in a hotspot's interactions/,
     },
