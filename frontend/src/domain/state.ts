@@ -1,4 +1,4 @@
-import type { Content, Effect, FlagValue } from './content';
+import type { Content, Effect, FlagValue, PlacedGoal } from './content';
 import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
 
@@ -8,6 +8,15 @@ export type Speaker = 'player' | string;
 /** Where a placed entity stands: where a `move` left it, else where its hotspot puts it. */
 export function placedAt(state: Pick<GameState, 'placed'>, room: string, hotspot: string, at: FloorPoint): FloorPoint {
   return state.placed[`${room}/${hotspot}`] ?? at;
+}
+
+/**
+ * Whether a goal of the current act is shown (progress spec, "Goals as a tree"): it is reached,
+ * or it and every goal above it is either not hidden or added.
+ */
+export function isGoalShown(state: Pick<GameState, 'goals' | 'addedGoals'>, { goal, above }: PlacedGoal): boolean {
+  if (state.goals.includes(goal.id)) return true;
+  return [...above, goal].every((g) => !g.hidden || state.addedGoals.includes(g.id));
 }
 
 /** How long a spoken line stays up, in ms: longer lines for longer. */
@@ -31,6 +40,8 @@ export interface GameState {
   act: string;
   /** The reached goals of the current act. */
   goals: string[];
+  /** The hidden goals of the current act an `addGoal` or `reachGoal` has shown. */
+  addedGoals: string[];
   /** The rooms the player has been in. */
   visited: string[];
   /** Where `move` effects left placed entities, by `<room>/<hotspot>`; the rest stand where their hotspot puts them. */
@@ -62,6 +73,7 @@ export function newGame(content: Content): GameState {
     stats: Object.fromEntries(content.stats.map((stat) => [stat.id, stat.start])),
     act: act.id,
     goals: [],
+    addedGoals: [],
     visited: [content.start.room],
     placed: {},
     hidden: false,

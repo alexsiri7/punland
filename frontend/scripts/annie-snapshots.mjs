@@ -25,7 +25,9 @@ export function snapshotThings(content, allHold, state, boxes, protagonist) {
   return content.rooms[state.room].hotspots.flatMap((h) => {
     const box = boxes.get(h.id);
     if (!box) return [];
-    const look = h.interactions.find((i) => i.verb === 'look' && i.item === undefined && allHold(state, i.when));
+    const look = h.interactions.find(
+      (i) => i.verb === 'look' && i.item === undefined && allHold(content, state, i.when),
+    );
     const lines = (look?.effects ?? []).flatMap((e) => (typeof e.say === 'string' && e.by === undefined ? [e.say] : []));
     return [{ key: h.id, name: named(h.name), description: named(lines.join(' ')), kind: kindOf(h.target, content), box }];
   });

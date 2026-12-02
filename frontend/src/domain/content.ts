@@ -13,7 +13,7 @@ export type HotspotId = string & { readonly __brand: 'HotspotId' };
 export type CharacterId = string & { readonly __brand: 'CharacterId' };
 export type ObjectId = string & { readonly __brand: 'ObjectId' };
 export type ActId = string & { readonly __brand: 'ActId' };
-/** Unique across all acts. */
+/** Unique across all acts, nested goals included. */
 export type GoalId = string & { readonly __brand: 'GoalId' };
 export type StatId = string & { readonly __brand: 'StatId' };
 /**
@@ -56,11 +56,12 @@ export interface Stat {
   start: number;
 }
 
-/** A part of the story (progress spec, "Acts"): it ends when all its goals are reached. */
+/** A part of the story (progress spec, "Acts"): it ends when all its top-level goals are reached. */
 export interface Act {
   id: ActId;
   /** Shown over its goals. */
   name: string;
+  /** Its goal tree, in the order the panel lists it. */
   goals: Goal[];
   /**
    * The act that starts when this one ends: the first whose conditions all hold. The last
@@ -69,10 +70,31 @@ export interface Act {
   next?: { act: ActId; when?: Condition[] }[];
 }
 
+/**
+ * An objective (progress spec, "Goals as a tree"). A goal with `goals` is reached the moment
+ * its last child is, hidden children included, or by a `reachGoal` of its own.
+ */
 export interface Goal {
   id: GoalId;
   /** Shown in the act's goal list. */
   name: string;
+  /** Its children, at any depth; the panel is laid out for 3 levels. */
+  goals?: Goal[];
+  /** Not shown, nor its children, until an `addGoal` or `reachGoal` adds it. */
+  hidden?: boolean;
+}
+
+/** A goal in its act's tree, with the goals above it, top first. */
+export interface PlacedGoal {
+  goal: Goal;
+  above: readonly Goal[];
+}
+
+/** The act's goals and all their children, depth first, in data order. */
+export function goalTree(act: Act): PlacedGoal[] {
+  const walk = (goals: readonly Goal[], above: readonly Goal[]): PlacedGoal[] =>
+    goals.flatMap((goal) => [{ goal, above }, ...walk(goal.goals ?? [], [...above, goal])]);
+  return walk(act.goals, []);
 }
 
 /** Effects that run when something happens, if every condition in `when` holds. */
@@ -173,6 +195,8 @@ export type Condition =
   | { act: ActId }
   /** The goal of the current act is reached. */
   | { goal: GoalId }
+  /** The goal of the current act is reached, or it and every goal above it is not hidden or was added. */
+  | { shown: GoalId }
   /** The player has been in the room. */
   | { visited: RoomId }
   /** The player is in a room of the world. */
@@ -206,10 +230,14 @@ export type Effect =
   /** Adds `by` to the stat; `by` may be negative. */
   | { changeStat: StatId; by: number }
   /**
-   * The goal is reached, if it is the current act's. Reaching the act's last goal ends the act and
-   * starts the next at once, so effects after this one run in the new act.
+   * The goal is reached, if it is the current act's, and added first if it was hidden. A parent
+   * whose children are now all reached is reached too, and so on up. Reaching the act's last
+   * top-level goal ends the act and starts the next at once, so effects after this one run in the
+   * new act.
    */
   | { reachGoal: GoalId }
+  /** The hidden goal of the current act is shown, with the hidden goals above it. */
+  | { addGoal: GoalId }
   /**
    * A character or object a hotspot of the current room places, or the player ("player"), moves
    * to `to`, put at `from` first when given. The effects after it run once it gets there.

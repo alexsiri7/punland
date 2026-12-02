@@ -54,8 +54,14 @@ export type GameEvent =
   /** The player talks to a character: the dialogue panel takes over. */
   | { type: 'conversationStarted'; character: string }
   | { type: 'statChanged'; stat: string; value: number }
-  | { type: 'goalReached'; goal: string }
-  /** The current act ended and this one started, with none of its goals reached. */
+  /**
+   * Reached by a `reachGoal`, or `completedBy` reaching its last child in the same `reachGoal`: a
+   * chain of parents is reached child first, upward.
+   */
+  | { type: 'goalReached'; goal: string; completedBy?: string }
+  /** An `addGoal` showed the goal, with any hidden goals above it. */
+  | { type: 'goalAdded'; goal: string }
+  /** The current act ended and this one started, with none of its goals reached or added. */
   | { type: 'actStarted'; act: string }
   /** State worth persisting changed. */
   | { type: 'saved' };

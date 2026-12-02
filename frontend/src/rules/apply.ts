@@ -7,11 +7,14 @@ import {
   type FloorPoint,
   type GameEvent,
   type GameState,
+  goalTree,
   type Hotspot,
   type Interaction,
+  isGoalShown,
   nearestWalkable,
   walkPath,
   type Place,
+  type PlacedGoal,
   type Room,
   type Speaker,
   speechMs,
@@ -40,8 +43,8 @@ export function apply(
 }
 
 /** Whether the hotspot is in its room: all its `presentWhen` conditions hold. */
-export function isPresent(state: GameState, hotspot: Hotspot): boolean {
-  return allHold(state, hotspot.presentWhen);
+export function isPresent(content: Content, state: GameState, hotspot: Hotspot): boolean {
+  return allHold(content, state, hotspot.presentWhen);
 }
 
 /** Whether the world can be entered: it isn't locked, or all its `unlockWhen` conditions hold. */
@@ -63,18 +66,18 @@ export function hiddenOnBegin(content: Content, state: GameState, reaction?: num
 function beginning(content: Content, state: GameState, reaction?: number) {
   const onStart = roomOf(content, state.room).onStart;
   if (reaction !== undefined) return onStart?.[reaction];
-  return onStart?.find(({ when }) => allHold(state, when));
+  return onStart?.find(({ when }) => allHold(content, state, when));
 }
 
-export function isUnlocked(state: GameState, world: World): boolean {
-  return world.locked === undefined || (world.unlockWhen !== undefined && allHold(state, world.unlockWhen));
+export function isUnlocked(content: Content, state: GameState, world: World): boolean {
+  return world.locked === undefined || (world.unlockWhen !== undefined && allHold(content, state, world.unlockWhen));
 }
 
 /**
  * `world` is the world the player is in, for `world` conditions; the content validators keep
  * those in items' `onUse`, the one place that passes it.
  */
-function holds(state: GameState, condition: Condition, world: string | null): boolean {
+function holds(content: Content, state: GameState, condition: Condition, world: string | null): boolean {
   if ('has' in condition) return state.inventory.carried.includes(condition.has);
   if ('pickedUp' in condition) return state.inventory.pickedUp.includes(condition.pickedUp);
   if ('gathered' in condition) return state.journey.gathered.includes(condition.gathered);
@@ -82,9 +85,13 @@ function holds(state: GameState, condition: Condition, world: string | null): bo
   if ('stat' in condition) return (state.stats[condition.stat] ?? 0) >= condition.atLeast;
   if ('act' in condition) return state.act === condition.act;
   if ('goal' in condition) return state.goals.includes(condition.goal);
+  if ('shown' in condition) {
+    const placed = placedGoal(content, state, condition.shown);
+    return placed !== undefined && isGoalShown(state, placed);
+  }
   if ('visited' in condition) return state.visited.includes(condition.visited);
   if ('world' in condition) return condition.world === world;
-  return !holds(state, condition.not, world);
+  return !holds(content, state, condition.not, world);
 }
 
 /** What the player does, which waits while a cutscene's `wait` counts down. */
@@ -123,7 +130,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const character = Object.hasOwn(content.characters, command.character)
         ? content.characters[command.character]
         : undefined;
-      const reaction = character?.onGoal?.find(({ when }) => allHold(state, when));
+      const reaction = character?.onGoal?.find(({ when }) => allHold(content, state, when));
       return reaction ? runEffects(content, state, reaction.effects, null, events) : state;
     }
     default:
@@ -200,7 +207,7 @@ function interact(
 ): GameState {
   const matches = (interaction: Interaction) =>
     (item === null ? interaction.item === undefined : interaction.verb === 'use' && interaction.item === item) &&
-    allHold(state, interaction.when);
+    allHold(content, state, interaction.when);
   const interaction = hotspot.interactions.find(matches);
   if (!interaction) {
     const noUse = item === null ? undefined : content.items[item]?.noUse;
@@ -215,7 +222,7 @@ function useItem(content: Content, state: GameState, item: string, events: GameE
   if (!state.inventory.carried.includes(item)) return state;
   const world = roomOf(content, state.room).world;
   const onUse = Object.hasOwn(content.items, item) ? content.items[item]?.onUse : undefined;
-  const reaction = onUse?.find(({ when }) => allHold(state, when, world));
+  const reaction = onUse?.find(({ when }) => allHold(content, state, when, world));
   if (!reaction) return select(state, item, events);
   return runEffects(content, hush(select(state, null, events), events), reaction.effects, null, events);
 }
@@ -227,15 +234,20 @@ function combine(content: Content, state: GameState, item: string, on: string, e
     (Object.hasOwn(content.items, id) ? content.items[id]?.uses : undefined)?.filter((use) => use.item === other) ?? [];
   const use =
     item !== on && carried.includes(item) && carried.includes(on)
-      ? [...usesOf(on, item), ...usesOf(item, on)].find(({ when }) => allHold(state, when))
+      ? [...usesOf(on, item), ...usesOf(item, on)].find(({ when }) => allHold(content, state, when))
       : undefined;
   if (!use) return select(state, on, events);
   return runEffects(content, hush(select(state, null, events), events), use.effects, null, events);
 }
 
 /** Whether every condition holds, for `world` conditions in `world`. */
-export function allHold(state: GameState, conditions: Condition[] | undefined, world: string | null = null): boolean {
-  return conditions?.every((condition) => holds(state, condition, world)) ?? true;
+export function allHold(
+  content: Content,
+  state: GameState,
+  conditions: Condition[] | undefined,
+  world: string | null = null,
+): boolean {
+  return conditions?.every((condition) => holds(content, state, condition, world)) ?? true;
 }
 
 /**
@@ -270,12 +282,15 @@ function runEffects(
   }
   if (next.room === state.room) {
     for (const h of room.hotspots) {
-      const was = isPresent(state, h);
-      if (was !== isPresent(next, h)) events.push({ type: was ? 'hotspotHidden' : 'hotspotShown', hotspot: h.id });
+      const was = isPresent(content, state, h);
+      const is = isPresent(content, next, h);
+      if (was !== is) events.push({ type: was ? 'hotspotHidden' : 'hotspotShown', hotspot: h.id });
     }
   }
   for (const world of content.worlds) {
-    if (!isUnlocked(state, world) && isUnlocked(next, world)) events.push({ type: 'worldUnlocked', world: world.id });
+    if (!isUnlocked(content, state, world) && isUnlocked(content, next, world)) {
+      events.push({ type: 'worldUnlocked', world: world.id });
+    }
   }
   events.push({ type: 'saved' });
   return next;
@@ -328,6 +343,7 @@ function run(
   if ('set' in effect) return { ...state, flags: { ...state.flags, [effect.set]: effect.to } };
   if ('changeStat' in effect) return changeStat(state, effect.changeStat, effect.by, events);
   if ('reachGoal' in effect) return reachGoal(content, state, effect.reachGoal, events);
+  if ('addGoal' in effect) return addGoal(content, state, effect.addGoal, events);
   events.push({ type: 'conversationStarted', character: effect.talk });
   return state;
 }
@@ -369,7 +385,7 @@ function move(
 function enterWorld(content: Content, state: GameState, id: string, events: GameEvent[]): GameState {
   const world = content.worlds.find((w) => w.id === id);
   const current = roomOf(content, state.room).world;
-  if (!world || !isUnlocked(state, world) || world.id === current) return state;
+  if (!world || !isUnlocked(content, state, world) || world.id === current) return state;
   const left = { ...state.journey.left, [current]: { room: state.room, at: { ...state.at } } };
   const place = left[world.id] ?? { room: world.start };
   const next = arrive(content, { ...state, journey: { ...state.journey, left } }, place, events);
@@ -434,19 +450,51 @@ function changeStat(state: GameState, stat: string, by: number, events: GameEven
 }
 
 /**
- * A goal of the current act; a goal of another act, or one already reached, does nothing.
- * Reaching the act's last goal starts the first next act whose conditions hold.
+ * A goal of the current act, added first if it was hidden; a goal of another act, or one already
+ * reached, does nothing. Each parent whose children are now all reached is reached too, child
+ * first, upward. Once that chain settles, reaching the act's last top-level goal starts the first
+ * next act whose conditions hold.
  */
 function reachGoal(content: Content, state: GameState, goal: string, events: GameEvent[]): GameState {
-  const act = actOf(content, state.act);
-  if (!act.goals.some((g) => g.id === goal) || state.goals.includes(goal)) return state;
+  const placed = placedGoal(content, state, goal);
+  if (!placed || state.goals.includes(goal)) return state;
+  const goals = [...state.goals, goal];
   events.push({ type: 'goalReached', goal });
-  const reached = { ...state, goals: [...state.goals, goal] };
-  if (!act.goals.every((g) => reached.goals.includes(g.id))) return reached;
-  const next = act.next?.find(({ when }) => allHold(reached, when));
+  let child = placed.goal;
+  for (const parent of [...placed.above].reverse()) {
+    if (goals.includes(parent.id) || !parent.goals?.every((g) => goals.includes(g.id))) break;
+    goals.push(parent.id);
+    events.push({ type: 'goalReached', goal: parent.id, completedBy: child.id });
+    child = parent;
+  }
+  const reached = { ...state, goals, addedGoals: [...state.addedGoals, ...unadded(state, placed)] };
+  const act = actOf(content, state.act);
+  if (!act.goals.every((g) => goals.includes(g.id))) return reached;
+  const next = act.next?.find(({ when }) => allHold(content, reached, when));
   if (!next) return reached;
   events.push({ type: 'actStarted', act: next.act });
-  return { ...reached, act: next.act, goals: [] };
+  return { ...reached, act: next.act, goals: [], addedGoals: [] };
+}
+
+/**
+ * A hidden goal of the current act is shown, with the hidden goals above it; a goal already
+ * shown, or of another act, does nothing.
+ */
+function addGoal(content: Content, state: GameState, goal: string, events: GameEvent[]): GameState {
+  const placed = placedGoal(content, state, goal);
+  if (!placed || isGoalShown(state, placed)) return state;
+  events.push({ type: 'goalAdded', goal });
+  return { ...state, addedGoals: [...state.addedGoals, ...unadded(state, placed)] };
+}
+
+/** The hidden goals, the goal and those above it, that aren't added yet. */
+function unadded(state: GameState, { goal, above }: PlacedGoal): string[] {
+  return [...above, goal].filter((g) => g.hidden && !state.addedGoals.includes(g.id)).map((g) => g.id);
+}
+
+/** The goal in the current act's tree. */
+function placedGoal(content: Content, state: GameState, goal: string): PlacedGoal | undefined {
+  return goalTree(actOf(content, state.act)).find((placed) => placed.goal.id === goal);
 }
 
 function walkTo(
@@ -477,7 +525,7 @@ function hush(state: GameState, events: GameEvent[]): GameState {
 
 function presentHotspot(content: Content, state: GameState, id: string): Hotspot | undefined {
   const hotspot = roomOf(content, state.room).hotspots.find((h) => h.id === id);
-  return hotspot && isPresent(state, hotspot) ? hotspot : undefined;
+  return hotspot && isPresent(content, state, hotspot) ? hotspot : undefined;
 }
 
 function actOf(content: Content, id: string): Act {

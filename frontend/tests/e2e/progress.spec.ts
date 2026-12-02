@@ -3,6 +3,7 @@ import { SAVE_KEY } from '../../src/services/save';
 import { expect, test } from './fixtures';
 import {
   arrive,
+  bundleUrl,
   clickHotspot,
   content,
   continueGame,
@@ -13,9 +14,12 @@ import {
   hotspot,
   inventory,
   inventoryItem,
+  lighthouse,
   newGame,
+  playerPosition,
   type Save,
   seedSave,
+  serveBundle,
   startOutsidePub,
   stats,
   stubDialogue,
@@ -275,4 +279,66 @@ test('Reaching the last act', async ({ page }) => {
   expect(famous).toMatch(/^4/);
   expect(bandmates).toMatch(/^4/);
   expect(famous).not.toEqual(bandmates);
+});
+
+test('A goal tree that grows', async ({ page }) => {
+  // Requirement: The goals panel. Hidden goals show only once added, as an indented tree under
+  // their parent; reaching a parent's last child reaches the parent, which folds into one ticked
+  // line, and the chain is announced once, by its highest goal.
+  const bundle = lighthouse(
+    (json) => {
+      json['content/acts.json'].acts[0].goals.push({
+        id: 'keeper',
+        name: 'Help the keeper',
+        hidden: true,
+        goals: [
+          { id: 'oil', name: 'Fetch oil', hidden: true },
+          { id: 'wick', name: 'Trim the wick', hidden: true },
+          { id: 'match', name: 'Find a match', hidden: true },
+        ],
+      });
+      json['content/rooms/jetty.json'].hotspots[0].interactions = [
+        {
+          verb: 'look',
+          when: [{ not: { shown: 'oil' } }],
+          effects: [{ say: 'The keeper left a list.' }, { addGoal: 'oil' }, { addGoal: 'wick' }, { addGoal: 'match' }],
+        },
+        ...['oil', 'wick', 'match'].map((id) => ({
+          verb: 'look',
+          when: [{ not: { goal: id } }],
+          effects: [{ say: `Done: ${id}.` }, { reachGoal: id }],
+        })),
+      ];
+    },
+    {},
+    '1.3',
+  );
+  await serveBundle(page, 'lighthouse', bundle);
+  await page.goto(bundleUrl('lighthouse'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+  await expect.poll(() => playerPosition(page)).not.toBeNull();
+  const goals = page.getByRole('list', { name: 'Goals' });
+  const news = page.getByRole('status');
+  await expect(goals.getByRole('checkbox')).toHaveCount(1);
+  await expect(goals).not.toContainText(/keeper|oil|wick|match/i);
+
+  await clickHotspot(page, /tide table/i);
+  const keeper = goals.getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: 'Help the keeper' }) });
+  await expect(keeper.getByRole('list').getByRole('checkbox')).toHaveCount(3);
+  await expect(news).toContainText('New objective: Fetch oil');
+  const indent = async (name: string) => (await goal(page, name).boundingBox())?.x ?? 0;
+  expect(await indent('Fetch oil')).toBeGreaterThan(await indent('Help the keeper'));
+  expect(await indent('Help the keeper')).toBe(await indent('Light the lamp'));
+
+  for (const name of ['Fetch oil', 'Trim the wick']) {
+    await clickHotspot(page, /tide table/i);
+    await expect(goal(page, name)).toBeChecked();
+  }
+  await expect(goal(page, 'Help the keeper')).not.toBeChecked();
+  await clickHotspot(page, /tide table/i);
+  await expect(goal(page, 'Help the keeper')).toBeChecked();
+  await expect(keeper.getByRole('list')).toHaveCount(0);
+  await expect(news.getByText('Objective complete: Help the keeper')).toHaveCount(1);
+  await expect(news.getByText('Objective complete: Find a match')).toHaveCount(0);
 });

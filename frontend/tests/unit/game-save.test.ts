@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content';
 import { fromSave, isSaveGame, newGame, type SaveGame, toSave } from '../../src/domain';
+import { edited } from './fixtures/content';
 
 const content = loadContent();
 
@@ -47,6 +48,42 @@ describe('toSave', () => {
     expect(isSaveGame({ ...save, savedAt: 'now', placed: { x: 'here' } })).toBe(false);
     expect(fromSave(save, content).placed).toEqual({ 'coach-station/coach': { x: 1700, y: 541 } });
     expect(toSave(newGame(content))).not.toHaveProperty('placed');
+  });
+});
+
+describe('goal trees in saves', () => {
+  const tree = edited({
+    acts: (file) =>
+      file.acts[0].goals.push({
+        id: 'star',
+        name: 'Become a star',
+        hidden: true,
+        goals: [{ id: 'crow', name: 'Win a crow', hidden: true }],
+      }),
+  });
+
+  // Requirement: Goals as a tree (progress spec). Added and reached goals, nested ones included, survive a reload.
+  it('Goals across a reload', () => {
+    const state = { ...newGame(tree), goals: ['crow'], addedGoals: ['star', 'crow'] };
+    const save = JSON.parse(JSON.stringify({ ...toSave(state), savedAt: 'now' }));
+    expect(save).toMatchObject({ goals: ['crow'], addedGoals: ['star', 'crow'] });
+    expect(isSaveGame(save)).toBe(true);
+    expect(isSaveGame({ ...save, addedGoals: [1] })).toBe(false);
+    expect(fromSave(save, tree)).toMatchObject({ goals: ['crow'], addedGoals: ['star', 'crow'] });
+    expect(toSave(newGame(tree))).not.toHaveProperty('addedGoals');
+  });
+
+  it('loads a save from before #188 with no goal added', () => {
+    expect(fromSave({ version: 1, room: 'pub', act: 'one', goals: ['guitar'] }, tree)).toMatchObject({
+      goals: ['guitar'],
+      addedGoals: [],
+    });
+  });
+
+  it('drops goals the content no longer has, nested ones included', () => {
+    const save = { version: 1 as const, room: 'pub', act: 'one', goals: ['crow', 'gone'], addedGoals: ['star', 'gone'] };
+    expect(fromSave(save, tree)).toMatchObject({ goals: ['crow'], addedGoals: ['star'] });
+    expect(fromSave(save, edited({}))).toMatchObject({ goals: [], addedGoals: [] });
   });
 });
 
