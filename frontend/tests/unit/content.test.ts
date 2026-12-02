@@ -66,7 +66,7 @@ describe('content validation', () => {
       file.acts[3].goals[0].goals = [
         { id: 'tour', name: 'Tour', hidden: true, goals: [{ id: 'van', name: 'Get a van', hidden: false }] },
       ];
-      file.acts[2].next[0].when.push({ shown: 'van' }, { not: { shown: 'tour' } });
+      file.acts[5].next[0].when.push({ shown: 'van' }, { not: { shown: 'tour' } });
     });
     (files[PUB] as Json).hotspots[0].interactions[0].effects.push({ addGoal: 'van' }, { reachGoal: 'van' });
     expect(validateContent(files)).toEqual([]);
@@ -492,8 +492,8 @@ describe('content validation', () => {
     {
       problem: 'an unknown goal shown',
       file: ACTS,
-      edit: (file) => (file.acts[2].next[0].when[0] = { shown: 'encore' }),
-      field: 'acts[2].next[0].when[0].shown',
+      edit: (file) => (file.acts[5].next[0].when[0] = { shown: 'encore' }),
+      field: 'acts[5].next[0].when[0].shown',
       message: /"encore" is not a known goal/,
     },
     {
