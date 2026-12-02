@@ -79,6 +79,17 @@ A room's cutscene SHALL play whenever its conditions hold as the player comes in
 - WHEN a room's cutscene ends by sending the player to another room with a cutscene of its own
 - THEN that room's cutscene plays next
 
+### Requirement: Cutscenes hold the player's input
+While a cutscene plays, the game SHALL ignore the player's clicks and the pointer SHALL be an hourglass over the whole game. An exchange of two lines or more said on a click SHALL play as a cutscene, each line held while it is up; a single line SHALL still be clicked away.
+
+#### Scenario: Clicking during a cutscene
+- WHEN the player clicks the floor or a hotspot while a cutscene's lines are up
+- THEN nothing happens, and the pointer shows an hourglass until the cutscene ends
+
+#### Scenario: A click's exchange
+- WHEN the player clicks a character whose interaction says two lines or more
+- THEN the lines play one after another as a cutscene, and the player's clicks wait until the last is over
+
 ### Requirement: Moves
 A `move` effect SHALL send a character or object that a hotspot of the current room places, or the player, to a scene point, first putting it at a `from` point when given. A character walks and an object glides at a steady pace, and the effects after it run once it arrives. A placed entity's points MAY be off-screen, and where it ends up SHALL be kept in the save. The player's points stay on the floor.
 

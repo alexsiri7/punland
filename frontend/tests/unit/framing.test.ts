@@ -29,7 +29,7 @@ describe('close-ups', () => {
   });
 
   async function walk() {
-    while (game.state.walk) {
+    while (game.state.walk || game.state.cue) {
       renderer.step(100);
       await vi.advanceTimersByTimeAsync(0);
     }

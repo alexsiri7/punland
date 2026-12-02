@@ -27,7 +27,7 @@ function session(state = newGame(content)) {
 function play(game: GameSession, ...commands: Command[]): void {
   for (const command of commands) {
     game.dispatch(command);
-    while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+    while (game.state.walk || game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
   }
 }
 

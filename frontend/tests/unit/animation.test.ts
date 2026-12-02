@@ -35,7 +35,7 @@ describe('character animation', () => {
 
   /** Runs frames, each its own task as in a browser, until the walk is over. */
   async function walk() {
-    while (game.state.walk) {
+    while (game.state.walk || game.state.cue) {
       renderer.step(100);
       await vi.advanceTimersByTimeAsync(0);
     }
