@@ -189,7 +189,7 @@
       "kind": "scene",
       "model3d": {
         "file": "models/scenes/holding-pen.glb",
-        "placeholder": false
+        "placeholder": true
       }
     },
     {
@@ -197,7 +197,7 @@
       "kind": "scene",
       "model3d": {
         "file": "models/scenes/bathroom.glb",
-        "placeholder": false
+        "placeholder": true
       }
     }
   ]

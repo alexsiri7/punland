@@ -163,7 +163,7 @@
     },
     {
       "id": "shop-owner",
-      "name": "Shop owner",
+      "name": "Mr P. Ano",
       "model": "character/shop-owner"
     }
   ]
