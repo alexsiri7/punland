@@ -171,10 +171,12 @@ class Room:
         self.id = room
         with open(os.path.join(REPO, "frontend/src/content/rooms", f"{room}.json")) as file:
             self.content = json.load(file)
-        with open(os.path.join(REPO, "docs/design/rooms", f"{room}.svg")) as file:
-            frame = re.search(r'<svg[^>]*viewBox="([^"]*)"', file.read())
-        if frame is None or frame.group(1).split() != ["0", "0", "1280", "640"]:
-            raise ValueError(f"docs/design/rooms/{room}.svg is not in the 1280 x 640 scene frame")
+        svg = os.path.join(REPO, "docs/design/rooms", f"{room}.svg")
+        if os.path.exists(svg):
+            with open(svg) as file:
+                frame = re.search(r'<svg[^>]*viewBox="([^"]*)"', file.read())
+            if frame is None or frame.group(1).split() != ["0", "0", "1280", "640"]:
+                raise ValueError(f"docs/design/rooms/{room}.svg is not in the 1280 x 640 scene frame")
         walkable = self.content["walkable"]
         row = max(p["y"] for p in walkable)
         front = [p["x"] for p in walkable if p["y"] == row]

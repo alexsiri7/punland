@@ -189,7 +189,7 @@
       "kind": "scene",
       "model3d": {
         "file": "models/scenes/holding-pen.glb",
-        "placeholder": true
+        "placeholder": false
       }
     },
     {
