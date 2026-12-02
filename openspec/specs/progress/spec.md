@@ -76,31 +76,36 @@ The game SHALL show the current act's shown goals as an indented tree in the act
 - THEN the parent is reached, folds into one ticked line, and one announcement names it
 
 ### Requirement: Act 1: the first show
-Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree to let the cat perform, each for its own condition.
+Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree to let the cat perform, each for its own condition. Its goals SHALL be a tree that grows as the cat learns what he has to do.
 
 #### Scenario: Act 1's goals
-- WHEN a new game starts
-- THEN Act 1 shows three goals, a working guitar, a song of his own and someone who lives here, and no open mic or late slot goal
+- WHEN the Arrival ends
+- THEN Act 1 shows arriving in Punland, reached, and becoming a star by going to The Three Crows
+- AND WHEN the cat walks into the pub
+- THEN going there is reached and getting a slot to play there is added, with talking to the three crows under it
+- AND WHEN he first talks to a crow
+- THEN that is reached and a goal per crow is added under it: convincing Sheryl Caw (fix the guitar, bring her the working guitar), Edgar Allan Caw (bring him a song of his own) and Russell Caw (prove to him he lives here)
+- AND there is no open mic or late slot goal
 
 #### Scenario: A working guitar
 - GIVEN the dog bought the last string at the music shop
 - WHEN the Mayor gives the cat a string from her mane and he uses it on the broken guitar
-- THEN he has a working guitar
+- THEN he has a working guitar, and the guitar is fixed
 - AND WHEN he shows it to the first crow
-- THEN that crow agrees
+- THEN that crow agrees, and convincing her is reached
 
 #### Scenario: A song of his own
 - GIVEN the Song Master has taught the cat his song
 - WHEN the cat finds the dog on the pub stage playing it
 - THEN the Song Master stops answering his intercom and the dream world opens
 - AND WHEN the cat gives the second crow a song he wrote in the dream
-- THEN that crow agrees
+- THEN that crow agrees, and convincing him is reached
 
 #### Scenario: Someone who lives here
 - WHEN the third crow is asked
 - THEN he won't vouch for the cat
 - AND WHEN the bartender's conversation reaches its goal
-- THEN she gets the cat a kitchen job and the third crow agrees
+- THEN she gets the cat a kitchen job and the third crow agrees, and convincing him is reached
 
 #### Scenario: The first show
 - WHEN all three crows have agreed

@@ -97,7 +97,8 @@ The beetroot cop, the three crows and the bartender SHALL be characters the cat 
 
 #### Scenario: Talking to a crow
 - WHEN the player talks to one of the three crows
-- THEN it states its condition, and one crow is Sheryl Caw
+- THEN the conversation opens, and one crow is Sheryl Caw
+- AND the first time he talks to any of them, that crow first explains in a cutscene's chat that all three must agree, and the cat answers "Three yeses. Got it."
 
 #### Scenario: Convincing the bartender
 - WHEN the cat convinces the bartender he's staying
