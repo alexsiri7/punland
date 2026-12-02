@@ -2,6 +2,7 @@ import { type Speaker, speechMs } from '../../domain';
 import type { Renderer, ScenePoint } from '../renderer';
 import type { Session } from '../session';
 import { SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
+import { speakerColour } from './colours';
 
 export interface SpokenLine {
   text: string;
@@ -93,6 +94,8 @@ export function createSpeech(doc: Document, session: Session, renderer: Pick<Ren
     element.hidden = line === null;
     if (!line) return;
     element.textContent = line.text;
+    // Each speaker's own colour, so it's clear who is talking.
+    element.style.color = speakerColour(session.content, line.by);
     const parent = element.offsetParent;
     const s = parent ? parent.clientWidth / SCENE_WIDTH : 1;
     size = { half: element.offsetWidth / s / 2 + 16, height: element.offsetHeight / s + 16 };

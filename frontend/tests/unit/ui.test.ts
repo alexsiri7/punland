@@ -245,6 +245,7 @@ describe('the DOM UI', () => {
     while (game.state.walk || game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
     expect(speech.textContent).toBe('Evening.');
     expect([speech.style.left, speech.style.top]).toEqual(['75%', '40%']);
+    expect(speech.style.color).not.toBe('');
     vi.advanceTimersByTime(speechMs('Evening.'));
     expect(speech.textContent).toBe('Any requests?');
     vi.advanceTimersByTime(speechMs('Any requests?'));
