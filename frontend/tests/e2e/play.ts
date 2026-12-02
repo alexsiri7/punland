@@ -316,9 +316,15 @@ export async function clickHotspot(page: Page, name: string | RegExp): Promise<v
   await page.mouse.click(at.x, at.y);
 }
 
-/** Skips the lines up with ".", then waits for the close-up to ease back to the room. */
+/**
+ * Skips the lines up with ".", while a line is up or a cutscene holds the input (a cutscene can
+ * pause between lines), then waits for the close-up to ease back to the room.
+ */
 export async function skipLines(page: Page): Promise<void> {
-  for (let i = 0; i < 30 && (await game(page).getAttribute('data-say')) !== ''; i++) {
+  const busy = async () =>
+    (await game(page).getAttribute('data-say')) !== '' || (await game(page).getAttribute('data-cue')) === 'on';
+  // Up to 200 presses: the Song Master's lesson alone has dozens of lines.
+  for (let i = 0; i < 200 && (await busy()); i++) {
     await page.keyboard.press('.');
     await page.waitForTimeout(100);
   }

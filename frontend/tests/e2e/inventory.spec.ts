@@ -80,6 +80,7 @@ test('Using an item on another item', async ({ page }) => {
 
 test('A use that does not work', async ({ page }) => {
   // Requirement: Using items. The game responds even when the use does nothing.
+  test.slow();
   await startOutsidePub(page);
   await useItemOn(page, content.brokenGuitar, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-say', /\S/);

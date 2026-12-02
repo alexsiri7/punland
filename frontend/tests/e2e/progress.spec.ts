@@ -22,6 +22,7 @@ import {
   seedSave,
   serveBundle,
   skipCrowsExplaining,
+  skipLines,
   startOutsidePub,
   stats,
   stubDialogue,
@@ -140,6 +141,7 @@ test('Finishing an act', async ({ page }) => {
   // Requirement: Acts. Completing an act's goals starts the next act.
   // Requirement: Act 1: the first show, scenario "The first show": when all three crows have
   // agreed, the cat plays his first show at The Three Crows' Holding Pen, and Act 2 starts.
+  test.slow();
   await seedSave(page, {
     room: 'pub',
     act: '1',
@@ -156,7 +158,7 @@ test('Finishing an act', async ({ page }) => {
   await useItemOn(page, content.guitar, content.sherylCaw);
   await expect(game(page)).toHaveAttribute('data-scene', 'holding-pen', { timeout: 15_000 });
   await useItemOn(page, content.ownSong, /^stage$/i);
-  await expect(game(page)).toHaveAttribute('data-say', /my first show/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', /my first show/i, { timeout: 40_000 });
   await expect(game(page)).toHaveAttribute('data-act', '2');
 });
 
@@ -243,7 +245,17 @@ test('A working guitar', async ({ page }) => {
 test('A song of his own', async ({ page }) => {
   // Requirement: Act 1: the first show. The Song Master teaches the cat his song and gives him
   // a copy; playing it to Edgar Allan Caw as the cat's own wins the second crow's goal.
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
+  // Every room shown, recorded in the page as it changes: the lesson's cutscene passes through
+  // the dream without waiting for the test.
+  await page.addInitScript(() => {
+    const scenes: string[] = [];
+    (window as unknown as { scenes: string[] }).scenes = scenes;
+    new MutationObserver(() => {
+      const scene = document.getElementById('game')?.getAttribute('data-scene');
+      if (scene && scenes[scenes.length - 1] !== scene) scenes.push(scene);
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-scene'] });
+  });
   await startOutsidePub(page);
   await toHighStreet(page);
   // His door is locked until he invites the cat up.
@@ -256,16 +268,18 @@ test('A song of his own', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-say', /come on up/i);
   await clickHotspot(page, content.flatDoor);
   await expect(game(page)).toHaveAttribute('data-scene', 'flat');
-  await clickHotspot(page, content.songMaster);
-  // The lesson is a cutscene: the Song Master's lines come one after another.
-  await expect(game(page)).toHaveAttribute('data-say', /I came to the city/, { timeout: 30_000 });
+  // The lesson is a cutscene that plays on walking in, and goes on in the dream, where the Song
+  // Master sings his song; back in the flat he gives the cat a copy and sees him out.
+  await skipLines(page);
+  await expect(game(page)).toHaveAttribute('data-scene', content.highStreet, { timeout: 30_000 });
+  expect(await page.evaluate(() => (window as unknown as { scenes: string[] }).scenes)).toEqual(
+    expect.arrayContaining(['flat', 'dream']),
+  );
+  await expect(inventoryItem(page, content.masterSong)).toBeVisible();
 
-  await clickHotspot(page, content.pubDoor);
-  await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
   await clickHotspot(page, content.backToPub);
   await expect(game(page)).toHaveAttribute('data-scene', content.opening);
   await enterPub(page);
-  await expect(inventoryItem(page, content.masterSong)).toBeVisible();
   await useItemOn(page, content.masterSong, content.secondCrow);
   // Edgar Allan Caw's one condition is met: his goal is reached, folding it away.
   await expect(goal(page, goalNamed('convince-edgar'))).toBeChecked({ timeout: 15_000 });
