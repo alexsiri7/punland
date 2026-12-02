@@ -32,7 +32,7 @@ Each turn SHALL offer three suggested replies and a box of several lines to type
 - THEN the cat says it and the character answers
 
 ### Requirement: Close-up
-While the player is in a conversation, and while a cutscene's lines go between the player and another character, the room SHALL be drawn close up from behind the player's head, at the other character's face, the two turned to face each other. The view SHALL move in and out over about a second, and while held SHALL sway only a little with the characters' idle movement. A line of the player's alone, and lines said on a click, SHALL stay in the room's own view. Floor points SHALL still go by the room's camera.
+While the player is in a conversation, and while a cutscene's lines go between the player and another character, the room SHALL be drawn close up from behind the player's head, at the other character's face, the two turned to face each other. A line of the player's alone, and lines said on a click, SHALL stay in the room's own view. Floor points SHALL still go by the room's camera.
 
 #### Scenario: Talking to a character
 - WHEN the player starts a conversation
@@ -41,6 +41,13 @@ While the player is in a conversation, and while a cutscene's lines go between t
 #### Scenario: A cutscene exchange
 - WHEN a cutscene has the player say a line that a character answers
 - THEN the view is close up from that line until the exchange ends, then goes back to the room
+
+### Requirement: Close-up movement
+The view SHALL move into and out of a close-up over about a second, and while held SHALL sway only a little with the characters' idle movement.
+
+#### Scenario: Holding a close-up
+- WHEN the characters move about while the close-up is held
+- THEN the view follows them only a small part of the way
 
 ### Requirement: Conversation goals
 A conversation MAY have a goal (such as getting past the bouncer). The suggested replies SHALL lean further towards the goal the more the player tries: at first none of the three reaches it, later one does, eventually all three do. A clever typed reply MAY reach the goal at any time.
