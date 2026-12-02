@@ -353,6 +353,13 @@
           }
         },
         {
+          "move": "player",
+          "to": {
+            "x": 300,
+            "y": 600
+          }
+        },
+        {
           "wait": 1500
         },
         {
@@ -374,6 +381,9 @@
         },
         {
           "say": "Punland! Finally here! Now to become a star!"
+        },
+        {
+          "wait": 300
         },
         {
           "addGoal": "become-star"
