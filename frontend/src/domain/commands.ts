@@ -4,10 +4,10 @@ import type { Speaker } from './state';
 
 /** Everything the player does (docs/ARCHITECTURE.md, section 4). */
 export type Command =
-  /** A floor click; the rules clamp it to the floor. */
-  | { type: 'walk'; to: FloorPoint }
+  /** A floor click; the rules clamp it to the floor. `run` on a double click. */
+  | { type: 'walk'; to: FloorPoint; run?: boolean }
   /** Walks to the hotspot, then runs its interaction, or uses the selected item on it. */
-  | { type: 'activate'; hotspot: string }
+  | { type: 'activate'; hotspot: string; run?: boolean }
   | { type: 'select'; item: string | null }
   /** The selected `item` used on another carried item, `on`; with no use for the two, `on` is selected instead. */
   | { type: 'combine'; item: string; on: string }
@@ -24,7 +24,12 @@ export type Command =
   /** Advances walking and a `wait`: runs what the walk was for on arrival, and what the wait held back once it is over. */
   | { type: 'tick'; dtMs: number }
   /** From the dialogue panel, when a reply reaches the conversation's goal. */
-  | { type: 'dialogueResult'; character: string; goalReached: boolean };
+  | { type: 'dialogueResult'; character: string; goalReached: boolean }
+  /**
+   * Skips the line up ("."): the line's own time in a cutscene is cut short, and every queue
+   * showing lines moves on to the next (`skipped`).
+   */
+  | { type: 'skip' };
 
 /** What changed, for the renderer, the UI and autosave. */
 export type GameEvent =
@@ -34,6 +39,8 @@ export type GameEvent =
   | { type: 'arrived' }
   | { type: 'said'; line: string; by: Speaker }
   | { type: 'hushed' }
+  /** The line up was skipped: show the next one now. */
+  | { type: 'skipped' }
   | { type: 'pickedUp'; item: string; hotspot: string }
   /** The selected item was used on the hotspot: one of its `use` interactions took it. */
   | { type: 'used'; item: string; hotspot: string }

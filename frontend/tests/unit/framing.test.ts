@@ -100,13 +100,25 @@ describe('close-ups', () => {
     expect(closeUps()).toEqual(['busker', null]);
   });
 
-  it('stays on the room for lines said on a click, which still takes clicks', async () => {
+  it('closes up on an exchange said on a click, and goes back once its lines are over', async () => {
     await start({ ...newGame(content), room: 'pub' });
     game.dispatch({ type: 'activate', hotspot: 'busker' });
     await walk();
+    expect(closeUps()).toEqual(['busker']);
     await vi.advanceTimersByTimeAsync(speechMs('Evening.') + speechMs('Any requests?') + speechMs('Not tonight.'));
     renderer.step(16);
-    expect(closeUps()).toEqual([]);
+    expect(closeUps()).toEqual(['busker', null]);
+  });
+
+  it('moves on to the next line when one is skipped', async () => {
+    await start({ ...newGame(content), room: 'pub' });
+    game.dispatch({ type: 'activate', hotspot: 'busker' });
+    await walk();
+    game.dispatch({ type: 'skip' });
+    game.dispatch({ type: 'skip' });
+    game.dispatch({ type: 'skip' });
+    renderer.step(16);
+    expect(closeUps()).toEqual(['busker', null]);
   });
 
   it('stays on the room for a line of the player alone', async () => {

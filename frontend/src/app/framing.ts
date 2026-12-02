@@ -9,7 +9,7 @@ import type { GameSession } from './session';
  *
  * - In a conversation, the close-up is on the character talked to, from its start until the
  *   player walks, the room changes or the player leaves it (`conversationLeft`).
- * - In a cutscene (not lines said on a click, which the player may click on through), lines
+ * - In an exchange, a cutscene's or a click's (picking goes through the close-up), lines
  *   are up in turn, as the speech line shows them. A line of a character in
  *   the room puts the close-up on them, and so does a line of the player's answered by one of
  *   theirs: the line waiting after it, or the next effect of the cutscene. A line of the player's
@@ -49,8 +49,7 @@ export function frameShots(
 
   const lines = createLineQueue((line, next) => {
     lineUp = line !== null;
-    // Only a cutscene's lines: a click's lines are said while the player may click on.
-    if (!line || (partner === null && !session.state.cue)) over();
+    if (!line) over();
     else if (line.by !== 'player') partner = hotspotOf(line.by);
     else if (partner === null) {
       const by = answeredBy(next);
@@ -66,6 +65,9 @@ export function frameShots(
         return;
       case 'hushed':
         lines.hush();
+        return;
+      case 'skipped':
+        lines.skip();
         return;
       case 'conversationStarted':
         talker = hotspotOf(event.character);

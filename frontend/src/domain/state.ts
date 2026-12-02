@@ -51,11 +51,15 @@ export interface GameState {
   /** Where a `goBack` effect returns to: where the player last left a room by `goTo` or `goBack`. */
   back: Place | null;
   selected: string | null;
-  /** Where the player is walking, and what happens on arrival: `hotspot`'s interaction, or using `item` on it. */
-  walk: { target: FloorPoint; then: { hotspot: string; item: string | null } | null } | null;
+  /**
+   * Where the player is walking, and what happens on arrival: `hotspot`'s interaction, or using
+   * `item` on it; `run` on a double click, at RUN_SPEED.
+   */
+  walk: { target: FloorPoint; then: { hotspot: string; item: string | null } | null; run?: true } | null;
   saying: { line: string; by: Speaker } | null;
   /** A `wait` effect counting down: then the rest of its effects run, as an interaction with `hotspot` if it is set. */
-  cue: { ms: number; effects: Effect[]; hotspot: string | null } | null;
+  /** A wait under way, and the effects after it; `line` when it holds a line up, which "." may skip. */
+  cue: { ms: number; effects: Effect[]; hotspot: string | null; line?: true } | null;
 }
 
 /** A new game: the start room's start point, carrying the start items, in the first act with the start stats. */

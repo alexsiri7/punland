@@ -41,6 +41,7 @@ export function createMirror(container: HTMLElement, session: GameSession): View
     if (event.type === 'moved') place(event.at);
     else if (event.type === 'said') lines.say(event.line, event.by);
     else if (event.type === 'hushed') lines.hush();
+    else if (event.type === 'skipped') lines.skip();
     else if (event.type === 'actStarted') data.act = event.act;
     else if (event.type === 'entityMoved') moved();
   });

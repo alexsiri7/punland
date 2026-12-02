@@ -13,6 +13,8 @@ export interface LineQueue {
   say(text: string, by: Speaker): void;
   /** Ends the line up and drops the ones waiting. */
   hush(): void;
+  /** Ends the line up, and shows the next one waiting now. */
+  skip(): void;
 }
 
 /**
@@ -39,6 +41,11 @@ export function createLineQueue(show: (line: SpokenLine | null, next?: SpokenLin
       waiting.length = 0;
       up = false;
       show(null);
+    },
+    skip() {
+      if (!up) return;
+      clearTimeout(timer);
+      next();
     },
   };
 }
@@ -94,6 +101,7 @@ export function createSpeech(doc: Document, session: Session, renderer: Pick<Ren
   session.subscribe((event) => {
     if (event.type === 'said' && drawn) queue.say(event.line, event.by);
     else if (event.type === 'hushed') queue.hush();
+    else if (event.type === 'skipped') queue.skip();
     else if (event.type === 'roomChanged') drawn = false;
   });
   return {

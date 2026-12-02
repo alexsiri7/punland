@@ -3,6 +3,8 @@ import type { AnimationName } from '../renderer';
 
 /** Seconds one clip takes to cross-fade into the next. */
 const FADE_S = 0.15;
+/** How much faster `walk` plays for a model with no `run` clip. */
+const RUN_PACE = 1.8;
 /** The asset contract's clips that play once; the rest loop. */
 const ONCE: ReadonlySet<string> = new Set<AnimationName>(['pickup', 'use']);
 
@@ -21,10 +23,11 @@ export class Actor {
    * required); a model with neither stays as it is.
    */
   play(name: AnimationName): void {
-    const clip =
-      AnimationClip.findByName(this.object.animations, name) ?? AnimationClip.findByName(this.object.animations, 'idle');
+    const find = (clip: string) => AnimationClip.findByName(this.object.animations, clip);
+    const clip = find(name) ?? (name === 'run' ? find('walk') : null) ?? find('idle');
     if (!clip) return;
     const action = this.mixer.clipAction(clip);
+    action.timeScale = name === 'run' && clip.name === 'walk' ? RUN_PACE : 1;
     if (action === this.current) return;
     action.reset();
     if (ONCE.has(clip.name)) {

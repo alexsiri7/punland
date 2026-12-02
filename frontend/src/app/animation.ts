@@ -34,7 +34,7 @@ export function animate(
     clearTimeout(timer);
     const now = Date.now();
     if (once && once.until <= now) once = null;
-    const clip: AnimationName = walking ? 'walk' : once ? once.clip : talking ? 'talk' : 'idle';
+    const clip: AnimationName = walking ? (session.state.walk?.run ? 'run' : 'walk') : once ? once.clip : talking ? 'talk' : 'idle';
     if (clip !== playing) {
       playing = clip;
       play('player', clip);
@@ -86,6 +86,9 @@ export function animate(
         return;
       case 'hushed':
         lines.hush();
+        return;
+      case 'skipped':
+        lines.skip();
         return;
       case 'pickedUp':
         once = { clip: 'pickup', until: Date.now() + ONCE_MS };
