@@ -220,7 +220,25 @@ test("A bundle's characters talk from its sheets", async ({ page }) => {
   await clickHotspot(page, /keeper/i);
   await expect(conversation(page)).toHaveAccessibleName('Keeper');
   await expect(conversation(page)).toContainText('Mind the lamp.');
-  expect(asked).toEqual([{ game: 'lighthouse', character: 'keeper', reply: null, carrying: [] }]);
+  expect(asked).toEqual([
+    {
+      game: 'lighthouse',
+      character: 'keeper',
+      reply: null,
+      carrying: [],
+      state: {
+        act: 'one',
+        carrying: [],
+        flags: {},
+        gathered: [],
+        goals: [],
+        picked_up: [],
+        stats: {},
+        visited: ['jetty'],
+        world: 'island',
+      },
+    },
+  ]);
 });
 
 test('A save from another game', async ({ page }) => {

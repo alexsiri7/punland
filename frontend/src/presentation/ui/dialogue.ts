@@ -1,13 +1,14 @@
-import type { DialogueTurn } from '../../domain';
+import type { DialogueTurn, GameFacts } from '../../domain';
 import type { Session } from '../session';
 
 /** The backend's side of a conversation (services/dialogue.ts). */
 export interface DialogueBackend {
   /**
    * The character's answer to `reply`, or its opening line for null; null when there is no answer.
-   * `carrying`, the items the cat carries, is what the character's brief may depend on.
+   * `carrying`, the items the cat carries, and `facts`, the rest of the game's state, are what the
+   * character's brief may depend on.
    */
-  turn(character: string, reply: string | null, carrying: readonly string[]): Promise<DialogueTurn | null>;
+  turn(character: string, reply: string | null, carrying: readonly string[], facts?: GameFacts): Promise<DialogueTurn | null>;
 }
 
 export interface DialoguePanel {
@@ -109,7 +110,19 @@ export function createDialoguePanel(
     options.replaceChildren();
     field.disabled = true;
     send.disabled = true;
-    const turn = await backend.turn(character, text, session.state.inventory.carried);
+    const { state } = session;
+    const facts: GameFacts = {
+      carrying: [...state.inventory.carried],
+      picked_up: [...state.inventory.pickedUp],
+      gathered: [...state.journey.gathered],
+      flags: { ...state.flags },
+      stats: { ...state.stats },
+      act: state.act,
+      goals: [...state.goals],
+      visited: [...state.visited],
+      world: session.content.rooms[state.room]?.world ?? null,
+    };
+    const turn = await backend.turn(character, text, state.inventory.carried, facts);
     if (asked === conversation) answered(turn);
   };
 

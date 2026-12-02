@@ -1,0 +1,68 @@
+"""The engine's conditions over a turn's facts, and a sheet's lines that hold under them."""
+
+from punland_api.characters import Brief, Character, MustSay, character_from
+from punland_api.conversation import Conversation, prepare
+from punland_api.facts import GameFacts, holds
+
+FACTS = GameFacts(
+    carrying=["guitar"],
+    picked_up=["map"],
+    gathered=["same-song"],
+    flags={"talked": True, "coach": "gone"},
+    stats={"followers": 10},
+    act="1",
+    goals=["working-guitar"],
+    visited=["pub"],
+    world="street",
+)
+
+
+def test_each_condition_as_the_engine_reads_it() -> None:
+    assert holds(FACTS, {"has": "guitar"}) and not holds(FACTS, {"has": "map"})
+    assert holds(FACTS, {"pickedUp": "map"})
+    assert holds(FACTS, {"gathered": "same-song"})
+    assert holds(FACTS, {"flag": "talked"}) and holds(FACTS, {"flag": "coach", "is": "gone"})
+    assert not holds(FACTS, {"flag": "coach"}) and not holds(FACTS, {"flag": "unset"})
+    assert holds(FACTS, {"stat": "followers", "atLeast": 10})
+    assert not holds(FACTS, {"stat": "followers", "atLeast": 11})
+    assert holds(FACTS, {"act": "1"}) and holds(FACTS, {"goal": "working-guitar"})
+    assert holds(FACTS, {"visited": "pub"}) and holds(FACTS, {"world": "street"})
+    assert holds(FACTS, {"not": {"has": "map"}})
+    assert not holds(FACTS, {"shown": "anything"}) and not holds(FACTS, {})
+
+
+SHERYL = Character(
+    id="sheryl-caw",
+    name="Sheryl Caw",
+    sheet="You are Sheryl.",
+    canned="Caw.",
+    goal=None,
+    brief=(
+        Brief("The cat's guitar works now: you heard it.", when=({"goal": "working-guitar"},)),
+        Brief("The cat's guitar is broken.", when=({"not": {"goal": "working-guitar"}},)),
+    ),
+    must_say=(MustSay("Play me something.", when=({"has": "guitar"},)),),
+)
+
+
+def test_lines_hold_only_while_their_conditions_do() -> None:
+    fixed = prepare(SHERYL, Conversation(), None, facts=FACTS).messages[0]["content"]
+    assert "Right now: The cat's guitar works now" in fixed
+    assert "is broken" not in fixed
+    assert "Play me something." in fixed
+    broken = prepare(SHERYL, Conversation(), None, facts=GameFacts()).messages[0]["content"]
+    assert "Right now: The cat's guitar is broken." in broken
+    assert "works now" not in broken and "Play me something." not in broken
+
+
+def test_a_sheet_reads_brief_and_when() -> None:
+    sheet = {
+        "name": "Sheryl",
+        "sheet": "You are Sheryl.",
+        "canned": "Caw.",
+        "brief": [{"line": "It works.", "when": [{"goal": "working-guitar"}]}],
+        "must_say": [{"line": "Play.", "when": [{"has": "guitar"}]}],
+    }
+    read = character_from(sheet, "sheryl-caw", "sheryl.json")
+    assert read.brief == (Brief("It works.", ({"goal": "working-guitar"},)),)
+    assert read.must_say == (MustSay("Play.", when=({"has": "guitar"},)),)

@@ -1,0 +1,71 @@
+"""What the game says about the player's game with each turn, for a character's lines that hold
+only under conditions (dialogue spec, "What the character knows now").
+
+The conditions are the engine's (frontend/src/rules/apply.ts `holds`), as content writes them:
+has, pickedUp, gathered, flag (with an optional `is`), stat (atLeast), act, goal, visited, world
+and not. The facts come from the player's browser, so they choose only among the lines a sheet
+already has: a forged request can turn an authored line on or off, never add one.
+"""
+
+from typing import Annotated
+
+from pydantic import BaseModel, Field, field_validator
+
+Id = Annotated[str, Field(max_length=64)]
+FlagValue = bool | int | float | Annotated[str, Field(max_length=64)]
+MANY = 200
+
+
+class GameFacts(BaseModel):
+    carrying: list[Id] = Field(default_factory=list, max_length=MANY)
+    picked_up: list[Id] = Field(default_factory=list, max_length=MANY)
+    gathered: list[Id] = Field(default_factory=list, max_length=MANY)
+    flags: dict[Id, FlagValue] = Field(default_factory=dict)
+    stats: dict[Id, float] = Field(default_factory=dict)
+    act: Id | None = None
+    # The reached goals of the current act.
+    goals: list[Id] = Field(default_factory=list, max_length=MANY)
+    visited: list[Id] = Field(default_factory=list, max_length=MANY)
+    world: Id | None = None
+
+    @field_validator("flags", "stats")
+    @classmethod
+    def _not_too_many(cls, value: dict) -> dict:
+        if len(value) > MANY:
+            raise ValueError(f"at most {MANY} entries")
+        return value
+
+
+def holds(facts: GameFacts, condition: object) -> bool:
+    """Whether one condition holds; one this backend doesn't know never does."""
+    if not isinstance(condition, dict) or len(condition) == 0:
+        return False
+    if "has" in condition:
+        return condition["has"] in facts.carrying
+    if "pickedUp" in condition:
+        return condition["pickedUp"] in facts.picked_up
+    if "gathered" in condition:
+        return condition["gathered"] in facts.gathered
+    if "flag" in condition:
+        flag = condition["flag"]
+        return flag in facts.flags and facts.flags[flag] == condition.get("is", True)
+    if "stat" in condition:
+        at_least = condition.get("atLeast")
+        if not isinstance(at_least, (int, float)):
+            return False
+        return facts.stats.get(condition["stat"], 0) >= at_least
+    if "act" in condition:
+        return facts.act == condition["act"]
+    if "goal" in condition:
+        return condition["goal"] in facts.goals
+    if "visited" in condition:
+        return condition["visited"] in facts.visited
+    if "world" in condition:
+        return facts.world == condition["world"]
+    if "not" in condition:
+        return not holds(facts, condition["not"])
+    return False
+
+
+def all_hold(facts: GameFacts, conditions: tuple[dict, ...]) -> bool:
+    return all(holds(facts, c) for c in conditions)

@@ -28,6 +28,22 @@ describe('BackendDialogue', () => {
     ]);
   });
 
+  it("sends the game's state with the turn, for the character's lines that hold under conditions", async () => {
+    let body = '';
+    const dialogue = new BackendDialogue({
+      game: null,
+      base: '',
+      player: 'p1',
+      fetch: async (_url, init) => {
+        body = String(init?.body);
+        return new Response(JSON.stringify(turn), { status: 200 });
+      },
+    });
+    const facts = { carrying: ['guitar'], picked_up: [], gathered: [], flags: { met: true }, stats: {}, act: '1', goals: ['working-guitar'], visited: ['pub'], world: 'street' };
+    await dialogue.turn('sheryl-caw', null, ['guitar'], facts);
+    expect(JSON.parse(body)).toMatchObject({ character: 'sheryl-caw', carrying: ['guitar'], state: facts });
+  });
+
   it('answers null when the backend is down, refuses or answers something else', async () => {
     const answering = (respond: () => Promise<Response>) =>
       new BackendDialogue({ game: null, base: '', player: 'p1', fetch: respond }).turn('bartender', 'Hi.', []);

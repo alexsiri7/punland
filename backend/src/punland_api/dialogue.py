@@ -20,6 +20,7 @@ from .bundles import GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
 from .characters import TUNE_STORY, Character
 from .conversation import Option, Outcome, canned, conclude, parse_answer, prepare
 from .dialogue_store import DialogueStore, TurnAllowance
+from .facts import GameFacts
 from .model import Model
 
 REPLY_MAX = 300
@@ -43,6 +44,9 @@ class TurnRequest(BaseModel):
     carrying: list[Annotated[str, Field(max_length=40)]] = Field(
         default_factory=list, max_length=20
     )
+    # What the game says about the player's game, for lines that hold only under conditions;
+    # a game that sends none has only `carrying`.
+    state: GameFacts | None = None
     # A game played straight from Annie: its sheets come from that project's export.
     annie: AnnieRef | None = None
 
@@ -95,7 +99,7 @@ def router(
         )
         async with store.lock(player, key):
             conv = await store.get(player, key)
-            prompt = prepare(character, conv, body.reply, frozenset(body.carrying))
+            prompt = prepare(character, conv, body.reply, frozenset(body.carrying), body.state)
             try:
                 answer = parse_answer(await model(prompt.messages), opening=body.reply is None)
             except Exception as exc:

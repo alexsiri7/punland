@@ -3,7 +3,7 @@
 // unavailable or the player's turn limit is reached. Keyed by the anonymous player id and the
 // game being played; the backend reads every game's character sheets itself, so none is ever sent.
 
-import type { DialogueTurn } from '../domain';
+import type { DialogueTurn, GameFacts } from '../domain';
 import { apiBase } from './api';
 import { playerId } from './player';
 
@@ -53,12 +53,19 @@ export class BackendDialogue {
    * The character's answer to `reply`, or its opening line when `reply` is null, to a cat carrying
    * `carrying`. Null when the backend can't be reached, refuses, or answers with something else.
    */
-  async turn(character: string, reply: string | null, carrying: readonly string[]): Promise<DialogueTurn | null> {
+  async turn(character: string, reply: string | null, carrying: readonly string[], facts?: GameFacts): Promise<DialogueTurn | null> {
     try {
       const res = await this.options.fetch(`${this.options.base}/dialogue/turn`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Player-Id': this.options.player },
-        body: JSON.stringify({ game: this.options.game, character, reply, carrying, ...(this.options.annie ? { annie: this.options.annie } : {}) }),
+        body: JSON.stringify({
+          game: this.options.game,
+          character,
+          reply,
+          carrying,
+          ...(facts ? { state: facts } : {}),
+          ...(this.options.annie ? { annie: this.options.annie } : {}),
+        }),
       });
       if (!res.ok) return null;
       const turn: unknown = await res.json();

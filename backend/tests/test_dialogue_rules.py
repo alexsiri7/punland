@@ -255,6 +255,16 @@ def test_carrying_is_limited() -> None:
     assert client.post("/dialogue/turn", headers=headers, json=too_long).status_code == 422
 
 
+def test_the_game_state_is_taken_and_limited() -> None:
+    client = TestClient(create_app(Settings(), model=ScriptedModel(answer())))
+    headers = {"X-Player-Id": "6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94"}
+    state = {"carrying": ["map"], "flags": {"arrived": True}, "act": "1", "goals": []}
+    ok = {"character": "cop", "state": state}
+    assert client.post("/dialogue/turn", headers=headers, json=ok).status_code == 200
+    many_flags = {"character": "cop", "state": {"flags": {f"f{i}": True for i in range(201)}}}
+    assert client.post("/dialogue/turn", headers=headers, json=many_flags).status_code == 422
+
+
 @pytest.fixture
 def database(tmp_path: Path) -> Settings:
     return Settings(database_url=f"sqlite:///{tmp_path}/punland.db")

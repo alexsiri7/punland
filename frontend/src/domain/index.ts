@@ -1,5 +1,5 @@
 export type { Command, GameEvent } from './commands';
-export type { DialogueTurn } from './dialogue';
+export type { DialogueTurn, GameFacts } from './dialogue';
 export {
   type Act,
   type ActId,
