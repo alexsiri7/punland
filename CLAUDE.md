@@ -56,7 +56,7 @@ CI (`.github/workflows/ci.yml`) runs all of the above plus a Docker build of the
 ```
 frontend/
   index.html            title screen markup (Tune Story, New game, Continue); loads src/app/main.ts
-  src/domain/           pure model: floor geometry (FloorPoint, walking on a convex floor), content types (content.ts),
+  src/domain/           pure model: floor geometry (FloorPoint, walking round a floor's dents), content types (content.ts),
                         GameState and newGame (state.ts), Command and GameEvent (commands.ts), SaveGame with toSave/fromSave
                         (save.ts), inventory/journey save state, DialogueTurn (dialogue.ts); index.ts exports it all
   src/rules/            pure rules: apply(content, state, command) -> {state, events}, running interactions; isPresent

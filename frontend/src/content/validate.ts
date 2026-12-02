@@ -17,7 +17,7 @@ import {
   type Item,
   type ItemId,
   insidePolygon,
-  isConvex,
+  isSimplePolygon,
   type ObjectId,
   type Reaction,
   type Room,
@@ -297,8 +297,8 @@ function readRoom(room: Field, everywhere: Known): Room {
   const name = place.get('name').text();
   const hint = named(room.get('hint').string(), everywhere);
   const floor = room.get('walkable').checked((field) => field.list((point) => point.point()));
-  if (floor && !isConvex(floor)) room.get('walkable').problem('must be a convex polygon of at least 3 points');
-  const walkable = floor && isConvex(floor) ? floor : undefined;
+  if (floor && !isSimplePolygon(floor)) room.get('walkable').problem('must be a polygon of at least 3 points whose edges do not cross');
+  const walkable = floor && isSimplePolygon(floor) ? floor : undefined;
   const onFloor = (field: Field): FloorPoint => {
     const point = field.checked((f) => f.point());
     if (point && walkable && !insidePolygon(point, walkable)) field.problem("is not on the room's floor");
@@ -564,7 +564,7 @@ function checkExits(field: Field, room: Room, rooms: Readonly<Record<string, Roo
         if (known.world.has(room.world) && known.world.has(to.world) && to.world !== room.world) {
           at.get('goTo').problem('is a room in another world; worlds are entered from the switcher');
         }
-        if (effect.at && isConvex(to.walkable) && !insidePolygon(effect.at, to.walkable)) {
+        if (effect.at && isSimplePolygon(to.walkable) && !insidePolygon(effect.at, to.walkable)) {
           at.get('at').problem(`is not on the floor of "${effect.goTo}"`);
         }
       }

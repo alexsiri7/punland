@@ -167,11 +167,11 @@ describe('content validation', () => {
       message: /must be "player"/,
     },
     {
-      problem: 'a floor that is not convex',
+      problem: 'a floor whose edges cross',
       file: OPENING,
-      edit: (room) => room.walkable.splice(2, 0, { x: 800, y: 560 }),
+      edit: (room) => room.walkable.splice(1, 2, room.walkable[2], room.walkable[1]),
       field: 'walkable',
-      message: /convex/,
+      message: /edges do not cross/,
     },
     {
       problem: 'a room without a model',

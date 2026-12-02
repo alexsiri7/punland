@@ -10,6 +10,7 @@ import {
   type Hotspot,
   type Interaction,
   nearestWalkable,
+  walkPath,
   type Place,
   type Room,
   type Speaker,
@@ -160,16 +161,23 @@ function walkOn(
   dtMs: number,
   events: GameEvent[],
 ): GameState {
-  const dx = walk.target.x - state.at.x;
-  const dy = walk.target.y - state.at.y;
-  const left = Math.hypot(dx, dy);
-  const step = (WALK_SPEED * dtMs) / 1000;
-  if (left > step) {
-    const at = { x: state.at.x + (dx * step) / left, y: state.at.y + (dy * step) / left };
-    events.push({ type: 'moved', at });
-    return { ...state, at };
+  // Round the floor's dents: straight to each corner of the way in turn, as far as this tick goes.
+  const floor = roomOf(content, state.room).walkable;
+  let at = state.at;
+  let step = (WALK_SPEED * dtMs) / 1000;
+  for (const corner of walkPath(at, walk.target, floor)) {
+    const dx = corner.x - at.x;
+    const dy = corner.y - at.y;
+    const left = Math.hypot(dx, dy);
+    if (left > step) {
+      at = { x: at.x + (dx * step) / left, y: at.y + (dy * step) / left };
+      events.push({ type: 'moved', at });
+      return { ...state, at };
+    }
+    at = corner;
+    step -= left;
   }
-  const at = { ...walk.target };
+  at = { ...walk.target };
   events.push({ type: 'moved', at }, { type: 'arrived' });
   const arrived = { ...state, at, walk: null };
   if (!walk.then) return arrived;

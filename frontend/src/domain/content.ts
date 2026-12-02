@@ -264,7 +264,7 @@ export interface Room {
   hint: string;
   /** Where the player stands on arriving, unless the exit says otherwise. */
   start: FloorPoint;
-  /** The floor, a convex polygon: the player walks in straight lines inside it. */
+  /** The floor, a polygon whose edges don't cross: the player walks in straight lines inside it, round its dents. */
   walkable: FloorPoint[];
   hotspots: Hotspot[];
   /**
