@@ -171,15 +171,15 @@ test("Act 1's goals", async ({ page }) => {
   await arrive(page);
   const goals = page.getByRole('list', { name: 'Goals' }).getByRole('checkbox');
   await expect(goal(page, goalNamed('arrival'))).toBeChecked();
-  for (const id of ['become-star', 'go-crows']) await expect(goal(page, goalNamed(id))).not.toBeChecked();
-  await expect(goals).toHaveCount(3);
+  for (const id of ['become-star', 'go-crows', 'first-show']) await expect(goal(page, goalNamed(id))).not.toBeChecked();
+  await expect(goals).toHaveCount(4);
 
   await stubDialogue(page, () => ({ line: 'Caw?', options: [], goal_reached: false, ended: false }));
   await toOutsidePub(page);
   await enterPub(page);
   await expect(goal(page, goalNamed('go-crows'))).toBeChecked();
   await expect(goal(page, goalNamed('play-crows'))).not.toBeChecked();
-  await expect(goals).toHaveCount(5);
+  await expect(goals).toHaveCount(6);
   await clickHotspot(page, content.sherylCaw);
   await skipCrowsExplaining(page);
   await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
@@ -188,7 +188,7 @@ test("Act 1's goals", async ({ page }) => {
   for (const id of ['convince-sheryl', 'convince-edgar', 'convince-russell', ...conditions]) {
     await expect(goal(page, goalNamed(id))).not.toBeChecked();
   }
-  await expect(goals).toHaveCount(12);
+  await expect(goals).toHaveCount(13);
   await expect(goal(page, /late slot|open mic/i)).toHaveCount(0);
 });
 
@@ -196,7 +196,7 @@ test('A working guitar', async ({ page }) => {
   // Requirement: Act 1: the first show. The dog buys the last string at the music shop; the
   // Mayor gives the cat a string from her mane, which mends the broken guitar; shown the
   // working guitar, the first crow agrees.
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   // The bartender's lead to the Mayor (needing Russell Caw met first) and the three crows'
   // leave to go back out the pub door are prerequisites of their own puzzles, not this one.
   await seedSave(page, {
@@ -337,6 +337,7 @@ test('Reaching the last act', async ({ page }) => {
 });
 
 test('A goal tree that grows', async ({ page }) => {
+  test.slow(); // each look's line is skipped before the next click
   // Requirement: The goals panel. Hidden goals show only once added, as an indented tree under
   // their parent; reaching a parent's last child reaches the parent, which folds into one ticked
   // line, and the chain is announced once, by its highest goal.
