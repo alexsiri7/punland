@@ -13,13 +13,6 @@ Talking to a character SHALL show an AI-written line from that character, in cha
 - WHEN the player talks to a character
 - THEN the character says an improvised line that fits who they are
 
-### Requirement: The cat speaks first
-A conversation SHALL open with a line of the cat's, written by the AI for the character and the conversation so far, and the character's answer to it; the cat's line SHALL be shown as what it said. If the AI writes no opening line for the cat, the character's line SHALL open the conversation alone.
-
-#### Scenario: Walking up to a character
-- WHEN the player starts a conversation
-- THEN the cat's opening line shows, then the character answers it
-
 ### Requirement: Three options or your own
 Each turn SHALL offer three suggested replies and a box of several lines to type a reply of the player's own: Enter sends it, Shift+Enter starts a new line.
 
