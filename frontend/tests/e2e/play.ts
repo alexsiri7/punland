@@ -210,8 +210,6 @@ export async function toOutsidePub(page: Page): Promise<void> {
   }
   await clickHotspot(page, content.cop);
   await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
-  // The cop's lines are in close-up: let them finish, so the camera is back on the room.
-  await expect(game(page)).toHaveAttribute('data-say', '', { timeout: 20_000 });
   await clickHotspot(page, content.upTheRoad);
   try {
     await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 5_000 });
@@ -265,21 +263,20 @@ export async function pointAtHotspot(page: Page, name: string | RegExp): Promise
 
 /** Clicks the room where a hotspot is drawn. */
 export async function clickHotspot(page: Page, name: string | RegExp): Promise<void> {
-  const at = await steadyCentre(page, name);
+  // Lines in close-up move the room's hotspots: skip them and let the camera come back first.
+  if (await game(page).getAttribute('data-close-up')) await skipLines(page);
+  const at = await hotspotCentre(page, name);
   await page.mouse.click(at.x, at.y);
 }
 
-/** Where a hotspot is drawn once the camera holds still: a close-up eases in and out. */
-async function steadyCentre(page: Page, name: string | RegExp): Promise<{ x: number; y: number }> {
-  let at = await hotspotCentre(page, name);
-  // A held close-up sways a little, so "still" allows a few pixels, and the wait is short.
-  for (let i = 0; i < 8; i++) {
+/** Skips the lines up with ".", then waits for the close-up to ease back to the room. */
+export async function skipLines(page: Page): Promise<void> {
+  for (let i = 0; i < 30 && (await game(page).getAttribute('data-say')) !== ''; i++) {
+    await page.keyboard.press('.');
     await page.waitForTimeout(100);
-    const now = await hotspotCentre(page, name);
-    if (Math.hypot(now.x - at.x, now.y - at.y) < 4) return now;
-    at = now;
   }
-  return at;
+  await expect(game(page)).toHaveAttribute('data-say', '');
+  await page.waitForTimeout(1_500);
 }
 
 /** The colour the canvas shows at scene pixels, read from a 1 x 1 screenshot. */

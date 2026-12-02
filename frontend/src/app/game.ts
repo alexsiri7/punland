@@ -58,7 +58,11 @@ export async function playGame(
     renderer.play(who, clip);
     if (who === 'player') mirror.playerAnimation(clip);
   });
-  const shots = frameShots(session, (hotspot) => renderer.setCloseUp(hotspot));
+  const shots = frameShots(session, (hotspot) => {
+    renderer.setCloseUp(hotspot);
+    // data-close-up: the hotspot the room is drawn close up on, for tests to wait on.
+    container.dataset.closeUp = hotspot ?? '';
+  });
   session.subscribe((event) => {
     if (event.type === 'zoomed') renderer.setZoom(event.hotspot);
   });
