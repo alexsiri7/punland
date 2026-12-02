@@ -11,7 +11,7 @@ DEFAULT_ORIGINS = (
     "https://punland-dev.pages.dev",
 )
 DEFAULT_ORIGIN_REGEX = r"https://[a-z0-9-]+\.punland\.pages\.dev"
-DEFAULT_DIALOGUE_MODEL = "anthropic/claude-haiku-4-5"
+DEFAULT_DIALOGUE_MODEL = "anthropic/claude-haiku-5-5"
 LOCAL_ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173")
 
 
