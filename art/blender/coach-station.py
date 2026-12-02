@@ -1,7 +1,6 @@
 """The coach station, where the coach drops the cat off in Punland: Act 1 starts here, with the
 Arrival. docs/design/rooms/coach-station.svg is the layout: the coach bays under the dark canopy
-held up by its pillars, the departures board, the lit exit with the stand of free maps by it, and
-the signpost up the road to The Three Crows. story/CANON.md (Places, and the Arrival) describes it.
+held up by its pillars, the departures board, the lit exit up the road to The Three Crows, with the stand of free maps by it. story/CANON.md (Places, and the Arrival) describes it.
 
     blender -b --factory-startup --python art/blender/coach-station.py -- \\
         --out frontend/public/models/scenes/coach-station.glb \\
@@ -542,7 +541,6 @@ def main() -> None:
     station.exit()
     station.board()
     station.map_stand()
-    station.road_signpost()
     room.camera()
     export_glb(os.path.abspath(args.out), cameras=True)
     if args.previews:
@@ -2425,7 +2423,7 @@ class CoachStation:
         add_beveled_box(body, (wx0, wy0, wall + 0.078), (wx1, wy1, wall + 0.108), "fascia", bevel=0.008)
         for by_bar in (wy0 + 0.014, wy1 - 0.014):
             add_beveled_box(body, (wx0 + 0.02, by_bar - 0.006, wall + 0.100), (wx1 - 0.02, by_bar + 0.006, wall + 0.114), "brass", bevel=0.0)
-        room.sign(
+        way_out = room.sign(
             "way-out",
             "WAY OUT",
             "sign-gold",
@@ -2433,9 +2431,10 @@ class CoachStation:
             tuple(lens.at(x + w / 2, y - 28, wall + 0.116)),
             spacing=1.4,
         )
-        self._finish("exit-portal")
+        # The way out is the exit up the road to The Three Crows: the content's `road` hotspot.
+        room.hotspot("road", self.building.finish("exit-portal"), way_out)
 
-    # --- Hero Hotspots: `hit_board`, `hit_map-stand`, `hit_road`. ------------------------------
+    # --- Hero Hotspots: `hit_board`, `hit_map-stand`; the exit is `hit_road`. ------------------
 
     def board(self) -> None:
         """`hit_board`: sculpted Art-Deco split-flap departures cabinet, stepped racing-green
@@ -2743,162 +2742,6 @@ class CoachStation:
         add_extrude_xy(stand, comp_dia, foot - 0.010, foot + 0.003, "sign-gold", bevel=0.001)
 
         room.hotspot("map-stand", stand.finish("map-stand"), heading)
-
-    def road_signpost(self) -> None:
-        """`hit_road`: bespoke sculpted Victorian/Art-Deco cast-iron wayfinding bollard totem
-        pointing up the road to The Three Crows (`PUB ->`) — chamfered stepped pedestal base,
-        fluted racing-green column with brass Art-Deco inlay, sculpted hooded sign crown with
-        peaked cap & brass-ringed acorn spire. Preserves exact `hit_road` baseline bounds."""
-        room, lens = self.room, self.lens
-        post = room.body()
-        front = lens.depth_at(544)
-        x0 = lens.at(1150, 544, front).x
-        x1 = lens.at(1206, 544, front).x
-        cx = (x0 + x1) * 0.5
-        hw = (x1 - x0) * 0.5
-        cz = front - 0.072
-        top_y = lens.at(1178, 391, front).y  # finial crown lands cleanly right at baseline y=381!
-
-        # Stepped chamfered cast-iron plinth base resting cleanly on y = 0
-        base_b = rounded_rect_m(cx - hw - 0.016, cz - 0.092, cx + hw + 0.016, cz + 0.092, 0.026, steps=3)
-        base_t = rounded_rect_m(cx - hw - 0.006, cz - 0.082, cx + hw + 0.006, cz + 0.082, 0.024, steps=3)
-        add_loft(
-            post,
-            [[(px, 0.0, pz) for px, pz in base_b], [(px, 0.064, pz) for px, pz in base_t]],
-            "iron-dark",
-            cap_start=True,
-            cap_end=True,
-            smooth=False,
-        )
-        # Stepped brass base ring + lower racing-green pedestal collar
-        col_plinth = rounded_rect_m(cx - hw, cz - 0.078, cx + hw, cz + 0.078, 0.024, steps=3)
-        add_loft(
-            post,
-            [[(px, 0.060, pz) for px, pz in col_plinth], [(px, 0.112, pz) for px, pz in col_plinth]],
-            "fascia",
-            cap_start=True,
-            cap_end=True,
-            smooth=False,
-        )
-        add_beveled_box(
-            post, (cx - hw - 0.004, 0.106, cz - 0.078), (cx + hw + 0.004, 0.124, cz + 0.078), "brass", bevel=0.004
-        )
-
-        # Gracefully tapered fluted racing-green wayfinding totem column
-        col_rings = []
-        for y_v, rx, rz in (
-            (0.118, hw * 0.96, 0.074),
-            (0.680, hw * 0.90, 0.068),
-            (0.720, hw * 0.98, 0.076),
-            (top_y - 0.055, hw * 0.98, 0.076),
-        ):
-            r_poly = rounded_rect_m(cx - rx, cz - rz, cx + rx, cz + rz, 0.026, steps=3)
-            col_rings.append([(px, y_v, pz) for px, pz in r_poly])
-        add_loft(post, col_rings, "fascia", cap_start=True, cap_end=True, smooth=True)
-
-        # Recessed decorative vertical panel + Art-Deco fluted brass spear & chevron on lower shaft
-        add_beveled_box(
-            post, (cx - hw * 0.62, 0.16, cz + 0.062), (cx + hw * 0.62, 0.66, cz + 0.076), "fascia-panel", bevel=0.006
-        )
-        add_beveled_box(
-            post, (cx - 0.009, 0.21, cz + 0.072), (cx + 0.009, 0.61, cz + 0.081), "brass", bevel=0.0
-        )
-        for dx_flute in (-hw * 0.34, hw * 0.34):
-            add_beveled_box(
-                post, (cx + dx_flute - 0.005, 0.25, cz + 0.072), (cx + dx_flute + 0.005, 0.57, cz + 0.079), "enamel-teal", bevel=0.0
-            )
-        # Gleaming stepped brass waist collar directly beneath the directional sign housing
-        add_beveled_box(
-            post,
-            (cx - hw - 0.008, 0.682, cz - 0.082),
-            (cx + hw + 0.008, 0.712, cz + 0.082),
-            "brass",
-            bevel=0.006,
-        )
-
-        # Sculpted overhanging chamfered pyramid cap hood + proud brass-ringed acorn spire!
-        hood_b = rounded_rect_m(cx - hw - 0.012, cz - 0.088, cx + hw + 0.012, cz + 0.088, 0.024, steps=3)
-        hood_m = rounded_rect_m(cx - hw - 0.002, cz - 0.078, cx + hw + 0.002, cz + 0.078, 0.022, steps=3)
-        hood_t = rounded_rect_m(cx - hw * 0.56, cz - 0.048, cx + hw * 0.56, cz + 0.048, 0.018, steps=3)
-        add_loft(
-            post,
-            [
-                [(px, top_y - 0.056, pz) for px, pz in hood_b],
-                [(px, top_y - 0.022, pz) for px, pz in hood_m],
-                [(px, top_y + 0.022, pz) for px, pz in hood_t],
-            ],
-            "iron-dark",
-            cap_start=True,
-            cap_end=True,
-            smooth=False,
-        )
-        # Thin brass drip-edge rim around sign hood
-        add_beveled_box(
-            post, (cx - hw - 0.010, top_y - 0.062, cz - 0.084), (cx + hw + 0.010, top_y - 0.048, cz + 0.084), "brass", bevel=0.003
-        )
-        add_lathe(
-            post,
-            cx,
-            cz,
-            [
-                (top_y + 0.020, 0.038),
-                (top_y + 0.034, 0.022),
-                (top_y + 0.056, 0.038),
-                (top_y + 0.076, 0.022),
-                (top_y + 0.086, 0.0),
-            ],
-            "iron-dark",
-            sides=14,
-            smooth=True,
-        )
-        add_lathe(
-            post,
-            cx,
-            cz,
-            [(top_y + 0.048, 0.041), (top_y + 0.060, 0.041)],
-            "brass",
-            sides=14,
-            smooth=True,
-        )
-
-        # Framed beveled sign-gold directional plaque (`PUB ->`) tucked cleanly below the sculpted hood!
-        py0 = lens.at(1178, 434, front).y
-        py1 = lens.at(1178, 397, front).y
-        px0 = x0 + 0.022
-        px1 = x1 - 0.022
-        pz = cz + 0.076
-        add_beveled_box(post, (px0 - 0.012, py0 - 0.010, pz - 0.008), (px1 + 0.012, py1 + 0.010, pz + 0.010), "iron-dark", bevel=0.005)
-        add_beveled_box(post, (px0, py0, pz + 0.004), (px1, py1, pz + 0.016), "sign-gold", bevel=0.004)
-        # Corner brass studs on plaque bezel
-        for sx in (px0 + 0.012, px1 - 0.012):
-            for sy in (py0 + 0.012, py1 - 0.012):
-                add_ellipsoid(post, (sx, sy, pz + 0.017), (0.006, 0.006, 0.004), "brass", u_segs=6, v_segs=3)
-
-        lettering = room.sign(
-            "road-sign",
-            "PUB",
-            "fascia",
-            13 * lens.metres(front),
-            (cx, py0 + (py1 - py0) * 0.65, pz + 0.020),
-            spacing=1.25,
-        )
-        # Crisp sculpted 3D directional arrow pointing right (`->`)
-        ay = py0 + (py1 - py0) * 0.28
-        tail_x = px0 + 0.042
-        tip_x = px1 - 0.036
-        shaft_end_x = tip_x - 0.044
-        arrow_poly = [
-            (tail_x, ay - 0.011),
-            (shaft_end_x, ay - 0.011),
-            (shaft_end_x, ay - 0.027),
-            (tip_x, ay),
-            (shaft_end_x, ay + 0.027),
-            (shaft_end_x, ay + 0.011),
-            (tail_x, ay + 0.011),
-        ]
-        add_extrude_xy(post, arrow_poly, pz + 0.014, pz + 0.024, "fascia", bevel=0.002)
-
-        room.hotspot("road", post.finish("road-signpost"), lettering)
 
 
 main()
