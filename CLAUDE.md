@@ -104,8 +104,8 @@ frontend/
                         checks the committed files match it); scripts/glb-container.mjs is the one glb writer it and
                         the test fixtures share
   scripts/annie-snapshots.mjs  after each main deploy, .github/workflows/annie-snapshots.yml runs it to screenshot every
-                        room of that deployment that scripts/annie-locations.json maps to an Annie location (the
-                        story/annie/location/<slug>.md names) and post it with its hotspots to Annie (#130)
+                        room of that deployment and post it with its hotspots to the Annie location that holds the
+                        room (named by the room's id), which Annie's room editor draws it in (#130)
   public/models/<kind>s/<id>.glb  3D models (placeholders, except those built in Blender, which the registry marks
                         "placeholder": false), drawn by three3d: the asset contract, ARCHITECTURE.md §8
   public/textures/grain.svg  the 3D renderer's grain overlay

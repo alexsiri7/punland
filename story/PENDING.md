@@ -99,14 +99,12 @@ Containers only; their scenes are all `draft` and are in canon.
 
 - **What the locations look like and how they connect**, beyond the Act 1 drafts' exits
   and the new location entries. Open question.
-- **Ten empty location entries named after the game's room ids** (new 2026-11-28):
-  `coach-station`, `dream`, `feed`, `flat`, `high-street`, `map`, `mayors-office`,
-  `music-shop`, `opening`, `pub`. Each holds only "Type: location", with no story in it,
-  so nothing to bring into canon. They duplicate the named entries that
-  `frontend/scripts/annie-locations.json` maps those rooms to (`the-coach-station`,
-  `dream-world-songwriting`, `online-world`, `the-song-master-s-flat`, `the-high-street`,
-  `the-map`, `the-mayor-s-office`, `the-music-shop`, `outside-the-three-crows`,
-  `the-three-crows`), which canon keeps following. Worth tidying in Annie.
+- **Location entries named after the game's room ids** (new 2026-11-28): `coach-station`,
+  `dream`, `feed`, `flat`, `high-street`, `map`, `mayors-office`, `music-shop`, `opening`,
+  `pub`, then `bathroom` and `holding-pen`. Each holds only "Type: location", with no story in
+  it, so nothing to bring into canon: they are where Annie keeps each game room, and where the
+  game's room snapshots go (2026-12-02), so Annie's room editor shows them. They sit beside
+  the named entries canon follows (`the-coach-station`, `the-three-crows`, ...).
 - **Is the pub on the High Street?** The game labels the scene outside the pub "PUNLAND ·
   HIGH STREET" and has a separate High Street room. Annie's Outside The Three Crows entry
   says this is the game's decision, open in Annie until confirmed.

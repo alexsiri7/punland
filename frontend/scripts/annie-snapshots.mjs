@@ -3,16 +3,15 @@
 //
 //   BUILD=<sha> ANNIE_URL=... ANNIE_API_TOKEN=... ANNIE_PROJECT_ID=... node scripts/annie-snapshots.mjs <site url>
 //
-// .github/workflows/annie-snapshots.yml runs it after each deploy of main. scripts/annie-locations.json
-// maps a room id to its Annie location slug, the `story/annie/location/<slug>.md` file name of the
-// location it depicts; a room without one is skipped with a warning.
+// .github/workflows/annie-snapshots.yml runs it after each deploy of main. Each snapshot goes to the
+// Annie location that holds the room, which Annie names by the room's id, so Annie's room editor
+// draws it under the room's floor and hotspots.
 //
 // There is no capture mode: the script plays the public build as a player's browser could. It seeds
 // a save in the room, aborts every request that leaves the site (so nothing reaches the backend),
 // clicks Continue and waits for the room at rest: drawn (#game[data-scene]), past its cutscene
 // (data-cue) and silent (data-say). The things are the hotspot buttons over the canvas, named by
 // their data-hotspot.
-import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -154,23 +153,15 @@ async function main() {
     throw new Error('usage: BUILD ANNIE_URL ANNIE_API_TOKEN ANNIE_PROJECT_ID node scripts/annie-snapshots.mjs <site url>');
   }
   const frontend = join(dirname(fileURLToPath(import.meta.url)), '..');
-  const locations = JSON.parse(readFileSync(join(frontend, 'scripts', 'annie-locations.json'), 'utf8'));
   const game = await loadGame(frontend);
   const { rooms } = game.content;
-
-  for (const id of Object.keys(rooms)) {
-    if (!locations[id]) console.log(`::warning::Room "${id}" has no Annie location in scripts/annie-locations.json: skipped`);
-  }
-  for (const id of Object.keys(locations)) {
-    if (!Object.hasOwn(rooms, id)) console.log(`::warning::scripts/annie-locations.json maps "${id}", which is not a room: skipped`);
-  }
 
   const { chromium } = await import('@playwright/test');
   const browser = await chromium.launch();
   const failed = [];
   try {
-    for (const [room, slug] of Object.entries(locations)) {
-      if (!Object.hasOwn(rooms, room)) continue;
+    for (const room of Object.keys(rooms)) {
+      const slug = room;
       try {
         const save = saveIn(room);
         const { png, boxes } = await capture(browser, site, game, save);
