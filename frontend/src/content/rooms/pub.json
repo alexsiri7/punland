@@ -292,12 +292,17 @@
           "verb": "talk",
           "when": [
             {
-              "act": "crows"
+              "not": {
+                "goal": "go-crows"
+              }
             }
           ],
           "effects": [
             {
-              "reachGoal": "reach-crows"
+              "reachGoal": "go-crows"
+            },
+            {
+              "addGoal": "play-crows"
             },
             {
               "set": "talked-sheryl-caw",
@@ -403,12 +408,17 @@
           "verb": "talk",
           "when": [
             {
-              "act": "crows"
+              "not": {
+                "goal": "go-crows"
+              }
             }
           ],
           "effects": [
             {
-              "reachGoal": "reach-crows"
+              "reachGoal": "go-crows"
+            },
+            {
+              "addGoal": "play-crows"
             },
             {
               "set": "talked-second-crow",
@@ -528,12 +538,17 @@
           "verb": "talk",
           "when": [
             {
-              "act": "crows"
+              "not": {
+                "goal": "go-crows"
+              }
             }
           ],
           "effects": [
             {
-              "reachGoal": "reach-crows"
+              "reachGoal": "go-crows"
+            },
+            {
+              "addGoal": "play-crows"
             },
             {
               "set": "talked-third-crow",

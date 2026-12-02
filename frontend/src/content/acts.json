@@ -47,23 +47,42 @@
     },
     {
       "id": "1",
-      "name": "Play in The Three Crows",
+      "name": "Act 1: The first show",
       "goals": [
         {
-          "id": "working-guitar",
-          "name": "A working guitar (Sheryl Caw)"
+          "id": "arrival",
+          "name": "Arrive in Punland"
         },
         {
-          "id": "own-song",
-          "name": "A song of my own (Edgar Allan Caw)"
-        },
-        {
-          "id": "lives-here",
-          "name": "Prove I live here (Russell Caw)"
-        },
-        {
-          "id": "first-show",
-          "name": "Play my first show"
+          "id": "become-star",
+          "name": "Become a star",
+          "hidden": true,
+          "goals": [
+            {
+              "id": "go-crows",
+              "name": "Go to The Three Crows",
+              "hidden": true
+            },
+            {
+              "id": "play-crows",
+              "name": "Play my first show",
+              "hidden": true,
+              "goals": [
+                {
+                  "id": "working-guitar",
+                  "name": "A working guitar (Sheryl Caw)"
+                },
+                {
+                  "id": "own-song",
+                  "name": "A song of my own (Edgar Allan Caw)"
+                },
+                {
+                  "id": "lives-here",
+                  "name": "Prove I live here (Russell Caw)"
+                }
+              ]
+            }
+          ]
         }
       ],
       "next": [
