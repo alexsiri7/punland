@@ -2,7 +2,9 @@
 
 A character's optional `must_say` lists lines it must work into a conversation; one with
 `unless_carrying`, an item id from frontend/src/content/items.json, only while the cat
-doesn't carry that item.
+doesn't carry that item, and one with `when`, engine conditions (facts.py), only while they
+all hold. Its optional `brief` lists what it knows only while their `when` holds, such as that
+the cat's guitar works now.
 """
 
 import json
@@ -17,6 +19,15 @@ TUNE_STORY = "tune-story"
 class MustSay:
     line: str
     unless_carrying: str | None = None
+    when: tuple[dict, ...] = ()
+
+
+@dataclass(frozen=True)
+class Brief:
+    """What the character knows while every condition of `when` holds."""
+
+    line: str
+    when: tuple[dict, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -27,6 +38,7 @@ class Character:
     canned: str
     goal: str | None
     must_say: tuple[MustSay, ...] = ()
+    brief: tuple[Brief, ...] = ()
 
 
 def _text(data: dict, key: str, source: str) -> str:
@@ -34,6 +46,20 @@ def _text(data: dict, key: str, source: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{source}: {key!r} must be a non-empty string")
     return value
+
+
+def _when(entry: dict, source: str) -> tuple[dict, ...]:
+    when = entry.get("when", [])
+    if not isinstance(when, list) or not all(isinstance(c, dict) and len(c) > 0 for c in when):
+        raise ValueError(f"{source}: 'when' must be a list of conditions")
+    return tuple(when)
+
+
+def _brief(data: dict, source: str) -> tuple[Brief, ...]:
+    entries = data.get("brief", [])
+    if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+        raise ValueError(f"{source}: 'brief' must be a list of objects")
+    return tuple(Brief(line=_text(e, "line", source), when=_when(e, source)) for e in entries)
 
 
 def _must_say(data: dict, source: str) -> tuple[MustSay, ...]:
@@ -46,6 +72,7 @@ def _must_say(data: dict, source: str) -> tuple[MustSay, ...]:
             unless_carrying=(
                 _text(entry, "unless_carrying", source) if "unless_carrying" in entry else None
             ),
+            when=_when(entry, source),
         )
         for entry in entries
     )
@@ -62,6 +89,7 @@ def character_from(data: dict, character_id: str, source: str) -> Character:
         canned=_text(data, "canned", source),
         goal=_text(data, "goal", source) if "goal" in data else None,
         must_say=_must_say(data, source),
+        brief=_brief(data, source),
     )
 
 

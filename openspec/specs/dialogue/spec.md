@@ -49,6 +49,14 @@ The view SHALL move into and out of a close-up over about a second, and while he
 - WHEN the characters move about while the close-up is held
 - THEN the view follows them only a small part of the way
 
+### Requirement: What the character knows now
+A character's sheet MAY have brief lines and must-say lines that hold only under the engine's conditions (has, pickedUp, gathered, flag, stat, act, goal, visited, world, not). Each turn SHALL carry the player's game state, and the character SHALL be briefed with exactly the lines whose conditions hold, so it speaks to the game as it stands. The state SHALL only choose among the sheet's lines, never add one.
+
+#### Scenario: After the guitar is fixed
+- GIVEN Sheryl's sheet briefs her that the guitar works once the goal "working-guitar" is reached
+- WHEN the player talks to her after reaching it
+- THEN she is briefed that it works, and not that it is broken
+
 ### Requirement: Conversation goals
 A conversation MAY have a goal (such as getting past the bouncer). The suggested replies SHALL lean further towards the goal the more the player tries: at first none of the three reaches it, later one does, eventually all three do. A clever typed reply MAY reach the goal at any time.
 

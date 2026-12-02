@@ -15,6 +15,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from .characters import Character
+from .facts import GameFacts, all_hold
 
 ONE_OPTION_FROM = 3
 ALL_OPTIONS_FROM = 6
@@ -115,6 +116,7 @@ def prepare(
     conv: Conversation,
     reply: str | None,
     carrying: frozenset[str] = frozenset(),
+    facts: GameFacts | None = None,
 ) -> Prompt:
     goal_open = character.goal is not None and not conv.goal_reached
     reply = reply.strip() if reply is not None else None
@@ -129,7 +131,7 @@ def prepare(
         conceding=conceding,
         attempts=attempts,
         reaching=n,
-        messages=build_messages(character, conv, reply, goal_open, n, conceding, carrying),
+        messages=build_messages(character, conv, reply, goal_open, n, conceding, carrying, facts),
     )
 
 
@@ -169,12 +171,18 @@ def build_messages(
     n: int,
     conceding: bool,
     carrying: frozenset[str] = frozenset(),
+    facts: GameFacts | None = None,
 ) -> list[dict[str, str]]:
+    # The game's facts, or, from a game that sends only what the cat carries, just that.
+    facts = facts or GameFacts(carrying=sorted(carrying))
     system = [character.sheet, THE_CAT, "Stay in character; say one or two sentences."]
+    system.extend(
+        f"Right now: {brief.line}" for brief in character.brief if all_hold(facts, brief.when)
+    )
     system.extend(
         f"You must say this, in your own words: {must.line}"
         for must in character.must_say
-        if must.unless_carrying not in carrying
+        if must.unless_carrying not in facts.carrying and all_hold(facts, must.when)
     )
     if goal_open:
         system.append(f"The cat wants you to {character.goal}.")
