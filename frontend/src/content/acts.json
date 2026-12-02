@@ -69,33 +69,45 @@
               "hidden": true,
               "goals": [
                 {
-                  "id": "talk-sheryl",
-                  "name": "Talk to Sheryl Caw"
+                  "id": "meet-crows",
+                  "name": "Talk to the Three Crows"
                 },
                 {
-                  "id": "working-guitar",
-                  "name": "A working guitar (Sheryl Caw)",
-                  "hidden": true
+                  "id": "convince-sheryl",
+                  "name": "Convince Sheryl Caw",
+                  "hidden": true,
+                  "goals": [
+                    {
+                      "id": "fix-guitar",
+                      "name": "Fix the guitar"
+                    },
+                    {
+                      "id": "working-guitar",
+                      "name": "Bring the working guitar to Sheryl Caw"
+                    }
+                  ]
                 },
                 {
-                  "id": "talk-edgar",
-                  "name": "Talk to Edgar Allan Caw",
-                  "hidden": true
+                  "id": "convince-edgar",
+                  "name": "Convince Edgar Allan Caw",
+                  "hidden": true,
+                  "goals": [
+                    {
+                      "id": "own-song",
+                      "name": "Bring Edgar Allan Caw a song of my own"
+                    }
+                  ]
                 },
                 {
-                  "id": "own-song",
-                  "name": "A song of my own (Edgar Allan Caw)",
-                  "hidden": true
-                },
-                {
-                  "id": "talk-russell",
-                  "name": "Talk to Russell Caw",
-                  "hidden": true
-                },
-                {
-                  "id": "lives-here",
-                  "name": "Prove I live here (Russell Caw)",
-                  "hidden": true
+                  "id": "convince-russell",
+                  "name": "Convince Russell Caw",
+                  "hidden": true,
+                  "goals": [
+                    {
+                      "id": "lives-here",
+                      "name": "Prove to Russell Caw I live here"
+                    }
+                  ]
                 }
               ]
             }

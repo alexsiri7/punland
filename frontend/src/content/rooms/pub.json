@@ -290,6 +290,59 @@
       "interactions": [
         {
           "verb": "talk",
+          "when": [
+            {
+              "not": {
+                "flag": "crows-explained"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "chat": "sheryl-caw"
+            },
+            {
+              "say": "Want to play The Three Crows, honey? Then all three of us have to say yes.",
+              "by": "sheryl-caw"
+            },
+            {
+              "say": "I'm Sheryl Caw. That's Edgar Allan Caw, and that's Russell Caw.",
+              "by": "sheryl-caw"
+            },
+            {
+              "say": "Win each of us over, and the stage is yours.",
+              "by": "sheryl-caw"
+            },
+            {
+              "say": "Three yeses. Got it."
+            },
+            {
+              "reachGoal": "meet-crows"
+            },
+            {
+              "addGoal": "convince-sheryl"
+            },
+            {
+              "addGoal": "convince-edgar"
+            },
+            {
+              "addGoal": "convince-russell"
+            },
+            {
+              "set": "crows-explained",
+              "to": true
+            },
+            {
+              "set": "talked-sheryl-caw",
+              "to": true
+            },
+            {
+              "talk": "sheryl-caw"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
           "effects": [
             {
               "set": "talked-sheryl-caw",
@@ -323,10 +376,6 @@
             {
               "say": "A guitar that works. Caw! I agree: you can play.",
               "by": "sheryl-caw"
-            },
-            {
-              "changeStat": "followers",
-              "by": 50
             },
             {
               "reachGoal": "working-guitar"
@@ -385,6 +434,59 @@
       "interactions": [
         {
           "verb": "talk",
+          "when": [
+            {
+              "not": {
+                "flag": "crows-explained"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "chat": "second-crow"
+            },
+            {
+              "say": "Another hopeful. Know this: all three of us must agree before you play.",
+              "by": "second-crow"
+            },
+            {
+              "say": "I am Edgar Allan Caw. Beside me, Sheryl Caw and Russell Caw.",
+              "by": "second-crow"
+            },
+            {
+              "say": "Convince each of us. It has never been done quickly.",
+              "by": "second-crow"
+            },
+            {
+              "say": "Three yeses. Got it."
+            },
+            {
+              "reachGoal": "meet-crows"
+            },
+            {
+              "addGoal": "convince-sheryl"
+            },
+            {
+              "addGoal": "convince-edgar"
+            },
+            {
+              "addGoal": "convince-russell"
+            },
+            {
+              "set": "crows-explained",
+              "to": true
+            },
+            {
+              "set": "talked-second-crow",
+              "to": true
+            },
+            {
+              "talk": "second-crow"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
           "effects": [
             {
               "set": "talked-second-crow",
@@ -425,10 +527,6 @@
             {
               "say": "Now that's a song of your own. I agree.",
               "by": "second-crow"
-            },
-            {
-              "changeStat": "followers",
-              "by": 50
             },
             {
               "reachGoal": "own-song"
@@ -492,6 +590,59 @@
         "y": 570
       },
       "interactions": [
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "not": {
+                "flag": "crows-explained"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "chat": "third-crow"
+            },
+            {
+              "say": "Hold it. Nobody plays here unless all three of us say so.",
+              "by": "third-crow"
+            },
+            {
+              "say": "Russell Caw. That's Sheryl Caw, and that's Edgar Allan Caw.",
+              "by": "third-crow"
+            },
+            {
+              "say": "Convince all three of us. I'll warn you now: I'm the hard one.",
+              "by": "third-crow"
+            },
+            {
+              "say": "Three yeses. Got it."
+            },
+            {
+              "reachGoal": "meet-crows"
+            },
+            {
+              "addGoal": "convince-sheryl"
+            },
+            {
+              "addGoal": "convince-edgar"
+            },
+            {
+              "addGoal": "convince-russell"
+            },
+            {
+              "set": "crows-explained",
+              "to": true
+            },
+            {
+              "set": "talked-third-crow",
+              "to": true
+            },
+            {
+              "talk": "third-crow"
+            }
+          ]
+        },
         {
           "verb": "talk",
           "effects": [
