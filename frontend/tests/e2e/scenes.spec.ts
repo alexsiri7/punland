@@ -69,7 +69,7 @@ test('Clicking during the Arrival', async ({ page }) => {
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[0]!, { timeout: 10_000 });
   await clickScene(page, content.pavement);
-  await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[ARRIVAL.length - 1]!, { timeout: 40_000 });
+  await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 40_000 });
   expect(await page.evaluate(() => (window as unknown as { said: string[] }).said)).toEqual(ARRIVAL);
   // The Arrival's own move places the player here regardless of the click; the click walks nowhere extra.
   expect(await playerPosition(page)).toEqual(ARRIVAL_END);
