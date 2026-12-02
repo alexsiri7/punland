@@ -16,6 +16,19 @@ const contentFile = (path: string) =>
 const items = contentFile('items.json');
 const coachStation = contentFile('rooms/coach-station.json');
 const musicShop = contentFile('rooms/music-shop.json');
+const highStreet = contentFile('rooms/high-street.json');
+const acts = contentFile('acts.json');
+
+interface GoalData {
+  id: string;
+  name: string;
+  goals?: GoalData[];
+}
+
+/** Act 1's goal tree, depth first: what the goals panel lists, once a goal is shown. */
+const act1Goals: GoalData[] = (function walk(goals: GoalData[]): GoalData[] {
+  return goals.flatMap((goal) => [goal, ...walk(goal.goals ?? [])]);
+})(acts.acts.find((act: { id: string }) => act.id === '1').goals);
 
 /**
  * The public interface the acceptance tests for spec change #1 play the game through
@@ -118,14 +131,25 @@ export const content = {
   wallOfFame: /wall of fame/i,
   /** In the dream once the dog has sung the Song Master's song in the Holding Pen: the cat writes his own. */
   dreamSong: /stolen song/i,
-  /** The Act 1 goal the bartender conversation reaches. */
-  livesHereGoal: /live here/i,
   /**
-   * Goal ids of Act 1 and Act 3, in the order the story reaches them. Act 1's last, the first
-   * show, is reached on the Holding Pen's stage; Act 3's are stand-ins, the last reached by
-   * talking to the bartender, until the story has an Act 3.
+   * The Act 1 goal Russell Caw's condition is under: the bartender conversation reaches its one
+   * child, "lives-here", and with it this goal, which folds its child away in the goals panel.
    */
-  act1Goals: ['working-guitar', 'own-song', 'lives-here', 'first-show'],
+  livesHereGoal: goalNamed('convince-russell'),
+  /** The Song Master's door's line while the cat hasn't been invited up. */
+  flatDoorLocked: highStreet.hotspots
+    .find((h: { id: string }) => h.id === 'flat-door')
+    .interactions.find((i: { when?: unknown }) => !i.when).effects[0].say as string,
+  /**
+   * Goal ids of Act 1 and Act 3, in the order the story reaches them. Act 1's are its tree's
+   * reached goals once the crows have been met and all but the working guitar won over, each
+   * parent after its children (a save lists them; the climb to a parent runs only when a goal is
+   * reached in play). Act 3's are stand-ins, the last reached by talking to the bartender, until
+   * the story has an Act 3.
+   */
+  act1Goals: ['arrival', 'go-crows', 'meet-crows', 'fix-guitar', 'own-song', 'convince-edgar', 'lives-here', 'convince-russell'],
+  /** Act 1's hidden goals a save shows once the cat has met the crows. */
+  act1Added: ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'convince-edgar', 'convince-russell'],
   act3Goals: ['act3-first', 'act3-last'],
   /** The career stats of a new game. */
   newStats: { followers: 0, musicians: 0, practice: 0, instruments: 1 },
@@ -136,6 +160,13 @@ export const content = {
   /** Where the player stands on coming out of the pub, in front of its door. */
   outsidePub: { x: 705, y: 590 },
 };
+
+/** An Act 1 goal's name, read from the content, as a whole-name pattern. */
+export function goalNamed(id: string): RegExp {
+  const found = act1Goals.find((goal) => goal.id === id);
+  if (!found) throw new Error(`no Act 1 goal ${id}`);
+  return named(found.name);
+}
 
 export const game = (page: Page): Locator => page.locator('#game');
 export const hotspot = (page: Page, name: string | RegExp): Locator =>
@@ -167,10 +198,21 @@ export const ARRIVAL: readonly string[] = coachStation.onStart[0].effects.flatMa
   'say' in effect && typeof effect.say === 'string' ? [effect.say.replaceAll('{protagonist}', PROTAGONIST.name)] : [],
 );
 
-/** Where the Arrival's own scripted move leaves the player once it ends, regardless of any click during it. */
-export const ARRIVAL_END: { x: number; y: number } = coachStation.onStart[0].effects.find(
-  (effect: { show?: unknown }) => effect.show === 'player',
-).at;
+/**
+ * Where the Arrival's own scripted moves leave the player once it ends, regardless of any click
+ * during it: its last move of the player, to the cop.
+ */
+export const ARRIVAL_END: { x: number; y: number } = [...coachStation.onStart[0].effects]
+  .reverse()
+  .find((effect: { move?: unknown }) => effect.move === 'player').to;
+
+/** What the Arrival leaves behind, read from its effects: the goals it reaches and adds, and the flags it sets. */
+const arrivalEffects: { reachGoal?: string; addGoal?: string; set?: string; to?: boolean }[] = coachStation.onStart[0].effects;
+const ARRIVED: Pick<Save, 'goals' | 'addedGoals' | 'flags'> = {
+  goals: arrivalEffects.flatMap((effect) => (effect.reachGoal ? [effect.reachGoal] : [])),
+  addedGoals: arrivalEffects.flatMap((effect) => (effect.addGoal ? [effect.addGoal] : [])),
+  flags: Object.fromEntries(arrivalEffects.flatMap((effect) => (effect.set ? [[effect.set, effect.to ?? true]] : []))),
+};
 
 /**
  * Starts a new game, and waits in the coach station until the Arrival hands the player control.
@@ -191,7 +233,7 @@ export async function newGame(page: Page, url = '/'): Promise<void> {
 
 /** Continues a game saved in the coach station just after the Arrival: a new game, less the wait. */
 export async function arrive(page: Page): Promise<void> {
-  await seedSave(page, { room: content.coachStation, act: '1', goals: [], stats: content.newStats, flags: { arrived: true } });
+  await seedSave(page, { room: content.coachStation, act: '1', stats: content.newStats, ...ARRIVED });
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
   await expect.poll(() => playerPosition(page)).not.toBeNull();
@@ -250,6 +292,8 @@ export async function clickScene(page: Page, at: { x: number; y: number }): Prom
  * but lets the pointer through to the canvas, so pointing there points at the model.
  */
 async function hotspotCentre(page: Page, name: string | RegExp): Promise<{ x: number; y: number }> {
+  // A room's buttons are placed over its models once they are drawn, a moment after it shows.
+  await expect.poll(() => hotspot(page, name).boundingBox(), `hotspot ${name} is placed`).not.toBeNull();
   const box = await hotspot(page, name).boundingBox();
   if (!box) throw new Error(`no hotspot ${name}`);
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -280,6 +324,15 @@ export async function skipLines(page: Page): Promise<void> {
   }
   await expect(game(page)).toHaveAttribute('data-say', '');
   await page.waitForTimeout(1_500);
+}
+
+/**
+ * The first talk with any of the Three Crows is a cutscene, the crow explaining their three
+ * conditions in a chat, before its conversation opens: waits for its first line, then skips them.
+ */
+export async function skipCrowsExplaining(page: Page): Promise<void> {
+  await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 15_000 });
+  await skipLines(page);
 }
 
 /** The colour the canvas shows at scene pixels, read from a 1 x 1 screenshot. */
@@ -380,7 +433,7 @@ export async function stubSaves(page: Page, store: Map<string, string>): Promise
 
 /** A saved game, as the title screen's Continue loads it, with the fields the tests set; seedSave stamps the rest. */
 export type Save = Required<Pick<SaveGame, 'room' | 'act' | 'goals' | 'stats'>> &
-  Pick<SaveGame, 'flags' | 'inventory' | 'gameId'>;
+  Pick<SaveGame, 'flags' | 'inventory' | 'gameId' | 'addedGoals'>;
 
 let seeds = 0;
 
