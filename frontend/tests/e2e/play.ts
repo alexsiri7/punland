@@ -292,8 +292,11 @@ export async function clickScene(page: Page, at: { x: number; y: number }): Prom
  * but lets the pointer through to the canvas, so pointing there points at the model.
  */
 async function hotspotCentre(page: Page, name: string | RegExp): Promise<{ x: number; y: number }> {
-  // A room's buttons are placed over its models once they are drawn, a moment after it shows.
-  await expect.poll(() => hotspot(page, name).boundingBox(), `hotspot ${name} is placed`).not.toBeNull();
+  // A room's buttons are placed over its models once they are drawn, a moment after it shows;
+  // CI's software-rendered WebGL (no GPU) can take a while on a heavier scene.
+  await expect
+    .poll(() => hotspot(page, name).boundingBox(), { message: `hotspot ${name} is placed`, timeout: 20_000 })
+    .not.toBeNull();
   const box = await hotspot(page, name).boundingBox();
   if (!box) throw new Error(`no hotspot ${name}`);
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
