@@ -81,7 +81,9 @@ The domain is plain, serialisable data: no classes with hidden state, no engine 
 // The renderer maps it to the floor by raycasting from the room camera (section 7). A projective
 // map keeps lines straight, so walking in straight lines on the floor, saves and the e2e tests
 // carried over unchanged from 2D. The floor may have dents: the player walks round them by their
-// corners (domain/geometry.ts walkPath, the shortest way through the floor's concave corners).
+// corners (domain/geometry.ts walkPath, the shortest way through the floor's concave corners),
+// and round the footprints of the characters and props standing on it (see "Walking round
+// characters and props" below).
 interface FloorPoint { x: number; y: number }
 
 interface World     { id: WorldId; name: string; start: RoomId; locked?: string; unlockWhen?: Condition[] }  // locked until they all hold
@@ -169,7 +171,8 @@ function apply(content: Content, state: GameState, command: Command): { state: G
 
 - **Dialogue.** `dialogueResult` and `conversationStarted` arrived with the dialogue panel (#8); A2 has the rest. A `talk` effect starts the conversation, and the panel shows the character's `name` from `characters.json`. A `dialogueResult` that reaches the goal runs the effects of the character's first `onGoal` reaction whose conditions hold, then saves (#11); with none, or when the goal isn't reached, it changes nothing.
 - **The rules are pure.** `apply` never mutates its input, reads no clock and no randomness, and needs no DOM. That is how the spec scenario "Playing without a renderer" is tested.
-- **Walking is a tick.** `tick` is the old `RoomScene.update()` at `WALK_SPEED`, and the app's frame loop sends it. The `walk` command clamps its target to the floor with `nearestWalkable`.
+- **Walking is a tick.** `tick` is the old `RoomScene.update()` at `WALK_SPEED`, and the app's frame loop sends it. The `walk` command clamps its target to the floor and out of every footprint with `nearestFree`.
+- **Walking round characters and props.** Every character or prop a present hotspot of the room places is an obstacle: `footprint(at)` (`domain/geometry.ts`), an octagon on an ellipse round where it stands now (`placedAt`: where a `move` left it, else `target.at`). Its size is `FOOTPRINT_RADIUS` (0.4 m: the entity's half-width and the player's, since the player walks as a point) through `cam_main`'s lens, which every room shares relative to the front of its floor: a floor metre is about 124 px across at row 480 and 176 at row 612, and a quarter to a third of that deep, so a footprint is about 100 x 21 px at row 480, 118 x 30 at row 540 and 141 x 43 at row 612. It is the same for every model (the rules don't read the model registry; a coach gets a person's footprint). `walkPath(from, to, floor, obstacles)` is a visibility graph over the free floor's corners (the floor's concave corners, the obstacles' corners, and where their edges cross), searched with A*; a segment may run along a footprint's edge but not through it. An obstacle that `from` or `to` is inside is left out, so the player steps out of one they stand in and a hotspot's `walkTo` (or a cutscene's `move` of the player) is reached even inside a footprint. With no way through, the walk ends at the reachable corner nearest the target: `walkOn` ends a walk where its path does, never on an unreachable target. The path is found afresh each tick (a few ms at worst for ten overlapping footprints on a dented floor), so a moved entity is walked round where it stands now; entities moved by cutscenes don't avoid each other. A player `move`'s wait is the path's length at `WALK_SPEED`. Furniture (counters, stands) is not an entity: the room's floor has a dent round it.
 - **Interactions** replace `action` and `uses` (A7):
 
   ```ts

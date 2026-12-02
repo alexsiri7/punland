@@ -31,6 +31,33 @@ The player character MUST walk to the point the player clicks on the floor of th
 - WHEN the player double-clicks a walkable spot or a hotspot
 - THEN the character runs there, twice as fast as walking
 
+### Requirement: Walking round characters and props
+The player character SHALL NOT walk through a character or prop that a present hotspot places in the room: each stands on a footprint of floor, where it stands now, that the player walks round the shortest way, also in a cutscene's move of the player. Characters and objects moved by a cutscene need not keep clear of each other. Furniture is a dent in the room's floor.
+
+#### Scenario: A character in the way
+- WHEN the player clicks a spot beyond a character standing between them and it
+- THEN the character walks round it, the shortest way, and stops on the spot
+
+#### Scenario: Clicking on a character's footprint
+- WHEN the player clicks a spot of floor a character or prop stands on
+- THEN the character walks to the nearest spot beside it
+
+#### Scenario: A walk-to point beside someone
+- WHEN the player activates a hotspot whose walk-to point is on a character's footprint
+- THEN the character walks to that point all the same, and the hotspot's interaction runs
+
+#### Scenario: Where a move left it
+- WHEN a cutscene has moved a character elsewhere in the room
+- THEN the player walks round where it stands now, and no longer round where it stood before
+
+#### Scenario: No way past
+- WHEN characters or props block every way to the clicked spot
+- THEN the character walks as near to it as it can get and stops there, never passing through them
+
+#### Scenario: A counter
+- WHEN a counter or stand is in the room
+- THEN the room's floor has a dent round it, and the character walks round both the dent and whoever stands in front of it
+
 ### Requirement: Skipping a line
 Pressing "." SHALL end the line being spoken and show the next one, also in a cutscene, which goes on at once. It SHALL do nothing while the player is typing.
 

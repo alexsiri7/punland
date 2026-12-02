@@ -5,13 +5,18 @@ import {
   type Content,
   type Effect,
   type FloorPoint,
+  footprint,
   type GameEvent,
   type GameState,
   goalTree,
   type Hotspot,
   type Interaction,
+  insideObstacle,
   isGoalShown,
+  nearestFree,
   nearestWalkable,
+  pathLength,
+  placedAt,
   walkPath,
   type Place,
   type PlacedGoal,
@@ -106,7 +111,9 @@ function step(content: Content, state: GameState, command: Command, events: Game
   if ((state.cue || state.hidden) && INPUT.has(command.type)) return state;
   switch (command.type) {
     case 'walk': {
-      const target = nearestWalkable(command.to, roomOf(content, state.room).walkable);
+      // To the nearest point of the floor that nothing stands on (or that the player stands in).
+      const around = obstacles(content, state).filter((o) => !insideObstacle(state.at, o));
+      const target = nearestFree(command.to, roomOf(content, state.room).walkable, around);
       return walkTo(select(state, null, events), target, null, events, command.run);
     }
     case 'activate': {
@@ -186,11 +193,13 @@ function walkOn(
   dtMs: number,
   events: GameEvent[],
 ): GameState {
-  // Round the floor's dents: straight to each corner of the way in turn, as far as this tick goes.
+  // Round the floor's dents and what stands on it: straight to each corner of the way in turn, as
+  // far as this tick goes. The way is found afresh each tick, round where things stand now.
   const floor = roomOf(content, state.room).walkable;
   let at = state.at;
   let step = ((walk.run ? RUN_SPEED : WALK_SPEED) * dtMs) / 1000;
-  for (const corner of walkPath(at, walk.target, floor)) {
+  const path = walkPath(at, walk.target, floor, obstacles(content, state));
+  for (const corner of path) {
     const dx = corner.x - at.x;
     const dy = corner.y - at.y;
     const left = Math.hypot(dx, dy);
@@ -202,7 +211,8 @@ function walkOn(
     at = corner;
     step -= left;
   }
-  at = { ...walk.target };
+  // Where the way ends: the target, or as near as the player can get to it.
+  at = { ...(path.at(-1) ?? walk.target) };
   events.push({ type: 'moved', at }, { type: 'arrived' });
   const arrived = { ...state, at, walk: null };
   if (!walk.then) return arrived;
@@ -420,7 +430,8 @@ function move(
       next = { ...next, at };
     }
     const target = nearestWalkable(effect.to, walkable);
-    const ms = (Math.hypot(target.x - next.at.x, target.y - next.at.y) / WALK_SPEED) * 1000;
+    const way = walkPath(next.at, target, walkable, obstacles(content, next));
+    const ms = (pathLength(next.at, way) / WALK_SPEED) * 1000;
     return { state: { ...next, walk: { target, then: null } }, ms };
   }
   const hotspot = roomOf(content, state.room).hotspots.find((h) => h.id === effect.move);
@@ -549,6 +560,16 @@ function unadded(state: GameState, { goal, above }: PlacedGoal): string[] {
 /** The goal in the current act's tree. */
 function placedGoal(content: Content, state: GameState, goal: string): PlacedGoal | undefined {
   return goalTree(actOf(content, state.act)).find((placed) => placed.goal.id === goal);
+}
+
+/**
+ * What the player walks round in the current room: the footprint of each character and prop a
+ * present hotspot places, where it stands now (a `move` may have taken it elsewhere).
+ */
+function obstacles(content: Content, state: GameState): FloorPoint[][] {
+  return roomOf(content, state.room)
+    .hotspots.filter((h) => 'entity' in h.target && isPresent(content, state, h))
+    .map((h) => footprint(placedAt(state, state.room, h.id, (h.target as { at: FloorPoint }).at)));
 }
 
 function walkTo(
