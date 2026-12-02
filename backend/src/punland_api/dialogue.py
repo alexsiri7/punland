@@ -52,8 +52,6 @@ class TurnAnswer(BaseModel):
     options: list[Option]
     goal_reached: bool
     ended: bool
-    # What the cat said first, on the turn that opened the conversation.
-    opener: str | None = None
 
     @classmethod
     def of(cls, outcome: Outcome) -> "TurnAnswer":
@@ -62,7 +60,6 @@ class TurnAnswer(BaseModel):
             options=list(outcome.options),
             goal_reached=outcome.goal_reached,
             ended=outcome.ended,
-            opener=outcome.opener,
         )
 
 
@@ -76,7 +73,7 @@ def router(
 ) -> APIRouter:
     api = APIRouter()
 
-    @api.post("/dialogue/turn", response_model_exclude_none=True)
+    @api.post("/dialogue/turn")
     async def turn(body: TurnRequest, player: saves.Player) -> TurnAnswer:
         game = body.game or TUNE_STORY
         if body.annie is not None:
@@ -100,7 +97,7 @@ def router(
             conv = await store.get(player, key)
             prompt = prepare(character, conv, body.reply, frozenset(body.carrying))
             try:
-                answer = parse_answer(await model(prompt.messages))
+                answer = parse_answer(await model(prompt.messages), opening=body.reply is None)
             except Exception as exc:
                 log.warning("dialogue model failed: %s", type(exc).__name__)
                 answer = None

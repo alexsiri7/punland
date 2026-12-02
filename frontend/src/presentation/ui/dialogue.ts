@@ -73,12 +73,9 @@ export function createDialoguePanel(
   };
 
   const answered = (turn: DialogueTurn | null) => {
-    // The cat speaks first: its opening line is shown as what it said.
-    if (turn?.opener) {
-      said.textContent = turn.opener;
-      said.hidden = false;
-    }
     line.textContent = turn?.line ?? `${name.textContent} doesn't answer.`;
+    // The player speaks first: the opening turn is only the ways to begin.
+    line.hidden = line.textContent === '';
     if (turn?.goal_reached) session.dispatch({ type: 'dialogueResult', character, goalReached: true });
     const over = !turn || turn.ended;
     own.hidden = over;
@@ -108,6 +105,7 @@ export function createDialoguePanel(
     said.textContent = text ?? '';
     said.hidden = text === null;
     line.textContent = '…';
+    line.hidden = false;
     options.replaceChildren();
     field.disabled = true;
     send.disabled = true;

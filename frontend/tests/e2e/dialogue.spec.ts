@@ -64,7 +64,7 @@ test('Picking an option', async ({ page }) => {
   const replies: (string | null)[] = [];
   await stubDialogue(page, (body) => {
     replies.push(body.reply);
-    return reply(body.reply ? 'Work? Maybe.' : 'Evening.');
+    return reply(body.reply ? 'Work? Maybe.' : '');
   });
   await talkToBartender(page);
   const options = conversation(page).getByRole('button', { name: new RegExp(OPTIONS.join('|')) });
@@ -82,7 +82,7 @@ test('Typing a reply', async ({ page }) => {
   const replies: (string | null)[] = [];
   await stubDialogue(page, (body) => {
     replies.push(body.reply);
-    return reply(body.reply ? 'A kazoo. Bold.' : 'Evening.');
+    return reply(body.reply ? 'A kazoo. Bold.' : '');
   });
   await talkToBartender(page);
   await conversation(page).getByRole('textbox').fill('I play the kazoo.');
@@ -97,7 +97,7 @@ test('Reaching the goal', async ({ page }) => {
   test.slow();
   // Requirement: Conversation goals. A reply that reaches the goal runs the related puzzle step.
   await stubDialogue(page, (body) =>
-    body.reply ? reply('Fine. Start Friday.', { options: [], goal_reached: true, ended: true }) : reply('Evening.'),
+    body.reply ? reply('Fine. Start Friday.', { options: [], goal_reached: true, ended: true }) : reply(''),
   );
   await talkToBartender(page);
   await expect(goal(page, content.livesHereGoal)).not.toBeChecked();
@@ -170,7 +170,7 @@ test('Convincing the bartender', async ({ page }) => {
   // Requirement: Act 1 conversations. Convincing the bartender the cat is staying reaches her
   // goal: she gets him a kitchen job, and the third crow says he'll vouch for him.
   const convinced = reply("You're staying? Leave him to me.", { options: [], goal_reached: true, ended: true });
-  await stubDialogue(page, (body) => (body.reply ? convinced : reply('Evening.')));
+  await stubDialogue(page, (body) => (body.reply ? convinced : reply('')));
   await talkToBartender(page);
   await conversation(page).getByRole('button', { name: OPTIONS[0] }).click();
   await expect(goal(page, content.livesHereGoal)).toBeChecked();

@@ -7,18 +7,18 @@ Conversations with characters, improvised by AI: the character replies in charac
 ## Requirements
 
 ### Requirement: Improvised conversations
-Talking to a character SHALL show an AI-written line from that character, in character, using what that character knows and what has happened so far.
+Each reply to the character SHALL be answered with an AI-written line from that character, in character, using what that character knows and what has happened so far.
+
+#### Scenario: Answering the player
+- WHEN the player says something to a character
+- THEN the character answers with an improvised line that fits who they are
+
+### Requirement: The player speaks first
+A conversation SHALL open with no line from the character: the view moves in and the player is offered three improvised ways to begin, or their own.
 
 #### Scenario: Starting a conversation
 - WHEN the player talks to a character
-- THEN the character says an improvised line that fits who they are
-
-### Requirement: The cat speaks first
-A conversation SHALL open with a line of the cat's, written by the AI for the character and the conversation so far, and the character's answer to it; the cat's line SHALL be shown as what it said. If the AI writes no opening line for the cat, the character's line SHALL open the conversation alone.
-
-#### Scenario: Walking up to a character
-- WHEN the player starts a conversation
-- THEN the cat's opening line shows, then the character answers it
+- THEN the character says nothing yet, and the player picks or types the first line
 
 ### Requirement: Three options or your own
 Each turn SHALL offer three suggested replies and a box of several lines to type a reply of the player's own: Enter sends it, Shift+Enter starts a new line.
@@ -41,6 +41,13 @@ While the player is in a conversation, and while a cutscene's lines go between t
 #### Scenario: A cutscene exchange
 - WHEN a cutscene has the player say a line that a character answers
 - THEN the view is close up from that line until the exchange ends, then goes back to the room
+
+### Requirement: Close-up movement
+The view SHALL move into and out of a close-up over about a second, and while held SHALL sway only a little with the characters' idle movement.
+
+#### Scenario: Holding a close-up
+- WHEN the characters move about while the close-up is held
+- THEN the view follows them only a small part of the way
 
 ### Requirement: Conversation goals
 A conversation MAY have a goal (such as getting past the bouncer). The suggested replies SHALL lean further towards the goal the more the player tries: at first none of the three reaches it, later one does, eventually all three do. A clever typed reply MAY reach the goal at any time.

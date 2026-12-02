@@ -143,36 +143,30 @@ def test_parse_answer() -> None:
     assert parse_answer("no json") is None
 
 
-def test_the_cat_speaks_first_when_a_conversation_opens() -> None:
-    # Requirement: The cat speaks first. The opening turn asks the model for the cat's line too.
+def test_the_player_speaks_first() -> None:
+    # Requirement: The player speaks first. The opening turn offers three ways to begin and
+    # has no line of the character's, whatever the model writes; nothing joins the history.
     prompt = prepare(COP, Conversation(), None)
-    assert '"opener"' in prompt.messages[0]["content"]
-    assert '"opener"' not in prepare(COP, Conversation(), "Hello?").messages[0]["content"]
-
-    answer = parse_answer(
-        '{"opener": " Excuse me, officer? ", "line": "What is it, son?", '
-        '"options": ["A", "B", "C"], "goal_reached": false}'
+    assert "has not said anything yet" in prompt.messages[0]["content"]
+    assert (
+        "has not said anything yet"
+        not in prepare(COP, Conversation(), "Hi.").messages[0]["content"]
     )
-    assert answer is not None and answer.opener == "Excuse me, officer?"
-    after, outcome = conclude(Conversation(), prompt, answer)
-    assert outcome.opener == "Excuse me, officer?"
+    opening = parse_answer(
+        '{"line": "", "options": ["Hello?", "Officer!", "Excuse me."]}', opening=True
+    )
+    assert opening is not None
+    after, outcome = conclude(Conversation(), prompt, HM)
+    assert outcome.line == "" and [o.text for o in outcome.options] == ["One.", "Two.", "Three."]
+    assert after.history == ()
+    after, outcome = conclude(after, prepare(COP, after, "One."), HM)
+    assert outcome.line == "Hm."
     assert after.history == (
-        {"speaker": "cat", "text": "Excuse me, officer?"},
-        {"speaker": "character", "text": "What is it, son?"},
+        {"speaker": "cat", "text": "One."},
+        {"speaker": "character", "text": "Hm."},
     )
 
 
-def test_an_opening_without_the_cats_line_still_counts() -> None:
-    answer = parse_answer('{"line": "Evening.", "options": ["A", "B", "C"]}')
-    assert answer is not None and answer.opener is None
-    after, outcome = conclude(Conversation(), prepare(COP, Conversation(), None), answer)
-    assert outcome.opener is None
-    assert after.history == ({"speaker": "character", "text": "Evening."},)
-
-
-def test_a_reply_turn_has_no_opener() -> None:
-    answer = parse_answer('{"opener": "Hi.", "line": "Yes?", "options": ["A", "B", "C"]}')
-    assert answer is not None
-    after, outcome = conclude(Conversation(), prepare(COP, Conversation(), "Hello?"), answer)
-    assert outcome.opener is None
-    assert [e["text"] for e in after.history] == ["Hello?", "Yes?"]
+def test_only_an_opening_answer_may_have_no_line() -> None:
+    assert parse_answer('{"line": "", "options": ["a", "b", "c"]}') is None
+    assert parse_answer('{"options": ["a", "b", "c"]}', opening=True) is not None

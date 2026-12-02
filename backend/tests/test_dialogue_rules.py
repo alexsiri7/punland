@@ -161,10 +161,6 @@ def test_answer_matches_the_frontend_wire_shape() -> None:
     result = turn(client, "bouncer")
     assert result.keys() == {"line", "options", "goal_reached", "ended"}
     assert [o.keys() for o in result["options"]] == [{"text", "reaches_goal"}] * 3
-    # The opening turn carries the cat's first line, when the model wrote one.
-    opening = answer() | {"opener": "Evening."}
-    client = TestClient(create_app(Settings(), model=ScriptedModel(opening)))
-    assert turn(client, "bouncer")["opener"] == "Evening."
 
 
 def test_players_have_their_own_conversations() -> None:

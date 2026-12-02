@@ -29,11 +29,11 @@ ANSWER_FORMAT = (
     '{"line": "<what you say>", "options": ["<reply>", "<reply>", "<reply>"], '
     '"goal_reached": false}. The options are three short replies the cat could say next.'
 )
-# The cat speaks first (dialogue spec, "The cat speaks first"): on the turn that opens a
-# conversation, the model also writes the cat's opening line, and the character answers it.
-OPENER_FORMAT = (
-    'The cat speaks first: add "opener": "<what the cat says to you first>", one short line '
-    'in the cat\'s voice, and make your "line" your answer to it.'
+# The player speaks first (dialogue spec, "The player speaks first"): the turn that opens a
+# conversation has no line of the character's, only three ways for the cat to begin.
+OPENING_FORMAT = (
+    'The cat has not said anything yet: make "line" empty ("") and make the options three '
+    "short ways the cat could start talking to you."
 )
 
 
@@ -87,8 +87,6 @@ class Answer:
     line: str
     options: tuple[str, str, str]
     goal_reached: bool
-    # The cat's opening line, on the turn that opens a conversation.
-    opener: str | None = None
 
 
 @dataclass(frozen=True)
@@ -97,8 +95,6 @@ class Outcome:
     options: tuple[Option, ...]
     goal_reached: bool
     ended: bool
-    # What the cat said first, when this turn opened the conversation.
-    opener: str | None = None
 
 
 def canned(character: Character) -> Outcome:
@@ -143,12 +139,11 @@ def conclude(conv: Conversation, prompt: Prompt, answer: Answer) -> tuple[Conver
         prompt.goal_open and reply is not None and prompt.picked is None and answer.goal_reached
     )
     history = list(conv.history)
-    opener = answer.opener if reply is None else None
+    # Opening: the character says nothing until the cat has spoken.
+    line = answer.line if reply is not None else ""
     if reply is not None:
         history.append({"speaker": "cat", "text": reply})
-    elif opener is not None:
-        history.append({"speaker": "cat", "text": opener})
-    history.append({"speaker": "character", "text": answer.line})
+        history.append({"speaker": "character", "text": line})
 
     offered: tuple[Option, ...] = ()
     if not goal_reached:
@@ -163,13 +158,7 @@ def conclude(conv: Conversation, prompt: Prompt, answer: Answer) -> tuple[Conver
         goal_reached=conv.goal_reached or goal_reached,
         offered=offered,
     )
-    return after, Outcome(
-        line=answer.line,
-        options=offered,
-        goal_reached=goal_reached,
-        ended=goal_reached,
-        opener=opener,
-    )
+    return after, Outcome(line=line, options=offered, goal_reached=goal_reached, ended=goal_reached)
 
 
 def build_messages(
@@ -205,7 +194,7 @@ def build_messages(
             )
     system.append(ANSWER_FORMAT)
     if reply is None:
-        system.append(OPENER_FORMAT)
+        system.append(OPENING_FORMAT)
 
     messages = [{"role": "system", "content": "\n".join(system)}]
     for entry in conv.history:
@@ -220,7 +209,8 @@ def build_messages(
     return messages
 
 
-def parse_answer(text: str) -> Answer | None:
+def parse_answer(text: str, opening: bool = False) -> Answer | None:
+    """The model's answer, or None if it is not one. An opening turn's line may be empty."""
     try:
         data = json.loads(text[text.index("{") : text.rindex("}") + 1])
     except ValueError:
@@ -228,17 +218,17 @@ def parse_answer(text: str) -> Answer | None:
     if not isinstance(data, dict):
         return None
     line, options = data.get("line"), data.get("options")
-    if not isinstance(line, str) or not line.strip():
+    if opening and line is None:
+        line = ""
+    if not isinstance(line, str) or (not opening and not line.strip()):
         return None
     if not isinstance(options, list) or len(options) < 3:
         return None
     first, second, third = options[:3]
     if not all(isinstance(o, str) and o.strip() for o in (first, second, third)):
         return None
-    opener = data.get("opener")
     return Answer(
         line=line.strip(),
         options=(first.strip(), second.strip(), third.strip()),
         goal_reached=data.get("goal_reached") is True,
-        opener=opener.strip() if isinstance(opener, str) and opener.strip() else None,
     )

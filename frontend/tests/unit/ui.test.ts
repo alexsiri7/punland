@@ -340,25 +340,20 @@ describe('the DOM UI', () => {
       for (let i = 0; i < 5; i++) await Promise.resolve();
     }
 
-    it("opens on talking to a character, with their opening line, three numbered replies and one's own", async () => {
+    it("opens on talking to a character with three numbered ways to begin and one's own: the player speaks first", async () => {
       const { panel, options, field } = talk();
       expect(panel.hidden).toBe(false);
       expect(panel.getAttribute('aria-label')).toBe('Bartender');
       expect(asked).toEqual([{ character: 'bartender', reply: null, carrying: ['guitar'] }]);
-      await answer(turn('Evening.'));
-      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Evening.');
+      await answer(turn(''));
+      expect(panel.querySelector<HTMLElement>('.dialogue-line')?.hidden).toBe(true);
+      expect(panel.querySelector<HTMLElement>('.dialogue-said')?.hidden).toBe(true);
       expect(options()).toEqual(OPTIONS.map((text, i) => `${i + 1}${text}`));
       expect(field.closest('form')?.hidden).toBe(false);
-    });
-
-    it('shows the cat speaking first, then the character answering it', async () => {
-      const { panel } = talk();
-      expect(panel.querySelector<HTMLElement>('.dialogue-said')!.hidden).toBe(true);
-      await answer(turn('What can I get you?', { opener: 'Evening! Busy night?' }));
-      const said = panel.querySelector<HTMLElement>('.dialogue-said')!;
-      expect(said.hidden).toBe(false);
-      expect(said.textContent).toBe('Evening! Busy night?');
-      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('What can I get you?');
+      panel.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+      expect(panel.querySelector<HTMLElement>('.dialogue-line')?.hidden).toBe(false);
+      await answer(turn('Evening.'));
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Evening.');
     });
 
     it('sends a picked reply, by click or by its number, and a typed one', async () => {
