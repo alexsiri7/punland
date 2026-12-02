@@ -38,6 +38,13 @@ Each turn SHALL offer three suggested replies and a box of several lines to type
 - WHEN the player types and sends their own reply
 - THEN the cat says it and the character answers
 
+### Requirement: Speaker colours
+Each character's lines SHALL show in a colour of its own, the same in every room, over the speaker and in the conversation panel with its name; the player's lines SHALL keep the UI's own white, so it is clear who is speaking.
+
+#### Scenario: The dog and the shop owner
+- WHEN the dog and the shop owner say lines one after another
+- THEN each line shows in its speaker's own colour, and the two colours differ
+
 ### Requirement: Close-up
 While the player is in a conversation, and while lines go between the player and another character, in a cutscene or on a click, the room SHALL be drawn close up from behind the player's head, at the other character's face, the two turned to face each other. A line of the player's alone SHALL stay in the room's own view. Floor points SHALL still go by the room's camera.
 

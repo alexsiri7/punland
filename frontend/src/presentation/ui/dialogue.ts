@@ -1,5 +1,6 @@
 import type { DialogueTurn, GameFacts } from '../../domain';
 import type { Session } from '../session';
+import { PLAYER_COLOUR, speakerColour } from './colours';
 
 /** The backend's side of a conversation (services/dialogue.ts). */
 export interface DialogueBackend {
@@ -161,6 +162,11 @@ export function createDialoguePanel(
     const title = session.content.characters[id]?.name ?? id;
     name.textContent = title;
     panel.setAttribute('aria-label', title);
+    // The character's colour for its name and lines, the player's for theirs.
+    const colour = speakerColour(session.content, id);
+    name.style.color = colour;
+    line.style.color = colour;
+    said.style.color = PLAYER_COLOUR;
     panel.hidden = false;
     own.hidden = false;
     leave.hidden = false;
@@ -173,6 +179,11 @@ export function createDialoguePanel(
     const title = session.content.characters[id]?.name ?? id;
     name.textContent = title;
     panel.setAttribute('aria-label', title);
+    // The character's colour for its name and lines, the player's for theirs.
+    const colour = speakerColour(session.content, id);
+    name.style.color = colour;
+    line.style.color = colour;
+    said.style.color = PLAYER_COLOUR;
     said.hidden = true;
     line.textContent = '';
     line.hidden = true;
