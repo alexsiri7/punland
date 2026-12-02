@@ -73,6 +73,8 @@ export interface Renderer {
    * The setting carries over into the next room drawn.
    */
   setCloseUp(hotspot: string | null): void;
+  /** Turns the character of `hotspot` to face the character of `toward`, when two characters talk. */
+  face(hotspot: string, toward: string): void;
   /**
    * Moves the camera in on a hotspot (a `zoom` effect), looking the way the room's camera does,
    * or with null back out; a zoom outranks a close-up. The next room drawn starts zoomed out.

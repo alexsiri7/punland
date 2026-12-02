@@ -3,7 +3,7 @@ import { playGame } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
 import { type Content, type GameState, newGame, speechMs } from '../../src/domain';
 import { FakeRenderer } from './fakes/renderer';
-import { content } from './fixtures/content';
+import { content, editedRoom } from './fixtures/content';
 
 // Close-up (dialogue spec): the room is drawn close up on the player and the character they talk
 // to, in a conversation and while lines go between them, and in its own view otherwise.
@@ -37,6 +37,18 @@ describe('close-ups', () => {
 
   const closeUps = () =>
     renderer.calls.flatMap((call) => (call.method === 'setCloseUp' ? [call.hotspot] : []));
+
+  it("turns two characters to each other when they talk, with no close-up on the player", async () => {
+    const given = editedRoom('pub', (room) => {
+      room.onStart = [{ effects: [{ say: 'Evening.', by: 'busker' }, { say: 'Quiet tonight.', by: 'bartender' }] }];
+    });
+    await start({ ...newGame(given), room: 'pub' }, given);
+    await vi.advanceTimersByTimeAsync(speechMs('Evening.') + speechMs('Quiet tonight.') + 500);
+    renderer.step(16);
+    expect(closeUps().filter((h) => h !== null)).toEqual([]);
+    expect(renderer.calls).toContainEqual({ method: 'face', hotspot: 'busker', toward: 'bartender' });
+    expect(renderer.calls).toContainEqual({ method: 'face', hotspot: 'bartender', toward: 'busker' });
+  });
 
   it('is on the character for a conversation, until the player leaves it', async () => {
     await start({ ...newGame(content), room: 'pub' });
