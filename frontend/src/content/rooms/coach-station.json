@@ -18,11 +18,11 @@
     },
     {
       "x": 686,
-      "y": 505
+      "y": 502
     },
     {
       "x": 969,
-      "y": 505
+      "y": 502
     },
     {
       "x": 1233,
@@ -394,6 +394,9 @@
             "x": 960,
             "y": 585
           }
+        },
+        {
+          "chat": "cop"
         },
         {
           "say": "Excuse me, officer! I'm {protagonist}, and I'm going to be a star!"

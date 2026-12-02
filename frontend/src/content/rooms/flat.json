@@ -74,57 +74,205 @@
       "interactions": [
         {
           "verb": "look",
-          "when": [
-            {
-              "not": {
-                "flag": "song-lesson"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Sit. Here's the lesson I give everyone.",
-              "by": "song-master"
-            },
-            {
-              "say": "First, the chords. G... C... D. Again.",
-              "by": "song-master"
-            },
-            {
-              "say": "G... C... D. My paws hurt."
-            },
-            {
-              "say": "Good. Now a song is a dream, a problem and a rhyme. Listen.",
-              "by": "song-master"
-            },
-            {
-              "say": "\"I came to the city / to find my dream / my guitar is broken / my clothes ain't clean.\"",
-              "by": "song-master"
-            },
-            {
-              "say": "That's the gist of it. But the best songs will come to you in a dream.",
-              "by": "song-master"
-            },
-            {
-              "say": "A dream? I haven't got time to sleep. I'll just play this one to Edgar Allan Caw."
-            },
-            {
-              "give": "master-song"
-            },
-            {
-              "set": "song-lesson",
-              "to": true
-            }
-          ]
-        },
-        {
-          "verb": "look",
           "effects": [
             {
               "say": "That's the lesson. Now go and play it.",
               "by": "song-master"
             }
           ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "not": {
+            "flag": "song-lesson"
+          }
+        },
+        {
+          "not": {
+            "flag": "lesson-dreamed"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": 700,
+            "y": 565
+          }
+        },
+        {
+          "say": "Ah, a new voice. Sit, sit. Here's the lesson I give everyone.",
+          "by": "song-master"
+        },
+        {
+          "say": "Before we sing a note, we warm up. After me: la la la la la!",
+          "by": "song-master"
+        },
+        {
+          "say": "La la la la la!"
+        },
+        {
+          "say": "Higher! LA LA LA LA LAAA!",
+          "by": "song-master"
+        },
+        {
+          "say": "LA LA LA LA LAAA!"
+        },
+        {
+          "say": "Now do a siren. Low to high, and back down again.",
+          "by": "song-master"
+        },
+        {
+          "say": "Wooooo-OOOOO-ooooo!"
+        },
+        {
+          "say": "A singing siren, not a police one. That beetroot on the corner will come running.",
+          "by": "song-master"
+        },
+        {
+          "say": "Now meow like you're hungry.",
+          "by": "song-master"
+        },
+        {
+          "say": "Meow?"
+        },
+        {
+          "say": "Hungrier. You haven't eaten since Literal Village.",
+          "by": "song-master"
+        },
+        {
+          "say": "MEEEEEOOOOOW!"
+        },
+        {
+          "say": "Better. Now purr from the belly, not the throat. I want the floor to shake.",
+          "by": "song-master"
+        },
+        {
+          "say": "Prrrrrrrrrr..."
+        },
+        {
+          "say": "Lips loose. Brrrrrr, like a motorbike that won't start.",
+          "by": "song-master"
+        },
+        {
+          "say": "Brrrrrr... I sound like the coach I came in on."
+        },
+        {
+          "say": "Good. Now, the chords. G... C... D. Again.",
+          "by": "song-master"
+        },
+        {
+          "say": "G... C... D. My paws hurt."
+        },
+        {
+          "say": "Good. Now, tell me: what's a song?",
+          "by": "song-master"
+        },
+        {
+          "say": "Er... words and chords?"
+        },
+        {
+          "say": "Words and chords are the bricks. A song is a house you built yourself. Anyone can copy a house. Nobody can copy why you built it.",
+          "by": "song-master"
+        },
+        {
+          "say": "Why does it matter whose house it is, if it sounds good?"
+        },
+        {
+          "say": "Because a crowd can smell a borrowed song a mile off. Sing somebody else's and they clap. Sing your own and they remember you.",
+          "by": "song-master"
+        },
+        {
+          "say": "So where do I get one of my own?"
+        },
+        {
+          "say": "Not from me. Not from the radio. From what happens to you. A song is a dream, a problem and a rhyme.",
+          "by": "song-master"
+        },
+        {
+          "say": "A dream? Like, asleep?"
+        },
+        {
+          "say": "Not asleep. Dreaming. You close your eyes and let the day come back to you, until it starts to sing. I'll show you. Close your eyes.",
+          "by": "song-master"
+        },
+        {
+          "say": "Breathe in... and out. Let the street go quiet.",
+          "by": "song-master"
+        },
+        {
+          "say": "Prrrrr... Hey. Where did the flat go?"
+        },
+        {
+          "set": "lesson-dreaming",
+          "to": true
+        },
+        {
+          "goTo": "dream"
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "flag": "lesson-dreamed"
+        },
+        {
+          "not": {
+            "flag": "song-lesson"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Whoa. We're back. The piano, the chair... the flat."
+        },
+        {
+          "say": "That's the lesson. The best songs will come to you in a dream.",
+          "by": "song-master"
+        },
+        {
+          "say": "A whole dream for one song? I haven't got that kind of time. I'll just play this one to Edgar Allan Caw."
+        },
+        {
+          "give": "master-song"
+        },
+        {
+          "set": "song-lesson",
+          "to": true
+        },
+        {
+          "say": "Thanks for the lesson!"
+        },
+        {
+          "say": "Close the door on your way out. Mind the third step.",
+          "by": "song-master"
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": 150,
+            "y": 545
+          }
+        },
+        {
+          "goTo": "high-street",
+          "at": {
+            "x": 756,
+            "y": 575
+          }
         }
       ]
     }

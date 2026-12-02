@@ -232,11 +232,6 @@
         },
         {
           "not": {
-            "flag": "song-lesson"
-          }
-        },
-        {
-          "not": {
             "flag": "string-sold-out"
           }
         }
@@ -248,23 +243,20 @@
         {
           "move": "rival",
           "to": {
-            "x": 680,
+            "x": 760,
+            "y": 560
+          },
+          "from": {
+            "x": 700,
             "y": 560
           }
         },
         {
-          "say": "Last string on the wall. Mine.",
+          "say": "...and can I have that guitar string, please?",
           "by": "rival"
         },
         {
-          "move": "rival",
-          "to": {
-            "x": 760,
-            "y": 560
-          }
-        },
-        {
-          "say": "That's the very last one, that is.",
+          "say": "You're lucky! That's the very last one, that is.",
           "by": "shop-owner"
         },
         {

@@ -21,6 +21,9 @@
             },
             {
               "give": "guitar"
+            },
+            {
+              "reachGoal": "fix-guitar"
             }
           ]
         }
