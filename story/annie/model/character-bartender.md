@@ -1,0 +1,3 @@
+# character/bartender
+
+- **Type:** model

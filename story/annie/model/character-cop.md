@@ -1,0 +1,3 @@
+# character/cop
+
+- **Type:** model

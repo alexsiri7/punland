@@ -1,0 +1,3 @@
+# scene/bathroom
+
+- **Type:** model

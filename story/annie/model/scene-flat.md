@@ -1,0 +1,3 @@
+# scene/flat
+
+- **Type:** model

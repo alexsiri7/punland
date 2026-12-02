@@ -1,0 +1,3 @@
+# character/mayor
+
+- **Type:** model
