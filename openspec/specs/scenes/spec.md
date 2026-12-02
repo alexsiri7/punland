@@ -45,6 +45,10 @@ Rooms SHALL contain hotspots (objects and characters) that show their name on ho
 - WHEN the player hovers over a hotspot
 - THEN its name is shown
 
+#### Scenario: A shopkeeper behind the counter
+- WHEN a character is placed on the room's floor behind a counter, where the player cannot walk
+- THEN the room is drawn with the character there, and the player talks to them from their walk-to point in front
+
 #### Scenario: Clicking a hotspot
 - WHEN the player clicks a hotspot
 - THEN the character walks to it and the hotspot's action happens (a description, picking it up, talking, or using it)
