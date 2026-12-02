@@ -189,21 +189,37 @@
       "interactions": [
         {
           "verb": "go",
+          "when": [
+            {
+              "flag": "song-lesson"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Locked. The lesson's over, and nobody's answering."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "flag": "invited"
+            }
+          ],
           "effects": [
             {
               "goTo": "flat"
             }
           ]
-        }
-      ],
-      "presentWhen": [
-        {
-          "flag": "invited"
         },
         {
-          "not": {
-            "flag": "song-lesson"
-          }
+          "verb": "go",
+          "effects": [
+            {
+              "say": "Locked. There's a buzzer next to it."
+            }
+          ]
         }
       ]
     },

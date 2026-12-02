@@ -53,6 +53,28 @@
       ]
     },
     {
+      "id": "song-master",
+      "name": "Song Master",
+      "verb": "Listen to",
+      "target": {
+        "entity": "song-master",
+        "at": {
+          "x": 600,
+          "y": 545
+        }
+      },
+      "walkTo": {
+        "x": 480,
+        "y": 570
+      },
+      "interactions": [],
+      "presentWhen": [
+        {
+          "flag": "lesson-dreaming"
+        }
+      ]
+    },
+    {
       "id": "stolen-song",
       "name": "Dream of the stolen song",
       "verb": "Write about",
@@ -91,6 +113,62 @@
         {
           "not": {
             "flag": "wrote-song"
+          }
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "flag": "lesson-dreaming"
+        }
+      ],
+      "effects": [
+        {
+          "wait": 600
+        },
+        {
+          "say": "Welcome to the dream. Every songwriter has one. This one's yours: I'm only visiting.",
+          "by": "song-master"
+        },
+        {
+          "say": "Everything that happens to you out there ends up in here, waiting to turn into a line.",
+          "by": "song-master"
+        },
+        {
+          "say": "Now listen. Here's one I found in my dream, years ago.",
+          "by": "song-master"
+        },
+        {
+          "say": "\"I came to the city / to find my dream / my guitar is broken / my clothes ain't clean.\"",
+          "by": "song-master"
+        },
+        {
+          "say": "That's... about me!"
+        },
+        {
+          "say": "It's about everyone who ever got off that coach. That's why I give it to everyone. Your own song, you'll have to dream yourself.",
+          "by": "song-master"
+        },
+        {
+          "say": "Now, eyes open.",
+          "by": "song-master"
+        },
+        {
+          "set": "lesson-dreaming",
+          "to": false
+        },
+        {
+          "set": "lesson-dreamed",
+          "to": true
+        },
+        {
+          "goTo": "flat",
+          "at": {
+            "x": 700,
+            "y": 565
           }
         }
       ]
