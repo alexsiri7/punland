@@ -210,6 +210,8 @@ export async function toOutsidePub(page: Page): Promise<void> {
   }
   await clickHotspot(page, content.cop);
   await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
+  // The cop's lines are in close-up: let them finish, so the camera is back on the room.
+  await expect(game(page)).toHaveAttribute('data-say', '', { timeout: 20_000 });
   await clickHotspot(page, content.upTheRoad);
   try {
     await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 5_000 });
@@ -263,8 +265,20 @@ export async function pointAtHotspot(page: Page, name: string | RegExp): Promise
 
 /** Clicks the room where a hotspot is drawn. */
 export async function clickHotspot(page: Page, name: string | RegExp): Promise<void> {
-  const at = await hotspotCentre(page, name);
+  const at = await steadyCentre(page, name);
   await page.mouse.click(at.x, at.y);
+}
+
+/** Where a hotspot is drawn once the camera holds still: a close-up eases in and out. */
+async function steadyCentre(page: Page, name: string | RegExp): Promise<{ x: number; y: number }> {
+  let at = await hotspotCentre(page, name);
+  for (let i = 0; i < 30; i++) {
+    await page.waitForTimeout(150);
+    const now = await hotspotCentre(page, name);
+    if (Math.hypot(now.x - at.x, now.y - at.y) < 1) return now;
+    at = now;
+  }
+  return at;
 }
 
 /** The colour the canvas shows at scene pixels, read from a 1 x 1 screenshot. */
