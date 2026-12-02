@@ -6,6 +6,13 @@ Conversations with characters, improvised by AI: the character replies in charac
 
 ## Requirements
 
+### Requirement: A cutscene's chat
+A cutscene SHALL be able to start a chat with a character (`chat`): from there until the cutscene ends, its lines SHALL show in the conversation panel under the scene, the character's name above them and with no replies to pick, Leave or box to type in, and not over the speakers; the room SHALL be drawn close up on the character, as in a conversation. The chat SHALL end with the cutscene, or when the room changes.
+
+#### Scenario: The cop's chat on arrival
+- WHEN a cutscene starts a chat with the beetroot cop and then says lines between him and the player
+- THEN each line shows in the conversation panel in turn, close up on the cop, and the panel closes when the cutscene ends
+
 ### Requirement: Improvised conversations
 Each reply to the character SHALL be answered with an AI-written line from that character, in character, using what that character knows and what has happened so far.
 

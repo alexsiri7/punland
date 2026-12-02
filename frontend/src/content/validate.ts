@@ -478,6 +478,7 @@ const EFFECTS = kindsOf<Effect>()([
   'gather',
   'set',
   'talk',
+  'chat',
   'changeStat',
   'reachGoal',
   'addGoal',
@@ -533,6 +534,8 @@ function readEffect(effect: Field, known: Known): Effect {
       return { gather: effect.get('gather').text() };
     case 'set':
       return { set: effect.get('set').text(), to: effect.get('to').flagValue() };
+    case 'chat':
+      return { chat: effect.get('chat').id('character', known.character) };
     case 'talk':
       return { talk: effect.get('talk').id('character', known.character) };
     case 'changeStat':

@@ -306,6 +306,13 @@ describe('content validation', () => {
       message: /only in a hotspot's interactions/,
     },
     {
+      problem: 'a chat with an unknown character',
+      file: COACH_STATION,
+      edit: (room) => (room.onStart[0].effects[1] = { chat: 'ghost' }),
+      field: 'onStart[0].effects[1].chat',
+      message: /"ghost"/,
+    },
+    {
       problem: 'a pick-up in a cutscene',
       file: COACH_STATION,
       edit: (room) => (room.onStart[0].effects[1] = { pickUp: 'map' }),

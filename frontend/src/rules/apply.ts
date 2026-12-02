@@ -312,6 +312,8 @@ function runEffects(
     }
     next = run(content, next, effect, hotspot, events);
   }
+  // The chat ends with the cutscene.
+  if (next.cue === null) next = endChat(next, events);
   return settle(content, state, next, events, room);
 }
 
@@ -381,8 +383,21 @@ function run(
   if ('changeStat' in effect) return changeStat(state, effect.changeStat, effect.by, events);
   if ('reachGoal' in effect) return reachGoal(content, state, effect.reachGoal, events);
   if ('addGoal' in effect) return addGoal(content, state, effect.addGoal, events);
+  if ('chat' in effect) {
+    events.push({ type: 'chatStarted', character: effect.chat });
+    return { ...state, chat: effect.chat };
+  }
+  const talking = endChat(state, events);
   events.push({ type: 'conversationStarted', character: effect.talk });
-  return state;
+  return talking;
+}
+
+/** A cutscene's chat is over. */
+function endChat(state: GameState, events: GameEvent[]): GameState {
+  if (state.chat === undefined) return state;
+  events.push({ type: 'chatEnded' });
+  const { chat: _, ...rest } = state;
+  return rest;
 }
 
 /**
@@ -447,7 +462,7 @@ function arrive(content: Content, state: GameState, place: Place, events: GameEv
   events.push({ type: 'roomChanged', room: place.room, at });
   if (room.world !== from) events.push({ type: 'worldChanged', world: room.world });
   const visited = next.visited.includes(place.room) ? next.visited : [...next.visited, place.room];
-  return { ...next, room: place.room, at, walk: null, visited };
+  return { ...endChat(next, events), room: place.room, at, walk: null, visited };
 }
 
 /** The item goes into the inventory, and counts as picked up for good. */

@@ -60,6 +60,8 @@ export interface GameState {
   /** A `wait` effect counting down: then the rest of its effects run, as an interaction with `hotspot` if it is set. */
   /** A wait under way, and the effects after it; `line` when it holds a line up, which "." may skip. */
   cue: { ms: number; effects: Effect[]; hotspot: string | null; line?: true } | null;
+  /** The character a cutscene's `chat` talks with, until the cutscene ends, a `talk` or the room changes. */
+  chat?: string;
 }
 
 /** A new game: the start room's start point, carrying the start items, in the first act with the start stats. */

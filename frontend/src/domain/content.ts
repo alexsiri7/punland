@@ -227,6 +227,8 @@ export type Effect =
   | { set: string; to: FlagValue }
   /** A conversation with the character: the dialogue panel takes over. */
   | { talk: CharacterId }
+  /** A cutscene's lines from here on go between the player and the character, in the conversation panel, close up. */
+  | { chat: CharacterId }
   /** Adds `by` to the stat; `by` may be negative. */
   | { changeStat: StatId; by: number }
   /**

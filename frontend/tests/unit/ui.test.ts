@@ -380,6 +380,27 @@ describe('the DOM UI', () => {
     expect(text('.ui-bar-label')).toBe('PUB');
   });
 
+  describe('a cutscene chat', () => {
+    it("shows the chat's lines in the conversation panel, with no replies and no speech over the speakers, until the cutscene ends", () => {
+      const given = editedRoom('pub', (room) => {
+        room.onStart = [{ effects: [{ chat: 'bartender' }, { say: 'Evening.', by: 'bartender' }, { say: 'Hi.' }] }];
+      });
+      const { game, ui } = mount({ given, state: { ...newGame(given), room: 'pub' } });
+      ui.shown();
+      const panel = container.querySelector<HTMLElement>('.dialogue')!;
+      const speech = container.querySelector<HTMLElement>('.speech')!;
+      game.dispatch({ type: 'begin' });
+      expect(panel.hidden).toBe(false);
+      expect(panel.querySelector('.dialogue-name')?.textContent).toBe('Bartender');
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Evening.');
+      expect(panel.querySelector<HTMLElement>('.dialogue-own')?.hidden).toBe(true);
+      expect(panel.querySelector<HTMLElement>('.dialogue-leave')?.hidden).toBe(true);
+      expect(speech.hidden).toBe(true);
+      while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect(panel.hidden).toBe(true);
+    });
+  });
+
   describe('the dialogue panel', () => {
     const OPTIONS = ['Got any work?', 'Nice pub.', 'Any good?'];
     const turn = (line: string, extra: Partial<DialogueTurn> = {}): DialogueTurn => ({

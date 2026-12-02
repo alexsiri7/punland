@@ -501,6 +501,19 @@ describe('exit', () => {
   });
 });
 
+describe('chat', () => {
+  it("starts a cutscene's chat with a character, and ends it with the cutscene", () => {
+    const given = editedRoom('pub', (room) => {
+      room.onStart = [{ effects: [{ chat: 'bartender' }, { say: 'Evening.', by: 'bartender' }] }];
+    });
+    let step = apply(given, { ...newGame(given), room: 'pub' }, { type: 'begin' });
+    expect(step.events).toContainEqual({ type: 'chatStarted', character: 'bartender' });
+    expect(step.state.chat).toBe('bartender');
+    while (step.state.cue) step = apply(given, step.state, tick(100));
+    expect(step.state.chat).toBeUndefined();
+  });
+});
+
 describe('exchanges', () => {
   it("holds the player's input while a click's lines are up, as a cutscene does, and lets one line be clicked away", () => {
     const pub = { ...newGame(content), room: 'pub' };
