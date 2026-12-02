@@ -206,7 +206,11 @@ async function main() {
     for (const room of Object.keys(rooms)) {
       const slug = room;
       try {
-        const save = saveIn(room);
+        let save = saveIn(room);
+        // A room whose cutscene leaves it (the Holding Pen sends the cat to the bathroom) is
+        // photographed as it stands after that cutscene: with the flags it sets, it doesn't play.
+        const rested = atRest(game, save);
+        if (rested.room !== room) save = { ...save, flags: rested.flags };
         const { png, boxes } = await capture(browser, site, game, save);
         const things = snapshotThings(game.content, game.allHold, atRest(game, save), boxes, game.protagonist);
         await post(annie, room, slug, png, things);
