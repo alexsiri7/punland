@@ -331,7 +331,7 @@ describe('the DOM UI', () => {
       while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
       const panel = container.querySelector<HTMLElement>('[role="dialog"]')!;
       const options = () => [...panel.querySelectorAll('.dialogue-options button')].map((b) => b.textContent);
-      const field = panel.querySelector('input')!;
+      const field = panel.querySelector('textarea')!;
       return { ...mounted, panel, options, field };
     }
 
@@ -375,6 +375,20 @@ describe('the DOM UI', () => {
       field.closest('form')!.requestSubmit();
       expect(asked.map((a) => a.reply)).toEqual([null, OPTIONS[0], OPTIONS[1], 'I play the kazoo.']);
       expect(field.value).toBe('');
+    });
+
+    it('says a typed reply on Enter, and starts a new line on Shift+Enter', async () => {
+      const { field } = talk();
+      await answer(turn('Evening.'));
+      field.value = 'Two lines';
+      const shifted = new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true });
+      field.dispatchEvent(shifted);
+      expect(shifted.defaultPrevented).toBe(false);
+      expect(asked.map((a) => a.reply)).toEqual([null]);
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      field.dispatchEvent(enter);
+      expect(enter.defaultPrevented).toBe(true);
+      expect(asked.map((a) => a.reply)).toEqual([null, 'Two lines']);
     });
 
     it('types a number into the reply field without picking that option', async () => {

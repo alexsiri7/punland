@@ -28,13 +28,13 @@ export interface Ui {
  * controls (its hotspot buttons and the world switcher) while the room is drawn. A new part is
  * created here and appended to the overlay's root. The overlay lines up with the renderer's
  * canvas. The name of the hotspot under the pointer goes to `on.hover`, and the player leaving a
- * conversation (Leave or Escape) to `on.left`.
+ * conversation (Leave or Escape) to `on.left`, the character ending it to `on.ended`.
  */
 export function mountUi(
   container: HTMLElement,
   session: Session,
   renderer: Pick<Renderer, 'picksHotspots' | 'canvas' | 'onResize' | 'hotspotBounds' | 'anchor' | 'frame'>,
-  on: { hover(name: string): void; left(): void },
+  on: { hover(name: string): void; left(): void; ended?(): void },
   dialogue: DialogueBackend,
 ): Ui {
   const doc = container.ownerDocument;

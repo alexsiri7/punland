@@ -1,0 +1,100 @@
+import { BoxGeometry, Group, Mesh, Object3D, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import type { ModelId } from '../../src/domain';
+import type { SceneView } from '../../src/presentation/renderer';
+import type { Models } from '../../src/presentation/three3d/models';
+import { CUT_MS, Room } from '../../src/presentation/three3d/room';
+import { SCENE_HEIGHT, SCENE_WIDTH } from '../../src/presentation/theme';
+
+// Close-up in 3D (dialogue spec): the view goes behind the player's head, at the character's face,
+// the two turned to each other; floor points still go by the room's own camera.
+
+function sceneModel(): Group {
+  const scene = new Group();
+  const camera = new PerspectiveCamera(30);
+  camera.name = 'cam_main';
+  camera.position.set(0, 1.5, 8);
+  camera.lookAt(0, 0.8, 0);
+  const floor = new Mesh(new PlaneGeometry(20, 20));
+  floor.name = 'floor';
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(camera, floor);
+  return scene;
+}
+
+function character(): Group {
+  const body = new Group();
+  const mesh = new Mesh(new BoxGeometry(0.4, 1, 0.3));
+  mesh.position.y = 0.5;
+  const head = new Object3D();
+  head.name = 'anchor_head';
+  head.position.y = 1;
+  body.add(mesh, head);
+  return body;
+}
+
+const fakeModels = (models: Record<string, () => Group>) =>
+  ({ instance: async (id: ModelId) => models[id]?.() ?? null }) as unknown as Models;
+
+function room(): Promise<Room> {
+  return Room.build(
+    {
+      room: 'street',
+      model: 'scene/street',
+      entities: [{ hotspot: 'cop', model: 'character/cop', at: { x: 900, y: 560 }, visible: true }],
+      player: { model: 'character/protagonist', at: { x: 400, y: 560 }, visible: true },
+    } as SceneView,
+    fakeModels({ 'scene/street': sceneModel, 'character/protagonist': character, 'character/cop': character }),
+  );
+}
+
+describe('the 3D renderer, close-up', () => {
+  it('frames the character from behind the player, the two face to face', async () => {
+    const r = await room();
+    const playerAt = r.anchor('player', 'head')!;
+    r.setCloseUp('cop');
+    r.animate(CUT_MS);
+    const cop = r.anchor('cop', 'head')!;
+    expect(cop.x).toBeGreaterThan(0);
+    expect(cop.x).toBeLessThan(SCENE_WIDTH);
+    // The faces are in the upper part of the scene, over the conversation panel.
+    expect(cop.y).toBeGreaterThan(0);
+    expect(cop.y).toBeLessThan(SCENE_HEIGHT * 0.6);
+    // The view is behind the player: their head is nearer the camera than the cop's.
+    const camera = r.view.getWorldPosition(new Vector3());
+    const heads = r.scene.children.filter((o) => o.getObjectByName('anchor_head'));
+    const [near, far] = heads.map((o) => o.getObjectByName('anchor_head')!.getWorldPosition(new Vector3()).distanceTo(camera));
+    expect(near).toBeLessThan(far!);
+    // Turned to each other: the player towards +x, the cop towards -x.
+    expect(heads[0]!.rotation.y).toBeCloseTo(Math.PI / 2, 1);
+    expect(heads[1]!.rotation.y).toBeCloseTo(-Math.PI / 2, 1);
+    expect(r.anchor('player', 'head')).not.toEqual(playerAt);
+  });
+
+  it('keeps floor points where the room camera puts them, and goes back to it', async () => {
+    const r = await room();
+    const before = r.anchor('player', 'head')!;
+    r.setCloseUp('cop');
+    r.animate(CUT_MS);
+    r.placePlayer({ x: 500, y: 560 });
+    r.setCloseUp(null);
+    r.animate(CUT_MS);
+    const after = r.anchor('player', 'head')!;
+    expect(after.x).toBeGreaterThan(before.x);
+    expect(after.y).toBeCloseTo(before.y, 0);
+    expect(r.closeUp).toBe(false);
+  });
+
+  it('picks what the close-up draws: the character, and floor points as the room camera sees them', async () => {
+    const r = await room();
+    r.setCloseUp('cop');
+    r.animate(CUT_MS);
+    const cop = r.hotspotBounds('cop')!;
+    expect(r.hotspotAt({ x: cop.x + cop.width / 2, y: cop.y + cop.height / 2 })).toBe('cop');
+    // The floor at the player's feet, drawn low in the close-up, is where the player stands.
+    const feet = r.anchor('player', 'head')!;
+    const below = r.floorAt({ x: feet.x, y: SCENE_HEIGHT - 2 });
+    expect(below).not.toBeNull();
+    expect(Math.abs(below!.x - 400)).toBeLessThan(200);
+  });
+});

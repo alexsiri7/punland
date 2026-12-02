@@ -1,10 +1,38 @@
-import { Box3, Color, Mesh, type Object3D, PerspectiveCamera, Plane, Raycaster, Scene, Vector2, Vector3 } from 'three';
+import {
+  Box3,
+  Color,
+  MathUtils,
+  Mesh,
+  type Object3D,
+  PerspectiveCamera,
+  Plane,
+  Quaternion,
+  Raycaster,
+  Scene,
+  Vector2,
+  Vector3,
+} from 'three';
 import type { FloorPoint, Rect } from '../../domain';
 import type { AnimationName, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH } from '../theme';
 import { Actor } from './actor';
 import { light } from './look';
 import type { Models } from './models';
+
+/** How long the view takes to go into a close-up or back to the room's own view. */
+export const CUT_MS = 450;
+
+interface Pose {
+  position: Vector3;
+  quaternion: Quaternion;
+  fov: number;
+}
+
+const pose = (camera: PerspectiveCamera): Pose => ({
+  position: camera.getWorldPosition(new Vector3()),
+  quaternion: camera.getWorldQuaternion(new Quaternion()),
+  fov: camera.fov,
+});
 
 /**
  * One SceneView in 3D: the room's scene model seen by its `cam_main`, with the player and the
@@ -15,7 +43,17 @@ import type { Models } from './models';
 export class Room {
   readonly scene = new Scene();
   readonly sky = new Color(palette.duskBlue);
+  /** The room's own camera, `cam_main`: floor points are pixels as it sees them. */
   readonly camera: PerspectiveCamera;
+  /**
+   * What the room is drawn with: `cam_main`'s view, or a close-up of the player and the character
+   * they talk to. Picking and floor points always go by `cam_main`.
+   */
+  readonly view = new PerspectiveCamera();
+  /** The hotspot the close-up is on, or null for the room's own view. */
+  private closeUpOn: string | null = null;
+  /** The view's way from where it was to where it is going, over CUT_MS. */
+  private shot: { from: Pose; elapsed: number } | null = null;
   private readonly raycaster = new Raycaster();
   private readonly floorMesh: Object3D | null;
   private player: Object3D | null = null;
@@ -41,6 +79,11 @@ export class Room {
     this.camera = camera instanceof PerspectiveCamera ? camera : new PerspectiveCamera();
     this.camera.aspect = SCENE_WIDTH / SCENE_HEIGHT;
     this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld(true);
+    this.view.copy(this.camera, false);
+    this.camera.getWorldPosition(this.view.position);
+    this.camera.getWorldQuaternion(this.view.quaternion);
+    this.view.updateMatrixWorld(true);
     this.floorMesh = model?.getObjectByName('floor') ?? null;
     if (model) {
       model.traverse((object) => {
@@ -145,6 +188,86 @@ export class Room {
         this.actors.get(hotspot)?.play('idle');
       }
     }
+    this.aimView(dtMs);
+  }
+
+  /** Whether the room is drawn in a close-up. */
+  get closeUp(): boolean {
+    return this.closeUpOn !== null;
+  }
+
+  /**
+   * Frames the player and a placed character from behind the player's head, the two turned to
+   * face each other (dialogue spec, "Close-up"), or with null the room's own view again. The view
+   * moves there over CUT_MS. Without the player or the character drawn, it stays on the room.
+   */
+  setCloseUp(hotspot: string | null): void {
+    const on = hotspot !== null && this.player?.visible && this.entities.get(hotspot)?.visible ? hotspot : null;
+    if (on === this.closeUpOn) return;
+    this.closeUpOn = on;
+    this.shot = { from: pose(this.view), elapsed: 0 };
+    this.aimView(0);
+  }
+
+  /** Points the view where it is going and moves it there by `dtMs`. */
+  private aimView(dtMs: number): void {
+    const target = this.closeUpOn === null ? pose(this.camera) : this.twoShot(this.closeUpOn);
+    if (!target) return;
+    let t = 1;
+    if (this.shot) {
+      this.shot.elapsed += dtMs;
+      t = Math.min(1, this.shot.elapsed / CUT_MS);
+      t = t * t * (3 - 2 * t);
+      if (t >= 1) this.shot = null;
+    }
+    const from = this.shot?.from ?? target;
+    this.view.position.lerpVectors(from.position, target.position, t);
+    this.view.quaternion.slerpQuaternions(from.quaternion, target.quaternion, t);
+    this.view.fov = MathUtils.lerp(from.fov, target.fov, t);
+    this.view.updateProjectionMatrix();
+    this.view.updateMatrixWorld(true);
+  }
+
+  /** Over the player's shoulder at the character, both turned to face each other. */
+  private twoShot(hotspot: string): Pose | null {
+    const player = this.player;
+    const other = this.entities.get(hotspot);
+    if (!player || !other) return null;
+    const near = this.head(player);
+    const far = this.head(other);
+    const toward = far.clone().sub(near).setY(0);
+    const apart = toward.length();
+    if (apart < 1e-6) return null;
+    toward.divideScalar(apart);
+    player.rotation.y = Math.atan2(toward.x, toward.z);
+    other.rotation.y = Math.atan2(-toward.x, -toward.z);
+    const tall = Math.max(near.y - player.position.y, 0.1);
+    // To the side of the line between them that the room's own camera is on.
+    const side = new Vector3(toward.z, 0, -toward.x);
+    if (side.dot(this.camera.getWorldPosition(new Vector3()).sub(near)) < 0) side.negate();
+    const position = near
+      .clone()
+      .addScaledVector(toward, -(0.35 * apart + 0.6 * tall))
+      .addScaledVector(side, 0.65 * tall)
+      .add(new Vector3(0, 0.02 * tall, 0));
+    // Aimed below the far head, so the heads sit in the upper part of the frame, over the panel.
+    const look = near.clone().lerp(far, 0.75).add(new Vector3(0, -0.45 * tall, 0));
+    const camera = new PerspectiveCamera();
+    camera.position.copy(position);
+    camera.lookAt(look);
+    const distance = position.distanceTo(far);
+    const fov = MathUtils.clamp(MathUtils.radToDeg(2 * Math.atan((1.1 * tall) / distance)), 20, 55);
+    return { position, quaternion: camera.quaternion.clone(), fov };
+  }
+
+  /** A model's `anchor_head`, else the top middle of its bounds. */
+  private head(model: Object3D): Vector3 {
+    model.updateMatrixWorld(true);
+    const anchor = model.getObjectByName('anchor_head');
+    if (anchor) return anchor.getWorldPosition(new Vector3());
+    const box = new Box3().setFromObject(model);
+    if (box.isEmpty()) return model.position.clone();
+    return new Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2);
   }
 
   /** Shows or hides a hotspot's entity, or the player ("player"). */
@@ -169,14 +292,22 @@ export class Room {
     }
   }
 
-  /** Whether a point of the scene is on the floor. */
-  isFloor(screen: ScenePoint): boolean {
-    return this.floor(screen) !== null;
+  /**
+   * The floor drawn at a point of the scene, as the floor point there: where the room's own camera
+   * sees it, which in a close-up is elsewhere than where it is drawn. Null off the floor.
+   */
+  floorAt(screen: ScenePoint): ScenePoint | null {
+    if (!this.floorMesh) return null;
+    this.aim(screen, this.view);
+    const hit = this.raycaster.intersectObject(this.floorMesh)[0]?.point;
+    if (!hit) return null;
+    const ndc = hit.project(this.camera);
+    return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
   }
 
-  /** The hotspot in the room whose hit area is nearest the camera at a point of the scene, if any. */
+  /** The hotspot in the room whose hit area is drawn nearest at a point of the scene, if any. */
   hotspotAt(screen: ScenePoint): string | null {
-    this.aim(screen);
+    this.aim(screen, this.view);
     let nearest: { hotspot: string; distance: number } | null = null;
     for (const [hotspot, object] of this.hotspots) {
       if (this.hidden.has(hotspot)) continue;
@@ -271,14 +402,15 @@ export class Room {
     return this.raycaster.intersectObject(this.floorMesh)[0]?.point ?? null;
   }
 
-  /** Points the raycaster from the camera through a point of the scene. */
-  private aim(screen: ScenePoint): void {
+  /** Points the raycaster through a point of the scene, from the room's own camera unless told another. */
+  private aim(screen: ScenePoint, camera: PerspectiveCamera = this.camera): void {
     const ndc = new Vector2((screen.x / SCENE_WIDTH) * 2 - 1, 1 - (screen.y / SCENE_HEIGHT) * 2);
-    this.raycaster.setFromCamera(ndc, this.camera);
+    this.raycaster.setFromCamera(ndc, camera);
   }
 
+  /** Where a point of the world is drawn, in the view the room is drawn with. */
   private toScene(world: Vector3): ScenePoint {
-    const ndc = world.project(this.camera);
+    const ndc = world.project(this.view);
     return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
   }
 }

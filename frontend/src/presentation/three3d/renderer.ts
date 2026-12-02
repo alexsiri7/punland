@@ -25,6 +25,8 @@ export class Three3dRenderer implements Renderer {
   /** The room of `view`, once it is drawn. */
   private room: Room | null = null;
   private at: FloorPoint = { x: 0, y: 0 };
+  /** The hotspot of the character the view is in a close-up with, if any. */
+  private closeUp: string | null = null;
   /** The player's clip, kept from room to room. */
   private playerClip: AnimationName = 'idle';
   /** The canvas's size in CSS pixels. */
@@ -97,6 +99,7 @@ export class Three3dRenderer implements Renderer {
     if (view !== this.view) return;
     room.placePlayer(this.at);
     room.play('player', this.playerClip);
+    room.setCloseUp(this.closeUp);
     this.room = room;
   }
 
@@ -118,13 +121,18 @@ export class Three3dRenderer implements Renderer {
     this.room?.play(who, clip);
   }
 
-  /** What is drawn at the point: a hotspot in the room, else the floor. */
+  setCloseUp(hotspot: string | null): void {
+    this.closeUp = hotspot;
+    this.room?.setCloseUp(hotspot);
+  }
+
+  /** What is drawn at the point, in a close-up too: a hotspot in the room, else the floor. */
   pick(screen: ScenePoint): Pick {
     if (!this.room || screen.y >= SCENE_HEIGHT) return { kind: 'none' };
     const hotspot = this.room.hotspotAt(screen);
     if (hotspot !== null) return { kind: 'hotspot', hotspot };
-    if (!this.room.isFloor(screen)) return { kind: 'none' };
-    return { kind: 'floor', at: { x: screen.x, y: screen.y } };
+    const at = this.room.floorAt(screen);
+    return at ? { kind: 'floor', at } : { kind: 'none' };
   }
 
   /** The projected bounds of a placed entity's model, or of a part of the scene's `hit_*` node. */
@@ -194,7 +202,7 @@ export class Three3dRenderer implements Renderer {
     gl.setScissorTest(true);
     gl.setClearColor(this.room.sky);
     gl.clear();
-    gl.render(this.room.scene, this.room.camera);
+    gl.render(this.room.scene, this.room.view);
   }
 
   private engine(): WebGLRenderer {
