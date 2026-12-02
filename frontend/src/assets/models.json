@@ -180,7 +180,7 @@
       "kind": "character",
       "model3d": {
         "file": "models/characters/shop-owner.glb",
-        "placeholder": true,
+        "placeholder": false,
         "height": 1.4
       }
     },
