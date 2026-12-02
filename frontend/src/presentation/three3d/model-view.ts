@@ -1,8 +1,8 @@
 import { BasicShadowMap, Box3, Color, type Object3D, PerspectiveCamera, Scene, Sphere, Vector3, WebGLRenderer } from 'three';
-import type { Registry } from '../assets/registry';
-import type { ModelId } from '../domain';
-import { light } from '../presentation/three3d/look';
-import { Models } from '../presentation/three3d/models';
+import type { Registry } from '../../assets/registry';
+import type { ModelId } from '../../domain';
+import { light } from './look';
+import { Models } from './models';
 
 /** The picture's size: the game's own. */
 const WIDTH = 1280;

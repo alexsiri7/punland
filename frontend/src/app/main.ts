@@ -6,7 +6,7 @@ import { BackendSaveStore, LocalSaveStore, type SaveStore, savesFor } from '../s
 import { type AnnieLink, connectUrl, readAnnieGame, readAnnieLink, TOKEN_KEY, withoutToken } from './annie';
 import { type DraftResult, type DraftStart, readDraft, startState } from './draft';
 import { type Game, builtInGame, dialogueGame, gameFromFiles, loadBundle } from './games';
-import { viewModel } from './model-view';
+import { viewModel } from '../presentation/three3d/model-view';
 import { type Begin, playGame } from './game';
 import { createRenderer } from './renderers';
 import { GameSession } from './session';

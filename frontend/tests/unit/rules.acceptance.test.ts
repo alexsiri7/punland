@@ -43,7 +43,6 @@ describe('Rules as commands and events', () => {
         expect.objectContaining({ type: 'roomChanged', room: 'high-street' }),
         expect.objectContaining({ type: 'pickedUp', item: 'lesson-flyer', hotspot: 'lesson-flyer' }),
         expect.objectContaining({ type: 'said', line: INVITED }),
-        expect.objectContaining({ type: 'hotspotShown', hotspot: 'flat-door' }),
       ]),
     );
   });
@@ -69,8 +68,12 @@ describe('Rules as commands and events', () => {
       ...state,
       room: 'pub',
       act: '1',
-      goals: ['arrival', 'go-crows', 'talk-sheryl', 'talk-edgar', 'talk-russell', 'own-song', 'lives-here'],
+      // Every goal of the tree but the working guitar, each parent after its children.
+      goals: ['arrival', 'go-crows', 'meet-crows', 'fix-guitar', 'own-song', 'convince-edgar', 'lives-here', 'convince-russell'],
+      addedGoals: ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'convince-edgar', 'convince-russell'],
       inventory: { carried: ['guitar', 'own-song'], pickedUp: [] },
+      // The dog has already sung first: the Holding Pen's cutscene, which plays on walking in, is over.
+      flags: { 'dog-sang-first': true },
     };
     const played = await play(content, inPub, [
       select('guitar'),

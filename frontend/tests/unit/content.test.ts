@@ -489,7 +489,7 @@ describe('content validation', () => {
       problem: 'a nested goal id used by another goal',
       file: ACTS,
       edit: (file) => (file.acts[3].goals[0].goals = [{ id: 'working-guitar', name: 'Again' }]),
-      field: 'acts[3].goals[1].goals[1].goals[1].id',
+      field: 'acts[3].goals[1].goals[1].goals[1].goals[1].id',
       message: /another goal/,
     },
     {
