@@ -29,6 +29,12 @@ ANSWER_FORMAT = (
     '{"line": "<what you say>", "options": ["<reply>", "<reply>", "<reply>"], '
     '"goal_reached": false}. The options are three short replies the cat could say next.'
 )
+# The cat speaks first (dialogue spec, "The cat speaks first"): on the turn that opens a
+# conversation, the model also writes the cat's opening line, and the character answers it.
+OPENER_FORMAT = (
+    'The cat speaks first: add "opener": "<what the cat says to you first>", one short line '
+    'in the cat\'s voice, and make your "line" your answer to it.'
+)
 
 
 @dataclass(frozen=True)
@@ -81,6 +87,8 @@ class Answer:
     line: str
     options: tuple[str, str, str]
     goal_reached: bool
+    # The cat's opening line, on the turn that opens a conversation.
+    opener: str | None = None
 
 
 @dataclass(frozen=True)
@@ -89,6 +97,8 @@ class Outcome:
     options: tuple[Option, ...]
     goal_reached: bool
     ended: bool
+    # What the cat said first, when this turn opened the conversation.
+    opener: str | None = None
 
 
 def canned(character: Character) -> Outcome:
@@ -133,8 +143,11 @@ def conclude(conv: Conversation, prompt: Prompt, answer: Answer) -> tuple[Conver
         prompt.goal_open and reply is not None and prompt.picked is None and answer.goal_reached
     )
     history = list(conv.history)
+    opener = answer.opener if reply is None else None
     if reply is not None:
         history.append({"speaker": "cat", "text": reply})
+    elif opener is not None:
+        history.append({"speaker": "cat", "text": opener})
     history.append({"speaker": "character", "text": answer.line})
 
     offered: tuple[Option, ...] = ()
@@ -151,7 +164,11 @@ def conclude(conv: Conversation, prompt: Prompt, answer: Answer) -> tuple[Conver
         offered=offered,
     )
     return after, Outcome(
-        line=answer.line, options=offered, goal_reached=goal_reached, ended=goal_reached
+        line=answer.line,
+        options=offered,
+        goal_reached=goal_reached,
+        ended=goal_reached,
+        opener=opener,
     )
 
 
@@ -187,6 +204,8 @@ def build_messages(
                 "make you agree."
             )
     system.append(ANSWER_FORMAT)
+    if reply is None:
+        system.append(OPENER_FORMAT)
 
     messages = [{"role": "system", "content": "\n".join(system)}]
     for entry in conv.history:
@@ -216,8 +235,10 @@ def parse_answer(text: str) -> Answer | None:
     first, second, third = options[:3]
     if not all(isinstance(o, str) and o.strip() for o in (first, second, third)):
         return None
+    opener = data.get("opener")
     return Answer(
         line=line.strip(),
         options=(first.strip(), second.strip(), third.strip()),
         goal_reached=data.get("goal_reached") is True,
+        opener=opener.strip() if isinstance(opener, str) and opener.strip() else None,
     )

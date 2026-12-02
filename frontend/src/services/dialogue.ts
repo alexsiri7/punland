@@ -32,7 +32,8 @@ function isDialogueTurn(value: unknown): value is DialogueTurn {
     Array.isArray(value.options) &&
     value.options.every(isOption) &&
     typeof value.goal_reached === 'boolean' &&
-    typeof value.ended === 'boolean'
+    typeof value.ended === 'boolean' &&
+    (value.opener === undefined || typeof value.opener === 'string')
   );
 }
 

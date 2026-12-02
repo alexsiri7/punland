@@ -73,6 +73,11 @@ export function createDialoguePanel(
   };
 
   const answered = (turn: DialogueTurn | null) => {
+    // The cat speaks first: its opening line is shown as what it said.
+    if (turn?.opener) {
+      said.textContent = turn.opener;
+      said.hidden = false;
+    }
     line.textContent = turn?.line ?? `${name.textContent} doesn't answer.`;
     if (turn?.goal_reached) session.dispatch({ type: 'dialogueResult', character, goalReached: true });
     const over = !turn || turn.ended;
