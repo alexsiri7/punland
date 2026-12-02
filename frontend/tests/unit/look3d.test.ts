@@ -139,7 +139,8 @@ describe('the 3D look, the key light', () => {
         if (hit) expectInShadowMap(key, hit.point);
       }
     }
-  });
+    // 13,000 rays through a whole room: several seconds on a CI runner.
+  }, 30_000);
 
   it("reaches the back of the dream's stage", async () => {
     const { scene, view } = await sceneModel('dream');
@@ -159,7 +160,7 @@ describe('the 3D look, the key light', () => {
       }
     }
     expect(seen).toBeGreaterThan(0);
-  });
+  }, 30_000);
 
   it('casts no shadow in a room with nothing to see', () => {
     const scene = new Scene();
