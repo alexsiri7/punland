@@ -1,6 +1,17 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { type CharacterId, type Content, type GameState, newGame, speechMs } from '../../src/domain';
+import {
+  type CharacterId,
+  type Content,
+  type FloorPoint,
+  footprint,
+  type GameState,
+  insideObstacle,
+  newGame,
+  pathLength,
+  speechMs,
+  walkPath,
+} from '../../src/domain';
 import { apply, type Command, type GameEvent, GLIDE_SPEED, hiddenOnBegin, RUN_SPEED, WALK_SPEED } from '../../src/rules';
 import { content, edited, editedRoom } from './fixtures/content';
 
@@ -131,6 +142,109 @@ describe('walk and tick', () => {
   it('does nothing when the player is standing still', () => {
     const state = start();
     expect(apply(content, state, tick())).toEqual({ state, events: [] });
+  });
+});
+
+describe('walking round characters and props', () => {
+  /** The pub, with the busker standing at `at` (bartender at the bar, as in the fixture). */
+  const pubWith = (at: FloorPoint, edit: (room: any) => void = () => {}) =>
+    editedRoom('pub', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'busker').target.at = at;
+      edit(room);
+    });
+  const inPub = (given: Content): GameState => ({ ...newGame(given), room: 'pub', at: { x: 300, y: 550 } });
+
+  /** Every point the player is at on the way, until they stand still. */
+  function trail(given: Content, state: GameState): { state: GameState; seen: FloorPoint[]; events: GameEvent[] } {
+    const seen: FloorPoint[] = [];
+    let step: Step = { state, events: [] };
+    while (step.state.walk) {
+      const next = apply(given, step.state, tick(20));
+      step = { state: next.state, events: [...step.events, ...next.events] };
+      seen.push(step.state.at);
+    }
+    return { state: step.state, seen, events: step.events };
+  }
+
+  it('walks round a character standing in the way, not through it', () => {
+    const given = pubWith({ x: 600, y: 550 });
+    const busker = footprint({ x: 600, y: 550 });
+    const { state, seen } = trail(given, apply(given, inPub(given), { type: 'walk', to: { x: 900, y: 550 } }).state);
+    expect(state.at).toEqual({ x: 900, y: 550 });
+    for (const at of seen) expect(insideObstacle(at, busker)).toBe(false);
+    expect(seen.some((at) => at.y !== 550)).toBe(true);
+  });
+
+  it('walks to the edge of a character clicked inside its footprint', () => {
+    const given = pubWith({ x: 600, y: 550 });
+    const { state } = apply(given, inPub(given), { type: 'walk', to: { x: 600, y: 556 } });
+    const target = state.walk!.target;
+    expect(insideObstacle(target, footprint({ x: 600, y: 550 }))).toBe(false);
+    expect(Math.hypot(target.x - 600, target.y - 556)).toBeLessThan(15);
+    expect(trail(given, state).state.at).toEqual(target);
+  });
+
+  it("walks to a hotspot's walk-to point even inside a footprint, and its action runs", () => {
+    const given = pubWith({ x: 600, y: 550 }, (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'busker').walkTo = { x: 600, y: 556 };
+    });
+    const { state, events } = trail(given, apply(given, inPub(given), activate('busker')).state);
+    expect(state.at).toEqual({ x: 600, y: 556 });
+    expect(events).toContainEqual({ type: 'said', line: 'Evening.', by: 'busker' });
+  });
+
+  it('walks round a character where a move left it, not where its hotspot puts it', () => {
+    const given = pubWith({ x: 400, y: 520 });
+    const moved = { ...inPub(given), placed: { 'pub/busker': { x: 600, y: 550 } } };
+    const { seen } = trail(given, apply(given, moved, { type: 'walk', to: { x: 900, y: 550 } }).state);
+    for (const at of seen) expect(insideObstacle(at, footprint({ x: 600, y: 550 }))).toBe(false);
+    // Where it first stood is in the way no longer.
+    const there = trail(given, apply(given, inPub(given), { type: 'walk', to: { x: 420, y: 525 } }).state);
+    const gone = trail(given, apply(given, moved, { type: 'walk', to: { x: 420, y: 525 } }).state);
+    expect(there.state.at).not.toEqual({ x: 420, y: 525 });
+    expect(gone.state.at).toEqual({ x: 420, y: 525 });
+  });
+
+  it('with no way past, stops as near as it can get, without passing through', () => {
+    const given = pubWith({ x: 600, y: 550 }, (room) => {
+      room.walkable = [{ x: 0, y: 540 }, { x: 1000, y: 540 }, { x: 1000, y: 560 }, { x: 0, y: 560 }];
+    });
+    const { state, seen, events } = trail(given, apply(given, inPub(given), { type: 'walk', to: { x: 900, y: 550 } }).state);
+    expect(state.walk).toBeNull();
+    expect(events.at(-1)).toEqual({ type: 'arrived' });
+    for (const at of seen) expect(at.x).toBeLessThan(600);
+    expect(state.at.x).toBeGreaterThan(500);
+  });
+
+  it('walks round a counter (a dent in the floor) and the character in front of it', () => {
+    const counter = [
+      { x: 0, y: 500 }, { x: 520, y: 500 }, { x: 520, y: 575 }, { x: 620, y: 575 },
+      { x: 620, y: 500 }, { x: 1000, y: 500 }, { x: 1000, y: 600 }, { x: 0, y: 600 },
+    ];
+    const given = pubWith({ x: 660, y: 560 }, (room) => {
+      room.walkable = counter;
+    });
+    const { state, seen } = trail(given, apply(given, inPub(given), { type: 'walk', to: { x: 900, y: 520 } }).state);
+    expect(state.at).toEqual({ x: 900, y: 520 });
+    for (const at of seen) {
+      expect(insideObstacle(at, footprint({ x: 660, y: 560 }))).toBe(false);
+      if (at.x > 520 && at.x < 620) expect(at.y).toBeGreaterThanOrEqual(575 - 1e-9);
+    }
+  });
+
+  it("walks the player round a character in a cutscene's move, the next effect waiting as long as the way", () => {
+    const given = pubWith({ x: 600, y: 550 }, (room) => {
+      room.onStart = [{ effects: [{ move: 'player', to: { x: 900, y: 550 } }, { set: 'there', to: true }] }];
+    });
+    const { state } = apply(given, inPub(given), { type: 'begin' });
+    const way = walkPath({ x: 300, y: 550 }, { x: 900, y: 550 }, given.rooms.pub!.walkable, [
+      footprint({ x: 700, y: 520 }),
+      footprint({ x: 600, y: 550 }),
+    ]);
+    expect(way.length).toBeGreaterThan(1);
+    expect(state.cue?.ms).toBeCloseTo((pathLength({ x: 300, y: 550 }, way) / WALK_SPEED) * 1000);
+    const { seen } = trail(given, state);
+    for (const at of seen) expect(insideObstacle(at, footprint({ x: 600, y: 550 }))).toBe(false);
   });
 });
 

@@ -34,7 +34,20 @@ export {
   type World,
   type WorldId,
 } from './content';
-export { type FloorPoint, insidePolygon, isSimplePolygon, nearestWalkable, type Rect, SCENE, walkPath } from './geometry';
+export {
+  FOOTPRINT_RADIUS,
+  type FloorPoint,
+  footprint,
+  insideObstacle,
+  insidePolygon,
+  isSimplePolygon,
+  nearestFree,
+  nearestWalkable,
+  pathLength,
+  type Rect,
+  SCENE,
+  walkPath,
+} from './geometry';
 export type { InventoryState } from './inventory';
 export type { JourneyState, Place } from './journey';
 export { fromSave, isSaveFor, isSaveGame, type SaveGame, toSave, type UnstampedSave } from './save';

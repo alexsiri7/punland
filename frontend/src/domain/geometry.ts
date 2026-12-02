@@ -53,41 +53,201 @@ export function isSimplePolygon(poly: readonly FloorPoint[]): boolean {
 }
 
 /**
- * The corners the player walks through from `from` to `to` on the floor, `to` last: straight
- * there when the floor allows it, else the shortest way round the floor's dents, which bends only
- * at its concave corners. Both ends are taken to be on the floor; with no way through (they are
- * not), straight to `to`.
+ * How far the player keeps from a character or prop standing on the floor, in metres: the
+ * entity's own half-width and the player's together, since the player walks as a point.
  */
-export function walkPath(from: FloorPoint, to: FloorPoint, poly: readonly FloorPoint[]): FloorPoint[] {
-  if (poly.length < 3 || inSight(from, to, poly)) return [to];
-  const way = Math.sign(twiceArea(poly));
-  const dents = poly.filter((b, i) => {
-    const a = poly[(i + poly.length - 1) % poly.length]!;
-    const c = poly[(i + 1) % poly.length]!;
-    return cross(a, b, c) * way < 0;
+export const FOOTPRINT_RADIUS = 0.4;
+
+/**
+ * The floor under a placed character or prop that the player walks round: an octagon on an
+ * ellipse round where it stands, `FOOTPRINT_RADIUS` across each way on the 3D floor. Every
+ * room's `cam_main` stands the same way over the front of its floor (art/blender/lib/scene.py,
+ * `Lens`), so a metre of floor spans about 124 scene px across at row 480 and 176 at row 612,
+ * and a quarter to a third of that from front to back: the footprint is wide and shallow, and
+ * grows towards the camera. Its corners run the same way round as every footprint's.
+ */
+export function footprint(at: FloorPoint): FloorPoint[] {
+  const metre = 124 + ((at.y - 480) * (176 - 124)) / (612 - 480);
+  const across = FOOTPRINT_RADIUS * metre;
+  const deep = (across * metre) / 580;
+  return Array.from({ length: 8 }, (_, i) => {
+    const turn = (i * Math.PI) / 4;
+    return { x: at.x + across * Math.cos(turn), y: at.y + deep * Math.sin(turn) };
   });
-  const nodes = [from, ...dents, to];
+}
+
+/** Whether `p` is inside the obstacle (a convex polygon), not on its edge. */
+export function insideObstacle(p: FloorPoint, obstacle: readonly FloorPoint[]): boolean {
+  const way = Math.sign(twiceArea(obstacle));
+  if (way === 0) return false;
+  for (const [a, b] of edges(obstacle)) if (cross(a, b, p) * way <= EPSILON * distance(a, b)) return false;
+  return true;
+}
+
+/**
+ * The corners the player walks through from `from` towards `to` on the floor, round the floor's
+ * dents and the `obstacles` (convex polygons: the footprints of what stands on it), the last one
+ * where they stop. A shortest way bends only at the corners of the free floor: the floor's
+ * concave corners, the obstacles' corners, and where an obstacle's edge crosses the floor's or
+ * another obstacle's. So it is Dijkstra over those that are free, joined where they are in sight.
+ *
+ * An obstacle `from` or `to` is inside is left out: the player steps out of one they stand in,
+ * and a point they are sent to is theirs to reach. A `to` off the floor is first brought to its
+ * nearest point. With no way there, the player stops at the reachable corner nearest to `to`,
+ * or where they are; starting off the floor (they never do), straight to `to`.
+ */
+export function walkPath(
+  from: FloorPoint,
+  to: FloorPoint,
+  poly: readonly FloorPoint[],
+  obstacles: readonly (readonly FloorPoint[])[] = [],
+): FloorPoint[] {
+  if (poly.length < 3 || !insidePolygon(from, poly)) return [to];
+  const goalPoint = insidePolygon(to, poly) ? to : nearestWalkable(to, poly);
+  const blocking = obstacles.filter((o) => !insideObstacle(from, o) && !insideObstacle(goalPoint, o));
+  const solids = blocking.map(solid);
+  const free = (a: FloorPoint, b: FloorPoint) => !solids.some((o) => crossesObstacle(a, b, o)) && inSight(a, b, poly);
+  if (free(from, goalPoint)) return [{ ...goalPoint }];
+  const nodes = [from, ...corners(poly, blocking), goalPoint];
   const goal = nodes.length - 1;
-  // Dijkstra over the points in sight of each other: few enough to do on every walk.
+  // Dijkstra over the points in sight of each other, nearest the goal first (A*, the straight
+  // distance left being never more than the walk): quick enough to do on every tick of a walk.
   const best = nodes.map(() => Infinity);
+  const left = nodes.map((p) => distance(p, goalPoint));
   const previous: number[] = nodes.map(() => -1);
   const done = nodes.map(() => false);
   best[0] = 0;
   for (;;) {
     let u = -1;
-    for (let i = 0; i < nodes.length; i++) if (!done[i] && best[i]! < Infinity && (u < 0 || best[i]! < best[u]!)) u = i;
-    if (u < 0) return [to];
-    if (u === goal) break;
+    for (let i = 0; i < nodes.length; i++) {
+      if (!done[i] && best[i]! < Infinity && (u < 0 || best[i]! + left[i]! < best[u]! + left[u]!)) u = i;
+    }
+    if (u < 0 || u === goal) break;
     done[u] = true;
     for (let v = 0; v < nodes.length; v++) {
-      if (done[v] || !inSight(nodes[u]!, nodes[v]!, poly)) continue;
       const d = best[u]! + distance(nodes[u]!, nodes[v]!);
-      if (d < best[v]!) [best[v], previous[v]] = [d, u];
+      if (done[v] || d >= best[v]! || !free(nodes[u]!, nodes[v]!)) continue;
+      [best[v], previous[v]] = [d, u];
     }
   }
+  let end = goal;
+  if (best[goal] === Infinity) {
+    // No way there: as near as the reachable corners get, the nearer by the shorter walk.
+    end = 0;
+    for (let i = 1; i < goal; i++) {
+      if (best[i] === Infinity) continue;
+      const gap = distance(nodes[i]!, goalPoint) - distance(nodes[end]!, goalPoint);
+      if (gap < -EPSILON || (gap <= EPSILON && best[i]! < best[end]!)) end = i;
+    }
+    if (end === 0) return [{ ...from }];
+  }
   const path: FloorPoint[] = [];
-  for (let i = goal; i > 0; i = previous[i]!) path.unshift({ ...nodes[i]! });
+  for (let i = end; i > 0; i = previous[i]!) path.unshift({ ...nodes[i]! });
   return path;
+}
+
+/** How far the path from `from` through its corners is. */
+export function pathLength(from: FloorPoint, path: readonly FloorPoint[]): number {
+  let at = from;
+  let length = 0;
+  for (const corner of path) [length, at] = [length + distance(at, corner), corner];
+  return length;
+}
+
+/**
+ * The nearest point to `p` that the player can stand on: on the floor, and inside none of the
+ * `obstacles` (on an edge is fine). `p` itself when it is; with no free point at all, the nearest
+ * point of the floor.
+ */
+export function nearestFree(p: FloorPoint, poly: readonly FloorPoint[], obstacles: readonly (readonly FloorPoint[])[]): FloorPoint {
+  const onFloor = poly.length >= 3 ? nearestWalkable(p, poly) : p;
+  const isFree = (q: FloorPoint) => (poly.length < 3 || insidePolygon(q, poly)) && !obstacles.some((o) => insideObstacle(q, o));
+  if (isFree(onFloor)) return onFloor;
+  // The nearest free point is on an edge of the free floor: on an obstacle's or the floor's
+  // edge, or at a corner where two meet.
+  const candidates = [...corners(poly, obstacles)];
+  for (const shape of [poly, ...obstacles]) for (const [a, b] of edges(shape)) candidates.push(nearestOnSegment(p, a, b));
+  let best = onFloor;
+  let bestDistance = Infinity;
+  for (const q of candidates) {
+    const d = distance(p, q);
+    if (d < bestDistance - EPSILON && isFree(q)) [best, bestDistance] = [q, d];
+  }
+  return best;
+}
+
+/** Tolerance, in scene px, for points on an edge. */
+const EPSILON = 1e-7;
+
+/**
+ * Where a walk round the floor may bend, inside it and outside every obstacle: the floor's
+ * concave corners, the obstacles' corners, and where an obstacle's edge crosses another edge.
+ */
+function corners(poly: readonly FloorPoint[], obstacles: readonly (readonly FloorPoint[])[]): FloorPoint[] {
+  const way = Math.sign(twiceArea(poly));
+  const found = poly.filter((b, i) => {
+    const a = poly[(i + poly.length - 1) % poly.length]!;
+    const c = poly[(i + 1) % poly.length]!;
+    return cross(a, b, c) * way < 0;
+  });
+  for (const [i, obstacle] of obstacles.entries()) {
+    found.push(...obstacle);
+    for (const [a, b] of edges(obstacle)) {
+      for (const shape of [poly, ...obstacles.slice(i + 1)]) {
+        for (const [c, d] of edges(shape)) {
+          const meet = crossing(a, b, c, d);
+          if (meet) found.push(meet);
+        }
+      }
+    }
+  }
+  return found.filter((q) => (poly.length < 3 || insidePolygon(q, poly)) && !obstacles.some((o) => insideObstacle(q, o)));
+}
+
+/** Where ab and cd cross, if they do inside both. */
+function crossing(a: FloorPoint, b: FloorPoint, c: FloorPoint, d: FloorPoint): FloorPoint | undefined {
+  if (!segmentsCross(a, b, c, d)) return undefined;
+  const t = cross(c, d, a) / (cross(c, d, a) - cross(c, d, b));
+  return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
+}
+
+/** An obstacle ready for many `crossesObstacle` checks: its corners, the way they run round, and its bounding box. */
+interface Solid {
+  corners: readonly FloorPoint[];
+  way: number;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+function solid(corners: readonly FloorPoint[]): Solid {
+  const xs = corners.map((p) => p.x);
+  const ys = corners.map((p) => p.y);
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  return { corners, way: Math.sign(twiceArea(corners)), left, right, top, bottom };
+}
+
+/**
+ * Whether the segment ab passes through the inside of the convex obstacle: the part of it
+ * strictly inside every edge has some length. Running along an edge or touching a corner does not.
+ */
+function crossesObstacle(a: FloorPoint, b: FloorPoint, { corners, way, left, right, top, bottom }: Solid): boolean {
+  // Most obstacles are nowhere near: their bounding box is off to one side of ab's.
+  if (Math.max(a.x, b.x) <= left || Math.min(a.x, b.x) >= right || Math.max(a.y, b.y) <= top || Math.min(a.y, b.y) >= bottom) return false;
+  let low = 0;
+  let high = 1;
+  for (const [c, d] of edges(corners)) {
+    // How far inside this edge a point of ab is, along ab: it must be more than the tolerance.
+    const margin = EPSILON * distance(c, d);
+    const start = cross(c, d, a) * way - margin;
+    const end = cross(c, d, b) * way - margin;
+    if (start <= 0 && end <= 0) return false;
+    if (start < 0) low = Math.max(low, start / (start - end));
+    else if (end < 0) high = Math.min(high, start / (start - end));
+    if (high - low <= 1e-9) return false;
+  }
+  return true;
 }
 
 /** Whether the straight way from `a` to `b` stays on the floor, its edges included. */
