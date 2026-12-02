@@ -155,7 +155,24 @@ export class Room {
   }
 
   play(who: string, clip: AnimationName): void {
+    // An entity on its way somewhere keeps walking; the clip asked for plays once it arrives.
+    if (this.trips.has(who)) {
+      this.arriving.set(who, clip);
+      return;
+    }
     this.actors.get(who)?.play(clip);
+  }
+
+  /** The clip each walking entity plays once it arrives, if one was asked for meanwhile. */
+  private readonly arriving = new Map<string, AnimationName>();
+
+  /** Turns the character of `hotspot` to face the character of `toward` (both in the room). */
+  face(hotspot: string, toward: string): void {
+    const object = this.entities.get(hotspot);
+    const other = this.entities.get(toward);
+    if (!object || !other || this.trips.has(hotspot)) return;
+    const step = other.position.clone().sub(object.position).setY(0);
+    if (step.lengthSq() > 1e-8) object.rotation.y = Math.atan2(step.x, step.z);
   }
 
   /** The scene's own parts that are hotspots (`hit_<node>`), by hotspot id. */
@@ -194,7 +211,8 @@ export class Room {
       object?.position.lerpVectors(trip.from, trip.to, t);
       if (t >= 1) {
         this.trips.delete(hotspot);
-        this.actors.get(hotspot)?.play('idle');
+        this.actors.get(hotspot)?.play(this.arriving.get(hotspot) ?? 'idle');
+        this.arriving.delete(hotspot);
       }
     }
     this.aimView(dtMs);

@@ -15,6 +15,7 @@ export type RendererCall =
   | { method: 'play'; who: string; clip: AnimationName }
   | { method: 'moveEntity'; hotspot: string; from: FloorPoint; to: FloorPoint; ms: number }
   | { method: 'setCloseUp'; hotspot: string | null }
+  | { method: 'face'; hotspot: string; toward: string }
   | { method: 'setZoom'; hotspot: string | null };
 
 /**
@@ -66,6 +67,10 @@ export class FakeRenderer implements Renderer {
 
   setZoom(hotspot: string | null): void {
     this.calls.push({ method: 'setZoom', hotspot });
+  }
+
+  face(hotspot: string, toward: string): void {
+    this.calls.push({ method: 'face', hotspot, toward });
   }
 
   setCloseUp(hotspot: string | null): void {

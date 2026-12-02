@@ -121,6 +121,10 @@ export class Three3dRenderer implements Renderer {
     this.room?.play(who, clip);
   }
 
+  face(hotspot: string, toward: string): void {
+    this.room?.face(hotspot, toward);
+  }
+
   setCloseUp(hotspot: string | null): void {
     this.closeUp = hotspot;
     this.room?.setCloseUp(hotspot);

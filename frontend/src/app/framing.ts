@@ -19,12 +19,15 @@ import type { GameSession } from './session';
 export function frameShots(
   session: GameSession,
   closeUp: (hotspot: string | null) => void,
+  face?: (hotspot: string, toward: string) => void,
 ): { conversationLeft(): void; frame(): void } {
   /** The hotspot of the character the player is in a conversation with. */
   let talker: string | null = null;
   /** The hotspot of the character the lines being said are between the player and. */
   let partner: string | null = null;
   let lineUp = false;
+  /** Who said the line before this one, while lines come one after another. */
+  let lastBy: string | null = null;
   let shown: string | null = null;
 
   const update = () => {
@@ -47,14 +50,36 @@ export function frameShots(
     if (partner !== null && !lineUp && !session.state.cue) partner = null;
   };
 
+  /** Who says the cutscene's next line, if its next effect is one. */
+  const nextSay = (): string | null => {
+    const effect: Effect | undefined = session.state.cue?.effects[0];
+    return effect && 'say' in effect ? (effect.by ?? 'player') : null;
+  };
+
   const lines = createLineQueue((line, next) => {
     lineUp = line !== null;
-    if (!line) over();
-    else if (line.by !== 'player') partner = hotspotOf(line.by);
-    else if (partner === null) {
+    if (!line) {
+      lastBy = null;
+      over();
+    } else if (line.by !== 'player') {
+      // Whom the line is to: who answers it, else who it answers, else the player.
+      const ahead = next ? next.by : nextSay();
+      const other = ahead !== null && ahead !== line.by ? ahead : lastBy !== null && lastBy !== line.by ? lastBy : 'player';
+      const speaker = hotspotOf(line.by);
+      const listener = other === 'player' ? null : hotspotOf(other);
+      if (listener !== null) {
+        // Two characters talk to each other: no close-up on the player; they turn to each other.
+        partner = null;
+        if (speaker !== null) {
+          face?.(speaker, listener);
+          face?.(listener, speaker);
+        }
+      } else partner = speaker;
+    } else if (partner === null) {
       const by = answeredBy(next);
       partner = by === 'player' ? null : hotspotOf(by);
     }
+    if (line) lastBy = line.by;
     update();
   });
 

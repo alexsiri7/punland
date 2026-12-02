@@ -45,6 +45,10 @@ While the player is in a conversation, and while lines go between the player and
 - WHEN the player starts a conversation
 - THEN the view moves in behind the player's head, facing the character, until the player leaves or the character ends the conversation
 
+#### Scenario: Two characters talking
+- WHEN a cutscene's lines go between two characters, such as the dog and the shop owner
+- THEN the room stays in its own view, the two turn to face each other, and a character walking to its place keeps walking until it gets there
+
 #### Scenario: A cutscene exchange
 - WHEN a cutscene has the player say a line that a character answers
 - THEN the view is close up from that line until the exchange ends, then goes back to the room
