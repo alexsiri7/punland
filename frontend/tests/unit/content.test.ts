@@ -66,6 +66,11 @@ describe('content validation', () => {
     expect(validateContent(files)).toEqual([]);
   });
 
+  it('lets a character stand where the player cannot walk, such as behind a counter', () => {
+    const files = broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.at = { x: 1040, y: 480 }));
+    expect(validateContent(files)).toEqual([]);
+  });
+
   it('reads goals nested at any depth and hidden, and the effect and condition that name them', () => {
     const files = broken(ACTS, (file) => {
       file.acts[3].goals[0].goals = [
@@ -262,13 +267,6 @@ describe('content validation', () => {
       edit: (room) => (hotspot(room, 'cop').target.entity = 'kazoo'),
       field: 'hotspots[1].target.entity',
       message: /"kazoo" is not a known character or object/,
-    },
-    {
-      problem: 'an entity placed off the floor',
-      file: COACH_STATION,
-      edit: (room) => (hotspot(room, 'cop').target.at = { x: 0, y: 0 }),
-      field: 'hotspots[1].target.at',
-      message: /floor/,
     },
     {
       problem: 'an unknown item in a condition',

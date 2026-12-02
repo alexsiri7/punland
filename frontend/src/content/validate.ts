@@ -335,7 +335,7 @@ function readRoom(room: Field, everywhere: Known): Room {
       id: id as HotspotId,
       name: hotspot.get('name').text(),
       verb: hotspot.get('verb').text(),
-      target: readTarget(hotspot.get('target'), known, onFloor),
+      target: readTarget(hotspot.get('target'), known),
       walkTo: onFloor(hotspot.get('walkTo')),
       interactions: hotspot.get('interactions').list((interaction) => readInteraction(interaction, known)),
       ...(presentWhen !== undefined && { presentWhen }),
@@ -361,7 +361,11 @@ function readRoom(room: Field, everywhere: Known): Room {
 
 const TARGETS = kindsOf<HotspotTarget>()(['entity', 'node']);
 
-function readTarget(target: Field, known: Known, onFloor: (field: Field) => FloorPoint): HotspotTarget {
+/**
+ * A character or prop stands anywhere on the room's 3D floor (the asset validators check that),
+ * walkable or not: a shopkeeper behind a counter, where the player can't go.
+ */
+function readTarget(target: Field, known: Known): HotspotTarget {
   const kind = kindOf(target, TARGETS);
   if (kind !== 'entity') return { node: kind === 'node' ? target.get('node').text() : '' };
   const entity = target.get('entity');
@@ -369,7 +373,7 @@ function readTarget(target: Field, known: Known, onFloor: (field: Field) => Floo
   if (isString(entity.value) && !known.character.has(id) && !known.object.has(id)) {
     entity.problem(`"${id}" is not a known character or object`);
   }
-  return { entity: id as CharacterId | ObjectId, at: onFloor(target.get('at')) };
+  return { entity: id as CharacterId | ObjectId, at: target.get('at').checked((f) => f.point()) ?? NOWHERE };
 }
 
 function readInteraction(interaction: Field, known: Known): Interaction {
