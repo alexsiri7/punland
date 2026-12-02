@@ -47,7 +47,7 @@
           "when": [
             {
               "not": {
-                "goal": "first-show"
+                "flag": "first-show-played"
               }
             }
           ],
@@ -117,7 +117,7 @@
       "presentWhen": [
         {
           "not": {
-            "goal": "first-show"
+            "flag": "first-show-played"
           }
         }
       ]
@@ -140,7 +140,7 @@
           "when": [
             {
               "not": {
-                "goal": "first-show"
+                "flag": "first-show-played"
               }
             }
           ],
@@ -159,7 +159,8 @@
               "by": 50
             },
             {
-              "reachGoal": "first-show"
+              "set": "first-show-played",
+              "to": true
             },
             {
               "say": "My first show. And my own song."
@@ -171,7 +172,7 @@
           "when": [
             {
               "not": {
-                "goal": "first-show"
+                "flag": "first-show-played"
               }
             }
           ],
@@ -242,6 +243,9 @@
         {
           "set": "dog-sang-first",
           "to": true
+        },
+        {
+          "goTo": "bathroom"
         }
       ]
     }

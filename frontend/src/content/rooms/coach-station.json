@@ -13,12 +13,20 @@
   },
   "walkable": [
     {
-      "x": 50,
-      "y": 540
+      "x": 105,
+      "y": 507
     },
     {
-      "x": 1230,
-      "y": 540
+      "x": 686,
+      "y": 505
+    },
+    {
+      "x": 969,
+      "y": 505
+    },
+    {
+      "x": 1233,
+      "y": 505
     },
     {
       "x": 1250,
@@ -74,46 +82,6 @@
           "item": "map",
           "when": [
             {
-              "act": "star"
-            }
-          ],
-          "effects": [
-            {
-              "say": "Excuse me, officer! I'm {protagonist}, and I'm going to be a star. Where do musicians play round here?"
-            },
-            {
-              "say": "Twenty years on this beat, son, and the only star I've seen is the one on my badge.",
-              "by": "cop"
-            },
-            {
-              "say": "But the music lot drink at The Three Crows. Hand that map here.",
-              "by": "cop"
-            },
-            {
-              "say": "Up the road, round the corner, and... there. I've drawn three crows on it. Accuracy is the law, son.",
-              "by": "cop"
-            },
-            {
-              "say": "Thanks! Now I can't get lost."
-            },
-            {
-              "say": "Anyone can get lost. Just not on my beat.",
-              "by": "cop"
-            },
-            {
-              "set": "crows-marked",
-              "to": true
-            },
-            {
-              "reachGoal": "ask-around"
-            }
-          ]
-        },
-        {
-          "verb": "use",
-          "item": "map",
-          "when": [
-            {
               "not": {
                 "flag": "crows-marked"
               }
@@ -152,37 +120,6 @@
             {
               "say": "It's already marked, son. Three crows, up the road. Move along.",
               "by": "cop"
-            }
-          ]
-        },
-        {
-          "verb": "talk",
-          "when": [
-            {
-              "act": "star"
-            }
-          ],
-          "effects": [
-            {
-              "say": "Excuse me, officer! I'm {protagonist}, and I'm going to be a star!"
-            },
-            {
-              "say": "Twenty years on this beat, son, and the only star I've seen is the one on my badge.",
-              "by": "cop"
-            },
-            {
-              "say": "If it's music you're after, the music lot drink at The Three Crows.",
-              "by": "cop"
-            },
-            {
-              "say": "Three crows? We only had the one crow in Literal Village. Where do I find them?"
-            },
-            {
-              "say": "It's a pub. Up the road, left at the... no, right at the... Look, get a map and hand it here.",
-              "by": "cop"
-            },
-            {
-              "reachGoal": "ask-around"
             }
           ]
         },
@@ -301,8 +238,8 @@
         "node": "board"
       },
       "walkTo": {
-        "x": 660,
-        "y": 565
+        "x": 613,
+        "y": 508
       },
       "interactions": [
         {
@@ -323,8 +260,8 @@
         "node": "road"
       },
       "walkTo": {
-        "x": 1180,
-        "y": 585
+        "x": 1173,
+        "y": 508
       },
       "interactions": [
         {
@@ -416,6 +353,13 @@
           }
         },
         {
+          "move": "player",
+          "to": {
+            "x": 300,
+            "y": 600
+          }
+        },
+        {
           "wait": 1500
         },
         {
@@ -430,13 +374,47 @@
           "to": "gone"
         },
         {
-          "reachGoal": "arrive-punland"
+          "reachGoal": "arrival"
         },
         {
           "wait": 1000
         },
         {
           "say": "Punland! Finally here! Now to become a star!"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "addGoal": "become-star"
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": 960,
+            "y": 585
+          }
+        },
+        {
+          "say": "Excuse me, officer! I'm {protagonist}, and I'm going to be a star!"
+        },
+        {
+          "say": "Twenty years on this beat, son, and the only star I've seen is the one on my badge.",
+          "by": "cop"
+        },
+        {
+          "say": "If it's music you're after, the music lot drink at The Three Crows.",
+          "by": "cop"
+        },
+        {
+          "say": "Three crows? We only had the one crow in Literal Village. Where do I find them?"
+        },
+        {
+          "say": "It's a pub. Up the road, left at the... no, right at the... Look, get a map and hand it here.",
+          "by": "cop"
+        },
+        {
+          "addGoal": "go-crows"
         },
         {
           "set": "arrived",

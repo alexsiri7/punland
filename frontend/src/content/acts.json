@@ -47,23 +47,59 @@
     },
     {
       "id": "1",
-      "name": "Play in The Three Crows",
+      "name": "Act 1: The first show",
       "goals": [
         {
-          "id": "working-guitar",
-          "name": "A working guitar (Sheryl Caw)"
+          "id": "arrival",
+          "name": "Arrive in Punland"
         },
         {
-          "id": "own-song",
-          "name": "A song of my own (Edgar Allan Caw)"
-        },
-        {
-          "id": "lives-here",
-          "name": "Prove I live here (Russell Caw)"
-        },
-        {
-          "id": "first-show",
-          "name": "Play my first show"
+          "id": "become-star",
+          "name": "Become a star",
+          "hidden": true,
+          "goals": [
+            {
+              "id": "go-crows",
+              "name": "Go to The Three Crows",
+              "hidden": true
+            },
+            {
+              "id": "play-crows",
+              "name": "Get a slot to play",
+              "hidden": true,
+              "goals": [
+                {
+                  "id": "talk-sheryl",
+                  "name": "Talk to Sheryl Caw"
+                },
+                {
+                  "id": "working-guitar",
+                  "name": "A working guitar (Sheryl Caw)",
+                  "hidden": true
+                },
+                {
+                  "id": "talk-edgar",
+                  "name": "Talk to Edgar Allan Caw",
+                  "hidden": true
+                },
+                {
+                  "id": "own-song",
+                  "name": "A song of my own (Edgar Allan Caw)",
+                  "hidden": true
+                },
+                {
+                  "id": "talk-russell",
+                  "name": "Talk to Russell Caw",
+                  "hidden": true
+                },
+                {
+                  "id": "lives-here",
+                  "name": "Prove I live here (Russell Caw)",
+                  "hidden": true
+                }
+              ]
+            }
+          ]
         }
       ],
       "next": [

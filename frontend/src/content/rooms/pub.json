@@ -290,26 +290,6 @@
       "interactions": [
         {
           "verb": "talk",
-          "when": [
-            {
-              "act": "crows"
-            }
-          ],
-          "effects": [
-            {
-              "reachGoal": "reach-crows"
-            },
-            {
-              "set": "talked-sheryl-caw",
-              "to": true
-            },
-            {
-              "talk": "sheryl-caw"
-            }
-          ]
-        },
-        {
-          "verb": "talk",
           "effects": [
             {
               "set": "talked-sheryl-caw",
@@ -343,6 +323,10 @@
             {
               "say": "A guitar that works. Caw! I agree: you can play.",
               "by": "sheryl-caw"
+            },
+            {
+              "changeStat": "followers",
+              "by": 50
             },
             {
               "reachGoal": "working-guitar"
@@ -401,26 +385,6 @@
       "interactions": [
         {
           "verb": "talk",
-          "when": [
-            {
-              "act": "crows"
-            }
-          ],
-          "effects": [
-            {
-              "reachGoal": "reach-crows"
-            },
-            {
-              "set": "talked-second-crow",
-              "to": true
-            },
-            {
-              "talk": "second-crow"
-            }
-          ]
-        },
-        {
-          "verb": "talk",
           "effects": [
             {
               "set": "talked-second-crow",
@@ -461,6 +425,10 @@
             {
               "say": "Now that's a song of your own. I agree.",
               "by": "second-crow"
+            },
+            {
+              "changeStat": "followers",
+              "by": 50
             },
             {
               "reachGoal": "own-song"
@@ -526,26 +494,6 @@
       "interactions": [
         {
           "verb": "talk",
-          "when": [
-            {
-              "act": "crows"
-            }
-          ],
-          "effects": [
-            {
-              "reachGoal": "reach-crows"
-            },
-            {
-              "set": "talked-third-crow",
-              "to": true
-            },
-            {
-              "talk": "third-crow"
-            }
-          ]
-        },
-        {
-          "verb": "talk",
           "effects": [
             {
               "set": "talked-third-crow",
@@ -599,6 +547,25 @@
               "say": "The Wall of Fame: the Rolling Stones, a pile of rocks. The Beetles, beetles with 60s haircuts. Tuna and Pike Turner. Katty Purry."
             }
           ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "not": {
+            "shown": "play-crows"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "go-crows"
+        },
+        {
+          "addGoal": "play-crows"
         }
       ]
     }

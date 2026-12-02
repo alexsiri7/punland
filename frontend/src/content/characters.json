@@ -134,17 +134,86 @@
     {
       "id": "sheryl-caw",
       "name": "Sheryl Caw",
-      "model": "character/crow"
+      "model": "character/crow",
+      "onGoal": [
+        {
+          "when": [
+            {
+              "not": {
+                "goal": "talk-sheryl"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "reachGoal": "talk-sheryl"
+            },
+            {
+              "addGoal": "talk-edgar"
+            },
+            {
+              "addGoal": "talk-russell"
+            },
+            {
+              "addGoal": "working-guitar"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "second-crow",
       "name": "Edgar Allan Caw",
-      "model": "character/crow"
+      "model": "character/crow",
+      "onGoal": [
+        {
+          "when": [
+            {
+              "shown": "talk-edgar"
+            },
+            {
+              "not": {
+                "goal": "talk-edgar"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "reachGoal": "talk-edgar"
+            },
+            {
+              "addGoal": "own-song"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "third-crow",
       "name": "Russell Caw",
-      "model": "character/crow"
+      "model": "character/crow",
+      "onGoal": [
+        {
+          "when": [
+            {
+              "shown": "talk-russell"
+            },
+            {
+              "not": {
+                "goal": "talk-russell"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "reachGoal": "talk-russell"
+            },
+            {
+              "addGoal": "lives-here"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "rival",
