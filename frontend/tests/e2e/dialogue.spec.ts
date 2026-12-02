@@ -182,7 +182,7 @@ test('Talking to a crow', async ({ page }) => {
   // crow explaining the three conditions, before the conversation opens.
   // Three full conversations and the crows' cutscene in one test, the most of any test here: a
   // tight fit for the default timeout on the CI runner's slower, shared CPU.
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   const asked: string[] = [];
   await stubDialogue(page, (body) => {
     asked.push(body.character);
