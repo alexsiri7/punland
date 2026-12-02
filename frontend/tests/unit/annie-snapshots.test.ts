@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import locations from '../../scripts/annie-locations.json';
 import { loadContent } from '../../src/content';
 import { fromSave, type GameState } from '../../src/domain';
 import { allHold } from '../../src/rules';
 
-// scripts/annie-snapshots.mjs posts each mapped room of a deploy to Annie with its things (#130):
-// a thing's key, kind and look text are what Annie outlines and shows, and a room the mapping
-// names must exist, or it drops out of Annie unseen.
+// scripts/annie-snapshots.mjs posts each room of a deploy to Annie with its things (#130): a
+// thing's key, kind and look text are what Annie outlines and shows.
 
 const SCRIPT = '../../scripts/annie-snapshots.mjs';
 interface Box {
@@ -58,9 +56,5 @@ describe('the Annie snapshots', () => {
     expect(description({ ...fresh, flags: { 'song-lesson': true } })).toEqual([
       "I buzz. And buzz. Nobody's home any more.",
     ]);
-  });
-
-  it('map only rooms there are', () => {
-    for (const room of Object.keys(locations)) expect(Object.keys(content.rooms), room).toContain(room);
   });
 });
