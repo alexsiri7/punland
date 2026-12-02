@@ -116,7 +116,7 @@ test('Talking to the beetroot cop', async ({ page }) => {
   // the cat carries (backend/tests/test_dialogue.py has the brief).
   // The Arrival cutscene plus two waits on the coach station's sculpted model: a tight fit for
   // the default timeout on the CI runner's slower, shared CPU.
-  test.setTimeout(45_000);
+  test.setTimeout(120_000);
   const asked: unknown[] = [];
   await stubDialogue(page, (body) => {
     asked.push(body);
