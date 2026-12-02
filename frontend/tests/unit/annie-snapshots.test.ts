@@ -58,3 +58,12 @@ describe('the Annie snapshots', () => {
     ]);
   });
 });
+
+describe('model ids', () => {
+  it("lists every model in the game's registry, for a render of each", async () => {
+    const { modelIds } = await import(SCRIPT);
+    const ids: string[] = modelIds('.');
+    expect(ids).toContain('character/rival');
+    expect(ids.every((id) => /^(character|object|scene)\/[a-z0-9-]+$/.test(id))).toBe(true);
+  });
+});

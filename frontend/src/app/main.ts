@@ -6,6 +6,7 @@ import { BackendSaveStore, LocalSaveStore, type SaveStore, savesFor } from '../s
 import { type AnnieLink, connectUrl, readAnnieGame, readAnnieLink, TOKEN_KEY, withoutToken } from './annie';
 import { type DraftResult, type DraftStart, readDraft, startState } from './draft';
 import { type Game, builtInGame, dialogueGame, gameFromFiles, loadBundle } from './games';
+import { viewModel } from './model-view';
 import { type Begin, playGame } from './game';
 import { createRenderer } from './renderers';
 import { GameSession } from './session';
@@ -138,6 +139,12 @@ function safeStorage(): Storage | null {
 }
 
 async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): Promise<void> {
+  // ?model=<id>: one of the built-in game's models on its own, for the snapshot job (model-view.ts).
+  const model = new URLSearchParams(location.search).get('model');
+  if (model) {
+    newGameButton.hidden = true;
+    return viewModel(container, builtInGame().registry, model);
+  }
   const annie = readAnnieLink(location.hash);
   if (annie) return playFromAnnie(annie, container, newGameButton);
   const draft = await readDraft(location.hash);
