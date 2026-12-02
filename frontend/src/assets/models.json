@@ -197,7 +197,7 @@
       "kind": "scene",
       "model3d": {
         "file": "models/scenes/bathroom.glb",
-        "placeholder": true
+        "placeholder": false
       }
     }
   ]
