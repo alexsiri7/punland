@@ -24,6 +24,9 @@ import {
 /** Floor px per second. */
 export const WALK_SPEED = 320;
 
+/** How many rooms' cutscenes one run of effects may chain, entering room after room: a guard against content that loops. */
+const MAX_ENTERED = 8;
+
 /** How fast a moved object (not a character, which walks) glides, in px per second. */
 export const GLIDE_SPEED = 480;
 
@@ -261,10 +264,22 @@ function runEffects(
   effects: readonly Effect[],
   hotspot: Hotspot | null,
   events: GameEvent[],
+  entered = 0,
 ): GameState {
   const room = roomOf(content, state.room);
   let next = state;
   for (const [i, effect] of effects.entries()) {
+    if (('goTo' in effect || 'goBack' in effect) && entered < MAX_ENTERED) {
+      // Entering a room plays its cutscene, after the rest of these effects.
+      const gone = run(content, next, effect, hotspot, events);
+      const cutscene = gone.room === next.room ? undefined : beginning(content, gone);
+      if (cutscene) {
+        const rest = [...effects.slice(i + 1), ...paced(cutscene.effects)];
+        return runEffects(content, settle(content, state, gone, events, room), rest, null, events, entered + 1);
+      }
+      next = gone;
+      continue;
+    }
     if ('wait' in effect) {
       next = { ...next, cue: { ms: effect.wait, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null } };
       break;
@@ -280,6 +295,11 @@ function runEffects(
     }
     next = run(content, next, effect, hotspot, events);
   }
+  return settle(content, state, next, events, room);
+}
+
+/** After effects ran: the hotspots shown or hidden in the room they started in, worlds unlocked, and a save. */
+function settle(content: Content, state: GameState, next: GameState, events: GameEvent[], room: Room): GameState {
   if (next.room === state.room) {
     for (const h of room.hotspots) {
       const was = isPresent(content, state, h);
@@ -389,6 +409,8 @@ function enterWorld(content: Content, state: GameState, id: string, events: Game
   const left = { ...state.journey.left, [current]: { room: state.room, at: { ...state.at } } };
   const place = left[world.id] ?? { room: world.start };
   const next = arrive(content, { ...state, journey: { ...state.journey, left } }, place, events);
+  const cutscene = beginning(content, next);
+  if (cutscene) return runEffects(content, next, paced(cutscene.effects), null, events, 1);
   events.push({ type: 'saved' });
   return next;
 }

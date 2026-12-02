@@ -379,6 +379,38 @@ describe('cutscenes', () => {
     expect(apply(content, newGame(content), begin)).toEqual({ state: newGame(content), events: [] });
   });
 
+  it("plays a room's cutscene each time the player enters it, while its conditions hold", () => {
+    const entered = edited({
+      'rooms/pub': (room) => (room.onStart = [{ when: [{ not: { flag: 'met' } }], effects: [{ set: 'met', to: true }, { say: 'In.' }] }]),
+    });
+    const inside = play(newGame(entered), [activate('door')], entered);
+    expect(inside.state).toMatchObject({ room: 'pub', flags: { met: true } });
+    expect(inside.events).toContainEqual({ type: 'said', line: 'In.', by: 'player' });
+    const out = play(inside.state, [{ type: 'walk', to: { x: 120, y: 560 } }, activate('door')], entered);
+    const again = play(out.state, [activate('door')], entered);
+    expect(again.state.room).toBe('pub');
+    expect(again.events).not.toContainEqual({ type: 'said', line: 'In.', by: 'player' });
+  });
+
+  it('plays the cutscene of the room a world is entered at, and of one a cutscene leaves to', () => {
+    const dreaming = edited({ 'rooms/dream': (room) => (room.onStart = [{ effects: [{ set: 'dreamt', to: true }] }]) });
+    expect(play(newGame(dreaming), [enterWorld('dream')], dreaming).state).toMatchObject({ room: 'dream', flags: { dreamt: true } });
+    const chained = edited({
+      'rooms/pub': (room) => (room.onStart = [{ when: [{ not: { flag: 'back' } }], effects: [{ set: 'back', to: true }, { goTo: 'street' }] }]),
+      'rooms/street': (room) => (room.onStart = [{ when: [{ flag: 'back' }], effects: [{ set: 'out', to: true }] }]),
+    });
+    const { state } = play(newGame(chained), [activate('door')], chained);
+    expect(state).toMatchObject({ room: 'street', flags: { back: true, out: true } });
+  });
+
+  it('stops chaining cutscenes that send the player between rooms for ever', () => {
+    const looping = edited({
+      'rooms/pub': (room) => (room.onStart = [{ effects: [{ goTo: 'street' }] }]),
+      'rooms/street': (room) => (room.onStart = [{ effects: [{ goTo: 'pub' }] }]),
+    });
+    expect(() => play(newGame(looping), [activate('door')], looping)).not.toThrow();
+  });
+
   it('runs the rest of the effects once each wait is over, each line waiting while it is up', () => {
     let step = apply(given, newGame(given), begin);
     step = apply(given, step.state, tick(200));
