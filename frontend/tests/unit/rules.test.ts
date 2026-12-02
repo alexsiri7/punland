@@ -91,6 +91,27 @@ describe('walk and tick', () => {
     expect(events).toEqual([{ type: 'selected', item: null }, { type: 'hushed' }]);
   });
 
+  it('walks round a dent in the floor, by its corners, at the same speed', () => {
+    const given = editedRoom('street', (room) => {
+      room.walkable = [
+        { x: 100, y: 500 }, { x: 600, y: 500 }, { x: 600, y: 580 }, { x: 700, y: 580 },
+        { x: 700, y: 500 }, { x: 900, y: 500 }, { x: 900, y: 600 }, { x: 100, y: 600 },
+      ];
+    });
+    const { state } = apply(given, newGame(given), { type: 'walk', to: { x: 800, y: 550 } });
+    const seen: { x: number; y: number }[] = [];
+    let step: Step = { state, events: [] };
+    while (step.state.walk) {
+      step = apply(given, step.state, tick(100));
+      seen.push(step.state.at);
+    }
+    expect(step.state.at).toEqual({ x: 800, y: 550 });
+    // Never through the dent: every point it passes is on the floor, below y 580 between x 600 and 700.
+    for (const at of seen) if (at.x > 600 && at.x < 700) expect(at.y).toBeGreaterThanOrEqual(580 - 1e-9);
+    const way = Math.hypot(500, 30) + 100 + Math.hypot(100, 30);
+    expect(seen.length).toBe(Math.ceil(way / (WALK_SPEED / 10)));
+  });
+
   it('does nothing when the player is standing still', () => {
     const state = start();
     expect(apply(content, state, tick())).toEqual({ state, events: [] });
