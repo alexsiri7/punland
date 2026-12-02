@@ -36,6 +36,8 @@ export type Pick = { kind: 'hotspot'; hotspot: string } | { kind: 'floor'; at: F
 export type AnimationName =
   | 'idle'
   | 'walk'
+  /** Walking fast, on a double click: a model's own `run`, else its `walk` played faster. */
+  | 'run'
   | 'talk'
   | 'pickup'
   | 'use'

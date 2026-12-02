@@ -263,8 +263,20 @@ export async function pointAtHotspot(page: Page, name: string | RegExp): Promise
 
 /** Clicks the room where a hotspot is drawn. */
 export async function clickHotspot(page: Page, name: string | RegExp): Promise<void> {
+  // Lines in close-up move the room's hotspots: skip them and let the camera come back first.
+  if (await game(page).getAttribute('data-close-up')) await skipLines(page);
   const at = await hotspotCentre(page, name);
   await page.mouse.click(at.x, at.y);
+}
+
+/** Skips the lines up with ".", then waits for the close-up to ease back to the room. */
+export async function skipLines(page: Page): Promise<void> {
+  for (let i = 0; i < 30 && (await game(page).getAttribute('data-say')) !== ''; i++) {
+    await page.keyboard.press('.');
+    await page.waitForTimeout(100);
+  }
+  await expect(game(page)).toHaveAttribute('data-say', '');
+  await page.waitForTimeout(1_500);
 }
 
 /** The colour the canvas shows at scene pixels, read from a 1 x 1 screenshot. */

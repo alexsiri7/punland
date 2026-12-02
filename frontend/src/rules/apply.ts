@@ -23,6 +23,8 @@ import {
 
 /** Floor px per second. */
 export const WALK_SPEED = 320;
+/** How fast the player runs, on a double click, in scene px per second. */
+export const RUN_SPEED = 640;
 
 /** How many rooms' cutscenes one run of effects may chain, entering room after room: a guard against content that loops. */
 const MAX_ENTERED = 8;
@@ -105,13 +107,13 @@ function step(content: Content, state: GameState, command: Command, events: Game
   switch (command.type) {
     case 'walk': {
       const target = nearestWalkable(command.to, roomOf(content, state.room).walkable);
-      return walkTo(select(state, null, events), target, null, events);
+      return walkTo(select(state, null, events), target, null, events, command.run);
     }
     case 'activate': {
       const hotspot = presentHotspot(content, state, command.hotspot);
       if (!hotspot) return state;
       const item = state.selected;
-      return walkTo(select(state, null, events), hotspot.walkTo, { hotspot: hotspot.id, item }, events);
+      return walkTo(select(state, null, events), hotspot.walkTo, { hotspot: hotspot.id, item }, events, command.run);
     }
     case 'select':
       return select(state, command.item, events);
@@ -128,6 +130,11 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return enterWorld(content, state, command.world, events);
     case 'tick':
       return tick(content, state, command.dtMs, events);
+    case 'skip': {
+      events.push({ type: 'skipped' });
+      // In a cutscene, the wait that holds a line up ends now, and the cutscene goes on.
+      return state.cue?.line ? countDown(content, state, state.cue, state.cue.ms, events) : state;
+    }
     case 'dialogueResult': {
       if (!command.goalReached) return state;
       const character = Object.hasOwn(content.characters, command.character)
@@ -155,11 +162,11 @@ function paced(effects: readonly Effect[]): Effect[] {
 function countDown(
   content: Content,
   state: GameState,
-  { ms, effects, hotspot }: NonNullable<GameState['cue']>,
+  { ms, effects, hotspot, line }: NonNullable<GameState['cue']>,
   dtMs: number,
   events: GameEvent[],
 ): GameState {
-  if (ms > dtMs) return { ...state, cue: { ms: ms - dtMs, effects, hotspot } };
+  if (ms > dtMs) return { ...state, cue: { ms: ms - dtMs, effects, hotspot, ...(line ? { line } : {}) } };
   const on = hotspot === null ? null : (roomOf(content, state.room).hotspots.find((h) => h.id === hotspot) ?? null);
   return runEffects(content, { ...state, cue: null }, effects, on, events);
 }
@@ -174,7 +181,7 @@ function walkOn(
   // Round the floor's dents: straight to each corner of the way in turn, as far as this tick goes.
   const floor = roomOf(content, state.room).walkable;
   let at = state.at;
-  let step = (WALK_SPEED * dtMs) / 1000;
+  let step = ((walk.run ? RUN_SPEED : WALK_SPEED) * dtMs) / 1000;
   for (const corner of walkPath(at, walk.target, floor)) {
     const dx = corner.x - at.x;
     const dy = corner.y - at.y;
@@ -281,7 +288,9 @@ function runEffects(
       continue;
     }
     if ('wait' in effect) {
-      next = { ...next, cue: { ms: effect.wait, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null } };
+      // A wait right after a line holds that line up: "." may cut it short.
+      const line = i > 0 && 'say' in effects[i - 1]! ? { line: true as const } : {};
+      next = { ...next, cue: { ms: effect.wait, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null, ...line } };
       break;
     }
     if ('move' in effect) {
@@ -524,8 +533,9 @@ function walkTo(
   target: FloorPoint,
   then: NonNullable<GameState['walk']>['then'],
   events: GameEvent[],
+  run?: boolean,
 ): GameState {
-  return { ...hush(state, events), walk: { target: { ...target }, then } };
+  return { ...hush(state, events), walk: { target: { ...target }, then, ...(run ? { run: true as const } : {}) } };
 }
 
 function select(state: GameState, item: string | null, events: GameEvent[]): GameState {

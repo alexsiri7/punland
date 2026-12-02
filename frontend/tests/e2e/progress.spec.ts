@@ -217,7 +217,7 @@ test('A working guitar', async ({ page }) => {
 test('A song of his own', async ({ page }) => {
   // Requirement: Act 1: the first show. The Song Master teaches the cat his song and gives him
   // a copy; playing it to Edgar Allan Caw as the cat's own wins the second crow's goal.
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   await startOutsidePub(page);
   await toHighStreet(page);
   await expect(hotspot(page, content.flatDoor)).toHaveCount(0);

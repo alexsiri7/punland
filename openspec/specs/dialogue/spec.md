@@ -32,7 +32,7 @@ Each turn SHALL offer three suggested replies and a box of several lines to type
 - THEN the cat says it and the character answers
 
 ### Requirement: Close-up
-While the player is in a conversation, and while a cutscene's lines go between the player and another character, the room SHALL be drawn close up from behind the player's head, at the other character's face, the two turned to face each other. A line of the player's alone, and lines said on a click, SHALL stay in the room's own view. Floor points SHALL still go by the room's camera.
+While the player is in a conversation, and while lines go between the player and another character, in a cutscene or on a click, the room SHALL be drawn close up from behind the player's head, at the other character's face, the two turned to face each other. A line of the player's alone SHALL stay in the room's own view. Floor points SHALL still go by the room's camera.
 
 #### Scenario: Talking to a character
 - WHEN the player starts a conversation

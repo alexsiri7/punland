@@ -23,6 +23,21 @@ The player character MUST walk to the point the player clicks on the floor of th
 - WHEN the player clicks a walkable spot
 - THEN the character walks there
 
+#### Scenario: Walking round a dent in the floor
+- WHEN the player clicks a spot the character can't reach in a straight line on the floor
+- THEN the character walks the shortest way round, by the floor's corners
+
+#### Scenario: Running
+- WHEN the player double-clicks a walkable spot or a hotspot
+- THEN the character runs there, twice as fast as walking
+
+### Requirement: Skipping a line
+Pressing "." SHALL end the line being spoken and show the next one, also in a cutscene, which goes on at once. It SHALL do nothing while the player is typing.
+
+#### Scenario: Skipping
+- WHEN a line is up and the player presses "."
+- THEN the next line, or what comes after, follows at once
+
 ### Requirement: Hotspots
 Rooms SHALL contain hotspots (objects and characters) that show their name on hover and react when clicked.
 

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { type CharacterId, type Content, type GameState, newGame, speechMs } from '../../src/domain';
-import { apply, type Command, type GameEvent, GLIDE_SPEED, hiddenOnBegin, WALK_SPEED } from '../../src/rules';
+import { apply, type Command, type GameEvent, GLIDE_SPEED, hiddenOnBegin, RUN_SPEED, WALK_SPEED } from '../../src/rules';
 import { content, edited, editedRoom } from './fixtures/content';
 
 const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
@@ -119,6 +119,13 @@ describe('walk and tick', () => {
     });
     const step = walkOn(apply(given, newGame(given), activate('sign')), given);
     expect(step.events).toEqual(expect.arrayContaining([{ type: 'zoomed', hotspot: 'sign' }, { type: 'zoomed', hotspot: null }]));
+  });
+
+  it('runs at RUN_SPEED on a double click, to a spot or a hotspot', () => {
+    const { state } = apply(content, start(), { type: 'walk', to: { x: 740, y: 550 }, run: true });
+    expect(state.walk).toEqual({ target: { x: 740, y: 550 }, then: null, run: true });
+    expect(apply(content, state, tick(500)).state.at).toEqual({ x: 100 + RUN_SPEED / 2, y: 550 });
+    expect(apply(content, start(), { type: 'activate', hotspot: 'sign', run: true }).state.walk?.run).toBe(true);
   });
 
   it('does nothing when the player is standing still', () => {
@@ -411,19 +418,29 @@ describe('cutscenes', () => {
     expect(() => play(newGame(looping), [activate('door')], looping)).not.toThrow();
   });
 
+  it('skips the line up with "." and goes on at once, but not a plain wait', () => {
+    let step = apply(given, newGame(given), begin);
+    expect(apply(given, step.state, { type: 'skip' })).toEqual({ state: step.state, events: [{ type: 'skipped' }] });
+    step = apply(given, step.state, tick(500));
+    expect(step.state.cue?.line).toBe(true);
+    step = apply(given, step.state, { type: 'skip' });
+    expect(step.events[0]).toEqual({ type: 'skipped' });
+    expect(step.events).toContainEqual({ type: 'said', line: 'Gone.', by: 'player' });
+  });
+
   it('runs the rest of the effects once each wait is over, each line waiting while it is up', () => {
     let step = apply(given, newGame(given), begin);
     step = apply(given, step.state, tick(200));
     expect(step).toEqual({ state: { ...step.state, cue: { ms: 300, effects: paced.slice(1), hotspot: null } }, events: [] });
     step = apply(given, step.state, tick(300));
-    expect(step.state.cue).toEqual({ ms: speechMs('Hear that?'), effects: paced.slice(4), hotspot: null });
+    expect(step.state.cue).toEqual({ ms: speechMs('Hear that?'), effects: paced.slice(4), hotspot: null, line: true });
     expect(step.events).toEqual([
       { type: 'said', line: 'Hear that?', by: 'player' },
       { type: 'hotspotShown', hotspot: 'echo' },
       { type: 'saved' },
     ]);
     step = apply(given, step.state, tick(speechMs('Hear that?')));
-    expect(step.state.cue).toEqual({ ms: speechMs('Gone.'), effects: paced.slice(6), hotspot: null });
+    expect(step.state.cue).toEqual({ ms: speechMs('Gone.'), effects: paced.slice(6), hotspot: null, line: true });
     expect(step.events).toEqual([{ type: 'said', line: 'Gone.', by: 'player' }, { type: 'saved' }]);
     step = apply(given, step.state, tick(speechMs('Gone.')));
     expect(step.state).toMatchObject({ cue: null, flags: { echo: true, met: true } });

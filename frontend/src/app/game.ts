@@ -58,7 +58,11 @@ export async function playGame(
     renderer.play(who, clip);
     if (who === 'player') mirror.playerAnimation(clip);
   });
-  const shots = frameShots(session, (hotspot) => renderer.setCloseUp(hotspot));
+  const shots = frameShots(session, (hotspot) => {
+    renderer.setCloseUp(hotspot);
+    // data-close-up: the hotspot the room is drawn close up on, for tests to wait on.
+    container.dataset.closeUp = hotspot ?? '';
+  });
   session.subscribe((event) => {
     if (event.type === 'zoomed') renderer.setZoom(event.hotspot);
   });
@@ -103,7 +107,7 @@ export async function playGame(
   });
 
   const canvas = renderer.canvas();
-  const pick = (event: PointerEvent) => {
+  const pick = (event: MouseEvent) => {
     const box = canvas.getBoundingClientRect();
     return renderer.pick({
       x: ((event.clientX - box.left) * SCENE_WIDTH) / box.width,
@@ -118,6 +122,19 @@ export async function playGame(
       session.dispatch({ type: 'walk', to: picked.at });
       ui.walked();
     }
+  });
+  // A double click runs there: the first click already walks, the double click picks again, running.
+  canvas.addEventListener('dblclick', (event) => {
+    const picked = pick(event);
+    if (picked.kind === 'hotspot') session.dispatch({ type: 'activate', hotspot: picked.hotspot, run: true });
+    else if (picked.kind === 'floor') session.dispatch({ type: 'walk', to: picked.at, run: true });
+  });
+  // "." skips the line up, unless the player is typing.
+  canvas.ownerDocument.addEventListener('keydown', (event) => {
+    const target = event.target as HTMLElement | null;
+    if (event.key !== '.' || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+    session.dispatch({ type: 'skip' });
   });
   canvas.addEventListener('pointermove', (event) => {
     const picked = pick(event);
