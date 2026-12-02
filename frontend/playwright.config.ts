@@ -9,6 +9,9 @@ export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  // The opening's cutscenes and the cop's lines take a while to skip through on the way up the
+  // road: 60s per test (test.slow() triples it).
+  timeout: 60_000,
   retries: process.env.CI ? 1 : 0,
   // CI draws WebGL in software (no GPU), and the game's walking and dialogue run off drawn
   // frames. Two tests in parallel on a hosted runner starve each other's frames once the
