@@ -41,6 +41,8 @@ async function talkToBartender(page: Page): Promise<void> {
 }
 
 test('Starting a conversation', async ({ page }) => {
+  // The close-up is drawn in software WebGL in CI: slower frames.
+  test.slow();
   // Requirement: Improvised conversations. Talking to a character shows an AI-written line.
   const requests: unknown[] = [];
   await stubDialogue(page, (body) => {
@@ -56,6 +58,8 @@ test('Starting a conversation', async ({ page }) => {
 });
 
 test('Picking an option', async ({ page }) => {
+  // The close-up is drawn in software WebGL in CI: slower frames.
+  test.slow();
   // Requirement: Three options or your own. Each turn offers three suggested replies.
   const replies: (string | null)[] = [];
   await stubDialogue(page, (body) => {
@@ -72,6 +76,8 @@ test('Picking an option', async ({ page }) => {
 });
 
 test('Typing a reply', async ({ page }) => {
+  // The close-up is drawn in software WebGL in CI: slower frames.
+  test.slow();
   // Requirement: Three options or your own. Each turn offers a field to type your own reply.
   const replies: (string | null)[] = [];
   await stubDialogue(page, (body) => {
@@ -87,6 +93,8 @@ test('Typing a reply', async ({ page }) => {
 });
 
 test('Reaching the goal', async ({ page }) => {
+  // The close-up is drawn in software WebGL in CI: slower frames.
+  test.slow();
   // Requirement: Conversation goals. A reply that reaches the goal runs the related puzzle step.
   await stubDialogue(page, (body) =>
     body.reply ? reply('Fine. Start Friday.', { options: [], goal_reached: true, ended: true }) : reply('Evening.'),
@@ -99,6 +107,8 @@ test('Reaching the goal', async ({ page }) => {
 });
 
 test('Talking to the beetroot cop', async ({ page }) => {
+  // The close-up is drawn in software WebGL in CI: slower frames.
+  test.slow();
   // Requirement: Act 1 conversations. The beetroot cop in the coach station is a character to
   // talk to, whose brief depends on whether the cat has a map: the game tells the backend what
   // the cat carries (backend/tests/test_dialogue.py has the brief).
@@ -131,6 +141,8 @@ test('Talking to the beetroot cop', async ({ page }) => {
 });
 
 test('Talking to a crow', async ({ page }) => {
+  // The close-up is drawn in software WebGL in CI: slower frames.
+  test.slow();
   // Requirement: Act 1 conversations. Each of the three crows behind the bar is a character to
   // talk to, and one of them is Sheryl Caw.
   // Three full conversations in one test, the most of any test here: a tight fit for the default
@@ -153,6 +165,8 @@ test('Talking to a crow', async ({ page }) => {
 });
 
 test('Convincing the bartender', async ({ page }) => {
+  // The close-up is drawn in software WebGL in CI: slower frames.
+  test.slow();
   // Requirement: Act 1 conversations. Convincing the bartender the cat is staying reaches her
   // goal: she gets him a kitchen job, and the third crow says he'll vouch for him.
   const convinced = reply("You're staying? Leave him to me.", { options: [], goal_reached: true, ended: true });
