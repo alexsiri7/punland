@@ -135,8 +135,40 @@ test('Talking to the beetroot cop', async ({ page }) => {
   await expect(conversation(page)).toBeVisible();
   await expect.poll(() => asked).toHaveLength(2);
   expect(asked).toEqual([
-    { game: null, character: 'cop', reply: null, carrying: ['broken-guitar'] },
-    { game: null, character: 'cop', reply: null, carrying: ['broken-guitar', 'map'] },
+    {
+      game: null,
+      character: 'cop',
+      reply: null,
+      carrying: ['broken-guitar'],
+      state: {
+        act: '1',
+        carrying: ['broken-guitar'],
+        flags: { arrived: true },
+        gathered: [],
+        goals: [],
+        picked_up: [],
+        stats: { followers: 0, instruments: 1, musicians: 0, practice: 0 },
+        visited: ['coach-station'],
+        world: 'street',
+      },
+    },
+    {
+      game: null,
+      character: 'cop',
+      reply: null,
+      carrying: ['broken-guitar', 'map'],
+      state: {
+        act: '1',
+        carrying: ['broken-guitar', 'map'],
+        flags: { arrived: true, 'crows-marked': true },
+        gathered: [],
+        goals: [],
+        picked_up: ['map'],
+        stats: { followers: 0, instruments: 1, musicians: 0, practice: 0 },
+        visited: ['coach-station'],
+        world: 'street',
+      },
+    },
   ]);
 });
 
