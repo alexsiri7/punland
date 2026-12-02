@@ -501,6 +501,17 @@ describe('exit', () => {
   });
 });
 
+describe('exchanges', () => {
+  it("holds the player's input while a click's lines are up, as a cutscene does, and lets one line be clicked away", () => {
+    const pub = { ...newGame(content), room: 'pub' };
+    const talking = play(pub, [activate('busker')]).state;
+    expect(talking.cue).not.toBeNull();
+    expect(apply(content, talking, { type: 'walk', to: { x: 300, y: 580 } }).state.walk).toBeNull();
+    const looked = play(newGame(content), [activate('sign')]).state;
+    expect(looked.cue).toBeNull();
+  });
+});
+
 describe('say', () => {
   it('has the player say a line, or the character it is said by', () => {
     const given = editedRoom('street', (room) => {
@@ -509,7 +520,13 @@ describe('say', () => {
         by: 'busker',
       });
     });
-    const { state, events } = play(newGame(given), [activate('sign')], given);
+    let { state, events } = play(newGame(given), [activate('sign')], given);
+    // Two lines are an exchange, paced like a cutscene: each comes once the one before has been up.
+    while (state.cue) {
+      const step = apply(given, state, tick(100));
+      state = step.state;
+      events = [...events, ...step.events];
+    }
     expect(events.filter((e) => e.type === 'said')).toEqual([
       { type: 'said', line: 'A sign.', by: 'player' },
       { type: 'said', line: 'Move along.', by: 'busker' },

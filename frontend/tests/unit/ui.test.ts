@@ -242,7 +242,7 @@ describe('the DOM UI', () => {
     });
     const speech = container.querySelector<HTMLElement>('.speech')!;
     game.dispatch({ type: 'activate', hotspot: 'busker' });
-    while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+    while (game.state.walk || game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
     expect(speech.textContent).toBe('Evening.');
     expect([speech.style.left, speech.style.top]).toEqual(['75%', '40%']);
     vi.advanceTimersByTime(speechMs('Evening.'));

@@ -263,8 +263,11 @@ export async function pointAtHotspot(page: Page, name: string | RegExp): Promise
 
 /** Clicks the room where a hotspot is drawn. */
 export async function clickHotspot(page: Page, name: string | RegExp): Promise<void> {
-  // Lines in close-up move the room's hotspots: skip them and let the camera come back first.
-  if (await game(page).getAttribute('data-close-up')) await skipLines(page);
+  // Lines in close-up move the room's hotspots, and a cutscene (a click's exchange among them)
+  // ignores clicks: skip the lines, then wait for the cutscene to end and the camera to come back.
+  const cue = (await game(page).getAttribute('data-cue')) === 'on';
+  if (cue || (await game(page).getAttribute('data-close-up'))) await skipLines(page);
+  await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
   const at = await hotspotCentre(page, name);
   await page.mouse.click(at.x, at.y);
 }

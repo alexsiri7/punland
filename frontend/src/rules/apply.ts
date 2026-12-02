@@ -141,7 +141,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
         ? content.characters[command.character]
         : undefined;
       const reaction = character?.onGoal?.find(({ when }) => allHold(content, state, when));
-      return reaction ? runEffects(content, state, reaction.effects, null, events) : state;
+      return reaction ? runEffects(content, state, exchange(reaction.effects), null, events) : state;
     }
     default:
       return command satisfies never;
@@ -154,6 +154,14 @@ function tick(content: Content, state: GameState, dtMs: number, events: GameEven
 }
 
 /** A cutscene's effects, each line followed by a wait while it is up, so no click can hush the rest. */
+/**
+ * A click's effects: with two lines or more they are an exchange, a cutscene paced like a room's,
+ * each line held while it is up, so the player's clicks wait (a single line may be clicked away).
+ */
+function exchange(effects: readonly Effect[]): readonly Effect[] {
+  return effects.filter((effect) => 'say' in effect).length > 1 ? paced(effects) : effects;
+}
+
 function paced(effects: readonly Effect[]): Effect[] {
   return effects.flatMap((effect): Effect[] => ('say' in effect ? [effect, { wait: speechMs(effect.say) }] : [effect]));
 }
@@ -224,7 +232,7 @@ function interact(
     return noUse === undefined ? state : say(state, noUse, 'player', events);
   }
   if (item !== null) events.push({ type: 'used', item, hotspot: hotspot.id });
-  return runEffects(content, state, interaction.effects, hotspot, events);
+  return runEffects(content, state, exchange(interaction.effects), hotspot, events);
 }
 
 /** A carried item used on its own: its first `onUse` reaction that holds, or else it is selected. */
@@ -234,7 +242,7 @@ function useItem(content: Content, state: GameState, item: string, events: GameE
   const onUse = Object.hasOwn(content.items, item) ? content.items[item]?.onUse : undefined;
   const reaction = onUse?.find(({ when }) => allHold(content, state, when, world));
   if (!reaction) return select(state, item, events);
-  return runEffects(content, hush(select(state, null, events), events), reaction.effects, null, events);
+  return runEffects(content, hush(select(state, null, events), events), exchange(reaction.effects), null, events);
 }
 
 /** Using one carried item on another: the first use either has for the other whose conditions hold. */
@@ -247,7 +255,7 @@ function combine(content: Content, state: GameState, item: string, on: string, e
       ? [...usesOf(on, item), ...usesOf(item, on)].find(({ when }) => allHold(content, state, when))
       : undefined;
   if (!use) return select(state, on, events);
-  return runEffects(content, hush(select(state, null, events), events), use.effects, null, events);
+  return runEffects(content, hush(select(state, null, events), events), exchange(use.effects), null, events);
 }
 
 /** Whether every condition holds, for `world` conditions in `world`. */

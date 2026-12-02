@@ -146,6 +146,8 @@ export async function playGame(
     if (session.state.walk || session.state.cue) session.dispatch({ type: 'tick', dtMs });
     shots.frame();
     mirror.cue(session.state.cue !== null);
+    // While a cutscene holds the player's input, the pointer is an hourglass over the whole game.
+    container.classList.toggle('busy', session.state.cue !== null || session.state.hidden);
   });
 
   // Lines said before a room is drawn are dropped, so a cutscene can't start sooner.
