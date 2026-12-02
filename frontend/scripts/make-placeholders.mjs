@@ -106,6 +106,8 @@ export function placeholders() {
     'models/scenes/music-shop.glb': glb(musicShop()),
     'models/scenes/flat.glb': glb(flat()),
     'models/scenes/mayors-office.glb': glb(mayorsOffice()),
+    'models/scenes/holding-pen.glb': glb(holdingPen()),
+    'models/scenes/bathroom.glb': glb(bathroom()),
     'models/scenes/coach-station.glb': glb(coachStation()),
     'models/scenes/map.glb': glb(map()),
   };
@@ -825,6 +827,43 @@ function mayorsOffice() {
       { name: 'flag', part: 'sash', shape: room.panel(rect(1000, 120, 90, 140), wall + 0.3, 0.02) },
       { name: 'flagpole', part: 'beam', shape: room.panel(rect(1090, 100, 8, 380), wall + 0.3, 0.04) },
       { name: 'desk', part: 'bar', shape: room.panel(rect(420, 380, 440, 100), wall + 0.8, 0.8) },
+      { name: 'hit_door', part: 'green-door', shape: room.panel(rect(60, 150, 160, 330), wall + 0.06, 0.06) },
+      room.camera,
+    ],
+  };
+}
+
+/** The basement under The Three Crows: the stage against the back wall, the stairs up and the bathroom door. */
+function holdingPen() {
+  const room = shell({ x: 640, y: 615 });
+  const wall = room.depthAt(480);
+  const stageFront = room.depthAt(522);
+  return {
+    name: 'holding-pen',
+    children: [
+      ...room.floor(480, 'boards', 'boards'),
+      { name: 'wall', part: 'brick', shape: room.panel(rect(-40, -400, 1360, 870), wall, 0.2) },
+      { name: 'wainscot', part: 'wainscot', shape: room.panel(rect(-40, 384, 1360, 86), wall + 0.03, 0.03) },
+      { name: 'hit_stage', part: 'bar-top', shape: room.panel(rect(540, 474, 200, 48), stageFront, stageFront - wall) },
+      { name: 'hit_stairs', part: 'facade', shape: room.panel(rect(60, 150, 180, 330), wall + 0.06, 0.06) },
+      { name: 'hit_bathroom-door', part: 'green-door', shape: room.panel(rect(1040, 150, 160, 330), wall + 0.06, 0.06) },
+      room.camera,
+    ],
+  };
+}
+
+/** The Holding Pen's bathroom: a sink under a cracked mirror, the door back to the stage. */
+function bathroom() {
+  const room = shell({ x: 640, y: 615 });
+  const wall = room.depthAt(480);
+  return {
+    name: 'bathroom',
+    children: [
+      ...room.floor(480, 'boards', 'boards'),
+      { name: 'wall', part: 'wainscot', shape: room.panel(rect(-40, -400, 1360, 880), wall, 0.2) },
+      { name: 'tiles', part: 'night', shape: room.panel(rect(-40, 360, 1360, 120), wall + 0.03, 0.03) },
+      { name: 'hit_mirror', part: 'bar-top', shape: room.panel(rect(620, 140, 180, 220), wall + 0.05, 0.05) },
+      { name: 'sink', part: 'bar', shape: room.standing(rect(600, 420, 220, 110), 0.5) },
       { name: 'hit_door', part: 'green-door', shape: room.panel(rect(60, 150, 160, 330), wall + 0.06, 0.06) },
       room.camera,
     ],

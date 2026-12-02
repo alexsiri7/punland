@@ -29,7 +29,7 @@ describe('Story as content', () => {
     });
     expect(validateContent(files)).toEqual([]);
     const content = loadContent(files);
-    const { state, events } = await play(content, newGame(content), [
+    const { state, events } = await play(content, { ...newGame(content), act: '1' }, [
       { type: 'select', item: 'broken-guitar' },
       { type: 'activate', hotspot: 'test-hat' },
     ]);

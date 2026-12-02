@@ -52,7 +52,7 @@ describe('Rules as commands and events', () => {
   // response when it accepts the item, and the item's refusal (`noUse`) when it does not.
   it('Use X on Y', async () => {
     const { content, state } = await newGame();
-    const inPub = { ...state, room: 'pub', inventory: { carried: ['broken-guitar', 'guitar'], pickedUp: [] } };
+    const inPub = { ...state, room: 'pub', act: '1', inventory: { carried: ['broken-guitar', 'guitar'], pickedUp: [] } };
     const refused = await play(content, inPub, [select('broken-guitar'), activate('sheryl-caw')]);
     expect(refused.events).toContainEqual(expect.objectContaining({ type: 'said', line: GUITAR_NO_USE }));
     expect(refused.state.goals).toEqual([]);
@@ -68,10 +68,16 @@ describe('Rules as commands and events', () => {
     const inPub = {
       ...state,
       room: 'pub',
+      act: '1',
       goals: ['own-song', 'lives-here'],
-      inventory: { carried: ['guitar'], pickedUp: [] },
+      inventory: { carried: ['guitar', 'own-song'], pickedUp: [] },
     };
-    const played = await play(content, inPub, [select('guitar'), activate('sheryl-caw')]);
+    const played = await play(content, inPub, [
+      select('guitar'),
+      activate('sheryl-caw'),
+      select('own-song'),
+      activate('stage'),
+    ]);
     expect(played.events).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: 'said', line: SHERYL_AGREES }),

@@ -242,9 +242,6 @@
         {
           "set": "dog-sang-first",
           "to": true
-        },
-        {
-          "goTo": "bathroom"
         }
       ]
     }

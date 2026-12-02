@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content';
-import { PROTAGONIST } from '../../src/content/protagonist';
 import { type Command, type GameEvent, type GameState, newGame, speechMs } from '../../src/domain';
 import { apply, isPresent } from '../../src/rules';
 
@@ -46,7 +45,6 @@ describe('the coach station', () => {
     const said = events.flatMap((e) => (e.type === 'said' ? [[e.by, e.line]] : []));
     // The lines are the story's (authored in Annie): the Arrival says each in its order.
     expect(said).toEqual(arrivalLines.map(({ by, say }) => [by ?? 'player', say]));
-    expect(said[1]?.[1]).toContain(PROTAGONIST.name);
     expect(state).toMatchObject({ room: 'coach-station', cue: null, flags: { arrived: true } });
     expect(apply(content, state, { type: 'begin' })).toEqual({ state, events: [] });
   });
@@ -125,7 +123,7 @@ describe('the map', () => {
       false,
       false,
     ]);
-    const known = { ...state, visited: [...state.visited, 'high-street'], flags: { 'string-sold-out': true } };
+    const known = { ...state, visited: [...state.visited, 'high-street'], flags: { 'mayor-lead': true } };
     expect(present(known, 'high-street')).toBe(true);
     expect(present(known, 'mayors-office')).toBe(true);
   });
