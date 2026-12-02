@@ -374,6 +374,9 @@
           "to": "gone"
         },
         {
+          "reachGoal": "arrive-punland"
+        },
+        {
           "reachGoal": "arrival"
         },
         {
@@ -415,6 +418,9 @@
         {
           "say": "It's a pub. Up the road, left at the... no, right at the... Look, get a map and hand it here.",
           "by": "cop"
+        },
+        {
+          "reachGoal": "ask-around"
         },
         {
           "addGoal": "go-crows"
