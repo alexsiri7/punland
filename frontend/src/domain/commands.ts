@@ -48,6 +48,8 @@ export type GameEvent =
   | { type: 'hotspotShown' | 'hotspotHidden'; hotspot: string }
   /** The player leaves the scene or comes back into it (a `hide` or `show` effect). */
   | { type: 'playerShown' | 'playerHidden' }
+  /** The camera moves in on the hotspot (`zoom`), or back to the room's view (null, `zoomOut`). */
+  | { type: 'zoomed'; hotspot: string | null }
   | { type: 'gathered'; material: string }
   /** The player talks to a character: the dialogue panel takes over. */
   | { type: 'conversationStarted'; character: string }

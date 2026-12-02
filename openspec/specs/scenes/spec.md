@@ -91,6 +91,17 @@ A `hide` effect SHALL take the player out of the scene and a `show` effect SHALL
 - WHEN a room's content hides the player with no `show` after it in the same effects, hides anything but "player", or shows the player off the room's floor
 - THEN the content check names the file and the field, and the game does not start
 
+### Requirement: Zooming the camera
+A `zoom` effect SHALL move the camera in on a hotspot of the current room, a part of the scene or a placed character or object, looking the way the room's camera does, so it fills most of the frame; a `zoomOut` effect SHALL take it back to the room's view. The camera SHALL ease in and out, and a zoom SHALL outrank a conversation's close-up. Changing room ends a zoom. Every `zoom` SHALL be followed by a `zoomOut` in the same effects.
+
+#### Scenario: A close look
+- WHEN a cutscene zooms on the Wall of Fame, says its lines, and zooms out
+- THEN the Wall of Fame fills the frame while the lines are up, and the room's view comes back after
+
+#### Scenario: Never left zoomed in
+- WHEN a room's content zooms with no `zoomOut` after it in the same effects, or zooms on something that is not a hotspot of the room
+- THEN the content check names the file and the field, and the game does not start
+
 ### Requirement: Playing a draft
 The game SHALL play an author's draft from Annie carried in its link's fragment (`#draft=`), with no server between them: the bundle's files, checked as a bundle is and drawn with this site's models, and where to start. It SHALL start a new game in the start's room, past the title screen, and begin with the room cutscene the start names, whatever its conditions, or with the conversation it names open and no cutscene. A draft SHALL never write the player's save.
 

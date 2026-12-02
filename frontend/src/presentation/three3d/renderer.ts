@@ -126,6 +126,10 @@ export class Three3dRenderer implements Renderer {
     this.room?.setCloseUp(hotspot);
   }
 
+  setZoom(hotspot: string | null): void {
+    this.room?.setZoom(hotspot);
+  }
+
   /** What is drawn at the point, in a close-up too: a hotspot in the room, else the floor. */
   pick(screen: ScenePoint): Pick {
     if (!this.room || screen.y >= SCENE_HEIGHT) return { kind: 'none' };

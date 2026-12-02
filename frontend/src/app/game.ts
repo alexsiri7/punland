@@ -59,6 +59,9 @@ export async function playGame(
     if (who === 'player') mirror.playerAnimation(clip);
   });
   const shots = frameShots(session, (hotspot) => renderer.setCloseUp(hotspot));
+  session.subscribe((event) => {
+    if (event.type === 'zoomed') renderer.setZoom(event.hotspot);
+  });
   const left = () => {
     animation.conversationLeft();
     shots.conversationLeft();

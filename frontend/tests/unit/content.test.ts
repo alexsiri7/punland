@@ -152,6 +152,20 @@ describe('content validation', () => {
       message: /hides the player with no `show` after it/,
     },
     {
+      problem: 'a zoom never zoomed out of',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ zoom: 'door' }),
+      field: 'hotspots[0].interactions[0].effects',
+      message: /zooms in with no `zoomOut` after it/,
+    },
+    {
+      problem: 'a zoom on a hotspot the room lacks',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ zoom: 'nowhere' }, { zoomOut: true }),
+      field: 'hotspots[0].interactions[0].effects[0].zoom',
+      message: /is not a hotspot of this room/,
+    },
+    {
       problem: 'a show of the player off the floor',
       file: PUB,
       edit: (room) =>

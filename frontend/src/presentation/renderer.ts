@@ -71,6 +71,11 @@ export interface Renderer {
    * The setting carries over into the next room drawn.
    */
   setCloseUp(hotspot: string | null): void;
+  /**
+   * Moves the camera in on a hotspot (a `zoom` effect), looking the way the room's camera does,
+   * or with null back out; a zoom outranks a close-up. The next room drawn starts zoomed out.
+   */
+  setZoom(hotspot: string | null): void;
   /** `screen` is in scene pixels. Nothing is picked while no room is drawn; in a
    * close-up, what the close-up draws there, a floor point still as the room's camera sees it. */
   pick(screen: ScenePoint): Pick;
