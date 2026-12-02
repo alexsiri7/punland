@@ -144,9 +144,10 @@ test('The map', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation, { timeout: 15_000 });
 });
 
-test('The map marks the Mayor’s office once the strings are sold out', async ({ page }) => {
-  // Requirement: The map. The Mayor's office is marked only once the strings are sold out.
-  const flags = { arrived: true, 'string-sold-out': true };
+test('The map marks the Mayor’s office once the bartender has given the lead', async ({ page }) => {
+  // Requirement: The map. The Mayor's office is marked only once the bartender points the cat
+  // to her.
+  const flags = { arrived: true, 'mayor-lead': true };
   await seedSave(page, {
     room: 'coach-station',
     act: '1',
@@ -195,6 +196,15 @@ test('Entering the pub', async ({ page }) => {
   await startOutsidePub(page);
   await enterPub(page);
   await expect.poll(() => playerPosition(page)).toEqual(content.pubEntrance);
+  // The three crows bar the door back out until each has been talked to.
+  await seedSave(page, {
+    room: 'pub',
+    act: '1',
+    goals: [],
+    stats: content.newStats,
+    flags: { 'talked-sheryl-caw': true, 'talked-second-crow': true, 'talked-third-crow': true },
+  });
+  await continueGame(page);
   await clickHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-scene', content.opening);
   await expect.poll(() => playerPosition(page)).toEqual(content.outsidePub);

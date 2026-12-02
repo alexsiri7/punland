@@ -104,6 +104,8 @@ export const content = {
   mayor: /^the mayor$/i,
   brokenGuitar: /broken guitar/i,
   maneString: named(items.items['mane-string'].name),
+  /** The Song Master's own song, given at the lesson: played to Edgar Allan Caw as the cat's own. */
+  masterSong: named(items.items['master-song'].name),
   /** The guitar the mane string mends: a working guitar. */
   guitar: /^guitar$/i,
   ownSong: /my own song/i,
@@ -111,20 +113,19 @@ export const content = {
   bartender: /bartender/i,
   /** The Three Crows behind the bar, in the order of their conditions. */
   sherylCaw: /sheryl caw/i,
-  secondCrow: /second crow/i,
-  thirdCrow: /third crow/i,
+  secondCrow: /edgar allan caw/i,
+  thirdCrow: /russell caw/i,
   wallOfFame: /wall of fame/i,
-  /** The dog, on the pub stage once the Song Master has taught the cat his song. */
-  rivalOnStage: /dog on stage/i,
-  /** In the dream once the dog has played the song: the cat writes his own. */
+  /** In the dream once the dog has sung the Song Master's song in the Holding Pen: the cat writes his own. */
   dreamSong: /stolen song/i,
   /** The Act 1 goal the bartender conversation reaches. */
-  livesHereGoal: /lives here/i,
+  livesHereGoal: /live here/i,
   /**
-   * Goal ids of Act 1 and Act 3, in the order the story reaches them; the last one of each
-   * is reached by talking to the bartender. Act 3's are stand-ins until the story has an Act 3.
+   * Goal ids of Act 1 and Act 3, in the order the story reaches them. Act 1's last, the first
+   * show, is reached on the Holding Pen's stage; Act 3's are stand-ins, the last reached by
+   * talking to the bartender, until the story has an Act 3.
    */
-  act1Goals: ['working-guitar', 'own-song', 'lives-here'],
+  act1Goals: ['working-guitar', 'own-song', 'lives-here', 'first-show'],
   act3Goals: ['act3-first', 'act3-last'],
   /** The career stats of a new game. */
   newStats: { followers: 0, musicians: 0, practice: 0, instruments: 1 },
@@ -168,8 +169,8 @@ export const ARRIVAL: readonly string[] = coachStation.onStart[0].effects.flatMa
 
 /** Where the Arrival's own scripted move leaves the player once it ends, regardless of any click during it. */
 export const ARRIVAL_END: { x: number; y: number } = coachStation.onStart[0].effects.find(
-  (effect: { move?: unknown }) => effect.move === 'player',
-).to;
+  (effect: { show?: unknown }) => effect.show === 'player',
+).at;
 
 /**
  * Starts a new game, and waits in the coach station until the Arrival hands the player control.
@@ -198,18 +199,28 @@ export async function arrive(page: Page): Promise<void> {
 
 /**
  * Up the road from the coach station to outside The Three Crows. The road needs a map with the
- * pub marked on it: the cat takes a free map, if he hasn't yet, and talks to the cop, who marks it.
+ * pub marked on it: the cat takes a free map, if he hasn't yet, and talks to the cop, who marks
+ * it. During the "star" act the cop's first talk only points the cat at the pub (reaching
+ * "ask-around"), without marking the map; a second talk, once past that act, marks it.
  */
 export async function toOutsidePub(page: Page): Promise<void> {
   if ((await hotspot(page, content.mapStand).count()) > 0) {
     await clickHotspot(page, content.mapStand);
     await expect(inventoryItem(page, content.mapItem)).toBeVisible();
   }
-  // With an unmarked map, talking to the cop has him mark it.
   await clickHotspot(page, content.cop);
   await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
   await clickHotspot(page, content.upTheRoad);
-  await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 10_000 });
+  try {
+    await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 5_000 });
+  } catch {
+    // During the "star" act the cop's first talk only points the cat at the pub (reaching
+    // "ask-around"), without marking the map; a second talk, once past that act, marks it.
+    await clickHotspot(page, content.cop);
+    await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
+    await clickHotspot(page, content.upTheRoad);
+    await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 10_000 });
+  }
 }
 
 /** Starts just after the Arrival and walks up the road, to outside The Three Crows. */

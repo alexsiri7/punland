@@ -183,6 +183,22 @@
         "placeholder": true,
         "height": 1.4
       }
+    },
+    {
+      "id": "scene/holding-pen",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/holding-pen.glb",
+        "placeholder": true
+      }
+    },
+    {
+      "id": "scene/bathroom",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/bathroom.glb",
+        "placeholder": true
+      }
     }
   ]
 }

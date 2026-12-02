@@ -18,9 +18,9 @@ import {
 
 test.use({ actionTimeout: 5_000 });
 
-/** A game outside the pub with the dream open: the dog has played the Song Master's song. */
+/** A game outside the pub with the dream open: the cat has steadied himself in the bathroom. */
 async function dreamOpen(page: Page): Promise<void> {
-  const flags = { 'song-stolen': true };
+  const flags = { 'dream-open': true };
   await seedSave(page, { room: content.opening, act: '1', goals: [], stats: content.newStats, flags });
   await continueGame(page);
 }
@@ -84,13 +84,20 @@ test('Locked world', async ({ page }) => {
 });
 
 test('Something done in the street turns up in the dream', async ({ page }) => {
-  // Requirement: Things cross worlds. In Act 1, hearing the dog play the Song Master's song on
-  // the pub stage is dream material: the cat writes a song of his own about it.
-  const flags = { 'song-lesson': true };
-  await seedSave(page, { room: 'pub', act: '1', goals: [], stats: content.newStats, flags });
+  // Requirement: Things cross worlds. In Act 1, hearing the dog sing the Song Master's song in
+  // the Holding Pen is dream material: the cat writes a song of his own about it.
+  test.slow();
+  await seedSave(page, {
+    room: 'holding-pen',
+    act: '1',
+    goals: [],
+    stats: content.newStats,
+    flags: { 'dream-open': true },
+  });
   await continueGame(page);
-  await clickHotspot(page, content.rivalOnStage);
-  await expect(game(page)).toHaveAttribute('data-say', /\S/);
+  // The dog's cutscene gathers the dream material live, as the cat looks on.
+  await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 30_000 });
   await worlds(page).getByRole('button', { name: 'Dream' }).click();
   await expect(game(page)).toHaveAttribute('data-world', 'dream');
   await clickHotspot(page, content.dreamSong);
@@ -100,18 +107,22 @@ test('Something done in the street turns up in the dream', async ({ page }) => {
 });
 
 test('The dream opens', async ({ page }) => {
-  // Requirement: Switching worlds. The dream is locked in a new game, and unlocks once the dog
-  // has played the Song Master's song on the pub stage.
+  // Requirement: Switching worlds. The dream is locked in a new game, and unlocks once the cat
+  // has heard the dog sing the Song Master's song in the Holding Pen and steadied himself in
+  // its bathroom.
+  test.slow();
   await arrive(page);
   const dream = worlds(page).getByRole('button', { name: 'Dream' });
   await expect(dream).toBeDisabled();
   await expect(dream).toHaveAccessibleDescription(/locked/i);
 
-  const flags = { 'song-lesson': true };
-  await seedSave(page, { room: 'pub', act: '1', goals: [], stats: content.newStats, flags });
+  // Its own cutscene, playing as a session begins in the bathroom, is what opens the dream (a
+  // room's cutscene plays only when a session begins there, not on walking in during play).
+  await seedSave(page, { room: 'bathroom', act: '1', goals: [], stats: content.newStats });
   await continueGame(page);
   await expect(dream).toBeDisabled();
-  await clickHotspot(page, content.rivalOnStage);
+  await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 20_000 });
   await expect(dream).toBeEnabled();
   await dream.click();
   await expect(game(page)).toHaveAttribute('data-world', 'dream');

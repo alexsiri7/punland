@@ -58,7 +58,11 @@
     },
     "own-song": {
       "name": "My own song",
-      "noUse": "My song is for the crows."
+      "noUse": "My song is for the stage."
+    },
+    "master-song": {
+      "name": "The Song Master's song",
+      "noUse": "That song is for Edgar Allan Caw."
     }
   }
 }

@@ -145,7 +145,7 @@
       ],
       "presentWhen": [
         {
-          "flag": "string-sold-out"
+          "flag": "mayor-lead"
         }
       ]
     },

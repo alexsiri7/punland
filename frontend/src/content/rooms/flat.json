@@ -83,7 +83,18 @@
           ],
           "effects": [
             {
-              "say": "Sit. Here's the lesson I give everyone: a dream, a problem, and a rhyme.",
+              "say": "Sit. Here's the lesson I give everyone.",
+              "by": "song-master"
+            },
+            {
+              "say": "First, the chords. G... C... D. Again.",
+              "by": "song-master"
+            },
+            {
+              "say": "G... C... D. My paws hurt."
+            },
+            {
+              "say": "Good. Now a song is a dream, a problem and a rhyme. Listen.",
               "by": "song-master"
             },
             {
@@ -91,7 +102,14 @@
               "by": "song-master"
             },
             {
-              "say": "A song! I'll play it to the second crow."
+              "say": "That's the gist of it. But the best songs will come to you in a dream.",
+              "by": "song-master"
+            },
+            {
+              "say": "A dream? I haven't got time to sleep. I'll just play this one to Edgar Allan Caw."
+            },
+            {
+              "give": "master-song"
             },
             {
               "set": "song-lesson",

@@ -1,0 +1,249 @@
+{
+  "world": "street",
+  "model": "scene/holding-pen",
+  "label": "PUNLAND · THE HOLDING PEN",
+  "place": {
+    "verb": "In",
+    "name": "The Holding Pen"
+  },
+  "hint": "The live-music basement under The Three Crows.",
+  "start": {
+    "x": 250,
+    "y": 585
+  },
+  "walkable": [
+    {
+      "x": 60,
+      "y": 525
+    },
+    {
+      "x": 1240,
+      "y": 525
+    },
+    {
+      "x": 1240,
+      "y": 615
+    },
+    {
+      "x": 40,
+      "y": 615
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "stairs",
+      "name": "Stairs up",
+      "verb": "Go up",
+      "target": {
+        "node": "stairs"
+      },
+      "walkTo": {
+        "x": 150,
+        "y": 545
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "when": [
+            {
+              "not": {
+                "goal": "first-show"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The crowd's waiting. I'm not running away."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "opening"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bathroom-door",
+      "name": "Bathroom",
+      "verb": "Go in",
+      "target": {
+        "node": "bathroom-door"
+      },
+      "walkTo": {
+        "x": 1100,
+        "y": 560
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "bathroom"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rival",
+      "name": "Dog",
+      "verb": "Look at",
+      "target": {
+        "entity": "rival",
+        "at": {
+          "x": 900,
+          "y": 540
+        }
+      },
+      "walkTo": {
+        "x": 800,
+        "y": 570
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The dog from the music shop. Smug as a cat with the cream."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "goal": "first-show"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage",
+      "name": "Stage",
+      "verb": "Play on",
+      "target": {
+        "node": "stage"
+      },
+      "walkTo": {
+        "x": 640,
+        "y": 570
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "own-song",
+          "when": [
+            {
+              "not": {
+                "goal": "first-show"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "This one's new. I wrote it tonight."
+            },
+            {
+              "say": "\"I didn't come to find a dream, / I brought my own from home. / My guitar's strung with a lucky mane, / and this song is mine alone.\""
+            },
+            {
+              "say": "The crowd's cheering. Even Edgar Allan Caw is nodding along."
+            },
+            {
+              "changeStat": "followers",
+              "by": 50
+            },
+            {
+              "reachGoal": "first-show"
+            },
+            {
+              "say": "My first show. And my own song."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "goal": "first-show"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Everyone's waiting. And the only song I know, he's just sung."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "My first stage in Punland. Not the last."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "not": {
+            "flag": "dog-sang-first"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "The basement's packed. Crows at the front, the bartender at the back."
+        },
+        {
+          "move": "rival",
+          "to": {
+            "x": 640,
+            "y": 540
+          }
+        },
+        {
+          "say": "This one's mine. Wrote it myself.",
+          "by": "rival"
+        },
+        {
+          "say": "\"I came to the city / to find my dream / my guitar is broken / my clothes ain't clean.\"",
+          "by": "rival"
+        },
+        {
+          "say": "That's the Song Master's song! The one I swore to Edgar was mine!"
+        },
+        {
+          "say": "If I play it now, they'll think I copied him. I need a minute."
+        },
+        {
+          "move": "rival",
+          "to": {
+            "x": 900,
+            "y": 540
+          }
+        },
+        {
+          "gather": "same-song"
+        },
+        {
+          "set": "dog-sang-first",
+          "to": true
+        }
+      ]
+    }
+  ]
+}

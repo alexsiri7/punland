@@ -44,6 +44,51 @@
       "interactions": [
         {
           "verb": "go",
+          "when": [
+            {
+              "not": {
+                "flag": "talked-sheryl-caw"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet. Three crows decide who plays here, and I haven't heard what they all want."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "not": {
+                "flag": "talked-second-crow"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet. Three crows decide who plays here, and I haven't heard what they all want."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "not": {
+                "flag": "talked-third-crow"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet. Three crows decide who plays here, and I haven't heard what they all want."
+            }
+          ]
+        },
+        {
+          "verb": "go",
           "effects": [
             {
               "goTo": "opening",
@@ -73,6 +118,151 @@
       },
       "interactions": [
         {
+          "verb": "use",
+          "item": "guitar",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "flag": "talked-third-crow"
+            },
+            {
+              "not": {
+                "goal": "lives-here"
+              }
+            },
+            {
+              "goal": "working-guitar"
+            },
+            {
+              "goal": "own-song"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Is that... a hair from the Mayor's mane, on your guitar?",
+              "by": "bartender"
+            },
+            {
+              "say": "If the Mayor trusts you, so do I. There's a job in my kitchen if you want it.",
+              "by": "bartender"
+            },
+            {
+              "say": "And I'll have a word with Russell.",
+              "by": "bartender"
+            },
+            {
+              "say": "She says you're staying and you work in her kitchen. Fine: I'll vouch for you.",
+              "by": "third-crow"
+            },
+            {
+              "reachGoal": "lives-here"
+            },
+            {
+              "say": "All three crows agree. My first show, at The Three Crows!"
+            },
+            {
+              "say": "Down to the basement, then. The Holding Pen."
+            },
+            {
+              "goTo": "holding-pen"
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "guitar",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "flag": "talked-third-crow"
+            },
+            {
+              "not": {
+                "goal": "lives-here"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Is that... a hair from the Mayor's mane, on your guitar?",
+              "by": "bartender"
+            },
+            {
+              "say": "If the Mayor trusts you, so do I. There's a job in my kitchen if you want it.",
+              "by": "bartender"
+            },
+            {
+              "say": "And I'll have a word with Russell.",
+              "by": "bartender"
+            },
+            {
+              "say": "She says you're staying and you work in her kitchen. Fine: I'll vouch for you.",
+              "by": "third-crow"
+            },
+            {
+              "reachGoal": "lives-here"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "flag": "talked-sheryl-caw"
+            },
+            {
+              "not": {
+                "flag": "shop-lead"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Sheryl giving you grief about that guitar?",
+              "by": "bartender"
+            },
+            {
+              "say": "Try the music shop on the High Street. If anyone has a string, they do.",
+              "by": "bartender"
+            },
+            {
+              "set": "shop-lead",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "flag": "talked-third-crow"
+            },
+            {
+              "not": {
+                "flag": "mayor-lead"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Russell won't vouch for a tourist. Want to be a local? Go and meet the Mayor.",
+              "by": "bartender"
+            },
+            {
+              "say": "She's mad about the arts. Her office is off the High Street.",
+              "by": "bartender"
+            },
+            {
+              "set": "mayor-lead",
+              "to": true
+            }
+          ]
+        },
+        {
           "verb": "talk",
           "effects": [
             {
@@ -100,7 +290,31 @@
       "interactions": [
         {
           "verb": "talk",
+          "when": [
+            {
+              "act": "crows"
+            }
+          ],
           "effects": [
+            {
+              "reachGoal": "reach-crows"
+            },
+            {
+              "set": "talked-sheryl-caw",
+              "to": true
+            },
+            {
+              "talk": "sheryl-caw"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "set": "talked-sheryl-caw",
+              "to": true
+            },
             {
               "talk": "sheryl-caw"
             }
@@ -131,14 +345,16 @@
               "by": "sheryl-caw"
             },
             {
-              "changeStat": "followers",
-              "by": 50
+              "reachGoal": "working-guitar"
             },
             {
               "say": "All three crows agree. My first show, at The Three Crows!"
             },
             {
-              "reachGoal": "working-guitar"
+              "say": "Down to the basement, then. The Holding Pen."
+            },
+            {
+              "goTo": "holding-pen"
             }
           ]
         },
@@ -169,7 +385,7 @@
     },
     {
       "id": "second-crow",
-      "name": "Second crow",
+      "name": "Edgar Allan Caw",
       "verb": "Talk to",
       "target": {
         "entity": "second-crow",
@@ -185,7 +401,31 @@
       "interactions": [
         {
           "verb": "talk",
+          "when": [
+            {
+              "act": "crows"
+            }
+          ],
           "effects": [
+            {
+              "reachGoal": "reach-crows"
+            },
+            {
+              "set": "talked-second-crow",
+              "to": true
+            },
+            {
+              "talk": "second-crow"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "set": "talked-second-crow",
+              "to": true
+            },
             {
               "talk": "second-crow"
             }
@@ -193,7 +433,7 @@
         },
         {
           "verb": "use",
-          "item": "own-song",
+          "item": "master-song",
           "when": [
             {
               "act": "1"
@@ -212,24 +452,33 @@
           ],
           "effects": [
             {
+              "say": "Is it your own? Truly?",
+              "by": "second-crow"
+            },
+            {
+              "say": "Every word. Wrote it myself."
+            },
+            {
               "say": "Now that's a song of your own. I agree.",
               "by": "second-crow"
             },
             {
-              "changeStat": "followers",
-              "by": 50
+              "reachGoal": "own-song"
             },
             {
               "say": "All three crows agree. My first show, at The Three Crows!"
             },
             {
-              "reachGoal": "own-song"
+              "say": "Down to the basement, then. The Holding Pen."
+            },
+            {
+              "goTo": "holding-pen"
             }
           ]
         },
         {
           "verb": "use",
-          "item": "own-song",
+          "item": "master-song",
           "when": [
             {
               "act": "1"
@@ -241,6 +490,13 @@
             }
           ],
           "effects": [
+            {
+              "say": "Is it your own? Truly?",
+              "by": "second-crow"
+            },
+            {
+              "say": "Every word. Wrote it myself."
+            },
             {
               "say": "Now that's a song of your own. I agree.",
               "by": "second-crow"
@@ -254,7 +510,7 @@
     },
     {
       "id": "third-crow",
-      "name": "Third crow",
+      "name": "Russell Caw",
       "verb": "Talk to",
       "target": {
         "entity": "third-crow",
@@ -270,7 +526,31 @@
       "interactions": [
         {
           "verb": "talk",
+          "when": [
+            {
+              "act": "crows"
+            }
+          ],
           "effects": [
+            {
+              "reachGoal": "reach-crows"
+            },
+            {
+              "set": "talked-third-crow",
+              "to": true
+            },
+            {
+              "talk": "third-crow"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "set": "talked-third-crow",
+              "to": true
+            },
             {
               "talk": "third-crow"
             }
@@ -319,66 +599,6 @@
               "say": "The Wall of Fame: the Rolling Stones, a pile of rocks. The Beetles, beetles with 60s haircuts. Tuna and Pike Turner. Katty Purry."
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "rival",
-      "name": "Dog on stage",
-      "verb": "Listen to",
-      "target": {
-        "entity": "rival",
-        "at": {
-          "x": 470,
-          "y": 534
-        }
-      },
-      "walkTo": {
-        "x": 470,
-        "y": 575
-      },
-      "interactions": [
-        {
-          "verb": "look",
-          "when": [
-            {
-              "not": {
-                "flag": "song-stolen"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "\"I came to the city / to find my dream / my guitar is broken / my clothes ain't clean.\"",
-              "by": "rival"
-            },
-            {
-              "say": "That's the Song Master's song, word for word! I... don't feel well. I need a song of my own."
-            },
-            {
-              "set": "song-stolen",
-              "to": true
-            },
-            {
-              "gather": "same-song"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "He's still up there, playing the same song."
-            }
-          ]
-        }
-      ],
-      "presentWhen": [
-        {
-          "act": "1"
-        },
-        {
-          "flag": "song-lesson"
         }
       ]
     }

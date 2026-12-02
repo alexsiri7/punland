@@ -18,7 +18,11 @@ describe('world content', () => {
   it('shows dream material only in the dream, once the street can give it', () => {
     const gathers = ({ h }: (typeof hotspots)[number]) =>
       h.interactions.flatMap(({ effects }) => effects.flatMap((effect) => ('gather' in effect ? [effect.gather] : [])));
-    const given = hotspots.filter(({ room }) => room.world !== 'dream').flatMap(gathers);
+    const onStartGathers = Object.values(rooms)
+      .filter((room) => room.world !== 'dream')
+      .flatMap((room) => room.onStart ?? [])
+      .flatMap(({ effects }) => effects.flatMap((effect) => ('gather' in effect ? [effect.gather] : [])));
+    const given = [...hotspots.filter(({ room }) => room.world !== 'dream').flatMap(gathers), ...onStartGathers];
     for (const spot of hotspots) {
       const { room, h } = spot;
       if (gathers(spot).length > 0) expect(room.world, h.id).not.toBe('dream');

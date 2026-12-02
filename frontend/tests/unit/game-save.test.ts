@@ -23,7 +23,7 @@ describe('toSave', () => {
       inventory: { items: ['broken-guitar'], pickedUp: [] },
       journey: { left: {}, gathered: [] },
       flags: { 'pinned-flyer': true },
-      act: '1',
+      act: 'arrive',
       goals: ['working-guitar'],
       stats: { followers: 10, musicians: 0, practice: 0, instruments: 1 },
       visited: ['coach-station'],

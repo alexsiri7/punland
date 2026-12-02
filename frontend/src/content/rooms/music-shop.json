@@ -248,6 +248,32 @@
         {
           "move": "rival",
           "to": {
+            "x": 680,
+            "y": 560
+          }
+        },
+        {
+          "say": "Last string on the wall. Mine.",
+          "by": "rival"
+        },
+        {
+          "move": "rival",
+          "to": {
+            "x": 760,
+            "y": 560
+          }
+        },
+        {
+          "say": "That's the very last one, that is.",
+          "by": "shop-owner"
+        },
+        {
+          "say": "Keep the change.",
+          "by": "rival"
+        },
+        {
+          "move": "rival",
+          "to": {
             "x": 340,
             "y": 570
           }

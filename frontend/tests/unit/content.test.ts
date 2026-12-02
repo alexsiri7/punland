@@ -41,8 +41,8 @@ describe('content validation', () => {
 
   it('reads {protagonist} in a line or a hint as his name', () => {
     const { rooms } = loadContent();
-    expect(rooms['coach-station']?.onStart?.[0]?.effects).toContainEqual({
-      say: `Hi! I'm ${PROTAGONIST.name}, and I'm going to be a star!`,
+    expect(hotspot(rooms['coach-station']!, 'cop').interactions[0].effects).toContainEqual({
+      say: `Excuse me, officer! I'm ${PROTAGONIST.name}, and I'm going to be a star. Where do musicians play round here?`,
     });
     expect(rooms.map?.hint).toBe(`Punland from above. Only the places ${PROTAGONIST.name} knows about are marked.`);
   });
@@ -84,8 +84,8 @@ describe('content validation', () => {
     {
       problem: 'an unknown item to use',
       file: PUB,
-      edit: (room) => (hotspot(room, 'sheryl-caw').interactions[1].item = 'kazoo'),
-      field: 'hotspots[2].interactions[1].item',
+      edit: (room) => (hotspot(room, 'sheryl-caw').interactions[2].item = 'kazoo'),
+      field: 'hotspots[2].interactions[2].item',
       message: /"kazoo" is not a known item/,
     },
     {
@@ -126,15 +126,15 @@ describe('content validation', () => {
     {
       problem: 'an exit onto no floor',
       file: PUB,
-      edit: (room) => (hotspot(room, 'door').interactions[0].effects[0].at = { x: 0, y: 0 }),
-      field: 'hotspots[0].interactions[0].effects[0].at',
+      edit: (room) => (hotspot(room, 'door').interactions[3].effects[0].at = { x: 0, y: 0 }),
+      field: 'hotspots[0].interactions[3].effects[0].at',
       message: /floor of "opening"/,
     },
     {
       problem: "a move of another room's hotspot",
       file: PUB,
-      edit: (room) => hotspot(room, 'door').interactions[0].effects.push({ move: 'coach', to: { x: 300, y: 541 } }),
-      field: 'hotspots[0].interactions[0].effects[1].move',
+      edit: (room) => hotspot(room, 'door').interactions[3].effects.push({ move: 'coach', to: { x: 300, y: 541 } }),
+      field: 'hotspots[0].interactions[3].effects[1].move',
       message: /must be "player" or a hotspot that places a character or object/,
     },
     {
@@ -218,8 +218,8 @@ describe('content validation', () => {
     {
       problem: 'a talk with an unknown character',
       file: PUB,
-      edit: (room) => (hotspot(room, 'bartender').interactions[0].effects[0].talk = 'bouncer'),
-      field: 'hotspots[1].interactions[0].effects[0].talk',
+      edit: (room) => (hotspot(room, 'bartender').interactions[4].effects[0].talk = 'bouncer'),
+      field: 'hotspots[1].interactions[4].effects[0].talk',
       message: /"bouncer" is not a known character/,
     },
     {
@@ -421,29 +421,29 @@ describe('content validation', () => {
     {
       problem: 'an unknown stat to choose the next act by',
       file: ACTS,
-      edit: (file) => (file.acts[2].next[0].when[0].stat = 'fame'),
-      field: 'acts[2].next[0].when[0].stat',
+      edit: (file) => (file.acts[5].next[0].when[0].stat = 'fame'),
+      field: 'acts[5].next[0].when[0].stat',
       message: /"fame" is not a known stat/,
     },
     {
       problem: 'a next act that may not start',
       file: ACTS,
-      edit: (file) => (file.acts[2].next[1].when = [{ stat: 'practice', atLeast: 1 }]),
-      field: 'acts[2].next[1].when',
+      edit: (file) => (file.acts[5].next[1].when = [{ stat: 'practice', atLeast: 1 }]),
+      field: 'acts[5].next[1].when',
       message: /left out of the last entry/,
     },
     {
       problem: 'a goal id in two acts',
       file: ACTS,
-      edit: (file) => (file.acts[3].goals[0].id = 'working-guitar'),
-      field: 'acts[3].goals[0].id',
+      edit: (file) => (file.acts[6].goals[0].id = 'working-guitar'),
+      field: 'acts[6].goals[0].id',
       message: /another goal/,
     },
     {
       problem: 'an act without goals',
       file: ACTS,
-      edit: (file) => (file.acts[3].goals = []),
-      field: 'acts[3].goals',
+      edit: (file) => (file.acts[6].goals = []),
+      field: 'acts[6].goals',
       message: /at least one goal/,
     },
     {
