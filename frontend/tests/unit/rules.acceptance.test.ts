@@ -69,7 +69,7 @@ describe('Rules as commands and events', () => {
       ...state,
       room: 'pub',
       act: '1',
-      goals: ['own-song', 'lives-here'],
+      goals: ['arrival', 'go-crows', 'talk-sheryl', 'talk-edgar', 'talk-russell', 'own-song', 'lives-here'],
       inventory: { carried: ['guitar', 'own-song'], pickedUp: [] },
     };
     const played = await play(content, inPub, [
