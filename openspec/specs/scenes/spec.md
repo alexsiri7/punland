@@ -90,6 +90,13 @@ While a cutscene plays, the game SHALL ignore the player's clicks and the pointe
 - WHEN the player clicks a character whose interaction says two lines or more
 - THEN the lines play one after another as a cutscene, and the player's clicks wait until the last is over
 
+### Requirement: A model on its own
+The game SHALL draw one of its models on its own at `?model=<id>`, with the game's look: a scene from its own camera, a character or prop whole from the front. After each deploy the snapshot job SHALL post a picture of every model to Annie, where the author pins notes on it; a model it cannot post SHALL only warn.
+
+#### Scenario: The dog on its own
+- WHEN the snapshot job opens the game at `?model=character/rival`
+- THEN the dog is drawn whole on a plain background, and its picture goes to Annie's dog model
+
 ### Requirement: Moves
 A `move` effect SHALL send a character or object that a hotspot of the current room places, or the player, to a scene point, first putting it at a `from` point when given. A character walks and an object glides at a steady pace, and the effects after it run once it arrives. A placed entity's points MAY be off-screen, and where it ends up SHALL be kept in the save. The player's points stay on the floor.
 

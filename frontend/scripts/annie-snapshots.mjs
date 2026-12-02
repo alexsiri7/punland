@@ -12,6 +12,7 @@
 // clicks Continue and waits for the room at rest: drawn (#game[data-scene]), past its cutscene
 // (data-cue) and silent (data-say). The things are the hotspot buttons over the canvas, named by
 // their data-hotspot.
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -143,6 +144,46 @@ async function post({ url, token, project, build }, room, slug, png, things) {
   throw new Error(`Annie answered ${response.status}: ${body}`);
 }
 
+/** Every model in the game's registry, by id (`kind/name`). */
+export function modelIds(frontend) {
+  return JSON.parse(readFileSync(join(frontend, 'src/assets/models.json'), 'utf8')).models.map((m) => m.id);
+}
+
+/** The model on its own, as the game draws it (`?model=`, app/model-view.ts), or null when it has no file. */
+async function captureModel(browser, site, id) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const url = new URL(site);
+    url.searchParams.set('model', id);
+    await page.goto(url.href);
+    const game = page.locator('#game[data-model]');
+    await game.waitFor({ state: 'attached', timeout: 60_000 });
+    if ((await game.getAttribute('data-model')) !== 'ready') return null;
+    return await page.locator('#game canvas').screenshot({ type: 'png' });
+  } finally {
+    await context.close();
+  }
+}
+
+/** Posts a model's render to Annie, where the author pins notes on it; a problem is only a warning. */
+async function postModel({ url, token, project, build }, id, png) {
+  const form = new FormData();
+  form.append('file', new Blob([png], { type: 'image/png' }), `${id.replace('/', '-')}.png`);
+  form.append('build', build);
+  form.append('takenAt', new Date().toISOString());
+  form.append('things', '[]');
+  const path = id.split('/').map(encodeURIComponent).join('/');
+  const response = await fetch(`${url}/api/projects/${encodeURIComponent(project)}/models/${path}/snapshots`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  if (response.status === 201) return console.log(`${id}: new render`);
+  if (response.status === 200) return console.log(`${id}: unchanged`);
+  console.log(`::warning::Model "${id}": Annie answered ${response.status}: ${(await response.text()).slice(0, 200)}`);
+}
+
 async function main() {
   const site = process.argv[2];
   const annie = {
@@ -172,6 +213,16 @@ async function main() {
       } catch (error) {
         console.log(`::error::Room "${room}" (Annie location "${slug}"): ${error.message}`);
         failed.push(room);
+      }
+    }
+    // Each model on its own, for notes on the models (characters and props as well as rooms).
+    for (const id of modelIds(frontend)) {
+      try {
+        const png = await captureModel(browser, site, id);
+        if (png) await postModel(annie, id, png);
+        else console.log(`::warning::Model "${id}" has no file to draw`);
+      } catch (error) {
+        console.log(`::warning::Model "${id}": ${error.message}`);
       }
     }
   } finally {
