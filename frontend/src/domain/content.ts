@@ -223,7 +223,15 @@ export type Effect =
    * effects, so the player is never left out of the scene.
    */
   | { hide: 'player' }
-  | { show: 'player'; at?: FloorPoint };
+  | { show: 'player'; at?: FloorPoint }
+  /**
+   * The camera moves in on a hotspot of the current room (a part of the scene, or a placed
+   * character or object), looking the way the room's camera does, until a `zoomOut` or the room
+   * changes: for a cutscene's close look, such as the Wall of Fame.
+   */
+  | { zoom: HotspotId }
+  /** The camera goes back to the room's own view. */
+  | { zoomOut: true };
 
 /** What a hotspot is in the scene: a placed character or object, or a part of the scene itself. */
 export type HotspotTarget =

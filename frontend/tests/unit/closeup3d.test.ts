@@ -96,6 +96,26 @@ describe('the 3D renderer, close-up', () => {
     expect(swayed).toBeCloseTo(SWAY * framedThere, 2);
   });
 
+  it('zooms in on a hotspot, centred and larger, over the close-up, and back out', async () => {
+    const r = await room();
+    const before = r.hotspotBounds('cop')!;
+    r.setCloseUp('cop');
+    r.setZoom('cop');
+    r.animate(CUT_MS);
+    expect(r.zoomed).toBe(true);
+    const near = r.hotspotBounds('cop')!;
+    expect(near.height).toBeGreaterThan(before.height * 1.5);
+    expect(near.height).toBeLessThan(SCENE_HEIGHT);
+    expect(Math.abs(near.x + near.width / 2 - SCENE_WIDTH / 2)).toBeLessThan(SCENE_WIDTH * 0.1);
+    r.setCloseUp(null);
+    r.setZoom(null);
+    r.animate(CUT_MS);
+    expect(r.zoomed).toBe(false);
+    // Back in the room's view: as large as before (the close-up has turned him, so within 5%).
+    const after = r.hotspotBounds('cop')!;
+    expect(Math.abs(after.height / before.height - 1)).toBeLessThan(0.05);
+  });
+
   it('keeps floor points where the room camera puts them, and goes back to it', async () => {
     const r = await room();
     const before = r.anchor('player', 'head')!;

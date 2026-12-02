@@ -112,6 +112,14 @@ describe('walk and tick', () => {
     expect(seen.length).toBe(Math.ceil(way / (WALK_SPEED / 10)));
   });
 
+  it('zooms in on a hotspot and back out, as events for the renderer', () => {
+    const given = editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions.unshift({ verb: 'look', effects: [{ zoom: 'sign' }, { say: 'Close up.' }, { zoomOut: true }] });
+    });
+    const step = walkOn(apply(given, newGame(given), activate('sign')), given);
+    expect(step.events).toEqual(expect.arrayContaining([{ type: 'zoomed', hotspot: 'sign' }, { type: 'zoomed', hotspot: null }]));
+  });
+
   it('does nothing when the player is standing still', () => {
     const state = start();
     expect(apply(content, state, tick())).toEqual({ state, events: [] });

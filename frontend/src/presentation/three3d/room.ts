@@ -57,6 +57,8 @@ export class Room {
   readonly view = new PerspectiveCamera();
   /** The hotspot the close-up is on, or null for the room's own view. */
   private closeUpOn: string | null = null;
+  /** The hotspot a `zoom` is on: it outranks the close-up. */
+  private zoomOn: string | null = null;
   /** The view's way from where it was to where it is going, over CUT_MS. */
   private shot: { from: Pose; elapsed: number } | null = null;
   /** The close-up as it was first framed, which the view sways around by SWAY. */
@@ -219,9 +221,28 @@ export class Room {
     this.aimView(0);
   }
 
+  /**
+   * Moves the camera in on a hotspot of the room, or with null back out to whatever the view
+   * would be without it, over CUT_MS. A hotspot the room draws as nothing is not zoomed on.
+   */
+  setZoom(hotspot: string | null): void {
+    const on = hotspot !== null && this.hotspots.has(hotspot) ? hotspot : null;
+    if (on === this.zoomOn) return;
+    this.zoomOn = on;
+    this.shot = { from: pose(this.view), elapsed: 0 };
+    this.aimView(0);
+  }
+
+  /** Whether the camera is zoomed in on a hotspot. */
+  get zoomed(): boolean {
+    return this.zoomOn !== null;
+  }
+
   /** Points the view where it is going and moves it there by `dtMs`. */
   private aimView(dtMs: number): void {
-    const target = this.closeUpOn === null ? pose(this.camera) : this.swayed(this.twoShot(this.closeUpOn));
+    const target =
+      (this.zoomOn !== null ? this.focus(this.zoomOn) : null) ??
+      (this.closeUpOn === null ? pose(this.camera) : this.swayed(this.twoShot(this.closeUpOn)));
     if (!target) return;
     let t = 1;
     if (this.shot) {
@@ -247,6 +268,34 @@ export class Room {
       quaternion: held.quaternion.clone().slerp(live.quaternion, SWAY),
       fov: MathUtils.lerp(held.fov, live.fov, SWAY),
     };
+  }
+
+  /**
+   * The room's camera moved in along its line of sight to a hotspot, until what the hotspot is
+   * drawn as fills about four fifths of the frame's height; never further out than the room's view.
+   */
+  private focus(hotspot: string): Pose | null {
+    const object = this.hotspots.get(hotspot);
+    if (!object) return null;
+    object.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(object);
+    if (box.isEmpty()) return null;
+    const centre = box.getCenter(new Vector3());
+    const size = box.getSize(new Vector3());
+    const eye = this.camera.getWorldPosition(new Vector3());
+    const towards = centre.clone().sub(eye);
+    const far = towards.length();
+    if (far < 1e-6) return null;
+    towards.divideScalar(far);
+    const half = MathUtils.degToRad(this.camera.fov) / 2;
+    // The larger of its height and its width as the 2:1 frame sees it.
+    const reach = Math.max(size.y, size.x / 2, size.z / 2) / 0.8 / 2;
+    const distance = Math.min(far, reach / Math.tan(half));
+    const position = centre.clone().addScaledVector(towards, -distance);
+    const camera = new PerspectiveCamera();
+    camera.position.copy(position);
+    camera.lookAt(centre);
+    return { position, quaternion: camera.quaternion.clone(), fov: this.camera.fov };
   }
 
   /** Over the player's shoulder at the character, both turned to face each other. */

@@ -145,6 +145,8 @@ type Known = Record<keyof Ids, ReadonlySet<string>> & {
   protagonist: string;
   /** What a `move` can move: "player", or a hotspot that places a character or object (of the room, in a room's file). */
   mover: ReadonlySet<string>;
+  /** In a room's file, its hotspots, which a `zoom` names. */
+  hotspot?: ReadonlySet<string>;
   /** In a room's file, its floor, which the player's `move` points must be on. */
   floor?: readonly FloorPoint[];
 };
@@ -305,7 +307,12 @@ function readRoom(room: Field, everywhere: Known): Room {
     return point ?? NOWHERE;
   };
   const start = onFloor(room.get('start'));
-  const known: Known = { ...everywhere, mover: new Set(['player', ...placing(room)]), ...(walkable && { floor: walkable }) };
+  const known: Known = {
+    ...everywhere,
+    mover: new Set(['player', ...placing(room)]),
+    hotspot: new Set(room.get('hotspots').elements.map((entry) => entry.get('id').value).filter(isString)),
+    ...(walkable && { floor: walkable }),
+  };
 
   const seen = new Set<string>();
   const hotspots = room.get('hotspots').list((hotspot): Hotspot => {
@@ -460,6 +467,8 @@ const EFFECTS = kindsOf<Effect>()([
   'move',
   'hide',
   'show',
+  'zoom',
+  'zoomOut',
 ]);
 
 /** A list of effects, each checked by `check` too; one that hides the player shows them again. */
@@ -471,6 +480,8 @@ function readEffects(list: Field, known: Known, check?: (field: Field, effect: E
   });
   const hidden = effects.reduce((out, effect) => ('hide' in effect ? true : 'show' in effect ? false : out), false);
   if (hidden) list.problem('hides the player with no `show` after it: the player would be left out of the scene');
+  const zoomed = effects.reduce((out, effect) => ('zoom' in effect ? true : 'zoomOut' in effect ? false : out), false);
+  if (zoomed) list.problem('zooms in with no `zoomOut` after it: the camera would stay in');
   return effects;
 }
 
@@ -540,6 +551,18 @@ function readEffect(effect: Field, known: Known): Effect {
         return point ?? NOWHERE;
       });
       return { show: 'player', ...(at !== undefined && { at }) };
+    }
+    case 'zoom': {
+      const zoom = effect.get('zoom');
+      const id = zoom.text();
+      // Outside a room's file (a character's onGoal), any room's hotspot may be the one.
+      if (known.hotspot && id && !known.hotspot.has(id)) zoom.problem(`is not a hotspot of this room`);
+      return { zoom: id as HotspotId };
+    }
+    case 'zoomOut': {
+      const zoomOut = effect.get('zoomOut');
+      if (zoomOut.value !== true) zoomOut.problem('must be true');
+      return { zoomOut: true };
     }
     case undefined:
       return { say: '' };

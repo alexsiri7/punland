@@ -289,6 +289,14 @@ function run(
   hotspot: Hotspot | null,
   events: GameEvent[],
 ): GameState {
+  if ('zoom' in effect) {
+    events.push({ type: 'zoomed', hotspot: effect.zoom });
+    return state;
+  }
+  if ('zoomOut' in effect) {
+    events.push({ type: 'zoomed', hotspot: null });
+    return state;
+  }
   if ('hide' in effect) {
     if (state.hidden) return state;
     events.push({ type: 'playerHidden' });
