@@ -7,11 +7,18 @@ Conversations with characters, improvised by AI: the character replies in charac
 ## Requirements
 
 ### Requirement: Improvised conversations
-Talking to a character SHALL show an AI-written line from that character, in character, using what that character knows and what has happened so far.
+Each reply to the character SHALL be answered with an AI-written line from that character, in character, using what that character knows and what has happened so far.
+
+#### Scenario: Answering the player
+- WHEN the player says something to a character
+- THEN the character answers with an improvised line that fits who they are
+
+### Requirement: The player speaks first
+A conversation SHALL open with no line from the character: the view moves in and the player is offered three improvised ways to begin, or their own.
 
 #### Scenario: Starting a conversation
 - WHEN the player talks to a character
-- THEN the character says an improvised line that fits who they are
+- THEN the character says nothing yet, and the player picks or types the first line
 
 ### Requirement: Three options or your own
 Each turn SHALL offer three suggested replies and a box of several lines to type a reply of the player's own: Enter sends it, Shift+Enter starts a new line.
@@ -25,7 +32,7 @@ Each turn SHALL offer three suggested replies and a box of several lines to type
 - THEN the cat says it and the character answers
 
 ### Requirement: Close-up
-While the player is in a conversation, and while a cutscene's lines go between the player and another character, the room SHALL be drawn close up from behind the player's head, at the other character's face, the two turned to face each other. A line of the player's alone, and lines said on a click, SHALL stay in the room's own view. Floor points SHALL still go by the room's camera.
+While the player is in a conversation, and while a cutscene's lines go between the player and another character, the room SHALL be drawn close up from behind the player's head, at the other character's face, the two turned to face each other. The view SHALL move in and out over about a second, and while held SHALL sway only a little with the characters' idle movement. A line of the player's alone, and lines said on a click, SHALL stay in the room's own view. Floor points SHALL still go by the room's camera.
 
 #### Scenario: Talking to a character
 - WHEN the player starts a conversation

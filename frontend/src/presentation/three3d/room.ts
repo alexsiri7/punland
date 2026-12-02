@@ -20,7 +20,12 @@ import { light } from './look';
 import type { Models } from './models';
 
 /** How long the view takes to go into a close-up or back to the room's own view. */
-export const CUT_MS = 450;
+export const CUT_MS = 1200;
+/**
+ * How much of the characters' idle movement a held close-up follows: it sways with them a
+ * little, where following their heads fully swung it far.
+ */
+export const SWAY = 0.2;
 
 interface Pose {
   position: Vector3;
@@ -54,6 +59,8 @@ export class Room {
   private closeUpOn: string | null = null;
   /** The view's way from where it was to where it is going, over CUT_MS. */
   private shot: { from: Pose; elapsed: number } | null = null;
+  /** The close-up as it was first framed, which the view sways around by SWAY. */
+  private held: Pose | null = null;
   private readonly raycaster = new Raycaster();
   private readonly floorMesh: Object3D | null;
   private player: Object3D | null = null;
@@ -205,13 +212,16 @@ export class Room {
     const on = hotspot !== null && this.player?.visible && this.entities.get(hotspot)?.visible ? hotspot : null;
     if (on === this.closeUpOn) return;
     this.closeUpOn = on;
+    this.held = null;
+    // Turns the two to each other first, so the close-up is held as they will stand.
+    if (on !== null) this.twoShot(on);
     this.shot = { from: pose(this.view), elapsed: 0 };
     this.aimView(0);
   }
 
   /** Points the view where it is going and moves it there by `dtMs`. */
   private aimView(dtMs: number): void {
-    const target = this.closeUpOn === null ? pose(this.camera) : this.twoShot(this.closeUpOn);
+    const target = this.closeUpOn === null ? pose(this.camera) : this.swayed(this.twoShot(this.closeUpOn));
     if (!target) return;
     let t = 1;
     if (this.shot) {
@@ -226,6 +236,17 @@ export class Room {
     this.view.fov = MathUtils.lerp(from.fov, target.fov, t);
     this.view.updateProjectionMatrix();
     this.view.updateMatrixWorld(true);
+  }
+
+  /** The close-up held where it was first framed, moved only SWAY of the way to `live`. */
+  private swayed(live: Pose | null): Pose | null {
+    if (!live) return null;
+    const held = (this.held ??= live);
+    return {
+      position: held.position.clone().lerp(live.position, SWAY),
+      quaternion: held.quaternion.clone().slerp(live.quaternion, SWAY),
+      fov: MathUtils.lerp(held.fov, live.fov, SWAY),
+    };
   }
 
   /** Over the player's shoulder at the character, both turned to face each other. */

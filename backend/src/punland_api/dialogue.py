@@ -97,7 +97,7 @@ def router(
             conv = await store.get(player, key)
             prompt = prepare(character, conv, body.reply, frozenset(body.carrying))
             try:
-                answer = parse_answer(await model(prompt.messages))
+                answer = parse_answer(await model(prompt.messages), opening=body.reply is None)
             except Exception as exc:
                 log.warning("dialogue model failed: %s", type(exc).__name__)
                 answer = None

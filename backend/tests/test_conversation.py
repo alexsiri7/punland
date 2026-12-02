@@ -141,3 +141,32 @@ def test_parse_answer() -> None:
     assert parse_answer('{"line": "Hm.", "options": ["a", "b"]}') is None
     assert parse_answer('{"line": "Hm.", "options": ["a", " ", "c"]}') is None
     assert parse_answer("no json") is None
+
+
+def test_the_player_speaks_first() -> None:
+    # Requirement: The player speaks first. The opening turn offers three ways to begin and
+    # has no line of the character's, whatever the model writes; nothing joins the history.
+    prompt = prepare(COP, Conversation(), None)
+    assert "has not said anything yet" in prompt.messages[0]["content"]
+    assert (
+        "has not said anything yet"
+        not in prepare(COP, Conversation(), "Hi.").messages[0]["content"]
+    )
+    opening = parse_answer(
+        '{"line": "", "options": ["Hello?", "Officer!", "Excuse me."]}', opening=True
+    )
+    assert opening is not None
+    after, outcome = conclude(Conversation(), prompt, HM)
+    assert outcome.line == "" and [o.text for o in outcome.options] == ["One.", "Two.", "Three."]
+    assert after.history == ()
+    after, outcome = conclude(after, prepare(COP, after, "One."), HM)
+    assert outcome.line == "Hm."
+    assert after.history == (
+        {"speaker": "cat", "text": "One."},
+        {"speaker": "character", "text": "Hm."},
+    )
+
+
+def test_only_an_opening_answer_may_have_no_line() -> None:
+    assert parse_answer('{"line": "", "options": ["a", "b", "c"]}') is None
+    assert parse_answer('{"options": ["a", "b", "c"]}', opening=True) is not None

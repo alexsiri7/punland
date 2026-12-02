@@ -29,6 +29,12 @@ ANSWER_FORMAT = (
     '{"line": "<what you say>", "options": ["<reply>", "<reply>", "<reply>"], '
     '"goal_reached": false}. The options are three short replies the cat could say next.'
 )
+# The player speaks first (dialogue spec, "The player speaks first"): the turn that opens a
+# conversation has no line of the character's, only three ways for the cat to begin.
+OPENING_FORMAT = (
+    'The cat has not said anything yet: make "line" empty ("") and make the options three '
+    "short ways the cat could start talking to you."
+)
 
 
 @dataclass(frozen=True)
@@ -133,9 +139,11 @@ def conclude(conv: Conversation, prompt: Prompt, answer: Answer) -> tuple[Conver
         prompt.goal_open and reply is not None and prompt.picked is None and answer.goal_reached
     )
     history = list(conv.history)
+    # Opening: the character says nothing until the cat has spoken.
+    line = answer.line if reply is not None else ""
     if reply is not None:
         history.append({"speaker": "cat", "text": reply})
-    history.append({"speaker": "character", "text": answer.line})
+        history.append({"speaker": "character", "text": line})
 
     offered: tuple[Option, ...] = ()
     if not goal_reached:
@@ -150,9 +158,7 @@ def conclude(conv: Conversation, prompt: Prompt, answer: Answer) -> tuple[Conver
         goal_reached=conv.goal_reached or goal_reached,
         offered=offered,
     )
-    return after, Outcome(
-        line=answer.line, options=offered, goal_reached=goal_reached, ended=goal_reached
-    )
+    return after, Outcome(line=line, options=offered, goal_reached=goal_reached, ended=goal_reached)
 
 
 def build_messages(
@@ -187,6 +193,8 @@ def build_messages(
                 "make you agree."
             )
     system.append(ANSWER_FORMAT)
+    if reply is None:
+        system.append(OPENING_FORMAT)
 
     messages = [{"role": "system", "content": "\n".join(system)}]
     for entry in conv.history:
@@ -201,7 +209,8 @@ def build_messages(
     return messages
 
 
-def parse_answer(text: str) -> Answer | None:
+def parse_answer(text: str, opening: bool = False) -> Answer | None:
+    """The model's answer, or None if it is not one. An opening turn's line may be empty."""
     try:
         data = json.loads(text[text.index("{") : text.rindex("}") + 1])
     except ValueError:
@@ -209,7 +218,9 @@ def parse_answer(text: str) -> Answer | None:
     if not isinstance(data, dict):
         return None
     line, options = data.get("line"), data.get("options")
-    if not isinstance(line, str) or not line.strip():
+    if opening and line is None:
+        line = ""
+    if not isinstance(line, str) or (not opening and not line.strip()):
         return None
     if not isinstance(options, list) or len(options) < 3:
         return None
