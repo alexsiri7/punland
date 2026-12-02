@@ -325,6 +325,10 @@
               "by": "sheryl-caw"
             },
             {
+              "changeStat": "followers",
+              "by": 50
+            },
+            {
               "reachGoal": "working-guitar"
             },
             {
@@ -421,6 +425,10 @@
             {
               "say": "Now that's a song of your own. I agree.",
               "by": "second-crow"
+            },
+            {
+              "changeStat": "followers",
+              "by": 50
             },
             {
               "reachGoal": "own-song"
