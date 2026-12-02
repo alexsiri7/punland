@@ -9,6 +9,20 @@ import type { DraftStart } from './draft';
  */
 export const ANNIE_ORIGIN = 'https://annie.interstellarai.net';
 export const TOKEN_KEY = 'punland.annie.token.v1';
+/** The Annie project the dev site was last opened from: a plain visit plays it live too. */
+export const PROJECT_KEY = 'punland.annie.project.v1';
+
+/**
+ * On the dev site, a plain visit (no `#annie=`, no `?builtin`) plays the project this browser was
+ * last connected to, live from Annie; null to play the built-in game.
+ */
+export function rememberedAnnieLink(devSite: boolean, search: string, storage: Pick<Storage, 'getItem'> | null): AnnieLink | null {
+  if (!devSite || new URLSearchParams(search).has('builtin')) return null;
+  const project = storage?.getItem(PROJECT_KEY) ?? null;
+  const token = storage?.getItem(TOKEN_KEY) ?? null;
+  if (project === null || token === null || !PROJECT.test(project)) return null;
+  return { project, start: null, token: null };
+}
 
 const PROJECT = /^[a-z0-9]{1,40}$/;
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;

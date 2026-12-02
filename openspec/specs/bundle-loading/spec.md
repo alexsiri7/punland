@@ -49,6 +49,10 @@ A save SHALL record which game it was made for. The game MUST NOT load a save ma
 
 The dev site (https://punland-dev.pages.dev) SHALL play a game straight from Annie's export, read with a game-export token the author connected the browser with, and its conversations SHALL talk from the sheets in that export. Only the dev build's CSP SHALL let the page reach Annie.
 
+#### Scenario: A plain visit to the dev site
+- WHEN the author opens the dev site with no Annie link, after this browser has played a project from Annie
+- THEN the dev site plays that project live from Annie, and says so on the title screen; with `?builtin` it plays the built-in game
+
 #### Scenario: Playing from Annie
 - WHEN the dev site opens with an Annie project and a connected token
 - THEN the game is read from Annie's export and offered on the title screen, and the token is no longer in the address

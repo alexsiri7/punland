@@ -109,6 +109,14 @@ body {
 }
 
 /* Why the game can't be played, or a save continued: muted UI text under the menu. */
+.title-live {
+  margin: 1.5rem 0 0;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sign-gold);
+}
+
 .title-problem {
   margin-top: 1.5rem;
   max-width: 24rem;
