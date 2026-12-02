@@ -149,7 +149,7 @@ export function modelIds(frontend) {
   return JSON.parse(readFileSync(join(frontend, 'src/assets/models.json'), 'utf8')).models.map((m) => m.id);
 }
 
-/** The model on its own, as the game draws it (`?model=`, app/model-view.ts), or null when it has no file. */
+/** The model on its own, as the game draws it (`?model=`, presentation/three3d/model-view.ts), or null when it has no file. */
 async function captureModel(browser, site, id) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   try {
