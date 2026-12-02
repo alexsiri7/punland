@@ -304,7 +304,7 @@ export interface Room {
   walkable: FloorPoint[];
   hotspots: Hotspot[];
   /**
-   * A cutscene: once the room is shown at the start of a play, the effects of the first reaction
+   * A cutscene: once the room is shown at the start of a play, and each time the player comes in, the effects of the first reaction
    * whose conditions hold run, each line followed by a `wait` while it is up (`speechMs`). It may end by leaving the
    * room (`goTo`, `goBack`), but has no `pickUp` or `talk`.
    */

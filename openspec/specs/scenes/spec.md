@@ -49,6 +49,21 @@ Rooms SHALL have exits that take the player to other rooms.
 - WHEN the player takes the way down the High Street from outside The Three Crows
 - THEN the High Street is shown, with the music shop, the Song Master's flyer and his intercom
 
+### Requirement: Room cutscenes
+A room's cutscene SHALL play whenever its conditions hold as the player comes into the room: when play starts there, through an exit, by entering a world, or at the end of another room's cutscene. Its conditions, not the engine, SHALL decide whether it plays again. A cutscene MAY end by leaving the room.
+
+#### Scenario: Walking into a room with a cutscene
+- WHEN the player goes through an exit into a room whose cutscene's conditions hold
+- THEN that cutscene plays, after the rest of the effects that took the player there
+
+#### Scenario: Coming back after the cutscene has played
+- WHEN the player comes back into that room and the cutscene's conditions no longer hold
+- THEN no cutscene plays
+
+#### Scenario: A cutscene that leads on
+- WHEN a room's cutscene ends by sending the player to another room with a cutscene of its own
+- THEN that room's cutscene plays next
+
 ### Requirement: Moves
 A `move` effect SHALL send a character or object that a hotspot of the current room places, or the player, to a scene point, first putting it at a `from` point when given. A character walks and an object glides at a steady pace, and the effects after it run once it arrives. A placed entity's points MAY be off-screen, and where it ends up SHALL be kept in the save. The player's points stay on the floor.
 
