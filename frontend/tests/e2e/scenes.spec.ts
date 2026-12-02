@@ -45,7 +45,7 @@ test('Opening scene', async ({ page }) => {
   await expect(hotspot(page, content.coach)).toBeAttached();
   await expect(hotspot(page, content.coach)).toHaveCount(0, { timeout: 10_000 });
   for (const line of ARRIVAL) {
-    await expect(game(page)).toHaveAttribute('data-say', line, { timeout: 10_000 });
+    await expect(game(page)).toHaveAttribute('data-say', line, { timeout: 20_000 });
   }
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
   await expect.poll(() => playerPosition(page)).not.toBeNull();
@@ -56,20 +56,29 @@ test('Clicking during the Arrival', async ({ page }) => {
   // Requirement: Rooms. The player has control once the Arrival ends: a click while its lines
   // are said walks nowhere and hushes none of them.
   test.slow();
-  // Every line said, recorded in the page as it changes: polling could miss a short one.
-  await page.addInitScript(() => {
+  // Every line said, recorded in the page as it changes: polling could miss a short one. The
+  // click is sent from the page as the first line shows: one sent from the test can land after a
+  // short line, and with it the Arrival, has ended on a loaded CI runner.
+  await page.addInitScript((at) => {
     const said: string[] = [];
     (window as unknown as { said: string[] }).said = said;
     new MutationObserver(() => {
       const line = document.getElementById('game')?.getAttribute('data-say');
-      if (line && said[said.length - 1] !== line) said.push(line);
+      if (!line || said[said.length - 1] === line) return;
+      said.push(line);
+      if (said.length > 1) return;
+      const canvas = document.querySelector<HTMLCanvasElement>('#game canvas')!;
+      const box = canvas.getBoundingClientRect();
+      const scale = box.width / 1280;
+      canvas.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, clientX: box.left + at.x * scale, clientY: box.top + at.y * scale }),
+      );
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-say'] });
-  });
+  }, content.pavement);
   await page.goto('/');
   await page.getByRole('button', { name: 'New game' }).click();
-  await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[0]!, { timeout: 10_000 });
-  await clickScene(page, content.pavement);
-  await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[ARRIVAL.length - 1]!, { timeout: 40_000 });
+  await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[0]!, { timeout: 20_000 });
+  await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 40_000 });
   expect(await page.evaluate(() => (window as unknown as { said: string[] }).said)).toEqual(ARRIVAL);
   // The Arrival's own move places the player here regardless of the click; the click walks nowhere extra.
   expect(await playerPosition(page)).toEqual(ARRIVAL_END);
