@@ -98,8 +98,12 @@ export function createSpeech(doc: Document, session: Session, renderer: Pick<Ren
     size = { half: element.offsetWidth / s / 2 + 16, height: element.offsetHeight / s + 16 };
     place(locate(line.by));
   });
+  // A cutscene's chat shows its lines in the conversation panel, not over the speakers.
+  let chatting = false;
   session.subscribe((event) => {
-    if (event.type === 'said' && drawn) queue.say(event.line, event.by);
+    if (event.type === 'chatStarted') chatting = true;
+    else if (event.type === 'chatEnded' || event.type === 'roomChanged') chatting = false;
+    if (event.type === 'said' && drawn && !chatting) queue.say(event.line, event.by);
     else if (event.type === 'hushed') queue.hush();
     else if (event.type === 'skipped') queue.skip();
     else if (event.type === 'roomChanged') drawn = false;

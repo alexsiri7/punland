@@ -70,9 +70,18 @@ export function frameShots(
         lines.skip();
         return;
       case 'conversationStarted':
+      case 'chatStarted':
         talker = hotspotOf(event.character);
         break;
+      case 'chatEnded':
+        talker = null;
+        break;
       case 'moved':
+        // A cutscene's chat stays close up while the player steps about in it.
+        if (session.state.chat !== undefined) return;
+        talker = null;
+        partner = null;
+        break;
       case 'roomChanged':
         talker = null;
         partner = null;

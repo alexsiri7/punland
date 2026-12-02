@@ -65,11 +65,14 @@ export function createDialoguePanel(
   panel.append(name, said, line, options, own, leave);
 
   let character = '';
+  // A cutscene's chat: its lines show here, with no replies to pick, until it ends.
+  let scripted = false;
   // Counts conversations, so an answer to one that has ended is dropped.
   let conversation = 0;
 
   const close = () => {
     conversation += 1;
+    scripted = false;
     panel.hidden = true;
   };
 
@@ -160,11 +163,36 @@ export function createDialoguePanel(
     panel.setAttribute('aria-label', title);
     panel.hidden = false;
     own.hidden = false;
+    leave.hidden = false;
     void reply(null);
+  };
+  const script = (id: string) => {
+    close();
+    scripted = true;
+    character = id;
+    const title = session.content.characters[id]?.name ?? id;
+    name.textContent = title;
+    panel.setAttribute('aria-label', title);
+    said.hidden = true;
+    line.textContent = '';
+    line.hidden = true;
+    options.replaceChildren();
+    own.hidden = true;
+    leave.hidden = true;
+    panel.hidden = false;
   };
   session.subscribe((event) => {
     if (event.type === 'conversationStarted') open(event.character);
-    else if (event.type === 'moved' || event.type === 'roomChanged') close();
+    else if (event.type === 'chatStarted') script(event.character);
+    else if (event.type === 'chatEnded') {
+      if (scripted) close();
+    } else if (event.type === 'said' && scripted) {
+      // The character's line, and the player's above it, as in a conversation.
+      const mine = event.by === 'player';
+      (mine ? said : line).textContent = event.line;
+      (mine ? said : line).hidden = false;
+      if (!mine) said.hidden = true;
+    } else if (event.type === 'roomChanged' || (event.type === 'moved' && !scripted)) close();
   });
 
   return { element: panel };

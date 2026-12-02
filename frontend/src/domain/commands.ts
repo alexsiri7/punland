@@ -60,6 +60,9 @@ export type GameEvent =
   | { type: 'gathered'; material: string }
   /** The player talks to a character: the dialogue panel takes over. */
   | { type: 'conversationStarted'; character: string }
+  /** A cutscene's lines go to the conversation panel, with the character, until `chatEnded`. */
+  | { type: 'chatStarted'; character: string }
+  | { type: 'chatEnded' }
   | { type: 'statChanged'; stat: string; value: number }
   /**
    * Reached by a `reachGoal`, or `completedBy` reaching its last child in the same `reachGoal`: a
