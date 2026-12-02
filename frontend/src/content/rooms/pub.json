@@ -305,6 +305,10 @@
               "addGoal": "play-crows"
             },
             {
+              "say": "Caw! A new face. We're the Three Crows: Sheryl Caw, Edgar Allan Caw and Russell Caw. Nobody plays here unless all three of us agree.",
+              "by": "sheryl-caw"
+            },
+            {
               "set": "talked-sheryl-caw",
               "to": true
             },
@@ -419,6 +423,10 @@
             },
             {
               "addGoal": "play-crows"
+            },
+            {
+              "say": "Caw! A new face. We're the Three Crows: Sheryl Caw, Edgar Allan Caw and Russell Caw. Nobody plays here unless all three of us agree.",
+              "by": "second-crow"
             },
             {
               "set": "talked-second-crow",
@@ -549,6 +557,10 @@
             },
             {
               "addGoal": "play-crows"
+            },
+            {
+              "say": "Caw! A new face. We're the Three Crows: Sheryl Caw, Edgar Allan Caw and Russell Caw. Nobody plays here unless all three of us agree.",
+              "by": "third-crow"
             },
             {
               "set": "talked-third-crow",

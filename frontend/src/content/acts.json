@@ -65,20 +65,35 @@
             },
             {
               "id": "play-crows",
-              "name": "Play my first show",
+              "name": "Get a slot to play",
               "hidden": true,
               "goals": [
                 {
+                  "id": "talk-sheryl",
+                  "name": "Talk to Sheryl Caw"
+                },
+                {
                   "id": "working-guitar",
-                  "name": "A working guitar (Sheryl Caw)"
+                  "name": "A working guitar (Sheryl Caw)",
+                  "hidden": true
+                },
+                {
+                  "id": "talk-edgar",
+                  "name": "Talk to Edgar Allan Caw"
                 },
                 {
                   "id": "own-song",
-                  "name": "A song of my own (Edgar Allan Caw)"
+                  "name": "A song of my own (Edgar Allan Caw)",
+                  "hidden": true
+                },
+                {
+                  "id": "talk-russell",
+                  "name": "Talk to Russell Caw"
                 },
                 {
                   "id": "lives-here",
-                  "name": "Prove I live here (Russell Caw)"
+                  "name": "Prove I live here (Russell Caw)",
+                  "hidden": true
                 }
               ]
             }
