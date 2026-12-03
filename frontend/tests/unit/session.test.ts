@@ -127,6 +127,7 @@ describe('the #game mirror', () => {
       hover: '',
       say: '',
       act: 'one',
+      goals: '',
       playerAnimation: 'idle',
       moved: '',
     });
