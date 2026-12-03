@@ -116,7 +116,7 @@ On a phone held sideways the room SHALL fill the screen, with the UI over its fo
 - THEN New game and Continue both show without scrolling
 
 ### Requirement: Full screen
-Where the browser can put the page full screen, the first tap on a touch screen SHALL put the game full screen with the browser's bars hidden, locked sideways where the browser can. A button SHALL put the game full screen and take it out, on any screen, and a mouse click SHALL NOT put it full screen by itself. Added to the home screen, the game SHALL open full screen and sideways. The page SHALL fill the visible screen, inside the notch and the home bar.
+Where the browser can put the page full screen, the first tap on a touch screen SHALL put the game full screen with the browser's bars hidden, locked sideways where the browser can. A button SHALL put the game full screen and take it out, on any screen, and a mouse click SHALL NOT put it full screen by itself. Added to the home screen, the game SHALL open with no browser bars, sideways where the phone honours the manifest's orientation (iOS does not, and asks for the phone to be turned as in the browser). The page SHALL fill the visible screen, inside the notch and the home bar.
 
 #### Scenario: Going full screen on a phone
 - WHEN the player taps New game or Continue, or the room, on a phone whose browser can put the page full screen
@@ -128,7 +128,7 @@ Where the browser can put the page full screen, the first tap on a touch screen 
 
 #### Scenario: Full screen from the home screen
 - WHEN the game is added to the home screen of a phone with no Fullscreen API for a page (iOS Safari)
-- THEN it opens full screen and sideways, with no browser bars
+- THEN it opens with no browser bars
 
 ### Requirement: Exits
 Rooms SHALL have exits that take the player to other rooms.
