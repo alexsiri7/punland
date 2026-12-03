@@ -64,6 +64,21 @@ export function createDialoguePanel(
   leave.className = 'dialogue-leave';
   leave.textContent = 'Leave';
   panel.append(name, said, line, options, own, leave);
+  // On a phone, the reply box stays in sight over the on-screen keyboard: a keyboard that lies
+  // over the page (iOS) lifts the panel by its height (style.css, .ui.phone), and the panel
+  // scrolls the box into view as the screen shrinks.
+  const view = doc.defaultView;
+  const keyboard = view?.visualViewport;
+  const keepInSight = () => {
+    if (view && keyboard) {
+      const over = Math.max(0, view.innerHeight - keyboard.height - keyboard.offsetTop);
+      panel.style.setProperty('--keyboard', `${Math.round(over)}px`);
+    }
+    if (doc.activeElement === field) field.scrollIntoView?.({ block: 'nearest' });
+  };
+  keyboard?.addEventListener('resize', keepInSight);
+  view?.addEventListener('resize', keepInSight);
+  field.addEventListener('focus', keepInSight);
 
   let character = '';
   // A cutscene's chat: its lines show here, with no replies to pick, until it ends.

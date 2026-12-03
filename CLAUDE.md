@@ -81,10 +81,12 @@ frontend/
                         (BackendDialogue: POST /dialogue/turn), player.ts, storage.ts, bundle.ts (fetches a bundle's files)
   src/presentation/     renderer.ts (the Renderer interface: SceneView, Pick, AnimationName; no engine imports),
                         theme.ts (design tokens from docs/design/STYLE.md), fonts.ts (self-hosted fonts), style.css,
+                        layout.ts (the phone layouts' media queries, which the renderer and style.css's .ui.phone share),
                         session.ts (the Session interface the UI sees)
   src/presentation/ui/  the DOM UI over the canvas: index.ts mountUi(container, session, renderer, on, dialogue), overlay.ts
                         (lines it up with the renderer's canvas), uiBar.ts (label, action line, hint), speech.ts, hotspots.ts,
-                        inventory.ts, worlds.ts, dialogue.ts (the conversation panel), progress.ts (career stats, the act's goals)
+                        inventory.ts, worlds.ts, dialogue.ts (the conversation panel), progress.ts (career stats, the act's goals),
+                        turn.ts (the turn-your-phone-sideways prompt over the game on a phone held upright)
   src/presentation/three3d/  the only folder that imports three, the game's renderer: renderer.ts (Three3dRenderer
                         implements Renderer; a WebGL canvas with the scene over the UI bar, the grain overlay, a message on #game
                         without WebGL), room.ts (one SceneView: the room's scene model seen from its cam_main, the models
@@ -152,7 +154,7 @@ Acceptance tests come from the specs (issue #2 and later spec changes): one test
 - **Only build output is served.** Cloudflare Pages serves `frontend/dist/`. Tests, docs and tooling never go into `frontend/public/`.
 - **CORS** on the backend allows the production site, `punland.pages.dev` and its preview subdomains (`config.py`), plus localhost outside production. Don't widen it to `*`.
 - **Database:** the app touches only its own schema (`punland` / `punland_staging`). No GRANTs, roles, RLS or search_path changes in migrations. Never write to the production database by hand.
-- **Desktop browser first** (punland spec). Keep the title screen and the game usable at 960×540 and above.
+- **Desktop browser first** (punland spec). Keep the title screen and the game usable at 960×540 and above. Phones held sideways get their own layout (scenes spec, "Playing on a phone"; `tests/e2e/mobile.spec.ts` runs in the `iphone-13` and `galaxy-s8` Playwright projects).
 - For any UI change, run `npm run test:e2e` and look at a screenshot (`await page.screenshot({ path: '/tmp/punland.png' })`), not just the exit code.
 
 ## Factory (Archon)

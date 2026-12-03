@@ -31,6 +31,10 @@ The player character MUST walk to the point the player clicks on the floor of th
 - WHEN the player double-clicks a walkable spot or a hotspot
 - THEN the character runs there, twice as fast as walking
 
+#### Scenario: Running on a touch screen
+- WHEN the player taps the same walkable spot or hotspot twice within 300 ms
+- THEN the character runs there, as on a double click
+
 ### Requirement: Walking round characters and props
 The player character SHALL NOT walk through a character or prop that a present hotspot places in the room: each stands on a footprint of floor, where it stands now, that the player walks round the shortest way, also in a cutscene's move of the player. Characters and objects moved by a cutscene need not keep clear of each other. Furniture is a dent in the room's floor.
 
@@ -59,11 +63,15 @@ The player character SHALL NOT walk through a character or prop that a present h
 - THEN the room's floor has a dent round it, and the character walks round both the dent and whoever stands in front of it
 
 ### Requirement: Skipping a line
-Pressing "." SHALL end the line being spoken and show the next one, also in a cutscene, which goes on at once. It SHALL do nothing while the player is typing.
+Pressing "." SHALL end the line being spoken and show the next one, also in a cutscene, which goes on at once. It SHALL do nothing while the player is typing. On a touch screen, a tap on the room while a line is up SHALL do the same, and nothing else.
 
 #### Scenario: Skipping
 - WHEN a line is up and the player presses "."
 - THEN the next line, or what comes after, follows at once
+
+#### Scenario: Skipping with a tap
+- WHEN a line is up, also in a cutscene, and the player taps the room on a touch screen
+- THEN the next line, or what comes after, follows at once, and the tap neither walks nor activates anything
 
 ### Requirement: Hotspots
 Rooms SHALL contain hotspots (objects and characters) that show their name on hover and react when clicked.
@@ -71,6 +79,10 @@ Rooms SHALL contain hotspots (objects and characters) that show their name on ho
 #### Scenario: Hovering a hotspot
 - WHEN the player hovers over a hotspot
 - THEN its name is shown
+
+#### Scenario: Naming a hotspot on a touch screen
+- WHEN the player taps a hotspot on a touch screen, which has no hover
+- THEN its name is shown in the UI bar while the character walks to it and its action happens
 
 #### Scenario: A shopkeeper behind the counter
 - WHEN a character is placed on the room's floor behind a counter, where the player cannot walk
@@ -83,6 +95,25 @@ Rooms SHALL contain hotspots (objects and characters) that show their name on ho
 #### Scenario: A part of the scene comes and goes
 - WHEN a hotspot on a part of the scene (its scene model's `hit_<node>`) stops being present, by its conditions
 - THEN that part is no longer drawn, unless another present hotspot is on the same part; and it is drawn again once one is present
+
+### Requirement: Playing on a phone
+On a phone held sideways the room SHALL fill the screen, with the UI over its foot at sizes a finger can use: text at least 12 px (a conversation's line 14 px, its reply box 16 px), and controls at least 44 px each way. On a phone held upright the game SHALL ask for it to be turned sideways, and wait. The page SHALL NOT scroll under the finger, and the game SHALL draw at most two pixels per CSS pixel each way. A conversation's reply box SHALL stay on screen with the on-screen keyboard up.
+
+#### Scenario: Held sideways
+- WHEN a room is shown on a phone held sideways
+- THEN it covers at least 90% of the screen each way, and the page does not scroll
+
+#### Scenario: Held upright
+- WHEN a room is shown on a phone held upright
+- THEN a prompt asks for the phone to be turned sideways, and it goes once it is
+
+#### Scenario: Typing a reply
+- WHEN the player focuses a conversation's reply box on a phone and the keyboard takes 45% of the screen
+- THEN the reply box, the replies and the line keep their sizes, and the reply box is on screen
+
+#### Scenario: The title screen held sideways
+- WHEN the title screen is shown on a phone held sideways, with a save
+- THEN New game and Continue both show without scrolling
 
 ### Requirement: Exits
 Rooms SHALL have exits that take the player to other rooms.

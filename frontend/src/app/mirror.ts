@@ -26,6 +26,8 @@ export interface ViewMirror {
   playerAnimation(clip: AnimationName): void;
   /** Whether a cutscene's wait holds the player's input now. */
   cue(on: boolean): void;
+  /** Whether a line is up now, as data-say shows it. */
+  saying(): boolean;
 }
 
 export function createMirror(container: HTMLElement, session: GameSession): ViewMirror {
@@ -72,6 +74,9 @@ export function createMirror(container: HTMLElement, session: GameSession): View
     cue(on) {
       const cue = on ? 'on' : 'off';
       if (data.cue !== cue) data.cue = cue;
+    },
+    saying() {
+      return (data.say ?? '') !== '';
     },
   };
 }

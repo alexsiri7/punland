@@ -1,0 +1,16 @@
+/**
+ * Which layout the game takes on the screen it is played on (openspec scenes, "Playing on a
+ * phone"). The renderer sizes its canvas by it and the UI (style.css, `.ui.phone`) lays its
+ * parts out by it, so both ask here.
+ */
+
+/** A phone held sideways: touch first and short. The scene fills the screen, the UI lies over its foot. */
+export const PHONE_LANDSCAPE = '(pointer: coarse) and (orientation: landscape) and (max-height: 540px)';
+
+/** A phone held upright: the game asks for it to be turned sideways, and waits. */
+export const PHONE_PORTRAIT = '(pointer: coarse) and (orientation: portrait) and (max-width: 540px)';
+
+/** Whether the media query holds in the window (never without matchMedia, as in jsdom). */
+export function holds(view: Window | null | undefined, query: string): boolean {
+  return view?.matchMedia?.(query).matches ?? false;
+}
