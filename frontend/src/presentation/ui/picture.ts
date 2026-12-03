@@ -118,7 +118,8 @@ export function createPictureView(
     fading.addEventListener('finish', drop);
   };
 
-  const open = (pictures: readonly string[]) => {
+  const open = (pictures: readonly string[], name: string) => {
+    element.setAttribute('aria-label', name);
     files = pictures;
     line = -1;
     showing = -1;
@@ -145,18 +146,18 @@ export function createPictureView(
     for (let i = 0; i < MAX_SKIPS && session.state.cue?.line; i++) session.dispatch({ type: 'skip' });
   };
 
-  /** The pictures a zoom on the hotspot opens, if its target is a node of the room's scene with some. */
-  const picturesOn = (id: string): readonly string[] => {
+  /** The hotspot a zoom is on, with the pictures it opens if its target is a node of the room's scene with some. */
+  const picturesOn = (id: string): { name: string; pictures: readonly string[] } => {
     const room = session.content.rooms[session.state.room];
     const hotspot: Hotspot | undefined = room?.hotspots.find((h) => h.id === id);
-    if (!room || !hotspot || !('node' in hotspot.target)) return [];
-    return picturesOf(room.model, hotspot.target.node);
+    if (!room || !hotspot || !('node' in hotspot.target)) return { name: '', pictures: [] };
+    return { name: hotspot.name, pictures: picturesOf(room.model, hotspot.target.node) };
   };
 
   session.subscribe((event) => {
     if (event.type === 'zoomed') {
-      const pictures = event.hotspot === null ? [] : picturesOn(event.hotspot);
-      if (pictures.length > 0) open(pictures);
+      const { name, pictures } = event.hotspot === null ? { name: '', pictures: [] } : picturesOn(event.hotspot);
+      if (pictures.length > 0) open(pictures, name);
       else close();
     } else if (event.type === 'roomChanged') {
       close();

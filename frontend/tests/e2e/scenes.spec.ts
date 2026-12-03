@@ -239,16 +239,19 @@ test('Down the High Street', async ({ page }) => {
 
 test('Looking at the Wall of Fame', async ({ page }) => {
   test.slow(); // the walk up the road takes the cop's lines first
-  // Requirement: The Three Crows. The pub's Wall of Fame has its visual-pun photos.
+  // Requirement: The Three Crows. The pub's Wall of Fame has its visual-pun photos, bands of
+  // animals and vegetables, shown up close one by one (Requirement: Pictures).
   await startOutsidePub(page);
   await enterPub(page);
   for (const name of [content.sherylCaw, content.secondCrow, content.thirdCrow, /stage/i]) {
     await expect(hotspot(page, name)).toBeAttached();
   }
   await clickHotspot(page, content.wallOfFame);
-  for (const photo of [/pile of rocks/, /Beetles/, /Tuna and Pike Turner/, /Katty Purry/]) {
+  for (const photo of [/Rolling Stoats/, /Beetles/, /Romaines/, /Katty Purry/]) {
     await expect(game(page)).toHaveAttribute('data-say', photo);
+    await expect(game(page)).toHaveAttribute('data-picture', /^pictures\/pub\/fame-/);
   }
+  await expect(game(page)).toHaveAttribute('data-picture', '', { timeout: 15_000 });
 });
 
 test('Swapping art (scene model)', async ({ page }) => {

@@ -28,15 +28,22 @@ test('Looking at the Wall of Fame opens its pictures, and Escape closes them', a
   await expect(caption).toHaveText(/wall of fame/i);
   await expect(view(page).locator('img').last()).toHaveJSProperty('complete', true);
   expect(await view(page).locator('img').last().evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(2048);
+  await expect(view(page)).toHaveAccessibleName(/wall of fame/i);
   await page.screenshot({ path: test.info().outputPath('wall-of-fame-zoomed.png') });
 
-  // "." moves on to the next line, and with it the next picture.
+  // The picture pans: a moment later it is drawn somewhere else, the same picture still showing.
   const first = await game(page).getAttribute('data-picture');
+  const transform = () => view(page).locator('img').last().evaluate((img) => getComputedStyle(img).transform);
+  const before = await transform();
+  await page.waitForTimeout(2_000);
+  expect(await game(page).getAttribute('data-picture')).toBe(first);
+  expect(await transform()).not.toBe(before);
+  await page.screenshot({ path: test.info().outputPath('wall-of-fame-mid-pan.png') });
+
+  // "." moves on to the next line, and with it the next picture.
   await page.keyboard.press('.');
   await expect(game(page)).not.toHaveAttribute('data-picture', first ?? '');
-  await page.waitForTimeout(6_000);
-  await page.screenshot({ path: test.info().outputPath('wall-of-fame-mid-pan.png') });
-  expect(pictures.length).toBeGreaterThanOrEqual(2);
+  await expect.poll(() => pictures.length).toBeGreaterThanOrEqual(2);
 
   await page.keyboard.press('Escape');
   await expect(view(page)).toBeHidden();

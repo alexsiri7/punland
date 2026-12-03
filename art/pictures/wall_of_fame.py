@@ -5,8 +5,10 @@ How they were made, 2026-12-03:
 
 1. generate: each band's prompt below, with STYLE (docs/design/STYLE.md in words), through Requesty's
    `vertex/gemini-3-pro-image` at 4:3, a few variants each. Requesty returns 1200 x 896 whatever
-   size is asked for.
-       REQUESTY_API_KEY=... python3 wall_of_fame.py generate <band> <variant> <out-dir>
+   size is asked for. Katty Purry came out in the flat, outline-free look of STYLE.md; the other
+   three were then made again with her picture attached as a style reference (`--style <png>`),
+   since without one they came out with ink outlines.
+       REQUESTY_API_KEY=... python3 wall_of_fame.py generate <band> <variant> <out-dir> [--style <png>]
 2. look at every variant, pick one per band (no real musicians' faces, logos or covers; the text
    spelled right), and upscale it 4x with Real-ESRGAN's realesrgan-x4plus-anime model
    (realesrgan-ncnn-vulkan, github.com/xinntao/Real-ESRGAN, BSD-3-Clause), which suits flat art:
@@ -75,11 +77,23 @@ BANDS = {
 }
 
 
-def generate(band: str, variant: str, out: str) -> str:
+STYLE_REFERENCE = (
+    "Match the attached reference image's art style exactly: the same flat vector shapes with NO black outlines or ink "
+    "line art anywhere (shapes read only by two flat tones each and hard-edged shadows), the same angular characters, the same "
+    "muted dusk palette and fine grain. Do not copy its content, only its style. Draw this instead:\n\n"
+)
+
+
+def generate(band: str, variant: str, out: str, style: str | None = None) -> str:
     prompt = BANDS[band] + "\n\n" + STYLE
+    content: object = prompt
+    if style:
+        with open(style, "rb") as f:
+            ref = "data:image/png;base64," + base64.b64encode(f.read()).decode()
+        content = [{"type": "image_url", "image_url": {"url": ref}}, {"type": "text", "text": STYLE_REFERENCE + prompt}]
     body = {
         "model": "vertex/gemini-3-pro-image",
-        "messages": [{"role": "user", "content": prompt}],
+        "messages": [{"role": "user", "content": content}],
         "modalities": ["image", "text"],
         "image_config": {"aspect_ratio": "4:3", "image_size": "4K"},
     }
@@ -104,7 +118,9 @@ def encode(src: str, dst: str) -> None:
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["generate"]:
-        print(generate(*sys.argv[2:5]))
+        args = sys.argv[2:]
+        style = args[args.index("--style") + 1] if "--style" in args else None
+        print(generate(*args[:3], style=style))
     elif sys.argv[1:2] == ["encode"]:
         encode(*sys.argv[2:4])
     else:

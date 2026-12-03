@@ -22,8 +22,8 @@ function fakeSession(cue: { line: boolean } | null = { line: true }) {
         pub: {
           model: 'scene/pub',
           hotspots: [
-            { id: 'fame', target: { node: 'fame' } },
-            { id: 'stage', target: { node: 'stage' } },
+            { id: 'fame', name: 'Wall of Fame', target: { node: 'fame' } },
+            { id: 'stage', name: 'Stage', target: { node: 'stage' } },
           ],
         },
       },
@@ -79,6 +79,7 @@ describe('the picture view', () => {
     send({ type: 'zoomed', hotspot: 'fame' });
     expect(view.open()).toBe(true);
     expect(view.element.hidden).toBe(false);
+    expect(view.element.getAttribute('aria-label')).toBe('Wall of Fame');
     expect(image()).toBe('/pictures/pub/a.webp');
     send({ type: 'zoomed', hotspot: null });
     expect(view.open()).toBe(false);
