@@ -1,4 +1,4 @@
-import type { DialogueTurn, GameFacts } from '../../domain';
+import { type DialogueTurn, type GameFacts, gameFacts } from '../../domain';
 import type { Session } from '../session';
 import { PLAYER_COLOUR, speakerColour } from './colours';
 
@@ -26,6 +26,7 @@ const REPLY_MAX = 300;
  * While it is open the rules refuse the player's other input, so clicks elsewhere in the room do
  * nothing: only the panel and Leave are played. The backend answers every turn, with a canned
  * line of the character's when the AI is unavailable or the turn limit is reached; a reply that
+ * sets off one of the character's triggers dispatches `trigger`, one that
  * reaches the conversation's goal dispatches `dialogueResult`, and one that ends it dispatches
  * `leave` (the room is the player's again, the last line staying up until they walk) and goes to
  * `on.ended`. Keys 1 to 3 pick a reply, Escape leaves; leaving, with Escape or Leave, dispatches
@@ -109,6 +110,8 @@ export function createDialoguePanel(
     line.textContent = turn?.line ?? `${name.textContent} doesn't answer.`;
     // The player speaks first: the opening turn is only the ways to begin.
     line.hidden = line.textContent === '';
+    // A trigger the model set off: the rules run it only if it may fire now.
+    if (turn?.fired) session.dispatch({ type: 'trigger', character, trigger: turn.fired });
     if (turn?.goal_reached) session.dispatch({ type: 'dialogueResult', character, goalReached: true });
     const over = !turn || turn.ended;
     own.hidden = over;
@@ -146,17 +149,7 @@ export function createDialoguePanel(
     field.disabled = true;
     send.disabled = true;
     const { state } = session;
-    const facts: GameFacts = {
-      carrying: [...state.inventory.carried],
-      picked_up: [...state.inventory.pickedUp],
-      gathered: [...state.journey.gathered],
-      flags: { ...state.flags },
-      stats: { ...state.stats },
-      act: state.act,
-      goals: [...state.goals],
-      visited: [...state.visited],
-      world: session.content.rooms[state.room]?.world ?? null,
-    };
+    const facts = gameFacts(session.content, state);
     const turn = await backend.turn(character, text, state.inventory.carried, facts);
     if (asked === conversation) answered(turn);
   };

@@ -1,6 +1,7 @@
 import {
   type Act,
   type ActId,
+  type Brief,
   type Character,
   type CharacterId,
   type Condition,
@@ -27,6 +28,7 @@ import {
   type RoomId,
   type Stat,
   type StatId,
+  type Trigger,
   VERBS,
   type World,
   type WorldId,
@@ -104,7 +106,15 @@ export function readContent(files: ContentFiles): ContentResult {
   const { items, start } = readItems(itemsFile, known);
   const characters: Record<string, Character> = readEntities(charactersFile.get('characters'), 'character', (entry) => {
     const onGoal = entry.get('onGoal').optional((field) => field.list((reaction) => readReaction(reaction, known)));
-    return onGoal !== undefined ? { onGoal } : {};
+    const playerObjective = entry.get('playerObjective').optional((field) => field.text());
+    const briefs = entry.get('briefs').optional((field) => field.list((brief) => readBrief(brief, known)));
+    const triggers = entry.get('triggers').optional((field) => readTriggers(field, known));
+    return {
+      ...(onGoal !== undefined && { onGoal }),
+      ...(playerObjective !== undefined && { playerObjective }),
+      ...(briefs !== undefined && { briefs }),
+      ...(triggers !== undefined && { triggers }),
+    };
   });
   const protagonist = { name: known.protagonist, model: protagonistFile.get('model').text() };
   const objects = readEntities(objectsFile.get('objects'), 'object', () => ({}));
@@ -239,6 +249,35 @@ function readEntities<K extends 'character' | 'object', T>(
     return [id, { ...entity, ...more(entry) }] as const;
   });
   return Object.fromEntries(entries);
+}
+
+/** An improv instruction of a character's, told to it while its conditions hold. */
+function readBrief(brief: Field, known: Known): Brief {
+  const when = brief.get('when').optional((field) => conditions(field, known));
+  return { ...(when !== undefined && { when }), text: brief.get('text').text() };
+}
+
+/** A character's triggers (dialogue spec, "Objectives and triggers"): ids unique among them. */
+function readTriggers(list: Field, known: Known): Trigger[] {
+  const seen = new Set<string>();
+  return list.list((trigger) => {
+    const idField = trigger.get('id');
+    const id = idField.text();
+    if (seen.has(id)) idField.problem("is used by another of the character's triggers");
+    seen.add(id);
+    const when = trigger.get('when').optional((field) => conditions(field, known));
+    const onFire = trigger.get('onFire').list((reaction) => readReaction(reaction, known));
+    const line = trigger.get('line').optional((field) => field.text());
+    const useItem = trigger.get('useItem').optional((field) => field.id('item', known.item));
+    return {
+      id,
+      condition: trigger.get('condition').text(),
+      ...(when !== undefined && { when }),
+      onFire,
+      ...(line !== undefined && { line }),
+      ...(useItem !== undefined && { useItem }),
+    };
+  });
 }
 
 /** Effects that move the player, need a hotspot or open a conversation: a reaction can't have them, but for those `allowed`. */

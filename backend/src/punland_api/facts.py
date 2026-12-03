@@ -2,8 +2,8 @@
 only under conditions (dialogue spec, "What the character knows now").
 
 The conditions are the engine's (frontend/src/rules/apply.ts `holds`), as content writes them:
-has, pickedUp, gathered, flag (with an optional `is`), stat (atLeast), act, goal, visited, world
-and not. The facts come from the player's browser, so they choose only among the lines a sheet
+has, pickedUp, gathered, flag (with an optional `is`), stat (atLeast), act, goal, shown, visited,
+world and not. The facts come from the player's browser, so they choose only among the lines a sheet
 already has: a forged request can turn an authored line on or off, never add one.
 """
 
@@ -12,8 +12,16 @@ from typing import Annotated
 from pydantic import BaseModel, Field, field_validator
 
 Id = Annotated[str, Field(max_length=64)]
+# A goal's or an item's name, as the game shows it.
+Name = Annotated[str, Field(max_length=120)]
 FlagValue = bool | int | float | Annotated[str, Field(max_length=64)]
 MANY = 200
+
+
+class Story(BaseModel):
+    active: list[Name] = Field(default_factory=list, max_length=MANY)
+    reached: list[Name] = Field(default_factory=list, max_length=MANY)
+    carrying: list[Name] = Field(default_factory=list, max_length=MANY)
 
 
 class GameFacts(BaseModel):
@@ -27,6 +35,14 @@ class GameFacts(BaseModel):
     goals: list[Id] = Field(default_factory=list, max_length=MANY)
     visited: list[Id] = Field(default_factory=list, max_length=MANY)
     world: Id | None = None
+    # The shown goals of the current act, reached or not.
+    shown: list[Id] = Field(default_factory=list, max_length=MANY)
+    # The characters' triggers that have fired, as "<character>/<trigger>".
+    fired: list[Annotated[str, Field(max_length=130)]] = Field(
+        default_factory=list, max_length=MANY
+    )
+    # The story so far in words: shown goals not yet reached, reached ones, what the cat carries.
+    story: Story | None = None
 
     @field_validator("flags", "stats")
     @classmethod
@@ -58,6 +74,8 @@ def holds(facts: GameFacts, condition: object) -> bool:
         return facts.act == condition["act"]
     if "goal" in condition:
         return condition["goal"] in facts.goals
+    if "shown" in condition:
+        return condition["shown"] in facts.shown
     if "visited" in condition:
         return condition["visited"] in facts.visited
     if "world" in condition:

@@ -51,6 +51,8 @@ export interface SaveGame {
   back?: SavedPlace;
   /** Where `move` effects left placed entities, by `<room>/<hotspot>`; absent in older saves: none moved. */
   placed?: Record<string, SavedPoint>;
+  /** The characters' triggers that have fired, as `<character>/<trigger>`; absent in older saves, and when none have: none. */
+  fired?: string[];
   /** The game the save was made for; absent in saves from before #143: the game being played. */
   gameId?: string;
 }
@@ -105,6 +107,7 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.visited === undefined || isStrings(value.visited)) &&
     (value.back === undefined || isPlace(value.back)) &&
     (value.placed === undefined || isRecordOf(value.placed, isPoint)) &&
+    (value.fired === undefined || isStrings(value.fired)) &&
     (value.gameId === undefined || typeof value.gameId === 'string')
   );
 }
@@ -151,6 +154,7 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     ...(state.addedGoals.length > 0 && { addedGoals: [...state.addedGoals] }),
     stats: { ...state.stats },
     visited: [...state.visited],
+    ...(state.fired.length > 0 && { fired: [...state.fired] }),
     ...(state.back && { back: place(state.back) }),
     ...(Object.keys(state.placed).length > 0 && {
       placed: Object.fromEntries(
@@ -203,6 +207,7 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
     goals: act ? inAct(act, save.goals) : game.goals,
     addedGoals: act ? inAct(act, save.addedGoals) : game.addedGoals,
     visited: save.visited ? [...save.visited] : [room ? save.room : game.room],
+    fired: save.fired ? [...save.fired] : [],
     back: save.back && Object.hasOwn(content.rooms, save.back.room) ? place(save.back) : null,
     placed: Object.fromEntries(
       Object.entries(save.placed ?? {}).flatMap(([key, saved]) => {

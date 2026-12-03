@@ -534,6 +534,17 @@ describe('the DOM UI', () => {
       expect(field.closest('form')?.hidden).toBe(true);
     });
 
+    it('tells the session when the character sets off a trigger, and goes on talking', async () => {
+      // Dialogue spec, "Objectives and triggers": the rules decide whether it may fire.
+      const { game, panel, field } = talk();
+      const dispatch = vi.spyOn(game, 'dispatch');
+      await answer(turn('Evening.'));
+      panel.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+      await answer(turn('That guitar is broken!', { fired: 'saw-guitar' }));
+      expect(dispatch).toHaveBeenCalledWith({ type: 'trigger', character: 'bartender', trigger: 'saw-guitar' });
+      expect(field.closest('form')?.hidden).toBe(false);
+    });
+
     it("ends the conversation in character when the backend doesn't answer", async () => {
       const { panel, options, field } = talk();
       await answer(null);

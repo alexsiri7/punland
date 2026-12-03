@@ -68,12 +68,35 @@ The view SHALL move into and out of a close-up over about a second, and while he
 - THEN the view follows them only a small part of the way
 
 ### Requirement: What the character knows now
-A character's sheet MAY have brief lines and must-say lines that hold only under the engine's conditions (has, pickedUp, gathered, flag, stat, act, goal, visited, world, not). Each turn SHALL carry the player's game state, and the character SHALL be briefed with exactly the lines whose conditions hold, so it speaks to the game as it stands. The state SHALL only choose among the sheet's lines, never add one.
+A character's sheet MAY have brief lines and must-say lines that hold only under the engine's conditions (has, pickedUp, gathered, flag, stat, act, goal, shown, visited, world, not). Each turn SHALL carry the player's game state, and the character SHALL be briefed with exactly the lines whose conditions hold, so it speaks to the game as it stands. The state SHALL only choose among the sheet's lines, never add one. The character SHALL also be told the game as it stands in words: the goals the player is working on and has reached, what the player carries, the story's flags, and what has already happened between them (its fired triggers), so the model never has to guess it.
 
 #### Scenario: After the guitar is fixed
 - GIVEN Sheryl's sheet briefs her that the guitar works once the goal "working-guitar" is reached
 - WHEN the player talks to her after reaching it
 - THEN she is briefed that it works, and not that it is broken
+
+#### Scenario: Briefs that change with the story
+- GIVEN a character with one improv instruction for before the guitar is fixed and one for after
+- WHEN the player talks to it while carrying the broken guitar
+- THEN it is given the first instruction, and not the second
+
+### Requirement: Objectives and triggers
+A character MAY be told the player's objective (what the cat is trying to do) and MAY have triggers: each an id, a condition in plain words the character judges in the conversation, engine conditions that must hold, the effects it sets off, and optionally a line it says and an item that sets it off without the AI. While the player talks to the character, the character SHALL be offered exactly its triggers whose conditions hold and that have not fired, and MAY set one off when it judges its condition met. The game SHALL run a trigger only if it is the character's being talked to, its conditions hold and it has not fired before in the game, and SHALL never trust the model beyond that. Using a trigger's item on the character SHALL set it off too, the character saying its line, so the game never depends on the AI.
+
+#### Scenario: Sheryl turns the broken guitar down
+- GIVEN the player has asked Sheryl Caw to play, and she has asked to see the guitar
+- WHEN the player shows her the broken guitar
+- THEN she says it is broken and to come back with a properly fixed one, and the goal "Fix the guitar" appears
+
+#### Scenario: A trigger fires once
+- GIVEN a trigger that has fired
+- WHEN the model sets it off again, or sets off one that is not offered
+- THEN nothing happens
+
+#### Scenario: Without the AI
+- GIVEN the AI is unavailable
+- WHEN the player uses the broken guitar on Sheryl Caw
+- THEN she says it is broken, and the goal "Fix the guitar" appears
 
 ### Requirement: Conversation goals
 A conversation MAY have a goal (such as getting past the bouncer). The suggested replies SHALL lean further towards the goal the more the player tries: at first none of the three reaches it, later one does, eventually all three do. A clever typed reply MAY reach the goal at any time.

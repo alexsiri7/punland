@@ -39,7 +39,7 @@ describe('BackendDialogue', () => {
         return new Response(JSON.stringify(turn), { status: 200 });
       },
     });
-    const facts = { carrying: ['guitar'], picked_up: [], gathered: [], flags: { met: true }, stats: {}, act: '1', goals: ['working-guitar'], visited: ['pub'], world: 'street' };
+    const facts = { carrying: ['guitar'], picked_up: [], gathered: [], flags: { met: true }, stats: {}, act: '1', goals: ['working-guitar'], visited: ['pub'], world: 'street', shown: ['working-guitar'], fired: [], story: { active: [], reached: ['Bring the guitar'], carrying: ['Guitar'] } };
     await dialogue.turn('sheryl-caw', null, ['guitar'], facts);
     expect(JSON.parse(body)).toMatchObject({ character: 'sheryl-caw', carrying: ['guitar'], state: facts });
   });

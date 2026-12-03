@@ -16,8 +16,9 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from . import config
-from .characters import Character
+from .characters import Character, Trigger
 from .facts import GameFacts, all_hold
+from .model import Reply, ToolCall
 
 ONE_OPTION_FROM = 3
 ALL_OPTIONS_FROM = 6
@@ -87,7 +88,9 @@ class Prompt:
     conceding: bool
     attempts: int
     reaching: int
-    messages: list[dict[str, str]]
+    messages: list[dict[str, Any]]
+    # The triggers the model may set off this turn.
+    offered: tuple[Trigger, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -103,6 +106,8 @@ class Outcome:
     options: tuple[Option, ...]
     goal_reached: bool
     ended: bool
+    # The trigger the model set off this turn.
+    fired: str | None = None
 
 
 def canned(character: Character) -> Outcome:
@@ -165,6 +170,8 @@ def prepare(
     conceding = goal_open and picked is not None and picked.reaches_goal
     attempts = conv.attempts + 1 if reply is not None and goal_open else conv.attempts
     n = goal_options(attempts) if goal_open and not conceding else 0
+    # The opening turn has no line of the character's, so nothing to set off.
+    offered = offered_triggers(character, facts) if reply is not None else ()
     return Prompt(
         reply=reply,
         goal_open=goal_open,
@@ -172,11 +179,27 @@ def prepare(
         conceding=conceding,
         attempts=attempts,
         reaching=n,
-        messages=build_messages(character, conv, reply, goal_open, n, conceding, carrying, facts),
+        messages=build_messages(
+            character, conv, reply, goal_open, n, conceding, carrying, facts, offered
+        ),
+        offered=offered,
     )
 
 
-def conclude(conv: Conversation, prompt: Prompt, answer: Answer) -> tuple[Conversation, Outcome]:
+def offered_triggers(character: Character, facts: GameFacts | None) -> tuple[Trigger, ...]:
+    """The character's triggers that may fire now: not fired, their conditions holding."""
+    if facts is None:
+        return ()
+    return tuple(
+        t
+        for t in character.triggers
+        if f"{character.id}/{t.id}" not in facts.fired and all_hold(facts, t.when)
+    )
+
+
+def conclude(
+    conv: Conversation, prompt: Prompt, answer: Answer, fired: str | None = None
+) -> tuple[Conversation, Outcome]:
     reply = prompt.reply
     goal_reached = prompt.conceding or (
         prompt.goal_open and reply is not None and prompt.picked is None and answer.goal_reached
@@ -201,7 +224,13 @@ def conclude(conv: Conversation, prompt: Prompt, answer: Answer) -> tuple[Conver
         goal_reached=conv.goal_reached or goal_reached,
         offered=offered,
     )
-    return after, Outcome(line=line, options=offered, goal_reached=goal_reached, ended=goal_reached)
+    return after, Outcome(
+        line=line,
+        options=offered,
+        goal_reached=goal_reached,
+        ended=goal_reached,
+        fired=fired,
+    )
 
 
 def build_messages(
@@ -213,10 +242,14 @@ def build_messages(
     conceding: bool,
     carrying: frozenset[str] = frozenset(),
     facts: GameFacts | None = None,
-) -> list[dict[str, str]]:
+    offered: tuple[Trigger, ...] = (),
+) -> list[dict[str, Any]]:
     # The game's facts, or, from a game that sends only what the cat carries, just that.
     facts = facts or GameFacts(carrying=sorted(carrying))
     system = [character.sheet, THE_CAT, "Stay in character; say one or two short sentences."]
+    if character.player_objective:
+        system.append(f"What the cat is trying to do: {character.player_objective}.")
+    system.append(game_state(character, facts))
     system.extend(
         f"Right now: {brief.line}" for brief in character.brief if all_hold(facts, brief.when)
     )
@@ -241,6 +274,8 @@ def build_messages(
                 "Set goal_reached to true only if the cat's last reply would genuinely "
                 "make you agree."
             )
+    if offered:
+        system.append(triggers_brief(offered))
     system.append(ANSWER_FORMAT)
     if reply is None:
         system.append(OPENING_FORMAT)
@@ -256,6 +291,109 @@ def build_messages(
     else:
         messages.append({"role": "user", "content": "(The cat walks up to you.)"})
     return messages
+
+
+def game_state(character: Character, facts: GameFacts) -> str:
+    """The game as it stands, in words, so the model never has to guess it."""
+    story = facts.story
+    carrying = story.carrying if story is not None else facts.carrying
+    lines = ["The game right now (this is the truth; never guess beyond it):"]
+    if story is not None:
+        lines.append(f"- The cat is working on: {_listed(story.active)}.")
+        lines.append(f"- The cat has already done: {_listed(story.reached)}.")
+    lines.append(
+        f"- The cat carries: {_listed(carrying)}. You know about an item only once the cat "
+        "mentions it or shows it to you in this conversation."
+    )
+    if facts.flags:
+        flags = ", ".join(
+            f"{name} = {json.dumps(value)}" for name, value in sorted(facts.flags.items())
+        )
+        lines.append(f"- Story flags: {flags}.")
+    done = [t for t in character.triggers if f"{character.id}/{t.id}" in facts.fired]
+    if done:
+        lines.append("- Already happened between you and the cat:")
+        lines.extend(
+            f"  - {t.condition}" + (f' (you said: "{t.line}")' if t.line else "") for t in done
+        )
+    return "\n".join(lines)
+
+
+def _listed(names: list[str]) -> str:
+    return "; ".join(names) if names else "nothing"
+
+
+FIRE_TRIGGER = "fire_trigger"
+
+
+def triggers_brief(offered: tuple[Trigger, ...]) -> str:
+    lines = [
+        f"You can set things off in the story with the {FIRE_TRIGGER} tool. Call it only when a "
+        "trigger's condition has clearly and fully happened in this conversation: not before, "
+        "not because you expect it, and not from what the cat carries alone. Triggers:"
+    ]
+    for t in offered:
+        said = f' When you set it off, say: "{t.line}"' if t.line else ""
+        lines.append(f"- {t.id}: {t.condition}.{said}")
+    return "\n".join(lines)
+
+
+def fire_tool(offered: tuple[Trigger, ...]) -> dict[str, Any]:
+    """The fire_trigger tool, its argument one of the offered triggers' ids."""
+    return {
+        "type": "function",
+        "function": {
+            "name": FIRE_TRIGGER,
+            "description": "Set off a story trigger whose condition just happened.",
+            "parameters": {
+                "type": "object",
+                "properties": {"trigger": {"type": "string", "enum": [t.id for t in offered]}},
+                "required": ["trigger"],
+            },
+        },
+    }
+
+
+def fired_trigger(reply: Reply, offered: tuple[Trigger, ...]) -> tuple[Trigger, ToolCall] | None:
+    """The offered trigger the model's reply set off, if it called the tool with one."""
+    for call in reply.tool_calls:
+        if call.name != FIRE_TRIGGER:
+            continue
+        try:
+            args = json.loads(call.arguments)
+        except ValueError:
+            continue
+        trigger_id = args.get("trigger") if isinstance(args, dict) else None
+        trigger = next((t for t in offered if t.id == trigger_id), None)
+        if trigger is not None:
+            return trigger, call
+    return None
+
+
+def after_firing(
+    messages: list[dict[str, Any]], reply: Reply, call: ToolCall, trigger: Trigger
+) -> list[dict[str, Any]]:
+    """The messages for the second call, once the model set off `trigger`: its line now."""
+    said = f" Say this, in your own words: {trigger.line}" if trigger.line else ""
+    return [
+        *messages,
+        {
+            "role": "assistant",
+            "content": reply.text or "",
+            "tool_calls": [
+                {
+                    "id": call.id,
+                    "type": "function",
+                    "function": {"name": FIRE_TRIGGER, "arguments": call.arguments},
+                }
+            ],
+        },
+        {
+            "role": "tool",
+            "tool_call_id": call.id,
+            "content": f"Done: {trigger.id} is set off. Now answer the cat with your JSON.{said}",
+        },
+    ]
 
 
 def parse_answer(text: str, opening: bool = False) -> Answer | None:

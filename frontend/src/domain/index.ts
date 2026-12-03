@@ -1,8 +1,9 @@
 export type { Command, GameEvent } from './commands';
-export type { DialogueTurn, GameFacts } from './dialogue';
+export { type DialogueTurn, type GameFacts, gameFacts } from './dialogue';
 export {
   type Act,
   type ActId,
+  type Brief,
   type Character,
   type CharacterId,
   type Condition,
@@ -12,6 +13,7 @@ export {
   type FlagValue,
   type Goal,
   type GoalId,
+  firedKey,
   goalTree,
   type Hotspot,
   type HotspotId,
@@ -30,6 +32,7 @@ export {
   type RoomId,
   type Stat,
   type StatId,
+  type Trigger,
   type Verb,
   VERBS,
   type World,

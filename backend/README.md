@@ -52,7 +52,12 @@ conversations.
 
 `POST /dialogue/turn` (signed in, body `{"game", "character", "reply", "carrying"}`,
 `game` the id of the bundle game being played, absent or null for Tune Story, `reply`
-null to start, `carrying` the item ids the cat carries, for the character's `must_say` lines) answers `{"line", "options": [{"text", "reaches_goal"}], "goal_reached", "ended"}`.
+null to start, `carrying` the item ids the cat carries, for the character's `must_say` lines) answers `{"line", "options": [{"text", "reaches_goal"}], "goal_reached", "ended"}`, plus `"fired"`
+when the character set off one of its triggers (dialogue spec, "Objectives and triggers"). A sheet's
+`triggers` (id, plain-words `condition`, engine `when`, `line`) whose `when` holds for the turn's
+`state` and that are not in its `fired` are offered to the model as the `fire_trigger` tool; a call
+of it is followed by a second call (`tool_choice: none`) for the line. The game checks a fired
+trigger again before running its effects, which only the game's content holds.
 Tune Story's character sheets are content data in `src/punland_api/content/characters/<id>.json`.
 Another game's are the `characters/<id>.json` its bundle's manifest lists, read from
 `https://punland.interstellarai.net/bundles/<game>/` and kept for 5 minutes (`bundles.py`).

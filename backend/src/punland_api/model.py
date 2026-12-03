@@ -1,6 +1,12 @@
-"""The dialogue model: chat messages in, the raw text of the answer out."""
+"""The dialogue model: chat messages in, the raw text of the answer out.
+
+Given tools (a character's triggers, conversation.py), it answers with a Reply instead: its text,
+if any, and the tools it called. A model called without tools still answers with text alone.
+"""
 
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from typing import Any
 
 import httpx
 
@@ -9,7 +15,23 @@ from .config import Settings
 
 REQUESTY_BASE_URL = "https://router.requesty.ai/v1"
 
-Model = Callable[[list[dict[str, str]]], Awaitable[str]]
+
+@dataclass(frozen=True)
+class ToolCall:
+    id: str
+    name: str
+    # The arguments as the model wrote them, a JSON object in text.
+    arguments: str
+
+
+@dataclass(frozen=True)
+class Reply:
+    text: str | None
+    tool_calls: tuple[ToolCall, ...] = ()
+
+
+# model(messages) -> text; model(messages, tools=..., tool_choice=...) -> Reply.
+Model = Callable[..., Awaitable[Any]]
 
 
 class RequestyModel:
@@ -27,24 +49,45 @@ class RequestyModel:
         self._base_url = base_url.rstrip("/")
         self._transport = transport
 
-    async def __call__(self, messages: list[dict[str, str]]) -> str:
+    async def __call__(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None = None,
+        tool_choice: str = "auto",
+    ) -> str | Reply:
+        body: dict[str, Any] = {
+            "model": self._model,
+            "messages": messages,
+            "response_format": {"type": "json_object"},
+            "max_tokens": config.MAX_TOKENS,
+        }
+        if tools:
+            body["tools"] = tools
+            body["tool_choice"] = tool_choice
         async with httpx.AsyncClient(transport=self._transport, timeout=15) as client:
             res = await client.post(
                 f"{self._base_url}/chat/completions",
                 headers={"Authorization": f"Bearer {self._api_key}"},
-                json={
-                    "model": self._model,
-                    "messages": messages,
-                    "response_format": {"type": "json_object"},
-                    "max_tokens": config.MAX_TOKENS,
-                },
+                json=body,
             )
             res.raise_for_status()
-            return res.json()["choices"][0]["message"]["content"]
+            message = res.json()["choices"][0]["message"]
+        if not tools:
+            return message["content"]
+        calls = tuple(
+            ToolCall(
+                id=str(call.get("id", "")),
+                name=str(call["function"]["name"]),
+                arguments=str(call["function"].get("arguments") or "{}"),
+            )
+            for call in message.get("tool_calls") or []
+            if isinstance(call, dict) and isinstance(call.get("function"), dict)
+        )
+        return Reply(text=message.get("content"), tool_calls=calls)
 
 
 class NoModel:
-    async def __call__(self, messages: list[dict[str, str]]) -> str:
+    async def __call__(self, messages: list[dict[str, Any]], **_: Any) -> str:
         raise ConnectionError("no model configured")
 
 

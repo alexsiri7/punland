@@ -1,3 +1,6 @@
+import { type Content, goalTree } from './content';
+import { type GameState, isGoalShown } from './state';
+
 /** One turn of a conversation, as the backend's POST /dialogue/turn answers it (#6). */
 export interface DialogueTurn {
   /** What the character says. */
@@ -7,6 +10,8 @@ export interface DialogueTurn {
   goal_reached: boolean;
   /** The conversation is over: no more replies. */
   ended: boolean;
+  /** The id of the character's trigger the model set off this turn, if any (dialogue spec, "Objectives and triggers"). */
+  fired?: string | null;
 }
 
 /**
@@ -24,4 +29,38 @@ export interface GameFacts {
   goals: string[];
   visited: string[];
   world: string | null;
+  /** The goals of the current act that are shown, reached or not, for `shown` conditions. */
+  shown: string[];
+  /** The characters' triggers that have fired, as `<character>/<trigger>`. */
+  fired: string[];
+  /**
+   * The story so far in words, for the character's picture of the game (dialogue spec, "What the
+   * character knows now"): the shown goals not reached yet, the reached ones, and what the cat carries, by name.
+   */
+  story: { active: string[]; reached: string[]; carrying: string[] };
+}
+
+/** What a turn tells the backend about `state` (GameFacts). */
+export function gameFacts(content: Content, state: GameState): GameFacts {
+  const act = content.acts.find((a) => a.id === state.act);
+  const shown = act ? goalTree(act).filter((placed) => isGoalShown(state, placed)) : [];
+  const itemName = (id: string) => (Object.hasOwn(content.items, id) ? content.items[id]!.name : id);
+  return {
+    carrying: [...state.inventory.carried],
+    picked_up: [...state.inventory.pickedUp],
+    gathered: [...state.journey.gathered],
+    flags: { ...state.flags },
+    stats: { ...state.stats },
+    act: state.act,
+    goals: [...state.goals],
+    visited: [...state.visited],
+    world: Object.hasOwn(content.rooms, state.room) ? content.rooms[state.room]!.world : null,
+    shown: shown.map(({ goal }) => goal.id),
+    fired: [...state.fired],
+    story: {
+      active: shown.filter(({ goal }) => !state.goals.includes(goal.id)).map(({ goal }) => goal.name),
+      reached: shown.filter(({ goal }) => state.goals.includes(goal.id)).map(({ goal }) => goal.name),
+      carrying: state.inventory.carried.map(itemName),
+    },
+  };
 }
