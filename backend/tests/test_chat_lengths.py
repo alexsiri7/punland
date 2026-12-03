@@ -4,16 +4,16 @@ import json
 
 import httpx
 import pytest
+from accounts import settings, signed_in
 from fastapi.testclient import TestClient
 
 from punland_api import config, conversation
 from punland_api.app import create_app
 from punland_api.characters import load_characters
-from punland_api.config import Settings
 from punland_api.conversation import Conversation, prepare, trim_line
 from punland_api.model import RequestyModel
 
-PLAYER = {"X-Player-Id": "6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94"}
+PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
 OPTIONS = ["I like your hat.", "Nice night for it.", "Is that a new door?"]
 
 
@@ -28,7 +28,7 @@ class Recording:
 
 
 def client(model: Recording) -> TestClient:
-    return TestClient(create_app(Settings(), model=model, rules=[]))
+    return TestClient(create_app(settings(), model=model, rules=[]))
 
 
 def test_a_reply_over_the_limit_is_refused() -> None:
