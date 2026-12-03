@@ -713,6 +713,15 @@
       ],
       "effects": [
         {
+          "reachGoal": "reach-crows"
+        },
+        {
+          "reachGoal": "arrival"
+        },
+        {
+          "addGoal": "become-star"
+        },
+        {
           "reachGoal": "go-crows"
         },
         {
