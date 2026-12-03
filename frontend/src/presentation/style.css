@@ -665,6 +665,21 @@ body {
   color: var(--label-text);
 }
 
+/* A reached goal stays ticked for a moment (REACHED_MS in ui/progress.ts), then fades out. */
+.goals-reached {
+  animation: goals-reached 2500ms linear forwards;
+}
+
+@keyframes goals-reached {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 .goals-list input {
   width: calc(13px * var(--s));
   height: calc(13px * var(--s));

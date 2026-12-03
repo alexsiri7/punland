@@ -67,11 +67,11 @@ An act's goals SHALL form a tree that grows during play: a goal MAY hold child g
 
 #### Scenario: Goals across a reload
 - WHEN the player reloads after goals were added and reached
-- THEN the same goals are shown and ticked
+- THEN the same goals are shown, and the reached ones are not listed
 - AND a save from before goal trees loads with only the act's goals that are not hidden shown
 
 ### Requirement: The goals panel
-The game SHALL show the current act's shown goals as an indented tree in the act's order, with no trace of a hidden goal not yet added, and SHALL announce each goal added and reached.
+The game SHALL show the current act's shown goals still to reach as an indented tree in the act's order, with no trace of a hidden goal not yet added, and SHALL announce each goal added and reached. A goal reached SHALL be shown ticked for a moment (about 2.5 seconds) and then fade out of the panel, its children with it.
 
 #### Scenario: A goal tree that grows
 - GIVEN an act with a hidden parent holding three hidden children
@@ -79,15 +79,21 @@ The game SHALL show the current act's shown goals as an indented tree in the act
 - THEN the panel shows nothing of them until they are added, then shows them as an indented tree
 - AND WHEN the three children are reached
 - THEN the parent is reached, folds into one ticked line, and one announcement names it
+- AND a moment later that line fades out of the panel
+
+#### Scenario: An act that ends at once
+- GIVEN an act with a single goal
+- WHEN an effect reaches it and the next act starts
+- THEN the panel shows the finished act with its goal ticked for a moment
+- AND then the next act's goals take its place
 
 ### Requirement: Act 1: the first show
 Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree to let the cat perform, each for its own condition. Its goals SHALL be a tree that grows as the cat learns what he has to do.
 
 #### Scenario: Act 1's goals
-- WHEN the Arrival ends
-- THEN Act 1 shows arriving in Punland, reached, and becoming a star by going to The Three Crows
-- AND WHEN the cat walks into the pub
-- THEN going there is reached and getting a slot to play there is added, with talking to the three crows under it
+- WHEN the cat walks into the pub
+- THEN Act 1 shows arriving in Punland and going there reached, and becoming a star: getting a slot to play there, with talking to the three crows under it
+- AND playing the first show is not shown until getting a slot to play is reached
 - AND WHEN he first talks to a crow
 - THEN that is reached and a goal per crow is added under it: convincing Sheryl Caw (fix the guitar, bring her the working guitar), Edgar Allan Caw (bring him a song of his own) and Russell Caw (prove to him he lives here)
 - AND there is no open mic or late slot goal

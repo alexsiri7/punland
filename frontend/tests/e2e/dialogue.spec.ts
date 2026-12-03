@@ -7,6 +7,7 @@ import {
   conversation,
   enterPub,
   game,
+  expectReached,
   goal,
   inventoryItem,
   skipCrowsExplaining,
@@ -105,7 +106,7 @@ test('Reaching the goal', async ({ page }) => {
   await expect(goal(page, content.livesHereGoal)).toHaveCount(0);
   await conversation(page).getByRole('button', { name: OPTIONS[0] }).click();
   await expect(conversation(page)).toContainText('Fine. Start Friday.');
-  await expect(goal(page, content.livesHereGoal)).toBeChecked();
+  await expectReached(page, 'convince-russell');
 });
 
 test('Talking to the beetroot cop', async ({ page }) => {
@@ -210,7 +211,7 @@ test('Convincing the bartender', async ({ page }) => {
   await stubDialogue(page, (body) => (body.reply ? convinced : reply('')));
   await talkToBartender(page);
   await conversation(page).getByRole('button', { name: OPTIONS[0] }).click();
-  await expect(goal(page, content.livesHereGoal)).toBeChecked();
+  await expectReached(page, 'convince-russell');
   await expect(game(page)).toHaveAttribute('data-say', /vouch for you/i);
 });
 

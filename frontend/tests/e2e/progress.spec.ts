@@ -10,6 +10,7 @@ import {
   conversation,
   enterPub,
   game,
+  expectReached,
   goal,
   goalNamed,
   hotspot,
@@ -170,25 +171,29 @@ test("Act 1's goals", async ({ page }) => {
   test.slow();
   await arrive(page);
   const goals = page.getByRole('list', { name: 'Goals' }).getByRole('checkbox');
-  await expect(goal(page, goalNamed('arrival'))).toBeChecked();
-  for (const id of ['become-star', 'go-crows', 'first-show']) await expect(goal(page, goalNamed(id))).not.toBeChecked();
-  await expect(goals).toHaveCount(4);
+  // Reached goals fade from the panel; playing the first show waits for a slot to play.
+  await expect(goal(page, goalNamed('arrival'))).toHaveCount(0);
+  for (const id of ['become-star', 'go-crows']) await expect(goal(page, goalNamed(id))).not.toBeChecked();
+  await expect(goal(page, goalNamed('first-show'))).toHaveCount(0);
+  await expect(goals).toHaveCount(2);
 
   await stubDialogue(page, () => ({ line: 'Caw?', options: [], goal_reached: false, ended: false }));
   await toOutsidePub(page);
   await enterPub(page);
-  await expect(goal(page, goalNamed('go-crows'))).toBeChecked();
+  await expectReached(page, 'go-crows');
   await expect(goal(page, goalNamed('play-crows'))).not.toBeChecked();
-  await expect(goals).toHaveCount(6);
+  await expect(goal(page, goalNamed('go-crows'))).toHaveCount(0);
+  await expect(goals).toHaveCount(3);
   await clickHotspot(page, content.sherylCaw);
   await skipCrowsExplaining(page);
   await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
-  await expect(goal(page, goalNamed('meet-crows'))).toBeChecked();
+  await expectReached(page, 'meet-crows');
   const conditions = ['fix-guitar', 'working-guitar', 'own-song', 'lives-here'];
   for (const id of ['convince-sheryl', 'convince-edgar', 'convince-russell', ...conditions]) {
     await expect(goal(page, goalNamed(id))).not.toBeChecked();
   }
-  await expect(goals).toHaveCount(13);
+  await expect(goal(page, goalNamed('meet-crows'))).toHaveCount(0);
+  await expect(goals).toHaveCount(9);
   await expect(goal(page, /late slot|open mic/i)).toHaveCount(0);
 });
 
@@ -230,7 +235,7 @@ test('A working guitar', async ({ page }) => {
   await expect(inventoryItem(page, content.maneString)).toBeVisible({ timeout: 20_000 });
   await useItemOnItem(page, content.maneString, content.brokenGuitar);
   await expect(inventoryItem(page, content.guitar)).toBeVisible();
-  await expect(goal(page, goalNamed('fix-guitar'))).toBeChecked();
+  await expectReached(page, 'fix-guitar');
   await expect(goal(page, goalNamed('working-guitar'))).not.toBeChecked();
   await clickHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
@@ -239,7 +244,7 @@ test('A working guitar', async ({ page }) => {
   await enterPub(page);
   await useItemOn(page, content.guitar, content.sherylCaw);
   // Both of Sheryl Caw's conditions are met: her goal is reached, folding them away.
-  await expect(goal(page, goalNamed('convince-sheryl'))).toBeChecked({ timeout: 15_000 });
+  await expectReached(page, 'convince-sheryl');
 });
 
 test('A song of his own', async ({ page }) => {
@@ -282,7 +287,7 @@ test('A song of his own', async ({ page }) => {
   await enterPub(page);
   await useItemOn(page, content.masterSong, content.secondCrow);
   // Edgar Allan Caw's one condition is met: his goal is reached, folding it away.
-  await expect(goal(page, goalNamed('convince-edgar'))).toBeChecked({ timeout: 15_000 });
+  await expectReached(page, 'convince-edgar');
 });
 
 test('Someone who lives here', async ({ page }) => {
@@ -316,7 +321,7 @@ test('Someone who lives here', async ({ page }) => {
   await expect(goal(page, content.livesHereGoal)).not.toBeChecked();
   await clickHotspot(page, content.bartender);
   await conversation(page).getByRole('button', { name: "I'm staying." }).click();
-  await expect(goal(page, content.livesHereGoal)).toBeChecked();
+  await expectReached(page, 'convince-russell');
   await expect(game(page)).toHaveAttribute('data-say', /vouch for you/i);
 });
 
@@ -387,14 +392,16 @@ test('A goal tree that grows', async ({ page }) => {
   expect(await indent('Fetch oil')).toBeGreaterThan(await indent('Help the keeper'));
   expect(await indent('Help the keeper')).toBe(await indent('Light the lamp'));
 
-  for (const name of ['Fetch oil', 'Trim the wick']) {
+  for (const id of ['oil', 'wick']) {
     await clickHotspot(page, /tide table/i);
-    await expect(goal(page, name)).toBeChecked();
+    await expectReached(page, id);
   }
   await expect(goal(page, 'Help the keeper')).not.toBeChecked();
   await clickHotspot(page, /tide table/i);
-  await expect(goal(page, 'Help the keeper')).toBeChecked();
+  await expectReached(page, 'keeper');
+  // Reached, it folds its children away, then fades from the panel.
   await expect(keeper.getByRole('list')).toHaveCount(0);
+  await expect(goal(page, 'Help the keeper')).toHaveCount(0);
   await expect(news.getByText('Objective complete: Help the keeper')).toHaveCount(1);
   await expect(news.getByText('Objective complete: Find a match')).toHaveCount(0);
 });

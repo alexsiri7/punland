@@ -3,7 +3,7 @@ import { GameSession } from '../../src/app/session';
 import { type Content, type DialogueTurn, type GameState, newGame, type Rect, speechMs } from '../../src/domain';
 import type { ScenePoint } from '../../src/presentation/renderer';
 import { type DialogueBackend, mountUi } from '../../src/presentation/ui';
-import { createProgress, NEWS_MS } from '../../src/presentation/ui/progress';
+import { createProgress, NEWS_MS, REACHED_MS } from '../../src/presentation/ui/progress';
 import { bounds, content, edited, editedRoom } from './fixtures/content';
 import { readBytes } from './support/files';
 
@@ -107,12 +107,19 @@ describe('the DOM UI', () => {
 
     game.dispatch({ type: 'dialogueResult', character: 'bartender', goalReached: true });
     expect(stats()).toEqual(['Fame 10', 'Skill 1']);
+    // A reached goal is ticked for a moment, then gone.
     expect(goals()).toEqual(['[ ] Fix the guitar', '[x] Get a job']);
+    vi.advanceTimersByTime(REACHED_MS);
+    expect(goals()).toEqual(['[ ] Fix the guitar']);
 
     game.dispatch({ type: 'select', item: 'guitar' });
     game.dispatch({ type: 'activate', hotspot: 'busker' });
     while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
     expect(stats()).toEqual(['Fame 10', 'Skill 1']);
+    // The goal that ended Act One is ticked in it for a moment, then Act Two's goals take its place.
+    expect(container.querySelector('.goals-act')?.textContent).toBe('Act One');
+    expect(goals()).toEqual(['[x] Fix the guitar']);
+    vi.advanceTimersByTime(REACHED_MS);
     expect(container.querySelector('.goals-act')?.textContent).toBe('Act Two');
     expect(goals()).toEqual(['[ ] Play a gig']);
   });
@@ -185,6 +192,8 @@ describe('the DOM UI', () => {
       '  [ ] Find the stage',
     ]);
     expect(news()).toEqual(['Objective complete: Win the crows']);
+    vi.advanceTimersByTime(REACHED_MS);
+    expect(goals()).toEqual(['[ ] Fix the guitar', '[ ] Get a job', '[ ] Become a star', '  [ ] Find the stage']);
   });
 
   it('lets the pointer through the hotspot buttons to the canvas only when the renderer picks hotspots', () => {

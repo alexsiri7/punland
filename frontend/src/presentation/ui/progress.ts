@@ -1,4 +1,4 @@
-import { type Goal, goalTree, isGoalShown } from '../../domain';
+import { type Goal, type GameState, goalTree, isGoalShown } from '../../domain';
 import type { Session } from '../session';
 
 export interface Progress {
@@ -13,13 +13,20 @@ export interface Progress {
 /** How long a toast about a goal stays up, in ms. */
 export const NEWS_MS = 4000;
 
+/** How long a reached goal stays in the panel, ticked, in ms; it fades out over the last part of it. */
+export const REACHED_MS = 2500;
+
+/** What the panel draws: an act, its reached goals and its added hidden goals. */
+type Shown = Pick<GameState, 'act' | 'goals' | 'addedGoals'>;
+
 /**
- * The player's progress (progress spec, "Career stats", "Acts" and "Goals as a tree"): each stat
- * with its value, and the current act's shown goals as an indented tree of checkboxes in the
- * act's order, checked and dimmed once reached; a reached parent folds its children away. They
- * follow the session's `statChanged`, `goalAdded`, `goalReached` and `actStarted`, and each goal
- * added or reached is announced, a chain of parents reached at once by its highest goal. Only
- * shown, never clicked.
+ * The player's progress (progress spec, "Career stats", "Acts", "Goals as a tree" and "The goals
+ * panel"): each stat with its value, and the current act's shown goals still to reach, as an
+ * indented tree of checkboxes in the act's order. A goal reached is ticked, then fades out after
+ * REACHED_MS, its children with it. A goal that ends its act is ticked in its act for that long
+ * too, before the next act's goals take its place. They follow the session's `statChanged`,
+ * `goalAdded`, `goalReached` and `actStarted`, and each goal added or reached is announced, a
+ * chain of parents reached at once by its highest goal. Only shown, never clicked.
  */
 export function createProgress(doc: Document, session: Session): Progress {
   const { content } = session;
@@ -36,11 +43,21 @@ export function createProgress(doc: Document, session: Session): Progress {
   list.setAttribute('aria-label', 'Goals');
   goals.append(actName, list);
 
-  const goalEntries = (from: readonly Goal[], above: readonly Goal[]): HTMLElement[] =>
+  /** The goals reached in the last REACHED_MS, by when. */
+  const fresh = new Map<string, number>();
+  /** The act as the panel last knew it: what an act that just ended shows while its last goals fade. */
+  const copy = ({ act, goals, addedGoals }: Shown): Shown => ({ act, goals: [...goals], addedGoals: [...addedGoals] });
+  let known = copy(session.state);
+  /** An act that just ended, shown until its last goal has faded. */
+  let ended: Shown | null = null;
+  let endedTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const goalEntries = (shown: Shown, from: readonly Goal[], above: readonly Goal[]): HTMLElement[] =>
     from.flatMap((goal) => {
-      const { state } = session;
-      if (!isGoalShown(state, { goal, above })) return [];
-      const reached = state.goals.includes(goal.id);
+      if (!isGoalShown(shown, { goal, above })) return [];
+      const reached = shown.goals.includes(goal.id);
+      const at = fresh.get(goal.id);
+      if (reached && at === undefined) return [];
       const box = doc.createElement('input');
       box.type = 'checkbox';
       box.disabled = true;
@@ -49,8 +66,10 @@ export function createProgress(doc: Document, session: Session): Progress {
       label.append(box, ` ${goal.name}`);
       const entry = doc.createElement('li');
       entry.classList.toggle('goals-reached', reached);
+      // Its fade goes on where it was: the panel is drawn afresh as things change.
+      if (at !== undefined) entry.style.animationDelay = `-${Date.now() - at}ms`;
       entry.append(label);
-      const children = reached ? [] : goalEntries(goal.goals ?? [], [...above, goal]);
+      const children = reached ? [] : goalEntries(shown, goal.goals ?? [], [...above, goal]);
       if (children.length > 0) entry.append(goalList(doc, children));
       return [entry];
     });
@@ -70,9 +89,49 @@ export function createProgress(doc: Document, session: Session): Progress {
         return entry;
       }),
     );
-    const act = content.acts.find((a) => a.id === state.act);
+    const shown = ended ?? state;
+    const act = content.acts.find((a) => a.id === shown.act);
     actName.textContent = act?.name ?? '';
-    list.replaceChildren(...goalEntries(act?.goals ?? [], []));
+    list.replaceChildren(...goalEntries(shown, act?.goals ?? [], []));
+  };
+
+  /**
+   * Follows the act as the events come: the state is already the one after the whole command, so
+   * a goal reached in an act that the same command then ended is added to what was known of it.
+   */
+  const follow = (event: { type: string; goal?: string; act?: string }) => {
+    const { state } = session;
+    if (event.type === 'actStarted') {
+      clearTimeout(endedTimer);
+      ended = known;
+      endedTimer = setTimeout(() => {
+        ended = null;
+        render();
+      }, REACHED_MS);
+      known = { act: event.act!, goals: [], addedGoals: [] };
+    } else if (state.act !== known.act && (event.type === 'goalReached' || event.type === 'goalAdded')) {
+      const act = content.acts.find((a) => a.id === known.act);
+      const placed = act && goalTree(act).find(({ goal }) => goal.id === event.goal);
+      if (placed) {
+        const hidden = [...placed.above, placed.goal].filter((g) => g.hidden).map((g) => g.id);
+        known = {
+          act: known.act,
+          goals: event.type === 'goalReached' ? [...known.goals, placed.goal.id] : known.goals,
+          addedGoals: [...new Set([...known.addedGoals, ...hidden])],
+        };
+      }
+    }
+    if (state.act === known.act) known = copy(state);
+    if (event.type === 'goalReached' && event.goal) {
+      const goal = event.goal;
+      const at = Date.now();
+      fresh.set(goal, at);
+      setTimeout(() => {
+        if (fresh.get(goal) !== at) return;
+        fresh.delete(goal);
+        render();
+      }, REACHED_MS);
+    }
   };
 
   const news = doc.createElement('div');
@@ -102,6 +161,7 @@ export function createProgress(doc: Document, session: Session): Progress {
 
   render();
   session.subscribe((event) => {
+    follow(event as { type: string; goal?: string; act?: string });
     if (event.type === 'goalAdded') announce(event.goal, 'New objective');
     else if (event.type === 'goalReached') announce(event.goal, 'Objective complete', event.completedBy);
     if (['statChanged', 'goalAdded', 'goalReached', 'actStarted'].includes(event.type)) render();

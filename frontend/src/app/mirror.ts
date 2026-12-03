@@ -11,7 +11,8 @@ import type { GameSession } from './session';
  * data-player-animation (the clip the player plays) and data-cue (on while a cutscene holds the
  * player's input, off otherwise; first written once the room's cutscene, if any, has begun), and
  * data-moved (each placed entity a `move` sent somewhere, "hotspot:x,y" joined by spaces, where it
- * is going). The player, speech and the act follow
+ * is going) and data-goals (the current act's reached goals, by id, joined by spaces: the panel
+ * lets a reached goal fade, so tests read it here). The player, speech and the act follow
  * the session's events, and the clip follows the app's animator (app/animation.ts) and the cue the app's frames. The room follows the
  * view, which says when it has drawn it and takes clicks there, and hover follows the UI
  * (presentation/ui), which reports it: it is the pointer's and not the session's.
@@ -45,6 +46,7 @@ export function createMirror(container: HTMLElement, session: GameSession): View
     else if (event.type === 'hushed') lines.hush();
     else if (event.type === 'skipped') lines.skip();
     else if (event.type === 'actStarted') data.act = event.act;
+    if (event.type === 'goalReached' || event.type === 'actStarted') data.goals = session.state.goals.join(' ');
     else if (event.type === 'entityMoved') moved();
   });
   const moved = () => {
@@ -61,6 +63,7 @@ export function createMirror(container: HTMLElement, session: GameSession): View
       data.world = session.content.rooms[room]?.world ?? '';
       data.hover = '';
       data.act = session.state.act;
+      data.goals = session.state.goals.join(' ');
       place(at);
       moved();
       lines.hush();
