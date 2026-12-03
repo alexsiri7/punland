@@ -6,7 +6,7 @@
     "verb": "Outside",
     "name": "The Three Crows"
   },
-  "hint": "Live music below.",
+  "hint": "Live music below. Everywhere else is on my map.",
   "start": {
     "x": -1.5,
     "z": -0.39
@@ -69,58 +69,6 @@
           "effects": [
             {
               "say": "\"Live music below.\" Below what? Oh: downstairs. We didn't have a downstairs in Literal Village."
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "street",
-      "name": "Down the High Street",
-      "verb": "Walk",
-      "target": {
-        "node": "street"
-      },
-      "walkTo": {
-        "x": -2.26,
-        "z": -0.71
-      },
-      "interactions": [
-        {
-          "verb": "go",
-          "effects": [
-            {
-              "goTo": "high-street",
-              "at": {
-                "x": -3.03,
-                "z": -0.71
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "station",
-      "name": "To the coach station",
-      "verb": "Walk",
-      "target": {
-        "node": "station"
-      },
-      "walkTo": {
-        "x": 2.13,
-        "z": -0.43
-      },
-      "interactions": [
-        {
-          "verb": "go",
-          "effects": [
-            {
-              "goTo": "coach-station",
-              "at": {
-                "x": 3.26,
-                "z": -0.53
-              }
             }
           ]
         }

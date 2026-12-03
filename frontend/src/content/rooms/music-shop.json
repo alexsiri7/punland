@@ -185,6 +185,42 @@
       ]
     },
     {
+      "id": "lesson-flyer",
+      "name": "Song Master's flyer",
+      "verb": "Pick up",
+      "target": {
+        "entity": "lesson-flyer",
+        "at": {
+          "x": 0.6,
+          "z": -2.13
+        }
+      },
+      "walkTo": {
+        "x": 0.6,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "effects": [
+            {
+              "say": "\"Songwriting lessons with the Song Master. Ring the bell.\" Don't mind if I do."
+            },
+            {
+              "pickUp": "lesson-flyer"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "pickedUp": "lesson-flyer"
+          }
+        }
+      ]
+    },
+    {
       "id": "strings",
       "name": "String rack",
       "verb": "Look at",

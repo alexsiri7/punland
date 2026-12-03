@@ -31,32 +31,6 @@
   ],
   "hotspots": [
     {
-      "id": "back",
-      "name": "To The Three Crows",
-      "verb": "Walk",
-      "target": {
-        "node": "back"
-      },
-      "walkTo": {
-        "x": -3.13,
-        "z": -0.82
-      },
-      "interactions": [
-        {
-          "verb": "go",
-          "effects": [
-            {
-              "goTo": "opening",
-              "at": {
-                "x": -2.26,
-                "z": -0.71
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "shop",
       "name": "Music shop",
       "verb": "Go in",
@@ -75,42 +49,6 @@
               "goTo": "music-shop"
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "lesson-flyer",
-      "name": "Song Master's flyer",
-      "verb": "Pick up",
-      "target": {
-        "entity": "lesson-flyer",
-        "at": {
-          "x": 1.94,
-          "z": -1.43
-        }
-      },
-      "walkTo": {
-        "x": 1.84,
-        "z": -0.94
-      },
-      "interactions": [
-        {
-          "verb": "pickup",
-          "effects": [
-            {
-              "say": "\"Songwriting lessons with the Song Master. Ring the bell.\" Don't mind if I do."
-            },
-            {
-              "pickUp": "lesson-flyer"
-            }
-          ]
-        }
-      ],
-      "presentWhen": [
-        {
-          "not": {
-            "pickedUp": "lesson-flyer"
-          }
         }
       ]
     },
@@ -220,33 +158,6 @@
               "say": "Locked. There's a buzzer next to it."
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "mayor",
-      "name": "To the Mayor's",
-      "verb": "Go to",
-      "target": {
-        "node": "mayor"
-      },
-      "walkTo": {
-        "x": 3.13,
-        "z": -0.82
-      },
-      "interactions": [
-        {
-          "verb": "go",
-          "effects": [
-            {
-              "goTo": "mayors-office"
-            }
-          ]
-        }
-      ],
-      "presentWhen": [
-        {
-          "flag": "mayor-lead"
         }
       ]
     }
