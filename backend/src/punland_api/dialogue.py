@@ -14,11 +14,12 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from . import annie as annie_sheets
-from . import config, saves
+from . import config
 from .annie import AnnieSheets
+from .auth import SignedIn
 from .bundles import GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
 from .characters import TUNE_STORY, Character
-from .conversation import Option, Outcome, canned, conclude, parse_answer, prepare
+from .conversation import Option, Outcome, conclude, parse_answer, prepare, scripted
 from .dialogue_store import DialogueStore, TurnAllowance
 from .facts import GameFacts
 from .model import Model
@@ -79,7 +80,10 @@ def router(
     api = APIRouter()
 
     @api.post("/dialogue/turn")
-    async def turn(body: TurnRequest, player: saves.Player) -> TurnAnswer:
+    async def turn(body: TurnRequest, account: SignedIn) -> TurnAnswer:
+        # Conversations belong to the account's game on this site (its first save slot); the
+        # day's turns are counted per account, whichever site or slot.
+        player = account.player()
         game = body.game or TUNE_STORY
         if body.annie is not None:
             sheets = await annie.characters(body.annie.project, body.annie.token)
@@ -90,9 +94,8 @@ def router(
         character = sheets.get(body.character)
         if character is None:
             raise HTTPException(status_code=404, detail="unknown character")
-        if not allowance.take(player):
-            return TurnAnswer.of(canned(character))
-
+        # Past the account's turns for the day, the conversation goes on scripted (no model).
+        allowed = allowance.take(account.id)
         key = (
             annie_sheets.conversation_key(character.id)
             if body.annie is not None
@@ -101,14 +104,16 @@ def router(
         async with store.lock(player, key):
             conv = await store.get(player, key)
             prompt = prepare(character, conv, body.reply, frozenset(body.carrying), body.state)
-            try:
-                answer = parse_answer(await model(prompt.messages), opening=body.reply is None)
-            except Exception as exc:
-                log.warning("dialogue model failed: %s", type(exc).__name__)
-                answer = None
+            answer = None
+            if allowed:
+                try:
+                    answer = parse_answer(await model(prompt.messages), opening=body.reply is None)
+                except Exception as exc:
+                    log.warning("dialogue model failed: %s", type(exc).__name__)
             if answer is None:
-                return TurnAnswer.of(canned(character))
-            conv, outcome = conclude(conv, prompt, answer)
+                conv, outcome = scripted(character, conv, prompt)
+            else:
+                conv, outcome = conclude(conv, prompt, answer)
             await store.put(player, key, conv)
             return TurnAnswer.of(outcome)
 

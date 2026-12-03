@@ -18,6 +18,16 @@ DAILY_MODEL_CALLS = 1000
 CLIENT_MODEL_CALLS = 300
 MAX_SAVES = 10_000
 MAX_STORAGE_MB = 50
+# The dev site: sign-in there is for Annie's collaborators only (auth.py).
+DEV_ORIGINS = ("https://punland-dev.pages.dev",)
+# Per Google account (auth.py): AI dialogue turns a day, save writes (a burst, then a minute),
+# the largest save, and save slots.
+ACCOUNT_TURNS_PER_DAY = 100
+ACCOUNT_SAVE_BURST = 10
+ACCOUNT_SAVES_PER_MINUTE = 20
+MAX_SAVE_KB = 64
+SAVE_SLOTS = 1
+SESSION_HOURS = 168
 LOCAL_ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173")
 
 
@@ -63,6 +73,18 @@ class Settings:
     # Past either, new players are not stored (their game stays in the browser); existing ones are.
     max_saves: int = MAX_SAVES
     max_storage_bytes: int = MAX_STORAGE_MB * 1024 * 1024
+    # Sign-in with Google (auth.py). The client id is public; with it or the session secret
+    # unset, nobody can sign in and every save and chat turn is refused (401).
+    google_client_id: str | None = None
+    session_secret: str | None = field(default=None, repr=False)
+    session_hours: int = SESSION_HOURS
+    dev_origins: tuple[str, ...] = DEV_ORIGINS
+    # Per Google account, on top of the per-address limits.
+    account_turns_per_day: int = ACCOUNT_TURNS_PER_DAY
+    account_save_burst: int = ACCOUNT_SAVE_BURST
+    account_saves_per_minute: int = ACCOUNT_SAVES_PER_MINUTE
+    max_save_bytes: int = MAX_SAVE_KB * 1024
+    save_slots: int = SAVE_SLOTS
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -84,4 +106,15 @@ class Settings:
             client_model_calls=_int("PUNLAND_CLIENT_MODEL_CALLS", CLIENT_MODEL_CALLS),
             max_saves=_int("PUNLAND_MAX_SAVES", MAX_SAVES),
             max_storage_bytes=_int("PUNLAND_MAX_STORAGE_MB", MAX_STORAGE_MB) * 1024 * 1024,
+            google_client_id=os.environ.get("GOOGLE_CLIENT_ID", "").strip() or None,
+            session_secret=os.environ.get("PUNLAND_SESSION_SECRET") or None,
+            session_hours=_int("PUNLAND_SESSION_HOURS", SESSION_HOURS),
+            dev_origins=_split(os.environ.get("PUNLAND_DEV_ORIGINS", "")) or DEV_ORIGINS,
+            account_turns_per_day=_int("PUNLAND_ACCOUNT_TURNS_PER_DAY", ACCOUNT_TURNS_PER_DAY),
+            account_save_burst=_int("PUNLAND_ACCOUNT_SAVE_BURST", ACCOUNT_SAVE_BURST),
+            account_saves_per_minute=_int(
+                "PUNLAND_ACCOUNT_SAVES_PER_MINUTE", ACCOUNT_SAVES_PER_MINUTE
+            ),
+            max_save_bytes=_int("PUNLAND_MAX_SAVE_KB", MAX_SAVE_KB) * 1024,
+            save_slots=_int("PUNLAND_SAVE_SLOTS", SAVE_SLOTS),
         )

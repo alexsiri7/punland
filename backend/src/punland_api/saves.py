@@ -1,6 +1,9 @@
-"""Autosave: one saved game per anonymous player, kept in Postgres (progress spec, Autosave).
+"""Autosave: one saved game per Google account, kept in Postgres (progress spec, Autosave).
 
-The player is the X-Player-Id header, a UUID the browser makes up and keeps. The save is an
+The player is the signed-in account (auth.py): its save is stored under a UUID derived from the
+account's Google `sub`, the site (production or dev) and the save slot, never under its email.
+Before sign-in existed the player was a UUID the browser made up; POST /saves/import moves such a
+game into the account that signs in on that browser. The save is an
 opaque JSON object: the backend never reads the game state, so new state (stats, acts)
 needs no change here or in the schema. Conversations with characters are the backend's own
 (dialogue_store.py keeps them in the conversations table) and go when the save is cleared.
@@ -19,11 +22,12 @@ from typing import Annotated, Any
 import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
-from fastapi import APIRouter, Header, HTTPException, Request, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from sqlalchemy.dialects import postgresql, sqlite
 from starlette.concurrency import run_in_threadpool
 
-from .limits import DailyCounter, current_client
+from .auth import Account, SignedIn
+from .limits import DailyCounter, RateLimiter, current_client
 
 logger = logging.getLogger(__name__)
 
@@ -173,8 +177,20 @@ def clear(engine: sa.Engine, player: uuid.UUID) -> None:
         connection.execute(sa.delete(conversations).where(conversations.c.player_id == player))
 
 
+def move_conversations(engine: sa.Engine, old: uuid.UUID, new: uuid.UUID) -> None:
+    """Gives `new` the conversations `old` had with characters `new` hasn't talked to yet."""
+    with engine.begin() as connection:
+        taken = sa.select(conversations.c.character).where(conversations.c.player_id == new)
+        connection.execute(
+            sa.update(conversations)
+            .where(conversations.c.player_id == old, conversations.c.character.not_in(taken))
+            .values(player_id=new)
+        )
+        connection.execute(sa.delete(conversations).where(conversations.c.player_id == old))
+        connection.execute(sa.delete(saves).where(saves.c.player_id == old))
+
+
 router = APIRouter()
-Player = Annotated[uuid.UUID, Header(alias="X-Player-Id")]
 
 
 def _engine(request: Request) -> sa.Engine:
@@ -189,29 +205,36 @@ def _unavailable() -> HTTPException:
     return HTTPException(503, "saves are unavailable")
 
 
-@router.get("/saves")
-def get_save(request: Request, player: Player) -> Any:
-    try:
-        game = load(_engine(request), player)
-    except sa.exc.SQLAlchemyError as error:
-        raise _unavailable() from error
-    # No save is 204, not 404: the browser logs every 404 as a console error.
-    return Response(status_code=204) if game is None else game
+def _player(request: Request, account: Account, slot: int) -> uuid.UUID:
+    if not 0 <= slot < request.app.state.save_slots:
+        raise HTTPException(422, "no such save slot")
+    return account.player(slot)
 
 
-@router.put("/saves", status_code=204)
-async def put_save(request: Request, player: Player) -> None:
+def _write_allowed(request: Request, account: Account) -> None:
+    """Save writes per account: a burst, then so many a minute (on top of the per-address one)."""
+    writes: RateLimiter | None = getattr(request.app.state, "account_writes", None)
+    if writes is not None and not writes.take(str(account.id)):
+        raise HTTPException(429, "too many saves", headers={"Retry-After": "60"})
+
+
+async def _body(request: Request, limit: int) -> dict[str, Any]:
     body = bytearray()
     async for chunk in request.stream():
         body += chunk
-        if len(body) > MAX_SAVE_BYTES:
-            raise HTTPException(413, f"a save is at most {MAX_SAVE_BYTES} bytes")
+        if len(body) > limit:
+            raise HTTPException(413, f"a save is at most {limit} bytes")
     try:
-        game = json.loads(body)
+        data = json.loads(body)
     except ValueError as error:
         raise HTTPException(422, "a save is a JSON object") from error
-    if not isinstance(game, dict):
+    if not isinstance(data, dict):
         raise HTTPException(422, "a save is a JSON object")
+    return data
+
+
+async def _store(request: Request, player: uuid.UUID, game: dict[str, Any]) -> None:
+    """Stores a player's game, within the per-address new-player and storage limits."""
     engine = _engine(request)
     quota: StorageQuota | None = getattr(request.app.state, "storage_quota", None)
     new_players: DailyCounter | None = getattr(request.app.state, "new_players", None)
@@ -228,12 +251,72 @@ async def put_save(request: Request, player: Player) -> None:
     except sa.exc.SQLAlchemyError as error:
         raise _unavailable() from error
     if quota is not None:
-        quota.added(len(body))
+        quota.added(len(json.dumps(game)))
+
+
+Slot = Annotated[int, Query()]
+
+
+@router.get("/saves")
+def get_save(request: Request, account: SignedIn, slot: Slot = 0) -> Any:
+    player = _player(request, account, slot)
+    try:
+        game = load(_engine(request), player)
+    except sa.exc.SQLAlchemyError as error:
+        raise _unavailable() from error
+    # No save is 204, not 404: the browser logs every 404 as a console error.
+    return Response(status_code=204) if game is None else game
+
+
+@router.put("/saves", status_code=204)
+async def put_save(request: Request, account: SignedIn, slot: Slot = 0) -> None:
+    player = _player(request, account, slot)
+    _write_allowed(request, account)
+    game = await _body(request, request.app.state.max_save_bytes)
+    await _store(request, player, game)
 
 
 @router.delete("/saves", status_code=204)
-def delete_save(request: Request, player: Player) -> None:
+def delete_save(request: Request, account: SignedIn, slot: Slot = 0) -> None:
+    player = _player(request, account, slot)
+    _write_allowed(request, account)
     try:
         clear(_engine(request), player)
+    except sa.exc.SQLAlchemyError as error:
+        raise _unavailable() from error
+
+
+@router.post("/saves/import", status_code=204)
+async def import_save(request: Request, account: SignedIn, slot: Slot = 0) -> None:
+    """Brings the game this browser played before sign-in into the account.
+
+    The body is {"player": <the browser's old anonymous id>, "game": <its save>}; with no
+    game, the old player's save kept here is taken (a browser whose own copy was lost). The game
+    becomes the account's save in `slot`, and the old player's conversations with characters
+    move with it (those the account has no conversation with yet); the old player's rows go.
+    Only an old anonymous id (a UUIDv4) can be imported from, never another account's.
+    """
+    player = _player(request, account, slot)
+    _write_allowed(request, account)
+    data = await _body(request, request.app.state.max_save_bytes + 256)
+    try:
+        old = uuid.UUID(str(data.get("player")))
+    except ValueError as error:
+        raise HTTPException(422, "player: not an anonymous player id") from error
+    if old.version != 4 or old == player:
+        raise HTTPException(422, "player: not an anonymous player id")
+    game = data.get("game")
+    if game is None:
+        try:
+            game = await run_in_threadpool(load, _engine(request), old)
+        except sa.exc.SQLAlchemyError as error:
+            raise _unavailable() from error
+        if game is None:
+            raise HTTPException(404, "no save to import")
+    if not isinstance(game, dict):
+        raise HTTPException(422, "game: a save is a JSON object")
+    await _store(request, player, game)
+    try:
+        await run_in_threadpool(move_conversations, _engine(request), old, player)
     except sa.exc.SQLAlchemyError as error:
         raise _unavailable() from error

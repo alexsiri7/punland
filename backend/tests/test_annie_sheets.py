@@ -5,13 +5,13 @@ with the token the dev site was connected with. Annie is served by an httpx Mock
 import json
 
 import httpx
+from accounts import settings, signed_in
 from fastapi.testclient import TestClient
 
 from punland_api.annie import TTL, AnnieSheets
 from punland_api.app import create_app
-from punland_api.config import Settings
 
-PLAYER = {"X-Player-Id": "6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94"}
+PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
 TOKEN = "annie_pat_" + "a" * 43
 EXPORT = "https://annie.interstellarai.net/api/projects/p1/game/export"
 
@@ -57,7 +57,7 @@ class Clock:
 
 def client(model: FakeModel, annie: Annie, clock: Clock) -> TestClient:
     sheets = AnnieSheets(transport=httpx.MockTransport(annie.handler), clock=clock)
-    return TestClient(create_app(Settings(), model=model, annie=sheets))
+    return TestClient(create_app(settings(), model=model, annie=sheets))
 
 
 def turn(c: TestClient, token: str = TOKEN) -> httpx.Response:

@@ -1,0 +1,385 @@
+"""Sign-in with Google and the API's sessions (accounts spec), against a fake Google JWKS.
+
+The fake Google is an RSA key of our own: GoogleKeys is handed its public half as the JWKS, and
+the tests sign ID tokens with the private half, so every check the API makes on a real token
+(signature, aud, iss, exp, nonce, email_verified) runs for real.
+"""
+
+import json
+import time
+import uuid
+from pathlib import Path
+
+import httpx
+import jwt
+import pytest
+from accounts import CLIENT_ID, SECRET, settings, signed_in
+from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
+
+from punland_api import auth, saves
+from punland_api.app import create_app
+from punland_api.collaborators import CHECK_PATH, Collaborators
+
+KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+KID = "test-key"
+NONCE = "a-nonce-of-sixteen-or-more"
+PROD = "https://punland.interstellarai.net"
+DEV = "https://punland-dev.pages.dev"
+SAVE = {"version": 1, "room": "pub-interior", "savedAt": "2026-12-03T12:00:00.000Z"}
+
+
+def jwks() -> dict:
+    public = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(KEY.public_key()))
+    return {"keys": [{**public, "kid": KID, "alg": "RS256", "use": "sig"}]}
+
+
+def google_token(**overrides: object) -> str:
+    now = int(time.time())
+    claims = {
+        "iss": "https://accounts.google.com",
+        "aud": CLIENT_ID,
+        "sub": "1234567890",
+        "email": "cat@example.com",
+        "email_verified": True,
+        "name": "Paws",
+        "iat": now,
+        "exp": now + 3600,
+        "nonce": NONCE,
+        **overrides,
+    }
+    claims = {k: v for k, v in claims.items() if v is not None}
+    kid = str(overrides.get("kid_header", KID))
+    claims.pop("kid_header", None)
+    return jwt.encode(claims, KEY, algorithm="RS256", headers={"kid": kid})
+
+
+async def fake_google() -> dict:
+    return jwks()
+
+
+async def google_down() -> dict:
+    raise httpx.ConnectError("down")
+
+
+def annie(allowed: set[str], calls: list[str] | None = None) -> Collaborators:
+    """A fake Annie that answers the collaborator check from `allowed` (Google subs)."""
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == CHECK_PATH
+        credential = json.loads(request.content)["credential"]
+        sub = jwt.decode(credential, options={"verify_signature": False})["sub"]
+        if calls is not None:
+            calls.append(sub)
+        return httpx.Response(200, json={"allowed": sub in allowed})
+
+    return Collaborators(transport=httpx.MockTransport(handle))
+
+
+def app_client(tmp_path: Path | None = None, collaborators: Collaborators | None = None, **kw):
+    database = {"database_url": f"sqlite:///{tmp_path}/saves.db"} if tmp_path else {}
+    return TestClient(
+        create_app(
+            settings(**database, **kw),
+            keys=auth.GoogleKeys(fetch=fake_google),
+            collaborators=collaborators or annie(set()),
+        )
+    )
+
+
+def sign_in(client: TestClient, token: str, origin: str = PROD, nonce: str = NONCE):
+    return client.post(
+        "/auth/google", headers={"Origin": origin}, json={"credential": token, "nonce": nonce}
+    )
+
+
+def bearer(session: dict, origin: str = PROD) -> dict[str, str]:
+    return {"Authorization": f"Bearer {session['token']}", "Origin": origin}
+
+
+# Requirement: Sign-in to play.
+
+
+def test_signing_in_with_google_gives_a_session_for_the_account(tmp_path: Path) -> None:
+    with app_client(tmp_path) as client:
+        res = sign_in(client, google_token())
+        assert res.status_code == 200
+        session = res.json()
+        assert session["name"] == "Paws" and session["email"] == "cat@example.com"
+        assert session["site"] == "prod"
+        assert client.put("/saves", headers=bearer(session), json=SAVE).status_code == 204
+        # The session holds the account's sub and the site, nothing else about the person.
+        claims = jwt.decode(session["token"], options={"verify_signature": False})
+        assert claims["sub"] == "1234567890" and "email" not in claims and "name" not in claims
+
+
+def test_the_same_save_on_another_device(tmp_path: Path) -> None:
+    # Requirement: Sign-in to play, "The same save on another device": keyed by sub, not email.
+    with app_client(tmp_path) as client:
+        first = sign_in(client, google_token()).json()
+        client.put("/saves", headers=bearer(first), json=SAVE)
+        other = sign_in(client, google_token(email="renamed@example.com")).json()
+        assert client.get("/saves", headers=bearer(other)).json() == SAVE
+        stranger = sign_in(client, google_token(sub="999")).json()
+        assert client.get("/saves", headers=bearer(stranger)).status_code == 204
+
+
+def test_the_database_holds_no_email(tmp_path: Path) -> None:
+    with app_client(tmp_path) as client:
+        session = sign_in(client, google_token()).json()
+        client.put("/saves", headers=bearer(session), json=SAVE)
+    dump = (tmp_path / "saves.db").read_bytes()
+    assert b"cat@example.com" not in dump and b"1234567890" not in dump
+
+
+@pytest.mark.parametrize(
+    "token",
+    [
+        pytest.param(lambda: google_token(aud="someone-else.apps.googleusercontent.com"), id="aud"),
+        pytest.param(lambda: google_token(exp=int(time.time()) - 600), id="expired"),
+        pytest.param(lambda: google_token(iss="https://evil.example"), id="iss"),
+        pytest.param(lambda: google_token(kid_header="unknown-key"), id="kid"),
+        pytest.param(lambda: google_token(email_verified=False), id="unverified"),
+        pytest.param(lambda: google_token(nonce="another-nonce-entirely"), id="nonce"),
+        pytest.param(lambda: google_token(nonce=None), id="no-nonce"),
+        pytest.param(lambda: "not.a.jwt", id="garbage"),
+    ],
+)
+def test_a_bad_google_token_is_refused(token) -> None:
+    with app_client() as client:
+        assert sign_in(client, token()).status_code == 401
+
+
+def test_a_token_signed_by_another_key_is_refused() -> None:
+    other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = int(time.time())
+    forged = jwt.encode(
+        {
+            "iss": "accounts.google.com",
+            "aud": CLIENT_ID,
+            "sub": "1",
+            "email": "a@b.c",
+            "email_verified": True,
+            "iat": now,
+            "exp": now + 60,
+            "nonce": NONCE,
+        },
+        other,
+        algorithm="RS256",
+        headers={"kid": KID},
+    )
+    with app_client() as client:
+        assert sign_in(client, forged).status_code == 401
+
+
+def test_sign_in_not_set_up() -> None:
+    # Scenario: Sign-in not set up. No client id: the browser is told, and nothing signs in.
+    with TestClient(create_app(settings(google_client_id=None))) as client:
+        assert client.get("/auth/config").json() == {"google_client_id": None}
+        assert sign_in(client, google_token()).status_code == 503
+    with TestClient(create_app(settings(session_secret=None))) as client:
+        assert client.get("/auth/config").json() == {"google_client_id": None}
+        assert client.get("/saves", headers=signed_in()).status_code == 401
+
+
+def test_the_config_names_the_client_id() -> None:
+    with app_client() as client:
+        assert client.get("/auth/config").json() == {"google_client_id": CLIENT_ID}
+
+
+def test_google_unreachable_is_503() -> None:
+    app = create_app(settings(), keys=auth.GoogleKeys(fetch=google_down))
+    with TestClient(app) as client:
+        assert sign_in(client, google_token()).status_code == 503
+
+
+def test_google_keys_are_cached() -> None:
+    fetched: list[int] = []
+
+    async def counting() -> dict:
+        fetched.append(1)
+        return jwks()
+
+    with TestClient(create_app(settings(), keys=auth.GoogleKeys(fetch=counting))) as client:
+        for _ in range(3):
+            assert sign_in(client, google_token()).status_code == 200
+    assert len(fetched) == 1
+
+
+def test_sessions_that_are_not_ours_are_refused(tmp_path: Path) -> None:
+    with app_client(tmp_path) as client:
+        session = sign_in(client, google_token()).json()
+        token = session["token"]
+        tampered = token[:-4] + ("AAAA" if not token.endswith("AAAA") else "BBBB")
+        forged, _ = auth.issue(
+            "another-secret-0123456789abcdef-xyz", auth.Account("1234567890", "prod"), 1
+        )
+        expired, _ = auth.issue(
+            SECRET, auth.Account("1234567890", "prod"), 1, now=time.time() - 7200
+        )
+        for bad in (tampered, forged, expired, google_token()):
+            res = client.get("/saves", headers={"Authorization": f"Bearer {bad}"})
+            assert res.status_code == 401
+        # The old anonymous header is no longer a player.
+        anonymous = {"X-Player-Id": str(uuid.uuid4())}
+        assert client.put("/saves", headers=anonymous, json=SAVE).status_code == 401
+
+
+# Requirement: Dev site for collaborators.
+
+
+def test_a_collaborator_signs_in_on_the_dev_site(tmp_path: Path) -> None:
+    calls: list[str] = []
+    with app_client(tmp_path, collaborators=annie({"1234567890"}, calls)) as client:
+        res = sign_in(client, google_token(), origin=DEV)
+        assert res.status_code == 200 and res.json()["site"] == "dev"
+        assert calls == ["1234567890"]
+        dev = res.json()
+        assert client.put("/saves", headers=bearer(dev, DEV), json=SAVE).status_code == 204
+        # The dev site's saves are its own: production's are apart.
+        prod = sign_in(client, google_token()).json()
+        assert calls == ["1234567890"]  # production never asks Annie
+        assert client.get("/saves", headers=bearer(prod)).status_code == 204
+        # And each site's session works only from its own site.
+        assert client.get("/saves", headers=bearer(dev, PROD)).status_code == 401
+        assert client.get("/saves", headers=bearer(prod, DEV)).status_code == 401
+
+
+def test_someone_not_on_the_dev_allowlist_is_refused() -> None:
+    with app_client(collaborators=annie({"someone-else"})) as client:
+        res = sign_in(client, google_token(), origin=DEV)
+    assert res.status_code == 403
+    assert res.json()["detail"] == auth.DEV_ONLY
+
+
+def test_annie_unreachable_refuses_dev_sign_in() -> None:
+    def down(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("down")
+
+    refusing = [
+        Collaborators(transport=httpx.MockTransport(down)),
+        Collaborators(transport=httpx.MockTransport(lambda r: httpx.Response(500))),
+        Collaborators(transport=httpx.MockTransport(lambda r: httpx.Response(200, text="yes"))),
+    ]
+    for collaborators in refusing:
+        with app_client(collaborators=collaborators) as client:
+            assert sign_in(client, google_token(), origin=DEV).status_code == 403
+
+
+# Requirement: Bringing a game from before sign-in.
+
+
+def test_importing_the_old_game_brings_its_conversations(tmp_path: Path) -> None:
+    old = uuid.uuid4()
+    with app_client(tmp_path) as client:
+        engine = client.app.state.saves_engine
+        saves.store(engine, old, {"version": 1, "room": "opening"})
+        saves.upsert(
+            engine, saves.conversations, {"player_id": old, "character": "cop", "state": {"a": 1}}
+        )
+        session = sign_in(client, google_token()).json()
+        res = client.post(
+            "/saves/import", headers=bearer(session), json={"player": str(old), "game": SAVE}
+        )
+        assert res.status_code == 204
+        assert client.get("/saves", headers=bearer(session)).json() == SAVE
+        account = auth.Account("1234567890", "prod").player()
+        with engine.connect() as connection:
+            moved = connection.execute(
+                saves.conversations.select().where(saves.conversations.c.player_id == account)
+            ).all()
+            left = connection.execute(
+                saves.saves.select().where(saves.saves.c.player_id == old)
+            ).all()
+        assert [row.character for row in moved] == ["cop"]
+        assert left == []
+
+
+def test_importing_takes_the_server_copy_when_the_browser_has_none(tmp_path: Path) -> None:
+    old = uuid.uuid4()
+    with app_client(tmp_path) as client:
+        saves.store(client.app.state.saves_engine, old, SAVE)
+        session = sign_in(client, google_token()).json()
+        res = client.post("/saves/import", headers=bearer(session), json={"player": str(old)})
+        assert res.status_code == 204
+        assert client.get("/saves", headers=bearer(session)).json() == SAVE
+        again = client.post("/saves/import", headers=bearer(session), json={"player": str(old)})
+        assert again.status_code == 404
+
+
+def test_only_an_old_anonymous_id_can_be_imported(tmp_path: Path) -> None:
+    with app_client(tmp_path) as client:
+        victim = auth.Account("victim-sub", "prod").player()
+        saves.store(client.app.state.saves_engine, victim, SAVE)
+        session = sign_in(client, google_token()).json()
+        for player in (str(victim), "nope", None):
+            res = client.post("/saves/import", headers=bearer(session), json={"player": player})
+            assert res.status_code == 422
+        assert saves.load(client.app.state.saves_engine, victim) == SAVE
+        assert client.post("/saves/import", json={"player": str(uuid.uuid4())}).status_code == 401
+
+
+# Requirement: Limits per account.
+
+
+def test_save_writes_are_limited_per_account_across_addresses(tmp_path: Path) -> None:
+    app = create_app(
+        settings(
+            database_url=f"sqlite:///{tmp_path}/saves.db",
+            account_save_burst=3,
+            account_saves_per_minute=3,
+        )
+    )
+    me = signed_in("one-account")
+    with TestClient(app, client=("198.51.100.1", 1)) as home:
+        work = TestClient(app, client=("198.51.100.2", 1))
+        codes = [home.put("/saves", headers=me, json=SAVE).status_code for _ in range(2)]
+        codes += [work.put("/saves", headers=me, json=SAVE).status_code for _ in range(2)]
+        assert codes == [204, 204, 204, 429]
+        # Another account is not affected, and reading is not a write.
+        assert work.put("/saves", headers=signed_in("another"), json=SAVE).status_code == 204
+        assert home.get("/saves", headers=me).status_code == 200
+
+
+def test_accounts_from_one_address_share_its_limit(tmp_path: Path) -> None:
+    app = create_app(settings(database_url=f"sqlite:///{tmp_path}/saves.db"))
+    with TestClient(app) as client:
+        codes = [
+            client.put("/saves", headers=signed_in(f"account-{i}"), json=SAVE).status_code
+            for i in range(21)
+        ]
+    # 20 new players' saves per address per day (the per-address limit), whoever signs in.
+    assert codes[:20] == [204] * 20 and codes[20] == 429
+
+
+def test_save_size_and_slots_are_limited(tmp_path: Path) -> None:
+    with app_client(tmp_path, max_save_bytes=1024, save_slots=2) as client:
+        me = signed_in("sizes")
+        assert client.put("/saves", headers=me, json={"x": "y" * 2000}).status_code == 413
+        assert client.put("/saves?slot=1", headers=me, json=SAVE).status_code == 204
+        assert client.get("/saves", headers=me).status_code == 204
+        assert client.get("/saves?slot=1", headers=me).json() == SAVE
+        assert client.put("/saves?slot=2", headers=me, json=SAVE).status_code == 422
+        assert client.put("/saves?slot=-1", headers=me, json=SAVE).status_code == 422
+
+
+def test_chat_turns_are_limited_per_account() -> None:
+    calls: list[object] = []
+
+    async def model(messages: object) -> str:
+        calls.append(messages)
+        return json.dumps({"line": "Hm.", "options": ["a", "b", "c"]})
+
+    app = create_app(settings(account_turns_per_day=2), model=model, rules=[])
+    me = signed_in("chatty")
+    with TestClient(app) as client:
+        for _ in range(3):
+            res = client.post("/dialogue/turn", headers=me, json={"character": "cop"})
+            assert res.status_code == 200
+        assert len(calls) == 2
+        # The dev site's session is the same account: same allowance.
+        dev = signed_in("chatty", site=auth.DEV)
+        client.post("/dialogue/turn", headers=dev, json={"character": "cop"})
+        assert len(calls) == 2
+        client.post("/dialogue/turn", headers=signed_in("other"), json={"character": "cop"})
+        assert len(calls) == 3

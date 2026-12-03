@@ -92,10 +92,11 @@ class DialogueStore:
 
 
 class TurnAllowance:
-    """AI dialogue turns per player per UTC day (dialogue spec, Spending limits).
+    """AI dialogue turns per Google account per UTC day (dialogue spec, Spending limits).
 
-    Kept in memory: the API is one process, and the player id is the browser's own, so this
-    bounds spending per player, not a hard cap (that is Requesty's spending limit).
+    Kept in memory: the API is one process. Keyed by the account (auth.Account.id), which a
+    client can't make up, so this bounds spending per person; the day's model budget for
+    everyone together is limits.BudgetedModel's.
     """
 
     def __init__(

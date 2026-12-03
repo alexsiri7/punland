@@ -1,0 +1,294 @@
+"""Sign-in with Google, the API's own sessions, and who a request is from.
+
+The browser signs in with Google's OpenID Connect redirect (response_type=id_token: no Google
+script runs on the page) and hands the API the Google ID token (a JWT) and the nonce it asked
+Google to put in it. The API checks it against Google's published keys (signature, `aud` = our
+client id, `iss`, `exp`, the nonce, a verified email) and answers with its own session: a short-
+lived token signed with PUNLAND_SESSION_SECRET, which the browser sends back as `Authorization:
+Bearer`. It is a bearer token, not a cookie, because the dev site (punland-dev.pages.dev) is
+cross-site to the API, where a cookie would be a third-party cookie; and since a browser never
+attaches it on its own, a cross-site request can't ride on it (no CSRF).
+
+A player is the Google account's `sub`, never its email: saves and conversations are keyed by a
+UUID derived from it (player_id), so the database holds no address or name. The session token
+carries only `sub` and the site; the email and name go back to the browser once, for display.
+
+The dev site (dev_origins, told apart by the browser's Origin header, which a page can't set)
+is for Annie's collaborators: signing in there asks Annie whether the Google account is on its
+ALLOWED_EMAILS (collaborators.py), and its sessions are marked `site=dev`. A request from the
+dev site needs a dev session, and one from anywhere else a production one; each site keeps its
+own saves.
+"""
+
+import hmac
+import time
+import uuid
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from typing import Annotated, Any
+
+import httpx
+import jwt
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from .collaborators import Collaborators
+
+GOOGLE_CERTS = "https://www.googleapis.com/oauth2/v3/certs"
+GOOGLE_ISSUERS = frozenset({"accounts.google.com", "https://accounts.google.com"})
+SESSION_ISSUER = "punland-api"
+SESSION_AUDIENCE = "punland"
+# Player ids are UUIDv5s of the account in this namespace; the browsers' old anonymous ids are
+# UUIDv4s, so the two can never collide and an import can tell them apart.
+PLAYERS = uuid.UUID("0d7f5f8e-5b1e-4f0a-9a6e-3c2b1a0f9e8d")
+KEYS_TTL = 3600.0
+# A Google ID token is about 1 KB; anything far bigger is not one.
+CREDENTIAL_MAX = 4096
+DEV, PROD = "dev", "prod"
+# The detail a refused dev sign-in answers with; the browser shows its collaborators-only page.
+DEV_ONLY = "dev-collaborators-only"
+
+
+class Unavailable(Exception):
+    """Google's keys couldn't be read: sign-in answers 503, not 401."""
+
+
+@dataclass(frozen=True)
+class Identity:
+    sub: str
+    email: str
+    name: str
+
+
+@dataclass(frozen=True)
+class Account:
+    """A signed-in player: the Google account and the site the session is for."""
+
+    sub: str
+    site: str
+
+    @property
+    def id(self) -> uuid.UUID:
+        """The account, whichever site and slot: what per-account limits count."""
+        return uuid.uuid5(PLAYERS, f"google:{self.sub}")
+
+    def player(self, slot: int = 0) -> uuid.UUID:
+        """The player id this account's save in `slot` on this site is stored under."""
+        return uuid.uuid5(PLAYERS, f"google:{self.sub}:{self.site}:{slot}")
+
+
+Fetch = Callable[[], Awaitable[dict[str, Any]]]
+
+
+async def _fetch_google_keys() -> dict[str, Any]:
+    async with httpx.AsyncClient(timeout=5.0) as client:
+        res = await client.get(GOOGLE_CERTS)
+        res.raise_for_status()
+        return res.json()
+
+
+class GoogleKeys:
+    """Google's signing keys (a JWKS), cached for an hour, refetched for an unknown key id."""
+
+    def __init__(
+        self,
+        fetch: Fetch = _fetch_google_keys,
+        ttl: float = KEYS_TTL,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._fetch = fetch
+        self._ttl = ttl
+        self._clock = clock
+        self._keys: dict[str, jwt.PyJWK] = {}
+        self._read_at: float | None = None
+
+    async def _refresh(self) -> None:
+        try:
+            data = await self._fetch()
+            keys = jwt.PyJWKSet.from_dict(data).keys
+        except Exception as error:
+            raise Unavailable("google keys unreadable") from error
+        self._keys = {k.key_id: k for k in keys if k.key_id}
+        self._read_at = self._clock()
+
+    async def key(self, kid: str) -> jwt.PyJWK | None:
+        age = None if self._read_at is None else self._clock() - self._read_at
+        # An unknown kid refetches too (Google rotates its keys), at most once a minute.
+        if age is None or age >= self._ttl or (kid not in self._keys and age >= 60):
+            await self._refresh()
+        return self._keys.get(kid)
+
+
+class InvalidToken(Exception):
+    pass
+
+
+async def verify_google(
+    credential: str, client_id: str, keys: GoogleKeys, nonce: str | None = None
+) -> Identity:
+    """The account a Google ID token is for; InvalidToken unless it is genuine and current.
+
+    With `nonce`, the token must carry it: the browser made it up for this sign-in, so a token
+    issued for another sign-in (or another site using the same client) is refused.
+    """
+    try:
+        header = jwt.get_unverified_header(credential)
+    except jwt.PyJWTError as error:
+        raise InvalidToken("not a JWT") from error
+    kid = header.get("kid")
+    if header.get("alg") != "RS256" or not isinstance(kid, str):
+        raise InvalidToken("not a Google ID token")
+    key = await keys.key(kid)
+    if key is None:
+        raise InvalidToken("unknown key")
+    try:
+        claims = jwt.decode(
+            credential,
+            key=key,
+            algorithms=["RS256"],
+            audience=client_id,
+            options={"require": ["exp", "iat", "iss", "sub", "aud"]},
+            leeway=30,
+        )
+    except jwt.PyJWTError as error:
+        raise InvalidToken(type(error).__name__) from error
+    if claims.get("iss") not in GOOGLE_ISSUERS:
+        raise InvalidToken("wrong issuer")
+    if nonce is not None and not hmac.compare_digest(str(claims.get("nonce", "")), nonce):
+        raise InvalidToken("wrong nonce")
+    email = claims.get("email")
+    if not isinstance(email, str) or claims.get("email_verified") is not True:
+        raise InvalidToken("no verified email")
+    sub = claims.get("sub")
+    if not isinstance(sub, str) or not sub:
+        raise InvalidToken("no subject")
+    name = claims.get("name")
+    return Identity(sub=sub, email=email, name=name if isinstance(name, str) else email)
+
+
+def issue(secret: str, account: Account, hours: int, now: float | None = None) -> tuple[str, int]:
+    """A session token for `account` and when it expires (epoch seconds)."""
+    issued = int(time.time() if now is None else now)
+    expires = issued + hours * 3600
+    claims = {
+        "iss": SESSION_ISSUER,
+        "aud": SESSION_AUDIENCE,
+        "sub": account.sub,
+        "site": account.site,
+        "iat": issued,
+        "exp": expires,
+    }
+    return jwt.encode(claims, secret, algorithm="HS256"), expires
+
+
+def read(secret: str, token: str) -> Account | None:
+    """The account a session token is for; None if it isn't ours, or is expired or altered."""
+    try:
+        claims = jwt.decode(
+            token,
+            secret,
+            algorithms=["HS256"],
+            audience=SESSION_AUDIENCE,
+            issuer=SESSION_ISSUER,
+            options={"require": ["exp", "iat", "sub", "aud", "iss"]},
+        )
+    except jwt.PyJWTError:
+        return None
+    sub, site = claims.get("sub"), claims.get("site")
+    if not isinstance(sub, str) or site not in (DEV, PROD):
+        return None
+    return Account(sub=sub, site=site)
+
+
+@dataclass
+class Auth:
+    """What the routes need to sign people in and to tell who a request is from."""
+
+    client_id: str | None
+    secret: str | None
+    hours: int
+    dev_origins: tuple[str, ...]
+    keys: GoogleKeys
+    collaborators: Collaborators
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.client_id and self.secret)
+
+    def site(self, origin: str | None) -> str:
+        return DEV if origin in self.dev_origins else PROD
+
+
+def _auth(request: Request) -> Auth:
+    return request.app.state.auth
+
+
+def current_account(
+    request: Request,
+    authorization: Annotated[str | None, Header()] = None,
+    origin: Annotated[str | None, Header()] = None,
+) -> Account:
+    """The signed-in account a request is from; 401 without a valid session for its site."""
+    auth = _auth(request)
+    scheme, _, token = (authorization or "").partition(" ")
+    account = (
+        read(auth.secret, token.strip())
+        if auth.secret and scheme.lower() == "bearer" and token.strip()
+        else None
+    )
+    if account is None:
+        raise HTTPException(401, "sign in first", headers={"WWW-Authenticate": "Bearer"})
+    if account.site != auth.site(origin):
+        raise HTTPException(401, "this session is for another site")
+    return account
+
+
+SignedIn = Annotated[Account, Depends(current_account)]
+
+
+class GoogleSignIn(BaseModel):
+    credential: str = Field(max_length=CREDENTIAL_MAX, repr=False)
+    nonce: str = Field(min_length=16, max_length=128)
+
+
+class Session(BaseModel):
+    token: str
+    expires_at: int
+    name: str
+    email: str
+    site: str
+
+
+router = APIRouter()
+
+
+@router.get("/auth/config")
+def config(request: Request) -> dict[str, str | None]:
+    """The Google client id the browser signs in with; null while sign-in isn't set up."""
+    auth = _auth(request)
+    return {"google_client_id": auth.client_id if auth.configured else None}
+
+
+@router.post("/auth/google")
+async def sign_in(
+    body: GoogleSignIn,
+    request: Request,
+    origin: Annotated[str | None, Header()] = None,
+) -> Session:
+    """Trades a Google ID token for a session (dev site: Annie's collaborators only)."""
+    auth = _auth(request)
+    if not auth.configured or auth.client_id is None or auth.secret is None:
+        raise HTTPException(503, "sign-in is not set up")
+    try:
+        identity = await verify_google(body.credential, auth.client_id, auth.keys, body.nonce)
+    except Unavailable as error:
+        raise HTTPException(503, "sign-in is unavailable") from error
+    except InvalidToken as error:
+        raise HTTPException(401, "not a valid Google sign-in") from error
+    site = auth.site(origin)
+    if site == DEV and not await auth.collaborators.allowed(body.credential):
+        raise HTTPException(403, DEV_ONLY)
+    token, expires = issue(auth.secret, Account(sub=identity.sub, site=site), auth.hours)
+    return Session(
+        token=token, expires_at=expires, name=identity.name, email=identity.email, site=site
+    )

@@ -7,7 +7,7 @@ Saving the game, the career stats that steer the story, and the acts the game is
 ## Requirements
 
 ### Requirement: Autosave
-The game SHALL save progress automatically, without the player signing up.
+The game SHALL save progress automatically, for the signed-in Google account (accounts spec), with a copy in the browser.
 
 #### Scenario: Closing and coming back
 - WHEN the player closes the browser and opens the game again

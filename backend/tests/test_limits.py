@@ -8,11 +8,12 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from accounts import settings as make_settings
+from accounts import signed_in
 from fastapi.testclient import TestClient
 
 from punland_api import dialogue_store, limits
 from punland_api.app import create_app
-from punland_api.config import Settings
 from punland_api.conversation import Conversation
 
 SAVE = {"version": 1, "room": "pub-interior"}
@@ -20,7 +21,7 @@ OPTIONS = ["I like your hat.", "Nice night for it.", "Is that a new door?"]
 
 
 def player() -> dict[str, str]:
-    return {"X-Player-Id": str(uuid.uuid4())}
+    return signed_in()
 
 
 class CountingModel:
@@ -107,7 +108,7 @@ def test_daily_counter_resets_and_is_bounded() -> None:
 
 
 def test_chat_turns_are_limited_per_client() -> None:
-    app = create_app(Settings(), model=CountingModel())
+    app = create_app(make_settings(), model=CountingModel())
     with TestClient(app) as client:
         me = player()
         body = {"character": "cop", "reply": None}
@@ -123,7 +124,7 @@ def test_chat_turns_are_limited_per_client() -> None:
 
 def test_a_refusal_carries_cors_headers_and_preflights_do_not_count() -> None:
     origin = {"Origin": "https://punland.interstellarai.net"}
-    with TestClient(create_app(Settings(), model=CountingModel())) as client:
+    with TestClient(create_app(make_settings(), model=CountingModel())) as client:
         preflight = {**origin, "Access-Control-Request-Method": "POST"}
         for _ in range(20):
             assert client.options("/dialogue/turn", headers=preflight).status_code == 200
@@ -136,7 +137,12 @@ def test_a_refusal_carries_cors_headers_and_preflights_do_not_count() -> None:
 
 
 def test_save_writes_and_reads_are_limited_per_client(tmp_path: Path) -> None:
-    settings = Settings(database_url=f"sqlite:///{tmp_path}/saves.db")
+    # The per-account limit is set out of the way: this is the per-address one.
+    settings = make_settings(
+        database_url=f"sqlite:///{tmp_path}/saves.db",
+        account_save_burst=100,
+        account_saves_per_minute=100,
+    )
     with TestClient(create_app(settings)) as client:
         me = player()
         puts = [client.put("/saves", headers=me, json=SAVE).status_code for _ in range(31)]
@@ -150,7 +156,7 @@ def test_save_writes_and_reads_are_limited_per_client(tmp_path: Path) -> None:
 
 def test_the_day_budget_falls_back_to_the_canned_line() -> None:
     model = CountingModel()
-    settings = Settings(daily_model_calls=3)
+    settings = make_settings(daily_model_calls=3)
     with TestClient(create_app(settings, model=model, rules=[])) as client:
         answers = [
             client.post(
@@ -166,7 +172,7 @@ def test_the_day_budget_falls_back_to_the_canned_line() -> None:
 
 def test_one_client_spends_only_its_share_of_the_budget() -> None:
     model = CountingModel()
-    settings = Settings(client_model_calls=2)
+    settings = make_settings(client_model_calls=2)
     app = create_app(settings, model=model, rules=[])
     body = {"character": "cop", "reply": None}
     with TestClient(app) as client:
@@ -199,7 +205,7 @@ def test_every_model_call_is_charged() -> None:
 
 @pytest.fixture
 def small(tmp_path: Path) -> Iterator[TestClient]:
-    settings = Settings(database_url=f"sqlite:///{tmp_path}/saves.db", max_saves=2)
+    settings = make_settings(database_url=f"sqlite:///{tmp_path}/saves.db", max_saves=2)
     with TestClient(create_app(settings, rules=[])) as client:
         yield client
 
@@ -218,7 +224,7 @@ def test_past_the_ceiling_new_players_are_refused_and_old_ones_keep_saving(
 
 
 def test_the_byte_ceiling_refuses_new_players(tmp_path: Path) -> None:
-    settings = Settings(database_url=f"sqlite:///{tmp_path}/saves.db", max_storage_bytes=100)
+    settings = make_settings(database_url=f"sqlite:///{tmp_path}/saves.db", max_storage_bytes=100)
     with TestClient(create_app(settings, rules=[])) as client:
         first = player()
         assert client.put("/saves", headers=first, json={"pad": "x" * 200}).status_code == 204
@@ -227,14 +233,14 @@ def test_the_byte_ceiling_refuses_new_players(tmp_path: Path) -> None:
 
 
 def test_one_client_starts_only_so_many_new_players_a_day(tmp_path: Path) -> None:
-    settings = Settings(database_url=f"sqlite:///{tmp_path}/saves.db")
+    settings = make_settings(database_url=f"sqlite:///{tmp_path}/saves.db")
     with TestClient(create_app(settings, rules=[])) as client:
         codes = [client.put("/saves", headers=player(), json=SAVE).status_code for _ in range(21)]
     assert codes[:20] == [204] * 20 and codes[20] == 429
 
 
 def test_past_the_ceiling_a_new_conversation_is_kept_in_memory(tmp_path: Path) -> None:
-    settings = Settings(database_url=f"sqlite:///{tmp_path}/saves.db", max_storage_bytes=1)
+    settings = make_settings(database_url=f"sqlite:///{tmp_path}/saves.db", max_storage_bytes=1)
     model = CountingModel()
     with TestClient(create_app(settings, model=model, rules=[])) as client:
         me = player()
