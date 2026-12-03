@@ -230,8 +230,10 @@ export function createDialoguePanel(
       (mine ? said : line).hidden = false;
       if (!mine) said.hidden = true;
     } else if (event.type === 'roomChanged') close();
-    else if (event.type === 'moved' && !scripted) {
-      // Walking is refused in a conversation; an effect that moves the player still ends it.
+    else if (event.type === 'moved' && !scripted && !panel.hidden) {
+      // Walking is refused in a conversation; an effect that moves the player still ends it. Not
+      // the step that walks up to the character: it comes with the conversation's start, the
+      // panel not open yet, and leaving then would end the conversation the rules just began.
       close();
       if (session.state.talking !== undefined) session.dispatch({ type: 'leave' });
     }

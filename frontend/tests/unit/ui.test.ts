@@ -534,6 +534,13 @@ describe('the DOM UI', () => {
       expect(field.closest('form')?.hidden).toBe(true);
     });
 
+    it('keeps the conversation the player walked up to open in the rules, not only on screen', () => {
+      // The step that arrives comes with the conversation's start: it must not end it.
+      const { game, panel } = talk();
+      expect(panel.hidden).toBe(false);
+      expect(game.state.talking).toBe('bartender');
+    });
+
     it('tells the session when the character sets off a trigger, and goes on talking', async () => {
       // Dialogue spec, "Objectives and triggers": the rules decide whether it may fire.
       const { game, panel, field } = talk();
@@ -553,7 +560,7 @@ describe('the DOM UI', () => {
       expect(field.closest('form')?.hidden).toBe(true);
     });
 
-    it('closes on Leave, on Escape and on walking away, dropping an answer still on its way', async () => {
+    it('closes on Leave and on Escape, not on walking away, dropping an answer still on its way', async () => {
       const { game, panel } = talk();
       panel.querySelector<HTMLButtonElement>('.dialogue-leave')!.click();
       expect(panel.hidden).toBe(true);
@@ -566,11 +573,13 @@ describe('the DOM UI', () => {
       panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       expect(panel.hidden).toBe(true);
 
+      // Walking away is refused while it is open (dialogue spec, "Leaving and failure").
       game.dispatch({ type: 'activate', hotspot: 'bartender' });
       game.dispatch({ type: 'tick', dtMs: 100 });
       game.dispatch({ type: 'walk', to: { x: 300, y: 580 } });
       game.dispatch({ type: 'tick', dtMs: 100 });
-      expect(panel.hidden).toBe(true);
+      expect(panel.hidden).toBe(false);
+      expect(game.state.talking).toBe('bartender');
     });
   });
 });
