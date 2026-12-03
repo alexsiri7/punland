@@ -9,6 +9,7 @@ import { apply, isPresent } from '../../src/rules';
 
 const content = loadContent();
 const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
+const leave: Command = { type: 'leave' };
 /** Takes a free map and has the cop mark The Three Crows on it: what the road up to the pub needs. */
 const markedMap: Command[] = [activate('map-stand'), { type: 'select', item: 'map' }, activate('cop')];
 
@@ -156,7 +157,8 @@ describe("the crows' conditions", () => {
   const shown = (state: GameState) => state.addedGoals;
 
   it('shows "Fix the guitar" when Sheryl Caw asks for it, and "Bring the working guitar" once it is fixed', () => {
-    const talked = play(inPub, [activate('sheryl-caw')]).state;
+    // Each talk opens a conversation, which takes the player's other input until they leave it (#249).
+    const talked = play(inPub, [activate('sheryl-caw'), leave]).state;
     expect(shown(talked)).toEqual(expect.arrayContaining(['convince-sheryl', 'convince-edgar', 'convince-russell', 'fix-guitar']));
     for (const id of ['working-guitar', 'own-song', 'lives-here']) expect(shown(talked)).not.toContain(id);
 
@@ -168,8 +170,8 @@ describe("the crows' conditions", () => {
   });
 
   it("shows each other crow's condition at that crow's first talk", () => {
-    const met = play(inPub, [activate('sheryl-caw')]).state;
-    const edgar = play(met, [activate('second-crow')]).state;
+    const met = play(inPub, [activate('sheryl-caw'), leave]).state;
+    const edgar = play(met, [activate('second-crow'), leave]).state;
     expect(shown(edgar)).toContain('own-song');
     expect(shown(edgar)).not.toContain('lives-here');
     const russell = play(edgar, [activate('third-crow')]).state;
