@@ -16,6 +16,39 @@ import { expect } from './fixtures';
 /** The story's content (authored in Annie), read as the game's files. */
 const contentFile = (path: string) =>
   JSON.parse(readFileSync(fileURLToPath(new URL(`../../src/content/${path}`, import.meta.url)), 'utf8'));
+/** The scene model of each of Tune Story's rooms, read from its file (null for a room the game hasn't). */
+const scenes = new Map<string, Glb | null>();
+
+function sceneOf(room: string): Glb | null {
+  if (!scenes.has(room)) {
+    const model = contentFile(`rooms/${room}.json`).model as string;
+    const registry = readJson(new URL('../../src/assets/models.json', import.meta.url)) as { models: Model[] };
+    const file = registry.models.find((m) => m.id === model)?.model3d.file;
+    scenes.set(room, file ? readGlb(new Uint8Array(readFileSync(new URL(`../../public/${file}`, import.meta.url)))) : null);
+  }
+  return scenes.get(room) ?? null;
+}
+
+/**
+ * A point of the scene of one of Tune Story's rooms, in scene pixels, written as that room writes
+ * its floor points: as it is in scene pixels, and in metres (#233) where cam_main sees the ground
+ * through it, to the centimetre, as the content was converted. For a fixture laid out on that room.
+ */
+export function asRoomWrites(room: string, pixel: { x: number; y: number }): { x: number; y: number } | { x: number; z: number } {
+  if (!inMetres(room)) return pixel;
+  const glb = sceneOf(room);
+  const converted = glb && toMetres(glb, pixel);
+  if (!converted) throw new Error(`can't put (${pixel.x}, ${pixel.y}) on ${room}'s ground`);
+  return converted.at;
+}
+
+/** A floor point as #game's data-moved and data-player write it: whole pixels, or metres to the centimetre. */
+export function mirrored(at: { x: number; y: number } | { x: number; z: number }): string {
+  if (!('z' in at)) return `${Math.round(at.x)},${Math.round(at.y)}`;
+  const cm = (n: number) => String(Math.round(n * 100) / 100);
+  return `${cm(at.x)},${cm(at.z)}`;
+}
+
 const items = contentFile('items.json');
 const coachStation = contentFile('rooms/coach-station.json');
 const musicShop = contentFile('rooms/music-shop.json');
@@ -382,39 +415,6 @@ export async function playerPosition(page: Page): Promise<{ x: number; y: number
   const [x, y] = value.split(',').map(Number);
   const room = (await game(page).getAttribute('data-scene')) ?? '';
   return inMetres(room) ? scenePoint(room, { x: x!, z: y! }) : { x: x!, y: y! };
-}
-
-/** The scene model of each of Tune Story's rooms, read from its file (null for a room the game hasn't). */
-const scenes = new Map<string, Glb | null>();
-
-function sceneOf(room: string): Glb | null {
-  if (!scenes.has(room)) {
-    const model = contentFile(`rooms/${room}.json`).model as string;
-    const registry = readJson(new URL('../../src/assets/models.json', import.meta.url)) as { models: Model[] };
-    const file = registry.models.find((m) => m.id === model)?.model3d.file;
-    scenes.set(room, file ? readGlb(new Uint8Array(readFileSync(new URL(`../../public/${file}`, import.meta.url)))) : null);
-  }
-  return scenes.get(room) ?? null;
-}
-
-/**
- * A point of the scene of one of Tune Story's rooms, in scene pixels, written as that room writes
- * its floor points: as it is in scene pixels, and in metres (#233) where cam_main sees the ground
- * through it, to the centimetre, as the content was converted. For a fixture laid out on that room.
- */
-export function asRoomWrites(room: string, pixel: { x: number; y: number }): { x: number; y: number } | { x: number; z: number } {
-  if (!inMetres(room)) return pixel;
-  const glb = sceneOf(room);
-  const converted = glb && toMetres(glb, pixel);
-  if (!converted) throw new Error(`can't put (${pixel.x}, ${pixel.y}) on ${room}'s ground`);
-  return converted.at;
-}
-
-/** A floor point as #game's data-moved and data-player write it: whole pixels, or metres to the centimetre. */
-export function mirrored(at: { x: number; y: number } | { x: number; z: number }): string {
-  if (!('z' in at)) return `${Math.round(at.x)},${Math.round(at.y)}`;
-  const cm = (n: number) => String(Math.round(n * 100) / 100);
-  return `${cm(at.x)},${cm(at.z)}`;
 }
 
 /** Whether Tune Story's room `room` writes its floor points in metres (#233); a room it hasn't is in scene pixels. */
