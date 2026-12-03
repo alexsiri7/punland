@@ -222,3 +222,12 @@ def test_requesty_sends_the_tools_and_reads_a_tool_call() -> None:
     )
     assert sent[0]["tools"] == [{"type": "function"}]
     assert sent[0]["tool_choice"] == "auto"
+
+
+def test_a_call_without_its_argument_is_the_one_trigger_offered(client_for) -> None:
+    # Haiku sometimes calls fire_trigger with {}: unambiguous while one trigger is offered.
+    empty = Reply(text=None, tool_calls=(ToolCall("call-1", "fire_trigger", "{}"),))
+    model = ToolModel(LINE, empty, FIRING)
+    client = client_for(model)
+    say(client, None, facts())
+    assert say(client, "Here's my guitar!", facts())["fired"] == "saw-broken-guitar"

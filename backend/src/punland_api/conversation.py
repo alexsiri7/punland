@@ -349,6 +349,7 @@ def fire_tool(offered: tuple[Trigger, ...]) -> dict[str, Any]:
                 "type": "object",
                 "properties": {"trigger": {"type": "string", "enum": [t.id for t in offered]}},
                 "required": ["trigger"],
+                "additionalProperties": False,
             },
         },
     }
@@ -364,6 +365,9 @@ def fired_trigger(reply: Reply, offered: tuple[Trigger, ...]) -> tuple[Trigger, 
         except ValueError:
             continue
         trigger_id = args.get("trigger") if isinstance(args, dict) else None
+        # The model sometimes calls the tool with no argument: with one trigger offered, that one.
+        if trigger_id is None and len(offered) == 1:
+            trigger_id = offered[0].id
         trigger = next((t for t in offered if t.id == trigger_id), None)
         if trigger is not None:
             return trigger, call
