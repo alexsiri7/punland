@@ -82,6 +82,8 @@ export interface Goal {
   goals?: Goal[];
   /** Not shown, nor its children, until an `addGoal` or `reachGoal` adds it. */
   hidden?: boolean;
+  /** Goals of the same act it opens once reached: each is added, as an `addGoal` would. */
+  opens?: GoalId[];
 }
 
 /** A goal in its act's tree, with the goals above it, top first. */

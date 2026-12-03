@@ -1126,6 +1126,24 @@ describe('goal trees', () => {
     expect(goalEvents(events)).toEqual([{ type: 'goalAdded', goal: 'crow-1' }]);
   });
 
+  // Requirement: Goals as a tree (progress spec). A goal reached opens the goals it names.
+  it('Reaching a goal that opens others', () => {
+    const c = given([{ reachGoal: 'crow-1' }], undefined, {
+      acts: (file) => {
+        const tree = structuredClone(star);
+        (tree.goals[0]!.goals![0] as { opens?: string[] }).opens = ['crow-2'];
+        file.acts[0].goals.push(tree);
+      },
+    });
+    const { state, events } = play(inPub({}, c), [activate('bar')], c);
+    expect(state.goals).toEqual(['crow-1']);
+    expect(state.addedGoals).toEqual(['star', 'crows', 'crow-1', 'crow-2']);
+    expect(goalEvents(events)).toEqual([
+      { type: 'goalReached', goal: 'crow-1' },
+      { type: 'goalAdded', goal: 'crow-2' },
+    ]);
+  });
+
   it('adds nothing for a goal already shown or of another act', () => {
     const effects = [{ addGoal: 'guitar' }, { addGoal: 'stage' }, { addGoal: 'gig' }];
     const { state, events } = look(effects, { addedGoals: ['star'] });

@@ -517,8 +517,8 @@ function changeStat(state: GameState, stat: string, by: number, events: GameEven
 /**
  * A goal of the current act, added first if it was hidden; a goal of another act, or one already
  * reached, does nothing. Each parent whose children are now all reached is reached too, child
- * first, upward. Once that chain settles, reaching the act's last top-level goal starts the first
- * next act whose conditions hold.
+ * first, upward. The goals each of them `opens` are then added. Once that settles, reaching the
+ * act's last top-level goal starts the first next act whose conditions hold.
  */
 function reachGoal(content: Content, state: GameState, goal: string, events: GameEvent[]): GameState {
   const placed = placedGoal(content, state, goal);
@@ -532,7 +532,12 @@ function reachGoal(content: Content, state: GameState, goal: string, events: Gam
     events.push({ type: 'goalReached', goal: parent.id, completedBy: child.id });
     child = parent;
   }
-  const reached = { ...state, goals, addedGoals: [...state.addedGoals, ...unadded(state, placed)] };
+  let reached: GameState = { ...state, goals, addedGoals: [...state.addedGoals, ...unadded(state, placed)] };
+  // What the goals just reached open, each added as an addGoal would, in the order they were reached.
+  for (const id of goals.slice(state.goals.length)) {
+    const opened = goalTree(actOf(content, state.act)).find((p) => p.goal.id === id)?.goal.opens ?? [];
+    for (const open of opened) reached = addGoal(content, reached, open, events);
+  }
   const act = actOf(content, state.act);
   if (!act.goals.every((g) => goals.includes(g.id))) return reached;
   const next = act.next?.find(({ when }) => allHold(content, reached, when));

@@ -271,11 +271,28 @@ function readActs(file: Field, known: Known): Act[] {
     const name = goal.get('name').text();
     const goals = goal.get('goals').optional((field) => field.list(readGoal));
     const hidden = goal.get('hidden').optional((field) => field.boolean());
-    return { id, name, ...(goals !== undefined && { goals }), ...(hidden !== undefined && { hidden }) };
+    const opens = goal.get('opens').optional((field) => field.list((entry) => entry.id('goal', known.goal)));
+    if (opens) actGoals.push({ field: goal.get('opens'), opens });
+    return {
+      id,
+      name,
+      ...(goals !== undefined && { goals }),
+      ...(hidden !== undefined && { hidden }),
+      ...(opens !== undefined && { opens }),
+    };
   };
+  /** Each goal's `opens` in the act being read: they must name goals of that same act. */
+  let actGoals: { field: Field; opens: GoalId[] }[] = [];
   const list = file.get('acts');
   const acts = list.list((act): Act => {
+    actGoals = [];
     const goals = act.get('goals').list(readGoal);
+    const inAct = new Set(goalTreeIds(act.get('goals')));
+    for (const { field, opens } of actGoals) {
+      opens.forEach((goal, i) => {
+        if (known.goal.has(goal) && !inAct.has(goal)) field.get(i).problem(`is a goal of another act: a goal opens goals of its own act`);
+      });
+    }
     if (Array.isArray(act.get('goals').value) && goals.length === 0) act.get('goals').problem('must list at least one goal');
     const next = act.get('next').optional((field) => {
       const entries = field.list((entry) => {

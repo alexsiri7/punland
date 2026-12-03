@@ -32,7 +32,12 @@ The game SHALL be divided into acts. Acts 1 to 3 SHALL be the same for every pla
 - THEN the last act that matches their decisions and stats starts
 
 ### Requirement: Goals as a tree
-An act's goals SHALL form a tree that grows during play: a goal MAY hold child goals, at any depth, and MAY be hidden until an effect adds it. Goal ids SHALL be unique across the game, nested ones included. A parent SHALL be reached the moment its last child is reached, hidden children included, and an act SHALL end when all its top-level goals are reached.
+An act's goals SHALL form a tree that grows during play: a goal MAY hold child goals, at any depth, and MAY be hidden until an effect adds it. Goal ids SHALL be unique across the game, nested ones included. A parent SHALL be reached the moment its last child is reached, hidden children included, and an act SHALL end when all its top-level goals are reached. A goal MAY name goals of its act that it opens: once it is reached, each of them is added.
+
+#### Scenario: Reaching a goal that opens others
+- GIVEN a hidden goal that a reached goal opens
+- WHEN that goal is reached
+- THEN the hidden goal is added and shown, as an effect adding it would
 
 #### Scenario: Adding a hidden goal
 - GIVEN a hidden goal whose parents are hidden too
