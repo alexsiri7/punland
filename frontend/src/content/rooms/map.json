@@ -32,7 +32,7 @@
   "hotspots": [
     {
       "id": "coach-station",
-      "name": "Coach station",
+      "name": "Map pin",
       "verb": "Go to",
       "target": {
         "entity": "map-pin",
@@ -58,7 +58,7 @@
     },
     {
       "id": "pub",
-      "name": "The Three Crows",
+      "name": "Map pin",
       "verb": "Go to",
       "target": {
         "entity": "map-pin",
@@ -89,7 +89,7 @@
     },
     {
       "id": "high-street",
-      "name": "High Street",
+      "name": "Map pin",
       "verb": "Go to",
       "target": {
         "entity": "map-pin",
@@ -120,7 +120,7 @@
     },
     {
       "id": "mayors-office",
-      "name": "Mayor's office",
+      "name": "Map pin",
       "verb": "Go to",
       "target": {
         "entity": "map-pin",

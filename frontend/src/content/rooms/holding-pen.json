@@ -91,7 +91,7 @@
     },
     {
       "id": "rival",
-      "name": "Dog",
+      "name": "Bark Anthony",
       "verb": "Look at",
       "target": {
         "entity": "rival",

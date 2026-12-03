@@ -63,7 +63,7 @@
     },
     {
       "id": "cop",
-      "name": "Beetroot cop",
+      "name": "Beet cop",
       "verb": "Talk to",
       "target": {
         "entity": "cop",
