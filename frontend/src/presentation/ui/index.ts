@@ -2,6 +2,7 @@ import type { Hotspot, Room } from '../../domain';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
 import { createDialoguePanel, type DialogueBackend } from './dialogue';
+import { createFullscreenToggle } from './fullscreen';
 import { createHotspotLayer } from './hotspots';
 import { createInventoryBar } from './inventory';
 import { createOverlay } from './overlay';
@@ -28,7 +29,8 @@ export interface Ui {
  * All of the game's text and controls, as DOM over the canvas (docs/ARCHITECTURE.md, section 5):
  * the UI bar, the career stats, the act's goals and the news of them, the inventory, the speech
  * line and the dialogue panel, which talks to `dialogue`, each following the session itself, and
- * the room's controls (its hotspot buttons and the world switcher) while the room is drawn. A new
+ * the room's controls (its hotspot buttons and the world switcher) while the room is drawn, and
+ * a full-screen button where the browser can put the page full screen. A new
  * part is created here and appended to the overlay's root. The overlay lines up with the
  * renderer's canvas. A phone held upright is asked to be turned sideways, over the whole
  * `container`. The name of the hotspot under the pointer goes to `on.hover`, and the player leaving a
@@ -48,12 +50,15 @@ export function mountUi(
   const speech = createSpeech(doc, session, renderer);
   const conversation = createDialoguePanel(doc, session, dialogue, on);
   const progress = createProgress(doc, session);
+  const fullscreen = createFullscreenToggle(doc);
   overlay.root.append(
     progress.goals,
     progress.news,
     bar.element,
     progress.stats,
     inventory.element,
+    // Under the speech line and the conversation panel, which cover it on a phone.
+    fullscreen.element,
     speech.element,
     conversation.element,
   );

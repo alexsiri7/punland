@@ -103,7 +103,8 @@ async function capture(browser, site, game, save) {
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const canvas = await page.locator('#game canvas').boundingBox();
     if (!canvas) throw new Error('the game has no canvas');
-    const png = await page.screenshot({ clip: canvas, type: 'png' });
+    // Without the full-screen button, which is the player's, not part of the room.
+    const png = await page.screenshot({ clip: canvas, type: 'png', style: '.fullscreen-toggle { visibility: hidden; }' });
     const buttons = await page
       .locator('#game .hotspots button[data-hotspot]')
       .evaluateAll((all) => all.map((b) => ({ id: b.dataset.hotspot, rect: b.getBoundingClientRect().toJSON() })));

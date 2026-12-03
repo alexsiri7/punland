@@ -82,6 +82,7 @@ frontend/
   src/presentation/     renderer.ts (the Renderer interface: SceneView, Pick, AnimationName; no engine imports),
                         theme.ts (design tokens from docs/design/STYLE.md), fonts.ts (self-hosted fonts), style.css,
                         layout.ts (the phone layouts' media queries, which the renderer and style.css's .ui.phone share),
+                        fullscreen.ts (full screen and the sideways lock: on the first tap on a touch screen, and ui/fullscreen.ts's button),
                         session.ts (the Session interface the UI sees)
   src/presentation/ui/  the DOM UI over the canvas: index.ts mountUi(container, session, renderer, on, dialogue), overlay.ts
                         (lines it up with the renderer's canvas), uiBar.ts (label, action line, hint), speech.ts, hotspots.ts,
