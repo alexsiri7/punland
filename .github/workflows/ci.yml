@@ -40,15 +40,15 @@ jobs:
   e2e:
     # End-to-end tests (Playwright, headless Chromium) against dist/ served with
     # the production _headers: fails on page errors, console errors or CSP
-    # violations. Split in three shards, each on its own runner (one worker
+    # violations. Split in four shards, each on its own runner (one worker
     # each: software WebGL starves parallel tests), to fit the time limit.
-    name: e2e (${{ matrix.shard }}/3)
+    name: e2e (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: frontend
@@ -64,7 +64,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
