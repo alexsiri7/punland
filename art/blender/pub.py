@@ -126,8 +126,9 @@ COLOURS = {
     "poster-violet": "#8A7FA8",
 }
 
-#: The room's sides, in pixels at the back wall: well past the edges of the view.
-LEFT, RIGHT = -300, 1580
+#: The room's sides, in pixels at the back wall: where its side walls stand, MARGIN (3 m) and a
+#: little past the edges of the view (lib/scene.py, Room.sides()).
+LEFT, RIGHT = -370, 1650
 #: How deep the bar is, from its front on the boards (the art's row 512) to its back.
 BAR_DEPTH = 0.55
 #: Where the two lamps hang: their depth, between the stage and the walk line.
@@ -531,6 +532,7 @@ def main() -> None:
     pub = Pub(room)
     pub.ground()
     pub.walls()
+    pub.shell()
     pub.ceiling()
     pub.window()
     pub.door()
@@ -840,6 +842,37 @@ class Pub:
             part_recess="moulding",
             part_field="wainscot-field",
         )
+
+    def shell(self) -> None:
+        """The rest of the closed set (#232): the side walls at LEFT and RIGHT and the plain front
+        wall behind the camera, in brick, with the floor and ceiling carried to them. The right
+        wall, which the close-ups at the bar look at, is dressed like the back wall's lower half:
+        wainscot, dado rail and skirting, the kitchen door, and two framed photos of past acts;
+        the left one gets the wainscot only."""
+        room, body, wall, top = self.room, self.body, self.wall, self.top
+        left, right = self.wx(LEFT), self.wx(RIGHT)
+        sides = room.sides(wall)
+        if left > sides[0] or right < sides[1]:
+            raise ValueError(f"the side walls {left:.2f}, {right:.2f} are inside {sides}")
+        room.shell(body, left, right, wall, top, "brick-dark", floor="boards", ceiling="ceiling")
+        parts = {
+            "wainscot": "wainscot",
+            "rail": "rail",
+            "skirting": "skirting",
+            "door-frame": "door-frame",
+            "door": "door",
+            "door-panel": "door-panel",
+            "handle": "brass",
+            "frame": "frame",
+            "picture": "photo",
+            "poster": "poster-red",
+            "poster-mark": "cream",
+        }
+        rail, skirting = self.y(384), self.y(460)
+        trim = {key: parts[key] for key in ("wainscot", "rail", "skirting")}
+        room.dress(body, left, wall, 1.0, trim, rail, skirting)
+        # The kitchen door, two photos of past acts either side of it and a gig poster.
+        room.dress(body, right, wall, -1.0, parts, rail, skirting, door=2.2, pictures=(0.6, 3.8), poster=5.2)
 
     def ceiling(self) -> None:
         """The planked dark timber ceiling, moulded wall plate beam, chamfered heavy joists

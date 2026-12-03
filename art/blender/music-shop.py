@@ -100,8 +100,10 @@ COLOURS = {
     "case-tweed": "#8A7558",
 }
 
-#: The room's sides, in pixels at the back wall: well past the edges of the view.
-LEFT, RIGHT = -300, 1580
+#: The room's left side, in pixels at the back wall: where its left wall stands, more than MARGIN
+#: (3 m) past the edge of the view (lib/scene.py, Room.sides()). Its right wall is the corner the
+#: art shows at 1254, carried on to the front of the room (MusicShop.shell()).
+LEFT, RIGHT = -440, 1580
 #: The top of the back wall, above the view. There is no ceiling: the renderer's key light
 #: shines down from above it, and a ceiling would throw the whole room into its shadow.
 TOP = -120
@@ -653,6 +655,7 @@ def main() -> None:
     shop = MusicShop(room)
     shop.ground()
     shop.walls()
+    shop.shell()
     shop.door()
     shop.guitars()
     shop.poster()
@@ -765,6 +768,39 @@ class MusicShop:
                 "doormat-trim",
                 UP,
             )
+
+    def shell(self) -> None:
+        """The rest of the closed set (#232): the left wall at LEFT, the right wall carried on from
+        the art's right-hand corner (behind its angled return) to the front, and the plain front
+        wall behind the camera, as high as the back wall, with the floor carried to them. There is
+        still no ceiling (TOP). The right wall, which the close-ups at the counter look at, gets
+        the back wall's wainscot, a stockroom door, two framed gig photos and a poster; the left
+        one the wainscot only."""
+        room, lens, body, wall = self.room, self.lens, self.body, self.wall
+        left = lens.at(LEFT, 480, wall).x
+        right = lens.at(1254, 480, wall).x + 0.6
+        if left > room.sides(wall)[0]:
+            raise ValueError(f"the left wall {left:.2f} is inside {room.sides(wall)}")
+        height = lens.at(640, TOP, wall).y
+        room.shell(body, left, right, wall, height, "wall", floor="boards")
+        rail, skirting = lens.at(640, 392, wall).y, lens.at(640, 469, wall).y
+        parts = {
+            "wainscot": "wainscot",
+            "rail": "rail",
+            "skirting": "skirting",
+            "door-frame": "door-frame",
+            "door": "green-door",
+            "door-panel": "door-panel",
+            "handle": "brass",
+            "frame": "mahogany",
+            "picture": "flyer-paper",
+            "poster": "poster",
+            "poster-mark": "sign-gold",
+        }
+        trim = {key: parts[key] for key in ("wainscot", "rail", "skirting")}
+        room.dress(body, left, wall, 1.0, trim, rail, skirting)
+        # Past the angled return wall, which stands on the first 2.8 m from the back corner.
+        room.dress(body, right, wall, -1.0, parts, rail, skirting, door=3.3, pictures=(4.9, 6.0), poster=7.2)
 
     def walls(self) -> None:
         """The dark blue back wall, stepped Victorian crown cornice and picture rail, vertical

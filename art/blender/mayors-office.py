@@ -101,8 +101,10 @@ COLOURS = {
     "book-ochre": "#C99A54",
 }
 
-#: Room horizontal span in metres at back wall (well past camera edges +/-5.16m).
-WALL_LEFT, WALL_RIGHT = -7.6, 7.6
+#: Room horizontal span in metres at back wall, where its side walls stand: more than MARGIN (3 m)
+#: past the camera's edges (+/-5.16 m; lib/scene.py, Room.sides()), so the left wall's shadow
+#: under the key light falls short of the view.
+WALL_LEFT, WALL_RIGHT = -8.6, 8.6
 #: Top of the back wall in metres (above visible ceiling cornice at ~3.75m). No ceiling mesh:
 #: the renderer's key light shines from above-left, so a ceiling would shadow the whole room.
 WALL_TOP = 4.65
@@ -639,6 +641,7 @@ def main() -> None:
     office = MayorsOffice(room)
     office.ground()
     office.walls()
+    office.shell()
     office.window()
     office.outside()
     office.door()
@@ -762,6 +765,36 @@ class MayorsOffice:
         rug.finish("rug")
 
     # --- Architectural walls, crown cornice, fluted pilasters, wainscoting & boiserie. ----------
+
+    def shell(self) -> None:
+        """The rest of the closed set (#232): the side walls at WALL_LEFT and WALL_RIGHT and the
+        plain front wall behind the camera, in plaster as high as the back wall, with the floor
+        carried to them; still no ceiling (WALL_TOP). The right wall, which the close-up on the
+        Mayor looks at, gets the wainscot, a door to the outer office, two framed civic notices and
+        a campaign poster; the left one the wainscot only."""
+        room, wall = self.room, self.wall
+        sides = room.sides(wall)
+        if WALL_LEFT > sides[0] or WALL_RIGHT < sides[1]:
+            raise ValueError(f"the side walls {WALL_LEFT}, {WALL_RIGHT} are inside {sides}")
+        body = self._begin()
+        room.shell(body, WALL_LEFT, WALL_RIGHT, wall, WALL_TOP, "wall", floor="boards")
+        parts = {
+            "wainscot": "wainscot",
+            "rail": "rail",
+            "skirting": "skirting",
+            "door-frame": "door-frame",
+            "door": "green-door",
+            "door-panel": "door-panel",
+            "handle": "brass",
+            "frame": "gilt",
+            "picture": "paper-warm",
+            "poster": "flag",
+            "poster-mark": "gilt",
+        }
+        trim = {key: parts[key] for key in ("wainscot", "rail", "skirting")}
+        room.dress(body, WALL_LEFT, wall, 1.0, trim, RAIL_Y, 0.165)
+        room.dress(body, WALL_RIGHT, wall, -1.0, parts, RAIL_Y, 0.165, door=2.2, pictures=(0.6, 3.8), poster=5.2)
+        body.finish("shell")
 
     def walls(self) -> None:
         """Back wall built in true 3D metres around the arched dusk window opening, split into
