@@ -25,8 +25,21 @@
           <p class="tagline">A young cat. A city of puns. One shot at the late slot.</p>
           <nav class="menu" aria-label="Main menu">
             <button type="button" id="continue" hidden>Continue</button>
-            <button type="button" id="new-game">New game</button>
+            <button type="button" id="new-game" hidden>New game</button>
+            <button type="button" id="sign-in" hidden>Sign in with Google</button>
           </nav>
+          <div id="import-offer" class="import-offer" role="group" aria-labelledby="import-title" hidden>
+            <p id="import-title">Bring the game you played here before into your Google account?</p>
+            <p id="import-note" hidden>It replaces the game saved in your account.</p>
+            <div class="menu">
+              <button type="button" id="import-yes">Bring it in</button>
+              <button type="button" id="import-no">Not now</button>
+            </div>
+          </div>
+          <p id="signed-in" class="signed-in" hidden>
+            <span id="signed-in-name"></span>
+            <button type="button" id="sign-out" class="link-button">Sign out</button>
+          </p>
           <div id="title-problem" class="title-problem" role="alert" hidden></div>
         </div>
       </section>

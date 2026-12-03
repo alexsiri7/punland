@@ -81,8 +81,10 @@ frontend/
                         validate.ts (validateAssets: the registry against the
                         content and the model files, with each room's hit_<node> nodes and floor points,
                         run in unit tests and as a bundle loads)
-  src/services/         api.ts (backend base URL + fetch helpers), save.ts (SaveStore: local + backend), dialogue.ts
-                        (BackendDialogue: POST /dialogue/turn), player.ts, storage.ts, bundle.ts (fetches a bundle's files)
+  src/services/         api.ts (backend base URL + fetch helpers), auth.ts (sign-in with Google: the redirect, the API's
+                        session, Authorization headers), save.ts (SaveStore: local per account + backend), dialogue.ts
+                        (BackendDialogue: POST /dialogue/turn), player.ts (the game from before sign-in, and importing it),
+                        storage.ts, bundle.ts (fetches a bundle's files)
   src/presentation/     renderer.ts (the Renderer interface: SceneView, Pick, AnimationName; no engine imports),
                         theme.ts (design tokens from docs/design/STYLE.md), fonts.ts (self-hosted fonts), style.css,
                         layout.ts (the phone layouts' media queries, which the renderer and style.css's .ui.phone share),
@@ -103,6 +105,8 @@ frontend/
                         checked; bundles live in public/bundles/<game>/, ARCHITECTURE.md section 3), game.ts (playGame: the SceneView from the
                         session, canvas clicks -> renderer.pick -> commands, frames -> tick, the UI and mirror),
                         renderers.ts (loads the 3D renderer as its own chunk, after the title screen), title.ts (Continue only when a save of this game exists; why a bundle is refused),
+                        signin.ts (the title screen's sign-in gate: nothing plays before it; the dev site's
+                        collaborators-only page; the offer to import the game from before sign-in),
                         animation.ts (animate: session events -> the clip each character plays, for renderer.play and the mirror),
                         session.ts (GameSession: the state, dispatch/subscribe, autosave on `saved`),
                         mirror.ts (data-scene/-world/-player/-hover/-say/-act/-player-animation/-cue on #game)
@@ -128,6 +132,8 @@ frontend/
 backend/
   src/punland_api/app.py     FastAPI app factory, CORS, /health
   src/punland_api/config.py  settings from env vars
+  src/punland_api/auth.py    sign-in with Google (ID token checked against Google's keys), the API's bearer sessions,
+                             the signed-in account a request is from; collaborators.py asks Annie who may use the dev site
   tests/                     pytest
 art/blender/            the Blender sources: <id>.py builds a model from scratch with bpy and exports its glb to
                         frontend/public/models/ (protagonist.py and opening.py so far), lib/ the helpers they share (rig.py: a
@@ -155,9 +161,14 @@ Acceptance tests come from the specs (issue #2 and later spec changes): one test
 ## Invariants
 
 - **Story is content data.** Rooms, hotspots, items, characters, puzzles and acts are data files, not code (progress spec, "Story as content"). Adding a puzzle must not need a code change. Art is a swappable placeholder file per room, and replacing it must not touch game logic.
+- **Sign-in to play** (accounts spec). Every save and chat turn is a signed-in Google account's, keyed by a UUID derived
+  from its `sub`, never its email. The browser goes to Google's OpenID Connect redirect (no Google script on the page,
+  so the CSP has no Google origin) and the API answers with its own bearer session. The dev site admits only Annie's
+  collaborators, asked of Annie. `GOOGLE_CLIENT_ID` and `PUNLAND_SESSION_SECRET` on Railway turn it on
+  (`scripts/setup-google-login.sh`). e2e tests play signed in from a session seeded in storage (`tests/e2e/fixtures.ts`).
 - **The model key stays on the server.** The browser never calls Requesty or Supabase directly; everything goes through the backend. No secrets in the repo, in `frontend/`, or in `VITE_*` variables, because anything in the frontend build is public.
 - **Secrets** come from env vars on Railway, managed in Doppler. Doppler has no free project slot left, so punland's secrets go in configs inside the existing `shared` project (for example `shared/prd_punland`), synced to Railway. A GitHub Actions workflow's own secrets (`annie-snapshots.yml`'s `ANNIE_API_TOKEN` and `ANNIE_PROJECT_ID`) are GitHub repository secrets instead, since Railway's env vars never reach Actions. `.env` files are gitignored and never committed.
-- **AI failures never break the game.** If the AI is unavailable or the per-player turn limit is reached, the character gives a canned in-character line and the conversation ends (dialogue spec).
+- **AI failures never break the game.** If the AI is unavailable or a turn limit or budget is reached, the character gives a canned in-character line; with its goal still open it offers one scripted reply that reaches it, otherwise the conversation ends (dialogue spec).
 - **CSP without `'unsafe-inline'`.** No inline `<script>`, `<style>`, `style="..."` or `on*=` handlers. Setting `element.style.x` from JS is fine. `connect-src` allows only `'self'` and the API origin. A new origin, or any other header change, needs a matching `frontend/public/_headers` edit, and that edit needs the owner's review.
 - **Only build output is served.** Cloudflare Pages serves `frontend/dist/`. Tests, docs and tooling never go into `frontend/public/`.
 - **CORS** on the backend allows the production site, `punland.pages.dev` and its preview subdomains (`config.py`), plus localhost outside production. Don't widen it to `*`.

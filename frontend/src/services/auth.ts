@@ -1,0 +1,222 @@
+// Sign-in with Google (accounts spec). Nothing is played before it.
+//
+// The page goes to Google's OpenID Connect sign-in (response_type=id_token) and Google sends it
+// back with the ID token in the fragment, so no Google script ever runs on this page and the CSP
+// needs no Google origin: it is a top-level navigation, and the token never reaches a server log.
+// The token, with the nonce this page made up for it, goes to the backend (POST /auth/google),
+// which checks it and answers with its own session, sent back as `Authorization: Bearer` on
+// every save and chat turn. The session is kept in localStorage; the Google token is not kept.
+//
+// The client id is the backend's (GET /auth/config), so it is set in one place, and null there
+// means sign-in isn't set up yet.
+
+import { apiBase } from './api';
+import { safeLocalStorage } from './storage';
+
+export const SESSION_KEY = 'punland.session.v1';
+/** Where the page was and what it asked Google, kept across the trip to Google and back. */
+export const PENDING_KEY = 'punland.signin.v1';
+export const GOOGLE_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
+
+export interface Session {
+  token: string;
+  /** Epoch seconds. */
+  expires_at: number;
+  name: string;
+  email: string;
+  site: 'prod' | 'dev';
+  /** An opaque id of the account, for keying what this browser keeps of it. */
+  account: string;
+}
+
+interface Pending {
+  state: string;
+  nonce: string;
+  /** The path, query and fragment to come back to (never the Annie token: that is stripped first). */
+  back: string;
+}
+
+export type SignInResult =
+  | { session: Session; fresh: boolean }
+  | { refused: 'dev-only' }
+  | { failed: string }
+  | null;
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
+function isSession(value: unknown): value is Session {
+  return (
+    isObject(value) &&
+    typeof value.token === 'string' &&
+    typeof value.expires_at === 'number' &&
+    typeof value.name === 'string' &&
+    typeof value.email === 'string' &&
+    (value.site === 'prod' || value.site === 'dev') &&
+    typeof value.account === 'string'
+  );
+}
+
+function sessionStore(): Storage | null {
+  try {
+    return globalThis.sessionStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function randomToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export interface AuthOptions {
+  base: string;
+  fetch: typeof globalThis.fetch;
+  storage: Storage | null;
+  pending: Storage | null;
+  now: () => number;
+}
+
+function defaults(options: Partial<AuthOptions>): AuthOptions {
+  return {
+    base: options.base ?? apiBase(),
+    fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
+    storage: options.storage === undefined ? safeLocalStorage() : options.storage,
+    pending: options.pending === undefined ? sessionStore() : options.pending,
+    now: options.now ?? (() => Date.now()),
+  };
+}
+
+/** The Google client id to sign in with; null while sign-in isn't set up. Throws when the backend can't be reached. */
+export async function googleClientId(options: Partial<AuthOptions> = {}): Promise<string | null> {
+  const { base, fetch } = defaults(options);
+  const res = await fetch(`${base}/auth/config`, { signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`auth config: ${res.status}`);
+  const body: unknown = await res.json();
+  const id = isObject(body) ? body.google_client_id : null;
+  return typeof id === 'string' && id !== '' ? id : null;
+}
+
+/** This browser's session, while it lasts (with a minute to spare). */
+export function currentSession(options: Partial<AuthOptions> = {}): Session | null {
+  const { storage, now } = defaults(options);
+  try {
+    const raw = storage?.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const session: unknown = JSON.parse(raw);
+    if (!isSession(session)) return null;
+    return session.expires_at * 1000 - 60_000 > now() ? session : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The headers that say who is playing: the session, if any. */
+export function authHeaders(options: Partial<AuthOptions> = {}): Record<string, string> {
+  const session = currentSession(options);
+  return session ? { Authorization: `Bearer ${session.token}` } : {};
+}
+
+/** Where Google signs this page in: the page's own address, which the OAuth client lists. */
+export function redirectUri(location: Location | URL): string {
+  return `${location.origin}/`;
+}
+
+/** Goes to Google to sign in; the page comes back to completeSignIn. */
+export function startSignIn(clientId: string, location: Location, options: Partial<AuthOptions> = {}): void {
+  const { pending } = defaults(options);
+  const state = randomToken();
+  const nonce = randomToken();
+  const back = `${location.pathname}${location.search}${location.hash}`;
+  try {
+    pending?.setItem(PENDING_KEY, JSON.stringify({ state, nonce, back } satisfies Pending));
+  } catch {
+    // Without sessionStorage the answer can't be checked against its state: completeSignIn refuses it.
+  }
+  const url = new URL(GOOGLE_AUTH);
+  url.search = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri(location),
+    response_type: 'id_token',
+    scope: 'openid email profile',
+    nonce,
+    state,
+    prompt: 'select_account',
+  }).toString();
+  location.assign(url.toString());
+}
+
+/**
+ * Finishes a sign-in when the page is Google's answer (#id_token=… or #error=…): strips it from
+ * the address at once, checks its state, and trades the token for a session. Null when the page
+ * isn't an answer. Never goes back to Google by itself, so a refusal can't loop.
+ */
+export async function completeSignIn(
+  location: Location,
+  history: History,
+  options: Partial<AuthOptions> = {},
+): Promise<SignInResult> {
+  const params = new URLSearchParams(location.hash.replace(/^#/, ''));
+  if (!params.has('id_token') && !params.has('error')) return null;
+  const opts = defaults(options);
+  let pending: Pending | null = null;
+  try {
+    const raw = opts.pending?.getItem(PENDING_KEY);
+    opts.pending?.removeItem(PENDING_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (isObject(parsed) && typeof parsed.state === 'string' && typeof parsed.nonce === 'string' && typeof parsed.back === 'string') {
+      pending = { state: parsed.state, nonce: parsed.nonce, back: parsed.back };
+    }
+  } catch {
+    pending = null;
+  }
+  // Back to where the page was (only a same-origin path), and the token out of the address.
+  const back = pending?.back.startsWith('/') && !pending.back.startsWith('//') ? pending.back : '/';
+  history.replaceState(null, '', back);
+
+  if (params.has('error')) return { failed: "Google didn't sign you in." };
+  const credential = params.get('id_token');
+  if (!pending || params.get('state') !== pending.state || !credential) {
+    return { failed: 'That sign-in had expired. Please sign in again.' };
+  }
+  try {
+    const res = await opts.fetch(`${opts.base}/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ credential, nonce: pending.nonce }),
+    });
+    if (res.status === 403) {
+      const body: unknown = await res.json().catch(() => null);
+      if (isObject(body) && body.detail === 'dev-collaborators-only') return { refused: 'dev-only' };
+    }
+    if (!res.ok) return { failed: "Signing in didn't work. Please try again." };
+    const session: unknown = await res.json();
+    if (!isSession(session)) return { failed: "Signing in didn't work. Please try again." };
+    try {
+      opts.storage?.setItem(SESSION_KEY, JSON.stringify(session));
+    } catch {
+      // Blocked storage: signed in for this page load only.
+    }
+    return { session, fresh: true };
+  } catch {
+    return { failed: "Couldn't reach the game's server. Please try again." };
+  }
+}
+
+/** Signs out: forgets the session and what this browser kept of the account's game. */
+export function signOut(options: Partial<AuthOptions> = {}): void {
+  const { storage } = defaults(options);
+  try {
+    // Expired or not: its account's copy goes too.
+    const session: unknown = JSON.parse(storage?.getItem(SESSION_KEY) ?? 'null');
+    storage?.removeItem(SESSION_KEY);
+    if (isSession(session)) storage?.removeItem(accountSaveKey(session.account));
+  } catch {
+    // ignore
+  }
+}
+
+/** Where this browser keeps its copy of an account's save. */
+export function accountSaveKey(account: string): string {
+  return `punland.save.v2.${account}`;
+}

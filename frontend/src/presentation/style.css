@@ -153,6 +153,47 @@ body {
   font-weight: 600;
 }
 
+/* Who is signed in, and the offer to bring a game from before sign-in into the account. */
+.signed-in {
+  margin: 1.5rem 0 0;
+  font-size: 0.875rem;
+  color: var(--muted-text);
+  overflow-wrap: anywhere;
+}
+
+.link-button {
+  font: inherit;
+  margin-left: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-button:hover,
+.link-button:focus-visible {
+  color: var(--sign-gold);
+  outline: none;
+}
+
+.import-offer {
+  margin-top: 1.5rem;
+  max-width: 24rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--ui-text);
+}
+
+.import-offer p {
+  margin: 0 0 0.75rem;
+}
+
+#import-note {
+  color: var(--muted-text);
+}
+
 .menu button:disabled {
   cursor: progress;
   color: var(--label-text);

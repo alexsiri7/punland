@@ -257,6 +257,8 @@ class Session(BaseModel):
     name: str
     email: str
     site: str
+    # An opaque id of the account (not the sub), for keying what the browser keeps of it.
+    account: str
 
 
 router = APIRouter()
@@ -288,7 +290,13 @@ async def sign_in(
     site = auth.site(origin)
     if site == DEV and not await auth.collaborators.allowed(body.credential):
         raise HTTPException(403, DEV_ONLY)
-    token, expires = issue(auth.secret, Account(sub=identity.sub, site=site), auth.hours)
+    account = Account(sub=identity.sub, site=site)
+    token, expires = issue(auth.secret, account, auth.hours)
     return Session(
-        token=token, expires_at=expires, name=identity.name, email=identity.email, site=site
+        token=token,
+        expires_at=expires,
+        name=identity.name,
+        email=identity.email,
+        site=site,
+        account=str(account.player()),
     )

@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 import { validateContent } from '../../src/content/validate';
-import { SAVE_KEY } from '../../src/services/save';
-import { expect, test } from './fixtures';
+import { expect, test, SAVE_KEY } from './fixtures';
 import {
   type Bundle,
   SUPPORTED_SCHEMA,

@@ -1,13 +1,13 @@
 // Saved-game storage behind a small interface, so the title screen only asks
 // "is there a save?" and "load it", and the game only says "save this".
 // The game autosaves through BackendSaveStore: a copy in this browser
-// (LocalSaveStore) and one behind the backend, keyed by the anonymous player
-// id (./player.ts). Continue takes whichever copy is newer, so the game
+// (LocalSaveStore, one per signed-in account) and one behind the backend, which
+// keys it by the signed-in account (the session in ./auth.ts). Continue takes whichever copy is newer, so the game
 // keeps saving and resuming while the backend is down.
 
 import { apiBase } from './api';
 import { isSaveGame, type SaveGame } from '../domain/save';
-import { playerId } from './player';
+import { authHeaders } from './auth';
 import { safeLocalStorage } from './storage';
 
 export interface SaveStore {
@@ -16,6 +16,7 @@ export interface SaveStore {
   clear(): Promise<void>;
 }
 
+/** The save as kept before sign-in existed; now only read, to offer it to the account (./auth.ts). */
 export const SAVE_KEY = 'punland.save.v1';
 
 /** `store`, stamping each save with the game it is made for. */
@@ -29,11 +30,14 @@ export function savesFor(game: string, store: SaveStore): SaveStore {
 
 /** Browser-local save. Unreadable or malformed data counts as "no save". */
 export class LocalSaveStore implements SaveStore {
-  constructor(private readonly storage: Storage | null = safeLocalStorage()) {}
+  constructor(
+    private readonly storage: Storage | null = safeLocalStorage(),
+    private readonly key: string = SAVE_KEY,
+  ) {}
 
   async load(): Promise<SaveGame | null> {
     try {
-      const raw = this.storage?.getItem(SAVE_KEY);
+      const raw = this.storage?.getItem(this.key);
       if (!raw) return null;
       const parsed: unknown = JSON.parse(raw);
       return isSaveGame(parsed) ? parsed : null;
@@ -44,7 +48,7 @@ export class LocalSaveStore implements SaveStore {
 
   async save(game: SaveGame): Promise<void> {
     try {
-      this.storage?.setItem(SAVE_KEY, JSON.stringify(game));
+      this.storage?.setItem(this.key, JSON.stringify(game));
     } catch {
       // Storage full or blocked (private mode): the game keeps running unsaved.
     }
@@ -52,7 +56,7 @@ export class LocalSaveStore implements SaveStore {
 
   async clear(): Promise<void> {
     try {
-      this.storage?.removeItem(SAVE_KEY);
+      this.storage?.removeItem(this.key);
     } catch {
       // ignore
     }
@@ -61,7 +65,8 @@ export class LocalSaveStore implements SaveStore {
 
 export interface BackendOptions {
   base: string;
-  player: string;
+  /** Who is saving: the session's Authorization header. */
+  headers: () => Record<string, string>;
   fetch: typeof globalThis.fetch;
   /** How long Continue waits for the backend before going with the local copy. */
   timeoutMs: number;
@@ -82,7 +87,7 @@ export class BackendSaveStore implements SaveStore {
   ) {
     this.options = {
       base: options.base ?? apiBase(),
-      player: options.player ?? playerId(),
+      headers: options.headers ?? (() => authHeaders()),
       fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
       timeoutMs: options.timeoutMs ?? 3000,
     };
@@ -108,7 +113,7 @@ export class BackendSaveStore implements SaveStore {
   private async remote(): Promise<SaveGame | null> {
     try {
       const res = await this.options.fetch(`${this.options.base}/saves`, {
-        headers: { 'X-Player-Id': this.options.player },
+        headers: this.options.headers(),
         signal: AbortSignal.timeout(this.options.timeoutMs),
       });
       if (res.status !== 200) return null;
@@ -121,7 +126,7 @@ export class BackendSaveStore implements SaveStore {
 
   /** Queues a write so the backend sees them in the order the game made them. */
   private send(method: 'PUT' | 'DELETE', body?: string): Promise<void> {
-    const headers: Record<string, string> = { 'X-Player-Id': this.options.player };
+    const headers: Record<string, string> = { ...this.options.headers() };
     const init: RequestInit = { method, headers };
     if (body !== undefined) {
       headers['Content-Type'] = 'application/json';

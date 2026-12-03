@@ -1,5 +1,4 @@
-import { SAVE_KEY } from '../../src/services/save';
-import { expect, test } from './fixtures';
+import { expect, test, SAVE_KEY } from './fixtures';
 
 test('opening the game shows the title screen with the working title and New game', async ({ page }) => {
   await page.goto('/');

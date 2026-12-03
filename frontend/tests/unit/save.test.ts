@@ -67,7 +67,7 @@ describe('BackendSaveStore', () => {
   const store = (local: SaveGame | null, answer: () => Promise<Response>) => {
     if (local) localStorage.setItem(SAVE_KEY, JSON.stringify(local));
     const fake = backend(answer);
-    return { ...fake, store: new BackendSaveStore(new LocalSaveStore(), { base: 'https://api', player: PLAYER, fetch: fake.fetch }) };
+    return { ...fake, store: new BackendSaveStore(new LocalSaveStore(), { base: 'https://api', headers: () => ({ Authorization: `Bearer ${PLAYER}` }), fetch: fake.fetch }) };
   };
 
   it('continues from the backend copy when it is newer', async () => {
@@ -102,7 +102,7 @@ describe('BackendSaveStore', () => {
     expect(JSON.parse(localStorage.getItem(SAVE_KEY)!)).toEqual(newer);
     await saved;
     expect(calls).toEqual([
-      { method: 'PUT', headers: { 'X-Player-Id': PLAYER, 'Content-Type': 'application/json' }, body: JSON.stringify(newer) },
+      { method: 'PUT', headers: { Authorization: `Bearer ${PLAYER}`, 'Content-Type': 'application/json' }, body: JSON.stringify(newer) },
     ]);
   });
 
@@ -117,7 +117,7 @@ describe('BackendSaveStore', () => {
   it('does not fail a save when the backend is down', async () => {
     const s = new BackendSaveStore(new LocalSaveStore(), {
       base: 'https://api',
-      player: PLAYER,
+      headers: () => ({ Authorization: `Bearer ${PLAYER}` }),
       fetch: () => Promise.reject(new TypeError('offline')),
     });
     await expect(s.save(newer)).resolves.toBeUndefined();

@@ -10,8 +10,7 @@ import type { DialogueTurn, SaveGame, World } from '../../src/domain';
 import { SUPPORTED_SCHEMA } from '../../src/content/manifest';
 import { PROTAGONIST } from '../../src/content/protagonist';
 
-import { SAVE_KEY } from '../../src/services/save';
-import { expect } from './fixtures';
+import { expect, SAVE_KEY } from './fixtures';
 
 /** The story's content (authored in Annie), read as the game's files. */
 const contentFile = (path: string) =>

@@ -10,7 +10,7 @@ export interface TitleScreenDeps {
 }
 
 /**
- * Wires the DOM title screen: New game always, Continue only when a saved game of this game
+ * Wires the DOM title screen, once the player is signed in (./signin.ts): New game always, Continue only when a saved game of this game
  * exists, in this browser or behind the backend. A save from another game is not continued,
  * and the title screen says so.
  */
@@ -33,6 +33,8 @@ export async function initTitleScreen(root: ParentNode, deps: TitleScreenDeps): 
 
   // Continue resumes the save that made it visible: a second read that failed would start a
   // new game, and its first autosave would overwrite the backend's copy.
+  // New game shows once the player is signed in and a game is offered (index.html hides it).
+  newGame.hidden = false;
   const saved = await deps.store.load();
   const save = saved && isSaveFor(saved, deps.game) ? saved : null;
   cont.hidden = save === null;

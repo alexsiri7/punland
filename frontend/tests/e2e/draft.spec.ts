@@ -1,6 +1,5 @@
 import { deflateRawSync } from 'node:zlib';
-import { SAVE_KEY } from '../../src/services/save';
-import { expect, test } from './fixtures';
+import { expect, test, SAVE_KEY } from './fixtures';
 import { bundleProblem, conversation, game, stubDialogue, tuneStoryBundle } from './play';
 
 // Acceptance tests for "Playing a draft" in openspec/specs/scenes/spec.md: Annie's Play button
