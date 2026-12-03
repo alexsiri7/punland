@@ -181,6 +181,14 @@ export const goal = (page: Page, name: string | RegExp): Locator =>
   page.getByRole('list', { name: 'Goals' }).getByRole('checkbox', { name });
 export const conversation = (page: Page): Locator => page.getByRole('dialog');
 
+/**
+ * Waits until the current act has reached `id`: read from #game's data-goals, as the panel ticks a
+ * reached goal only for a moment before it fades.
+ */
+export async function expectReached(page: Page, id: string): Promise<void> {
+  await expect(game(page)).toHaveAttribute('data-goals', new RegExp(`(^| )${id}( |$)`), { timeout: 15_000 });
+}
+
 /** The scene model of the room a new game starts in, the coach station, which the renderer draws it from (models spec). */
 export const startSceneModel = '/models/scenes/coach-station.glb';
 

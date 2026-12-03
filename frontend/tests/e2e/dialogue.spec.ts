@@ -7,6 +7,7 @@ import {
   conversation,
   enterPub,
   game,
+  expectReached,
   goal,
   inventoryItem,
   playerPosition,
@@ -106,7 +107,7 @@ test('Reaching the goal', async ({ page }) => {
   await expect(goal(page, content.livesHereGoal)).toHaveCount(0);
   await conversation(page).getByRole('button', { name: OPTIONS[0] }).click();
   await expect(conversation(page)).toContainText('Fine. Start Friday.');
-  await expect(goal(page, content.livesHereGoal)).toBeChecked();
+  await expectReached(page, 'convince-russell');
 });
 
 test('Talking to the beetroot cop', async ({ page }) => {
@@ -194,7 +195,8 @@ test('Talking to a crow', async ({ page }) => {
   for (const crow of [content.sherylCaw, content.secondCrow, content.thirdCrow]) {
     await clickHotspot(page, crow);
     await expect(conversation(page)).toHaveAccessibleName(crow);
-    if (crow === content.sherylCaw) await skipCrowsExplaining(page);
+    // Each crow's first talk is a cutscene: the first explains the three conditions, and each says what it wants.
+    await skipCrowsExplaining(page);
     await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
     await conversation(page).getByRole('button', { name: 'Leave' }).click();
     await expect(conversation(page)).toBeHidden();
@@ -261,7 +263,7 @@ test('Convincing the bartender', async ({ page }) => {
   await stubDialogue(page, (body) => (body.reply ? convinced : reply('')));
   await talkToBartender(page);
   await conversation(page).getByRole('button', { name: OPTIONS[0] }).click();
-  await expect(goal(page, content.livesHereGoal)).toBeChecked();
+  await expectReached(page, 'convince-russell');
   await expect(game(page)).toHaveAttribute('data-say', /vouch for you/i);
 });
 

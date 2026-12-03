@@ -109,8 +109,8 @@ describe('content validation', () => {
     {
       problem: 'an unknown item to use',
       file: PUB,
-      edit: (room) => (hotspot(room, 'sheryl-caw').interactions[2].item = 'kazoo'),
-      field: 'hotspots[2].interactions[2].item',
+      edit: (room) => (hotspot(room, 'sheryl-caw').interactions[3].item = 'kazoo'),
+      field: 'hotspots[2].interactions[3].item',
       message: /"kazoo" is not a known item/,
     },
     {

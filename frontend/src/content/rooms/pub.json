@@ -160,6 +160,9 @@
               "reachGoal": "lives-here"
             },
             {
+              "addGoal": "first-show"
+            },
+            {
               "say": "All three crows agree. My first show, at The Three Crows!"
             },
             {
@@ -329,8 +332,44 @@
               "addGoal": "convince-russell"
             },
             {
+              "addGoal": "fix-guitar"
+            },
+            {
+              "say": "And honey, nobody plays my stage on a broken guitar. Get it fixed, then bring it to me.",
+              "by": "sheryl-caw"
+            },
+            {
               "set": "crows-explained",
               "to": true
+            },
+            {
+              "set": "talked-sheryl-caw",
+              "to": true
+            },
+            {
+              "talk": "sheryl-caw"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "not": {
+                "flag": "talked-sheryl-caw"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "chat": "sheryl-caw"
+            },
+            {
+              "addGoal": "fix-guitar"
+            },
+            {
+              "say": "And honey, nobody plays my stage on a broken guitar. Get it fixed, then bring it to me.",
+              "by": "sheryl-caw"
             },
             {
               "set": "talked-sheryl-caw",
@@ -379,6 +418,9 @@
             },
             {
               "reachGoal": "working-guitar"
+            },
+            {
+              "addGoal": "first-show"
             },
             {
               "say": "All three crows agree. My first show, at The Three Crows!"
@@ -473,8 +515,44 @@
               "addGoal": "convince-russell"
             },
             {
+              "addGoal": "own-song"
+            },
+            {
+              "say": "As for me: bring me a song of your own. Not a cover. Yours.",
+              "by": "second-crow"
+            },
+            {
               "set": "crows-explained",
               "to": true
+            },
+            {
+              "set": "talked-second-crow",
+              "to": true
+            },
+            {
+              "talk": "second-crow"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "not": {
+                "flag": "talked-second-crow"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "chat": "second-crow"
+            },
+            {
+              "addGoal": "own-song"
+            },
+            {
+              "say": "As for me: bring me a song of your own. Not a cover. Yours.",
+              "by": "second-crow"
             },
             {
               "set": "talked-second-crow",
@@ -530,6 +608,9 @@
             },
             {
               "reachGoal": "own-song"
+            },
+            {
+              "addGoal": "first-show"
             },
             {
               "say": "All three crows agree. My first show, at The Three Crows!"
@@ -631,8 +712,44 @@
               "addGoal": "convince-russell"
             },
             {
+              "addGoal": "lives-here"
+            },
+            {
+              "say": "And I don't vouch for tourists. Prove you live here.",
+              "by": "third-crow"
+            },
+            {
               "set": "crows-explained",
               "to": true
+            },
+            {
+              "set": "talked-third-crow",
+              "to": true
+            },
+            {
+              "talk": "third-crow"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "not": {
+                "flag": "talked-third-crow"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "chat": "third-crow"
+            },
+            {
+              "addGoal": "lives-here"
+            },
+            {
+              "say": "And I don't vouch for tourists. Prove you live here.",
+              "by": "third-crow"
             },
             {
               "set": "talked-third-crow",

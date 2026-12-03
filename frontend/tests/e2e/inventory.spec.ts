@@ -6,6 +6,7 @@ import {
   content,
   continueGame,
   game,
+  expectReached,
   goal,
   goalNamed,
   hotspot,
@@ -60,7 +61,7 @@ test('A use that works', async ({ page }) => {
   // Sheryl Caw's goal, hidden until she explains it or it is reached.
   await expect(goal(page, goalNamed('working-guitar'))).toHaveCount(0);
   await useItemOn(page, content.guitar, content.sherylCaw);
-  await expect(goal(page, goalNamed('working-guitar'))).toBeChecked();
+  await expectReached(page, 'working-guitar');
 });
 
 test('Using an item on another item', async ({ page }) => {

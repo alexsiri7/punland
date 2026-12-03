@@ -140,3 +140,39 @@ describe('the map', () => {
     expect(apply(content, dreaming, useMap).state).toMatchObject({ room: 'dream', selected: 'map' });
   });
 });
+
+// Act 1's crows, on the real content: each crow's condition shows only once that crow asks for it,
+// and bringing Sheryl Caw the working guitar only once the guitar is fixed (its goal opens it).
+describe("the crows' conditions", () => {
+  const inPub: GameState = {
+    ...newGame(content),
+    room: 'pub',
+    at: { x: 600, y: 580 },
+    act: '1',
+    goals: ['arrival', 'go-crows'],
+    addedGoals: ['become-star', 'go-crows', 'play-crows'],
+    visited: ['coach-station', 'opening', 'pub'],
+  };
+  const shown = (state: GameState) => state.addedGoals;
+
+  it('shows "Fix the guitar" when Sheryl Caw asks for it, and "Bring the working guitar" once it is fixed', () => {
+    const talked = play(inPub, [activate('sheryl-caw')]).state;
+    expect(shown(talked)).toEqual(expect.arrayContaining(['convince-sheryl', 'convince-edgar', 'convince-russell', 'fix-guitar']));
+    for (const id of ['working-guitar', 'own-song', 'lives-here']) expect(shown(talked)).not.toContain(id);
+
+    const holding = { ...talked, inventory: { carried: ['broken-guitar', 'mane-string'], pickedUp: [] } };
+    const { state, events } = play(holding, [{ type: 'combine', item: 'mane-string', on: 'broken-guitar' }]);
+    expect(state.goals).toContain('fix-guitar');
+    expect(shown(state)).toContain('working-guitar');
+    expect(events.filter((e) => e.type === 'goalAdded')).toEqual([{ type: 'goalAdded', goal: 'working-guitar' }]);
+  });
+
+  it("shows each other crow's condition at that crow's first talk", () => {
+    const met = play(inPub, [activate('sheryl-caw')]).state;
+    const edgar = play(met, [activate('second-crow')]).state;
+    expect(shown(edgar)).toContain('own-song');
+    expect(shown(edgar)).not.toContain('lives-here');
+    const russell = play(edgar, [activate('third-crow')]).state;
+    expect(shown(russell)).toContain('lives-here');
+  });
+});
