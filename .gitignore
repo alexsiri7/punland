@@ -2,3 +2,6 @@ __pycache__/
 .DS_Store
 .env
 .env.*
+
+# Videos recorded by frontend/scripts/record-video.mjs (npm run video:intro / video:promo)
+/videos/

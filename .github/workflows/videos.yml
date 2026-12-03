@@ -1,0 +1,74 @@
+name: Videos
+
+# Records the intro (the coach up to the chat with the cop) and the promo (the montage of
+# frontend/scripts/video/promo.json) with frontend/scripts/record-video.mjs, and uploads each as an
+# artifact of the run (Actions -> this run -> Artifacts). It runs on main when the story's content
+# or how the game looks changes, and by hand (Run workflow). It is not a gate: no branch protection
+# asks for it, it never runs on pull requests, and a newer push cancels a run still recording.
+# CI's browser has no GPU, so frames are drawn in software: expect 15 to 40 minutes a video.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - frontend/src/content/**
+      - frontend/src/presentation/**
+      - frontend/src/app/**
+      - frontend/src/assets/**
+      - frontend/public/models/**
+      - frontend/public/textures/**
+      - frontend/public/title/**
+      - frontend/scripts/record-video.mjs
+      - frontend/scripts/video/**
+      - .github/workflows/videos.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: videos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    name: record ${{ matrix.video }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        video: [intro, promo]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg)
+      - run: npm run build
+      - name: Record ${{ matrix.video }}
+        run: npm run video:${{ matrix.video }} -- --no-build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ matrix.video }}-${{ github.sha }}
+          path: videos/${{ matrix.video }}.mp4
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: ${{ matrix.video }}-failure-${{ github.sha }}
+          path: videos/*-failed.png
+          retention-days: 7
+          if-no-files-found: ignore

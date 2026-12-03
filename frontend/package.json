@@ -10,7 +10,9 @@
     "preview": "npm run build && node tests/serve.mjs 4173",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "video:intro": "node scripts/record-video.mjs intro",
+    "video:promo": "node scripts/record-video.mjs promo"
   },
   "dependencies": {
     "@fontsource/bebas-neue": "^5.3.0",
