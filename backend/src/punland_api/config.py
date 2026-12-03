@@ -3,6 +3,8 @@
 import os
 from dataclasses import dataclass, field
 
+from .limits import CLOUDFLARE_RANGES
+
 # The production site, its Cloudflare Pages preview deployments (<hash>.punland.pages.dev and
 # <branch>.punland.pages.dev), and the dev site (the Pages project punland-dev, built from main).
 DEFAULT_ORIGINS = (
@@ -12,11 +14,20 @@ DEFAULT_ORIGINS = (
 )
 DEFAULT_ORIGIN_REGEX = r"https://[a-z0-9-]+\.punland\.pages\.dev"
 DEFAULT_DIALOGUE_MODEL = "anthropic/claude-haiku-5-5"
+DAILY_MODEL_CALLS = 1000
+CLIENT_MODEL_CALLS = 300
+MAX_SAVES = 10_000
+MAX_STORAGE_MB = 50
 LOCAL_ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173")
 
 
 def _split(value: str) -> tuple[str, ...]:
     return tuple(v.strip() for v in value.split(",") if v.strip())
+
+
+def _int(name: str, default: int) -> int:
+    value = os.environ.get(name, "").strip()
+    return int(value) if value else default
 
 
 @dataclass(frozen=True)
@@ -30,6 +41,17 @@ class Settings:
     # Postgres for saves, authenticating as the app's own role so unqualified table names
     # resolve to its schema (punland / punland_staging). Unset: /saves answers 503.
     database_url: str | None = None
+    # The header naming the address that connected to the platform's edge (Railway: X-Real-IP);
+    # None uses the socket address. See limits.py.
+    edge_header: str | None = None
+    cloudflare_ranges: tuple[str, ...] = CLOUDFLARE_RANGES
+    # AI dialogue: model calls per UTC day for everyone together, and for one client address.
+    daily_model_calls: int = DAILY_MODEL_CALLS
+    client_model_calls: int = CLIENT_MODEL_CALLS
+    # Stored games: at most this many players' saves, and this many bytes in the API's tables.
+    # Past either, new players are not stored (their game stays in the browser); existing ones are.
+    max_saves: int = MAX_SAVES
+    max_storage_bytes: int = MAX_STORAGE_MB * 1024 * 1024
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -43,4 +65,12 @@ class Settings:
             requesty_api_key=os.environ.get("REQUESTY_API_KEY") or None,
             dialogue_model=os.environ.get("PUNLAND_DIALOGUE_MODEL") or DEFAULT_DIALOGUE_MODEL,
             database_url=os.environ.get("DATABASE_URL") or None,
+            # Railway sets RAILWAY_ENVIRONMENT_ID in its containers, and X-Real-IP on every request.
+            edge_header="X-Real-IP" if os.environ.get("RAILWAY_ENVIRONMENT_ID") else None,
+            cloudflare_ranges=_split(os.environ.get("PUNLAND_CLOUDFLARE_RANGES", ""))
+            or CLOUDFLARE_RANGES,
+            daily_model_calls=_int("PUNLAND_DAILY_MODEL_CALLS", DAILY_MODEL_CALLS),
+            client_model_calls=_int("PUNLAND_CLIENT_MODEL_CALLS", CLIENT_MODEL_CALLS),
+            max_saves=_int("PUNLAND_MAX_SAVES", MAX_SAVES),
+            max_storage_bytes=_int("PUNLAND_MAX_STORAGE_MB", MAX_STORAGE_MB) * 1024 * 1024,
         )

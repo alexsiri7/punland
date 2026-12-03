@@ -1,0 +1,266 @@
+"""Per-client request limits, the daily model budget, and the API's response headers.
+
+A client is its IP address. Railway's edge gives the connecting address in X-Real-IP; when that
+address is one of Cloudflare's, the request came through Cloudflare and CF-Connecting-IP names
+the client. Off Railway (local runs, tests) the socket address is used. IPv6 clients are counted
+per /64, the block one connection usually has.
+
+Every map here is bounded (least recently used out first), so the API's memory stays flat
+however many clients or players it sees.
+"""
+
+import contextvars
+import datetime as dt
+import ipaddress
+import time
+from collections import OrderedDict
+from collections.abc import Awaitable, Callable, Iterable
+from dataclasses import dataclass
+from typing import Any
+
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+# https://www.cloudflare.com/ips/ (PUNLAND_CLOUDFLARE_RANGES replaces the list).
+CLOUDFLARE_RANGES = (
+    "173.245.48.0/20",
+    "103.21.244.0/22",
+    "103.22.200.0/22",
+    "103.31.4.0/22",
+    "141.101.64.0/18",
+    "108.162.192.0/18",
+    "190.93.240.0/20",
+    "188.114.96.0/20",
+    "197.234.240.0/22",
+    "198.41.128.0/17",
+    "162.158.0.0/15",
+    "104.16.0.0/13",
+    "104.24.0.0/14",
+    "172.64.0.0/13",
+    "131.0.72.0/22",
+    "2400:cb00::/32",
+    "2606:4700::/32",
+    "2803:f800::/32",
+    "2405:b500::/32",
+    "2405:8100::/32",
+    "2a06:98c0::/29",
+    "2c0f:f248::/32",
+)
+
+MAX_KEYS = 20_000
+
+Network = ipaddress.IPv4Network | ipaddress.IPv6Network
+
+
+def _today() -> dt.date:
+    return dt.datetime.now(dt.UTC).date()
+
+
+def _address(value: str | None) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    if not value:
+        return None
+    try:
+        address = ipaddress.ip_address(value.strip())
+    except ValueError:
+        return None
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        return address.ipv4_mapped
+    return address
+
+
+def _key(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> str:
+    if isinstance(address, ipaddress.IPv6Address):
+        return str(ipaddress.IPv6Network((address, 64), strict=False))
+    return str(address)
+
+
+class ClientAddress:
+    """Works out which client a request is from (see the module docstring)."""
+
+    def __init__(self, edge_header: str | None, cloudflare: Iterable[str] = CLOUDFLARE_RANGES):
+        self._edge_header = edge_header.lower() if edge_header else None
+        self._cloudflare: tuple[Network, ...] = tuple(
+            ipaddress.ip_network(r.strip(), strict=False) for r in cloudflare if r.strip()
+        )
+
+    def _via_cloudflare(self, address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+        return any(address.version == net.version and address in net for net in self._cloudflare)
+
+    def of(self, scope: Scope) -> str:
+        headers = {
+            k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])
+        }
+        peer = _address(headers.get(self._edge_header)) if self._edge_header else None
+        if peer is None:
+            client = scope.get("client")
+            peer = _address(client[0] if client else None)
+        if peer is None:
+            return "unknown"
+        if self._via_cloudflare(peer):
+            behind = _address(headers.get("cf-connecting-ip"))
+            if behind is not None:
+                return _key(behind)
+        return _key(peer)
+
+
+class RateLimiter:
+    """A token bucket per key: `burst` at once, refilled at `per_minute`."""
+
+    def __init__(
+        self,
+        burst: int,
+        per_minute: float,
+        max_keys: int = MAX_KEYS,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._burst = burst
+        self._rate = per_minute / 60
+        self._max_keys = max_keys
+        self._clock = clock
+        self._buckets: OrderedDict[str, tuple[float, float]] = OrderedDict()
+
+    def take(self, key: str) -> bool:
+        now = self._clock()
+        tokens, at = self._buckets.pop(key, (float(self._burst), now))
+        tokens = min(float(self._burst), tokens + (now - at) * self._rate)
+        allowed = tokens >= 1
+        self._buckets[key] = (tokens - 1 if allowed else tokens, now)
+        while len(self._buckets) > self._max_keys:
+            self._buckets.popitem(last=False)
+        return allowed
+
+
+class DailyCounter:
+    """At most `per_day` uses per key per UTC day."""
+
+    def __init__(
+        self,
+        per_day: int,
+        max_keys: int = MAX_KEYS,
+        today: Callable[[], dt.date] = _today,
+    ) -> None:
+        self._per_day = per_day
+        self._max_keys = max_keys
+        self._today = today
+        self._day: dt.date | None = None
+        self._used: OrderedDict[Any, int] = OrderedDict()
+
+    def take(self, key: Any = None) -> bool:
+        """Synchronous on purpose: check and increment can't interleave on the event loop."""
+        day = self._today()
+        if day != self._day:
+            self._day, self._used = day, OrderedDict()
+        used = self._used.pop(key, 0)
+        self._used[key] = used + 1 if used < self._per_day else used
+        while len(self._used) > self._max_keys:
+            self._used.popitem(last=False)
+        return used < self._per_day
+
+
+# The client of the request being handled, for charging model calls to it (set by RequestLimits).
+current_client: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "current_client", default=None
+)
+
+
+class BudgetSpent(Exception):
+    """The day's model calls are used up; the dialogue answers with its canned line."""
+
+
+class BudgetedModel:
+    """The dialogue model, with every call charged to the day's budget and to the client's.
+
+    Charging each call, not each turn, counts a turn that calls the model twice as two.
+    """
+
+    def __init__(
+        self,
+        model: Callable[..., Awaitable[Any]],
+        total: DailyCounter,
+        per_client: DailyCounter,
+    ) -> None:
+        self._model = model
+        self._total = total
+        self._per_client = per_client
+
+    async def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        client = current_client.get()
+        if client is not None and not self._per_client.take(client):
+            raise BudgetSpent("client")
+        if not self._total.take():
+            raise BudgetSpent("total")
+        return await self._model(*args, **kwargs)
+
+
+@dataclass(frozen=True)
+class Rule:
+    methods: frozenset[str]
+    path: str
+    limiter: RateLimiter
+
+
+class RequestLimits:
+    """ASGI middleware: refuses a client's requests to a limited route beyond its rate (429)."""
+
+    def __init__(self, app: ASGIApp, address: ClientAddress, rules: Iterable[Rule]) -> None:
+        self.app = app
+        self._address = address
+        self._rules = tuple(rules)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        client = self._address.of(scope)
+        token = current_client.set(client)
+        try:
+            for rule in self._rules:
+                if scope["method"] in rule.methods and scope["path"] == rule.path:
+                    if not rule.limiter.take(client):
+                        await _too_many(send)
+                        return
+            await self.app(scope, receive, send)
+        finally:
+            current_client.reset(token)
+
+
+async def _too_many(send: Send) -> None:
+    body = b'{"detail":"too many requests"}'
+    await send(
+        {
+            "type": "http.response.start",
+            "status": 429,
+            "headers": [
+                (b"content-type", b"application/json"),
+                (b"content-length", str(len(body)).encode()),
+                (b"retry-after", b"60"),
+            ],
+        }
+    )
+    await send({"type": "http.response.body", "body": body})
+
+
+SECURITY_HEADERS = (
+    (b"strict-transport-security", b"max-age=31536000"),
+    (b"x-content-type-options", b"nosniff"),
+)
+
+
+class SecurityHeaders:
+    """ASGI middleware: HSTS and nosniff on every response."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                names = {k.lower() for k, _ in message.get("headers", [])}
+                extra = [(k, v) for k, v in SECURITY_HEADERS if k not in names]
+                message = {**message, "headers": [*message.get("headers", []), *extra]}
+            await send(message)
+
+        await self.app(scope, receive, with_headers)

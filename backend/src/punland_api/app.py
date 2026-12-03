@@ -8,7 +8,7 @@ import sqlalchemy as sa
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import __version__, dialogue, dialogue_store, saves
+from . import __version__, dialogue, dialogue_store, limits, saves
 from .annie import AnnieSheets
 from .bundles import BundleSheets
 from .characters import load_characters
@@ -17,6 +17,18 @@ from .model import Model, model_from_settings
 
 logger = logging.getLogger(__name__)
 
+# New players' first saves one client address can make per UTC day.
+NEW_PLAYERS_PER_CLIENT = 20
+
+
+def default_rules() -> list[limits.Rule]:
+    """Requests one client address can make to each route: a burst, then so many a minute."""
+    return [
+        limits.Rule(frozenset({"POST"}), "/dialogue/turn", limits.RateLimiter(10, 10)),
+        limits.Rule(frozenset({"PUT", "DELETE"}), "/saves", limits.RateLimiter(30, 30)),
+        limits.Rule(frozenset({"GET"}), "/saves", limits.RateLimiter(30, 30)),
+    ]
+
 
 def create_app(
     settings: Settings | None = None,
@@ -24,8 +36,10 @@ def create_app(
     allowance: dialogue_store.TurnAllowance | None = None,
     bundles: BundleSheets | None = None,
     annie: AnnieSheets | None = None,
+    rules: list[limits.Rule] | None = None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
+    quota = saves.StorageQuota(settings.max_saves, settings.max_storage_bytes)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -52,6 +66,15 @@ def create_app(
         redoc_url=None,
         openapi_url=None if settings.environment == "production" else "/openapi.json",
     )
+    app.state.storage_quota = quota
+    app.state.new_players = limits.DailyCounter(NEW_PLAYERS_PER_CLIENT)
+    # Added before CORS, so CORS wraps it: a refusal still carries the CORS headers, and
+    # preflights are answered before they count.
+    app.add_middleware(
+        limits.RequestLimits,
+        address=limits.ClientAddress(settings.edge_header, settings.cloudflare_ranges),
+        rules=default_rules() if rules is None else rules,
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.cors_origins),
@@ -60,6 +83,7 @@ def create_app(
         allow_headers=["Content-Type", "X-Player-Id"],
         max_age=600,
     )
+    app.add_middleware(limits.SecurityHeaders)
 
     @app.get("/health")
     async def health() -> dict[str, str]:
@@ -69,9 +93,15 @@ def create_app(
     app.include_router(saves.router)
     app.include_router(
         dialogue.router(
-            model or model_from_settings(settings),
+            limits.BudgetedModel(
+                model or model_from_settings(settings),
+                total=limits.DailyCounter(settings.daily_model_calls),
+                per_client=limits.DailyCounter(settings.client_model_calls),
+            ),
             load_characters(),
-            dialogue_store.DialogueStore(lambda: getattr(app.state, "saves_engine", None)),
+            dialogue_store.DialogueStore(
+                lambda: getattr(app.state, "saves_engine", None), quota=quota
+            ),
             allowance or dialogue_store.TurnAllowance(),
             bundles or BundleSheets(),
             annie or AnnieSheets(),
