@@ -112,7 +112,7 @@ describe('character animation', () => {
     expect(played()).toEqual(['walk', 'talk']);
   });
 
-  it('has a character talk in a conversation with them, until the player walks away', async () => {
+  it('has a character talk in a conversation with them, walking away refused meanwhile', async () => {
     game.dispatch({ type: 'activate', hotspot: 'door' });
     await walk();
     game.dispatch({ type: 'activate', hotspot: 'bartender' });
@@ -121,7 +121,7 @@ describe('character animation', () => {
     game.dispatch({ type: 'walk', to: { x: 600, y: 585 } });
     renderer.step(100);
     await vi.advanceTimersByTimeAsync(0);
-    expect(played('bartender')).toEqual(['talk', 'idle']);
+    expect(played('bartender')).toEqual(['talk']);
   });
 
   it('has a character stop talking when the player leaves the conversation', async () => {

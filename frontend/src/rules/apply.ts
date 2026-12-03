@@ -5,6 +5,7 @@ import {
   type Condition,
   type Content,
   type Effect,
+  firedKey,
   type FloorPoint,
   footprint,
   type GameEvent,
@@ -26,6 +27,7 @@ import {
   type Room,
   type Speaker,
   speechMs,
+  type Trigger,
   type World,
 } from '../domain';
 
@@ -157,6 +159,12 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const reaction = character?.onGoal?.find(({ when }) => allHold(content, state, when));
       return reaction ? runEffects(content, state, exchange(reaction.effects), null, events) : state;
     }
+    case 'trigger': {
+      // Only the character being talked to, with a trigger of its own that may fire now: the model is never taken on trust.
+      if (state.talking !== command.character) return state;
+      const trigger = triggerOf(content, state, command.character, command.trigger);
+      return trigger ? fire(content, state, command.character, trigger, false, events) : state;
+    }
     case 'leave':
       return endTalk(state);
     default:
@@ -250,12 +258,53 @@ function interact(
     (item === null ? interaction.item === undefined : interaction.verb === 'use' && interaction.item === item) &&
     allHold(content, state, interaction.when);
   const interaction = hotspot.interactions.find(matches);
+  if (!interaction && item !== null && 'entity' in hotspot.target) {
+    // Without the AI, the item a character's trigger names fires it (dialogue spec, "Objectives and triggers").
+    const character = hotspot.target.entity;
+    const triggers = Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined;
+    const trigger = triggers?.find((t) => t.useItem === item && triggerOf(content, state, character, t.id));
+    if (trigger) {
+      events.push({ type: 'used', item, hotspot: hotspot.id });
+      return fire(content, state, character, trigger, true, events);
+    }
+  }
   if (!interaction) {
     const noUse = item === null ? undefined : content.items[item]?.noUse;
     return noUse === undefined ? state : say(state, noUse, 'player', events);
   }
   if (item !== null) events.push({ type: 'used', item, hotspot: hotspot.id });
   return runEffects(content, state, exchange(interaction.effects), hotspot, events);
+}
+
+/**
+ * The character's trigger, if it may fire now: it is the character's, all its conditions hold and
+ * it has not fired before in this game.
+ */
+export function triggerOf(content: Content, state: GameState, character: string, id: string): Trigger | undefined {
+  const triggers = Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined;
+  const trigger = triggers?.find((t) => t.id === id);
+  if (!trigger || state.fired.includes(firedKey(character, id))) return undefined;
+  return allHold(content, state, trigger.when) ? trigger : undefined;
+}
+
+/**
+ * A trigger fires: it is kept as fired, and the effects of its first reaction whose conditions
+ * hold run. `say` when it fires without a conversation, the character saying its line first; in
+ * one, the model has said it already.
+ */
+function fire(
+  content: Content,
+  state: GameState,
+  character: string,
+  trigger: Trigger,
+  say: boolean,
+  events: GameEvent[],
+): GameState {
+  events.push({ type: 'triggerFired', character, trigger: trigger.id });
+  const fired = { ...state, fired: [...state.fired, firedKey(character, trigger.id)] };
+  const reaction = trigger.onFire.find(({ when }) => allHold(content, fired, when));
+  const line: Effect[] = say && trigger.line !== undefined ? [{ say: trigger.line, by: character as CharacterId }] : [];
+  return runEffects(content, fired, exchange([...line, ...(reaction?.effects ?? [])]), null, events);
 }
 
 /** A carried item used on its own: its first `onUse` reaction that holds, or else it is selected. */

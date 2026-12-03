@@ -44,6 +44,8 @@ export interface GameState {
   addedGoals: string[];
   /** The rooms the player has been in. */
   visited: string[];
+  /** The characters' triggers that have fired, as `<character>/<trigger>` (domain/content.ts firedKey). */
+  fired: string[];
   /** Where `move` effects left placed entities, by `<room>/<hotspot>`; the rest stand where their hotspot puts them. */
   placed: Record<string, FloorPoint>;
   /** The player is out of the scene, between a cutscene's `hide` and `show`; not saved. */
@@ -86,6 +88,7 @@ export function newGame(content: Content): GameState {
     goals: [],
     addedGoals: [],
     visited: [content.start.room],
+    fired: [],
     placed: {},
     hidden: false,
     back: null,

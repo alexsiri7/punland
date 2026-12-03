@@ -25,6 +25,12 @@ export type Command =
   | { type: 'tick'; dtMs: number }
   /** From the dialogue panel, when a reply reaches the conversation's goal. */
   | { type: 'dialogueResult'; character: string; goalReached: boolean }
+  /**
+   * From the dialogue panel: the character the player is talking to set off one of its triggers
+   * (dialogue spec, "Objectives and triggers"). The rules run it only if it is the character's,
+   * its conditions hold and it has not fired before.
+   */
+  | { type: 'trigger'; character: string; trigger: string }
   /** From the dialogue panel: the player leaves the conversation (Leave or Escape), or the character ended it. */
   | { type: 'leave' }
   /**
@@ -78,6 +84,8 @@ export type GameEvent =
   | { type: 'goalReached'; goal: string; completedBy?: string }
   /** An `addGoal` showed the goal, with any hidden goals above it. */
   | { type: 'goalAdded'; goal: string }
+  /** A character's trigger fired: its reactions ran. */
+  | { type: 'triggerFired'; character: string; trigger: string }
   /** The current act ended and this one started, with none of its goals reached or added. */
   | { type: 'actStarted'; act: string }
   /** State worth persisting changed. */

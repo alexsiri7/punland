@@ -132,6 +132,55 @@ export interface Character extends Entity {
    * whose conditions hold run. No `goTo`, `goBack`, `pickUp` or `talk`: those go only in a hotspot's interactions.
    */
   onGoal?: Reaction[];
+  /**
+   * What the player is trying to do, as the character is told it in a conversation (dialogue
+   * spec, "Objectives and triggers"), e.g. "get a slot to play on your stage". For the backend.
+   */
+  playerObjective?: string;
+  /**
+   * The character's improv instructions by situation: each is told to the character while all its
+   * conditions hold, so the conversation changes as the story does. For the backend.
+   */
+  briefs?: Brief[];
+  /** What the character may set off in a conversation, once each. */
+  triggers?: Trigger[];
+}
+
+/** An improv instruction a character is given while every condition in `when` holds. */
+export interface Brief {
+  when?: Condition[];
+  text: string;
+}
+
+/**
+ * Something a character sets off in a conversation when it judges `condition` met (dialogue
+ * spec, "Objectives and triggers"): the backend offers the model the triggers whose `when` holds,
+ * and the rules check a fired one again before its reactions run. Each fires once a game.
+ */
+export interface Trigger {
+  /** Unique among the character's triggers. */
+  id: string;
+  /** In plain words, what the character judges in the conversation, e.g. "the cat has shown you his guitar and it is broken". */
+  condition: string;
+  /** The engine's own conditions: the trigger is offered, and may fire, only while they all hold. */
+  when?: Condition[];
+  /**
+   * When it fires, the effects of the first reaction whose conditions hold run. No `goTo`,
+   * `goBack`, `pickUp` or `talk`, as in `onGoal`.
+   */
+  onFire: Reaction[];
+  /** What the character says as it fires, in its own words in a conversation, as written when it fires without one. */
+  line?: string;
+  /**
+   * The way forward without the AI: using this item on the character fires the trigger too, the
+   * character saying `line`, when none of its hotspot's own interactions takes the item.
+   */
+  useItem?: ItemId;
+}
+
+/** How a fired trigger is kept in `GameState.fired`: `<character>/<trigger>`. */
+export function firedKey(character: string, trigger: string): string {
+  return `${character}/${trigger}`;
 }
 
 /** A reusable prop, e.g. the Song Master's flyer. */

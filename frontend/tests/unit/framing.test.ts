@@ -74,13 +74,14 @@ describe('close-ups', () => {
     expect(closeUps()).toEqual(['bartender', null]);
   });
 
-  it('ends a conversation close-up when the player walks away', async () => {
+  it('keeps a conversation close-up while the player tries to walk away', async () => {
     await start({ ...newGame(content), room: 'pub' });
     game.dispatch({ type: 'activate', hotspot: 'bartender' });
     await walk();
     game.dispatch({ type: 'walk', to: { x: 600, y: 585 } });
     renderer.step(100);
-    expect(closeUps()).toEqual(['bartender', null]);
+    // Walking is refused while the conversation is open (dialogue spec, "Leaving and failure").
+    expect(closeUps()).toEqual(['bartender']);
   });
 
   it('holds while a character and the player trade lines in a cutscene, then goes back to the room', async () => {

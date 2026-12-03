@@ -65,6 +65,7 @@ describe('newGame', () => {
       goals: [],
       addedGoals: [],
       visited: ['street'],
+      fired: [],
       placed: {},
       hidden: false,
       back: null,

@@ -14,10 +14,10 @@ export interface Manifest {
 
 /**
  * The schema version of bundle files this engine plays: any minor of this major. Minor 4 added
- * `zoom`, 5 `chat`, 6 rooms in metres with a camera that follows the player (#233), and 7 `hold`
- * and `putAway`.
+ * `zoom`, 5 `chat`, 6 rooms in metres with a camera that follows the player (#233), 7 `hold`
+ * and `putAway`, and 8 characters' objectives, briefs and triggers.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 7 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 8 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

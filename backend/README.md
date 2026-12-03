@@ -52,7 +52,12 @@ conversations.
 
 `POST /dialogue/turn` (signed in, body `{"game", "character", "reply", "carrying"}`,
 `game` the id of the bundle game being played, absent or null for Tune Story, `reply`
-null to start, `carrying` the item ids the cat carries, for the character's `must_say` lines) answers `{"line", "options": [{"text", "reaches_goal"}], "goal_reached", "ended"}`.
+null to start, `carrying` the item ids the cat carries, for the character's `must_say` lines) answers `{"line", "options": [{"text", "reaches_goal"}], "goal_reached", "ended"}`, plus `"fired"`
+when the character set off one of its triggers (dialogue spec, "Objectives and triggers"). A sheet's
+`triggers` (id, plain-words `condition`, engine `when`, `line`) whose `when` holds for the turn's
+`state` and that are not in its `fired` are offered to the model as the `fire_trigger` tool; a call
+of it is followed by a second call (`tool_choice: none`) for the line. The game checks a fired
+trigger again before running its effects, which only the game's content holds.
 Tune Story's character sheets are content data in `src/punland_api/content/characters/<id>.json`.
 Another game's are the `characters/<id>.json` its bundle's manifest lists, read from
 `https://punland.interstellarai.net/bundles/<game>/` and kept for 5 minutes (`bundles.py`).
@@ -96,5 +101,6 @@ it is the socket address. IPv6 addresses count per /64.
   is at most `PUNLAND_LINE_MAX_CHARS` (280), cut at its last full sentence; each model call is sent
   the last `PUNLAND_HISTORY_EXCHANGES` (10) exchanges of the conversation; and the model is asked
   for at most `PUNLAND_DIALOGUE_MAX_TOKENS` (300) tokens, which covers the line, three suggested
-  replies and the JSON around them. The game's reply box stops at 300 characters whatever the
+  replies and the JSON around them; a call that offers a character's triggers gets
+  `PUNLAND_TRIGGER_MAX_TOKENS` (1024), room for Haiku 5.5's own thinking before its answer. The game's reply box stops at 300 characters whatever the
   backend's setting, so a lower `PUNLAND_REPLY_MAX_CHARS` refuses some typed replies.

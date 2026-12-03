@@ -138,7 +138,8 @@ test('Talking to the beetroot cop', async ({ page }) => {
   await clickHotspot(page, content.cop);
   await expect(conversation(page)).toBeVisible();
   await expect.poll(() => asked).toHaveLength(2);
-  expect(asked).toEqual([
+  // Also the goals shown, the triggers fired and the story in words (dialogue spec, "The game in words").
+  expect(asked).toMatchObject([
     {
       game: null,
       character: 'cop',
@@ -171,6 +172,8 @@ test('Talking to the beetroot cop', async ({ page }) => {
         stats: { followers: 0, instruments: 1, musicians: 0, practice: 0 },
         visited: ['coach-station'],
         world: 'street',
+        fired: [],
+        story: { carrying: ['Broken guitar', 'Map'] },
       },
     },
   ]);
