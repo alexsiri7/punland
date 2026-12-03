@@ -58,6 +58,6 @@ export class GameSession {
 
   /** Saves the state now, stamped with the time: the rules read no clock. */
   save(): void {
-    void this.store.save({ ...toSave(this.current), savedAt: this.now().toISOString() });
+    void this.store.save({ ...toSave(this.current, this.content), savedAt: this.now().toISOString() });
   }
 }

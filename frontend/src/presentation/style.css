@@ -31,8 +31,16 @@ body {
   font-weight: 400;
 }
 
+/*
+ * The whole visible screen, not the larger one a phone's browser lays out behind its bars
+ * (100dvh), and inside the notch and the home bar when the page is laid out under them
+ * (index.html's viewport-fit=cover; the insets are 0 elsewhere).
+ */
 #app {
   height: 100%;
+  height: 100dvh;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
 }
 
 /* Title screen: the opening room as a full-bleed poster, the menu on a UI-ground panel. */
@@ -226,6 +234,50 @@ body {
 /* Taps and drags on the room are the game's: no double-tap zoom, no panning. */
 .game canvas {
   touch-action: none;
+}
+
+/* The full-screen button (ui/fullscreen.ts): at the scene's top right, out of the UI bar's way. */
+.fullscreen-toggle {
+  position: absolute;
+  top: calc(16px * var(--s));
+  right: calc(16px * var(--s));
+  width: calc(36px * var(--s));
+  height: calc(36px * var(--s));
+  padding: calc(7px * var(--s));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(6px * var(--s));
+  background: rgb(28 29 34 / 0.72);
+  color: var(--muted-text);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.fullscreen-toggle[hidden] {
+  display: none;
+}
+
+.fullscreen-toggle svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fullscreen-toggle:hover,
+.fullscreen-toggle:focus-visible {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+}
+
+.fullscreen-toggle:focus-visible {
+  outline: 2px dashed var(--sign-gold);
+  outline-offset: 2px;
 }
 
 /* A phone held upright (ui/turn.ts): over the whole game, which waits under it. */
@@ -732,7 +784,8 @@ body {
 
 .ui.phone .ui-bar p {
   left: 12px;
-  right: 12px;
+  /* Clear of the full-screen button at the strip's right end. */
+  right: 60px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -764,6 +817,16 @@ body {
   height: 44px;
   padding: 0;
   gap: 6px;
+}
+
+.ui.phone .fullscreen-toggle {
+  /* The world switcher has the top right: at the right end of the strip over the scene's foot. */
+  top: calc(var(--canvas-height) - var(--phone-bar) + 4px);
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: 8px;
 }
 
 .ui.phone .worlds button {

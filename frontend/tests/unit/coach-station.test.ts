@@ -148,7 +148,8 @@ describe("the crows' conditions", () => {
   const inPub: GameState = {
     ...newGame(content),
     room: 'pub',
-    at: { x: 600, y: 580 },
+    // The pub's own start, in whatever units its floor is in (#233).
+    at: { ...content.rooms.pub!.start },
     act: '1',
     goals: ['arrival', 'go-crows'],
     addedGoals: ['become-star', 'go-crows', 'play-crows'],

@@ -1,8 +1,26 @@
 import { type Act, type Content, type FlagValue, goalTree } from './content';
-import type { FloorPoint } from './geometry';
+import type { FloorPoint, FloorUnits } from './geometry';
 import type { InventoryState } from './inventory';
-import type { JourneyState, Place } from './journey';
 import { newGame, type GameState } from './state';
+
+/**
+ * A floor point as a save writes it: as its room's content does, `{x, z}` in a room in metres and
+ * `{x, y}` in one in scene pixels (FloorPoint). A point in the other form than its room's (the
+ * room moved to metres since the save) is not resumed: the room's start, or where content puts it.
+ */
+export type SavedPoint = FloorPoint | { x: number; z: number };
+
+/** A room and a point in it, as a save writes it. */
+export interface SavedPlace {
+  room: string;
+  at?: SavedPoint;
+}
+
+/** A journey as a save writes it. */
+export interface SavedJourney {
+  left: Record<string, SavedPlace>;
+  gathered: string[];
+}
 
 /** Everything needed to resume a game. Stays `version: 1` and only grows by optional fields, so old saves load. */
 export interface SaveGame {
@@ -10,13 +28,13 @@ export interface SaveGame {
   /** Room id the player was in, from the content data. */
   room: string;
   /** Where the player stood; absent in saves from before #28: the room's start. */
-  at?: FloorPoint;
+  at?: SavedPoint;
   /** ISO timestamp of the save. */
   savedAt: string;
   /** Absent in saves from before #10: the starting inventory. */
   inventory?: InventoryState;
   /** Absent in saves from before #10: a fresh journey. */
-  journey?: JourneyState;
+  journey?: SavedJourney;
   /** Puzzle state set by `set` effects; absent in saves from before #33: none set. */
   flags?: Record<string, FlagValue>;
   /** The act being played; absent in saves from before #11: the first act. */
@@ -30,9 +48,9 @@ export interface SaveGame {
   /** The rooms the player has been in; absent in saves from before #116: the save's room. */
   visited?: string[];
   /** Where a `goBack` returns to; absent in saves from before #116, and when there is nowhere: none. */
-  back?: Place;
+  back?: SavedPlace;
   /** Where `move` effects left placed entities, by `<room>/<hotspot>`; absent in older saves: none moved. */
-  placed?: Record<string, FloorPoint>;
+  placed?: Record<string, SavedPoint>;
   /** The game the save was made for; absent in saves from before #143: the game being played. */
   gameId?: string;
 }
@@ -51,13 +69,13 @@ function isInventory(value: unknown): value is InventoryState {
 }
 
 const isPoint = (value: unknown): boolean =>
-  isObject(value) && typeof value.x === 'number' && typeof value.y === 'number';
+  isObject(value) && typeof value.x === 'number' && (typeof value.y === 'number') !== (typeof value.z === 'number');
 
 function isPlace(value: unknown): boolean {
   return isObject(value) && typeof value.room === 'string' && (value.at === undefined || isPoint(value.at));
 }
 
-function isJourney(value: unknown): value is JourneyState {
+function isJourney(value: unknown): value is SavedJourney {
   return (
     isObject(value) && isStrings(value.gathered) && isObject(value.left) && Object.values(value.left).every(isPlace)
   );
@@ -96,21 +114,49 @@ export function isSaveFor(save: Pick<SaveGame, 'gameId'>, game: string): boolean
   return save.gameId === undefined || save.gameId === game;
 }
 
-export function toSave(state: GameState): UnstampedSave {
+/** A point as a save writes it, in the form of its room's content (scene pixels when it is not known). */
+function written(at: FloorPoint, units: FloorUnits | undefined): SavedPoint {
+  return units === 'metres' ? { x: at.x, z: at.y } : { x: at.x, y: at.y };
+}
+
+/** A saved point, if it is in its room's form now. */
+function resumed(at: SavedPoint | undefined, units: FloorUnits): FloorPoint | undefined {
+  if (at === undefined) return undefined;
+  const metres = 'z' in at;
+  if (metres !== (units === 'metres')) return undefined;
+  return metres ? { x: at.x, y: at.z } : { x: at.x, y: at.y };
+}
+
+const unitsIn = (content: Content | undefined, room: string): FloorUnits | undefined =>
+  content && Object.hasOwn(content.rooms, room) ? content.rooms[room]!.units : undefined;
+
+/** The save of `state`, its points written as `content`'s rooms write them. */
+export function toSave(state: GameState, content?: Content): UnstampedSave {
+  const place = ({ room, at }: { room: string; at?: FloorPoint }): SavedPlace => ({
+    room,
+    ...(at && { at: written(at, unitsIn(content, room)) }),
+  });
   return {
     version: 1,
     room: state.room,
-    at: { ...state.at },
+    at: written(state.at, unitsIn(content, state.room)),
     inventory: { items: [...state.inventory.carried], pickedUp: [...state.inventory.pickedUp] },
-    journey: structuredClone(state.journey),
+    journey: {
+      left: Object.fromEntries(Object.entries(state.journey.left).map(([world, left]) => [world, place(left)])),
+      gathered: [...state.journey.gathered],
+    },
     flags: { ...state.flags },
     act: state.act,
     goals: [...state.goals],
     ...(state.addedGoals.length > 0 && { addedGoals: [...state.addedGoals] }),
     stats: { ...state.stats },
     visited: [...state.visited],
-    ...(state.back && { back: structuredClone(state.back) }),
-    ...(Object.keys(state.placed).length > 0 && { placed: structuredClone(state.placed) }),
+    ...(state.back && { back: place(state.back) }),
+    ...(Object.keys(state.placed).length > 0 && {
+      placed: Object.fromEntries(
+        Object.entries(state.placed).map(([key, at]) => [key, written(at, unitsIn(content, key.split('/')[0] ?? ''))]),
+      ),
+    }),
   };
 }
 
@@ -123,7 +169,12 @@ export function toSave(state: GameState): UnstampedSave {
 export function fromSave(save: UnstampedSave, content: Content): GameState {
   const game = newGame(content);
   const room = Object.hasOwn(content.rooms, save.room) ? content.rooms[save.room] : undefined;
-  const at = room ? (save.at ?? room.start) : game.at;
+  const at = room ? (resumed(save.at, room.units) ?? room.start) : game.at;
+  // A place in a room the content has, its point only while it is in that room's form.
+  const place = ({ room, at }: SavedPlace) => {
+    const point = resumed(at, content.rooms[room]!.units);
+    return { room, ...(point && { at: point }) };
+  };
   const act = content.acts.find((a) => a.id === save.act);
   const saved = (stat: string) => (save.stats && Object.hasOwn(save.stats, stat) ? save.stats[stat] : undefined);
   return {
@@ -138,10 +189,10 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
       : game.inventory,
     journey: save.journey
       ? {
-          left: structuredClone(
-            Object.fromEntries(
-              Object.entries(save.journey.left).filter(([, place]) => Object.hasOwn(content.rooms, place.room)),
-            ),
+          left: Object.fromEntries(
+            Object.entries(save.journey.left)
+              .filter(([, left]) => Object.hasOwn(content.rooms, left.room))
+              .map(([world, left]) => [world, place(left)]),
           ),
           gathered: [...save.journey.gathered],
         }
@@ -152,12 +203,13 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
     goals: act ? inAct(act, save.goals) : game.goals,
     addedGoals: act ? inAct(act, save.addedGoals) : game.addedGoals,
     visited: save.visited ? [...save.visited] : [room ? save.room : game.room],
-    back: save.back && Object.hasOwn(content.rooms, save.back.room) ? structuredClone(save.back) : null,
+    back: save.back && Object.hasOwn(content.rooms, save.back.room) ? place(save.back) : null,
     placed: Object.fromEntries(
-      Object.entries(save.placed ?? {}).filter(([key]) => {
+      Object.entries(save.placed ?? {}).flatMap(([key, saved]) => {
         const [room = '', hotspot = ''] = key.split('/');
-        const saved = Object.hasOwn(content.rooms, room) ? content.rooms[room] : undefined;
-        return saved?.hotspots.some((h) => h.id === hotspot) ?? false;
+        const there = Object.hasOwn(content.rooms, room) ? content.rooms[room] : undefined;
+        const at = there?.hotspots.some((h) => h.id === hotspot) ? resumed(saved, there.units) : undefined;
+        return at ? [[key, at]] : [];
       }),
     ),
   };

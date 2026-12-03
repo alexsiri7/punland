@@ -16,6 +16,17 @@ The game SHALL show one room at a time, with the player character in it.
 - AND the beetroot cop tells him the music lot go to The Three Crows, the pub up the road, and to grab a map from the stand
 - AND the player then has control, in the coach station, by the cop
 
+### Requirement: A room bigger than the view
+A room in metres MAY be bigger than one view: its camera SHALL follow the player, panning along the ground from the room's own camera with its height and tilt kept, and SHALL NOT pan while the player is in the middle of the frame. It SHALL stay within the room's bounds, start on the player with no pan, and keep conversations' close-ups and the hotspot buttons where they are drawn while it pans. A room that does not follow keeps its fixed camera.
+
+#### Scenario: Walking along a long room
+- WHEN the player walks towards the edge of the view in a room whose camera follows
+- THEN the view pans after them, and they stay on screen
+
+#### Scenario: The end of the room
+- WHEN the player walks on to the room's end
+- THEN the view stops at the room's bounds, and the player walks on to the edge of the floor
+
 ### Requirement: Click to walk
 The player character MUST walk to the point the player clicks on the floor of the room.
 
@@ -114,6 +125,21 @@ On a phone held sideways the room SHALL fill the screen, with the UI over its fo
 #### Scenario: The title screen held sideways
 - WHEN the title screen is shown on a phone held sideways, with a save
 - THEN New game and Continue both show without scrolling
+
+### Requirement: Full screen
+Where the browser can put the page full screen, the first tap on a touch screen SHALL put the game full screen with the browser's bars hidden, locked sideways where the browser can. A button SHALL put the game full screen and take it out, on any screen, and a mouse click SHALL NOT put it full screen by itself. Added to the home screen, the game SHALL open with no browser bars. The page SHALL fill the visible screen, inside the notch and the home bar.
+
+#### Scenario: Going full screen on a phone
+- WHEN the player taps New game or Continue, or the room, on a phone whose browser can put the page full screen
+- THEN the game goes full screen with the browser's bars hidden, locked sideways, and fills the whole screen
+
+#### Scenario: The full-screen button
+- WHEN the player presses the full-screen button
+- THEN the game goes full screen, or leaves it when it is full screen
+
+#### Scenario: Full screen from the home screen
+- WHEN the game is added to the home screen of a phone with no Fullscreen API for a page (iOS Safari)
+- THEN it opens with no browser bars, and upright still asks for the phone to be turned (iOS ignores the manifest's orientation)
 
 ### Requirement: Exits
 Rooms SHALL have exits that take the player to other rooms.

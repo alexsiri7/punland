@@ -26,6 +26,9 @@ async function turn(page: Page, way: 'sideways' | 'upright'): Promise<void> {
   if (!size) throw new Error('no viewport');
   const long = Math.max(size.width, size.height);
   const short = Math.min(size.width, size.height);
+  // The first tap puts the game full screen (Going full screen on a phone), and the test browser
+  // can't resize a full-screen window.
+  await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined));
   await page.setViewportSize(way === 'sideways' ? { width: long, height: short } : { width: short, height: long });
 }
 
@@ -312,4 +315,82 @@ test('The title screen held sideways', async ({ page }) => {
     expect(box.x + box.width, name).toBeLessThanOrEqual(size.width);
   }
   await page.screenshot({ path: test.info().outputPath('title-sideways.png') });
+});
+
+/** Records each request for full screen and each orientation lock, then lets them through. */
+async function watchFullscreen(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const seen = { requests: [] as (string | null)[], locks: [] as string[] };
+    (window as unknown as { fullscreenSeen: typeof seen }).fullscreenSeen = seen;
+    const request = Element.prototype.requestFullscreen;
+    Element.prototype.requestFullscreen = function (this: Element, options?: FullscreenOptions) {
+      seen.requests.push(options?.navigationUI ?? null);
+      return request.call(this, options);
+    };
+    const orientation = screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> };
+    const lock = orientation.lock?.bind(orientation);
+    orientation.lock = (to: string) => {
+      seen.locks.push(to);
+      return lock ? lock(to) : Promise.resolve();
+    };
+  });
+}
+
+function fullscreenSeen(page: Page): Promise<{ requests: (string | null)[]; locks: string[] }> {
+  return page.evaluate(() => (window as unknown as { fullscreenSeen: { requests: (string | null)[]; locks: string[] } }).fullscreenSeen);
+}
+
+test('Going full screen on a phone', async ({ page }) => {
+  // Requirement: Full screen. Where the browser can put the page full screen, the first tap
+  // (here Continue) does, with its bars hidden, and locks it sideways; the room then fills the
+  // whole screen.
+  await watchFullscreen(page);
+  await seedSave(page, { room: content.coachStation, act: '1', stats: content.newStats, goals: [] });
+  await turn(page, 'sideways');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Continue' }).tap();
+  await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
+  await expect.poll(async () => (await fullscreenSeen(page)).requests).toEqual(['hide']);
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(true);
+  await expect.poll(async () => (await fullscreenSeen(page)).locks).toEqual(['landscape']);
+
+  const size = page.viewportSize();
+  const gameBox = await game(page).boundingBox();
+  const canvas = await page.locator('#game canvas').boundingBox();
+  if (!size || !gameBox || !canvas) throw new Error('no viewport, game or canvas');
+  // The game takes the whole screen, and the room all of it one way and at least 90% the other.
+  expect(gameBox).toEqual({ x: 0, y: 0, width: size.width, height: size.height });
+  expect(Math.max(canvas.width / size.width, canvas.height / size.height)).toBeGreaterThanOrEqual(0.99);
+  expect(Math.min(canvas.width / size.width, canvas.height / size.height)).toBeGreaterThanOrEqual(0.9);
+  await page.screenshot({ path: test.info().outputPath('fullscreen-room.png') });
+
+  // The button leaves full screen, and brings it back.
+  const leave = page.getByRole('button', { name: 'Leave full screen' });
+  await expect(leave).toBeVisible();
+  const box = await leave.boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(44);
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+  await leave.tap();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull();
+  await page.getByRole('button', { name: 'Full screen', exact: true }).tap();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
+});
+
+test('Full screen from the home screen', async ({ page, request }) => {
+  // Requirement: Full screen. Where there is no Fullscreen API for a page (iOS Safari),
+  // the game added to the home screen opens full screen and sideways.
+  await page.goto('/');
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/);
+  await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute('content', 'yes');
+  await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute('content', 'black-translucent');
+  const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+  if (!href) throw new Error('no manifest link');
+  const response = await request.get(href);
+  expect(response.ok()).toBe(true);
+  const manifest = (await response.json()) as { display: string; orientation: string; icons: { src: string }[] };
+  expect(manifest.display).toBe('fullscreen');
+  expect(manifest.orientation).toBe('landscape');
+  for (const icon of manifest.icons) expect((await request.get(icon.src)).ok(), icon.src).toBe(true);
+  const touchIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
+  expect(touchIcon && (await request.get(touchIcon)).ok()).toBe(true);
 });

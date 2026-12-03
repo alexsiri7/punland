@@ -27,3 +27,23 @@ test('Without WebGL, the 3D renderer says so on #game', async ({ page }) => {
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page).getByRole('alert')).toContainText('WebGL');
 });
+
+test('On a computer, the game goes full screen only from its button', async ({ page }) => {
+  // Scenes spec, "Full screen": a mouse click on Continue leaves the page as it is, and
+  // the full-screen button at the scene's top right puts it full screen and takes it out.
+  await arrive(page);
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull();
+  const size = page.viewportSize();
+  expect(await game(page).boundingBox()).toEqual({ x: 0, y: 0, width: size?.width, height: size?.height });
+  const button = page.getByRole('button', { name: 'Full screen', exact: true });
+  await expect(button).toBeVisible();
+  const box = await button.boundingBox();
+  const canvas = await page.locator('#game canvas').boundingBox();
+  if (!box || !canvas) throw new Error('no button or canvas');
+  expect(box.x + box.width).toBeLessThanOrEqual(canvas.x + canvas.width);
+  expect(box.y).toBeLessThan(canvas.y + canvas.height / 4);
+  await button.click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
+  await page.getByRole('button', { name: 'Leave full screen' }).click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull();
+});

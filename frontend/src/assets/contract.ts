@@ -1,4 +1,4 @@
-import { type FloorPoint, SCENE } from '../domain';
+import { type FloorPoint, type FloorUnits, SCENE } from '../domain';
 import { type Glb, type GlbNode, type GlbPrimitive, type Mat4, readGlb, type Triangle, type Vec3 } from './glb';
 import type { ModelKind } from './registry';
 
@@ -211,44 +211,141 @@ function walk(glb: Glb, which: (node: GlbNode) => boolean = () => false) {
 }
 
 /**
- * The points of `points`, in scene pixels, that a ray from the scene's `cam_main` through them
- * does not land on its `floor` mesh: the camera sees the 1280 × 640 scene, and the floor counts
- * where its triangles face the camera, as the 3D renderer draws and picks it (docs/ARCHITECTURE.md,
- * section 7). With no perspective `cam_main`, none lands.
+ * The points of `points` that are not on the scene's `floor` mesh (docs/ARCHITECTURE.md, section
+ * 7). In metres (`units`), a point is on it where a ray straight down at (x, z) lands on it from
+ * above, whatever camera sees it. In scene pixels, where a ray from the scene's `cam_main` through
+ * the point lands on it: the camera sees the 1280 × 640 scene, and the floor counts where its
+ * triangles face the camera, as the 3D renderer draws and picks it. With no perspective `cam_main`,
+ * no pixel point lands.
  */
-export function offFloor<P extends FloorPoint>(glb: Glb, points: readonly P[]): P[] {
-  const camera = walk(glb).find(({ node }) => node.name === 'cam_main');
-  const yfov = yfovOf(glb, camera?.node);
-  if (!camera || yfov === null) return [...points];
-  const floor = meshesUnder(glb, (node) => node.name === 'floor').flatMap(({ primitive, world }) =>
-    primitive.triangles.map(([a, b, c]): Triangle => [transform(world, a), transform(world, b), transform(world, c)]),
-  );
-  const origin = transform(camera.world, [0, 0, 0]);
-  const tan = Math.tan(yfov / 2);
-  return points.filter(({ x, y }) => {
-    // The camera looks down its -Z, and the scene is twice as wide as it is high.
-    const towards = transform(camera.world, [
-      ((2 * x) / SCENE.width - 1) * tan * (SCENE.width / SCENE.height),
-      (1 - (2 * y) / SCENE.height) * tan,
-      -1,
-    ]);
-    return !floor.some((triangle) => hitsFront(origin, sub(towards, origin), triangle));
+export function offFloor<P extends FloorPoint>(glb: Glb, points: readonly P[], units: FloorUnits = 'scene'): P[] {
+  const floor = floorTriangles(glb);
+  if (units === 'metres') {
+    const top = sceneTop(glb) + 1;
+    return points.filter(({ x, y: z }) => !floor.some((triangle) => hitsFront([x, top, z], [0, -1, 0], triangle)));
+  }
+  const camera = lensOf(glb);
+  if (!camera) return [...points];
+  return points.filter((point) => {
+    const { origin, ray } = rayThrough(camera, point);
+    return !floor.some((triangle) => hitsFront(origin, ray, triangle));
   });
 }
 
+/** A scene's `cam_main`: its world transform and its vertical field of view, if it is a perspective camera. */
+interface Lens {
+  world: Mat4;
+  yfov: number;
+}
+
+function lensOf(glb: Glb): Lens | null {
+  const camera = walk(glb).find(({ node }) => node.name === 'cam_main');
+  const yfov = yfovOf(glb, camera?.node);
+  return camera && yfov !== null ? { world: camera.world, yfov } : null;
+}
+
+/** The ray from the camera through a point of the scene, in scene pixels. */
+function rayThrough(camera: Lens, { x, y }: FloorPoint): { origin: Vec3; ray: Vec3 } {
+  const tan = Math.tan(camera.yfov / 2);
+  const origin = transform(camera.world, [0, 0, 0]);
+  // The camera looks down its -Z, and the scene is twice as wide as it is high.
+  const towards = transform(camera.world, [
+    ((2 * x) / SCENE.width - 1) * tan * (SCENE.width / SCENE.height),
+    (1 - (2 * y) / SCENE.height) * tan,
+    -1,
+  ]);
+  return { origin, ray: sub(towards, origin) };
+}
+
+function floorTriangles(glb: Glb): Triangle[] {
+  return meshesUnder(glb, (node) => node.name === 'floor').flatMap(({ primitive, world }) =>
+    primitive.triangles.map(([a, b, c]): Triangle => [transform(world, a), transform(world, b), transform(world, c)]),
+  );
+}
+
+/** The highest point of the scene's meshes. */
+function sceneTop(glb: Glb): number {
+  return boundsOf(glb, () => true)?.max[1] ?? 0;
+}
+
+/**
+ * Where the scene's `cam_main` sees the ground at a point of the scene, in scene pixels, as the
+ * 3D renderer stands a model there in a room in scene pixels: on the `floor` where it sees it,
+ * else on the nearest upward-facing surface of the scene that is no `hit_<node>` (a road below
+ * the kerb), else on the floor's plane, y = 0. Null with no perspective `cam_main`, or looking up.
+ * Content moving to metres (issue #233) is converted by it: (x, z) of the point it gives.
+ */
+export function groundSeen(glb: Glb, point: FloorPoint): Vec3 | null {
+  const camera = lensOf(glb);
+  if (!camera) return null;
+  const { origin, ray } = rayThrough(camera, point);
+  const nearest = (triangles: Triangle[]): Vec3 | null => {
+    let best: number | null = null;
+    for (const triangle of triangles) {
+      const t = hitFront(origin, ray, triangle);
+      if (t !== null && (best === null || t < best)) best = t;
+    }
+    return best === null ? null : [origin[0] + best * ray[0], origin[1] + best * ray[1], origin[2] + best * ray[2]];
+  };
+  const floor = nearest(floorTriangles(glb));
+  if (floor) return floor;
+  const hits = walk(glb, (node) => node.name.startsWith('hit_') || node.name === 'floor');
+  const grounds = hits
+    .filter(({ picked, node }) => !picked && node.mesh !== null)
+    .flatMap(({ node, world }) =>
+      (glb.meshes[node.mesh!] ?? []).flatMap((primitive) =>
+        primitive.triangles.map(([a, b, c]): Triangle => [transform(world, a), transform(world, b), transform(world, c)]),
+      ),
+    )
+    .filter(([a, b, c]) => {
+      const n = cross(sub(b, a), sub(c, a));
+      const length = Math.hypot(...n);
+      return length > 0 && n[1] / length > 0.7;
+    });
+  const ground = nearest(grounds);
+  if (ground) return ground;
+  if (ray[1] >= 0) return null;
+  const t = -origin[1] / ray[1];
+  return [origin[0] + t * ray[0], 0, origin[2] + t * ray[2]];
+}
+
+/** Where a point of the world is drawn by the scene's `cam_main`, in scene pixels; null with no perspective `cam_main`. */
+export function seenAt(glb: Glb, [x, y, z]: Vec3): FloorPoint | null {
+  const camera = lensOf(glb);
+  if (!camera) return null;
+  const m = camera.world;
+  // The camera's own frame: its world transform is a rotation and a translation (scale 1).
+  const d: Vec3 = [x - m[12]!, y - m[13]!, z - m[14]!];
+  const local: Vec3 = [
+    d[0] * m[0]! + d[1] * m[1]! + d[2] * m[2]!,
+    d[0] * m[4]! + d[1] * m[5]! + d[2] * m[6]!,
+    d[0] * m[8]! + d[1] * m[9]! + d[2] * m[10]!,
+  ];
+  const tan = Math.tan(camera.yfov / 2);
+  const ndcX = local[0] / -local[2] / (tan * (SCENE.width / SCENE.height));
+  const ndcY = local[1] / -local[2] / tan;
+  return { x: ((ndcX + 1) / 2) * SCENE.width, y: ((1 - ndcY) / 2) * SCENE.height };
+}
+
 /** Whether the ray from `origin` along `ray` meets the front (counter-clockwise) face of `triangle` (Möller–Trumbore). */
-function hitsFront(origin: Vec3, ray: Vec3, [a, b, c]: Triangle): boolean {
+function hitsFront(origin: Vec3, ray: Vec3, triangle: Triangle): boolean {
+  return hitFront(origin, ray, triangle) !== null;
+}
+
+/** How far along `ray` (in its lengths) it meets the front face of `triangle`, or null. */
+function hitFront(origin: Vec3, ray: Vec3, [a, b, c]: Triangle): number | null {
   const e1 = sub(b, a);
   const e2 = sub(c, a);
   const p = cross(ray, e2);
   const det = dot(e1, p);
-  if (det <= 1e-12) return false;
+  if (det <= 1e-12) return null;
   const s = sub(origin, a);
   const u = dot(s, p) / det;
-  if (u < 0 || u > 1) return false;
+  if (u < 0 || u > 1) return null;
   const q = cross(s, e1);
   const v = dot(ray, q) / det;
-  return v >= 0 && u + v <= 1 && dot(e2, q) / det > 0;
+  const t = dot(e2, q) / det;
+  return v >= 0 && u + v <= 1 && t > 0 ? t : null;
 }
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

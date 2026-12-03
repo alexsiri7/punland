@@ -13,12 +13,14 @@ describe('Story as content', () => {
     const [{ loadContent, validateContent }, { newGame }] = await Promise.all([load('content'), load('domain')]);
     const line = 'Someone will fix it for a coin.';
     const files: ContentFiles = structuredClone(contentFiles);
-    ((files['content/rooms/coach-station.json'] as Json).hotspots as Json[]).push({
+    const station = files['content/rooms/coach-station.json'] as Json;
+    (station.hotspots as Json[]).push({
       id: 'test-hat',
       name: 'Busker hat',
       verb: 'Look at',
       target: { node: 'test-hat' },
-      walkTo: { x: 600, y: 590 },
+      // Where the player starts, written as the room's points are (scene pixels or metres, #233).
+      walkTo: structuredClone(station.start),
       interactions: [
         {
           verb: 'use',

@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 import { fixtures } from '../fixtures/models/glb';
 import {
   ARRIVAL,
+  asRoomWrites,
   ARRIVAL_END,
   arrive,
   type Bundle,
@@ -28,6 +29,7 @@ import {
   toHighStreet,
   toOutsidePub,
   tuneStoryBundle,
+  mirrored,
 } from './play';
 
 // Acceptance tests for openspec/specs/scenes/spec.md.
@@ -205,7 +207,8 @@ test('Entering the pub', async ({ page }) => {
   // Requirement: Exits. Clicking the pub door in the opening scene enters the pub interior.
   await startOutsidePub(page);
   await enterPub(page);
-  await expect.poll(() => playerPosition(page)).toEqual(content.pubEntrance);
+  // Within 2 scene px: a room in metres (#233) puts it where its converted point is drawn.
+  await expect.poll(async () => distance(await playerPosition(page), content.pubEntrance)).toBeLessThanOrEqual(2);
   // The three crows bar the door back out until each has been talked to.
   await seedSave(page, {
     room: 'pub',
@@ -217,7 +220,8 @@ test('Entering the pub', async ({ page }) => {
   await continueGame(page);
   await clickHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-scene', content.opening);
-  await expect.poll(() => playerPosition(page)).toEqual(content.outsidePub);
+  // Within 2 scene px: a room in metres (#233) puts it where its converted point is drawn.
+  await expect.poll(async () => distance(await playerPosition(page), content.outsidePub)).toBeLessThanOrEqual(2);
 });
 
 test('Down the High Street', async ({ page }) => {
@@ -268,12 +272,20 @@ test('Swapping art (scene model)', async ({ page }) => {
 
 type Json = Record<string, any>;
 
-/** Where the Coach Stop's coach stops, where its cop walks to, and where the coach drives off to. */
+/**
+ * Where the Coach Stop's coach stops, where its cop walks to, and where the coach drives off to,
+ * in scene pixels; the room writes them as the coach station does (`asRoomWrites`, #233).
+ */
 const STOP = { x: 300, y: 541 };
 const COP_TO = { x: 700, y: 560 };
 const GONE = { x: 1900, y: 541 };
 /** Far enough off-screen that the coach is out of sight for a few seconds as it drives in. */
 const COMING = { x: -2000, y: 541 };
+const written = (pixel: { x: number; y: number }) => asRoomWrites('coach-station', pixel);
+
+/** Scene px between a position (if there is one) and a point. */
+const distance = (at: { x: number; y: number } | null, to: { x: number; y: number }) =>
+  at ? Math.hypot(at.x - to.x, at.y - to.y) : Infinity;
 
 /**
  * A fixture game, the Coach Stop, laid out on the coach station's scene model with its coach and
@@ -305,17 +317,17 @@ function coachStop(edit?: (json: Json) => void): Bundle {
       start: station.start,
       walkable: station.walkable,
       hotspots: [
-        { id: 'coach', name: 'Coach', verb: 'Look at', target: { entity: 'coach', at: STOP }, walkTo: coach.walkTo, interactions: [] },
+        { id: 'coach', name: 'Coach', verb: 'Look at', target: { entity: 'coach', at: written(STOP) }, walkTo: coach.walkTo, interactions: [] },
         { ...cop, name: 'Cop', interactions: [{ verb: 'talk', effects: [{ say: 'Move along.', by: 'cop' }] }] },
       ],
       onStart: [
         {
           when: [{ not: { flag: 'arrived' } }],
           effects: [
-            { move: 'coach', from: COMING, to: STOP },
+            { move: 'coach', from: written(COMING), to: written(STOP) },
             { say: 'All change!', by: 'cop' },
-            { move: 'coach', to: GONE },
-            { move: 'cop', to: COP_TO },
+            { move: 'coach', to: written(GONE) },
+            { move: 'cop', to: written(COP_TO) },
             { say: 'Welcome to town.', by: 'cop' },
             { set: 'arrived', to: true },
           ],
@@ -402,7 +414,7 @@ test('Driving in and out of the frame', async ({ page }) => {
   await expect(hotspot(page, /^coach$/i)).toHaveCount(0);
   expect(Math.abs((await stopped).x - STOP.x)).toBeLessThan(200);
   await expect(hotspot(page, /^coach$/i)).toHaveCount(0, { timeout: 15_000 });
-  await expect(game(page)).toHaveAttribute('data-moved', new RegExp(`coach:${GONE.x},${GONE.y}`));
+  await expect(game(page)).toHaveAttribute('data-moved', new RegExp(`coach:${mirrored(written(GONE))}`));
 });
 
 test('Walking, then speaking', async ({ page }) => {
@@ -425,7 +437,7 @@ test('Where it was left', async ({ page }) => {
   await page.goto(bundleUrl('coach-stop'));
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'stop');
-  await expect(game(page)).toHaveAttribute('data-moved', `coach:${GONE.x},${GONE.y} cop:${COP_TO.x},${COP_TO.y}`);
+  await expect(game(page)).toHaveAttribute('data-moved', `coach:${mirrored(written(GONE))} cop:${mirrored(written(COP_TO))}`);
   await expect(hotspot(page, /^cop$/i)).toBeAttached();
   const again = await drawnAt(page, /^cop$/i);
   expect(Math.abs(again.x - there.x)).toBeLessThan(20);

@@ -32,6 +32,13 @@ const OBJECTS = 'content/objects.json';
 const STATS = 'content/stats.json';
 const ACTS = 'content/acts.json';
 const hotspot = (room: Json, id: string): Json => room.hotspots.find((h: Json) => h.id === id);
+/**
+ * A point written as `room`'s floor is: `pixels` in a room in scene pixels, or `metres` in one in
+ * metres (#233), by default 60 m behind the floor's front, off any floor.
+ */
+const written = (room: Json, pixels: { x: number; y: number }, metres = { x: 0, z: -60 }) =>
+  'z' in room.start ? metres : pixels;
+const roomFile = (path: string): Json => files[path] as Json;
 
 describe('content validation', () => {
   it('passes today’s content', () => {
@@ -67,7 +74,7 @@ describe('content validation', () => {
   });
 
   it('lets a character stand where the player cannot walk, such as behind a counter', () => {
-    const files = broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.at = { x: 1040, y: 480 }));
+    const files = broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.at = written(room, { x: 1040, y: 480 }, { x: 2.6, z: -2.4 })));
     expect(validateContent(files)).toEqual([]);
   });
 
@@ -137,35 +144,35 @@ describe('content validation', () => {
     {
       problem: 'a walkTo off the floor',
       file: OPENING,
-      edit: (room) => (hotspot(room, 'board').walkTo = { x: 100, y: 100 }),
+      edit: (room) => (hotspot(room, 'board').walkTo = written(room, { x: 100, y: 100 })),
       field: 'hotspots[1].walkTo',
       message: /floor/,
     },
     {
       problem: 'a start off the floor',
       file: OPENING,
-      edit: (room) => (room.start = { x: 0, y: 0 }),
+      edit: (room) => (room.start = written(room, { x: 0, y: 0 })),
       field: 'start',
       message: /floor/,
     },
     {
       problem: 'an exit onto no floor',
       file: PUB,
-      edit: (room) => (hotspot(room, 'door').interactions[3].effects[0].at = { x: 0, y: 0 }),
+      edit: (room) => (hotspot(room, 'door').interactions[3].effects[0].at = written(roomFile(OPENING), { x: 0, y: 0 })),
       field: 'hotspots[0].interactions[3].effects[0].at',
       message: /floor of "opening"/,
     },
     {
       problem: "a move of another room's hotspot",
       file: PUB,
-      edit: (room) => hotspot(room, 'door').interactions[3].effects.push({ move: 'coach', to: { x: 300, y: 541 } }),
+      edit: (room) => hotspot(room, 'door').interactions[3].effects.push({ move: 'coach', to: written(room, { x: 300, y: 541 }) }),
       field: 'hotspots[0].interactions[3].effects[1].move',
       message: /must be "player" or a hotspot that places a character or object/,
     },
     {
       problem: 'a move of the player off the floor',
       file: PUB,
-      edit: (room) => hotspot(room, 'door').interactions[0].effects.push({ move: 'player', to: { x: 0, y: 0 } }),
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.push({ move: 'player', to: written(room, { x: 0, y: 0 }) }),
       field: 'hotspots[0].interactions[0].effects[1].to',
       message: /is not on the room's floor/,
     },
@@ -194,7 +201,7 @@ describe('content validation', () => {
       problem: 'a show of the player off the floor',
       file: PUB,
       edit: (room) =>
-        hotspot(room, 'door').interactions[0].effects.unshift({ hide: 'player' }, { show: 'player', at: { x: 0, y: 0 } }),
+        hotspot(room, 'door').interactions[0].effects.unshift({ hide: 'player' }, { show: 'player', at: written(room, { x: 0, y: 0 }) }),
       field: 'hotspots[0].interactions[0].effects[1].at',
       message: /is not on the room's floor/,
     },
