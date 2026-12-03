@@ -24,7 +24,7 @@ NEW_PLAYERS_PER_CLIENT = 20
 def default_rules() -> list[limits.Rule]:
     """Requests one client address can make to each route: a burst, then so many a minute."""
     return [
-        limits.Rule(frozenset({"POST"}), "/dialogue/turn", limits.RateLimiter(10, 10)),
+        limits.Rule(frozenset({"POST"}), "/dialogue/turn", limits.RateLimiter(20, 20)),
         limits.Rule(frozenset({"PUT", "DELETE"}), "/saves", limits.RateLimiter(30, 30)),
         limits.Rule(frozenset({"GET"}), "/saves", limits.RateLimiter(30, 30)),
     ]
@@ -65,6 +65,10 @@ def create_app(
         docs_url=None if settings.environment == "production" else "/docs",
         redoc_url=None,
         openapi_url=None if settings.environment == "production" else "/openapi.json",
+    )
+    logger.info(
+        "client addresses from %s",
+        f"the {settings.edge_header} header" if settings.edge_header else "the socket",
     )
     app.state.storage_quota = quota
     app.state.new_players = limits.DailyCounter(NEW_PLAYERS_PER_CLIENT)
