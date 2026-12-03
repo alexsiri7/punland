@@ -553,6 +553,7 @@ def main() -> None:
     pen.ceiling()
     pen.stairs()
     pen.stage()
+    pen.stage_steps()
     pen.stage_rig_and_marquee()
     pen.bathroom_door()
     pen.venue_props()
@@ -1283,6 +1284,42 @@ class HoldingPen:
         )
 
         self.room.hotspot("stairs", stairs.finish("stairs"))
+
+    # --- The way up onto the stage: steps and the raised floors ----------------------------------
+
+    #: The steps up onto the stage, off the middle, clear of the footlights and the right wedge
+    #: monitor (x in metres); and each step's depth.
+    STEPS_X = (0.36, 0.76)
+    STEP_DEPTH = 0.18
+
+    def stage_steps(self) -> None:
+        """Two timber steps up to the stage's front edge, between the middle and right footlights,
+        and the raised floors a character stands on there: `floor_stage` just under the deck and
+        `floor_steps` just under each step's tread (docs/ARCHITECTURE.md section 8, "Raised
+        floors"). The content's walkable area reaches the deck up these steps."""
+        lens, front = self.lens, self.stage_front
+        deck = lens.at(640, 472, front).y
+        x0, x1 = lens.at(440, 474, front).x, lens.at(840, 474, front).x
+        z_back = self.wall + 0.02
+        sx0, sx1 = self.STEPS_X
+        treads = []
+        steps = self.room.body()
+        for i, height in enumerate((deck * 2 / 3, deck / 3)):
+            z1 = front + self.STEP_DEPTH * (i + 1) + 0.035
+            z0 = front if i == 0 else front + self.STEP_DEPTH * i + 0.035
+            add_box(steps, (sx0, 0.0, z0), (sx1, height - 0.022, z1), "stage", bevel=0.006)
+            add_box(steps, (sx0 - 0.012, height - 0.022, z0), (sx1 + 0.012, height, z1 + 0.014), "stage-nosing", bevel=0.006)
+            treads.append((height, z0, z1 + 0.014))
+        steps.finish("stage-steps")
+        under = 0.003
+        level = self.room.body()
+        level.plate([(x0, deck - under, z_back), (x1, deck - under, z_back), (x1, deck - under, front), (x0, deck - under, front)], "stage", UP)
+        level.finish("floor_stage")
+        level = self.room.body()
+        for height, z0, z1 in treads:
+            y = height - under
+            level.plate([(sx0, y, z0), (sx1, y, z0), (sx1, y, z1), (sx0, y, z1)], "stage-nosing", UP)
+        level.finish("floor_steps")
 
     # --- Live-Music Stage & Velvet Backdrop (`hit_stage`) ----------------------------------------
 

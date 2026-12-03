@@ -59,6 +59,11 @@ export type GameEvent =
   | { type: 'playerShown' | 'playerHidden' }
   /** The camera moves in on the hotspot (`zoom`), or back to the room's view (null, `zoomOut`). */
   | { type: 'zoomed'; hotspot: string | null }
+  /**
+   * The player ("player") or the character placed by the hotspot `who` holds the object's model
+   * (`hold`), or puts it away (null, `putAway`).
+   */
+  | { type: 'held'; who: string; model: string | null }
   | { type: 'gathered'; material: string }
   /** The player talks to a character: the dialogue panel takes over. */
   | { type: 'conversationStarted'; character: string }

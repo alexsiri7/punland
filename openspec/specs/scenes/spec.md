@@ -234,9 +234,42 @@ A `zoom` effect SHALL move the camera in on a hotspot of the current room, a par
 - WHEN a cutscene zooms on the Wall of Fame, says its lines, and zooms out
 - THEN the Wall of Fame fills the frame while the lines are up, and the room's view comes back after
 
+#### Scenario: A singer keeps facing the crowd
+- WHEN a cutscene zooms on a character on a stage, and that character sings lines the player then answers
+- THEN the character keeps facing the camera: under a zoom, a close-up turns no one
+
 #### Scenario: Never left zoomed in
 - WHEN a room's content zooms with no `zoomOut` after it in the same effects, or zooms on something that is not a hotspot of the room
 - THEN the content check names the file and the field, and the game does not start
+
+### Requirement: Holding things
+A `hold` effect SHALL have the player, or the character `by` that a hotspot of the room places, hold an object in front of them, ready to play, until a `putAway` effect or the room changes. The object's `anchor_grip` SHALL sit on the holder's front, moving with them. While it is held, the holder's `carried_<name>` node for `object/<name>` SHALL be hidden.
+
+#### Scenario: The dog takes the stage
+- WHEN the Holding Pen's cutscene has the dog hold the electric guitar and walk up onto the stage
+- THEN he stands on the stage, facing the crowd, the guitar in front of him, its neck up to his left
+
+#### Scenario: The cat's own guitar
+- WHEN the cat holds his guitar, and later puts it away
+- THEN it is in front of him and the guitar on his back is gone, and once put away it is back on his back
+
+#### Scenario: Holding what is not there
+- WHEN a room's content holds an object the game lacks, has a character the game lacks hold one, or has a `putAway` that is not true
+- THEN the content check names the file and the field, and the game does not start
+
+### Requirement: Raised floors
+A scene MAY have raised floors over its `floor`: `floor_<name>` nodes, such as a stage and the steps up to it. In a room in metres, the player and each placed entity SHALL stand on the topmost floor under them, and a click on a raised floor SHALL walk to the point it shows.
+
+#### Scenario: Up the steps onto the stage
+- WHEN the cat or the dog walks from the Holding Pen's floor up the steps to the stage
+- THEN they step up onto each step and stand on the stage's boards, not sunk into it
+
+### Requirement: A voice from off-screen
+A line of a character that no present hotspot of the room places SHALL show low in the middle of the scene, as a voice from the camera's side, such as the crowd's, in that character's own colour.
+
+#### Scenario: The crowd cheers
+- WHEN the crowd cheers before and after a song in the Holding Pen
+- THEN its lines show low in the middle of the scene in the crowd's colour, not over the cat
 
 ### Requirement: Playing a draft
 The game SHALL play an author's draft from Annie carried in its link's fragment (`#draft=`), with no server between them: the bundle's files, checked as a bundle is and drawn with this site's models, and where to start. It SHALL start a new game in the start's room, past the title screen, and begin with the room cutscene the start names, whatever its conditions, or with the conversation it names open and no cutscene. A draft SHALL never write the player's save.

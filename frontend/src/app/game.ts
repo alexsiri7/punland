@@ -75,6 +75,7 @@ export async function playGame(
   );
   session.subscribe((event) => {
     if (event.type === 'zoomed') renderer.setZoom(event.hotspot);
+    else if (event.type === 'held') renderer.hold(event.who, event.model);
   });
   const left = () => {
     animation.conversationLeft();

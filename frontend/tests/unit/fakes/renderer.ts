@@ -16,7 +16,8 @@ export type RendererCall =
   | { method: 'moveEntity'; hotspot: string; from: FloorPoint; to: FloorPoint; ms: number }
   | { method: 'setCloseUp'; hotspot: string | null }
   | { method: 'face'; hotspot: string; toward: string }
-  | { method: 'setZoom'; hotspot: string | null };
+  | { method: 'setZoom'; hotspot: string | null }
+  | { method: 'hold'; who: string; model: string | null };
 
 /**
  * A renderer for jsdom (docs/ARCHITECTURE.md, section 5): it draws nothing and records what it
@@ -67,6 +68,10 @@ export class FakeRenderer implements Renderer {
 
   setZoom(hotspot: string | null): void {
     this.calls.push({ method: 'setZoom', hotspot });
+  }
+
+  hold(who: string, model: string | null): void {
+    this.calls.push({ method: 'hold', who, model });
   }
 
   face(hotspot: string, toward: string): void {
