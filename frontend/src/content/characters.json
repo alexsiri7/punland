@@ -173,9 +173,54 @@
               "not": {
                 "goal": "working-guitar"
               }
+            },
+            {
+              "not": {
+                "goal": "own-song"
+              }
             }
           ],
           "text": "Last time the cat's guitar was broken. If he says he has fixed it, make him show it to you, and inspect it closely before you agree to anything. Once he has shown you a guitar that plays, you agree that he may play your stage."
+        },
+        {
+          "when": [
+            {
+              "has": "guitar"
+            },
+            {
+              "not": {
+                "goal": "working-guitar"
+              }
+            },
+            {
+              "goal": "own-song"
+            },
+            {
+              "not": {
+                "goal": "lives-here"
+              }
+            }
+          ],
+          "text": "Last time the cat's guitar was broken. If he says he has fixed it, make him show it to you, and inspect it closely before you agree to anything. Once he has shown you a guitar that plays, you agree that he may play your stage."
+        },
+        {
+          "when": [
+            {
+              "has": "guitar"
+            },
+            {
+              "not": {
+                "goal": "working-guitar"
+              }
+            },
+            {
+              "goal": "own-song"
+            },
+            {
+              "goal": "lives-here"
+            }
+          ],
+          "text": "Edgar Allan Caw and Russell Caw have already said yes: you are the last crow to decide. Last time the cat's guitar was broken. Don't give your yes in words: tell him to hand the guitar to you, so you can try it with your own wings."
         },
         {
           "when": [
@@ -226,30 +271,49 @@
               "not": {
                 "goal": "working-guitar"
               }
+            },
+            {
+              "not": {
+                "goal": "own-song"
+              }
             }
           ],
           "onFire": [
             {
-              "when": [
-                {
-                  "goal": "own-song"
-                },
-                {
-                  "goal": "lives-here"
-                }
-              ],
               "effects": [
                 {
                   "reachGoal": "working-guitar"
-                },
-                {
-                  "addGoal": "first-show"
-                },
-                {
-                  "say": "All three crows agree. My first show, at The Three Crows!"
                 }
               ]
+            }
+          ],
+          "line": "A guitar that works. Caw! I agree: you can play."
+        },
+        {
+          "id": "saw-working-guitar-after-edgar",
+          "condition": "the cat has asked to play your stage, and has actually shown you his guitar (not just said it is fixed), and you have inspected it and it plays",
+          "when": [
+            {
+              "act": "1"
             },
+            {
+              "has": "guitar"
+            },
+            {
+              "not": {
+                "goal": "working-guitar"
+              }
+            },
+            {
+              "goal": "own-song"
+            },
+            {
+              "not": {
+                "goal": "lives-here"
+              }
+            }
+          ],
+          "onFire": [
             {
               "effects": [
                 {
