@@ -1,0 +1,102 @@
+"""Improv chat lengths: the player's reply, the character's line, the history each call is sent."""
+
+import json
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from punland_api import config, conversation
+from punland_api.app import create_app
+from punland_api.characters import load_characters
+from punland_api.config import Settings
+from punland_api.conversation import Conversation, prepare, trim_line
+from punland_api.model import RequestyModel
+
+PLAYER = {"X-Player-Id": "6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94"}
+OPTIONS = ["I like your hat.", "Nice night for it.", "Is that a new door?"]
+
+
+class Recording:
+    def __init__(self, line: str = "Hm.") -> None:
+        self.line = line
+        self.calls: list[list[dict[str, str]]] = []
+
+    async def __call__(self, messages: list[dict[str, str]], **_: object) -> str:
+        self.calls.append(messages)
+        return json.dumps({"line": self.line, "options": OPTIONS})
+
+
+def client(model: Recording) -> TestClient:
+    return TestClient(create_app(Settings(), model=model, rules=[]))
+
+
+def test_a_reply_over_the_limit_is_refused() -> None:
+    with client(Recording()) as c:
+        body = {"character": "cop", "reply": "x" * (config.REPLY_MAX_CHARS + 1)}
+        assert c.post("/dialogue/turn", headers=PLAYER, json=body).status_code == 422
+        body["reply"] = "x" * config.REPLY_MAX_CHARS
+        assert c.post("/dialogue/turn", headers=PLAYER, json=body).status_code == 200
+
+
+def test_a_long_line_is_cut_at_its_last_full_sentence() -> None:
+    line = "First one. Second one! " + "And a third that runs on and on " * 20
+    assert trim_line(line, 60) == "First one. Second one!"
+    assert trim_line("Short.", 60) == "Short."
+
+
+def test_a_line_with_no_sentence_end_is_cut_at_a_word() -> None:
+    cut = trim_line("word " * 40, 30)
+    assert len(cut) <= 30 and cut.endswith("…") and "wor…" not in cut
+
+
+def test_the_character_says_the_trimmed_line(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(conversation, "LINE_MAX", 40)
+    model = Recording("Move along, son. Nothing to see here. " * 5)
+    with client(model) as c:
+        c.post("/dialogue/turn", headers=PLAYER, json={"character": "cop", "reply": None})
+        res = c.post("/dialogue/turn", headers=PLAYER, json={"character": "cop", "reply": "Hi."})
+    line = res.json()["line"]
+    assert len(line) <= 40 and line.endswith(".")
+
+
+def test_the_prompt_asks_for_short_lines() -> None:
+    cop = load_characters()["cop"]
+    system = prepare(cop, Conversation(), None).messages[0]["content"]
+    assert "short sentences" in system
+
+
+def test_each_call_is_sent_only_the_last_exchanges(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(conversation, "HISTORY_SENT", 2)
+    history = tuple(
+        {"speaker": speaker, "text": f"{speaker} {i}"}
+        for i in range(10)
+        for speaker in ("cat", "character")
+    )
+    cop = load_characters()["cop"]
+    messages = prepare(cop, Conversation(history=history), "Now.").messages
+    said = [m["content"] for m in messages[1:]]
+    assert said == ["cat 8", "character 8", "cat 9", "character 9", "Now."]
+
+
+def test_no_history_is_sent_when_set_to_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(conversation, "HISTORY_SENT", 0)
+    history = ({"speaker": "cat", "text": "a"}, {"speaker": "character", "text": "b"})
+    cop = load_characters()["cop"]
+    messages = prepare(cop, Conversation(history=history), "Now.").messages
+    assert [m["content"] for m in messages[1:]] == ["Now."]
+
+
+def test_the_model_is_asked_for_at_most_max_tokens(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(config, "MAX_TOKENS", 123)
+    sent: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
+
+    model = RequestyModel("key", "m", transport=httpx.MockTransport(handler))
+    import asyncio
+
+    asyncio.run(model([{"role": "user", "content": "hi"}]))
+    assert sent[0]["max_tokens"] == 123

@@ -56,3 +56,9 @@ it is the socket address. IPv6 addresses count per /64.
   and stays in the browser, and a new conversation is kept in memory; players already stored keep
   saving. One address starts at most 20 new players' saves a day (429 past that).
 - Every response carries `Strict-Transport-Security` and `X-Content-Type-Options: nosniff`.
+- Improv chat lengths (read at startup): a typed reply is at most `PUNLAND_REPLY_MAX_CHARS` (300)
+  characters (422 past that; the game's input stops there too and counts them); a character's line
+  is at most `PUNLAND_LINE_MAX_CHARS` (280), cut at its last full sentence; each model call is sent
+  the last `PUNLAND_HISTORY_EXCHANGES` (10) exchanges of the conversation; and the model is asked
+  for at most `PUNLAND_DIALOGUE_MAX_TOKENS` (300) tokens, which covers the line, three suggested
+  replies and the JSON around them.
