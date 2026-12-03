@@ -66,7 +66,8 @@ def create_app(
         redoc_url=None,
         openapi_url=None if settings.environment == "production" else "/openapi.json",
     )
-    logger.info(
+    # At warning level so it shows in the deploy log (no logging setup raises app loggers to info).
+    logger.warning(
         "client addresses from %s",
         f"the {settings.edge_header} header" if settings.edge_header else "the socket",
     )
