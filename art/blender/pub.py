@@ -21,6 +21,7 @@ from collections.abc import Sequence
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
+import bpy
 from mathutils import Vector
 
 from lib.build import Body, Point, blender
@@ -80,26 +81,12 @@ COLOURS = {
     "leather": "#2F4A36",
     "leather-light": "#3E5E44",
     "leather-dark": "#23382F",
-    # Wall of Fame & portraits
+    # Wall of Fame (its band pictures' tones are added from the pictures, fame_mosaics())
     "fame-board": "#4A3A30",
     "frame": "#2A1C1A",
     "photo": "#D9CDB4",
     "parchment": "#C9C0AE",
     "cream": "#F4EFE6",
-    "rock": "#6E6A82",
-    "rock-light": "#8E879C",
-    "rock-dark": "#4A4A5E",
-    "beetle": "#26272E",
-    "beetle-sheen": "#3A3C46",
-    "mop-top": "#6E4628",
-    "tuna": "#5FA39A",
-    "tuna-belly": "#D9CDB4",
-    "pike": "#3E5E44",
-    "katty": "#D88A4A",
-    "katty-muzzle": "#EBC9A4",
-    "katty-ear": "#B97A6E",
-    "katty-hair": "#2F2D35",
-    "lips": "#C8483B",
     # Bar & back bar
     "bar": "#6E4628",
     "bar-top": "#8A5A34",
@@ -527,6 +514,62 @@ def add_ellipsoid(
     )
 
 
+#: The Wall of Fame's band pictures (frontend/src/assets/pictures.json, node `fame`), in order.
+FAME_PICTURES = ("rolling-stoats", "beetles", "romaines", "katty-purry")
+#: Each picture's mosaic: cells across and down (4:3), and how many flat colours it is cut to.
+MOSAIC_COLS, MOSAIC_ROWS, MOSAIC_TONES = 28, 21, 7
+
+
+def fame_mosaics(colours: dict[str, str]) -> list[list[list[tuple[str, int]]]]:
+    """Each band picture as a coarse flat-colour mosaic: the picture shrunk to MOSAIC_COLS x
+    MOSAIC_ROWS, its colours cut to MOSAIC_TONES by k-means, each tone a part `fame-<band>-<k>`
+    added to `colours`. A mosaic is its rows top to bottom, each row runs of (part, cells)."""
+    repo = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    mosaics = []
+    for band in FAME_PICTURES:
+        path = os.path.join(repo, "frontend", "public", "pictures", "pub", f"fame-{band}.webp")
+        image = bpy.data.images.load(path)
+        image.scale(MOSAIC_COLS, MOSAIC_ROWS)
+        px = list(image.pixels)
+        bpy.data.images.remove(image)
+        # Blender's rows run bottom to top; its 8-bit pixels are the file's sRGB values.
+        cells = [
+            [tuple(px[4 * (y * MOSAIC_COLS + x) + i] for i in range(3)) for x in range(MOSAIC_COLS)]
+            for y in reversed(range(MOSAIC_ROWS))
+        ]
+        tones = _kmeans([c for row in cells for c in row], MOSAIC_TONES)
+        for k, tone in enumerate(tones):
+            colours[f"fame-{band}-{k}"] = "#" + "".join(f"{round(max(0.0, min(1.0, v)) * 255):02X}" for v in tone)
+        mosaic = []
+        for row in cells:
+            runs: list[tuple[str, int]] = []
+            for c in row:
+                part = f"fame-{band}-{min(range(len(tones)), key=lambda k: _distance(c, tones[k]))}"
+                if runs and runs[-1][0] == part:
+                    runs[-1] = (part, runs[-1][1] + 1)
+                else:
+                    runs.append((part, 1))
+            mosaic.append(runs)
+        mosaics.append(mosaic)
+    return mosaics
+
+
+def _distance(a: Sequence[float], b: Sequence[float]) -> float:
+    return sum((x - y) ** 2 for x, y in zip(a, b))
+
+
+def _kmeans(points: list[tuple[float, ...]], k: int, rounds: int = 12) -> list[tuple[float, ...]]:
+    """k colours for `points`, seeded spread through them (by brightness) so a build is repeatable."""
+    ranked = sorted(points, key=sum)
+    centres = [ranked[(2 * i + 1) * len(ranked) // (2 * k)] for i in range(k)]
+    for _ in range(rounds):
+        groups: list[list[tuple[float, ...]]] = [[] for _ in centres]
+        for p in points:
+            groups[min(range(k), key=lambda i: _distance(p, centres[i]))].append(p)
+        centres = [tuple(sum(v) / len(g) for v in zip(*g)) if g else centres[i] for i, g in enumerate(groups)]
+    return centres
+
+
 def _circle_yz(cy: float, cz: float, r: float, n: int) -> list[tuple[float, float]]:
     """A closed circle of `n` points in the (y, z) plane, for add_extrude_x."""
     return [(cy + r * math.sin(2 * math.pi * i / n), cz + r * math.cos(2 * math.pi * i / n)) for i in range(n)]
@@ -540,8 +583,9 @@ def _circle_xy(cx: float, cy: float, r: float, n: int) -> list[tuple[float, floa
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
+    pictures = fame_mosaics(COLOURS)
     room = Room("pub", COLOURS)
-    pub = Pub(room)
+    pub = Pub(room, pictures)
     pub.ground()
     pub.walls()
     pub.shell()
@@ -566,7 +610,9 @@ class Pub:
     """The room's set pieces: the shell, the bar and what hangs on the walls in one mesh, the
     hotspots each on their own, and the evening outside the window."""
 
-    def __init__(self, room: Room):
+    def __init__(self, room: Room, pictures: list[list[list[tuple[str, int]]]]):
+        #: The Wall of Fame's band pictures as mosaics (fame_mosaics()).
+        self.pictures = pictures
         self.room = room
         self.lens = room.lens
         #: The back wall's face, where the floor meets it in the art.
@@ -1374,8 +1420,9 @@ class Pub:
     def fame(self) -> None:
         """The Wall of Fame (`hit_fame`): ornate Victorian showcase board with bevelled frame,
         brass corner studs, stepped green-and-gold header crest, twin brass gallery picture lamps
-        (on wall body so hit bounds stay tight), and four richly sculpted 3D comedy portraits:
-        the Rolling Stones, the Beetles, Tuna and Pike Turner, and Katty Purry."""
+        (on wall body so hit bounds stay tight), and four framed band pictures, the ones the game
+        shows up close (frontend/public/pictures/pub/fame-*.webp) as flat colour mosaics: the
+        Rolling Stoats, the Beetles, the Romaines and Katty Purry."""
         room, lens, wall = self.room, self.lens, self.wall
         fame = room.body()
         m = lens.metres(wall)
@@ -1487,275 +1534,24 @@ class Pub:
             xm = 0.5 * (x0 + x1)
             add_bevel_rect_z(fame, xm - 0.085, xm + 0.085, y0 + 0.004, y0 + ft - 0.004, wall + 0.054, wall + 0.064, 0.003, "sign-gold")
 
-        z_pic = 0.046
-
-        # --- Portrait 1 (top-left): THE ROLLING STONES (a craggy sculpted pile of rocks) ---
-        # Ground shadow strip under the rock pile
-        add_box(fame, (self.wx(517), self.y(234), wall + z_pic - 0.001), (self.wx(581), self.y(229), wall + z_pic + 0.004), "parchment")
-        # Layered faceted boulders of varied shapes, tilts, and stone tones
-        rocks = (
-            # (cx, cy, rx, ry, rz_mult, rot_z, tone, dz_extra)
-            (527, 224, 12.0, 9.0, 1.0, 12, "rock-dark", 0.004),
-            (549, 226, 13.0, 8.5, 1.1, -6, "rock", 0.008),
-            (570, 224, 11.5, 9.0, 1.0, -16, "rock-dark", 0.004),
-            (536, 209, 11.5, 9.0, 1.1, 18, "rock", 0.011),
-            (560, 209, 12.0, 9.2, 1.1, -14, "rock-light", 0.012),
-            (548, 194, 10.5, 8.4, 1.2, 8, "rock-light", 0.015),
-            # Small tumbled pebbles flanking the base
-            (518, 229, 4.6, 3.3, 0.8, 10, "rock-light", 0.006),
-            (579, 229, 4.3, 3.1, 0.8, -12, "rock", 0.006),
-            (548, 230, 5.4, 3.5, 0.9, 4, "rock-dark", 0.013),
-        )
-        for cx, cy, rx, ry, rzm, rz_deg, tone, dze in rocks:
-            add_ellipsoid(
-                fame,
-                wp(cx, cy, z_pic + dze),
-                (rx * m, ry * m, min(rx, ry) * m * 0.65 * rzm),
-                tone,
-                u_segs=7,
-                v_segs=4,
-                rot_xyz=(6, 0, rz_deg),
-                smooth=False,
-            )
-
-        # --- Portrait 2 (top-right): THE BEETLES (two glossy beetles with 60s mop-top haircuts) ---
-        for cx in (625, 661):
-            # Six curved jointed insect legs fanning naturally from the thorax
-            for side in (-1, 1):
-                for row_y, dy_knee, dy_foot in ((216, -4, -2), (223, -1, 2), (230, 2, 6)):
-                    p0 = wp(cx + side * 5, row_y, z_pic + 0.004)
-                    p1 = wp(cx + side * 12, row_y + dy_knee, z_pic + 0.010)
-                    p2 = wp(cx + side * 15, row_y + dy_foot, z_pic + 0.003)
-                    add_tube(fame, [p0, p1, p2], [0.009, 0.008, 0.006], "beetle", sides=6, smooth=True)
-            # Glossy domed beetle abdomen & wing-case carapace
-            add_ellipsoid(
-                fame,
-                wp(cx, 224, z_pic + 0.008),
-                (9.2 * m, 11.8 * m, 7.5 * m),
-                "beetle",
-                u_segs=12,
-                v_segs=6,
-            )
-            # Wing-case sheen shoulder pads & subtle centre elytra seam
-            add_ellipsoid(
-                fame,
-                wp(cx - 2.5, 222, z_pic + 0.013),
-                (3.6 * m, 6.8 * m, 3.8 * m),
-                "beetle-sheen",
-                u_segs=8,
-                v_segs=5,
-                rot_xyz=(0, 0, 8),
-            )
-            add_tube(
-                fame,
-                [wp(cx, 214, z_pic + 0.056), wp(cx, 234, z_pic + 0.044)],
-                0.004,
-                "cord",
-                sides=5,
-            )
-            # Beetle head & two bright little googly eyes
-            add_ellipsoid(fame, wp(cx, 210, z_pic + 0.012), (6.5 * m, 5.5 * m, 5.5 * m), "beetle", u_segs=10, v_segs=5)
-            for ex in (-2.6, 2.6):
-                add_ellipsoid(fame, wp(cx + ex, 210.5, z_pic + 0.052), (1.7 * m, 1.9 * m, 1.2 * m), "cream", u_segs=6, v_segs=4)
-                add_ellipsoid(fame, wp(cx + ex, 210.7, z_pic + 0.060), (0.9 * m, 1.0 * m, 0.7 * m), "cord", u_segs=6, v_segs=3)
-            # Iconic thick sculpted 1960s Beatles bowl-cut mop-top wig with curved bangs!
-            add_ellipsoid(
-                fame,
-                wp(cx, 203.5, z_pic + 0.018),
-                (11.2 * m, 7.4 * m, 7.5 * m),
-                "mop-top",
-                u_segs=12,
-                v_segs=6,
-            )
-            # Rounded side mop locks & thick straight 60s fringe across the brow
-            for side in (-1, 1):
-                add_ellipsoid(
-                    fame,
-                    wp(cx + side * 8.2, 207.5, z_pic + 0.017),
-                    (3.6 * m, 5.2 * m, 5.2 * m),
-                    "mop-top",
-                    u_segs=8,
-                    v_segs=5,
-                    rot_xyz=(0, 0, side * 14),
-                )
-            add_box(
-                fame,
-                (self.wx(cx - 8.5), self.y(208.5), wall + z_pic + 0.022),
-                (self.wx(cx + 8.5), self.y(204.0), wall + z_pic + 0.066),
-                "mop-top",
-                bevel=0.008,
-            )
-
-        # --- Portrait 3 (bottom-left): TUNA AND PIKE TURNER (stout teal tuna over sleek green pike) ---
-        # Top fish: Stout heroic Tuna facing left
-        tuna_spine = [
-            (515, 286, 1.8, 1.6),
-            (524, 285, 5.8, 8.6),
-            (536, 285, 7.8, 11.4),
-            (549, 286, 6.2, 8.6),
-            (561, 286, 2.6, 3.2),
-        ]
-        tuna_rings = []
-        for fx_p, fy_p, rz_p, ry_p in tuna_spine:
-            c = lens.at(fx_p, fy_p, wall + z_pic + 0.012)
-            tuna_rings.append([
-                (c.x, c.y + ry_p * m * math.sin(t), wall + z_pic + 0.012 + rz_p * m * math.cos(t))
-                for t in (2 * math.pi * k / 12 for k in range(12))
-            ])
-        add_loft(fame, tuna_rings, "tuna", smooth=True)
-        # Pale tuna underbelly highlight (forward of curved belly surface)
-        add_ellipsoid(fame, wp(536, 290.5, z_pic + 0.056), (12.5 * m, 4.0 * m, 3.6 * m), "tuna-belly", u_segs=10, v_segs=5)
-        # Sculpted dorsal fin, pectoral fin & crescent-forked tuna tail
-        add_extrude_z(
-            fame,
-            wall + z_pic + 0.008,
-            wall + z_pic + 0.026,
-            [(self.wx(530), self.y(276)), (self.wx(541), self.y(266)), (self.wx(548), self.y(277))],
-            "tuna",
-        )
-        add_extrude_z(
-            fame,
-            wall + z_pic + 0.068,
-            wall + z_pic + 0.082,
-            [(self.wx(533), self.y(288)), (self.wx(545), self.y(286)), (self.wx(542), self.y(296))],
-            "lamp-shade",
-        )
-        # Forked crescent tuna tail (upper & lower lobes)
-        for dy_t in (-11, 11):
-            add_extrude_z(
-                fame,
-                wall + z_pic + 0.008,
-                wall + z_pic + 0.024,
-                [(self.wx(559), self.y(286)), (self.wx(576), self.y(286 + dy_t)), (self.wx(570), self.y(286))],
-                "tuna",
-            )
-        # Tuna expressive eye & proud gill curve
-        add_ellipsoid(fame, wp(524, 283, z_pic + 0.066), (2.5 * m, 2.5 * m, 1.4 * m), "cream", u_segs=8, v_segs=4)
-        add_ellipsoid(fame, wp(523.5, 283, z_pic + 0.075), (1.25 * m, 1.25 * m, 0.8 * m), "cord", u_segs=6, v_segs=3)
-        add_tube(fame, [wp(529.5, 279.5, z_pic + 0.070), wp(531.5, 285.5, z_pic + 0.076), wp(529.5, 291.5, z_pic + 0.070)], 0.005, "glazing", sides=5)
-
-        # Bottom fish: Long streamlined Pike facing left
-        pike_spine = [
-            (514, 313, 1.4, 1.4),
-            (523, 313, 3.2, 4.2),
-            (538, 313, 4.5, 5.4),
-            (554, 313, 4.2, 4.8),
-            (566, 313, 2.0, 2.4),
-        ]
-        pike_rings = []
-        for fx_p, fy_p, rz_p, ry_p in pike_spine:
-            c = lens.at(fx_p, fy_p, wall + z_pic + 0.010)
-            pike_rings.append([
-                (c.x, c.y + ry_p * m * math.sin(t), wall + z_pic + 0.010 + rz_p * m * math.cos(t))
-                for t in (2 * math.pi * k / 10 for k in range(10))
-            ])
-        add_loft(fame, pike_rings, "pike", smooth=True)
-        # Back-set pike dorsal fin & forked tail
-        add_extrude_z(
-            fame,
-            wall + z_pic + 0.005,
-            wall + z_pic + 0.018,
-            [(self.wx(550), self.y(309)), (self.wx(560), self.y(303)), (self.wx(562), self.y(310))],
-            "pike",
-        )
-        for dy_t in (-7.5, 7.5):
-            add_extrude_z(
-                fame,
-                wall + z_pic + 0.006,
-                wall + z_pic + 0.018,
-                [(self.wx(564), self.y(313)), (self.wx(578), self.y(313 + dy_t)), (self.wx(572), self.y(313))],
-                "pike",
-            )
-        add_ellipsoid(fame, wp(523, 311.5, z_pic + 0.036), (1.9 * m, 1.9 * m, 1.2 * m), "cream", u_segs=6, v_segs=4)
-        add_ellipsoid(fame, wp(522.5, 311.5, z_pic + 0.043), (1.0 * m, 1.0 * m, 0.7 * m), "cord", u_segs=6, v_segs=3)
-
-        # --- Portrait 4 (bottom-right): KATTY PURRY (glamorous pop-star ginger cat portrait!) ---
-        kcx, kcy = 643, 294
-        # Stylish shoulders & neck at bottom of portrait + gold pop-star collar
-        add_ellipsoid(fame, wp(kcx, 318, z_pic + 0.008), (18.5 * m, 8.5 * m, 6.0 * m), "poster-violet", u_segs=10, v_segs=5)
-        add_ellipsoid(fame, wp(kcx, 310, z_pic + 0.010), (5.5 * m, 6.0 * m, 5.0 * m), "katty", u_segs=8, v_segs=4)
-        # Gold necklace beads
-        for dx_n in (-6.0, -3.0, 0.0, 3.0, 6.0):
-            add_ellipsoid(fame, wp(kcx + dx_n, 313.5 + abs(dx_n) * -0.15, z_pic + 0.046), (1.5 * m, 1.5 * m, 1.2 * m), "sign-gold", u_segs=6, v_segs=4)
-        # Sculpted dark pop-star bob hair behind & framing the cat's cheeks
-        add_ellipsoid(fame, wp(kcx, 292, z_pic + 0.006), (20.5 * m, 17.5 * m, 7.0 * m), "katty-hair", u_segs=14, v_segs=6)
-        for side in (-1, 1):
-            add_ellipsoid(
-                fame,
-                wp(kcx + side * 15.0, 300, z_pic + 0.010),
-                (5.6 * m, 11.5 * m, 6.0 * m),
-                "katty-hair",
-                u_segs=8,
-                v_segs=5,
-                rot_xyz=(0, 0, side * 10),
-            )
-        # Sculpted rounded ginger cat head with cheek tufts
-        add_ellipsoid(fame, wp(kcx, 294, z_pic + 0.014), (15.5 * m, 14.0 * m, 10.0 * m), "katty", u_segs=14, v_segs=7)
-        for side in (-1, 1):
-            add_ellipsoid(
-                fame,
-                wp(kcx + side * 12.2, 298, z_pic + 0.016),
-                (5.2 * m, 4.4 * m, 5.5 * m),
-                "katty",
-                u_segs=8,
-                v_segs=5,
-                rot_xyz=(0, 0, side * -15),
-            )
-        # Pointed triangular ginger cat ears poking proudly above her bob + pink inner ears
-        for side in (-1, 1):
-            ear_outer = [
-                (self.wx(kcx + side * 3.5), self.y(282)),
-                (self.wx(kcx + side * 15.0), self.y(284)),
-                (self.wx(kcx + side * 12.2), self.y(265)),
-            ]
-            add_extrude_z(fame, wall + z_pic + 0.008, wall + z_pic + 0.042, ear_outer, "katty")
-            ear_inner = [
-                (self.wx(kcx + side * 5.8), self.y(281)),
-                (self.wx(kcx + side * 13.0), self.y(282.5)),
-                (self.wx(kcx + side * 11.4), self.y(270)),
-            ]
-            add_extrude_z(fame, wall + z_pic + 0.038, wall + z_pic + 0.050, ear_inner, "katty-ear")
-        # Sleek pop-star bangs curved across forehead + cute crimson hair bow
-        add_ellipsoid(fame, wp(kcx, 281.5, z_pic + 0.044), (14.5 * m, 4.6 * m, 4.8 * m), "katty-hair", u_segs=10, v_segs=5)
-        for side in (-1, 1):
-            add_ellipsoid(fame, wp(kcx + 9.0 + side * 3.2, 276.5, z_pic + 0.060), (3.4 * m, 2.2 * m, 2.2 * m), "lips", u_segs=8, v_segs=4, rot_xyz=(0, 0, side * -18))
-        add_ellipsoid(fame, wp(kcx + 9.0, 276.5, z_pic + 0.068), (1.7 * m, 1.7 * m, 1.6 * m), "sign-gold", u_segs=6, v_segs=4)
-        # Prominent cream cat muzzle & cute pink triangle cat nose (clear of ginger face dome!)
-        add_ellipsoid(fame, wp(kcx, 299.5, z_pic + 0.070), (9.2 * m, 5.8 * m, 4.2 * m), "katty-muzzle", u_segs=10, v_segs=5)
-        add_extrude_z(
-            fame,
-            wall + z_pic + 0.092,
-            wall + z_pic + 0.108,
-            [(self.wx(kcx - 3.0), self.y(296.0)), (self.wx(kcx + 3.0), self.y(296.0)), (self.wx(kcx), self.y(299.5))],
-            "katty-ear",
-        )
-        # Glamorous expressive cat eyes with lashes
-        for side in (-1, 1):
-            ex = kcx + side * 6.0
-            add_ellipsoid(fame, wp(ex, 291.0, z_pic + 0.076), (3.6 * m, 3.9 * m, 2.2 * m), "cream", u_segs=10, v_segs=5)
-            add_ellipsoid(fame, wp(ex + side * 0.4, 291.2, z_pic + 0.090), (2.0 * m, 2.4 * m, 1.3 * m), "cord", u_segs=8, v_segs=4)
-            add_ellipsoid(fame, wp(ex - 0.8, 289.8, z_pic + 0.098), (0.8 * m, 0.8 * m, 0.6 * m), "bulbs", u_segs=6, v_segs=3)
-            # Winged eyeliner lash flick
-            add_tube(
-                fame,
-                [wp(ex - side * 3.0, 288.2, z_pic + 0.086), wp(ex + side * 2.5, 287.8, z_pic + 0.088), wp(ex + side * 5.2, 286.6, z_pic + 0.082)],
-                0.006,
-                "cord",
-                sides=5,
-            )
-            # Delicate cat whiskers proud of cheek fur
-            for wy, wdy in ((298.5, -1.6), (301.2, 1.4)):
-                add_tube(
-                    fame,
-                    [wp(kcx + side * 6.5, wy, z_pic + 0.088), wp(kcx + side * 17.5, wy + wdy, z_pic + 0.068)],
-                    0.004,
-                    "cord",
-                    sides=4,
-                )
-        # Iconic bright crimson pop-star bow lips!
-        for side in (-1, 1):
-            add_ellipsoid(fame, wp(kcx + side * 2.0, 302.6, z_pic + 0.096), (2.8 * m, 1.7 * m, 1.6 * m), "lips", u_segs=8, v_segs=4, rot_xyz=(0, 0, side * -12))
-        add_ellipsoid(fame, wp(kcx, 304.2, z_pic + 0.096), (4.0 * m, 1.8 * m, 1.6 * m), "lips", u_segs=8, v_segs=4)
+        # The four band pictures, in reading order (frontend/src/assets/pictures.json), as flat
+        # colour mosaics on the mounts: the set stays untextured, as every model is.
+        for (fx_p, fy_p), mosaic in zip(((508, 172), (602, 172), (508, 256), (602, 256)), self.pictures):
+            inset = 0.028 + 0.009
+            x0, x1 = self.wx(fx_p - 3) + inset, self.wx(fx_p + 85) - inset
+            y0, y1 = self.y(fy_p + 73) + inset, self.y(fy_p - 3) - inset
+            rows = len(mosaic)
+            for r, row in enumerate(mosaic):
+                cy1 = y1 - (y1 - y0) * r / rows
+                cy0 = y1 - (y1 - y0) * (r + 1) / rows
+                cols = sum(n for _, n in row)
+                c = 0
+                for part, n in row:
+                    cx0 = x0 + (x1 - x0) * c / cols
+                    cx1 = x0 + (x1 - x0) * (c + n) / cols
+                    z = wall + 0.0455
+                    fame.plate([(cx0, cy0, z), (cx1, cy0, z), (cx1, cy1, z), (cx0, cy1, z)], part, (0, 0, 1))
+                    c += n
 
         room.hotspot("fame", fame.finish("fame"), name)
 
