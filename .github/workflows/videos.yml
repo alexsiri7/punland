@@ -4,8 +4,9 @@ name: Videos
 # frontend/scripts/video/promo.json) with frontend/scripts/record-video.mjs, and uploads each as an
 # artifact of the run (Actions -> this run -> Artifacts). It runs on main when the story's content
 # or how the game looks changes, and by hand (Run workflow). It is not a gate: no branch protection
-# asks for it, it never runs on pull requests, and a newer push cancels a run still recording.
-# CI's browser has no GPU, so frames are drawn in software: expect 15 to 40 minutes a video.
+# asks for it and it never runs on pull requests. A run in flight finishes; pushes meanwhile queue one
+# more run, for the newest commit (GitHub keeps only the latest pending run).
+# CI's browser has no GPU, so frames are drawn in software: much slower than locally (tens of minutes).
 
 on:
   workflow_dispatch:
@@ -28,13 +29,13 @@ permissions:
 
 concurrency:
   group: videos-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   record:
     name: record ${{ matrix.video }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:

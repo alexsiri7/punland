@@ -308,10 +308,13 @@ const CONDITIONS = {
   silent: (s) => (s.say ?? '') === '',
   /** A line containing `text` is up (exactly `text` with exact: true), or any line. */
   line: (s, step) => (s.say ?? '') !== '' && (!step.text || (step.exact ? s.say === step.text : s.say.includes(step.text))),
-  /** The improv chat is open, and its turn has come back: options to pick. */
-  chat: (s) => s.chat && s.chatOptions > 0,
-  /** The improv chat's character has answered a reply. */
-  answered: (s) => s.chat && s.chatLine !== '' && s.chatLine !== '…',
+  /**
+   * The improv chat is open and its turn has come back: options to pick, or a line (a real model's
+   * canned answer can end the chat with no options).
+   */
+  chat: (s) => s.chat && (s.chatOptions > 0 || (s.chatLine !== '' && s.chatLine !== '…')),
+  /** The improv chat's character has answered a reply, or the chat is over. */
+  answered: (s) => !s.chat || (s.chatLine !== '' && s.chatLine !== '…'),
   /** The improv chat has closed. */
   chatClosed: (s) => !s.chat,
 };
@@ -432,7 +435,12 @@ async function runStep(rec, step, ctx) {
     }
     throw new Error('the lines never ended');
   } else if ('pick' in step) {
-    await rec.until('options to pick', (s) => CONDITIONS.chat(s));
+    const s = await rec.until('options to pick', (s) => CONDITIONS.chat(s) || !s.chat);
+    if (s.chatOptions === 0) {
+      // Only a real model's answer can end the chat with nothing to pick: the clip goes on without.
+      console.warn(`  no options to pick (${rec.opts.realModel ? 'the model ended the chat' : 'the chat ended'})`);
+      return;
+    }
     await clickWhenThere(rec, `#game .dialogue-options li:nth-child(${step.pick}) button`, `option ${step.pick}`);
     await rec.frame();
   } else if ('reply' in step) {
