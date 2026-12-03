@@ -1,6 +1,6 @@
 """Acceptance tests for openspec/specs/dialogue/spec.md, the backend's side (#6, #7).
 
-The game talks to POST /dialogue/turn with the player's anonymous id in X-Player-Id and
+The game talks to POST /dialogue/turn as the signed-in account (Authorization) and
 {"character": <id>, "reply": <text, or null to start>, "carrying": [<item id>, ...]}; the
 answer is
 {"line", "options": [{"text", "reaches_goal"}], "goal_reached", "ended"}.
