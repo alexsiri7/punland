@@ -68,7 +68,7 @@ The view SHALL move into and out of a close-up over about a second, and while he
 - THEN the view follows them only a small part of the way
 
 ### Requirement: What the character knows now
-A character's sheet MAY have brief lines and must-say lines that hold only under the engine's conditions (has, pickedUp, gathered, flag, stat, act, goal, shown, visited, world, not). Each turn SHALL carry the player's game state, and the character SHALL be briefed with exactly the lines whose conditions hold, so it speaks to the game as it stands. The state SHALL only choose among the sheet's lines, never add one. The character SHALL also be told the game as it stands in words: the goals the player is working on and has reached, what the player carries, the story's flags, and what has already happened between them (its fired triggers), so the model never has to guess it.
+A character's sheet MAY have brief lines and must-say lines that hold only under the engine's conditions (has, pickedUp, gathered, flag, stat, act, goal, shown, visited, world, not). Each turn SHALL carry the player's game state, and the character SHALL be briefed with exactly the lines whose conditions hold, so it speaks to the game as it stands. The state SHALL only choose among the sheet's lines, never add one.
 
 #### Scenario: After the guitar is fixed
 - GIVEN Sheryl's sheet briefs her that the guitar works once the goal "working-guitar" is reached
@@ -80,18 +80,32 @@ A character's sheet MAY have brief lines and must-say lines that hold only under
 - WHEN the player talks to it while carrying the broken guitar
 - THEN it is given the first instruction, and not the second
 
+### Requirement: The game in words
+Each turn SHALL tell the character the game as it stands in words: the goals the player is working on and has reached, what the player carries, the story's flags, and what has already happened between them (its fired triggers), so the model never has to guess it.
+
+#### Scenario: Coming back after being turned down
+- GIVEN Sheryl Caw has turned the broken guitar down
+- WHEN the player talks to her again
+- THEN she is told that this already happened
+
 ### Requirement: Objectives and triggers
-A character MAY be told the player's objective (what the cat is trying to do) and MAY have triggers: each an id, a condition in plain words the character judges in the conversation, engine conditions that must hold, the effects it sets off, and optionally a line it says and an item that sets it off without the AI. While the player talks to the character, the character SHALL be offered exactly its triggers whose conditions hold and that have not fired, and MAY set one off when it judges its condition met. The game SHALL run a trigger only if it is the character's being talked to, its conditions hold and it has not fired before in the game, and SHALL never trust the model beyond that. Using a trigger's item on the character SHALL set it off too, the character saying its line, so the game never depends on the AI.
+A character MAY be told the player's objective and MAY have triggers: each an id, a condition in plain words it judges in the conversation, engine conditions, the effects it sets off, and optionally a line and an item. In a conversation the character SHALL be offered exactly its triggers whose conditions hold and that have not fired, and MAY set one off when it judges its condition met.
 
 #### Scenario: Sheryl turns the broken guitar down
 - GIVEN the player has asked Sheryl Caw to play, and she has asked to see the guitar
 - WHEN the player shows her the broken guitar
 - THEN she says it is broken and to come back with a properly fixed one, and the goal "Fix the guitar" appears
 
+### Requirement: The game checks a trigger
+The game SHALL run a trigger only if it is the character's being talked to, its conditions hold and it has not fired before in the game, and SHALL never trust the model beyond that.
+
 #### Scenario: A trigger fires once
 - GIVEN a trigger that has fired
 - WHEN the model sets it off again, or sets off one that is not offered
 - THEN nothing happens
+
+### Requirement: Triggers without the AI
+Using a trigger's item on its character SHALL set the trigger off too, the character saying its line, so the story never depends on the AI.
 
 #### Scenario: Without the AI
 - GIVEN the AI is unavailable
