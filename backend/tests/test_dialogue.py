@@ -17,6 +17,8 @@ from fastapi.testclient import TestClient
 
 from punland_api.app import create_app
 from punland_api.characters import load_characters
+from punland_api.conversation import Conversation, prepare
+from punland_api.facts import GameFacts
 
 PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
 NEVER_REACHES = ["I like your hat.", "Nice night for it.", "Is that a new door?"]
@@ -145,7 +147,7 @@ def test_the_beetroot_cop_with_the_ai_unavailable() -> None:
 def test_the_bartender_with_the_ai_unavailable() -> None:
     # Requirement: Leaving and failure. With the AI unavailable the bartender is too busy.
     assert turn(dialogue_client(UnreachableModel()), "bartender")["line"] == (
-        "The bartender raises a wing: busy night, kid. Come back later."
+        "The bartender raises a wing: busy night, kid. Show me what you've got, or come back later."
     )
 
 
@@ -168,16 +170,24 @@ def test_talking_to_a_crow() -> None:
     assert "I won't vouch for you" in refusal
 
 
-def test_convincing_the_bartender() -> None:
-    # Requirement: Act 1 conversations. The bartender's conversation has a goal: the cat
-    # convinces her he's staying, and picking a reply that reaches it reaches the goal.
-    model = FakeModel()
-    client = dialogue_client(model)
-    latest = turn(client, "bartender")
-    assert "kitchen" in system_prompt(model) and "third crow" in system_prompt(model)
-    for attempt in range(10):
-        if any(option["reaches_goal"] for option in latest["options"]):
-            break
-        latest = turn(client, "bartender", NEVER_REACHES[attempt % 3])
-    reaching = next(option for option in latest["options"] if option["reaches_goal"])
-    assert turn(client, "bartender", reaching["text"])["goal_reached"] is True
+def test_the_bartender_tells_as_you_chat() -> None:
+    # Requirement: Act 1 conversations. The bartender has no conversation goal: what she knows
+    # comes out as the cat chats, as triggers (the music shop once the cat has met Sheryl Caw,
+    # the Mayor once he has met Russell Caw), never on the opening turn.
+    bartender = load_characters()["bartender"]
+    assert bartender.goal is None
+
+    def offered(flags: dict, carrying: list[str]) -> tuple[list[str], str]:
+        facts = GameFacts(act="1", flags=flags, carrying=carrying)
+        prompt = prepare(bartender, Conversation(), "Evening!", facts=facts)
+        return [t.id for t in prompt.offered], prompt.messages[0]["content"]
+
+    ids, system = offered({}, ["broken-guitar"])
+    assert ids == []
+    assert "High Street" not in system
+    ids, system = offered({"talked-sheryl-caw": True}, ["broken-guitar"])
+    assert ids == ["shop-tip"] and "music shop on the High Street" in system
+    ids, system = offered({"talked-third-crow": True}, ["broken-guitar"])
+    assert ids == ["mayor-tip"] and "her office is off the High Street" in system
+    facts = GameFacts(act="1", flags={"talked-sheryl-caw": True}, carrying=["broken-guitar"])
+    assert prepare(bartender, Conversation(), None, facts=facts).offered == ()

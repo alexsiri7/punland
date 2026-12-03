@@ -143,8 +143,15 @@ def test_character_content_loads() -> None:
     assert any("Three Crows" in line for line, _ in cop_lines)
     assert ("Grab a map from the stand, or you'll get lost.", "map") in cop_lines
     assert characters["bouncer"].goal == GOAL
-    bartender = characters["bartender"].goal
-    assert bartender is not None and "kitchen" in bartender and "third crow" in bartender
+    # The bartender tells what she knows through triggers as the cat chats, with no goal.
+    assert characters["bartender"].goal is None
+    assert [t.id for t in characters["bartender"].triggers] == [
+        "shop-tip",
+        "mayor-tip",
+        "saw-mayors-hair",
+        "full-set",
+        "festival-word",
+    ]
 
 
 def test_must_say_items_are_frontend_items() -> None:

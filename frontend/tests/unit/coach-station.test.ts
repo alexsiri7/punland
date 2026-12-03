@@ -12,6 +12,8 @@ const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
 const leave: Command = { type: 'leave' };
 /** Takes a free map and has the cop mark The Three Crows on it: what the road up to the pub needs. */
 const markedMap: Command[] = [activate('map-stand'), { type: 'select', item: 'map' }, activate('cop')];
+/** The map used from the inventory: it opens the Map room in the street world. */
+const useMap: Command = { type: 'useItem', item: 'map' };
 
 /** Applies each command, ticking after each until the player stands still and no wait is left. */
 function play(state: GameState, commands: readonly Command[]): { state: GameState; events: GameEvent[] } {
@@ -103,17 +105,20 @@ describe('the coach station', () => {
     expect(marked.flags['crows-marked']).toBe(true);
   });
 
-  it('leads up the road to outside The Three Crows, where the cop is not, and back', () => {
-    const { state } = play(newGame(content), [...markedMap, activate('road')]);
-    expect(state.room).toBe('opening');
+  it('opens the map at the way out, which goes to outside The Three Crows, where the cop is not, and back', () => {
+    // No markers (#owner, 2026-12-03): the outdoor places are reached only through the map.
+    const { state, events } = play(newGame(content), [...markedMap, activate('road')]);
+    expect(state.room).toBe('map');
+    expect(events).toContainEqual({ type: 'said', line: "Right. Where to? I'll check my map.", by: 'player' });
+    const outside = play(state, [activate('pub')]).state;
+    expect(outside.room).toBe('opening');
     expect(content.rooms.opening!.hotspots.map((h) => h.id)).not.toContain('cop');
-    expect(play(state, [activate('station')]).state.room).toBe('coach-station');
+    expect(play(outside, [useMap, activate('coach-station')]).state.room).toBe('coach-station');
   });
 });
 
 describe('the map', () => {
-  const withMap = play(newGame(content), [...markedMap, activate('road')]).state;
-  const useMap: Command = { type: 'useItem', item: 'map' };
+  const withMap = play(newGame(content), [...markedMap, activate('road'), activate('pub')]).state;
 
   it('opens from the inventory, marking only the places the cat knows about', () => {
     const { state } = play(withMap, [useMap]);
@@ -124,7 +129,9 @@ describe('the map', () => {
       false,
       false,
     ]);
-    const known = { ...state, visited: [...state.visited, 'high-street'], flags: { 'mayor-lead': true } };
+    // The High Street once Sheryl Caw has been talked to (the guitar, the flyer and the Mayor are
+    // all on it), the Mayor's office once the bartender has let her slip.
+    const known = { ...state, flags: { ...state.flags, 'talked-sheryl-caw': true, 'mayor-lead': true } };
     expect(present(known, 'high-street')).toBe(true);
     expect(present(known, 'mayors-office')).toBe(true);
   });
@@ -134,6 +141,25 @@ describe('the map', () => {
     expect(play(opened, [activate('coach-station')]).state.room).toBe('coach-station');
     const closed = play(opened, [activate('close')]).state;
     expect(closed).toMatchObject({ room: 'opening', at: withMap.at });
+  });
+
+  it('stays shut, with a line, until The Three Crows is marked on it', () => {
+    const unmarked = play(newGame(content), [activate('map-stand'), useMap]);
+    expect(unmarked.state.room).toBe('coach-station');
+    expect(unmarked.events).toContainEqual(expect.objectContaining({ type: 'said', line: expect.stringMatching(/^A map's no use/) }));
+  });
+
+  it("can't skip the pub's door before all three crows are met, nor the Holding Pen's stairs before the first show", () => {
+    const inPub = play(withMap, [activate('door')]).state;
+    expect(inPub.room).toBe('pub');
+    const notYet = play(inPub, [useMap]);
+    expect(notYet.state.room).toBe('pub');
+    expect(notYet.events).toContainEqual(expect.objectContaining({ type: 'said', line: expect.stringMatching(/^Not yet/) }));
+    const waiting = { ...inPub, act: '1', room: 'holding-pen', at: { ...content.rooms['holding-pen']!.start }, addedGoals: ['become-star', 'play-crows', 'first-show'],
+      flags: { ...inPub.flags, 'talked-sheryl-caw': true, 'talked-second-crow': true, 'talked-third-crow': true } };
+    expect(play(waiting, [useMap]).state.room).toBe('holding-pen');
+    const played = { ...waiting, flags: { ...waiting.flags, 'first-show-played': true } };
+    expect(play(played, [useMap]).state.room).toBe('map');
   });
 
   it("is only selected outside the street, where it can't take the cat", () => {
@@ -292,9 +318,12 @@ describe("the crows' conditions", () => {
       expect(events).toContainEqual(toHoldingPen);
     });
 
-    it("russell: as the last crow, the bartender's chat reaching its goal, then a talk to any crow or the bartender, leads to the Holding Pen", () => {
-      // A conversation's goal can't goTo: the talk after it takes the cat down.
-      const { state } = play(agreed(['sheryl', 'edgar']), [{ type: 'dialogueResult', character: 'bartender', goalReached: true }]);
+    it("russell: as the last crow, the bartender's chat setting off her trigger, then a talk to any crow or the bartender, leads to the Holding Pen", () => {
+      // A trigger can't goTo: the talk after it takes the cat down.
+      const { state } = play({ ...agreed(['sheryl', 'edgar']), talking: 'bartender' }, [
+        { type: 'trigger', character: 'bartender', trigger: 'saw-mayors-hair' },
+        leave,
+      ]);
       expect(state.goals).toEqual(expect.arrayContaining(['lives-here', 'convince-russell']));
       expect(state.room).toBe('pub');
       for (const who of ['bartender', 'sheryl-caw', 'second-crow', 'third-crow']) {

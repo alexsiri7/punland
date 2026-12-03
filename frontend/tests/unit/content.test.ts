@@ -26,7 +26,7 @@ const OPENING = 'content/rooms/opening.json';
 const COACH_STATION = 'content/rooms/coach-station.json';
 const MAP = 'content/rooms/map.json';
 const PUB = 'content/rooms/pub.json';
-const HIGH_STREET = 'content/rooms/high-street.json';
+const MUSIC_SHOP = 'content/rooms/music-shop.json';
 const CHARACTERS = 'content/characters.json';
 const OBJECTS = 'content/objects.json';
 const STATS = 'content/stats.json';
@@ -39,6 +39,16 @@ const hotspot = (room: Json, id: string): Json => room.hotspots.find((h: Json) =
 const written = (room: Json, pixels: { x: number; y: number }, metres = { x: 0, z: -60 }) =>
   'z' in room.start ? metres : pixels;
 const roomFile = (path: string): Json => files[path] as Json;
+/**
+ * Gives the first character an `onGoal` (what its conversation reaching its goal does) and returns
+ * it: no character of today's content has one since the bartender's moved to triggers.
+ */
+const onGoal = (file: Json): [Json, Json] => {
+  const effects = () => [{ set: 'kitchen-job', to: true }, { changeStat: 'followers', by: 10 }, { say: 'Fine.', by: 'third-crow' }, { reachGoal: 'lives-here' }];
+  const reactions: [Json, Json] = [{ effects: effects() }, { effects: effects() }];
+  file.characters[0].onGoal = reactions;
+  return reactions;
+};
 
 describe('content validation', () => {
   it('passes today’s content', () => {
@@ -136,9 +146,9 @@ describe('content validation', () => {
     },
     {
       problem: 'an unknown item in a pickup',
-      file: HIGH_STREET,
+      file: MUSIC_SHOP,
       edit: (room) => (hotspot(room, 'lesson-flyer').interactions[0].effects[1].pickUp = 'kazoo'),
-      field: 'hotspots[2].interactions[0].effects[1].pickUp',
+      field: 'hotspots[3].interactions[0].effects[1].pickUp',
       message: /"kazoo" is not a known item/,
     },
     {
@@ -285,8 +295,8 @@ describe('content validation', () => {
     {
       problem: 'a talk with an unknown character',
       file: PUB,
-      edit: (room) => (hotspot(room, 'bartender').interactions[5].effects[0].talk = 'bouncer'),
-      field: 'hotspots[1].interactions[5].effects[0].talk',
+      edit: (room) => (hotspot(room, 'bartender').interactions[3].effects[0].talk = 'bouncer'),
+      field: 'hotspots[1].interactions[3].effects[0].talk',
       message: /"bouncer" is not a known character/,
     },
     {
@@ -298,15 +308,15 @@ describe('content validation', () => {
     },
     {
       problem: 'an unknown item in a condition',
-      file: HIGH_STREET,
+      file: MUSIC_SHOP,
       edit: (room) => (hotspot(room, 'lesson-flyer').presentWhen[0].not.pickedUp = 'kazoo'),
-      field: 'hotspots[2].presentWhen[0].not.pickedUp',
+      field: 'hotspots[3].presentWhen[0].not.pickedUp',
       message: /"kazoo" is not a known item/,
     },
     {
       problem: 'an unknown room visited',
       file: MAP,
-      edit: (room) => (hotspot(room, 'high-street').presentWhen[0].visited = 'moon'),
+      edit: (room) => (hotspot(room, 'high-street').presentWhen[0] = { visited: 'moon' }),
       field: 'hotspots[2].presentWhen[0].visited',
       message: /"moon" is not a known room/,
     },
@@ -446,42 +456,42 @@ describe('content validation', () => {
     {
       problem: 'an unknown goal to reach',
       file: CHARACTERS,
-      edit: (file) => (file.characters[0].onGoal[1].effects[3].reachGoal = 'encore'),
+      edit: (file) => (onGoal(file)[1].effects[3].reachGoal = 'encore'),
       field: 'characters[0].onGoal[1].effects[3].reachGoal',
       message: /"encore" is not a known goal/,
     },
     {
       problem: 'an unknown goal to add',
       file: CHARACTERS,
-      edit: (file) => (file.characters[0].onGoal[1].effects[3] = { addGoal: 'encore' }),
+      edit: (file) => (onGoal(file)[1].effects[3] = { addGoal: 'encore' }),
       field: 'characters[0].onGoal[1].effects[3].addGoal',
       message: /"encore" is not a known goal/,
     },
     {
       problem: 'a move of something no hotspot places',
       file: CHARACTERS,
-      edit: (file) => (file.characters[0].onGoal[1].effects[3] = { move: 'bandstand', to: { x: 1, y: 2 } }),
+      edit: (file) => (onGoal(file)[1].effects[3] = { move: 'bandstand', to: { x: 1, y: 2 } }),
       field: 'characters[0].onGoal[1].effects[3].move',
       message: /must be "player" or a hotspot that places a character or object/,
     },
     {
       problem: 'a move with no point to go to',
       file: CHARACTERS,
-      edit: (file) => (file.characters[0].onGoal[1].effects[3] = { move: 'player' }),
+      edit: (file) => (onGoal(file)[1].effects[3] = { move: 'player' }),
       field: 'characters[0].onGoal[1].effects[3].to',
       message: /./,
     },
     {
       problem: 'an unknown stat to change',
       file: CHARACTERS,
-      edit: (file) => (file.characters[0].onGoal[0].effects[1].changeStat = 'fame'),
+      edit: (file) => (onGoal(file)[0].effects[1].changeStat = 'fame'),
       field: 'characters[0].onGoal[0].effects[1].changeStat',
       message: /"fame" is not a known stat/,
     },
     {
       problem: 'a pickup when a conversation reaches its goal',
       file: CHARACTERS,
-      edit: (file) => (file.characters[0].onGoal[0].effects[0] = { pickUp: 'guitar' }),
+      edit: (file) => (onGoal(file)[0].effects[0] = { pickUp: 'guitar' }),
       field: 'characters[0].onGoal[0].effects[0]',
       message: /goes only in a hotspot's interactions/,
     },
