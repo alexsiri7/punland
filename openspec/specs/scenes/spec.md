@@ -272,7 +272,7 @@ A line of a character that no present hotspot of the room places SHALL show low 
 - THEN its lines show low in the middle of the scene in the crowd's colour, not over the cat
 
 ### Requirement: Playing a draft
-The game SHALL play an author's draft from Annie carried in its link's fragment (`#draft=`), with no server between them: the bundle's files, checked as a bundle is and drawn with this site's models, and where to start. It SHALL start a new game in the start's room, past the title screen, and begin with the room cutscene the start names, whatever its conditions, or with the conversation it names open and no cutscene. A draft SHALL never write the player's save.
+The dev site SHALL play an author's draft from Annie carried in its link's fragment (`#draft=`), with no server between them: the bundle's files, checked as a bundle is and drawn with this site's models, and where to start. It SHALL start a new game in the start's room, past the title screen, and begin with the room cutscene the start names, whatever its conditions, or with the conversation it names open and no cutscene. A draft SHALL never write the player's save.
 
 #### Scenario: Playing a cutscene from Annie
 - WHEN a link carries a draft whose start names a room and one of its cutscenes
@@ -281,6 +281,10 @@ The game SHALL play an author's draft from Annie carried in its link's fragment 
 #### Scenario: Playing a conversation from Annie
 - WHEN a link carries a draft whose start names a room and a character
 - THEN the game opens in that room with the conversation with that character open, and the room's cutscene does not run
+
+#### Scenario: A draft link on the production site
+- WHEN a link carrying a draft is opened on the production site
+- THEN the draft is ignored and the title screen shows the built-in game
 
 #### Scenario: A draft leaves the save alone
 - WHEN a draft is played
