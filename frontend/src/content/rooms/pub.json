@@ -118,6 +118,35 @@
       },
       "interactions": [
         {
+          "verb": "talk",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "goal": "working-guitar"
+            },
+            {
+              "goal": "own-song"
+            },
+            {
+              "goal": "lives-here"
+            }
+          ],
+          "effects": [
+            {
+              "say": "All three crows said yes, kid. The Holding Pen's down in the basement.",
+              "by": "bartender"
+            },
+            {
+              "say": "Down to the basement, then. The Holding Pen."
+            },
+            {
+              "goTo": "holding-pen"
+            }
+          ]
+        },
+        {
           "verb": "use",
           "item": "guitar",
           "when": [
@@ -295,6 +324,35 @@
           "verb": "talk",
           "when": [
             {
+              "act": "1"
+            },
+            {
+              "goal": "working-guitar"
+            },
+            {
+              "goal": "own-song"
+            },
+            {
+              "goal": "lives-here"
+            }
+          ],
+          "effects": [
+            {
+              "say": "All three of us said yes, honey. Down to the Holding Pen with you.",
+              "by": "sheryl-caw"
+            },
+            {
+              "say": "Down to the basement, then. The Holding Pen."
+            },
+            {
+              "goTo": "holding-pen"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
               "not": {
                 "flag": "crows-explained"
               }
@@ -461,6 +519,35 @@
           "verb": "talk",
           "when": [
             {
+              "act": "1"
+            },
+            {
+              "goal": "working-guitar"
+            },
+            {
+              "goal": "own-song"
+            },
+            {
+              "goal": "lives-here"
+            }
+          ],
+          "effects": [
+            {
+              "say": "All three of us have agreed. The Holding Pen awaits, below.",
+              "by": "second-crow"
+            },
+            {
+              "say": "Down to the basement, then. The Holding Pen."
+            },
+            {
+              "goTo": "holding-pen"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
               "not": {
                 "flag": "crows-explained"
               }
@@ -498,13 +585,6 @@
               "addGoal": "convince-russell"
             },
             {
-              "addGoal": "own-song"
-            },
-            {
-              "say": "As for me: bring me a song of your own. Not a cover. Yours.",
-              "by": "second-crow"
-            },
-            {
               "set": "crows-explained",
               "to": true
             },
@@ -527,16 +607,6 @@
             }
           ],
           "effects": [
-            {
-              "chat": "second-crow"
-            },
-            {
-              "addGoal": "own-song"
-            },
-            {
-              "say": "As for me: bring me a song of your own. Not a cover. Yours.",
-              "by": "second-crow"
-            },
             {
               "set": "talked-second-crow",
               "to": true
@@ -658,6 +728,35 @@
           "verb": "talk",
           "when": [
             {
+              "act": "1"
+            },
+            {
+              "goal": "working-guitar"
+            },
+            {
+              "goal": "own-song"
+            },
+            {
+              "goal": "lives-here"
+            }
+          ],
+          "effects": [
+            {
+              "say": "All three of us said yes. Go on, down to the Holding Pen.",
+              "by": "third-crow"
+            },
+            {
+              "say": "Down to the basement, then. The Holding Pen."
+            },
+            {
+              "goTo": "holding-pen"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
               "not": {
                 "flag": "crows-explained"
               }
@@ -695,13 +794,6 @@
               "addGoal": "convince-russell"
             },
             {
-              "addGoal": "lives-here"
-            },
-            {
-              "say": "And I don't vouch for tourists. Prove you live here.",
-              "by": "third-crow"
-            },
-            {
               "set": "crows-explained",
               "to": true
             },
@@ -725,16 +817,6 @@
           ],
           "effects": [
             {
-              "chat": "third-crow"
-            },
-            {
-              "addGoal": "lives-here"
-            },
-            {
-              "say": "And I don't vouch for tourists. Prove you live here.",
-              "by": "third-crow"
-            },
-            {
               "set": "talked-third-crow",
               "to": true
             },
@@ -752,6 +834,47 @@
             },
             {
               "talk": "third-crow"
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "guitar",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "goal": "lives-here"
+              }
+            },
+            {
+              "goal": "working-guitar"
+            },
+            {
+              "goal": "own-song"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The Mayor's own hair, on your string? She doesn't give that to tourists. Fine: I'll vouch for you.",
+              "by": "third-crow"
+            },
+            {
+              "reachGoal": "lives-here"
+            },
+            {
+              "addGoal": "first-show"
+            },
+            {
+              "say": "All three crows agree. My first show, at The Three Crows!"
+            },
+            {
+              "say": "Down to the basement, then. The Holding Pen."
+            },
+            {
+              "goTo": "holding-pen"
             }
           ]
         }
