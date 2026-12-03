@@ -2,11 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#1C1D22" />
     <title>Tune Story</title>
     <meta name="description" content="Tune Story: a point-and-click adventure about a young cat trying to make it as a musician in Punland." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Added to the home screen, the game opens full screen and sideways (manifest), and on iOS,
+         which has no Fullscreen API for a page, with no Safari bars (the apple-* tags). -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Tune Story" />
   </head>
   <body>
     <main id="app">

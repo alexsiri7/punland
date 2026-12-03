@@ -14,3 +14,6 @@ export const PHONE_PORTRAIT = '(pointer: coarse) and (orientation: portrait) and
 export function holds(view: Window | null | undefined, query: string): boolean {
   return view?.matchMedia?.(query).matches ?? false;
 }
+
+/** A touch screen first (a phone or a tablet): the game goes full screen on the first tap. */
+export const TOUCH_FIRST = '(pointer: coarse)';
