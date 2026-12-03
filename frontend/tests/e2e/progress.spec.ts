@@ -28,7 +28,9 @@ import {
   stubDialogue,
   stubSaves,
   toHighStreet,
+  toMusicShop,
   toOutsidePub,
+  travel,
   useItemOn,
   useItemOnItem,
   worlds,
@@ -41,15 +43,19 @@ test.use({ actionTimeout: 5_000 });
 const STATS = content.newStats;
 
 /** Talks to the bartender, whose conversation reaches the current act's last open goal. */
-async function reachBartenderGoal(page: Page): Promise<void> {
+/** Chats with the bartender until she sets off `trigger` (dialogue spec, "Objectives and triggers"), then leaves. */
+async function fireBartenderTrigger(page: Page, trigger: string): Promise<void> {
   await stubDialogue(page, (body) => ({
-    line: body.reply ? 'Fine, you win.' : 'Evening.',
-    options: [{ text: 'Go on.', reaches_goal: true }],
-    goal_reached: body.reply !== null,
-    ended: body.reply !== null,
+    line: body.reply ? 'Fine, you win.' : '',
+    options: [{ text: 'Go on.', reaches_goal: false }],
+    goal_reached: false,
+    ended: false,
+    ...(body.reply ? { fired: trigger } : {}),
   }));
   await clickHotspot(page, content.bartender);
   await conversation(page).getByRole('button', { name: 'Go on.' }).click();
+  await expect(conversation(page)).toContainText('Fine, you win.');
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
 }
 
 async function statValues(page: Page): Promise<string[]> {
@@ -82,7 +88,7 @@ test('Continue keeps the inventory', async ({ page, context }) => {
   await stubSaves(page, saves);
   await newGame(page);
   await toOutsidePub(page);
-  await toHighStreet(page);
+  await toMusicShop(page);
   await clickHotspot(page, content.lessonFlyer);
   await expect(inventoryItem(page, content.lessonFlyer)).toBeVisible();
   await expect.poll(() => [...saves.values()].some((save) => save.includes('lesson-flyer'))).toBe(true);
@@ -92,7 +98,7 @@ test('Continue keeps the inventory', async ({ page, context }) => {
   await stubSaves(again, saves);
   await again.addInitScript((key) => localStorage.removeItem(key), SAVE_KEY);
   await continueGame(again);
-  await expect(game(again)).toHaveAttribute('data-scene', content.highStreet);
+  await expect(game(again)).toHaveAttribute('data-scene', content.musicShopRoom);
   await expect(inventoryItem(again, content.lessonFlyer)).toBeVisible();
   await expect(hotspot(again, content.lessonFlyer)).toHaveCount(0);
 });
@@ -121,14 +127,22 @@ test('Continue drops what the content no longer has', async ({ page }) => {
 
 test('A stat changes', async ({ page }) => {
   // Requirement: Career stats. Followers, musicians, practice and instruments are tracked and
-  // shown. In Act 1, the bartender getting the cat a kitchen job changes a stat.
-  await seedSave(page, { room: 'pub', act: '1', goals: content.act1Goals.slice(0, 1), stats: STATS });
+  // shown. In Act 1, the bartender getting the cat a kitchen job changes a stat: shown the guitar
+  // strung with the Mayor's hair, once he has met Russell Caw.
+  await seedSave(page, {
+    room: 'pub',
+    act: '1',
+    goals: content.act1Goals.slice(0, 1),
+    stats: STATS,
+    flags: { 'talked-third-crow': true },
+    inventory: { items: ['guitar'], pickedUp: [] },
+  });
   await continueGame(page);
   for (const name of [/followers/i, /musicians/i, /practice/i, /instruments/i]) {
     await expect(stats(page).getByRole('listitem').filter({ hasText: name })).toBeVisible();
   }
   const before = await statValues(page);
-  await reachBartenderGoal(page);
+  await fireBartenderTrigger(page, 'saw-mayors-hair');
   await expect.poll(() => statValues(page)).not.toEqual(before);
   const after = await statValues(page);
 
@@ -215,14 +229,15 @@ test('A working guitar', async ({ page }) => {
     goals: [],
     stats: STATS,
     flags: {
+      'crows-marked': true,
       'mayor-lead': true,
       'talked-sheryl-caw': true,
       'talked-second-crow': true,
       'talked-third-crow': true,
     },
+    inventory: { items: ['broken-guitar', 'map'], pickedUp: ['map'] },
   });
   await continueGame(page);
-  await expect(hotspot(page, content.toMayor)).toHaveCount(1);
   await clickHotspot(page, content.musicShop);
   await expect(game(page)).toHaveAttribute('data-scene', 'music-shop');
   // Walking in plays the shop's cutscene: the dog buys the last string. Clicks wait for it.
@@ -233,8 +248,8 @@ test('A working guitar', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-say', /very long mane/i, { timeout: 15_000 });
   await clickHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
-  await clickHotspot(page, content.toMayor);
-  await expect(game(page)).toHaveAttribute('data-scene', 'mayors-office');
+  // The Mayor's office is on the map, once the bartender has let her slip.
+  await travel(page, content.places.mayorsOffice, 'mayors-office');
   await clickHotspot(page, content.mayor);
   // The Mayor's lines come one after another, then her gift.
   await expect(inventoryItem(page, content.maneString)).toBeVisible({ timeout: 20_000 });
@@ -244,8 +259,7 @@ test('A working guitar', async ({ page }) => {
   await expect(goal(page, goalNamed('working-guitar'))).not.toBeChecked();
   await clickHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
-  await clickHotspot(page, content.backToPub);
-  await expect(game(page)).toHaveAttribute('data-scene', content.opening);
+  await travel(page, content.places.pub, content.opening);
   await enterPub(page);
   await useItemOn(page, content.guitar, content.sherylCaw);
   // Both of Sheryl Caw's conditions are met: her goal is reached, folding them away.
@@ -272,8 +286,13 @@ test('A song of his own', async ({ page }) => {
   await clickHotspot(page, content.flatDoor);
   await expect(game(page)).toHaveAttribute('data-say', content.flatDoorLocked);
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
+  // The flyer is in the music shop, by the counter.
+  await clickHotspot(page, content.musicShop);
+  await expect(game(page)).toHaveAttribute('data-scene', content.musicShopRoom);
   await clickHotspot(page, content.lessonFlyer);
   await expect(inventoryItem(page, content.lessonFlyer)).toBeVisible();
+  await clickHotspot(page, content.pubDoor);
+  await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
   await clickHotspot(page, content.intercom);
   await expect(game(page)).toHaveAttribute('data-say', /come on up/i);
   await clickHotspot(page, content.flatDoor);
@@ -287,8 +306,7 @@ test('A song of his own', async ({ page }) => {
   );
   await expect(inventoryItem(page, content.masterSong)).toBeVisible();
 
-  await clickHotspot(page, content.backToPub);
-  await expect(game(page)).toHaveAttribute('data-scene', content.opening);
+  await travel(page, content.places.pub, content.opening);
   await enterPub(page);
   await useItemOn(page, content.masterSong, content.secondCrow);
   // Edgar Allan Caw's one condition is met: his goal is reached, folding it away.
@@ -297,8 +315,9 @@ test('A song of his own', async ({ page }) => {
 
 test('Someone who lives here', async ({ page }) => {
   // Requirement: Act 1: the first show. Asked to play, the third crow says he won't vouch for a
-  // tourist, which adds his condition (dialogue spec, "Objectives and triggers"); the bartender's
-  // conversation reaching its goal gets the cat a kitchen job, and he agrees.
+  // tourist, which adds his condition (dialogue spec, "Objectives and triggers"); shown the guitar
+  // strung with the Mayor's hair, the bartender sets off her trigger: she gets the cat a kitchen
+  // job, and he agrees.
   // The Mayor's lead is already given, so talking to Russell doesn't sidetrack the bartender
   // into pointing the cat at her instead of talking.
   await seedSave(page, {
@@ -308,7 +327,7 @@ test('Someone who lives here', async ({ page }) => {
     addedGoals: content.act1Added,
     stats: STATS,
     flags: { 'mayor-lead': true, 'crows-explained': true },
-    inventory: { items: ['broken-guitar'], pickedUp: [] },
+    inventory: { items: ['broken-guitar', 'guitar'], pickedUp: [] },
   });
   await continueGame(page);
   await stubDialogue(page, (body) => {
@@ -323,10 +342,11 @@ test('Someone who lives here', async ({ page }) => {
       };
     }
     return {
-      line: bartender ? (body.reply ? 'Staying? Then leave it to me.' : 'Evening.') : 'Tourists. Everywhere.',
-      options: [{ text: "I'm staying.", reaches_goal: bartender }],
-      goal_reached: bartender && body.reply !== null,
-      ended: bartender && body.reply !== null,
+      line: bartender ? (body.reply ? "The Mayor's hair? Then leave Russell to me." : '') : 'Tourists. Everywhere.',
+      options: [{ text: 'Look at my guitar.', reaches_goal: false }],
+      goal_reached: false,
+      ended: false,
+      ...(bartender && body.reply !== null ? { fired: 'saw-mayors-hair' } : {}),
     };
   });
   await clickHotspot(page, content.thirdCrow);
@@ -340,7 +360,7 @@ test('Someone who lives here', async ({ page }) => {
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await expect(goal(page, content.livesHereGoal)).not.toBeChecked();
   await clickHotspot(page, content.bartender);
-  await conversation(page).getByRole('button', { name: "I'm staying." }).click();
+  await conversation(page).getByRole('button', { name: 'Look at my guitar.' }).click();
   await expectReached(page, 'convince-russell');
   await expect(game(page)).toHaveAttribute('data-say', /vouch for you/i);
 });
@@ -350,7 +370,7 @@ test('Reaching the last act', async ({ page }) => {
   const lastActFor = async (stats: Save['stats']): Promise<string | null> => {
     await seedSave(page, { room: 'pub', act: '3', goals: content.act3Goals.slice(0, -1), stats });
     await continueGame(page);
-    await reachBartenderGoal(page);
+    await fireBartenderTrigger(page, 'festival-word');
     await expect(game(page)).not.toHaveAttribute('data-act', '3');
     return game(page).getAttribute('data-act');
   };

@@ -142,15 +142,17 @@ Where the browser can put the page full screen, the first tap on a touch screen 
 - THEN it opens with no browser bars, and upright still asks for the phone to be turned (iOS ignores the manifest's orientation)
 
 ### Requirement: Exits
-Rooms SHALL have exits that take the player to other rooms.
+Rooms SHALL have exits that take the player to other rooms. The outdoor places (the coach station, outside The Three Crows and the High Street) SHALL have no exits, signposts or other markers to one another: the map is the way between them (requirement "The map"). Doors SHALL join an outdoor place to the rooms inside it, and those rooms to one another.
 
 #### Scenario: Entering the pub
 - WHEN the player clicks the pub door outside The Three Crows
 - THEN the player enters the pub interior room
 
-#### Scenario: Down the High Street
-- WHEN the player takes the way down the High Street from outside The Three Crows
-- THEN the High Street is shown, with the music shop, the Song Master's flyer and his intercom
+#### Scenario: The High Street, by the map
+- WHEN the player opens the map outside The Three Crows and picks the High Street
+- THEN the High Street is shown, with the music shop and the Song Master's intercom, and no signposts
+- AND the Song Master's flyer is inside the music shop, by the counter near Mr P. Ano
+- AND the way back to The Three Crows is the map
 
 ### Requirement: Room cutscenes
 A room's cutscene SHALL play whenever its conditions hold as the player comes into the room: when play starts there, through an exit, by entering a world, or at the end of another room's cutscene. Its conditions, not the engine, SHALL decide whether it plays again. A cutscene MAY end by leaving the room.
@@ -310,12 +312,12 @@ The dev site SHALL play an author's draft from Annie carried in its link's fragm
 - THEN the game is refused on the title screen with the problems, file and field named, as a bundle is
 
 ### Requirement: The coach station
-The coach station SHALL be where every new game starts: a street room with the beetroot cop, a map stand with free maps, a departures board, and the way up the road to outside The Three Crows.
+The coach station SHALL be where every new game starts: a street room with the beetroot cop, a map stand with free maps, a departures board, and the way out, which opens the map.
 
 #### Scenario: The coach station
 - WHEN the player is in the coach station
 - THEN the hint reads "Where every dreamer gets off. Free maps by the exit."
-- AND its hotspots are the Beetroot cop, the Map stand, the Departures board and Up the road
+- AND its hotspots are the Beetroot cop, the Map stand, the Departures board and the Way out
 
 #### Scenario: Picking up a map
 - WHEN the player picks up a map from the map stand
@@ -326,13 +328,17 @@ The coach station SHALL be where every new game starts: a street room with the b
 - WHEN the player looks at the departures board
 - THEN the cat says "Next coach to Literal Village: tomorrow. Not that I'm going back."
 
-#### Scenario: Up the road
-- WHEN the player goes up the road from the coach station
-- THEN the player is outside The Three Crows, where the hint reads "Live music below." and there is no beetroot cop
-- AND the way "To the coach station" leads back
+#### Scenario: The way out
+- WHEN the player takes the way out of the coach station, with The Three Crows marked on his map
+- THEN the map opens, and picking The Three Crows takes him outside it, where the hint reads "Live music below. Everywhere else is on my map.", there is no beetroot cop and no signposts
+- AND the way back to the coach station is the map
 
 ### Requirement: The map
-Using the map SHALL open the Map, Punland from above, where only the places the cat knows about are marked.
+Using the map SHALL open the Map, Punland from above, where only the places the cat knows about are marked. The map SHALL be the only way between the outdoor places, and SHALL open from any room of the street once The Three Crows is marked on it, except where a door would hold the cat back: inside the pub before he has heard all three crows, and in the Holding Pen before his first show.
+
+#### Scenario: Not before the pub is marked
+- WHEN the player uses the map before the beetroot cop has marked The Three Crows on it
+- THEN the cat says a map's no use until he knows which bit is The Three Crows, and the map stays shut
 
 #### Scenario: Places always marked
 - WHEN the player opens the map
@@ -340,8 +346,8 @@ Using the map SHALL open the Map, Punland from above, where only the places the 
 
 #### Scenario: Places marked once known
 - WHEN the player opens the map
-- THEN the High Street is marked only once the player has been there
-- AND the Mayor's office is marked only once the strings are sold out
+- THEN the High Street is marked only once the player has been outside The Three Crows, which is on it
+- AND the Mayor's office is marked only once the bartender has let her slip
 
 #### Scenario: Going to a place
 - WHEN the player clicks a marked place on the map
@@ -352,11 +358,12 @@ Using the map SHALL open the Map, Punland from above, where only the places the 
 - THEN the player is back in the room, and on the spot, the map was opened from
 
 ### Requirement: The Three Crows
-The pub SHALL have three crows behind the bar, a stage and a Wall of Fame.
+The pub SHALL have three crows behind the bar, a pub floor of leather banquettes, round tables and stools that the player walks round, and a Wall of Fame. It SHALL have no stage: the first show is on the Holding Pen's stage downstairs.
 
 #### Scenario: Looking at the Wall of Fame
 - WHEN the player looks at the Wall of Fame
 - THEN the cat describes its photos, bands of animals and vegetables: the Rolling Stoats, the Beetles with 60s haircuts, the Romaines (punk lettuces), and Katty Purry
+- AND the pub has no stage to look at
 
 ### Requirement: Placeholder art
 The skeleton SHALL work with placeholder art, and replacing a room's art MUST NOT require changing game logic. A room's art is its art layer files while rooms are drawn in 2D, and its scene model once they are drawn in 3D (models spec).

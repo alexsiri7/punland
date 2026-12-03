@@ -113,7 +113,7 @@ Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree
 
 #### Scenario: A song of his own
 - GIVEN the Song Master has taught the cat his song
-- WHEN the cat finds the dog on the pub stage playing it
+- WHEN the cat finds the dog on the Holding Pen's stage playing it
 - THEN the Song Master stops answering his intercom and the dream world opens
 - AND WHEN the cat gives the second crow a song he wrote in the dream
 - THEN that crow agrees, and convincing him is reached
@@ -121,7 +121,7 @@ Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree
 #### Scenario: Someone who lives here
 - WHEN the third crow is asked
 - THEN he won't vouch for the cat
-- AND WHEN the bartender's conversation reaches its goal
+- AND WHEN the cat shows the bartender his guitar, strung with the Mayor's hair (her trigger)
 - THEN she gets the cat a kitchen job and the third crow agrees, and convincing him is reached
 - AND WHEN instead the cat shows the third crow his guitar, strung with the Mayor's hair
 - THEN that crow agrees, and convincing him is reached

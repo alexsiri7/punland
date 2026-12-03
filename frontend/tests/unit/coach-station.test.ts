@@ -121,19 +121,25 @@ describe('the map', () => {
   const withMap = play(newGame(content), [...markedMap, activate('road'), activate('pub')]).state;
 
   it('opens from the inventory, marking only the places the cat knows about', () => {
-    const { state } = play(withMap, [useMap]);
-    expect(state.room).toBe('map');
-    expect(['coach-station', 'pub', 'high-street', 'mayors-office'].map((id) => present(state, id))).toEqual([
+    // From the coach station's way out, before the cat has been anywhere: the station and the pub.
+    const first = play(newGame(content), [...markedMap, activate('road')]).state;
+    expect(['coach-station', 'pub', 'high-street', 'mayors-office'].map((id) => present(first, id))).toEqual([
       true,
       true,
       false,
       false,
     ]);
-    // The High Street once Sheryl Caw has been talked to (the guitar, the flyer and the Mayor are
-    // all on it), the Mayor's office once the bartender has let her slip.
-    const known = { ...state, flags: { ...state.flags, 'talked-sheryl-caw': true, 'mayor-lead': true } };
-    expect(present(known, 'high-street')).toBe(true);
-    expect(present(known, 'mayors-office')).toBe(true);
+    // Once he has stood outside the pub, on the High Street, it is marked too; the Mayor's office
+    // once the bartender has let her slip.
+    const { state } = play(withMap, [useMap]);
+    expect(state.room).toBe('map');
+    expect(['coach-station', 'pub', 'high-street', 'mayors-office'].map((id) => present(state, id))).toEqual([
+      true,
+      true,
+      true,
+      false,
+    ]);
+    expect(present({ ...state, flags: { ...state.flags, 'mayor-lead': true } }, 'mayors-office')).toBe(true);
   });
 
   it('goes to a marked place, or closes back where it was opened', () => {

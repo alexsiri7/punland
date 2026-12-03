@@ -112,6 +112,11 @@ Using a trigger's item on its character SHALL set the trigger off too, the chara
 - WHEN the player uses the broken guitar on Sheryl Caw
 - THEN she says it is broken, and the goal "Fix the guitar" appears
 
+#### Scenario: The bartender without the AI
+- GIVEN the AI is unavailable and the cat has met all three crows
+- WHEN the player uses the broken guitar on the bartender, and then again
+- THEN she points him to the music shop on the High Street, then lets the Mayor slip, and the map marks the Mayor's office
+
 ### Requirement: Conversation goals
 A conversation MAY have a goal (such as getting past the bouncer). The suggested replies SHALL lean further towards the goal the more the player tries: at first none of the three reaches it, later one does, eventually all three do. A clever typed reply MAY reach the goal at any time.
 
@@ -125,7 +130,7 @@ A conversation MAY have a goal (such as getting past the bouncer). The suggested
 - THEN the game records it and the related puzzle step happens
 
 ### Requirement: Act 1 conversations
-The beetroot cop, the three crows and the bartender SHALL be characters the cat can talk to; only the bartender's conversation has a goal in Act 1.
+The beetroot cop, the three crows and the bartender SHALL be characters the cat can talk to. None has a conversation goal in Act 1: what they decide comes through their triggers.
 
 #### Scenario: Talking to the beetroot cop
 - WHEN the player talks to the beetroot cop in the coach station
@@ -137,9 +142,15 @@ The beetroot cop, the three crows and the bartender SHALL be characters the cat 
 - THEN the conversation opens, and one crow is Sheryl Caw
 - AND the first time he talks to any of them, that crow first explains in a cutscene's chat that all three must agree, and the cat answers "Three yeses. Got it."
 
-#### Scenario: Convincing the bartender
-- WHEN the cat convinces the bartender he's staying
-- THEN the goal is reached
+### Requirement: The bartender's hints
+The bartender SHALL give what she knows as the cat chats, a little at a time, never as a direct answer: the music shop once he has met Sheryl Caw, the Mayor once he has met Russell Caw (marking her office on the map), and a kitchen job and a word with Russell once he shows her the guitar strung with the Mayor's hair. Each SHALL be a trigger whose item sets it off without the AI.
+
+#### Scenario: The bartender lets it slip as the cat chats
+- GIVEN the cat has met Russell Caw
+- WHEN he makes small talk with the bartender
+- THEN she gossips, and says nothing of the Mayor
+- AND WHEN he brings up Russell not vouching for him
+- THEN she lets slip that the Mayor is mad about the arts and her office is off the High Street, and the map marks the Mayor's office
 
 ### Requirement: Characters remember
 Characters SHALL remember earlier conversations with the player in the same game.
@@ -170,7 +181,7 @@ The player SHALL be able to leave a conversation at any time, and if the AI is u
 
 #### Scenario: The bartender with the AI unavailable
 - WHEN the AI cannot be reached and the player talks to the bartender
-- THEN she says "The bartender raises a wing: busy night, kid. Come back later."
+- THEN she says "The bartender raises a wing: busy night, kid. Show me what you've got, or come back later."
 
 ### Requirement: Spending limits
 The game MUST limit how many AI dialogue turns one player (a signed-in Google account) can use in a period, and say so in character when the limit is reached.
