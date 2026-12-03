@@ -188,12 +188,13 @@ test("Act 1's goals", async ({ page }) => {
   await skipCrowsExplaining(page);
   await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
   await expectReached(page, 'meet-crows');
-  const conditions = ['fix-guitar', 'working-guitar', 'own-song', 'lives-here'];
-  for (const id of ['convince-sheryl', 'convince-edgar', 'convince-russell', ...conditions]) {
+  // Sheryl Caw asks for a fixed guitar: only her first condition shows. Bringing it to her shows
+  // once the guitar is fixed, and the other crows' conditions once each asks.
+  for (const id of ['convince-sheryl', 'convince-edgar', 'convince-russell', 'fix-guitar']) {
     await expect(goal(page, goalNamed(id))).not.toBeChecked();
   }
-  await expect(goal(page, goalNamed('meet-crows'))).toHaveCount(0);
-  await expect(goals).toHaveCount(9);
+  for (const id of ['working-guitar', 'own-song', 'lives-here', 'meet-crows']) await expect(goal(page, goalNamed(id))).toHaveCount(0);
+  await expect(goals).toHaveCount(6);
   await expect(goal(page, /late slot|open mic/i)).toHaveCount(0);
 });
 
@@ -316,7 +317,10 @@ test('Someone who lives here', async ({ page }) => {
     };
   });
   await clickHotspot(page, content.thirdCrow);
-  await expect(conversation(page)).toContainText("I won't vouch for you.");
+  // His first talk is a cutscene: he says what he wants, which adds his condition.
+  await skipCrowsExplaining(page);
+  await expect(goal(page, goalNamed('lives-here'))).not.toBeChecked();
+  await expect(conversation(page)).toContainText("I won't vouch for you.", { timeout: 15_000 });
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await expect(goal(page, content.livesHereGoal)).not.toBeChecked();
   await clickHotspot(page, content.bartender);

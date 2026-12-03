@@ -95,7 +95,9 @@ Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree
 - THEN Act 1 shows arriving in Punland and going there reached, and becoming a star: getting a slot to play there, with talking to the three crows under it
 - AND playing the first show is not shown until getting a slot to play is reached
 - AND WHEN he first talks to a crow
-- THEN that is reached and a goal per crow is added under it: convincing Sheryl Caw (fix the guitar, bring her the working guitar), Edgar Allan Caw (bring him a song of his own) and Russell Caw (prove to him he lives here)
+- THEN that is reached and a goal per crow is added under it: convincing Sheryl Caw, Edgar Allan Caw and Russell Caw
+- AND each crow's condition shows only once that crow asks for it in the cat's first talk with it: fixing the guitar (Sheryl Caw), a song of his own (Edgar Allan Caw), proving he lives here (Russell Caw)
+- AND bringing Sheryl Caw the working guitar shows once the guitar is fixed
 - AND there is no open mic or late slot goal
 
 #### Scenario: A working guitar

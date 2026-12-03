@@ -194,7 +194,8 @@ test('Talking to a crow', async ({ page }) => {
   for (const crow of [content.sherylCaw, content.secondCrow, content.thirdCrow]) {
     await clickHotspot(page, crow);
     await expect(conversation(page)).toHaveAccessibleName(crow);
-    if (crow === content.sherylCaw) await skipCrowsExplaining(page);
+    // Each crow's first talk is a cutscene: the first explains the three conditions, and each says what it wants.
+    await skipCrowsExplaining(page);
     await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
     await conversation(page).getByRole('button', { name: 'Leave' }).click();
     await expect(conversation(page)).toBeHidden();
