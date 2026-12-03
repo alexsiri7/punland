@@ -493,6 +493,20 @@ describe('content validation', () => {
       message: /another goal/,
     },
     {
+      problem: 'a goal that opens an unknown goal',
+      file: ACTS,
+      edit: (file) => (file.acts[3].goals[0].opens = ['encore']),
+      field: 'acts[3].goals[0].opens[0]',
+      message: /goal/,
+    },
+    {
+      problem: 'a goal that opens a goal of another act',
+      file: ACTS,
+      edit: (file) => (file.acts[3].goals[0].opens = ['act2-first']),
+      field: 'acts[3].goals[0].opens[0]',
+      message: /another act/,
+    },
+    {
       problem: 'a hidden that is not true or false',
       file: ACTS,
       edit: (file) => (file.acts[3].goals[0].hidden = 'yes'),
