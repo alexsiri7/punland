@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 
 import httpx
+from characters_fixture import with_fixture_characters
 from fastapi.testclient import TestClient
 
 from punland_api.app import create_app
@@ -166,7 +167,7 @@ def test_no_game_is_tune_story() -> None:
     site = Site()
     model = FakeModel()
     client = bundle_client(model, site)
-    bouncer = load_characters()["bouncer"].sheet
+    bouncer = with_fixture_characters()["bouncer"].sheet
     for body in [{"character": "bouncer"}, {"game": "tune-story", "character": "bouncer"}]:
         assert post(client, body).status_code == 200
         assert bouncer in system_prompt(model)

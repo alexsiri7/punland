@@ -3,6 +3,7 @@ from importlib.resources import files
 from pathlib import Path
 
 import pytest
+from characters_fixture import with_fixture_characters
 from fastapi.testclient import TestClient
 
 import punland_api.characters
@@ -30,3 +31,9 @@ def test_characters(
 @pytest.fixture
 def client() -> TestClient:
     return TestClient(create_app(Settings.from_env()))
+
+
+@pytest.fixture(autouse=True)
+def fixture_characters(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every app a test builds talks with the test-only characters too (characters_fixture)."""
+    monkeypatch.setattr("punland_api.app.load_characters", with_fixture_characters)

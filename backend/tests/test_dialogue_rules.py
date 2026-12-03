@@ -8,6 +8,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from characters_fixture import with_fixture_characters
 from fastapi.testclient import TestClient
 
 from punland_api import dialogue
@@ -133,14 +134,12 @@ def test_requesty_model_request() -> None:
 
 def test_character_content_loads() -> None:
     characters = load_characters()
-    assert {"bartender", "bouncer", "cop", "sheryl-caw", "second-crow", "third-crow"} <= (
-        characters.keys()
-    )
+    assert {"bartender", "cop", "sheryl-caw", "second-crow", "third-crow"} <= characters.keys()
     assert characters["cop"].goal is None
     cop_lines = [(m.line, m.unless_carrying) for m in characters["cop"].must_say]
     assert any("Three Crows" in line for line, _ in cop_lines)
     assert ("Grab a map from the stand, or you'll get lost.", "map") in cop_lines
-    assert characters["bouncer"].goal == GOAL
+    assert with_fixture_characters()["bouncer"].goal == GOAL
     bartender = characters["bartender"].goal
     assert bartender is not None and "kitchen" in bartender and "third crow" in bartender
 
@@ -199,7 +198,7 @@ def test_limit_spans_characters() -> None:
     turn(client, "bouncer")
 
     limited = turn(client, "bouncer", "One.")
-    bouncer = load_characters()["bouncer"]
+    bouncer = with_fixture_characters()["bouncer"]
     assert limited == {"line": bouncer.canned, "options": [], "goal_reached": False, "ended": True}
     assert len(model.calls) == 2
 
