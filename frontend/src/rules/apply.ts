@@ -1,5 +1,6 @@
 import {
   type Act,
+  type CharacterId,
   type Command,
   type Condition,
   type Content,
@@ -373,6 +374,13 @@ function run(
     events.push({ type: 'zoomed', hotspot: null });
     return state;
   }
+  if ('hold' in effect || 'putAway' in effect) {
+    const who = holder(content, state, effect.by);
+    if (who === null) return state;
+    const object = 'hold' in effect ? content.objects[effect.hold] : undefined;
+    events.push({ type: 'held', who, model: object ? object.model : null });
+    return state;
+  }
   if ('hide' in effect) {
     if (state.hidden) return state;
     events.push({ type: 'playerHidden' });
@@ -413,6 +421,15 @@ function run(
   const talking = endChat(state, events);
   events.push({ type: 'conversationStarted', character: effect.talk });
   return { ...talking, talking: effect.talk };
+}
+
+/** Who holds or puts away: "player", or the present hotspot of the room that places the character `by`; null for one not there. */
+function holder(content: Content, state: GameState, by: CharacterId | undefined): string | null {
+  if (by === undefined) return 'player';
+  const hotspot = roomOf(content, state.room).hotspots.find(
+    (h) => 'entity' in h.target && h.target.entity === by && isPresent(content, state, h),
+  );
+  return hotspot?.id ?? null;
 }
 
 /** The conversation is over: the player's input goes to the room again. */

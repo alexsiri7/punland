@@ -1,6 +1,6 @@
 import { BasicShadowMap, Color, WebGLRenderer } from 'three';
 import type { Registry } from '../../assets/registry';
-import type { FloorPoint, Rect } from '../../domain';
+import type { FloorPoint, ModelId, Rect } from '../../domain';
 import { holds, PHONE_LANDSCAPE } from '../layout';
 import type { AnimationName, Pick, Renderer, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
@@ -142,6 +142,19 @@ export class Three3dRenderer implements Renderer {
 
   setZoom(hotspot: string | null): void {
     this.room?.setZoom(hotspot);
+  }
+
+  hold(who: string, model: ModelId | null): void {
+    const room = this.room;
+    if (!room) return;
+    if (model === null) {
+      room.hold(who, null, null);
+      return;
+    }
+    void this.models.instance(model).then((object) => {
+      // A room drawn since puts it away.
+      if (this.room === room) room.hold(who, object, model);
+    });
   }
 
   /** What is drawn at the point, in a close-up too: a hotspot in the room, else the floor. */

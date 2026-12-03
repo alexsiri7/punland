@@ -86,6 +86,11 @@ export interface Renderer {
    * or with null back out; a zoom outranks a close-up. The next room drawn starts zoomed out.
    */
   setZoom(hotspot: string | null): void;
+  /**
+   * The player ("player") or the character of `hotspot` holds the model in front of them, ready to
+   * play (a `hold` effect), or with null puts it away; the room changing puts it away too.
+   */
+  hold(who: 'player' | string, model: ModelId | null): void;
   /** `screen` is in scene pixels. Nothing is picked while no room is drawn; in a
    * close-up, what the close-up draws there, a floor point still as the room's camera sees it. */
   pick(screen: ScenePoint): Pick;

@@ -9,7 +9,11 @@ needs no change here or in the schema. Conversations with characters are the bac
 import datetime as dt
 import json
 import logging
+import threading
+import time
 import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Annotated, Any
 
 import sqlalchemy as sa
@@ -18,6 +22,8 @@ from alembic.config import Config
 from fastapi import APIRouter, Header, HTTPException, Request, Response
 from sqlalchemy.dialects import postgresql, sqlite
 from starlette.concurrency import run_in_threadpool
+
+from .limits import DailyCounter, current_client
 
 logger = logging.getLogger(__name__)
 
@@ -79,6 +85,84 @@ def upsert(engine: sa.Engine, table: sa.Table, row: dict[str, Any]) -> None:
         connection.execute(stmt)
 
 
+def exists(engine: sa.Engine, table: sa.Table, *where: sa.ColumnElement[bool]) -> bool:
+    with engine.connect() as connection:
+        return (
+            connection.execute(sa.select(sa.literal(1)).select_from(table).where(*where)).first()
+            is not None
+        )
+
+
+@dataclass(frozen=True)
+class Usage:
+    saves: int
+    bytes: int
+
+
+def usage(engine: sa.Engine) -> Usage:
+    """How many saves there are, and the bytes the API's tables take."""
+    with engine.connect() as connection:
+        count = connection.execute(sa.select(sa.func.count()).select_from(saves)).scalar_one()
+        if engine.dialect.name == "postgresql":
+            # Table, indexes and TOAST: the space the database counts against its plan.
+            size = connection.execute(
+                sa.text(
+                    "SELECT pg_total_relation_size('saves')"
+                    " + pg_total_relation_size('conversations')"
+                )
+            ).scalar_one()
+        else:
+            size = sum(
+                connection.execute(
+                    sa.select(sa.func.coalesce(sa.func.sum(sa.func.length(t.c[col])), 0))
+                ).scalar_one()
+                for t, col in ((saves, "game"), (conversations, "state"))
+            )
+    return Usage(saves=int(count), bytes=int(size))
+
+
+class StorageQuota:
+    """A ceiling on what the API stores: so many saves, so many bytes in its tables.
+
+    Past it, rows for new players are refused; players already stored keep saving. The usage is
+    read at most every `ttl` seconds, and what is added in between is counted on top.
+    """
+
+    def __init__(
+        self,
+        max_saves: int,
+        max_bytes: int,
+        ttl: float = 30.0,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.max_saves = max_saves
+        self.max_bytes = max_bytes
+        self._ttl = ttl
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._usage: Usage | None = None
+        self._read_at = 0.0
+
+    def admits(self, engine: sa.Engine, new_save: bool = False) -> bool:
+        """Whether a new row fits; blocking (call it in a thread)."""
+        with self._lock:
+            if self._usage is None or self._clock() - self._read_at >= self._ttl:
+                self._usage = usage(engine)
+                self._read_at = self._clock()
+            current = self._usage
+            fits = current.bytes < self.max_bytes and (
+                not new_save or current.saves < self.max_saves
+            )
+            if fits and new_save:
+                self._usage = Usage(saves=current.saves + 1, bytes=current.bytes)
+            return fits
+
+    def added(self, size: int) -> None:
+        with self._lock:
+            if self._usage is not None:
+                self._usage = Usage(saves=self._usage.saves, bytes=self._usage.bytes + size)
+
+
 def store(engine: sa.Engine, player: uuid.UUID, game: dict[str, Any]) -> None:
     upsert(engine, saves, {"player_id": player, "game": game})
 
@@ -129,10 +213,22 @@ async def put_save(request: Request, player: Player) -> None:
     if not isinstance(game, dict):
         raise HTTPException(422, "a save is a JSON object")
     engine = _engine(request)
+    quota: StorageQuota | None = getattr(request.app.state, "storage_quota", None)
+    new_players: DailyCounter | None = getattr(request.app.state, "new_players", None)
     try:
+        if not await run_in_threadpool(exists, engine, saves, saves.c.player_id == player):
+            # A new player: one client starts only so many a day, and only while there is room.
+            client = current_client.get()
+            if new_players is not None and client is not None and not new_players.take(client):
+                raise HTTPException(429, "too many new players")
+            if quota is not None and not await run_in_threadpool(quota.admits, engine, True):
+                logger.warning("saves full: a new player's save was not stored")
+                raise HTTPException(507, "saves are full")
         await run_in_threadpool(store, engine, player, game)
     except sa.exc.SQLAlchemyError as error:
         raise _unavailable() from error
+    if quota is not None:
+        quota.added(len(body))
 
 
 @router.delete("/saves", status_code=204)

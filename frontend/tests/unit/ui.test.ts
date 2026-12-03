@@ -4,6 +4,7 @@ import { type Content, type DialogueTurn, type GameState, newGame, type Rect, sp
 import type { ScenePoint } from '../../src/presentation/renderer';
 import { type DialogueBackend, mountUi } from '../../src/presentation/ui';
 import { createProgress, NEWS_MS, REACHED_MS } from '../../src/presentation/ui/progress';
+import { OFF_SCREEN } from '../../src/presentation/ui/speech';
 import { bounds, content, edited, editedRoom } from './fixtures/content';
 import { readBytes } from './support/files';
 
@@ -243,6 +244,19 @@ describe('the DOM UI', () => {
     expect([speech.style.left, speech.style.top]).toEqual(['43.75%', '37.5%']);
     vi.advanceTimersByTime(60_000);
     expect(speech.hidden).toBe(true);
+  });
+
+  it('shows a line of a character the room does not place low in the middle of the scene, a voice from off-screen', () => {
+    // Requirement: A voice from off-screen (scenes spec).
+    const given = editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions[0].effects = [{ say: 'Woo!', by: 'busker' }];
+    });
+    const { game } = mount({ given });
+    const speech = container.querySelector<HTMLElement>('.speech')!;
+    game.dispatch({ type: 'activate', hotspot: 'sign' });
+    while (game.state.walk || game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+    expect(speech.textContent).toBe('Woo!');
+    expect([speech.style.left, speech.style.top]).toEqual(['50%', `${(100 * OFF_SCREEN.y) / 800}%`]);
   });
 
   it('shows lines said one after another in turn, each over its speaker, until they are hushed', () => {

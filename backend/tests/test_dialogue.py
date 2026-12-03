@@ -37,7 +37,8 @@ class UnreachableModel:
 
 
 def dialogue_client(model: object) -> TestClient:
-    return TestClient(create_app(Settings(), model=model))
+    # No per-address request limits here: test_limits.py has those.
+    return TestClient(create_app(Settings(), model=model, rules=[]))
 
 
 def turn(

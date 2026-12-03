@@ -137,3 +137,7 @@ The game MUST limit how many AI dialogue turns one player can use in a period, a
 #### Scenario: Limit reached
 - WHEN a player reaches the turn limit
 - THEN the character ends the conversation with a canned line
+
+#### Scenario: The day's budget is spent
+- WHEN the AI dialogue turns for all players together reach the day's budget
+- THEN every character ends the conversation with a canned line until the day turns over, and the game goes on

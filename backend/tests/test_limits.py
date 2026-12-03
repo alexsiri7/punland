@@ -1,0 +1,296 @@
+"""Request limits per client address, the daily model budget, storage ceilings, bounded memory."""
+
+import asyncio
+import gc
+import json
+import uuid
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from punland_api import dialogue_store, limits
+from punland_api.app import create_app
+from punland_api.config import Settings
+from punland_api.conversation import Conversation
+
+SAVE = {"version": 1, "room": "pub-interior"}
+OPTIONS = ["I like your hat.", "Nice night for it.", "Is that a new door?"]
+
+
+def player() -> dict[str, str]:
+    return {"X-Player-Id": str(uuid.uuid4())}
+
+
+class CountingModel:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def __call__(self, messages: object, **_: object) -> str:
+        self.calls += 1
+        return json.dumps({"line": "Hm.", "options": OPTIONS})
+
+
+def scope(client: str, headers: dict[str, str]) -> dict:
+    return {
+        "type": "http",
+        "client": (client, 1234),
+        "headers": [(k.lower().encode(), v.encode()) for k, v in headers.items()],
+    }
+
+
+# --- Which client a request is from
+
+
+def test_off_railway_the_socket_address_is_the_client() -> None:
+    address = limits.ClientAddress(None)
+    assert address.of(scope("198.51.100.7", {"X-Real-IP": "203.0.113.1"})) == "198.51.100.7"
+
+
+def test_on_railway_the_edge_header_is_the_client() -> None:
+    address = limits.ClientAddress("X-Real-IP")
+    assert address.of(scope("10.0.0.1", {"X-Real-IP": "203.0.113.1"})) == "203.0.113.1"
+    # Without the header, the socket address.
+    assert address.of(scope("10.0.0.1", {})) == "10.0.0.1"
+
+
+def test_cloudflare_names_the_client_only_when_the_request_came_through_it() -> None:
+    address = limits.ClientAddress("X-Real-IP")
+    via_cloudflare = {"X-Real-IP": "172.68.1.2", "CF-Connecting-IP": "203.0.113.5"}
+    assert address.of(scope("10.0.0.1", via_cloudflare)) == "203.0.113.5"
+    direct = {"X-Real-IP": "198.51.100.9", "CF-Connecting-IP": "203.0.113.5"}
+    assert address.of(scope("10.0.0.1", direct)) == "198.51.100.9"
+    # A malformed CF-Connecting-IP leaves the Cloudflare address.
+    bad = {"X-Real-IP": "172.68.1.2", "CF-Connecting-IP": "nope"}
+    assert address.of(scope("10.0.0.1", bad)) == "172.68.1.2"
+
+
+def test_ipv6_clients_are_counted_per_64() -> None:
+    address = limits.ClientAddress(None)
+    one = address.of(scope("2001:db8:1:2::1", {}))
+    other = address.of(scope("2001:db8:1:2:ffff::9", {}))
+    assert one == other == "2001:db8:1:2::/64"
+
+
+# --- Rates
+
+
+def test_rate_limiter_allows_a_burst_then_refills() -> None:
+    now = [0.0]
+    limiter = limits.RateLimiter(burst=2, per_minute=60, clock=lambda: now[0])
+    assert [limiter.take("a") for _ in range(3)] == [True, True, False]
+    assert limiter.take("b") is True
+    now[0] = 1.0
+    assert limiter.take("a") is True
+    assert limiter.take("a") is False
+
+
+def test_rate_limiter_memory_is_bounded() -> None:
+    limiter = limits.RateLimiter(burst=1, per_minute=1, max_keys=3)
+    for i in range(10):
+        limiter.take(str(i))
+    assert len(limiter._buckets) == 3
+
+
+def test_daily_counter_resets_and_is_bounded() -> None:
+    import datetime as dt
+
+    day = [dt.date(2026, 12, 3)]
+    counter = limits.DailyCounter(per_day=2, max_keys=2, today=lambda: day[0])
+    assert [counter.take("a") for _ in range(3)] == [True, True, False]
+    counter.take("b")
+    counter.take("c")
+    assert len(counter._used) == 2
+    day[0] = dt.date(2026, 12, 4)
+    assert counter.take("a") is True
+
+
+def test_chat_turns_are_limited_per_client() -> None:
+    app = create_app(Settings(), model=CountingModel())
+    with TestClient(app) as client:
+        me = player()
+        body = {"character": "cop", "reply": None}
+        codes = [
+            client.post("/dialogue/turn", headers=me, json=body).status_code for _ in range(12)
+        ]
+        assert codes[:10] == [200] * 10
+        assert codes[10:] == [429, 429]
+        # Another client is not affected.
+        other = TestClient(app, client=("198.51.100.2", 50000))
+        assert other.post("/dialogue/turn", headers=me, json=body).status_code == 200
+
+
+def test_a_refusal_carries_cors_headers_and_preflights_do_not_count() -> None:
+    origin = {"Origin": "https://punland.interstellarai.net"}
+    with TestClient(create_app(Settings(), model=CountingModel())) as client:
+        preflight = {**origin, "Access-Control-Request-Method": "POST"}
+        for _ in range(20):
+            assert client.options("/dialogue/turn", headers=preflight).status_code == 200
+        body = {"character": "cop", "reply": None}
+        for _ in range(10):
+            client.post("/dialogue/turn", headers={**player(), **origin}, json=body)
+        res = client.post("/dialogue/turn", headers={**player(), **origin}, json=body)
+    assert res.status_code == 429
+    assert res.headers["access-control-allow-origin"] == origin["Origin"]
+
+
+def test_save_writes_and_reads_are_limited_per_client(tmp_path: Path) -> None:
+    settings = Settings(database_url=f"sqlite:///{tmp_path}/saves.db")
+    with TestClient(create_app(settings)) as client:
+        me = player()
+        puts = [client.put("/saves", headers=me, json=SAVE).status_code for _ in range(31)]
+        gets = [client.get("/saves", headers=me).status_code for _ in range(31)]
+    assert puts[:30] == [204] * 30 and puts[30] == 429
+    assert gets[:30] == [200] * 30 and gets[30] == 429
+
+
+# --- The model budget
+
+
+def test_the_day_budget_falls_back_to_the_canned_line() -> None:
+    model = CountingModel()
+    settings = Settings(daily_model_calls=3)
+    with TestClient(create_app(settings, model=model, rules=[])) as client:
+        answers = [
+            client.post(
+                "/dialogue/turn", headers=player(), json={"character": "cop", "reply": None}
+            ).json()
+            for _ in range(5)
+        ]
+    assert model.calls == 3
+    assert [a["ended"] for a in answers] == [False, False, False, True, True]
+    # The game goes on: the conversation ends with the character's canned line.
+    assert answers[-1]["line"].strip()
+
+
+def test_one_client_spends_only_its_share_of_the_budget() -> None:
+    model = CountingModel()
+    settings = Settings(client_model_calls=2)
+    app = create_app(settings, model=model, rules=[])
+    body = {"character": "cop", "reply": None}
+    with TestClient(app) as client:
+        mine = [client.post("/dialogue/turn", headers=player(), json=body).json() for _ in range(3)]
+        other = TestClient(app, client=("198.51.100.2", 50000))
+        theirs = other.post("/dialogue/turn", headers=player(), json=body).json()
+    assert [a["ended"] for a in mine] == [False, False, True]
+    assert theirs["ended"] is False
+
+
+def test_every_model_call_is_charged() -> None:
+    # A turn that calls the model twice uses two of the budget.
+    model = CountingModel()
+    total = limits.DailyCounter(3)
+    budgeted = limits.BudgetedModel(model, total=total, per_client=limits.DailyCounter(100))
+
+    async def turn_with_two_calls() -> None:
+        await budgeted([])
+        await budgeted([])
+
+    asyncio.run(turn_with_two_calls())
+    asyncio.run(budgeted([]))
+    with pytest.raises(limits.BudgetSpent):
+        asyncio.run(budgeted([]))
+    assert model.calls == 3
+
+
+# --- Storage ceilings
+
+
+@pytest.fixture
+def small(tmp_path: Path) -> Iterator[TestClient]:
+    settings = Settings(database_url=f"sqlite:///{tmp_path}/saves.db", max_saves=2)
+    with TestClient(create_app(settings, rules=[])) as client:
+        yield client
+
+
+def test_past_the_ceiling_new_players_are_refused_and_old_ones_keep_saving(
+    small: TestClient,
+) -> None:
+    first, second, third = player(), player(), player()
+    assert small.put("/saves", headers=first, json=SAVE).status_code == 204
+    assert small.put("/saves", headers=second, json=SAVE).status_code == 204
+    assert small.put("/saves", headers=third, json=SAVE).status_code == 507
+    assert small.get("/saves", headers=third).status_code == 204
+    later = {**SAVE, "room": "opening"}
+    assert small.put("/saves", headers=first, json=later).status_code == 204
+    assert small.get("/saves", headers=first).json() == later
+
+
+def test_the_byte_ceiling_refuses_new_players(tmp_path: Path) -> None:
+    settings = Settings(database_url=f"sqlite:///{tmp_path}/saves.db", max_storage_bytes=100)
+    with TestClient(create_app(settings, rules=[])) as client:
+        first = player()
+        assert client.put("/saves", headers=first, json={"pad": "x" * 200}).status_code == 204
+        assert client.put("/saves", headers=player(), json=SAVE).status_code == 507
+        assert client.put("/saves", headers=first, json=SAVE).status_code == 204
+
+
+def test_one_client_starts_only_so_many_new_players_a_day(tmp_path: Path) -> None:
+    settings = Settings(database_url=f"sqlite:///{tmp_path}/saves.db")
+    with TestClient(create_app(settings, rules=[])) as client:
+        codes = [client.put("/saves", headers=player(), json=SAVE).status_code for _ in range(21)]
+    assert codes[:20] == [204] * 20 and codes[20] == 429
+
+
+def test_past_the_ceiling_a_new_conversation_is_kept_in_memory(tmp_path: Path) -> None:
+    settings = Settings(database_url=f"sqlite:///{tmp_path}/saves.db", max_storage_bytes=1)
+    model = CountingModel()
+    with TestClient(create_app(settings, model=model, rules=[])) as client:
+        me = player()
+        first = client.post("/dialogue/turn", headers=me, json={"character": "cop", "reply": None})
+        again = client.post(
+            "/dialogue/turn", headers=me, json={"character": "cop", "reply": "Tell me more."}
+        )
+    assert first.status_code == again.status_code == 200
+    assert again.json()["line"] == "Hm."
+
+
+# --- Bounded memory
+
+
+def test_conversation_locks_go_once_unused() -> None:
+    store = dialogue_store.DialogueStore(lambda: None)
+
+    async def turns() -> None:
+        for _ in range(100):
+            async with store.lock(uuid.uuid4(), "cop"):
+                pass
+
+    asyncio.run(turns())
+    gc.collect()
+    assert len(store._locks) == 0
+
+
+def test_a_held_lock_is_shared() -> None:
+    store = dialogue_store.DialogueStore(lambda: None)
+    me = uuid.uuid4()
+    held = store.lock(me, "cop")
+    assert store.lock(me, "cop") is held
+
+
+def test_in_memory_conversations_are_bounded() -> None:
+    store = dialogue_store.DialogueStore(lambda: None, max_in_memory=3)
+
+    async def puts() -> None:
+        for _ in range(10):
+            await store.put(uuid.uuid4(), "cop", Conversation())
+
+    asyncio.run(puts())
+    assert len(store._memory) == 3
+
+
+def test_turn_allowance_is_bounded() -> None:
+    allowance = dialogue_store.TurnAllowance(per_day=5, max_players=4)
+    for _ in range(10):
+        allowance.take(uuid.uuid4())
+    assert len(allowance._used) == 4
+
+
+# --- Headers
+
+
+def test_security_headers(client: TestClient) -> None:
+    res = client.get("/health")
+    assert res.headers["strict-transport-security"] == "max-age=31536000"
+    assert res.headers["x-content-type-options"] == "nosniff"

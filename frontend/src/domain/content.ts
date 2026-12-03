@@ -263,7 +263,16 @@ export type Effect =
    */
   | { zoom: HotspotId }
   /** The camera goes back to the room's own view. */
-  | { zoomOut: true };
+  | { zoomOut: true }
+  /**
+   * The player, or the character `by` (placed by a hotspot of the current room), holds the object
+   * in front of them, ready to play, until a `putAway` or the room changes: the object's model goes
+   * where its `anchor_grip` says, and a thing the holder carries that the object stands for (a
+   * `carried_<name>` node, such as the cat's guitar on his back) is hidden while it is held.
+   */
+  | { hold: ObjectId; by?: CharacterId }
+  /** The player, or the character `by`, puts away what they hold. */
+  | { putAway: true; by?: CharacterId };
 
 /** What a hotspot is in the scene: a placed character or object, or a part of the scene itself. */
 export type HotspotTarget =

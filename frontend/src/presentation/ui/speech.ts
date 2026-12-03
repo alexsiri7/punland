@@ -57,6 +57,9 @@ export interface Speech {
   shown(): void;
 }
 
+/** Where a line from off-screen goes: its foot low in the middle of the scene, over the UI bar. */
+export const OFF_SCREEN: ScenePoint = { x: SCENE_WIDTH / 2, y: SCENE_HEIGHT - 24 };
+
 /**
  * The speech line over the room: the session's lines, in turn, each with its foot at its
  * speaker's head and kept 16 scene px inside the scene. A line said while no room is drawn (once
@@ -73,7 +76,11 @@ export function createSpeech(doc: Document, session: Session, renderer: Pick<Ren
   let following = false;
   /** The line's half width and height in scene px, with the margin: measured once per line. */
   let size = { half: 0, height: 0 };
-  /** Over the speaker's head: the player's, or a character's in the room; the player's for one not there. */
+  /**
+   * Over the speaker's head: the player's, or a character's in the room. A character the room
+   * doesn't place is a voice from off-screen, such as the crowd: low in the middle of the scene,
+   * on the camera's side.
+   */
   const locate = (by: Speaker): ScenePoint => {
     const room = session.content.rooms[session.state.room];
     const hotspot =
@@ -81,6 +88,7 @@ export function createSpeech(doc: Document, session: Session, renderer: Pick<Ren
         ? undefined
         : room?.hotspots.find((h) => 'entity' in h.target && h.target.entity === by && session.isPresent(h));
     if (hotspot && 'entity' in hotspot.target) return renderer.anchor(hotspot.id, 'head') ?? hotspot.target.at;
+    if (by !== 'player') return OFF_SCREEN;
     return renderer.anchor('player', 'head') ?? session.state.at;
   };
   const place = (at: ScenePoint) => {

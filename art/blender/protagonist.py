@@ -14,7 +14,7 @@ Built from scratch every run. Points are in glTF axes, metres: +Y up, facing +Z,
 import math
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -535,6 +535,7 @@ def catmull_rom(
 
 
 def build_body(body: Body) -> None:
+    """Everything but the guitar on his back: `carried_guitar`, its own mesh (see main)."""
     head_and_neck(body)
     face_details(body)
     for side, x in SIDES.items():
@@ -544,7 +545,6 @@ def build_body(body: Body) -> None:
         arm(body, side, x)
         leg(body, side, x)
     tail(body)
-    broken_guitar(body)
 
 
 def head_and_neck(body: Body) -> None:
@@ -1547,28 +1547,39 @@ def tail(body: Body) -> None:
     )
 
 
-def broken_guitar(body: Body) -> None:
+def on_his_back(p: Point) -> Point:
+    """A point of the guitar's own frame (the soundboard facing +Z, the neck up +Y) slung across
+    his back. Positive tilt (+24 deg) sends the neck (+ly) toward +X (his LEFT shoulder, matching
+    his guitar strap AND Board 2's front/side/back turnaround!)."""
+    tilt, pitch = math.radians(24.0), math.radians(5.0)
+    ct, st, cp, sp = math.cos(tilt), math.sin(tilt), math.cos(pitch), math.sin(pitch)
+    lx, ly, lz = p
+    rx = lx * ct - ly * st
+    ry = lx * st + ly * ct
+    py = ry * cp - lz * sp
+    pz = -ry * sp - lz * cp
+    return (-0.015 - rx, 0.770 + py, -0.104 + pz)
+
+
+#: The fixed guitar's whole neck, up to its nut, in the guitar's own frame (the snap was at 0.545).
+NUT_Y = 0.640
+
+
+def broken_guitar(
+    body: Body,
+    place: Callable[[Point], Point] = on_his_back,
+    skin: Skin | None = "chest",
+    whole: bool = False,
+) -> None:
     """The cat's battered acoustic guitar slung diagonally across his back: smooth classic
     figure-8 acoustic body with bevelled soundboard, gold rosette & soundhole, bridge, zig-zag
     crack, spray-teal & poster-red stickers, fretted dark neck poking up over his LEFT shoulder
     (+X) matching Board 2, gaffer tape at the snap, dangling headstock with 4 tuning pegs, and
-    slender strings with one snapped string curling gracefully."""
-    # Positive tilt (+24 deg) sends the guitar neck (+ly) toward +X (his LEFT shoulder,
-    # matching his guitar strap AND Board 2's front/side/back turnaround!).
-    tilt = math.radians(24.0)
-    ct, st = math.cos(tilt), math.sin(tilt)
-    pitch = math.radians(5.0)
-    cp, sp = math.cos(pitch), math.sin(pitch)
+    slender strings with one snapped string curling gracefully.
 
-    def place(p: Point) -> Point:
-        lx, ly, lz = p
-        rx = lx * ct - ly * st
-        ry = lx * st + ly * ct
-        py = ry * cp - lz * sp
-        pz = -ry * sp - lz * cp
-        return (-0.015 - rx, 0.770 + py, -0.104 + pz)
-
-    skin = "chest"
+    `whole`: the same guitar fixed (object/guitar, art/blender/guitar.py): its neck whole to a
+    straight headstock, the gaffer tape still round the old snap, and four strings, one of them
+    the gold string from the Mayor's mane."""
 
     # 1. Lush smooth classic figure-8 acoustic guitar outline (22 symmetric keypoints —
     #    velvety rounded lower bout, crisp acoustic waist, rounded upper bout!)
@@ -1752,7 +1763,8 @@ def broken_guitar(body: Body) -> None:
 
     # 6. Slender dark-wood guitar neck & fretboard with subtle frets
     neck_rings = []
-    for y, hw in ((0.228, 0.023), (0.380, 0.020), (0.530, 0.018), (0.545, 0.015)):
+    top = ((0.530, 0.018), (NUT_Y, 0.016)) if whole else ((0.530, 0.018), (0.545, 0.015))
+    for y, hw in ((0.228, 0.023), (0.380, 0.020), *top):
         neck_rings.append(
             [
                 place((-hw, y, depth + 0.004)),
@@ -1764,7 +1776,7 @@ def broken_guitar(body: Body) -> None:
         )
     add_loft(body, neck_rings, "guitar-neck", skin, cap_start=True, cap_end=True, smooth=False)
 
-    for fy in (0.300, 0.352, 0.404, 0.454):
+    for fy in (0.300, 0.352, 0.404, 0.454, *((0.560, 0.600) if whole else ())):
         add_curved_tube(
             body,
             [place((-0.019, fy, depth + 0.005)), place((0.019, fy, depth + 0.005))],
@@ -1789,9 +1801,10 @@ def broken_guitar(body: Body) -> None:
         )
     add_loft(body, tape_rings, "tape", skin, cap_start=True, cap_end=True, smooth=False)
 
-    # 8. Dangling snapped headstock hanging cleanly OUTSIDE his left shoulder (+X)!
-    hs_origin = Vector((-0.044, 0.522, depth - 0.006))
-    hs_tilt = math.radians(150.0)
+    # 8. Dangling snapped headstock hanging cleanly OUTSIDE his left shoulder (+X)! Whole: on
+    #    the neck, straight up from the nut.
+    hs_origin = Vector((0.0, NUT_Y - 0.002, depth - 0.006)) if whole else Vector((-0.044, 0.522, depth - 0.006))
+    hs_tilt = math.radians(0.0 if whole else 150.0)
     ch, sh = math.cos(hs_tilt), math.sin(hs_tilt)
 
     def hs_pt(lx: float, ly: float, lz: float) -> Point:
@@ -1832,6 +1845,19 @@ def broken_guitar(body: Body) -> None:
                 u_segs=5,
                 v_segs=3,
             )
+
+    # 9. Whole: four strings from the bridge to the nut, the one from the Mayor's mane in gold.
+    if whole:
+        for sx, part in ((-0.0105, "strings"), (-0.0035, "strings"), (0.0035, "strings"), (0.0105, "mane")):
+            add_curved_tube(
+                body,
+                [place((sx, br_y + 0.004, depth + 0.010)), place((sx * 0.8, NUT_Y, depth + 0.008))],
+                [0.0017, 0.0015],
+                part,
+                skin,
+                sides=3,
+            )
+        return
 
     # 9. Three slender guitar strings + headstock tether + compact curled snapped string!
     for sx in (-0.011, 0.0, 0.011):
@@ -1889,6 +1915,11 @@ def main() -> None:
     body = Body(materials)
     build_body(body)
     body.finish("protagonist-body", rig.object)
+    # The guitar on his back is its own mesh, `carried_guitar`: the game hides it while he holds
+    # object/guitar in front of him (docs/ARCHITECTURE.md section 8, "Holding").
+    carried = Body(materials)
+    broken_guitar(carried)
+    carried.finish("carried_guitar", rig.object)
     anchors(rig, BIPED)
     clips(rig, BIPED)
     export_glb(os.path.abspath(args.out))
@@ -1903,4 +1934,5 @@ def main() -> None:
         )
 
 
-main()
+if __name__ == "__main__":
+    main()

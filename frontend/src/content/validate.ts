@@ -554,6 +554,8 @@ const EFFECTS = kindsOf<Effect>()([
   'show',
   'zoom',
   'zoomOut',
+  'hold',
+  'putAway',
 ]);
 
 /** A list of effects, each checked by `check` too; one that hides the player shows them again. */
@@ -652,6 +654,16 @@ function readEffect(effect: Field, known: Known): Effect {
       const zoomOut = effect.get('zoomOut');
       if (zoomOut.value !== true) zoomOut.problem('must be true');
       return { zoomOut: true };
+    }
+    case 'hold': {
+      const by = effect.get('by').optional((field) => field.id('character', known.character));
+      return { hold: effect.get('hold').id('object', known.object), ...(by !== undefined && { by }) };
+    }
+    case 'putAway': {
+      const putAway = effect.get('putAway');
+      if (putAway.value !== true) putAway.problem('must be true');
+      const by = effect.get('by').optional((field) => field.id('character', known.character));
+      return { putAway: true, ...(by !== undefined && { by }) };
     }
     case undefined:
       return { say: '' };

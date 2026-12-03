@@ -13,6 +13,10 @@ The game SHALL save progress automatically, without the player signing up.
 - WHEN the player closes the browser and opens the game again
 - THEN Continue resumes from the last autosave
 
+#### Scenario: Server storage is full
+- WHEN the backend's storage for saves is full and a new player's game autosaves
+- THEN the save is kept in the browser only, and players already saved on the backend keep saving there
+
 ### Requirement: Career stats
 The game SHALL track career stats, at least followers, musicians, practice and instruments, and show them to the player.
 
