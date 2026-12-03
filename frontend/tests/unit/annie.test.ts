@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { connectUrl, readAnnieGame, readAnnieLink, withoutToken } from '../../src/app/annie';
+import { connectUrl, PROJECT_KEY, readAnnieGame, readAnnieLink, rememberedAnnieLink, TOKEN_KEY, withoutToken } from '../../src/app/annie';
 
 describe('a game played straight from Annie', () => {
   it('reads the project, a token to keep and where to start from the fragment', () => {
@@ -40,5 +40,23 @@ describe('a game played straight from Annie', () => {
       problems: ['The game cannot be exported:', 'rooms/pub: no floor'],
       reconnect: false,
     });
+  });
+});
+
+describe('the dev site playing live from Annie', () => {
+  const stored = (entries: Record<string, string>) => ({ getItem: (key: string) => entries[key] ?? null });
+  const connected = stored({ [PROJECT_KEY]: 'cmvm5pb99000101qux1zltyfa', [TOKEN_KEY]: 'annie_pat_x' });
+
+  it('plays the project this browser was last connected to, on the dev site only, unless ?builtin', () => {
+    expect(rememberedAnnieLink(true, '', connected)).toEqual({ project: 'cmvm5pb99000101qux1zltyfa', start: null, token: null });
+    expect(rememberedAnnieLink(false, '', connected)).toBeNull();
+    expect(rememberedAnnieLink(true, '?builtin', connected)).toBeNull();
+  });
+
+  it('plays the built-in game when the browser was never connected', () => {
+    expect(rememberedAnnieLink(true, '', stored({}))).toBeNull();
+    expect(rememberedAnnieLink(true, '', stored({ [PROJECT_KEY]: 'cmvm5pb99000101qux1zltyfa' }))).toBeNull();
+    expect(rememberedAnnieLink(true, '', stored({ [PROJECT_KEY]: 'Not An Id', [TOKEN_KEY]: 't' }))).toBeNull();
+    expect(rememberedAnnieLink(true, '', null)).toBeNull();
   });
 });

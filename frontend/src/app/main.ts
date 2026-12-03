@@ -3,7 +3,7 @@ import '../presentation/style.css';
 import { type CharacterId, fromSave, newGame } from '../domain';
 import { BackendDialogue } from '../services/dialogue';
 import { BackendSaveStore, LocalSaveStore, type SaveStore, savesFor } from '../services/save';
-import { type AnnieLink, connectUrl, readAnnieGame, readAnnieLink, TOKEN_KEY, withoutToken } from './annie';
+import { type AnnieLink, connectUrl, PROJECT_KEY, readAnnieGame, readAnnieLink, rememberedAnnieLink, TOKEN_KEY, withoutToken } from './annie';
 import { type DraftResult, type DraftStart, readDraft, startState } from './draft';
 import { type Game, builtInGame, dialogueGame, gameFromFiles, loadBundle } from './games';
 import { viewModel } from '../presentation/three3d/model-view';
@@ -105,6 +105,11 @@ async function playFromAnnie(
   };
   if ('problem' in link) return refuse([link.problem]);
   const storage = safeStorage();
+  try {
+    storage?.setItem(PROJECT_KEY, link.project);
+  } catch {
+    // Not remembered: a plain visit plays the built-in game.
+  }
   if (link.token !== null) {
     try {
       storage?.setItem(TOKEN_KEY, link.token);
@@ -127,7 +132,18 @@ async function playFromAnnie(
   }
   newGameButton.disabled = false;
   document.title = `${loaded.game.name} (from Annie)`;
+  showLiveFromAnnie();
   await offer(loaded.game, container, dialogue);
+}
+
+/** A note on the title screen that this is the game as it stands in Annie now. */
+function showLiveFromAnnie(): void {
+  const title = document.querySelector('#title-screen');
+  if (!title || title.querySelector('.title-live')) return;
+  const note = document.createElement('p');
+  note.className = 'title-live';
+  note.textContent = 'Live from Annie';
+  title.append(note);
 }
 
 function safeStorage(): Storage | null {
@@ -145,7 +161,7 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
     newGameButton.hidden = true;
     return viewModel(container, builtInGame().registry, model);
   }
-  const annie = readAnnieLink(location.hash);
+  const annie = readAnnieLink(location.hash) ?? rememberedAnnieLink(__DEV_SITE__, location.search, safeStorage());
   if (annie) return playFromAnnie(annie, container, newGameButton);
   const draft = await readDraft(location.hash);
   if (draft) {
