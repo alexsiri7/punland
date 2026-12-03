@@ -525,9 +525,13 @@ class Room:
         before = set(bpy.data.objects)
         bpy.ops.import_scene.gltf(filepath=os.path.join(REPO, "frontend/public/models", file))
         root = None
+        # Meshes of one model may share a material (the protagonist's body and carried guitar).
+        tooned = set()
         for obj in set(bpy.data.objects) - before:
             for slot in obj.material_slots if obj.type == "MESH" else ():
-                toon(slot.material)
+                if slot.material.name not in tooned:
+                    tooned.add(slot.material.name)
+                    toon(slot.material)
             if obj.parent is None:
                 root = obj
                 obj.location = blender(self.ground(at))

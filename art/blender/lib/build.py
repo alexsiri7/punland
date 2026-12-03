@@ -206,11 +206,14 @@ def _corners(faces: list[bmesh.types.BMFace]) -> list[tuple[int, ...]]:
     return corners
 
 
-def anchor(name: str, at: Point) -> bpy.types.Object:
-    """An empty at `at`: an object's anchor, such as `anchor_grip`."""
+def anchor(name: str, at: Point, roll: float = 0.0) -> bpy.types.Object:
+    """An empty at `at`: an object's anchor, such as `anchor_grip`, turned `roll` degrees about
+    +Z (anticlockwise seen from the front), for an anchor whose axes say how the object is held."""
     empty = bpy.data.objects.new(name, None)
     bpy.context.scene.collection.objects.link(empty)
     empty.location = blender(at)
+    # glTF's +Z is Blender's -Y.
+    empty.rotation_euler = (0.0, -math.radians(roll), 0.0)
     return empty
 
 

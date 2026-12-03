@@ -2,6 +2,7 @@ import {
   Box3,
   Color,
   MathUtils,
+  Matrix4,
   Mesh,
   type Object3D,
   PerspectiveCamera,
@@ -33,6 +34,8 @@ export const SWAY = 0.2;
  * in a boat"), so there is movement, but it is not dizzying.
  */
 export const DRIFT_MS = 1500;
+/** How far below a holder's `anchor_back` what they hold sits, in metres: at the belly, not the chest. */
+export const HOLD_DROP = 0.18;
 /** How quickly a following camera catches up with the player, in ms: the time constant it eases with. */
 export const FOLLOW_MS = 300;
 /**
@@ -90,6 +93,13 @@ export class Room {
   private drift: Pose | null = null;
   private readonly raycaster = new Raycaster();
   private readonly floorMesh: Object3D | null;
+  /**
+   * The scene's raised floors (`floor_<name>` nodes, such as a stage and the steps up to it): in a
+   * room in metres, whoever stands over one stands on it (docs/ARCHITECTURE.md section 8).
+   */
+  private readonly levels: Object3D[] = [];
+  /** What each holder ('player' or hotspot id) holds, and the carried thing hidden meanwhile. */
+  private readonly holding = new Map<string, { object: Object3D; carried: Object3D | null }>();
   private player: Object3D | null = null;
   /** What each hotspot is drawn as: the model it places, or its scene model's `hit_<node>`. */
   private readonly hotspots = new Map<string, Object3D>();
@@ -124,6 +134,9 @@ export class Room {
     this.camera.getWorldQuaternion(this.view.quaternion);
     this.view.updateMatrixWorld(true);
     this.floorMesh = model?.getObjectByName('floor') ?? null;
+    model?.traverse((object) => {
+      if (object.name.startsWith('floor_')) this.levels.push(object);
+    });
     if (model) {
       model.traverse((object) => {
         if (object instanceof Mesh) object.receiveShadow = true;
@@ -333,8 +346,9 @@ export class Room {
     if (on === this.closeUpOn) return;
     this.closeUpOn = on;
     this.held = null;
-    // Turns the two to each other first, so the close-up is held as they will stand.
-    if (on !== null) this.twoShot(on);
+    // Turns the two to each other first, so the close-up is held as they will stand; under a
+    // zoom, which outranks it, no one turns (a performer on a stage keeps facing the crowd).
+    if (on !== null && this.zoomOn === null) this.twoShot(on);
     this.shot = { from: pose(this.view), elapsed: 0 };
     this.drift = null;
     this.aimView(0);
@@ -351,6 +365,42 @@ export class Room {
     this.shot = { from: pose(this.view), elapsed: 0 };
     this.drift = null;
     this.aimView(0);
+  }
+
+  /**
+   * The player ("player") or the entity of `hotspot` holds `object` in front of them, ready to
+   * play, or with null puts away what they hold. The object's `anchor_grip` goes on the holder's
+   * front, HOLD_DROP below its `anchor_back` and as far in front as that is behind, with the grip's
+   * axes the holder's own; it rides the bone `anchor_back` is on, so it moves as the holder does.
+   * The holder's `carried_<name>` node for the object's model (`object/<name>`) is hidden meanwhile.
+   */
+  hold(who: string, object: Object3D | null, model: string | null): void {
+    const holder = who === 'player' ? this.player : this.entities.get(who);
+    const was = this.holding.get(who);
+    if (was) {
+      was.object.removeFromParent();
+      if (was.carried) was.carried.visible = true;
+      this.holding.delete(who);
+    }
+    if (!holder || !object) return;
+    const back = holder.getObjectByName('anchor_back');
+    const bone = back?.parent ?? holder;
+    holder.updateMatrixWorld(true);
+    const behind = back ? holder.worldToLocal(back.getWorldPosition(new Vector3())) : new Vector3(0, 0.5, -0.1);
+    const front = new Vector3(0, behind.y - HOLD_DROP, -behind.z);
+    object.position.set(0, 0, 0);
+    object.quaternion.identity();
+    object.scale.set(1, 1, 1);
+    object.updateMatrixWorld(true);
+    const grip = object.getObjectByName('anchor_grip');
+    const gripMatrix = grip ? grip.matrixWorld.clone() : new Matrix4();
+    const world = holder.matrixWorld.clone().multiply(new Matrix4().makeTranslation(front)).multiply(gripMatrix.invert());
+    world.decompose(object.position, object.quaternion, object.scale);
+    this.scene.add(object);
+    bone.attach(object);
+    const carried = model === null ? null : (holder.getObjectByName(`carried_${model.split('/').pop()}`) ?? null);
+    if (carried) carried.visible = false;
+    this.holding.set(who, { object, carried });
   }
 
   /** Whether the camera is zoomed in on a hotspot. */
@@ -512,7 +562,9 @@ export class Room {
   floorAt(screen: ScenePoint): FloorPoint | null {
     if (!this.floorMesh) return null;
     this.aim(screen, this.view);
-    const hit = this.raycaster.intersectObject(this.floorMesh)[0]?.point;
+    // In metres, a raised floor (a stage) is the floor drawn there.
+    const floors = this.units === 'metres' ? [this.floorMesh, ...this.levels] : [this.floorMesh];
+    const hit = this.raycaster.intersectObjects(floors)[0]?.point;
     if (!hit) return null;
     // In metres, the floor point is where it is, whatever the view.
     if (this.units === 'metres') return { x: hit.x, y: hit.z };
@@ -598,7 +650,8 @@ export class Room {
     const height = new Box3().setFromObject(this.floorMesh).max.y;
     const above = new Box3().setFromObject(this.model ?? this.floorMesh).max.y + 1;
     this.raycaster.set(new Vector3(x, above, z), new Vector3(0, -1, 0));
-    const floor = this.raycaster.intersectObject(this.floorMesh)[0];
+    // The topmost of the floor and the raised floors over it.
+    const floor = this.raycaster.intersectObjects([this.floorMesh, ...this.levels])[0];
     if (floor) return floor.point;
     const grounds = this.model
       ? this.raycaster

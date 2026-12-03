@@ -1,0 +1,134 @@
+import { BoxGeometry, Group, Mesh, Object3D, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import type { FloorPoint, ModelId } from '../../src/domain';
+import type { SceneView } from '../../src/presentation/renderer';
+import type { Models } from '../../src/presentation/three3d/models';
+import { CUT_MS, HOLD_DROP, Room } from '../../src/presentation/three3d/room';
+
+// A show on a stage in 3D (scenes spec, "Raised floors" and "Holding things"): a character stands
+// on a scene's raised floor, holds a guitar in front of them by its anchor_grip, with the one they
+// carry on their back hidden meanwhile, and keeps facing the crowd under a zoom.
+
+/** A room in metres with a stage 0.4 m high at the back, x -1..1, z -3..-2: a `floor_stage`. */
+function sceneModel(): Group {
+  const scene = new Group();
+  const camera = new PerspectiveCamera(25);
+  camera.name = 'cam_main';
+  camera.position.set(0, 2.5, 8);
+  camera.lookAt(0, 1, 0);
+  const floor = new Mesh(new PlaneGeometry(10, 4));
+  floor.name = 'floor';
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.z = -2;
+  const stage = new Mesh(new PlaneGeometry(2, 1));
+  stage.name = 'floor_stage';
+  stage.rotation.x = -Math.PI / 2;
+  stage.position.set(0, 0.4, -2.5);
+  scene.add(camera, floor, stage);
+  return scene;
+}
+
+/** A character with a chest bone carrying `anchor_back` 0.2 m behind it, and a guitar on its back. */
+function character(): Group {
+  const body = new Group();
+  const mesh = new Mesh(new BoxGeometry(0.4, 1, 0.3));
+  mesh.position.y = 0.5;
+  const head = new Object3D();
+  head.name = 'anchor_head';
+  head.position.y = 1;
+  const chest = new Object3D();
+  chest.name = 'chest';
+  chest.position.y = 0.8;
+  const back = new Object3D();
+  back.name = 'anchor_back';
+  back.position.z = -0.2;
+  chest.add(back);
+  const carried = new Mesh(new BoxGeometry(0.3, 0.6, 0.1));
+  carried.name = 'carried_guitar';
+  body.add(mesh, head, chest, carried);
+  return body;
+}
+
+/** A guitar whose grip is 0.2 m up its body, turned so its neck leans 60 degrees to the holder's left. */
+function guitar(): Group {
+  const object = new Group();
+  object.add(new Mesh(new BoxGeometry(0.3, 0.8, 0.08)));
+  const grip = new Object3D();
+  grip.name = 'anchor_grip';
+  grip.position.y = 0.2;
+  grip.rotation.z = Math.PI / 3;
+  object.add(grip);
+  return object;
+}
+
+const builders: Record<string, () => Group> = { 'scene/pen': sceneModel, 'character/protagonist': character, 'character/rival': character };
+const models = { instance: async (id: ModelId) => builders[id]?.() ?? null } as unknown as Models;
+
+function pen(at: FloorPoint, rival: FloorPoint = { x: 2, y: -1 }): Promise<Room> {
+  const view: SceneView = {
+    room: 'pen',
+    model: 'scene/pen' as ModelId,
+    units: 'metres',
+    walkable: [
+      { x: -4, y: -3 },
+      { x: 4, y: -3 },
+      { x: 4, y: 0 },
+      { x: -4, y: 0 },
+    ],
+    entities: [{ hotspot: 'rival', model: 'character/rival' as ModelId, at: rival, visible: true }],
+    player: { model: 'character/protagonist' as ModelId, at, visible: true },
+  };
+  return Room.build(view, models);
+}
+
+const playerOf = (room: Room) => room.scene.children.find((o) => o.getObjectByName('anchor_head') && o.position.x < 1)!;
+
+describe('a show on a stage, in 3D', () => {
+  it('stands someone over a raised floor on it, and off it on the floor', async () => {
+    const r = await pen({ x: 0, y: -2.5 });
+    expect(playerOf(r).position.y).toBeCloseTo(0.4);
+    r.placePlayer({ x: 0, y: -1 });
+    expect(playerOf(r).position.y).toBeCloseTo(0);
+  });
+
+  it('picks the raised floor where it is drawn, in metres', async () => {
+    const r = await pen({ x: 0, y: -1 });
+    const top = new Vector3(0.5, 0.4, -2.5).project(r.view);
+    const at = r.floorAt({ x: ((top.x + 1) / 2) * 1280, y: ((1 - top.y) / 2) * 640 })!;
+    expect(at.x).toBeCloseTo(0.5, 1);
+    expect(at.y).toBeCloseTo(-2.5, 1);
+  });
+
+  it("holds a guitar in front by its grip, hides the one on the holder's back, and puts it back", async () => {
+    const r = await pen({ x: 0, y: -1 });
+    const player = playerOf(r);
+    const held = guitar();
+    r.hold('player', held, 'object/guitar');
+    const grip = held.getObjectByName('anchor_grip')!.getWorldPosition(new Vector3());
+    // In front of the chest, as far as anchor_back is behind it, HOLD_DROP lower.
+    expect(grip.x).toBeCloseTo(player.position.x);
+    expect(grip.y).toBeCloseTo(0.8 - HOLD_DROP);
+    expect(grip.z).toBeCloseTo(player.position.z + 0.2);
+    // The guitar's neck (its +Y) leans up to the holder's left (+X), 30 degrees over level.
+    const neck = new Vector3(0, 1, 0).transformDirection(held.matrixWorld);
+    expect(neck.x).toBeCloseTo(Math.cos(Math.PI / 6));
+    expect(neck.y).toBeCloseTo(Math.sin(Math.PI / 6));
+    expect(player.getObjectByName('carried_guitar')!.visible).toBe(false);
+    // It rides the holder: walking carries it along.
+    r.placePlayer({ x: 1, y: -1 });
+    expect(held.getWorldPosition(new Vector3()).x).toBeGreaterThan(0.5);
+    r.hold('player', null, null);
+    expect(held.parent).toBeNull();
+    expect(player.getObjectByName('carried_guitar')!.visible).toBe(true);
+  });
+
+  it('keeps a character facing the crowd when a close-up comes under a zoom', async () => {
+    const r = await pen({ x: 2, y: -0.5 }, { x: 0, y: -2.5 });
+    const rival = r.scene.children.find((o) => o.getObjectByName('anchor_head') && Math.abs(o.position.x) < 0.5)!;
+    rival.rotation.y = 0;
+    r.setZoom('rival');
+    r.setCloseUp('rival');
+    r.animate(CUT_MS);
+    expect(rival.rotation.y).toBe(0);
+  });
+});

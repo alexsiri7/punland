@@ -191,6 +191,27 @@ describe('content validation', () => {
       message: /zooms in with no `zoomOut` after it/,
     },
     {
+      problem: 'a hold of an object the game lacks',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ hold: 'banjo' }),
+      field: 'hotspots[0].interactions[0].effects[0].hold',
+      message: /banjo/,
+    },
+    {
+      problem: 'a hold by a character the game lacks',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ hold: 'lesson-flyer', by: 'nobody' }),
+      field: 'hotspots[0].interactions[0].effects[0].by',
+      message: /nobody/,
+    },
+    {
+      problem: 'a putAway that is not true',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ putAway: 'flyer' }),
+      field: 'hotspots[0].interactions[0].effects[0].putAway',
+      message: /must be true/,
+    },
+    {
       problem: 'a zoom on a hotspot the room lacks',
       file: PUB,
       edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ zoom: 'nowhere' }, { zoomOut: true }),

@@ -132,6 +132,31 @@ describe('walk and tick', () => {
     expect(step.events).toEqual(expect.arrayContaining([{ type: 'zoomed', hotspot: 'sign' }, { type: 'zoomed', hotspot: null }]));
   });
 
+  it("holds an object and puts it away, as events for the renderer: the player's, or a placed character's", () => {
+    // Requirement: Holding things (scenes spec).
+    const given = editedRoom('pub', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'bar').interactions.unshift({
+        verb: 'look',
+        effects: [{ hold: 'flyer', by: 'busker' }, { hold: 'flyer' }, { putAway: true, by: 'busker' }, { putAway: true }, { say: 'Done.' }],
+      });
+    });
+    const step = walkOn(apply(given, { ...newGame(given), room: 'pub' }, activate('bar')), given);
+    expect(step.events.filter((e) => e.type === 'held')).toEqual([
+      { type: 'held', who: 'busker', model: 'object/flyer' },
+      { type: 'held', who: 'player', model: 'object/flyer' },
+      { type: 'held', who: 'busker', model: null },
+      { type: 'held', who: 'player', model: null },
+    ]);
+  });
+
+  it('holds nothing for a character the room does not place', () => {
+    const given = editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions.unshift({ verb: 'look', effects: [{ hold: 'flyer', by: 'busker' }, { say: 'Hm.' }] });
+    });
+    const step = walkOn(apply(given, newGame(given), activate('sign')), given);
+    expect(step.events.some((e) => e.type === 'held')).toBe(false);
+  });
+
   it('runs at RUN_SPEED on a double click, to a spot or a hotspot', () => {
     const { state } = apply(content, start(), { type: 'walk', to: { x: 740, y: 550 }, run: true });
     expect(state.walk).toEqual({ target: { x: 740, y: 550 }, then: null, run: true });

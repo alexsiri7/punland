@@ -14,6 +14,16 @@
       "id": "map-pin",
       "name": "Map pin",
       "model": "object/map-pin"
+    },
+    {
+      "id": "guitar",
+      "name": "Guitar",
+      "model": "object/guitar"
+    },
+    {
+      "id": "electric-guitar",
+      "name": "Electric guitar",
+      "model": "object/electric-guitar"
     }
   ]
 }
