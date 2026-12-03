@@ -1,3 +1,4 @@
+import { picturesOf } from '../assets/pictures';
 import { type CharacterId, type FloorPoint, placedAt } from '../domain';
 import { hiddenOnBegin } from '../rules';
 import type { Renderer, SceneEntity, SceneView } from '../presentation/renderer';
@@ -86,8 +87,17 @@ export async function playGame(
     session,
     renderer,
     // A conversation the character ends goes back to the room's view, where the way out is.
-    { hover: mirror.hover, left, ended: shots.conversationLeft },
+    {
+      hover: mirror.hover,
+      left,
+      ended: shots.conversationLeft,
+      // data-picture: the picture the picture view shows, for tests to wait on.
+      picture: (file) => {
+        container.dataset.picture = file;
+      },
+    },
     dialogue,
+    picturesOf,
   );
   await renderer.mount(container);
 

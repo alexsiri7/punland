@@ -371,6 +371,79 @@ body {
   pointer-events: none;
 }
 
+/*
+ * The picture view (ui/picture.ts): a zoom on a part of the scene with pictures, such as the Wall
+ * of Fame, over the whole game. The picture pans slowly under it, the line said is its caption,
+ * and a click anywhere, Escape or Leave closes it.
+ */
+.picture-view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: auto;
+  background: var(--ui-ground);
+  cursor: pointer;
+}
+
+/* While a cutscene holds the input the game shows an hourglass, but a click closes this view. */
+.game.busy .picture-view,
+.game.busy .picture-view * {
+  cursor: pointer !important;
+}
+
+.picture-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.picture-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  transform-origin: 0 0;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.picture-caption {
+  position: absolute;
+  left: 50%;
+  bottom: calc(32px * var(--s));
+  width: max-content;
+  max-width: calc(880px * var(--s));
+  margin: 0;
+  padding: calc(12px * var(--s)) calc(20px * var(--s));
+  transform: translateX(-50%);
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(10px * var(--s));
+  background: rgb(28 29 34 / 0.84);
+  font: 500 calc(20px * var(--s)) / 1.35 var(--font-ui);
+  text-align: center;
+  color: var(--ui-text);
+}
+
+.picture-leave {
+  position: absolute;
+  top: calc(16px * var(--s));
+  left: calc(16px * var(--s));
+  padding: calc(9px * var(--s)) calc(16px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(8px * var(--s));
+  background: var(--slot);
+  font: 500 calc(16px * var(--s)) / 1.25 var(--font-ui);
+  color: var(--muted-text);
+}
+
+.picture-leave:hover,
+.picture-leave:focus-visible {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+  outline: none;
+}
+
 /* The UI bar under the scene (ui/uiBar.ts; STYLE.md, UI bar): location label, action line, hint. */
 .ui-bar {
   position: absolute;
@@ -1058,4 +1131,25 @@ body {
   justify-self: start;
   align-self: end;
   margin-top: 10px;
+}
+
+/* A phone held sideways: the picture view covers the scene only, at sizes in CSS pixels. */
+.ui.phone .picture-view {
+  bottom: auto;
+  height: var(--canvas-height);
+}
+
+.ui.phone .picture-caption {
+  bottom: 12px;
+  max-width: 80%;
+  padding: 8px 14px;
+  font-size: max(14px, calc(20px * var(--s)));
+}
+
+.ui.phone .picture-leave {
+  top: 12px;
+  left: 12px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
 }

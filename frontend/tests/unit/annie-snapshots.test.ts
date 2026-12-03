@@ -36,12 +36,16 @@ describe('the Annie snapshots', () => {
       ['door', box(100)],
     ]);
     const fame = content.rooms.pub!.hotspots.find((h) => h.id === 'fame')!;
-    const look = fame.interactions.find((i) => i.verb === 'look')!.effects[0] as { say: string };
+    // Every line of the look, such as the Wall of Fame's one per band picture.
+    const look = fame.interactions
+      .find((i) => i.verb === 'look')!
+      .effects.flatMap((e) => ('say' in e ? [e.say] : []))
+      .join(' ');
 
     expect(snapshotThings(content, allHold, inRoom('pub'), boxes, 'Paws Anka')).toEqual([
       { key: 'door', name: 'Street door', description: '', kind: 'scene', box: box(100) },
       { key: 'bartender', name: 'Bartender', description: '', kind: 'character', box: box(1000) },
-      { key: 'fame', name: fame.name, description: look.say, kind: 'scene', box: box(500) },
+      { key: 'fame', name: fame.name, description: look, kind: 'scene', box: box(500) },
     ]);
   });
 
