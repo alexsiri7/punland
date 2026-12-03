@@ -306,8 +306,8 @@ const CONDITIONS = {
   cueOff: (s) => s.cue === 'off',
   /** Nobody is speaking. */
   silent: (s) => (s.say ?? '') === '',
-  /** A line containing `text` is up (or any line). */
-  line: (s, step) => (s.say ?? '') !== '' && (!step.text || s.say.includes(step.text)),
+  /** A line containing `text` is up (exactly `text` with exact: true), or any line. */
+  line: (s, step) => (s.say ?? '') !== '' && (!step.text || (step.exact ? s.say === step.text : s.say.includes(step.text))),
   /** The improv chat is open, and its turn has come back: options to pick. */
   chat: (s) => s.chat && s.chatOptions > 0,
   /** The improv chat's character has answered a reply. */
