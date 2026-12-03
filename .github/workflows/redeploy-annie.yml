@@ -1,11 +1,11 @@
 name: Redeploy Annie
 
 # Annie (alexsiri7/word-coach-annie) runs this repo's content validator, frontend/src/content/
-# validate.ts and manifest.ts with the content/ and domain/ files they import, fetched from main
-# when Annie is built (its scripts/punland-validator.mjs). So that the deployed Annie refuses
-# what the game refuses, a change to those files on main dispatches Annie's "Redeploy for
-# Punland's validator" workflow (punland-redeploy.yml), which checks Annie against the new
-# validator, rebuilds its staging and promotes it to production.
+# validate.ts and manifest.ts with the content/ and domain/ files they import, at the commit
+# pinned in its scripts/punland-validator.lock (checked by sha256). So that the deployed Annie
+# refuses what the game refuses, a change to those files on main dispatches Annie's
+# punland-redeploy.yml with this commit, which opens a pull request in Annie pinning it; Annie
+# deploys the new validator once that pull request is merged.
 #
 # It needs ANNIE_DEPLOY_TOKEN: a fine-grained token with access to alexsiri7/word-coach-annie
 # only and the single permission Actions: read and write (enough to start a workflow there,

@@ -57,6 +57,8 @@ extra_deny_paths:
   - "frontend/playwright.config.ts"
   - "frontend/vite.config.ts"       # build output that Pages serves
   - "backend/src/punland_api/config.py"  # CORS origins and env-driven settings
+  - "frontend/src/content/*"        # built into Annie's server for lint and export
+  - "frontend/src/domain/*"         # (word-coach-annie scripts/punland-validator.mjs)
 
 # 2. Secrets, credential and auth handling: a path containing any of these
 #    words (case-insensitive substring) fails.

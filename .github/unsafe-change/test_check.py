@@ -41,7 +41,7 @@ class Passes(unittest.TestCase):
             f("frontend/tests/e2e/rooms.spec.ts", "modified", added("test('new puzzle', async () => {});")),
             f("frontend/src/style.css", "modified", added("body { color: red }")),
             f("frontend/index.html", "modified", added("<p id=\"keys\">Click to walk</p>")),
-            f("frontend/src/content/rooms.json", patch=added('{"id": "pub"}')),
+            f("frontend/src/levels/rooms.json", patch=added('{"id": "pub"}')),
             f("backend/src/punland_api/dialogue.py", patch=added("def reply(line: str) -> str:", "    return line")),
             f("levels/rooftops.js", patch=added("export const rooftops = { speed: 12 };")),
             f("tests/fixtures/scrapers/horniman/whats-on.html"),
@@ -89,7 +89,8 @@ class Fails(unittest.TestCase):
                      "functions/api/x.js", "frontend/public/_headers", "frontend/public/_redirects",
                      "frontend/tests/serve.mjs", "frontend/tests/e2e/fixtures.ts", "frontend/playwright.config.ts",
                      "frontend/vite.config.ts", "backend/railway.toml", "backend/Dockerfile",
-                     "backend/src/punland_api/config.py"]:
+                     "backend/src/punland_api/config.py", "frontend/src/content/rooms/pub.json",
+                     "frontend/src/domain/state.ts"]:
             self.assertFlags([f(path, "modified", added("x"))], needle=path)
 
     def test_python_processes_and_environment_fail(self):
