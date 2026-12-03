@@ -76,7 +76,7 @@
     },
     {
       "id": "stolen-song",
-      "name": "Bark Anthony",
+      "name": "Dream of the stolen song",
       "verb": "Write about",
       "target": {
         "entity": "rival",
