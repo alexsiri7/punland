@@ -182,4 +182,40 @@ describe("the crows' conditions", () => {
     const russell = play(edgar, [activate('third-crow')]).state;
     expect(shown(russell)).toContain('lives-here');
   });
+
+  // Dialogue spec, "Objectives and triggers": shown the working guitar in a conversation, Sheryl
+  // Caw sets off a trigger that reaches "Bring the working guitar", but never as the last crow to
+  // agree. Then the cat hands her the guitar instead, whose interaction leads to the first show
+  // in the Holding Pen, which a trigger can't (no goTo in a conversation).
+  describe("Sheryl Caw's working-guitar trigger", () => {
+    const fixed = (goals: string[]): GameState => ({
+      ...inPub,
+      goals: ['arrival', 'go-crows', 'meet-crows', 'fix-guitar', ...goals],
+      addedGoals: ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'convince-edgar', 'convince-russell', 'working-guitar'],
+      flags: { 'crows-explained': true, 'talked-sheryl-caw': true, 'talked-second-crow': true, 'talked-third-crow': true },
+      inventory: { carried: ['guitar'], pickedUp: [] },
+    });
+    const offered = (state: GameState) =>
+      (content.characters['sheryl-caw']!.triggers ?? [])
+        .filter((t) => apply(content, { ...state, talking: 'sheryl-caw' }, { type: 'trigger', character: 'sheryl-caw', trigger: t.id }).events.length > 0)
+        .map((t) => t.id);
+
+    it('fires while another crow is still to agree, and reaches the working guitar', () => {
+      for (const goals of [[], ['own-song', 'convince-edgar'], ['lives-here', 'convince-russell']]) {
+        const state = fixed(goals);
+        const [id] = offered(state);
+        expect(id).toBeDefined();
+        const { state: after } = play({ ...state, talking: 'sheryl-caw' }, [{ type: 'trigger', character: 'sheryl-caw', trigger: id! }]);
+        expect(after.goals).toContain('working-guitar');
+      }
+    });
+
+    it('is not offered to the last crow, whose guitar handed over leads to the Holding Pen', () => {
+      const last = fixed(['own-song', 'convince-edgar', 'lives-here', 'convince-russell']);
+      expect(offered(last)).toEqual([]);
+      const { state, events } = play(last, [{ type: 'select', item: 'guitar' }, activate('sheryl-caw')]);
+      expect(state.goals).toContain('working-guitar');
+      expect(events).toContainEqual(expect.objectContaining({ type: 'roomChanged', room: 'holding-pen' }));
+    });
+  });
 });
