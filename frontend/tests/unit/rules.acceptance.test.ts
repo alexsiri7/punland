@@ -8,7 +8,8 @@ import { type Command, load, play } from './support/modules';
 
 const INVITED = 'I buzz. A crackly voice: "Songwriting? Come on up."';
 const SHERYL_AGREES = 'A guitar that works. Caw! I agree: you can play.';
-const GUITAR_NO_USE = "My guitar's in enough pieces already.";
+const MAP_NO_USE = "The map won't help with that.";
+const SHERYL_TURNS_IT_DOWN = 'This guitar is broken! Come back when you have a properly fixed one.';
 const FIRST_SHOW = 'All three crows agree. My first show, at The Three Crows!';
 
 async function newGame() {
@@ -51,10 +52,14 @@ describe('Rules as commands and events', () => {
   // response when it accepts the item, and the item's refusal (`noUse`) when it does not.
   it('Use X on Y', async () => {
     const { content, state } = await newGame();
-    const inPub = { ...state, room: 'pub', act: '1', inventory: { carried: ['broken-guitar', 'guitar'], pickedUp: [] } };
-    const refused = await play(content, inPub, [select('broken-guitar'), activate('sheryl-caw')]);
-    expect(refused.events).toContainEqual(expect.objectContaining({ type: 'said', line: GUITAR_NO_USE }));
+    const inPub = { ...state, room: 'pub', act: '1', inventory: { carried: ['broken-guitar', 'guitar', 'map'], pickedUp: [] } };
+    const refused = await play(content, inPub, [select('map'), activate('sheryl-caw')]);
+    expect(refused.events).toContainEqual(expect.objectContaining({ type: 'said', line: MAP_NO_USE }));
     expect(refused.state.goals).toEqual([]);
+    // The broken guitar sets off her trigger without the AI (dialogue spec, "Triggers without the AI").
+    const turnedDown = await play(content, inPub, [select('broken-guitar'), activate('sheryl-caw')]);
+    expect(turnedDown.events).toContainEqual(expect.objectContaining({ type: 'said', line: SHERYL_TURNS_IT_DOWN }));
+    expect(turnedDown.events).toContainEqual({ type: 'goalAdded', goal: 'fix-guitar' });
     const accepted = await play(content, inPub, [select('guitar'), activate('sheryl-caw')]);
     expect(accepted.events).toContainEqual(expect.objectContaining({ type: 'said', line: SHERYL_AGREES }));
     expect(accepted.state.goals).toEqual(['working-guitar']);

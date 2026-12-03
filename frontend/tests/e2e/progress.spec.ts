@@ -189,13 +189,16 @@ test("Act 1's goals", async ({ page }) => {
   await skipCrowsExplaining(page);
   await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
   await expectReached(page, 'meet-crows');
-  // Sheryl Caw asks for a fixed guitar: only her first condition shows. Bringing it to her shows
-  // once the guitar is fixed, and the other crows' conditions once each asks.
-  for (const id of ['convince-sheryl', 'convince-edgar', 'convince-russell', 'fix-guitar']) {
+  // The three crows' goals show. Sheryl Caw's own condition shows once she has seen the broken
+  // guitar (dialogue spec, "Objectives and triggers"; tests/e2e/triggers.spec.ts), bringing it to
+  // her once the guitar is fixed, and the other crows' conditions once each asks.
+  for (const id of ['convince-sheryl', 'convince-edgar', 'convince-russell']) {
     await expect(goal(page, goalNamed(id))).not.toBeChecked();
   }
-  for (const id of ['working-guitar', 'own-song', 'lives-here', 'meet-crows']) await expect(goal(page, goalNamed(id))).toHaveCount(0);
-  await expect(goals).toHaveCount(6);
+  for (const id of ['fix-guitar', 'working-guitar', 'own-song', 'lives-here', 'meet-crows']) {
+    await expect(goal(page, goalNamed(id))).toHaveCount(0);
+  }
+  await expect(goals).toHaveCount(5);
   await expect(goal(page, /late slot|open mic/i)).toHaveCount(0);
 });
 

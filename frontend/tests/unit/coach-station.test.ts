@@ -157,10 +157,14 @@ describe("the crows' conditions", () => {
   };
   const shown = (state: GameState) => state.addedGoals;
 
-  it('shows "Fix the guitar" when Sheryl Caw asks for it, and "Bring the working guitar" once it is fixed', () => {
+  it('shows "Fix the guitar" once Sheryl Caw has seen the broken guitar, and "Bring the working guitar" once it is fixed', () => {
     // Each talk opens a conversation, which takes the player's other input until they leave it (#249).
-    const talked = play(inPub, [activate('sheryl-caw'), leave]).state;
-    expect(shown(talked)).toEqual(expect.arrayContaining(['convince-sheryl', 'convince-edgar', 'convince-russell', 'fix-guitar']));
+    const met = play(inPub, [activate('sheryl-caw')]).state;
+    expect(shown(met)).toEqual(expect.arrayContaining(['convince-sheryl', 'convince-edgar', 'convince-russell']));
+    for (const id of ['fix-guitar', 'working-guitar', 'own-song', 'lives-here']) expect(shown(met)).not.toContain(id);
+    // Shown the broken guitar in the conversation, she sets off her trigger (dialogue spec, "Objectives and triggers").
+    const talked = play(met, [{ type: 'trigger', character: 'sheryl-caw', trigger: 'saw-broken-guitar' }, leave]).state;
+    expect(shown(talked)).toContain('fix-guitar');
     for (const id of ['working-guitar', 'own-song', 'lives-here']) expect(shown(talked)).not.toContain(id);
 
     const holding = { ...talked, inventory: { carried: ['broken-guitar', 'mane-string'], pickedUp: [] } };
