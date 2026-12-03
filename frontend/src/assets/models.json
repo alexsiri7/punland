@@ -72,22 +72,6 @@
       }
     },
     {
-      "id": "object/guitar",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/guitar.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/electric-guitar",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/electric-guitar.glb",
-        "placeholder": false
-      }
-    },
-    {
       "id": "object/coach",
       "kind": "object",
       "model3d": {
