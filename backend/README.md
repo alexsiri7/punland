@@ -38,3 +38,21 @@ Another game's are the `characters/<id>.json` its bundle's manifest lists, read 
 - Conversations are kept per player and character in the `conversations` table (a bundle
   game's character under `<game>/<character>`), next to the save;
   `DELETE /saves` (New game) clears them. Without a usable database they are kept in memory.
+
+## Limits
+
+Counted per client address, in memory (`limits.py`; a restart resets them). On Railway the address
+is the `X-Real-IP` its edge sets; when that is a Cloudflare address, `CF-Connecting-IP`. Elsewhere
+it is the socket address. IPv6 addresses count per /64.
+
+- Requests: `POST /dialogue/turn` 10 at once then 10 a minute; `PUT`/`DELETE /saves` and
+  `GET /saves` 30 at once then 30 a minute each. Past that, 429.
+- Model calls per UTC day: `PUNLAND_DAILY_MODEL_CALLS` (1000) for everyone together and
+  `PUNLAND_CLIENT_MODEL_CALLS` (300) per address. Each call counts, so a turn that calls the
+  model twice counts twice. Past either, the character says its canned line, as when the model
+  is unavailable.
+- Storage: at most `PUNLAND_MAX_SAVES` (10000) saves and `PUNLAND_MAX_STORAGE_MB` (50) MB in
+  the `saves` and `conversations` tables together. Past either, a new player's save answers 507
+  and stays in the browser, and a new conversation is kept in memory; players already stored keep
+  saving. One address starts at most 20 new players' saves a day (429 past that).
+- Every response carries `Strict-Transport-Security` and `X-Content-Type-Options: nosniff`.
