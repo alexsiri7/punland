@@ -79,11 +79,16 @@
                   "goals": [
                     {
                       "id": "fix-guitar",
-                      "name": "Fix the guitar"
+                      "name": "Fix the guitar",
+                      "hidden": true,
+                      "opens": [
+                        "working-guitar"
+                      ]
                     },
                     {
                       "id": "working-guitar",
-                      "name": "Bring the working guitar to Sheryl Caw"
+                      "name": "Bring the working guitar to Sheryl Caw",
+                      "hidden": true
                     }
                   ]
                 },
@@ -94,7 +99,8 @@
                   "goals": [
                     {
                       "id": "own-song",
-                      "name": "Bring Edgar Allan Caw a song of my own"
+                      "name": "Bring Edgar Allan Caw a song of my own",
+                      "hidden": true
                     }
                   ]
                 },
@@ -105,7 +111,8 @@
                   "goals": [
                     {
                       "id": "lives-here",
-                      "name": "Prove to Russell Caw I live here"
+                      "name": "Prove to Russell Caw I live here",
+                      "hidden": true
                     }
                   ]
                 }
