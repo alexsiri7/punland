@@ -116,8 +116,8 @@ describe('content validation', () => {
     {
       problem: 'an unknown item to use',
       file: PUB,
-      edit: (room) => (hotspot(room, 'sheryl-caw').interactions[3].item = 'kazoo'),
-      field: 'hotspots[2].interactions[3].item',
+      edit: (room) => (hotspot(room, 'sheryl-caw').interactions[4].item = 'kazoo'),
+      field: 'hotspots[2].interactions[4].item',
       message: /"kazoo" is not a known item/,
     },
     {
@@ -285,8 +285,8 @@ describe('content validation', () => {
     {
       problem: 'a talk with an unknown character',
       file: PUB,
-      edit: (room) => (hotspot(room, 'bartender').interactions[4].effects[0].talk = 'bouncer'),
-      field: 'hotspots[1].interactions[4].effects[0].talk',
+      edit: (room) => (hotspot(room, 'bartender').interactions[5].effects[0].talk = 'bouncer'),
+      field: 'hotspots[1].interactions[5].effects[0].talk',
       message: /"bouncer" is not a known character/,
     },
     {

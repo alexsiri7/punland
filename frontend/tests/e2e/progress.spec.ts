@@ -296,12 +296,11 @@ test('A song of his own', async ({ page }) => {
 });
 
 test('Someone who lives here', async ({ page }) => {
-  // Requirement: Act 1: the first show. The third crow won't vouch for the cat until the
-  // bartender's conversation reaches its goal: she gets him a kitchen job, and he agrees.
+  // Requirement: Act 1: the first show. Asked to play, the third crow says he won't vouch for a
+  // tourist, which adds his condition (dialogue spec, "Objectives and triggers"); the bartender's
+  // conversation reaching its goal gets the cat a kitchen job, and he agrees.
   // The Mayor's lead is already given, so talking to Russell doesn't sidetrack the bartender
   // into pointing the cat at her instead of talking.
-  // The crows have explained their conditions, so Russell's goal shows, and talking to him opens
-  // his conversation.
   await seedSave(page, {
     room: 'pub',
     act: '1',
@@ -309,22 +308,35 @@ test('Someone who lives here', async ({ page }) => {
     addedGoals: content.act1Added,
     stats: STATS,
     flags: { 'mayor-lead': true, 'crows-explained': true },
+    inventory: { items: ['broken-guitar'], pickedUp: [] },
   });
   await continueGame(page);
   await stubDialogue(page, (body) => {
     const bartender = body.character === 'bartender';
+    if (!bartender && body.reply !== null) {
+      return {
+        line: "I don't vouch for tourists. Prove you live here.",
+        options: [{ text: 'Okay.', reaches_goal: false }],
+        goal_reached: false,
+        ended: false,
+        fired: 'asked-for-proof',
+      };
+    }
     return {
-      line: bartender ? (body.reply ? 'Staying? Then leave it to me.' : 'Evening.') : "I won't vouch for you.",
+      line: bartender ? (body.reply ? 'Staying? Then leave it to me.' : 'Evening.') : 'Tourists. Everywhere.',
       options: [{ text: "I'm staying.", reaches_goal: bartender }],
       goal_reached: bartender && body.reply !== null,
-      ended: body.reply !== null,
+      ended: bartender && body.reply !== null,
     };
   });
   await clickHotspot(page, content.thirdCrow);
-  // His first talk is a cutscene: he says what he wants, which adds his condition.
-  await skipCrowsExplaining(page);
+  await expect(conversation(page)).toContainText('Tourists. Everywhere.', { timeout: 15_000 });
+  // He asks for his condition only once the cat asks to play.
+  await expect(goal(page, goalNamed('lives-here'))).toHaveCount(0);
+  await conversation(page).getByRole('textbox').fill('Can I play on your stage?');
+  await conversation(page).getByRole('textbox').press('Enter');
+  await expect(conversation(page)).toContainText('Prove you live here.');
   await expect(goal(page, goalNamed('lives-here'))).not.toBeChecked();
-  await expect(conversation(page)).toContainText("I won't vouch for you.", { timeout: 15_000 });
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await expect(goal(page, content.livesHereGoal)).not.toBeChecked();
   await clickHotspot(page, content.bartender);

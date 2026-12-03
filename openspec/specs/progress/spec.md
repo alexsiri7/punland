@@ -100,7 +100,7 @@ Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree
 - AND playing the first show is not shown until getting a slot to play is reached
 - AND WHEN he first talks to a crow
 - THEN that is reached and a goal per crow is added under it: convincing Sheryl Caw, Edgar Allan Caw and Russell Caw
-- AND each crow's condition shows only once that crow asks for it in the cat's first talk with it: fixing the guitar (Sheryl Caw), a song of his own (Edgar Allan Caw), proving he lives here (Russell Caw)
+- AND each crow's condition shows only once that crow asks for it, in a conversation once the cat asks to play, or when shown his guitar: fixing the guitar (Sheryl Caw), a song of his own (Edgar Allan Caw), proving he lives here (Russell Caw)
 - AND bringing Sheryl Caw the working guitar shows once the guitar is fixed
 - AND there is no open mic or late slot goal
 
@@ -123,10 +123,13 @@ Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree
 - THEN he won't vouch for the cat
 - AND WHEN the bartender's conversation reaches its goal
 - THEN she gets the cat a kitchen job and the third crow agrees, and convincing him is reached
+- AND WHEN instead the cat shows the third crow his guitar, strung with the Mayor's hair
+- THEN that crow agrees, and convincing him is reached
 
 #### Scenario: The first show
 - WHEN all three crows have agreed
 - THEN Act 1 ends with the cat's first show and Act 2 starts
+- AND whichever crow agrees last, the cat goes down to the Holding Pen for it
 
 ### Requirement: Story as content
 Rooms, hotspots, items, characters, puzzles, cutscenes and acts SHALL be defined as content data, so story can be added or changed without changing game code.
