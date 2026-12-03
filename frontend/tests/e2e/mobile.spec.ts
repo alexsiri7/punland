@@ -4,6 +4,7 @@ import { expect, test } from './fixtures';
 import {
   arrive,
   content,
+  continueGame,
   conversation,
   game,
   hotspot,
@@ -393,4 +394,29 @@ test('Full screen from the home screen', async ({ page, request }) => {
   for (const icon of manifest.icons) expect((await request.get(icon.src)).ok(), icon.src).toBe(true);
   const touchIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
   expect(touchIcon && (await request.get(touchIcon)).ok()).toBe(true);
+});
+
+test('Held sideways: the Wall of Fame zooms in, and a tap goes back', async ({ page }) => {
+  // The picture view (presentation/ui/picture.ts) on a touch screen: the pictures cover the scene,
+  // their caption and Leave can be read and reached, and a tap closes them without walking.
+  await turn(page, 'sideways');
+  await seedSave(page, { room: 'pub', act: '1', goals: [], stats: { followers: 0, musicians: 0, practice: 0, instruments: 1 } });
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'pub');
+  await tapHotspot(page, content.wallOfFame);
+  const view = page.locator('.picture-view');
+  await expect(view).toBeVisible({ timeout: 15_000 });
+  await expect(view.locator('.picture-caption')).toHaveText(/wall of fame/i);
+  const leave = await view.getByRole('button', { name: 'Leave' }).boundingBox();
+  expect(leave?.height).toBeGreaterThanOrEqual(44);
+  const scene = await page.locator('#game canvas').boundingBox();
+  const shown = await view.boundingBox();
+  expect(shown?.height).toBeCloseTo(scene!.height, 0);
+  await page.waitForTimeout(2_000);
+  await page.screenshot({ path: test.info().outputPath('wall-of-fame-phone.png') });
+  const at = await playerPosition(page);
+  await page.touchscreen.tap(scene!.x + scene!.width / 2, scene!.y + scene!.height / 2);
+  await expect(view).toBeHidden();
+  await page.waitForTimeout(500);
+  expect(await playerPosition(page)).toEqual(at);
 });

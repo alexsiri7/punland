@@ -80,6 +80,8 @@ frontend/
                         on a scene's floor, straight down in metres or raycast from cam_main in scene pixels; groundSeen
                         and seenAt: cam_main's ground through a pixel, and a point back to pixels), metres.ts
                         (roomsToMetres: rooms' floor points from scene pixels to metres through cam_main, #233),
+                        pictures.json + pictures.ts (the picture registry: a scene node's full-screen pictures, e.g.
+                        the Wall of Fame's band photos in public/pictures/pub/, which a zoom on it opens),
                         validate.ts (validateAssets: the registry against the
                         content and the model files, with each room's hit_<node> nodes and floor points,
                         run in unit tests and as a bundle loads)
@@ -95,7 +97,9 @@ frontend/
   src/presentation/ui/  the DOM UI over the canvas: index.ts mountUi(container, session, renderer, on, dialogue), overlay.ts
                         (lines it up with the renderer's canvas), uiBar.ts (label, action line, hint), speech.ts, hotspots.ts,
                         inventory.ts, worlds.ts, dialogue.ts (the conversation panel), progress.ts (career stats, the act's goals),
-                        turn.ts (the turn-your-phone-sideways prompt over the game on a phone held upright)
+                        turn.ts (the turn-your-phone-sideways prompt over the game on a phone held upright), picture.ts
+                        (the picture view: a zoom on a node with pictures opens them full screen, one per line, panning
+                        slowly; a click, Escape or Leave closes it, and nothing behind it takes input meanwhile)
   src/presentation/three3d/  the only folder that imports three, the game's renderer: renderer.ts (Three3dRenderer
                         implements Renderer; a WebGL canvas with the scene over the UI bar, the grain overlay, a message on #game
                         without WebGL), room.ts (one SceneView: the room's scene model seen from its cam_main, the models
@@ -147,6 +151,8 @@ art/blender/            the Blender sources: <id>.py builds a model from scratch
                         room's cam_main, floor, hit_<id> nodes, depth ramp and signs, and an interior's closed shell: Room.shell and
                         Room.dress, with close-up previews), examples/rig_demo.py
                         a throwaway second biped, not shipped (ARCHITECTURE.md §8)
+art/pictures/           how the 2D pictures were made: wall_of_fame.py (the Wall of Fame's band pictures: prompts,
+                        Requesty image model, Real-ESRGAN upscale, 2048 px WebP)
 openspec/specs/         the specs (source of truth for behaviour)
 docs/design/            STYLE.md (the look) + canvas/ (the owner's design boards) + rooms/ (each room's 2D reference art)
 ```

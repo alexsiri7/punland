@@ -311,6 +311,8 @@ Each scene, character and object is one registry entry, keyed by a `ModelId` tha
 
   A problem is `{file, field, message}` as in the content validator, with a model named by its id in the field (`models[id=scene/opening].model3d.file`).
 
+- **The picture registry** (`assets/pictures.json`, read by `assets/pictures.ts`) is the 2D art beside the models: full-screen pictures of a scene's node, `{ scene, node, files }`, such as the band photos of the pub's Wall of Fame (`scene/pub`, node `fame`). The files are WebP under `public/pictures/<room>/`, at most 2048 px on the long side (unit-tested, with their size). A `zoom` on a hotspot whose target is that node opens them in the picture view (`presentation/ui/picture.ts`): one picture per line said while it is open, panning slowly, the line as its caption, until the `zoomOut`, or until the player clicks it, presses Escape or Leave, which skips the rest of the lines up to the `zoomOut`. Content needs nothing new: the pictures are found by the hotspot's node. Story-sync doesn't write this file, and a bundle's game gets the pictures of the scene models it shares with Tune Story. `art/pictures/wall_of_fame.py` says how the Wall of Fame's were made.
+
 ## 7. 3D: the engine decision
 
 **Three.js. Phaser drew the 2D game until B7 removed it.**

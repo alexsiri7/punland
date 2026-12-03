@@ -918,7 +918,22 @@
           "verb": "look",
           "effects": [
             {
-              "say": "The Wall of Fame: the Rolling Stones, a pile of rocks. The Beetles, beetles with 60s haircuts. Tuna and Pike Turner. Katty Purry."
+              "zoom": "fame"
+            },
+            {
+              "say": "The Wall of Fame. The Rolling Stoats: they never stop rolling, not even downhill."
+            },
+            {
+              "say": "The Beetles. Six legs each, and not one of them can see past his fringe."
+            },
+            {
+              "say": "The Romaines. Punk lettuce. Three chords and a lot of loose leaves."
+            },
+            {
+              "say": "Katty Purry. Best voice in Punland, until someone brings a laser pointer."
+            },
+            {
+              "zoomOut": true
             }
           ]
         }

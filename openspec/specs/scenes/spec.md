@@ -242,6 +242,21 @@ A `zoom` effect SHALL move the camera in on a hotspot of the current room, a par
 - WHEN a room's content zooms with no `zoomOut` after it in the same effects, or zooms on something that is not a hotspot of the room
 - THEN the content check names the file and the field, and the game does not start
 
+### Requirement: Pictures
+A `zoom` on a part of the scene that has pictures in the picture registry SHALL open them over the whole game, one picture for each line said while it is open, in order, with the line as its caption, each panning slowly across its picture. A click on it, Escape or its Leave button SHALL close it and skip the rest of the lines up to the `zoomOut`, which closes it too. While it is open, nothing behind it SHALL take a click or the keyboard.
+
+#### Scenario: The Wall of Fame up close
+- WHEN the player looks at the Wall of Fame
+- THEN its band pictures open one by one, each panning slowly while its line is the caption, and the room comes back after the last
+
+#### Scenario: Going back
+- WHEN the pictures are open and the player clicks or taps anywhere, presses Escape or Leave
+- THEN they close, the room's view comes back, and the click doesn't walk the player or use a hotspot
+
+#### Scenario: Pictures a phone can load
+- WHEN the picture registry lists a picture
+- THEN it is a WebP under public/pictures/ of at most 2048 px on the long side and under 600 KB
+
 ### Requirement: Holding things
 A `hold` effect SHALL have the player, or the character `by` that a hotspot of the room places, hold an object in front of them, ready to play, until a `putAway` effect or the room changes. The object's `anchor_grip` SHALL sit on the holder's front, moving with them. While it is held, the holder's `carried_<name>` node for `object/<name>` SHALL be hidden.
 
@@ -341,7 +356,7 @@ The pub SHALL have three crows behind the bar, a stage and a Wall of Fame.
 
 #### Scenario: Looking at the Wall of Fame
 - WHEN the player looks at the Wall of Fame
-- THEN the cat describes its photos: the Rolling Stones as a pile of rocks, the Beetles with 60s haircuts, Tuna and Pike Turner, and Katty Purry
+- THEN the cat describes its photos, bands of animals and vegetables: the Rolling Stoats, the Beetles with 60s haircuts, the Romaines (punk lettuces), and Katty Purry
 
 ### Requirement: Placeholder art
 The skeleton SHALL work with placeholder art, and replacing a room's art MUST NOT require changing game logic. A room's art is its art layer files while rooms are drawn in 2D, and its scene model once they are drawn in 3D (models spec).

@@ -1,4 +1,4 @@
-import type { Hotspot, Room } from '../../domain';
+import type { Hotspot, ModelId, Room } from '../../domain';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
 import { createDialoguePanel, type DialogueBackend } from './dialogue';
@@ -6,6 +6,7 @@ import { createFullscreenToggle } from './fullscreen';
 import { createHotspotLayer } from './hotspots';
 import { createInventoryBar } from './inventory';
 import { createOverlay } from './overlay';
+import { createPictureView } from './picture';
 import { createProgress } from './progress';
 import { createSpeech } from './speech';
 import { createTurnPrompt } from './turn';
@@ -28,7 +29,7 @@ export interface Ui {
 /**
  * All of the game's text and controls, as DOM over the canvas (docs/ARCHITECTURE.md, section 5):
  * the UI bar, the career stats, the act's goals and the news of them, the inventory, the speech
- * line and the dialogue panel, which talks to `dialogue`, each following the session itself, and
+ * line, the dialogue panel, which talks to `dialogue`, and the picture view of `picturesOf`, each following the session itself, and
  * the room's controls (its hotspot buttons and the world switcher) while the room is drawn, and
  * a full-screen button where the browser can put the page full screen. A new
  * part is created here and appended to the overlay's root. The overlay lines up with the
@@ -40,8 +41,10 @@ export function mountUi(
   container: HTMLElement,
   session: Session,
   renderer: Pick<Renderer, 'picksHotspots' | 'canvas' | 'onResize' | 'hotspotBounds' | 'anchor' | 'frame' | 'panned'>,
-  on: { hover(name: string): void; left(): void; ended?(): void },
+  on: { hover(name: string): void; left(): void; ended?(): void; picture?(file: string): void },
   dialogue: DialogueBackend,
+  /** The pictures of a scene's node (assets/pictures.ts), which a `zoom` on its hotspot opens. */
+  picturesOf: (scene: ModelId, node: string) => readonly string[] = () => [],
 ): Ui {
   const doc = container.ownerDocument;
   const overlay = createOverlay(container);
@@ -51,6 +54,7 @@ export function mountUi(
   const conversation = createDialoguePanel(doc, session, dialogue, on);
   const progress = createProgress(doc, session);
   const fullscreen = createFullscreenToggle(doc);
+  const picture = createPictureView(doc, session, picturesOf, on);
   overlay.root.append(
     progress.goals,
     progress.news,
@@ -61,6 +65,8 @@ export function mountUi(
     fullscreen.element,
     speech.element,
     conversation.element,
+    // Over everything else: while it is open, nothing behind it takes a click.
+    picture.element,
   );
   // Over the whole game, not only the canvas, which is a thin band on a phone held upright.
   const turn = createTurnPrompt(doc);
@@ -77,10 +83,11 @@ export function mountUi(
   });
   // In a conversation, or a cutscene's chat, the room's buttons, the inventory and the worlds
   // can't be reached, by pointer or keyboard: only the conversation panel and Leave are played.
+  // Nor while the picture view is open: only it and its Leave are.
   renderer.frame(() => {
-    const talking = session.state.talking !== undefined || session.state.chat !== undefined;
-    inventory.element.toggleAttribute('inert', talking);
-    controls?.lock(talking);
+    const locked = session.state.talking !== undefined || session.state.chat !== undefined || picture.open();
+    inventory.element.toggleAttribute('inert', locked);
+    controls?.lock(locked);
   });
 
   return {
