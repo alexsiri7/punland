@@ -26,6 +26,13 @@ export const CUT_MS = 1200;
  * little, where following their heads fully swung it far.
  */
 export const SWAY = 0.2;
+/**
+ * How slowly a held close-up or zoom drifts after what it frames, in ms: the time constant the view
+ * eases towards its moving target with, whatever the frame rate. A character's 2 s idle breath
+ * then moves the view about 5x slower than following it at once did (owner: "it feels like you're
+ * in a boat"), so there is movement, but it is not dizzying.
+ */
+export const DRIFT_MS = 1500;
 
 interface Pose {
   position: Vector3;
@@ -63,6 +70,8 @@ export class Room {
   private shot: { from: Pose; elapsed: number } | null = null;
   /** The close-up as it was first framed, which the view sways around by SWAY. */
   private held: Pose | null = null;
+  /** Where the view is going, eased after its moving target over DRIFT_MS; from each new shot. */
+  private drift: Pose | null = null;
   private readonly raycaster = new Raycaster();
   private readonly floorMesh: Object3D | null;
   private player: Object3D | null = null;
@@ -236,6 +245,7 @@ export class Room {
     // Turns the two to each other first, so the close-up is held as they will stand.
     if (on !== null) this.twoShot(on);
     this.shot = { from: pose(this.view), elapsed: 0 };
+    this.drift = null;
     this.aimView(0);
   }
 
@@ -248,6 +258,7 @@ export class Room {
     if (on === this.zoomOn) return;
     this.zoomOn = on;
     this.shot = { from: pose(this.view), elapsed: 0 };
+    this.drift = null;
     this.aimView(0);
   }
 
@@ -256,12 +267,16 @@ export class Room {
     return this.zoomOn !== null;
   }
 
-  /** Points the view where it is going and moves it there by `dtMs`. */
+  /**
+   * Points the view where it is going and moves it there by `dtMs`: over CUT_MS into a new shot,
+   * and after a held shot's moving target (a close-up's or a zoom's) slowly, over DRIFT_MS.
+   */
   private aimView(dtMs: number): void {
-    const target =
+    const live =
       (this.zoomOn !== null ? this.focus(this.zoomOn) : null) ??
       (this.closeUpOn === null ? pose(this.camera) : this.swayed(this.twoShot(this.closeUpOn)));
-    if (!target) return;
+    if (!live) return;
+    const target = this.drifted(live, dtMs);
     let t = 1;
     if (this.shot) {
       this.shot.elapsed += dtMs;
@@ -275,6 +290,22 @@ export class Room {
     this.view.fov = MathUtils.lerp(from.fov, target.fov, t);
     this.view.updateProjectionMatrix();
     this.view.updateMatrixWorld(true);
+  }
+
+  /**
+   * The view's target eased towards `live` by `dtMs`, exponentially over DRIFT_MS, so the same
+   * time gives the same drift at any frame rate. A new shot starts at its target.
+   */
+  private drifted(live: Pose, dtMs: number): Pose {
+    if (!this.drift) {
+      this.drift = { position: live.position.clone(), quaternion: live.quaternion.clone(), fov: live.fov };
+      return this.drift;
+    }
+    const k = 1 - Math.exp(-dtMs / DRIFT_MS);
+    this.drift.position.lerp(live.position, k);
+    this.drift.quaternion.slerp(live.quaternion, k);
+    this.drift.fov = MathUtils.lerp(this.drift.fov, live.fov, k);
+    return this.drift;
   }
 
   /** The close-up held where it was first framed, moved only SWAY of the way to `live`. */
