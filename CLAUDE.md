@@ -35,6 +35,8 @@ npm test              # vitest unit tests (tests/unit/)
 npm run build         # tsc + vite build -> dist/
 npm run test:e2e      # Playwright against dist/ served by tests/serve.mjs with the production _headers
                       # (first time: npx playwright install chromium)
+npm run video:intro   # records videos/intro.mp4 (repo root, gitignored): a new game, the coach up to the chat with the cop
+npm run video:promo   # records videos/promo.mp4: the trailer montage of scripts/video/promo.json (needs ffmpeg)
 
 # backend
 cd backend
@@ -117,6 +119,10 @@ frontend/
   scripts/annie-snapshots.mjs  after each main deploy, .github/workflows/annie-snapshots.yml runs it to screenshot every
                         room of that deployment and post it with its hotspots to the Annie location that holds the
                         room (named by the room's id), which Annie's room editor draws it in (#130)
+  scripts/record-video.mjs  records a clip list (scripts/video/intro.json, promo.json: the room or a new game, a seeded
+                        save, steps, scripted improv lines) frame by frame on Playwright's paused clock, waiting on the
+                        #game mirror, and encodes it with ffmpeg; .github/workflows/videos.yml records both on main
+                        and by hand, as run artifacts, not a gate. --real-model asks a local backend's model instead
   scripts/floor-to-metres.mjs  converts a folder of rooms' floor points from scene pixels to metres (assets/metres.ts),
                         with a report; content is authored in Annie, so converted rooms go back through Annie (#233)
   public/models/<kind>s/<id>.glb  3D models (placeholders, except those built in Blender, which the registry marks

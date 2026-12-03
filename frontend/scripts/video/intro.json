@@ -1,0 +1,30 @@
+{
+  "name": "intro",
+  "mode": "gameplay",
+  "about": "The opening, as a player sees it: a new game, the coach pulls in, the cat gets off, the Arrival's cutscene walks him to the beet cop and they chat, then the cat talks to the cop himself, in the improv chat, a few seconds in.",
+  "dialogue": {
+    "cop": {
+      "opening": { "line": "", "options": ["Where do the musicians hang out?", "Nice hat. Is it regulation?", "Do you like music, officer?"] },
+      "replies": [
+        { "line": "The music lot? The Three Crows, up the road. Get a map first, son: the free ones, by the exit.", "options": ["Thanks, officer!", "Is the map really free?", "Can you hum me something?"] }
+      ]
+    }
+  },
+  "clips": [
+    {
+      "id": "arrival",
+      "start": { "newGame": true },
+      "steps": [
+        { "until": "cueOff", "timeout": 120 },
+        { "until": "silent" },
+        { "hold": 0.6 },
+        { "click": "cop" },
+        { "until": "chat", "timeout": 20 },
+        { "hold": 1.5 },
+        { "pick": 1 },
+        { "until": "answered", "timeout": 20 },
+        { "hold": 4 }
+      ]
+    }
+  ]
+}

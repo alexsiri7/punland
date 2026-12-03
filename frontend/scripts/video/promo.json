@@ -1,0 +1,513 @@
+{
+  "name": "promo",
+  "mode": "promo",
+  "about": "The trailer: short clips of the story, joined with crossfades. Reorder, cut or add clips here and run npm run video:promo (--only <id,...> records some of them). A clip starts from a new game (start.newGame), a save in a room (start.save: room, flags, goals, inventory, visited) or the title screen (no start), then plays its steps; frames are recorded unless a {record:false} step pauses them. frame is scene (the room, letterboxed: the default), chat (the room and the conversation panel's lines) or full (the game's whole frame). A card clip is a line of text on black. Improv chats answer with the lines under dialogue, by character: opening (the first turn's options) and replies, in order. Steps: until (scene, idle, cueOff, silent, line + text (exact: true for the whole line), chat, answered, chatClosed), hold (seconds), click (hotspot id), use (item id, item: its name, on: hotspot id), skip (lines), skipTo (text), skipAll, pick (option 1-3), reply (text), leave, caption (text or null), record (true/false).",
+  "crossfade": 0.5,
+  "fade": 0.6,
+  "dialogue": {
+    "second-crow": {
+      "opening": {
+        "line": "",
+        "options": [
+          "I'll write you one tonight.",
+          "Does a limerick count?",
+          "What's wrong with covers?"
+        ]
+      },
+      "replies": [
+        {
+          "line": "Tonight. Quoth the cat. I have heard that before. Bring it, and we shall see.",
+          "options": [
+            "You will!",
+            "Nevermore covers.",
+            "Bye!"
+          ]
+        }
+      ]
+    },
+    "third-crow": {
+      "opening": {
+        "line": "",
+        "options": [
+          "I live here now. Since this morning.",
+          "Is a coach ticket proof?",
+          "I could buy a postcard."
+        ]
+      },
+      "replies": [
+        {
+          "line": "Since this morning. That's what every tourist says, son. Get yourself an address.",
+          "options": [
+            "Where?",
+            "Fine.",
+            "Bye!"
+          ]
+        }
+      ]
+    },
+    "sheryl-caw": {
+      "opening": {
+        "line": "",
+        "options": [
+          "It's not broken, it's vintage.",
+          "Who fixes guitars round here?",
+          "Can I play just one song?"
+        ]
+      },
+      "replies": [
+        {
+          "line": "Vintage, honey, is when it still plays. Find that boy a string!",
+          "options": [
+            "Where?",
+            "On it.",
+            "Bye!"
+          ]
+        }
+      ]
+    }
+  },
+  "clips": [
+    {
+      "id": "card-arrive",
+      "card": "A young cat. A city of puns.",
+      "hold": 1.8,
+      "steps": []
+    },
+    {
+      "id": "bus",
+      "start": {
+        "newGame": true
+      },
+      "steps": [
+        {
+          "record": false
+        },
+        {
+          "hold": 0.8
+        },
+        {
+          "record": true
+        },
+        {
+          "until": "line",
+          "text": "Punland! Finally here!",
+          "timeout": 60
+        },
+        {
+          "hold": 1.0
+        }
+      ]
+    },
+    {
+      "id": "cop",
+      "start": {
+        "newGame": true
+      },
+      "steps": [
+        {
+          "record": false
+        },
+        {
+          "until": "line",
+          "text": "Twenty years on this beat",
+          "timeout": 90
+        },
+        {
+          "record": true
+        },
+        {
+          "until": "line",
+          "text": "If it's music you're after"
+        }
+      ],
+      "frame": "chat"
+    },
+    {
+      "id": "card-crows",
+      "card": "Three crows. Three yeses.",
+      "hold": 1.6,
+      "steps": []
+    },
+    {
+      "id": "sheryl",
+      "start": {
+        "save": {
+          "room": "pub",
+          "visited": [
+            "coach-station",
+            "opening",
+            "pub"
+          ],
+          "flags": {
+            "arrived": true,
+            "crows-marked": true
+          }
+        }
+      },
+      "steps": [
+        {
+          "record": false
+        },
+        {
+          "until": "idle"
+        },
+        {
+          "click": "sheryl-caw"
+        },
+        {
+          "until": "line",
+          "text": "Want to play The Three Crows"
+        },
+        {
+          "record": true
+        },
+        {
+          "until": "line",
+          "text": "I'm Sheryl Caw"
+        },
+        {
+          "hold": 1.2
+        }
+      ],
+      "frame": "chat"
+    },
+    {
+      "id": "edgar",
+      "start": {
+        "save": {
+          "room": "pub",
+          "visited": [
+            "coach-station",
+            "opening",
+            "pub"
+          ],
+          "flags": {
+            "arrived": true,
+            "crows-marked": true,
+            "crows-explained": true,
+            "talked-sheryl-caw": true
+          }
+        }
+      },
+      "steps": [
+        {
+          "record": false
+        },
+        {
+          "until": "idle"
+        },
+        {
+          "click": "second-crow"
+        },
+        {
+          "until": "line",
+          "text": "bring me a song of your own"
+        },
+        {
+          "record": true
+        },
+        {
+          "until": "chat",
+          "timeout": 20
+        },
+        {
+          "hold": 0.8
+        },
+        {
+          "pick": 1
+        },
+        {
+          "until": "answered",
+          "timeout": 20
+        },
+        {
+          "hold": 3.2
+        }
+      ],
+      "frame": "chat"
+    },
+    {
+      "id": "russell",
+      "start": {
+        "save": {
+          "room": "pub",
+          "visited": [
+            "coach-station",
+            "opening",
+            "pub"
+          ],
+          "flags": {
+            "arrived": true,
+            "crows-marked": true
+          }
+        }
+      },
+      "steps": [
+        {
+          "record": false
+        },
+        {
+          "until": "idle"
+        },
+        {
+          "click": "third-crow"
+        },
+        {
+          "skipTo": "I don't vouch for tourists"
+        },
+        {
+          "record": true
+        },
+        {
+          "until": "chat",
+          "timeout": 20
+        },
+        {
+          "hold": 0.4
+        },
+        {
+          "pick": 1
+        },
+        {
+          "until": "answered",
+          "timeout": 20
+        },
+        {
+          "hold": 2.6
+        }
+      ],
+      "frame": "chat"
+    },
+    {
+      "id": "song-master",
+      "start": {
+        "save": {
+          "room": "flat",
+          "visited": [
+            "coach-station",
+            "opening",
+            "high-street",
+            "flat"
+          ],
+          "flags": {
+            "arrived": true,
+            "crows-marked": true,
+            "crows-explained": true
+          }
+        }
+      },
+      "steps": [
+        {
+          "record": false
+        },
+        {
+          "skipTo": "La la la la la!"
+        },
+        {
+          "record": true
+        },
+        {
+          "until": "line",
+          "text": "Higher!"
+        },
+        {
+          "until": "line",
+          "text": "LA LA LA LA LAAA!",
+          "exact": true
+        },
+        {
+          "hold": 1.0
+        }
+      ]
+    },
+    {
+      "id": "dream",
+      "start": {
+        "save": {
+          "room": "dream",
+          "visited": [
+            "coach-station",
+            "opening",
+            "high-street",
+            "flat",
+            "dream"
+          ],
+          "flags": {
+            "arrived": true,
+            "lesson-dreaming": true
+          }
+        }
+      },
+      "steps": [
+        {
+          "record": false
+        },
+        {
+          "until": "line",
+          "text": "Welcome to the dream"
+        },
+        {
+          "record": true
+        },
+        {
+          "until": "line",
+          "text": "Everything that happens to you"
+        },
+        {
+          "hold": 0.3
+        }
+      ]
+    },
+    {
+      "id": "music-shop",
+      "start": {
+        "save": {
+          "room": "music-shop",
+          "visited": [
+            "coach-station",
+            "opening",
+            "high-street",
+            "music-shop"
+          ],
+          "flags": {
+            "arrived": true,
+            "crows-explained": true
+          }
+        }
+      },
+      "steps": [
+        {
+          "until": "line",
+          "text": "can I have that guitar string"
+        },
+        {
+          "until": "line",
+          "text": "That's the very last one"
+        },
+        {
+          "until": "line",
+          "text": "Keep the change"
+        },
+        {
+          "hold": 0.6
+        }
+      ]
+    },
+    {
+      "id": "dog",
+      "start": {
+        "save": {
+          "room": "holding-pen",
+          "visited": [
+            "coach-station",
+            "opening",
+            "pub",
+            "holding-pen"
+          ],
+          "flags": {
+            "arrived": true,
+            "crows-explained": true,
+            "dog-left": true
+          }
+        }
+      },
+      "steps": [
+        {
+          "record": false
+        },
+        {
+          "skipTo": "I came to the city"
+        },
+        {
+          "record": true
+        },
+        {
+          "until": "line",
+          "text": "WOOOO! Encore!"
+        },
+        {
+          "until": "line",
+          "text": "That's the Song Master's song!"
+        },
+        {
+          "hold": 1.4
+        }
+      ]
+    },
+    {
+      "id": "card-stage",
+      "card": "One shot at the late slot",
+      "hold": 1.6,
+      "steps": []
+    },
+    {
+      "id": "stage",
+      "start": {
+        "save": {
+          "room": "holding-pen",
+          "visited": [
+            "coach-station",
+            "opening",
+            "pub",
+            "holding-pen",
+            "bathroom"
+          ],
+          "flags": {
+            "arrived": true,
+            "crows-explained": true,
+            "dog-left": true,
+            "dog-sang-first": true,
+            "wrote-song": true
+          },
+          "inventory": {
+            "items": [
+              "guitar",
+              "own-song"
+            ],
+            "pickedUp": []
+          }
+        }
+      },
+      "steps": [
+        {
+          "record": false
+        },
+        {
+          "until": "idle"
+        },
+        {
+          "use": "own-song",
+          "item": "My own song",
+          "on": "stage"
+        },
+        {
+          "until": "line",
+          "text": "I didn't come to find a dream"
+        },
+        {
+          "record": true
+        },
+        {
+          "until": "line",
+          "text": "WOOOO!"
+        },
+        {
+          "until": "line",
+          "text": "The crowd's cheering"
+        },
+        {
+          "hold": 1.2
+        }
+      ]
+    },
+    {
+      "id": "title",
+      "steps": [
+        {
+          "hold": 4
+        }
+      ],
+      "about": "The title screen, its menu hidden: the game's name as it says it."
+    }
+  ]
+}
