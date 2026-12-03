@@ -332,11 +332,11 @@
               "addGoal": "convince-russell"
             },
             {
-              "say": "And honey, nobody plays my stage on a broken guitar. Get it fixed, then bring it to me.",
-              "by": "sheryl-caw"
+              "addGoal": "fix-guitar"
             },
             {
-              "addGoal": "fix-guitar"
+              "say": "And honey, nobody plays my stage on a broken guitar. Get it fixed, then bring it to me.",
+              "by": "sheryl-caw"
             },
             {
               "set": "crows-explained",
@@ -365,11 +365,11 @@
               "chat": "sheryl-caw"
             },
             {
-              "say": "And honey, nobody plays my stage on a broken guitar. Get it fixed, then bring it to me.",
-              "by": "sheryl-caw"
+              "addGoal": "fix-guitar"
             },
             {
-              "addGoal": "fix-guitar"
+              "say": "And honey, nobody plays my stage on a broken guitar. Get it fixed, then bring it to me.",
+              "by": "sheryl-caw"
             },
             {
               "set": "talked-sheryl-caw",
@@ -515,11 +515,11 @@
               "addGoal": "convince-russell"
             },
             {
-              "say": "As for me: bring me a song of your own. Not a cover. Yours.",
-              "by": "second-crow"
+              "addGoal": "own-song"
             },
             {
-              "addGoal": "own-song"
+              "say": "As for me: bring me a song of your own. Not a cover. Yours.",
+              "by": "second-crow"
             },
             {
               "set": "crows-explained",
@@ -548,11 +548,11 @@
               "chat": "second-crow"
             },
             {
-              "say": "As for me: bring me a song of your own. Not a cover. Yours.",
-              "by": "second-crow"
+              "addGoal": "own-song"
             },
             {
-              "addGoal": "own-song"
+              "say": "As for me: bring me a song of your own. Not a cover. Yours.",
+              "by": "second-crow"
             },
             {
               "set": "talked-second-crow",
@@ -712,11 +712,11 @@
               "addGoal": "convince-russell"
             },
             {
-              "say": "And I don't vouch for tourists. Prove you live here.",
-              "by": "third-crow"
+              "addGoal": "lives-here"
             },
             {
-              "addGoal": "lives-here"
+              "say": "And I don't vouch for tourists. Prove you live here.",
+              "by": "third-crow"
             },
             {
               "set": "crows-explained",
@@ -745,11 +745,11 @@
               "chat": "third-crow"
             },
             {
-              "say": "And I don't vouch for tourists. Prove you live here.",
-              "by": "third-crow"
+              "addGoal": "lives-here"
             },
             {
-              "addGoal": "lives-here"
+              "say": "And I don't vouch for tourists. Prove you live here.",
+              "by": "third-crow"
             },
             {
               "set": "talked-third-crow",
