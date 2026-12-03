@@ -1,0 +1,3 @@
+# object/guitar
+
+- **Type:** model
