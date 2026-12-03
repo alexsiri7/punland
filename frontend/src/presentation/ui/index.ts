@@ -70,6 +70,13 @@ export function mountUi(
     controls = null;
     pointedAt = null;
   });
+  // In a conversation, or a cutscene's chat, the room's buttons, the inventory and the worlds
+  // can't be reached, by pointer or keyboard: only the conversation panel and Leave are played.
+  renderer.frame(() => {
+    const talking = session.state.talking !== undefined || session.state.chat !== undefined;
+    inventory.element.toggleAttribute('inert', talking);
+    controls?.lock(talking);
+  });
 
   return {
     shown() {
@@ -95,6 +102,8 @@ export function mountUi(
 }
 
 interface RoomControls {
+  /** Whether the controls can't be reached (`inert`), as in a conversation. */
+  lock(locked: boolean): void;
   /** Takes the controls away and stops following the session. */
   destroy(): void;
 }
@@ -155,6 +164,10 @@ function createRoomControls(
     }
   });
   return {
+    lock(locked) {
+      hotspots.element.toggleAttribute('inert', locked);
+      switcher?.element.toggleAttribute('inert', locked);
+    },
     destroy() {
       unsubscribe();
       unframe();

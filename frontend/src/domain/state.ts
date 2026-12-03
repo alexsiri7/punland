@@ -62,6 +62,11 @@ export interface GameState {
   cue: { ms: number; effects: Effect[]; hotspot: string | null; line?: true } | null;
   /** The character a cutscene's `chat` talks with, until the cutscene ends, a `talk` or the room changes. */
   chat?: string;
+  /**
+   * The character a conversation (a `talk`) is open with, until the player leaves it or the room
+   * changes; meanwhile the player's other input is refused. Not saved.
+   */
+  talking?: string;
 }
 
 /** A new game: the start room's start point, carrying the start items, in the first act with the start stats. */

@@ -9,6 +9,7 @@ import {
   game,
   goal,
   inventoryItem,
+  playerPosition,
   skipCrowsExplaining,
   startOutsidePub,
   stubDialogue,
@@ -199,6 +200,56 @@ test('Talking to a crow', async ({ page }) => {
     await expect(conversation(page)).toBeHidden();
   }
   expect(asked).toEqual(['sheryl-caw', 'second-crow', 'third-crow']);
+});
+
+test('Only the conversation is played while it is open', async ({ page }) => {
+  // The close-up is drawn in software WebGL in CI: slower frames.
+  test.slow();
+  test.setTimeout(180_000);
+  // Requirement: Leaving and failure. While a conversation is open, a click on another
+  // character, or anywhere else in the room, does nothing: only the conversation and Leave are
+  // played, until the player leaves.
+  const asked: string[] = [];
+  await stubDialogue(page, (body) => {
+    asked.push(body.character);
+    return reply('Caw?');
+  });
+  await startOutsidePub(page);
+  await enterPub(page);
+  // Edgar Allan Caw's button, in the room's view, before Sheryl's close-up moves the camera.
+  const edgar = page.locator('[data-hotspot="second-crow"]');
+  await expect.poll(() => edgar.boundingBox()).not.toBeNull();
+  const box = (await edgar.boundingBox())!;
+  await clickHotspot(page, content.sherylCaw);
+  await skipCrowsExplaining(page);
+  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
+  await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
+  const closeUp = await game(page).getAttribute('data-close-up');
+  expect(closeUp).toBe('sheryl-caw');
+  const at = await playerPosition(page);
+
+  // Clicks on Edgar, where he was in the room's view and where his button is now, do nothing.
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const now = await edgar.boundingBox();
+  if (now) await page.mouse.click(now.x + now.width / 2, now.y + now.height / 2);
+  // Nor does a click elsewhere: the room's buttons can't be reached while the conversation is open.
+  await expect(page.locator('.hotspots')).toHaveAttribute('inert', '');
+  await page.waitForTimeout(1_500);
+  await expect(conversation(page)).toBeVisible();
+  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
+  await expect(game(page)).toHaveAttribute('data-close-up', closeUp!);
+  expect(await playerPosition(page)).toEqual(at);
+  expect(asked).toEqual(['sheryl-caw']);
+
+  // Leave gives the room back: Edgar can be talked to now.
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  await expect(conversation(page)).toBeHidden();
+  await expect(game(page)).toHaveAttribute('data-close-up', '', { timeout: 15_000 });
+  await expect(page.locator('.hotspots')).not.toHaveAttribute('inert');
+  await clickHotspot(page, content.secondCrow);
+  await expect(conversation(page)).toHaveAccessibleName(content.secondCrow);
+  await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
+  expect(asked).toEqual(['sheryl-caw', 'second-crow']);
 });
 
 test('Convincing the bartender', async ({ page }) => {
