@@ -1,8 +1,8 @@
 """The High Street, further down from The Three Crows. docs/design/rooms/high-street.svg is the
 layout: the green-fronted music shop with its lit window full of guitars, the brick house next
-door with the Song Master's green door and his brass intercom marked S.M., the signposts back to
-the pub and on to the Mayor's, and the city through the side streets either side, lighter and
-bluer with distance. story/CANON.md (Places) describes it.
+door with the Song Master's green door and his brass intercom marked S.M., and the city through
+the side streets either side, lighter and bluer with distance. No signposts: the map is the way
+between places (the owner, 2026-12-03). story/CANON.md (Places) describes it.
 
     blender -b --factory-startup --python art/blender/high-street.py -- \\
         --out frontend/public/models/scenes/high-street.glb \\
@@ -444,8 +444,6 @@ def main() -> None:
     street.intercom()
     street.street_details()
     street.side_streets()
-    street.sculpted_signpost("pub-signpost", "back", 112, "PUB", "sign-gold", -1)
-    street.sculpted_signpost("mayor-signpost", "mayor", 1112, "MAYOR", "poster-red", 1)
     street.finish_parts()
     room.camera()
     export_glb(os.path.abspath(args.out), cameras=True)
@@ -1898,7 +1896,7 @@ class HighStreet:
         )
         self.room.hotspot("intercom", buzzer.finish("intercom"), initials)
 
-    # --- Storytelling street details & sculpted Victorian signposts. ---------------------------
+    # --- Storytelling street details. ----------------------------------------------------------
 
     def street_details(self) -> None:
         """Grounded street-life details clear of all walkable, entity, and hotspot zones, each in
@@ -2110,157 +2108,6 @@ class HighStreet:
         self.px_chamfer(shop_body, 410, 292, 18, 30, 0.086, 0.005, "poster-violet", bevel=0.002)
         shop_body.hull(lens.box(412, 296, 14, 5, wall + 0.088, 0.003), "sign-gold")
         shop_body.hull(lens.box(413, 305, 12, 12, wall + 0.088, 0.003), "card")
-
-    def sculpted_signpost(
-        self, name: str, node: str, x: float, text: str, band: str, pointing: int
-    ) -> None:
-        """`hit_<node>`: sculpted Victorian cast-iron wayfinding bollard-signpost standing in the
-        exact same screen footprint (`x..x+56, y=384..544`) as the original signpost: stepped
-        octagonal cast-iron plinth, fluted chamfered post, moulded collar, turned brass-tipped
-        finial cap, bevelled framed sign plaque with corner rivets, Bebas Neue lettering, and
-        a crisp 3D bevelled directional arrow."""
-        lens = self.lens
-        post = self.room.body()
-        front = lens.depth_at(544)
-        x_left = lens.at(x, 544, front).x
-        x_right = lens.at(x + 56, 544, front).x
-        cx = (x_left + x_right) * 0.5
-        half_w = (x_right - x_left) * 0.5
-        cz = front - 0.075
-        y_top = lens.at(x + 28, 384, front).y
-        y_plaque_top = lens.at(x + 28, 391, front).y
-        y_plaque_bot = lens.at(x + 28, 431, front).y
-
-        # 1. Stepped chamfered cast-iron plinth pedestal at pavement level (y=0..0.24m)
-        add_bevel_box(
-            post,
-            (cx - half_w * 0.94, 0.0, cz - 0.082),
-            (cx + half_w * 0.94, 0.14, cz + 0.082),
-            "fascia",
-            bevel=0.014,
-        )
-        add_bevel_box(
-            post,
-            (cx - half_w * 0.80, 0.13, cz - 0.072),
-            (cx + half_w * 0.80, 0.24, cz + 0.072),
-            "shopfront-deep",
-            bevel=0.012,
-        )
-        # Decorative cast-iron torus collar ring transitioning base into post shaft
-        add_lathe(
-            post,
-            cx,
-            cz,
-            [(0.23, 0.095), (0.255, 0.106), (0.28, 0.086)],
-            "iron",
-            sides=10,
-            smooth=True,
-        )
-
-        # 2. Tapered chamfered/fluted main iron-green post shaft up to collar under finial
-        add_bevel_box(
-            post,
-            (cx - half_w * 0.62, 0.26, cz - 0.058),
-            (cx + half_w * 0.62, y_plaque_top + 0.01, cz + 0.058),
-            "fascia",
-            bevel=0.016,
-        )
-        # Subtle decorative recessed front groove on lower shaft
-        add_bevel_box(
-            post,
-            (cx - half_w * 0.28, 0.34, cz + 0.048),
-            (cx + half_w * 0.28, y_plaque_bot - 0.06, cz + 0.064),
-            "shopfront-deep",
-            bevel=0.006,
-        )
-
-        # 3. Moulded cap & turned finial ball crowning top of post (reaching exact y_top!)
-        add_bevel_box(
-            post,
-            (cx - half_w * 0.90, y_plaque_top, cz - 0.075),
-            (cx + half_w * 0.90, y_plaque_top + 0.036, cz + 0.075),
-            "iron",
-            bevel=0.010,
-        )
-        add_lathe(
-            post,
-            cx,
-            cz,
-            [
-                (y_plaque_top + 0.032, 0.052),
-                (y_plaque_top + 0.052, 0.026),
-                (y_plaque_top + 0.076, 0.042),
-                (y_plaque_top + 0.104, 0.036),
-                (max(y_top, y_plaque_top + 0.118), 0.008),
-            ],
-            "brass",
-            sides=10,
-            smooth=True,
-        )
-
-        # 4. Ornate bevelled framed sign plaque (matching exact x..x+56 width, y=391..431!)
-        # Dark cast-iron moulded surround frame
-        add_bevel_box(
-            post,
-            (x_left, y_plaque_bot, cz - 0.068),
-            (x_right, y_plaque_top, front + 0.006),
-            "iron",
-            bevel=0.010,
-        )
-        # Coloured enamel sign face (`sign-gold` for PUB, `poster-red` for MAYOR)
-        p_l, p_t = lens.at(x + 4, 395, front + 0.008)[:2]
-        p_r, p_b = lens.at(x + 52, 427, front + 0.008)[:2]
-        add_bevel_box(
-            post,
-            (p_l, p_b, front - 0.004),
-            (p_r, p_t, front + 0.012),
-            band,
-            bevel=0.005,
-        )
-        # Small wrought-iron scroll brackets tucked neatly under the sign plaque
-        for side_s in (-1, 1):
-            bx = cx + side_s * (half_w * 0.72)
-            add_tube(
-                post,
-                [
-                    (cx + side_s * (half_w * 0.56), y_plaque_bot - 0.085, cz + 0.02),
-                    (bx, y_plaque_bot - 0.035, cz + 0.035),
-                    (bx, y_plaque_bot + 0.005, cz + 0.025),
-                ],
-                0.007,
-                "iron",
-                sides=6,
-            )
-
-        # 5. Crisp Bebas Neue lettering + sculpted 3D bevelled directional arrow
-        lettering = self.room.sign(
-            f"{node}-sign",
-            text,
-            "fascia",
-            12 * lens.metres(front),
-            tuple(lens.at(x + 28, 406, front + 0.014)),
-            spacing=1.2,
-        )
-        ends = (lens.at(x + 13, 420, front + 0.014), lens.at(x + 43, 420, front + 0.014))
-        tip, tail = ends if pointing < 0 else ends[::-1]
-        # Crisp arrowhead + tubular shaft
-        post.hull(
-            [
-                (tip.x, tip.y, tip.z + 0.003),
-                (tip.x - pointing * 0.034, tip.y + 0.022, tip.z + 0.002),
-                (tip.x - pointing * 0.034, tip.y - 0.022, tip.z + 0.002),
-                (tip.x - pointing * 0.012, tip.y, tip.z - 0.004),
-            ],
-            "fascia",
-        )
-        add_tube(
-            post,
-            [(tip.x - pointing * 0.024, tip.y, tip.z), (tail.x, tail.y, tail.z)],
-            0.006,
-            "fascia",
-            sides=6,
-        )
-        self.room.hotspot(node, post.finish(name), lettering)
 
     # --- The side streets and the city beyond, in the depth ramp. ------------------------------
 
