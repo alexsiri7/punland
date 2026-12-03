@@ -171,6 +171,9 @@ test("A bundle's characters talk from its sheets", async ({ page }) => {
         stats: {},
         visited: ['jetty'],
         world: 'island',
+        shown: ['light'],
+        fired: [],
+        story: { active: ['Light the lamp'], reached: [], carrying: [] },
       },
     },
   ]);
