@@ -94,7 +94,7 @@
           "timeout": 60
         },
         {
-          "hold": 1.6
+          "hold": 1.0
         }
       ]
     },
@@ -109,15 +109,11 @@
         },
         {
           "until": "line",
-          "text": "Excuse me, officer!",
+          "text": "Twenty years on this beat",
           "timeout": 90
         },
         {
           "record": true
-        },
-        {
-          "until": "line",
-          "text": "Twenty years on this beat"
         },
         {
           "until": "line",
@@ -320,7 +316,7 @@
           "exact": true
         },
         {
-          "hold": 1.8
+          "hold": 1.0
         }
       ]
     },
@@ -358,7 +354,7 @@
           "text": "Everything that happens to you"
         },
         {
-          "hold": 0.8
+          "hold": 0.3
         }
       ]
     },
@@ -393,7 +389,7 @@
           "text": "Keep the change"
         },
         {
-          "hold": 1.0
+          "hold": 0.6
         }
       ]
     },
@@ -427,10 +423,14 @@
         },
         {
           "until": "line",
+          "text": "WOOOO! Encore!"
+        },
+        {
+          "until": "line",
           "text": "That's the Song Master's song!"
         },
         {
-          "hold": 2.0
+          "hold": 1.4
         }
       ]
     },
@@ -489,10 +489,14 @@
         },
         {
           "until": "line",
+          "text": "WOOOO!"
+        },
+        {
+          "until": "line",
           "text": "The crowd's cheering"
         },
         {
-          "hold": 2.4
+          "hold": 1.2
         }
       ]
     },

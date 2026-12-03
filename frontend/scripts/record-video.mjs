@@ -310,9 +310,10 @@ const CONDITIONS = {
   line: (s, step) => (s.say ?? '') !== '' && (!step.text || (step.exact ? s.say === step.text : s.say.includes(step.text))),
   /**
    * The improv chat is open and its turn has come back: options to pick, or a line (a real model's
-   * canned answer can end the chat with no options).
+   * canned answer can end the chat with no options). A cutscene's chat shows its lines in the same
+   * panel, but holds the input (data-cue on) until it ends.
    */
-  chat: (s) => s.chat && (s.chatOptions > 0 || (s.chatLine !== '' && s.chatLine !== '…')),
+  chat: (s) => s.chat && s.cue !== 'on' && (s.chatOptions > 0 || (s.chatLine !== '' && s.chatLine !== '…')),
   /** The improv chat's character has answered a reply, or the chat is over. */
   answered: (s) => !s.chat || (s.chatLine !== '' && s.chatLine !== '…'),
   /** The improv chat has closed. */
