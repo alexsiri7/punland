@@ -112,7 +112,12 @@ Characters SHALL remember earlier conversations with the player in the same game
 - THEN the character can refer to what was said before
 
 ### Requirement: Leaving and failure
-The player SHALL be able to leave a conversation at any time, and if the AI is unavailable the game MUST say so in character and let the player keep playing.
+The player SHALL be able to leave a conversation at any time, and if the AI is unavailable the game MUST say so in character and let the player keep playing. While a conversation or a cutscene's chat is open, the game SHALL ignore clicks on other characters, hotspots, the floor and doors: only the conversation panel and Leave SHALL be played until the player leaves or the character ends the conversation.
+
+#### Scenario: Clicking elsewhere during a conversation
+- WHEN the player is in a conversation with one of the Three Crows and clicks another crow
+- THEN nothing happens: the conversation stays open with the same crow
+- AND after the player clicks Leave, clicking the other crow talks to it
 
 #### Scenario: AI unavailable
 - WHEN the AI cannot be reached

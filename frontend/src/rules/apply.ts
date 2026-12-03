@@ -109,6 +109,8 @@ const INPUT = new Set<Command['type']>(['walk', 'activate', 'select', 'combine',
 
 function step(content: Content, state: GameState, command: Command, events: GameEvent[]): GameState {
   if ((state.cue || state.hidden) && INPUT.has(command.type)) return state;
+  // In a conversation, only its panel is played: the rest waits until the player leaves it.
+  if ((state.talking !== undefined || state.chat !== undefined) && INPUT.has(command.type)) return state;
   switch (command.type) {
     case 'walk': {
       // To the nearest point of the floor that nothing stands on (or that the player stands in).
@@ -150,6 +152,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const reaction = character?.onGoal?.find(({ when }) => allHold(content, state, when));
       return reaction ? runEffects(content, state, exchange(reaction.effects), null, events) : state;
     }
+    case 'leave':
+      return endTalk(state);
     default:
       return command satisfies never;
   }
@@ -399,7 +403,14 @@ function run(
   }
   const talking = endChat(state, events);
   events.push({ type: 'conversationStarted', character: effect.talk });
-  return talking;
+  return { ...talking, talking: effect.talk };
+}
+
+/** The conversation is over: the player's input goes to the room again. */
+function endTalk(state: GameState): GameState {
+  if (state.talking === undefined) return state;
+  const { talking: _, ...rest } = state;
+  return rest;
 }
 
 /** A cutscene's chat is over. */
@@ -473,7 +484,7 @@ function arrive(content: Content, state: GameState, place: Place, events: GameEv
   events.push({ type: 'roomChanged', room: place.room, at });
   if (room.world !== from) events.push({ type: 'worldChanged', world: room.world });
   const visited = next.visited.includes(place.room) ? next.visited : [...next.visited, place.room];
-  return { ...endChat(next, events), room: place.room, at, walk: null, visited };
+  return { ...endTalk(endChat(next, events)), room: place.room, at, walk: null, visited };
 }
 
 /** The item goes into the inventory, and counts as picked up for good. */

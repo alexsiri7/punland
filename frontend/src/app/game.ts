@@ -123,6 +123,8 @@ export async function playGame(
       y: ((event.clientY - box.top) * SCENE_WIDTH) / box.width,
     });
   };
+  /** In a conversation, or a cutscene's chat, the room takes no clicks: only the panel and Leave do. */
+  const talking = () => session.state.talking !== undefined || session.state.chat !== undefined;
   /** The last tap on a touch screen that walked or activated, for a double tap to run. */
   let lastTap: { time: number; x: number; y: number } | null = null;
   /** Whether the last pointer down came from a touch: the browser's dblclick after it is not the player's. */
@@ -145,6 +147,7 @@ export async function playGame(
         Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) <= DOUBLE_TAP.px;
       lastTap = run ? null : tap;
     }
+    if (talking()) return;
     const picked = pick(event);
     if (picked.kind === 'hotspot') {
       // A touch screen has no hover: the tapped hotspot is named while the cat goes to it.
@@ -157,7 +160,7 @@ export async function playGame(
   });
   // A double click runs there: the first click already walks, the double click picks again, running.
   canvas.addEventListener('dblclick', (event) => {
-    if (touched) return;
+    if (touched || talking()) return;
     const picked = pick(event);
     if (picked.kind === 'hotspot') session.dispatch({ type: 'activate', hotspot: picked.hotspot, run: true });
     else if (picked.kind === 'floor') session.dispatch({ type: 'walk', to: picked.at, run: true });
@@ -172,7 +175,7 @@ export async function playGame(
   // A finger lifting off leaves the canvas: the tapped hotspot stays named.
   canvas.addEventListener('pointermove', (event) => {
     if (event.pointerType === 'touch') return;
-    const picked = pick(event);
+    const picked = talking() ? ({ kind: 'none' } as const) : pick(event);
     ui.pointed(picked.kind === 'hotspot' ? picked.hotspot : null);
     canvas.style.cursor = picked.kind === 'hotspot' ? 'pointer' : '';
   });

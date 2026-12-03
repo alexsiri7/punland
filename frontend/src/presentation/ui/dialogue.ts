@@ -22,11 +22,14 @@ const REPLY_MAX = 300;
 /**
  * The conversation panel (dialogue spec): the character's line, three numbered suggested
  * replies, a box to type one's own (Enter says it, Shift+Enter starts a new line), and Leave. It opens on the session's `conversationStarted`
- * and closes when the player walks away or the room changes, dropping an answer still on its way.
- * The backend answers every turn, with a canned line of the character's when the AI is
- * unavailable or the turn limit is reached; a reply that reaches the conversation's goal
- * dispatches `dialogueResult`, and one that ends it goes to `on.ended`. Keys 1 to 3 pick a reply,
- * Escape leaves; leaving, with Escape or Leave, goes to `on.left`.
+ * and closes when the player leaves or the room changes, dropping an answer still on its way.
+ * While it is open the rules refuse the player's other input, so clicks elsewhere in the room do
+ * nothing: only the panel and Leave are played. The backend answers every turn, with a canned
+ * line of the character's when the AI is unavailable or the turn limit is reached; a reply that
+ * reaches the conversation's goal dispatches `dialogueResult`, and one that ends it dispatches
+ * `leave` (the room is the player's again, the last line staying up until they walk) and goes to
+ * `on.ended`. Keys 1 to 3 pick a reply, Escape leaves; leaving, with Escape or Leave, dispatches
+ * `leave` and goes to `on.left`.
  */
 export function createDialoguePanel(
   doc: Document,
@@ -99,7 +102,10 @@ export function createDialoguePanel(
     if (turn?.goal_reached) session.dispatch({ type: 'dialogueResult', character, goalReached: true });
     const over = !turn || turn.ended;
     own.hidden = over;
-    if (over) on.ended?.();
+    if (over) {
+      session.dispatch({ type: 'leave' });
+      on.ended?.();
+    }
     options.replaceChildren(
       ...(over ? [] : turn.options).map((option, i) => {
         const button = doc.createElement('button');
@@ -161,6 +167,7 @@ export function createDialoguePanel(
   });
   const leaveConversation = () => {
     close();
+    session.dispatch({ type: 'leave' });
     on.left();
   };
   leave.addEventListener('click', leaveConversation);
@@ -218,7 +225,12 @@ export function createDialoguePanel(
       (mine ? said : line).textContent = event.line;
       (mine ? said : line).hidden = false;
       if (!mine) said.hidden = true;
-    } else if (event.type === 'roomChanged' || (event.type === 'moved' && !scripted)) close();
+    } else if (event.type === 'roomChanged') close();
+    else if (event.type === 'moved' && !scripted) {
+      // Walking is refused in a conversation; an effect that moves the player still ends it.
+      close();
+      if (session.state.talking !== undefined) session.dispatch({ type: 'leave' });
+    }
   });
 
   return { element: panel };

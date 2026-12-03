@@ -663,11 +663,66 @@ describe('say', () => {
 });
 
 describe('talk', () => {
-  it('starts a conversation with the character, leaving the state as it is', () => {
+  const talkingInPub = () => play(play(start(), [activate('door')]).state, [activate('bartender')]).state;
+
+  it('starts a conversation with the character, leaving the rest of the state as it is', () => {
     const inPub = play(start(), [activate('door')]).state;
     const { state, events } = play(inPub, [activate('bartender')]);
-    expect(state).toEqual({ ...inPub, at: { x: 700, y: 550 } });
+    expect(state).toEqual({ ...inPub, at: { x: 700, y: 550 }, talking: 'bartender' });
     expect(events.slice(-2)).toEqual([{ type: 'conversationStarted', character: 'bartender' }, { type: 'saved' }]);
+  });
+
+  it('refuses interacting with another character, or anything else, during the conversation', () => {
+    const talking = deepFreeze(talkingInPub());
+    const refused: Command[] = [
+      activate('busker'),
+      activate('bartender'),
+      activate('door'),
+      { type: 'walk', to: { x: 300, y: 550 } },
+      select('guitar'),
+      { type: 'useItem', item: 'guitar' },
+      { type: 'combine', item: 'guitar', on: 'guitar' },
+      enterWorld('dream'),
+    ];
+    for (const command of refused) {
+      const { state, events } = apply(content, talking, command);
+      expect(state).toBe(talking);
+      expect(events).toEqual([]);
+    }
+  });
+
+  it('takes the conversation panel\'s results and skips while it is open', () => {
+    const talking = talkingInPub();
+    expect(apply(content, talking, { type: 'skip' }).events).toEqual([{ type: 'skipped' }]);
+    expect(apply(content, talking, tick()).state).toEqual(talking);
+  });
+
+  it('gives the room back once the player leaves', () => {
+    const left = apply(content, talkingInPub(), { type: 'leave' });
+    expect(left.state.talking).toBeUndefined();
+    expect(left.events).toEqual([]);
+    const { state, events } = play(left.state, [activate('busker')]);
+    expect(events).toContainEqual({ type: 'said', line: 'Evening.', by: 'busker' });
+    expect(state.talking).toBeUndefined();
+  });
+
+  it('leaving with no conversation open changes nothing', () => {
+    const inPub = play(start(), [activate('door')]).state;
+    const { state, events } = apply(content, inPub, { type: 'leave' });
+    expect(state).toBe(inPub);
+    expect(events).toEqual([]);
+  });
+
+  it('ends the conversation when the room changes', () => {
+    const given = editedRoom('pub', (room: any) =>
+      room.hotspots
+        .find((h: { id: string }) => h.id === 'bartender')
+        .interactions.unshift({ verb: 'talk', effects: [{ talk: 'bartender' }, { goTo: 'street' }] }),
+    );
+    const inPub = play(newGame(given), [activate('door')], given).state;
+    const { state } = play(inPub, [activate('bartender')], given);
+    expect(state.room).toBe('street');
+    expect(state.talking).toBeUndefined();
   });
 });
 
@@ -790,7 +845,7 @@ describe('interactions as data', () => {
     );
     let { state, events } = play(inPub(given), [activate('bartender')], given);
     expect(events).toContainEqual({ type: 'conversationStarted', character: 'bartender' });
-    ({ state } = play(state, [select('guitar'), activate('bartender')], given));
+    ({ state } = play(state, [{ type: 'leave' }, select('guitar'), activate('bartender')], given));
     expect(state.saying?.line).toBe('Not the guitar.');
     state = { ...state, flags: { served: false } };
     ({ state } = play(state, [select('guitar'), activate('bartender'), activate('bartender')], given));

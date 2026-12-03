@@ -25,6 +25,8 @@ export type Command =
   | { type: 'tick'; dtMs: number }
   /** From the dialogue panel, when a reply reaches the conversation's goal. */
   | { type: 'dialogueResult'; character: string; goalReached: boolean }
+  /** From the dialogue panel: the player leaves the conversation (Leave or Escape), or the character ended it. */
+  | { type: 'leave' }
   /**
    * Skips the line up ("."): the line's own time in a cutscene is cut short, and every queue
    * showing lines moves on to the next (`skipped`).
