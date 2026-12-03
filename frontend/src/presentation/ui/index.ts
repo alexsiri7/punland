@@ -7,6 +7,7 @@ import { createInventoryBar } from './inventory';
 import { createOverlay } from './overlay';
 import { createProgress } from './progress';
 import { createSpeech } from './speech';
+import { createTurnPrompt } from './turn';
 import { createUiBar } from './uiBar';
 import { createWorldSwitcher, type WorldSwitcher } from './worlds';
 
@@ -17,8 +18,10 @@ export interface Ui {
   shown(): void;
   /** The player clicked the room's floor: nothing is hovered any more. */
   walked(): void;
-  /** The pointer is over a hotspot the renderer picked on its canvas, or over none. */
+  /** The pointer is over a hotspot the renderer picked on its canvas, or over none; on a touch screen, the hotspot tapped. */
   pointed(hotspot: string | null): void;
+  /** Whether the game waits for the player now: a phone held upright, asked to be turned sideways. */
+  paused(): boolean;
 }
 
 /**
@@ -27,7 +30,8 @@ export interface Ui {
  * line and the dialogue panel, which talks to `dialogue`, each following the session itself, and
  * the room's controls (its hotspot buttons and the world switcher) while the room is drawn. A new
  * part is created here and appended to the overlay's root. The overlay lines up with the
- * renderer's canvas. The name of the hotspot under the pointer goes to `on.hover`, and the player leaving a
+ * renderer's canvas. A phone held upright is asked to be turned sideways, over the whole
+ * `container`. The name of the hotspot under the pointer goes to `on.hover`, and the player leaving a
  * conversation (Leave or Escape) to `on.left`, the character ending it to `on.ended`.
  */
 export function mountUi(
@@ -53,6 +57,9 @@ export function mountUi(
     speech.element,
     conversation.element,
   );
+  // Over the whole game, not only the canvas, which is a thin band on a phone held upright.
+  const turn = createTurnPrompt(doc);
+  container.append(turn.element);
   /** The shown room's controls; none from a room change until the new room is shown. */
   let controls: RoomControls | null = null;
   /** The hotspot the pointer is over on the canvas, while the renderer picks hotspots. */
@@ -83,6 +90,7 @@ export function mountUi(
       const current = session.content.rooms[session.state.room];
       bar.hover(current?.hotspots.find((h) => h.id === hotspot) ?? null);
     },
+    paused: () => turn.showing(),
   };
 }
 

@@ -1,6 +1,7 @@
 import { BasicShadowMap, Color, WebGLRenderer } from 'three';
 import type { Registry } from '../../assets/registry';
 import type { FloorPoint, Rect } from '../../domain';
+import { holds, PHONE_LANDSCAPE } from '../layout';
 import type { AnimationName, Pick, Renderer, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
 import { Models } from './models';
@@ -8,12 +9,19 @@ import { Room } from './room';
 
 const HEIGHT = SCENE_HEIGHT + UI_BAR_HEIGHT;
 const UI_GROUND = new Color(palette.uiGround);
+/**
+ * At most two drawn pixels per CSS pixel: a phone's DPR 3 would draw near-desktop-1080p fill
+ * with the toon materials and the shadow map on a phone GPU.
+ */
+const MAX_PIXEL_RATIO = 2;
 
 /**
  * The 3D renderer (docs/ARCHITECTURE.md, sections 5 and 7): each view is a Room of glb models
  * from the game's registry, drawn with Three.js in the 1280 x 640 scene at the top of the canvas, the
  * 160 px UI bar's ground under it. The canvas fits its container and is
- * centred in it, with the grain overlay over the scene.
+ * centred in it, with the grain overlay over the scene. On a phone held sideways (layout.ts) the
+ * scene alone fits the screen, and the UI bar gets what height is left under it, if any: the UI
+ * lies over the scene's foot there (style.css, `.ui.phone`).
  */
 export class Three3dRenderer implements Renderer {
   private gl: WebGLRenderer | null = null;
@@ -31,6 +39,8 @@ export class Three3dRenderer implements Renderer {
   private playerClip: AnimationName = 'idle';
   /** The canvas's size in CSS pixels. */
   private size = { width: 0, height: 0 };
+  /** The scene's height on the canvas, in CSS pixels. */
+  private sceneHeight = 0;
   private readonly resized = new Set<() => void>();
   private readonly frames = new Set<(dtMs: number) => void>();
   /** Hover and click hit what is drawn: the hotspot buttons are for the keyboard and screen readers. */
@@ -57,7 +67,7 @@ export class Three3dRenderer implements Renderer {
       return new Promise(() => {});
     }
     const gl = new WebGLRenderer({ canvas, context });
-    gl.setPixelRatio(window.devicePixelRatio);
+    gl.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
     gl.shadowMap.enabled = true;
     // STYLE.md wants hard, flat shadows, and a filtered map costs much more to sample under a
     // software WebGL renderer (headless Chromium in CI), so the hard-edged map stays.
@@ -176,19 +186,25 @@ export class Three3dRenderer implements Renderer {
     this.room = null;
   }
 
-  /** Fits the canvas in the container, centred, and lays the grain over its scene. */
+  /**
+   * Fits the canvas in the container, centred, and lays the grain over its scene. On a phone held
+   * sideways the scene fits, and the canvas takes as much of the UI bar as the container has room for.
+   */
   private layout(): void {
     const gl = this.engine();
     const container = this.container;
     if (!container) return;
-    const scale = Math.min(container.clientWidth / SCENE_WIDTH, container.clientHeight / HEIGHT);
+    const phone = holds(container.ownerDocument.defaultView, PHONE_LANDSCAPE);
+    const { clientWidth, clientHeight } = container;
+    const scale = Math.min(clientWidth / SCENE_WIDTH, clientHeight / (phone ? SCENE_HEIGHT : HEIGHT));
     const width = Math.floor(SCENE_WIDTH * scale);
-    const height = Math.floor(HEIGHT * scale);
+    const height = phone ? Math.min(Math.floor(HEIGHT * scale), clientHeight) : Math.floor(HEIGHT * scale);
     gl.setSize(width, height);
     this.size = { width, height };
+    this.sceneHeight = phone ? SCENE_HEIGHT * scale : (height * SCENE_HEIGHT) / HEIGHT;
     const canvas = gl.domElement;
-    canvas.style.marginLeft = `${Math.floor((container.clientWidth - width) / 2)}px`;
-    canvas.style.marginTop = `${Math.floor((container.clientHeight - height) / 2)}px`;
+    canvas.style.marginLeft = `${Math.floor((clientWidth - width) / 2)}px`;
+    canvas.style.marginTop = `${Math.floor((clientHeight - height) / 2)}px`;
     if (!this.grain) return;
     this.grain.style.left = `${canvas.offsetLeft}px`;
     this.grain.style.top = `${canvas.offsetTop}px`;
@@ -204,7 +220,7 @@ export class Three3dRenderer implements Renderer {
     gl.clear();
     if (!this.room) return;
     const { width, height } = this.size;
-    const sceneHeight = (height * SCENE_HEIGHT) / HEIGHT;
+    const { sceneHeight } = this;
     gl.setViewport(0, height - sceneHeight, width, sceneHeight);
     gl.setScissor(0, height - sceneHeight, width, sceneHeight);
     gl.setScissorTest(true);

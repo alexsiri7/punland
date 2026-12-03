@@ -1,12 +1,15 @@
 import { type CharacterId, type FloorPoint, placedAt } from '../domain';
 import { hiddenOnBegin } from '../rules';
 import type { Renderer, SceneEntity, SceneView } from '../presentation/renderer';
-import { SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../presentation/theme';
+import { SCENE_WIDTH } from '../presentation/theme';
 import { type DialogueBackend, mountUi } from '../presentation/ui';
 import { animate } from './animation';
 import { frameShots } from './framing';
 import { createMirror } from './mirror';
 import type { GameSession } from './session';
+
+/** Two taps on a touch screen within this long and this near (CSS px) are a double tap, which runs. */
+const DOUBLE_TAP = { ms: 300, px: 24 } as const;
 
 /**
  * How a play begins when not as usual (a Play from Annie): with the room's onStart reaction
@@ -111,24 +114,50 @@ export async function playGame(
   });
 
   const canvas = renderer.canvas();
+  // The canvas is drawn at one scale across and down, and on a phone it can be shorter than the
+  // whole 1280 x 800 frame (presentation/layout.ts), so both go by its width.
   const pick = (event: MouseEvent) => {
     const box = canvas.getBoundingClientRect();
     return renderer.pick({
       x: ((event.clientX - box.left) * SCENE_WIDTH) / box.width,
-      y: ((event.clientY - box.top) * (SCENE_HEIGHT + UI_BAR_HEIGHT)) / box.height,
+      y: ((event.clientY - box.top) * SCENE_WIDTH) / box.width,
     });
   };
+  /** The last tap on a touch screen that walked or activated, for a double tap to run. */
+  let lastTap: { time: number; x: number; y: number } | null = null;
+  /** Whether the last pointer down came from a touch: the browser's dblclick after it is not the player's. */
+  let touched = false;
   canvas.addEventListener('pointerdown', (event) => {
+    touched = event.pointerType === 'touch';
+    let run = false;
+    if (touched) {
+      // A tap while a line is up skips it, as "." does, also in a cutscene, and does nothing else.
+      if (mirror.saying()) {
+        lastTap = null;
+        session.dispatch({ type: 'skip' });
+        return;
+      }
+      // Two taps close in time and place run there, as a double click does.
+      const tap = { time: event.timeStamp, x: event.clientX, y: event.clientY };
+      run =
+        lastTap !== null &&
+        tap.time - lastTap.time <= DOUBLE_TAP.ms &&
+        Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) <= DOUBLE_TAP.px;
+      lastTap = run ? null : tap;
+    }
     const picked = pick(event);
     if (picked.kind === 'hotspot') {
-      session.dispatch({ type: 'activate', hotspot: picked.hotspot });
+      // A touch screen has no hover: the tapped hotspot is named while the cat goes to it.
+      if (touched) ui.pointed(picked.hotspot);
+      session.dispatch({ type: 'activate', hotspot: picked.hotspot, ...(run ? { run } : {}) });
     } else if (picked.kind === 'floor') {
-      session.dispatch({ type: 'walk', to: picked.at });
+      session.dispatch({ type: 'walk', to: picked.at, ...(run ? { run } : {}) });
       ui.walked();
     }
   });
   // A double click runs there: the first click already walks, the double click picks again, running.
   canvas.addEventListener('dblclick', (event) => {
+    if (touched) return;
     const picked = pick(event);
     if (picked.kind === 'hotspot') session.dispatch({ type: 'activate', hotspot: picked.hotspot, run: true });
     else if (picked.kind === 'floor') session.dispatch({ type: 'walk', to: picked.at, run: true });
@@ -140,14 +169,19 @@ export async function playGame(
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
     session.dispatch({ type: 'skip' });
   });
+  // A finger lifting off leaves the canvas: the tapped hotspot stays named.
   canvas.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'touch') return;
     const picked = pick(event);
     ui.pointed(picked.kind === 'hotspot' ? picked.hotspot : null);
     canvas.style.cursor = picked.kind === 'hotspot' ? 'pointer' : '';
   });
-  canvas.addEventListener('pointerleave', () => ui.pointed(null));
+  canvas.addEventListener('pointerleave', (event) => {
+    if (event.pointerType !== 'touch') ui.pointed(null);
+  });
   renderer.frame((dtMs) => {
-    if (session.state.walk || session.state.cue) session.dispatch({ type: 'tick', dtMs });
+    // While a phone held upright is asked to be turned sideways, the game waits.
+    if ((session.state.walk || session.state.cue) && !ui.paused()) session.dispatch({ type: 'tick', dtMs });
     shots.frame();
     mirror.cue(session.state.cue !== null);
     // While a cutscene holds the player's input, the pointer is an hourglass over the whole game.

@@ -2,8 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 // End-to-end tests run against the production build (dist/) served by
 // tests/serve.mjs, which applies public/_headers, so they run under the real CSP.
-// Run `npm run build` first (CI does).
-const PORT = 4173;
+// Run `npm run build` first (CI does). PLAYWRIGHT_PORT picks another port, so a local run
+// doesn't reuse a server someone else left on 4173.
+const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 4173);
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -23,7 +24,17 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } }],
+  // The phones (scenes spec, "Playing on a phone") run only mobile.spec.ts, in Chromium (CI
+  // installs only that browser), each turned sideways and upright by the tests.
+  projects: [
+    { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /mobile\.spec\.ts/ },
+    {
+      name: 'iphone-13',
+      use: { ...devices['iPhone 13'], browserName: 'chromium' },
+      testMatch: /mobile\.spec\.ts/,
+    },
+    { name: 'galaxy-s8', use: { ...devices['Galaxy S8'] }, testMatch: /mobile\.spec\.ts/ },
+  ],
   webServer: {
     command: `node tests/serve.mjs ${PORT}`,
     url: `http://127.0.0.1:${PORT}/`,

@@ -1,0 +1,315 @@
+import { deflateRawSync } from 'node:zlib';
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import {
+  arrive,
+  content,
+  conversation,
+  game,
+  hotspot,
+  inventoryItem,
+  playerPosition,
+  seedSave,
+  stubDialogue,
+  tuneStoryBundle,
+  worlds,
+} from './play';
+
+// Acceptance tests for "Playing on a phone" in openspec/specs/scenes/spec.md (#231), and the touch
+// scenarios of "Running", "Skipping a line" and "Hovering a hotspot". They run only in the phone
+// projects of playwright.config.ts (an iPhone 13 and a Galaxy S8, in Chromium, with touch), each
+// turned sideways or upright here.
+
+/** Turns the phone: the viewport's long side across (sideways) or down (upright). */
+async function turn(page: Page, way: 'sideways' | 'upright'): Promise<void> {
+  const size = page.viewportSize();
+  if (!size) throw new Error('no viewport');
+  const long = Math.max(size.width, size.height);
+  const short = Math.min(size.width, size.height);
+  await page.setViewportSize(way === 'sideways' ? { width: long, height: short } : { width: short, height: long });
+}
+
+/** Where scene pixels are on the page, whatever size the canvas is drawn at. */
+async function onPage(page: Page, at: { x: number; y: number }): Promise<{ x: number; y: number }> {
+  const box = await page.locator('#game canvas').boundingBox();
+  if (!box) throw new Error('no game canvas');
+  const scale = box.width / 1280;
+  return { x: box.x + at.x * scale, y: box.y + at.y * scale };
+}
+
+/** Taps the room at scene pixels. */
+async function tapScene(page: Page, at: { x: number; y: number }): Promise<void> {
+  const point = await onPage(page, at);
+  await page.touchscreen.tap(point.x, point.y);
+}
+
+/** Taps the room where a hotspot is drawn: its button lets the finger through to the canvas. */
+async function tapHotspot(page: Page, name: RegExp): Promise<void> {
+  await expect.poll(() => hotspot(page, name).boundingBox(), `hotspot ${name} is placed`).not.toBeNull();
+  const box = await hotspot(page, name).boundingBox();
+  if (!box) throw new Error(`no hotspot ${name}`);
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+/** The page Annie opens to play a conversation: the game's own content, starting in it. */
+function conversationUrl(room: string, talk: string): string {
+  const bundle = tuneStoryBundle();
+  const files: Record<string, unknown> = { 'manifest.json': bundle.manifest };
+  for (const [path, json] of Object.entries(bundle.json)) if (!path.startsWith('characters/')) files[path] = json;
+  const packed = deflateRawSync(Buffer.from(JSON.stringify({ files, start: { room, talk } }))).toString('base64url');
+  return `/#draft=${packed}`;
+}
+
+/** Opens the bartender's conversation in the pub, sideways, with replies to pick. */
+async function talkToBartender(page: Page): Promise<void> {
+  await stubDialogue(page, () => ({
+    line: 'What can I get you?',
+    options: ['A lemonade, please.', 'Who plays here tonight?', 'Nothing, thanks.'].map((text) => ({
+      text,
+      reaches_goal: false,
+    })),
+    goal_reached: false,
+    ended: false,
+  }));
+  await turn(page, 'sideways');
+  await page.goto(conversationUrl('pub', 'bartender'));
+  await expect(conversation(page)).toContainText('What can I get you?');
+}
+
+/** The font size of every visible text in `scope`, in CSS px, with the text it is for. */
+async function textSizes(scope: Locator): Promise<{ text: string; px: number }[]> {
+  return scope.evaluateAll((elements) =>
+    elements.flatMap((root) =>
+      [root, ...root.querySelectorAll('*')].flatMap((element) => {
+        const own = [...element.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+        const box = element.getBoundingClientRect();
+        if (!own || box.width === 0 || box.height === 0) return [];
+        return [{ text: element.textContent?.trim() ?? '', px: parseFloat(getComputedStyle(element).fontSize) }];
+      }),
+    ),
+  );
+}
+
+/** Every box of `controls` that is visible. */
+async function boxes(controls: Locator): Promise<{ name: string; width: number; height: number }[]> {
+  return controls.evaluateAll((elements) =>
+    elements.flatMap((element) => {
+      const box = element.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) return [];
+      return [{ name: element.getAttribute('aria-label') ?? element.textContent ?? '', width: box.width, height: box.height }];
+    }),
+  );
+}
+
+for (const way of ['sideways', 'upright'] as const) {
+  test(`Held ${way}: the page holds still`, async ({ page }) => {
+    // Requirement: Playing on a phone. The page doesn't scroll under the finger.
+    await turn(page, way);
+    await arrive(page);
+    await expect.poll(() => hotspot(page, content.upTheRoad).boundingBox()).not.toBeNull();
+    const size = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      scrollHeight: document.documentElement.scrollHeight,
+      width: innerWidth,
+      height: innerHeight,
+    }));
+    expect(size.scrollWidth).toBeLessThanOrEqual(size.width);
+    expect(size.scrollHeight).toBeLessThanOrEqual(size.height);
+  });
+}
+
+test('Held sideways', async ({ page }) => {
+  // Requirement: Playing on a phone. Sideways, the room covers at least 90% of the screen each way.
+  await turn(page, 'sideways');
+  await arrive(page);
+  const box = await page.locator('#game canvas').boundingBox();
+  const size = page.viewportSize();
+  if (!box || !size) throw new Error('no canvas or viewport');
+  const across = Math.min(box.x + box.width, size.width) - Math.max(box.x, 0);
+  const down = Math.min(box.y + box.height, size.height) - Math.max(box.y, 0);
+  expect(across / size.width).toBeGreaterThanOrEqual(0.9);
+  expect(down / size.height).toBeGreaterThanOrEqual(0.9);
+  await page.screenshot({ path: test.info().outputPath('sideways-room.png') });
+});
+
+test('Held upright', async ({ page }) => {
+  // Requirement: Playing on a phone. Upright, the game asks for the phone to be turned, and waits.
+  await turn(page, 'upright');
+  await arrive(page);
+  const prompt = page.getByRole('status').filter({ hasText: /turn|rotate/i });
+  await expect(prompt).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('upright-prompt.png') });
+  await turn(page, 'sideways');
+  await expect(prompt).toBeHidden();
+});
+
+test('Held sideways: text and controls a finger can use', async ({ page }) => {
+  // Requirement: Playing on a phone. Text at least 12 px, controls at least 44 x 44 px.
+  await turn(page, 'sideways');
+  await arrive(page);
+  await tapHotspot(page, content.mapStand);
+  await expect(inventoryItem(page, content.mapItem)).toBeVisible();
+  for (const { text, px } of await textSizes(page.locator('.ui-bar, .goals, .stats, .worlds')))
+    expect(px, `"${text}"`).toBeGreaterThanOrEqual(12);
+  const controls = await boxes(page.locator('.inventory button, .worlds button'));
+  expect(controls.length).toBeGreaterThan(1);
+  for (const { name, width, height } of controls) {
+    expect(width, name).toBeGreaterThanOrEqual(44);
+    expect(height, name).toBeGreaterThanOrEqual(44);
+  }
+  await expect(worlds(page)).toBeVisible();
+});
+
+test('Held sideways: a conversation a finger can use', async ({ page }) => {
+  // Requirement: Playing on a phone. The line at least 14 px, the reply box's text 16 px (no
+  // zoom on focus), every reply, Leave and Say at least 44 px tall.
+  await talkToBartender(page);
+  const panel = conversation(page);
+  for (const { text, px } of await textSizes(panel)) expect(px, `"${text}"`).toBeGreaterThanOrEqual(12);
+  expect(await textSizes(panel.locator('.dialogue-line'))).toEqual([{ text: 'What can I get you?', px: expect.any(Number) }]);
+  for (const { px } of await textSizes(panel.locator('.dialogue-line'))) expect(px).toBeGreaterThanOrEqual(14);
+  const box = panel.getByRole('textbox');
+  expect(parseFloat(await box.evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+  const controls = await boxes(panel.locator('button, textarea'));
+  expect(controls.length).toBeGreaterThanOrEqual(5);
+  for (const { name, width, height } of controls) {
+    expect(height, name).toBeGreaterThanOrEqual(44);
+    expect(width, name).toBeGreaterThanOrEqual(44);
+  }
+  await expect(game(page)).toHaveAttribute('data-close-up', /\S/);
+  await page.waitForTimeout(2_000);
+  await page.screenshot({ path: test.info().outputPath('sideways-conversation.png') });
+});
+
+test('Typing a reply', async ({ page }) => {
+  // Requirement: Playing on a phone. With the reply box focused and the screen 45% shorter (the
+  // keyboard), the panel keeps its sizes and the box stays on screen. (On iOS, where the keyboard
+  // lies over the page, this is checked by hand on a device.)
+  await talkToBartender(page);
+  const panel = conversation(page);
+  const field = panel.getByRole('textbox');
+  await field.focus();
+  const size = page.viewportSize();
+  if (!size) throw new Error('no viewport');
+  await page.setViewportSize({ width: size.width, height: Math.round(size.height * 0.55) });
+  await expect.poll(() => page.evaluate(() => innerHeight)).toBe(Math.round(size.height * 0.55));
+  for (const { px } of await textSizes(panel.locator('.dialogue-line'))) expect(px).toBeGreaterThanOrEqual(14);
+  expect(parseFloat(await field.evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+  for (const { name, height } of await boxes(panel.locator('.dialogue-options button, textarea')))
+    expect(height, name).toBeGreaterThanOrEqual(44);
+  await expect
+    .poll(async () => {
+      const box = await field.boundingBox();
+      const height = await page.evaluate(() => innerHeight);
+      return box !== null && box.y >= 0 && box.y + box.height <= height;
+    }, 'the reply box is on screen')
+    .toBe(true);
+  await page.screenshot({ path: test.info().outputPath('keyboard-up.png') });
+});
+
+test('Walking with a tap', async ({ page }) => {
+  // Requirement: Click to walk. A tap on the floor walks the character there.
+  await turn(page, 'sideways');
+  await arrive(page);
+  const spot = { x: 600, y: 585 };
+  await tapScene(page, spot);
+  await expect
+    .poll(async () => {
+      const at = await playerPosition(page);
+      return at && Math.hypot(at.x - spot.x, at.y - spot.y);
+    })
+    .toBeLessThan(24);
+});
+
+test('Running on a touch screen', async ({ page }) => {
+  // Requirement: Click to walk, "Running". Two taps on the same spot within 300 ms run there.
+  const clips: string[] = [];
+  await page.exposeFunction('played', (clip: string) => clips.push(clip));
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      const clip = document.querySelector('#game')?.getAttribute('data-player-animation');
+      if (clip) (window as unknown as { played: (c: string) => void }).played(clip);
+    }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-player-animation'] });
+  });
+  await turn(page, 'sideways');
+  await arrive(page);
+  const spot = await onPage(page, { x: 200, y: 580 });
+  // Both taps in one go, in the page: under CI's software WebGL each tap sent from the test
+  // waits for a drawn frame, hundreds of ms, and a real double tap is quicker than that.
+  await page.locator('#game canvas').evaluate((canvas, at) => {
+    for (const type of ['pointerdown', 'pointerup', 'pointerdown', 'pointerup'])
+      canvas.dispatchEvent(
+        new PointerEvent(type, { pointerType: 'touch', isPrimary: true, bubbles: true, clientX: at.x, clientY: at.y }),
+      );
+  }, spot);
+  await expect.poll(() => clips).toContain('run');
+});
+
+test('Skipping with a tap', async ({ page }) => {
+  // Requirement: Skipping a line. A tap on the room while a line is up skips it, also in a
+  // click's exchange (a cutscene), and doesn't walk.
+  await turn(page, 'sideways');
+  await arrive(page);
+  // The map stand's one line, tapped away.
+  await tapHotspot(page, content.mapStand);
+  await expect(inventoryItem(page, content.mapItem)).toBeVisible();
+  await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
+  await tapScene(page, { x: 300, y: 590 });
+  await expect(game(page)).toHaveAttribute('data-say', '', { timeout: 1_500 });
+  // With the map, the cop's lines are an exchange, a cutscene.
+  await tapHotspot(page, content.cop);
+  await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 10_000 });
+  await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
+  const line = await game(page).getAttribute('data-say');
+  const at = await playerPosition(page);
+  // A line is up for 3 s at least: one gone well before that was skipped.
+  await tapScene(page, { x: 300, y: 590 });
+  await expect(game(page)).not.toHaveAttribute('data-say', line ?? '', { timeout: 1_500 });
+  await page.waitForTimeout(500);
+  expect(await playerPosition(page)).toEqual(at);
+});
+
+test('Naming a hotspot on a touch screen', async ({ page }) => {
+  // Requirement: Hotspots, "Hovering a hotspot". On a touch screen, a tapped hotspot is named
+  // while the character walks to it.
+  await turn(page, 'sideways');
+  await arrive(page);
+  await tapHotspot(page, /departures board/i);
+  await expect(game(page)).toHaveAttribute('data-hover', /departures board/i, { timeout: 1_000 });
+  await expect(page.locator('.ui-bar-name')).toHaveText(/departures board/i);
+});
+
+test('Held sideways: drawn at no more than twice the screen size', async ({ page }) => {
+  // Requirement: Playing on a phone. The canvas draws at most 2 pixels per CSS pixel each way.
+  await turn(page, 'sideways');
+  await arrive(page);
+  const drawn = await page.locator('#game canvas').evaluate((c: HTMLCanvasElement) => ({
+    dpr: devicePixelRatio,
+    width: c.width,
+    height: c.height,
+    cssWidth: c.clientWidth,
+    cssHeight: c.clientHeight,
+  }));
+  expect(drawn.dpr).toBe(3);
+  expect(drawn.width).toBeLessThanOrEqual(2 * drawn.cssWidth);
+  expect(drawn.height).toBeLessThanOrEqual(2 * drawn.cssHeight);
+});
+
+test('The title screen held sideways', async ({ page }) => {
+  // Requirement: Playing on a phone. New game and Continue both show without scrolling.
+  await seedSave(page, { room: content.coachStation, act: '1', goals: [], stats: content.newStats });
+  await turn(page, 'sideways');
+  await page.goto('/');
+  const size = page.viewportSize();
+  if (!size) throw new Error('no viewport');
+  for (const name of ['Continue', 'New game']) {
+    const button = page.getByRole('button', { name });
+    await expect(button).toBeVisible();
+    const box = await button.boundingBox();
+    if (!box) throw new Error(`no ${name}`);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height, name).toBeLessThanOrEqual(size.height);
+    expect(box.x + box.width, name).toBeLessThanOrEqual(size.width);
+  }
+  await page.screenshot({ path: test.info().outputPath('title-sideways.png') });
+});
