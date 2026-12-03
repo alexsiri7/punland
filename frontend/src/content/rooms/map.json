@@ -32,10 +32,10 @@
   "hotspots": [
     {
       "id": "coach-station",
-      "name": "Map pin",
+      "name": "Coach station",
       "verb": "Go to",
       "target": {
-        "entity": "map-pin",
+        "entity": "pin-coach-station",
         "at": {
           "x": -2.18,
           "z": -1.15
@@ -58,10 +58,10 @@
     },
     {
       "id": "pub",
-      "name": "Map pin",
+      "name": "The Three Crows",
       "verb": "Go to",
       "target": {
-        "entity": "map-pin",
+        "entity": "pin-pub",
         "at": {
           "x": -0.59,
           "z": -2.51
@@ -89,10 +89,10 @@
     },
     {
       "id": "high-street",
-      "name": "Map pin",
+      "name": "High Street",
       "verb": "Go to",
       "target": {
-        "entity": "map-pin",
+        "entity": "pin-high-street",
         "at": {
           "x": 1.49,
           "z": -1.65
@@ -120,10 +120,10 @@
     },
     {
       "id": "mayors-office",
-      "name": "Map pin",
+      "name": "Mayor's office",
       "verb": "Go to",
       "target": {
-        "entity": "map-pin",
+        "entity": "pin-mayors-office",
         "at": {
           "x": 3.18,
           "z": -2.83
