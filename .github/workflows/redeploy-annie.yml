@@ -1,0 +1,45 @@
+name: Redeploy Annie
+
+# Annie (alexsiri7/word-coach-annie) runs this repo's content validator, frontend/src/content/
+# validate.ts and manifest.ts with the content/ and domain/ files they import, fetched from main
+# when Annie is built (its scripts/punland-validator.mjs). So that the deployed Annie refuses
+# what the game refuses, a change to those files on main dispatches Annie's "Redeploy for
+# Punland's validator" workflow (punland-redeploy.yml), which checks Annie against the new
+# validator, rebuilds its staging and promotes it to production.
+#
+# It needs ANNIE_DEPLOY_TOKEN: a fine-grained token with access to alexsiri7/word-coach-annie
+# only and the single permission Actions: read and write (enough to start a workflow there,
+# nothing else). Without it the job does nothing but say so.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/src/content/**/*.ts"
+      - "frontend/src/domain/**/*.ts"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: redeploy-annie
+  cancel-in-progress: true
+
+jobs:
+  dispatch:
+    name: dispatch
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.ANNIE_DEPLOY_TOKEN }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Dispatch Annie's redeploy
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::ANNIE_DEPLOY_TOKEN is not set, so Annie is not redeployed for this validator change"
+            exit 0
+          fi
+          gh workflow run punland-redeploy.yml --repo alexsiri7/word-coach-annie --ref main -f punland_sha="$SHA"
+          echo "Dispatched Annie's redeploy for ${SHA:0:7}"
