@@ -42,7 +42,16 @@ export const test = base.extend<{ problems: string[]; signedIn: boolean }>({
         route.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"ok"}' }),
       );
       if (signedIn) {
-        await page.addInitScript(([key, session]) => localStorage.setItem(key, session), [SESSION_KEY, JSON.stringify(E2E_SESSION)] as const);
+        await page.addInitScript(
+          ([key, session]) => {
+            try {
+              localStorage.setItem(key, session);
+            } catch {
+              // A document with no storage (an opaque origin): nothing to sign in there.
+            }
+          },
+          [SESSION_KEY, JSON.stringify(E2E_SESSION)] as const,
+        );
       }
       await use(problems);
       expect(problems, 'page errors, console errors or CSP violations').toEqual([]);
