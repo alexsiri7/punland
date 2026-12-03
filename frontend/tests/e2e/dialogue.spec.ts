@@ -9,6 +9,7 @@ import {
   game,
   goal,
   inventoryItem,
+  skipCrowsExplaining,
   startOutsidePub,
   stubDialogue,
   type DialogueTurn,
@@ -100,7 +101,8 @@ test('Reaching the goal', async ({ page }) => {
     body.reply ? reply('Fine. Start Friday.', { options: [], goal_reached: true, ended: true }) : reply(''),
   );
   await talkToBartender(page);
-  await expect(goal(page, content.livesHereGoal)).not.toBeChecked();
+  // Russell Caw's goal, hidden until the crows explain their conditions or the goal is reached.
+  await expect(goal(page, content.livesHereGoal)).toHaveCount(0);
   await conversation(page).getByRole('button', { name: OPTIONS[0] }).click();
   await expect(conversation(page)).toContainText('Fine. Start Friday.');
   await expect(goal(page, content.livesHereGoal)).toBeChecked();
@@ -114,7 +116,7 @@ test('Talking to the beetroot cop', async ({ page }) => {
   // the cat carries (backend/tests/test_dialogue.py has the brief).
   // The Arrival cutscene plus two waits on the coach station's sculpted model: a tight fit for
   // the default timeout on the CI runner's slower, shared CPU.
-  test.setTimeout(45_000);
+  test.setTimeout(120_000);
   const asked: unknown[] = [];
   await stubDialogue(page, (body) => {
     asked.push(body);
@@ -130,7 +132,7 @@ test('Talking to the beetroot cop', async ({ page }) => {
   // With an unmarked map, talking to him first has him mark it; then he talks.
   await clickHotspot(page, content.cop);
   await expect(game(page)).toHaveAttribute('data-say', /three crows/i, { timeout: 15_000 });
-  await expect(game(page)).toHaveAttribute('data-say', '', { timeout: 40_000 });
+  // His lines are paced like a cutscene: the next click skips them.
   await clickHotspot(page, content.cop);
   await expect(conversation(page)).toBeVisible();
   await expect.poll(() => asked).toHaveLength(2);
@@ -143,9 +145,9 @@ test('Talking to the beetroot cop', async ({ page }) => {
       state: {
         act: '1',
         carrying: ['broken-guitar'],
-        flags: { arrived: true },
+        flags: { arrived: true, coach: 'gone' },
         gathered: [],
-        goals: [],
+        goals: ['arrival'],
         picked_up: [],
         stats: { followers: 0, instruments: 1, musicians: 0, practice: 0 },
         visited: ['coach-station'],
@@ -160,9 +162,9 @@ test('Talking to the beetroot cop', async ({ page }) => {
       state: {
         act: '1',
         carrying: ['broken-guitar', 'map'],
-        flags: { arrived: true, 'crows-marked': true },
+        flags: { arrived: true, coach: 'gone', 'crows-marked': true },
         gathered: [],
-        goals: [],
+        goals: ['arrival'],
         picked_up: ['map'],
         stats: { followers: 0, instruments: 1, musicians: 0, practice: 0 },
         visited: ['coach-station'],
@@ -176,20 +178,23 @@ test('Talking to a crow', async ({ page }) => {
   // The close-up is drawn in software WebGL in CI: slower frames.
   test.slow();
   // Requirement: Act 1 conversations. Each of the three crows behind the bar is a character to
-  // talk to, and one of them is Sheryl Caw.
-  // Three full conversations in one test, the most of any test here: a tight fit for the default
-  // timeout on the CI runner's slower, shared CPU.
-  test.setTimeout(45_000);
+  // talk to, and one of them is Sheryl Caw. The first talk with any of them is a cutscene, the
+  // crow explaining the three conditions, before the conversation opens.
+  // Three full conversations and the crows' cutscene in one test, the most of any test here: a
+  // tight fit for the default timeout on the CI runner's slower, shared CPU.
+  test.setTimeout(180_000);
   const asked: string[] = [];
   await stubDialogue(page, (body) => {
     asked.push(body.character);
-    return reply('Caw.');
+    return reply('Caw?');
   });
   await startOutsidePub(page);
   await enterPub(page);
   for (const crow of [content.sherylCaw, content.secondCrow, content.thirdCrow]) {
     await clickHotspot(page, crow);
     await expect(conversation(page)).toHaveAccessibleName(crow);
+    if (crow === content.sherylCaw) await skipCrowsExplaining(page);
+    await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
     await conversation(page).getByRole('button', { name: 'Leave' }).click();
     await expect(conversation(page)).toBeHidden();
   }

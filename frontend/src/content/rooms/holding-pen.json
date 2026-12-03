@@ -164,6 +164,9 @@
             },
             {
               "say": "My first show. And my own song."
+            },
+            {
+              "reachGoal": "first-show"
             }
           ]
         },

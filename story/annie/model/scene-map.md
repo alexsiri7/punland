@@ -1,0 +1,3 @@
+# scene/map
+
+- **Type:** model

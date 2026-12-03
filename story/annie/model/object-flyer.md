@@ -1,0 +1,3 @@
+# object/flyer
+
+- **Type:** model

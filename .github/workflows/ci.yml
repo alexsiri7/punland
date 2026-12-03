@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,9 +15,8 @@ concurrency:
 
 jobs:
   frontend:
-    # Typecheck, unit tests (vitest), production build, then end-to-end tests
-    # (Playwright, headless Chromium) against dist/ served with the production
-    # _headers: fails on page errors, console errors or CSP violations.
+    # Typecheck, unit tests (vitest) and the production build. The end-to-end
+    # tests run in the e2e job, in shards.
     name: frontend
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -36,12 +36,39 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  e2e:
+    # End-to-end tests (Playwright, headless Chromium) against dist/ served with
+    # the production _headers: fails on page errors, console errors or CSP
+    # violations. Split in three shards, each on its own runner (one worker
+    # each: software WebGL starves parallel tests), to fit the time limit.
+    name: e2e (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             frontend/playwright-report/
             frontend/test-results/

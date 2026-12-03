@@ -101,18 +101,18 @@
     },
     {
       "id": "shop-owner",
-      "name": "Shop owner",
+      "name": "Mr P. Ano",
       "verb": "Talk to",
       "target": {
         "entity": "shop-owner",
         "at": {
           "x": 860,
-          "y": 535
+          "y": 488
         }
       },
       "walkTo": {
-        "x": 740,
-        "y": 565
+        "x": 850,
+        "y": 560
       },
       "interactions": [
         {

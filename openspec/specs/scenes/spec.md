@@ -14,7 +14,7 @@ The game SHALL show one room at a time, with the player character in it.
 - THEN the Arrival plays in the coach station: a coach arrives at a bay and leaves again
 - AND the cat says "Punland." and introduces himself by name
 - AND the beetroot cop tells him the music lot go to The Three Crows, the pub up the road, and to grab a map from the stand
-- AND the player then has control, in the coach station
+- AND the player then has control, in the coach station, by the cop
 
 ### Requirement: Click to walk
 The player character MUST walk to the point the player clicks on the floor of the room.

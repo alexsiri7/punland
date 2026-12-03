@@ -7,6 +7,7 @@ import {
   continueGame,
   game,
   goal,
+  goalNamed,
   hotspot,
   inventoryItem,
   newGame,
@@ -56,9 +57,10 @@ test('A use that works', async ({ page }) => {
     inventory: { items: ['broken-guitar', 'guitar'], pickedUp: [] },
   });
   await continueGame(page);
-  await expect(goal(page, /working guitar/i)).not.toBeChecked();
+  // Sheryl Caw's goal, hidden until she explains it or it is reached.
+  await expect(goal(page, goalNamed('working-guitar'))).toHaveCount(0);
   await useItemOn(page, content.guitar, content.sherylCaw);
-  await expect(goal(page, /working guitar/i)).toBeChecked();
+  await expect(goal(page, goalNamed('working-guitar'))).toBeChecked();
 });
 
 test('Using an item on another item', async ({ page }) => {
@@ -68,7 +70,8 @@ test('Using an item on another item', async ({ page }) => {
   await seedSave(page, { room: 'mayors-office', act: '1', goals: [], stats: content.newStats, flags });
   await continueGame(page);
   await clickHotspot(page, content.mayor);
-  await expect(inventoryItem(page, content.maneString)).toBeVisible();
+  // The Mayor's lines come one after another, then her gift.
+  await expect(inventoryItem(page, content.maneString)).toBeVisible({ timeout: 20_000 });
   await useItemOnItem(page, content.maneString, content.brokenGuitar);
   await expect(inventoryItem(page, content.guitar)).toBeVisible();
   await expect(inventoryItem(page, content.brokenGuitar)).toHaveCount(0);
@@ -77,6 +80,7 @@ test('Using an item on another item', async ({ page }) => {
 
 test('A use that does not work', async ({ page }) => {
   // Requirement: Using items. The game responds even when the use does nothing.
+  test.slow();
   await startOutsidePub(page);
   await useItemOn(page, content.brokenGuitar, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-say', /\S/);

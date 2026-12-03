@@ -180,7 +180,7 @@
       "kind": "character",
       "model3d": {
         "file": "models/characters/shop-owner.glb",
-        "placeholder": true,
+        "placeholder": false,
         "height": 1.4
       }
     },
@@ -189,7 +189,7 @@
       "kind": "scene",
       "model3d": {
         "file": "models/scenes/holding-pen.glb",
-        "placeholder": true
+        "placeholder": false
       }
     },
     {
@@ -197,7 +197,7 @@
       "kind": "scene",
       "model3d": {
         "file": "models/scenes/bathroom.glb",
-        "placeholder": true
+        "placeholder": false
       }
     }
   ]

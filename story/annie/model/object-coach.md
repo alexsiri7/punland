@@ -1,0 +1,3 @@
+# object/coach
+
+- **Type:** model

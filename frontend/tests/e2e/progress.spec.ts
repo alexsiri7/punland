@@ -11,6 +11,7 @@ import {
   enterPub,
   game,
   goal,
+  goalNamed,
   hotspot,
   inventory,
   inventoryItem,
@@ -20,6 +21,8 @@ import {
   type Save,
   seedSave,
   serveBundle,
+  skipCrowsExplaining,
+  skipLines,
   startOutsidePub,
   stats,
   stubDialogue,
@@ -138,14 +141,16 @@ test('Finishing an act', async ({ page }) => {
   // Requirement: Acts. Completing an act's goals starts the next act.
   // Requirement: Act 1: the first show, scenario "The first show": when all three crows have
   // agreed, the cat plays his first show at The Three Crows' Holding Pen, and Act 2 starts.
+  test.slow();
   await seedSave(page, {
     room: 'pub',
     act: '1',
-    goals: ['own-song', 'lives-here'],
+    goals: content.act1Goals,
+    addedGoals: content.act1Added,
     stats: STATS,
     inventory: { items: ['guitar', 'own-song'], pickedUp: [] },
     // The dog has already sung first: the Holding Pen's cutscene, which plays on walking in, is over.
-    flags: { 'dog-sang-first': true },
+    flags: { 'dog-sang-first': true, 'crows-explained': true },
   });
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-act', '1');
@@ -153,18 +158,37 @@ test('Finishing an act', async ({ page }) => {
   await useItemOn(page, content.guitar, content.sherylCaw);
   await expect(game(page)).toHaveAttribute('data-scene', 'holding-pen', { timeout: 15_000 });
   await useItemOn(page, content.ownSong, /^stage$/i);
+  await expect(game(page)).toHaveAttribute('data-say', /my first show/i, { timeout: 40_000 });
   await expect(game(page)).toHaveAttribute('data-act', '2');
 });
 
 test("Act 1's goals", async ({ page }) => {
-  // Requirement: Act 1: the first show. Act 1 shows a goal per crow's condition, and the first
-  // show itself, and no open mic or late slot goal.
+  // Requirement: Act 1: the first show. After the Arrival, Act 1 shows the arrival, reached, and
+  // becoming a star by going to The Three Crows. Walking in adds getting a slot to play there,
+  // and talking to a crow the first time adds a goal per crow, each over its condition. There is
+  // no open mic or late slot goal.
+  test.slow();
   await arrive(page);
   const goals = page.getByRole('list', { name: 'Goals' }).getByRole('checkbox');
+  await expect(goal(page, goalNamed('arrival'))).toBeChecked();
+  for (const id of ['become-star', 'go-crows', 'first-show']) await expect(goal(page, goalNamed(id))).not.toBeChecked();
   await expect(goals).toHaveCount(4);
-  for (const name of [/working guitar/i, /song of my own/i, /live here/i, /first show/i]) {
-    await expect(goal(page, name)).not.toBeChecked();
+
+  await stubDialogue(page, () => ({ line: 'Caw?', options: [], goal_reached: false, ended: false }));
+  await toOutsidePub(page);
+  await enterPub(page);
+  await expect(goal(page, goalNamed('go-crows'))).toBeChecked();
+  await expect(goal(page, goalNamed('play-crows'))).not.toBeChecked();
+  await expect(goals).toHaveCount(6);
+  await clickHotspot(page, content.sherylCaw);
+  await skipCrowsExplaining(page);
+  await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
+  await expect(goal(page, goalNamed('meet-crows'))).toBeChecked();
+  const conditions = ['fix-guitar', 'working-guitar', 'own-song', 'lives-here'];
+  for (const id of ['convince-sheryl', 'convince-edgar', 'convince-russell', ...conditions]) {
+    await expect(goal(page, goalNamed(id))).not.toBeChecked();
   }
+  await expect(goals).toHaveCount(13);
   await expect(goal(page, /late slot|open mic/i)).toHaveCount(0);
 });
 
@@ -172,7 +196,7 @@ test('A working guitar', async ({ page }) => {
   // Requirement: Act 1: the first show. The dog buys the last string at the music shop; the
   // Mayor gives the cat a string from her mane, which mends the broken guitar; shown the
   // working guitar, the first crow agrees.
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   // The bartender's lead to the Mayor (needing Russell Caw met first) and the three crows'
   // leave to go back out the pub door are prerequisites of their own puzzles, not this one.
   await seedSave(page, {
@@ -202,43 +226,63 @@ test('A working guitar', async ({ page }) => {
   await clickHotspot(page, content.toMayor);
   await expect(game(page)).toHaveAttribute('data-scene', 'mayors-office');
   await clickHotspot(page, content.mayor);
-  await expect(inventoryItem(page, content.maneString)).toBeVisible();
+  // The Mayor's lines come one after another, then her gift.
+  await expect(inventoryItem(page, content.maneString)).toBeVisible({ timeout: 20_000 });
   await useItemOnItem(page, content.maneString, content.brokenGuitar);
   await expect(inventoryItem(page, content.guitar)).toBeVisible();
+  await expect(goal(page, goalNamed('fix-guitar'))).toBeChecked();
+  await expect(goal(page, goalNamed('working-guitar'))).not.toBeChecked();
   await clickHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
   await clickHotspot(page, content.backToPub);
   await expect(game(page)).toHaveAttribute('data-scene', content.opening);
   await enterPub(page);
   await useItemOn(page, content.guitar, content.sherylCaw);
-  await expect(goal(page, /working guitar/i)).toBeChecked();
+  // Both of Sheryl Caw's conditions are met: her goal is reached, folding them away.
+  await expect(goal(page, goalNamed('convince-sheryl'))).toBeChecked({ timeout: 15_000 });
 });
 
 test('A song of his own', async ({ page }) => {
   // Requirement: Act 1: the first show. The Song Master teaches the cat his song and gives him
   // a copy; playing it to Edgar Allan Caw as the cat's own wins the second crow's goal.
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
+  // Every room shown, recorded in the page as it changes: the lesson's cutscene passes through
+  // the dream without waiting for the test.
+  await page.addInitScript(() => {
+    const scenes: string[] = [];
+    (window as unknown as { scenes: string[] }).scenes = scenes;
+    new MutationObserver(() => {
+      const scene = document.getElementById('game')?.getAttribute('data-scene');
+      if (scene && scenes[scenes.length - 1] !== scene) scenes.push(scene);
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-scene'] });
+  });
   await startOutsidePub(page);
   await toHighStreet(page);
-  await expect(hotspot(page, content.flatDoor)).toHaveCount(0);
+  // His door is locked until he invites the cat up.
+  await clickHotspot(page, content.flatDoor);
+  await expect(game(page)).toHaveAttribute('data-say', content.flatDoorLocked);
+  await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
   await clickHotspot(page, content.lessonFlyer);
   await expect(inventoryItem(page, content.lessonFlyer)).toBeVisible();
   await clickHotspot(page, content.intercom);
   await expect(game(page)).toHaveAttribute('data-say', /come on up/i);
   await clickHotspot(page, content.flatDoor);
   await expect(game(page)).toHaveAttribute('data-scene', 'flat');
-  await clickHotspot(page, content.songMaster);
-  // The lesson is a cutscene: the Song Master's lines come one after another.
-  await expect(game(page)).toHaveAttribute('data-say', /I came to the city/, { timeout: 30_000 });
+  // The lesson is a cutscene that plays on walking in, and goes on in the dream, where the Song
+  // Master sings his song; back in the flat he gives the cat a copy and sees him out.
+  await skipLines(page);
+  await expect(game(page)).toHaveAttribute('data-scene', content.highStreet, { timeout: 30_000 });
+  expect(await page.evaluate(() => (window as unknown as { scenes: string[] }).scenes)).toEqual(
+    expect.arrayContaining(['flat', 'dream']),
+  );
+  await expect(inventoryItem(page, content.masterSong)).toBeVisible();
 
-  await clickHotspot(page, content.pubDoor);
-  await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
   await clickHotspot(page, content.backToPub);
   await expect(game(page)).toHaveAttribute('data-scene', content.opening);
   await enterPub(page);
-  await expect(inventoryItem(page, content.masterSong)).toBeVisible();
   await useItemOn(page, content.masterSong, content.secondCrow);
-  await expect(goal(page, /song of my own/i)).toBeChecked();
+  // Edgar Allan Caw's one condition is met: his goal is reached, folding it away.
+  await expect(goal(page, goalNamed('convince-edgar'))).toBeChecked({ timeout: 15_000 });
 });
 
 test('Someone who lives here', async ({ page }) => {
@@ -246,7 +290,16 @@ test('Someone who lives here', async ({ page }) => {
   // bartender's conversation reaches its goal: she gets him a kitchen job, and he agrees.
   // The Mayor's lead is already given, so talking to Russell doesn't sidetrack the bartender
   // into pointing the cat at her instead of talking.
-  await seedSave(page, { room: 'pub', act: '1', goals: [], stats: STATS, flags: { 'mayor-lead': true } });
+  // The crows have explained their conditions, so Russell's goal shows, and talking to him opens
+  // his conversation.
+  await seedSave(page, {
+    room: 'pub',
+    act: '1',
+    goals: ['arrival', 'go-crows', 'meet-crows'],
+    addedGoals: content.act1Added,
+    stats: STATS,
+    flags: { 'mayor-lead': true, 'crows-explained': true },
+  });
   await continueGame(page);
   await stubDialogue(page, (body) => {
     const bartender = body.character === 'bartender';
@@ -284,6 +337,7 @@ test('Reaching the last act', async ({ page }) => {
 });
 
 test('A goal tree that grows', async ({ page }) => {
+  test.slow(); // each look's line is skipped before the next click
   // Requirement: The goals panel. Hidden goals show only once added, as an indented tree under
   // their parent; reaching a parent's last child reaches the parent, which folds into one ticked
   // line, and the chain is announced once, by its highest goal.

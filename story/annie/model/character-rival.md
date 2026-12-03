@@ -1,0 +1,3 @@
+# character/rival
+
+- **Type:** model

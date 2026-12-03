@@ -38,6 +38,7 @@ test('Opening scene in 3D', async ({ page }) => {
 });
 
 test('Replacing a placeholder', async ({ page }) => {
+  test.slow(); // walking up the road to the pub takes the cop's lines first
   // Requirement: Placeholder models. A placeholder replaced by a model that follows the contract
   // shows the new model, with no code or content change, and hotspots and exits still work.
   let replaced = false;
@@ -55,6 +56,7 @@ test('Replacing a placeholder', async ({ page }) => {
 });
 
 test('Hovering a model', async ({ page }) => {
+  test.slow(); // walking up the road to the pub takes the cop's lines first
   // Requirement: Picking in 3D. The pointer over an entity's model or hit area hovers its hotspot.
   await startOutsidePub(page);
   await pointAtHotspot(page, content.pubDoor);
