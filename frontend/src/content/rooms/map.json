@@ -114,7 +114,7 @@
       ],
       "presentWhen": [
         {
-          "flag": "talked-sheryl-caw"
+          "visited": "opening"
         }
       ]
     },

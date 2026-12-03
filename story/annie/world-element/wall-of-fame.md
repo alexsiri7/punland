@@ -2,8 +2,13 @@
 
 - **Type:** world element
 
-Wall in the pub with photos of famous acts that played there, as visual puns: 
-- the Rolling Stones (a pile of rocks), 
-- the Beetles (beetles with 60s haircuts), 
-- Tuna and Pike Turner (two fish), 
-- Katty Purry (a cat).
+Wall in the pub with photos of famous acts that played there, as visual puns. Every band is made of animals or vegetables, like Punland's cast:
+- the Rolling Stoats (four stoats tumbling down a hill, still playing), 
+- the Beetles (beetles with 60s mop-top haircuts, on an upturned flowerpot), 
+- the Romaines (a punk band of romaine lettuces in leather jackets), 
+- Katty Purry (a pop-star cat, distracted by a laser dot).
+Looking at the wall zooms in on the photos one by one, panning across each.
+
+## Notes
+
+2026-12-03: the owner asked for funnier, higher-quality band pictures that zoom in when clicked, and for every band to be animals or vegetables. The Rolling Stones (rocks) became the Rolling Stoats; Tuna and Pike Turner became the Romaines. The pictures are in the game repo, frontend/public/pictures/pub/.
