@@ -85,8 +85,10 @@ The domain is plain, serialisable data: no classes with hidden state, no engine 
 // appears through the room's fixed cam_main, written {x, y}; the renderer maps it to the floor by
 // raycasting from cam_main (section 7). Every point of a room is in its floor's units, and an
 // exit's `at` in the units of the room it leads to (content/validate.ts). The rules walk a room
-// in its units (rules SPEEDS: metres or scene px per second), saves write each point as its
-// room's content does, and a point saved in the other form is not resumed (the room's start).
+// in metres in the scene pixels of the camera every room is built with (domain/walkspace.ts, a
+// projective map of the ground), so the pace on screen and the ways round things stay as they
+// were in pixels. Saves write each point as its room's content does, and a point saved in the
+// other form is not resumed (the room's start).
 // Either way lines on the floor stay straight. The floor may have dents: the player walks round them by their
 // corners (domain/geometry.ts walkPath, the shortest way through the floor's concave corners),
 // and round the footprints of the characters and props standing on it (see "Walking round

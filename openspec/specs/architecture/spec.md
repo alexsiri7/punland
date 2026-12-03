@@ -66,7 +66,7 @@ A room's floor points SHALL be metres on its scene's ground plane, written `{x, 
 
 #### Scenario: A room in metres
 - WHEN a room's file writes its floor points `{x, z}`
-- THEN the player walks it in metres, and each model stands on the ground where its point says
+- THEN each model stands on the ground where its point says, and the player walks it at the pace on screen it had in scene pixels
 
 #### Scenario: Mixed forms in one room
 - WHEN a room in metres has a point written `{x, y}`

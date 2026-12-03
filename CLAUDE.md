@@ -59,7 +59,8 @@ frontend/
   src/domain/           pure model: floor geometry (FloorPoint in a room's FloorUnits, metres or scene pixels, #233; walking round a floor's dents), content types (content.ts),
                         GameState and newGame (state.ts), Command and GameEvent (commands.ts), SaveGame with toSave/fromSave
                         (save.ts), inventory/journey save state, DialogueTurn (dialogue.ts); index.ts exports it all
-  src/rules/            pure rules: apply(content, state, command) -> {state, events}, running interactions; isPresent
+  src/rules/            pure rules: apply(content, state, command) -> {state, events}, running interactions; isPresent;
+                        a room in metres is walked in domain/walkspace.ts (the rooms' camera's scene pixels, #233)
   src/content/          content data: rooms/<room>.json, items.json, worlds.json, characters.json (with each
                         character's onGoal: what a conversation reaching its goal does), objects.json, stats.json
                         (career stats), acts.json (acts, their goals and which act comes next), protagonist.ts;

@@ -52,5 +52,6 @@ export {
 } from './geometry';
 export type { InventoryState } from './inventory';
 export type { JourneyState, Place } from './journey';
+export { type WalkSpace, walkSpace } from './walkspace';
 export { fromSave, isSaveFor, isSaveGame, type SaveGame, type SavedPoint, toSave, type UnstampedSave } from './save';
 export { type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';

@@ -71,21 +71,14 @@ export const FOOTPRINT_RADIUS = 0.4;
 
 /**
  * The floor under a placed character or prop that the player walks round: an octagon on an
- * ellipse round where it stands, `FOOTPRINT_RADIUS` across each way on the 3D floor: in metres, a
- * circle; in scene pixels (below) every
- * room's `cam_main` stands the same way over the front of its floor (art/blender/lib/scene.py,
+ * ellipse round where it stands, `FOOTPRINT_RADIUS` across each way on the 3D floor, in scene
+ * pixels (a room in metres is walked in them too, domain/walkspace.ts). Every room's `cam_main`
+ * stands the same way over the front of its floor (art/blender/lib/scene.py,
  * `Lens`), so a metre of floor spans about 124 scene px across at row 480 and 176 at row 612,
  * and a quarter to a third of that from front to back: the footprint is wide and shallow, and
  * grows towards the camera. Its corners run the same way round as every footprint's.
  */
-export function footprint(at: FloorPoint, units: FloorUnits = 'scene'): FloorPoint[] {
-  // In metres the footprint is what it is on the floor: a circle, as an octagon.
-  if (units === 'metres') {
-    return Array.from({ length: 8 }, (_, i) => {
-      const turn = (i * Math.PI) / 4;
-      return { x: at.x + FOOTPRINT_RADIUS * Math.cos(turn), y: at.y + FOOTPRINT_RADIUS * Math.sin(turn) };
-    });
-  }
+export function footprint(at: FloorPoint): FloorPoint[] {
   const metre = 124 + ((at.y - 480) * (176 - 124)) / (612 - 480);
   const across = FOOTPRINT_RADIUS * metre;
   const deep = (across * metre) / 580;

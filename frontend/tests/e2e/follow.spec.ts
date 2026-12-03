@@ -44,21 +44,17 @@ function longStreetUrl(): string {
   return `/#draft=${packed}`;
 }
 
-/** Walks to a point of the room's scene and waits until the cat stands still. */
+/** Walks to a point of the room's scene and waits until the cat has got there and stands still. */
 async function walkTo(page: Page, at: { x: number; y: number }): Promise<void> {
+  const from = await game(page).getAttribute('data-player');
   await clickScene(page, at);
-  let last = '';
-  await expect
-    .poll(async () => {
-      const now = (await game(page).getAttribute('data-player')) ?? '';
-      const still = now === last;
-      last = now;
-      return still;
-    }, { intervals: [400] })
-    .toBe(true);
+  // Moving first (a click at the floor's edge it already stands at leaves it where it is), then idle.
+  await expect.poll(() => game(page).getAttribute('data-player'), { timeout: 5_000 }).not.toBe(from).catch(() => {});
+  await expect(game(page)).toHaveAttribute('data-player-animation', 'idle', { timeout: 30_000 });
 }
 
 test('Walking along a room bigger than the view', async ({ page }) => {
+  test.slow(); // a dozen walks along the street, on CI's software-drawn frames
   await page.goto(longStreetUrl());
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
   await expect.poll(() => playerPosition(page)).not.toBeNull();
@@ -67,6 +63,9 @@ test('Walking along a room bigger than the view', async ({ page }) => {
   const flyer = hotspot(page, content.lessonFlyer);
   await expect.poll(() => flyer.boundingBox()).not.toBeNull();
   const before = (await flyer.boundingBox())!;
+  const shop = hotspot(page, content.musicShop);
+  await expect.poll(() => shop.boundingBox()).not.toBeNull();
+  const shopBefore = (await shop.boundingBox())!;
   await page.screenshot({ path: test.info().outputPath('long-street-start.png') });
 
   // Walking right along the street: the view pans after the cat, and the flyer's button with it.
@@ -81,9 +80,10 @@ test('Walking along a room bigger than the view', async ({ page }) => {
   await walkTo(page, { x: 1270, y: 600 });
   expect((await playerPosition(page))!.x).toBeGreaterThan(9.5);
 
-  // And back: the view comes back with the cat, and the flyer with it.
-  for (let i = 0; i < 6 && (await playerPosition(page))!.x > 2; i++) await walkTo(page, { x: 40, y: 600 });
-  expect((await playerPosition(page))!.x).toBeLessThanOrEqual(2);
-  await expect.poll(() => flyer.boundingBox()).not.toBeNull();
+  // And back: walking left a few metres at a time, the view comes back with the cat, and the
+  // music shop's button with it, near where it was at the start.
+  for (let i = 0; i < 10 && (await playerPosition(page))!.x > 0; i++) await walkTo(page, { x: 200, y: 600 });
+  expect((await playerPosition(page))!.x).toBeLessThanOrEqual(0);
+  await expect.poll(async () => Math.abs(((await shop.boundingBox())?.x ?? -9999) - shopBefore.x)).toBeLessThan(500);
   await page.screenshot({ path: test.info().outputPath('long-street-back.png') });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readContent } from '../../src/content';
-import { fromSave, newGame, toSave } from '../../src/domain';
-import { apply, SPEEDS } from '../../src/rules';
+import { fromSave, newGame, toSave, walkSpace } from '../../src/domain';
+import { apply, WALK_SPEED } from '../../src/rules';
 import { files } from './fixtures/content';
 
 // Floor points in metres (issue #233; architecture spec, "Floor points in metres"): a room's file
@@ -92,17 +92,35 @@ describe('a room in metres', () => {
   });
 });
 
+describe('the walk space of a room in metres', () => {
+  it("is the scene as the rooms' camera sees the floor: its front centre at the middle of row 612, there and back", () => {
+    const space = walkSpace('metres');
+    const origin = space.to({ x: 0, y: 0 });
+    expect(origin.x).toBeCloseTo(640);
+    expect(origin.y).toBeCloseTo(612);
+    for (const p of [{ x: 2.5, y: -1.2 }, { x: -6, y: -0.3 }, { x: 1, y: -30 }]) {
+      const back = space.from(space.to(p));
+      expect(back.x).toBeCloseTo(p.x);
+      expect(back.y).toBeCloseTo(p.y);
+    }
+    expect(walkSpace('scene').to({ x: 3, y: 4 })).toEqual({ x: 3, y: 4 });
+  });
+});
+
 describe('the rules in a room in metres', () => {
   const content = withRooms(['street', 'pub']).content!;
 
-  it('walks at metres per second', () => {
+  it('walks at the pace it would in scene pixels, as the camera sees the floor', () => {
+    const space = walkSpace('metres');
     let { state } = apply(content, newGame(content), { type: 'walk', to: { x: 0.1, y: -0.5 } });
+    const from = space.to(state.at);
     state = apply(content, state, { type: 'tick', dtMs: 250 }).state;
-    expect(state.at.x).toBeCloseTo(1 - SPEEDS.metres.walk / 4);
+    const to = space.to(state.at);
+    expect(Math.hypot(to.x - from.x, to.y - from.y)).toBeCloseTo(WALK_SPEED / 4);
     expect(state.at.y).toBeCloseTo(-0.5);
   });
 
-  it('walks round what stands on the floor, a footprint some 0.4 m round it', () => {
+  it('walks round what stands on the floor, its footprint as it is drawn', () => {
     // The flyer stands at (2, -0.8): a straight walk past it at z -0.8 bends round it.
     let { state } = apply(content, { ...newGame(content), at: { x: 1, y: -0.8 } }, { type: 'walk', to: { x: 3, y: -0.8 } });
     let nearest = Infinity;
@@ -110,7 +128,7 @@ describe('the rules in a room in metres', () => {
       state = apply(content, state, { type: 'tick', dtMs: 50 }).state;
       nearest = Math.min(nearest, Math.hypot(state.at.x - 2, state.at.y + 0.8));
     }
-    expect(nearest).toBeGreaterThan(0.35);
+    expect(nearest).toBeGreaterThan(0.25);
     expect(state.at.x).toBeCloseTo(3);
   });
 });
