@@ -137,7 +137,130 @@
     {
       "id": "sheryl-caw",
       "name": "Sheryl Caw",
-      "model": "character/crow"
+      "model": "character/crow",
+      "playerObjective": "get a slot to play on your stage at The Three Crows",
+      "briefs": [
+        {
+          "when": [
+            {
+              "has": "broken-guitar"
+            },
+            {
+              "not": {
+                "shown": "fix-guitar"
+              }
+            }
+          ],
+          "text": "You have not seen the cat's guitar yet. When he asks to play, first ask whether he even has an instrument; when he says he has a guitar, ask him to show it to you. Never judge a guitar you have not seen."
+        },
+        {
+          "when": [
+            {
+              "has": "broken-guitar"
+            },
+            {
+              "shown": "fix-guitar"
+            }
+          ],
+          "text": "You have seen the cat's guitar: it is broken, strings snapped and hanging loose. You told him to come back with a properly fixed one. Nothing he says changes that until he shows you a guitar that plays."
+        },
+        {
+          "when": [
+            {
+              "has": "guitar"
+            },
+            {
+              "not": {
+                "goal": "working-guitar"
+              }
+            }
+          ],
+          "text": "Last time the cat's guitar was broken. If he says he has fixed it, make him show it to you, and inspect it closely before you agree to anything. Once he has shown you a guitar that plays, you agree that he may play your stage."
+        },
+        {
+          "when": [
+            {
+              "goal": "working-guitar"
+            }
+          ],
+          "text": "You have already agreed: the cat's guitar works and he may play your stage, once the other two crows agree too."
+        }
+      ],
+      "triggers": [
+        {
+          "id": "saw-broken-guitar",
+          "condition": "the cat has asked to play your stage, and has actually shown you his guitar (not just mentioned it), and you have seen that it is broken",
+          "when": [
+            {
+              "has": "broken-guitar"
+            },
+            {
+              "not": {
+                "shown": "fix-guitar"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "addGoal": "fix-guitar"
+                }
+              ]
+            }
+          ],
+          "line": "This guitar is broken! Come back when you have a properly fixed one.",
+          "useItem": "broken-guitar"
+        },
+        {
+          "id": "saw-working-guitar",
+          "condition": "the cat has asked to play your stage, and has actually shown you his guitar (not just said it is fixed), and you have inspected it and it plays",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "has": "guitar"
+            },
+            {
+              "not": {
+                "goal": "working-guitar"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "when": [
+                {
+                  "goal": "own-song"
+                },
+                {
+                  "goal": "lives-here"
+                }
+              ],
+              "effects": [
+                {
+                  "reachGoal": "working-guitar"
+                },
+                {
+                  "addGoal": "first-show"
+                },
+                {
+                  "say": "All three crows agree. My first show, at The Three Crows!"
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "reachGoal": "working-guitar"
+                }
+              ]
+            }
+          ],
+          "line": "A guitar that works. Caw! I agree: you can play."
+        }
+      ]
     },
     {
       "id": "second-crow",
