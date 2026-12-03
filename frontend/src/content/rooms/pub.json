@@ -160,6 +160,9 @@
               "reachGoal": "lives-here"
             },
             {
+              "addGoal": "first-show"
+            },
+            {
               "say": "All three crows agree. My first show, at The Three Crows!"
             },
             {
@@ -381,6 +384,9 @@
               "reachGoal": "working-guitar"
             },
             {
+              "addGoal": "first-show"
+            },
+            {
               "say": "All three crows agree. My first show, at The Three Crows!"
             },
             {
@@ -530,6 +536,9 @@
             },
             {
               "reachGoal": "own-song"
+            },
+            {
+              "addGoal": "first-show"
             },
             {
               "say": "All three crows agree. My first show, at The Three Crows!"

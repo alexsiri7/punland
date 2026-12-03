@@ -113,7 +113,8 @@
             },
             {
               "id": "first-show",
-              "name": "Play my first show"
+              "name": "Play my first show",
+              "hidden": true
             }
           ]
         }
