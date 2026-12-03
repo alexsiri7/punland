@@ -20,10 +20,17 @@ const REACH = 40;
 /** The share of rays that may pass the set: through a window, where the evening sky shows. */
 const THROUGH_WINDOWS = 0.03;
 
+/** A floor point as content writes it: `{x, z}` in metres or `{x, y}` in scene pixels. */
+type Written = { x: number; y: number } | { x: number; z: number };
+
 interface RoomContent {
   model: ModelId;
-  hotspots: { id: string; walkTo: { x: number; y: number }; target: { entity?: string; at?: { x: number; y: number } } }[];
+  start: Written;
+  hotspots: { id: string; walkTo: Written; target: { entity?: string; at?: Written } }[];
 }
+
+/** A written floor point as the renderer takes it. */
+const floor = (p: Written) => ('z' in p ? { x: p.x, y: p.z } : { x: p.x, y: p.y });
 
 const rooms = import.meta.glob<RoomContent>('/src/content/rooms/*.json', { eager: true, import: 'default' });
 const files = Object.fromEntries(registry.models.map((m) => [m.id, m.model3d.file]));
@@ -66,8 +73,9 @@ describe('a closed set', () => {
           {
             room: id,
             model: content.model,
-            entities: [{ hotspot: hotspot.id, model: modelOf[hotspot.target.entity!]!, at: hotspot.target.at!, visible: true }],
-            player: { model: 'character/protagonist' as ModelId, at: hotspot.walkTo, visible: true },
+            units: 'z' in content.start ? 'metres' : 'scene',
+            entities: [{ hotspot: hotspot.id, model: modelOf[hotspot.target.entity!]!, at: floor(hotspot.target.at!), visible: true }],
+            player: { model: 'character/protagonist' as ModelId, at: floor(hotspot.walkTo), visible: true },
           },
           realModels,
         );

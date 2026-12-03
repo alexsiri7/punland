@@ -39,7 +39,7 @@ export interface Ui {
 export function mountUi(
   container: HTMLElement,
   session: Session,
-  renderer: Pick<Renderer, 'picksHotspots' | 'canvas' | 'onResize' | 'hotspotBounds' | 'anchor' | 'frame'>,
+  renderer: Pick<Renderer, 'picksHotspots' | 'canvas' | 'onResize' | 'hotspotBounds' | 'anchor' | 'frame' | 'panned'>,
   on: { hover(name: string): void; left(): void; ended?(): void },
   dialogue: DialogueBackend,
 ): Ui {
@@ -118,12 +118,12 @@ interface RoomControls {
  * and the world switcher. In the order a keyboard reaches them: the hotspots, then `inventory`,
  * then the worlds. A hotspot that comes into the room or leaves it gets or loses its button, and
  * the switcher is made again when a world unlocks. A hotspot's button follows it while a `move`
- * takes it somewhere. The hotspot under the pointer or focus goes to `on.hover`.
+ * takes it somewhere, and every button follows the room while the camera pans after the player. The hotspot under the pointer or focus goes to `on.hover`.
  */
 function createRoomControls(
   doc: Document,
   session: Session,
-  renderer: Pick<Renderer, 'hotspotBounds' | 'picksHotspots' | 'frame'>,
+  renderer: Pick<Renderer, 'hotspotBounds' | 'picksHotspots' | 'frame' | 'panned'>,
   room: Room,
   inventory: HTMLElement,
   on: { hover(h: Hotspot | null): void },
@@ -150,6 +150,8 @@ function createRoomControls(
   const moving = new Map<string, number>();
   // A move a frame's tick starts counts that frame here, not in the renderer: one more frame catches up.
   const unframe = renderer.frame((dtMs) => {
+    // A camera following the player moves every button with the room.
+    if (renderer.panned()) hotspots.placeAll();
     for (const [hotspot, left] of moving) {
       hotspots.place(hotspot);
       if (left <= 0) moving.delete(hotspot);

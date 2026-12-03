@@ -41,6 +41,7 @@ function room(): Promise<Room> {
     {
       room: 'street',
       model: 'scene/street',
+      units: 'scene',
       entities: [{ hotspot: 'cop', model: 'character/cop', at: { x: 900, y: 560 }, visible: true }],
       player: { model: 'character/protagonist', at: { x: 400, y: 560 }, visible: true },
     } as SceneView,

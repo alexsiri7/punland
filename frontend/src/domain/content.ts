@@ -1,4 +1,4 @@
-import type { FloorPoint } from './geometry';
+import type { FloorPoint, FloorUnits } from './geometry';
 
 /**
  * Ids of things that are in the content. Only the content validators (src/content/validate.ts)
@@ -292,6 +292,21 @@ export interface Hotspot {
   presentWhen?: Condition[];
 }
 
+/**
+ * A room bigger than one view (issue #233): the camera follows the player, panning from
+ * `cam_main` along the ground (its height, tilt and lens kept), with its position kept within
+ * `bounds`. Only a room in metres can follow.
+ */
+export interface RoomCamera {
+  follow: true;
+  /**
+   * Where the camera may go, in metres on the ground plane: its x between minX and maxX, and its
+   * z between minZ and maxZ (where `cam_main` stands when left out, so it pans only across).
+   * The floor's own width when left out.
+   */
+  bounds?: { minX: number; maxX: number; minZ?: number; maxZ?: number };
+}
+
 export interface Room {
   /** The world the room is in. */
   world: WorldId;
@@ -302,6 +317,14 @@ export interface Room {
   /** UI bar action line when nothing is hovered. */
   place: { verb: string; name: string };
   hint: string;
+  /**
+   * What the room's floor points are in, by how its file writes them: `{x, z}` in metres on the
+   * scene's ground plane, or `{x, y}` in the scene pixels of its `cam_main` (read while content
+   * moves to metres, issue #233). Every point of the room is in these, and so is an exit's `at` into it.
+   */
+  units: FloorUnits;
+  /** How the camera frames the room; the fixed `cam_main` when left out. */
+  camera?: RoomCamera;
   /** Where the player stands on arriving, unless the exit says otherwise. */
   start: FloorPoint;
   /** The floor, a polygon whose edges don't cross: the player walks in straight lines inside it, round its dents. */

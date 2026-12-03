@@ -28,6 +28,9 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
   return {
     room: state.room,
     model: current.model,
+    units: current.units,
+    ...(current.camera && { camera: current.camera }),
+    walkable: current.walkable,
     entities: current.hotspots.map((h): SceneEntity => {
       const { target } = h;
       const visible = session.isPresent(h);

@@ -5,7 +5,8 @@ import type { GameSession } from './session';
 
 /**
  * What the canvas shows, mirrored on #game for tests and the DOM (tests/e2e/play.ts):
- * data-scene (room id), data-world (its world), data-player ("x,y" in scene pixels),
+ * data-scene (room id), data-world (its world), data-player ("x,y": the floor point, in whole scene
+ * pixels, or in a room in metres "x,z" to the centimetre),
  * data-hover (the hotspot under the pointer), data-say (the line being said, by anyone, each
  * in turn as the speech line shows them; empty when silent), data-act (the act being played),
  * data-player-animation (the clip the player plays) and data-cue (on while a cutscene holds the
@@ -37,8 +38,14 @@ export function createMirror(container: HTMLElement, session: GameSession): View
   const lines = createLineQueue((line) => {
     data.say = line?.text ?? '';
   });
+  /** A floor point of the current room as the mirror writes it: whole pixels, or metres to the centimetre. */
+  const written = (at: FloorPoint) => {
+    const metres = session.content.rooms[session.state.room]?.units === 'metres';
+    const round = (n: number) => (metres ? String(Math.round(n * 100) / 100) : String(Math.round(n)));
+    return `${round(at.x)},${round(at.y)}`;
+  };
   const place = (at: FloorPoint) => {
-    data.player = `${Math.round(at.x)},${Math.round(at.y)}`;
+    data.player = written(at);
   };
   session.subscribe((event) => {
     if (event.type === 'moved') place(event.at);
@@ -53,7 +60,7 @@ export function createMirror(container: HTMLElement, session: GameSession): View
     const prefix = `${session.state.room}/`;
     data.moved = Object.entries(session.state.placed)
       .filter(([key]) => key.startsWith(prefix))
-      .map(([key, at]) => `${key.slice(prefix.length)}:${Math.round(at.x)},${Math.round(at.y)}`)
+      .map(([key, at]) => `${key.slice(prefix.length)}:${written(at)}`)
       .join(' ');
   };
   return {

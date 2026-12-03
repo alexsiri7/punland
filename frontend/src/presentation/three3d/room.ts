@@ -12,7 +12,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import type { FloorPoint, Rect } from '../../domain';
+import type { FloorPoint, FloorUnits, Rect, RoomCamera } from '../../domain';
 import type { AnimationName, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH } from '../theme';
 import { Actor } from './actor';
@@ -33,6 +33,15 @@ export const SWAY = 0.2;
  * in a boat"), so there is movement, but it is not dizzying.
  */
 export const DRIFT_MS = 1500;
+/** How quickly a following camera catches up with the player, in ms: the time constant it eases with. */
+export const FOLLOW_MS = 300;
+/**
+ * A following camera leaves the player alone while they are in the middle of the frame: within
+ * this share of the half-width each side of its centre at their distance (the middle 40%).
+ */
+export const DEAD_ZONE = 0.4;
+/** How far, in metres, the player's distance ahead of a camera following in depth may stray before it moves. */
+export const DEAD_DEPTH = 1;
 
 interface Pose {
   position: Vector3;
@@ -55,8 +64,15 @@ const pose = (camera: PerspectiveCamera): Pose => ({
 export class Room {
   readonly scene = new Scene();
   readonly sky = new Color(palette.duskBlue);
-  /** The room's own camera, `cam_main`: floor points are pixels as it sees them. */
+  /**
+   * The room's own camera, `cam_main`: in a room in scene pixels, floor points are pixels as it
+   * sees them. A following camera is `cam_main` moved along the ground by `follow`.
+   */
   readonly camera: PerspectiveCamera;
+  /** Where a following camera is from `cam_main`, along the ground; zero for a fixed one. */
+  private readonly follow = new Vector3();
+  /** Whether the room's own view moved in the last frame. */
+  private moved = false;
   /**
    * What the room is drawn with: `cam_main`'s view, or a close-up of the player and the character
    * they talk to. Picking and floor points always go by `cam_main`.
@@ -92,7 +108,12 @@ export class Room {
     return false;
   }
 
-  private constructor(private readonly model: Object3D | null) {
+  private constructor(
+    private readonly model: Object3D | null,
+    private readonly units: FloorUnits = 'scene',
+    private readonly following?: RoomCamera,
+    private readonly walkable: readonly FloorPoint[] = [],
+  ) {
     const camera = model?.getObjectByName('cam_main');
     this.camera = camera instanceof PerspectiveCamera ? camera : new PerspectiveCamera();
     this.camera.aspect = SCENE_WIDTH / SCENE_HEIGHT;
@@ -120,13 +141,16 @@ export class Room {
       models.instance(view.player.model),
       ...view.entities.map((e) => (e.model === undefined ? null : models.instance(e.model))),
     ]);
-    const room = new Room(scene);
+    const room = new Room(scene, view.units, view.units === 'metres' ? view.camera : undefined, view.walkable ?? []);
     if (player) {
       room.player = player;
       room.actors.set('player', new Actor(player));
       room.scene.add(player);
       room.stand(player, view.player.at);
       player.visible = view.player.visible;
+      // A following camera starts on the player, with no pan.
+      room.followPlayer(Infinity);
+      room.aimView(0);
     }
     view.entities.forEach((entity, i) => {
       if (!entity.visible) room.hidden.add(entity.hotspot);
@@ -224,7 +248,74 @@ export class Room {
         this.arriving.delete(hotspot);
       }
     }
+    this.followPlayer(dtMs);
     this.aimView(dtMs);
+  }
+
+  /** Whether the room's own view moved in the last frame: the camera following the player. */
+  get panned(): boolean {
+    return this.moved;
+  }
+
+  /**
+   * Moves a following camera after the player by `dtMs` (FOLLOW_MS), or straight there with
+   * Infinity: across while they are outside the middle DEAD_ZONE of the frame, and in depth (only
+   * with z bounds) while their distance ahead strays DEAD_DEPTH from where `cam_main` frames the
+   * floor's front, its position kept within the bounds. It keeps `cam_main`'s height, tilt and lens.
+   */
+  private followPlayer(dtMs: number): void {
+    this.moved = false;
+    if (!this.following || !this.player) return;
+    const home = this.camera.getWorldPosition(new Vector3());
+    const at = home.clone().add(this.follow);
+    const quaternion = this.camera.getWorldQuaternion(new Quaternion());
+    const across = new Vector3(1, 0, 0).applyQuaternion(quaternion).setY(0).normalize();
+    const ahead = new Vector3(0, 0, -1).applyQuaternion(quaternion).setY(0).normalize();
+    const to = this.player.position.clone().sub(at).setY(0);
+    const side = to.dot(across);
+    const depth = to.dot(ahead);
+    const halfWidth = Math.max(depth, 0.5) * Math.tan(MathUtils.degToRad(this.camera.fov) / 2) * this.camera.aspect;
+    const slack = DEAD_ZONE * halfWidth;
+    const target = at.clone().addScaledVector(across, side - MathUtils.clamp(side, -slack, slack));
+    const bounds = this.following.bounds ?? this.floorBounds();
+    if (bounds.minZ !== undefined && bounds.maxZ !== undefined) {
+      const front = this.frontDepth();
+      target.addScaledVector(ahead, depth - MathUtils.clamp(depth, front - DEAD_DEPTH, front + DEAD_DEPTH));
+      target.z = MathUtils.clamp(target.z, bounds.minZ, bounds.maxZ);
+    } else {
+      target.z = home.z;
+    }
+    target.x = MathUtils.clamp(target.x, bounds.minX, bounds.maxX);
+    target.y = home.y;
+    const k = dtMs === Infinity ? 1 : 1 - Math.exp(-dtMs / FOLLOW_MS);
+    const next = at.lerp(target, k).sub(home);
+    if (next.distanceToSquared(this.follow) < 1e-10) return;
+    this.follow.copy(next);
+    this.moved = true;
+  }
+
+  /** A following camera's bounds when the room gives none: across the floor's width. */
+  private floorBounds(): { minX: number; maxX: number; minZ?: number; maxZ?: number } {
+    const xs = this.walkable.map((p) => p.x);
+    const home = this.camera.getWorldPosition(new Vector3()).x;
+    return xs.length > 0 ? { minX: Math.min(...xs), maxX: Math.max(...xs) } : { minX: home, maxX: home };
+  }
+
+  /** How far ahead along the ground `cam_main` sees the floor in the lower middle of its frame, where the player stands. */
+  private frontDepth(): number {
+    this.aim({ x: SCENE_WIDTH / 2, y: SCENE_HEIGHT * 0.85 });
+    const height = this.floorMesh ? new Box3().setFromObject(this.floorMesh).max.y : 0;
+    const hit = this.raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -height), new Vector3());
+    const home = this.camera.getWorldPosition(new Vector3());
+    const ahead = new Vector3(0, 0, -1).applyQuaternion(this.camera.getWorldQuaternion(new Quaternion())).setY(0).normalize();
+    return hit ? hit.sub(home).setY(0).dot(ahead) : 0;
+  }
+
+  /** The room's own view: `cam_main`, moved by a following camera. */
+  private roomPose(): Pose {
+    const own = pose(this.camera);
+    own.position.add(this.follow);
+    return own;
   }
 
   /** Whether the room is drawn in a close-up. */
@@ -272,11 +363,13 @@ export class Room {
    * and after a held shot's moving target (a close-up's or a zoom's) slowly, over DRIFT_MS.
    */
   private aimView(dtMs: number): void {
+    const own = this.zoomOn === null && this.closeUpOn === null;
     const live =
       (this.zoomOn !== null ? this.focus(this.zoomOn) : null) ??
-      (this.closeUpOn === null ? pose(this.camera) : this.swayed(this.twoShot(this.closeUpOn)));
+      (this.closeUpOn === null ? this.roomPose() : this.swayed(this.twoShot(this.closeUpOn)));
     if (!live) return;
-    const target = this.drifted(live, dtMs);
+    // The room's own view is where it is (a following camera eases itself); a held shot drifts.
+    const target = own ? live : this.drifted(live, dtMs);
     let t = 1;
     if (this.shot) {
       this.shot.elapsed += dtMs;
@@ -331,7 +424,7 @@ export class Room {
     if (box.isEmpty()) return null;
     const centre = box.getCenter(new Vector3());
     const size = box.getSize(new Vector3());
-    const eye = this.camera.getWorldPosition(new Vector3());
+    const eye = this.roomPose().position;
     const towards = centre.clone().sub(eye);
     const far = towards.length();
     if (far < 1e-6) return null;
@@ -363,7 +456,7 @@ export class Room {
     const tall = Math.max(near.y - player.position.y, 0.1);
     // To the side of the line between them that the room's own camera is on.
     const side = new Vector3(toward.z, 0, -toward.x);
-    if (side.dot(this.camera.getWorldPosition(new Vector3()).sub(near)) < 0) side.negate();
+    if (side.dot(this.roomPose().position.sub(near)) < 0) side.negate();
     const position = near
       .clone()
       .addScaledVector(toward, -(0.35 * apart + 0.6 * tall))
@@ -412,14 +505,17 @@ export class Room {
   }
 
   /**
-   * The floor drawn at a point of the scene, as the floor point there: where the room's own camera
-   * sees it, which in a close-up is elsewhere than where it is drawn. Null off the floor.
+   * The floor drawn at a point of the scene, as the floor point there: in metres where it is, and
+   * in scene pixels where the room's own camera sees it, which in a close-up is elsewhere than
+   * where it is drawn. Null off the floor.
    */
-  floorAt(screen: ScenePoint): ScenePoint | null {
+  floorAt(screen: ScenePoint): FloorPoint | null {
     if (!this.floorMesh) return null;
     this.aim(screen, this.view);
     const hit = this.raycaster.intersectObject(this.floorMesh)[0]?.point;
     if (!hit) return null;
+    // In metres, the floor point is where it is, whatever the view.
+    if (this.units === 'metres') return { x: hit.x, y: hit.z };
     const ndc = hit.project(this.camera);
     return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
   }
@@ -487,13 +583,44 @@ export class Room {
     return world !== null;
   }
 
+  /** The ground under a floor point, which may be off-screen or past the floor's edge. */
+  private ground(at: FloorPoint): Vector3 | null {
+    return this.units === 'metres' ? this.groundBelow(at) : this.groundSeen(at);
+  }
+
   /**
-   * The ground under a point of the scene, even one the camera doesn't see (off-screen, past the
-   * floor's edge): the floor where there is one, else the scene's own ground there (a road below
-   * the kerb, say: the nearest upward-facing surface of the scene model that is no hotspot), else
-   * the floor's plane.
+   * The ground at a floor point in metres, (x, z) on the ground plane: the floor's top there, else
+   * the scene's own ground nearest the floor's height there (a road below the kerb, not an awning
+   * over it), else the floor's plane.
    */
-  private ground(screen: ScenePoint): Vector3 | null {
+  private groundBelow({ x, y: z }: FloorPoint): Vector3 | null {
+    if (!this.floorMesh) return new Vector3(x, 0, z);
+    const height = new Box3().setFromObject(this.floorMesh).max.y;
+    const above = new Box3().setFromObject(this.model ?? this.floorMesh).max.y + 1;
+    this.raycaster.set(new Vector3(x, above, z), new Vector3(0, -1, 0));
+    const floor = this.raycaster.intersectObject(this.floorMesh)[0];
+    if (floor) return floor.point;
+    const grounds = this.model
+      ? this.raycaster
+          .intersectObject(this.model, true)
+          .filter(
+            (hit) =>
+              !!hit.face &&
+              hit.face.normal.clone().transformDirection(hit.object.matrixWorld).y > 0.7 &&
+              !this.inHotspot(hit.object),
+          )
+      : [];
+    const nearest = grounds.sort((a, b) => Math.abs(a.point.y - height) - Math.abs(b.point.y - height))[0];
+    return nearest ? nearest.point : new Vector3(x, height, z);
+  }
+
+  /**
+   * The ground under a point of the scene as the room's own camera sees it (a room in scene
+   * pixels), even one the camera doesn't see (off-screen, past the floor's edge): the floor where
+   * there is one, else the scene's own ground there (a road below the kerb, say: the nearest
+   * upward-facing surface of the scene model that is no hotspot), else the floor's plane.
+   */
+  private groundSeen(screen: ScenePoint): Vector3 | null {
     const floor = this.floor(screen);
     if (floor) return floor;
     if (!this.floorMesh) return null;

@@ -1,4 +1,4 @@
-import type { FloorPoint, ModelId, Rect } from '../domain';
+import type { FloorPoint, FloorUnits, ModelId, Rect, RoomCamera } from '../domain';
 
 /** A point in scene pixels (1280 x 640 for the room, with the UI bar under it). */
 export interface ScenePoint {
@@ -14,6 +14,12 @@ export interface SceneView {
   room: string;
   /** The room's scene model: its art and its hotspots' hit areas. */
   model: ModelId;
+  /** What the view's floor points are in: metres on the scene's ground, or `cam_main`'s scene pixels. */
+  units: FloorUnits;
+  /** The camera follows the player through a room bigger than one view; `cam_main` stays put when left out. */
+  camera?: RoomCamera;
+  /** The room's floor, in `units`: a following camera's bounds are its width when the room gives none. */
+  walkable?: readonly FloorPoint[];
   /** The room's hotspots, with the model of the character or object each one places, if it places one. */
   entities: SceneEntity[];
   /** `visible` false: out of the scene, between a cutscene's `hide` and `show`. */
@@ -85,6 +91,11 @@ export interface Renderer {
   pick(screen: ScenePoint): Pick;
   /** In scene pixels, for the DOM hotspot buttons. */
   hotspotBounds(hotspot: string): Rect | null;
+  /**
+   * Whether the room's own view moved in the last frame (a camera following the player): what is
+   * laid out by `hotspotBounds` is laid out again.
+   */
+  panned(): boolean;
   /** In scene pixels: `head` is where speech goes. */
   anchor(who: 'player' | string, name: 'head' | 'hand_r'): ScenePoint | null;
   /** For the DOM overlay to line up with. */

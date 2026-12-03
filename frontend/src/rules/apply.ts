@@ -5,6 +5,7 @@ import {
   type Content,
   type Effect,
   type FloorPoint,
+  type FloorUnits,
   footprint,
   type GameEvent,
   type GameState,
@@ -31,11 +32,21 @@ export const WALK_SPEED = 320;
 /** How fast the player runs, on a double click, in scene px per second. */
 export const RUN_SPEED = 640;
 
-/** How many rooms' cutscenes one run of effects may chain, entering room after room: a guard against content that loops. */
-const MAX_ENTERED = 8;
-
 /** How fast a moved object (not a character, which walks) glides, in px per second. */
 export const GLIDE_SPEED = 480;
+
+/**
+ * The walk, run and glide speeds in a room's floor units per second: GLIDE_SPEED and the two above
+ * in a room in scene pixels, and in a room in metres about what those are in the middle of a
+ * room's floor (a metre spans some 150 scene px across there).
+ */
+export const SPEEDS: Record<FloorUnits, { walk: number; run: number; glide: number }> = {
+  scene: { walk: WALK_SPEED, run: RUN_SPEED, glide: GLIDE_SPEED },
+  metres: { walk: 2, run: 4, glide: 3 },
+};
+
+/** How many rooms' cutscenes one run of effects may chain, entering room after room: a guard against content that loops. */
+const MAX_ENTERED = 8;
 
 /**
  * The rules: the state after `command`, and the events that say what changed. Pure: the inputs
@@ -199,9 +210,9 @@ function walkOn(
 ): GameState {
   // Round the floor's dents and what stands on it: straight to each corner of the way in turn, as
   // far as this tick goes. The way is found afresh each tick, round where things stand now.
-  const floor = roomOf(content, state.room).walkable;
+  const { walkable: floor, units } = roomOf(content, state.room);
   let at = state.at;
-  let step = ((walk.run ? RUN_SPEED : WALK_SPEED) * dtMs) / 1000;
+  let step = ((walk.run ? SPEEDS[units].run : SPEEDS[units].walk) * dtMs) / 1000;
   const path = walkPath(at, walk.target, floor, obstacles(content, state));
   for (const corner of path) {
     const dx = corner.x - at.x;
@@ -433,7 +444,7 @@ function move(
   events: GameEvent[],
 ): { state: GameState; ms: number } {
   if (effect.move === 'player') {
-    const walkable = roomOf(content, state.room).walkable;
+    const { walkable, units } = roomOf(content, state.room);
     let next = state;
     if (effect.from) {
       const at = nearestWalkable(effect.from, walkable);
@@ -442,15 +453,17 @@ function move(
     }
     const target = nearestWalkable(effect.to, walkable);
     const way = walkPath(next.at, target, walkable, obstacles(content, next));
-    const ms = (pathLength(next.at, way) / WALK_SPEED) * 1000;
+    const ms = (pathLength(next.at, way) / SPEEDS[units].walk) * 1000;
     return { state: { ...next, walk: { target, then: null } }, ms };
   }
-  const hotspot = roomOf(content, state.room).hotspots.find((h) => h.id === effect.move);
+  const room = roomOf(content, state.room);
+  const hotspot = room.hotspots.find((h) => h.id === effect.move);
   if (!hotspot || !('entity' in hotspot.target)) return { state, ms: 0 };
   const key = `${state.room}/${hotspot.id}`;
   const from = effect.from ?? state.placed[key] ?? hotspot.target.at;
   const walks = Object.hasOwn(content.characters, hotspot.target.entity);
-  const ms = (Math.hypot(effect.to.x - from.x, effect.to.y - from.y) / (walks ? WALK_SPEED : GLIDE_SPEED)) * 1000;
+  const speed = SPEEDS[room.units];
+  const ms = (Math.hypot(effect.to.x - from.x, effect.to.y - from.y) / (walks ? speed.walk : speed.glide)) * 1000;
   events.push({ type: 'entityMoved', hotspot: hotspot.id, from: { ...from }, to: { ...effect.to }, ms });
   return { state: { ...state, placed: { ...state.placed, [key]: { ...effect.to } } }, ms };
 }
@@ -583,9 +596,10 @@ function placedGoal(content: Content, state: GameState, goal: string): PlacedGoa
  * present hotspot places, where it stands now (a `move` may have taken it elsewhere).
  */
 function obstacles(content: Content, state: GameState): FloorPoint[][] {
-  return roomOf(content, state.room)
-    .hotspots.filter((h) => 'entity' in h.target && isPresent(content, state, h))
-    .map((h) => footprint(placedAt(state, state.room, h.id, (h.target as { at: FloorPoint }).at)));
+  const room = roomOf(content, state.room);
+  return room.hotspots
+    .filter((h) => 'entity' in h.target && isPresent(content, state, h))
+    .map((h) => footprint(placedAt(state, state.room, h.id, (h.target as { at: FloorPoint }).at), room.units));
 }
 
 function walkTo(

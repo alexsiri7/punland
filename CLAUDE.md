@@ -56,7 +56,7 @@ CI (`.github/workflows/ci.yml`) runs all of the above plus a Docker build of the
 ```
 frontend/
   index.html            title screen markup (Tune Story, New game, Continue); loads src/app/main.ts
-  src/domain/           pure model: floor geometry (FloorPoint, walking round a floor's dents), content types (content.ts),
+  src/domain/           pure model: floor geometry (FloorPoint in a room's FloorUnits, metres or scene pixels, #233; walking round a floor's dents), content types (content.ts),
                         GameState and newGame (state.ts), Command and GameEvent (commands.ts), SaveGame with toSave/fromSave
                         (save.ts), inventory/journey save state, DialogueTurn (dialogue.ts); index.ts exports it all
   src/rules/            pure rules: apply(content, state, command) -> {state, events}, running interactions; isPresent
@@ -74,7 +74,10 @@ frontend/
                         scene/opening, character/bartender: kind and model3d, its glb under public/models/),
                         registry.ts (loads and checks it; model3dFile), glb.ts (a dependency-free
                         glb reader), contract.ts (checkModel: one glb against the asset contract; offFloor: floor points
-                        raycast from cam_main onto a scene's floor), validate.ts (validateAssets: the registry against the
+                        on a scene's floor, straight down in metres or raycast from cam_main in scene pixels; groundSeen
+                        and seenAt: cam_main's ground through a pixel, and a point back to pixels), metres.ts
+                        (roomsToMetres: rooms' floor points from scene pixels to metres through cam_main, #233),
+                        validate.ts (validateAssets: the registry against the
                         content and the model files, with each room's hit_<node> nodes and floor points,
                         run in unit tests and as a bundle loads)
   src/services/         api.ts (backend base URL + fetch helpers), save.ts (SaveStore: local + backend), dialogue.ts
@@ -91,7 +94,7 @@ frontend/
   src/presentation/three3d/  the only folder that imports three, the game's renderer: renderer.ts (Three3dRenderer
                         implements Renderer; a WebGL canvas with the scene over the UI bar, the grain overlay, a message on #game
                         without WebGL), room.ts (one SceneView: the room's scene model seen from its cam_main, the models
-                        on its floor, floor points <-> the floor mesh, hotspot bounds from models and hit_<node> nodes, picking hotspots then the floor by raycast), actor.ts (a placed model's clips: one AnimationMixer
+                        on its floor, floor points <-> the floor mesh, a camera that follows the player in a room bigger than the view, hotspot bounds from models and hit_<node> nodes, picking hotspots then the floor by raycast), actor.ts (a placed model's clips: one AnimationMixer
                         each, cross-faded, idle for a missing clip), models.ts (the game's registry's glb files, cached, in toon materials, with their clips),
                         look.ts (STYLE.md in 3D: the two-step toon ramp and the lights)
   src/app/              main.ts (boot: the game -> title screen -> GameSession -> playGame()), games.ts (the game to
@@ -109,6 +112,8 @@ frontend/
   scripts/annie-snapshots.mjs  after each main deploy, .github/workflows/annie-snapshots.yml runs it to screenshot every
                         room of that deployment and post it with its hotspots to the Annie location that holds the
                         room (named by the room's id), which Annie's room editor draws it in (#130)
+  scripts/floor-to-metres.mjs  converts a folder of rooms' floor points from scene pixels to metres (assets/metres.ts),
+                        with a report; content is authored in Annie, so converted rooms go back through Annie (#233)
   public/models/<kind>s/<id>.glb  3D models (placeholders, except those built in Blender, which the registry marks
                         "placeholder": false), drawn by three3d: the asset contract, ARCHITECTURE.md §8
   public/textures/grain.svg  the 3D renderer's grain overlay
