@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { ModelId } from '../../src/domain';
 import type { SceneView } from '../../src/presentation/renderer';
 import type { Models } from '../../src/presentation/three3d/models';
-import { CUT_MS, Room, SWAY } from '../../src/presentation/three3d/room';
+import { CUT_MS, DRIFT_MS, Room, SWAY } from '../../src/presentation/three3d/room';
 import { SCENE_HEIGHT, SCENE_WIDTH } from '../../src/presentation/theme';
 
 // Close-up in 3D (dialogue spec): the view goes behind the player's head, at the character's face,
@@ -71,8 +71,9 @@ describe('the 3D renderer, close-up', () => {
     expect(r.anchor('player', 'head')).not.toEqual(playerAt);
   });
 
-  it('sways only a little with the characters as they move about', async () => {
-    const moved = async (before: boolean) => {
+  it('sways only a little with the characters as they move about, and slowly', async () => {
+    /** The view once the cop has moved 0.5 m, before the close-up or `after` ms into it, in `steps` frames. */
+    const moved = async (before: boolean, after = 0, steps = 1) => {
       const r = await room();
       const cop = r.scene.children.filter((o) => o.getObjectByName('anchor_head'))[1]!;
       if (before) cop.position.x += 0.5;
@@ -80,7 +81,7 @@ describe('the 3D renderer, close-up', () => {
       r.animate(CUT_MS);
       if (!before) {
         cop.position.x += 0.5;
-        r.animate(16);
+        for (let i = 0; i < steps; i++) r.animate(after / steps);
       }
       return r.view.getWorldPosition(new Vector3());
     };
@@ -91,9 +92,18 @@ describe('the 3D renderer, close-up', () => {
       return r.view.getWorldPosition(new Vector3());
     })();
     const framedThere = (await moved(true)).distanceTo(still);
-    const swayed = (await moved(false)).distanceTo(still);
     expect(framedThere).toBeGreaterThan(0.01);
-    expect(swayed).toBeCloseTo(SWAY * framedThere, 2);
+    // Settled, it has swayed SWAY of the way.
+    expect((await moved(false, 20 * DRIFT_MS, 200)).distanceTo(still)).toBeCloseTo(SWAY * framedThere, 2);
+    // A frame later it has hardly moved: it drifts there over DRIFT_MS, not at once.
+    const aFrame = (await moved(false, 16)).distanceTo(still);
+    expect(aFrame).toBeGreaterThan(0);
+    expect(aFrame).toBeLessThan(0.02 * SWAY * framedThere);
+    // The same drift in a second whatever the frame rate.
+    const at60 = (await moved(false, 1000, 60)).distanceTo(still);
+    const at15 = (await moved(false, 1000, 15)).distanceTo(still);
+    expect(at60).toBeCloseTo((1 - Math.exp(-1000 / DRIFT_MS)) * SWAY * framedThere, 2);
+    expect(at15).toBeCloseTo(at60, 3);
   });
 
   it('zooms in on a hotspot, centred and larger, over the close-up, and back out', async () => {
