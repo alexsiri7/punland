@@ -15,6 +15,7 @@ import {
   playerPosition,
   scenePixel,
   seedSave,
+  skipLines,
   startOutsidePub,
   toMusicShop,
   useItemOn,
@@ -99,6 +100,9 @@ test('Using the map', async ({ page }) => {
   await clickHotspot(page, content.mapStand);
   await clickHotspot(page, content.cop);
   await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
+  // His lines are a cutscene, which holds the input until they are over.
+  await skipLines(page);
+  await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
   await inventoryItem(page, content.mapItem).click();
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
 });

@@ -313,8 +313,13 @@ export async function toOutsidePub(page: Page): Promise<void> {
   await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 10_000 });
 }
 
-/** Opens the map from the inventory, in any room of the street. */
+/** Opens the map from the inventory, in any room of the street, once any lines up are over. */
 export async function openMap(page: Page): Promise<void> {
+  // A cutscene (an exchange of lines, such as a trigger's) holds the input until it is over.
+  const cue = (await game(page).getAttribute('data-cue')) === 'on';
+  const saying = ((await game(page).getAttribute('data-say')) ?? '') !== '';
+  if (cue || saying || (await game(page).getAttribute('data-close-up'))) await skipLines(page);
+  await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
   await inventoryItem(page, content.mapItem).click();
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
 }

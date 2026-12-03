@@ -122,6 +122,7 @@ test('Looking at the departures board', async ({ page }) => {
 });
 
 test('The way out', async ({ page }) => {
+  test.slow(); // the cop's lines first, then the map there and back
   // Requirement: The coach station. The way out opens the map, and the map goes to outside The
   // Three Crows, with no cop, no signposts and no exits but the pub's door; the way back to the
   // coach station is the map too.
