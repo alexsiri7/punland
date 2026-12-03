@@ -8,15 +8,17 @@ from pathlib import Path
 
 import httpx
 import pytest
+from accounts import settings, signed_in
 from fastapi.testclient import TestClient
 
 from punland_api import dialogue
 from punland_api.app import create_app
 from punland_api.characters import load_characters
 from punland_api.config import Settings
+from punland_api.conversation import SCRIPTED_REPLY
 from punland_api.model import RequestyModel
 
-PLAYER = {"X-Player-Id": "6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94"}
+PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
 GOAL = "let the cat downstairs to play at the open mic"
 
 
@@ -48,7 +50,7 @@ def reaching(result: dict) -> list[str]:
 
 def test_picking_a_goal_option_reaches_the_goal() -> None:
     model = ScriptedModel(answer())
-    client = TestClient(create_app(Settings(), model=model))
+    client = TestClient(create_app(settings(), model=model))
     latest = turn(client, "bouncer")
     while not reaching(latest):
         latest = turn(client, "bouncer", "Hello?")
@@ -64,14 +66,14 @@ def test_picking_a_goal_option_reaches_the_goal() -> None:
 
 
 def test_all_three_reach_the_goal_eventually() -> None:
-    client = TestClient(create_app(Settings(), model=ScriptedModel(answer())))
+    client = TestClient(create_app(settings(), model=ScriptedModel(answer())))
     turn(client, "bouncer")
     counts = [len(reaching(turn(client, "bouncer", "Hello?"))) for _ in range(6)]
     assert counts == [0, 0, 1, 1, 1, 3]
 
 
 def test_typed_reply_judged_by_model() -> None:
-    client = TestClient(create_app(Settings(), model=ScriptedModel(answer(goal_reached=True))))
+    client = TestClient(create_app(settings(), model=ScriptedModel(answer(goal_reached=True))))
     turn(client, "bouncer")
     picked = turn(client, "bouncer", "One.")
     assert picked["goal_reached"] is False
@@ -84,7 +86,7 @@ def test_typed_reply_judged_by_model() -> None:
     "raw", ["not json", json.dumps({"line": "Hm.", "options": ["One.", "Two."]})]
 )
 def test_malformed_answer_gives_canned_line(raw: str) -> None:
-    client = TestClient(create_app(Settings(), model=ScriptedModel(raw)))
+    client = TestClient(create_app(settings(), model=ScriptedModel(raw)))
     result = turn(client, "cop")
     assert result["line"].strip() and result["line"] != "Hm."
     assert result["ended"] is True
@@ -92,13 +94,13 @@ def test_malformed_answer_gives_canned_line(raw: str) -> None:
 
 
 def test_unknown_character_is_404() -> None:
-    client = TestClient(create_app(Settings(), model=ScriptedModel(answer())))
+    client = TestClient(create_app(settings(), model=ScriptedModel(answer())))
     res = client.post("/dialogue/turn", headers=PLAYER, json={"character": "nobody"})
     assert res.status_code == 404
 
 
 def test_without_a_key_the_character_gives_canned_line() -> None:
-    client = TestClient(create_app(Settings()))
+    client = TestClient(create_app(settings()))
     result = turn(client, "cop")
     assert result["ended"] is True
     assert result["options"] == []
@@ -157,7 +159,7 @@ def test_must_say_items_are_frontend_items() -> None:
 
 def test_answer_matches_the_frontend_wire_shape() -> None:
     # frontend/tests/e2e/play.ts declares the same answer as DialogueTurn; keep them in step.
-    client = TestClient(create_app(Settings(), model=ScriptedModel(answer())))
+    client = TestClient(create_app(settings(), model=ScriptedModel(answer())))
     result = turn(client, "bouncer")
     assert result.keys() == {"line", "options", "goal_reached", "ended"}
     assert [o.keys() for o in result["options"]] == [{"text", "reaches_goal"}] * 3
@@ -165,7 +167,7 @@ def test_answer_matches_the_frontend_wire_shape() -> None:
 
 def test_players_have_their_own_conversations() -> None:
     model = ScriptedModel(answer())
-    client = TestClient(create_app(Settings(), model=model))
+    client = TestClient(create_app(settings(), model=model))
     turn(client, "bouncer")
     for _ in range(3):
         turn(client, "bouncer", "I play the kazoo.")
@@ -173,7 +175,7 @@ def test_players_have_their_own_conversations() -> None:
     model.calls.clear()
     other = client.post(
         "/dialogue/turn",
-        headers={"X-Player-Id": "0b9d4a77-1e2f-4c3a-8b6d-5e4f3a2c1d0e"},
+        headers=signed_in("0b9d4a77-1e2f-4c3a-8b6d-5e4f3a2c1d0e"),
         json={"character": "bouncer"},
     ).json()
     assert reaching(other) == []
@@ -194,14 +196,41 @@ def test_turn_allowance_is_per_player_and_resets_each_day() -> None:
 def test_limit_spans_characters() -> None:
     model = ScriptedModel(answer())
     allowance = dialogue.TurnAllowance(per_day=2)
-    client = TestClient(create_app(Settings(), model=model, allowance=allowance))
+    client = TestClient(create_app(settings(), model=model, allowance=allowance))
     turn(client, "cop")
     turn(client, "bouncer")
 
     limited = turn(client, "bouncer", "One.")
     bouncer = load_characters()["bouncer"]
-    assert limited == {"line": bouncer.canned, "options": [], "goal_reached": False, "ended": True}
+    # The bouncer's goal is open, so the scripted reply that reaches it is offered.
+    assert limited == {
+        "line": bouncer.canned,
+        "options": [{"text": SCRIPTED_REPLY, "reaches_goal": True}],
+        "goal_reached": False,
+        "ended": False,
+    }
     assert len(model.calls) == 2
+
+
+def test_past_the_limit_the_scripted_reply_reaches_the_goal() -> None:
+    # Dialogue spec, Never stuck without the AI.
+    model = ScriptedModel(answer())
+    allowance = dialogue.TurnAllowance(per_day=0)
+    client = TestClient(create_app(settings(), model=model, allowance=allowance))
+    opening = turn(client, "bouncer")
+    assert opening["options"] == [{"text": SCRIPTED_REPLY, "reaches_goal": True}]
+    reached = turn(client, "bouncer", SCRIPTED_REPLY)
+    assert reached["goal_reached"] is True and reached["ended"] is True
+    assert model.calls == []
+    # A character with no goal still just ends the conversation.
+    cop = turn(client, "cop")
+    assert cop["options"] == [] and cop["ended"] is True
+
+
+def test_a_failing_model_falls_back_to_the_scripted_reply() -> None:
+    client = TestClient(create_app(settings(), model=ScriptedModel("not json")))
+    assert turn(client, "bouncer")["options"] == [{"text": SCRIPTED_REPLY, "reaches_goal": True}]
+    assert turn(client, "bouncer", SCRIPTED_REPLY)["goal_reached"] is True
 
 
 class SlowModel(ScriptedModel):
@@ -212,7 +241,7 @@ class SlowModel(ScriptedModel):
 
 def test_overlapping_turns_are_both_remembered() -> None:
     model = SlowModel(answer())
-    app = create_app(Settings(), model=model)
+    app = create_app(settings(), model=model)
 
     async def overlap() -> dict:
         transport = httpx.ASGITransport(app=app)
@@ -236,19 +265,20 @@ def test_overlapping_turns_are_both_remembered() -> None:
     assert "I play the kazoo." in said and "I play the tuba." in said
 
 
-def test_player_id_must_be_a_uuid() -> None:
-    # The same anonymous id the game saves under (progress spec, Autosave).
-    client = TestClient(create_app(Settings(), model=ScriptedModel(answer())))
+def test_talking_needs_a_signed_in_player() -> None:
+    # The same signed-in account the game saves under (progress spec, Autosave).
+    model = ScriptedModel(answer())
+    client = TestClient(create_app(settings(), model=model))
     body = {"character": "cop"}
-    assert client.post("/dialogue/turn", json=body).status_code == 422
-    assert (
-        client.post("/dialogue/turn", headers={"X-Player-Id": "nope"}, json=body).status_code == 422
-    )
+    assert client.post("/dialogue/turn", json=body).status_code == 401
+    anonymous = {"X-Player-Id": "6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94"}
+    assert client.post("/dialogue/turn", headers=anonymous, json=body).status_code == 401
+    assert model.calls == []
 
 
 def test_carrying_is_limited() -> None:
-    client = TestClient(create_app(Settings(), model=ScriptedModel(answer())))
-    headers = {"X-Player-Id": "6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94"}
+    client = TestClient(create_app(settings(), model=ScriptedModel(answer())))
+    headers = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
     too_many = {"character": "cop", "carrying": [f"item-{i}" for i in range(21)]}
     too_long = {"character": "cop", "carrying": ["x" * 41]}
     assert client.post("/dialogue/turn", headers=headers, json=too_many).status_code == 422
@@ -256,8 +286,8 @@ def test_carrying_is_limited() -> None:
 
 
 def test_the_game_state_is_taken_and_limited() -> None:
-    client = TestClient(create_app(Settings(), model=ScriptedModel(answer())))
-    headers = {"X-Player-Id": "6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94"}
+    client = TestClient(create_app(settings(), model=ScriptedModel(answer())))
+    headers = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
     state = {"carrying": ["map"], "flags": {"arrived": True}, "act": "1", "goals": []}
     ok = {"character": "cop", "state": state}
     assert client.post("/dialogue/turn", headers=headers, json=ok).status_code == 200
@@ -267,7 +297,7 @@ def test_the_game_state_is_taken_and_limited() -> None:
 
 @pytest.fixture
 def database(tmp_path: Path) -> Settings:
-    return Settings(database_url=f"sqlite:///{tmp_path}/punland.db")
+    return settings(database_url=f"sqlite:///{tmp_path}/punland.db")
 
 
 def test_characters_remember_across_a_restart(database: Settings) -> None:
@@ -307,7 +337,7 @@ def test_new_game_forgets_conversations(database: Settings) -> None:
 
 def test_unusable_database_keeps_the_dialogue_going(tmp_path: Path) -> None:
     # A database that can't be used disables saves, never the dialogue.
-    broken = Settings(database_url=f"sqlite:///{tmp_path}/missing-dir/punland.db")
+    broken = settings(database_url=f"sqlite:///{tmp_path}/missing-dir/punland.db")
     model = ScriptedModel(answer())
     with TestClient(create_app(broken, model=model)) as client:
         turn(client, "cop")

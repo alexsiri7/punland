@@ -11,14 +11,14 @@ import re
 from pathlib import Path
 
 import httpx
+from accounts import settings, signed_in
 from fastapi.testclient import TestClient
 
 from punland_api.app import create_app
 from punland_api.bundles import GAME_ID, GAME_ID_MAX, KEY_MAX, TTL, BundleSheets
 from punland_api.characters import load_characters
-from punland_api.config import Settings
 
-PLAYER = {"X-Player-Id": "6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94"}
+PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
 SITE = "https://punland.interstellarai.net/bundles/"
 KEEPER_SHEET = "You keep the lighthouse on Gull Rock and you hate the foghorn."
 BARTENDER_SHEET = "You pour seawater cocktails in the lighthouse's tiny bar."
@@ -89,7 +89,7 @@ class Clock:
 def bundle_client(model: FakeModel, site: Site, clock: Clock | None = None) -> TestClient:
     transport = httpx.MockTransport(site.handler)
     bundles = BundleSheets(transport=transport, clock=clock or Clock())
-    return TestClient(create_app(Settings(), model=model, bundles=bundles))
+    return TestClient(create_app(settings(), model=model, bundles=bundles))
 
 
 def with_sheets(game: str, sheets: dict[str, object]) -> dict[str, object]:

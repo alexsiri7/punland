@@ -1,8 +1,8 @@
 import pytest
+from accounts import settings
 from fastapi.testclient import TestClient
 
 from punland_api.app import create_app
-from punland_api.config import Settings
 
 
 def test_health_ok(client: TestClient) -> None:
@@ -29,7 +29,7 @@ def test_cors_rejects_other_origins(client: TestClient) -> None:
 
 
 def test_production_hides_docs() -> None:
-    prod = TestClient(create_app(Settings(environment="production")))
+    prod = TestClient(create_app(settings(environment="production")))
     assert prod.get("/docs").status_code == 404
     assert prod.get("/openapi.json").status_code == 404
 
@@ -38,7 +38,6 @@ def test_production_hides_docs() -> None:
     ("method", "path"),
     [
         ("GET", "/me"),
-        ("POST", "/auth/google"),
         ("POST", "/auth/signout"),
         ("GET", "/editor/ping"),
         ("POST", "/editor/rooms/opening/publish"),

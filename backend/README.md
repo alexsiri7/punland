@@ -2,11 +2,39 @@
 
 FastAPI backend for Tune Story. See the repository's `CLAUDE.md` for commands and deploy.
 
+## Sign-in
+
+Every save and chat turn is a signed-in Google account's (`auth.py`; openspec `accounts`).
+
+- `GET /auth/config` answers `{"google_client_id"}`: the public OAuth client id, or null while
+  sign-in isn't set up (the game then says so and offers nothing to play).
+- `POST /auth/google` `{"code", "nonce"}` takes the authorization code Google sent the site back
+  with (to `<site>/auth/callback`, the only redirect URIs registered; the `Origin` must be one of
+  the CORS origins), trades it with the client secret for the ID token, checks that against
+  Google's keys (signature, `aud`, `iss`, `exp`, the nonce, `email_verified`) and answers `{"token", "expires_at", "name", "email", "site"}`. The token is
+  the API's own session: send it as `Authorization: Bearer <token>`. It holds only the account's
+  `sub` and the site; the database keys saves by a UUID derived from `sub`, never the email.
+- From the dev site (`PUNLAND_DEV_ORIGINS`, default `https://punland-dev.pages.dev`, told by the
+  `Origin` header) only Annie's collaborators sign in: the API passes the ID token to Annie's
+  `POST /api/auth/google/collaborator`, which answers whether that account is on its
+  `ALLOWED_EMAILS` (fails closed). Anyone else gets 403 `dev-collaborators-only`. Dev sessions
+  work only from the dev site, production ones only elsewhere, and each site has its own saves.
+- `GOOGLE_CLIENT_ID` (public), `GOOGLE_CLIENT_SECRET` (Annie's client's, copied from Annie's
+  Railway service) and `PUNLAND_SESSION_SECRET` (32+ random bytes) turn it on; with any unset
+  nobody can sign in, and `/saves` and `/dialogue/turn` answer 401.
+  `PUNLAND_SESSION_HOURS` (168) is how long a session lasts. For local development,
+  `PUNLAND_TEST_LOGIN=1` opens `POST /auth/test` `{"sub"}` (a session with no Google), which the
+  Vite dev server offers as "Test sign-in"; it is off on Railway and with `PUNLAND_ENV=production`
+  whatever the variable says. `scripts/setup-google-login.sh`
+  sets them up.
+
 ## Saves
 
-`GET`, `PUT` and `DELETE /saves` keep one autosave per anonymous player (header
-`X-Player-Id: <uuid>`). The save is an opaque JSON object of at most 64 KiB; `GET` answers 204
-when there is none.
+`GET`, `PUT` and `DELETE /saves?slot=<n>` keep the signed-in account's autosave (slot 0 by
+default). The save is an opaque JSON object; `GET` answers 204 when there is none.
+`POST /saves/import` `{"player": <old anonymous id>, "game": <its save, optional>}` brings a game
+played before sign-in (keyed by the browser's old `X-Player-Id`) into the account, with its
+conversations.
 
 - `DATABASE_URL` is the Postgres URL, authenticating as the app's own role (`punland`, or
   `punland_staging` on staging) through the session pooler on port 5432. Don't add
@@ -22,7 +50,7 @@ when there is none.
 
 ## Dialogue
 
-`POST /dialogue/turn` (header `X-Player-Id: <uuid>`, body `{"game", "character", "reply", "carrying"}`,
+`POST /dialogue/turn` (signed in, body `{"game", "character", "reply", "carrying"}`,
 `game` the id of the bundle game being played, absent or null for Tune Story, `reply`
 null to start, `carrying` the item ids the cat carries, for the character's `must_say` lines) answers `{"line", "options": [{"text", "reaches_goal"}], "goal_reached", "ended"}`.
 Tune Story's character sheets are content data in `src/punland_api/content/characters/<id>.json`.
@@ -30,11 +58,13 @@ Another game's are the `characters/<id>.json` its bundle's manifest lists, read 
 `https://punland.interstellarai.net/bundles/<game>/` and kept for 5 minutes (`bundles.py`).
 
 - `REQUESTY_API_KEY` is the Requesty key (server-side only); `PUNLAND_DIALOGUE_MODEL` overrides
-  the model. Without a key, or when the model fails, the character says its canned line and the
+  the model. Without a key, or when the model fails, the conversation goes on scripted
+  (`conversation.scripted`): the character says its canned line, and while its goal is open it
+  offers one reply that reaches it, so the story never waits on the AI. With no goal open the
   conversation ends (`ended: true`, no options).
-- Each player gets `TURNS_PER_DAY` (100) model-backed turns per UTC day, shared across every
-  character and counted in memory (a restart resets them). Past that, every character says its
-  canned line and the conversation ends (`ended: true`, no options) until the day turns over.
+- Each Google account gets `PUNLAND_ACCOUNT_TURNS_PER_DAY` (100) model-backed turns per UTC day,
+  shared across every character and both sites and counted in memory (a restart resets them).
+  Past that, conversations go on scripted until the day turns over.
 - Conversations are kept per player and character in the `conversations` table (a bundle
   game's character under `<game>/<character>`), next to the save;
   `DELETE /saves` (New game) clears them. Without a usable database they are kept in memory.
@@ -55,6 +85,11 @@ it is the socket address. IPv6 addresses count per /64.
   the `saves` and `conversations` tables together. Past either, a new player's save answers 507
   and stays in the browser, and a new conversation is kept in memory; players already stored keep
   saving. One address starts at most 20 new players' saves a day (429 past that).
+- Per Google account, whatever the address: `PUNLAND_ACCOUNT_TURNS_PER_DAY` (100) chat turns a
+  day (above), save writes `PUNLAND_ACCOUNT_SAVE_BURST` (10) at once then
+  `PUNLAND_ACCOUNT_SAVES_PER_MINUTE` (20) a minute (429 past that), saves of at most
+  `PUNLAND_MAX_SAVE_KB` (64) KiB (413), and `PUNLAND_SAVE_SLOTS` (1) save slots (422 for others).
+  `POST /auth/google` is limited to 10 a minute per address and `POST /saves/import` to 5.
 - Every response carries `Strict-Transport-Security` and `X-Content-Type-Options: nosniff`.
 - Improv chat lengths (read at startup): a typed reply is at most `PUNLAND_REPLY_MAX_CHARS` (300)
   characters (422 past that; the game's input stops there too and counts them); a character's line

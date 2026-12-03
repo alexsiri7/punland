@@ -8,7 +8,8 @@
 // draws it under the room's floor and hotspots.
 //
 // There is no capture mode: the script plays the public build as a player's browser could. It seeds
-// a save in the room, aborts every request that leaves the site (so nothing reaches the backend),
+// a signed-in session (a made-up one: no request reaches the backend, which would refuse it) and
+// that account's save in the room, aborts every request that leaves the site (so nothing reaches the backend),
 // clicks Continue and waits for the room at rest: drawn (#game[data-scene]), past its cutscene
 // (data-cue) and silent (data-say). The things are the hotspot buttons over the canvas, named by
 // their data-hotspot.
@@ -53,11 +54,11 @@ async function loadGame(frontend) {
   });
   try {
     const load = (path) => vite.ssrLoadModule(path);
-    const [{ loadContent }, { fromSave }, { apply, allHold }, { SAVE_KEY }, theme, { PROTAGONIST }] = await Promise.all([
+    const [{ loadContent }, { fromSave }, { apply, allHold }, { SESSION_KEY, accountSaveKey }, theme, { PROTAGONIST }] = await Promise.all([
       load('/src/content/index.ts'),
       load('/src/domain/index.ts'),
       load('/src/rules/index.ts'),
-      load('/src/services/save.ts'),
+      load('/src/services/auth.ts'),
       load('/src/presentation/theme.ts'),
       load('/src/content/protagonist.ts'),
     ]);
@@ -66,7 +67,8 @@ async function loadGame(frontend) {
       fromSave,
       apply,
       allHold,
-      saveKey: SAVE_KEY,
+      saveKey: accountSaveKey(SNAPSHOT_SESSION.account),
+      sessionKey: SESSION_KEY,
       viewport: { width: theme.SCENE_WIDTH, height: theme.SCENE_HEIGHT + theme.UI_BAR_HEIGHT },
       protagonist: PROTAGONIST.name,
     };
@@ -74,6 +76,16 @@ async function loadGame(frontend) {
     await vite.close();
   }
 }
+
+/** The session the capture plays as. */
+const SNAPSHOT_SESSION = {
+  token: 'snapshot',
+  expires_at: 4_102_444_800,
+  name: 'Snapshot',
+  email: '',
+  site: 'prod',
+  account: 'snapshot',
+};
 
 /** A save in the room, for Continue to resume. */
 function saveIn(room) {
@@ -96,7 +108,13 @@ async function capture(browser, site, game, save) {
     await page.route('**/*', (route) =>
       new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
     );
-    await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [game.saveKey, JSON.stringify(save)]);
+    await page.addInitScript(
+      ([key, value, sessionKey, session]) => {
+        localStorage.setItem(sessionKey, session);
+        localStorage.setItem(key, value);
+      },
+      [game.saveKey, JSON.stringify(save), game.sessionKey, JSON.stringify(SNAPSHOT_SESSION)],
+    );
     await page.goto(site);
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.locator(`#game[data-scene="${room}"][data-cue="off"][data-say=""]`).waitFor({ timeout: 90_000 });

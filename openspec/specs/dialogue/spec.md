@@ -121,7 +121,11 @@ The player SHALL be able to leave a conversation at any time, and if the AI is u
 
 #### Scenario: AI unavailable
 - WHEN the AI cannot be reached
-- THEN the character gives a short canned line and the conversation ends without breaking the game
+- THEN the character gives a short canned line and the conversation ends without breaking the game, unless the conversation's goal is still open (see "Never stuck without the AI")
+
+#### Scenario: Never stuck without the AI
+- WHEN the AI cannot be reached, or the turn limit or the day's budget is spent, and the player talks to a character whose goal is still open
+- THEN the character gives its canned line and offers one scripted reply, and picking it reaches the goal, so the story never waits on the AI
 
 #### Scenario: The beetroot cop with the AI unavailable
 - WHEN the AI cannot be reached and the player talks to the beetroot cop
@@ -132,12 +136,12 @@ The player SHALL be able to leave a conversation at any time, and if the AI is u
 - THEN she says "The bartender raises a wing: busy night, kid. Come back later."
 
 ### Requirement: Spending limits
-The game MUST limit how many AI dialogue turns one player can use in a period, and say so in character when the limit is reached.
+The game MUST limit how many AI dialogue turns one player (a signed-in Google account) can use in a period, and say so in character when the limit is reached.
 
 #### Scenario: Limit reached
 - WHEN a player reaches the turn limit
-- THEN the character ends the conversation with a canned line
+- THEN the character ends the conversation with a canned line, or, with its goal still open, gives the canned line and the scripted reply that reaches it
 
 #### Scenario: The day's budget is spent
 - WHEN the AI dialogue turns for all players together reach the day's budget
-- THEN every character ends the conversation with a canned line until the day turns over, and the game goes on
+- THEN every character ends the conversation with a canned line until the day turns over (offering the scripted reply while its goal is open), and the game goes on

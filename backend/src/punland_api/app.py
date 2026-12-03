@@ -8,10 +8,11 @@ import sqlalchemy as sa
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import __version__, dialogue, dialogue_store, limits, saves
+from . import __version__, auth, dialogue, dialogue_store, limits, saves
 from .annie import AnnieSheets
 from .bundles import BundleSheets
 from .characters import load_characters
+from .collaborators import Collaborators
 from .config import Settings
 from .model import Model, model_from_settings
 
@@ -27,6 +28,8 @@ def default_rules() -> list[limits.Rule]:
         limits.Rule(frozenset({"POST"}), "/dialogue/turn", limits.RateLimiter(20, 20)),
         limits.Rule(frozenset({"PUT", "DELETE"}), "/saves", limits.RateLimiter(30, 30)),
         limits.Rule(frozenset({"GET"}), "/saves", limits.RateLimiter(30, 30)),
+        limits.Rule(frozenset({"POST"}), "/saves/import", limits.RateLimiter(5, 5)),
+        limits.Rule(frozenset({"POST"}), "/auth/google", limits.RateLimiter(10, 10)),
     ]
 
 
@@ -37,6 +40,9 @@ def create_app(
     bundles: BundleSheets | None = None,
     annie: AnnieSheets | None = None,
     rules: list[limits.Rule] | None = None,
+    keys: auth.GoogleKeys | None = None,
+    collaborators: Collaborators | None = None,
+    exchange: auth.Exchange | None = None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
     quota = saves.StorageQuota(settings.max_saves, settings.max_storage_bytes)
@@ -73,6 +79,28 @@ def create_app(
     )
     app.state.storage_quota = quota
     app.state.new_players = limits.DailyCounter(NEW_PLAYERS_PER_CLIENT)
+    app.state.auth = auth.Auth(
+        client_id=settings.google_client_id,
+        secret=settings.session_secret,
+        hours=settings.session_hours,
+        dev_origins=settings.dev_origins,
+        keys=keys or auth.GoogleKeys(),
+        collaborators=collaborators or Collaborators(),
+        exchange=exchange
+        or (
+            auth.GoogleCode(settings.google_client_id, settings.google_client_secret)
+            if settings.google_client_id and settings.google_client_secret
+            else None
+        ),
+        sites=settings.cors_origins,
+        test_login=settings.test_login,
+    )
+    # Per Google account, on top of the per-address limits below.
+    app.state.account_writes = limits.RateLimiter(
+        settings.account_save_burst, settings.account_saves_per_minute
+    )
+    app.state.max_save_bytes = settings.max_save_bytes
+    app.state.save_slots = settings.save_slots
     # Added before CORS, so CORS wraps it: a refusal still carries the CORS headers, and
     # preflights are answered before they count.
     app.add_middleware(
@@ -85,7 +113,7 @@ def create_app(
         allow_origins=list(settings.cors_origins),
         allow_origin_regex=settings.cors_origin_regex,
         allow_methods=["GET", "POST", "PUT", "DELETE"],
-        allow_headers=["Content-Type", "X-Player-Id"],
+        allow_headers=["Content-Type", "Authorization"],
         max_age=600,
     )
     app.add_middleware(limits.SecurityHeaders)
@@ -95,6 +123,7 @@ def create_app(
         """Liveness check used by Railway and pipeline-health."""
         return {"status": "ok", "version": __version__}
 
+    app.include_router(auth.router)
     app.include_router(saves.router)
     app.include_router(
         dialogue.router(
@@ -107,7 +136,7 @@ def create_app(
             dialogue_store.DialogueStore(
                 lambda: getattr(app.state, "saves_engine", None), quota=quota
             ),
-            allowance or dialogue_store.TurnAllowance(),
+            allowance or dialogue_store.TurnAllowance(per_day=settings.account_turns_per_day),
             bundles or BundleSheets(),
             annie or AnnieSheets(),
         )

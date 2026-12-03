@@ -1,11 +1,11 @@
 // The dialogue client: one turn of a conversation is one POST /dialogue/turn to the backend
 // (#6), which holds the model key and answers with a canned line itself when the AI is
-// unavailable or the player's turn limit is reached. Keyed by the anonymous player id and the
-// game being played; the backend reads every game's character sheets itself, so none is ever sent.
+// unavailable or the player's turn limit is reached. Keyed by the signed-in account (the session
+// in ./auth.ts) and the game being played; the backend reads every game's character sheets itself, so none is ever sent.
 
 import type { DialogueTurn, GameFacts } from '../domain';
 import { apiBase } from './api';
-import { playerId } from './player';
+import { authHeaders } from './auth';
 
 export interface DialogueOptions {
   /** The game being played; null for the one whose sheets the backend keeps itself, Tune Story. */
@@ -16,7 +16,8 @@ export interface DialogueOptions {
    */
   annie?: { project: string; token: string };
   base: string;
-  player: string;
+  /** Who is talking: the session's Authorization header. */
+  headers: () => Record<string, string>;
   fetch: typeof globalThis.fetch;
 }
 
@@ -44,7 +45,7 @@ export class BackendDialogue {
       game: options.game,
       ...(options.annie ? { annie: options.annie } : {}),
       base: options.base ?? apiBase(),
-      player: options.player ?? playerId(),
+      headers: options.headers ?? (() => authHeaders()),
       fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
     };
   }
@@ -57,7 +58,7 @@ export class BackendDialogue {
     try {
       const res = await this.options.fetch(`${this.options.base}/dialogue/turn`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Player-Id': this.options.player },
+        headers: { 'Content-Type': 'application/json', ...this.options.headers() },
         body: JSON.stringify({
           game: this.options.game,
           character,

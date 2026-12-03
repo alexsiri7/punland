@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
-import { SAVE_KEY } from '../../src/services/save';
-import { expect, test } from './fixtures';
+import { expect, test, SAVE_KEY } from './fixtures';
 import {
   arrive,
   bundleUrl,

@@ -9,7 +9,7 @@ describe('BackendDialogue', () => {
     const dialogue = new BackendDialogue({
       game: 'lighthouse',
       base: 'https://api.test',
-      player: 'p1',
+      headers: () => ({ Authorization: 'Bearer t1' }),
       fetch: async (url, init) => {
         calls.push([String(url), init]);
         return new Response(JSON.stringify(turn), { status: 200 });
@@ -21,7 +21,7 @@ describe('BackendDialogue', () => {
         'https://api.test/dialogue/turn',
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Player-Id': 'p1' },
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer t1' },
           body: JSON.stringify({ game: 'lighthouse', character: 'bartender', reply: null, carrying: ['broken-guitar', 'map'] }),
         },
       ],
@@ -33,7 +33,7 @@ describe('BackendDialogue', () => {
     const dialogue = new BackendDialogue({
       game: null,
       base: '',
-      player: 'p1',
+      headers: () => ({ Authorization: 'Bearer t1' }),
       fetch: async (_url, init) => {
         body = String(init?.body);
         return new Response(JSON.stringify(turn), { status: 200 });
@@ -46,7 +46,7 @@ describe('BackendDialogue', () => {
 
   it('answers null when the backend is down, refuses or answers something else', async () => {
     const answering = (respond: () => Promise<Response>) =>
-      new BackendDialogue({ game: null, base: '', player: 'p1', fetch: respond }).turn('bartender', 'Hi.', []);
+      new BackendDialogue({ game: null, base: '', headers: () => ({ Authorization: 'Bearer t1' }), fetch: respond }).turn('bartender', 'Hi.', []);
     expect(await answering(() => Promise.reject(new TypeError('offline')))).toBeNull();
     expect(await answering(async () => new Response('', { status: 404 }))).toBeNull();
     expect(await answering(async () => new Response('{not json', { status: 200 }))).toBeNull();

@@ -1,8 +1,8 @@
 // Local stand-in for Cloudflare Pages, with no dependencies.
 // Serves the Vite build (dist/) only and applies the rules in public/_headers, so tests see the production CSP.
 // Usage: node tests/serve.mjs [port]   (default 8080; PORT env also works)
-// Like Pages: `_headers` itself is not served, `/` and `/dir/` map to index.html,
-// unknown paths get public/404.html with status 404.
+// Like Pages: `_headers` itself is not served, `/` and `/dir/` map to index.html, `/page` maps
+// to page.html (Pages' pretty URLs: /auth/callback), unknown paths get public/404.html with status 404.
 import { createServer } from 'node:http';
 import { readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
@@ -39,7 +39,10 @@ function resolve(urlPath) {
   const file = normalize(join(ROOT, p));
   if (!file.startsWith(ROOT) || file.split(sep).includes('..')) return null;
   if (file === join(ROOT, '_headers') || file === join(ROOT, '_redirects')) return null;
-  try { return statSync(file).isFile() ? file : null; } catch { return null; }
+  for (const candidate of extname(file) ? [file] : [file, `${file}.html`]) {
+    try { if (statSync(candidate).isFile()) return candidate; } catch { /* next */ }
+  }
+  return null;
 }
 
 const server = createServer((req, res) => {

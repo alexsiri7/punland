@@ -2,6 +2,7 @@ import '../presentation/fonts';
 import '../presentation/style.css';
 import { type CharacterId, fromSave, newGame } from '../domain';
 import { BackendDialogue } from '../services/dialogue';
+import { accountSaveKey, type Session } from '../services/auth';
 import { BackendSaveStore, LocalSaveStore, type SaveStore, savesFor } from '../services/save';
 import { type AnnieLink, connectUrl, PROJECT_KEY, readAnnieGame, readAnnieLink, rememberedAnnieLink, TOKEN_KEY, withoutToken } from './annie';
 import { type DraftResult, type DraftStart, readDraft, startState } from './draft';
@@ -11,6 +12,7 @@ import { viewModel } from '../presentation/three3d/model-view';
 import { type Begin, playGame } from './game';
 import { createRenderer } from './renderers';
 import { GameSession } from './session';
+import { signInGate } from './signin';
 import { initTitleScreen, refuseGame } from './title';
 
 /**
@@ -61,9 +63,14 @@ async function playFrom(game: Game, start: DraftStart, container: HTMLElement, d
 }
 
 /** The title screen for `game`: New game, or Continue its save. */
+/** Who is playing: set by boot once the player has signed in, before anything is offered. */
+let player: Session | null = null;
+
 async function offer(game: Game, container: HTMLElement, dialogue: BackendDialogue): Promise<void> {
   const { content, registry } = game;
-  const store = savesFor(game.id, new BackendSaveStore(new LocalSaveStore()));
+  if (!player) throw new Error('offered a game before sign-in');
+  // This browser's copy is the account's own, so a shared browser never shows one player's game to another.
+  const store = savesFor(game.id, new BackendSaveStore(new LocalSaveStore(undefined, accountSaveKey(player.account))));
   await initTitleScreen(document, {
     store,
     game: game.id,
@@ -147,6 +154,18 @@ function showLiveFromAnnie(): void {
   title.append(note);
 }
 
+/** Moves the token of an Annie link (#annie=…&token=…) from the address into this browser. */
+function keepAnnieToken(): void {
+  const link = readAnnieLink(location.hash);
+  if (!link || 'problem' in link || link.token === null) return;
+  try {
+    safeStorage()?.setItem(TOKEN_KEY, link.token);
+  } catch {
+    // Not kept: Annie's connect page is offered again.
+  }
+  history.replaceState(null, '', withoutToken(location.href));
+}
+
 function safeStorage(): Storage | null {
   try {
     return window.localStorage;
@@ -161,6 +180,14 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
   if (model) {
     newGameButton.hidden = true;
     return viewModel(container, builtInGame().registry, model);
+  }
+  // An Annie link's token leaves the address before anything else, sign-in's trip to Google included.
+  keepAnnieToken();
+  // Nothing is played before sign-in (accounts spec).
+  player = await signInGate(document);
+  if (!player) {
+    newGameButton.hidden = true;
+    return;
   }
   const annie = readAnnieLink(location.hash) ?? rememberedAnnieLink(__DEV_SITE__, location.search, safeStorage());
   if (annie) return playFromAnnie(annie, container, newGameButton);

@@ -1,6 +1,6 @@
 """Acceptance tests for openspec/specs/dialogue/spec.md, the backend's side (#6, #7).
 
-The game talks to POST /dialogue/turn with the player's anonymous id in X-Player-Id and
+The game talks to POST /dialogue/turn as the signed-in account (Authorization) and
 {"character": <id>, "reply": <text, or null to start>, "carrying": [<item id>, ...]}; the
 answer is
 {"line", "options": [{"text", "reaches_goal"}], "goal_reached", "ended"}.
@@ -12,13 +12,13 @@ the app is given it as create_app(settings, model=<async callable: messages -> s
 
 import json
 
+from accounts import settings, signed_in
 from fastapi.testclient import TestClient
 
 from punland_api.app import create_app
 from punland_api.characters import load_characters
-from punland_api.config import Settings
 
-PLAYER = {"X-Player-Id": "6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94"}
+PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
 NEVER_REACHES = ["I like your hat.", "Nice night for it.", "Is that a new door?"]
 
 
@@ -38,7 +38,7 @@ class UnreachableModel:
 
 def dialogue_client(model: object) -> TestClient:
     # No per-address request limits here: test_limits.py has those.
-    return TestClient(create_app(Settings(), model=model, rules=[]))
+    return TestClient(create_app(settings(), model=model, rules=[]))
 
 
 def turn(

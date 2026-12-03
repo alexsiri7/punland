@@ -110,6 +110,40 @@ def canned(character: Character) -> Outcome:
     return Outcome(line=character.canned, options=(), goal_reached=False, ended=True)
 
 
+# The scripted conversation, for when the model can't be asked (dialogue spec, Spending limits):
+# the character's canned line and one reply that wins it over, so the story never gets stuck.
+SCRIPTED_REPLY = "Please. It would mean a lot to me."
+
+
+def scripted(
+    character: Character, conv: Conversation, prompt: "Prompt"
+) -> tuple[Conversation, Outcome]:
+    """A turn without the model: canned, then a reply that reaches the goal if one is open.
+
+    With no goal open, the canned line ends the conversation as before. With one open, the
+    character says its canned line and offers SCRIPTED_REPLY, which reaches the goal; picking it
+    (or any reply already offered that reaches it) reaches the goal with no model call either.
+    """
+    if not prompt.goal_open:
+        return conv, canned(character)
+    history = list(conv.history)
+    if prompt.reply is not None:
+        history.append({"speaker": "cat", "text": prompt.reply})
+    if prompt.conceding:
+        line = f"{character.name} gives in. All right, then."
+        history.append({"speaker": "character", "text": line})
+        after = replace(
+            conv, history=tuple(history[-HISTORY_LIMIT:]), goal_reached=True, offered=()
+        )
+        return after, Outcome(line=line, options=(), goal_reached=True, ended=True)
+    history.append({"speaker": "character", "text": character.canned})
+    offered = (Option(text=SCRIPTED_REPLY, reaches_goal=True),)
+    after = replace(
+        conv, history=tuple(history[-HISTORY_LIMIT:]), attempts=prompt.attempts, offered=offered
+    )
+    return after, Outcome(line=character.canned, options=offered, goal_reached=False, ended=False)
+
+
 def goal_options(attempts: int) -> int:
     if attempts >= ALL_OPTIONS_FROM:
         return 3
