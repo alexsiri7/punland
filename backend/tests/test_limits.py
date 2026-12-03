@@ -112,10 +112,10 @@ def test_chat_turns_are_limited_per_client() -> None:
         me = player()
         body = {"character": "cop", "reply": None}
         codes = [
-            client.post("/dialogue/turn", headers=me, json=body).status_code for _ in range(12)
+            client.post("/dialogue/turn", headers=me, json=body).status_code for _ in range(22)
         ]
-        assert codes[:10] == [200] * 10
-        assert codes[10:] == [429, 429]
+        assert codes[:20] == [200] * 20
+        assert codes[20:] == [429, 429]
         # Another client is not affected.
         other = TestClient(app, client=("198.51.100.2", 50000))
         assert other.post("/dialogue/turn", headers=me, json=body).status_code == 200
@@ -128,7 +128,7 @@ def test_a_refusal_carries_cors_headers_and_preflights_do_not_count() -> None:
         for _ in range(20):
             assert client.options("/dialogue/turn", headers=preflight).status_code == 200
         body = {"character": "cop", "reply": None}
-        for _ in range(10):
+        for _ in range(20):
             client.post("/dialogue/turn", headers={**player(), **origin}, json=body)
         res = client.post("/dialogue/turn", headers={**player(), **origin}, json=body)
     assert res.status_code == 429

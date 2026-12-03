@@ -488,6 +488,20 @@ describe('the DOM UI', () => {
       expect(field.value).toBe('');
     });
 
+    it('limits a typed reply to 300 characters and counts them as the player types', async () => {
+      const { panel, field } = talk();
+      await answer(turn('Evening.'));
+      const count = panel.querySelector<HTMLElement>('.dialogue-count')!;
+      expect(field.maxLength).toBe(300);
+      expect(count.hidden).toBe(true);
+      field.value = 'I play the kazoo.';
+      field.dispatchEvent(new Event('input'));
+      expect(count.hidden).toBe(false);
+      expect(count.textContent).toBe('17/300');
+      field.closest('form')!.requestSubmit();
+      expect(count.hidden).toBe(true);
+    });
+
     it('says a typed reply on Enter, and starts a new line on Shift+Enter', async () => {
       const { field } = talk();
       await answer(turn('Evening.'));

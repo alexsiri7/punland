@@ -30,6 +30,17 @@ def _int(name: str, default: int) -> int:
     return int(value) if value else default
 
 
+# Improv chat lengths, read once at import (conversation.py, dialogue.py, model.py):
+# the longest reply a player may type, in characters; the longest line a character says, in
+# characters (cut at its last full sentence); how many earlier exchanges (a reply and its answer)
+# each model call is sent; and the model's max_tokens for one answer (its line, three suggested
+# replies and the JSON around them).
+REPLY_MAX_CHARS = _int("PUNLAND_REPLY_MAX_CHARS", 300)
+LINE_MAX_CHARS = _int("PUNLAND_LINE_MAX_CHARS", 280)
+HISTORY_EXCHANGES = _int("PUNLAND_HISTORY_EXCHANGES", 10)
+MAX_TOKENS = _int("PUNLAND_DIALOGUE_MAX_TOKENS", 300)
+
+
 @dataclass(frozen=True)
 class Settings:
     environment: str = "development"

@@ -4,6 +4,7 @@ from collections.abc import Awaitable, Callable
 
 import httpx
 
+from . import config
 from .config import Settings
 
 REQUESTY_BASE_URL = "https://router.requesty.ai/v1"
@@ -35,7 +36,7 @@ class RequestyModel:
                     "model": self._model,
                     "messages": messages,
                     "response_format": {"type": "json_object"},
-                    "max_tokens": 300,
+                    "max_tokens": config.MAX_TOKENS,
                 },
             )
             res.raise_for_status()

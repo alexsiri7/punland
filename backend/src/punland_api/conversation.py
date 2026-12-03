@@ -11,15 +11,22 @@ what the cat carries.
 """
 
 import json
+import re
 from dataclasses import dataclass, replace
 from typing import Any
 
+from . import config
 from .characters import Character
 from .facts import GameFacts, all_hold
 
 ONE_OPTION_FROM = 3
 ALL_OPTIONS_FROM = 6
 HISTORY_LIMIT = 40
+# Each model call is sent only the last HISTORY_SENT exchanges (a reply and its answer), so a long
+# conversation costs no more per turn than a short one; a character's line is at most LINE_MAX
+# characters (PUNLAND_HISTORY_EXCHANGES, PUNLAND_LINE_MAX_CHARS).
+HISTORY_SENT = config.HISTORY_EXCHANGES
+LINE_MAX = config.LINE_MAX_CHARS
 
 THE_CAT = (
     "You are talking to a teenage cat from Literal Village, new in Punland, "
@@ -175,7 +182,7 @@ def build_messages(
 ) -> list[dict[str, str]]:
     # The game's facts, or, from a game that sends only what the cat carries, just that.
     facts = facts or GameFacts(carrying=sorted(carrying))
-    system = [character.sheet, THE_CAT, "Stay in character; say one or two sentences."]
+    system = [character.sheet, THE_CAT, "Stay in character; say one or two short sentences."]
     system.extend(
         f"Right now: {brief.line}" for brief in character.brief if all_hold(facts, brief.when)
     )
@@ -205,7 +212,7 @@ def build_messages(
         system.append(OPENING_FORMAT)
 
     messages = [{"role": "system", "content": "\n".join(system)}]
-    for entry in conv.history:
+    for entry in conv.history[-2 * HISTORY_SENT :] if HISTORY_SENT > 0 else ():
         role = "user" if entry["speaker"] == "cat" else "assistant"
         messages.append({"role": role, "content": entry["text"]})
     if reply is not None:
@@ -236,7 +243,26 @@ def parse_answer(text: str, opening: bool = False) -> Answer | None:
     if not all(isinstance(o, str) and o.strip() for o in (first, second, third)):
         return None
     return Answer(
-        line=line.strip(),
+        line=trim_line(line.strip()),
         options=(first.strip(), second.strip(), third.strip()),
         goal_reached=data.get("goal_reached") is True,
     )
+
+
+SENTENCE_END = re.compile(r"[.!?…][\"'”’)\]]*(?=\s|$)")
+
+
+def trim_line(line: str, limit: int | None = None) -> str:
+    """The line, cut to at most `limit` characters (LINE_MAX) at its last full sentence.
+
+    A line with no sentence end within the limit is cut at its last word, with an ellipsis.
+    """
+    limit = LINE_MAX if limit is None else limit
+    if len(line) <= limit:
+        return line
+    head = line[:limit]
+    ends = [m.end() for m in SENTENCE_END.finditer(head)]
+    if ends:
+        return head[: ends[-1]].rstrip()
+    cut = head[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:-")
+    return f"{cut}…"

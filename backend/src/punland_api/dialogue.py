@@ -14,7 +14,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from . import annie as annie_sheets
-from . import saves
+from . import config, saves
 from .annie import AnnieSheets
 from .bundles import GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
 from .characters import TUNE_STORY, Character
@@ -23,7 +23,8 @@ from .dialogue_store import DialogueStore, TurnAllowance
 from .facts import GameFacts
 from .model import Model
 
-REPLY_MAX = 300
+# The longest reply a player may type (PUNLAND_REPLY_MAX_CHARS); the game's input has the same.
+REPLY_MAX = config.REPLY_MAX_CHARS
 
 log = logging.getLogger(__name__)
 
