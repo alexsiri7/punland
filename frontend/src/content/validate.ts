@@ -9,6 +9,7 @@ import {
   type Entity,
   type FlagValue,
   type FloorPoint,
+  type FloorUnits,
   type Goal,
   type GoalId,
   type Hotspot,
@@ -22,6 +23,7 @@ import {
   type ObjectId,
   type Reaction,
   type Room,
+  type RoomCamera,
   type RoomId,
   type Stat,
   type StatId,
@@ -141,6 +143,16 @@ export function readContent(files: ContentFiles): ContentResult {
 /** What a field stands for when it is wrong: never part of a returned `Content`. */
 const NOWHERE: FloorPoint = { x: 0, y: 0 };
 
+/** How each floor point read was written: `{x, z}` in metres or `{x, y}` in scene pixels. */
+const FORMS = new WeakMap<FloorPoint, FloorUnits>();
+
+/** How a floor point was written, as `Field.point` read it. */
+export function unitsOf(point: FloorPoint): FloorUnits | undefined {
+  return FORMS.get(point);
+}
+
+const WRITTEN: Record<FloorUnits, string> = { metres: 'in metres ({x, z})', scene: 'in scene pixels ({x, y})' };
+
 /** The ids each kind of thing has, and the protagonist's name for `{protagonist}` in content text. */
 type Known = Record<keyof Ids, ReadonlySet<string>> & {
   protagonist: string;
@@ -150,6 +162,8 @@ type Known = Record<keyof Ids, ReadonlySet<string>> & {
   hotspot?: ReadonlySet<string>;
   /** In a room's file, its floor, which the player's `move` points must be on. */
   floor?: readonly FloorPoint[];
+  /** In a room's file, what its floor points are in: all of them must be written that way. */
+  units?: FloorUnits;
 };
 
 /** The ids of a list of goals and of all their children. */
@@ -325,11 +339,14 @@ function readRoom(room: Field, everywhere: Known): Room {
   const verb = place.get('verb').text();
   const name = place.get('name').text();
   const hint = named(room.get('hint').string(), everywhere);
-  const floor = room.get('walkable').checked((field) => field.list((point) => point.point()));
+  // The room's floor says what its points are in; every other point of the room follows it.
+  const units = roomUnits(room);
+  const floor = room.get('walkable').checked((field) => field.list((point) => point.point(units)));
   if (floor && !isSimplePolygon(floor)) room.get('walkable').problem('must be a polygon of at least 3 points whose edges do not cross');
   const walkable = floor && isSimplePolygon(floor) ? floor : undefined;
+  const camera = room.get('camera').optional((field) => readCamera(field, units));
   const onFloor = (field: Field): FloorPoint => {
-    const point = field.checked((f) => f.point());
+    const point = field.checked((f) => f.point(units));
     if (point && walkable && !insidePolygon(point, walkable)) field.problem("is not on the room's floor");
     return point ?? NOWHERE;
   };
@@ -339,6 +356,7 @@ function readRoom(room: Field, everywhere: Known): Room {
     mover: new Set(['player', ...placing(room)]),
     hotspot: new Set(room.get('hotspots').elements.map((entry) => entry.get('id').value).filter(isString)),
     ...(walkable && { floor: walkable }),
+    units,
   };
 
   const seen = new Set<string>();
@@ -369,11 +387,39 @@ function readRoom(room: Field, everywhere: Known): Room {
     label,
     place: { verb, name },
     hint,
+    units,
+    ...(camera !== undefined && { camera }),
     start,
     walkable: floor ?? [],
     hotspots,
     ...(onStart !== undefined && { onStart }),
   };
+}
+
+/** What a room's floor points are in: as its floor's first corner is written, else its start; scene pixels by default. */
+function roomUnits(room: Field): FloorUnits {
+  const first = [room.get('walkable').elements[0]?.value, room.get('start').value].find(isObject);
+  return first && Object.hasOwn(first, 'z') && !Object.hasOwn(first, 'y') ? 'metres' : 'scene';
+}
+
+/** A room's `camera`: it follows the player, within bounds in metres; only a room in metres can follow. */
+function readCamera(field: Field, units: FloorUnits): RoomCamera {
+  if (!field.object()) return { follow: true };
+  const follow = field.get('follow');
+  if (follow.value !== true) follow.problem('must be true: a room the camera does not follow leaves `camera` out');
+  if (units !== 'metres') field.problem('can follow the player only in a room whose floor is in metres ({x, z})');
+  const bounds = field.get('bounds').optional((b) => {
+    if (!b.object()) return undefined;
+    const minX = b.get('minX').number();
+    const maxX = b.get('maxX').number();
+    if (minX > maxX) b.get('maxX').problem('must not be less than minX');
+    const minZ = b.get('minZ').optional((f) => f.number());
+    const maxZ = b.get('maxZ').optional((f) => f.number());
+    if ((minZ === undefined) !== (maxZ === undefined)) b.problem('must give both minZ and maxZ, or neither');
+    if (minZ !== undefined && maxZ !== undefined && minZ > maxZ) b.get('maxZ').problem('must not be less than minZ');
+    return { minX, maxX, ...(minZ !== undefined && maxZ !== undefined && { minZ, maxZ }) };
+  });
+  return { follow: true, ...(bounds && { bounds }) };
 }
 
 const TARGETS = kindsOf<HotspotTarget>()(['entity', 'node']);
@@ -390,7 +436,7 @@ function readTarget(target: Field, known: Known): HotspotTarget {
   if (isString(entity.value) && !known.character.has(id) && !known.object.has(id)) {
     entity.problem(`"${id}" is not a known character or object`);
   }
-  return { entity: id as CharacterId | ObjectId, at: target.get('at').checked((f) => f.point()) ?? NOWHERE };
+  return { entity: id as CharacterId | ObjectId, at: target.get('at').checked((f) => f.point(known.units)) ?? NOWHERE };
 }
 
 function readInteraction(interaction: Field, known: Known): Interaction {
@@ -572,7 +618,7 @@ function readEffect(effect: Field, known: Known): Effect {
         who.problem('must be "player" or a hotspot that places a character or object');
       }
       const point = (field: Field): FloorPoint => {
-        const at = field.checked((f) => f.point());
+        const at = field.checked((f) => f.point(known.units));
         if (at && move === 'player' && known.floor && !insidePolygon(at, known.floor)) {
           field.problem("is not on the room's floor");
         }
@@ -589,7 +635,7 @@ function readEffect(effect: Field, known: Known): Effect {
     case 'show': {
       if (effect.get('show').value !== 'player') effect.get('show').problem('must be "player"');
       const at = effect.get('at').optional((field) => {
-        const point = field.checked((f) => f.point());
+        const point = field.checked((f) => f.point(known.units));
         if (point && known.floor && !insidePolygon(point, known.floor)) field.problem("is not on the room's floor");
         return point ?? NOWHERE;
       });
@@ -630,7 +676,10 @@ function checkExits(field: Field, room: Room, rooms: Readonly<Record<string, Roo
         if (known.world.has(room.world) && known.world.has(to.world) && to.world !== room.world) {
           at.get('goTo').problem('is a room in another world; worlds are entered from the switcher');
         }
-        if (effect.at && isSimplePolygon(to.walkable) && !insidePolygon(effect.at, to.walkable)) {
+        const written = effect.at && unitsOf(effect.at);
+        if (effect.at && written && written !== to.units) {
+          at.get('at').problem(`is ${WRITTEN[written]}, and the floor of "${effect.goTo}" is ${WRITTEN[to.units]}`);
+        } else if (effect.at && isSimplePolygon(to.walkable) && !insidePolygon(effect.at, to.walkable)) {
           at.get('at').problem(`is not on the floor of "${effect.goTo}"`);
         }
       }
@@ -719,9 +768,22 @@ class Field {
     return 0;
   }
 
-  point(): FloorPoint {
-    if (!this.object()) return NOWHERE;
-    return { x: this.get('x').number(), y: this.get('y').number() };
+  /**
+   * A floor point, written `{x, z}` in metres or `{x, y}` in scene pixels (FloorPoint), and in
+   * `units` when they are given: a room's points are all written as its floor is.
+   */
+  point(units?: FloorUnits): FloorPoint {
+    if (!this.object() || !isObject(this.value)) return NOWHERE;
+    const metres = Object.hasOwn(this.value, 'z');
+    if (metres && Object.hasOwn(this.value, 'y')) {
+      this.problem('must be {x, z} in metres or {x, y} in scene pixels, not both');
+      return NOWHERE;
+    }
+    const written: FloorUnits = metres ? 'metres' : 'scene';
+    const point = { x: this.get('x').number(), y: this.get(metres ? 'z' : 'y').number() };
+    if (units && units !== written) this.problem(`is ${WRITTEN[written]}, and this room's floor is ${WRITTEN[units]}`);
+    FORMS.set(point, written);
+    return point;
   }
 
   list<T>(read: (field: Field) => T): T[] {

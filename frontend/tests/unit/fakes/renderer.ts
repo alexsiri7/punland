@@ -82,6 +82,13 @@ export class FakeRenderer implements Renderer {
     return { kind: 'floor', at: { x: screen.x, y: screen.y } };
   }
 
+  /** Set by a test to say the room's view moved this frame. */
+  panning = false;
+
+  panned(): boolean {
+    return this.panning;
+  }
+
   hotspotBounds(hotspot: string): Rect | null {
     return this.view && (this.bounds[this.view.model]?.[hotspot] ?? null);
   }

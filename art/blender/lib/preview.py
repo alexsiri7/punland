@@ -176,7 +176,8 @@ def in_scene(target: bpy.types.Object, folder: str, room: str, entity: str | Non
         ),
         content["start"],
     )
-    target.location = floor_point(cam, at["x"], at["y"])
+    # {x, z} in metres is on the ground as it is (#233), in Blender's axes; {x, y} is a scene pixel.
+    target.location = Vector((at["x"], -at["z"], 0)) if "z" in at else floor_point(cam, at["x"], at["y"])
     render(os.path.join(folder, f"scene-{room}.png"), cam, 2 * SIZE, SIZE)
     target.location = (0, 0, 0)
     for obj in imported:

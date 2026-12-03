@@ -62,6 +62,8 @@ describe('the game, drawn by a renderer', () => {
       view: {
         room: 'street',
         model: 'scene/street',
+        units: 'scene',
+        walkable: content.rooms.street!.walkable,
         entities: [
           { hotspot: 'door', node: 'door', visible: true },
           { hotspot: 'flyer', model: 'object/flyer', at: { x: 200, y: 520 }, visible: true },

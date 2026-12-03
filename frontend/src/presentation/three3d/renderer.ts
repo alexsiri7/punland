@@ -153,6 +153,10 @@ export class Three3dRenderer implements Renderer {
     return at ? { kind: 'floor', at } : { kind: 'none' };
   }
 
+  panned(): boolean {
+    return this.room?.panned ?? false;
+  }
+
   /** The projected bounds of a placed entity's model, or of a part of the scene's `hit_*` node. */
   hotspotBounds(hotspot: string): Rect | null {
     return this.room?.hotspotBounds(hotspot) ?? null;

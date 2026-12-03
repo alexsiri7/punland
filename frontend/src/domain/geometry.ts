@@ -1,11 +1,22 @@
 /**
- * Coordinates on a room's floor: the scene-pixel position (1280 x 640) where that spot of floor
- * appears on screen (docs/ARCHITECTURE.md, section 3).
+ * Coordinates on a room's floor (docs/ARCHITECTURE.md, section 3), in the room's `FloorUnits`:
+ * `x` across and `y` towards the camera. In a room in metres they are the scene model's ground
+ * plane, glTF x and z (content writes them `{x, z}`); in a room in scene pixels, the position
+ * (1280 x 640) where that spot of floor appears on screen through its `cam_main` (content writes
+ * them `{x, y}`). Either way larger `y` is nearer the camera, so a polygon's corners run the same
+ * way round in both.
  */
 export interface FloorPoint {
   x: number;
   y: number;
 }
+
+/**
+ * What a room's floor points are in (issue #233): `metres` on the scene's ground plane, which any
+ * camera can see from anywhere, or the older `scene` pixels of its fixed `cam_main`, read during
+ * the move to metres.
+ */
+export type FloorUnits = 'scene' | 'metres';
 
 /** The scene in scene pixels: room art, floors and hotspot rects are laid out on it. */
 export const SCENE = { width: 1280, height: 640 } as const;
@@ -60,8 +71,9 @@ export const FOOTPRINT_RADIUS = 0.4;
 
 /**
  * The floor under a placed character or prop that the player walks round: an octagon on an
- * ellipse round where it stands, `FOOTPRINT_RADIUS` across each way on the 3D floor. Every
- * room's `cam_main` stands the same way over the front of its floor (art/blender/lib/scene.py,
+ * ellipse round where it stands, `FOOTPRINT_RADIUS` across each way on the 3D floor, in scene
+ * pixels (a room in metres is walked in them too, domain/walkspace.ts). Every room's `cam_main`
+ * stands the same way over the front of its floor (art/blender/lib/scene.py,
  * `Lens`), so a metre of floor spans about 124 scene px across at row 480 and 176 at row 612,
  * and a quarter to a third of that from front to back: the footprint is wide and shallow, and
  * grows towards the camera. Its corners run the same way round as every footprint's.

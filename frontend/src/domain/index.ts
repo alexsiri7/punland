@@ -26,6 +26,7 @@ export {
   type Prop,
   type Reaction,
   type Room,
+  type RoomCamera,
   type RoomId,
   type Stat,
   type StatId,
@@ -38,6 +39,7 @@ export {
   FOOTPRINT_RADIUS,
   type FloorPoint,
   footprint,
+  type FloorUnits,
   insideObstacle,
   insidePolygon,
   isSimplePolygon,
@@ -50,5 +52,6 @@ export {
 } from './geometry';
 export type { InventoryState } from './inventory';
 export type { JourneyState, Place } from './journey';
-export { fromSave, isSaveFor, isSaveGame, type SaveGame, toSave, type UnstampedSave } from './save';
+export { type WalkSpace, walkSpace } from './walkspace';
+export { fromSave, isSaveFor, isSaveGame, type SaveGame, type SavedPoint, toSave, type UnstampedSave } from './save';
 export { type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';

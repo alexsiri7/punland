@@ -734,7 +734,7 @@ class Dream:
         recessed flagstone paving joints, chiseled stratified bedrock underside, and detached
         floating stone shards."""
         room, lens, body = self.room, self.lens, self.body
-        front_row = max(p["y"] for p in room.content["walkable"])
+        front_row = room.front_pixel[1]
         back_left, back_right = self.slab_side(SLAB_BACK)
         front_left, front_right = self.slab_side(front_row)
 

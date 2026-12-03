@@ -5,8 +5,11 @@ from its camera. Points are in glTF axes (see __init__.py).
 A room is laid out in the scene pixels of its reference art, docs/design/rooms/<room>.svg, seen
 through `cam_main` as the placeholder rooms are (lens() in frontend/scripts/make-placeholders.mjs):
 the camera is 25° high, 2.5 m up and tipped 6° down, placed so the front centre of the content's
-walkable area is the origin. So the content's floor points, which are scene pixels, land where
-they did on the placeholder, and the protagonist stands about 256 px tall at the front.
+walkable area is the origin. So the content's floor points land where they did on the
+placeholder, and the protagonist stands about 256 px tall at the front. Content in metres
+(#233) writes them {x, z} on the ground (`Room.ground()`), and the lens is placed from the
+scene pixel the room's front centre was at before it moved to metres (`LENS_FRONT`), so a room
+rebuilt keeps its camera; content still in scene pixels writes them {x, y}, seen through the lens.
 
 A set is closed (#232). The game films a room from more than `cam_main`: a conversation's
 close-up looks across it from behind the player's head, turned up to 90 degrees from `cam_main`
@@ -32,6 +35,15 @@ from .palette import material
 from .preview import REPO, render, stage, toon
 
 YFOV = math.radians(25)
+# The scene pixel (x, row) each room's walkable area had its front centre at before content
+# moved to metres (#233): its lens is placed from it, so a rebuilt room keeps its camera. A new
+# room in metres takes DEFAULT_FRONT.
+LENS_FRONT = {
+    "bathroom": (640, 615), "coach-station": (640, 612), "dream": (660, 620), "feed": (640, 606),
+    "flat": (640, 615), "high-street": (640, 610), "holding-pen": (640, 615), "map": (640, 615),
+    "mayors-office": (640, 615), "music-shop": (640, 615), "opening": (820, 610), "pub": (640, 615),
+}
+DEFAULT_FRONT = (640, 615)
 EYE = 2.5
 TILT = math.radians(-6)
 #: A room's scene in pixels (SCENE in frontend/src/domain/geometry.ts), its reference art's frame.
@@ -191,9 +203,13 @@ class Room:
             if frame is None or frame.group(1).split() != ["0", "0", "1280", "640"]:
                 raise ValueError(f"docs/design/rooms/{room}.svg is not in the 1280 x 640 scene frame")
         walkable = self.content["walkable"]
-        row = max(p["y"] for p in walkable)
-        front = [p["x"] for p in walkable if p["y"] == row]
-        self.lens = Lens(((min(front) + max(front)) / 2, row))
+        if self.in_metres:
+            self.front_pixel = LENS_FRONT.get(room, DEFAULT_FRONT)
+        else:
+            row = max(p["y"] for p in walkable)
+            front = [p["x"] for p in walkable if p["y"] == row]
+            self.front_pixel = ((min(front) + max(front)) / 2, row)
+        self.lens = Lens(self.front_pixel)
         self.materials = {part: material(part, tone) for part, tone in colours.items()}
         for step, tone in enumerate(DEPTH_RAMP):
             self.materials[f"depth-{step}"] = material(f"depth-{step}", tone)
@@ -281,9 +297,22 @@ class Room:
             piece((poster + 0.06, poster + 0.54), (1.75, 1.85), (0.02, 0.025), "poster-mark")
 
     @property
+    def in_metres(self) -> bool:
+        """Whether the room's content writes its floor points {x, z} in metres (#233)."""
+        start = self.content["start"]
+        return "z" in start and "y" not in start
+
+    def ground(self, point: dict) -> Vector:
+        """A content floor point on the ground, in glTF axes: {x, z} in metres as it is, and
+        {x, y} in scene pixels where the lens sees the ground through it."""
+        if "z" in point:
+            return Vector((point["x"], 0.0, point["z"]))
+        return self.lens.floor(point["x"], point["y"])
+
+    @property
     def walkable(self) -> list[Vector]:
         """The content's walkable area on the ground."""
-        return [self.lens.floor(p["x"], p["y"]) for p in self.content["walkable"]]
+        return [self.ground(p) for p in self.content["walkable"]]
 
     def body(self) -> Body:
         return Body(self.materials)
@@ -501,7 +530,7 @@ class Room:
                 toon(slot.material)
             if obj.parent is None:
                 root = obj
-                obj.location = blender(self.lens.floor(at["x"], at["y"]))
+                obj.location = blender(self.ground(at))
         if root is None:
             raise ValueError(f"{file} has no root")
         return root
@@ -519,7 +548,7 @@ class Room:
                 continue
             other = self.place(files[characters[who]].removeprefix("models/"), hotspot["target"]["at"])
             walk_to = hotspot["walkTo"]
-            player.location = blender(self.lens.floor(walk_to["x"], walk_to["y"]))
+            player.location = blender(self.ground(walk_to))
             position, look, fov = two_shot(player, other, self.lens.eye)
             cam = self.shot(f"closeup-{who}", position, look, fov)
             render(os.path.join(folder, f"closeup-{who}.png"), cam, SCENE_WIDTH, SCENE_HEIGHT)

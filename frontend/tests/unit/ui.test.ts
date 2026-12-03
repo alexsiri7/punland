@@ -65,6 +65,7 @@ describe('the DOM UI', () => {
       },
       hotspotBounds: boundsOf ?? ((id: string) => bounds[given.rooms[game.state.room]!.model]?.[id] ?? null),
       anchor: (who: string) => (who === 'player' ? head : (anchors[who] ?? null)),
+      panned: () => false,
     };
     const ui = mountUi(container, game, renderer, { hover: (name) => hovered.push(name), left: () => {} }, dialogue);
     ui.shown();

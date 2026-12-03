@@ -22,7 +22,8 @@ interface Modules {
     validateContent(files: ContentFiles): ContentIssue[];
   };
   save: {
-    toSave(state: GameState): unknown;
+    /** Points written as `content` writes them, {x, z} in a room in metres (#233). */
+    toSave(state: GameState, content?: Content): unknown;
     /** The save as read back from storage, unchecked. */
     fromSave(save: unknown, content: Content): GameState;
   };

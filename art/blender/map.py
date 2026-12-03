@@ -853,7 +853,7 @@ class MapDiorama:
         self.back = self.lens.depth_at(400)           # -7.578 m
         self.streets_front = self.lens.depth_at(470)  # -3.925 m
         self.pins = {
-            h["id"]: self.lens.floor(h["target"]["at"]["x"], h["target"]["at"]["y"])
+            h["id"]: room.ground(h["target"]["at"])
             for h in room.content["hotspots"]
             if "entity" in h["target"]
         }

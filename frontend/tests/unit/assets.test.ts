@@ -128,31 +128,41 @@ describe('the model registry', () => {
     });
   });
 
+  /**
+   * A point well off the floor of `room`, in its units: in scene pixels (x, y), up in the sky
+   * where its camera sees no floor, or in metres 60 m behind the floor's front, past its set.
+   */
+  const off = (rooms: Content['rooms'], room: string, x: number, y: number) =>
+    rooms[room]!.units === 'metres' ? { x: 0, y: -60 } : { x, y };
+
   it.each<{ point: string; edit: (rooms: Content['rooms']) => void; file: string; field: string }>([
-    { point: 'a start', edit: (rooms) => (rooms.feed!.start = { x: 640, y: 200 }), file: 'feed', field: 'start' },
+    { point: 'a start', edit: (rooms) => (rooms.feed!.start = off(rooms, 'feed', 640, 200)), file: 'feed', field: 'start' },
     {
       point: 'a corner of the floor',
-      edit: (rooms) => (rooms.dream!.walkable[1] = { x: 1170, y: 300 }),
+      edit: (rooms) => (rooms.dream!.walkable[1] = off(rooms, 'dream', 1170, 300)),
       file: 'dream',
       field: 'walkable[1]',
     },
     {
       point: 'where an entity stands',
-      edit: (rooms) => Object.assign(hotspotIn(rooms, 'pub', 'bartender').target, { at: { x: 1010, y: 100 } }),
+      edit: (rooms) => Object.assign(hotspotIn(rooms, 'pub', 'bartender').target, { at: off(rooms, 'pub', 1010, 100) }),
       file: 'pub',
       field: 'hotspots[id=bartender].target.at',
     },
     {
       point: 'an exit into the room',
-      edit: (rooms) => Object.assign(hotspotIn(rooms, 'pub', 'door').interactions[3]!.effects[0]!, { at: { x: 705, y: 150 } }),
+      edit: (rooms) =>
+        Object.assign(hotspotIn(rooms, 'pub', 'door').interactions[3]!.effects[0]!, { at: off(rooms, 'opening', 705, 150) }),
       file: 'pub',
       field: 'hotspots[id=door].interactions[3].effects[0].at',
     },
   ])("reports $point that misses the floor of the room's scene file", ({ edit, file, field }) => {
     const given = structuredClone(content) as Content;
     edit(given.rooms);
+    // Seen from cam_main in scene pixels, straight down in metres.
+    const misses = /(does not land on|is not on) the "floor" of public\/models\/scenes\//;
     expect(validateAssets(registryFile, given, modelFiles)).toEqual([
-      { file: `content/rooms/${file}.json`, field, message: expect.stringMatching(/does not land on the "floor" of public\/models\/scenes\//) },
+      { file: `content/rooms/${file}.json`, field, message: expect.stringMatching(misses) },
     ]);
   });
 });

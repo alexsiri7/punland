@@ -55,8 +55,27 @@ What a hotspot does SHALL be content data: for each verb (and, for using an item
 - THEN using that item on that hotspot plays the new response, with no code change
 
 ### Requirement: Replaceable renderer
-The presentation SHALL sit behind a renderer interface, so a renderer can be added or replaced without changing the domain, rules or content layers. Whatever the renderer, the game MUST keep the same public interface: the `#game` data attributes (`data-scene`, `data-world`, `data-player` in 1280 × 640 scene pixels, `data-hover`, `data-say`) and the DOM controls (hotspot buttons, inventory, world switcher, UI bar).
+The presentation SHALL sit behind a renderer interface, so a renderer can be added or replaced without changing the domain, rules or content layers. Whatever the renderer, the game MUST keep the same public interface: the `#game` data attributes (`data-scene`, `data-world`, `data-player` as the floor point in the room's units, `data-hover`, `data-say`) and the DOM controls (hotspot buttons, inventory, world switcher, UI bar).
 
 #### Scenario: Swapping the renderer
 - WHEN the game runs with a different renderer
 - THEN the same content plays the same, and the data attributes and DOM controls are the same
+
+### Requirement: Floor points in metres
+A room's floor points SHALL be metres on its scene's ground plane, written `{x, z}`, so that any camera can show them. While content moves to metres the engine SHALL also read a room written in scene pixels of its fixed camera, `{x, y}`. Every point of a room SHALL be written as its floor is, and an exit's landing point as the floor of the room it leads to. A save SHALL write each point as its room does.
+
+#### Scenario: A room in metres
+- WHEN a room's file writes its floor points `{x, z}`
+- THEN each model stands on the ground where its point says, and the player walks it at the pace on screen it had in scene pixels
+
+#### Scenario: Mixed forms in one room
+- WHEN a room in metres has a point written `{x, y}`
+- THEN content validation reports it with its file and field
+
+#### Scenario: Moving a room to metres
+- WHEN a room in scene pixels is converted through its camera
+- THEN every point lands on the scene's floor, drawn within 2 scene px of where it was
+
+#### Scenario: A save from before the move
+- WHEN a save's point is in scene pixels and its room is now in metres
+- THEN the game resumes in that room at its start

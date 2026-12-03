@@ -2,6 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
 import type { Locator, Page, Route } from '@playwright/test';
+import { seenAt } from '../../src/assets/contract';
+import { type Glb, readGlb } from '../../src/assets/glb';
+import { toMetres } from '../../src/assets/metres';
 import type { Model } from '../../src/assets/registry';
 import type { DialogueTurn, SaveGame, World } from '../../src/domain';
 import { SUPPORTED_SCHEMA } from '../../src/content/manifest';
@@ -13,6 +16,39 @@ import { expect } from './fixtures';
 /** The story's content (authored in Annie), read as the game's files. */
 const contentFile = (path: string) =>
   JSON.parse(readFileSync(fileURLToPath(new URL(`../../src/content/${path}`, import.meta.url)), 'utf8'));
+/** The scene model of each of Tune Story's rooms, read from its file (null for a room the game hasn't). */
+const scenes = new Map<string, Glb | null>();
+
+function sceneOf(room: string): Glb | null {
+  if (!scenes.has(room)) {
+    const model = contentFile(`rooms/${room}.json`).model as string;
+    const registry = readJson(new URL('../../src/assets/models.json', import.meta.url)) as { models: Model[] };
+    const file = registry.models.find((m) => m.id === model)?.model3d.file;
+    scenes.set(room, file ? readGlb(new Uint8Array(readFileSync(new URL(`../../public/${file}`, import.meta.url)))) : null);
+  }
+  return scenes.get(room) ?? null;
+}
+
+/**
+ * A point of the scene of one of Tune Story's rooms, in scene pixels, written as that room writes
+ * its floor points: as it is in scene pixels, and in metres (#233) where cam_main sees the ground
+ * through it, to the centimetre, as the content was converted. For a fixture laid out on that room.
+ */
+export function asRoomWrites(room: string, pixel: { x: number; y: number }): { x: number; y: number } | { x: number; z: number } {
+  if (!inMetres(room)) return pixel;
+  const glb = sceneOf(room);
+  const converted = glb && toMetres(glb, pixel);
+  if (!converted) throw new Error(`can't put (${pixel.x}, ${pixel.y}) on ${room}'s ground`);
+  return converted.at;
+}
+
+/** A floor point as #game's data-moved and data-player write it: whole pixels, or metres to the centimetre. */
+export function mirrored(at: { x: number; y: number } | { x: number; z: number }): string {
+  if (!('z' in at)) return `${Math.round(at.x)},${Math.round(at.y)}`;
+  const cm = (n: number) => String(Math.round(n * 100) / 100);
+  return `${cm(at.x)},${cm(at.z)}`;
+}
+
 const items = contentFile('items.json');
 const coachStation = contentFile('rooms/coach-station.json');
 const musicShop = contentFile('rooms/music-shop.json');
@@ -210,9 +246,10 @@ export const ARRIVAL: readonly string[] = coachStation.onStart[0].effects.flatMa
  * Where the Arrival's own scripted moves leave the player once it ends, regardless of any click
  * during it: its last move of the player, to the cop.
  */
-export const ARRIVAL_END: { x: number; y: number } = [...coachStation.onStart[0].effects]
-  .reverse()
-  .find((effect: { move?: unknown }) => effect.move === 'player').to;
+export const ARRIVAL_END: { x: number; y: number } = scenePoint(
+  'coach-station',
+  [...coachStation.onStart[0].effects].reverse().find((effect: { move?: unknown }) => effect.move === 'player').to,
+);
 
 /** What the Arrival leaves behind, read from its effects: the goals it reaches and adds, and the flags it sets. */
 const arrivalEffects: { reachGoal?: string; addGoal?: string; set?: string; to?: boolean }[] = coachStation.onStart[0].effects;
@@ -376,7 +413,31 @@ export async function playerPosition(page: Page): Promise<{ x: number; y: number
   const value = await game(page).getAttribute('data-player');
   if (!value) return null;
   const [x, y] = value.split(',').map(Number);
-  return { x, y };
+  const room = (await game(page).getAttribute('data-scene')) ?? '';
+  return inMetres(room) ? scenePoint(room, { x: x!, z: y! }) : { x: x!, y: y! };
+}
+
+/** Whether Tune Story's room `room` writes its floor points in metres (#233); a room it hasn't is in scene pixels. */
+function inMetres(room: string): boolean {
+  try {
+    return 'z' in contentFile(`rooms/${room}.json`).start;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A floor point of one of Tune Story's rooms, as content writes it, in the scene pixels of the
+ * room's cam_main, whole: as it is when written {x, y}, and when written {x, z} in metres (#233)
+ * where cam_main draws it on the floor. So the tests' points and positions are in scene pixels
+ * whichever way the content is written.
+ */
+export function scenePoint(room: string, at: { x: number; y: number } | { x: number; z: number }): { x: number; y: number } {
+  if (!('z' in at)) return { x: at.x, y: at.y };
+  const glb = sceneOf(room);
+  const seen = glb ? seenAt(glb, [at.x, 0, at.z]) : null;
+  if (!seen) throw new Error(`no scene to draw ${room}'s floor points with`);
+  return { x: Math.round(seen.x), y: Math.round(seen.y) };
 }
 
 /** Selects an inventory item, then clicks a hotspot with it. */

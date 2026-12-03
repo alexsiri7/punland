@@ -18,7 +18,8 @@ export type ModelFiles = Readonly<Record<string, Uint8Array>>;
  * the path its id gives it, and follows the asset contract (contract.ts); a broken rule is
  * reported with the rule in the field. A room's scene file has a `hit_<node>` node for each of
  * its `node` hotspots, and every floor point of the room (its floor, start, walk-to and entity
- * points, and the exits into it) lands on the file's `floor` seen from its `cam_main`. A model is
+ * points, and the exits into it) is on the file's `floor`: straight down at it in a room in
+ * metres, and seen from its `cam_main` in one in scene pixels. A model is
  * named by its id in a field, e.g. `models[id=scene/opening].model3d.file`.
  */
 export function validateAssets(json: unknown, content: Content, files: ModelFiles): AssetIssue[] {
@@ -91,9 +92,13 @@ function sceneIssues(id: string, room: Room, content: Content, glb: Glb, file: s
       issues.push({ file, field: `nodes: ${node}`, message });
     }
   }
-  const message = `does not land on the "floor" of ${file}, seen from its "cam_main"`;
-  for (const point of offFloor(glb, floorPoints(id, room, content))) {
-    issues.push({ file: point.file, field: point.field, message: `(${point.x}, ${point.y}) ${message}` });
+  const metres = room.units === 'metres';
+  const message = metres
+    ? `is not on the "floor" of ${file}, straight down at it`
+    : `does not land on the "floor" of ${file}, seen from its "cam_main"`;
+  for (const point of offFloor(glb, floorPoints(id, room, content), room.units)) {
+    const at = metres ? `{x: ${point.x}, z: ${point.y}}` : `(${point.x}, ${point.y})`;
+    issues.push({ file: point.file, field: point.field, message: `${at} ${message}` });
   }
   return issues;
 }

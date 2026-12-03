@@ -76,15 +76,27 @@ Code that A1 moved into a layer but that still imported across the table was lis
 The domain is plain, serialisable data: no classes with hidden state, no engine types. Ids are branded strings (`type RoomId = string & {readonly __brand: 'RoomId'}`), made only by the content validators.
 
 ```ts
-// Coordinates on a room's floor. While each room has one fixed camera (all of phase B), a floor
-// point is the scene-pixel position (1280 x 640) where that spot of floor appears on screen.
-// The renderer maps it to the floor by raycasting from the room camera (section 7). A projective
-// map keeps lines straight, so walking in straight lines on the floor, saves and the e2e tests
-// carried over unchanged from 2D. The floor may have dents: the player walks round them by their
+// Coordinates on a room's floor, in the room's units (issue #233). In metres, a floor point is
+// (x, z) on the scene model's ground plane (glTF axes, the origin at the front centre of the
+// walkable area): content writes it {x, z}, and the domain keeps it as {x, y} with y = z, so
+// larger y is nearer the camera either way. Any camera can see it, so a room can be bigger than
+// one view, with a camera that follows the player (Room.camera). The older form, read while
+// content moves to metres, is the scene-pixel position (1280 x 640) where that spot of floor
+// appears through the room's fixed cam_main, written {x, y}; the renderer maps it to the floor by
+// raycasting from cam_main (section 7). Every point of a room is in its floor's units, and an
+// exit's `at` in the units of the room it leads to (content/validate.ts). The rules walk a room
+// in metres in the scene pixels of the camera every room is built with (domain/walkspace.ts, a
+// projective map of the ground), so the pace on screen and the ways round things stay as they
+// were in pixels. Saves write each point as its room's content does, and a point saved in the
+// other form is not resumed (the room's start).
+// Either way lines on the floor stay straight. The floor may have dents: the player walks round them by their
 // corners (domain/geometry.ts walkPath, the shortest way through the floor's concave corners),
 // and round the footprints of the characters and props standing on it (see "Walking round
 // characters and props" below).
 interface FloorPoint { x: number; y: number }
+type FloorUnits = 'metres' | 'scene';
+// A room bigger than one view: the camera pans from cam_main after the player, within bounds.
+interface RoomCamera { follow: true; bounds?: { minX: number; maxX: number; minZ?: number; maxZ?: number } }
 
 interface World     { id: WorldId; name: string; start: RoomId; locked?: string; unlockWhen?: Condition[] }  // locked until they all hold
 interface Item      { id: ItemId; name: string; noUse: string; model: ModelId; uses?: ItemUse[]; onUse?: Reaction[] }  // uses: other items used on it; onUse: used on its own
@@ -270,7 +282,7 @@ This is what lets the renderer be swapped with the same public interface (archit
 
 ### The `#game` mirror (`app/mirror.ts`)
 
-`data-scene`, `data-world`, `data-player` ("x,y" in scene pixels, which is the floor point, so it is the same whatever the renderer), `data-hover`, `data-say`, `data-act` (#11) and, from B5, `data-player-animation` are written from session events in one place. `data-say` is the line up now, by anyone, in turn as the speech line shows them (#71). They are not written by renderers. Two of them are what only the view knows, which it reports to the mirror rather than writing them: `data-hover` (the pointer's hotspot, which the DOM UI reports) and when a room is drawn and takes input, which is when `data-scene` and `data-world` change. `data-moved` (#175) lists the entities of the room that `move` effects placed, `hotspot:x,y` each, where they are going. `data-cue` (#130) is `on` while a cutscene holds the player's input and `off` otherwise; the app writes it from its frame loop and once the room's cutscene has begun, as the view's knowledge of the session's cue.
+`data-scene`, `data-world`, `data-player` ("x,y", the floor point in the room's units: whole scene pixels, or metres to the centimetre, so it is the same whatever the renderer), `data-hover`, `data-say`, `data-act` (#11) and, from B5, `data-player-animation` are written from session events in one place. `data-say` is the line up now, by anyone, in turn as the speech line shows them (#71). They are not written by renderers. Two of them are what only the view knows, which it reports to the mirror rather than writing them: `data-hover` (the pointer's hotspot, which the DOM UI reports) and when a room is drawn and takes input, which is when `data-scene` and `data-world` change. `data-moved` (#175) lists the entities of the room that `move` effects placed, `hotspot:x,y` each, where they are going. `data-cue` (#130) is `on` while a cutscene holds the player's input and `off` otherwise; the app writes it from its frame loop and once the room's cutscene has begun, as the view's knowledge of the session's cue.
 
 ## 6. Assets: the model registry (`assets/`)
 
@@ -309,9 +321,10 @@ Each scene, character and object is one registry entry, keyed by a `ModelId` tha
 - **Phaser has no remaining job once the UI is DOM (A4).** It would only draw 2D image layers, which the 3D scene replaces. Keeping it as an overlay would ship two engines for nothing.
 - **CSP.** Three.js needs no `eval`, wasm or workers when the asset contract below is followed (no Draco, meshopt or KTX2 decoders), so `_headers` stays as it is. One catch: `GLTFLoader` decodes embedded textures through a `blob:` URL with `fetch`, which `connect-src` does not allow. So the contract starts with **untextured, colour-only materials**, which is also what the flat two-tone style wants. Allowing textures later means adding `blob:` to `connect-src` in `frontend/public/_headers`, and that needs the owner's review.
 - **WebGL in CI.** Three.js has no Canvas fallback. B2 must first prove that WebGL works in CI's headless Chromium. Recent Chromium may need `--enable-unsafe-swiftshader` or `--use-angle=swiftshader` in `playwright.config.ts`, which is an unsafe-change path that needs the owner's review. If WebGL is unavailable at run time, the game shows a short message on `#game` rather than a blank canvas.
-- **Camera and coordinates.** Each scene model carries one perspective camera node, `cam_main`, rendered at the 2:1 scene aspect (1280 × 640 logical). A floor point (section 3) is turned into a world position by raycasting from `cam_main` through that scene pixel onto the ground plane (`y = 0`), and a world position goes back by projection. Picking raycasts against the hotspots in the room, the nearest hit winning (`hit_*` nodes and entity meshes alike), then the floor.
-  - Because content coordinates are tied to the camera, changing a scene's `cam_main` means re-checking that room's floor points. The asset validator flags floor points that no longer land on the scene's `floor` mesh.
-  - A moving or scrolling camera would need world-space floor coordinates. That would be its own spec change, and is out of scope here.
+- **Camera and coordinates.** Each scene model carries one perspective camera node, `cam_main`, rendered at the 2:1 scene aspect (1280 × 640 logical): the room's default view. A floor point in metres (section 3) is a place on the ground, so the renderer stands a model there straight down onto the `floor` (else the scene's ground nearest the floor's height, else `y = 0`), whatever camera draws it, and picking the floor gives back the hit's (x, z) from the current view. A floor point in scene pixels, the older form, is turned into a world position by raycasting from `cam_main` through that scene pixel onto the floor, and goes back by projection. Picking raycasts against the hotspots in the room, the nearest hit winning (`hit_*` nodes and entity meshes alike), then the floor.
+  - **A camera that follows (#233).** A room in metres with `camera: { follow: true }` is bigger than one view: `three3d/room.ts` moves `cam_main` along the ground after the player (its height, tilt and lens kept), leaving them alone in the middle 40% of the frame (`DEAD_ZONE`), easing over `FOLLOW_MS`, and in depth too only when the room's `bounds` give `minZ`/`maxZ`. Its position stays within `bounds` (metres), or the floor's width without them. A room starts on the player with no pan. Close-ups, zooms and the hotspot buttons work from wherever it is: `renderer.panned()` tells the room's controls to lay the buttons out again each frame it moves.
+  - In metres, changing a scene's `cam_main` changes only what the player sees. In scene pixels, content coordinates are tied to the camera, so changing it means re-checking the room's floor points. The asset validator flags floor points that are not on the scene's `floor` mesh (straight down in metres, seen from `cam_main` in scene pixels).
+  - **Moving content to metres.** `assets/metres.ts` converts a room's points through its `cam_main` (contract.ts `groundSeen`, the ground the renderer stands a model on, to the centimetre), and `scripts/floor-to-metres.mjs` runs it over a folder of rooms; `tests/unit/metres.test.ts` checks that today's content converts, holds together, lands on each floor, and is drawn within 2 px of where it was. Content is authored in Annie, so the converted rooms go back through Annie.
 
 ## 8. Asset contract (for the designer)
 
@@ -395,7 +408,7 @@ blender -b --factory-startup --python art/blender/coach.py -- \
 3. Run `npm test`. It checks every rule marked ✓, and for a scene that each of the room's `node` hotspots has its `hit_<node>` and that every floor point of the room's content lands on `floor` seen from `cam_main`. A problem names the file and the rule or field.
 4. Look at it in the game: `npm run dev`, then New game at http://localhost:5173. Then run `npm run build` and `npm run test:e2e`, which plays the game in the browser.
 
-A scene's floor points (its walkable area, start, walk-to points, where entities stand and where exits land) are scene pixels seen through `cam_main`. Keep the placeholder's camera, or expect step 3 to list the points that need moving in the room's content.
+A scene's floor points (its walkable area, start, walk-to points, where entities stand and where exits land) are metres on its ground plane, so the camera can move freely. In a room still in scene pixels they are pixels seen through `cam_main`: keep the placeholder's camera, or expect step 3 to list the points that need moving in the room's content.
 
 ## 9. Tests
 

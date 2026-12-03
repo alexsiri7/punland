@@ -16,6 +16,17 @@ The game SHALL show one room at a time, with the player character in it.
 - AND the beetroot cop tells him the music lot go to The Three Crows, the pub up the road, and to grab a map from the stand
 - AND the player then has control, in the coach station, by the cop
 
+### Requirement: A room bigger than the view
+A room in metres MAY be bigger than one view: its camera SHALL follow the player, panning along the ground from the room's own camera with its height and tilt kept, and SHALL NOT pan while the player is in the middle of the frame. It SHALL stay within the room's bounds, start on the player with no pan, and keep conversations' close-ups and the hotspot buttons where they are drawn while it pans. A room that does not follow keeps its fixed camera.
+
+#### Scenario: Walking along a long room
+- WHEN the player walks towards the edge of the view in a room whose camera follows
+- THEN the view pans after them, and they stay on screen
+
+#### Scenario: The end of the room
+- WHEN the player walks on to the room's end
+- THEN the view stops at the room's bounds, and the player walks on to the edge of the floor
+
 ### Requirement: Click to walk
 The player character MUST walk to the point the player clicks on the floor of the room.
 

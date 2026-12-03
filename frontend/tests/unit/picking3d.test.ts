@@ -40,6 +40,7 @@ function room(): Promise<Room> {
     {
       room: 'opening',
       model: 'scene/opening',
+      units: 'scene',
       entities: [
         { hotspot: 'door', node: 'door', visible: true },
         // On the floor in front of the door, at the bottom middle of the scene.
@@ -86,6 +87,7 @@ describe('the 3D renderer, picking', () => {
         {
           room: 'opening',
           model: 'scene/opening',
+        units: 'scene',
           entities: [
             { hotspot: 'door', node: 'door', visible: !taken },
             { hotspot: 'door-open', node: 'door', visible: taken },
@@ -108,6 +110,7 @@ describe('the 3D renderer, picking', () => {
       {
         room: 'opening',
         model: 'scene/opening',
+        units: 'scene',
         entities: [],
         player: { model: 'character/protagonist', at: { x: 640, y: 600 }, visible: false },
       } as SceneView,
@@ -135,6 +138,7 @@ describe('the 3D renderer, picking', () => {
       {
         room: 'opening',
         model: 'scene/opening',
+        units: 'scene',
         entities: [{ hotspot: 'flyer', model: 'object/flyer', at: { x: 640, y: 560 }, visible: true }],
         player: { model: 'character/protagonist', at: { x: 640, y: 600 } },
       } as SceneView,

@@ -5,6 +5,10 @@ import { edited } from './fixtures/content';
 
 const content = loadContent();
 
+/** A floor point as a save writes it: as its room's content does, {x, z} in metres (#233), {x, y} in scene pixels. */
+const savedAs = (room: string, { x, y }: { x: number; y: number }) =>
+  content.rooms[room]?.units === 'metres' ? { x, z: y } : { x, y };
+
 describe('toSave', () => {
   it('saves the room, the spot, the inventory, the journey, the flags and the progress, and nothing transient', () => {
     const state = {
@@ -34,16 +38,19 @@ describe('toSave', () => {
   it('saves the rooms visited and where going back returns to', () => {
     const back = { room: 'opening', at: { x: 700, y: 580 } };
     const state = { ...newGame(content), room: 'map', visited: ['coach-station', 'opening', 'map'], back };
-    const save = toSave(state);
-    expect(save).toMatchObject({ visited: ['coach-station', 'opening', 'map'], back });
+    const save = toSave(state, content);
+    expect(save).toMatchObject({ visited: ['coach-station', 'opening', 'map'], back: { room: 'opening', at: savedAs('opening', back.at) } });
     expect(isSaveGame({ ...save, savedAt: 'now' })).toBe(true);
     expect(fromSave(save, content)).toMatchObject({ visited: state.visited, back });
   });
 
   it('saves where moves left placed entities, and drops ones the content no longer has', () => {
     const placed = { 'coach-station/coach': { x: 1700, y: 541 }, 'coach-station/gone': { x: 1, y: 1 } };
-    const save = toSave({ ...newGame(content), placed });
-    expect(save.placed).toEqual(placed);
+    const save = toSave({ ...newGame(content), placed }, content);
+    expect(save.placed).toEqual({
+      'coach-station/coach': savedAs('coach-station', placed['coach-station/coach']),
+      'coach-station/gone': savedAs('coach-station', placed['coach-station/gone']),
+    });
     expect(isSaveGame({ ...save, savedAt: 'now' })).toBe(true);
     expect(isSaveGame({ ...save, savedAt: 'now', placed: { x: 'here' } })).toBe(false);
     expect(fromSave(save, content).placed).toEqual({ 'coach-station/coach': { x: 1700, y: 541 } });

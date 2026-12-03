@@ -9,6 +9,8 @@ export interface HotspotLayer {
   remove(id: string): void;
   /** Lays a hotspot's button over where it is drawn now, e.g. while a `move` takes it somewhere. */
   place(id: string): void;
+  /** Lays every button over where its hotspot is drawn now, e.g. while the camera pans. */
+  placeAll(): void;
   destroy(): void;
 }
 
@@ -71,6 +73,12 @@ export function createHotspotLayer(
       const shown = buttons.get(id);
       const rect = shown && bounds(shown.h);
       if (shown && rect) lay(shown.button, rect);
+    },
+    placeAll() {
+      for (const { h, button } of buttons.values()) {
+        const rect = bounds(h);
+        if (rect) lay(button, rect);
+      }
     },
     destroy() {
       listening.abort();
