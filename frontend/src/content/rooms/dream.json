@@ -8,25 +8,25 @@
   },
   "hint": "Things from the street turn up here as songs.",
   "start": {
-    "x": 300,
-    "y": 585
+    "x": -2.16,
+    "z": -0.68
   },
   "walkable": [
     {
-      "x": 150,
-      "y": 540
+      "x": -3.43,
+      "z": -1.74
     },
     {
-      "x": 1170,
-      "y": 540
+      "x": 3.47,
+      "z": -1.74
     },
     {
-      "x": 1215,
-      "y": 620
+      "x": 3.09,
+      "z": 0
     },
     {
-      "x": 105,
-      "y": 620
+      "x": -3.09,
+      "z": 0
     }
   ],
   "hotspots": [
@@ -38,8 +38,8 @@
         "node": "stage"
       },
       "walkTo": {
-        "x": 820,
-        "y": 560
+        "x": 1.04,
+        "z": -1.24
       },
       "interactions": [
         {
@@ -59,13 +59,13 @@
       "target": {
         "entity": "song-master",
         "at": {
-          "x": 600,
-          "y": 545
+          "x": -0.38,
+          "z": -1.61
         }
       },
       "walkTo": {
-        "x": 480,
-        "y": 570
+        "x": -1.11,
+        "z": -1.01
       },
       "interactions": [],
       "presentWhen": [
@@ -76,18 +76,18 @@
     },
     {
       "id": "stolen-song",
-      "name": "Dream of the stolen song",
+      "name": "Bark Anthony",
       "verb": "Write about",
       "target": {
         "entity": "rival",
         "at": {
-          "x": 826,
-          "y": 545
+          "x": 1.13,
+          "z": -1.61
         }
       },
       "walkTo": {
-        "x": 820,
-        "y": 560
+        "x": 1.04,
+        "z": -1.24
       },
       "interactions": [
         {
@@ -167,8 +167,8 @@
         {
           "goTo": "flat",
           "at": {
-            "x": 700,
-            "y": 565
+            "x": 0.38,
+            "z": -1.03
           }
         }
       ]

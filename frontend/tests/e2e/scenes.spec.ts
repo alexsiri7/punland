@@ -225,6 +225,7 @@ test('Entering the pub', async ({ page }) => {
 });
 
 test('Down the High Street', async ({ page }) => {
+  test.slow(); // the walk up the road takes the cop's lines first, as in Entering the pub
   // Requirement: Exits. The way down the High Street from the opening scene shows the High
   // Street, with the music shop, the Song Master's flyer and his intercom.
   await startOutsidePub(page);

@@ -24,6 +24,26 @@
       "id": "electric-guitar",
       "name": "Electric guitar",
       "model": "object/electric-guitar"
+    },
+    {
+      "id": "pin-coach-station",
+      "name": "Coach station",
+      "model": "object/map-pin"
+    },
+    {
+      "id": "pin-pub",
+      "name": "The Three Crows",
+      "model": "object/map-pin"
+    },
+    {
+      "id": "pin-high-street",
+      "name": "High Street",
+      "model": "object/map-pin"
+    },
+    {
+      "id": "pin-mayors-office",
+      "name": "Mayor's office",
+      "model": "object/map-pin"
     }
   ]
 }

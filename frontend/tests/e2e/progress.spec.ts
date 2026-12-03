@@ -158,9 +158,11 @@ test('Finishing an act', async ({ page }) => {
   // The working guitar agrees last of the three crows, sending the cat down to the Holding Pen.
   await useItemOn(page, content.guitar, content.sherylCaw);
   await expect(game(page)).toHaveAttribute('data-scene', 'holding-pen', { timeout: 15_000 });
+  // The cat takes the stage with his guitar and sings, the crowd cheering: skipped through.
   await useItemOn(page, content.ownSong, /^stage$/i);
-  await expect(game(page)).toHaveAttribute('data-say', /my first show/i, { timeout: 40_000 });
-  await expect(game(page)).toHaveAttribute('data-act', '2');
+  await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 15_000 });
+  await skipLines(page);
+  await expect(game(page)).toHaveAttribute('data-act', '2', { timeout: 30_000 });
 });
 
 test("Act 1's goals", async ({ page }) => {

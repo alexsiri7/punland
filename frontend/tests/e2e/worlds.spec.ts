@@ -97,7 +97,8 @@ test('Something done in the street turns up in the dream', async ({ page }) => {
   await continueGame(page);
   // The dog's cutscene gathers the dream material live, as the cat looks on.
   await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 10_000 });
-  await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 30_000 });
+  // The dog takes the stage and sings, the crowd cheering.
+  await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 60_000 });
   await worlds(page).getByRole('button', { name: 'Dream' }).click();
   await expect(game(page)).toHaveAttribute('data-world', 'dream');
   await clickHotspot(page, content.dreamSong);

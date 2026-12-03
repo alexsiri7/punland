@@ -8,25 +8,65 @@
   },
   "hint": "The live-music basement under The Three Crows.",
   "start": {
-    "x": 250,
-    "y": 585
+    "x": -2.35,
+    "z": -0.59
   },
   "walkable": [
     {
-      "x": 60,
-      "y": 525
+      "x": -4.09,
+      "z": -2.06
     },
     {
-      "x": 1240,
-      "y": 525
+      "x": 0.36,
+      "z": -2.06
     },
     {
-      "x": 1240,
-      "y": 615
+      "x": 0.36,
+      "z": -2.25
     },
     {
-      "x": 40,
-      "y": 615
+      "x": 0.05,
+      "z": -2.25
+    },
+    {
+      "x": 0.05,
+      "z": -2.62
+    },
+    {
+      "x": -0.45,
+      "z": -2.65
+    },
+    {
+      "x": -0.45,
+      "z": -2.97
+    },
+    {
+      "x": 0.35,
+      "z": -2.97
+    },
+    {
+      "x": 0.35,
+      "z": -2.4
+    },
+    {
+      "x": 0.76,
+      "z": -2.4
+    },
+    {
+      "x": 0.76,
+      "z": -2.06
+    },
+    {
+      "x": 4.23,
+      "z": -2.06
+    },
+    {
+      "x": 3.38,
+      "z": 0
+    },
+    {
+      "x": -3.38,
+      "z": 0
     }
   ],
   "hotspots": [
@@ -38,8 +78,8 @@
         "node": "stairs"
       },
       "walkTo": {
-        "x": 150,
-        "y": 545
+        "x": -3.27,
+        "z": -1.52
       },
       "interactions": [
         {
@@ -75,8 +115,8 @@
         "node": "bathroom-door"
       },
       "walkTo": {
-        "x": 1100,
-        "y": 560
+        "x": 2.95,
+        "z": -1.15
       },
       "interactions": [
         {
@@ -91,18 +131,18 @@
     },
     {
       "id": "rival",
-      "name": "Dog",
+      "name": "Bark Anthony",
       "verb": "Look at",
       "target": {
         "entity": "rival",
         "at": {
-          "x": 900,
-          "y": 540
+          "x": 1.76,
+          "z": -1.65
         }
       },
       "walkTo": {
-        "x": 800,
-        "y": 570
+        "x": 1,
+        "z": -0.91
       },
       "interactions": [
         {
@@ -130,8 +170,8 @@
         "node": "stage"
       },
       "walkTo": {
-        "x": 640,
-        "y": 570
+        "x": 0,
+        "z": -0.91
       },
       "interactions": [
         {
@@ -146,10 +186,35 @@
           ],
           "effects": [
             {
+              "hold": "guitar"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.33,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.33,
+                "z": -2.8
+              }
+            },
+            {
+              "say": "Go on, cat!",
+              "by": "crowd"
+            },
+            {
               "say": "This one's new. I wrote it tonight."
             },
             {
               "say": "\"I didn't come to find a dream, / I brought my own from home. / My guitar's strung with a lucky mane, / and this song is mine alone.\""
+            },
+            {
+              "say": "WOOOO! *whistles* Encore! ENCORE!",
+              "by": "crowd"
             },
             {
               "say": "The crowd's cheering. Even Edgar Allan Caw is nodding along."
@@ -164,6 +229,9 @@
             },
             {
               "say": "My first show. And my own song."
+            },
+            {
+              "putAway": true
             },
             {
               "reachGoal": "first-show"
@@ -213,11 +281,43 @@
           "say": "The basement's packed. Crows at the front, the bartender at the back."
         },
         {
+          "say": "Bark! Bark! Bark! Bark!",
+          "by": "crowd"
+        },
+        {
+          "hold": "electric-guitar",
+          "by": "rival"
+        },
+        {
           "move": "rival",
           "to": {
-            "x": 640,
-            "y": 540
+            "x": 0.56,
+            "z": -1.85
           }
+        },
+        {
+          "move": "rival",
+          "to": {
+            "x": 0.5,
+            "z": -2.3
+          }
+        },
+        {
+          "move": "rival",
+          "to": {
+            "x": -0.33,
+            "z": -2.95
+          }
+        },
+        {
+          "move": "rival",
+          "to": {
+            "x": -0.33,
+            "z": -2.8
+          }
+        },
+        {
+          "zoom": "rival"
         },
         {
           "say": "This one's mine. Wrote it myself.",
@@ -228,6 +328,13 @@
           "by": "rival"
         },
         {
+          "say": "WOOOO! Encore! ENCORE!",
+          "by": "crowd"
+        },
+        {
+          "zoomOut": true
+        },
+        {
           "say": "That's the Song Master's song! The one I swore to Edgar was mine!"
         },
         {
@@ -236,9 +343,27 @@
         {
           "move": "rival",
           "to": {
-            "x": 900,
-            "y": 540
+            "x": 0.5,
+            "z": -2.3
           }
+        },
+        {
+          "move": "rival",
+          "to": {
+            "x": 0.56,
+            "z": -1.85
+          }
+        },
+        {
+          "move": "rival",
+          "to": {
+            "x": 1.76,
+            "z": -1.65
+          }
+        },
+        {
+          "putAway": true,
+          "by": "rival"
         },
         {
           "gather": "same-song"
