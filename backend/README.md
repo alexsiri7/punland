@@ -101,5 +101,6 @@ it is the socket address. IPv6 addresses count per /64.
   is at most `PUNLAND_LINE_MAX_CHARS` (280), cut at its last full sentence; each model call is sent
   the last `PUNLAND_HISTORY_EXCHANGES` (10) exchanges of the conversation; and the model is asked
   for at most `PUNLAND_DIALOGUE_MAX_TOKENS` (300) tokens, which covers the line, three suggested
-  replies and the JSON around them. The game's reply box stops at 300 characters whatever the
+  replies and the JSON around them; a call that offers a character's triggers gets
+  `PUNLAND_TRIGGER_MAX_TOKENS` (1024), room for Haiku 5.5's own thinking before its answer. The game's reply box stops at 300 characters whatever the
   backend's setting, so a lower `PUNLAND_REPLY_MAX_CHARS` refuses some typed replies.

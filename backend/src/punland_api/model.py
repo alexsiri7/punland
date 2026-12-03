@@ -59,7 +59,7 @@ class RequestyModel:
             "model": self._model,
             "messages": messages,
             "response_format": {"type": "json_object"},
-            "max_tokens": config.MAX_TOKENS,
+            "max_tokens": config.TRIGGER_MAX_TOKENS if tools else config.MAX_TOKENS,
         }
         if tools:
             body["tools"] = tools

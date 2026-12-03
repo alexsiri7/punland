@@ -44,12 +44,14 @@ def _int(name: str, default: int) -> int:
 # the longest reply a player may type, in characters; the longest line a character says, in
 # characters (cut at its last full sentence); how many earlier exchanges (a reply and its answer)
 # each model call is sent; and the model's max_tokens for one answer (its line, three suggested
-# replies and the JSON around them, after Haiku 5.5's own thinking, which it does by default: at
-# 300, with a character's triggers offered, answers came back cut short or empty).
+# replies and the JSON around them), and its max_tokens for a call that offers a character's
+# triggers (the fire_trigger tool, and the call for the line after it fires): Haiku 5.5 thinks by
+# default, and at 300 those answers came back cut short or empty.
 REPLY_MAX_CHARS = _int("PUNLAND_REPLY_MAX_CHARS", 300)
 LINE_MAX_CHARS = _int("PUNLAND_LINE_MAX_CHARS", 280)
 HISTORY_EXCHANGES = _int("PUNLAND_HISTORY_EXCHANGES", 10)
-MAX_TOKENS = _int("PUNLAND_DIALOGUE_MAX_TOKENS", 1024)
+MAX_TOKENS = _int("PUNLAND_DIALOGUE_MAX_TOKENS", 300)
+TRIGGER_MAX_TOKENS = _int("PUNLAND_TRIGGER_MAX_TOKENS", 1024)
 
 
 @dataclass(frozen=True)

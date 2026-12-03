@@ -15,6 +15,7 @@ from accounts import settings, signed_in
 from fastapi.testclient import TestClient
 
 from punland_api import app as app_module
+from punland_api import config
 from punland_api.app import create_app
 from punland_api.characters import character_from
 from punland_api.conversation import Conversation, prepare
@@ -222,6 +223,8 @@ def test_requesty_sends_the_tools_and_reads_a_tool_call() -> None:
     )
     assert sent[0]["tools"] == [{"type": "function"}]
     assert sent[0]["tool_choice"] == "auto"
+    # Room for Haiku's thinking when triggers are offered; the plain turn keeps the usual cap.
+    assert sent[0]["max_tokens"] == config.TRIGGER_MAX_TOKENS
 
 
 def test_a_call_without_its_argument_is_the_one_trigger_offered(client_for) -> None:
