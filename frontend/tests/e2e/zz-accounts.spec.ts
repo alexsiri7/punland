@@ -8,7 +8,11 @@ import { E2E_SESSION, expect, test } from './fixtures';
 // redirect back to the game's /auth/callback carrying a made-up code, as Google does after the player picks an
 // account. The backend is stubbed too (fixtures.ts).
 
+// Named to sort last, and run as one serial group: CI splits the e2e tests into three shards by
+// count, each near its 30-minute limit, so these go in at the end rather than pushing every
+// other test along a shard.
 test.use({ signedIn: false });
+test.describe.configure({ mode: 'serial' });
 
 const API = (path: string) => (url: URL) => url.hostname.startsWith('punland-api') && url.pathname === path;
 const CLIENT_ID = 'e2e-client.apps.googleusercontent.com';
