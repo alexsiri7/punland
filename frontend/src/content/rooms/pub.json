@@ -332,13 +332,6 @@
               "addGoal": "convince-russell"
             },
             {
-              "addGoal": "fix-guitar"
-            },
-            {
-              "say": "And honey, nobody plays my stage on a broken guitar. Get it fixed, then bring it to me.",
-              "by": "sheryl-caw"
-            },
-            {
               "set": "crows-explained",
               "to": true
             },
@@ -361,16 +354,6 @@
             }
           ],
           "effects": [
-            {
-              "chat": "sheryl-caw"
-            },
-            {
-              "addGoal": "fix-guitar"
-            },
-            {
-              "say": "And honey, nobody plays my stage on a broken guitar. Get it fixed, then bring it to me.",
-              "by": "sheryl-caw"
-            },
             {
               "set": "talked-sheryl-caw",
               "to": true
