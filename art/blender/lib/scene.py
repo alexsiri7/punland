@@ -7,6 +7,15 @@ through `cam_main` as the placeholder rooms are (lens() in frontend/scripts/make
 the camera is 25° high, 2.5 m up and tipped 6° down, placed so the front centre of the content's
 walkable area is the origin. So the content's floor points, which are scene pixels, land where
 they did on the placeholder, and the protagonist stands about 256 px tall at the front.
+
+A set is closed (#232). The game films a room from more than `cam_main`: a conversation's
+close-up looks across it from behind the player's head, turned up to 90 degrees from `cam_main`
+(`twoShot()` in frontend/src/presentation/three3d/room.ts), and the zoom effect dollies in. So
+an interior is a closed box, `Room.shell()`: the back wall, both side walls, a ceiling over the
+whole floor and a plain front wall behind `cam_main`. Every surface `cam_main` sees carries on
+MARGIN metres past its frame's sides (`Room.sides()`), and the side wall the close-ups face is
+dressed. `Room.previews()` renders each placed character's close-up (`closeup-<id>.png`) and the
+view back toward `cam_main` (`reverse.png`): no sky may show in an interior's.
 """
 
 import json
@@ -34,6 +43,10 @@ DEPTH_RAMP = ("#2F2D35", "#4A4A5E", "#6E6A82", "#8E879C")
 UP = (0, 1, 0)
 #: glTF's axes in Blender's (blender() as a matrix).
 GLTF_TO_BLENDER = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
+#: How far, in metres, every surface `cam_main` sees carries on past its frame's sides.
+MARGIN = 3.0
+#: How far behind `cam_main` an interior's front wall stands.
+BEHIND = 1.0
 #: The in-world sign face (STYLE.md, "Type"), from the frontend's own @fontsource package.
 SIGN_FONT = "frontend/node_modules/@fontsource/bebas-neue/files/bebas-neue-latin-400-normal.woff2"
 
@@ -184,6 +197,88 @@ class Room:
         self.materials = {part: material(part, tone) for part, tone in colours.items()}
         for step, tone in enumerate(DEPTH_RAMP):
             self.materials[f"depth-{step}"] = material(f"depth-{step}", tone)
+
+    def sides(self, z: float) -> tuple[float, float]:
+        """The x of the frame's left and right edges at depth `z`, each MARGIN further out: where
+        a closed set's side walls stand, at least."""
+        return self.lens.at(0, SCENE_HEIGHT / 2, z).x - MARGIN, self.lens.at(SCENE_WIDTH, SCENE_HEIGHT / 2, z).x + MARGIN
+
+    @property
+    def front(self) -> float:
+        """The depth of an interior's front wall, BEHIND metres behind `cam_main`."""
+        return self.lens.eye.z + BEHIND
+
+    def shell(
+        self,
+        body: Body,
+        left: float,
+        right: float,
+        back: float,
+        height: float,
+        wall: str,
+        floor: str | None = None,
+        ceiling: str | None = None,
+        thick: float = 0.2,
+    ) -> None:
+        """A closed set's box, in metres, round what a room already builds: the side walls at x
+        `left` and `right` and the front wall behind `cam_main` (`front`), from the back wall's
+        face at depth `back`, `height` high, in `wall`; and when given, a floor slab just under
+        the ground and a ceiling slab just over `height` across the whole box, so no slab edge
+        shows. Each is a solid slab, so the faces that face into the room are drawn (the renderer
+        draws front faces only). The walls are low-poly: they are mostly off `cam_main`'s frame."""
+        front = self.front
+        body.hull(box((left - thick, 0, back - thick), (left, height + thick, front + thick)), wall)
+        body.hull(box((right, 0, back - thick), (right + thick, height + thick, front + thick)), wall)
+        body.hull(box((left, 0, front), (right, height + thick, front + thick)), wall)
+        if floor is not None:
+            body.hull(box((left, -thick, back - thick), (right, -0.002, front)), floor)
+        if ceiling is not None:
+            body.hull(box((left, height + 0.002, back - thick), (right, height + thick, front)), ceiling)
+
+    def dress(
+        self,
+        body: Body,
+        x: float,
+        back: float,
+        inward: float,
+        parts: dict[str, str],
+        rail: float,
+        skirting: float,
+        door: float | None = None,
+        pictures: Sequence[float] = (),
+        poster: float | None = None,
+    ) -> None:
+        """Dresses the side wall at x `x` from the back wall's face at depth `back` to the front
+        wall, its face towards `inward` (1 for the left wall, -1 for the right): a wainscot up to
+        the dado rail at height `rail` and the skirting up to `skirting`, both along the whole
+        wall; a door `door` metres along it from the back corner; framed pictures at each of
+        `pictures`; and a poster at `poster`. `parts` names the materials, by the keys
+        wainscot, rail, skirting, door-frame, door, door-panel, handle, frame, picture, poster
+        and poster-mark: a key left out leaves that piece out."""
+        side = Wall((x, 0, back), (0, 1))
+
+        def piece(s: tuple[float, float], y: tuple[float, float], out: tuple[float, float], key: str) -> None:
+            if key in parts:
+                into = (inward * out[0], inward * out[1])
+                body.hull(side.box(s, y, (min(into), max(into))), parts[key])
+
+        whole = (0.0, self.front - back)
+        piece(whole, (0.0, rail), (0.0, 0.032), "wainscot")
+        piece(whole, (rail - 0.04, rail + 0.06), (0.0, 0.08), "rail")
+        piece(whole, (0.0, skirting), (0.0, 0.06), "skirting")
+        if door is not None:
+            width, high = 1.0, 2.15
+            piece((door - 0.09, door + width + 0.09), (0.0, high + 0.09), (0.0, 0.07), "door-frame")
+            piece((door, door + width), (0.0, high), (0.0, 0.075), "door")
+            piece((door + 0.12, door + width - 0.12), (1.15, high - 0.15), (0.075, 0.09), "door-panel")
+            piece((door + 0.12, door + width - 0.12), (0.2, 1.0), (0.075, 0.09), "door-panel")
+            piece((door + width - 0.16, door + width - 0.1), (1.0, 1.08), (0.075, 0.12), "handle")
+        for at in pictures:
+            piece((at, at + 0.7), (1.55, 2.35), (0.0, 0.04), "frame")
+            piece((at + 0.07, at + 0.63), (1.62, 2.28), (0.04, 0.05), "picture")
+        if poster is not None:
+            piece((poster, poster + 0.6), (1.4, 2.25), (0.0, 0.02), "poster")
+            piece((poster + 0.06, poster + 0.54), (1.75, 1.85), (0.02, 0.025), "poster-mark")
 
     @property
     def walkable(self) -> list[Vector]:
@@ -374,19 +469,13 @@ class Room:
     def previews(self, folder: str) -> None:
         """The room from `cam_main` (`scene.png`), with the protagonist at the content's start
         for scale, and from up and to the right (`overview.png`), to look at the set pieces off
-        the game's camera. Run after the export: it swaps the materials for toon ones."""
+        the game's camera. Then, for each character the content places, the close-up the game
+        films a conversation in (`closeup-<character>.png`), and the room from the front of its
+        walkable area looking back toward `cam_main` (`reverse.png`): nothing void may show in an
+        interior's. Run after the export: it swaps the materials for toon ones."""
         os.makedirs(folder, exist_ok=True)
         stage()
-        before = set(bpy.data.objects)
-        bpy.ops.import_scene.gltf(
-            filepath=os.path.join(REPO, "frontend/public/models/characters/protagonist.glb")
-        )
-        for obj in set(bpy.data.objects) - before:
-            for slot in obj.material_slots if obj.type == "MESH" else ():
-                toon(slot.material)
-            if obj.parent is None:
-                start = self.content["start"]
-                obj.location = blender(self.lens.floor(start["x"], start["y"]))
+        player = self.place("characters/protagonist.glb", self.content["start"])
         cam = bpy.data.objects["cam_main"]
         render(os.path.join(folder, "scene.png"), cam, SCENE_WIDTH, SCENE_HEIGHT)
         overview = bpy.data.objects.new("overview", bpy.data.cameras.new("overview"))
@@ -398,3 +487,99 @@ class Room:
             (blender((-3, 0, -8)) - overview.location).to_track_quat("-Z", "Y").to_euler()
         )
         render(os.path.join(folder, "overview.png"), overview, SCENE_WIDTH, SCENE_HEIGHT)
+        self.closeups(folder, player)
+        reverse = self.shot("reverse", Vector((0, EYE * 0.6, 0)), Vector((0, EYE * 0.6, 10)), 55)
+        render(os.path.join(folder, "reverse.png"), reverse, SCENE_WIDTH, SCENE_HEIGHT)
+
+    def place(self, file: str, at: dict) -> bpy.types.Object:
+        """A model from frontend/public/models/ in toon materials, standing at the floor point `at`."""
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=os.path.join(REPO, "frontend/public/models", file))
+        root = None
+        for obj in set(bpy.data.objects) - before:
+            for slot in obj.material_slots if obj.type == "MESH" else ():
+                toon(slot.material)
+            if obj.parent is None:
+                root = obj
+                obj.location = blender(self.lens.floor(at["x"], at["y"]))
+        if root is None:
+            raise ValueError(f"{file} has no root")
+        return root
+
+    def closeups(self, folder: str, player: bpy.types.Object) -> None:
+        """`closeup-<character>.png` for each character the content places, with the player at
+        its hotspot's walk-to point, framed as the game frames a conversation (two_shot())."""
+        with open(os.path.join(REPO, "frontend/src/content/characters.json")) as file:
+            characters = {c["id"]: c["model"] for c in json.load(file)["characters"]}
+        with open(os.path.join(REPO, "frontend/src/assets/models.json")) as file:
+            files = {m["id"]: m["model3d"]["file"] for m in json.load(file)["models"]}
+        for hotspot in self.content["hotspots"]:
+            who = hotspot["target"].get("entity")
+            if who not in characters:
+                continue
+            other = self.place(files[characters[who]].removeprefix("models/"), hotspot["target"]["at"])
+            walk_to = hotspot["walkTo"]
+            player.location = blender(self.lens.floor(walk_to["x"], walk_to["y"]))
+            position, look, fov = two_shot(player, other, self.lens.eye)
+            cam = self.shot(f"closeup-{who}", position, look, fov)
+            render(os.path.join(folder, f"closeup-{who}.png"), cam, SCENE_WIDTH, SCENE_HEIGHT)
+            for obj in [other, *other.children_recursive]:
+                bpy.data.objects.remove(obj)
+
+    @staticmethod
+    def shot(name: str, position: Vector, look: Vector, fov: float) -> bpy.types.Object:
+        """A camera at `position` (glTF axes) aimed at `look`, `fov` degrees high."""
+        cam = bpy.data.objects.new(name, bpy.data.cameras.new(name))
+        bpy.context.scene.collection.objects.link(cam)
+        cam.data.sensor_fit = "VERTICAL"
+        cam.data.angle_y = math.radians(fov)
+        cam.data.clip_start = 0.05
+        cam.data.clip_end = 400
+        cam.location = blender(position)
+        cam.rotation_euler = (blender(look) - cam.location).to_track_quat("-Z", "Y").to_euler()
+        return cam
+
+
+def head(model: bpy.types.Object) -> Vector:
+    """A placed model's `anchor_head`, else the top middle of its bounds, in glTF axes."""
+    bpy.context.view_layer.update()
+    anchor = next((o for o in model.children_recursive if o.name.startswith("anchor_head")), None)
+    if anchor is not None:
+        return GLTF_TO_BLENDER.transposed() @ anchor.matrix_world.translation
+    corners = [
+        GLTF_TO_BLENDER.transposed() @ (o.matrix_world @ Vector(c))
+        for o in [model, *model.children_recursive]
+        if o.type == "MESH"
+        for c in o.bound_box
+    ]
+    low = Vector((min(c.x for c in corners), min(c.y for c in corners), min(c.z for c in corners)))
+    high = Vector((max(c.x for c in corners), max(c.y for c in corners), max(c.z for c in corners)))
+    return Vector(((low.x + high.x) / 2, high.y, (low.z + high.z) / 2))
+
+
+def two_shot(
+    player: bpy.types.Object, other: bpy.types.Object, eye: Vector
+) -> tuple[Vector, Vector, float]:
+    """The game's conversation close-up, ported from `twoShot()` in
+    frontend/src/presentation/three3d/room.ts (keep the two in step): the two turned to face each
+    other, the camera behind and beside the player's head, on `cam_main`'s (at `eye`) side of the
+    line between them, aimed 75% of the way to the far head and a little down. Gives the camera's
+    position and the point it looks at (glTF axes), and its field of view in degrees."""
+    near, far = head(player), head(other)
+    toward = Vector((far.x - near.x, 0, far.z - near.z))
+    apart = toward.length
+    toward.normalize()
+    # Turned to face each other: a glTF model faces +Z, turned about the up axis (Blender's Z).
+    player.rotation_mode = other.rotation_mode = "XYZ"
+    player.rotation_euler = (player.rotation_euler.x, player.rotation_euler.y, math.atan2(toward.x, toward.z))
+    other.rotation_euler = (other.rotation_euler.x, other.rotation_euler.y, math.atan2(-toward.x, -toward.z))
+    standing = GLTF_TO_BLENDER.transposed() @ player.matrix_world.translation
+    tall = max(near.y - standing.y, 0.1)
+    side = Vector((toward.z, 0, -toward.x))
+    if side.dot(eye - near) < 0:
+        side = -side
+    position = near - toward * (0.35 * apart + 0.6 * tall) + side * (0.65 * tall) + Vector((0, 0.02 * tall, 0))
+    look = near.lerp(far, 0.75) + Vector((0, -0.45 * tall, 0))
+    distance = (position - far).length
+    fov = min(55.0, max(20.0, math.degrees(2 * math.atan(1.1 * tall / distance))))
+    return position, look, fov

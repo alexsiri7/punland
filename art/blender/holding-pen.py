@@ -102,8 +102,9 @@ COLOURS = {
     "red-accent": "#C8483B",
 }
 
-#: Room horizontal bounds in scene pixels at the back wall (well past viewport edges).
-LEFT, RIGHT = -300, 1580
+#: The room's sides, in pixels at the back wall: where its side walls stand, MARGIN (3 m) and a
+#: little past the edges of the view (lib/scene.py, Room.sides()).
+LEFT, RIGHT = -390, 1670
 
 
 # ---------------------------------------------------------------------------
@@ -548,6 +549,7 @@ def main() -> None:
     pen = HoldingPen(room)
     pen.ground()
     pen.walls()
+    pen.shell()
     pen.ceiling()
     pen.stairs()
     pen.stage()
@@ -777,6 +779,35 @@ class HoldingPen:
                 )
 
     # --- Brick Walls, Archways & Wainscoting -----------------------------------------------------
+
+    def shell(self) -> None:
+        """The rest of the closed set (#232): the side walls at LEFT and RIGHT and the plain front
+        wall behind the camera, in brick, with the floor and ceiling carried to them. The right
+        wall, which the close-up on the stage looks at, gets the back wall's wainscot, a cellar
+        door, two framed gig photos and a poster; the left one the wainscot only."""
+        room, body, wall = self.room, self.body, self.wall
+        left, right = self.wx(LEFT), self.wx(RIGHT)
+        sides = room.sides(wall)
+        if left > sides[0] or right < sides[1]:
+            raise ValueError(f"the side walls {left:.2f}, {right:.2f} are inside {sides}")
+        room.shell(body, left, right, wall, self.top, "brick-dark", floor="boards", ceiling="ceiling")
+        rail, skirting = self.y(384), self.y(460)
+        parts = {
+            "wainscot": "wainscot",
+            "rail": "rail",
+            "skirting": "skirting",
+            "door-frame": "door-frame",
+            "door": "door",
+            "door-panel": "door-panel",
+            "handle": "brass",
+            "frame": "wood-dark",
+            "picture": "paper",
+            "poster": "poster-teal",
+            "poster-mark": "cream",
+        }
+        trim = {key: parts[key] for key in ("wainscot", "rail", "skirting")}
+        room.dress(body, left, wall, 1.0, trim, rail, skirting)
+        room.dress(body, right, wall, -1.0, parts, rail, skirting, door=2.2, pictures=(0.6, 3.8), poster=5.2)
 
     def walls(self) -> None:
         """Exposed Victorian cellar brick wall with a genuine recessed opening for the stairwell,

@@ -13,6 +13,13 @@ Rooms SHALL be drawn in 3D from their scene model, seen through that room's fixe
 - WHEN a new game starts
 - THEN the coach station is drawn from its scene model, with the player character's model standing on its floor
 
+### Requirement: A set beyond the frame
+An interior's scene model SHALL be a closed set: a back wall, both side walls, a ceiling or walls high enough to close the view, and a front wall behind its camera, every surface the camera sees carrying on at least 3 m past the frame's sides. So a view of the room from another angle, such as a conversation's close-up, SHALL show the set and not the sky past it, except through a window.
+
+#### Scenario: A close-up in an interior
+- WHEN a conversation's close-up frames a character placed in an interior
+- THEN walls, floor or set fill the frame over the conversation panel, and the sky shows only through a window
+
 ### Requirement: One model per entity
 Each scene, character and object SHALL have exactly one entry in the model registry, giving its model file and metadata (kind, anchors, hit areas, animations), and content SHALL refer to models only by that entry's id, so a model is defined once and reused in every room it appears in.
 
