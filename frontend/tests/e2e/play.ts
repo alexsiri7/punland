@@ -166,7 +166,7 @@ export const content = {
   thirdCrow: /russell caw/i,
   wallOfFame: /wall of fame/i,
   /** In the dream once the dog has sung the Song Master's song in the Holding Pen: the cat writes his own. */
-  dreamSong: /stolen song/i,
+  dreamSong: named(contentFile('rooms/dream.json').hotspots.find((h: { id: string }) => h.id === 'stolen-song').name),
   /**
    * The Act 1 goal Russell Caw's condition is under: the bartender conversation reaches its one
    * child, "lives-here", and with it this goal, which folds its child away in the goals panel.
