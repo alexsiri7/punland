@@ -8,9 +8,10 @@ Every save and chat turn is a signed-in Google account's (`auth.py`; openspec `a
 
 - `GET /auth/config` answers `{"google_client_id"}`: the public OAuth client id, or null while
   sign-in isn't set up (the game then says so and offers nothing to play).
-- `POST /auth/google` `{"credential", "nonce"}` takes the Google ID token from Google's OpenID
-  Connect redirect, checks it against Google's keys (signature, `aud`, `iss`, `exp`, the nonce,
-  `email_verified`) and answers `{"token", "expires_at", "name", "email", "site"}`. The token is
+- `POST /auth/google` `{"code", "nonce"}` takes the authorization code Google sent the site back
+  with (to `<site>/auth/callback`, the only redirect URIs registered; the `Origin` must be one of
+  the CORS origins), trades it with the client secret for the ID token, checks that against
+  Google's keys (signature, `aud`, `iss`, `exp`, the nonce, `email_verified`) and answers `{"token", "expires_at", "name", "email", "site"}`. The token is
   the API's own session: send it as `Authorization: Bearer <token>`. It holds only the account's
   `sub` and the site; the database keys saves by a UUID derived from `sub`, never the email.
 - From the dev site (`PUNLAND_DEV_ORIGINS`, default `https://punland-dev.pages.dev`, told by the
@@ -18,9 +19,13 @@ Every save and chat turn is a signed-in Google account's (`auth.py`; openspec `a
   `POST /api/auth/google/collaborator`, which answers whether that account is on its
   `ALLOWED_EMAILS` (fails closed). Anyone else gets 403 `dev-collaborators-only`. Dev sessions
   work only from the dev site, production ones only elsewhere, and each site has its own saves.
-- `GOOGLE_CLIENT_ID` (public) and `PUNLAND_SESSION_SECRET` (secret, 32+ random bytes) turn it
-  on; with either unset nobody can sign in, and `/saves` and `/dialogue/turn` answer 401.
-  `PUNLAND_SESSION_HOURS` (168) is how long a session lasts. `scripts/setup-google-login.sh`
+- `GOOGLE_CLIENT_ID` (public), `GOOGLE_CLIENT_SECRET` (Annie's client's, copied from Annie's
+  Railway service) and `PUNLAND_SESSION_SECRET` (32+ random bytes) turn it on; with any unset
+  nobody can sign in, and `/saves` and `/dialogue/turn` answer 401.
+  `PUNLAND_SESSION_HOURS` (168) is how long a session lasts. For local development,
+  `PUNLAND_TEST_LOGIN=1` opens `POST /auth/test` `{"sub"}` (a session with no Google), which the
+  Vite dev server offers as "Test sign-in"; it is off on Railway and with `PUNLAND_ENV=production`
+  whatever the variable says. `scripts/setup-google-login.sh`
   sets them up.
 
 ## Saves

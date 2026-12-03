@@ -42,6 +42,7 @@ def create_app(
     rules: list[limits.Rule] | None = None,
     keys: auth.GoogleKeys | None = None,
     collaborators: Collaborators | None = None,
+    exchange: auth.Exchange | None = None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
     quota = saves.StorageQuota(settings.max_saves, settings.max_storage_bytes)
@@ -85,6 +86,14 @@ def create_app(
         dev_origins=settings.dev_origins,
         keys=keys or auth.GoogleKeys(),
         collaborators=collaborators or Collaborators(),
+        exchange=exchange
+        or (
+            auth.GoogleCode(settings.google_client_id, settings.google_client_secret)
+            if settings.google_client_id and settings.google_client_secret
+            else None
+        ),
+        sites=settings.cors_origins,
+        test_login=settings.test_login,
     )
     # Per Google account, on top of the per-address limits below.
     app.state.account_writes = limits.RateLimiter(

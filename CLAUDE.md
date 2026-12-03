@@ -162,10 +162,11 @@ Acceptance tests come from the specs (issue #2 and later spec changes): one test
 
 - **Story is content data.** Rooms, hotspots, items, characters, puzzles and acts are data files, not code (progress spec, "Story as content"). Adding a puzzle must not need a code change. Art is a swappable placeholder file per room, and replacing it must not touch game logic.
 - **Sign-in to play** (accounts spec). Every save and chat turn is a signed-in Google account's, keyed by a UUID derived
-  from its `sub`, never its email. The browser goes to Google's OpenID Connect redirect (no Google script on the page,
-  so the CSP has no Google origin) and the API answers with its own bearer session. The dev site admits only Annie's
-  collaborators, asked of Annie. `GOOGLE_CLIENT_ID` and `PUNLAND_SESSION_SECRET` on Railway turn it on
-  (`scripts/setup-google-login.sh`). e2e tests play signed in from a session seeded in storage (`tests/e2e/fixtures.ts`).
+  from its `sub`, never its email. The browser goes to Google's OpenID Connect redirect (authorization code; no Google script
+  on the page, so the CSP has no Google origin), Google sends it back to `/auth/callback`
+  (`public/auth/callback.html`), and the API trades the code for its own bearer session. The dev site admits only Annie's
+  collaborators, asked of Annie. `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `PUNLAND_SESSION_SECRET` on Railway turn it
+  on (`scripts/setup-google-login.sh`); a local backend with `PUNLAND_TEST_LOGIN=1` signs in without Google. e2e tests play signed in from a session seeded in storage (`tests/e2e/fixtures.ts`).
 - **The model key stays on the server.** The browser never calls Requesty or Supabase directly; everything goes through the backend. No secrets in the repo, in `frontend/`, or in `VITE_*` variables, because anything in the frontend build is public.
 - **Secrets** come from env vars on Railway, managed in Doppler. Doppler has no free project slot left, so punland's secrets go in configs inside the existing `shared` project (for example `shared/prd_punland`), synced to Railway. A GitHub Actions workflow's own secrets (`annie-snapshots.yml`'s `ANNIE_API_TOKEN` and `ANNIE_PROJECT_ID`) are GitHub repository secrets instead, since Railway's env vars never reach Actions. `.env` files are gitignored and never committed.
 - **AI failures never break the game.** If the AI is unavailable or a turn limit or budget is reached, the character gives a canned in-character line; with its goal still open it offers one scripted reply that reaches it, otherwise the conversation ends (dialogue spec).

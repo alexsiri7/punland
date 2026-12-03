@@ -5,10 +5,11 @@ import {
   authHeaders,
   completeSignIn,
   currentSession,
-  googleClientId,
+  authConfig,
   type Session,
   signOut,
   startSignIn,
+  testSignIn,
 } from '../services/auth';
 import { decline, declined, importLegacy, legacyGame } from '../services/player';
 import { LocalSaveStore } from '../services/save';
@@ -34,13 +35,22 @@ export async function signInGate(doc: Document = document): Promise<Session | nu
     return session;
   }
   let clientId: string | null;
+  let testLogin = false;
   try {
-    clientId = await googleClientId();
+    ({ clientId, testLogin } = await authConfig());
   } catch {
     say(ui, "Can't reach the game's server just now.", 'Please try again in a little while.');
     return null;
   }
+  // Local development (the Vite dev server, never a build) against a backend that allows it.
+  if (import.meta.env.DEV && testLogin) {
+    ui.testSignIn.hidden = false;
+    ui.testSignIn.addEventListener('click', async () => {
+      if (await testSignIn('local-dev')) view.location.reload();
+    });
+  }
   if (clientId === null) {
+    if (import.meta.env.DEV && testLogin) return null;
     say(ui, "Sign-in isn't set up yet.", 'The game opens here as soon as it is. Please come back soon.');
     return null;
   }
@@ -53,6 +63,7 @@ export async function signInGate(doc: Document = document): Promise<Session | nu
 
 interface Ui {
   signIn: HTMLButtonElement;
+  testSignIn: HTMLButtonElement;
   signedIn: HTMLElement;
   name: HTMLElement;
   signOut: HTMLButtonElement;
@@ -71,6 +82,7 @@ function elements(doc: Document): Ui {
   };
   return {
     signIn: get<HTMLButtonElement>('#sign-in'),
+    testSignIn: get<HTMLButtonElement>('#test-sign-in'),
     signedIn: get('#signed-in'),
     name: get('#signed-in-name'),
     signOut: get<HTMLButtonElement>('#sign-out'),

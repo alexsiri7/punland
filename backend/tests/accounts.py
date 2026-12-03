@@ -14,7 +14,12 @@ SECRET = "test-session-secret-0123456789abcdef"  # noqa: S105 (a test value)
 CLIENT_ID = "test-client.apps.googleusercontent.com"
 
 # Settings for a test app: sign-in set up, with a fake client id and the test secret.
-settings = functools.partial(Settings, google_client_id=CLIENT_ID, session_secret=SECRET)
+settings = functools.partial(
+    Settings,
+    google_client_id=CLIENT_ID,
+    google_client_secret="test-client-secret",  # noqa: S106 (a test value)
+    session_secret=SECRET,
+)
 
 
 def signed_in(sub: str | None = None, site: str = auth.PROD) -> dict[str, str]:

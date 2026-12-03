@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   accountSaveKey,
+  authConfig,
   authHeaders,
   completeSignIn,
   currentSession,
@@ -49,6 +50,7 @@ describe('sign-in', () => {
 
   it('is not set up while the backend has no client id', async () => {
     expect(await googleClientId({ base: '', fetch: backend(200, { google_client_id: null }).fetch })).toBeNull();
+    expect(await authConfig({ base: '', fetch: backend(200, { google_client_id: null, test_login: true }).fetch })).toEqual({ clientId: null, testLogin: true });
     expect(await googleClientId({ base: '', fetch: backend(200, { google_client_id: 'id.apps' }).fetch })).toBe('id.apps');
   });
 
@@ -58,8 +60,8 @@ describe('sign-in', () => {
     const to = new URL(p.assigned[0]!);
     expect(`${to.origin}${to.pathname}`).toBe(GOOGLE_AUTH);
     expect(to.searchParams.get('client_id')).toBe('client-1');
-    expect(to.searchParams.get('redirect_uri')).toBe('https://punland.interstellarai.net/');
-    expect(to.searchParams.get('response_type')).toBe('id_token');
+    expect(to.searchParams.get('redirect_uri')).toBe('https://punland.interstellarai.net/auth/callback');
+    expect(to.searchParams.get('response_type')).toBe('code');
     const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY)!);
     expect(to.searchParams.get('state')).toBe(pending.state);
     expect(to.searchParams.get('nonce')).toBe(pending.nonce);
@@ -68,19 +70,19 @@ describe('sign-in', () => {
 
   it("trades Google's answer for a session, out of the address at once", async () => {
     sessionStorage.setItem(PENDING_KEY, JSON.stringify({ state: 's1', nonce: 'n1', back: '/?bundle=x' }));
-    const p = page('https://punland.interstellarai.net/#state=s1&id_token=google.jwt');
+    const p = page('https://punland.interstellarai.net/#state=s1&code=google-code');
     const api = backend(200, SESSION);
     const got = await completeSignIn(p.location, p.history, { base: 'https://api', fetch: api.fetch, storage: localStorage, pending: sessionStorage, now: NOW });
     expect(got).toEqual({ session: SESSION, fresh: true });
     expect(p.replaced).toEqual(['/?bundle=x']);
-    expect(api.calls).toEqual([{ url: 'https://api/auth/google', body: { credential: 'google.jwt', nonce: 'n1' } }]);
+    expect(api.calls).toEqual([{ url: 'https://api/auth/google', body: { code: 'google-code', nonce: 'n1' } }]);
     expect(currentSession({ storage: localStorage, now: NOW })).toEqual(SESSION);
     expect(authHeaders({ storage: localStorage, now: NOW })).toEqual({ Authorization: 'Bearer tok' });
   });
 
   it('refuses an answer whose state is not the one it sent', async () => {
     sessionStorage.setItem(PENDING_KEY, JSON.stringify({ state: 's1', nonce: 'n1', back: '/' }));
-    const p = page('https://punland.interstellarai.net/#state=forged&id_token=google.jwt');
+    const p = page('https://punland.interstellarai.net/#state=forged&code=google-code');
     const api = backend(200, SESSION);
     const got = await completeSignIn(p.location, p.history, { base: '', fetch: api.fetch, storage: localStorage, pending: sessionStorage });
     expect(got).toHaveProperty('failed');
@@ -97,7 +99,7 @@ describe('sign-in', () => {
 
   it('tells the dev site apart from a failure', async () => {
     sessionStorage.setItem(PENDING_KEY, JSON.stringify({ state: 's1', nonce: 'n1', back: '/' }));
-    const p = page('https://punland-dev.pages.dev/#state=s1&id_token=google.jwt');
+    const p = page('https://punland-dev.pages.dev/#state=s1&code=google-code');
     const api = backend(403, { detail: 'dev-collaborators-only' });
     const got = await completeSignIn(p.location, p.history, { base: '', fetch: api.fetch, storage: localStorage, pending: sessionStorage });
     expect(got).toEqual({ refused: 'dev-only' });

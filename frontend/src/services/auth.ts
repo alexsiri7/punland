@@ -1,11 +1,13 @@
 // Sign-in with Google (accounts spec). Nothing is played before it.
 //
-// The page goes to Google's OpenID Connect sign-in (response_type=id_token) and Google sends it
-// back with the ID token in the fragment, so no Google script ever runs on this page and the CSP
-// needs no Google origin: it is a top-level navigation, and the token never reaches a server log.
-// The token, with the nonce this page made up for it, goes to the backend (POST /auth/google),
-// which checks it and answers with its own session, sent back as `Authorization: Bearer` on
-// every save and chat turn. The session is kept in localStorage; the Google token is not kept.
+// The page goes to Google's OpenID Connect sign-in (the authorization-code flow), so no Google
+// script ever runs on this page and the CSP needs no Google origin: it is a top-level navigation.
+// Google sends the browser back to /auth/callback?code=…&state=… (the one address registered with
+// the OAuth client, per site); that page (public/auth/callback.html) moves the answer into the
+// fragment of the game's page at once. The code, with the nonce this page made up, goes to the
+// backend (POST /auth/google), which trades it with the client secret for Google's ID token,
+// checks it, and answers with its own session, sent back as `Authorization: Bearer` on every save
+// and chat turn. The session is kept in localStorage; nothing of Google's is kept.
 //
 // The client id is the backend's (GET /auth/config), so it is set in one place, and null there
 // means sign-in isn't set up yet.
@@ -87,14 +89,43 @@ function defaults(options: Partial<AuthOptions>): AuthOptions {
   };
 }
 
-/** The Google client id to sign in with; null while sign-in isn't set up. Throws when the backend can't be reached. */
-export async function googleClientId(options: Partial<AuthOptions> = {}): Promise<string | null> {
+export interface AuthConfig {
+  /** The Google client id to sign in with; null while sign-in isn't set up. */
+  clientId: string | null;
+  /** A local backend that signs in without Google (development only). */
+  testLogin: boolean;
+}
+
+/** How this page can sign in. Throws when the backend can't be reached. */
+export async function authConfig(options: Partial<AuthOptions> = {}): Promise<AuthConfig> {
   const { base, fetch } = defaults(options);
   const res = await fetch(`${base}/auth/config`, { signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error(`auth config: ${res.status}`);
   const body: unknown = await res.json();
   const id = isObject(body) ? body.google_client_id : null;
-  return typeof id === 'string' && id !== '' ? id : null;
+  return {
+    clientId: typeof id === 'string' && id !== '' ? id : null,
+    testLogin: isObject(body) && body.test_login === true,
+  };
+}
+
+/** The Google client id to sign in with; null while sign-in isn't set up. */
+export async function googleClientId(options: Partial<AuthOptions> = {}): Promise<string | null> {
+  return (await authConfig(options)).clientId;
+}
+
+/** Signs in without Google, against a local backend that allows it (development only). */
+export async function testSignIn(sub: string, options: Partial<AuthOptions> = {}): Promise<Session | null> {
+  const { base, fetch, storage } = defaults(options);
+  const res = await fetch(`${base}/auth/test`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sub, name: 'Test player' }),
+  });
+  const session: unknown = res.ok ? await res.json() : null;
+  if (!isSession(session)) return null;
+  storage?.setItem(SESSION_KEY, JSON.stringify(session));
+  return session;
 }
 
 /** This browser's session, while it lasts (with a minute to spare). */
@@ -117,9 +148,11 @@ export function authHeaders(options: Partial<AuthOptions> = {}): Record<string, 
   return session ? { Authorization: `Bearer ${session.token}` } : {};
 }
 
-/** Where Google signs this page in: the page's own address, which the OAuth client lists. */
+export const CALLBACK_PATH = '/auth/callback';
+
+/** Where Google sends the sign-in back to: this site's /auth/callback, which the OAuth client lists. */
 export function redirectUri(location: Location | URL): string {
-  return `${location.origin}/`;
+  return `${location.origin}${CALLBACK_PATH}`;
 }
 
 /** Goes to Google to sign in; the page comes back to completeSignIn. */
@@ -137,7 +170,7 @@ export function startSignIn(clientId: string, location: Location, options: Parti
   url.search = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri(location),
-    response_type: 'id_token',
+    response_type: 'code',
     scope: 'openid email profile',
     nonce,
     state,
@@ -147,8 +180,8 @@ export function startSignIn(clientId: string, location: Location, options: Parti
 }
 
 /**
- * Finishes a sign-in when the page is Google's answer (#id_token=… or #error=…): strips it from
- * the address at once, checks its state, and trades the token for a session. Null when the page
+ * Finishes a sign-in when the page is Google's answer, as /auth/callback hands it on (#code=… or
+ * #error=…): strips it from the address at once, checks its state, and trades the code for a session. Null when the page
  * isn't an answer. Never goes back to Google by itself, so a refusal can't loop.
  */
 export async function completeSignIn(
@@ -157,7 +190,7 @@ export async function completeSignIn(
   options: Partial<AuthOptions> = {},
 ): Promise<SignInResult> {
   const params = new URLSearchParams(location.hash.replace(/^#/, ''));
-  if (!params.has('id_token') && !params.has('error')) return null;
+  if (!params.has('code') && !params.has('error')) return null;
   const opts = defaults(options);
   let pending: Pending | null = null;
   try {
@@ -175,15 +208,15 @@ export async function completeSignIn(
   history.replaceState(null, '', back);
 
   if (params.has('error')) return { failed: "Google didn't sign you in." };
-  const credential = params.get('id_token');
-  if (!pending || params.get('state') !== pending.state || !credential) {
+  const code = params.get('code');
+  if (!pending || params.get('state') !== pending.state || !code) {
     return { failed: 'That sign-in had expired. Please sign in again.' };
   }
   try {
     const res = await opts.fetch(`${opts.base}/auth/google`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ credential, nonce: pending.nonce }),
+      body: JSON.stringify({ code, nonce: pending.nonce }),
     });
     if (res.status === 403) {
       const body: unknown = await res.json().catch(() => null);

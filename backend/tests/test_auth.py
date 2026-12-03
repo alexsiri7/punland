@@ -1,10 +1,12 @@
-"""Sign-in with Google and the API's sessions (accounts spec), against a fake Google JWKS.
+"""Sign-in with Google and the API's sessions (accounts spec), against a fake Google.
 
 The fake Google is an RSA key of our own: GoogleKeys is handed its public half as the JWKS, and
 the tests sign ID tokens with the private half, so every check the API makes on a real token
-(signature, aud, iss, exp, nonce, email_verified) runs for real.
+(signature, aud, iss, exp, nonce, email_verified) runs for real. Its code exchange hands back the
+ID token the code stands for (here the code is the token itself, and the redirect URI is noted).
 """
 
+import asyncio
 import json
 import time
 import uuid
@@ -20,6 +22,7 @@ from fastapi.testclient import TestClient
 from punland_api import auth, saves
 from punland_api.app import create_app
 from punland_api.collaborators import CHECK_PATH, Collaborators
+from punland_api.config import Settings
 
 KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 KID = "test-key"
@@ -76,6 +79,16 @@ def annie(allowed: set[str], calls: list[str] | None = None) -> Collaborators:
     return Collaborators(transport=httpx.MockTransport(handle))
 
 
+REDIRECTS: list[str] = []
+
+
+async def fake_exchange(code: str, redirect_uri: str) -> str:
+    REDIRECTS.append(redirect_uri)
+    if code == "used-code":
+        raise auth.InvalidToken("invalid_grant")
+    return code
+
+
 def app_client(tmp_path: Path | None = None, collaborators: Collaborators | None = None, **kw):
     database = {"database_url": f"sqlite:///{tmp_path}/saves.db"} if tmp_path else {}
     return TestClient(
@@ -83,13 +96,14 @@ def app_client(tmp_path: Path | None = None, collaborators: Collaborators | None
             settings(**database, **kw),
             keys=auth.GoogleKeys(fetch=fake_google),
             collaborators=collaborators or annie(set()),
+            exchange=fake_exchange,
         )
     )
 
 
 def sign_in(client: TestClient, token: str, origin: str = PROD, nonce: str = NONCE):
     return client.post(
-        "/auth/google", headers={"Origin": origin}, json={"credential": token, "nonce": nonce}
+        "/auth/google", headers={"Origin": origin}, json={"code": token, "nonce": nonce}
     )
 
 
@@ -143,6 +157,7 @@ def test_the_database_holds_no_email(tmp_path: Path) -> None:
         pytest.param(lambda: google_token(nonce="another-nonce-entirely"), id="nonce"),
         pytest.param(lambda: google_token(nonce=None), id="no-nonce"),
         pytest.param(lambda: "not.a.jwt", id="garbage"),
+        pytest.param(lambda: "used-code", id="refused-code"),
     ],
 )
 def test_a_bad_google_token_is_refused(token) -> None:
@@ -174,21 +189,76 @@ def test_a_token_signed_by_another_key_is_refused() -> None:
 
 def test_sign_in_not_set_up() -> None:
     # Scenario: Sign-in not set up. No client id: the browser is told, and nothing signs in.
-    with TestClient(create_app(settings(google_client_id=None))) as client:
-        assert client.get("/auth/config").json() == {"google_client_id": None}
-        assert sign_in(client, google_token()).status_code == 503
+    unset = {"google_client_id": None, "test_login": False}
+    for missing in ("google_client_id", "google_client_secret", "session_secret"):
+        with TestClient(create_app(settings(**{missing: None}))) as client:
+            assert client.get("/auth/config").json() == unset
+            assert sign_in(client, google_token()).status_code == 503
     with TestClient(create_app(settings(session_secret=None))) as client:
-        assert client.get("/auth/config").json() == {"google_client_id": None}
         assert client.get("/saves", headers=signed_in()).status_code == 401
 
 
 def test_the_config_names_the_client_id() -> None:
     with app_client() as client:
-        assert client.get("/auth/config").json() == {"google_client_id": CLIENT_ID}
+        config = client.get("/auth/config").json()
+    assert config == {"google_client_id": CLIENT_ID, "test_login": False}
+
+
+def test_the_code_is_traded_for_the_site_it_came_back_to() -> None:
+    REDIRECTS.clear()
+    with app_client(collaborators=annie({"1234567890"})) as client:
+        assert sign_in(client, google_token()).status_code == 200
+        assert sign_in(client, google_token(), origin=DEV).status_code == 200
+        # Google sends sign-ins back only to the sites' own /auth/callback.
+        other = sign_in(client, google_token(), origin="https://evil.example")
+        assert other.status_code == 403
+        assert client.post("/auth/google", json={"code": "x", "nonce": NONCE}).status_code == 403
+    assert REDIRECTS == [f"{PROD}/auth/callback", f"{DEV}/auth/callback"]
+
+
+def test_google_code_exchange_talks_to_google() -> None:
+    seen: list[httpx.Request] = []
+
+    def google(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if b"code=good" in request.content:
+            return httpx.Response(200, json={"id_token": "the.id.token"})
+        if b"code=down" in request.content:
+            return httpx.Response(503)
+        return httpx.Response(400, json={"error": "invalid_grant"})
+
+    code = auth.GoogleCode("cid", "csecret", transport=httpx.MockTransport(google))
+
+    assert asyncio.run(code("good", f"{PROD}/auth/callback")) == "the.id.token"
+    body = dict(x.split("=", 1) for x in seen[0].content.decode().split("&"))
+    assert body["client_secret"] == "csecret"  # noqa: S105
+    assert body["grant_type"] == "authorization_code"
+    with pytest.raises(auth.InvalidToken):
+        asyncio.run(code("bad", f"{PROD}/auth/callback"))
+    with pytest.raises(auth.Unavailable):
+        asyncio.run(code("down", f"{PROD}/auth/callback"))
+
+
+def test_test_login_only_where_it_is_turned_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Local development signs in without Google; never on Railway or in production.
+    with app_client(test_login=True) as client:
+        assert client.get("/auth/config").json()["test_login"] is True
+        res = client.post("/auth/test", json={"sub": "dev-cat"})
+        assert res.status_code == 200
+        assert client.get("/saves", headers=bearer(res.json())).status_code == 503
+    with app_client() as client:
+        assert client.post("/auth/test", json={"sub": "dev-cat"}).status_code == 404
+    monkeypatch.setenv("PUNLAND_TEST_LOGIN", "1")
+    assert Settings.from_env().test_login is True
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT_ID", "x")
+    assert Settings.from_env().test_login is False
+    monkeypatch.delenv("RAILWAY_ENVIRONMENT_ID")
+    monkeypatch.setenv("PUNLAND_ENV", "production")
+    assert Settings.from_env().test_login is False
 
 
 def test_google_unreachable_is_503() -> None:
-    app = create_app(settings(), keys=auth.GoogleKeys(fetch=google_down))
+    app = create_app(settings(), keys=auth.GoogleKeys(fetch=google_down), exchange=fake_exchange)
     with TestClient(app) as client:
         assert sign_in(client, google_token()).status_code == 503
 
@@ -200,7 +270,8 @@ def test_google_keys_are_cached() -> None:
         fetched.append(1)
         return jwks()
 
-    with TestClient(create_app(settings(), keys=auth.GoogleKeys(fetch=counting))) as client:
+    app = create_app(settings(), keys=auth.GoogleKeys(fetch=counting), exchange=fake_exchange)
+    with TestClient(app) as client:
         for _ in range(3):
             assert sign_in(client, google_token()).status_code == 200
     assert len(fetched) == 1

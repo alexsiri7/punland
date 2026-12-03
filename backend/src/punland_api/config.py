@@ -76,6 +76,10 @@ class Settings:
     # Sign-in with Google (auth.py). The client id is public; with it or the session secret
     # unset, nobody can sign in and every save and chat turn is refused (401).
     google_client_id: str | None = None
+    google_client_secret: str | None = field(default=None, repr=False)
+    # Local development and e2e only: POST /auth/test signs in without Google. Refused on Railway
+    # and with PUNLAND_ENV=production, whatever PUNLAND_TEST_LOGIN says.
+    test_login: bool = False
     session_secret: str | None = field(default=None, repr=False)
     session_hours: int = SESSION_HOURS
     dev_origins: tuple[str, ...] = DEV_ORIGINS
@@ -107,6 +111,10 @@ class Settings:
             max_saves=_int("PUNLAND_MAX_SAVES", MAX_SAVES),
             max_storage_bytes=_int("PUNLAND_MAX_STORAGE_MB", MAX_STORAGE_MB) * 1024 * 1024,
             google_client_id=os.environ.get("GOOGLE_CLIENT_ID", "").strip() or None,
+            google_client_secret=os.environ.get("GOOGLE_CLIENT_SECRET", "").strip() or None,
+            test_login=os.environ.get("PUNLAND_TEST_LOGIN") == "1"
+            and env != "production"
+            and not os.environ.get("RAILWAY_ENVIRONMENT_ID"),
             session_secret=os.environ.get("PUNLAND_SESSION_SECRET") or None,
             session_hours=_int("PUNLAND_SESSION_HOURS", SESSION_HOURS),
             dev_origins=_split(os.environ.get("PUNLAND_DEV_ORIGINS", "")) or DEV_ORIGINS,

@@ -5,7 +5,7 @@ import { PLAYER_KEY } from '../../src/services/player';
 import { E2E_SESSION, expect, test } from './fixtures';
 
 // openspec/specs/accounts/spec.md. Google is stubbed: its sign-in page answers at once with a
-// redirect back to the game carrying a made-up ID token, as Google does after the player picks an
+// redirect back to the game's /auth/callback carrying a made-up code, as Google does after the player picks an
 // account. The backend is stubbed too (fixtures.ts).
 
 test.use({ signedIn: false });
@@ -17,14 +17,14 @@ async function signInIsSetUp(page: Page, clientId: string | null = CLIENT_ID): P
   await page.route(API('/auth/config'), (route) => route.fulfill({ json: { google_client_id: clientId } }));
 }
 
-/** Google's sign-in: back to the page it was asked to return to, with a token for the nonce asked. */
+/** Google's sign-in: back to the redirect URI it was asked for, with a code and the state. */
 async function stubGoogle(page: Page): Promise<{ asked: URLSearchParams[] }> {
   const asked: URLSearchParams[] = [];
   await page.route('https://accounts.google.com/o/oauth2/v2/auth**', (route: Route) => {
     const params = new URL(route.request().url()).searchParams;
     asked.push(params);
     const back = new URL(params.get('redirect_uri')!);
-    back.hash = new URLSearchParams({ state: params.get('state')!, id_token: 'header.payload.signature' }).toString();
+    back.search = new URLSearchParams({ state: params.get('state')!, code: 'google-code' }).toString();
     return route.fulfill({ status: 302, headers: { location: back.href } });
   });
   return { asked };
@@ -67,10 +67,12 @@ test('Signing in: the title screen offers New game and shows who is signed in', 
   // Google was asked by the client id, for an ID token, with a nonce the backend is told.
   const asked = google.asked[0]!;
   expect(asked.get('client_id')).toBe(CLIENT_ID);
-  expect(asked.get('response_type')).toBe('id_token');
-  expect(sent).toEqual([{ credential: 'header.payload.signature', nonce: asked.get('nonce') }]);
-  // The token is out of the address.
+  expect(asked.get('response_type')).toBe('code');
+  expect(asked.get('redirect_uri')).toBe(`${new URL(page.url()).origin}/auth/callback`);
+  expect(sent).toEqual([{ code: 'google-code', nonce: asked.get('nonce') }]);
+  // The code is out of the address.
   expect(new URL(page.url()).hash).toBe('');
+  expect(new URL(page.url()).search).toBe('');
   await page.screenshot({ path: test.info().outputPath('signed-in.png') });
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(page.locator('#game')).toHaveAttribute('data-scene', /.+/);

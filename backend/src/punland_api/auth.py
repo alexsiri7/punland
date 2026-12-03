@@ -1,13 +1,14 @@
 """Sign-in with Google, the API's own sessions, and who a request is from.
 
-The browser signs in with Google's OpenID Connect redirect (response_type=id_token: no Google
-script runs on the page) and hands the API the Google ID token (a JWT) and the nonce it asked
-Google to put in it. The API checks it against Google's published keys (signature, `aud` = our
-client id, `iss`, `exp`, the nonce, a verified email) and answers with its own session: a short-
-lived token signed with PUNLAND_SESSION_SECRET, which the browser sends back as `Authorization:
-Bearer`. It is a bearer token, not a cookie, because the dev site (punland-dev.pages.dev) is
-cross-site to the API, where a cookie would be a third-party cookie; and since a browser never
-attaches it on its own, a cross-site request can't ride on it (no CSRF).
+The browser signs in with Google's OpenID Connect authorization-code redirect (no Google script
+runs on the page). Google sends it back to <site>/auth/callback with a code, and the API trades
+the code, with the client secret, for the Google ID token (a JWT), which it checks against
+Google's published keys (signature, `aud` = our client id, `iss`, `exp`, the nonce the browser
+asked for, a verified email). It answers with its own session: a short-lived token signed with
+PUNLAND_SESSION_SECRET, which the browser sends back as `Authorization: Bearer`. It is a bearer
+token, not a cookie, because the dev site (punland-dev.pages.dev) is cross-site to the API,
+where a cookie would be a third-party cookie; and since a browser never attaches it on its own,
+a cross-site request can't ride on it (no CSRF).
 
 A player is the Google account's `sub`, never its email: saves and conversations are keyed by a
 UUID derived from it (player_id), so the database holds no address or name. The session token
@@ -200,6 +201,46 @@ def read(secret: str, token: str) -> Account | None:
     return Account(sub=sub, site=site)
 
 
+GOOGLE_TOKEN = "https://oauth2.googleapis.com/token"  # noqa: S105 (a URL, not a secret)
+CALLBACK_PATH = "/auth/callback"
+
+Exchange = Callable[[str, str], Awaitable[str]]
+
+
+class GoogleCode:
+    """Trades an authorization code at Google's token endpoint for the ID token it stands for."""
+
+    def __init__(self, client_id: str, client_secret: str, transport=None) -> None:
+        self._client_id = client_id
+        self._client_secret = client_secret
+        self._transport = transport
+
+    async def __call__(self, code: str, redirect_uri: str) -> str:
+        try:
+            async with httpx.AsyncClient(transport=self._transport, timeout=10.0) as client:
+                res = await client.post(
+                    GOOGLE_TOKEN,
+                    data={
+                        "code": code,
+                        "client_id": self._client_id,
+                        "client_secret": self._client_secret,
+                        "redirect_uri": redirect_uri,
+                        "grant_type": "authorization_code",
+                    },
+                )
+        except httpx.HTTPError as error:
+            raise Unavailable("google token endpoint unreachable") from error
+        if res.status_code >= 500:
+            raise Unavailable(f"google token endpoint answered {res.status_code}")
+        if res.status_code != 200:
+            # invalid_grant and the like: a used, expired or forged code.
+            raise InvalidToken(f"code refused ({res.status_code})")
+        token = res.json().get("id_token")
+        if not isinstance(token, str):
+            raise InvalidToken("no id_token")
+        return token
+
+
 @dataclass
 class Auth:
     """What the routes need to sign people in and to tell who a request is from."""
@@ -210,10 +251,16 @@ class Auth:
     dev_origins: tuple[str, ...]
     keys: GoogleKeys
     collaborators: Collaborators
+    # Google's code exchange (needs the client secret); None while it isn't set.
+    exchange: Exchange | None = None
+    # The sites Google may send a sign-in back to, at <site>/auth/callback.
+    sites: tuple[str, ...] = ()
+    # Local development and e2e only (never on Railway, never with PUNLAND_ENV=production).
+    test_login: bool = False
 
     @property
     def configured(self) -> bool:
-        return bool(self.client_id and self.secret)
+        return bool(self.client_id and self.secret and self.exchange)
 
     def site(self, origin: str | None) -> str:
         return DEV if origin in self.dev_origins else PROD
@@ -247,8 +294,13 @@ SignedIn = Annotated[Account, Depends(current_account)]
 
 
 class GoogleSignIn(BaseModel):
-    credential: str = Field(max_length=CREDENTIAL_MAX, repr=False)
+    code: str = Field(min_length=1, max_length=CREDENTIAL_MAX, repr=False)
     nonce: str = Field(min_length=16, max_length=128)
+
+
+class TestSignIn(BaseModel):
+    sub: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_.-]+$")
+    name: str = Field(default="Test player", max_length=60)
 
 
 class Session(BaseModel):
@@ -265,10 +317,40 @@ router = APIRouter()
 
 
 @router.get("/auth/config")
-def config(request: Request) -> dict[str, str | None]:
+def config(request: Request) -> dict[str, str | bool | None]:
     """The Google client id the browser signs in with; null while sign-in isn't set up."""
     auth = _auth(request)
-    return {"google_client_id": auth.client_id if auth.configured else None}
+    return {
+        "google_client_id": auth.client_id if auth.configured else None,
+        "test_login": auth.test_login and bool(auth.secret),
+    }
+
+
+def _session(auth: Auth, account: Account, name: str, email: str) -> Session:
+    assert auth.secret is not None  # noqa: S101 (checked by the callers)
+    token, expires = issue(auth.secret, account, auth.hours)
+    return Session(
+        token=token,
+        expires_at=expires,
+        name=name,
+        email=email,
+        site=account.site,
+        account=str(account.player()),
+    )
+
+
+@router.post("/auth/test")
+def test_sign_in(
+    body: TestSignIn,
+    request: Request,
+    origin: Annotated[str | None, Header()] = None,
+) -> Session:
+    """A session without Google, for local development only (PUNLAND_TEST_LOGIN; see config.py)."""
+    auth = _auth(request)
+    if not auth.test_login or not auth.secret:
+        raise HTTPException(404, "Not Found")
+    account = Account(sub=f"test:{body.sub}", site=auth.site(origin))
+    return _session(auth, account, body.name, "")
 
 
 @router.post("/auth/google")
@@ -277,26 +359,24 @@ async def sign_in(
     request: Request,
     origin: Annotated[str | None, Header()] = None,
 ) -> Session:
-    """Trades a Google ID token for a session (dev site: Annie's collaborators only)."""
+    """Trades Google's authorization code for a session (dev site: Annie's collaborators only).
+
+    Google sent the browser back to <site>/auth/callback with the code; the API trades it, with
+    the client secret, for the ID token, and checks that token as verify_google says.
+    """
     auth = _auth(request)
-    if not auth.configured or auth.client_id is None or auth.secret is None:
+    if not auth.configured or auth.client_id is None or auth.exchange is None:
         raise HTTPException(503, "sign-in is not set up")
+    if origin is None or origin not in auth.sites:
+        raise HTTPException(403, "sign-in is not open to this site")
     try:
-        identity = await verify_google(body.credential, auth.client_id, auth.keys, body.nonce)
+        credential = await auth.exchange(body.code, origin + CALLBACK_PATH)
+        identity = await verify_google(credential, auth.client_id, auth.keys, body.nonce)
     except Unavailable as error:
         raise HTTPException(503, "sign-in is unavailable") from error
     except InvalidToken as error:
         raise HTTPException(401, "not a valid Google sign-in") from error
     site = auth.site(origin)
-    if site == DEV and not await auth.collaborators.allowed(body.credential):
+    if site == DEV and not await auth.collaborators.allowed(credential):
         raise HTTPException(403, DEV_ONLY)
-    account = Account(sub=identity.sub, site=site)
-    token, expires = issue(auth.secret, account, auth.hours)
-    return Session(
-        token=token,
-        expires_at=expires,
-        name=identity.name,
-        email=identity.email,
-        site=site,
-        account=str(account.player()),
-    )
+    return _session(auth, Account(sub=identity.sub, site=site), identity.name, identity.email)
