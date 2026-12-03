@@ -84,7 +84,7 @@
               }
             }
           ],
-          "text": "Russell Caw won't vouch for tourists, and you know it. You also know the Mayor: mad about the arts, soft on musicians, and Russell would never argue with anyone the Mayor trusts. Her office is off the High Street. Don't announce this as advice. Grumble fondly about Russell first; when the cat talks about Russell, about being new here, or about proving he belongs, let it slip as gossip that the Mayor is mad about the arts, that if she took to him Russell would have to listen, and that her office is off the High Street."
+          "text": "Russell Caw won't vouch for tourists, and you know it. You also know the Mayor: mad about the arts, soft on musicians, and Russell would never argue with anyone the Mayor trusts. Her office is off the High Street. Don't announce this as advice. Grumble fondly about Russell first; when the cat brings up Russell, being new here, or proving he belongs, let it slip as gossip that the Mayor is mad about the arts, that if she took to him Russell would have to listen, and that her office is off the High Street."
         },
         {
           "when": [
@@ -199,7 +199,7 @@
         },
         {
           "id": "mayor-tip",
-          "condition": "after chatting a while (not in your first reply), you have let slip that the Mayor is mad about the arts, that Russell would listen if she trusted the cat, and that her office is off the High Street",
+          "condition": "the cat has brought up Russell Caw not vouching for him, being new in Punland, or how to prove he belongs (not just said hello or made small talk), so you tell him about the Mayor now",
           "when": [
             {
               "act": "1"
