@@ -647,6 +647,16 @@ body {
   outline: none;
 }
 
+/* Above the reply box's right edge, so it takes no room from the box. */
+.dialogue-count {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  margin-bottom: calc(4px * var(--s));
+  font-size: calc(12px * var(--s));
+  color: var(--label-text);
+}
+
 .dialogue-own textarea::placeholder {
   color: var(--label-text);
 }
@@ -978,7 +988,17 @@ body {
   line-height: 22px;
 }
 
-.ui.phone .dialogue-own textarea::placeholder {
+.ui.phone /* Above the reply box's right edge, so it takes no room from the box. */
+.dialogue-count {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  margin-bottom: calc(4px * var(--s));
+  font-size: calc(12px * var(--s));
+  color: var(--label-text);
+}
+
+.dialogue-own textarea::placeholder {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

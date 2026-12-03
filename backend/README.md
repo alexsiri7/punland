@@ -45,7 +45,7 @@ Counted per client address, in memory (`limits.py`; a restart resets them). On R
 is the `X-Real-IP` its edge sets; when that is a Cloudflare address, `CF-Connecting-IP`. Elsewhere
 it is the socket address. IPv6 addresses count per /64.
 
-- Requests: `POST /dialogue/turn` 10 at once then 10 a minute; `PUT`/`DELETE /saves` and
+- Requests: `POST /dialogue/turn` 20 at once then 20 a minute; `PUT`/`DELETE /saves` and
   `GET /saves` 30 at once then 30 a minute each. Past that, 429.
 - Model calls per UTC day: `PUNLAND_DAILY_MODEL_CALLS` (1000) for everyone together and
   `PUNLAND_CLIENT_MODEL_CALLS` (300) per address. Each call counts, so a turn that calls the
@@ -56,3 +56,10 @@ it is the socket address. IPv6 addresses count per /64.
   and stays in the browser, and a new conversation is kept in memory; players already stored keep
   saving. One address starts at most 20 new players' saves a day (429 past that).
 - Every response carries `Strict-Transport-Security` and `X-Content-Type-Options: nosniff`.
+- Improv chat lengths (read at startup): a typed reply is at most `PUNLAND_REPLY_MAX_CHARS` (300)
+  characters (422 past that; the game's input stops there too and counts them); a character's line
+  is at most `PUNLAND_LINE_MAX_CHARS` (280), cut at its last full sentence; each model call is sent
+  the last `PUNLAND_HISTORY_EXCHANGES` (10) exchanges of the conversation; and the model is asked
+  for at most `PUNLAND_DIALOGUE_MAX_TOKENS` (300) tokens, which covers the line, three suggested
+  replies and the JSON around them. The game's reply box stops at 300 characters whatever the
+  backend's setting, so a lower `PUNLAND_REPLY_MAX_CHARS` refuses some typed replies.

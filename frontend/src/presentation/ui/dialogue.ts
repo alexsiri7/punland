@@ -16,7 +16,7 @@ export interface DialoguePanel {
   readonly element: HTMLElement;
 }
 
-/** Matches the backend's limit on a reply (dialogue.py, REPLY_MAX). */
+/** Matches the backend's limit on a reply (dialogue.py, REPLY_MAX; PUNLAND_REPLY_MAX_CHARS, 300 by default). */
 const REPLY_MAX = 300;
 
 /**
@@ -58,10 +58,20 @@ export function createDialoguePanel(
   field.autocomplete = 'off';
   field.placeholder = 'Or say something of your own';
   field.setAttribute('aria-label', 'Your reply');
+  // How much of the limit the reply uses, shown once the player starts typing.
+  const count = doc.createElement('span');
+  count.className = 'dialogue-count';
+  count.setAttribute('aria-live', 'polite');
+  count.hidden = true;
+  const counted = () => {
+    count.textContent = `${field.value.length}/${REPLY_MAX}`;
+    count.hidden = field.value.length === 0;
+  };
+  field.addEventListener('input', counted);
   const send = doc.createElement('button');
   send.type = 'submit';
   send.textContent = 'Say';
-  own.append(field, send);
+  own.append(field, count, send);
   const leave = doc.createElement('button');
   leave.type = 'button';
   leave.className = 'dialogue-leave';
@@ -163,6 +173,7 @@ export function createDialoguePanel(
     const text = field.value.trim();
     if (!text) return;
     field.value = '';
+    counted();
     void reply(text);
   });
   const leaveConversation = () => {

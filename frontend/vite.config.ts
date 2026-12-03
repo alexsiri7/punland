@@ -33,7 +33,12 @@ export function devSiteCsp(env: NodeJS.ProcessEnv = process.env): Plugin {
 export default defineConfig({
   plugins: [devSiteCsp()],
   // The dev site (Pages project punland-dev) plays the game live from Annie once connected (app/annie.ts).
-  define: { __DEV_SITE__: JSON.stringify(process.env.PUNLAND_DEV_SITE === '1') },
+  // #draft= links play only off the production site and its branch previews: on the dev site, and in
+  // CI and local builds (no Pages build), where the e2e tests use them.
+  define: {
+    __DEV_SITE__: JSON.stringify(process.env.PUNLAND_DEV_SITE === '1'),
+    __DRAFTS__: JSON.stringify(process.env.CF_PAGES !== '1' || process.env.PUNLAND_DEV_SITE === '1'),
+  },
   build: {
     outDir: 'dist',
     // The 3D renderer's chunk (Three.js) is one big chunk; that is expected for a game.

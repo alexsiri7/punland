@@ -164,7 +164,7 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
   }
   const annie = readAnnieLink(location.hash) ?? rememberedAnnieLink(__DEV_SITE__, location.search, safeStorage());
   if (annie) return playFromAnnie(annie, container, newGameButton);
-  const draft = await readDraft(location.hash);
+  const draft = __DRAFTS__ ? await readDraft(location.hash) : null;
   if (draft) {
     newGameButton.hidden = true;
     return playDraft(draft, container);
