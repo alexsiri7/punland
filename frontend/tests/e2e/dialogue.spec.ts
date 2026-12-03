@@ -184,7 +184,8 @@ test('Talking to a crow', async ({ page }) => {
   test.slow();
   // Requirement: Act 1 conversations. Each of the three crows behind the bar is a character to
   // talk to, and one of them is Sheryl Caw. The first talk with any of them is a cutscene, the
-  // crow explaining the three conditions, before the conversation opens.
+  // crow explaining that all three must agree, before the conversation opens; each crow asks for
+  // its own condition in the conversation (tests/e2e/triggers.spec.ts).
   // Three full conversations and the crows' cutscene in one test, the most of any test here: a
   // tight fit for the default timeout on the CI runner's slower, shared CPU.
   test.setTimeout(180_000);
@@ -198,8 +199,8 @@ test('Talking to a crow', async ({ page }) => {
   for (const crow of [content.sherylCaw, content.secondCrow, content.thirdCrow]) {
     await clickHotspot(page, crow);
     await expect(conversation(page)).toHaveAccessibleName(crow);
-    // Each crow's first talk is a cutscene: the first explains the three conditions, and each says what it wants.
-    await skipCrowsExplaining(page);
+    // Only the first crow's talk is a cutscene, explaining that all three must agree.
+    if (crow === content.sherylCaw) await skipCrowsExplaining(page);
     await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
     await conversation(page).getByRole('button', { name: 'Leave' }).click();
     await expect(conversation(page)).toBeHidden();
