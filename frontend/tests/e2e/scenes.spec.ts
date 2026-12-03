@@ -201,6 +201,7 @@ test('Clicking a hotspot', async ({ page }) => {
 });
 
 test('Entering the pub', async ({ page }) => {
+  test.slow(); // the walk up the road takes the cop's lines first
   // Requirement: Exits. Clicking the pub door in the opening scene enters the pub interior.
   await startOutsidePub(page);
   await enterPub(page);
@@ -232,6 +233,7 @@ test('Down the High Street', async ({ page }) => {
 });
 
 test('Looking at the Wall of Fame', async ({ page }) => {
+  test.slow(); // the walk up the road takes the cop's lines first
   // Requirement: The Three Crows. The pub's Wall of Fame has its visual-pun photos.
   await startOutsidePub(page);
   await enterPub(page);
