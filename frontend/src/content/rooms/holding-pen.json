@@ -17,6 +17,46 @@
       "z": -2.06
     },
     {
+      "x": 0.36,
+      "z": -2.06
+    },
+    {
+      "x": 0.36,
+      "z": -2.25
+    },
+    {
+      "x": 0.05,
+      "z": -2.25
+    },
+    {
+      "x": 0.05,
+      "z": -2.62
+    },
+    {
+      "x": -0.45,
+      "z": -2.65
+    },
+    {
+      "x": -0.45,
+      "z": -2.97
+    },
+    {
+      "x": 0.35,
+      "z": -2.97
+    },
+    {
+      "x": 0.35,
+      "z": -2.4
+    },
+    {
+      "x": 0.76,
+      "z": -2.4
+    },
+    {
+      "x": 0.76,
+      "z": -2.06
+    },
+    {
       "x": 4.23,
       "z": -2.06
     },
@@ -146,10 +186,35 @@
           ],
           "effects": [
             {
+              "hold": "guitar"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.33,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.33,
+                "z": -2.8
+              }
+            },
+            {
+              "say": "Go on, cat!",
+              "by": "crowd"
+            },
+            {
               "say": "This one's new. I wrote it tonight."
             },
             {
               "say": "\"I didn't come to find a dream, / I brought my own from home. / My guitar's strung with a lucky mane, / and this song is mine alone.\""
+            },
+            {
+              "say": "WOOOO! *whistles* Encore! ENCORE!",
+              "by": "crowd"
             },
             {
               "say": "The crowd's cheering. Even Edgar Allan Caw is nodding along."
@@ -164,6 +229,9 @@
             },
             {
               "say": "My first show. And my own song."
+            },
+            {
+              "putAway": true
             },
             {
               "reachGoal": "first-show"
@@ -213,11 +281,43 @@
           "say": "The basement's packed. Crows at the front, the bartender at the back."
         },
         {
+          "say": "Bark! Bark! Bark! Bark!",
+          "by": "crowd"
+        },
+        {
+          "hold": "electric-guitar",
+          "by": "rival"
+        },
+        {
           "move": "rival",
           "to": {
-            "x": 0,
-            "z": -1.65
+            "x": 0.56,
+            "z": -1.85
           }
+        },
+        {
+          "move": "rival",
+          "to": {
+            "x": 0.5,
+            "z": -2.3
+          }
+        },
+        {
+          "move": "rival",
+          "to": {
+            "x": -0.33,
+            "z": -2.95
+          }
+        },
+        {
+          "move": "rival",
+          "to": {
+            "x": -0.33,
+            "z": -2.8
+          }
+        },
+        {
+          "zoom": "rival"
         },
         {
           "say": "This one's mine. Wrote it myself.",
@@ -228,6 +328,13 @@
           "by": "rival"
         },
         {
+          "say": "WOOOO! Encore! ENCORE!",
+          "by": "crowd"
+        },
+        {
+          "zoomOut": true
+        },
+        {
           "say": "That's the Song Master's song! The one I swore to Edgar was mine!"
         },
         {
@@ -236,9 +343,27 @@
         {
           "move": "rival",
           "to": {
+            "x": 0.5,
+            "z": -2.3
+          }
+        },
+        {
+          "move": "rival",
+          "to": {
+            "x": 0.56,
+            "z": -1.85
+          }
+        },
+        {
+          "move": "rival",
+          "to": {
             "x": 1.76,
             "z": -1.65
           }
+        },
+        {
+          "putAway": true,
+          "by": "rival"
         },
         {
           "gather": "same-song"

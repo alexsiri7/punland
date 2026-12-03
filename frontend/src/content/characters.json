@@ -168,6 +168,11 @@
       "id": "shop-owner",
       "name": "Mr P. Ano",
       "model": "character/shop-owner"
+    },
+    {
+      "id": "crowd",
+      "name": "The crowd",
+      "model": "character/crow"
     }
   ]
 }
