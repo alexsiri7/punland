@@ -48,6 +48,9 @@
             },
             {
               "reachGoal": "lives-here"
+            },
+            {
+              "addGoal": "first-show"
             }
           ]
         },
