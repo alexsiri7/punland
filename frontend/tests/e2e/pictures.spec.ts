@@ -31,19 +31,28 @@ test('Looking at the Wall of Fame opens its pictures, and Escape closes them', a
   await expect(view(page)).toHaveAccessibleName(/wall of fame/i);
   await page.screenshot({ path: test.info().outputPath('wall-of-fame-zoomed.png') });
 
-  // The picture pans: a moment later it is drawn somewhere else, the same picture still showing.
-  const first = await game(page).getAttribute('data-picture');
-  const transform = () => view(page).locator('img').last().evaluate((img) => getComputedStyle(img).transform);
-  const before = await transform();
-  await page.waitForTimeout(2_000);
-  expect(await game(page).getAttribute('data-picture')).toBe(first);
-  expect(await transform()).not.toBe(before);
-  await page.screenshot({ path: test.info().outputPath('wall-of-fame-mid-pan.png') });
-
   // "." moves on to the next line, and with it the next picture.
+  const first = await game(page).getAttribute('data-picture');
   await page.keyboard.press('.');
   await expect(game(page)).not.toHaveAttribute('data-picture', first ?? '');
-  await expect.poll(() => pictures.length).toBeGreaterThanOrEqual(2);
+  // All of them are fetched once the view opens, so each is ready when its line comes.
+  await expect.poll(() => pictures.length).toBeGreaterThanOrEqual(4);
+
+  // The picture pans: a moment later the same picture is drawn somewhere else.
+  const sample = () =>
+    page.evaluate(() => {
+      const img = document.querySelector<HTMLImageElement>('.picture-view img:last-of-type');
+      return { picture: document.querySelector<HTMLElement>('#game')?.dataset.picture, transform: img ? getComputedStyle(img).transform : '' };
+    });
+  await expect
+    .poll(async () => {
+      const before = await sample();
+      await page.waitForTimeout(400);
+      const after = await sample();
+      return after.picture === before.picture && after.transform !== before.transform;
+    })
+    .toBe(true);
+  await page.screenshot({ path: test.info().outputPath('wall-of-fame-mid-pan.png') });
 
   await page.keyboard.press('Escape');
   await expect(view(page)).toBeHidden();

@@ -61,8 +61,15 @@ export function createPictureView(
   const view = doc.defaultView;
   const still = () => view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-  const show = (index: number) => {
-    if (index === showing) return;
+  /** The caption goes up with its picture, once that has loaded, so the two always match. */
+  const setCaption = (text: string | null) => {
+    if (text === null) return;
+    caption.textContent = text;
+    caption.hidden = false;
+  };
+
+  const show = (index: number, text: string | null = null) => {
+    if (index === showing) return setCaption(text);
     showing = index;
     const file = files[index]!;
     const img = doc.createElement('img');
@@ -73,6 +80,8 @@ export function createPictureView(
     stage.append(img);
     const before = Array.from(stage.querySelectorAll('img')).filter((i) => i !== img);
     const start = () => {
+      if (index !== showing) return img.remove();
+      setCaption(text);
       pan(img, index % 2 === 1, still());
       fade(img, before);
     };
@@ -127,6 +136,12 @@ export function createPictureView(
     caption.hidden = true;
     element.hidden = false;
     show(0);
+    // The rest load now, so each is ready when its line comes.
+    for (const file of pictures.slice(1)) {
+      const next = doc.createElement('img');
+      next.decoding = 'async';
+      next.src = `/${file}`;
+    }
     leave.focus({ preventScroll: true });
   };
 
@@ -163,9 +178,7 @@ export function createPictureView(
       close();
     } else if (event.type === 'said' && !element.hidden) {
       line += 1;
-      caption.textContent = event.line;
-      caption.hidden = false;
-      show(Math.min(line, files.length - 1));
+      show(Math.min(line, files.length - 1), event.line);
     }
   });
   element.addEventListener('click', (event) => {
