@@ -267,8 +267,22 @@ export class Room {
   /** The clip each walking entity plays once it arrives, if one was asked for meanwhile. */
   private readonly arriving = new Map<string, AnimationName>();
 
-  /** Turns the character of `hotspot` to face the character of `toward`, or the player ("player"). */
+  /**
+   * Turns the character of `hotspot` to face the character of `toward`, or the player ("player").
+   * With `hotspot` "player", the player turns to the hotspot `toward`: a placed model, or a part of
+   * the scene (its `hit_<node>`), at the middle of what it draws.
+   */
   face(hotspot: string, toward: string): void {
+    if (hotspot === 'player') {
+      const target = this.hotspots.get(toward);
+      if (!this.player || !target || target === this.player) return;
+      const at = this.entities.has(toward)
+        ? target.getWorldPosition(new Vector3())
+        : new Box3().setFromObject(target).getCenter(new Vector3());
+      const step = at.sub(this.player.position).setY(0);
+      if (step.lengthSq() > 1e-8) this.player.rotation.y = Math.atan2(step.x, step.z);
+      return;
+    }
     const object = this.entities.get(hotspot);
     const other = toward === 'player' ? this.player : this.entities.get(toward);
     if (!object || !other || this.trips.has(hotspot)) return;

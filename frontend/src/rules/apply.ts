@@ -297,6 +297,7 @@ function walkOn(
   if (!walk.then) return arrived;
   const hotspot = presentHotspot(content, arrived, walk.then.hotspot);
   if (!hotspot) return arrived;
+  events.push({ type: 'turned', hotspot: hotspot.id });
   return interact(content, arrived, hotspot, walk.then.item, events);
 }
 

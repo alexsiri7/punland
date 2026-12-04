@@ -63,6 +63,11 @@ export type GameEvent =
   /** A `move` of a placed entity: it goes from `from` to `to` over `ms`. */
   | { type: 'entityMoved'; hotspot: string; from: FloorPoint; to: FloorPoint; ms: number }
   | { type: 'arrived' }
+  /**
+   * The player, arrived at a hotspot to deal with it (pick up, look, use, talk, go), turns to face
+   * it before what it does plays: walking up from the far side, he would face away.
+   */
+  | { type: 'turned'; hotspot: string }
   | { type: 'said'; line: string; by: Speaker }
   | { type: 'hushed' }
   /** The line up was skipped: show the next one now. */
