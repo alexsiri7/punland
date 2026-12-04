@@ -73,6 +73,68 @@
           ]
         }
       ]
+    },
+    {
+      "id": "stairs",
+      "name": "Basement steps",
+      "verb": "Go down",
+      "target": {
+        "node": "holding-pen"
+      },
+      "walkTo": {
+        "x": 1.9,
+        "z": -1.35
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "when": [
+            {
+              "flag": "dog-sang-first"
+            }
+          ],
+          "effects": [
+            {
+              "goTo": "holding-pen",
+              "at": {
+                "x": -2.9,
+                "z": -1.25
+              }
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "goal": "working-guitar"
+            },
+            {
+              "goal": "own-song"
+            },
+            {
+              "goal": "lives-here"
+            }
+          ],
+          "effects": [
+            {
+              "goTo": "holding-pen",
+              "at": {
+                "x": -2.9,
+                "z": -1.25
+              }
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "say": "Down there is for the acts the crows have said yes to. All three of them. Not me. Not yet."
+            }
+          ]
+        }
+      ]
     }
   ]
 }

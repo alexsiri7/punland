@@ -189,8 +189,9 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
   it('zooms in on each song on the Holding Pen stage, the dog\'s and the cat\'s, and back out', () => {
     const zooms = (events: GameEvent[]) => events.flatMap((e) => (e.type === 'zoomed' ? [e.hotspot] : []));
     const dog = play(start, ['sheryl', 'edgar', 'russell'].flatMap((crow) => yes[crow]!));
-    // The dog's song, then the cat's realisation: a dolly zoom on his surprised face as he thinks it.
-    expect(zooms(dog.events)).toEqual(['rival', 'player', null]);
+    // The dog's song, then the cat's realisation: a dolly zoom on his surprised face as he thinks it;
+    // then, in the bathroom, the camera on the mirror while he talks to himself.
+    expect(zooms(dog.events)).toEqual(['rival', 'player', null, 'mirror', null]);
     const dolly = dog.events.findIndex((e) => e.type === 'zoomed' && e.dolly !== undefined);
     const realisation = dog.events
       .slice(dolly)
@@ -202,6 +203,19 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
       expect.objectContaining({ type: 'said', line: expect.stringContaining("they'll think I copied him") }),
     ]);
     expect(dog.events).toContainEqual({ type: 'expressed', who: 'player', expression: 'neutral' });
+    // Scenes spec, "In the mirror": he walks up to the mirror, his back to the room,
+    // and the camera frames him and his reflection while he talks himself round to the dream.
+    const bathroom = dog.events.slice(dog.events.findIndex((e) => e.type === 'roomChanged' && e.room === 'bathroom'));
+    const mirror = bathroom.findIndex((e) => e.type === 'zoomed' && e.hotspot === 'mirror');
+    expect(mirror).toBeGreaterThan(0);
+    expect(bathroom.slice(mirror).some((e) => e.type === 'said' && /mirror/.test(e.line))).toBe(true);
+    const out = bathroom.findIndex((e) => e.type === 'zoomed' && e.hotspot === null);
+    expect(out).toBeGreaterThan(mirror);
+    expect(bathroom.slice(out).some((e) => e.type === 'said' && /I can dream/.test(e.line))).toBe(true);
+    // He ends at the mirror, his back to the room (the room is in metres: y is its depth).
+    expect(dog.state.room).toBe('bathroom');
+    expect(dog.state.at.y).toBeLessThan(-1.8);
+    expect(dog.state.flags['dream-open']).toBe(true);
     // The song from the dream: four of the candidates, composed without the AI.
     let state = play(dog.state, [{ type: 'enterWorld', world: 'dream' }]).state;
     const picks = (state.composing?.candidates ?? []).slice(0, 4).map((id) => activate(`memory:${id}`));
@@ -239,7 +253,13 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
       expect(state.act).toBe('2');
 
       // Acts 2 and 3: the bartender's triggers, by the guitar shown to her.
-      state = play(state, [activate('stairs'), activate('door')]).state;
+      state = play(state, [activate('stairs')]).state;
+      expect(state.room).toBe('opening');
+      // Back down the steps outside the pub, and up again: the Holding Pen is reached from the street.
+      const back = play(state, [activate('stairs')]);
+      expect(back.state.room).toBe('holding-pen');
+      expect(back.events.some((e) => e.type === 'said' && /Bark!/.test(e.line))).toBe(false);
+      state = play(back.state, [activate('stairs'), activate('door')]).state;
       expect(state.room).toBe('pub');
       const act2 = play(state, use('guitar', 'bartender'));
       const reached = (events: GameEvent[]) => events.flatMap((e) => (e.type === 'goalReached' ? [e.goal] : []));
@@ -249,6 +269,13 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
       expect(reached(act3.events)).toEqual(expect.arrayContaining(['act3-first', 'act3-last']));
     });
   }
+
+  it("won't go down the steps to the Holding Pen before all three crows agree", () => {
+    const outside = { ...start, room: 'opening', at: { ...content.rooms.opening!.start } };
+    const refused = play(outside, [activate('stairs')]);
+    expect(refused.state.room).toBe('opening');
+    expect(refused.events.some((e) => e.type === 'said' && /Not yet/.test(e.line))).toBe(true);
+  });
 
   it('can always open the map in the street once the pub is marked on it, outside the pub and Holding Pen gates', () => {
     for (const room of ['coach-station', 'opening', 'high-street', 'music-shop', 'mayors-office', 'pub']) {

@@ -130,7 +130,9 @@ test('The dream opens', async ({ page }) => {
   await continueGame(page);
   await expect(dream).toBeDisabled();
   await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 10_000 });
-  await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 20_000 });
+  // He walks up to the mirror and talks himself round (scenes spec, "In the mirror").
+  await expect(game(page)).toHaveAttribute('data-say', /mirror/, { timeout: 20_000 });
+  await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 60_000 });
   await expect(dream).toBeEnabled();
   await dream.click();
   await expect(game(page)).toHaveAttribute('data-world', 'dream');

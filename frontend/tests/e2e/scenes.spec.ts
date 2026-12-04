@@ -35,7 +35,16 @@ import {
   travel,
   tuneStoryBundle,
   mirrored,
+  sceneNodePoint,
 } from './play';
+
+/** Moves the mouse over the room at scene pixels, whatever size the canvas is drawn at. */
+async function pointAt(page: Page, at: { x: number; y: number }): Promise<void> {
+  const box = await page.locator('#game canvas').boundingBox();
+  if (!box) throw new Error('no game canvas');
+  const scale = box.width / 1280;
+  await page.mouse.move(box.x + at.x * scale, box.y + at.y * scale);
+}
 
 // Acceptance tests for openspec/specs/scenes/spec.md.
 
@@ -177,6 +186,63 @@ test('The map', async ({ page }) => {
   await expect(hotspot(page, content.places.highStreet)).toBeAttached();
   await clickHotspot(page, content.places.coachStation);
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation, { timeout: 15_000 });
+});
+
+test('Clicking a place’s building', async ({ page }) => {
+  // Requirement: The map. A marked place's building on the map goes there too, as its pin does;
+  // the building of a place not marked yet is drawn but does nothing.
+  await seedSave(page, {
+    room: 'coach-station',
+    act: '1',
+    goals: [],
+    stats: content.newStats,
+    flags: { arrived: true, 'crows-marked': true },
+    inventory: { items: ['broken-guitar', 'map'], pickedUp: ['map'] },
+  });
+  await continueGame(page);
+  await inventoryItem(page, content.mapItem).click();
+  await expect(game(page)).toHaveAttribute('data-scene', content.map);
+  await expect(hotspot(page, content.places.pub)).toBeAttached();
+  const townHall = sceneNodePoint(content.map, 'hit_mayors-office');
+  await pointAt(page, townHall);
+  await expect(game(page)).toHaveAttribute('data-hover', /./);
+  await expect(game(page)).not.toHaveAttribute('data-hover', /mayor/i);
+  const pub = sceneNodePoint(content.map, 'hit_pub');
+  await pointAt(page, pub);
+  await expect(game(page)).toHaveAttribute('data-hover', /the three crows/i);
+  await clickScene(page, pub);
+  await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 15_000 });
+});
+
+test('The Holding Pen from the street', async ({ page }) => {
+  // Requirement: Exits. The steps down beside The Three Crows lead to The Holding Pen once all
+  // three crows have agreed, and its stairs lead back up to them.
+  await seedSave(page, {
+    room: content.opening,
+    act: '1',
+    goals: [],
+    stats: content.newStats,
+    flags: { arrived: true, 'crows-marked': true },
+    inventory: { items: ['broken-guitar', 'map'], pickedUp: ['map'] },
+  });
+  await continueGame(page);
+  await clickHotspot(page, /^basement steps$/i);
+  await expect(game(page)).toHaveAttribute('data-say', /not yet/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-scene', content.opening);
+
+  await seedSave(page, {
+    room: content.opening,
+    act: '2',
+    goals: [],
+    stats: content.newStats,
+    flags: { arrived: true, 'crows-marked': true, 'dog-sang-first': true, 'first-show-played': true },
+    inventory: { items: ['guitar', 'map'], pickedUp: ['map'] },
+  });
+  await continueGame(page);
+  await clickHotspot(page, /^basement steps$/i);
+  await expect(game(page)).toHaveAttribute('data-scene', 'holding-pen', { timeout: 15_000 });
+  await clickHotspot(page, /^stairs up$/i);
+  await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 15_000 });
 });
 
 test('The map marks the Mayor’s office once the bartender has given the lead', async ({ page }) => {

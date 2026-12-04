@@ -755,10 +755,13 @@ class Street:
             ("terrace", self.terrace_body),
             ("across", self.across_body),
             ("alley-festoons", self.alley_festoons),
-            ("holding-pen", self.pen_body),
             ("lamp-post", self.lamp_body),
         ):
             body.finish(name)
+        # The steps down to The Holding Pen, their railings and plaque: the content's "Stairs down".
+        self.room.hotspot(
+            "holding-pen", self.pen_body.finish("holding-pen"), *self.pen_signs, self.pen_proxy.finish("proxy_stairs")
+        )
 
     # --- The ground. ---------------------------------------------------------------------------
 
@@ -2132,6 +2135,11 @@ class Street:
         height = 0.80
 
         body.plate([(x0, 0.003, front), (x1, 0.003, front), (x1, 0.003, self.wall), (x0, 0.003, self.wall)], "stairwell", UP)
+        # A pick-only proxy filling the railings (`proxy_stairs`, not drawn): a click between the
+        # balusters goes down the steps rather than to the wall behind them.
+        proxy = room.body()
+        add_box(proxy, (x0, 0.0, front), (x1, height + 0.12, self.wall), "stairwell")
+        self.pen_proxy = proxy
         for k in range(3):
             z_step = front - 0.08 - k * 0.14
             add_box(body, (x0 + 0.06, 0.004, z_step - 0.05), (x1 - 0.06, 0.020 + 0.008 * k, z_step), "road")
@@ -2206,12 +2214,13 @@ class Street:
                 add_rotated_box(body, (rx - 0.006, ry - 0.006, 0.011), (rx + 0.006, ry + 0.006, 0.018), tilt, hang, "brass")
 
         metres = self.lens.metres(front)
+        self.pen_signs = []
         for name, text, part, size, y_off, spacing in (
             ("pen-name", "THE HOLDING PEN", "sign-gold", 11.2, 0.032, 1.12),
             ("pen-below", "LIVE MUSIC BELOW", "small-print", 5.6, -0.072, 1.45),
         ):
             at = rotated_point((0, y_off, 0.018), tilt, hang)
-            room.sign(name, text, part, size * metres, at, turn=(0, 0, tilt), spacing=spacing)
+            self.pen_signs.append(room.sign(name, text, part, size * metres, at, turn=(0, 0, tilt), spacing=spacing))
 
     def lamp_post(self) -> None:
         """Hero foreground Victorian cast-iron street lamp: stepped fluted pedestal, gently curved

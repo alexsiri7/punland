@@ -20,7 +20,20 @@ import { Actor } from './actor';
 import { type DollyShot, dollyPose, dollyShot, songPose } from './dolly';
 import { EXPRESSION_MS, showFace } from './face';
 import { light } from './look';
+import { type Mirror, makeMirrors } from './mirror';
 import type { Models } from './models';
+
+/**
+ * A mirror shot (Room.mirrorShot), in the player's heights: how far behind their face, to the side
+ * and above it the camera is; how far from their reflected face toward their own it aims; its lens.
+ */
+const MIRROR_SHOT = { back: 0.85, side: 0.3, up: 0.1, towardHead: 0.15, fov: 36 };
+
+/** The prefix of a scene's pick-only proxies, parts of a `hit_<node>` that are picked but never drawn. */
+export const PROXY = 'proxy_';
+
+/** How many rays `hotspotNear` casts round each ring about a point a finger touched. */
+const RAYS = 12;
 
 /** How long the view takes to go into a close-up or back to the room's own view. */
 export const CUT_MS = 1200;
@@ -117,6 +130,13 @@ export class Room {
   private readonly hotspots = new Map<string, Object3D>();
   /** The models of the hotspots that place an entity, by hotspot id. */
   private readonly entities = new Map<string, Object3D>();
+  /**
+   * The scene's own parts that pick a placed entity's hotspot too (`hit_<hotspot-id>`), such as
+   * the building a map pin marks: always drawn, picked only while the hotspot is present.
+   */
+  private readonly areas = new Map<string, Object3D>();
+  /** The scene's mirrors (`mirror_<name>` glass), each drawing the room reflected in it. */
+  private mirrors: Mirror[] = [];
   /** The hotspots that are not in the room now: they are not drawn or picked. */
   private readonly hidden = new Set<string>();
   /** The player's and each placed entity's clips, by 'player' or hotspot id; each starts idle. */
@@ -152,8 +172,11 @@ export class Room {
     if (model) {
       model.traverse((object) => {
         if (object instanceof Mesh) object.receiveShadow = true;
+        // A pick-only proxy of a hotspot (asset contract): picked, never drawn.
+        if (object.name.startsWith(PROXY)) object.visible = false;
       });
       this.scene.add(model);
+      this.mirrors = makeMirrors(model, this.scene);
     }
     this.scene.updateMatrixWorld(true);
     light(this.scene, this.camera);
@@ -198,12 +221,20 @@ export class Room {
       if (entity.pose) room.seated.set(entity.hotspot, object.rotation.y);
       room.hotspots.set(entity.hotspot, object);
       room.scene.add(object);
+      const area = scene?.getObjectByName(`hit_${entity.hotspot}`);
+      if (area) room.areas.set(entity.hotspot, area);
     });
     // A part of the scene is drawn while any hotspot on it is present.
     for (const node of new Set(room.nodes.values())) {
       node.visible = [...room.nodes].some(([id, n]) => n === node && !room.hidden.has(id));
     }
     return room;
+  }
+
+  /** Frees what the room holds on the GPU of its own (its mirrors' reflections), once it is no longer drawn. */
+  dispose(): void {
+    for (const mirror of this.mirrors) mirror.reflection.dispose();
+    this.mirrors = [];
   }
 
   /** Stands the player at a floor point, turned the way they moved to get there. */
@@ -603,6 +634,8 @@ export class Room {
   private focus(hotspot: string): Pose | null {
     const object = this.zoomTarget(hotspot);
     if (!object) return null;
+    const mirror = this.mirrorIn(object);
+    if (mirror && this.player?.visible) return this.mirrorShot(mirror, this.player);
     object.updateMatrixWorld(true);
     const box = new Box3().setFromObject(object);
     if (box.isEmpty()) return null;
@@ -626,6 +659,44 @@ export class Room {
     camera.position.copy(position);
     camera.lookAt(centre);
     return { position, quaternion: camera.quaternion.clone(), fov: this.camera.fov };
+  }
+
+  /** The mirror whose glass is part of `object` (a hotspot's `hit_<node>`), if any. */
+  private mirrorIn(object: Object3D): Mirror | null {
+    return (
+      this.mirrors.find((mirror) => {
+        for (let o: Object3D | null = mirror.glass; o; o = o.parent) if (o === object) return true;
+        return false;
+      }) ?? null
+    );
+  }
+
+  /**
+   * A zoom on a mirror while the player is drawn: over their shoulder, at the height of their head,
+   * on the side of the room's own camera, aimed at their face in the glass. So the shot holds both
+   * the player (the back of their head, at one side) and their reflection (in the middle).
+   */
+  mirrorShot(mirror: Mirror, player: Object3D): Pose {
+    const glass = mirror.reflection;
+    glass.updateMatrixWorld(true);
+    const centre = glass.getWorldPosition(new Vector3());
+    const normal = new Vector3(0, 0, 1).transformDirection(glass.matrixWorld);
+    const head = this.faceOf(player).subject;
+    const gap = head.clone().sub(centre).dot(normal);
+    const reflected = head.clone().addScaledVector(normal, -2 * Math.abs(gap));
+    const out = normal.clone().multiplyScalar(Math.sign(gap) || 1);
+    const side = new Vector3(0, 1, 0).cross(out).normalize();
+    if (side.dot(this.roomPose().position.sub(head)) < 0) side.negate();
+    const tall = Math.max(this.head(player).y - player.position.y, 0.1);
+    const position = head
+      .clone()
+      .addScaledVector(out, MIRROR_SHOT.back * tall)
+      .addScaledVector(side, MIRROR_SHOT.side * tall)
+      .add(new Vector3(0, MIRROR_SHOT.up * tall, 0));
+    const camera = new PerspectiveCamera();
+    camera.position.copy(position);
+    camera.lookAt(reflected.clone().lerp(head, MIRROR_SHOT.towardHead));
+    return { position, quaternion: camera.quaternion.clone(), fov: MIRROR_SHOT.fov };
   }
 
   /** Over the player's shoulder at the character, both turned to face each other. */
@@ -722,6 +793,37 @@ export class Room {
     return nearest?.hotspot ?? null;
   }
 
+  /**
+   * The hotspot a finger means at a point of the scene. A small hotspot (under twice `reach`
+   * across or down, in scene pixels) drawn within `reach` of the point wins, the nearest first,
+   * even over a wide one drawn right there: so a thin map pin is a target about 2 x `reach` wide
+   * (44 CSS pixels), over the map's streets behind it. Else the hotspot drawn there, if any; a
+   * click just beside a character or a wide part of the scene still walks there.
+   */
+  hotspotNear(screen: ScenePoint, reach: number): string | null {
+    const exact = this.hotspotAt(screen);
+    if (!(reach > 0)) return exact;
+    const small = [...this.hotspots].filter(([hotspot]) => {
+      if (this.hidden.has(hotspot)) return false;
+      const rect = this.hotspotBounds(hotspot);
+      return rect !== null && Math.min(rect.width, rect.height) < 2 * reach;
+    });
+    if (exact !== null && small.some(([hotspot]) => hotspot === exact)) return exact;
+    for (const ring of [reach / 3, (2 * reach) / 3, reach]) {
+      let nearest: { hotspot: string; distance: number } | null = null;
+      for (let k = 0; k < RAYS; k++) {
+        const angle = (2 * Math.PI * k) / RAYS;
+        this.aim({ x: screen.x + ring * Math.cos(angle), y: screen.y + ring * Math.sin(angle) }, this.view);
+        for (const [hotspot, object] of small) {
+          const hit = this.raycaster.intersectObjects(this.hitArea(hotspot, object), true)[0];
+          if (hit && (!nearest || hit.distance < nearest.distance)) nearest = { hotspot, distance: hit.distance };
+        }
+      }
+      if (nearest) return nearest.hotspot;
+    }
+    return exact;
+  }
+
   /** The projected bounds of what a hotspot is drawn as, or null if the room draws it as nothing. */
   hotspotBounds(hotspot: string): Rect | null {
     const object = this.hotspots.get(hotspot);
@@ -754,17 +856,20 @@ export class Room {
 
   /**
    * What a ray has to meet to pick a hotspot: a part of the scene's `hit_<node>`, or an entity's
-   * `hit` proxy if its model has one (asset contract), else its visible meshes.
+   * `hit` proxy if its model has one (asset contract), else its visible meshes; and the scene's
+   * own `hit_<hotspot-id>` for an entity's, if it has one (the building a map pin marks).
    */
   private hitArea(hotspot: string, object: Object3D): Object3D[] {
     if (!this.entities.has(hotspot)) return [object];
+    const area = this.areas.get(hotspot);
+    const extra = area ? [area] : [];
     const proxy = object.getObjectByName('hit');
-    if (proxy) return [proxy];
+    if (proxy) return [proxy, ...extra];
     const meshes: Object3D[] = [];
     object.traverseVisible((child) => {
       if (child instanceof Mesh) meshes.push(child);
     });
-    return meshes;
+    return [...meshes, ...extra];
   }
 
   private stand(object: Object3D, at: FloorPoint): boolean {

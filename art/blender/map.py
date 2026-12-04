@@ -1115,95 +1115,97 @@ class MapDiorama:
 
     def miniature_landmarks(self) -> None:
         mini = self.room.body()
+        # Each place's building picks its pin's hotspot too (`hit_<hotspot>`, Room.area).
+        station, pub, terrace, hall = (self.room.body() for _ in range(4))
 
         # 1) MINIATURE COACH STATION — Art-Deco hall, arched clerestories, tiny clock hands & blue coach!
         cs_x, cs_z = -3.32, -1.42
-        add_box(mini, (cs_x - 0.62, 0.004, cs_z - 0.42), (cs_x + 0.56, 0.032, cs_z + 0.42), "pavement", bevel=0.007)
-        add_flat_rect(mini, cs_x - 0.40, cs_x + 0.28, 0.034, cs_z + 0.08, cs_z + 0.37, "brass")
-        add_flat_rect(mini, cs_x - 0.36, cs_x + 0.24, 0.0355, cs_z + 0.11, cs_z + 0.34, "pavement")
-        add_box(mini, (cs_x - 0.55, 0.030, cs_z - 0.36), (cs_x + 0.48, 0.42, cs_z - 0.02), "hall", bevel=0.012)
-        add_box(mini, (cs_x - 0.28, 0.41, cs_z - 0.34), (cs_x + 0.22, 0.50, cs_z - 0.04), "hall", bevel=0.009)
-        add_box(mini, (cs_x - 0.58, 0.40, cs_z - 0.38), (cs_x + 0.51, 0.432, cs_z + 0.01), "stone")
+        add_box(station, (cs_x - 0.62, 0.004, cs_z - 0.42), (cs_x + 0.56, 0.032, cs_z + 0.42), "pavement", bevel=0.007)
+        add_flat_rect(station, cs_x - 0.40, cs_x + 0.28, 0.034, cs_z + 0.08, cs_z + 0.37, "brass")
+        add_flat_rect(station, cs_x - 0.36, cs_x + 0.24, 0.0355, cs_z + 0.11, cs_z + 0.34, "pavement")
+        add_box(station, (cs_x - 0.55, 0.030, cs_z - 0.36), (cs_x + 0.48, 0.42, cs_z - 0.02), "hall", bevel=0.012)
+        add_box(station, (cs_x - 0.28, 0.41, cs_z - 0.34), (cs_x + 0.22, 0.50, cs_z - 0.04), "hall", bevel=0.009)
+        add_box(station, (cs_x - 0.58, 0.40, cs_z - 0.38), (cs_x + 0.51, 0.432, cs_z + 0.01), "stone")
         for wx in (cs_x - 0.36, cs_x - 0.03, cs_x + 0.28):
-            add_arch_window_xy(mini, wx, 0.305, 0.345, 0.092, 0.036, cs_z - 0.025, cs_z - 0.004, "window-glow", segs=6)
-        add_ellipsoid(mini, (cs_x - 0.03, 0.458, cs_z - 0.025), (0.056, 0.056, 0.016), "sign-gold", u_segs=10, v_segs=4)
-        add_ellipsoid(mini, (cs_x - 0.03, 0.458, cs_z - 0.012), (0.040, 0.040, 0.010), "paper-light", u_segs=10, v_segs=4)
+            add_arch_window_xy(station, wx, 0.305, 0.345, 0.092, 0.036, cs_z - 0.025, cs_z - 0.004, "window-glow", segs=6)
+        add_ellipsoid(station, (cs_x - 0.03, 0.458, cs_z - 0.025), (0.056, 0.056, 0.016), "sign-gold", u_segs=10, v_segs=4)
+        add_ellipsoid(station, (cs_x - 0.03, 0.458, cs_z - 0.012), (0.040, 0.040, 0.010), "paper-light", u_segs=10, v_segs=4)
         # Tiny clock hands on miniature Coach Station dial!
-        add_box(mini, (cs_x - 0.034, 0.456, cs_z - 0.004), (cs_x - 0.026, 0.488, cs_z + 0.002), "ink")
-        add_box(mini, (cs_x - 0.032, 0.454, cs_z - 0.004), (cs_x - 0.004, 0.462, cs_z + 0.002), "ink")
-        add_box(mini, (cs_x - 0.58, 0.22, cs_z - 0.02), (cs_x + 0.52, 0.272, cs_z + 0.24), "fascia", bevel=0.006)
-        add_box(mini, (cs_x - 0.56, 0.240, cs_z + 0.22), (cs_x + 0.50, 0.258, cs_z + 0.252), "sign-gold")
+        add_box(station, (cs_x - 0.034, 0.456, cs_z - 0.004), (cs_x - 0.026, 0.488, cs_z + 0.002), "ink")
+        add_box(station, (cs_x - 0.032, 0.454, cs_z - 0.004), (cs_x - 0.004, 0.462, cs_z + 0.002), "ink")
+        add_box(station, (cs_x - 0.58, 0.22, cs_z - 0.02), (cs_x + 0.52, 0.272, cs_z + 0.24), "fascia", bevel=0.006)
+        add_box(station, (cs_x - 0.56, 0.240, cs_z + 0.22), (cs_x + 0.50, 0.258, cs_z + 0.252), "sign-gold")
         for px in (cs_x - 0.44, cs_x - 0.04, cs_x + 0.38):
-            add_lathe(mini, px, cs_z + 0.20, [(0.03, 0.016), (0.225, 0.013)], "slate", sides=7, smooth=False)
+            add_lathe(station, px, cs_z + 0.20, [(0.03, 0.016), (0.225, 0.013)], "slate", sides=7, smooth=False)
         for wx in (cs_x - 0.36, cs_x - 0.08, cs_x + 0.22):
-            add_box(mini, (wx - 0.09, 0.06, cs_z - 0.025), (wx + 0.09, 0.19, cs_z - 0.005), "window-glow")
-        add_box(mini, (cs_x - 0.32, 0.048, cs_z + 0.14), (cs_x + 0.20, 0.188, cs_z + 0.34), "coach-blue", bevel=0.016)
-        add_box(mini, (cs_x - 0.28, 0.112, cs_z + 0.135), (cs_x + 0.16, 0.166, cs_z + 0.345), "window-glow")
-        add_box(mini, (cs_x - 0.325, 0.086, cs_z + 0.135), (cs_x + 0.205, 0.102, cs_z + 0.345), "sign-gold")
-        add_ellipsoid(mini, (cs_x + 0.205, 0.075, cs_z + 0.20), (0.012, 0.014, 0.014), "bulb", u_segs=6, v_segs=3)
-        add_ellipsoid(mini, (cs_x + 0.205, 0.075, cs_z + 0.29), (0.012, 0.014, 0.014), "bulb", u_segs=6, v_segs=3)
+            add_box(station, (wx - 0.09, 0.06, cs_z - 0.025), (wx + 0.09, 0.19, cs_z - 0.005), "window-glow")
+        add_box(station, (cs_x - 0.32, 0.048, cs_z + 0.14), (cs_x + 0.20, 0.188, cs_z + 0.34), "coach-blue", bevel=0.016)
+        add_box(station, (cs_x - 0.28, 0.112, cs_z + 0.135), (cs_x + 0.16, 0.166, cs_z + 0.345), "window-glow")
+        add_box(station, (cs_x - 0.325, 0.086, cs_z + 0.135), (cs_x + 0.205, 0.102, cs_z + 0.345), "sign-gold")
+        add_ellipsoid(station, (cs_x + 0.205, 0.075, cs_z + 0.20), (0.012, 0.014, 0.014), "bulb", u_segs=6, v_segs=3)
+        add_ellipsoid(station, (cs_x + 0.205, 0.075, cs_z + 0.29), (0.012, 0.014, 0.014), "bulb", u_segs=6, v_segs=3)
         for wx in (cs_x - 0.20, cs_x + 0.08):
-            add_box(mini, (wx - 0.035, 0.032, cs_z + 0.125), (wx + 0.035, 0.068, cs_z + 0.355), "road")
+            add_box(station, (wx - 0.035, 0.032, cs_z + 0.125), (wx + 0.035, 0.068, cs_z + 0.355), "road")
 
         # 2) MINIATURE THE THREE CROWS PUB — with golden-beaked crow silhouettes on the ridge!
         pub_x, pub_z = -1.78, -2.76
         add_diorama_building(
-            mini, pub_x, 0.004, pub_z, w=0.68, h=0.44, d=0.52,
+            pub, pub_x, 0.004, pub_z, w=0.68, h=0.44, d=0.52,
             wall_part="facade", roof_part="slate", roof_h=0.22, ridge_axis="x",
             shop_part="shopfront", arched_shop=True, trim_part="stone",
             win_cols=3, win_rows=1, lit_mask=[1, 1, 1], chimneys=2, lean_deg=2.2,
         )
         for bi in range(5):
             bx = pub_x - 0.24 + bi * 0.12
-            add_ellipsoid(mini, (bx, 0.185, pub_z + 0.298), (0.012, 0.012, 0.012), "bulb", u_segs=6, v_segs=3)
-        add_box(mini, (pub_x - 0.48, 0.34, pub_z + 0.20), (pub_x - 0.32, 0.36, pub_z + 0.22), "slate-dark")
-        add_box(mini, (pub_x - 0.47, 0.24, pub_z + 0.19), (pub_x - 0.37, 0.34, pub_z + 0.23), "fascia")
-        add_box(mini, (pub_x - 0.46, 0.26, pub_z + 0.225), (pub_x - 0.38, 0.32, pub_z + 0.236), "sign-gold")
+            add_ellipsoid(pub, (bx, 0.185, pub_z + 0.298), (0.012, 0.012, 0.012), "bulb", u_segs=6, v_segs=3)
+        add_box(pub, (pub_x - 0.48, 0.34, pub_z + 0.20), (pub_x - 0.32, 0.36, pub_z + 0.22), "slate-dark")
+        add_box(pub, (pub_x - 0.47, 0.24, pub_z + 0.19), (pub_x - 0.37, 0.34, pub_z + 0.23), "fascia")
+        add_box(pub, (pub_x - 0.46, 0.26, pub_z + 0.225), (pub_x - 0.38, 0.32, pub_z + 0.236), "sign-gold")
         for cx_off in (-0.13, 0.0, 0.13):
-            add_ellipsoid(mini, (pub_x + cx_off, 0.688, pub_z), (0.023, 0.030, 0.018), "road", u_segs=6, v_segs=4)
-            add_ellipsoid(mini, (pub_x + cx_off, 0.720, pub_z + 0.008), (0.015, 0.015, 0.015), "road", u_segs=6, v_segs=3)
-            add_ellipsoid(mini, (pub_x + cx_off + 0.014, 0.720, pub_z + 0.016), (0.008, 0.005, 0.006), "sign-gold", u_segs=5, v_segs=3)
+            add_ellipsoid(pub, (pub_x + cx_off, 0.688, pub_z), (0.023, 0.030, 0.018), "road", u_segs=6, v_segs=4)
+            add_ellipsoid(pub, (pub_x + cx_off, 0.720, pub_z + 0.008), (0.015, 0.015, 0.015), "road", u_segs=6, v_segs=3)
+            add_ellipsoid(pub, (pub_x + cx_off + 0.014, 0.720, pub_z + 0.016), (0.008, 0.005, 0.006), "sign-gold", u_segs=5, v_segs=3)
 
         # 3) MINIATURE HIGH STREET TERRACE (Music Shop + Song Master's Brick Flat)
         ms_x, ms_z = 2.02, -2.68
         add_diorama_building(
-            mini, ms_x, 0.004, ms_z, w=0.46, h=0.38, d=0.44,
+            terrace, ms_x, 0.004, ms_z, w=0.46, h=0.38, d=0.44,
             wall_part="facade", roof_part="slate", roof_h=0.18, ridge_axis="x",
             shop_part="shopfront", awning_part="poster-red",
             win_cols=2, win_rows=1, lit_mask=[1, 1], chimneys=1,
         )
-        add_box(mini, (ms_x - 0.34, 0.28, ms_z + 0.16), (ms_x - 0.22, 0.295, ms_z + 0.18), "slate-dark")
-        add_ellipsoid(mini, (ms_x - 0.30, 0.24, ms_z + 0.17), (0.042, 0.042, 0.012), "fascia", u_segs=10, v_segs=4)
-        add_ellipsoid(mini, (ms_x - 0.30, 0.24, ms_z + 0.180), (0.024, 0.024, 0.008), "sign-gold", u_segs=8, v_segs=3)
+        add_box(terrace, (ms_x - 0.34, 0.28, ms_z + 0.16), (ms_x - 0.22, 0.295, ms_z + 0.18), "slate-dark")
+        add_ellipsoid(terrace, (ms_x - 0.30, 0.24, ms_z + 0.17), (0.042, 0.042, 0.012), "fascia", u_segs=10, v_segs=4)
+        add_ellipsoid(terrace, (ms_x - 0.30, 0.24, ms_z + 0.180), (0.024, 0.024, 0.008), "sign-gold", u_segs=8, v_segs=3)
         add_diorama_building(
-            mini, ms_x + 0.44, 0.004, ms_z, w=0.40, h=0.42, d=0.42,
+            terrace, ms_x + 0.44, 0.004, ms_z, w=0.40, h=0.42, d=0.42,
             wall_part="brick", roof_part="slate-dark", roof_h=0.19, ridge_axis="x",
             win_cols=2, win_rows=2, lit_mask=[1, 1, 0, 1], chimneys=1,
         )
 
         # 4) MINIATURE TOWN HALL / MAYOR'S OFFICE
         mh_x, mh_z = 3.74, -3.08
-        add_box(mini, (mh_x - 0.32, 0.004, mh_z - 0.26), (mh_x + 0.32, 0.040, mh_z + 0.28), "stone")
-        add_box(mini, (mh_x - 0.28, 0.038, mh_z - 0.22), (mh_x + 0.28, 0.34, mh_z + 0.22), "stone-warm", bevel=0.010)
-        add_box(mini, (mh_x - 0.31, 0.32, mh_z - 0.25), (mh_x + 0.31, 0.365, mh_z + 0.25), "stone")
+        add_box(hall, (mh_x - 0.32, 0.004, mh_z - 0.26), (mh_x + 0.32, 0.040, mh_z + 0.28), "stone")
+        add_box(hall, (mh_x - 0.28, 0.038, mh_z - 0.22), (mh_x + 0.28, 0.34, mh_z + 0.22), "stone-warm", bevel=0.010)
+        add_box(hall, (mh_x - 0.31, 0.32, mh_z - 0.25), (mh_x + 0.31, 0.365, mh_z + 0.25), "stone")
         for col_x in (-0.18, -0.06, 0.06, 0.18):
             add_lathe(
-                mini, mh_x + col_x, mh_z + 0.23,
+                hall, mh_x + col_x, mh_z + 0.23,
                 [(0.038, 0.022), (0.065, 0.016), (0.30, 0.015), (0.33, 0.022)],
                 "paper-light", sides=7, smooth=False,
             )
         for wx in (-0.12, 0.0, 0.12):
-            add_box(mini, (mh_x + wx - 0.038, 0.09, mh_z + 0.212), (mh_x + wx + 0.038, 0.25, mh_z + 0.226), "window-glow")
-        add_extrude_xy(mini, [(mh_x - 0.28, 0.34), (mh_x + 0.28, 0.34), (mh_x, 0.47)], mh_z + 0.18, mh_z + 0.265, "paper-light")
-        add_pitched_roof(mini, mh_x, mh_z, 0.36, 0.58, 0.44, 0.10, "slate", ridge_axis="x", hip_taper=0.22)
+            add_box(hall, (mh_x + wx - 0.038, 0.09, mh_z + 0.212), (mh_x + wx + 0.038, 0.25, mh_z + 0.226), "window-glow")
+        add_extrude_xy(hall, [(mh_x - 0.28, 0.34), (mh_x + 0.28, 0.34), (mh_x, 0.47)], mh_z + 0.18, mh_z + 0.265, "paper-light")
+        add_pitched_roof(hall, mh_x, mh_z, 0.36, 0.58, 0.44, 0.10, "slate", ridge_axis="x", hip_taper=0.22)
         add_lathe(
-            mini, mh_x, mh_z,
+            hall, mh_x, mh_z,
             [(0.43, 0.155), (0.49, 0.145), (0.57, 0.125), (0.63, 0.08), (0.68, 0.001)],
             "dome-teal", sides=12, smooth=True,
         )
-        add_lathe(mini, mh_x, mh_z, [(0.66, 0.032), (0.72, 0.022), (0.79, 0.001)], "sign-gold", sides=8, smooth=True)
-        add_lathe(mini, mh_x + 0.21, mh_z + 0.12, [(0.36, 0.008), (0.60, 0.006)], "brass", sides=6, smooth=False)
-        add_box(mini, (mh_x + 0.21, 0.49, mh_z + 0.112), (mh_x + 0.35, 0.58, mh_z + 0.128), "poster-red")
+        add_lathe(hall, mh_x, mh_z, [(0.66, 0.032), (0.72, 0.022), (0.79, 0.001)], "sign-gold", sides=8, smooth=True)
+        add_lathe(hall, mh_x + 0.21, mh_z + 0.12, [(0.36, 0.008), (0.60, 0.006)], "brass", sides=6, smooth=False)
+        add_box(hall, (mh_x + 0.21, 0.49, mh_z + 0.112), (mh_x + 0.35, 0.58, mh_z + 0.128), "poster-red")
 
         # 5) Outer-west cottages + East Park fountain & lush greenery
         add_diorama_building(
@@ -1254,6 +1256,8 @@ class MapDiorama:
             add_mini_tree(mini, tx, 0.005, tz, sc, kind=kind)
 
         mini.finish("map-landmarks")
+        for hotspot, body in (("coach-station", station), ("pub", pub), ("high-street", terrace), ("mayors-office", hall)):
+            self.room.area(hotspot, body.finish(f"map-{hotspot}"))
 
     # --- 4. Hotspot `hit_streets`: the uncharted hazy northern street quarter ---
 

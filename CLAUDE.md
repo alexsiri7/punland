@@ -108,7 +108,9 @@ frontend/
                         without WebGL), room.ts (one SceneView: the room's scene model seen from its cam_main, the models
                         on its floor, floor points <-> the floor mesh, a camera that follows the player in a room bigger than the view, hotspot bounds from models and hit_<node> nodes, picking hotspots then the floor by raycast), actor.ts (a placed model's clips: one AnimationMixer
                         each, cross-faded, idle for a missing clip), models.ts (the game's registry's glb files, cached, in toon materials, with their clips),
-                        look.ts (STYLE.md in 3D: the two-step toon ramp and the lights), dolly.ts (the camera's moves as pure
+                        look.ts (STYLE.md in 3D: the two-step toon ramp and the lights), mirror.ts (a scene's `mirror_<name>` glass as a real
+                        reflection; a zoom on it films over the player's shoulder); room.ts also picks a small hotspot (a map pin)
+                        from a finger's width off (44 CSS px, renderer.ts TARGET) and an entity's scene `hit_<hotspot-id>` (the map's buildings), dolly.ts (the camera's moves as pure
                         maths: the dolly zoom on a face, a song's slow push and swing), face.ts (expressions as morph targets
                         made from a character's face materials, and the open mouth)
   src/app/              main.ts (boot: the game -> title screen -> GameSession -> playGame()), games.ts (the game to

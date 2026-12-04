@@ -9,6 +9,8 @@ import { Room } from './room';
 
 const HEIGHT = SCENE_HEIGHT + UI_BAR_HEIGHT;
 const UI_GROUND = new Color(palette.uiGround);
+/** The smallest target a finger can hit, in CSS pixels: a small hotspot picks this wide (WCAG 2.5.5). */
+export const TARGET = 44;
 /**
  * At most two drawn pixels per CSS pixel: a phone's DPR 3 would draw near-desktop-1080p fill
  * with the toon materials and the shadow map on a phone GPU.
@@ -107,6 +109,7 @@ export class Three3dRenderer implements Renderer {
     this.view = view;
     this.at = view.player.at;
     this.carries = view.player.carries ?? null;
+    this.room?.dispose();
     this.room = null;
     const room = await Room.build(view, this.models);
     if (view !== this.view) return;
@@ -174,7 +177,9 @@ export class Three3dRenderer implements Renderer {
   /** What is drawn at the point, in a close-up too: a hotspot in the room, else the floor. */
   pick(screen: ScenePoint): Pick {
     if (!this.room || screen.y >= SCENE_HEIGHT) return { kind: 'none' };
-    const hotspot = this.room.hotspotAt(screen);
+    // A small hotspot is a finger's width (TARGET CSS pixels) wide, whatever scale the scene is drawn at.
+    const reach = this.size.width > 0 ? ((TARGET / 2) * SCENE_WIDTH) / this.size.width : 0;
+    const hotspot = this.room.hotspotNear(screen, reach);
     if (hotspot !== null) return { kind: 'hotspot', hotspot };
     const at = this.room.floorAt(screen);
     return at ? { kind: 'floor', at } : { kind: 'none' };
@@ -214,6 +219,7 @@ export class Three3dRenderer implements Renderer {
     this.gl?.domElement.remove();
     this.grain?.remove();
     this.gl = null;
+    this.room?.dispose();
     this.room = null;
   }
 

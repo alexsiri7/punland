@@ -56,6 +56,14 @@ Clicks and hovers SHALL hit what is drawn: the pointer over an entity's model or
 - WHEN the player clicks a walkable spot of a 3D room's floor
 - THEN the character walks there
 
+#### Scenario: A pick-only proxy
+- WHEN a part of a scene that is a hotspot has a pick-only proxy (`proxy_<name>`, asset contract), such as the space between a railing's balusters
+- THEN a click on the proxy picks the hotspot, and the proxy is never drawn
+
+#### Scenario: A mirror
+- WHEN a scene has mirror glass (`mirror_<name>`, a flat mesh, asset contract)
+- THEN the glass draws the room reflected in it, the player too, tinted a little by the glass's colour, with the scene's cracks and frame still drawn over it
+
 ### Requirement: Character animation
 Characters SHALL play the animation that matches what they are doing: walking while they walk, idle while they stand, and talking while they speak. The animation the player character plays SHALL be mirrored on the `#game` container as `data-player-animation`.
 

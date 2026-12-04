@@ -288,6 +288,37 @@ test('Naming a hotspot on a touch screen', async ({ page }) => {
   await expect(page.locator('.ui-bar-name')).toHaveText(/departures board/i);
 });
 
+test('A finger-sized target', async ({ page }) => {
+  // Requirement: Hotspots. A small hotspot, such as a pin on the map, is a target a finger can hit:
+  // a tap just beside it, within 22 CSS pixels, picks it.
+  await turn(page, 'sideways');
+  await seedSave(page, {
+    room: content.map,
+    act: '1',
+    goals: [],
+    stats: content.newStats,
+    flags: { arrived: true, 'crows-marked': true },
+    inventory: { items: ['broken-guitar', 'map'], pickedUp: ['map'] },
+    journey: { gathered: [], left: { street: { room: content.coachStation } } },
+  });
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', content.map);
+  const pin = hotspot(page, content.places.pub);
+  await expect.poll(() => pin.boundingBox(), { message: 'the pin is placed', timeout: 20_000 }).not.toBeNull();
+  const box = (await pin.boundingBox())!;
+  expect(box.width, 'the pin is narrower than a finger').toBeLessThan(44);
+  // Beside the pin's post, off what is drawn there, halfway down.
+  const beside = { x: box.x + box.width / 2 + 16, y: box.y + box.height * 0.6 };
+  // Once the room takes input there (pointed at, it names the pin), the finger taps it.
+  await expect(async () => {
+    await page.mouse.move(beside.x, beside.y + 1);
+    await page.mouse.move(beside.x, beside.y);
+    await expect(game(page)).toHaveAttribute('data-hover', content.places.pub, { timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+  await page.touchscreen.tap(beside.x, beside.y);
+  await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 15_000 });
+});
+
 test('Held sideways: drawn at no more than twice the screen size', async ({ page }) => {
   // Requirement: Playing on a phone. The canvas draws at most 2 pixels per CSS pixel each way.
   await turn(page, 'sideways');
