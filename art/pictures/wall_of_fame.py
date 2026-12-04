@@ -16,9 +16,13 @@ How they were made, 2026-12-03:
 3. encode: down to 2048 x 1536 (Lanczos) as WebP at quality 78, about 170-300 KB each:
        python3 wall_of_fame.py encode <up>.png ../../frontend/public/pictures/pub/fame-<band>.webp
 
-The bands are animals and vegetables, like Punland's cast, with pun names: the Rolling Stoats,
+The bands are animals and vegetables, like Punland's cast, with pun names: the Rolling Stones,
 the Beetles, the Romaines and Katty Purry. Their order is the order of the Wall of Fame's lines in
 the pub room (Annie), one picture per line (frontend/src/assets/pictures.json).
+
+2026-12-04: the Rolling Stoats (stoats) lost the Rolling Stones pun, so that band is the Rolling Stones
+again, drawn as stone fruit (a peach, a plum, a split apricot, cherries) whose fruit stones roll
+down the hill after them: same steps, Katty Purry as the style reference, variant b of three.
 """
 
 import base64
@@ -43,13 +47,16 @@ STYLE = (
 )
 
 BANDS = {
-    "rolling-stoats": (
-        "THE ROLLING STOATS: four scruffy rock-and-roll stoats (slim weasel-like animals, brown backs, cream bellies, black tail tips) "
-        "tumbling head over heels down a grassy hill at dusk in one big rolling heap, and still playing: the guitarist is upside down "
-        "mid-solo, the bassist's tail is tangled in his strings, the singer rolls past belting into a microphone whose cable has "
-        "wrapped round all four of them, and the drummer's drum kit bounces down the hill ahead of them, a cymbal rolling away like a wheel. "
+    "rolling-stones": (
+        "THE ROLLING STONES: a rock band of four stone fruits, each a round fruit body with a face, long tapered arms and legs: "
+        "a fuzzy peach singer, a dark purple plum guitarist, an orange apricot bassist and a pair of red cherries joined at the stalk "
+        "on drums. They are tumbling head over heels down a grassy hill at dusk in one big rolling heap, and still playing: the plum "
+        "guitarist is upside down mid-solo, the singer peach rolls past belting into a microphone whose cable has wrapped round all of "
+        "them, and the drum kit bounces down the hill ahead of them, a cymbal rolling away like a wheel. The pun must read at a glance: "
+        "the apricot bassist has split open in the tumble and its big wrinkled brown fruit stone has popped out and rolls down the hill "
+        "on its own with a grin, and a trail of bare wrinkled fruit stones (pits) bounces and rolls down the slope behind the band. "
         "A startled hedgehog fan holds up a lighter at the bottom of the hill. "
-        "Across the top, a hand-painted wooden band sign in tall condensed capitals reads exactly: THE ROLLING STOATS"
+        "Across the top, a hand-painted wooden band sign in tall condensed capitals reads exactly: THE ROLLING STONES"
     ),
     "beetles": (
         "THE BEETLES: four glossy shiny beetles (a stag beetle, a ladybird, a dung beetle and a green jewel beetle), each with a huge "

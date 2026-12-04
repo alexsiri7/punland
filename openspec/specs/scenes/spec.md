@@ -461,7 +461,7 @@ The pub SHALL have three crows behind the bar, a pub floor of leather banquettes
 
 #### Scenario: Looking at the Wall of Fame
 - WHEN the player looks at the Wall of Fame
-- THEN the cat describes its photos, bands of animals and vegetables: the Rolling Stoats, the Beetles with 60s haircuts, the Romaines (punk lettuces), and Katty Purry
+- THEN the cat describes its photos, bands of animals and vegetables: the Rolling Stones (stone fruit with their stones), the Beetles with 60s haircuts, the Romaines (punk lettuces), and Katty Purry
 - AND the pub has no stage to look at
 
 ### Requirement: The kitchen
