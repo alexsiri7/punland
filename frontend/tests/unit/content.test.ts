@@ -98,6 +98,17 @@ describe('content validation', () => {
     expect('entity' in cop.target && cop.target.patrol?.path).toHaveLength(2);
   });
 
+  // Scenes spec, "Sitting and poses".
+  it("reads a character's pose, and refuses one it doesn't know or one on an object", () => {
+    expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.pose = 'sit')))).toEqual([]);
+    expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.pose = 'dance')))).toEqual([
+      { file: COACH_STATION, field: expect.stringMatching(/target\.pose$/), message: expect.stringMatching(/must be sit/) },
+    ]);
+    expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'coach').target.pose = 'sit')))).toEqual([
+      { file: COACH_STATION, field: expect.stringMatching(/target\.pose$/), message: expect.stringMatching(/only a hotspot that places a character/) },
+    ]);
+  });
+
   it.each<{ problem: string; patrol: (room: Json) => Json; field: string; message: RegExp }>([
     { problem: 'no points', patrol: () => ({ path: [] }), field: 'target.patrol.path', message: /at least one point/ },
     {

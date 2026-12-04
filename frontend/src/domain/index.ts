@@ -29,6 +29,8 @@ export {
   type ObjectId,
   type Patrol,
   PATROL_CLIPS,
+  type Pose,
+  POSES,
   type PatrolClip,
   type PlacedGoal,
   type Prop,

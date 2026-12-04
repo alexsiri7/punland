@@ -154,3 +154,36 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         "forearm_r": {"turn": (-20, 0, 0)},
     }
     rig.clip("use", {0: REST_ARMS, 7: use, 15: REST_ARMS})
+
+
+def sit_clip(rig: Rig, biped: Biped, style: Style | None = None) -> None:
+    """`sit`: sitting on a seat about as high as its hips' bottom (a bench, a banquette), a loop.
+
+    The hips drop a little and sit back, the thighs come forward level and the shins hang down in
+    front of the seat; the back leans into the seat's back, the arms rest at its sides, and it
+    breathes and looks about now and then. A placement's `pose` (Punland scenes spec, "Sitting and
+    poses") plays it wherever the game would play `idle`.
+    """
+    style = style or Style()
+    k = biped.leg_length / PILOT_LEG
+    hx, hy, hz = style.head
+    seated = {
+        **legs(-78, 92, -14, -74, 88, -12),
+        "hips": {"move": (0, -0.075 * k, -0.06 * k), "turn": (-6, 0, 0)},
+        "spine": {"turn": (-6, 0, 0)},
+        "chest": {"turn": (-4, 0, 0)},
+        "upper_arm_l": {"turn": (8, 0, 10)},
+        "upper_arm_r": {"turn": (8, 0, -10)},
+        "forearm_l": {"turn": (-20, 0, 0)},
+        "forearm_r": {"turn": (-20, 0, 0)},
+        "tail_1": {"turn": (-30, 0, 0)},
+    }
+    rig.clip(
+        "sit",
+        {
+            0: {**seated, "chest": {"turn": (-5, 0, 0)}, "head": {"turn": (hx - 2, hy, hz)}},
+            30: {**seated, "chest": {"turn": (-2, 0, 0)}, "head": {"turn": (hx + 1, hy + 10, hz)}},
+            60: {**seated, "chest": {"turn": (-5, 0, 0)}, "head": {"turn": (hx - 2, hy - 6, hz)}},
+            96: {**seated, "chest": {"turn": (-5, 0, 0)}, "head": {"turn": (hx - 2, hy, hz)}},
+        },
+    )

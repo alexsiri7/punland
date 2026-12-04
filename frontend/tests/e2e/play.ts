@@ -392,8 +392,9 @@ export async function pointUntilHovered(page: Page, name: string | RegExp): Prom
     await page.mouse.move(at.x, at.y);
     await page.waitForTimeout(150);
     if (wanted.test((await game(page).getAttribute('data-hover')) ?? '')) return;
+    // Away for longer than a character stays put once no longer pointed at (app/patrol.ts LINGER_MS).
     await page.mouse.move(1, 1);
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(2000);
   }
 }
 

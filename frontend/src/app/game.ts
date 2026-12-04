@@ -41,7 +41,14 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       if (!entity) throw new Error(`entity "${target.entity}" is not in the content`);
       const at = placedAt(state, state.room, h.id, target.at);
       // A song's candidate in a dream is drawn no bigger than the player, a coach too.
-      return { hotspot: h.id, model: entity.model, at, visible, ...(h.memory !== undefined && { fit: true as const }) };
+      return {
+        hotspot: h.id,
+        model: entity.model,
+        at,
+        visible,
+        ...(h.memory !== undefined && { fit: true as const }),
+        ...(target.pose && { pose: target.pose }),
+      };
     }),
     player: {
       model: content.protagonist.model,
