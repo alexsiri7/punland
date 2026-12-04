@@ -140,7 +140,10 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
     const zooms = (events: GameEvent[]) => events.flatMap((e) => (e.type === 'zoomed' ? [e.hotspot] : []));
     const dog = play(start, ['sheryl', 'edgar', 'russell'].flatMap((crow) => yes[crow]!));
     expect(zooms(dog.events)).toEqual(['rival', null]);
-    let state = play(dog.state, [{ type: 'enterWorld', world: 'dream' }, activate('stolen-song'), { type: 'enterWorld', world: 'street' }]).state;
+    // The song from the dream: four of the candidates, composed without the AI.
+    let state = play(dog.state, [{ type: 'enterWorld', world: 'dream' }]).state;
+    const picks = (state.composing?.candidates ?? []).slice(0, 4).map((id) => activate(`memory:${id}`));
+    state = play(state, [...picks, { type: 'songComposed', lines: null }, { type: 'enterWorld', world: 'street' }]).state;
     state = play(state, [activate('door')]).state;
     const cat = play(state, use('own-song', 'stage'));
     expect(zooms(cat.events)).toEqual(['player', null]);
