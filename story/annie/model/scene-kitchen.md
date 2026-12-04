@@ -1,0 +1,3 @@
+# scene/kitchen
+
+- **Type:** model

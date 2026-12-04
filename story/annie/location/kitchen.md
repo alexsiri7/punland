@@ -1,0 +1,3 @@
+# kitchen
+
+- **Type:** location
