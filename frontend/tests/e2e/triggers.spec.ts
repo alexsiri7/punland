@@ -29,14 +29,14 @@ import {
 test.use({ actionTimeout: 5_000 });
 
 /** In the pub, the crows met and explained, carrying the broken guitar (or `items`). */
-async function inThePub(page: Page, items: string[] = ['broken-guitar', 'map']): Promise<void> {
+async function inThePub(page: Page, items: string[] = ['broken-guitar', 'map'], flags: Record<string, boolean> = {}): Promise<void> {
   await seedSave(page, {
     room: 'pub',
     act: '1',
     goals: ['arrival', 'go-crows', 'meet-crows'],
     addedGoals: ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'convince-edgar', 'convince-russell'],
     stats: content.newStats,
-    flags: { 'crows-explained': true, 'talked-sheryl-caw': true },
+    flags: { 'crows-explained': true, 'talked-sheryl-caw': true, ...flags },
     inventory: { items, pickedUp: ['map'] },
   });
   await continueGame(page);
@@ -468,16 +468,17 @@ test('The cop when the AI is out for the day', async ({ page }) => {
 
 test('The backend out of reach', async ({ page }) => {
   // Requirement: Never silent while a character holds what you need, and The end of a
-  // conversation is clear. No turn at all: the bartender is lost in thought, the panel says why and
-  // that the conversation is over, and she still pours milk (Ask for).
+  // conversation is clear. No turn at all, and she has poured the cat's milk already: the
+  // bartender is lost in thought, the panel says why and that the conversation is over.
   test.setTimeout(90_000);
   // Not an error status: the browser would log it, and the fixture fails on console errors.
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '"down"' }));
-  await inThePub(page, []);
+  await inThePub(page, [], { 'milk-served': true });
   await clickHotspot(page, content.bartender);
   await expect(conversation(page)).toContainText(/lost in thought/i);
   await expect(conversation(page)).toContainText(/can't reach the improvised chat/i);
-  await expect(conversation(page).getByRole('button', { name: 'Ask for: Glass of milk' })).toBeVisible();
+  await expect(conversation(page)).toContainText('The conversation is over.');
+  await expect(conversation(page).getByRole('textbox')).toBeHidden();
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await expect(conversation(page)).toBeHidden();
 });
