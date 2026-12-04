@@ -106,7 +106,7 @@ Rooms SHALL contain hotspots (objects and characters) that show their name on ho
 #### Scenario: A finger-sized target
 - WHEN the player clicks or taps within 22 CSS pixels of a hotspot drawn narrower or shorter than 44 CSS pixels, such as a pin on the map, at whatever size the game is drawn
 - THEN that hotspot is picked, the nearest first, even where a wide hotspot (the map's streets) is drawn right there
-- AND a click just beside a wide hotspot, such as a character, still walks there
+- AND a click just beside a wide hotspot, such as a door, still walks there
 
 #### Scenario: A part of the scene comes and goes
 - WHEN a hotspot on a part of the scene (its scene model's `hit_<node>`) stops being present, by its conditions
