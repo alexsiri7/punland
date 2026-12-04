@@ -151,12 +151,16 @@ export const content = {
   musicShop: /music shop/i,
   strings: named(musicShop.hotspots.find((h: { id: string }) => h.id === 'strings').name),
   shopOwner: named(musicShop.hotspots.find((h: { id: string }) => h.id === 'shop-owner').name),
+  /** The last pack of strings on the music shop's rack, which the dog buys. */
+  lastString: named(musicShop.hotspots.find((h: { id: string }) => h.id === 'last-string').name),
   mayor: /^the mayor$/i,
   brokenGuitar: /broken guitar/i,
   maneString: named(items.items['mane-string'].name),
+  /** What Mr P. Ano gives for the broken guitar left with him to mend. */
+  repairTicket: named(items.items['repair-ticket'].name),
   /** The Song Master's own song, given at the lesson: played to Edgar Allan Caw as the cat's own. */
   masterSong: named(items.items['master-song'].name),
-  /** The guitar the mane string mends: a working guitar. */
+  /** The guitar Mr P. Ano mends with the mane string: a working guitar. */
   guitar: /^guitar$/i,
   ownSong: /my own song/i,
   /** The bartender in the pub interior: she lets slip what she knows as the cat chats. */
@@ -184,7 +188,7 @@ export const content = {
    * reached in play). Act 3's are stand-ins, the last reached by talking to the bartender, until
    * the story has an Act 3.
    */
-  act1Goals: ['arrival', 'go-crows', 'meet-crows', 'fix-guitar', 'own-song', 'convince-edgar', 'lives-here', 'convince-russell'],
+  act1Goals: ['arrival', 'go-crows', 'meet-crows', 'shop-mend', 'new-string', 'fix-guitar', 'own-song', 'convince-edgar', 'lives-here', 'convince-russell'],
   /** Act 1's hidden goals a save shows once the cat has met the crows. */
   act1Added: ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'convince-edgar', 'convince-russell'],
   act3Goals: ['act3-first', 'act3-last'],

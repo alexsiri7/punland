@@ -101,15 +101,23 @@ Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree
 - AND WHEN he first talks to a crow
 - THEN that is reached and a goal per crow is added under it: convincing Sheryl Caw, Edgar Allan Caw and Russell Caw
 - AND each crow's condition shows only once that crow asks for it, in a conversation once the cat asks to play, or when shown his guitar: fixing the guitar (Sheryl Caw), a song of his own (Edgar Allan Caw), proving he lives here (Russell Caw)
+- AND fixing the guitar shows getting it mended at the music shop under it, and finding a new string once the cat knows he needs one
 - AND bringing Sheryl Caw the working guitar shows once the guitar is fixed
 - AND there is no open mic or late slot goal
 
 #### Scenario: A working guitar
 - GIVEN the dog bought the last string at the music shop
-- WHEN the Mayor gives the cat a string from her mane and he uses it on the broken guitar
-- THEN he has a working guitar, and the guitar is fixed
+- WHEN the cat leaves his broken guitar with Mr P. Ano, the shop's owner, for a repair ticket, and Mr P. Ano says it needs a string
+- AND the Mayor gives him a hair from her mane once he convinces her he is staying in Punland for good, and he hands it to Mr P. Ano
+- THEN Mr P. Ano strings the guitar with her hair and hands it back: he has a working guitar, and the guitar is fixed
 - AND WHEN he shows it to the first crow
 - THEN that crow agrees, and convincing her is reached
+
+#### Scenario: The guitar and the hair together
+- GIVEN the cat has the Mayor's hair and his broken guitar
+- WHEN he hands both to Mr P. Ano
+- THEN Mr P. Ano mends the guitar there and then, strung with her hair, and the guitar is fixed
+- AND the cat can't string it himself: the hair used on the broken guitar only says the music shop could mend it
 
 #### Scenario: A song of his own
 - GIVEN the Song Master has taught the cat his song

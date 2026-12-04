@@ -68,18 +68,22 @@ test('A use that works', async ({ page }) => {
 });
 
 test('Using an item on another item', async ({ page }) => {
-  // Requirement: Using items. Using an item on an inventory item that accepts it runs the
-  // puzzle step: the Mayor's mane string on the broken guitar gives a working guitar.
-  const flags = { 'string-sold-out': true };
-  await seedSave(page, { room: 'mayors-office', act: '1', goals: [], stats: content.newStats, flags });
+  // Requirement: Using items. Using an item on an inventory item that accepts it runs that use:
+  // the Mayor's mane string on the broken guitar, which only the music shop can mend with it.
+  await seedSave(page, {
+    room: 'mayors-office',
+    act: '1',
+    goals: [],
+    stats: content.newStats,
+    flags: { 'string-sold-out': true, 'mane-given': true },
+    inventory: { items: ['broken-guitar', 'mane-string'], pickedUp: [] },
+  });
   await continueGame(page);
-  await clickHotspot(page, content.mayor);
-  // The Mayor's lines come one after another, then her gift.
-  await expect(inventoryItem(page, content.maneString)).toBeVisible({ timeout: 20_000 });
   await useItemOnItem(page, content.maneString, content.brokenGuitar);
-  await expect(inventoryItem(page, content.guitar)).toBeVisible();
-  await expect(inventoryItem(page, content.brokenGuitar)).toHaveCount(0);
-  await expect(inventoryItem(page, content.maneString)).toHaveCount(0);
+  await expect(game(page)).toHaveAttribute('data-say', /music shop could mend/i);
+  await expect(inventoryItem(page, content.brokenGuitar)).toBeVisible();
+  await expect(inventoryItem(page, content.maneString)).toBeVisible();
+  await expect(inventoryItem(page, content.guitar)).toHaveCount(0);
 });
 
 test('A use that does not work', async ({ page }) => {

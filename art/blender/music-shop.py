@@ -1657,7 +1657,8 @@ class MusicShop:
         """The wall-mounted rack of guitar strings behind the counter (`hit_strings`, exact px
         bounds 756..924 x 166..274): bevelled wood display frame with gold inner trim, STRINGS
         header, three metal slat rails with gauge colour markers, 18 smooth upturned J-hook pegs
-        — every one bare and empty — plus the tilted red price tag left on the last peg."""
+        — every one bare and empty but the last, where the last pack of strings hangs
+        (`hit_last-string`, hidden by the content once the dog has bought it)."""
         room, lens, wall = self.room, self.lens, self.wall
         rack = room.body()
 
@@ -1768,38 +1769,51 @@ class MusicShop:
                         gauge_parts[c_idx % len(gauge_parts)],
                     )
 
-        # Tilted sculpted Poster-Red price/sold-out tag hanging off the last empty bottom-left peg
-        tag = lens.at(784, 254, z_board + 0.016)
+        room.hotspot("strings", rack.finish("strings"), name)
+
+        # The last pack of strings (`hit_last-string`), on the second peg of the middle row: a
+        # tilted Poster-Red card pack with a cream label, a coil of string and a brass eyelet. Its
+        # own node, so the content can hide it once the dog has bought it.
+        pack = room.body()
+        tag = lens.at(806, 236, z_board + 0.016)
         tag_pivot = (tag.x, tag.y, tag.z)
         add_box(
-            rack,
-            (tag.x - 0.038, tag.y - 0.095, tag.z - 0.003),
-            (tag.x + 0.038, tag.y + 0.006, tag.z + 0.004),
+            pack,
+            (tag.x - 0.06, tag.y - 0.15, tag.z - 0.004),
+            (tag.x + 0.06, tag.y + 0.008, tag.z + 0.012),
             "price-tag",
             bevel=0.002,
             segs=1,
             rot_xyz=(0.0, 0.0, -9.0),
             pivot=tag_pivot,
         )
-        # Cream price strip across the red tag + tiny brass hanging eyelet
+        # Cream label across the pack, with a dark coil of string printed on it
         add_box(
-            rack,
-            (tag.x - 0.028, tag.y - 0.068, tag.z + 0.003),
-            (tag.x + 0.028, tag.y - 0.034, tag.z + 0.006),
+            pack,
+            (tag.x - 0.046, tag.y - 0.115, tag.z + 0.012),
+            (tag.x + 0.046, tag.y - 0.045, tag.z + 0.015),
             "flyer-paper",
             rot_xyz=(0.0, 0.0, -9.0),
             pivot=tag_pivot,
         )
+        coil = lens.at(806, 236, z_board + 0.016)
         add_lathe(
-            rack,
-            (tag.x, tag.y - 0.004, tag.z + 0.003),
+            pack,
+            (coil.x - 0.012, coil.y - 0.08, coil.z + 0.015),
+            [(0.022, 0.0), (0.022, 0.003), (0.012, 0.003), (0.012, 0.0)],
+            "ink",
+            sides=12,
+            axis="z",
+        )
+        add_lathe(
+            pack,
+            (tag.x, tag.y - 0.004, tag.z + 0.012),
             [(0.009, 0.0), (0.009, 0.005), (0.0, 0.005)],
             "brass",
             sides=8,
             axis="z",
         )
-
-        room.hotspot("strings", rack.finish("strings"), name)
+        room.hotspot("last-string", pack.finish("last-string"))
 
     # --- The counter. ----------------------------------------------------------------------------
 

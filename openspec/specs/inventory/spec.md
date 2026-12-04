@@ -22,7 +22,7 @@ The player SHALL be able to use an inventory item on a hotspot or on another ite
 
 #### Scenario: Using an item on another item
 - WHEN the player uses an item on an inventory item that accepts it
-- THEN the puzzle step happens
+- THEN that use happens (the Mayor's hair on the broken guitar: the cat says the music shop could mend it)
 
 #### Scenario: Using the map
 - WHEN the player uses the map
