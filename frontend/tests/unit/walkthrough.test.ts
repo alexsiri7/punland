@@ -284,3 +284,27 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
     }
   });
 });
+
+describe("the Mayor's office, off the High Street", () => {
+  const onHighStreet = (flags: Record<string, boolean>): GameState => {
+    const begun = newGame(content);
+    return { ...begun, act: '1', room: 'high-street', at: content.rooms['high-street']!.start, flags: { ...begun.flags, ...flags } };
+  };
+
+  it('is a locked blue door until the bartender lets the Mayor slip', () => {
+    const { state, events } = play(onHighStreet({}), [activate('office-door')]);
+    expect(state.room).toBe('high-street');
+    expect(events).toContainEqual(expect.objectContaining({ type: 'said', line: expect.stringMatching(/Locked/) }));
+    // The way in isn't there yet.
+    expect(play(onHighStreet({}), [activate('mayors-office')]).state.room).toBe('high-street');
+  });
+
+  it('takes the cat in once she has, and its door out leads back to it', () => {
+    const inside = play(onHighStreet({ 'mayor-lead': true }), [activate('mayors-office')]).state;
+    expect(inside.room).toBe('mayors-office');
+    const out = play(inside, [activate('door')]).state;
+    expect(out.room).toBe('high-street');
+    const door = content.rooms['high-street']!.hotspots.find((h) => h.id === 'mayors-office')!;
+    expect(out.at).toEqual(door.walkTo);
+  });
+});
