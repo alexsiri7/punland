@@ -1,5 +1,6 @@
 export type { Command, GameEvent } from './commands';
 export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, gameFacts, type Offer } from './dialogue';
+export { type Settled, settled } from './settled';
 export {
   type Act,
   type ActId,
