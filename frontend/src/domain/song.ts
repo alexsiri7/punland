@@ -241,14 +241,21 @@ export function songPicks(
  * lines for each pick.
  */
 export function fallbackSong(picks: readonly SongPick[]): string[] {
-  const where = (pick: SongPick) => / at (.+)$/.exec(pick.notes.find((n) => / at /.test(n)) ?? '')?.[1];
+  // Mid-line, a place's "The" before a word in lower case is "the" ("the music shop", not "The
+  // music shop"), while a name all in capitals keeps it ("The Three Crows").
+  const where = (pick: SongPick) => {
+    const place = / at (.+)$/.exec(pick.notes.find((n) => / at /.test(n)) ?? '')?.[1];
+    return place?.replace(/^The (?=[a-z])/, 'the ');
+  };
   const couplet = (pick: SongPick, i: number): [string, string] => {
     const place = where(pick);
     if (pick.kind === 'character') {
+      // A character's "The" (The Mayor) starts a line as it is, and is "the" inside one.
+      const inside = pick.name.replace(/^The /, 'the ');
       const opening = [
         `${pick.name}${place ? ` down at ${place}` : ''},`,
-        `I still hear ${pick.name},`,
-        `Oh ${pick.name}, you told me straight,`,
+        `I still hear ${inside},`,
+        `Oh ${inside}, you told me straight,`,
         `${pick.name} looked me in the eye,`,
       ][i % 4]!;
       const answer = [
