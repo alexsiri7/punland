@@ -53,6 +53,8 @@ class DialogueStore:
         self._quota = quota
         self._max_in_memory = max_in_memory
         self._memory: OrderedDict[tuple[uuid.UUID, str], Conversation] = OrderedDict()
+        # Conversations whose stored copy couldn't be read: not written until it can be.
+        self._unread: OrderedDict[tuple[uuid.UUID, str], None] = OrderedDict()
         # A lock lives while a turn holds or waits for it, then goes.
         self._locks: weakref.WeakValueDictionary[tuple[uuid.UUID, str], asyncio.Lock] = (
             weakref.WeakValueDictionary()
@@ -67,28 +69,51 @@ class DialogueStore:
         return lock
 
     async def get(self, player: uuid.UUID, character: str) -> Conversation:
+        """The conversation so far; never fails, whatever the database does.
+
+        One kept in memory is newer than the database's (it is there because storing it
+        failed), so it comes first. When the database can't be read, the turn goes on from
+        memory (or a fresh conversation), and that conversation is not written over the
+        stored one until a later read gets through: a character keeps what it remembers.
+        """
+        key = (player, character)
+        if key in self._memory and key not in self._unread:
+            return self._memory[key]
         engine = self._engine()
         if engine is not None:
             try:
-                state = await run_in_threadpool(_load, engine, player, character)
+                state = await run_in_threadpool(
+                    saves.retrying_read, _load, engine, player, character
+                )
+            except (sa.exc.SQLAlchemyError, ValueError, KeyError, TypeError):
+                log.exception("conversation not loaded; using memory, not storing it")
+                self._unread[key] = None
+                self._unread.move_to_end(key)
+                while len(self._unread) > self._max_in_memory:
+                    self._unread.popitem(last=False)
+            else:
+                if key in self._unread:
+                    # What the stored conversation holds wins over the turns played without it.
+                    del self._unread[key]
+                    if state is not None:
+                        self._memory.pop(key, None)
                 if state is not None:
                     return Conversation.from_state(state)
-            except (sa.exc.SQLAlchemyError, ValueError, KeyError, TypeError):
-                log.exception("conversation not loaded; using memory")
-        return self._memory.get((player, character), Conversation())
+        return self._memory.get(key, Conversation())
 
     async def put(self, player: uuid.UUID, character: str, conv: Conversation) -> None:
+        key = (player, character)
         engine = self._engine()
-        if engine is not None:
+        if engine is not None and key not in self._unread:
             try:
                 state = conv.to_state()
                 if await run_in_threadpool(_store, engine, player, character, state, self._quota):
-                    self._memory.pop((player, character), None)
+                    self._memory.pop(key, None)
                     return
             except sa.exc.SQLAlchemyError:
                 log.exception("conversation not stored; keeping it in memory")
-        self._memory.pop((player, character), None)
-        self._memory[(player, character)] = conv
+        self._memory.pop(key, None)
+        self._memory[key] = conv
         while len(self._memory) > self._max_in_memory:
             self._memory.popitem(last=False)
 
@@ -147,8 +172,8 @@ def _store(
     """Stores the conversation; False when it is a new row and the quota has no room."""
     if quota is not None:
         table = saves.conversations
-        stored = saves.exists(
-            engine, table, table.c.player_id == player, table.c.character == character
+        stored = saves.retrying_read(
+            saves.exists, engine, table, table.c.player_id == player, table.c.character == character
         )
         if not stored and not quota.admits(engine):
             return False

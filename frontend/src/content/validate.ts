@@ -1,6 +1,8 @@
 import {
   type Act,
   type ActId,
+  ANNOUNCE_BUTTONS,
+  type AnnounceTarget,
   type Brief,
   type Character,
   type CharacterId,
@@ -336,12 +338,16 @@ function readActs(file: Field, known: Known): Act[] {
     const hidden = goal.get('hidden').optional((field) => field.boolean());
     const opens = goal.get('opens').optional((field) => field.list((entry) => entry.id('goal', known.goal)));
     if (opens) actGoals.push({ field: goal.get('opens'), opens });
+    const onReach = goal
+      .get('onReach')
+      .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack'])));
     return {
       id,
       name,
       ...(goals !== undefined && { goals }),
       ...(hidden !== undefined && { hidden }),
       ...(opens !== undefined && { opens }),
+      ...(onReach !== undefined && { onReach }),
     };
   };
   /** Each goal's `opens` in the act being read: they must name goals of that same act. */
@@ -638,6 +644,7 @@ const EFFECTS = kindsOf<Effect>()([
   'zoom',
   'zoomOut',
   'dollyZoom',
+  'announce',
   'expression',
   'hold',
   'putAway',
@@ -740,6 +747,15 @@ function readEffect(effect: Field, known: Known): Effect {
       if (id === 'player') return { zoom: 'player' };
       if (known.hotspot && id && !known.hotspot.has(id)) zoom.problem(`is not a hotspot of this room or "player"`);
       return { zoom: id as HotspotId };
+    }
+    case 'announce': {
+      const text = effect.get('announce').text();
+      const at = effect.get('at');
+      const target = at.text();
+      if (typeof at.value === 'string' && !(ANNOUNCE_BUTTONS as readonly string[]).includes(target) && !known.world.has(target)) {
+        at.problem(`must be ${ANNOUNCE_BUTTONS.map((b) => `"${b}"`).join(', ')} or a world's id`);
+      }
+      return { announce: text, at: target as AnnounceTarget };
     }
     case 'zoomOut': {
       const zoomOut = effect.get('zoomOut');

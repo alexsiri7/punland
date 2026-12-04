@@ -47,7 +47,7 @@ test('The song is composed from the picks', async ({ page }) => {
   });
   await dreaming(page);
   const song = page.getByRole('region', { name: 'Your song' });
-  await expect(song).toContainText('Pick 4 more');
+  await expect(song).toContainText('Pick 4 to sing about');
   await pickFour(page);
   await expect(game(page)).toHaveAttribute('data-song', 'sung', { timeout: 30_000 });
   expect(asked.map((body) => body.picks.map((p) => p.id))).toEqual([['rival', 'song-master', 'coach', 'guitar']]);
