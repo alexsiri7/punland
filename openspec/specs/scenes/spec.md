@@ -230,7 +230,7 @@ A `hide` effect SHALL take the player out of the scene and a `show` effect SHALL
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: Zooming the camera
-A `zoom` effect SHALL move the camera in on a hotspot of the current room, a part of the scene or a placed character or object, looking the way the room's camera does, so it fills most of the frame; a `zoomOut` effect SHALL take it back to the room's view. The camera SHALL ease in and out, and a zoom SHALL outrank a conversation's close-up. Changing room ends a zoom. Every `zoom` SHALL be followed by a `zoomOut` in the same effects.
+A `zoom` effect SHALL move the camera in on a hotspot of the current room, a part of the scene or a placed character or object, or on the player (`"player"`), looking the way the room's camera does, so it fills most of the frame; a `zoomOut` effect SHALL take it back to the room's view. The camera SHALL ease in and out, and a zoom SHALL outrank a conversation's close-up. Changing room ends a zoom. Every `zoom` SHALL be followed by a `zoomOut` in the same effects.
 
 #### Scenario: A close look
 - WHEN a cutscene zooms on the Wall of Fame, says its lines, and zooms out
@@ -240,8 +240,12 @@ A `zoom` effect SHALL move the camera in on a hotspot of the current room, a par
 - WHEN a cutscene zooms on a character on a stage, and that character sings lines the player then answers
 - THEN the character keeps facing the camera: under a zoom, a close-up turns no one
 
+#### Scenario: Both songs on the stage
+- WHEN the dog sings on the Holding Pen's stage, and later the cat sings his own song there
+- THEN the camera zooms in on each singer for their song, the dog and then the cat, and back out after the crowd's cheer
+
 #### Scenario: Never left zoomed in
-- WHEN a room's content zooms with no `zoomOut` after it in the same effects, or zooms on something that is not a hotspot of the room
+- WHEN a room's content zooms with no `zoomOut` after it in the same effects, or zooms on something that is neither a hotspot of the room nor the player
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: Pictures

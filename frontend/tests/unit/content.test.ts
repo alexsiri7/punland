@@ -226,7 +226,7 @@ describe('content validation', () => {
       file: PUB,
       edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ zoom: 'nowhere' }, { zoomOut: true }),
       field: 'hotspots[0].interactions[0].effects[0].zoom',
-      message: /is not a hotspot of this room/,
+      message: /is not a hotspot of this room or "player"/,
     },
     {
       problem: 'a show of the player off the floor',

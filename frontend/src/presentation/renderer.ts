@@ -86,7 +86,7 @@ export interface Renderer {
   /** Turns the character of `hotspot` to face the character of `toward`, when two characters talk. */
   face(hotspot: string, toward: string): void;
   /**
-   * Moves the camera in on a hotspot (a `zoom` effect), looking the way the room's camera does,
+   * Moves the camera in on a hotspot or the player ("player") (a `zoom` effect), looking the way the room's camera does,
    * or with null back out; a zoom outranks a close-up. The next room drawn starts zoomed out.
    */
   setZoom(hotspot: string | null): void;

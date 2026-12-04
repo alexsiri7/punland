@@ -686,7 +686,8 @@ function readEffect(effect: Field, known: Known): Effect {
       const zoom = effect.get('zoom');
       const id = zoom.text();
       // Outside a room's file (a character's onGoal), any room's hotspot may be the one.
-      if (known.hotspot && id && !known.hotspot.has(id)) zoom.problem(`is not a hotspot of this room`);
+      if (id === 'player') return { zoom: 'player' };
+      if (known.hotspot && id && !known.hotspot.has(id)) zoom.problem(`is not a hotspot of this room or "player"`);
       return { zoom: id as HotspotId };
     }
     case 'zoomOut': {
