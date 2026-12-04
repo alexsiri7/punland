@@ -796,8 +796,8 @@ export class Room {
   }
 
   /** The hotspot in the room whose hit area is drawn nearest at a point of the scene, if any. */
-  hotspotAt(screen: ScenePoint): string | null {
-    this.aim(screen, this.view);
+  hotspotAt(screen: ScenePoint, view: PerspectiveCamera = this.view): string | null {
+    this.aim(screen, view);
     let nearest: { hotspot: string; distance: number } | null = null;
     for (const [hotspot, object] of this.hotspots) {
       if (this.hidden.has(hotspot)) continue;
@@ -814,12 +814,12 @@ export class Room {
    * (44 CSS pixels), over the map's streets behind it. Else the hotspot drawn there, if any; a
    * click just beside a character or a wide part of the scene still walks there.
    */
-  hotspotNear(screen: ScenePoint, reach: number): string | null {
-    const exact = this.hotspotAt(screen);
+  hotspotNear(screen: ScenePoint, reach: number, view: PerspectiveCamera = this.view): string | null {
+    const exact = this.hotspotAt(screen, view);
     if (!(reach > 0)) return exact;
     const small = [...this.hotspots].filter(([hotspot]) => {
       if (this.hidden.has(hotspot)) return false;
-      const rect = this.hotspotBounds(hotspot);
+      const rect = this.hotspotBounds(hotspot, view);
       return rect !== null && Math.min(rect.width, rect.height) < 2 * reach;
     });
     if (exact !== null && small.some(([hotspot]) => hotspot === exact)) return exact;
@@ -827,7 +827,7 @@ export class Room {
       let nearest: { hotspot: string; distance: number } | null = null;
       for (let k = 0; k < RAYS; k++) {
         const angle = (2 * Math.PI * k) / RAYS;
-        this.aim({ x: screen.x + ring * Math.cos(angle), y: screen.y + ring * Math.sin(angle) }, this.view);
+        this.aim({ x: screen.x + ring * Math.cos(angle), y: screen.y + ring * Math.sin(angle) }, view);
         for (const [hotspot, object] of small) {
           const hit = this.raycaster.intersectObjects(this.hitArea(hotspot, object), true)[0];
           if (hit && (!nearest || hit.distance < nearest.distance)) nearest = { hotspot, distance: hit.distance };
@@ -838,8 +838,26 @@ export class Room {
     return exact;
   }
 
+  /**
+   * While the view cuts back from a close-up or a zoom to the room's own view, the hotspot a finger
+   * means at a point as the room will stand once the cut is over: a click aimed at where a hotspot
+   * stood before the close-up, made as the camera is still on its way back (QA 2026-12-04, item 13).
+   * Null when the view is not cutting back to the room's own view.
+   */
+  settledHotspotNear(screen: ScenePoint, reach: number): string | null {
+    if (!this.shot || this.dolly || this.zoomOn !== null || this.closeUpOn !== null) return null;
+    const settled = this.view.clone();
+    const { position, quaternion, fov } = this.roomPose();
+    settled.position.copy(position);
+    settled.quaternion.copy(quaternion);
+    settled.fov = fov;
+    settled.updateProjectionMatrix();
+    settled.updateMatrixWorld(true);
+    return this.hotspotNear(screen, reach, settled);
+  }
+
   /** The projected bounds of what a hotspot is drawn as, or null if the room draws it as nothing. */
-  hotspotBounds(hotspot: string): Rect | null {
+  hotspotBounds(hotspot: string, view: PerspectiveCamera = this.view): Rect | null {
     const object = this.hotspots.get(hotspot);
     if (!object) return null;
     object.updateMatrixWorld(true);
@@ -850,7 +868,7 @@ export class Room {
     for (const x of [box.min.x, box.max.x]) {
       for (const y of [box.min.y, box.max.y]) {
         for (const z of [box.min.z, box.max.z]) {
-          const at = this.toScene(new Vector3(x, y, z));
+          const at = this.toScene(new Vector3(x, y, z), view);
           xs.push(at.x);
           ys.push(at.y);
         }
@@ -971,8 +989,8 @@ export class Room {
   }
 
   /** Where a point of the world is drawn, in the view the room is drawn with. */
-  private toScene(world: Vector3): ScenePoint {
-    const ndc = world.project(this.view);
+  private toScene(world: Vector3, view: PerspectiveCamera = this.view): ScenePoint {
+    const ndc = world.project(view);
     return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
   }
 }

@@ -179,7 +179,8 @@ export class Three3dRenderer implements Renderer {
     if (!this.room || screen.y >= SCENE_HEIGHT) return { kind: 'none' };
     // A small hotspot is a finger's width (TARGET CSS pixels) wide, whatever scale the scene is drawn at.
     const reach = this.size.width > 0 ? ((TARGET / 2) * SCENE_WIDTH) / this.size.width : 0;
-    const hotspot = this.room.hotspotNear(screen, reach);
+    // Cutting back to the room from a close-up, a click where a hotspot will stand still picks it.
+    const hotspot = this.room.hotspotNear(screen, reach) ?? this.room.settledHotspotNear(screen, reach);
     if (hotspot !== null) return { kind: 'hotspot', hotspot };
     const at = this.room.floorAt(screen);
     return at ? { kind: 'floor', at } : { kind: 'none' };
