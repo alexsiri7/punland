@@ -20,6 +20,13 @@ Each reply to the character SHALL be answered with an AI-written line from that 
 - WHEN the player says something to a character
 - THEN the character answers with an improvised line that fits who they are
 
+### Requirement: Characters pun on who they are
+An improvising character SHALL now and then, not in every line, pun on its own nature (the beetroot cop on root vegetables, a crow on birds and cawing, the bartender on cats), in character, as part of what it says and never instead of it, within the same line length. Each character's sheet MAY name its pun territory. The cat's suggested replies SHALL stay plain: he is from Literal Village.
+
+#### Scenario: A crow's line
+- WHEN the player talks to a crow with the AI available
+- THEN the model is told to pun lightly on what the character is, in its own line, and to keep the cat's three suggested replies plain
+
 ### Requirement: The player speaks first
 A conversation SHALL open with no line from the character: the view moves in and the player is offered three improvised ways to begin, or their own.
 

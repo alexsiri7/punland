@@ -33,6 +33,15 @@ THE_CAT = (
     "You are talking to a teenage cat from Literal Village, new in Punland, "
     "who wants to make it as a musician."
 )
+# Punland runs on puns (dialogue spec, "Characters pun on who they are"): each character puns on
+# its own nature (a beetroot cop on root vegetables, a crow on birds), now and then, never at the
+# cost of the conversation, and only in its own line: the cat is from Literal Village.
+PUNS = (
+    "Now and then, not in every line, slip in a pun on who or what you are (your kind, your job, "
+    "your world), in your own voice and as part of what you are saying, never instead of it. "
+    "Keep the line just as short. The cat's three suggested replies stay plain: he is from "
+    "Literal Village and doesn't make puns."
+)
 ANSWER_FORMAT = (
     "Answer only with JSON: "
     '{"line": "<what you say>", "options": ["<reply>", "<reply>", "<reply>"], '
@@ -246,7 +255,7 @@ def build_messages(
 ) -> list[dict[str, Any]]:
     # The game's facts, or, from a game that sends only what the cat carries, just that.
     facts = facts or GameFacts(carrying=sorted(carrying))
-    system = [character.sheet, THE_CAT, "Stay in character; say one or two short sentences."]
+    system = [character.sheet, THE_CAT, "Stay in character; say one or two short sentences.", PUNS]
     if character.player_objective:
         system.append(f"What the cat is trying to do: {character.player_objective}.")
     system.append(game_state(character, facts))

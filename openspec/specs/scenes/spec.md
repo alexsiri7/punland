@@ -376,6 +376,13 @@ The pub SHALL have three crows behind the bar, a pub floor of leather banquettes
 - THEN the cat describes its photos, bands of animals and vegetables: the Rolling Stoats, the Beetles with 60s haircuts, the Romaines (punk lettuces), and Katty Purry
 - AND the pub has no stage to look at
 
+### Requirement: The kitchen
+The pub SHALL have a kitchen, through a swing door at the end of the bar, where the cat and the dog will work: a range with pots on it, a prep counter, a sink and a dish rack, the cat able to look at the range, the sink and the dish rack, and a door back to the bar.
+
+#### Scenario: Going into the kitchen
+- WHEN the player goes through the kitchen door in the pub
+- THEN the player is in the kitchen, can look at the range, the sink and the dish rack, and can go back out to the bar
+
 ### Requirement: Placeholder art
 The skeleton SHALL work with placeholder art, and replacing a room's art MUST NOT require changing game logic. A room's art is its art layer files while rooms are drawn in 2D, and its scene model once they are drawn in 3D (models spec).
 

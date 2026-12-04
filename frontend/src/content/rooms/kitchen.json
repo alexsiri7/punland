@@ -1,0 +1,126 @@
+{
+  "world": "street",
+  "model": "scene/kitchen",
+  "label": "PUNLAND · THE THREE CROWS KITCHEN",
+  "place": {
+    "verb": "In",
+    "name": "The kitchen"
+  },
+  "hint": "Pots, pans, and a sink full of tomorrow's washing up.",
+  "start": {
+    "x": -2.05,
+    "z": -0.59
+  },
+  "walkable": [
+    {
+      "x": -4.09,
+      "z": -2.1
+    },
+    {
+      "x": 4.23,
+      "z": -2.1
+    },
+    {
+      "x": 3.38,
+      "z": 0
+    },
+    {
+      "x": -3.38,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "door",
+      "name": "Back to the bar",
+      "verb": "Go out",
+      "target": {
+        "node": "door"
+      },
+      "walkTo": {
+        "x": -3.27,
+        "z": -1.75
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "pub",
+              "at": {
+                "x": 3.7,
+                "z": -1.6
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stove",
+      "name": "Stove",
+      "verb": "Look at",
+      "target": {
+        "node": "stove"
+      },
+      "walkTo": {
+        "x": -1,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A big old range, six burners. Something in that stockpot has been simmering since before I got to Punland."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sink",
+      "name": "Sink",
+      "verb": "Look at",
+      "target": {
+        "node": "sink"
+      },
+      "walkTo": {
+        "x": 2.2,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A sink the size of a bathtub. I'm a cat: water and I are not on speaking terms."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dish-rack",
+      "name": "Dish rack",
+      "verb": "Look at",
+      "target": {
+        "node": "dish-rack"
+      },
+      "walkTo": {
+        "x": 3.5,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Plates drying in a rack. Mostly saucers. Somebody here knows what a cat likes."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

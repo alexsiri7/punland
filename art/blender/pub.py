@@ -87,6 +87,9 @@ COLOURS = {
     "photo": "#D9CDB4",
     "parchment": "#C9C0AE",
     "cream": "#F4EFE6",
+    # The kitchen door's painted leaf and its raised panels
+    "kitchen-door": "#D9CDB4",
+    "kitchen-door-panel": "#BFB29A",
     # Bar & back bar
     "bar": "#6E4628",
     "bar-top": "#8A5A34",
@@ -130,20 +133,11 @@ BOTTLES = {
         (816, 138, 14, "green"),
         (842, 146, 16, "amber"),
         (870, 132, 12, "purple"),
-        (1110, 140, 14, "red"),
-        (1136, 134, 14, "green"),
-        (1164, 148, 18, "amber"),
-        (1196, 138, 12, "teal"),
-        (1224, 144, 14, "purple"),
     ),
     270: (
         (818, 230, 16, "amber"),
         (846, 224, 12, "red"),
         (872, 236, 14, "green"),
-        (1120, 226, 14, "teal"),
-        (1150, 234, 16, "amber"),
-        (1182, 228, 12, "purple"),
-        (1210, 232, 14, "red"),
     ),
 }
 
@@ -592,6 +586,7 @@ def main() -> None:
     pub.ceiling()
     pub.window()
     pub.door()
+    pub.kitchen_door()
     pub.furniture()
     pub.fame()
     pub.back_bar()
@@ -905,7 +900,7 @@ class Pub:
         """The rest of the closed set (#232): the side walls at LEFT and RIGHT and the plain front
         wall behind the camera, in brick, with the floor and ceiling carried to them. The right
         wall, which the close-ups at the bar look at, is dressed like the back wall's lower half:
-        wainscot, dado rail and skirting, the kitchen door, and two framed photos of past acts;
+        wainscot, dado rail and skirting, a staff door, and two framed photos of past acts;
         the left one gets the wainscot only."""
         room, body, wall, top = self.room, self.body, self.wall, self.top
         left, right = self.wx(LEFT), self.wx(RIGHT)
@@ -929,7 +924,7 @@ class Pub:
         rail, skirting = self.y(384), self.y(460)
         trim = {key: parts[key] for key in ("wainscot", "rail", "skirting")}
         room.dress(body, left, wall, 1.0, trim, rail, skirting)
-        # The kitchen door, two photos of past acts either side of it and a gig poster.
+        # A staff door, two photos of past acts either side of it and a gig poster.
         room.dress(body, right, wall, -1.0, parts, rail, skirting, door=2.2, pictures=(0.6, 3.8), poster=5.2)
 
     def ceiling(self) -> None:
@@ -1334,6 +1329,52 @@ class Pub:
 
         self.room.hotspot("door", door.finish("door"))
 
+    def kitchen_door(self) -> None:
+        """The kitchen door (`hit_kitchen`) at the end of the bar, right of the back bar's mirror:
+        a cream swing door with a round porthole showing the kitchen's warm light, a brass push
+        plate and kick plate, in a dark oak frame, and a brass KITCHEN plaque over it. The bar
+        counter hides its lower part, as in any pub: the cat goes through behind the bar."""
+        room, lens, wall = self.room, self.lens, self.wall
+        door = room.body()
+        x0, x1 = self.wx(1120), self.wx(1120) + 1.0
+        high = 2.15
+        # Dark oak frame: jambs and head, proud of the brick.
+        add_bevel_rect_z(door, x0 - 0.10, x0, 0.0, high + 0.10, wall - 0.01, wall + 0.09, 0.012, "door-frame")
+        add_bevel_rect_z(door, x1, x1 + 0.10, 0.0, high + 0.10, wall - 0.01, wall + 0.09, 0.012, "door-frame")
+        add_bevel_rect_z(door, x0 - 0.10, x1 + 0.10, high, high + 0.10, wall - 0.01, wall + 0.09, 0.012, "door-frame")
+        # The kitchen's light round the door's edges, then the leaf.
+        add_box(door, (x0, 0.0, wall - 0.005), (x1, high, wall + 0.01), "window-glow")
+        add_bevel_rect_z(door, x0 + 0.02, x1 - 0.02, 0.02, high - 0.02, wall + 0.02, wall + 0.06, 0.008, "kitchen-door")
+        # Two raised panels on the leaf, under and over the porthole.
+        add_bevel_rect_z(door, x0 + 0.14, x1 - 0.14, 0.22, 1.05, wall + 0.06, wall + 0.075, 0.008, "kitchen-door-panel")
+        add_bevel_rect_z(door, x0 + 0.14, x1 - 0.14, 1.88, high - 0.12, wall + 0.06, wall + 0.075, 0.008, "kitchen-door-panel")
+        # The porthole: a brass ring round a pane of warm kitchen light, with a glint.
+        cx, cy = 0.5 * (x0 + x1), 1.48
+        ring = [
+            (cx + r * math.cos(2 * math.pi * k / 20), cy + r * math.sin(2 * math.pi * k / 20))
+            for r in (0.2,)
+            for k in range(20)
+        ]
+        add_extrude_z(door, wall + 0.06, wall + 0.085, ring, "brass-warm")
+        pane = [(cx + 0.165 * math.cos(2 * math.pi * k / 20), cy + 0.165 * math.sin(2 * math.pi * k / 20)) for k in range(20)]
+        add_extrude_z(door, wall + 0.06, wall + 0.09, pane, "window-glow")
+        add_extrude_z(
+            door,
+            wall + 0.09,
+            wall + 0.093,
+            [(cx - 0.11, cy + 0.02), (cx - 0.07, cy + 0.02), (cx + 0.02, cy + 0.12), (cx - 0.02, cy + 0.12)],
+            "cream",
+        )
+        # Brass push plate and kick plate.
+        add_bevel_rect_z(door, x0 + 0.12, x0 + 0.24, 1.0, 1.32, wall + 0.06, wall + 0.072, 0.004, "brass")
+        add_bevel_rect_z(door, x0 + 0.06, x1 - 0.06, 0.03, 0.2, wall + 0.06, wall + 0.07, 0.004, "brass-warm")
+        # A brass plaque over the door, KITCHEN in the sign face.
+        py0, py1 = high + 0.16, high + 0.44
+        add_bevel_rect_z(door, cx - 0.36, cx + 0.36, py0, py1, wall - 0.005, wall + 0.04, 0.01, "wood-dark")
+        add_bevel_rect_z(door, cx - 0.32, cx + 0.32, py0 + 0.04, py1 - 0.04, wall + 0.03, wall + 0.05, 0.006, "fascia")
+        plaque = room.sign("kitchen-sign", "KITCHEN", "sign-gold", 0.15, (cx, 0.5 * (py0 + py1), wall + 0.052), spacing=1.2)
+        room.hotspot("kitchen", door.finish("kitchen-door"), plaque)
+
     # --- The pub floor: banquettes, tables and stools (no stage: the first show is downstairs). --
 
     def furniture(self) -> None:
@@ -1638,8 +1679,10 @@ class Pub:
         )
 
         # --- Back-bar Victorian timber gantry, fluted pilasters & central dusk mirror ---
-        g_left, g_right = self.wx(796), self.wx(1260)
+        # The gantry ends at the mirror's right pilaster: the kitchen door (kitchen_door()) is
+        # right of it, at the end of the bar.
         m_left, m_right = self.wx(904), self.wx(1098)
+        g_left, g_right = self.wx(796), m_right + 0.04
         g_top = sy_bot - 0.032
         credenza_top = self.y(352)
 
@@ -1675,7 +1718,7 @@ class Pub:
             add_box(body, (px0, py0, wall + 0.022), (px1, py1, wall + 0.036), "brass-warm")
 
         # Four fluted mahogany gantry pilasters anchoring the back bar (framing mirror & shelf ends)
-        for px in (g_left + 0.04, m_left, m_right, g_right - 0.04):
+        for px in (g_left + 0.04, m_left, m_right):
             pw = 0.052
             add_bevel_rect_z(body, px - pw, px + pw, credenza_top, g_top, wall - 0.005, wall + 0.068, 0.010, "wood-dark")
             # Warm inlaid wood vertical flute strip
@@ -1727,7 +1770,7 @@ class Pub:
             add_bevel_rect_z(body, g_left, g_right, sy_bot_s - 0.036, sy_bot_s + 0.004, wall + shelf_d - 0.06, wall + shelf_d - 0.012, 0.006, "shelf-edge")
 
             # Four scrolled wooden corbel brackets supporting the shelf under the gantry pilasters
-            for cx in (g_left + 0.06, m_left, m_right, g_right - 0.06):
+            for cx in (g_left + 0.06, m_left, m_right):
                 corb = [
                     (sy_bot_s + 0.004, wall + 0.04),
                     (sy_bot_s - 0.165, wall + 0.04),
@@ -1742,7 +1785,7 @@ class Pub:
             rail_y = sy_top_s + 0.052
             rail_z = wall + shelf_d - 0.016
             add_tube(body, [(g_left + 0.04, rail_y, rail_z), (g_right - 0.04, rail_y, rail_z)], 0.0075, "brass", sides=8, smooth=True)
-            for st_x in (g_left + 0.05, m_left, m_right, g_right - 0.05):
+            for st_x in (g_left + 0.05, m_left, m_right):
                 add_lathe(
                     body,
                     st_x,
