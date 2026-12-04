@@ -6,6 +6,9 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi",
+  # fastapi's built-in telemetry calls _logs.get_logger() positionally; 1.46+ made its
+  # args keyword-only, so every request raises a TypeError until fastapi catches up.
+  "opentelemetry-api<1.46.0",
   "httpx",
   "uvicorn[standard]",
   "sqlalchemy>=2.0",
