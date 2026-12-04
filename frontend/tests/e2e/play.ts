@@ -380,6 +380,10 @@ export async function clickHotspot(page: Page, name: string | RegExp): Promise<v
   const saying = ((await game(page).getAttribute('data-say')) ?? '') !== '';
   if (cue || saying || (await game(page).getAttribute('data-close-up'))) await skipLines(page);
   await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
+  // A character on its rounds stops under the pointer (scenes spec, "Characters walk their
+  // rounds"): point at it, then click where it stopped.
+  const near = await hotspotCentre(page, name);
+  await page.mouse.move(near.x, near.y);
   const at = await hotspotCentre(page, name);
   await page.mouse.click(at.x, at.y);
 }

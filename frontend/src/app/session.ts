@@ -1,6 +1,7 @@
 import {
   type Command,
   type Content,
+  type FloorPoint,
   type GameEvent,
   type GameState,
   type Hotspot,
@@ -31,7 +32,17 @@ export class GameSession {
     return this.current;
   }
 
+  /**
+   * Where the character of a hotspot is now on its rounds (app/patrol.ts), or null: an `activate`
+   * of it is sent `near` there, so the player walks up to it where it stopped.
+   */
+  locate: (hotspot: string) => FloorPoint | null = () => null;
+
   dispatch(command: Command): void {
+    if (command.type === 'activate' && command.near === undefined) {
+      const near = this.locate(command.hotspot);
+      if (near) command = { ...command, near };
+    }
     const { state, events } = apply(this.content, this.current, command);
     this.current = state;
     for (const event of events) {

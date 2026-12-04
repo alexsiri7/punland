@@ -16,6 +16,7 @@ import {
   game,
   hotspot,
   inventoryItem,
+  lighthouse,
   manifest,
   openingSceneModel,
   playerPosition,
@@ -25,6 +26,7 @@ import {
   continueGame,
   serveBundle,
   startOutsidePub,
+  stubDialogue,
   SUPPORTED_SCHEMA,
   toHighStreet,
   toMusicShop,
@@ -502,4 +504,59 @@ test('Going into the kitchen', async ({ page }) => {
   }
   await clickHotspot(page, /back to the bar/i);
   await expect(game(page)).toHaveAttribute('data-scene', 'pub');
+/** The Lighthouse with its keeper walking rounds of the jetty, from where he stands to its far left. */
+function keeperOnRounds(): Bundle {
+  return lighthouse((json) => {
+    const keeper = json['content/rooms/jetty.json'].hotspots.find((h: { id: string }) => h.id === 'keeper');
+    keeper.target.patrol = { path: [{ x: -1.6, z: -1.3 }], pauseMs: 400 };
+  });
+}
+
+test('Walking the rounds', async ({ page }) => {
+  // Requirement: Characters walk their rounds. A character whose placement has a patrol SHALL
+  // walk from where it stands through each of its points and back, again and again, playing its
+  // walk, and idle at each point.
+  test.slow();
+  await serveBundle(page, 'lighthouse', keeperOnRounds());
+  await page.goto(bundleUrl('lighthouse'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+  await expect.poll(() => hotspot(page, /keeper/i).boundingBox()).not.toBeNull();
+  const start = await drawnAt(page, /keeper/i);
+  await expect.poll(async () => start.x - (await drawnAt(page, /keeper/i)).x, { timeout: 20_000 }).toBeGreaterThan(80);
+});
+
+test('Stopping to talk', async ({ page }) => {
+  // Requirement: Characters walk their rounds. When the player points at or goes to a character
+  // on its rounds, it SHALL stop where it is and turn to the player, the player walks up beside
+  // it, and it stays while they talk; afterwards it walks on from there.
+  test.slow();
+  await serveBundle(page, 'lighthouse', keeperOnRounds());
+  await stubDialogue(page, () => ({ line: 'Mind the tide.', options: [], goal_reached: false, ended: false }));
+  await page.goto(bundleUrl('lighthouse'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+  await expect.poll(() => hotspot(page, /keeper/i).boundingBox()).not.toBeNull();
+  const start = await drawnAt(page, /keeper/i);
+  await expect.poll(async () => start.x - (await drawnAt(page, /keeper/i)).x, { timeout: 20_000 }).toBeGreaterThan(150);
+  // Pointed at, he stops where he is.
+  await pointAtHotspot(page, /keeper/i);
+  await page.waitForTimeout(300);
+  const stopped = await drawnAt(page, /keeper/i);
+  await page.waitForTimeout(1500);
+  expect(Math.abs((await drawnAt(page, /keeper/i)).x - stopped.x)).toBeLessThan(4);
+  await clickHotspot(page, /keeper/i);
+  await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15_000 });
+  // The player came up beside him there (the jetty's points are in metres), not to the
+  // hotspot's walk-to point, x 1.93, back where he set off from.
+  const player = await playerPosition(page);
+  expect(player!.x).toBeLessThan(1.5);
+  await page.getByRole('dialog').getByRole('button', { name: 'Leave' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(game(page)).toHaveAttribute('data-close-up', '');
+  await page.mouse.move(5, 5);
+  const after = await drawnAt(page, /keeper/i);
+  await expect
+    .poll(async () => Math.abs((await drawnAt(page, /keeper/i)).x - after.x), { timeout: 20_000 })
+    .toBeGreaterThan(40);
 });

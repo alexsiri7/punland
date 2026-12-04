@@ -7,6 +7,7 @@ import { type DialogueBackend, mountUi } from '../presentation/ui';
 import { animate } from './animation';
 import { frameShots } from './framing';
 import { createMirror } from './mirror';
+import { patrols } from './patrol';
 import type { GameSession } from './session';
 
 /** Two taps on a touch screen within this long and this near (CSS px) are a double tap, which runs. */
@@ -68,6 +69,9 @@ export async function playGame(
   begin: Begin = {},
 ): Promise<void> {
   const mirror = createMirror(container, session);
+  // Before the animation's subscription: a character on its rounds stops before it is told to talk.
+  const rounds = patrols(session, renderer);
+  session.locate = (hotspot) => rounds.where(hotspot);
   const animation = animate(session, (who, clip) => {
     renderer.play(who, clip);
     if (who === 'player') mirror.playerAnimation(clip);
@@ -118,6 +122,7 @@ export async function playGame(
     const showing = ++latest;
     await renderer.show(sceneView(session, beforeBegin, begin));
     if (showing !== latest) return;
+    rounds.shown();
     ui.shown();
     mirror.shown();
   };
@@ -202,14 +207,20 @@ export async function playGame(
     if (event.pointerType === 'touch') return;
     const picked = talking() ? ({ kind: 'none' } as const) : pick(event);
     ui.pointed(picked.kind === 'hotspot' ? picked.hotspot : null);
+    // A character on its rounds stops under the pointer, to be clicked.
+    rounds.hovered(picked.kind === 'hotspot' ? picked.hotspot : null);
     canvas.style.cursor = picked.kind === 'hotspot' ? 'pointer' : '';
   });
   canvas.addEventListener('pointerleave', (event) => {
-    if (event.pointerType !== 'touch') ui.pointed(null);
+    if (event.pointerType !== 'touch') {
+      ui.pointed(null);
+      rounds.hovered(null);
+    }
   });
   renderer.frame((dtMs) => {
     // While a phone held upright is asked to be turned sideways, the game waits.
     if ((session.state.walk || session.state.cue) && !ui.paused()) session.dispatch({ type: 'tick', dtMs });
+    if (!ui.paused()) rounds.frame(dtMs);
     shots.frame();
     mirror.cue(session.state.cue !== null);
     // While a cutscene holds the player's input, the pointer is an hourglass over the whole game.

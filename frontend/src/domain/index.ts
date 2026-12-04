@@ -24,6 +24,9 @@ export {
   type ItemUse,
   type ModelId,
   type ObjectId,
+  type Patrol,
+  PATROL_CLIPS,
+  type PatrolClip,
   type PlacedGoal,
   type Prop,
   type Reaction,
@@ -56,6 +59,7 @@ export {
 export type { InventoryState } from './inventory';
 export type { JourneyState, Place } from './journey';
 export { type WalkSpace, walkSpace } from './walkspace';
+export { PATROL_PACE, PATROL_PAUSE_MS, type Patroller, patroller, type PatrolStep, patrolStep } from './patrol';
 export { fromSave, isSaveFor, isSaveGame, type SaveGame, type SavedPoint, toSave, type UnstampedSave } from './save';
 export {
   candidateSpots,

@@ -61,7 +61,8 @@ frontend/
   src/domain/           pure model: floor geometry (FloorPoint in a room's FloorUnits, metres or scene pixels, #233; walking round a floor's dents), content types (content.ts),
                         GameState and newGame (state.ts), Command and GameEvent (commands.ts), SaveGame with toSave/fromSave
                         (save.ts), inventory/journey save state, DialogueTurn (dialogue.ts), a song from the dream (song.ts: what the
-                        player came across, a `compose`'s candidates and their hotspots, the fallback song); index.ts exports it all
+                        player came across, a `compose`'s candidates and their hotspots, the fallback song), patrol.ts (a character's rounds of a room: its legs round the floor's dents, and
+                        where it is on them); index.ts exports it all
   src/rules/            pure rules: apply(content, state, command) -> {state, events}, running interactions; isPresent;
                         a room in metres is walked in domain/walkspace.ts (the rooms' camera's scene pixels, #233)
   src/content/          content data: rooms/<room>.json, items.json, worlds.json, characters.json (with each
@@ -117,6 +118,8 @@ frontend/
                         collaborators-only page; the offer to import the game from before sign-in),
                         animation.ts (animate: session events -> the clip each character plays, for renderer.play and the mirror),
                         session.ts (GameSession: the state, dispatch/subscribe, autosave on `saved`),
+                        patrol.ts (patrols: walks the room's characters round their `patrol` in the renderer, and stops
+                        each one the player points at, goes to or talks with, turned to the player),
                         mirror.ts (data-scene/-world/-player/-hover/-say/-act/-player-animation/-cue on #game)
   scripts/make-placeholders.mjs  writes the placeholder models in public/models/, the room shells laid out in the
                         scene pixels of their reference art, docs/design/rooms/<room>.svg (tests/unit/placeholders.test.ts
