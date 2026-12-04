@@ -103,6 +103,11 @@ A character MAY be told the player's objective and MAY have triggers: each an id
 - WHEN the player shows her the broken guitar
 - THEN she says it is broken and to come back with a properly fixed one, and the goal "Fix the guitar" appears
 
+#### Scenario: The cop marks the map once it is handed to him
+- GIVEN the cat has taken a free map, not marked yet, and asked the beetroot cop the way
+- WHEN the cop has asked for the map, never giving the way in words, and the cat hands it over in the conversation
+- THEN the cop marks The Three Crows on it, setting off his trigger, and the way out opens the map
+
 ### Requirement: The game checks a trigger
 The game SHALL run a trigger only if it is the character's being talked to, its conditions hold and it has not fired before in the game, and SHALL never trust the model beyond that.
 
@@ -118,11 +123,6 @@ Using a trigger's item on its character SHALL set the trigger off too, the chara
 - GIVEN the AI is unavailable
 - WHEN the player uses the broken guitar on Sheryl Caw
 - THEN she says it is broken, and the goal "Fix the guitar" appears
-
-#### Scenario: The cop marks the map once it is handed to him
-- GIVEN the cat has taken a free map, not marked yet
-- WHEN he asks the beetroot cop the way, the cop asks for the map, never giving the way in words
-- AND only once the cat hands it over in the conversation does the cop mark The Three Crows on it, and the way out opens the map
 
 #### Scenario: The cop without the AI
 - GIVEN the AI is unavailable and the cat carries an unmarked map
