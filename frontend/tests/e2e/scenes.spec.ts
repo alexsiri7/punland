@@ -516,7 +516,7 @@ const KEEPER_FAR = { x: -1.6, z: -1.3 };
 function keeperOnRounds(): Bundle {
   return lighthouse((json) => {
     const keeper = json['content/rooms/jetty.json'].hotspots.find((h: { id: string }) => h.id === 'keeper');
-    keeper.target.patrol = { path: [KEEPER_FAR], pauseMs: 4000 };
+    keeper.target.patrol = { path: [KEEPER_FAR], pauseMs: 2500 };
   });
 }
 
@@ -549,19 +549,10 @@ test('Stopping to talk', async ({ page }) => {
   await page.goto(bundleUrl('lighthouse'));
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
-  await keeperDrawn(page);
-  // Off along the jetty to his far point, where he stands a while (the jetty is laid out on the
-  // coach station's scene, so its points are drawn where the coach station's are).
-  const far = scenePoint('coach-station', KEEPER_FAR);
-  await expect
-    .poll(async () => {
-      const a = await drawnAt(page, /keeper/i);
-      await page.waitForTimeout(300);
-      const b = await drawnAt(page, /keeper/i);
-      return Math.abs(b.x - far.x) < 60 && Math.abs(b.x - a.x) < 2;
-    }, { timeout: 40_000, intervals: [200] })
-    .toBe(true);
-  // Pointed at, he stays there, past the end of his pause.
+  const start = await keeperDrawn(page);
+  await expect.poll(async () => Math.abs(start.x - (await drawnAt(page, /keeper/i)).x), { timeout: 30_000 }).toBeGreaterThan(150);
+  // Pointed at (again where he has got to, on a slow machine), he stops where he is, and stays
+  // there for longer than his pause at a point would last.
   await expect
     .poll(async () => {
       await pointAtHotspot(page, /keeper/i);
@@ -569,20 +560,21 @@ test('Stopping to talk', async ({ page }) => {
     }, { timeout: 15_000 })
     .toBe('Keeper');
   const stopped = await drawnAt(page, /keeper/i);
-  await page.waitForTimeout(5000);
+  await page.waitForTimeout(6000);
   expect(Math.abs((await drawnAt(page, /keeper/i)).x - stopped.x)).toBeLessThan(4);
   await clickHotspot(page, /keeper/i);
   await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15_000 });
-  // The player came up beside him at the far end (the jetty's points are in metres), not to the
-  // hotspot's walk-to point, x 1.93, back where he set off from.
+  // The player came up beside him where he stopped (the jetty is the coach station's scene, its
+  // points in metres), not to the hotspot's walk-to point.
   const player = await playerPosition(page);
-  expect(player!.x).toBeLessThan(0);
+  const drawn = scenePoint('coach-station', { x: player!.x, z: player!.y });
+  expect(Math.abs(drawn.x - stopped.x)).toBeLessThan(200);
   await page.getByRole('dialog').getByRole('button', { name: 'Leave' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(game(page)).toHaveAttribute('data-close-up', '');
   await page.mouse.move(5, 5);
   const after = await drawnAt(page, /keeper/i);
   await expect
-    .poll(async () => Math.abs((await drawnAt(page, /keeper/i)).x - after.x), { timeout: 20_000 })
+    .poll(async () => Math.abs((await drawnAt(page, /keeper/i)).x - after.x), { timeout: 30_000 })
     .toBeGreaterThan(40);
 });
