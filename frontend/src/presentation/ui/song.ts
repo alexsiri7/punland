@@ -34,7 +34,9 @@ export function createSongSheet(doc: Document, session: Session, backend: Dialog
     const left = composing.need - composing.picks.length;
     status.textContent = composing.asked
       ? 'Writing the song…'
-      : `Pick ${left} more to sing about${left === composing.need ? '' : ', or one again to drop it'}.`;
+      : left === composing.need
+        ? `Pick ${left} to sing about.`
+        : `Pick ${left} more to sing about, or one again to drop it.`;
     list.replaceChildren(
       ...Array.from({ length: composing.need }, (_, i) => {
         const entry = doc.createElement('li');

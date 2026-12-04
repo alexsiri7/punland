@@ -49,7 +49,7 @@ describe('the song sheet', () => {
       },
     });
     expect(sheet.hidden).toBe(false);
-    expect(sheet.textContent).toContain('Pick 2 more');
+    expect(sheet.textContent).toContain('Pick 2 to sing about');
     game.dispatch({ type: 'activate', hotspot: 'memory:busker' });
     expect([...sheet.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Busker', '…']);
     game.dispatch({ type: 'activate', hotspot: 'memory:bartender' });

@@ -499,7 +499,7 @@ describe('the guitar mended at the music shop', () => {
     // Without the AI: the hair used on him does it; the guitar used on him asks for the hair too.
     const asked = play(both, [{ type: 'select', item: 'broken-guitar' }, activate('shop-owner')]);
     expect(fired(asked.events)).toEqual([]);
-    expect(asked.events).toContainEqual(expect.objectContaining({ type: 'said', line: expect.stringMatching(/Mayor's hair as well/) }));
+    expect(asked.events).toContainEqual(expect.objectContaining({ type: 'said', line: expect.stringMatching(/Mayor's hair is the string/) }));
     const byHair = play(both, [{ type: 'select', item: 'mane-string' }, activate('shop-owner')]);
     expect(fired(byHair.events)).toEqual(['shop-owner/mended-guitar']);
     expect(byHair.state.inventory.carried).toEqual(['map', 'guitar']);
