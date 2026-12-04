@@ -107,8 +107,7 @@ def test_a_game_from_annie_keeps_its_conversations_apart() -> None:
 
 
 def test_only_the_dev_site_plays_games_from_annie() -> None:
-    # A production session can't name an Annie project and token: the backend would otherwise
-    # relay whatever tokens a player sends to Annie.
+    # A production session doesn't name an Annie project and token: those games are the dev site's.
     annie, clock = Annie(), Clock()
     ref = {"project": "p1", "token": TOKEN}
     prod = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
