@@ -160,6 +160,62 @@
           ]
         }
       ]
+    },
+    {
+      "id": "office-door",
+      "name": "Blue door",
+      "verb": "Try",
+      "target": {
+        "node": "office-door"
+      },
+      "walkTo": {
+        "x": 2.16,
+        "z": -1.05
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "say": "A brass plate: \"The Mayor\". Locked. A mayor doesn't open up for any cat off the coach."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "mayor-lead"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mayors-office",
+      "name": "Mayor's office",
+      "verb": "Go in",
+      "target": {
+        "node": "office-door"
+      },
+      "walkTo": {
+        "x": 2.16,
+        "z": -1.05
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "mayors-office"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "mayor-lead"
+        }
+      ]
     }
   ]
 }

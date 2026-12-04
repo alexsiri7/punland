@@ -1,8 +1,11 @@
 export type { Command, GameEvent } from './commands';
 export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, gameFacts, type Offer } from './dialogue';
+export { type Settled, settled } from './settled';
 export {
   type Act,
   type ActId,
+  ANNOUNCE_BUTTONS,
+  type AnnounceTarget,
   type Brief,
   type Character,
   type CharacterId,
@@ -79,6 +82,8 @@ export {
   type Song,
   songCandidates,
   type SongPick,
+  SONG_NOTE_MAX_CHARS,
+  SONG_NOTES,
   songPicks,
   stronger,
   verses,

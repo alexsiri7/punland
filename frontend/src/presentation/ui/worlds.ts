@@ -25,6 +25,7 @@ export function createWorldSwitcher(
     const button = doc.createElement('button');
     button.type = 'button';
     button.textContent = world.name;
+    button.dataset.world = world.id;
     if (world.id === current) button.setAttribute('aria-current', 'true');
     if (!isUnlocked(world)) {
       button.disabled = true;

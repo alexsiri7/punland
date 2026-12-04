@@ -21,7 +21,7 @@ export async function fetchBytes(url: URL, fetch: Fetch): Promise<Fetched<Uint8A
   const res = await get(url, fetch);
   if (!res.ok) return res;
   try {
-    return { ok: true, value: new Uint8Array(await res.value.arrayBuffer()) };
+    return { ok: true, value: await unzipped(new Uint8Array(await res.value.arrayBuffer())) };
   } catch {
     return { ok: false, error: 'could not be read' };
   }
@@ -34,4 +34,14 @@ async function get(url: URL, fetch: Fetch): Promise<Fetched<Response>> {
   } catch {
     return { ok: false, error: 'could not be loaded' };
   }
+}
+
+/**
+ * The bytes as they were before the site's build gzipped them (vite.config.ts, gzipModels: the
+ * model files): bytes that start with gzip's magic bytes are unzipped, where the browser can.
+ */
+async function unzipped(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b || typeof DecompressionStream === 'undefined') return bytes;
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
 }

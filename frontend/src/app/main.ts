@@ -8,9 +8,8 @@ import { type AnnieLink, connectUrl, PROJECT_KEY, readAnnieGame, readAnnieLink, 
 import { type DraftResult, type DraftStart, readDraft, startState } from './draft';
 import { type Game, builtInGame, dialogueGame, gameFromFiles, loadBundle } from './games';
 import { fullscreenOnFirstTap } from '../presentation/fullscreen';
-import { viewModel } from '../presentation/three3d/model-view';
 import { type Begin, playGame } from './game';
-import { createRenderer } from './renderers';
+import { createRenderer, preloadRenderer } from './renderers';
 import { GameSession } from './session';
 import { signInGate } from './signin';
 import { initTitleScreen, refuseGame } from './title';
@@ -71,6 +70,7 @@ async function offer(game: Game, container: HTMLElement, dialogue: BackendDialog
   if (!player) throw new Error('offered a game before sign-in');
   // This browser's copy is the account's own, so a shared browser never shows one player's game to another.
   const store = savesFor(game.id, new BackendSaveStore(new LocalSaveStore(undefined, accountSaveKey(player.account))));
+  preloadRenderer(window);
   await initTitleScreen(document, {
     store,
     game: game.id,
@@ -179,6 +179,8 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
   const model = new URLSearchParams(location.search).get('model');
   if (model) {
     newGameButton.hidden = true;
+    // Its own chunk, with the engine: the title screen loads no Three.js (renderers.ts).
+    const { viewModel } = await import('../presentation/three3d/model-view');
     return viewModel(container, builtInGame().registry, model);
   }
   // An Annie link's token leaves the address before anything else, sign-in's trip to Google included.

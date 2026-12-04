@@ -1,6 +1,7 @@
 import {
   Box3,
   Color,
+  Light,
   MathUtils,
   Matrix4,
   Mesh,
@@ -10,6 +11,7 @@ import {
   Quaternion,
   Raycaster,
   Scene,
+  SkinnedMesh,
   Vector2,
   Vector3,
 } from 'three';
@@ -243,10 +245,18 @@ export class Room {
     return room;
   }
 
-  /** Frees what the room holds on the GPU of its own (its mirrors' reflections), once it is no longer drawn. */
+  /**
+   * Frees what the room holds on the GPU of its own, once it is no longer drawn: its mirrors'
+   * reflections, its key light's shadow map, and each placed copy's skeleton (its bone texture).
+   * The models' geometry and materials are shared with Models' loaded copies, which keep them.
+   */
   dispose(): void {
     for (const mirror of this.mirrors) mirror.reflection.dispose();
     this.mirrors = [];
+    this.scene.traverse((object) => {
+      if (object instanceof SkinnedMesh) object.skeleton.dispose();
+      else if (object instanceof Light) object.dispose();
+    });
   }
 
   /** Stands the player at a floor point, turned the way they moved to get there. */
@@ -943,7 +953,13 @@ export class Room {
   anchor(who: string, name: 'head' | 'hand_r'): ScenePoint | null {
     const model = who === 'player' ? this.player : this.entities.get(who);
     const node = model?.getObjectByName(`anchor_${name}`);
-    return node ? this.toScene(node.getWorldPosition(new Vector3())) : null;
+    if (node) return this.toScene(node.getWorldPosition(new Vector3()));
+    // A part of the scene that speaks (a crowd): its head is the top middle of what it draws.
+    const part = model ? undefined : this.nodes.get(who);
+    if (name !== 'head' || !part?.visible) return null;
+    const box = new Box3().setFromObject(part);
+    if (box.isEmpty()) return null;
+    return this.toScene(new Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2));
   }
 
   /**

@@ -101,7 +101,7 @@
           ],
           "effects": [
             {
-              "say": "The crowd's waiting downstairs. I'm not running away now."
+              "say": "The crowd's waiting for me. I'm not running away now."
             }
           ]
         },
@@ -132,7 +132,7 @@
     },
     "own-song": {
       "name": "My own song",
-      "noUse": "My song is for the stage."
+      "noUse": "My song is for the Holding Pen's stage, and its crowd."
     },
     "master-song": {
       "name": "The Song Master's song",

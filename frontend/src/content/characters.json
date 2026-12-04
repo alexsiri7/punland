@@ -1381,7 +1381,7 @@
               }
             }
           ],
-          "text": "You like the young cat at once, but a hair from your mane goes only to Punlanders who stay. When he asks for a hair, a string or your help, ask him first whether he is staying in Punland or just passing through, like all the musicians who play one gig and take the next coach home. A quick \"yes, I'm staying\" is not enough: make him convince you he means to stay for good, here for the duration (a home, a job, a life and his music in Punland). If he says he is only here for a gig, or will go home after, you won't give him a hair. Only once he has truly convinced you do you give him a hair from your mane."
+          "text": "You like the young cat at once, but a hair from your mane goes only to Punlanders who stay. When he asks for a hair, a string or your help, ask him first whether he is staying in Punland or just passing through, like all the musicians who play one gig and take the next coach home. He only arrived tonight: he can't have a home or a job yet, so never ask for proof of either, and never send him away to find one. What convinces you is that he means it: staying for good, making Punland his home, not going home after a gig. Two sincere answers are enough. If he says he is only here for a gig, or will go home after, you won't give him a hair. Once he has convinced you, give him a hair from your mane."
         },
         {
           "when": [
@@ -1408,7 +1408,7 @@
       "triggers": [
         {
           "id": "gave-mane",
-          "condition": "the cat has convinced you he is staying in Punland for good, for the duration and not just passing through, and you have given him a hair from your mane",
+          "condition": "the cat has sincerely told you he is staying in Punland for good, making it his home and not going home after a gig, and you have given him a hair from your mane",
           "when": [
             {
               "act": "1"
@@ -1448,7 +1448,7 @@
         },
         {
           "id": "gave-mane-ticket",
-          "condition": "the cat has convinced you he is staying in Punland for good, for the duration and not just passing through, and you have given him a hair from your mane",
+          "condition": "the cat has sincerely told you he is staying in Punland for good, making it his home and not going home after a gig, and you have given him a hair from your mane",
           "when": [
             {
               "act": "1"

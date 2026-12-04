@@ -51,6 +51,25 @@ async function walkTo(page: Page, at: { x: number; y: number }): Promise<void> {
   // Moving first (a click at the floor's edge it already stands at leaves it where it is), then idle.
   await expect.poll(() => game(page).getAttribute('data-player'), { timeout: 5_000 }).not.toBe(from).catch(() => {});
   await expect(game(page)).toHaveAttribute('data-player-animation', 'idle', { timeout: 30_000 });
+  // The view eases after the cat a moment longer than he walks: the next click lands on the floor
+  // where the view has come to rest, not where it was a frame ago.
+  let last = await viewAt(page);
+  await expect
+    .poll(async () => {
+      await page.waitForTimeout(250);
+      const now = await viewAt(page);
+      const moved = Math.abs(now - last);
+      last = now;
+      return moved;
+    }, { timeout: 15_000, intervals: [0], message: 'the view comes to rest' })
+    .toBeLessThan(1);
+}
+
+/** Where the room's hotspot buttons are across the page, together: they move with the view. */
+function viewAt(page: Page): Promise<number> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('#game button[data-hotspot]')].reduce((sum, b) => sum + b.getBoundingClientRect().x, 0),
+  );
 }
 
 test('Walking along a room bigger than the view', async ({ page }) => {
