@@ -455,7 +455,7 @@
     {
       "id": "sheryl-caw",
       "name": "Sheryl Caw",
-      "model": "character/crow",
+      "model": "character/sheryl-caw",
       "playerObjective": "get a slot to play on your stage at The Three Crows",
       "briefs": [
         {
@@ -647,7 +647,7 @@
     {
       "id": "second-crow",
       "name": "Edgar Allan Caw",
-      "model": "character/crow",
+      "model": "character/edgar-caw",
       "playerObjective": "get a slot to play on your stage at The Three Crows",
       "briefs": [
         {
@@ -904,7 +904,7 @@
     {
       "id": "third-crow",
       "name": "Russell Caw",
-      "model": "character/crow",
+      "model": "character/russell-caw",
       "playerObjective": "get a slot to play on your stage at The Three Crows",
       "briefs": [
         {

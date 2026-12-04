@@ -147,7 +147,7 @@ def test_the_beetroot_cop_with_the_ai_unavailable() -> None:
 def test_the_bartender_with_the_ai_unavailable() -> None:
     # Requirement: Leaving and failure. With the AI unavailable the bartender is too busy.
     assert turn(dialogue_client(UnreachableModel()), "bartender")["line"] == (
-        "The bartender raises a wing: busy night, kid. Show me what you've got, or come back later."
+        "The bartender flicks her tail: busy night, kid. Show me what you've got, or come back later."
     )
 
 
