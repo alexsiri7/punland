@@ -505,6 +505,8 @@ test('Going into the kitchen', async ({ page }) => {
   }
   await clickHotspot(page, /back to the bar/i);
   await expect(game(page)).toHaveAttribute('data-scene', 'pub');
+});
+
 /** The Lighthouse with its keeper walking rounds of the jetty, from where he stands to its far left. */
 const KEEPER_FAR = { x: -1.6, z: -1.3 };
 function keeperOnRounds(): Bundle {
