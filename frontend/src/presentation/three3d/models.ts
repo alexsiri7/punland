@@ -64,7 +64,7 @@ function toonScene(gltf: GLTF): Object3D {
 }
 
 /** How many copies of one part a model needs before they are drawn as one InstancedMesh. */
-export const INSTANCED_FROM = 4;
+export const INSTANCED_FROM = 2;
 
 /**
  * Draws a model's repeated parts each in one draw: the meshes of linked duplicates (one glTF mesh
