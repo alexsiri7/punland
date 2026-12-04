@@ -285,7 +285,9 @@ test('A working guitar', async ({ page }) => {
 test('A song of his own', async ({ page }) => {
   // Requirement: Act 1: the first show. The Song Master teaches the cat his song and gives him
   // a copy; playing it to Edgar Allan Caw as the cat's own wins the second crow's goal.
-  test.setTimeout(240_000);
+  // The longest walk in the suite (High Street, music shop, flat, the dream, the map, the pub): about
+  // 3 minutes on CI's software WebGL, too close to 4 to hold.
+  test.setTimeout(360_000);
   // Every room shown, recorded in the page as it changes: the lesson's cutscene passes through
   // the dream without waiting for the test.
   await page.addInitScript(() => {

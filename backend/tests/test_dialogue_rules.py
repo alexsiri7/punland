@@ -232,6 +232,7 @@ def test_limit_spans_characters() -> None:
         "options": [{"text": SCRIPTED_REPLY, "reaches_goal": True}],
         "goal_reached": False,
         "ended": False,
+        "reason": "turns",
     }
     assert len(model.calls) == 2
 

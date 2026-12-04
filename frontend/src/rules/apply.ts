@@ -37,6 +37,7 @@ import {
   type Speaker,
   speechMs,
   stronger,
+  type Offer,
   type Trigger,
   verses,
   type World,
@@ -218,6 +219,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const trigger = triggerOf(content, state, command.character, command.trigger);
       return trigger ? fire(content, state, command.character, trigger, false, events) : state;
     }
+    case 'offer':
+      return offer(content, state, command, events);
     case 'leave':
       return endTalk(state);
     case 'songComposed':
@@ -329,6 +332,65 @@ function interact(
   }
   if (item !== null) events.push({ type: 'used', item, hotspot: hotspot.id });
   return runEffects(content, state, exchange(interaction.effects), hotspot, events);
+}
+
+/**
+ * What the player can still do with `character` when the AI can't answer (dialogue spec, "Never
+ * silent while a character holds what you need"), the same as without a conversation: show it each
+ * carried item it reacts to now with more than words (a present hotspot of it with a `use` of the
+ * item whose conditions hold and that does more than `say`, or a trigger of its that may fire with the item as its `useItem`), and ask for the item a
+ * trigger of its gives, when that trigger has no `useItem` and may fire now.
+ */
+export function offers(content: Content, state: GameState, character: string): Offer[] {
+  const hotspots = roomOf(content, state.room).hotspots.filter(
+    (h) => 'entity' in h.target && h.target.entity === character && isPresent(content, state, h),
+  );
+  const triggers = (Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined) ?? [];
+  const nameOf = (item: string) => (Object.hasOwn(content.items, item) ? content.items[item]!.name : item);
+  // Showing an item is using it on the character's hotspot, so it needs one in the room.
+  const shown: Offer[] = (hotspots.length > 0 ? state.inventory.carried : [])
+    .filter(
+      (item) =>
+        hotspots.some((h) =>
+          h.interactions.some(
+            // Only a use that does more than talk: what moves the story on, not a reminder.
+            (i) => i.verb === 'use' && i.item === item && i.effects.some((e) => !('say' in e)) && allHold(content, state, i.when),
+          ),
+        ) ||
+        triggers.some((t) => t.useItem === item && triggerOf(content, state, character, t.id)),
+    )
+    .map((item) => ({ kind: 'show', item, name: nameOf(item) }));
+  const asked: Offer[] = triggers.flatMap((t) => {
+    if (t.useItem !== undefined || !triggerOf(content, state, character, t.id)) return [];
+    const fired = { ...state, fired: [...state.fired, firedKey(character, t.id)] };
+    const reaction = t.onFire.find(({ when }) => allHold(content, fired, when));
+    const given = reaction?.effects.find((e): e is Extract<Effect, { give: string }> => 'give' in e);
+    return given && !state.inventory.carried.includes(given.give)
+      ? [{ kind: 'ask', trigger: t.id, item: given.give, name: nameOf(given.give) } as const]
+      : [];
+  });
+  return [...shown, ...asked];
+}
+
+/**
+ * The player picks one of `offers` in the conversation panel: the conversation ends, and the item
+ * is used on the character, or the trigger fires with its line said, as without a conversation.
+ */
+function offer(content: Content, state: GameState, command: Extract<Command, { type: 'offer' }>, events: GameEvent[]): GameState {
+  if (state.talking !== command.character) return state;
+  const picked = offers(content, state, command.character).find((o) =>
+    o.kind === 'show' ? o.item === command.item : o.trigger === command.trigger,
+  );
+  if (!picked) return state;
+  const after = endTalk(state);
+  if (picked.kind === 'ask') {
+    const trigger = triggerOf(content, after, command.character, picked.trigger);
+    return trigger ? fire(content, after, command.character, trigger, true, events) : after;
+  }
+  const hotspot = roomOf(content, state.room).hotspots.find(
+    (h) => 'entity' in h.target && h.target.entity === command.character && isPresent(content, state, h),
+  );
+  return hotspot ? interact(content, after, hotspot, picked.item, events) : after;
 }
 
 /**

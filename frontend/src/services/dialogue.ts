@@ -3,7 +3,7 @@
 // unavailable or the player's turn limit is reached. Keyed by the signed-in account (the session
 // in ./auth.ts) and the game being played; the backend reads every game's character sheets itself, so none is ever sent.
 
-import type { DialogueTurn, GameFacts, SongPick } from '../domain';
+import { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, type SongPick } from '../domain';
 import { apiBase } from './api';
 import { authHeaders } from './auth';
 
@@ -34,8 +34,14 @@ function isDialogueTurn(value: unknown): value is DialogueTurn {
     value.options.every(isOption) &&
     typeof value.goal_reached === 'boolean' &&
     typeof value.ended === 'boolean' &&
-    (value.fired === undefined || value.fired === null || typeof value.fired === 'string')
+    (value.fired === undefined || value.fired === null || typeof value.fired === 'string') &&
+    (value.reason === undefined || value.reason === null || (FALLBACK_REASONS as readonly unknown[]).includes(value.reason))
   );
+}
+
+/** A turn for when the backend gave none: no line (the panel says one), ended, and why. */
+function noTurn(reason: FallbackReason): DialogueTurn {
+  return { line: '', options: [], goal_reached: false, ended: true, reason };
 }
 
 export class BackendDialogue {
@@ -53,9 +59,10 @@ export class BackendDialogue {
 
   /**
    * The character's answer to `reply`, or its opening line when `reply` is null, to a cat carrying
-   * `carrying`. Null when the backend can't be reached, refuses, or answers with something else.
+   * `carrying`. When the backend can't be reached, refuses, or answers with something else, an
+   * ended turn with no line and the reason: `busy` (429), `signedOut` (401) or `offline`.
    */
-  async turn(character: string, reply: string | null, carrying: readonly string[], facts?: GameFacts): Promise<DialogueTurn | null> {
+  async turn(character: string, reply: string | null, carrying: readonly string[], facts?: GameFacts): Promise<DialogueTurn> {
     try {
       const res = await this.options.fetch(`${this.options.base}/dialogue/turn`, {
         method: 'POST',
@@ -69,11 +76,13 @@ export class BackendDialogue {
           ...(this.options.annie ? { annie: this.options.annie } : {}),
         }),
       });
-      if (!res.ok) return null;
+      if (res.status === 429) return noTurn('busy');
+      if (res.status === 401) return noTurn('signedOut');
+      if (!res.ok) return noTurn('offline');
       const turn: unknown = await res.json();
-      return isDialogueTurn(turn) ? turn : null;
+      return isDialogueTurn(turn) ? turn : noTurn('offline');
     } catch {
-      return null;
+      return noTurn('offline');
     }
   }
 
