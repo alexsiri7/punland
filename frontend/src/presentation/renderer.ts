@@ -89,7 +89,9 @@ export interface Renderer {
   setCloseUp(hotspot: string | null): void;
   /**
    * Turns the character of `hotspot` to face the character of `toward`, when two characters talk,
-   * or the player ("player"), when the player comes to deal with a character on its rounds.
+   * or the player ("player"), when the player comes to deal with a character on its rounds. With
+   * `hotspot` "player", the player turns to face the hotspot `toward` (a character, an object or a
+   * part of the scene), arrived to deal with it.
    */
   face(hotspot: string, toward: 'player' | string): void;
   /**

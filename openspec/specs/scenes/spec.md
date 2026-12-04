@@ -224,6 +224,10 @@ A `move` effect SHALL send a character or object that a hotspot of the current r
 - WHEN a character or object moves
 - THEN it turns to face the way it goes: every model's front is its +Z, the side a character shows the camera standing still
 
+#### Scenario: Facing what he deals with
+- WHEN the player walks up to a hotspot to pick it up, look at it, use something on it, talk to it or go through it, from whichever side
+- THEN once he is there he turns to face it before the pickup, the use, his line or the conversation plays
+
 #### Scenario: Moving what is not placed
 - WHEN a room's content moves the player to a point off its floor, or moves something that is neither "player" nor a hotspot of the room that places a character or object
 - THEN the content check names the file and the field, and the game does not start

@@ -142,6 +142,9 @@ export async function playGame(
     } else if (event.type === 'roomChanged') {
       last = session.state.at;
       void show();
+    } else if (event.type === 'turned') {
+      // Arrived at what he came to deal with, the cat faces it before he picks it up, looks, uses or talks.
+      renderer.face('player', event.hotspot);
     } else if (event.type === 'entityMoved') {
       renderer.moveEntity(event.hotspot, event.from, event.to, event.ms);
     } else if (event.type === 'hotspotShown' || event.type === 'hotspotHidden') {
