@@ -270,6 +270,35 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
     });
   }
 
+  // Progress spec, "The first show": "All three crows agree" is one moment, whichever crow says
+  // the last yes and however it is said. It plays once, the first show is added, and the cat goes
+  // down to the Holding Pen (whose cutscene takes him on to the bathroom).
+  describe('all three crows agree, however the last yes lands', () => {
+    const AGREE = 'All three crows agree. My first show, at The Three Crows!';
+    const lastYes: Record<string, { first: string[]; last: Command[] }> = {
+      'Sheryl Caw, shown the guitar': { first: ['edgar', 'russell'], last: yes.sheryl! },
+      'Edgar Allan Caw, given the song': { first: ['sheryl', 'russell'], last: yes.edgar! },
+      'Russell Caw, shown the guitar': { first: ['sheryl', 'edgar'], last: yes.russell! },
+      'the bartender, shown the guitar': { first: ['sheryl', 'edgar'], last: yes['russell by the bartender']! },
+    };
+    for (const [how, { first, last }] of Object.entries(lastYes)) {
+      it(`by ${how}`, () => {
+        const before = play(start, first.flatMap((crow) => yes[crow]!)).state;
+        expect(before.goals).not.toContain('play-crows');
+        const { state, events } = play(before, last);
+        const said = events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+        expect(said.filter((line) => line === AGREE)).toHaveLength(1);
+        expect(events).toContainEqual({ type: 'goalAdded', goal: 'first-show' });
+        expect(state.goals).toContain('play-crows');
+        const rooms = events.flatMap((e) => (e.type === 'roomChanged' ? [e.room] : []));
+        expect(rooms.slice(0, 2)).toEqual(['holding-pen', 'bathroom']);
+        // The agreement is said before the cat leaves the pub.
+        const agreed = events.findIndex((e) => e.type === 'said' && e.line === AGREE);
+        expect(agreed).toBeLessThan(events.findIndex((e) => e.type === 'roomChanged'));
+      });
+    }
+  });
+
   it("won't go down the steps to the Holding Pen before all three crows agree", () => {
     const outside = { ...start, room: 'opening', at: { ...content.rooms.opening!.start } };
     const refused = play(outside, [activate('stairs')]);
