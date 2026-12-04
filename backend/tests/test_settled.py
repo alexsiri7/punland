@@ -283,9 +283,10 @@ CASES = [
         facts(
             act="4-band",
             carrying=["guitar"],
-            flags=AFTER_SHOW,
-            fired=["bartender/full-set", "bartender/festival-word"],
+            flags={**AFTER_SHOW, "milk-served": True, "drank-milk": True},
+            fired=["bartender/full-set", "bartender/festival-word", "bartender/serve-milk"],
             spent=[
+                "bartender/serve-milk",
                 "bartender/shop-tip",
                 "bartender/mayor-tip",
                 "bartender/mayor-tip-ticket",
