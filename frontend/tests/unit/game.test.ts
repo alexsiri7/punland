@@ -62,7 +62,7 @@ describe('the game, drawn by a renderer', () => {
     const faced = renderer.calls.findIndex((c) => c.method === 'face' && c.hotspot === 'player' && c.toward === 'flyer');
     expect(faced).toBeGreaterThan(-1);
     // After the last step of the walk, which turns him the way he walked.
-    const lastStep = renderer.calls.findLastIndex((c) => c.method === 'setPlayer');
+    const lastStep = renderer.calls.map((c) => c.method).lastIndexOf('setPlayer');
     expect(faced).toBeGreaterThan(lastStep);
   });
 
