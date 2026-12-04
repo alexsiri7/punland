@@ -1,4 +1,4 @@
-import { BasicShadowMap, Color, WebGLRenderer } from 'three';
+import { BasicShadowMap, Color, Matrix4, WebGLRenderer } from 'three';
 import type { Registry } from '../../assets/registry';
 import type { Expression, FloorPoint, ModelId, Rect } from '../../domain';
 import { holds, PHONE_LANDSCAPE } from '../layout';
@@ -16,6 +16,21 @@ export const TARGET = 44;
  * with the toon materials and the shadow map on a phone GPU.
  */
 const MAX_PIXEL_RATIO = 2;
+/**
+ * The shortest time between two drawn frames while something moves: 60 a second, so a 120 Hz
+ * phone screen doesn't draw the room twice as often for nothing.
+ */
+const MOTION_MS = 1000 / 60;
+/**
+ * The time between drawn frames while the room is calm: nothing is walked, moved, turned or
+ * changed and the view stands still, so only the characters' idle breathing moves. Half the
+ * drawing, and the battery it costs, while the player reads or thinks.
+ */
+const CALM_MS = 1000 / 30;
+/** How long after a change the room is drawn at the full rate before it counts as calm. */
+const SETTLE_MS = 500;
+/** How much earlier than its time a frame may be drawn: the display's ticks jitter a little. */
+const SLACK_MS = 2;
 
 /**
  * The 3D renderer (docs/ARCHITECTURE.md, sections 5 and 7): each view is a Room of glb models
@@ -47,6 +62,12 @@ export class Three3dRenderer implements Renderer {
   private sceneHeight = 0;
   private readonly resized = new Set<() => void>();
   private readonly frames = new Set<(dtMs: number) => void>();
+  /** Until when the room counts as changing, on the animation loop's clock (performance.now). */
+  private changing = 0;
+  /** When the room was last drawn; -Infinity: draw it on the next frame. */
+  private drawnAt = -Infinity;
+  /** The view's matrices when it was last drawn, to tell a moving camera from a still one. */
+  private readonly lastView = { world: new Matrix4(), projection: new Matrix4() };
   /** Hover and click hit what is drawn: the hotspot buttons are for the keyboard and screen readers. */
   readonly picksHotspots = true;
 
@@ -99,7 +120,8 @@ export class Three3dRenderer implements Renderer {
       // The room's trips first: a cue the frame ends finds the move it waited for over.
       this.room?.animate(dtMs);
       for (const callback of this.frames) callback(dtMs);
-      this.draw();
+      // The game runs every frame; the room is drawn only as often as it needs to be.
+      if (this.due(time)) this.draw();
     });
     return Promise.resolve();
   }
@@ -111,48 +133,60 @@ export class Three3dRenderer implements Renderer {
     this.carries = view.player.carries ?? null;
     this.room?.dispose();
     this.room = null;
+    this.changed();
     const room = await Room.build(view, this.models);
-    if (view !== this.view) return;
+    // Another view was asked for while this one loaded: it is never drawn.
+    if (view !== this.view) return room.dispose();
     room.placePlayer(this.at);
     // What the player carries now: it may have changed while the room was loading.
     if (this.carries) room.setCarried(this.carries);
     room.play('player', this.playerClip);
     room.setCloseUp(this.closeUp);
     this.room = room;
+    this.changed();
+    this.drawnAt = -Infinity;
   }
 
   setPlayer(at: FloorPoint): void {
     this.at = at;
+    this.changed();
     this.room?.placePlayer(at);
   }
 
   setVisible(hotspot: string, visible: boolean): void {
+    this.changed();
     this.room?.setVisible(hotspot, visible);
   }
 
   moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number): void {
+    this.changed(ms);
     this.room?.moveEntity(hotspot, from, to, ms);
   }
 
   play(who: string, clip: AnimationName): void {
     if (who === 'player') this.playerClip = clip;
+    this.changed();
     this.room?.play(who, clip);
   }
 
   face(hotspot: string, toward: string): void {
+    this.changed();
     this.room?.face(hotspot, toward);
   }
 
   setCloseUp(hotspot: string | null): void {
     this.closeUp = hotspot;
+    this.changed();
     this.room?.setCloseUp(hotspot);
   }
 
   setZoom(hotspot: string | null, dolly?: number): void {
+    this.changed();
     this.room?.setZoom(hotspot, dolly);
   }
 
   setExpression(who: string, expression: Expression): void {
+    this.changed();
     this.room?.setExpression(who, expression);
   }
 
@@ -160,17 +194,20 @@ export class Three3dRenderer implements Renderer {
     const room = this.room;
     if (!room) return;
     if (model === null) {
+      this.changed();
       room.hold(who, null, null);
       return;
     }
     void this.models.instance(model).then((object) => {
       // A room drawn since puts it away.
       if (this.room === room) room.hold(who, object, model);
+      this.changed();
     });
   }
 
   setCarried(items: readonly string[]): void {
     this.carries = items;
+    this.changed();
     this.room?.setCarried(items);
   }
 
@@ -237,6 +274,8 @@ export class Three3dRenderer implements Renderer {
     const width = Math.floor(SCENE_WIDTH * scale);
     const height = phone ? Math.min(Math.floor(HEIGHT * scale), clientHeight) : Math.floor(HEIGHT * scale);
     gl.setSize(width, height);
+    // Resizing clears the canvas: it is drawn again on the next frame.
+    this.drawnAt = -Infinity;
     this.size = { width, height };
     this.sceneHeight = phone ? SCENE_HEIGHT * scale : (height * SCENE_HEIGHT) / HEIGHT;
     const canvas = gl.domElement;
@@ -247,6 +286,32 @@ export class Three3dRenderer implements Renderer {
     this.grain.style.top = `${canvas.offsetTop}px`;
     this.grain.style.width = `${width}px`;
     this.grain.style.height = `${SCENE_HEIGHT * scale}px`;
+  }
+
+  /** The room is changing for the next SETTLE_MS, or for the next `ms` and then SETTLE_MS. */
+  private changed(ms = 0): void {
+    this.changing = Math.max(this.changing, performance.now() + Math.max(ms, 0) + SETTLE_MS);
+  }
+
+  /**
+   * Whether to draw the frame at `time`: at most every MOTION_MS, and every CALM_MS once the room
+   * is calm. The view moving (a following camera, a close-up's drift, a song's orbit) is a change.
+   */
+  private due(time: number): boolean {
+    const view = this.room?.view;
+    if (view) {
+      view.updateMatrixWorld();
+      const { world, projection } = this.lastView;
+      if (!world.equals(view.matrixWorld) || !projection.equals(view.projectionMatrix)) {
+        world.copy(view.matrixWorld);
+        projection.copy(view.projectionMatrix);
+        this.changing = Math.max(this.changing, time + SETTLE_MS);
+      }
+    }
+    const gap = time < this.changing ? MOTION_MS : CALM_MS;
+    if (time - this.drawnAt < gap - SLACK_MS) return false;
+    this.drawnAt = time;
+    return true;
   }
 
   /** Clears the canvas to the UI bar's ground and draws the room in the scene above it, on its sky. */

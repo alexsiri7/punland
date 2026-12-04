@@ -1,6 +1,7 @@
 import {
   Box3,
   Color,
+  Light,
   MathUtils,
   Matrix4,
   Mesh,
@@ -10,6 +11,7 @@ import {
   Quaternion,
   Raycaster,
   Scene,
+  SkinnedMesh,
   Vector2,
   Vector3,
 } from 'three';
@@ -231,10 +233,18 @@ export class Room {
     return room;
   }
 
-  /** Frees what the room holds on the GPU of its own (its mirrors' reflections), once it is no longer drawn. */
+  /**
+   * Frees what the room holds on the GPU of its own, once it is no longer drawn: its mirrors'
+   * reflections, its key light's shadow map, and each placed copy's skeleton (its bone texture).
+   * The models' geometry and materials are shared with Models' loaded copies, which keep them.
+   */
   dispose(): void {
     for (const mirror of this.mirrors) mirror.reflection.dispose();
     this.mirrors = [];
+    this.scene.traverse((object) => {
+      if (object instanceof SkinnedMesh) object.skeleton.dispose();
+      else if (object instanceof Light) object.dispose();
+    });
   }
 
   /** Stands the player at a floor point, turned the way they moved to get there. */
