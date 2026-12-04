@@ -274,6 +274,13 @@ A `hold` effect SHALL have the player, or the character `by` that a hotspot of t
 - WHEN a room's content holds an object the game lacks, has a character the game lacks hold one, or has a `putAway` that is not true
 - THEN the content check names the file and the field, and the game does not start
 
+### Requirement: What the player carries on them
+Of the player's `carried_<name>` nodes, only those for an item `<name>` the player carries SHALL be drawn, and not while it is held: in every room, whatever they held and put away.
+
+#### Scenario: The mended guitar on his back
+- WHEN the cat mends his broken guitar, holds it on the stage and puts it away
+- THEN the guitar on his back is the mended one from then on, not the broken one, there and in every room after
+
 ### Requirement: Raised floors
 A scene MAY have raised floors over its `floor`: `floor_<name>` nodes, such as a stage and the steps up to it. In a room in metres, the player and each placed entity SHALL stand on the topmost floor under them, and a click on a raised floor SHALL walk to the point it shows.
 

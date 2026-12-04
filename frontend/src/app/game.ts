@@ -40,7 +40,12 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       if (!entity) throw new Error(`entity "${target.entity}" is not in the content`);
       return { hotspot: h.id, model: entity.model, at: placedAt(state, state.room, h.id, target.at), visible };
     }),
-    player: { model: content.protagonist.model, at: state.at, visible: !state.hidden && !(beforeBegin && begin.talk === undefined && hiddenOnBegin(content, state, begin.reaction)) },
+    player: {
+      model: content.protagonist.model,
+      at: state.at,
+      visible: !state.hidden && !(beforeBegin && begin.talk === undefined && hiddenOnBegin(content, state, begin.reaction)),
+      carries: [...state.inventory.carried],
+    },
   };
 }
 
@@ -77,6 +82,10 @@ export async function playGame(
   session.subscribe((event) => {
     if (event.type === 'zoomed') renderer.setZoom(event.hotspot);
     else if (event.type === 'held') renderer.hold(event.who, event.model);
+    // What is on the player's back follows the inventory: mending the guitar puts the mended one there.
+    else if (event.type === 'itemAdded' || event.type === 'itemRemoved' || event.type === 'pickedUp') {
+      renderer.setCarried(session.state.inventory.carried);
+    }
   });
   const left = () => {
     animation.conversationLeft();

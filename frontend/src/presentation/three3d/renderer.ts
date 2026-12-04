@@ -33,6 +33,8 @@ export class Three3dRenderer implements Renderer {
   /** The room of `view`, once it is drawn. */
   private room: Room | null = null;
   private at: FloorPoint = { x: 0, y: 0 };
+  /** The items the player carries, for their `carried_<item>` nodes; null: the view gave none. */
+  private carries: readonly string[] | null = null;
   /** The hotspot of the character the view is in a close-up with, if any. */
   private closeUp: string | null = null;
   /** The player's clip, kept from room to room. */
@@ -104,10 +106,13 @@ export class Three3dRenderer implements Renderer {
     this.engine();
     this.view = view;
     this.at = view.player.at;
+    this.carries = view.player.carries ?? null;
     this.room = null;
     const room = await Room.build(view, this.models);
     if (view !== this.view) return;
     room.placePlayer(this.at);
+    // What the player carries now: it may have changed while the room was loading.
+    if (this.carries) room.setCarried(this.carries);
     room.play('player', this.playerClip);
     room.setCloseUp(this.closeUp);
     this.room = room;
@@ -155,6 +160,11 @@ export class Three3dRenderer implements Renderer {
       // A room drawn since puts it away.
       if (this.room === room) room.hold(who, object, model);
     });
+  }
+
+  setCarried(items: readonly string[]): void {
+    this.carries = items;
+    this.room?.setCarried(items);
   }
 
   /** What is drawn at the point, in a close-up too: a hotspot in the room, else the floor. */

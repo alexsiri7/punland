@@ -22,8 +22,12 @@ export interface SceneView {
   walkable?: readonly FloorPoint[];
   /** The room's hotspots, with the model of the character or object each one places, if it places one. */
   entities: SceneEntity[];
-  /** `visible` false: out of the scene, between a cutscene's `hide` and `show`. */
-  player: { model: ModelId; at: FloorPoint; visible: boolean };
+  /**
+   * `visible` false: out of the scene, between a cutscene's `hide` and `show`. `carries`: the items
+   * the player carries, whose `carried_<item>` nodes (such as the guitar on his back) are drawn on
+   * them; the others are not. Left out, every one is drawn.
+   */
+  player: { model: ModelId; at: FloorPoint; visible: boolean; carries?: readonly string[] };
 }
 
 /**
@@ -91,6 +95,11 @@ export interface Renderer {
    * play (a `hold` effect), or with null puts it away; the room changing puts it away too.
    */
   hold(who: 'player' | string, model: ModelId | null): void;
+  /**
+   * The items the player carries now: of their `carried_<item>` nodes only these are drawn, as
+   * the view's `player.carries`, so mending the guitar puts the mended one on his back.
+   */
+  setCarried(items: readonly string[]): void;
   /** `screen` is in scene pixels. Nothing is picked while no room is drawn; in a
    * close-up, what the close-up draws there, a floor point still as the room's camera sees it. */
   pick(screen: ScenePoint): Pick;

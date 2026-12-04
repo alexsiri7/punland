@@ -17,7 +17,8 @@ export type RendererCall =
   | { method: 'setCloseUp'; hotspot: string | null }
   | { method: 'face'; hotspot: string; toward: string }
   | { method: 'setZoom'; hotspot: string | null }
-  | { method: 'hold'; who: string; model: string | null };
+  | { method: 'hold'; who: string; model: string | null }
+  | { method: 'setCarried'; items: readonly string[] };
 
 /**
  * A renderer for jsdom (docs/ARCHITECTURE.md, section 5): it draws nothing and records what it
@@ -72,6 +73,10 @@ export class FakeRenderer implements Renderer {
 
   hold(who: string, model: string | null): void {
     this.calls.push({ method: 'hold', who, model });
+  }
+
+  setCarried(items: readonly string[]): void {
+    this.calls.push({ method: 'setCarried', items: [...items] });
   }
 
   face(hotspot: string, toward: string): void {

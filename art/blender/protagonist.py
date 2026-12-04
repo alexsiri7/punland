@@ -1561,6 +1561,9 @@ def on_his_back(p: Point) -> Point:
     return (-0.015 - rx, 0.770 + py, -0.104 + pz)
 
 
+#: The Mayor's gold mane (art/blender/mayor.py "mane"), for the string she gave him on the fixed guitar.
+MANE = "#E3C58A"
+
 #: The fixed guitar's whole neck, up to its nut, in the guitar's own frame (the snap was at 0.545).
 NUT_Y = 0.640
 
@@ -1915,11 +1918,16 @@ def main() -> None:
     body = Body(materials)
     build_body(body)
     body.finish("protagonist-body", rig.object)
-    # The guitar on his back is its own mesh, `carried_guitar`: the game hides it while he holds
-    # object/guitar in front of him (docs/ARCHITECTURE.md section 8, "Holding").
+    # The guitar on his back is its own mesh, one for each guitar he may carry: `carried_broken-guitar`
+    # and, mended, `carried_guitar`. The game shows the one for the item he carries and hides it
+    # while he holds object/<name> in front of him (docs/ARCHITECTURE.md section 8, "Holding").
     carried = Body(materials)
     broken_guitar(carried)
-    carried.finish("carried_guitar", rig.object)
+    carried.finish("carried_broken-guitar", rig.object)
+    mended = Body({**materials, "mane": material("mane", MANE)})
+    broken_guitar(mended, whole=True)
+    # Left out of the previews, which show him as he starts, with the broken one.
+    mended.finish("carried_guitar", rig.object).hide_render = True
     anchors(rig, BIPED)
     clips(rig, BIPED)
     export_glb(os.path.abspath(args.out))

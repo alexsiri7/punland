@@ -70,9 +70,15 @@ describe('the game, drawn by a renderer', () => {
           { hotspot: 'sign', node: 'sign', visible: true },
           { hotspot: 'echo', node: 'echo', visible: false },
         ],
-        player: { model: 'character/protagonist', at: { x: 100, y: 550 }, visible: true },
+        player: { model: 'character/protagonist', at: { x: 100, y: 550 }, visible: true, carries: ['guitar'] },
       },
     });
+  });
+
+  it("tells the renderer what the player carries as it changes, for what is on the player's back", async () => {
+    button('Flyer').click();
+    await walk();
+    expect(renderer.calls.filter((c) => c.method === 'setCarried')).toEqual([{ method: 'setCarried', items: ['guitar', 'flyer'] }]);
   });
 
   it('places the hotspot buttons at their bounds and speech at the head', async () => {

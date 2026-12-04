@@ -30,8 +30,8 @@ _spec.loader.exec_module(protagonist)
 
 #: The guitar's own frame: the bottom of its body at y = -0.122, its back at z = 0, 66 mm deep.
 BOTTOM, DEPTH = -0.122, 0.066
-#: The Mayor's gold mane (art/blender/mayor.py "mane"), for the string she gave him.
-COLOURS = {**protagonist.COLOURS, "mane": "#E3C58A"}
+#: The protagonist's colours and the Mayor's gold mane, for the string she gave him.
+COLOURS = {**protagonist.COLOURS, "mane": protagonist.MANE}
 #: How far the neck leans off upright as he plays it, towards his left.
 ROLL = 60.0
 
