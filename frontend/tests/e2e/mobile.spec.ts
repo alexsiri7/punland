@@ -9,6 +9,7 @@ import {
   game,
   hotspot,
   inventoryItem,
+  pointUntilHovered,
   playerPosition,
   seedSave,
   stubDialogue,
@@ -50,6 +51,9 @@ async function tapScene(page: Page, at: { x: number; y: number }): Promise<void>
 /** Taps the room where a hotspot is drawn: its button lets the finger through to the canvas. */
 async function tapHotspot(page: Page, name: RegExp): Promise<void> {
   await expect.poll(() => hotspot(page, name).boundingBox(), `hotspot ${name} is placed`).not.toBeNull();
+  // A character on its rounds stops while pointed at; a finger can't point, so the test's mouse
+  // does, then the finger taps where it stopped (scenes spec, "Characters walk their rounds").
+  await pointUntilHovered(page, name);
   const box = await hotspot(page, name).boundingBox();
   if (!box) throw new Error(`no hotspot ${name}`);
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
