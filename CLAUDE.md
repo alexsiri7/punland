@@ -98,7 +98,7 @@ frontend/
                         session.ts (the Session interface the UI sees)
   src/presentation/ui/  the DOM UI over the canvas: index.ts mountUi(container, session, renderer, on, dialogue), overlay.ts
                         (lines it up with the renderer's canvas), uiBar.ts (label, action line, hint), speech.ts, hotspots.ts,
-                        inventory.ts, worlds.ts, dialogue.ts (the conversation panel), song.ts (the dream's song: the picks, then
+                        inventory.ts (the bag and its panel), callout.ts (an `announce`), remember.ts, worlds.ts, dialogue.ts (the conversation panel), song.ts (the dream's song: the picks, then
                         the AI asked for the song), progress.ts (career stats, the act's goals),
                         turn.ts (the turn-your-phone-sideways prompt over the game on a phone held upright), picture.ts
                         (the picture view: a zoom on a node with pictures opens them full screen, one per line, panning

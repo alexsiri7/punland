@@ -1,6 +1,8 @@
 import {
   type Act,
   type ActId,
+  ANNOUNCE_BUTTONS,
+  type AnnounceTarget,
   type Brief,
   type Character,
   type CharacterId,
@@ -642,6 +644,7 @@ const EFFECTS = kindsOf<Effect>()([
   'zoom',
   'zoomOut',
   'dollyZoom',
+  'announce',
   'expression',
   'hold',
   'putAway',
@@ -744,6 +747,15 @@ function readEffect(effect: Field, known: Known): Effect {
       if (id === 'player') return { zoom: 'player' };
       if (known.hotspot && id && !known.hotspot.has(id)) zoom.problem(`is not a hotspot of this room or "player"`);
       return { zoom: id as HotspotId };
+    }
+    case 'announce': {
+      const text = effect.get('announce').text();
+      const at = effect.get('at');
+      const target = at.text();
+      if (typeof at.value === 'string' && !(ANNOUNCE_BUTTONS as readonly string[]).includes(target) && !known.world.has(target)) {
+        at.problem(`must be ${ANNOUNCE_BUTTONS.map((b) => `"${b}"`).join(', ')} or a world's id`);
+      }
+      return { announce: text, at: target as AnnounceTarget };
     }
     case 'zoomOut': {
       const zoomOut = effect.get('zoomOut');

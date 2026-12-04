@@ -5,6 +5,10 @@ export interface InventoryBar {
   readonly element: HTMLElement;
   /** Closes the panel, if it is open. */
   close(): void;
+  /** The bag glows for a moment; `item`, when given, is marked new in the panel until it next closes. */
+  flash(item?: string): void;
+  /** The bag button, for a call-out. */
+  readonly bag: HTMLElement;
 }
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -99,10 +103,16 @@ export function createInventoryBar(
     bag.setAttribute('aria-expanded', String(open));
     element.classList.toggle('inventory-open', open);
   };
+  /** Items marked new in the panel, until it next closes. */
+  const fresh = new Set<string>();
   function close() {
     if (!isOpen()) return;
     const focused = panel.contains(doc.activeElement);
     show(false);
+    if (fresh.size > 0) {
+      fresh.clear();
+      render();
+    }
     // Hiding the item under the pointer fires no pointerleave: the action line lets it go here.
     on.hover(null);
     if (focused) bag.focus();
@@ -144,6 +154,7 @@ export function createInventoryBar(
         button.type = 'button';
         button.setAttribute('aria-label', itemName(id));
         button.setAttribute('aria-pressed', String(id === selected));
+        if (fresh.has(id)) button.classList.add('inventory-fresh');
         const picture = doc.createElement('img');
         picture.src = `items/${id}.svg`;
         picture.alt = '';
@@ -175,15 +186,20 @@ export function createInventoryBar(
       putAway.setAttribute('aria-label', `Put away ${itemName(selected)}`);
     }
   };
+  /** The bag glows: something new went into it, or something it holds changed. */
+  function flash(item?: string) {
+    bag.classList.remove('inventory-new');
+    void bag.offsetWidth;
+    bag.classList.add('inventory-new');
+    if (item !== undefined && !isOpen()) {
+      fresh.add(item);
+      render();
+    }
+  }
   render();
   session.subscribe((event) => {
     if (event.type === 'roomChanged') close();
-    if (event.type === 'pickedUp' || event.type === 'itemAdded') {
-      // The bag nudges: something new went into it.
-      bag.classList.remove('inventory-new');
-      void bag.offsetWidth;
-      bag.classList.add('inventory-new');
-    }
+    if (event.type === 'pickedUp' || event.type === 'itemAdded') flash(event.item);
     if (
       event.type === 'pickedUp' ||
       event.type === 'itemAdded' ||
@@ -193,7 +209,7 @@ export function createInventoryBar(
       render();
     }
   });
-  return { element, close };
+  return { element, close, flash, bag };
 }
 
 function icon(doc: Document, d: string): SVGSVGElement {

@@ -4,6 +4,8 @@ export { type Settled, settled } from './settled';
 export {
   type Act,
   type ActId,
+  ANNOUNCE_BUTTONS,
+  type AnnounceTarget,
   type Brief,
   type Character,
   type CharacterId,

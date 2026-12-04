@@ -83,6 +83,8 @@ export type GameEvent =
   | { type: 'worldChanged'; world: string }
   /** The world's unlock conditions came to hold: it can be entered now. */
   | { type: 'worldUnlocked'; world: string }
+  /** An `announce`: a short call-out on the button `at` ("bag", "goals" or a world's id). */
+  | { type: 'announced'; text: string; at: string }
   | { type: 'hotspotShown' | 'hotspotHidden'; hotspot: string }
   /** The player leaves the scene or comes back into it (a `hide` or `show` effect). */
   | { type: 'playerShown' | 'playerHidden' }
