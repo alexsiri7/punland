@@ -84,6 +84,16 @@ export interface Goal {
   hidden?: boolean;
   /** Goals of the same act it opens once reached: each is added, as an `addGoal` would. */
   opens?: GoalId[];
+  /**
+   * What reaching the goal does, written once on the goal (progress spec, "What reaching a goal
+   * does"): however it is reached (an interaction, an item, a trigger in a conversation or by its
+   * item, a conversation's goal, a cutscene, or its last child reached), the effects of the first
+   * reaction whose conditions hold run right after the effect that reached it, before the rest of
+   * that effect's list, each line held up while it is said. The reaction is chosen as the goal is
+   * reached, before a next act starts. It may `goTo` or `goBack`, which ends a conversation; no
+   * `pickUp`, `talk` or `compose`.
+   */
+  onReach?: Reaction[];
 }
 
 /** A goal in its act's tree, with the goals above it, top first. */

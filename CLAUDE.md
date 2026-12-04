@@ -60,14 +60,14 @@ frontend/
   index.html            title screen markup (Tune Story, New game, Continue); loads src/app/main.ts
   src/domain/           pure model: floor geometry (FloorPoint in a room's FloorUnits, metres or scene pixels, #233; walking round a floor's dents), content types (content.ts),
                         GameState and newGame (state.ts), Command and GameEvent (commands.ts), SaveGame with toSave/fromSave
-                        (save.ts), inventory/journey save state, DialogueTurn (dialogue.ts), a song from the dream (song.ts: what the
+                        (save.ts), inventory/journey save state, DialogueTurn and the facts a turn sends (dialogue.ts), settled.ts (which characters' triggers are spent or still pending, so a character never asks again for what is done), a song from the dream (song.ts: what the
                         player came across, a `compose`'s candidates and their hotspots, the fallback song), patrol.ts (a character's rounds of a room: its legs round the floor's dents, and
                         where it is on them); index.ts exports it all
   src/rules/            pure rules: apply(content, state, command) -> {state, events}, running interactions; isPresent;
                         a room in metres is walked in domain/walkspace.ts (the rooms' camera's scene pixels, #233)
   src/content/          content data: rooms/<room>.json, items.json, worlds.json, characters.json (with each
                         character's onGoal: what a conversation reaching its goal does), objects.json, stats.json
-                        (career stats), acts.json (acts, their goals and which act comes next), protagonist.ts;
+                        (career stats), acts.json (acts, their goals, what reaching each does (`onReach`) and which act comes next), protagonist.ts;
                         validate.ts checks the files ({file, field, message} problems, branded ids); manifest.ts
                         reads a bundle's manifest.json and its schema version; index.ts loadContent() builds Content or throws
   src/content/rooms/<room>.json  room content: its scene model, floor, start point, hotspots: a target (a placed

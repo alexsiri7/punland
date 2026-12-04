@@ -5,9 +5,15 @@ import { defineConfig, devices } from '@playwright/test';
 // Run `npm run build` first (CI does). PLAYWRIGHT_PORT picks another port, so a local run
 // doesn't reuse a server someone else left on 4173.
 const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 4173);
+// PLAYWRIGHT_LAVAPIPE (CI sets it, with VK_ICD_FILENAMES on Mesa's lavapipe) has Chromium draw
+// WebGL through ANGLE's Vulkan backend on llvmpipe instead of its own SwiftShader: on a hosted
+// runner's four cores that draws frames several times faster, and every test waits on drawn
+// frames. tests/webgl-check.ts fails the run if Chromium fell back to SwiftShader anyway.
+const LAVAPIPE = !!process.env.PLAYWRIGHT_LAVAPIPE;
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  globalSetup: './tests/webgl-check.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   // The opening's cutscenes and the cop's lines take a while to skip through on the way up the
@@ -23,6 +29,7 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    launchOptions: LAVAPIPE ? { args: ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist'] } : {},
   },
   // The phones (scenes spec, "Playing on a phone") run only mobile.spec.ts, in Chromium (CI
   // installs only that browser), each turned sideways and upright by the tests.

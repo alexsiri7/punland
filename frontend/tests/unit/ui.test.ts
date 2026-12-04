@@ -416,6 +416,20 @@ describe('the DOM UI', () => {
     expect([speech.style.left, speech.style.top]).toEqual(['50%', `${(100 * OFF_SCREEN.y) / 800}%`]);
   });
 
+  it("shows a voice that is a part of the scene over that part: the hotspot of the speaker's name on a scene node", () => {
+    // Requirement: a crowd drawn in the scene (the Holding Pen's) speaks from over its heads.
+    const given = editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions[0].effects = [{ say: 'Woo!', by: 'busker' }];
+      room.hotspots.push({ id: 'busker', name: 'The crowd', verb: 'Look at', target: { node: 'sign' }, walkTo: { x: 640, y: 580 }, interactions: [] });
+    });
+    const { game } = mount({ given, anchors: { busker: { x: 960, y: 320 } } });
+    const speech = container.querySelector<HTMLElement>('.speech')!;
+    game.dispatch({ type: 'activate', hotspot: 'sign' });
+    while (game.state.walk || game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+    expect(speech.textContent).toBe('Woo!');
+    expect([speech.style.left, speech.style.top]).toEqual(['75%', '40%']);
+  });
+
   it('shows lines said one after another in turn, each over its speaker, until they are hushed', () => {
     const { game, frame } = mount({
       state: { ...newGame(content), room: 'pub' },

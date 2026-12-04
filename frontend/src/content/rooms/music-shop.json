@@ -116,16 +116,24 @@
               "z": -2.95
             },
             {
-              "x": -1.45,
-              "z": -2.75
-            },
-            {
-              "x": -2.35,
-              "z": -2.75
+              "x": -0.45,
+              "z": -2.5
             },
             {
               "x": -1.45,
-              "z": -2.75
+              "z": -2.42
+            },
+            {
+              "x": -2.3,
+              "z": -2.45
+            },
+            {
+              "x": -1.45,
+              "z": -2.42
+            },
+            {
+              "x": -0.45,
+              "z": -2.5
             },
             {
               "x": 0.05,
@@ -151,7 +159,7 @@
           ],
           "effects": [
             {
-              "say": "He'll want the Mayor's hair as well, for the string."
+              "say": "The Mayor's hair is the string he's missing. I should give him that."
             }
           ]
         },

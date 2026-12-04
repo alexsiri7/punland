@@ -41,6 +41,14 @@ class GameFacts(BaseModel):
     fired: list[Annotated[str, Field(max_length=130)]] = Field(
         default_factory=list, max_length=MANY
     )
+    # What the characters' triggers have settled, as "<character>/<trigger>" (dialogue spec, "What
+    # is settled stays settled"): the spent ones (fired, their goals reached, or their act over),
+    # and those not spent that still reach a goal. None from a game that doesn't say, which leaves
+    # only `fired` to go by.
+    spent: list[Annotated[str, Field(max_length=130)]] | None = Field(default=None, max_length=MANY)
+    pending: list[Annotated[str, Field(max_length=130)]] | None = Field(
+        default=None, max_length=MANY
+    )
     # The story so far in words: shown goals not yet reached, reached ones, what the cat carries.
     story: Story | None = None
 

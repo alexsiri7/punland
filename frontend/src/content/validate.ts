@@ -338,12 +338,16 @@ function readActs(file: Field, known: Known): Act[] {
     const hidden = goal.get('hidden').optional((field) => field.boolean());
     const opens = goal.get('opens').optional((field) => field.list((entry) => entry.id('goal', known.goal)));
     if (opens) actGoals.push({ field: goal.get('opens'), opens });
+    const onReach = goal
+      .get('onReach')
+      .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack'])));
     return {
       id,
       name,
       ...(goals !== undefined && { goals }),
       ...(hidden !== undefined && { hidden }),
       ...(opens !== undefined && { opens }),
+      ...(onReach !== undefined && { onReach }),
     };
   };
   /** Each goal's `opens` in the act being read: they must name goals of that same act. */

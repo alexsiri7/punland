@@ -173,6 +173,8 @@ test("A bundle's characters talk from its sheets", async ({ page }) => {
         world: 'island',
         shown: ['light'],
         fired: [],
+        spent: [],
+        pending: [],
         story: { active: ['Light the lamp'], reached: [], carrying: [] },
       },
     },
