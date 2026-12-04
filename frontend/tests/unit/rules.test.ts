@@ -285,8 +285,9 @@ describe('activate', () => {
     const { state, events } = walkOn(first);
     expect(state.at).toEqual({ x: 420, y: 550 });
     expect(state.saying).toEqual({ line: 'A sign.', by: 'player' });
-    expect(events.slice(-3)).toEqual([
+    expect(events.slice(-4)).toEqual([
       { type: 'arrived' },
+      { type: 'turned', hotspot: 'sign' },
       { type: 'said', line: 'A sign.', by: 'player' },
       { type: 'saved' },
     ]);
@@ -321,6 +322,21 @@ describe('pickup', () => {
       ]),
     );
     expect(apply(content, state, activate('flyer'))).toEqual({ state, events: [] });
+  });
+
+  it('turns the player to face what he picks up once he is there, before he picks it up', () => {
+    const { events } = play(start(), [activate('flyer')]);
+    const types = events.map((e) => e.type);
+    expect(events).toContainEqual({ type: 'turned', hotspot: 'flyer' });
+    expect(types.indexOf('turned')).toBe(types.indexOf('arrived') + 1);
+    expect(types.indexOf('turned')).toBeLessThan(types.indexOf('pickedUp'));
+  });
+
+  it('turns the player to face whatever he deals with: looks, uses and talks too', () => {
+    for (const hotspot of ['sign', 'door']) {
+      expect(play(start(), [activate(hotspot)]).events).toContainEqual({ type: 'turned', hotspot });
+    }
+    expect(play(start(), [{ type: 'walk', to: { x: 420, y: 550 } }]).events.map((e) => e.type)).not.toContain('turned');
   });
 
   it('never brings back an item that was picked up and later removed', () => {
@@ -943,7 +959,8 @@ describe('interactions as data', () => {
     const walked = apply(given, newGame(given), activate('sign'));
     const { state, events } = walkOn(walked, given);
     expect(state.saying).toBeNull();
-    expect(events.at(-1)).toEqual({ type: 'arrived' });
+    // He turns to it, and nothing else.
+    expect(events.slice(-2)).toEqual([{ type: 'arrived' }, { type: 'turned', hotspot: 'sign' }]);
   });
 });
 

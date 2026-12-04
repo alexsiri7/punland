@@ -164,6 +164,7 @@ type Command =
 
 type GameEvent =
   | { type: 'moved'; at: FloorPoint } | { type: 'arrived' }
+  | { type: 'turned'; hotspot: HotspotId }               // arrived at a hotspot to deal with it: the player faces it first
   | { type: 'said'; line: string; by: 'player' | CharacterId } | { type: 'hushed' }
   | { type: 'pickedUp'; item: ItemId; hotspot: HotspotId } | { type: 'itemAdded' | 'itemRemoved'; item: ItemId }
   | { type: 'used'; item: ItemId; hotspot: HotspotId }    // an accepted use, before its effects (B5)
