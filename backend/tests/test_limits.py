@@ -5,6 +5,7 @@ import gc
 import json
 import uuid
 from collections.abc import Iterator
+from datetime import date as dt_date
 from pathlib import Path
 
 import pytest
@@ -344,3 +345,46 @@ def test_another_account_still_has_its_model_calls() -> None:
     assert "reason" not in spent
     assert spent_again["reason"] == "budget"
     assert "reason" not in theirs
+
+
+def test_a_restart_does_not_hand_out_the_days_model_calls_again(tmp_path: Path) -> None:
+    # The budgets are counted in memory; the day's counts for everyone and per account are kept
+    # in the database, so a deploy or a restart picks them up where they were.
+    model = CountingModel()
+    db = f"sqlite:///{tmp_path}/saves.db"
+    body = {"character": "cop", "reply": "Hello?"}
+    me = signed_in("kept-account")
+
+    def app(**more: int) -> TestClient:
+        return TestClient(create_app(make_settings(database_url=db, **more), model=model, rules=[]))
+
+    with app(daily_model_calls=3) as client:
+        first = [
+            client.post("/dialogue/turn", headers=player(), json=body).json() for _ in range(2)
+        ]
+    with app(daily_model_calls=3) as client:
+        again = [
+            client.post("/dialogue/turn", headers=player(), json=body).json() for _ in range(2)
+        ]
+    assert [a.get("reason") for a in first + again] == [None, None, None, "budget"]
+    assert model.calls == 3
+
+    with app(account_model_calls=1) as client:
+        assert "reason" not in client.post("/dialogue/turn", headers=me, json=body).json()
+    with app(account_model_calls=1) as client:
+        assert client.post("/dialogue/turn", headers=me, json=body).json()["reason"] == "budget"
+
+
+def test_only_todays_model_calls_are_kept(tmp_path: Path) -> None:
+    from punland_api import saves, usage
+
+    engine = saves.connect(f"sqlite:///{tmp_path}/saves.db")
+    saves.migrate(engine)
+    yesterday, today = dt_date(2026, 12, 3), dt_date(2026, 12, 4)
+    usage.save(engine, yesterday, {"total": 900})
+    usage.save(engine, today, {"total": 5, "account:a": 2})
+    usage.save(engine, today, {"total": 3})
+    assert usage.load(engine, yesterday) == {}
+    # A smaller count (another container's, during a deploy) never lowers a stored one.
+    assert usage.load(engine, today) == {"total": 5, "account:a": 2}
+    engine.dispose()

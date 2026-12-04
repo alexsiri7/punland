@@ -145,6 +145,21 @@ class DailyCounter:
         self._day: dt.date | None = None
         self._used: OrderedDict[Any, int] = OrderedDict()
 
+    def counts(self) -> tuple[dt.date | None, dict[Any, int]]:
+        """The day counted and each key's uses that day."""
+        return self._day, dict(self._used)
+
+    def restore(self, day: dt.date, counts: dict[Any, int]) -> None:
+        """Takes uses counted elsewhere today (before a restart) on top: the larger count wins."""
+        if day != self._today():
+            return
+        if day != self._day:
+            self._day, self._used = day, OrderedDict()
+        for key, used in counts.items():
+            self._used[key] = max(self._used.pop(key, 0), min(int(used), self._per_day))
+        while len(self._used) > self._max_keys:
+            self._used.popitem(last=False)
+
     def take(self, key: Any = None) -> bool:
         """Synchronous on purpose: check and increment can't interleave on the event loop."""
         day = self._today()
