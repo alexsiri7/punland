@@ -1,31 +1,134 @@
 import type { Session } from '../session';
 
 export interface InventoryBar {
+  /** The bag, the chip of the item held and the panel the bag opens, in one element. */
   readonly element: HTMLElement;
+  /** Closes the panel, if it is open. */
+  close(): void;
 }
 
+const SVG = 'http://www.w3.org/2000/svg';
+/** A satchel with a flap and a strap, and a cross, on a 24 unit grid. */
+const BAG = 'M5 9h14l-1 11H6L5 9zM9 9V7a3 3 0 0 1 6 0v2M5 9l2 4h10l2-4';
+const CROSS = 'M7 7l10 10M17 7L7 17';
+
 /**
- * The inventory slots in the UI bar (STYLE.md, UI), as a list of buttons over the canvas so
- * a player with a keyboard or a screen reader can use them too: the items carried, the selected
- * one marked, again whenever they or the selection change. Clicking an item uses it on its own
- * (selects it, when the story gives it no use of its own), or unselects it, or uses the selected
- * item on it; the item under the pointer or focus goes to `on.hover`, null once none is.
+ * The inventory (inventory spec, "The bag"), as buttons over the canvas so a player with a
+ * keyboard or a screen reader can use it too: a bag button on the UI bar with the number of items
+ * carried, which opens a panel of them over the scene, each with its name, and closes it again,
+ * as do a click or tap outside the panel, its close button and Escape. Clicking an item uses it
+ * on its own (selects it, when the story gives it no use of its own), or unselects it, or uses the
+ * selected item on it, and closes the panel. The item held (selected) shows as a chip by the bag,
+ * with a button that puts it away, while it waits to be used on a hotspot or a character. The
+ * item under the pointer or focus goes to `on.hover`, null once none is.
  */
 export function createInventoryBar(
   doc: Document,
   session: Session,
   on: { hover(id: string | null): void },
 ): InventoryBar {
+  const itemName = (id: string) => session.content.items[id]?.name ?? id;
+  const element = doc.createElement('div');
+  element.className = 'inventory';
+
+  const bag = doc.createElement('button');
+  bag.type = 'button';
+  bag.className = 'inventory-bag';
+  bag.setAttribute('aria-controls', 'inventory-panel');
+  bag.setAttribute('aria-expanded', 'false');
+  const badge = doc.createElement('span');
+  badge.className = 'inventory-count';
+  badge.setAttribute('aria-hidden', 'true');
+  bag.append(icon(doc, BAG), badge);
+
+  const held = doc.createElement('div');
+  held.className = 'inventory-held';
+  held.hidden = true;
+  const heldIcon = doc.createElement('img');
+  heldIcon.alt = '';
+  const heldName = doc.createElement('span');
+  heldName.className = 'inventory-held-name';
+  const putAway = doc.createElement('button');
+  putAway.type = 'button';
+  putAway.className = 'inventory-put-away';
+  putAway.append(icon(doc, CROSS));
+  putAway.addEventListener('click', () => session.dispatch({ type: 'select', item: null }));
+  held.append(heldIcon, heldName, putAway);
+
+  // A click or tap outside the open panel closes it, and goes no further: it neither walks nor activates.
+  const backdrop = doc.createElement('div');
+  backdrop.className = 'inventory-backdrop';
+  backdrop.hidden = true;
+  backdrop.addEventListener('pointerdown', (event) => event.stopPropagation());
+  backdrop.addEventListener('click', (event) => {
+    event.stopPropagation();
+    close();
+  });
+
+  const panel = doc.createElement('div');
+  panel.className = 'inventory-panel';
+  panel.id = 'inventory-panel';
+  panel.hidden = true;
+  const head = doc.createElement('div');
+  head.className = 'inventory-head';
+  const title = doc.createElement('h2');
+  title.className = 'inventory-title';
+  title.textContent = 'Inventory';
+  const shut = doc.createElement('button');
+  shut.type = 'button';
+  shut.className = 'inventory-close';
+  shut.setAttribute('aria-label', 'Close inventory');
+  shut.append(icon(doc, CROSS));
+  shut.addEventListener('click', () => close());
+  head.append(title, shut);
   const list = doc.createElement('ul');
-  list.className = 'inventory';
+  list.className = 'inventory-items';
   list.setAttribute('role', 'list');
   list.setAttribute('aria-label', 'Inventory');
+  const empty = doc.createElement('p');
+  empty.className = 'inventory-empty';
+  empty.textContent = 'Nothing in the bag.';
+  panel.append(head, list, empty);
+
+  element.append(held, bag, backdrop, panel);
+
+  const isOpen = () => !panel.hidden;
+  const show = (open: boolean) => {
+    panel.hidden = !open;
+    backdrop.hidden = !open;
+    bag.setAttribute('aria-expanded', String(open));
+    element.classList.toggle('inventory-open', open);
+  };
+  function close() {
+    if (!isOpen()) return;
+    const focused = panel.contains(doc.activeElement);
+    show(false);
+    // Hiding the item under the pointer fires no pointerleave: the action line lets it go here.
+    on.hover(null);
+    if (focused) bag.focus();
+  }
+  const open = () => {
+    show(true);
+    (list.querySelector('button') ?? shut).focus();
+  };
+  bag.addEventListener('click', () => (isOpen() ? close() : open()));
+  doc.addEventListener(
+    'keydown',
+    (event) => {
+      if (!isOpen() || event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    },
+    true,
+  );
+
   const select = (id: string) => {
     const { selected } = session.state;
     if (selected === null) session.dispatch({ type: 'useItem', item: id });
     else if (selected !== id) session.dispatch({ type: 'combine', item: selected, on: id });
     else session.dispatch({ type: 'select', item: null });
-    on.hover(id);
+    close();
   };
   // Removing a focused or hovered button fires blur/pointerleave: stop listening first.
   let listening = new AbortController();
@@ -34,16 +137,21 @@ export function createInventoryBar(
     listening = new AbortController();
     const { signal } = listening;
     const { selected } = session.state;
+    const { carried } = session.state.inventory;
     list.replaceChildren(
-      ...session.state.inventory.carried.map((id) => {
+      ...carried.map((id) => {
         const button = doc.createElement('button');
         button.type = 'button';
-        button.setAttribute('aria-label', session.content.items[id]?.name ?? id);
+        button.setAttribute('aria-label', itemName(id));
         button.setAttribute('aria-pressed', String(id === selected));
-        const icon = doc.createElement('img');
-        icon.src = `items/${id}.svg`;
-        icon.alt = '';
-        button.append(icon);
+        const picture = doc.createElement('img');
+        picture.src = `items/${id}.svg`;
+        picture.alt = '';
+        const name = doc.createElement('span');
+        name.className = 'inventory-name';
+        name.setAttribute('aria-hidden', 'true');
+        name.textContent = itemName(id);
+        button.append(picture, name);
         button.addEventListener('pointerenter', () => on.hover(id), { signal });
         button.addEventListener('focus', () => on.hover(id), { signal });
         button.addEventListener('pointerleave', () => on.hover(null), { signal });
@@ -54,9 +162,28 @@ export function createInventoryBar(
         return slot;
       }),
     );
+    empty.hidden = carried.length > 0;
+    badge.textContent = String(carried.length);
+    badge.hidden = carried.length === 0;
+    const items = carried.length === 1 ? '1 item' : `${carried.length} items`;
+    bag.setAttribute('aria-label', `Inventory, ${items}`);
+    bag.title = 'Inventory';
+    held.hidden = selected === null;
+    if (selected !== null) {
+      heldIcon.src = `items/${selected}.svg`;
+      heldName.textContent = `Use ${itemName(selected)} on…`;
+      putAway.setAttribute('aria-label', `Put away ${itemName(selected)}`);
+    }
   };
   render();
   session.subscribe((event) => {
+    if (event.type === 'roomChanged') close();
+    if (event.type === 'pickedUp' || event.type === 'itemAdded') {
+      // The bag nudges: something new went into it.
+      bag.classList.remove('inventory-new');
+      void bag.offsetWidth;
+      bag.classList.add('inventory-new');
+    }
     if (
       event.type === 'pickedUp' ||
       event.type === 'itemAdded' ||
@@ -66,5 +193,15 @@ export function createInventoryBar(
       render();
     }
   });
-  return { element: list };
+  return { element, close };
+}
+
+function icon(doc: Document, d: string): SVGSVGElement {
+  const svg = doc.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = doc.createElementNS(SVG, 'path');
+  path.setAttribute('d', d);
+  svg.append(path);
+  return svg;
 }

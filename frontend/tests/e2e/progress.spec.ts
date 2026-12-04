@@ -89,7 +89,7 @@ test('Continue keeps the inventory', async ({ page, context }) => {
   await toOutsidePub(page);
   await toMusicShop(page);
   await clickHotspot(page, content.lessonFlyer);
-  await expect(inventoryItem(page, content.lessonFlyer)).toBeVisible();
+  await expect(inventoryItem(page, content.lessonFlyer)).toBeAttached();
   await expect.poll(() => [...saves.values()].some((save) => save.includes('lesson-flyer'))).toBe(true);
   await page.close();
 
@@ -98,7 +98,7 @@ test('Continue keeps the inventory', async ({ page, context }) => {
   await again.addInitScript((key) => localStorage.removeItem(key), SAVE_KEY);
   await continueGame(again);
   await expect(game(again)).toHaveAttribute('data-scene', content.musicShopRoom);
-  await expect(inventoryItem(again, content.lessonFlyer)).toBeVisible();
+  await expect(inventoryItem(again, content.lessonFlyer)).toBeAttached();
   await expect(hotspot(again, content.lessonFlyer)).toHaveCount(0);
 });
 
@@ -118,8 +118,8 @@ test('Continue drops what the content no longer has', async ({ page }) => {
   await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [SAVE_KEY, JSON.stringify(save)] as const);
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', content.opening);
-  await expect(inventoryItem(page, content.brokenGuitar)).toBeVisible();
-  await expect(inventory(page).getByRole('button')).toHaveCount(1);
+  await expect(inventoryItem(page, content.brokenGuitar)).toBeAttached();
+  await expect(inventory(page).getByRole('button', { includeHidden: true })).toHaveCount(1);
   await worlds(page).getByRole('button', { name: 'Dream' }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'dream');
 });
@@ -250,7 +250,7 @@ test('A working guitar', async ({ page }) => {
   await useItemOn(page, content.brokenGuitar, content.shopOwner);
   await expect(game(page)).toHaveAttribute('data-say', /leave her with me/i, { timeout: 15_000 });
   await skipLines(page);
-  await expect(inventoryItem(page, content.repairTicket)).toBeVisible();
+  await expect(inventoryItem(page, content.repairTicket)).toBeAttached();
   await expect(inventoryItem(page, content.brokenGuitar)).toHaveCount(0);
   await clickHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
@@ -258,7 +258,7 @@ test('A working guitar', async ({ page }) => {
   await travel(page, content.places.mayorsOffice, 'mayors-office');
   await useItemOn(page, content.repairTicket, content.mayor);
   await expect(game(page)).toHaveAttribute('data-say', /hair from my mane/i, { timeout: 15_000 });
-  await expect(inventoryItem(page, content.maneString)).toBeVisible({ timeout: 20_000 });
+  await expect(inventoryItem(page, content.maneString)).toBeAttached({ timeout: 20_000 });
   await skipLines(page);
   // The Mayor's door opens onto the High Street.
   await clickHotspot(page, content.pubDoor);
@@ -267,7 +267,7 @@ test('A working guitar', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', 'music-shop');
   // Her hair handed to Mr P. Ano: he strings the guitar with it.
   await useItemOn(page, content.maneString, content.shopOwner);
-  await expect(inventoryItem(page, content.guitar)).toBeVisible({ timeout: 15_000 });
+  await expect(inventoryItem(page, content.guitar)).toBeAttached({ timeout: 15_000 });
   await expect(inventoryItem(page, content.repairTicket)).toHaveCount(0);
   await expect(inventoryItem(page, content.maneString)).toHaveCount(0);
   await expectReached(page, 'fix-guitar');
@@ -308,7 +308,7 @@ test('A song of his own', async ({ page }) => {
   await clickHotspot(page, content.musicShop);
   await expect(game(page)).toHaveAttribute('data-scene', content.musicShopRoom);
   await clickHotspot(page, content.lessonFlyer);
-  await expect(inventoryItem(page, content.lessonFlyer)).toBeVisible();
+  await expect(inventoryItem(page, content.lessonFlyer)).toBeAttached();
   await clickHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
   await clickHotspot(page, content.intercom);
@@ -322,7 +322,7 @@ test('A song of his own', async ({ page }) => {
   expect(await page.evaluate(() => (window as unknown as { scenes: string[] }).scenes)).toEqual(
     expect.arrayContaining(['flat', 'dream']),
   );
-  await expect(inventoryItem(page, content.masterSong)).toBeVisible();
+  await expect(inventoryItem(page, content.masterSong)).toBeAttached();
 
   await travel(page, content.places.pub, content.opening);
   await enterPub(page);
@@ -462,4 +462,39 @@ test('A goal tree that grows', async ({ page }) => {
   await expect(goal(page, 'Help the keeper')).toHaveCount(0);
   await expect(news.getByText('Objective complete: Help the keeper')).toHaveCount(1);
   await expect(news.getByText('Objective complete: Find a match')).toHaveCount(0);
+});
+
+test('Folding the goals panel', async ({ page }) => {
+  // Requirements: Folding the goals panel, Goals seen while folded. With a mouse it starts open; its header folds it to the
+  // goal to work on and how many are left, and the choice is kept. Folded, a goal reached opens
+  // it for a moment, ticked, then it folds again.
+  await seedSave(page, {
+    room: 'pub',
+    act: '1',
+    goals: ['arrival', 'go-crows', 'meet-crows'],
+    stats: content.newStats,
+    inventory: { items: ['broken-guitar', 'guitar'], pickedUp: [] },
+  });
+  await continueGame(page);
+  const header = page.getByRole('button', { name: /^Goals/ });
+  const list = page.getByRole('list', { name: 'Goals' });
+  await expect(header).toHaveAttribute('aria-expanded', 'true');
+  await expect(list).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('goals-open.png') });
+  await header.click();
+  await expect(header).toHaveAttribute('aria-expanded', 'false');
+  await expect(list).toBeHidden();
+  await expect(header).toHaveAccessibleName(/^Goals, \d+ to go: \S/);
+  await page.screenshot({ path: test.info().outputPath('goals-folded.png') });
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(header).toHaveAttribute('aria-expanded', 'false');
+
+  await useItemOn(page, content.guitar, content.sherylCaw);
+  await expect(goal(page, goalNamed('working-guitar'))).toBeChecked({ timeout: 15_000 });
+  await expect(header).toHaveAttribute('aria-expanded', 'true');
+  await page.screenshot({ path: test.info().outputPath('goals-peek.png') });
+  await expect(header).toHaveAttribute('aria-expanded', 'false', { timeout: 10_000 });
+  await expect(list).toBeHidden();
 });

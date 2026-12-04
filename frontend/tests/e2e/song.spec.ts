@@ -52,7 +52,7 @@ test('The song is composed from the picks', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-song', 'sung', { timeout: 30_000 });
   expect(asked.map((body) => body.picks.map((p) => p.id))).toEqual([['rival', 'song-master', 'coach', 'guitar']]);
   await expect(game(page)).toHaveAttribute('data-say', '"A dog sang my song / a coach took me along"', { timeout: 30_000 });
-  await expect(inventoryItem(page, content.ownSong)).toBeVisible({ timeout: 30_000 });
+  await expect(inventoryItem(page, content.ownSong)).toBeAttached({ timeout: 30_000 });
   // The candidates leave, and the dog stays in the dream.
   await expect(hotspot(page, CANDIDATES[1]!)).toHaveCount(0);
   await expect(hotspot(page, content.dreamSong)).toHaveCount(1);
@@ -71,7 +71,7 @@ test('Without the AI, the game composes the song', async ({ page }) => {
   await pickFour(page);
   await expect(game(page)).toHaveAttribute('data-song', 'sung', { timeout: 30_000 });
   await expect(game(page)).toHaveAttribute('data-say', /Bark Anthony/, { timeout: 30_000 });
-  await expect(inventoryItem(page, content.ownSong)).toBeVisible({ timeout: 30_000 });
+  await expect(inventoryItem(page, content.ownSong)).toBeAttached({ timeout: 30_000 });
 });
 
 test('The dreamed song is sung on the stage', async ({ page }) => {

@@ -141,7 +141,7 @@ test('Talking to the beetroot cop', async ({ page }) => {
   await expect(conversation(page)).toContainText('The Three Crows');
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await clickHotspot(page, content.mapStand);
-  await expect(inventoryItem(page, content.mapItem)).toBeVisible();
+  await expect(inventoryItem(page, content.mapItem)).toBeAttached();
   // With an unmarked map, talking to him opens his conversation too: he marks it only once it is
   // handed over, by his trigger (tests/e2e/triggers.spec.ts).
   await clickHotspot(page, content.cop);
