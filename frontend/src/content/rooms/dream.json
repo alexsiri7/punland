@@ -114,6 +114,11 @@
       "when": [
         {
           "flag": "lesson-dreaming"
+        },
+        {
+          "not": {
+            "has": "guitar"
+          }
         }
       ],
       "effects": [
@@ -240,6 +245,63 @@
         {
           "set": "wrote-song",
           "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "flag": "lesson-dreaming"
+        },
+        {
+          "has": "guitar"
+        }
+      ],
+      "effects": [
+        {
+          "wait": 600
+        },
+        {
+          "say": "Welcome to the dream. Every songwriter has one. This one's yours: I'm only visiting.",
+          "by": "song-master"
+        },
+        {
+          "say": "Everything that happens to you out there ends up in here, waiting to turn into a line.",
+          "by": "song-master"
+        },
+        {
+          "say": "Now listen. Here's one I found in my dream, years ago.",
+          "by": "song-master"
+        },
+        {
+          "say": "\"I came to the city / to find my dream / my guitar is broken / my clothes ain't clean.\"",
+          "by": "song-master"
+        },
+        {
+          "say": "That was me when I got off the coach! Not any more: the music shop mended my guitar."
+        },
+        {
+          "say": "It's about everyone who ever got off that coach. That's why I give it to everyone. Your own song, you'll have to dream yourself.",
+          "by": "song-master"
+        },
+        {
+          "say": "Now, eyes open.",
+          "by": "song-master"
+        },
+        {
+          "set": "lesson-dreaming",
+          "to": false
+        },
+        {
+          "set": "lesson-dreamed",
+          "to": true
+        },
+        {
+          "goTo": "flat",
+          "at": {
+            "x": 0.38,
+            "z": -1.03
+          }
         }
       ]
     }
