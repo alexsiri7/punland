@@ -300,3 +300,47 @@ def test_security_headers(client: TestClient) -> None:
     res = client.get("/health")
     assert res.headers["strict-transport-security"] == "max-age=31536000"
     assert res.headers["x-content-type-options"] == "nosniff"
+
+
+def test_an_account_spends_only_its_model_calls_whatever_its_turns_or_address() -> None:
+    # A turn may call the model more than once (a quick failure is tried again), so the
+    # account's turns alone don't bound its calls: they are counted per account too.
+    calls = 0
+
+    async def failing(messages: object, **_: object) -> str:
+        nonlocal calls
+        calls += 1
+        raise ValueError("not an answer")
+
+    settings = make_settings(account_model_calls=4, account_turns_per_day=100)
+    app = create_app(settings, model=failing, rules=[])
+    me = signed_in("same-account")
+    body = {"character": "cop", "reply": "Hello?"}
+    with TestClient(app) as client:
+        first = [client.post("/dialogue/turn", headers=me, json=body).json() for _ in range(2)]
+        elsewhere = TestClient(app, client=("198.51.100.7", 50000))
+        later = elsewhere.post("/dialogue/turn", headers=me, json=body).json()
+        song = elsewhere.post(
+            "/song/compose",
+            headers=me,
+            json={"picks": [{"id": "cop", "name": "The cop", "kind": "character"}]},
+        ).json()
+    assert calls == 4
+    assert [a["reason"] for a in first] == ["unavailable", "unavailable"]
+    assert later["reason"] == "budget"
+    assert song == {"lines": None}
+
+
+def test_another_account_still_has_its_model_calls() -> None:
+    model = CountingModel()
+    app = create_app(make_settings(account_model_calls=1), model=model, rules=[])
+    body = {"character": "cop", "reply": "Hello?"}
+    with TestClient(app) as client:
+        mine = [client.post("/dialogue/turn", headers=player(), json=body) for _ in range(1)]
+        spent = client.post("/dialogue/turn", headers=signed_in("a"), json=body).json()
+        spent_again = client.post("/dialogue/turn", headers=signed_in("a"), json=body).json()
+        theirs = client.post("/dialogue/turn", headers=signed_in("b"), json=body).json()
+    assert mine[0].status_code == 200
+    assert "reason" not in spent
+    assert spent_again["reason"] == "budget"
+    assert "reason" not in theirs

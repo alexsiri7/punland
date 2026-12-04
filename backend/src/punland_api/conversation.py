@@ -394,23 +394,32 @@ def build_messages(
     return messages
 
 
+# What the browser says about the game goes into every model call, so it is kept short whatever
+# a request sends: at most STATE_ITEMS names from each list or flags, and STATE_MAX_CHARS in all.
+STATE_ITEMS = 40
+STATE_MAX_CHARS = 4000
+
+
 def game_state(character: Character, facts: GameFacts) -> str:
     """The game as it stands, in words, so the model never has to guess it."""
     story = facts.story
     carrying = story.carrying if story is not None else facts.carrying
-    lines = ["The game right now (this is the truth; never guess beyond it):"]
+    told = []
     if story is not None:
-        lines.append(f"- The cat is working on: {_listed(story.active)}.")
-        lines.append(f"- The cat has already done: {_listed(story.reached)}.")
-    lines.append(
+        told.append(f"- The cat is working on: {_listed(story.active)}.")
+        told.append(f"- The cat has already done: {_listed(story.reached)}.")
+    told.append(
         f"- The cat carries: {_listed(carrying)}. You know about an item only once the cat "
         "mentions it or shows it to you in this conversation."
     )
     if facts.flags:
         flags = ", ".join(
-            f"{name} = {json.dumps(value)}" for name, value in sorted(facts.flags.items())
+            f"{name} = {json.dumps(value)}"
+            for name, value in sorted(facts.flags.items())[:STATE_ITEMS]
         )
-        lines.append(f"- Story flags: {flags}.")
+        told.append(f"- Story flags: {flags}.")
+    lines = ["The game right now (this is the truth; never guess beyond it):"]
+    lines.append(_capped("\n".join(told), STATE_MAX_CHARS))
     happened = [t for t in character.triggers if f"{character.id}/{t.id}" in facts.fired]
     if happened:
         lines.append("- Already happened between you and the cat:")
@@ -436,7 +445,14 @@ def game_state(character: Character, facts: GameFacts) -> str:
 
 
 def _listed(names: list[str]) -> str:
-    return "; ".join(names) if names else "nothing"
+    if not names:
+        return "nothing"
+    more = len(names) - STATE_ITEMS
+    return "; ".join(names[:STATE_ITEMS]) + (f"; and {more} more" if more > 0 else "")
+
+
+def _capped(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 # In place of a character's objective once none of its triggers is left (objective_done).

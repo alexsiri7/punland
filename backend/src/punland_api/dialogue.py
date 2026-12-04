@@ -16,9 +16,9 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from . import annie as annie_sheets
-from . import config
+from . import config, limits
 from .annie import AnnieSheets
-from .auth import SignedIn
+from .auth import DEV, Account, SignedIn
 from .bundles import GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
 from .characters import TUNE_STORY, Character
 from .conversation import (
@@ -50,6 +50,12 @@ class AnnieRef(BaseModel):
 
     project: str = Field(max_length=40, pattern=annie_sheets.PROJECT_ID)
     token: str = Field(max_length=110, pattern=annie_sheets.TOKEN_PATTERN, repr=False)
+
+
+def annie_on_dev_only(annie: "AnnieRef | None", account: Account) -> None:
+    """A game from Annie is played on the dev site, by its collaborators; no other site."""
+    if annie is not None and account.site != DEV:
+        raise HTTPException(status_code=403, detail="games from Annie play on the dev site")
 
 
 class TurnRequest(BaseModel):
@@ -182,6 +188,7 @@ def router(
     async def turn(body: TurnRequest, account: SignedIn) -> TurnAnswer:
         # Conversations belong to the account's game on this site (its first save slot); the
         # day's turns are counted per account, whichever site or slot.
+        annie_on_dev_only(body.annie, account)
         player = account.player()
         game = body.game or TUNE_STORY
         if body.annie is not None:
@@ -209,9 +216,10 @@ def router(
             fired: str | None = None
             reason: Fallback | None = "turns"
             if allowed:
-                answer, fired, reason = await answer_turn(
-                    model, prompt, opening=body.reply is None, character=character.id
-                )
+                with limits.charging(account.id):
+                    answer, fired, reason = await answer_turn(
+                        model, prompt, opening=body.reply is None, character=character.id
+                    )
             if answer is None:
                 conv, outcome = scripted(character, conv, prompt)
                 # A trigger set off still counts: the game checks it and runs it.

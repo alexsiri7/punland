@@ -176,6 +176,7 @@ def create_app(
         model or model_from_settings(settings),
         total=limits.DailyCounter(settings.daily_model_calls),
         per_client=limits.DailyCounter(settings.client_model_calls),
+        per_account=limits.DailyCounter(settings.account_model_calls),
     )
     characters = load_characters()
     store = dialogue_store.DialogueStore(
