@@ -54,8 +54,9 @@ HISTORY_EXCHANGES = _int("PUNLAND_HISTORY_EXCHANGES", 10)
 MAX_TOKENS = _int("PUNLAND_DIALOGUE_MAX_TOKENS", 1024)
 TRIGGER_MAX_TOKENS = _int("PUNLAND_TRIGGER_MAX_TOKENS", 1024)
 # The model's max_tokens for a song from the dream (song.py): eight short lines and the JSON round
-# them, with room for the model's thinking, as for triggers.
-SONG_MAX_TOKENS = _int("PUNLAND_SONG_MAX_TOKENS", 1024)
+# them, with room for the model's thinking. Haiku 5.5 spends 1,000 to 2,000 tokens on a song: at
+# 1024, two calls in three stopped at "length" with no content, and the game sang its own song.
+SONG_MAX_TOKENS = _int("PUNLAND_SONG_MAX_TOKENS", 4096)
 
 
 @dataclass(frozen=True)
