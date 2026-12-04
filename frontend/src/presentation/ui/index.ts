@@ -128,7 +128,7 @@ interface RoomControls {
  * and the world switcher. In the order a keyboard reaches them: the hotspots, then `inventory`,
  * then the worlds. A hotspot that comes into the room or leaves it gets or loses its button, and
  * the switcher is made again when a world unlocks. A hotspot's button follows it while a `move`
- * takes it somewhere, and every button follows the room while the camera pans after the player. The hotspot under the pointer or focus goes to `on.hover`.
+ * takes it somewhere or its character walks its rounds, and every button follows the room while the camera pans after the player. The hotspot under the pointer or focus goes to `on.hover`.
  */
 function createRoomControls(
   doc: Document,
@@ -158,10 +158,13 @@ function createRoomControls(
 
   /** The hotspots a `move` is taking somewhere, and how much longer it takes, in ms. */
   const moving = new Map<string, number>();
+  /** The hotspots of characters on their rounds, which may be anywhere on them any frame. */
+  const rounds = room.hotspots.filter((h) => 'entity' in h.target && h.target.patrol).map((h) => h.id);
   // A move a frame's tick starts counts that frame here, not in the renderer: one more frame catches up.
   const unframe = renderer.frame((dtMs) => {
     // A camera following the player moves every button with the room.
     if (renderer.panned()) hotspots.placeAll();
+    else for (const hotspot of rounds) hotspots.place(hotspot);
     for (const [hotspot, left] of moving) {
       hotspots.place(hotspot);
       if (left <= 0) moving.delete(hotspot);

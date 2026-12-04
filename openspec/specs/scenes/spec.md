@@ -214,6 +214,25 @@ A `move` effect SHALL send a character or object that a hotspot of the current r
 - WHEN a room's content moves the player to a point off its floor, or moves something that is neither "player" nor a hotspot of the room that places a character or object
 - THEN the content check names the file and the field, and the game does not start
 
+### Requirement: Characters walk their rounds
+A character's placement in a room MAY have a `patrol`: points on the room's floor and a pause. The character SHALL walk from where it stands through each point and back, again and again, round the floor's dents (its furniture), idle for the pause at each point. While the player points at it, goes to it, or talks with it, or its line is up, it SHALL stop and face the player, then walk on from there. A `move` of it ends its rounds for the visit; rounds are not saved.
+
+#### Scenario: Walking the rounds
+- WHEN a room is shown with a character whose placement has a patrol
+- THEN after a pause the character walks to the patrol's points and back, and its hotspot follows it
+
+#### Scenario: Stopping to talk
+- WHEN the player points at a character on its rounds and clicks it
+- THEN it stops where it is and turns to the player, the player walks up beside it there, and it stays put through the conversation; after the player leaves, it walks on
+
+#### Scenario: Busy at each point
+- WHEN a character's patrol has a clip, such as `use` for a shopkeeper tidying the shelves
+- THEN at each point it plays that clip now and then, idle in between, until it walks on or the player comes to it
+
+#### Scenario: Rounds off the floor
+- WHEN a room's content gives a character a patrol point off the room's floor, a patrol with no points, a clip other than `use` or `pickup`, or a patrol on an object
+- THEN the content check names the file and the field
+
 ### Requirement: Hiding the player
 A `hide` effect SHALL take the player out of the scene and a `show` effect SHALL bring them back, at an `at` floor point when given, for a cutscene such as the cat stepping off a coach. While hidden, the player's clicks do nothing. Every `hide` SHALL be followed by a `show` in the same effects.
 

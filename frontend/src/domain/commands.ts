@@ -7,8 +7,12 @@ import type { Speaker } from './state';
 export type Command =
   /** A floor click; the rules clamp it to the floor. `run` on a double click. */
   | { type: 'walk'; to: FloorPoint; run?: boolean }
-  /** Walks to the hotspot, then runs its interaction, or uses the selected item on it. */
-  | { type: 'activate'; hotspot: string; run?: boolean }
+  /**
+   * Walks to the hotspot, then runs its interaction, or uses the selected item on it. `near`: where
+   * the character of a hotspot with a patrol is now, on its rounds (room units): the player walks
+   * up beside it there instead of to the hotspot's `walkTo`.
+   */
+  | { type: 'activate'; hotspot: string; run?: boolean; near?: FloorPoint }
   | { type: 'select'; item: string | null }
   /** The selected `item` used on another carried item, `on`; with no use for the two, `on` is selected instead. */
   | { type: 'combine'; item: string; on: string }
