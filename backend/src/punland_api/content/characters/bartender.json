@@ -119,7 +119,7 @@
       ]
     },
     {
-      "line": "You have given the cat a job in your kitchen and had your word with Russell: he lives in Punland now.",
+      "line": "You have given the cat a job in your kitchen and had your word with Russell: he lives in Punland now. You have seen the Mayor's hair on his guitar: never ask to see it again, and never point him to the shop or the Mayor again.",
       "when": [
         {
           "act": "1"
@@ -151,6 +151,24 @@
         {
           "not": {
             "goal": "act3-last"
+          }
+        }
+      ]
+    },
+    {
+      "line": "The cat's band has played a full set downstairs, and you have put a word in with your festival booker for them. That is all done: never ask the band's name again, and never promise the booker twice. Polish a glass, ask how the band is getting on, and trade him the pub's latest gossip for his.",
+      "when": [
+        {
+          "flag": "first-show-played"
+        },
+        {
+          "not": {
+            "act": "2"
+          }
+        },
+        {
+          "not": {
+            "act": "3"
           }
         }
       ]

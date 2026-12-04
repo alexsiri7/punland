@@ -179,7 +179,7 @@ def test_the_bartender_tells_as_you_chat() -> None:
     assert bartender.goal is None
 
     def offered(flags: dict, carrying: list[str]) -> tuple[list[str], str]:
-        facts = GameFacts(act="1", flags=flags, carrying=carrying)
+        facts = GameFacts(act="1", flags={**flags, "milk-served": True}, carrying=carrying)
         prompt = prepare(bartender, Conversation(), "Evening!", facts=facts)
         # Milk is on offer all along (dialogue spec, "Milk at the bar"); the tips are what change.
         ids = [t.id for t in prompt.offered if t.id != "serve-milk"]
