@@ -287,28 +287,18 @@ export async function arrive(page: Page): Promise<void> {
 
 /**
  * From the coach station to outside The Three Crows, by the map: the way out opens it, once it has
- * the pub marked on it. The cat takes a free map, if he hasn't yet, and talks to the cop, who marks
- * it. During the "star" act the cop's first talk only points the cat at the pub (reaching
- * "ask-around"), without marking the map; a second talk, once past that act, marks it.
+ * the pub marked on it. The cat takes a free map, if he hasn't yet, and hands it to the cop, which
+ * sets off the cop's trigger without the AI (dialogue spec, "Triggers without the AI"): he marks it.
  */
 export async function toOutsidePub(page: Page): Promise<void> {
   if ((await hotspot(page, content.mapStand).count()) > 0) {
     await clickHotspot(page, content.mapStand);
     await expect(inventoryItem(page, content.mapItem)).toBeVisible();
   }
-  await clickHotspot(page, content.cop);
+  await useItemOn(page, content.mapItem, content.cop);
   await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
   await clickHotspot(page, content.wayOut);
-  try {
-    await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 5_000 });
-  } catch {
-    // During the "star" act the cop's first talk only points the cat at the pub (reaching
-    // "ask-around"), without marking the map; a second talk, once past that act, marks it.
-    await clickHotspot(page, content.cop);
-    await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
-    await clickHotspot(page, content.wayOut);
-    await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 10_000 });
-  }
+  await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 10_000 });
   await clickHotspot(page, content.places.pub);
   await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 10_000 });
 }

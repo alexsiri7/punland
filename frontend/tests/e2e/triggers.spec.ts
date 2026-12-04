@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
+  arrive,
   clickHotspot,
   content,
   continueGame,
@@ -10,8 +11,10 @@ import {
   goal,
   goalNamed,
   hotspot,
+  inventoryItem,
   openMap,
   seedSave,
+  skipLines,
   stubDialogue,
   useItemOn,
 } from './play';
@@ -19,7 +22,8 @@ import {
 // Acceptance tests for openspec/specs/dialogue/spec.md, "Objectives and triggers" and "Triggers
 // without the AI": Sheryl Caw turns the broken guitar down, Edgar Allan Caw asks for a song of
 // the cat's own and hears one, and Russell Caw asks for proof the cat lives here and sees it,
-// with the AI and without it.
+// with the AI and without it; the beetroot cop marks The Three Crows on the map once it is handed
+// to him.
 
 test.use({ actionTimeout: 5_000 });
 
@@ -252,4 +256,51 @@ test('The bartender without the AI', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-say', /Meet the Mayor/i, { timeout: 15_000 });
   await openMap(page);
   await expect(hotspot(page, content.places.mayorsOffice)).toBeAttached();
+});
+
+/** In the coach station after the Arrival, a free map taken from the stand, not marked yet. */
+async function withAnUnmarkedMap(page: Page): Promise<void> {
+  await arrive(page);
+  await clickHotspot(page, content.mapStand);
+  await expect(inventoryItem(page, content.mapItem)).toBeVisible();
+  await skipLines(page);
+}
+
+test('The cop marks the map once it is handed to him', async ({ page }) => {
+  // Requirement: Objectives and triggers. Asked the way, the cop won't give it in words: he asks
+  // for the map; handed it, he marks The Three Crows on it, setting off his trigger, and the way
+  // out opens the map. Saying he has a map is not enough.
+  test.setTimeout(120_000);
+  await stubDialogue(
+    page,
+    crowSays([
+      [/where/i, "Directions out loud? Not on my beat, son. Hand me that map and I'll mark it. Properly."],
+      [/here you go/i, "There: The Three Crows. I've drawn three crows on it. Accuracy is the law, son.", 'marked-map'],
+    ]),
+  );
+  await withAnUnmarkedMap(page);
+  await clickHotspot(page, content.cop);
+  await expect(conversation(page)).toHaveAccessibleName(content.cop);
+  await say(page, 'Where are The Three Crows?');
+  await expect(conversation(page)).toContainText('Hand me that map');
+  await say(page, 'Here you go, my map.');
+  await expect(conversation(page)).toContainText("I've drawn three crows on it.");
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  await skipLines(page);
+  await clickHotspot(page, content.wayOut);
+  await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 10_000 });
+  await expect(hotspot(page, content.places.pub)).toBeAttached();
+});
+
+test('Without the AI, the map handed to the cop', async ({ page }) => {
+  // Requirement: Triggers without the AI. The map used on the cop sets off his trigger: he marks
+  // The Three Crows on it, and the way out opens the map.
+  test.setTimeout(120_000);
+  await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
+  await withAnUnmarkedMap(page);
+  await useItemOn(page, content.mapItem, content.cop);
+  await expect(game(page)).toHaveAttribute('data-say', /three crows on it/i, { timeout: 15_000 });
+  await skipLines(page);
+  await clickHotspot(page, content.wayOut);
+  await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 10_000 });
 });

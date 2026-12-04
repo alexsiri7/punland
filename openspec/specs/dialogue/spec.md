@@ -119,6 +119,16 @@ Using a trigger's item on its character SHALL set the trigger off too, the chara
 - WHEN the player uses the broken guitar on Sheryl Caw
 - THEN she says it is broken, and the goal "Fix the guitar" appears
 
+#### Scenario: The cop marks the map once it is handed to him
+- GIVEN the cat has taken a free map, not marked yet
+- WHEN he asks the beetroot cop the way, the cop asks for the map, never giving the way in words
+- AND only once the cat hands it over in the conversation does the cop mark The Three Crows on it, and the way out opens the map
+
+#### Scenario: The cop without the AI
+- GIVEN the AI is unavailable and the cat carries an unmarked map
+- WHEN the player uses the map on the beetroot cop
+- THEN he says he has drawn three crows on it, and the way out opens the map
+
 #### Scenario: The bartender without the AI
 - GIVEN the AI is unavailable and the cat has met all three crows
 - WHEN the player uses the broken guitar on the bartender, and then again
@@ -143,6 +153,7 @@ The beetroot cop, the three crows and the bartender SHALL be characters the cat 
 - WHEN the player talks to the beetroot cop in the coach station
 - THEN he says the music lot go to The Three Crows, the pub up the road
 - AND only while the cat has no map, he tells him to grab one from the stand
+- AND talking never marks the map by itself: he marks it once it is handed to him (his trigger)
 
 #### Scenario: Talking to a crow
 - WHEN the player talks to one of the three crows

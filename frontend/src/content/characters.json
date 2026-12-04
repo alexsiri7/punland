@@ -376,7 +376,81 @@
     {
       "id": "cop",
       "name": "Beet cop",
-      "model": "character/cop"
+      "model": "character/cop",
+      "playerObjective": "find out where the music lot go in Punland, so he can start becoming a star, and get the way there marked on his map",
+      "briefs": [
+        {
+          "when": [
+            {
+              "not": {
+                "has": "map"
+              }
+            },
+            {
+              "not": {
+                "flag": "crows-marked"
+              }
+            }
+          ],
+          "text": "The cat has no map yet. Whatever he asks about finding The Three Crows, you won't give directions out loud: tell him to grab a free map from the stand by the exit and hand it to you, and you'll mark the place on it properly."
+        },
+        {
+          "when": [
+            {
+              "has": "map"
+            },
+            {
+              "not": {
+                "flag": "crows-marked"
+              }
+            }
+          ],
+          "text": "The cat has a free map now, not marked yet. Ask him to hand it over so you can mark The Three Crows on it, properly. Never give the way in words. Only once he has actually handed you the map (not just said he has one) do you take it and mark the pub on it, drawing three little crows."
+        },
+        {
+          "when": [
+            {
+              "flag": "crows-marked"
+            }
+          ],
+          "text": "You have already marked The Three Crows on the cat's map, with three little crows. If he asks the way, tell him it's all on his map: use the way out and follow it. Then tell him to move along."
+        }
+      ],
+      "triggers": [
+        {
+          "id": "marked-map",
+          "condition": "the cat has actually handed you his map (not just said he has one), and you have marked The Three Crows on it",
+          "when": [
+            {
+              "has": "map"
+            },
+            {
+              "not": {
+                "flag": "crows-marked"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "say": "Thanks! Now I can't get lost."
+                },
+                {
+                  "say": "Anyone can get lost. Just not on my beat.",
+                  "by": "cop"
+                },
+                {
+                  "set": "crows-marked",
+                  "to": true
+                }
+              ]
+            }
+          ],
+          "line": "Hand it here. You are here: the coach station. And... there: The Three Crows. I've drawn three crows on it. Accuracy is the law, son.",
+          "useItem": "map"
+        }
+      ]
     },
     {
       "id": "sheryl-caw",

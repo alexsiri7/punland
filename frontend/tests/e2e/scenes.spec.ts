@@ -28,6 +28,7 @@ import {
   SUPPORTED_SCHEMA,
   toHighStreet,
   toMusicShop,
+  useItemOn,
   travel,
   tuneStoryBundle,
   mirrored,
@@ -137,7 +138,11 @@ test('Not before the pub is marked', async ({ page }) => {
   // Requirement: The map. Until the cop has marked The Three Crows on it, the map stays shut.
   await arrive(page);
   await clickHotspot(page, content.mapStand);
+  // Used, it is selected instead, ready to hand to the cop; the way out says why.
   await inventoryItem(page, content.mapItem).click();
+  await expect(inventoryItem(page, content.mapItem)).toHaveAttribute('aria-pressed', 'true');
+  await inventoryItem(page, content.mapItem).click();
+  await clickHotspot(page, content.wayOut);
   await expect(game(page)).toHaveAttribute('data-say', /^A map's no use/);
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
 });
@@ -148,7 +153,8 @@ test('The map', async ({ page }) => {
   test.slow();
   await arrive(page);
   await clickHotspot(page, content.mapStand);
-  await clickHotspot(page, content.cop);
+  // The map handed to the cop: he marks The Three Crows on it.
+  await useItemOn(page, content.mapItem, content.cop);
   await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
   await clickHotspot(page, content.wayOut);
   await expect(game(page)).toHaveAttribute('data-scene', content.map);

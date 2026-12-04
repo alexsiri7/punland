@@ -98,7 +98,7 @@ test('Using the map', async ({ page }) => {
   // The Map opens once the cop has marked The Three Crows on it.
   await arrive(page);
   await clickHotspot(page, content.mapStand);
-  await clickHotspot(page, content.cop);
+  await useItemOn(page, content.mapItem, content.cop);
   await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
   // His lines are a cutscene, which holds the input until they are over.
   await skipLines(page);
