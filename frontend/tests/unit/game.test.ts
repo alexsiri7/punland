@@ -55,6 +55,17 @@ describe('the game, drawn by a renderer', () => {
     expect(renderer.shown()).toEqual(['street', 'pub', 'street']);
   });
 
+  it('turns the player to face the flyer once he has walked to it, before he picks it up', async () => {
+    button('Flyer').click();
+    await walk();
+    expect(game.state.inventory.carried).toContain('flyer');
+    const faced = renderer.calls.findIndex((c) => c.method === 'face' && c.hotspot === 'player' && c.toward === 'flyer');
+    expect(faced).toBeGreaterThan(-1);
+    // After the last step of the walk, which turns him the way he walked.
+    const lastStep = renderer.calls.findLastIndex((c) => c.method === 'setPlayer');
+    expect(faced).toBeGreaterThan(lastStep);
+  });
+
   it('shows the renderer the room from the content and the state, with the protagonist as the player', () => {
     expect(renderer.calls[0]).toEqual({ method: 'mount' });
     expect(renderer.calls[1]).toEqual({
