@@ -1,12 +1,14 @@
 """FastAPI application factory."""
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 import sqlalchemy as sa
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.concurrency import run_in_threadpool
 
 from . import __version__, auth, dialogue, dialogue_store, limits, saves, song
 from .annie import AnnieSheets
@@ -17,6 +19,9 @@ from .config import Settings
 from .model import Model, model_from_settings
 
 logger = logging.getLogger(__name__)
+
+# Seconds between tries at a database that couldn't be used at startup; the last repeats.
+MIGRATE_RETRY_DELAYS: tuple[float, ...] = (2, 5, 10, 30, 60)
 
 # New players' first saves one client address can make per UTC day.
 NEW_PLAYERS_PER_CLIENT = 20
@@ -32,6 +37,31 @@ def default_rules() -> list[limits.Rule]:
         limits.Rule(frozenset({"POST"}), "/saves/import", limits.RateLimiter(5, 5)),
         limits.Rule(frozenset({"POST"}), "/auth/google", limits.RateLimiter(10, 10)),
     ]
+
+
+def _migrated(engine: sa.Engine, first: bool = False) -> bool:
+    """Migrates the database; False (logged) when it can't. Blocking: call it in a thread."""
+    try:
+        saves.migrate(engine)
+        return True
+    except Exception:
+        if first:
+            logger.exception("autosave paused: database unusable or migration failed; retrying")
+        else:
+            logger.warning("autosave still paused: database unusable or migration failed")
+        return False
+
+
+async def _keep_trying(app: FastAPI, engine: sa.Engine) -> None:
+    """Migrates in the background until it works, then turns saves on."""
+    tries = 1
+    while True:
+        await asyncio.sleep(MIGRATE_RETRY_DELAYS[min(tries - 1, len(MIGRATE_RETRY_DELAYS) - 1)])
+        tries += 1
+        if await run_in_threadpool(_migrated, engine):
+            app.state.saves_engine = engine
+            logger.warning("autosave enabled after %d tries", tries)
+            return
 
 
 def create_app(
@@ -51,17 +81,27 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # A database that is missing, misconfigured, down or fails to migrate disables saves
-        # (503), never the API: the game keeps its saves in the browser meanwhile.
+        # (503), never the API: the game keeps its saves in the browser meanwhile. One that is
+        # only out of reach at startup (full up while the last deploy still holds connections)
+        # is tried again in the background, and saves come back once it answers.
         app.state.saves_engine = None
         engine: sa.Engine | None = None
+        retry: asyncio.Task[None] | None = None
         if settings.database_url:
             try:
                 engine = saves.connect(settings.database_url)
-                saves.migrate(engine)
-                app.state.saves_engine = engine
             except Exception:
-                logger.exception("autosave disabled: database unusable or migration failed")
+                logger.exception("autosave disabled: DATABASE_URL unusable")
+        if engine is not None:
+            if await run_in_threadpool(_migrated, engine, True):
+                app.state.saves_engine = engine
+            else:
+                retry = asyncio.create_task(_keep_trying(app, engine))
         yield
+        if retry is not None:
+            retry.cancel()
+            with suppress(asyncio.CancelledError):
+                await retry
         if engine is not None:
             engine.dispose()
 
