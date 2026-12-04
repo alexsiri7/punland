@@ -36,6 +36,24 @@ The player SHALL be able to use an inventory item on a hotspot or on another ite
 - WHEN the player uses an item on an inventory item that does not accept it
 - THEN that other item is selected instead
 
+### Requirement: The bag
+The inventory SHALL be a bag button on the UI bar, showing how many items are carried, that opens a panel of the items over the scene, each with its name, and closes it. A click or tap outside the open panel, its close button and Escape SHALL close it too, and that click SHALL do nothing else. On a phone held sideways the bag, the items and the panel's buttons SHALL be at least 44 px each way.
+
+#### Scenario: Opening and closing the bag
+- WHEN the player presses the bag
+- THEN the panel opens with the items carried
+- AND WHEN the player presses the bag again, clicks outside the panel, presses its close button or presses Escape
+- THEN it closes, and a click outside does not walk
+
+### Requirement: Holding an item
+Picking an item in the inventory panel SHALL use it as before and close the panel. An item held, waiting to be used on a hotspot or a character, SHALL show by the bag with a button that puts it away.
+
+#### Scenario: Holding an item
+- WHEN the player picks an item in the panel that waits to be used
+- THEN the panel closes and the item shows by the bag, held
+- AND WHEN the player puts it away there
+- THEN nothing is held
+
 ### Requirement: Starting inventory
 A new game SHALL start with the broken guitar in the inventory.
 

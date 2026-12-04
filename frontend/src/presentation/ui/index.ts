@@ -29,7 +29,7 @@ export interface Ui {
 
 /**
  * All of the game's text and controls, as DOM over the canvas (docs/ARCHITECTURE.md, section 5):
- * the UI bar, the career stats, the act's goals and the news of them, the inventory, the speech
+ * the UI bar, the career stats, the act's goals and the news of them, the inventory (a bag that opens a panel), the speech
  * line, the dialogue panel, which talks to `dialogue`, and the picture view of `picturesOf`, each following the session itself, and
  * the room's controls (its hotspot buttons and the world switcher) while the room is drawn, and
  * a full-screen button where the browser can put the page full screen. A new
@@ -90,6 +90,7 @@ export function mountUi(
   renderer.frame(() => {
     const locked = session.state.talking !== undefined || session.state.chat !== undefined || picture.open();
     inventory.element.toggleAttribute('inert', locked);
+    if (locked) inventory.close();
     controls?.lock(locked);
   });
 

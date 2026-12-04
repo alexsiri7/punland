@@ -263,7 +263,7 @@ test('The bartender without the AI', async ({ page }) => {
 async function withAnUnmarkedMap(page: Page): Promise<void> {
   await arrive(page);
   await clickHotspot(page, content.mapStand);
-  await expect(inventoryItem(page, content.mapItem)).toBeVisible();
+  await expect(inventoryItem(page, content.mapItem)).toBeAttached();
   await skipLines(page);
 }
 
@@ -365,7 +365,7 @@ test('The Mayor gives a hair of her mane once the cat convinces her he is stayin
   await say(page, "I'm staying for good: a job, a home, my music, all in Punland.");
   await expect(conversation(page)).toContainText('a hair from my mane');
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
-  await expect(inventoryItem(page, content.maneString)).toBeVisible({ timeout: 15_000 });
+  await expect(inventoryItem(page, content.maneString)).toBeAttached({ timeout: 15_000 });
   await expectReached(page, 'new-string');
 });
 
@@ -377,7 +377,7 @@ test('Without the AI, the Mayor gives a hair for the guitar shown to her', async
   await atTheMayors(page, ['broken-guitar', 'map']);
   await useItemOn(page, content.brokenGuitar, content.mayor);
   await expect(game(page)).toHaveAttribute('data-say', /hair from my mane/i, { timeout: 15_000 });
-  await expect(inventoryItem(page, content.maneString)).toBeVisible({ timeout: 15_000 });
+  await expect(inventoryItem(page, content.maneString)).toBeAttached({ timeout: 15_000 });
 });
 
 test('Mr P. Ano takes the guitar in, and strings it once handed the Mayor\'s hair', async ({ page }) => {
@@ -397,11 +397,11 @@ test('Mr P. Ano takes the guitar in, and strings it once handed the Mayor\'s hai
   await expect(conversation(page)).toHaveAccessibleName(content.shopOwner);
   await say(page, 'Can you fix my guitar?');
   await expect(conversation(page)).toContainText('Hand her over');
-  await expect(inventoryItem(page, content.brokenGuitar)).toBeVisible();
+  await expect(inventoryItem(page, content.brokenGuitar)).toBeAttached();
   await say(page, 'Here it is.');
   await expect(conversation(page)).toContainText("here's your ticket");
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
-  await expect(inventoryItem(page, content.repairTicket)).toBeVisible({ timeout: 15_000 });
+  await expect(inventoryItem(page, content.repairTicket)).toBeAttached({ timeout: 15_000 });
   await expect(inventoryItem(page, content.brokenGuitar)).toHaveCount(0);
 });
 
@@ -419,7 +419,7 @@ test('Mr P. Ano strings the guitar left with him with the Mayor\'s hair', async 
   await say(page, "Here's a hair from the Mayor's mane, for the string.");
   await expect(conversation(page)).toContainText('mended, strung and in tune');
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
-  await expect(inventoryItem(page, content.guitar)).toBeVisible({ timeout: 15_000 });
+  await expect(inventoryItem(page, content.guitar)).toBeAttached({ timeout: 15_000 });
   await expect(inventoryItem(page, content.repairTicket)).toHaveCount(0);
   await expectReached(page, 'fix-guitar');
 });
@@ -435,7 +435,7 @@ test('Without the AI, the guitar and the hair brought to Mr P. Ano together', as
   await skipLines(page);
   await useItemOn(page, content.maneString, content.shopOwner);
   await expect(game(page)).toHaveAttribute('data-say', /mended, strung and in tune/i, { timeout: 15_000 });
-  await expect(inventoryItem(page, content.guitar)).toBeVisible({ timeout: 15_000 });
+  await expect(inventoryItem(page, content.guitar)).toBeAttached({ timeout: 15_000 });
   await expect(inventoryItem(page, content.brokenGuitar)).toHaveCount(0);
   await expectReached(page, 'fix-guitar');
 });

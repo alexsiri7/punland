@@ -212,9 +212,36 @@ export function goalNamed(id: string): RegExp {
 export const game = (page: Page): Locator => page.locator('#game');
 export const hotspot = (page: Page, name: string | RegExp): Locator =>
   page.getByRole('group', { name: 'Hotspots' }).getByRole('button', { name });
-export const inventory = (page: Page): Locator => page.getByRole('list', { name: 'Inventory' });
+/**
+ * The items carried: the list in the inventory panel, found whether the bag has it open or not.
+ * A carried item is attached (`toBeAttached`), not visible, until the bag is opened: open it and
+ * click one with `clickItem`.
+ */
+export const inventory = (page: Page): Locator =>
+  page.getByRole('list', { name: 'Inventory', includeHidden: true });
 export const inventoryItem = (page: Page, name: string | RegExp): Locator =>
-  inventory(page).getByRole('button', { name });
+  inventory(page).getByRole('button', { name, includeHidden: true });
+/** The bag on the UI bar, which opens and closes the inventory panel. */
+export const bag = (page: Page): Locator => page.getByRole('button', { name: /^Inventory/ });
+
+/** Opens the inventory panel with the bag, unless it is open. */
+export async function openInventory(page: Page): Promise<void> {
+  if ((await bag(page).getAttribute('aria-expanded')) !== 'true') await bag(page).click();
+  await expect(inventory(page)).toBeVisible();
+}
+
+/** Clicks an inventory item: opens the bag, then clicks it, which closes the panel again. */
+export async function clickItem(page: Page, name: string | RegExp): Promise<void> {
+  await openInventory(page);
+  await inventoryItem(page, name).click();
+}
+
+/** Taps an inventory item on a touch screen: taps the bag open, then the item. */
+export async function tapItem(page: Page, name: string | RegExp): Promise<void> {
+  if ((await bag(page).getAttribute('aria-expanded')) !== 'true') await bag(page).tap();
+  await expect(inventory(page)).toBeVisible();
+  await inventoryItem(page, name).tap();
+}
 export const worlds = (page: Page): Locator => page.getByRole('navigation', { name: 'Worlds' });
 export const stats = (page: Page): Locator => page.getByRole('list', { name: 'Career stats' });
 /** The current act's goals, each a checkbox that is checked once the goal is reached. */
@@ -297,7 +324,7 @@ export async function arrive(page: Page): Promise<void> {
 export async function toOutsidePub(page: Page): Promise<void> {
   if ((await hotspot(page, content.mapStand).count()) > 0) {
     await clickHotspot(page, content.mapStand);
-    await expect(inventoryItem(page, content.mapItem)).toBeVisible();
+    await expect(inventoryItem(page, content.mapItem)).toBeAttached();
   }
   await useItemOn(page, content.mapItem, content.cop);
   await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
@@ -314,7 +341,7 @@ export async function openMap(page: Page): Promise<void> {
   const saying = ((await game(page).getAttribute('data-say')) ?? '') !== '';
   if (cue || saying || (await game(page).getAttribute('data-close-up'))) await skipLines(page);
   await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
-  await inventoryItem(page, content.mapItem).click();
+  await clickItem(page, content.mapItem);
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
 }
 
@@ -508,14 +535,14 @@ export function sceneNodePoint(room: string, name: string): { x: number; y: numb
 
 /** Selects an inventory item, then clicks a hotspot with it. */
 export async function useItemOn(page: Page, item: string | RegExp, target: string | RegExp): Promise<void> {
-  await inventoryItem(page, item).click();
+  await clickItem(page, item);
   await clickHotspot(page, target);
 }
 
 /** Selects an inventory item, then clicks another inventory item with it. */
 export async function useItemOnItem(page: Page, item: string | RegExp, other: string | RegExp): Promise<void> {
-  await inventoryItem(page, item).click();
-  await inventoryItem(page, other).click();
+  await clickItem(page, item);
+  await clickItem(page, other);
 }
 
 /** To the High Street, by the map. */

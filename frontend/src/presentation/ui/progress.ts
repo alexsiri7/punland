@@ -1,10 +1,12 @@
 import { type Goal, type GameState, goalTree, isGoalShown } from '../../domain';
+import { holds, TOUCH_FIRST } from '../layout';
 import type { Session } from '../session';
+import { remember, remembered } from './remember';
 
 export interface Progress {
   /** The career stats, on the UI bar. */
   readonly stats: HTMLElement;
-  /** The current act and its goals, in the scene's corner. */
+  /** The current act and its goals, in the scene's corner: a header that opens and folds the list. */
   readonly goals: HTMLElement;
   /** Goals added and reached, each a short toast, and the live region that announces them. */
   readonly news: HTMLElement;
@@ -16,6 +18,17 @@ export const NEWS_MS = 4000;
 /** How long a reached goal stays in the panel, ticked, in ms; it fades out over the last part of it. */
 export const REACHED_MS = 2500;
 
+/** Where the goals panel being open or folded is kept, per player (the browser's localStorage). */
+export const GOALS_OPEN_KEY = 'punland.goals-open';
+
+/** How long a folded panel opens by itself for a goal added or reached, in ms: the tick, its fade and a beat more. */
+export const PEEK_MS = REACHED_MS + 1500;
+
+const SVG = 'http://www.w3.org/2000/svg';
+/** A pennant on a pole, and a chevron, on a 24 unit grid. */
+const FLAG = 'M6 21V3M6 4h11l-3 4 3 4H6';
+const CHEVRON = 'M7 10l5 5 5-5';
+
 /** What the panel draws: an act, its reached goals and its added hidden goals. */
 type Shown = Pick<GameState, 'act' | 'goals' | 'addedGoals'>;
 
@@ -26,7 +39,14 @@ type Shown = Pick<GameState, 'act' | 'goals' | 'addedGoals'>;
  * REACHED_MS, its children with it. A goal that ends its act is ticked in its act for that long
  * too, before the next act's goals take its place. They follow the session's `statChanged`,
  * `goalAdded`, `goalReached` and `actStarted`, and each goal added or reached is announced, a
- * chain of parents reached at once by its highest goal. Only shown, never clicked.
+ * chain of parents reached at once by its highest goal. The goals themselves are only shown, never clicked.
+ *
+ * The panel folds into its header (progress spec, "Folding the goals panel"): a flag, the goal to
+ * work on now (the first shown goal still to reach with none still to reach under it) and how many
+ * are still to reach. The header opens and folds it, and the player's choice is kept per browser
+ * (GOALS_OPEN_KEY); with none kept it starts folded on a touch screen and open with a mouse. While
+ * it is folded, a goal added or reached opens it by itself for PEEK_MS, so the tick and its fade
+ * are seen, and the header flashes; then it folds again, and nothing of that is kept.
  */
 export function createProgress(doc: Document, session: Session): Progress {
   const { content } = session;
@@ -37,11 +57,60 @@ export function createProgress(doc: Document, session: Session): Progress {
 
   const goals = doc.createElement('section');
   goals.className = 'goals';
+  const toggle = doc.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'goals-toggle';
+  toggle.setAttribute('aria-controls', 'goals-body');
+  const now = doc.createElement('span');
+  now.className = 'goals-now';
+  const count = doc.createElement('span');
+  count.className = 'goals-count';
+  count.setAttribute('aria-hidden', 'true');
+  toggle.append(icon(doc, FLAG, 'goals-flag'), now, count, icon(doc, CHEVRON, 'goals-chevron'));
+  const body = doc.createElement('div');
+  body.className = 'goals-body';
+  body.id = 'goals-body';
   const actName = doc.createElement('h2');
   actName.className = 'goals-act';
   const list = goalList(doc);
   list.setAttribute('aria-label', 'Goals');
-  goals.append(actName, list);
+  body.append(actName, list);
+  goals.append(toggle, body);
+
+  const kept = remembered(doc, GOALS_OPEN_KEY);
+  /** The player's choice, or the default: folded on a touch screen (a phone), open with a mouse. */
+  let open = kept === null ? !holds(doc.defaultView, TOUCH_FIRST) : kept === 'open';
+  /** Opened by itself for a goal added or reached while folded. */
+  let peeking = false;
+  let peekTimer: ReturnType<typeof setTimeout> | undefined;
+  const fold = () => {
+    const showing = open || peeking;
+    body.hidden = !showing;
+    goals.classList.toggle('goals-folded', !showing);
+    goals.classList.toggle('goals-peeking', peeking && !open);
+    toggle.setAttribute('aria-expanded', String(showing));
+  };
+  toggle.addEventListener('click', () => {
+    open = !(open || peeking);
+    peeking = false;
+    clearTimeout(peekTimer);
+    remember(doc, GOALS_OPEN_KEY, open ? 'open' : 'folded');
+    fold();
+  });
+  const peek = () => {
+    toggle.classList.remove('goals-flash');
+    void toggle.offsetWidth; // restarts the flash
+    toggle.classList.add('goals-flash');
+    if (open) return;
+    peeking = true;
+    clearTimeout(peekTimer);
+    peekTimer = setTimeout(() => {
+      peeking = false;
+      fold();
+    }, PEEK_MS);
+    fold();
+  };
+  fold();
 
   /** The goals reached in the last REACHED_MS, by when. */
   const fresh = new Map<string, number>();
@@ -93,6 +162,14 @@ export function createProgress(doc: Document, session: Session): Progress {
     const act = content.acts.find((a) => a.id === shown.act);
     actName.textContent = act?.name ?? '';
     list.replaceChildren(...goalEntries(shown, act?.goals ?? [], []));
+    const toGo = act
+      ? goalTree(act).filter((placed) => isGoalShown(shown, placed) && !shown.goals.includes(placed.goal.id))
+      : [];
+    const current = act ? workingOn(shown, act.goals, []) : undefined;
+    now.textContent = current?.name ?? act?.name ?? '';
+    count.textContent = String(toGo.length);
+    count.hidden = toGo.length === 0;
+    toggle.setAttribute('aria-label', `Goals, ${toGo.length} to go: ${now.textContent}`);
   };
 
   /**
@@ -174,8 +251,29 @@ export function createProgress(doc: Document, session: Session): Progress {
     if (event.type === 'goalAdded') announce(event.goal, 'New objective');
     else if (event.type === 'goalReached') announce(event.goal, 'Objective complete', event.completedBy);
     if (['statChanged', 'goalAdded', 'goalReached', 'actStarted'].includes(event.type)) render();
+    if (['goalAdded', 'goalReached', 'actStarted'].includes(event.type)) peek();
   });
   return { stats, goals, news };
+}
+
+/** The goal to work on now: the first shown goal still to reach in `from` with none still to reach under it. */
+function workingOn(shown: Shown, from: readonly Goal[], above: readonly Goal[]): Goal | undefined {
+  for (const goal of from) {
+    if (!isGoalShown(shown, { goal, above }) || shown.goals.includes(goal.id)) continue;
+    return workingOn(shown, goal.goals ?? [], [...above, goal]) ?? goal;
+  }
+  return undefined;
+}
+
+function icon(doc: Document, d: string, className: string): SVGSVGElement {
+  const svg = doc.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', className);
+  const path = doc.createElementNS(SVG, 'path');
+  path.setAttribute('d', d);
+  svg.append(path);
+  return svg;
 }
 
 function goalList(doc: Document, entries: readonly HTMLElement[] = []): HTMLElement {

@@ -96,6 +96,22 @@ The game SHALL show the current act's shown goals still to reach as an indented 
 - THEN the panel shows the finished act with its goal ticked for a moment
 - AND then the next act's goals take its place
 
+### Requirement: Folding the goals panel
+The goals panel SHALL fold into its header, which shows a flag, the goal to work on now (the first shown goal still to reach with none still to reach under it) and how many are still to reach, and which opens and folds the panel. The player's choice SHALL be kept in the browser; with none kept the panel SHALL start folded on a touch screen and open with a mouse.
+
+#### Scenario: Folding and keeping it folded
+- GIVEN a game played with a mouse and no choice kept
+- WHEN the player presses the goals panel's header
+- THEN the panel folds to its header, and it is still folded after reloading the page
+
+### Requirement: Goals seen while folded
+While the goals panel is folded, a goal added or reached SHALL open it by itself long enough for a reached goal's tick and fade to be seen, and then fold it again, without changing the choice kept.
+
+#### Scenario: A goal reached while folded
+- GIVEN the goals panel folded
+- WHEN a goal is reached
+- THEN the panel opens with the goal ticked, and folds again once it has faded
+
 ### Requirement: Act 1: the first show
 Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree to let the cat perform, each for its own condition. Its goals SHALL be a tree that grows as the cat learns what he has to do.
 
