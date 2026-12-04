@@ -11,19 +11,7 @@
           "item": "mane-string",
           "effects": [
             {
-              "say": "I tie her mane on as a new string. It holds... It plays!"
-            },
-            {
-              "take": "broken-guitar"
-            },
-            {
-              "take": "mane-string"
-            },
-            {
-              "give": "guitar"
-            },
-            {
-              "reachGoal": "fix-guitar"
+              "say": "I'd only make a knot of it. The music shop could mend the guitar, with her hair for the string."
             }
           ]
         }
@@ -149,6 +137,10 @@
     "master-song": {
       "name": "The Song Master's song",
       "noUse": "That song is for Edgar Allan Caw."
+    },
+    "repair-ticket": {
+      "name": "Repair ticket",
+      "noUse": "Mr P. Ano's ticket for my guitar. It's not coming back without a string."
     }
   }
 }

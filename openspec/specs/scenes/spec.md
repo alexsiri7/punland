@@ -107,6 +107,10 @@ Rooms SHALL contain hotspots (objects and characters) that show their name on ho
 - WHEN a hotspot on a part of the scene (its scene model's `hit_<node>`) stops being present, by its conditions
 - THEN that part is no longer drawn, unless another present hotspot is on the same part; and it is drawn again once one is present
 
+#### Scenario: The last pack of strings
+- WHEN the player first walks into the music shop and the dog buys the last guitar string
+- THEN the last pack of strings hanging on the rack is gone as he buys it, and stays gone
+
 ### Requirement: Playing on a phone
 On a phone held sideways the room SHALL fill the screen, with the UI over its foot at sizes a finger can use: text at least 12 px (a conversation's line 14 px, its reply box 16 px), and controls at least 44 px each way. On a phone held upright the game SHALL ask for it to be turned sideways, and wait. The page SHALL NOT scroll under the finger, and the game SHALL draw at most two pixels per CSS pixel each way. A conversation's reply box SHALL stay on screen with the on-screen keyboard up.
 

@@ -32,7 +32,6 @@ import {
   toOutsidePub,
   travel,
   useItemOn,
-  useItemOnItem,
   worlds,
 } from './play';
 
@@ -217,10 +216,13 @@ test("Act 1's goals", async ({ page }) => {
 });
 
 test('A working guitar', async ({ page }) => {
-  // Requirement: Act 1: the first show. The dog buys the last string at the music shop; the
-  // Mayor gives the cat a string from her mane, which mends the broken guitar; shown the
-  // working guitar, the first crow agrees.
-  test.setTimeout(180_000);
+  // Requirement: Act 1: the first show. The dog buys the last string at the music shop, its pack
+  // gone from the rack; the cat leaves his broken guitar with Mr P. Ano, who needs a string; the
+  // Mayor gives him a hair from her mane once he convinces her he is staying; Mr P. Ano strings
+  // the guitar with it; shown the working guitar, the first crow agrees. Played without the AI,
+  // each step by its trigger's item (dialogue spec, "Triggers without the AI").
+  test.setTimeout(240_000);
+  await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   // The bartender's lead to the Mayor (needing Russell Caw met first) and the three crows'
   // leave to go back out the pub door are prerequisites of their own puzzles, not this one.
   await seedSave(page, {
@@ -240,23 +242,37 @@ test('A working guitar', async ({ page }) => {
   await continueGame(page);
   await clickHotspot(page, content.musicShop);
   await expect(game(page)).toHaveAttribute('data-scene', 'music-shop');
-  // Walking in plays the shop's cutscene: the dog buys the last string. Clicks wait for it.
+  // Walking in plays the shop's cutscene: the dog buys the last string, off the rack. Clicks wait for it.
+  await expect(hotspot(page, content.lastString)).toBeAttached();
   await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 40_000 });
-  // The shop owner explains the dog bought the last string.
-  await clickHotspot(page, content.shopOwner);
-  await expect(game(page)).toHaveAttribute('data-say', /bad luck/i);
-  await expect(game(page)).toHaveAttribute('data-say', /very long mane/i, { timeout: 15_000 });
+  await expect(hotspot(page, content.lastString)).toHaveCount(0);
+  // The broken guitar left with Mr P. Ano: he'll mend it, but it needs a string. A ticket for it.
+  await useItemOn(page, content.brokenGuitar, content.shopOwner);
+  await expect(game(page)).toHaveAttribute('data-say', /leave her with me/i, { timeout: 15_000 });
+  await skipLines(page);
+  await expect(inventoryItem(page, content.repairTicket)).toBeVisible();
+  await expect(inventoryItem(page, content.brokenGuitar)).toHaveCount(0);
   await clickHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
   // The Mayor's office is on the map, once the bartender has let her slip.
   await travel(page, content.places.mayorsOffice, 'mayors-office');
-  await clickHotspot(page, content.mayor);
-  // The Mayor's lines come one after another, then her gift.
+  await useItemOn(page, content.repairTicket, content.mayor);
+  await expect(game(page)).toHaveAttribute('data-say', /hair from my mane/i, { timeout: 15_000 });
   await expect(inventoryItem(page, content.maneString)).toBeVisible({ timeout: 20_000 });
-  await useItemOnItem(page, content.maneString, content.brokenGuitar);
-  await expect(inventoryItem(page, content.guitar)).toBeVisible();
+  await skipLines(page);
+  // The Mayor's door opens onto the High Street.
+  await clickHotspot(page, content.pubDoor);
+  await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
+  await clickHotspot(page, content.musicShop);
+  await expect(game(page)).toHaveAttribute('data-scene', 'music-shop');
+  // Her hair handed to Mr P. Ano: he strings the guitar with it.
+  await useItemOn(page, content.maneString, content.shopOwner);
+  await expect(inventoryItem(page, content.guitar)).toBeVisible({ timeout: 15_000 });
+  await expect(inventoryItem(page, content.repairTicket)).toHaveCount(0);
+  await expect(inventoryItem(page, content.maneString)).toHaveCount(0);
   await expectReached(page, 'fix-guitar');
   await expect(goal(page, goalNamed('working-guitar'))).not.toBeChecked();
+  await skipLines(page);
   await clickHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
   await travel(page, content.places.pub, content.opening);

@@ -81,6 +81,17 @@
                       "id": "fix-guitar",
                       "name": "Fix the guitar",
                       "hidden": true,
+                      "goals": [
+                        {
+                          "id": "shop-mend",
+                          "name": "Get the guitar mended at the music shop"
+                        },
+                        {
+                          "id": "new-string",
+                          "name": "Find a new string",
+                          "hidden": true
+                        }
+                      ],
                       "opens": [
                         "working-guitar"
                       ]

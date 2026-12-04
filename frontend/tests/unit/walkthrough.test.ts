@@ -74,8 +74,12 @@ describe('getting around by the map', () => {
 describe('Act 1 to Act 3 with no AI, by the map', () => {
   const begun = play(newGame(content), [{ type: 'begin' }]).state;
 
-  /** Up to the crows met, asked and the guitar fixed, the Song Master's song carried: ready for the three yeses. */
-  function ready(): GameState {
+  /**
+   * Up to the crows met, asked and the guitar fixed, the Song Master's song carried: ready for the
+   * three yeses. The music shop's owner mends the guitar with the Mayor's hair for its string, in
+   * either order: the guitar left with him first, or the guitar and the hair brought together.
+   */
+  function ready(order: 'guitar first' | 'both together'): GameState {
     let { state } = play(begun, [
       activate('map-stand'),
       // Without the AI, the map handed to the cop sets off his trigger, which marks it.
@@ -90,34 +94,79 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
     state = play(state, [...use('broken-guitar', 'sheryl-caw'), ...use('broken-guitar', 'second-crow'), ...use('broken-guitar', 'third-crow')]).state;
     expect(state.addedGoals).toEqual(expect.arrayContaining(['fix-guitar', 'own-song', 'lives-here']));
 
-    // The bartender's two hints, by the broken guitar shown to her.
-    const hints = play(state, [...use('broken-guitar', 'bartender'), ...use('broken-guitar', 'bartender')]);
-    expect(hints.events).toContainEqual(expect.objectContaining({ type: 'triggerFired', character: 'bartender', trigger: 'shop-tip' }));
-    expect(hints.events).toContainEqual(expect.objectContaining({ type: 'triggerFired', character: 'bartender', trigger: 'mayor-tip' }));
-    expect(hints.state.flags).toMatchObject({ 'shop-lead': true, 'mayor-lead': true });
-    state = hints.state;
+    // The bartender's first hint, by the broken guitar shown to her: the music shop.
+    const shopHint = play(state, use('broken-guitar', 'bartender'));
+    expect(shopHint.events).toContainEqual(expect.objectContaining({ type: 'triggerFired', character: 'bartender', trigger: 'shop-tip' }));
+    state = shopHint.state;
+    if (order === 'both together') {
+      // Her second, by the broken guitar again: the Mayor.
+      const mayorHint = play(state, use('broken-guitar', 'bartender'));
+      expect(mayorHint.events).toContainEqual(expect.objectContaining({ type: 'triggerFired', character: 'bartender', trigger: 'mayor-tip' }));
+      state = mayorHint.state;
+    }
 
-    // The High Street by the map: the music shop, its flyer, and the Song Master's lesson.
+    // The High Street by the map: the music shop, its owner, its flyer, and the Song Master's lesson.
     state = play(state, [activate('door'), ...travel('high-street')]).state;
     expect(state.room).toBe('high-street');
-    state = play(state, [activate('shop'), activate('shop-owner'), activate('lesson-flyer')]).state;
+    state = play(state, [activate('shop'), activate('shop-owner'), leave, activate('lesson-flyer')]).state;
     expect(state.inventory.carried).toContain('lesson-flyer');
     expect(state.flags['string-sold-out']).toBe(true);
+    if (order === 'guitar first') {
+      // The broken guitar left with the owner, for a repair ticket: he will mend it once there is a string.
+      const left = play(state, use('broken-guitar', 'shop-owner'));
+      expect(left.events).toContainEqual(expect.objectContaining({ type: 'triggerFired', character: 'shop-owner', trigger: 'took-guitar' }));
+      expect(left.state.inventory.carried).not.toContain('broken-guitar');
+      expect(left.state.inventory.carried).toContain('repair-ticket');
+      expect(left.state.addedGoals).toContain('new-string');
+      state = left.state;
+    }
     state = play(state, [activate('door'), activate('intercom'), activate('flat-door')]).state;
     expect(state.room).toBe('high-street');
     expect(state.inventory.carried).toContain('master-song');
 
-    // The Mayor's office by the map, and the guitar strung with her hair.
-    state = play(state, [...travel('mayors-office'), activate('mayor')]).state;
+    if (order === 'guitar first') {
+      // With the guitar at the shop, the bartender's hint about the Mayor comes by its repair ticket.
+      state = play(state, [...travel('pub'), activate('door')]).state;
+      const mayorHint = play(state, use('repair-ticket', 'bartender'));
+      expect(mayorHint.events).toContainEqual(
+        expect.objectContaining({ type: 'triggerFired', character: 'bartender', trigger: 'mayor-tip-ticket' }),
+      );
+      state = play(mayorHint.state, [activate('door')]).state;
+    }
+    expect(state.flags['mayor-lead']).toBe(true);
+
+    // The Mayor's office by the map: talked to, she is convinced the cat is staying (her trigger,
+    // by the broken guitar, or the repair ticket for it, shown to her without the AI) and gives
+    // him a hair from her mane.
+    state = play(state, [...travel('mayors-office'), activate('mayor'), leave]).state;
+    expect(state.inventory.carried).not.toContain('mane-string');
+    const shown = order === 'guitar first' ? 'repair-ticket' : 'broken-guitar';
+    const mane = play(state, use(shown, 'mayor'));
+    expect(mane.events).toContainEqual(
+      expect.objectContaining({ type: 'triggerFired', character: 'mayor', trigger: order === 'guitar first' ? 'gave-mane-ticket' : 'gave-mane' }),
+    );
+    state = mane.state;
     expect(state.inventory.carried).toContain('mane-string');
-    state = play(state, [{ type: 'combine', item: 'mane-string', on: 'broken-guitar' }]).state;
+    expect(state.goals).toContain('new-string');
+
+    // Back to the music shop: the owner strings the guitar with her hair.
+    state = play(state, [activate('door'), ...travel('high-street'), activate('shop')]).state;
+    const mended = play(state, use('mane-string', 'shop-owner'));
+    expect(mended.events).toContainEqual(expect.objectContaining({ type: 'triggerFired', character: 'shop-owner', trigger: 'mended-guitar' }));
+    state = mended.state;
     expect(state.inventory.carried).toContain('guitar');
+    expect(state.inventory.carried).not.toContain('broken-guitar');
+    expect(state.inventory.carried).not.toContain('mane-string');
+    expect(state.inventory.carried).not.toContain('repair-ticket');
+    expect(state.goals).toEqual(expect.arrayContaining(['shop-mend', 'new-string', 'fix-guitar']));
+    expect(state.addedGoals).toContain('working-guitar');
 
     state = play(state, [activate('door'), ...travel('pub'), activate('door')]).state;
     expect(state.room).toBe('pub');
     return state;
   }
-  const start = ready();
+  const start = ready('both together');
+  const guitarFirst = ready('guitar first');
 
   const yes: Record<string, Command[]> = {
     sheryl: use('guitar', 'sheryl-caw'),
@@ -162,9 +211,12 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
     expect(zooms(cat.events)).toEqual(['player', null]);
   });
 
-  for (const order of orders) {
-    it(`plays the first show and Acts 2 and 3: ${order.join(', then ')}`, () => {
-      let state = play(start, order.flatMap((crow) => yes[crow]!)).state;
+  for (const [order, from] of [
+    ...orders.map((o) => [o, 'both together'] as const),
+    ...orders.slice(0, 2).map((o) => [o, 'guitar first'] as const),
+  ]) {
+    it(`plays the first show and Acts 2 and 3, the guitar and the hair ${from === 'guitar first' ? 'brought one after the other' : 'brought together'}: ${order.join(', then ')}`, () => {
+      let state = play(from === 'guitar first' ? guitarFirst : start, order.flatMap((crow) => yes[crow]!)).state;
       expect(state.goals).toEqual(expect.arrayContaining(['working-guitar', 'own-song', 'lives-here']));
       // The last yes leads down to the Holding Pen, where the dog sings first and the cat runs to the bathroom.
       expect(state.room).toBe('bathroom');
