@@ -1,7 +1,7 @@
 import { BasicShadowMap, Color, WebGLRenderer } from 'three';
 import type { Registry } from '../../assets/registry';
 import type { Expression, FloorPoint, ModelId, Rect } from '../../domain';
-import { holds, PHONE_LANDSCAPE } from '../layout';
+import { holds, PHONE_LANDSCAPE, phoneBand } from '../layout';
 import type { AnimationName, Pick, Renderer, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
 import { Models } from './models';
@@ -45,6 +45,8 @@ export class Three3dRenderer implements Renderer {
   private size = { width: 0, height: 0 };
   /** The scene's height on the canvas, in CSS pixels. */
   private sceneHeight = 0;
+  /** The share of the scene's height a close-up has clear of the conversation panel (Room.setBand). */
+  private band = 1;
   private readonly resized = new Set<() => void>();
   private readonly frames = new Set<(dtMs: number) => void>();
   /** Hover and click hit what is drawn: the hotspot buttons are for the keyboard and screen readers. */
@@ -117,6 +119,7 @@ export class Three3dRenderer implements Renderer {
     // What the player carries now: it may have changed while the room was loading.
     if (this.carries) room.setCarried(this.carries);
     room.play('player', this.playerClip);
+    room.setBand(this.band);
     room.setCloseUp(this.closeUp);
     this.room = room;
   }
@@ -239,6 +242,9 @@ export class Three3dRenderer implements Renderer {
     gl.setSize(width, height);
     this.size = { width, height };
     this.sceneHeight = phone ? SCENE_HEIGHT * scale : (height * SCENE_HEIGHT) / HEIGHT;
+    // On a phone the conversation panel lies over the scene's foot; elsewhere it is under the scene.
+    this.band = phone ? phoneBand(this.sceneHeight) : 1;
+    this.room?.setBand(this.band);
     const canvas = gl.domElement;
     canvas.style.marginLeft = `${Math.floor((clientWidth - width) / 2)}px`;
     canvas.style.marginTop = `${Math.floor((clientHeight - height) / 2)}px`;

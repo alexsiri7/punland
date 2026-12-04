@@ -35,6 +35,13 @@ export const PROXY = 'proxy_';
 /** How many rays `hotspotNear` casts round each ring about a point a finger touched. */
 const RAYS = 12;
 
+/**
+ * A close-up on a phone (Room.setBand), where the conversation panel covers the frame's foot: how
+ * far the two turn from each other to the camera ("cheating out", in radians), how much of each
+ * one's height under their head the band above the panel shows (face and shoulders), and the widest lens.
+ */
+const BAND_SHOT = { cheat: 0.8, shows: 0.62, maxFov: 50 };
+
 /** How long the view takes to go into a close-up or back to the room's own view. */
 export const CUT_MS = 1200;
 /**
@@ -100,6 +107,11 @@ export class Room {
   readonly view = new PerspectiveCamera();
   /** The hotspot the close-up is on, or null for the room's own view. */
   private closeUpOn: string | null = null;
+  /**
+   * The share of the frame's height, from its top, that the UI leaves clear in a close-up: 1, or
+   * less on a phone, where the conversation panel lies over the frame's foot (setBand).
+   */
+  private band = 1;
   /** The hotspot a `zoom` is on: it outranks the close-up. */
   private zoomOn: string | null = null;
   /** How long, in ms, the zoom has been held: a song's camera moves with it (dolly.ts, SONG). */
@@ -283,6 +295,8 @@ export class Room {
       if (step.lengthSq() > 1e-8) this.player.rotation.y = Math.atan2(step.x, step.z);
       return;
     }
+    // In a phone's close-up the two stand cheated out to the camera (bandShot), which keeps them so.
+    if (toward === 'player' && hotspot === this.closeUpOn && this.band < 1 && this.zoomOn === null) return;
     const object = this.entities.get(hotspot);
     const other = toward === 'player' ? this.player : this.entities.get(toward);
     if (!object || !other || this.trips.has(hotspot)) return;
@@ -422,6 +436,21 @@ export class Room {
     this.shot = { from: pose(this.view), elapsed: 0 };
     this.drift = null;
     this.aimView(0);
+  }
+
+  /**
+   * How much of the frame's height, from its top, a close-up has clear of the UI: 1 where the
+   * conversation panel lies under the scene (a desktop), less on a phone, where it covers the
+   * frame's foot. A close-up then frames the two's faces in that band. A change reframes it.
+   */
+  setBand(band: number): void {
+    const clear = MathUtils.clamp(band, 0.2, 1);
+    if (Math.abs(clear - this.band) < 1e-3) return;
+    this.band = clear;
+    if (this.closeUpOn === null) return;
+    this.held = null;
+    this.drift = null;
+    this.shot = { from: pose(this.view), elapsed: 0 };
   }
 
   /**
@@ -724,12 +753,13 @@ export class Room {
     const apart = toward.length();
     if (apart < 1e-6) return null;
     toward.divideScalar(apart);
-    player.rotation.y = Math.atan2(toward.x, toward.z);
-    other.rotation.y = Math.atan2(-toward.x, -toward.z);
     const tall = Math.max(near.y - player.position.y, 0.1);
     // To the side of the line between them that the room's own camera is on.
     const side = new Vector3(toward.z, 0, -toward.x);
     if (side.dot(this.roomPose().position.sub(near)) < 0) side.negate();
+    if (this.band < 1) return this.bandShot(player, other, near, far, toward, side, apart, tall);
+    player.rotation.y = Math.atan2(toward.x, toward.z);
+    other.rotation.y = Math.atan2(-toward.x, -toward.z);
     const position = near
       .clone()
       .addScaledVector(toward, -(0.35 * apart + 0.6 * tall))
@@ -742,6 +772,54 @@ export class Room {
     camera.lookAt(look);
     const distance = position.distanceTo(far);
     const fov = MathUtils.clamp(MathUtils.radToDeg(2 * Math.atan((1.1 * tall) / distance)), 20, 55);
+    return { position, quaternion: camera.quaternion.clone(), fov };
+  }
+
+  /**
+   * The close-up on a phone, its foot under the conversation panel: from the side, the two turned
+   * BAND_SHOT.cheat from each other towards the camera, so both faces show, and their heads and
+   * shoulders in the band at the frame's top that the panel leaves clear. The lens is as wide as
+   * the whole frame needs for that band, aimed down so the band's middle is on them.
+   */
+  private bandShot(
+    player: Object3D,
+    other: Object3D,
+    near: Vector3,
+    far: Vector3,
+    toward: Vector3,
+    side: Vector3,
+    apart: number,
+    tall: number,
+  ): Pose {
+    const { cheat, shows, maxFov } = BAND_SHOT;
+    const facing = (ahead: Vector3) => ahead.clone().multiplyScalar(Math.cos(cheat)).addScaledVector(side, Math.sin(cheat));
+    const mine = facing(toward);
+    const theirs = facing(toward.clone().negate());
+    player.rotation.y = Math.atan2(mine.x, mine.z);
+    other.rotation.y = Math.atan2(theirs.x, theirs.z);
+    const band = this.band;
+    // From over the taller head down to under the lower face (`shows` of each one's height), or
+    // wide enough for both: how tall the band is where they stand, and its middle between them.
+    const ownTall = (head: Vector3, model: Object3D) => Math.max(head.y - model.position.y, 0.1);
+    const top = Math.max(near.y + 0.12 * tall, far.y + 0.12 * ownTall(far, other));
+    const foot = Math.min(near.y - shows * tall, far.y - shows * ownTall(far, other));
+    const across = apart + 1.2 * tall;
+    const high = Math.max(top - foot, (band * across) / 2);
+    const middle = near.clone().lerp(far, 0.5).setY((top + foot) / 2);
+    // The whole frame is `high / band` tall there: the lens for it, at most maxFov.
+    const half = MathUtils.degToRad(maxFov) / 2;
+    let distance = high / band / 2 / Math.tan(half);
+    // Never behind the room's own camera, out of the room.
+    const room = this.roomPose().position.sub(middle).setY(0);
+    distance = Math.min(distance, Math.max(room.dot(side) * 0.9, tall));
+    const fov = MathUtils.radToDeg(2 * Math.atan(high / band / 2 / distance));
+    const position = middle.clone().addScaledVector(side, distance).add(new Vector3(0, 0.15 * tall, 0));
+    const camera = new PerspectiveCamera();
+    camera.position.copy(position);
+    camera.lookAt(middle);
+    // Aimed down, so `middle` sits in the middle of the band, not of the frame.
+    const down = Math.atan((1 - band) * Math.tan(MathUtils.degToRad(fov) / 2));
+    camera.rotateX(-down);
     return { position, quaternion: camera.quaternion.clone(), fov };
   }
 

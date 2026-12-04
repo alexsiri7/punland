@@ -362,6 +362,54 @@ describe('the DOM UI', () => {
     expect([speech.style.left, speech.style.top]).toEqual(['50%', `${(100 * OFF_SCREEN.y) / 800}%`]);
   });
 
+  describe('on a phone held sideways, where the HUD lies over the scene', () => {
+    /** Lays the phone's HUD out: the strip over the scene's foot from y 590, the goals over its top. */
+    const phone = (goals: { left: number; right: number; bottom: number }) => {
+      const root = container.querySelector<HTMLElement>('.ui')!;
+      root.classList.add('phone');
+      const rect = (r: Partial<DOMRect>) => () => ({ left: 0, top: 0, right: 0, bottom: 0, ...r }) as DOMRect;
+      const laid = (e: Element, r: Partial<DOMRect>) => {
+        e.getBoundingClientRect = rect(r);
+        e.getClientRects = () => [rect(r)()] as unknown as DOMRectList;
+      };
+      laid(root, { left: 0, top: 0 });
+      laid(root.querySelector('.ui-bar')!, { top: 590, bottom: 642 });
+      laid(root.querySelector('.goals')!, { top: 8, ...goals });
+    };
+
+    it('keeps a voice from off-screen off the strip of stats at the foot', () => {
+      const given = editedRoom('street', (room) => {
+        room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions[0].effects = [{ say: 'Woo!', by: 'busker' }];
+      });
+      const { game } = mount({ given });
+      phone({ left: 8, right: 300, bottom: 60 });
+      const speech = container.querySelector<HTMLElement>('.speech')!;
+      game.dispatch({ type: 'activate', hotspot: 'sign' });
+      while (game.state.walk || game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect(speech.textContent).toBe('Woo!');
+      expect([speech.style.left, speech.style.top]).toEqual(['50%', `${(100 * (590 - 8)) / 800}%`]);
+    });
+
+    it('puts a line that would lie under the goals low in the middle, as a subtitle over the strip', () => {
+      const { game } = mount();
+      phone({ left: 8, right: 1272, bottom: 400 });
+      const speech = container.querySelector<HTMLElement>('.speech')!;
+      game.dispatch({ type: 'activate', hotspot: 'sign' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect(speech.textContent).toBe('A sign.');
+      expect([speech.style.left, speech.style.top]).toEqual(['50%', `${(100 * (590 - 8)) / 800}%`]);
+    });
+
+    it('leaves a line over its speaker where the HUD is clear of it', () => {
+      const { game } = mount();
+      phone({ left: 8, right: 300, bottom: 60 });
+      const speech = container.querySelector<HTMLElement>('.speech')!;
+      game.dispatch({ type: 'activate', hotspot: 'sign' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect([speech.style.left, speech.style.top]).toEqual(['43.75%', '37.5%']);
+    });
+  });
+
   it('shows lines said one after another in turn, each over its speaker, until they are hushed', () => {
     const { game, frame } = mount({
       state: { ...newGame(content), room: 'pub' },
