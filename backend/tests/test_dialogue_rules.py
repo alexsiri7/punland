@@ -135,9 +135,16 @@ def test_requesty_model_request() -> None:
 
 def test_character_content_loads() -> None:
     characters = load_characters()
-    assert {"bartender", "bouncer", "cop", "sheryl-caw", "second-crow", "third-crow"} <= (
-        characters.keys()
-    )
+    assert {
+        "bartender",
+        "bouncer",
+        "cop",
+        "sheryl-caw",
+        "second-crow",
+        "third-crow",
+        "mayor",
+        "shop-owner",
+    } <= characters.keys()
     assert characters["cop"].goal is None
     cop_lines = [(m.line, m.unless_carrying) for m in characters["cop"].must_say]
     assert any("Three Crows" in line for line, _ in cop_lines)
@@ -148,9 +155,18 @@ def test_character_content_loads() -> None:
     assert [t.id for t in characters["bartender"].triggers] == [
         "shop-tip",
         "mayor-tip",
+        "mayor-tip-ticket",
         "saw-mayors-hair",
         "full-set",
         "festival-word",
+    ]
+    # The Mayor gives a hair of her mane, and the music shop's owner mends the guitar with it,
+    # by their triggers as the cat chats.
+    assert [t.id for t in characters["mayor"].triggers] == ["gave-mane", "gave-mane-ticket"]
+    assert [t.id for t in characters["shop-owner"].triggers] == [
+        "took-guitar",
+        "gave-guitar-back",
+        "mended-guitar",
     ]
 
 

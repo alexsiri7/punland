@@ -73,38 +73,40 @@
       },
       "interactions": [
         {
-          "verb": "look",
+          "verb": "talk",
           "when": [
             {
               "not": {
-                "flag": "mane-given"
+                "flag": "talked-mayor"
               }
             }
           ],
           "effects": [
             {
+              "chat": "mayor"
+            },
+            {
               "say": "A young musician! Punland needs more art, and more artists who stay.",
               "by": "mayor"
             },
             {
-              "say": "Here: a hair from my mane, for good luck.",
+              "say": "Not the ones who play one gig and take the next coach home.",
               "by": "mayor"
             },
             {
-              "give": "mane-string"
+              "set": "talked-mayor",
+              "to": true
             },
             {
-              "set": "mane-given",
-              "to": true
+              "talk": "mayor"
             }
           ]
         },
         {
-          "verb": "look",
+          "verb": "talk",
           "effects": [
             {
-              "say": "Good luck with the music.",
-              "by": "mayor"
+              "talk": "mayor"
             }
           ]
         }

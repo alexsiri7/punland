@@ -198,6 +198,37 @@
           "not": {
             "goal": "lives-here"
           }
+        },
+        {
+          "not": {
+            "has": "repair-ticket"
+          }
+        }
+      ],
+      "line": "Russell won't vouch for a tourist. Want to be a local? Meet the Mayor: she's mad about the arts. Her office is off the High Street."
+    },
+    {
+      "id": "mayor-tip-ticket",
+      "condition": "the cat has brought up Russell Caw not vouching for him, being new in Punland, or how to prove he belongs (not just said hello or made small talk), so you tell him about the Mayor now",
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "flag": "talked-third-crow"
+        },
+        {
+          "not": {
+            "flag": "mayor-lead"
+          }
+        },
+        {
+          "not": {
+            "goal": "lives-here"
+          }
+        },
+        {
+          "has": "repair-ticket"
         }
       ],
       "line": "Russell won't vouch for a tourist. Want to be a local? Meet the Mayor: she's mad about the arts. Her office is off the High Street."

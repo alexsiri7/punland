@@ -234,3 +234,49 @@ def test_a_call_without_its_argument_is_the_one_trigger_offered(client_for) -> N
     client = client_for(model)
     say(client, None, facts())
     assert say(client, "Here's my guitar!", facts())["fired"] == "saw-broken-guitar"
+
+
+@pytest.mark.parametrize(
+    ("carrying", "flags", "offered"),
+    [
+        # The guitar not left yet: he may take it in.
+        (["broken-guitar", "map"], {}, ["took-guitar"]),
+        # Left with him: he may hand it back; nothing to string it with yet.
+        (["map", "repair-ticket"], {"guitar-at-shop": True}, ["gave-guitar-back"]),
+        # Left with him, and the Mayor's hair brought: he strings it.
+        (["map", "repair-ticket", "mane-string"], {"guitar-at-shop": True}, ["mended-guitar"]),
+        # Brought together: he mends it there and then, without keeping the guitar first.
+        (["broken-guitar", "map", "mane-string"], {}, ["mended-guitar"]),
+        # Had back unstrung, then brought with the hair.
+        (["broken-guitar", "map", "mane-string"], {"guitar-at-shop": "back"}, ["mended-guitar"]),
+        # Mended: nothing left to do.
+        (["guitar", "map"], {"guitar-at-shop": False}, []),
+    ],
+)
+def test_the_shop_owner_is_offered_his_triggers_in_either_order(
+    carrying: list[str], flags: dict, offered: list[str]
+) -> None:
+    # Dialogue spec, "Objectives and triggers": the music shop's owner mends the guitar with the
+    # Mayor's hair, the guitar left with him first or brought with the hair.
+    from punland_api.characters import load_characters
+    from punland_api.conversation import offered_triggers
+
+    owner = load_characters()["shop-owner"]
+    facts = GameFacts(carrying=carrying, flags=flags, act="1")
+    assert [t.id for t in offered_triggers(owner, facts)] == offered
+
+
+def test_the_mayor_is_offered_her_trigger_until_she_has_given_a_hair() -> None:
+    # Dialogue spec, "Objectives and triggers": the Mayor gives a hair from her mane once the cat
+    # convinces her he is staying in Punland, once.
+    from punland_api.characters import load_characters
+    from punland_api.conversation import offered_triggers
+
+    mayor = load_characters()["mayor"]
+    carrying = GameFacts(carrying=["broken-guitar", "map"], act="1")
+    assert [t.id for t in offered_triggers(mayor, carrying)] == ["gave-mane"]
+    # The guitar left at the music shop: the one offered is the one its repair ticket sets off.
+    at_shop = GameFacts(carrying=["map", "repair-ticket"], flags={"guitar-at-shop": True}, act="1")
+    assert [t.id for t in offered_triggers(mayor, at_shop)] == ["gave-mane-ticket"]
+    given = GameFacts(carrying=["map", "mane-string"], flags={"mane-given": True}, act="1")
+    assert offered_triggers(mayor, given) == ()

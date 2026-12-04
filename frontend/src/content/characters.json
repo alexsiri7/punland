@@ -216,6 +216,11 @@
               "not": {
                 "goal": "lives-here"
               }
+            },
+            {
+              "not": {
+                "has": "repair-ticket"
+              }
             }
           ],
           "onFire": [
@@ -230,6 +235,43 @@
           ],
           "line": "Russell won't vouch for a tourist. Want to be a local? Meet the Mayor: she's mad about the arts. Her office is off the High Street.",
           "useItem": "broken-guitar"
+        },
+        {
+          "id": "mayor-tip-ticket",
+          "condition": "the cat has brought up Russell Caw not vouching for him, being new in Punland, or how to prove he belongs (not just said hello or made small talk), so you tell him about the Mayor now",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "flag": "talked-third-crow"
+            },
+            {
+              "not": {
+                "flag": "mayor-lead"
+              }
+            },
+            {
+              "not": {
+                "goal": "lives-here"
+              }
+            },
+            {
+              "has": "repair-ticket"
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "set": "mayor-lead",
+                  "to": true
+                }
+              ]
+            }
+          ],
+          "line": "Russell won't vouch for a tourist. Want to be a local? Meet the Mayor: she's mad about the arts. Her office is off the High Street.",
+          "useItem": "repair-ticket"
         },
         {
           "id": "saw-mayors-hair",
@@ -1126,12 +1168,371 @@
     {
       "id": "mayor",
       "name": "The Mayor",
-      "model": "character/mayor"
+      "model": "character/mayor",
+      "playerObjective": "get a hair from your mane to string his broken guitar with, since the last guitar string in Punland is sold out",
+      "briefs": [
+        {
+          "when": [
+            {
+              "not": {
+                "flag": "mane-given"
+              }
+            }
+          ],
+          "text": "You like the young cat at once, but a hair from your mane goes only to Punlanders who stay. When he asks for a hair, a string or your help, ask him first whether he is staying in Punland or just passing through, like all the musicians who play one gig and take the next coach home. A quick \"yes, I'm staying\" is not enough: make him convince you he means to stay for good, here for the duration (a home, a job, a life and his music in Punland). If he says he is only here for a gig, or will go home after, you won't give him a hair. Only once he has truly convinced you do you give him a hair from your mane."
+        },
+        {
+          "when": [
+            {
+              "flag": "mane-given"
+            }
+          ],
+          "text": "You have already given the cat a hair from your mane, because he convinced you he is staying in Punland for good. Ask how the music is going, remind him that Punland is his home now, and wish him luck."
+        }
+      ],
+      "triggers": [
+        {
+          "id": "gave-mane",
+          "condition": "the cat has convinced you he is staying in Punland for good, for the duration and not just passing through, and you have given him a hair from your mane",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "mane-given"
+              }
+            },
+            {
+              "not": {
+                "has": "repair-ticket"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "give": "mane-string"
+                },
+                {
+                  "set": "mane-given",
+                  "to": true
+                },
+                {
+                  "reachGoal": "new-string"
+                },
+                {
+                  "say": "A hair from the Mayor's own mane. Long and strong: it could be a string!"
+                }
+              ]
+            }
+          ],
+          "line": "Then you're a Punlander now, darling. Here: a hair from my mane. I give those only to those who stay.",
+          "useItem": "broken-guitar"
+        },
+        {
+          "id": "gave-mane-ticket",
+          "condition": "the cat has convinced you he is staying in Punland for good, for the duration and not just passing through, and you have given him a hair from your mane",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "mane-given"
+              }
+            },
+            {
+              "has": "repair-ticket"
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "give": "mane-string"
+                },
+                {
+                  "set": "mane-given",
+                  "to": true
+                },
+                {
+                  "reachGoal": "new-string"
+                },
+                {
+                  "say": "A hair from the Mayor's own mane. Long and strong: it could be a string!"
+                }
+              ]
+            }
+          ],
+          "line": "Then you're a Punlander now, darling. Here: a hair from my mane. I give those only to those who stay.",
+          "useItem": "repair-ticket"
+        }
+      ]
     },
     {
       "id": "shop-owner",
       "name": "Mr P. Ano",
-      "model": "character/shop-owner"
+      "model": "character/shop-owner",
+      "playerObjective": "get his broken guitar mended so he can play it, though there is not a guitar string left in Punland",
+      "briefs": [
+        {
+          "when": [
+            {
+              "has": "broken-guitar"
+            },
+            {
+              "not": {
+                "has": "mane-string"
+              }
+            },
+            {
+              "not": {
+                "flag": "guitar-at-shop",
+                "is": "back"
+              }
+            }
+          ],
+          "text": "The cat's guitar is broken. You love mending instruments: if he mentions his guitar, offer to have a look. Only once he has actually handed it over to you (not just mentioned it) do you take it in, and give him a repair ticket for it: tell him you'll mend the neck and the pegs, but it still needs a new string, and you have none. Hint that something long and strong would do, a very long mane, say."
+        },
+        {
+          "when": [
+            {
+              "has": "broken-guitar"
+            },
+            {
+              "not": {
+                "has": "mane-string"
+              }
+            },
+            {
+              "flag": "guitar-at-shop",
+              "is": "back"
+            }
+          ],
+          "text": "You took in the cat's broken guitar once and mended the neck and the pegs, then handed it back when he asked, still without a string. Don't take it in again: tell him to come back with something long and strong for a string, a very long mane, say, and to bring the guitar with it."
+        },
+        {
+          "when": [
+            {
+              "flag": "guitar-at-shop"
+            },
+            {
+              "not": {
+                "has": "mane-string"
+              }
+            }
+          ],
+          "text": "The cat's broken guitar is on your bench (he has your repair ticket for it): mended, all but a string, and there are none in Punland till next month. Remind him that something long and strong would do, a very long mane, say. If he actually asks for his guitar back (to show someone, say), hand it back to him, still without a string, and tell him to bring it back with one."
+        },
+        {
+          "when": [
+            {
+              "flag": "guitar-at-shop"
+            },
+            {
+              "has": "mane-string"
+            }
+          ],
+          "text": "The cat's guitar is on your bench, waiting for a string, and he has brought a hair from the Mayor's own mane: long and strong, a perfect string. Ask to see it. Only once he has actually handed you the hair (not just mentioned it) do you string the guitar with it, tune it, and hand the guitar back, mended."
+        },
+        {
+          "when": [
+            {
+              "has": "broken-guitar"
+            },
+            {
+              "has": "mane-string"
+            }
+          ],
+          "text": "The cat has his broken guitar and a hair from the Mayor's own mane: long and strong, a perfect string. Only once he has actually handed you both, the guitar and the hair (not just mentioned them), do you mend the guitar, string it with the hair, tune it, and hand it back."
+        },
+        {
+          "when": [
+            {
+              "has": "guitar"
+            }
+          ],
+          "text": "You mended the cat's guitar and strung it with a hair from the Mayor's mane, and it plays beautifully. Ask how it sounds and whether he has a gig yet."
+        }
+      ],
+      "triggers": [
+        {
+          "id": "took-guitar",
+          "condition": "the cat has actually handed you his broken guitar (not just mentioned it), and you have taken it in to mend and given him a repair ticket, telling him it still needs a new string",
+          "when": [
+            {
+              "has": "broken-guitar"
+            },
+            {
+              "not": {
+                "has": "mane-string"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "when": [
+                {
+                  "flag": "crows-explained"
+                }
+              ],
+              "effects": [
+                {
+                  "take": "broken-guitar"
+                },
+                {
+                  "give": "repair-ticket"
+                },
+                {
+                  "set": "guitar-at-shop",
+                  "to": true
+                },
+                {
+                  "set": "string-sold-out",
+                  "to": true
+                },
+                {
+                  "addGoal": "fix-guitar"
+                },
+                {
+                  "addGoal": "new-string"
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "take": "broken-guitar"
+                },
+                {
+                  "give": "repair-ticket"
+                },
+                {
+                  "set": "guitar-at-shop",
+                  "to": true
+                },
+                {
+                  "set": "string-sold-out",
+                  "to": true
+                }
+              ]
+            }
+          ],
+          "line": "Oh, love, what have you done to her? Leave her with me, here's your ticket: I'll mend the neck and the pegs. But she needs a string, and that dog had the last one. Find me something long and strong. A very long mane, say.",
+          "useItem": "broken-guitar"
+        },
+        {
+          "id": "gave-guitar-back",
+          "condition": "the cat has asked for his guitar back, and you have handed it back to him, still without a string",
+          "when": [
+            {
+              "flag": "guitar-at-shop"
+            },
+            {
+              "not": {
+                "has": "mane-string"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "take": "repair-ticket"
+                },
+                {
+                  "give": "broken-guitar"
+                },
+                {
+                  "set": "guitar-at-shop",
+                  "to": "back"
+                }
+              ]
+            }
+          ],
+          "line": "Here she is, love: neck and pegs mended, still no string. Bring her back when you've found one."
+        },
+        {
+          "id": "mended-guitar",
+          "condition": "the cat has actually handed you the Mayor's hair (and his broken guitar, if you didn't have it already), and you have strung the guitar with the hair, tuned it and handed it back to him, mended",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "has": "mane-string"
+            },
+            {
+              "not": {
+                "has": "guitar"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "when": [
+                {
+                  "has": "broken-guitar"
+                }
+              ],
+              "effects": [
+                {
+                  "take": "broken-guitar"
+                },
+                {
+                  "take": "mane-string"
+                },
+                {
+                  "give": "guitar"
+                },
+                {
+                  "set": "string-sold-out",
+                  "to": true
+                },
+                {
+                  "say": "It plays! Strung with a hair from the Mayor's own mane."
+                },
+                {
+                  "reachGoal": "new-string"
+                },
+                {
+                  "reachGoal": "shop-mend"
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "take": "mane-string"
+                },
+                {
+                  "take": "repair-ticket"
+                },
+                {
+                  "give": "guitar"
+                },
+                {
+                  "set": "guitar-at-shop",
+                  "to": false
+                },
+                {
+                  "say": "It plays! Strung with a hair from the Mayor's own mane."
+                },
+                {
+                  "reachGoal": "new-string"
+                },
+                {
+                  "reachGoal": "shop-mend"
+                }
+              ]
+            }
+          ],
+          "line": "A hair from the Mayor's own mane? Strong as wire. Hold on, love... There: mended, strung and in tune. Give her a strum.",
+          "useItem": "mane-string"
+        }
+      ]
     },
     {
       "id": "crowd",

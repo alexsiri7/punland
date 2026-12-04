@@ -108,6 +108,18 @@ A character MAY be told the player's objective and MAY have triggers: each an id
 - WHEN the cop has asked for the map, never giving the way in words, and the cat hands it over in the conversation
 - THEN the cop marks The Three Crows on it, setting off his trigger, and the way out opens the map
 
+#### Scenario: The Mayor gives a hair of her mane
+- GIVEN the cat has asked the Mayor for a hair from her mane, and she has asked whether he is staying or just passing through
+- WHEN he says he is only here for a gig, nothing happens; WHEN he convinces her he is staying in Punland for good
+- THEN she gives him a hair from her mane, setting off her trigger, and "Find a new string" is reached
+
+#### Scenario: Mr P. Ano mends the guitar
+- GIVEN the cat has asked Mr P. Ano, the music shop's owner, to fix his broken guitar
+- WHEN he hands it over in the conversation
+- THEN Mr P. Ano takes it in for a repair ticket and says it needs a string, setting off his trigger
+- AND WHEN the cat later hands him the Mayor's hair
+- THEN he strings the guitar with it and hands it back, mended, and "Fix the guitar" is reached
+
 ### Requirement: The game checks a trigger
 The game SHALL run a trigger only if it is the character's being talked to, its conditions hold and it has not fired before in the game, and SHALL never trust the model beyond that.
 
@@ -134,6 +146,12 @@ Using a trigger's item on its character SHALL set the trigger off too, the chara
 - WHEN the player uses the broken guitar on the bartender, and then again
 - THEN she points him to the music shop on the High Street, then lets the Mayor slip, and the map marks the Mayor's office
 
+#### Scenario: The Mayor and Mr P. Ano without the AI
+- GIVEN the AI is unavailable
+- WHEN the player uses the broken guitar (or, with the guitar left at the music shop, its repair ticket) on the Mayor
+- THEN she gives the cat a hair from her mane
+- AND WHEN the player uses the broken guitar on Mr P. Ano, he takes it in for a repair ticket; WHEN the player uses the Mayor's hair on him, he mends the guitar with it, whether the cat left the guitar with him first or brought it with the hair
+
 ### Requirement: Conversation goals
 A conversation MAY have a goal (such as getting past the bouncer). The suggested replies SHALL lean further towards the goal the more the player tries: at first none of the three reaches it, later one does, eventually all three do. A clever typed reply MAY reach the goal at any time.
 
@@ -147,7 +165,7 @@ A conversation MAY have a goal (such as getting past the bouncer). The suggested
 - THEN the game records it and the related puzzle step happens
 
 ### Requirement: Act 1 conversations
-The beetroot cop, the three crows and the bartender SHALL be characters the cat can talk to. None has a conversation goal in Act 1: what they decide comes through their triggers.
+The beetroot cop, the three crows, the bartender, the Mayor and Mr P. Ano SHALL be characters the cat can talk to. None has a conversation goal in Act 1: what they decide comes through their triggers.
 
 #### Scenario: Talking to the beetroot cop
 - WHEN the player talks to the beetroot cop in the coach station

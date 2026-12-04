@@ -23,7 +23,8 @@ import {
 // without the AI": Sheryl Caw turns the broken guitar down, Edgar Allan Caw asks for a song of
 // the cat's own and hears one, and Russell Caw asks for proof the cat lives here and sees it,
 // with the AI and without it; the beetroot cop marks The Three Crows on the map once it is handed
-// to him.
+// to him; the Mayor gives a hair of her mane to a cat who is staying, and Mr P. Ano mends the
+// guitar with it, the guitar left with him first or brought with the hair.
 
 test.use({ actionTimeout: 5_000 });
 
@@ -303,4 +304,138 @@ test('Without the AI, the map handed to the cop', async ({ page }) => {
   await skipLines(page);
   await clickHotspot(page, content.wayOut);
   await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 10_000 });
+});
+
+/** In the Mayor's office, met her already, her office on the map: carrying `items`. */
+async function atTheMayors(page: Page, items: string[]): Promise<void> {
+  await seedSave(page, {
+    room: 'mayors-office',
+    act: '1',
+    goals: ['arrival', 'go-crows', 'meet-crows'],
+    addedGoals: ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'convince-edgar', 'convince-russell', 'fix-guitar'],
+    stats: content.newStats,
+    flags: { 'crows-explained': true, 'crows-marked': true, 'mayor-lead': true, 'talked-mayor': true },
+    inventory: { items, pickedUp: ['map'] },
+  });
+  await continueGame(page);
+}
+
+/** In the music shop, the dog gone with the last string: carrying `items`, with `flags`. */
+async function inTheMusicShop(page: Page, items: string[], flags: Record<string, boolean> = {}): Promise<void> {
+  await seedSave(page, {
+    room: 'music-shop',
+    act: '1',
+    goals: ['arrival', 'go-crows', 'meet-crows'],
+    addedGoals: ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'convince-edgar', 'convince-russell', 'fix-guitar'],
+    stats: content.newStats,
+    flags: {
+      'crows-explained': true,
+      'crows-marked': true,
+      'dog-left': true,
+      'last-string-bought': true,
+      'string-sold-out': true,
+      ...flags,
+    },
+    inventory: { items, pickedUp: ['map'] },
+  });
+  await continueGame(page);
+}
+
+test('The Mayor gives a hair of her mane once the cat convinces her he is staying', async ({ page }) => {
+  // Requirement: Objectives and triggers. The Mayor asks whether the cat is staying; passing
+  // through earns nothing; once he convinces her he is staying in Punland for good, she gives him
+  // a hair from her mane, setting off her trigger, and "Find a new string" is reached.
+  test.setTimeout(120_000);
+  await stubDialogue(
+    page,
+    crowSays([
+      [/gig/i, "One gig and the next coach home? Then no hair for you, darling."],
+      [/string|hair/i, 'A hair from my mane? Tell me first: are you staying, or just passing through?'],
+      [/for good/i, "Then you're a Punlander now, darling. Here: a hair from my mane.", 'gave-mane'],
+    ]),
+  );
+  await atTheMayors(page, ['broken-guitar', 'map']);
+  await clickHotspot(page, content.mayor);
+  await expect(conversation(page)).toHaveAccessibleName(content.mayor);
+  await say(page, 'Could I have a hair from your mane, for a guitar string?');
+  await expect(conversation(page)).toContainText('are you staying');
+  await say(page, "I'm only here for a gig tonight.");
+  await expect(conversation(page)).toContainText('no hair for you');
+  await expect(inventoryItem(page, content.maneString)).toHaveCount(0);
+  await say(page, "I'm staying for good: a job, a home, my music, all in Punland.");
+  await expect(conversation(page)).toContainText('a hair from my mane');
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  await expect(inventoryItem(page, content.maneString)).toBeVisible({ timeout: 15_000 });
+  await expectReached(page, 'new-string');
+});
+
+test('Without the AI, the Mayor gives a hair for the guitar shown to her', async ({ page }) => {
+  // Requirement: Triggers without the AI. The broken guitar used on the Mayor sets off her
+  // trigger: she gives the cat a hair from her mane.
+  test.setTimeout(90_000);
+  await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
+  await atTheMayors(page, ['broken-guitar', 'map']);
+  await useItemOn(page, content.brokenGuitar, content.mayor);
+  await expect(game(page)).toHaveAttribute('data-say', /hair from my mane/i, { timeout: 15_000 });
+  await expect(inventoryItem(page, content.maneString)).toBeVisible({ timeout: 15_000 });
+});
+
+test('Mr P. Ano takes the guitar in, and strings it once handed the Mayor\'s hair', async ({ page }) => {
+  // Requirement: Objectives and triggers. Handed the broken guitar, Mr P. Ano takes it in for a
+  // repair ticket and says it needs a string; handed the Mayor's hair later, he strings it, and
+  // "Fix the guitar" is reached.
+  test.setTimeout(120_000);
+  await stubDialogue(
+    page,
+    crowSays([
+      [/fix|mend/i, 'Hand her over, love, and let me have a look.'],
+      [/here it is/i, "Leave her with me, here's your ticket. But she needs a string. A very long mane, say.", 'took-guitar'],
+    ]),
+  );
+  await inTheMusicShop(page, ['broken-guitar', 'map']);
+  await clickHotspot(page, content.shopOwner);
+  await expect(conversation(page)).toHaveAccessibleName(content.shopOwner);
+  await say(page, 'Can you fix my guitar?');
+  await expect(conversation(page)).toContainText('Hand her over');
+  await expect(inventoryItem(page, content.brokenGuitar)).toBeVisible();
+  await say(page, 'Here it is.');
+  await expect(conversation(page)).toContainText("here's your ticket");
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  await expect(inventoryItem(page, content.repairTicket)).toBeVisible({ timeout: 15_000 });
+  await expect(inventoryItem(page, content.brokenGuitar)).toHaveCount(0);
+});
+
+test('Mr P. Ano strings the guitar left with him with the Mayor\'s hair', async ({ page }) => {
+  // Requirement: Objectives and triggers. The guitar on his bench, the Mayor's hair handed to him:
+  // he strings the guitar with it and hands it back, mended, and "Fix the guitar" is reached.
+  test.setTimeout(120_000);
+  await stubDialogue(
+    page,
+    crowSays([[/hair/i, 'Strong as wire. There: mended, strung and in tune.', 'mended-guitar']]),
+  );
+  await inTheMusicShop(page, ['map', 'repair-ticket', 'mane-string'], { 'guitar-at-shop': true, 'mane-given': true });
+  await clickHotspot(page, content.shopOwner);
+  await expect(conversation(page)).toHaveAccessibleName(content.shopOwner);
+  await say(page, "Here's a hair from the Mayor's mane, for the string.");
+  await expect(conversation(page)).toContainText('mended, strung and in tune');
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  await expect(inventoryItem(page, content.guitar)).toBeVisible({ timeout: 15_000 });
+  await expect(inventoryItem(page, content.repairTicket)).toHaveCount(0);
+  await expectReached(page, 'fix-guitar');
+});
+
+test('Without the AI, the guitar and the hair brought to Mr P. Ano together', async ({ page }) => {
+  // Requirement: Triggers without the AI. The Mayor's hair used on Mr P. Ano sets off his
+  // trigger: the guitar the cat brought with it is mended. The guitar alone asks for the hair too.
+  test.setTimeout(90_000);
+  await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
+  await inTheMusicShop(page, ['broken-guitar', 'map', 'mane-string'], { 'mane-given': true });
+  await useItemOn(page, content.brokenGuitar, content.shopOwner);
+  await expect(game(page)).toHaveAttribute('data-say', /Mayor's hair as well/i, { timeout: 15_000 });
+  await skipLines(page);
+  await useItemOn(page, content.maneString, content.shopOwner);
+  await expect(game(page)).toHaveAttribute('data-say', /mended, strung and in tune/i, { timeout: 15_000 });
+  await expect(inventoryItem(page, content.guitar)).toBeVisible({ timeout: 15_000 });
+  await expect(inventoryItem(page, content.brokenGuitar)).toHaveCount(0);
+  await expectReached(page, 'fix-guitar');
 });

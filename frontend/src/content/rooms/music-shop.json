@@ -116,7 +116,21 @@
       },
       "interactions": [
         {
-          "verb": "look",
+          "verb": "use",
+          "item": "broken-guitar",
+          "when": [
+            {
+              "has": "mane-string"
+            }
+          ],
+          "effects": [
+            {
+              "say": "He'll want the Mayor's hair as well, for the string."
+            }
+          ]
+        },
+        {
+          "verb": "talk",
           "when": [
             {
               "not": {
@@ -128,6 +142,9 @@
             }
           ],
           "effects": [
+            {
+              "chat": "shop-owner"
+            },
             {
               "say": "A guitar string? Oh, love. Bad luck.",
               "by": "shop-owner"
@@ -146,11 +163,14 @@
             {
               "set": "string-sold-out",
               "to": true
+            },
+            {
+              "talk": "shop-owner"
             }
           ]
         },
         {
-          "verb": "look",
+          "verb": "talk",
           "when": [
             {
               "not": {
@@ -159,6 +179,9 @@
             }
           ],
           "effects": [
+            {
+              "chat": "shop-owner"
+            },
             {
               "say": "A guitar string? Bad luck, love. A dog bought the last one this morning.",
               "by": "shop-owner"
@@ -170,15 +193,17 @@
             {
               "set": "string-sold-out",
               "to": true
+            },
+            {
+              "talk": "shop-owner"
             }
           ]
         },
         {
-          "verb": "look",
+          "verb": "talk",
           "effects": [
             {
-              "say": "Still no strings, love. Find yourself a very long mane.",
-              "by": "shop-owner"
+              "talk": "shop-owner"
             }
           ]
         }
@@ -216,6 +241,45 @@
         {
           "not": {
             "pickedUp": "lesson-flyer"
+          }
+        }
+      ]
+    },
+    {
+      "id": "last-string",
+      "name": "Last pack of strings",
+      "verb": "Look at",
+      "target": {
+        "node": "last-string"
+      },
+      "walkTo": {
+        "x": 0.25,
+        "z": -1.03
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "One pack of guitar strings left on the rack. Just the one."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "last-string-bought"
+          }
+        },
+        {
+          "not": {
+            "flag": "dog-left"
+          }
+        },
+        {
+          "not": {
+            "flag": "string-sold-out"
           }
         }
       ]
@@ -294,6 +358,10 @@
         {
           "say": "You're lucky! That's the very last one, that is.",
           "by": "shop-owner"
+        },
+        {
+          "set": "last-string-bought",
+          "to": true
         },
         {
           "say": "Keep the change.",
