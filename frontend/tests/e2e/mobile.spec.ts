@@ -260,7 +260,8 @@ test('Skipping with a tap', async ({ page }) => {
   await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
   await tapScene(page, { x: 300, y: 590 });
   await expect(game(page)).toHaveAttribute('data-say', '', { timeout: 1_500 });
-  // With the map, the cop's lines are an exchange, a cutscene.
+  // The map handed to the cop: his lines are an exchange, a cutscene.
+  await inventoryItem(page, content.mapItem).tap();
   await tapHotspot(page, content.cop);
   await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 10_000 });
   await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });

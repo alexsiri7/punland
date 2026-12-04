@@ -43,23 +43,6 @@
               "world": "street"
             },
             {
-              "not": {
-                "flag": "crows-marked"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "A map's no use if I don't know which bit is The Three Crows. That cop looks like he knows his way around."
-            }
-          ]
-        },
-        {
-          "when": [
-            {
-              "world": "street"
-            },
-            {
               "visited": "pub"
             },
             {
@@ -138,6 +121,9 @@
           "when": [
             {
               "world": "street"
+            },
+            {
+              "flag": "crows-marked"
             }
           ],
           "effects": [

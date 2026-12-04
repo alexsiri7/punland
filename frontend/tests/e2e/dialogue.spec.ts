@@ -142,10 +142,8 @@ test('Talking to the beetroot cop', async ({ page }) => {
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await clickHotspot(page, content.mapStand);
   await expect(inventoryItem(page, content.mapItem)).toBeVisible();
-  // With an unmarked map, talking to him first has him mark it; then he talks.
-  await clickHotspot(page, content.cop);
-  await expect(game(page)).toHaveAttribute('data-say', /three crows/i, { timeout: 15_000 });
-  // His lines are paced like a cutscene: the next click skips them.
+  // With an unmarked map, talking to him opens his conversation too: he marks it only once it is
+  // handed over, by his trigger (tests/e2e/triggers.spec.ts).
   await clickHotspot(page, content.cop);
   await expect(conversation(page)).toBeVisible();
   await expect.poll(() => asked).toHaveLength(2);
@@ -176,7 +174,7 @@ test('Talking to the beetroot cop', async ({ page }) => {
       state: {
         act: '1',
         carrying: ['broken-guitar', 'map'],
-        flags: { arrived: true, coach: 'gone', 'crows-marked': true },
+        flags: { arrived: true, coach: 'gone' },
         gathered: [],
         goals: ['arrival'],
         picked_up: ['map'],
@@ -188,6 +186,7 @@ test('Talking to the beetroot cop', async ({ page }) => {
       },
     },
   ]);
+  expect((asked[1] as { state: { flags: Record<string, unknown> } }).state.flags).not.toHaveProperty('crows-marked');
 });
 
 test('Talking to a crow', async ({ page }) => {

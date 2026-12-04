@@ -78,7 +78,8 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
   function ready(): GameState {
     let { state } = play(begun, [
       activate('map-stand'),
-      activate('cop'),
+      // Without the AI, the map handed to the cop sets off his trigger, which marks it.
+      ...use('map', 'cop'),
       activate('road'),
       activate('pub'),
       activate('door'),

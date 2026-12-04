@@ -105,6 +105,37 @@ describe('the coach station', () => {
     expect(marked.flags['crows-marked']).toBe(true);
   });
 
+  it("talks with the cop, who marks the map only once he has it in hand: his trigger (dialogue spec, \"Objectives and triggers\")", () => {
+    // Talking to him, even with an unmarked map, opens his conversation; nothing is marked by talk alone.
+    const talking = play(newGame(content), [activate('map-stand'), activate('cop')]).state;
+    expect(talking.talking).toBe('cop');
+    expect(talking.flags['crows-marked']).toBeUndefined();
+    // The model sets off his trigger once the cat has handed him the map: it marks The Three Crows, once.
+    const fired = play(talking, [{ type: 'trigger', character: 'cop', trigger: 'marked-map' }]);
+    expect(fired.events).toContainEqual({ type: 'triggerFired', character: 'cop', trigger: 'marked-map' });
+    expect(fired.state.flags['crows-marked']).toBe(true);
+    expect(play(fired.state, [leave, activate('road')]).state.room).toBe('map');
+    // Not without the map: the rules never take the model on trust.
+    const noMap = play(newGame(content), [activate('cop')]).state;
+    expect(apply(content, noMap, { type: 'trigger', character: 'cop', trigger: 'marked-map' }).state.flags['crows-marked']).toBeUndefined();
+  });
+
+  it('without the AI, the map handed to the cop sets off his trigger, then gets "already marked"', () => {
+    const { state, events } = play(newGame(content), markedMap);
+    expect(events).toContainEqual({ type: 'triggerFired', character: 'cop', trigger: 'marked-map' });
+    // The scripted exchange as before: his line, the cat's thanks, and his last word.
+    const said = events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+    expect(said.slice(-3)).toEqual([
+      expect.stringMatching(/three crows on it/i),
+      "Thanks! Now I can't get lost.",
+      'Anyone can get lost. Just not on my beat.',
+    ]);
+    expect(state.flags['crows-marked']).toBe(true);
+    const again = play(state, [{ type: 'select', item: 'map' }, activate('cop')]);
+    expect(again.events).toContainEqual(expect.objectContaining({ type: 'said', by: 'cop', line: expect.stringMatching(/^It's already marked/) }));
+    expect(again.events).not.toContainEqual(expect.objectContaining({ type: 'triggerFired' }));
+  });
+
   it('opens the map at the way out, which goes to outside The Three Crows, where the cop is not, and back', () => {
     // No markers (#owner, 2026-12-03): the outdoor places are reached only through the map.
     const { state, events } = play(newGame(content), [...markedMap, activate('road')]);
@@ -149,10 +180,12 @@ describe('the map', () => {
     expect(closed).toMatchObject({ room: 'opening', at: withMap.at });
   });
 
-  it('stays shut, with a line, until The Three Crows is marked on it', () => {
+  it('stays shut until The Three Crows is marked on it: selected instead, to hand to the cop; the way out says why', () => {
     const unmarked = play(newGame(content), [activate('map-stand'), useMap]);
-    expect(unmarked.state.room).toBe('coach-station');
-    expect(unmarked.events).toContainEqual(expect.objectContaining({ type: 'said', line: expect.stringMatching(/^A map's no use/) }));
+    expect(unmarked.state).toMatchObject({ room: 'coach-station', selected: 'map' });
+    const out = play(newGame(content), [activate('map-stand'), activate('road')]);
+    expect(out.state.room).toBe('coach-station');
+    expect(out.events).toContainEqual(expect.objectContaining({ type: 'said', line: expect.stringMatching(/^A map's no use/) }));
   });
 
   it("can't skip the pub's door before all three crows are met, nor the Holding Pen's stairs before the first show", () => {
