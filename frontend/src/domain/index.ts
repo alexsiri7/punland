@@ -80,6 +80,8 @@ export {
   type Song,
   songCandidates,
   type SongPick,
+  SONG_NOTE_MAX_CHARS,
+  SONG_NOTES,
   songPicks,
   stronger,
   verses,
