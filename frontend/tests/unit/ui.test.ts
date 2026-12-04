@@ -199,6 +199,32 @@ describe('the DOM UI', () => {
     expect(goals()).toEqual(['[ ] Fix the guitar', '[ ] Get a job', '[ ] Become a star', '  [ ] Find the stage']);
   });
 
+  it("announces a goal's message once, though another goal of the same name is reached or added later", () => {
+    // Tune Story's acts before Act 1 have goals named as Act 1's ("Go to The Three Crows", "Arrive in
+    // Punland"): coming into the pub announced each of them again, five toasts at once.
+    const twins = edited({
+      acts: (file) =>
+        file.acts[0].goals.push(
+          { id: 'arrive-1', name: 'Arrive in Punland', hidden: true },
+          { id: 'arrive-2', name: 'Arrive in Punland', hidden: true },
+        ),
+      characters: (file) =>
+        (file.characters[0].onGoal = [
+          { when: [{ not: { goal: 'arrive-1' } }], effects: [{ addGoal: 'arrive-1' }, { reachGoal: 'arrive-1' }] },
+          { effects: [{ addGoal: 'arrive-2' }, { reachGoal: 'arrive-2' }] },
+        ]),
+    });
+    const game = new GameSession(twins, { ...newGame(twins), room: 'pub' }, { save: async () => {} });
+    const progress = createProgress(document, game);
+    container.append(progress.goals, progress.news);
+    const news = () => [...progress.news.children].map((toast) => toast.textContent);
+    game.dispatch({ type: 'dialogueResult', character: 'bartender', goalReached: true });
+    expect(news()).toEqual(['New objective: Arrive in Punland', 'Objective complete: Arrive in Punland']);
+    game.dispatch({ type: 'dialogueResult', character: 'bartender', goalReached: true });
+    expect(game.state.goals).toContain('arrive-2');
+    expect(news()).toEqual(['New objective: Arrive in Punland', 'Objective complete: Arrive in Punland']);
+  });
+
   it('lets the pointer through the hotspot buttons to the canvas only when the renderer picks hotspots', () => {
     const style = document.createElement('style');
     style.textContent = new TextDecoder().decode(readBytes('src/presentation/style.css'));
