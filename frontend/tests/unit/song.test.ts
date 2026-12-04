@@ -241,6 +241,17 @@ describe('the fallback song', () => {
     expect(song.join(' ')).toContain('coach');
     expect(song.join(' ')).toContain('Song Master');
   });
+
+  it('says "the" mid-line, but keeps the The of a name in capitals', () => {
+    const song = fallbackSong([
+      { id: 'rival', name: 'Bark Anthony', kind: 'character', notes: ['talked with the cat at The music shop'] },
+      { id: 'mayor', name: 'The Mayor', kind: 'character', notes: [] },
+      { id: 'cop', name: 'Cop', kind: 'character', notes: ['talked with the cat at The Three Crows'] },
+    ]);
+    expect(song[0]).toBe('Bark Anthony down at the music shop,');
+    expect(song[2]).toBe('I still hear the Mayor,');
+    expect(song.join(' ')).not.toContain('at the Three Crows');
+  });
 });
 
 describe('saving', () => {
