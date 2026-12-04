@@ -13,6 +13,9 @@ import {
   playerPosition,
   seedSave,
   stubDialogue,
+  tapItem,
+  inventory,
+  bag,
   tuneStoryBundle,
   worlds,
 } from './play';
@@ -156,15 +159,28 @@ test('Held sideways: text and controls a finger can use', async ({ page }) => {
   await turn(page, 'sideways');
   await arrive(page);
   await tapHotspot(page, content.mapStand);
-  await expect(inventoryItem(page, content.mapItem)).toBeVisible();
-  for (const { text, px } of await textSizes(page.locator('.ui-bar, .goals, .stats, .worlds')))
-    expect(px, `"${text}"`).toBeGreaterThanOrEqual(12);
-  const controls = await boxes(page.locator('.inventory button, .worlds button'));
-  expect(controls.length).toBeGreaterThan(1);
-  for (const { name, width, height } of controls) {
-    expect(width, name).toBeGreaterThanOrEqual(44);
-    expect(height, name).toBeGreaterThanOrEqual(44);
-  }
+  await expect(inventoryItem(page, content.mapItem)).toBeAttached();
+  // The bag, the goals' header and the worlds; then, with the map held, the cross that puts it
+  // away; then the bag opened, its items and its close button.
+  const sized = async () => {
+    for (const { text, px } of await textSizes(page.locator('.ui-bar, .goals, .stats, .worlds, .inventory')))
+      expect(px, `"${text}"`).toBeGreaterThanOrEqual(12);
+    const controls = await boxes(page.locator('.inventory button, .worlds button, .goals-toggle'));
+    expect(controls.length).toBeGreaterThan(2);
+    for (const { name, width, height } of controls) {
+      expect(width, name).toBeGreaterThanOrEqual(44);
+      expect(height, name).toBeGreaterThanOrEqual(44);
+    }
+    return controls.map(({ name }) => name);
+  };
+  expect(await sized()).toEqual(expect.arrayContaining([expect.stringMatching(/^Inventory/), expect.stringMatching(/^Goals/)]));
+  await tapItem(page, content.mapItem);
+  await expect(inventory(page)).toBeHidden();
+  expect(await sized()).toEqual(expect.arrayContaining([expect.stringMatching(/^Put away/)]));
+  await bag(page).tap();
+  await expect(inventory(page)).toBeVisible();
+  expect(await sized()).toEqual(expect.arrayContaining([expect.stringMatching(content.brokenGuitar), 'Close inventory']));
+  await page.screenshot({ path: test.info().outputPath('sideways-inventory.png') });
   await expect(worlds(page)).toBeVisible();
 });
 
@@ -260,12 +276,12 @@ test('Skipping with a tap', async ({ page }) => {
   await arrive(page);
   // The map stand's one line, tapped away.
   await tapHotspot(page, content.mapStand);
-  await expect(inventoryItem(page, content.mapItem)).toBeVisible();
+  await expect(inventoryItem(page, content.mapItem)).toBeAttached();
   await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
   await tapScene(page, { x: 300, y: 590 });
   await expect(game(page)).toHaveAttribute('data-say', '', { timeout: 1_500 });
   // The map handed to the cop: his lines are an exchange, a cutscene.
-  await inventoryItem(page, content.mapItem).tap();
+  await tapItem(page, content.mapItem);
   await tapHotspot(page, content.cop);
   await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 10_000 });
   await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });

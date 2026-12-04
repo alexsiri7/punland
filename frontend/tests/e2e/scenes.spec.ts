@@ -10,6 +10,7 @@ import {
   bundleProblem,
   bundleUrl,
   clickHotspot,
+  clickItem,
   clickScene,
   content,
   enterPub,
@@ -115,7 +116,7 @@ test('Picking up a map', async ({ page }) => {
   await arrive(page);
   await clickHotspot(page, content.mapStand);
   await expect(game(page)).toHaveAttribute('data-say', /"Punland: free map\." Free\?/);
-  await expect(inventoryItem(page, content.mapItem)).toBeVisible();
+  await expect(inventoryItem(page, content.mapItem)).toBeAttached();
   await clickHotspot(page, content.mapStand);
   await expect(game(page)).toHaveAttribute(
     'data-say',
@@ -151,9 +152,9 @@ test('Not before the pub is marked', async ({ page }) => {
   await arrive(page);
   await clickHotspot(page, content.mapStand);
   // Used, it is selected instead, ready to hand to the cop; the way out says why.
-  await inventoryItem(page, content.mapItem).click();
+  await clickItem(page, content.mapItem);
   await expect(inventoryItem(page, content.mapItem)).toHaveAttribute('aria-pressed', 'true');
-  await inventoryItem(page, content.mapItem).click();
+  await clickItem(page, content.mapItem);
   await clickHotspot(page, content.wayOut);
   await expect(game(page)).toHaveAttribute('data-say', /^A map's no use/);
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
@@ -181,7 +182,7 @@ test('The map', async ({ page }) => {
   await clickHotspot(page, content.places.pub);
   await expect(game(page)).toHaveAttribute('data-scene', content.opening);
   // Outside the pub is on the High Street: now the map marks it.
-  await inventoryItem(page, content.mapItem).click();
+  await clickItem(page, content.mapItem);
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
   await expect(hotspot(page, content.places.highStreet)).toBeAttached();
   await clickHotspot(page, content.places.coachStation);
@@ -200,7 +201,7 @@ test('Clicking a place’s building', async ({ page }) => {
     inventory: { items: ['broken-guitar', 'map'], pickedUp: ['map'] },
   });
   await continueGame(page);
-  await inventoryItem(page, content.mapItem).click();
+  await clickItem(page, content.mapItem);
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
   await expect(hotspot(page, content.places.pub)).toBeAttached();
   const townHall = sceneNodePoint(content.map, 'hit_mayors-office');
@@ -258,7 +259,7 @@ test('The map marks the Mayor’s office once the bartender has given the lead',
     inventory: { items: ['broken-guitar', 'map'], pickedUp: ['map'] },
   });
   await continueGame(page);
-  await inventoryItem(page, content.mapItem).click();
+  await clickItem(page, content.mapItem);
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
   await clickHotspot(page, content.places.mayorsOffice);
   await expect(game(page)).toHaveAttribute('data-scene', 'mayors-office');

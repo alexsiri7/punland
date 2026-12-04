@@ -4,7 +4,7 @@ import { type Content, type DialogueTurn, type GameState, newGame, type Rect, sp
 import type { ScenePoint } from '../../src/presentation/renderer';
 import { type DialogueBackend, mountUi } from '../../src/presentation/ui';
 import { FALLBACK_NOTES, OFFERS_NOTE, OVER_NOTE } from '../../src/presentation/ui/dialogue';
-import { createProgress, NEWS_MS, REACHED_MS } from '../../src/presentation/ui/progress';
+import { createProgress, GOALS_OPEN_KEY, NEWS_MS, PEEK_MS, REACHED_MS } from '../../src/presentation/ui/progress';
 import { OFF_SCREEN } from '../../src/presentation/ui/speech';
 import { bounds, content, edited, editedRoom } from './fixtures/content';
 import { readBytes } from './support/files';
@@ -26,6 +26,7 @@ describe('the DOM UI', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    localStorage.clear();
     container = document.createElement('div');
     document.body.append(container);
     hovered = [];
@@ -125,6 +126,81 @@ describe('the DOM UI', () => {
     vi.advanceTimersByTime(REACHED_MS);
     expect(container.querySelector('.goals-act')?.textContent).toBe('Act Two');
     expect(goals()).toEqual(['[ ] Play a gig']);
+  });
+
+  it('folds the goals panel into its header, keeps the choice, and opens it for a moment for a goal reached', () => {
+    const make = () => {
+      const game = new GameSession(content, { ...newGame(content), room: 'pub' }, { save: async () => {} });
+      const progress = createProgress(document, game);
+      container.replaceChildren(progress.goals);
+      const header = container.querySelector<HTMLButtonElement>('.goals-toggle')!;
+      const open = () => [header.getAttribute('aria-expanded'), container.querySelector<HTMLElement>('.goals-body')!.hidden];
+      return { game, header, open };
+    };
+    // With a mouse, open by default; the header names the goal to work on and how many are left.
+    let { game, header, open } = make();
+    expect(open()).toEqual(['true', false]);
+    expect(header.getAttribute('aria-label')).toBe('Goals, 2 to go: Fix the guitar');
+    expect(container.querySelector('.goals-count')?.textContent).toBe('2');
+    header.click();
+    expect(open()).toEqual(['false', true]);
+    expect(localStorage.getItem(GOALS_OPEN_KEY)).toBe('folded');
+
+    // Kept for the next game.
+    ({ game, header, open } = make());
+    expect(open()).toEqual(['false', true]);
+    // A goal reached while folded: open for a moment, ticked, then folded again, and that isn't kept.
+    game.dispatch({ type: 'dialogueResult', character: 'bartender', goalReached: true });
+    expect(open()).toEqual(['true', false]);
+    expect(container.querySelector('.goals-reached input')).not.toBeNull();
+    expect(header.getAttribute('aria-label')).toBe('Goals, 1 to go: Fix the guitar');
+    vi.advanceTimersByTime(PEEK_MS - 1);
+    expect(open()).toEqual(['true', false]);
+    vi.advanceTimersByTime(1);
+    expect(open()).toEqual(['false', true]);
+    expect(localStorage.getItem(GOALS_OPEN_KEY)).toBe('folded');
+
+    // The header pressed while it peeks is the player's choice: folded, and kept.
+    ({ game, header, open } = make());
+    game.dispatch({ type: 'dialogueResult', character: 'bartender', goalReached: true });
+    header.click();
+    expect(open()).toEqual(['false', true]);
+    header.click();
+    expect(open()).toEqual(['true', false]);
+    vi.advanceTimersByTime(PEEK_MS);
+    expect(open()).toEqual(['true', false]);
+    expect(localStorage.getItem(GOALS_OPEN_KEY)).toBe('open');
+  });
+
+  it('opens the inventory from the bag, and closes it from the bag, outside it, Escape or picking an item', () => {
+    const { game, button } = mount({
+      state: { ...newGame(content), inventory: { carried: ['guitar', 'flyer'], pickedUp: [] } },
+    });
+    const bag = container.querySelector<HTMLButtonElement>('.inventory-bag')!;
+    const panel = container.querySelector<HTMLElement>('.inventory-panel')!;
+    const backdrop = container.querySelector<HTMLElement>('.inventory-backdrop')!;
+    expect(bag.getAttribute('aria-label')).toBe('Inventory, 2 items');
+    expect([panel.hidden, bag.getAttribute('aria-expanded')]).toEqual([true, 'false']);
+    bag.click();
+    expect([panel.hidden, backdrop.hidden, bag.getAttribute('aria-expanded')]).toEqual([false, false, 'true']);
+    expect(document.activeElement).toBe(button('Inventory', 'Guitar'));
+    bag.click();
+    expect(panel.hidden).toBe(true);
+    bag.click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(panel.hidden).toBe(true);
+    bag.click();
+    backdrop.click();
+    expect([panel.hidden, backdrop.hidden]).toEqual([true, true]);
+
+    // An item picked is held: the panel closes and the chip by the bag puts it away.
+    bag.click();
+    button('Inventory', 'Guitar').click();
+    expect([game.state.selected, panel.hidden]).toEqual(['guitar', true]);
+    const held = container.querySelector<HTMLElement>('.inventory-held')!;
+    expect([held.hidden, held.textContent]).toEqual([false, 'Use Guitar on…']);
+    container.querySelector<HTMLButtonElement>('[aria-label="Put away Guitar"]')!.click();
+    expect([game.state.selected, held.hidden]).toEqual([null, true]);
   });
 
   it('shows the shown goals as a tree in data order that folds a reached parent, and announces goals added and reached', () => {

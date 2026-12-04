@@ -110,7 +110,7 @@ test('Something done in the street turns up in the dream', async ({ page }) => {
   for (const name of [/^bark anthony$/i, /^song master$/i, /^coach$/i, /^guitar$/i]) await clickHotspot(page, name);
   await expect(game(page)).toHaveAttribute('data-song', 'sung', { timeout: 30_000 });
   await expect(game(page)).toHaveAttribute('data-say', /\S/);
-  await expect(inventoryItem(page, content.ownSong)).toBeVisible({ timeout: 30_000 });
+  await expect(inventoryItem(page, content.ownSong)).toBeAttached({ timeout: 30_000 });
   await expect(hotspot(page, content.dreamSong)).toHaveCount(1);
 });
 

@@ -1,7 +1,9 @@
 import { expect, test } from './fixtures';
 import {
   arrive,
+  bag,
   clickHotspot,
+  clickItem,
   clickScene,
   content,
   continueGame,
@@ -10,6 +12,7 @@ import {
   goal,
   goalNamed,
   hotspot,
+  inventory,
   inventoryItem,
   newGame,
   playerPosition,
@@ -37,7 +40,7 @@ test('Picking up', async ({ page }) => {
   const flyer = await scenePixel(page, content.lessonFlyerSprite);
   await clickHotspot(page, content.lessonFlyer);
   await expect(hotspot(page, content.lessonFlyer)).toHaveCount(0);
-  await expect(inventoryItem(page, content.lessonFlyer)).toBeVisible();
+  await expect(inventoryItem(page, content.lessonFlyer)).toBeAttached();
   // The flyer leaves the room's art too, not just its hotspot.
   const pavement = content.musicShopFloor;
   await clickScene(page, pavement);
@@ -81,8 +84,8 @@ test('Using an item on another item', async ({ page }) => {
   await continueGame(page);
   await useItemOnItem(page, content.maneString, content.brokenGuitar);
   await expect(game(page)).toHaveAttribute('data-say', /music shop could mend/i);
-  await expect(inventoryItem(page, content.brokenGuitar)).toBeVisible();
-  await expect(inventoryItem(page, content.maneString)).toBeVisible();
+  await expect(inventoryItem(page, content.brokenGuitar)).toBeAttached();
+  await expect(inventoryItem(page, content.maneString)).toBeAttached();
   await expect(inventoryItem(page, content.guitar)).toHaveCount(0);
 });
 
@@ -93,7 +96,7 @@ test('A use that does not work', async ({ page }) => {
   await useItemOn(page, content.brokenGuitar, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-say', /\S/);
   await expect(game(page)).toHaveAttribute('data-scene', content.opening);
-  await expect(inventoryItem(page, content.brokenGuitar)).toBeVisible();
+  await expect(inventoryItem(page, content.brokenGuitar)).toBeAttached();
 });
 
 test('Using the map', async ({ page }) => {
@@ -107,7 +110,7 @@ test('Using the map', async ({ page }) => {
   // His lines are a cutscene, which holds the input until they are over.
   await skipLines(page);
   await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
-  await inventoryItem(page, content.mapItem).click();
+  await clickItem(page, content.mapItem);
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
 });
 
@@ -127,5 +130,63 @@ test('New game', async ({ page }) => {
   // Requirement: Starting inventory. A new game starts with the broken guitar in the inventory.
   test.slow();
   await newGame(page);
-  await expect(inventoryItem(page, content.brokenGuitar)).toBeVisible();
+  await expect(inventoryItem(page, content.brokenGuitar)).toBeAttached();
+});
+
+test('The bag', async ({ page }) => {
+  // Requirement: The bag. The items are in a panel the bag opens and closes; a click outside it,
+  // its close button and Escape close it too, and the click outside goes no further.
+  await seedSave(page, {
+    room: 'pub',
+    act: '1',
+    goals: [],
+    stats: content.newStats,
+    inventory: { items: ['broken-guitar', 'guitar'], pickedUp: [] },
+  });
+  await continueGame(page);
+  await expect(inventory(page)).toBeHidden();
+  await expect(bag(page)).toHaveAccessibleName('Inventory, 2 items');
+  await bag(page).click();
+  await expect(inventory(page)).toBeVisible();
+  await expect(inventoryItem(page, content.brokenGuitar)).toBeFocused();
+  await page.screenshot({ path: test.info().outputPath('inventory-open.png') });
+  await bag(page).click();
+  await expect(inventory(page)).toBeHidden();
+  await bag(page).click();
+  await page.keyboard.press('Escape');
+  await expect(inventory(page)).toBeHidden();
+  await bag(page).click();
+  await page.getByRole('button', { name: 'Close inventory' }).click();
+  await expect(inventory(page)).toBeHidden();
+  await expect.poll(() => playerPosition(page)).not.toBeNull();
+  const at = await playerPosition(page);
+  await bag(page).click();
+  const box = (await game(page).boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.6);
+  await expect(inventory(page)).toBeHidden();
+  await page.waitForTimeout(800);
+  expect(await playerPosition(page)).toEqual(at);
+});
+
+test('Holding an item', async ({ page }) => {
+  // Requirement: Holding an item. An item picked in the panel that waits to be used is held: the panel
+  // closes and the item shows by the bag, which puts it away.
+  await seedSave(page, {
+    room: 'pub',
+    act: '1',
+    goals: [],
+    stats: content.newStats,
+    inventory: { items: ['broken-guitar', 'guitar'], pickedUp: [] },
+  });
+  await continueGame(page);
+  await clickItem(page, content.guitar);
+  await expect(inventory(page)).toBeHidden();
+  await expect(inventoryItem(page, content.guitar)).toHaveAttribute('aria-pressed', 'true');
+  const putAway = page.getByRole('button', { name: /^Put away/ });
+  await expect(putAway).toHaveAccessibleName(/guitar/i);
+  await expect(page.getByText(/^Use guitar on…$/i)).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('inventory-held.png') });
+  await putAway.click();
+  await expect(putAway).toBeHidden();
+  await expect(inventoryItem(page, content.guitar)).toHaveAttribute('aria-pressed', 'false');
 });
