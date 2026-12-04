@@ -52,8 +52,9 @@ reached by the map.
   doing it. Knows nothing about music or stars "except the one on his badge", but says
   the music lot go to The Three Crows, the pub up the road, and that there are free maps
   on the stand by the exit. Coach station.
-- **The Three Crows** (supporting). Three crows behind the bar of the pub who decide
-  who gets to perform. All three must agree; each sets one condition:
+- **The Three Crows** (supporting). Three crows who hold court in the pub and decide
+  who gets to perform: Sheryl lounges on the couch by the window, Edgar sits at the
+  table under the Wall of Fame, and Russell walks the floor. All three must agree; each sets one condition:
   1. **Sheryl Caw** wants a working guitar; she won't let anyone play who turns up with
      a broken one. Glamorous, sharp and a little vain.
   2. the **second crow** wants a good song of the cat's own; he won't agree to anyone
@@ -70,8 +71,10 @@ reached by the map.
   come out through chat, a little at a time, as gossip: the music shop on the High
   Street for strings, and the Mayor, mad about the arts, for proving he belongs. When he
   shows her his guitar strung with the Mayor's hair, she offers him a job in the pub's
-  kitchen and has a word with the third crow. The game makes her a crow in an apron.
-  The pub.
+  kitchen and has a word with the third crow. She is a young black panther with gold
+  eyes, in a teal shirt and a red apron, behind the bar, and her puns are cat puns. Ask
+  her for milk and she pours the cat a glass, on the house, once: he can drink it for a
+  milk moustache; ask again and she teases him that it's one a night. The pub.
 - **The Mayor** (supporting). The Mayor of Punland is a mare. She makes the cat a guitar
   string out of her mane ("Play something good for Punland"). The Mayor's office.
 - **The rival, the dog** (antagonist). A male singer in a leather jacket. Appears in
@@ -104,7 +107,8 @@ reached by the map.
   down to The Holding Pen. Everywhere else is reached by the map.
 - **The Three Crows.** The pub and venue where the cat plays, a big leaning Victorian
   corner pub. The name is settled in Annie. A very famous place where great stars
-  played. The bartender works here, the Three Crows sit behind the bar, and the bouncer
+  played. The bartender works behind the bar, the Three Crows are about the room (Sheryl on the
+  window couch, Edgar at the table under the Wall of Fame, Russell on his feet), and the bouncer
   guards it. Its floor is a pub's: green leather couches against the back wall, round
   pub tables with pints, and stools. There is no stage up here: the shows are
   downstairs in The Holding Pen.
@@ -754,7 +758,7 @@ IF UNAVAILABLE: The beetroot cop points his truncheon up the road: The Three Cro
 ```
 CHARACTER: Sheryl Caw
 
-KNOWS: She is one of the Three Crows behind the bar, who decide who performs at The Three Crows. All three must agree.
+KNOWS: She is one of the Three Crows of the pub, who decide who performs at The Three Crows. All three must agree.
 
 WANTS: A working guitar. She won't let anyone play who turns up with a broken one. Glamorous, sharp and a little vain.
 
@@ -768,7 +772,7 @@ IF UNAVAILABLE: Sheryl Caw flicks a feather: come back with a working guitar, ho
 ```
 CHARACTER: Second crow
 
-KNOWS: He is one of the Three Crows behind the bar, who decide who performs at The Three Crows. All three must agree.
+KNOWS: He is one of the Three Crows of the pub, who decide who performs at The Three Crows. All three must agree.
 
 WANTS: A good song of the cat's own. He won't agree to anyone who plays somebody else's song. A gloomy poet who has heard every song in Punland twice.
 
@@ -782,7 +786,7 @@ IF UNAVAILABLE: The second crow sighs: bring me a song of your own.
 ```
 CHARACTER: Third crow
 
-KNOWS: He is one of the Three Crows behind the bar, who decide who performs at The Three Crows. All three must agree.
+KNOWS: He is one of the Three Crows of the pub, who decide who performs at The Three Crows. All three must agree.
 
 KNOWS: The Mayor gives a hair from her mane only to Punlanders she trusts: one strung on the cat's guitar is proof he lives here. He has to see it, not just hear about it.
 
@@ -812,7 +816,9 @@ TRIGGER WHEN talked to the third crow, not lives-agreed: BARTENDER: Russell won'
 
 TRIGGER WHEN talked to the third crow, has "guitar", not lives-agreed, once he shows her the guitar: BARTENDER: Is that a hair from the Mayor's mane? If she trusts you, so do I. There's a job in my kitchen, and I'll have a word with Russell. / [set: kitchen-job] / [followers +10] / THIRD CROW: She says you're staying and you work in her kitchen. Fine: I'll vouch for you. / [goal: Someone who lives here]
 
-IF UNAVAILABLE: The bartender raises a wing: busy night, kid. Come back later.
+TRIGGER WHEN not milk-served, once the cat asks her for milk: BARTENDER: One milk, no ice. Purr-fectly chilled, and on the house, kid. / [give: "Glass of milk"] / [set: milk-served] (Without the AI: "Ask for: Glass of milk". Used, the glass is drunk: CAT: Lap, lap, lap... Ahh. A milk moustache: every rock star needs a signature look. / [set: drank-milk]. Asked again, she pours nothing more: one a night.)
+
+IF UNAVAILABLE: The bartender flicks her tail: busy night, kid. Show me what you've got, or come back later.
 ```
 
 ### Act 2: Building the career
