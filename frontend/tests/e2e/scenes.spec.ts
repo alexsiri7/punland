@@ -212,6 +212,7 @@ test('Walking', async ({ page }) => {
 
 test('Hovering a hotspot', async ({ page }) => {
   // Requirement: Hotspots. Hotspots show their name on hover.
+  test.slow(); // the walk up to the pub, as the other tests that start outside it
   await startOutsidePub(page);
   await pointAtHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-hover', content.pubDoor);

@@ -36,7 +36,8 @@ export interface SceneView {
  */
 export type SceneEntity = { hotspot: string; visible: boolean } & (
   /** `fit`: drawn no taller than the player, as a song's candidate in a dream is, a coach too. */
-  | { model: ModelId; at: FloorPoint; fit?: true }
+  /** `pose`: the clip the character rests in instead of `idle`, e.g. `sit`. */
+  | { model: ModelId; at: FloorPoint; fit?: true; pose?: AnimationName }
   | { model?: undefined; node: string }
 );
 
@@ -56,7 +57,9 @@ export type AnimationName =
   | 'bored'
   | 'curious'
   | 'smug'
-  | 'panicked';
+  | 'panicked'
+  /** Sitting, a loop: a placement's `pose`, played wherever `idle` would be. */
+  | 'sit';
 
 /**
  * Draws the game (docs/ARCHITECTURE.md, section 5) and decides nothing: the app tells it what to

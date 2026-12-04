@@ -363,9 +363,10 @@ export const DOLLY_MS = 3000;
 export type HotspotTarget =
   /**
    * `at`: the floor point the entity stands on. `patrol`: a character's rounds, which it walks
-   * whenever nobody is dealing with it.
+   * whenever nobody is dealing with it. `pose`: how a character rests wherever it would stand
+   * idle, such as sitting on the seat behind `at`.
    */
-  | { entity: CharacterId | ObjectId; at: FloorPoint; patrol?: Patrol }
+  | { entity: CharacterId | ObjectId; at: FloorPoint; patrol?: Patrol; pose?: Pose }
   /** A part of the scene, such as a door or a board. */
   | { node: string };
 
@@ -391,6 +392,15 @@ export interface Patrol {
    */
   clip?: PatrolClip;
 }
+
+/**
+ * How a character may rest instead of standing idle (scenes spec, "Sitting and poses"), a looping
+ * clip of its model: `sit`, on a seat about as high as its hips' bottom, its front edge at the
+ * character's `at`. It stands to talk (its `talk` clip) and sits again after; a model without the
+ * clip stands idle.
+ */
+export const POSES = ['sit'] as const;
+export type Pose = (typeof POSES)[number];
 
 /** The clips a character on its rounds may busy itself with at each point. */
 export const PATROL_CLIPS = ['use', 'pickup'] as const;

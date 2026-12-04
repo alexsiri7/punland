@@ -194,7 +194,8 @@ export class Room {
       room.stand(object, entity.at);
       object.visible = entity.visible;
       room.entities.set(entity.hotspot, object);
-      room.actors.set(entity.hotspot, new Actor(object));
+      room.actors.set(entity.hotspot, new Actor(object, entity.pose));
+      if (entity.pose) room.seated.set(entity.hotspot, object.rotation.y);
       room.hotspots.set(entity.hotspot, object);
       room.scene.add(object);
     });
@@ -214,7 +215,16 @@ export class Room {
     if (step.lengthSq() > 1e-8) this.player.rotation.y = Math.atan2(step.x, step.z);
   }
 
+  /**
+   * The characters placed in a pose (`sit`), by hotspot, with the way they face in it: turned to
+   * someone to talk, they turn back as they settle into it again.
+   */
+  private readonly seated = new Map<string, number>();
+
   play(who: string, clip: AnimationName): void {
+    const facing = this.seated.get(who);
+    const object = this.entities.get(who);
+    if (clip === 'idle' && facing !== undefined && object && !this.trips.has(who)) object.rotation.y = facing;
     // An entity on its way somewhere keeps walking; the clip asked for plays once it arrives.
     if (this.trips.has(who)) {
       this.arriving.set(who, clip);

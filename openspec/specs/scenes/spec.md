@@ -241,6 +241,21 @@ A character's placement in a room MAY have a `patrol`: points on the room's 3D f
 - WHEN a room's content gives a character a patrol point off the room's 3D floor, a patrol with no points, a clip other than `use` or `pickup`, or a patrol on an object
 - THEN the content or asset check names the file and the field
 
+### Requirement: Sitting and poses
+A character's placement MAY have a `pose`, `sit`: the character SHALL rest in that pose wherever it would stand idle, on the seat behind where it is placed. It stays clickable; spoken to, it stands to talk and turns to the player, and afterwards sits again, facing as it was placed. A model without the pose's clip stands idle.
+
+#### Scenario: A crow on the banquette
+- WHEN the pub is shown with a crow placed at a banquette's front edge with `pose: sit`
+- THEN the crow sits on the banquette, and clicking it starts the conversation
+
+#### Scenario: Standing to talk
+- WHEN the player talks to a seated character
+- THEN it stands and talks, and once the player leaves it sits again, facing as it was placed
+
+#### Scenario: A pose that isn't known
+- WHEN a room's content gives a character a pose other than `sit`, or gives an object a pose
+- THEN the content check names the file and the field
+
 ### Requirement: Hiding the player
 A `hide` effect SHALL take the player out of the scene and a `show` effect SHALL bring them back, at an `at` floor point when given, for a cutscene such as the cat stepping off a coach. While hidden, the player's clicks do nothing. Every `hide` SHALL be followed by a `show` in the same effects.
 

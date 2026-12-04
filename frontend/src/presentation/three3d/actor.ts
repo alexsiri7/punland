@@ -13,7 +13,11 @@ export class Actor {
   private readonly mixer: AnimationMixer;
   private current: AnimationAction | null = null;
 
-  constructor(readonly object: Object3D) {
+  /** `rest`: the clip it plays for `idle` when its model has it, such as `sit` for a seated placement. */
+  constructor(
+    readonly object: Object3D,
+    private readonly rest?: AnimationName,
+  ) {
     this.mixer = new AnimationMixer(object);
     this.play('idle');
   }
@@ -24,6 +28,7 @@ export class Actor {
    */
   play(name: AnimationName): void {
     const find = (clip: string) => AnimationClip.findByName(this.object.animations, clip);
+    if (name === 'idle' && this.rest && find(this.rest)) name = this.rest;
     const clip = find(name) ?? (name === 'run' ? find('walk') : null) ?? find('idle');
     if (!clip) return;
     const action = this.mixer.clipAction(clip);

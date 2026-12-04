@@ -26,6 +26,7 @@ import {
   type ObjectId,
   type Patrol,
   PATROL_CLIPS,
+  POSES,
   type Reaction,
   type Room,
   type RoomCamera,
@@ -486,10 +487,16 @@ function readTarget(target: Field, known: Known): HotspotTarget {
   }
   const at = target.get('at').checked((f) => f.point(known.units)) ?? NOWHERE;
   const patrol = target.get('patrol').optional((field) => readPatrol(field, known));
+  const poseField = target.get('pose');
+  const pose = poseField.optional((f) => POSES.find((p) => p === f.value));
+  if (poseField.present && pose === undefined) poseField.problem(`must be ${POSES.join(' or ')}`);
+  if (pose !== undefined && known.object.has(id) && !known.character.has(id)) {
+    poseField.problem("is how a character rests: only a hotspot that places a character has one");
+  }
   if (patrol !== undefined && known.object.has(id) && !known.character.has(id)) {
     target.get('patrol').problem('is a character\'s rounds: only a hotspot that places a character has one');
   }
-  return { entity: id as CharacterId | ObjectId, at, ...(patrol !== undefined && { patrol }) };
+  return { entity: id as CharacterId | ObjectId, at, ...(patrol !== undefined && { patrol }), ...(pose !== undefined && { pose }) };
 }
 
 /** A character's rounds: at least one point, in the room's units, a pause of no less than 0 ms, and a clip it may play there. */

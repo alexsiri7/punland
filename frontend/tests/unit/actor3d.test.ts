@@ -33,6 +33,21 @@ describe('the 3D renderer, animating a model', () => {
     expect(actor.clip).toBe('idle');
   });
 
+  // Scenes spec, "Sitting and poses": a placement's pose is played wherever idle would be.
+  it('rests in its pose instead of idle, and talks standing', () => {
+    const actor = new Actor(character('idle', 'walk', 'talk', 'sit'), 'sit');
+    expect(actor.clip).toBe('sit');
+    actor.play('talk');
+    expect(actor.clip).toBe('talk');
+    actor.play('idle');
+    expect(actor.clip).toBe('sit');
+  });
+
+  it('stands idle in a pose its model lacks', () => {
+    const actor = new Actor(character('idle', 'walk'), 'sit');
+    expect(actor.clip).toBe('idle');
+  });
+
   it('cross-fades into the next clip', () => {
     const model = character('idle', 'walk');
     const actor = new Actor(model);

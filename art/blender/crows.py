@@ -37,7 +37,7 @@ import bmesh
 from mathutils import Vector
 
 from lib.build import Body, Point, Skin, blend, blender, gltf
-from lib.clips import Style, clips
+from lib.clips import Style, clips, sit_clip
 from lib.export import arguments, empty_scene, export_glb
 from lib.palette import material
 from lib.rig import SIDES, Biped, anchors, armature, mirror
@@ -1152,6 +1152,8 @@ def main() -> None:
         "russell": Style(stride=0.7, knee=0.8, waddle=4.0, head=(4, 0, 0)),
     }[CROW]
     clips(rig, BIPED, style)
+    # Seated, for a placement's `pose: sit`: on a banquette, at a table.
+    sit_clip(rig, BIPED, style)
     export_glb(os.path.abspath(args.out))
     if args.previews:
         from lib.preview import previews
@@ -1161,7 +1163,7 @@ def main() -> None:
             os.path.abspath(args.previews),
             HEIGHT,
             room="pub",
-            clips=("idle", "talk", "walk"),
+            clips=("idle", "talk", "walk", "sit"),
             entity={"sheryl": "sheryl-caw", "edgar": "second-crow", "russell": "third-crow"}[CROW],
         )
 
