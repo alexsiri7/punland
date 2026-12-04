@@ -604,19 +604,20 @@ body {
   z-index: 2;
 }
 
-/* Something new went into the bag: it nudges. */
+/* Something new went into the bag: it glows gold for a moment (colour only, so it never moves). */
 .inventory-bag.inventory-new {
-  animation: inventory-new 700ms ease-out;
+  animation: inventory-new 1200ms ease-out;
 }
 
 @keyframes inventory-new {
   0%,
-  100% {
-    transform: none;
-  }
-  30% {
-    transform: scale(1.12);
+  40% {
     border-color: var(--sign-gold);
+    color: var(--sign-gold);
+    box-shadow: 0 0 0 calc(4px * var(--s)) rgb(227 197 138 / 0.35);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(227 197 138 / 0);
   }
 }
 

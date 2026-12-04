@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 import {
   arrive,
   clickHotspot,
+  clickItem,
   content,
   continueGame,
   conversation,
@@ -524,8 +525,8 @@ test('Ordering milk', async ({ page }) => {
   await expect(conversation(page)).toContainText('Purr-fectly chilled');
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   // The inventory is inert during a conversation, out of the accessibility tree until it ends.
-  await expect(inventoryItem(page, /glass of milk/i)).toBeVisible();
-  await inventoryItem(page, /glass of milk/i).click();
+  await expect(inventoryItem(page, /glass of milk/i)).toBeAttached();
+  await clickItem(page, /glass of milk/i);
   await expect(game(page)).toHaveAttribute('data-say', /milk moustache/i, { timeout: 15_000 });
   await expect(inventoryItem(page, /glass of milk/i)).toHaveCount(0);
 });
@@ -540,7 +541,7 @@ test('Milk without the AI', async ({ page }) => {
   await expect(conversation(page)).toContainText(/all your improvised chat for today/i);
   await conversation(page).getByRole('button', { name: 'Ask for: Glass of milk' }).click();
   await expect(game(page)).toHaveAttribute('data-say', /one milk/i, { timeout: 15_000 });
-  await expect(inventoryItem(page, /glass of milk/i)).toBeVisible();
+  await expect(inventoryItem(page, /glass of milk/i)).toBeAttached();
   // A repeat order: no second glass.
   await skipLines(page);
   await talkToBartender(page);

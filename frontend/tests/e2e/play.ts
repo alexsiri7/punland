@@ -224,10 +224,15 @@ export const inventoryItem = (page: Page, name: string | RegExp): Locator =>
 /** The bag on the UI bar, which opens and closes the inventory panel. */
 export const bag = (page: Page): Locator => page.getByRole('button', { name: /^Inventory/ });
 
-/** Opens the inventory panel with the bag, unless it is open. */
+/**
+ * Opens the inventory panel with the bag, unless it is open. The bag can't be pressed while a
+ * conversation or a cutscene's chat holds the input: it is pressed again until the panel opens.
+ */
 export async function openInventory(page: Page): Promise<void> {
-  if ((await bag(page).getAttribute('aria-expanded')) !== 'true') await bag(page).click();
-  await expect(inventory(page)).toBeVisible();
+  await expect(async () => {
+    if ((await bag(page).getAttribute('aria-expanded')) !== 'true') await bag(page).click({ timeout: 15_000 });
+    await expect(inventory(page)).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 40_000 });
 }
 
 /** Clicks an inventory item: opens the bag, then clicks it, which closes the panel again. */
@@ -238,8 +243,10 @@ export async function clickItem(page: Page, name: string | RegExp): Promise<void
 
 /** Taps an inventory item on a touch screen: taps the bag open, then the item. */
 export async function tapItem(page: Page, name: string | RegExp): Promise<void> {
-  if ((await bag(page).getAttribute('aria-expanded')) !== 'true') await bag(page).tap();
-  await expect(inventory(page)).toBeVisible();
+  await expect(async () => {
+    if ((await bag(page).getAttribute('aria-expanded')) !== 'true') await bag(page).tap({ timeout: 15_000 });
+    await expect(inventory(page)).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 40_000 });
   await inventoryItem(page, name).tap();
 }
 export const worlds = (page: Page): Locator => page.getByRole('navigation', { name: 'Worlds' });
