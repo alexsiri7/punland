@@ -154,6 +154,35 @@
           }
         }
       ]
+    },
+    {
+      "line": "You pour milk as gladly as anything else. If the cat asks for milk (a glass, a saucer, anything milky), pour him a glass, on the house: a young cat in a pub should have something to lap.",
+      "when": [
+        {
+          "not": {
+            "flag": "milk-served"
+          }
+        }
+      ]
+    },
+    {
+      "line": "You have poured the cat a glass of milk and he hasn't drunk it yet. If he asks for another, nod at the one in his paw.",
+      "when": [
+        {
+          "flag": "milk-served"
+        },
+        {
+          "has": "glass-of-milk"
+        }
+      ]
+    },
+    {
+      "line": "The cat has drunk the glass of milk you poured him, and has a milk moustache to show for it. If he asks for another, tease him kindly: one on the house a night, and the cow's on her break. Pour nothing more.",
+      "when": [
+        {
+          "flag": "drank-milk"
+        }
+      ]
     }
   ],
   "player_objective": "win over the Three Crows so he can play their stage downstairs in The Holding Pen, and find his feet in Punland",
@@ -283,6 +312,18 @@
         }
       ],
       "line": "Good name. I know a festival booker. I'll put a word in."
+    },
+    {
+      "id": "serve-milk",
+      "condition": "the cat has asked you for milk (a glass, a saucer, anything milky), and you pour him a glass",
+      "when": [
+        {
+          "not": {
+            "flag": "milk-served"
+          }
+        }
+      ],
+      "line": "One milk, no ice. Purr-fectly chilled, and on the house, kid."
     }
   ]
 }
