@@ -1,4 +1,4 @@
-import { type Material, Mesh, MeshStandardMaterial, MeshToonMaterial, type Object3D } from 'three';
+import { LoaderUtils, type Material, Mesh, MeshStandardMaterial, MeshToonMaterial, type Object3D } from 'three';
 import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { model3dFile, type Registry } from '../../assets/registry';
@@ -26,7 +26,7 @@ export class Models {
     if (file === null) return null;
     let template = this.loaded.get(model);
     if (!template) {
-      template = this.loader.loadAsync(file).then(toonScene);
+      template = loadGltf(this.loader, file).then(toonScene);
       this.loaded.set(model, template);
     }
     try {
@@ -37,6 +37,29 @@ export class Models {
       return null;
     }
   }
+}
+
+/**
+ * A glb file, parsed. The site's build gzips the model files (vite.config.ts, gzipModels), since
+ * Cloudflare doesn't compress model/gltf-binary: a file that starts with gzip's magic bytes is
+ * unzipped here, and a plain one, as public/ and the dev server have it, is parsed as it is.
+ */
+async function loadGltf(loader: GLTFLoader, file: string): Promise<GLTF> {
+  const response = await fetch(file);
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const glb = bytes[0] === 0x1f && bytes[1] === 0x8b ? await gunzip(bytes) : bytes;
+  return loader.parseAsync(glb.buffer as ArrayBuffer, LoaderUtils.extractUrlBase(file));
+}
+
+/** Unzips with the browser's own DecompressionStream, or Three's fflate where there is none (iOS before 16.4). */
+async function gunzip(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
+  if (typeof DecompressionStream === 'undefined') {
+    const { gunzipSync } = await import('three/examples/jsm/libs/fflate.module.js');
+    return gunzipSync(bytes);
+  }
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
 /** The scene, toon-shaded, carrying the file's clips, which its copies share. */

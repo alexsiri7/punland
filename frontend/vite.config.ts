@@ -33,10 +33,11 @@ export function devSiteCsp(env: NodeJS.ProcessEnv = process.env): Plugin {
 
 /**
  * Gzips the model files in dist/models/ in place: Cloudflare doesn't compress model/gltf-binary,
- * and a glb (float vertex data, no textures) is about a quarter of its size gzipped. public/_headers
- * serves /models/* with `Content-Encoding: gzip`, so the browser unzips them and the game, the
- * tests' routes and the URLs see the same .glb as before. The files in public/ stay as they are,
- * for the asset contract and the tests that read them.
+ * and a glb (float vertex data, no textures) is about a quarter of its size gzipped. The game
+ * unzips a gzipped file itself (presentation/three3d/models.ts), so the URLs stay the same, for the
+ * tests' routes too. Not with `Content-Encoding: gzip` in _headers: Pages then gzips the gzipped
+ * file again under one Content-Encoding, and the browser gets gzip, not a glb. The files in public/
+ * stay as they are, for the asset contract and the tests that read them.
  */
 export function gzipModels(): Plugin {
   return {
