@@ -509,7 +509,7 @@ def add_ellipsoid(
 
 
 #: The Wall of Fame's band pictures (frontend/src/assets/pictures.json, node `fame`), in order.
-FAME_PICTURES = ("rolling-stoats", "beetles", "romaines", "katty-purry")
+FAME_PICTURES = ("rolling-stones", "beetles", "romaines", "katty-purry")
 #: Each picture's mosaic: cells across and down (4:3), and how many flat colours it is cut to.
 MOSAIC_COLS, MOSAIC_ROWS, MOSAIC_TONES = 28, 21, 7
 
@@ -1463,7 +1463,7 @@ class Pub:
         brass corner studs, stepped green-and-gold header crest, twin brass gallery picture lamps
         (on wall body so hit bounds stay tight), and four framed band pictures, the ones the game
         shows up close (frontend/public/pictures/pub/fame-*.webp) as flat colour mosaics: the
-        Rolling Stoats, the Beetles, the Romaines and Katty Purry."""
+        Rolling Stones, the Beetles, the Romaines and Katty Purry."""
         room, lens, wall = self.room, self.lens, self.wall
         fame = room.body()
         m = lens.metres(wall)

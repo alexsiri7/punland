@@ -344,7 +344,7 @@ test('Looking at the Wall of Fame', async ({ page }) => {
   // A pub floor, tables and couches: no stage (the first show is downstairs).
   await expect(hotspot(page, /stage/i)).toHaveCount(0);
   await clickHotspot(page, content.wallOfFame);
-  for (const photo of [/Rolling Stoats/, /Beetles/, /Romaines/, /Katty Purry/]) {
+  for (const photo of [/Rolling Stones/, /Beetles/, /Romaines/, /Katty Purry/]) {
     await expect(game(page)).toHaveAttribute('data-say', photo);
     await expect(game(page)).toHaveAttribute('data-picture', /^pictures\/pub\/fame-/);
   }
