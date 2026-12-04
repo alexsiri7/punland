@@ -277,6 +277,7 @@ test('Looking at the Wall of Fame', async ({ page }) => {
 
 test('Swapping art (scene model)', async ({ page }) => {
   // Requirement: Placeholder art. Replacing a room's scene model needs no change to game logic.
+  test.slow(); // the walk up the road takes the cop's lines first, then the pub door
   await page.route(`**${openingSceneModel}`, (route) =>
     route.fulfill({ status: 200, contentType: 'model/gltf-binary', body: Buffer.from(fixtures.magentaScene()) }),
   );
