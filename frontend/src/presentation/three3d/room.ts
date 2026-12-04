@@ -13,10 +13,12 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import type { FloorPoint, FloorUnits, Rect, RoomCamera } from '../../domain';
+import type { Expression, FloorPoint, FloorUnits, Rect, RoomCamera } from '../../domain';
 import type { AnimationName, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH } from '../theme';
 import { Actor } from './actor';
+import { type DollyShot, dollyPose, dollyShot, songPose } from './dolly';
+import { EXPRESSION_MS, showFace } from './face';
 import { light } from './look';
 import type { Models } from './models';
 
@@ -87,6 +89,12 @@ export class Room {
   private closeUpOn: string | null = null;
   /** The hotspot a `zoom` is on: it outranks the close-up. */
   private zoomOn: string | null = null;
+  /** How long, in ms, the zoom has been held: a song's camera moves with it (dolly.ts, SONG). */
+  private zoomAge = 0;
+  /** The dolly zoom the view is in, if a zoom is one, and how far into it it is, in ms. */
+  private dolly: { shot: DollyShot; elapsed: number } | null = null;
+  /** The expression on each face (by 'player' or hotspot id), how much of it shows, and the one asked for. */
+  private readonly faces = new Map<string, { shown: Expression; weight: number; wanted: Expression }>();
   /** The view's way from where it was to where it is going, over CUT_MS. */
   private shot: { from: Pose; elapsed: number } | null = null;
   /** The close-up as it was first framed, which the view sways around by SWAY. */
@@ -267,6 +275,7 @@ export class Room {
         this.arriving.delete(hotspot);
       }
     }
+    this.changeFaces(dtMs);
     this.followPlayer(dtMs);
     this.aimView(dtMs);
   }
@@ -365,13 +374,85 @@ export class Room {
    * to whatever the view would be without it, over CUT_MS. A hotspot the room draws as nothing
    * (or the player out of the scene) is not zoomed on.
    */
-  setZoom(hotspot: string | null): void {
-    const on = hotspot !== null && this.zoomTarget(hotspot) ? hotspot : null;
-    if (on === this.zoomOn) return;
+  setZoom(hotspot: string | null, dolly?: number): void {
+    const target = hotspot === null ? null : this.zoomTarget(hotspot);
+    const on = target ? hotspot : null;
+    if (on === this.zoomOn && dolly === undefined && this.dolly === null) return;
     this.zoomOn = on;
-    this.shot = { from: pose(this.view), elapsed: 0 };
+    this.zoomAge = 0;
     this.drift = null;
+    this.dolly = null;
+    if (target && dolly !== undefined) {
+      // A dolly zoom cuts straight to the face, so the face is the same size from its first frame.
+      const { subject, half } = this.faceOf(target);
+      const room = this.roomPose().position;
+      this.dolly = { shot: dollyShot(subject, room, half, dolly, subject.distanceTo(room)), elapsed: 0 };
+      this.shot = null;
+    } else {
+      this.shot = { from: pose(this.view), elapsed: 0 };
+    }
     this.aimView(0);
+  }
+
+  /** The dolly zoom the view is in, if any (for tests). */
+  get dollyShot(): DollyShot | null {
+    return this.dolly?.shot ?? null;
+  }
+
+  /**
+   * The middle of a model's face, and half the height of a frame that holds the face: from its
+   * eyes (the `eyes` material) when it has them, else from its head and height.
+   */
+  private faceOf(model: Object3D): { subject: Vector3; half: number } {
+    model.updateMatrixWorld(true);
+    let eyes: Object3D | null = null;
+    model.traverse((o) => {
+      if (!eyes && o instanceof Mesh && (o.material as { name?: string }).name === 'eyes') eyes = o;
+    });
+    const box = eyes ? new Box3().setFromObject(eyes) : new Box3();
+    if (!box.isEmpty()) {
+      const tall = box.max.y - box.min.y;
+      return { subject: box.getCenter(new Vector3()), half: 3.6 * tall };
+    }
+    const whole = new Box3().setFromObject(model);
+    const height = whole.isEmpty() ? 1 : whole.max.y - whole.min.y;
+    return { subject: this.head(model).add(new Vector3(0, -0.12 * height, 0)), half: 0.16 * height };
+  }
+
+  /**
+   * The face of the player ("player") or the entity of `hotspot` changes to an expression over
+   * EXPRESSION_MS: the one shown fades out, then the new one in (face.ts).
+   */
+  setExpression(who: string, expression: Expression): void {
+    const model = who === 'player' ? this.player : this.entities.get(who);
+    if (!model) return;
+    const face = this.faces.get(who) ?? { shown: 'neutral' as Expression, weight: 0, wanted: expression };
+    face.wanted = expression;
+    this.faces.set(who, face);
+  }
+
+  /** The expression on a face now and how much of it shows (for tests and the mirror). */
+  expression(who: string): { shown: Expression; weight: number } {
+    const face = this.faces.get(who);
+    return face ? { shown: face.shown, weight: face.weight } : { shown: 'neutral', weight: 0 };
+  }
+
+  /** Moves each face towards the expression asked for, by `dtMs`. */
+  private changeFaces(dtMs: number): void {
+    for (const [who, face] of this.faces) {
+      const model = who === 'player' ? this.player : this.entities.get(who);
+      if (!model) continue;
+      const step = EXPRESSION_MS > 0 ? dtMs / EXPRESSION_MS : 1;
+      // From neutral straight into the new one; from another, out of it first.
+      if (face.shown !== face.wanted && (face.shown === 'neutral' || face.weight === 0)) face.shown = face.wanted;
+      if (face.shown !== face.wanted) {
+        face.weight = Math.max(0, face.weight - step);
+        if (face.weight === 0) face.shown = face.wanted;
+      } else {
+        face.weight = Math.min(1, face.weight + step);
+      }
+      showFace(model, face.shown, face.shown === 'neutral' ? 0 : face.weight);
+    }
   }
 
   /**
@@ -444,6 +525,18 @@ export class Room {
    * and after a held shot's moving target (a close-up's or a zoom's) slowly, over DRIFT_MS.
    */
   private aimView(dtMs: number): void {
+    if (this.zoomOn !== null) this.zoomAge += dtMs;
+    if (this.dolly) {
+      // Its own path: the lens comes from the distance every frame, never eased on its own.
+      this.dolly.elapsed += dtMs;
+      const at = dollyPose(this.dolly.shot, this.dolly.elapsed);
+      this.view.position.copy(at.position);
+      this.view.quaternion.copy(at.quaternion);
+      this.view.fov = at.fov;
+      this.view.updateProjectionMatrix();
+      this.view.updateMatrixWorld(true);
+      return;
+    }
     const own = this.zoomOn === null && this.closeUpOn === null;
     const live =
       (this.zoomOn !== null ? this.focus(this.zoomOn) : null) ??
@@ -515,6 +608,10 @@ export class Room {
     const reach = Math.max(size.y, size.x / 2, size.z / 2) / 0.8 / 2;
     const distance = Math.min(far, reach / Math.tan(half));
     const position = centre.clone().addScaledVector(towards, -distance);
+    // On a character (a singer on a stage), the song's camera: slowly in, and a little way round them.
+    if (hotspot === 'player' || this.entities.has(hotspot)) {
+      return { ...songPose(position, centre, this.zoomAge), fov: this.camera.fov };
+    }
     const camera = new PerspectiveCamera();
     camera.position.copy(position);
     camera.lookAt(centre);
