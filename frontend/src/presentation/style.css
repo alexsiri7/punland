@@ -1158,7 +1158,8 @@ body {
 .song {
   position: absolute;
   top: calc(24px * var(--s));
-  right: calc(24px * var(--s));
+  left: 50%;
+  transform: translateX(-50%);
   width: calc(240px * var(--s));
   padding: calc(12px * var(--s)) calc(16px * var(--s));
   background: var(--ui-ground);
