@@ -205,7 +205,7 @@ The player SHALL be able to leave a conversation at any time, and if the AI is u
 
 #### Scenario: AI unavailable
 - WHEN the AI cannot be reached
-- THEN the character gives a short canned line and the conversation ends without breaking the game, unless the conversation's goal is still open (see "Never stuck without the AI")
+- THEN the character gives a short canned line, the panel says why, and the conversation ends without breaking the game, unless the conversation's goal is still open (see "Never stuck without the AI") or the character still holds something for the player (see "Never silent while a character holds what you need")
 
 #### Scenario: Never stuck without the AI
 - WHEN the AI cannot be reached, or the turn limit or the day's budget is spent, and the player talks to a character whose goal is still open
@@ -217,15 +217,64 @@ The player SHALL be able to leave a conversation at any time, and if the AI is u
 
 #### Scenario: The bartender with the AI unavailable
 - WHEN the AI cannot be reached and the player talks to the bartender
-- THEN she says "The bartender raises a wing: busy night, kid. Show me what you've got, or come back later."
+- THEN she says "The bartender flicks her tail: busy night, kid. Show me what you've got, or come back later."
 
 ### Requirement: Spending limits
 The game MUST limit how many AI dialogue turns one player (a signed-in Google account) can use in a period, and say so in character when the limit is reached.
 
 #### Scenario: Limit reached
 - WHEN a player reaches the turn limit
-- THEN the character ends the conversation with a canned line, or, with its goal still open, gives the canned line and the scripted reply that reaches it
+- THEN the character ends the conversation with a canned line and the panel says the player's improvised chat is over for today, or, with its goal still open, gives the canned line and the scripted reply that reaches it, or, still holding something for the player, offers it (see "Never silent while a character holds what you need")
 
 #### Scenario: The day's budget is spent
 - WHEN the AI dialogue turns for all players together reach the day's budget
-- THEN every character ends the conversation with a canned line until the day turns over (offering the scripted reply while its goal is open), and the game goes on
+- THEN every character ends the conversation with a canned line until the day turns over (offering the scripted reply while its goal is open, and what it still holds for the player), the panel says the improvised chat is resting for today, and the game goes on
+
+### Requirement: Never silent while a character holds what you need
+When the AI does not answer a turn, the character SHALL still say something and the panel SHALL say why. While the character still holds something for the player, the conversation SHALL stay open offering it: "Show: <item>" for a carried item it reacts to with more than words, "Ask for: <item>" for an item a trigger of its may give. Picking one SHALL play as using the item on the character, or fire the trigger with its line.
+
+#### Scenario: The cop when the AI is out for the day
+- GIVEN the day's AI budget is spent and the cat carries an unmarked map
+- WHEN the player talks to the beetroot cop
+- THEN he says his canned line, the panel says the improvised chat is resting for today, and it offers "Show: Map"
+- AND WHEN the player picks it, he marks The Three Crows on the map, and the way out opens the map
+
+#### Scenario: The backend out of reach
+- WHEN the backend can't be reached and the player talks to the bartender
+- THEN she is lost in thought for a moment, the panel says the game can't reach the improvised chat and that the conversation is over, and the player keeps playing
+
+### Requirement: Fallbacks are tried once and logged
+Before answering a turn without the model, the backend SHALL ask it once more after a quick failure (an error, or an answer that isn't one), not after a timeout or a spent budget, and SHALL log every fallback with its reason (unavailable, turns or budget).
+
+#### Scenario: A quick failure is tried again
+- WHEN the model fails quickly, or answers with no line (a thinking model that spent its tokens), on a turn
+- THEN the backend asks it once more; if that fails too, the character gives its canned line with the reason "unavailable", and both failures are in the backend's log
+
+### Requirement: The end of a conversation is clear
+When a conversation ends, because the character ended it or the AI didn't answer and the character holds nothing more for the player, its last line SHALL stay up with "The conversation is over." under it, and the suggested replies and the reply box SHALL go, leaving Leave.
+
+#### Scenario: The character ends it
+- WHEN a turn ends the conversation
+- THEN the character's line stays up, "The conversation is over." shows under it, and only Leave is left
+
+### Requirement: Milk at the bar
+The bartender SHALL pour the cat a glass of milk, on the house, when he asks her for milk (her trigger `serve-milk`), once a game; without the AI the conversation offers "Ask for: Glass of milk". Using the glass on its own SHALL drink it, leaving a milk moustache. Asked for another, she SHALL pour nothing: she nods at the glass he holds or, once it's drunk, teases him that it's one a night. Nothing in the story needs it.
+
+#### Scenario: Ordering milk
+- GIVEN the cat is talking to the bartender
+- WHEN he asks her for a glass of milk
+- THEN she pours one, setting off her trigger, and "Glass of milk" is in the inventory
+
+#### Scenario: Milk without the AI
+- GIVEN the player's AI turns for the day are used up
+- WHEN the player talks to the bartender and picks "Ask for: Glass of milk"
+- THEN she says she pours it, on the house, and "Glass of milk" is in the inventory
+
+#### Scenario: Drinking the milk
+- WHEN the player uses the glass of milk
+- THEN it is gone from the inventory and the cat remarks on his milk moustache
+
+#### Scenario: A repeat order
+- GIVEN the bartender has poured the cat his milk
+- WHEN he asks for another
+- THEN she pours nothing, and no second glass is offered without the AI

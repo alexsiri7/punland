@@ -29,14 +29,14 @@ import {
 test.use({ actionTimeout: 5_000 });
 
 /** In the pub, the crows met and explained, carrying the broken guitar (or `items`). */
-async function inThePub(page: Page, items: string[] = ['broken-guitar', 'map']): Promise<void> {
+async function inThePub(page: Page, items: string[] = ['broken-guitar', 'map'], flags: Record<string, boolean> = {}): Promise<void> {
   await seedSave(page, {
     room: 'pub',
     act: '1',
     goals: ['arrival', 'go-crows', 'meet-crows'],
     addedGoals: ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'convince-edgar', 'convince-russell'],
     stats: content.newStats,
-    flags: { 'crows-explained': true, 'talked-sheryl-caw': true },
+    flags: { 'crows-explained': true, 'talked-sheryl-caw': true, ...flags },
     inventory: { items, pickedUp: ['map'] },
   });
   await continueGame(page);
@@ -438,4 +438,112 @@ test('Without the AI, the guitar and the hair brought to Mr P. Ano together', as
   await expect(inventoryItem(page, content.guitar)).toBeVisible({ timeout: 15_000 });
   await expect(inventoryItem(page, content.brokenGuitar)).toHaveCount(0);
   await expectReached(page, 'fix-guitar');
+});
+
+// Dialogue spec, "Never silent while a character holds what you need", "The end of a conversation
+// is clear" and "Milk at the bar". The backend is stubbed: a turn it answers without the model
+// carries the reason, and the panel offers what the character still holds.
+
+/** The backend answering without the model, for `reason`: the character's canned line, ended. */
+const withoutTheModel = (line: string, reason: string) => () => ({ line, options: [], goal_reached: false, ended: true, reason });
+
+/**
+ * Talks to the bartender through her hotspot's button: the crows walk their rounds along the bar,
+ * and a click on the room could land on one walking past in front of her.
+ */
+async function talkToBartender(page: Page): Promise<void> {
+  await expect(hotspot(page, content.bartender)).toBeAttached({ timeout: 30_000 });
+  await hotspot(page, content.bartender).dispatchEvent('click');
+  await expect(conversation(page)).toHaveAccessibleName(content.bartender, { timeout: 30_000 });
+}
+
+test('The cop when the AI is out for the day', async ({ page }) => {
+  // Requirement: Never silent while a character holds what you need. The day's budget is spent:
+  // the cop gives his canned line, the panel says why and offers the map, and picked, it is marked.
+  test.setTimeout(120_000);
+  await stubDialogue(page, withoutTheModel('The beetroot cop taps his badge: Move along.', 'budget'));
+  await withAnUnmarkedMap(page);
+  await clickHotspot(page, content.cop);
+  await expect(conversation(page)).toContainText('Move along.');
+  await expect(conversation(page)).toContainText(/resting for today/i);
+  await expect(conversation(page)).toContainText('You can still show or ask for what you need.');
+  await expect(conversation(page).getByRole('textbox')).toBeHidden();
+  await conversation(page).getByRole('button', { name: 'Show: Map' }).click();
+  await expect(conversation(page)).toBeHidden();
+  await expect(game(page)).toHaveAttribute('data-say', /three crows on it/i, { timeout: 15_000 });
+  await skipLines(page);
+  await clickHotspot(page, content.wayOut);
+  await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 10_000 });
+});
+
+test('The backend out of reach', async ({ page }) => {
+  // Requirement: Never silent while a character holds what you need, and The end of a
+  // conversation is clear. No turn at all, and she has poured the cat's milk already: the
+  // bartender is lost in thought, the panel says why and that the conversation is over.
+  test.setTimeout(90_000);
+  // Not an error status: the browser would log it, and the fixture fails on console errors.
+  await page.route('**/dialogue/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '"down"' }));
+  await inThePub(page, [], { 'milk-served': true });
+  await talkToBartender(page);
+  await expect(conversation(page)).toContainText(/lost in thought/i);
+  await expect(conversation(page)).toContainText(/can't reach the improvised chat/i);
+  await expect(conversation(page)).toContainText('The conversation is over.');
+  await expect(conversation(page).getByRole('textbox')).toBeHidden();
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  await expect(conversation(page)).toBeHidden();
+});
+
+test('The character ends it', async ({ page }) => {
+  // Requirement: The end of a conversation is clear.
+  test.setTimeout(90_000);
+  await stubDialogue(page, (body) =>
+    body.reply === null
+      ? { line: '', options: OPTIONS, goal_reached: false, ended: false }
+      : { line: "That's me done, kid.", options: [], goal_reached: false, ended: true },
+  );
+  await inThePub(page);
+  await talkToBartender(page);
+  await say(page, 'Bye then.');
+  await expect(conversation(page)).toContainText("That's me done, kid.");
+  await expect(conversation(page)).toContainText('The conversation is over.');
+  await expect(conversation(page).getByRole('textbox')).toBeHidden();
+  await expect(conversation(page).getByRole('button', { name: 'Leave' })).toBeVisible();
+});
+
+test('Ordering milk', async ({ page }) => {
+  // Requirement: Milk at the bar. Asked for milk, the bartender pours a glass (her trigger); the
+  // cat drinks it by using it, and it is gone.
+  test.setTimeout(90_000);
+  await stubDialogue(page, (body) => {
+    if (body.reply === null || !/milk/i.test(body.reply)) return { line: 'Evening, kid.', options: OPTIONS, goal_reached: false, ended: false };
+    return { line: 'One milk, no ice. Purr-fectly chilled.', options: OPTIONS, goal_reached: false, ended: false, fired: 'serve-milk' };
+  });
+  await inThePub(page, []);
+  await talkToBartender(page);
+  await say(page, 'Could I get a glass of milk?');
+  await expect(conversation(page)).toContainText('Purr-fectly chilled');
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  // The inventory is inert during a conversation, out of the accessibility tree until it ends.
+  await expect(inventoryItem(page, /glass of milk/i)).toBeVisible();
+  await inventoryItem(page, /glass of milk/i).click();
+  await expect(game(page)).toHaveAttribute('data-say', /milk moustache/i, { timeout: 15_000 });
+  await expect(inventoryItem(page, /glass of milk/i)).toHaveCount(0);
+});
+
+test('Milk without the AI', async ({ page }) => {
+  // Requirement: Milk at the bar, and Never silent while a character holds what you need. The
+  // player's AI turns for the day are used up: "Ask for: Glass of milk" pours it, said as written.
+  test.setTimeout(90_000);
+  await stubDialogue(page, withoutTheModel('The bartender flicks her tail: busy night, kid.', 'turns'));
+  await inThePub(page, []);
+  await talkToBartender(page);
+  await expect(conversation(page)).toContainText(/all your improvised chat for today/i);
+  await conversation(page).getByRole('button', { name: 'Ask for: Glass of milk' }).click();
+  await expect(game(page)).toHaveAttribute('data-say', /one milk/i, { timeout: 15_000 });
+  await expect(inventoryItem(page, /glass of milk/i)).toBeVisible();
+  // A repeat order: no second glass.
+  await skipLines(page);
+  await talkToBartender(page);
+  await expect(conversation(page)).toContainText('The conversation is over.');
+  await expect(conversation(page).getByRole('button', { name: /Ask for/ })).toHaveCount(0);
 });

@@ -36,6 +36,14 @@ export type Command =
    * its conditions hold and it has not fired before.
    */
   | { type: 'trigger'; character: string; trigger: string }
+  /**
+   * From the dialogue panel, when the AI can't answer (dialogue spec, "Never silent while a
+   * character holds what you need"): the player shows the character a carried `item`, as if
+   * using it on the character, or asks for what the character's `trigger` gives. The rules end
+   * the conversation and run it only if it is one of `offers` for the character now.
+   */
+  | { type: 'offer'; character: string; item: string; trigger?: undefined }
+  | { type: 'offer'; character: string; trigger: string; item?: undefined }
   /** From the dialogue panel: the player leaves the conversation (Leave or Escape), or the character ended it. */
   | { type: 'leave' }
   /**

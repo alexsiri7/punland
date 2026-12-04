@@ -44,13 +44,21 @@ describe('BackendDialogue', () => {
     expect(JSON.parse(body)).toMatchObject({ character: 'sheryl-caw', carrying: ['guitar'], state: facts });
   });
 
-  it('answers null when the backend is down, refuses or answers something else', async () => {
+  it('answers an ended turn with no line and the reason when the backend is down, refuses or answers something else', async () => {
+    // Dialogue spec, "Never silent while a character holds what you need": the panel says why.
     const answering = (respond: () => Promise<Response>) =>
       new BackendDialogue({ game: null, base: '', headers: () => ({ Authorization: 'Bearer t1' }), fetch: respond }).turn('bartender', 'Hi.', []);
-    expect(await answering(() => Promise.reject(new TypeError('offline')))).toBeNull();
-    expect(await answering(async () => new Response('', { status: 404 }))).toBeNull();
-    expect(await answering(async () => new Response('{not json', { status: 200 }))).toBeNull();
+    const none = (reason: string) => ({ line: '', options: [], goal_reached: false, ended: true, reason });
+    expect(await answering(() => Promise.reject(new TypeError('offline')))).toEqual(none('offline'));
+    expect(await answering(async () => new Response('', { status: 404 }))).toEqual(none('offline'));
+    expect(await answering(async () => new Response('', { status: 429 }))).toEqual(none('busy'));
+    expect(await answering(async () => new Response('', { status: 401 }))).toEqual(none('signedOut'));
+    expect(await answering(async () => new Response('{not json', { status: 200 }))).toEqual(none('offline'));
     const malformed = JSON.stringify({ ...turn, options: 'no' });
-    expect(await answering(async () => new Response(malformed, { status: 200 }))).toBeNull();
+    expect(await answering(async () => new Response(malformed, { status: 200 }))).toEqual(none('offline'));
+    const unknownReason = JSON.stringify({ ...turn, reason: 'tired' });
+    expect(await answering(async () => new Response(unknownReason, { status: 200 }))).toEqual(none('offline'));
+    const budget = { ...turn, ended: true, reason: 'budget' };
+    expect(await answering(async () => new Response(JSON.stringify(budget), { status: 200 }))).toEqual(budget);
   });
 });

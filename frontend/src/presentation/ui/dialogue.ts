@@ -1,4 +1,4 @@
-import { type DialogueTurn, type GameFacts, gameFacts, type SongPick } from '../../domain';
+import { type DialogueTurn, type FallbackReason, type GameFacts, gameFacts, type Offer, type SongPick } from '../../domain';
 import type { Session } from '../session';
 import { PLAYER_COLOUR, speakerColour } from './colours';
 
@@ -24,18 +24,41 @@ export interface DialoguePanel {
 /** Matches the backend's limit on a reply (dialogue.py, REPLY_MAX; PUNLAND_REPLY_MAX_CHARS, 300 by default). */
 const REPLY_MAX = 300;
 
+/** Why the AI didn't answer, told to the player under the character's line (dialogue spec, "Never silent while a character holds what you need"). */
+export const FALLBACK_NOTES: Record<FallbackReason, string> = {
+  unavailable: "The improvised chat isn't answering just now. Talk again in a little while.",
+  offline: "The game can't reach the improvised chat just now. Talk again in a little while.",
+  busy: 'Lots of chatter at once. Wait a moment, then talk again.',
+  signedOut: 'You have been signed out. Sign in again to chat.',
+  turns: "That's all your improvised chat for today: characters say only their set lines until tomorrow.",
+  budget: 'The improvised chat is resting for today: characters say only their set lines until tomorrow.',
+};
+/** Reasons the next turn may well get an answer: the player can type again. */
+const PASSING: readonly FallbackReason[] = ['unavailable', 'offline', 'busy'];
+export const OVER_NOTE = 'The conversation is over.';
+export const OFFERS_NOTE = 'You can still show or ask for what you need.';
+
+/** An offer's button text: showing an item, or asking for one. */
+export function offerText(offer: Offer): string {
+  return offer.kind === 'show' ? `Show: ${offer.name}` : `Ask for: ${offer.name}`;
+}
+
 /**
  * The conversation panel (dialogue spec): the character's line, three numbered suggested
  * replies, a box to type one's own (Enter says it, Shift+Enter starts a new line), and Leave. It opens on the session's `conversationStarted`
  * and closes when the player leaves or the room changes, dropping an answer still on its way.
  * While it is open the rules refuse the player's other input, so clicks elsewhere in the room do
  * nothing: only the panel and Leave are played. The backend answers every turn, with a canned
- * line of the character's when the AI is unavailable or the turn limit is reached; a reply that
+ * line of the character's and the reason when the AI didn't answer; a reply that
  * sets off one of the character's triggers dispatches `trigger`, one that
  * reaches the conversation's goal dispatches `dialogueResult`, and one that ends it dispatches
- * `leave` (the room is the player's again, the last line staying up until they walk) and goes to
- * `on.ended`. Keys 1 to 3 pick a reply, Escape leaves; leaving, with Escape or Leave, dispatches
- * `leave` and goes to `on.left`.
+ * `leave` (the room is the player's again, the last line staying up until they walk, with "The
+ * conversation is over." under it) and goes to `on.ended`. A turn the AI didn't answer says why
+ * under the line (FALLBACK_NOTES) and offers what the character still holds for the player
+ * (session `offers`: "Show: <item>", "Ask for: <item>"), keeping the conversation open while there
+ * is any (dialogue spec, "Never silent while a character holds what you need"); picking one
+ * dispatches `offer`, closes the panel and goes to `on.ended`. Number keys pick a reply, Escape
+ * leaves; leaving, with Escape or Leave, dispatches `leave` and goes to `on.left`.
  */
 export function createDialoguePanel(
   doc: Document,
@@ -56,6 +79,11 @@ export function createDialoguePanel(
   line.setAttribute('aria-live', 'polite');
   const options = doc.createElement('ol');
   options.className = 'dialogue-options';
+  // Why the AI didn't answer, and whether the conversation is over.
+  const note = doc.createElement('p');
+  note.className = 'dialogue-note';
+  note.setAttribute('role', 'status');
+  note.hidden = true;
   const own = doc.createElement('form');
   own.className = 'dialogue-own';
   const field = doc.createElement('textarea');
@@ -82,7 +110,7 @@ export function createDialoguePanel(
   leave.type = 'button';
   leave.className = 'dialogue-leave';
   leave.textContent = 'Leave';
-  panel.append(name, said, line, options, own, leave);
+  panel.append(name, said, line, note, options, own, leave);
   // On a phone, the reply box stays in sight over the on-screen keyboard: a keyboard that lies
   // over the page (iOS) lifts the panel by its height (style.css, .ui.phone), and the panel
   // scrolls the box into view as the screen shrinks.
@@ -111,37 +139,60 @@ export function createDialoguePanel(
     panel.hidden = true;
   };
 
-  const answered = (turn: DialogueTurn | null) => {
-    line.textContent = turn?.line ?? `${name.textContent} doesn't answer.`;
+  const button = (text: string, onClick: () => void, i: number) => {
+    const b = doc.createElement('button');
+    b.type = 'button';
+    const number = doc.createElement('span');
+    number.className = 'dialogue-number';
+    number.setAttribute('aria-hidden', 'true');
+    number.textContent = String(i + 1);
+    b.append(number, text);
+    b.addEventListener('click', onClick);
+    const item = doc.createElement('li');
+    item.append(b);
+    return item;
+  };
+
+  // Showing or asking for what the character holds ends the conversation, and plays as using the item on it does.
+  const pick = (offer: Offer) => {
+    close();
+    session.dispatch(
+      offer.kind === 'show' ? { type: 'offer', character, item: offer.item } : { type: 'offer', character, trigger: offer.trigger },
+    );
+    on.ended?.();
+  };
+
+  const answered = (answer: DialogueTurn | null) => {
+    // No turn at all is the backend out of reach.
+    const turn: DialogueTurn = answer ?? { line: '', options: [], goal_reached: false, ended: true, reason: 'offline' };
+    const reason = turn.reason ?? undefined;
+    const who = name.textContent ?? '';
+    // A character is never silent: with no line from the backend, it is lost in thought, in so many words.
+    line.textContent = turn.line || (reason ? `${who} seems lost in thought for a moment.` : '');
     // The player speaks first: the opening turn is only the ways to begin.
     line.hidden = line.textContent === '';
     // A trigger the model set off: the rules run it only if it may fire now.
-    if (turn?.fired) session.dispatch({ type: 'trigger', character, trigger: turn.fired });
-    if (turn?.goal_reached) session.dispatch({ type: 'dialogueResult', character, goalReached: true });
-    const over = !turn || turn.ended;
-    own.hidden = over;
+    if (turn.fired) session.dispatch({ type: 'trigger', character, trigger: turn.fired });
+    if (turn.goal_reached) session.dispatch({ type: 'dialogueResult', character, goalReached: true });
+    // Without the AI, what the character still holds for the player stays in reach (dialogue spec,
+    // "Never silent while a character holds what you need"): the conversation stays open with it.
+    const offered = reason ? (session.offers?.(character) ?? []) : [];
+    const over = turn.ended && offered.length === 0;
+    const notes = [reason ? FALLBACK_NOTES[reason] : '', offered.length > 0 ? OFFERS_NOTE : '', over ? OVER_NOTE : ''];
+    note.textContent = notes.filter(Boolean).join(' ');
+    note.hidden = note.textContent === '';
+    panel.classList.toggle('over', over);
+    own.hidden = over || (reason !== undefined && !PASSING.includes(reason));
     if (over) {
       session.dispatch({ type: 'leave' });
       on.ended?.();
     }
-    options.replaceChildren(
-      ...(over ? [] : turn.options).map((option, i) => {
-        const button = doc.createElement('button');
-        button.type = 'button';
-        const number = doc.createElement('span');
-        number.className = 'dialogue-number';
-        number.setAttribute('aria-hidden', 'true');
-        number.textContent = String(i + 1);
-        button.append(number, option.text);
-        button.addEventListener('click', () => void reply(option.text));
-        const item = doc.createElement('li');
-        item.append(button);
-        return item;
-      }),
-    );
+    const replies = over ? [] : turn.options.map((option) => [option.text, () => void reply(option.text)] as const);
+    const shows = offered.map((offer) => [offerText(offer), () => pick(offer)] as const);
+    options.replaceChildren(...[...replies, ...shows].map(([text, onClick], i) => button(text, onClick, i)));
     field.disabled = false;
     send.disabled = false;
-    (options.querySelector('button') ?? (over ? leave : field)).focus();
+    (options.querySelector('button') ?? (own.hidden ? leave : field)).focus();
   };
 
   const reply = async (text: string | null) => {
@@ -150,6 +201,8 @@ export function createDialoguePanel(
     said.hidden = text === null;
     line.textContent = '…';
     line.hidden = false;
+    note.hidden = true;
+    panel.classList.remove('over');
     options.replaceChildren();
     field.disabled = true;
     send.disabled = true;
@@ -182,7 +235,7 @@ export function createDialoguePanel(
   leave.addEventListener('click', leaveConversation);
   panel.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') leaveConversation();
-    else if (event.target !== field && /^[1-3]$/.test(event.key)) {
+    else if (event.target !== field && /^[1-9]$/.test(event.key)) {
       options.querySelectorAll('button')[Number(event.key) - 1]?.click();
     }
   });
@@ -218,6 +271,7 @@ export function createDialoguePanel(
     said.hidden = true;
     line.textContent = '';
     line.hidden = true;
+    note.hidden = true;
     options.replaceChildren();
     own.hidden = true;
     leave.hidden = true;

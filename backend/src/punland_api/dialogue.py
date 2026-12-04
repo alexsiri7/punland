@@ -9,8 +9,9 @@ Annie project and token, whose export holds its sheets (annie.py). The browser n
 
 import logging
 from dataclasses import replace
-from typing import Annotated
+from typing import Annotated, Literal
 
+import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -35,6 +36,7 @@ from .conversation import (
 )
 from .dialogue_store import DialogueStore, TurnAllowance
 from .facts import GameFacts
+from .limits import BudgetSpent
 from .model import Model, Reply
 
 # The longest reply a player may type (PUNLAND_REPLY_MAX_CHARS); the game's input has the same.
@@ -66,6 +68,12 @@ class TurnRequest(BaseModel):
     annie: AnnieRef | None = None
 
 
+# Why a turn was answered without the model (dialogue spec, "Never silent while a character holds
+# what you need"): the model failed or gave no usable answer, the account's turns for the day are
+# used up, or the day's model budget (for everyone, or this client address) is spent.
+Fallback = Literal["unavailable", "turns", "budget"]
+
+
 class TurnAnswer(BaseModel):
     line: str
     options: list[Option]
@@ -73,15 +81,19 @@ class TurnAnswer(BaseModel):
     ended: bool
     # The character's trigger the model set off this turn; the game checks it before running it.
     fired: str | None = None
+    # Set only on a turn the model didn't answer: the game says why, and offers what the character
+    # still holds for the player.
+    reason: Fallback | None = None
 
     @classmethod
-    def of(cls, outcome: Outcome) -> "TurnAnswer":
+    def of(cls, outcome: Outcome, reason: Fallback | None = None) -> "TurnAnswer":
         return cls(
             line=outcome.line,
             options=list(outcome.options),
             goal_reached=outcome.goal_reached,
             ended=outcome.ended,
             fired=outcome.fired,
+            reason=reason,
         )
 
 
@@ -120,6 +132,40 @@ async def ask(model: Model, prompt: Prompt, opening: bool) -> tuple[Answer | Non
 # Replies to offer after a trigger's line said as written.
 AFTER_FIRING = ("Okay.", "Wait, hear me out.", "I'll be back.")
 
+# Model calls a turn tries before it falls back on the scripted turn: a failure that is quick (an
+# error, an answer that isn't one) is tried once more; a timeout or a spent budget is not.
+ATTEMPTS = 2
+
+
+async def answer_turn(
+    model: Model, prompt: Prompt, opening: bool, character: str
+) -> tuple[Answer | None, str | None, Fallback | None]:
+    """The model's answer and trigger, or why there is none, logged so the silences show."""
+    reason: Fallback = "unavailable"
+    fired = None
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            answer, fired = await ask(model, prompt, opening=opening)
+        except BudgetSpent as exc:
+            log.warning("dialogue answered without the model: budget (%s) for %s", exc, character)
+            return None, None, "budget"
+        except httpx.TimeoutException:
+            log.warning("dialogue model timed out for %s", character)
+            return None, None, reason
+        except Exception as exc:
+            log.warning(
+                "dialogue model failed for %s (attempt %d): %s: %s",
+                character,
+                attempt,
+                type(exc).__name__,
+                str(exc)[:200],
+            )
+            continue
+        if answer is not None or fired is not None:
+            return answer, fired, None if answer is not None else reason
+        log.warning("dialogue model gave no usable answer for %s (attempt %d)", character, attempt)
+    return None, fired, reason
+
 
 def router(
     model: Model,
@@ -149,6 +195,8 @@ def router(
             raise HTTPException(status_code=404, detail="unknown character")
         # Past the account's turns for the day, the conversation goes on scripted (no model).
         allowed = allowance.take(account.id)
+        if not allowed:
+            log.warning("dialogue answered without the model: turns for the day are used up")
         key = (
             annie_sheets.conversation_key(character.id)
             if body.annie is not None
@@ -157,19 +205,21 @@ def router(
         async with store.lock(player, key):
             conv = await store.get(player, key)
             prompt = prepare(character, conv, body.reply, frozenset(body.carrying), body.state)
-            answer, fired = None, None
+            answer: Answer | None = None
+            fired: str | None = None
+            reason: Fallback | None = "turns"
             if allowed:
-                try:
-                    answer, fired = await ask(model, prompt, opening=body.reply is None)
-                except Exception as exc:
-                    log.warning("dialogue model failed: %s", type(exc).__name__)
+                answer, fired, reason = await answer_turn(
+                    model, prompt, opening=body.reply is None, character=character.id
+                )
             if answer is None:
                 conv, outcome = scripted(character, conv, prompt)
                 # A trigger set off still counts: the game checks it and runs it.
                 outcome = replace(outcome, fired=fired)
             else:
                 conv, outcome = conclude(conv, prompt, answer, fired)
+                reason = None
             await store.put(player, key, conv)
-            return TurnAnswer.of(outcome)
+            return TurnAnswer.of(outcome, reason)
 
     return api
