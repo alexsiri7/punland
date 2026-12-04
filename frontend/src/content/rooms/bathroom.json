@@ -151,6 +151,10 @@
         {
           "set": "dream-open",
           "to": true
+        },
+        {
+          "announce": "Now you can dream!",
+          "at": "dream"
         }
       ]
     }

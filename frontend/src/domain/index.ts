@@ -3,6 +3,8 @@ export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFact
 export {
   type Act,
   type ActId,
+  ANNOUNCE_BUTTONS,
+  type AnnounceTarget,
   type Brief,
   type Character,
   type CharacterId,

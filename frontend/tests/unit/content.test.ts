@@ -301,6 +301,20 @@ describe('content validation', () => {
       message: /must be more than 0/,
     },
     {
+      problem: 'a call-out on a button there is not',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ announce: 'Now you can fly!', at: 'sky' }),
+      field: 'hotspots[0].interactions[0].effects[0].at',
+      message: /must be "bag", "goals" or a world's id/,
+    },
+    {
+      problem: 'a call-out that says nothing',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ announce: ' ', at: 'bag' }),
+      field: 'hotspots[0].interactions[0].effects[0].announce',
+      message: /is empty/,
+    },
+    {
       problem: 'an expression the faces do not have',
       file: PUB,
       edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ expression: 'smug' }),

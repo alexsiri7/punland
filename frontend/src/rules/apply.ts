@@ -554,6 +554,10 @@ function run(
     events.push({ type: 'zoomed', hotspot: null });
     return state;
   }
+  if ('announce' in effect) {
+    events.push({ type: 'announced', text: effect.announce, at: effect.at });
+    return state;
+  }
   if ('expression' in effect) {
     const who = holder(content, state, effect.by);
     if (who !== null) events.push({ type: 'expressed', who, expression: effect.expression });
