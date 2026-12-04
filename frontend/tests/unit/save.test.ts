@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isSaveFor, isSaveGame, type SaveGame } from '../../src/domain';
-import { BackendSaveStore, LocalSaveStore, SAVE_KEY, savesFor } from '../../src/services/save';
+import { BackendSaveStore, LocalSaveStore, PUT_GAP_MS, SAVE_KEY, savesFor } from '../../src/services/save';
 
 const game: SaveGame = { version: 1, room: 'opening', savedAt: '2026-10-24T12:00:00.000Z' };
 
@@ -112,6 +112,56 @@ describe('BackendSaveStore', () => {
     await s.save(newer);
     expect(calls.map((c) => c.method)).toEqual(['DELETE', 'PUT']);
     expect(localStorage.getItem(SAVE_KEY)).toBe(JSON.stringify(newer));
+  });
+
+  describe('in a fast cutscene, which saves on every goal and flag', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    /** A store whose backend answers each PUT with `status` (and its Retry-After), recording the bodies PUT. */
+    const timed = (answer: () => Response = () => new Response(null, { status: 204 })) => {
+      const puts: string[] = [];
+      const fetch = (async (_url: RequestInfo | URL, init: RequestInit = {}) => {
+        puts.push(init.body as string);
+        return answer();
+      }) as typeof globalThis.fetch;
+      const s = new BackendSaveStore(new LocalSaveStore(), { base: 'https://api', headers: () => ({}), fetch, now: () => Date.now(), page: null });
+      return { s, puts };
+    };
+    const at = (room: string): SaveGame => ({ version: 1, room, savedAt: '2026-12-04T12:00:00.000Z' });
+
+    it('keeps every save locally at once, and PUTs the latest of a burst once the gap is up', async () => {
+      const { s, puts } = timed();
+      void s.save(at('one'));
+      await vi.advanceTimersByTimeAsync(0);
+      for (const room of ['two', 'three', 'four', 'five']) {
+        void s.save(at(room));
+        expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).room).toBe(room);
+      }
+      expect(puts.map((b) => JSON.parse(b).room)).toEqual(['one']);
+      await vi.advanceTimersByTimeAsync(PUT_GAP_MS);
+      expect(puts.map((b) => JSON.parse(b).room)).toEqual(['one', 'five']);
+      await vi.advanceTimersByTimeAsync(10 * PUT_GAP_MS);
+      expect(puts).toHaveLength(2);
+    });
+
+    it("holds the save back for the backend's Retry-After when it had too many, then sends the latest", async () => {
+      let busy = true;
+      const { s, puts } = timed(() =>
+        busy ? new Response(null, { status: 429, headers: { 'Retry-After': '20' } }) : new Response(null, { status: 204 }),
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      const saved = s.save(at('one'));
+      await vi.advanceTimersByTimeAsync(0);
+      // The save is not held up by the backend: the local copy is all the game waits for.
+      await expect(saved).resolves.toBeUndefined();
+      busy = false;
+      void s.save(at('two'));
+      await vi.advanceTimersByTimeAsync(19_000);
+      expect(puts).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(puts.map((b) => JSON.parse(b).room)).toEqual(['one', 'two']);
+    });
   });
 
   it('does not fail a save when the backend is down', async () => {
