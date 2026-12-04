@@ -865,7 +865,13 @@ export class Room {
   anchor(who: string, name: 'head' | 'hand_r'): ScenePoint | null {
     const model = who === 'player' ? this.player : this.entities.get(who);
     const node = model?.getObjectByName(`anchor_${name}`);
-    return node ? this.toScene(node.getWorldPosition(new Vector3())) : null;
+    if (node) return this.toScene(node.getWorldPosition(new Vector3()));
+    // A part of the scene that speaks (a crowd): its head is the top middle of what it draws.
+    const part = model ? undefined : this.nodes.get(who);
+    if (name !== 'head' || !part?.visible) return null;
+    const box = new Box3().setFromObject(part);
+    if (box.isEmpty()) return null;
+    return this.toScene(new Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2));
   }
 
   /**

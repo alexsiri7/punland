@@ -94,7 +94,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "The dog, singing my song back at me. Let him: I've got my own now."
+              "say": "The dog, singing the Song Master's song as if it were his. Let him: I've got my own now."
             }
           ]
         }
@@ -185,7 +185,7 @@
           "wait": 600
         },
         {
-          "say": "The dog, singing my song back at me. But I didn't come to the city to find a dream: I brought my own."
+          "say": "The dog, passing off the Song Master's song as his own. But I didn't come to the city to find a dream: I brought my own."
         },
         {
           "say": "Everyone and everything I came across tonight is here. Four of them make a song."
@@ -228,8 +228,8 @@
               "z": -0.45
             },
             {
-              "x": -2.6,
-              "z": -1.45
+              "x": 2.95,
+              "z": -0.45
             }
           ]
         },

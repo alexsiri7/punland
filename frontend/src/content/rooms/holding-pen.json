@@ -195,14 +195,14 @@
             {
               "move": "player",
               "to": {
-                "x": -0.33,
+                "x": -0.1,
                 "z": -2.92
               }
             },
             {
               "move": "player",
               "to": {
-                "x": -0.33,
+                "x": -0.1,
                 "z": -2.8
               }
             },
@@ -272,6 +272,132 @@
           ]
         }
       ]
+    },
+    {
+      "id": "crowd",
+      "name": "The crowd",
+      "verb": "Look at",
+      "target": {
+        "node": "crowd"
+      },
+      "walkTo": {
+        "x": -1.4,
+        "z": -0.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Half of Punland's down here tonight. And they all came for music."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sheryl-caw",
+      "name": "Sheryl Caw",
+      "verb": "Look at",
+      "target": {
+        "entity": "sheryl-caw",
+        "at": {
+          "x": -1.25,
+          "z": -1.2
+        }
+      },
+      "walkTo": {
+        "x": -1.25,
+        "z": -0.75
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Sheryl Caw, right at the front. She doesn't miss a note."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "second-crow",
+      "name": "Edgar Allan Caw",
+      "verb": "Look at",
+      "target": {
+        "entity": "second-crow",
+        "at": {
+          "x": -0.72,
+          "z": -1.3
+        }
+      },
+      "walkTo": {
+        "x": -0.72,
+        "z": -0.8
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Edgar Allan Caw, front and centre, waiting to be impressed."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "third-crow",
+      "name": "Russell Caw",
+      "verb": "Look at",
+      "target": {
+        "entity": "third-crow",
+        "at": {
+          "x": 1.3,
+          "z": -1.3
+        }
+      },
+      "walkTo": {
+        "x": 1.3,
+        "z": -0.85
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Russell Caw, up front with the other two crows."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bartender",
+      "name": "Bartender",
+      "verb": "Look at",
+      "target": {
+        "entity": "bartender",
+        "at": {
+          "x": 3.05,
+          "z": -0.45
+        }
+      },
+      "walkTo": {
+        "x": 2.55,
+        "z": -0.55
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The bartender's come down to watch. Someone's minding the bar, I hope."
+            }
+          ]
+        }
+      ]
     }
   ],
   "onStart": [
@@ -315,14 +441,14 @@
         {
           "move": "rival",
           "to": {
-            "x": -0.33,
+            "x": -0.1,
             "z": -2.95
           }
         },
         {
           "move": "rival",
           "to": {
-            "x": -0.33,
+            "x": -0.1,
             "z": -2.8
           }
         },

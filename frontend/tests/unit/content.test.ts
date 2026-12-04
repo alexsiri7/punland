@@ -631,6 +631,20 @@ describe('content validation', () => {
       message: /another act/,
     },
     {
+      problem: 'what reaching a goal does picking something up',
+      file: ACTS,
+      edit: (file) => (file.acts[3].goals[0].onReach = [{ effects: [{ pickUp: 'guitar' }] }]),
+      field: 'acts[3].goals[0].onReach[0].effects[0]',
+      message: /only in a hotspot's interactions/,
+    },
+    {
+      problem: 'what reaching a goal does adding an unknown goal',
+      file: ACTS,
+      edit: (file) => (file.acts[3].goals[0].onReach = [{ effects: [{ addGoal: 'encore' }] }]),
+      field: 'acts[3].goals[0].onReach[0].effects[0].addGoal',
+      message: /goal/,
+    },
+    {
       problem: 'a hidden that is not true or false',
       file: ACTS,
       edit: (file) => (file.acts[3].goals[0].hidden = 'yes'),

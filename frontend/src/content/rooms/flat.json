@@ -250,6 +250,9 @@
           "give": "master-song"
         },
         {
+          "take": "lesson-flyer"
+        },
+        {
           "set": "song-lesson",
           "to": true
         },
