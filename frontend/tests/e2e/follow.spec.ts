@@ -60,19 +60,20 @@ test('Walking along a room bigger than the view', async ({ page }) => {
   await expect.poll(() => playerPosition(page)).not.toBeNull();
   // In metres, to the centimetre.
   expect((await game(page).getAttribute('data-player')) ?? '').toMatch(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/);
-  const flyer = hotspot(page, content.lessonFlyer);
-  await expect.poll(() => flyer.boundingBox()).not.toBeNull();
-  const before = (await flyer.boundingBox())!;
+  // The Song Master's intercom, right of the music shop: a hotspot along the street.
+  const intercom = hotspot(page, content.intercom);
+  await expect.poll(() => intercom.boundingBox()).not.toBeNull();
+  const before = (await intercom.boundingBox())!;
   const shop = hotspot(page, content.musicShop);
   await expect.poll(() => shop.boundingBox()).not.toBeNull();
   const shopBefore = (await shop.boundingBox())!;
   await page.screenshot({ path: test.info().outputPath('long-street-start.png') });
 
-  // Walking right along the street: the view pans after the cat, and the flyer's button with it.
+  // Walking right along the street: the view pans after the cat, and the intercom's button with it.
   for (let i = 0; i < 4; i++) await walkTo(page, { x: 1240, y: 600 });
   const far = (await playerPosition(page))!;
   expect(far.x).toBeGreaterThan(8);
-  const panned = await flyer.boundingBox();
+  const panned = await intercom.boundingBox();
   if (panned) expect(panned.x).toBeLessThan(before.x - 300);
   await page.screenshot({ path: test.info().outputPath('long-street-far.png') });
 

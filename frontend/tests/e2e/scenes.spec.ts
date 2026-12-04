@@ -27,7 +27,8 @@ import {
   startOutsidePub,
   SUPPORTED_SCHEMA,
   toHighStreet,
-  toOutsidePub,
+  toMusicShop,
+  travel,
   tuneStoryBundle,
   mirrored,
 } from './play';
@@ -88,10 +89,10 @@ test('Clicking during the Arrival', async ({ page }) => {
 
 test('The coach station', async ({ page }) => {
   // Requirement: The coach station. Its hint, and the cop, the map stand, the departures board
-  // and the way up the road.
+  // and the way out.
   await arrive(page);
   await expect(page.getByText('Where every dreamer gets off. Free maps by the exit.')).toBeVisible();
-  for (const name of [content.cop, content.mapStand, content.departures, content.upTheRoad]) {
+  for (const name of [content.cop, content.mapStand, content.departures, content.wayOut]) {
     await expect(hotspot(page, name)).toBeAttached();
   }
 });
@@ -120,13 +121,24 @@ test('Looking at the departures board', async ({ page }) => {
   );
 });
 
-test('Up the road', async ({ page }) => {
-  // Requirement: The coach station. Up the road is outside The Three Crows, with no cop, and the
-  // way back to the coach station.
+test('The way out', async ({ page }) => {
+  test.slow(); // the cop's lines first, then the map there and back
+  // Requirement: The coach station. The way out opens the map, and the map goes to outside The
+  // Three Crows, with no cop, no signposts and no exits but the pub's door; the way back to the
+  // coach station is the map too.
   await startOutsidePub(page);
-  await expect(page.getByText('Live music below.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Live music below. Everywhere else is on my map.', { exact: true })).toBeVisible();
   await expect(hotspot(page, content.cop)).toHaveCount(0);
-  await clickHotspot(page, content.toStation);
+  await expect(hotspot(page, /high street|coach station/i)).toHaveCount(0);
+  await travel(page, content.places.coachStation, content.coachStation);
+});
+
+test('Not before the pub is marked', async ({ page }) => {
+  // Requirement: The map. Until the cop has marked The Three Crows on it, the map stays shut.
+  await arrive(page);
+  await clickHotspot(page, content.mapStand);
+  await inventoryItem(page, content.mapItem).click();
+  await expect(game(page)).toHaveAttribute('data-say', /^A map's no use/);
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
 });
 
@@ -136,18 +148,21 @@ test('The map', async ({ page }) => {
   test.slow();
   await arrive(page);
   await clickHotspot(page, content.mapStand);
-  await expect(inventoryItem(page, content.mapItem)).toBeVisible();
-  await toOutsidePub(page);
-  await inventoryItem(page, content.mapItem).click();
+  await clickHotspot(page, content.cop);
+  await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
+  await clickHotspot(page, content.wayOut);
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
   await expect(hotspot(page, content.places.coachStation)).toBeAttached();
   await expect(hotspot(page, content.places.pub)).toBeAttached();
   await expect(hotspot(page, content.places.highStreet)).toHaveCount(0);
   await expect(hotspot(page, content.places.mayorsOffice)).toHaveCount(0);
   await clickHotspot(page, content.closeMap);
-  await expect(game(page)).toHaveAttribute('data-scene', content.opening);
+  await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
 
-  await toHighStreet(page);
+  await clickHotspot(page, content.wayOut);
+  await clickHotspot(page, content.places.pub);
+  await expect(game(page)).toHaveAttribute('data-scene', content.opening);
+  // Outside the pub is on the High Street: now the map marks it.
   await inventoryItem(page, content.mapItem).click();
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
   await expect(hotspot(page, content.places.highStreet)).toBeAttached();
@@ -158,7 +173,7 @@ test('The map', async ({ page }) => {
 test('The map marks the Mayor’s office once the bartender has given the lead', async ({ page }) => {
   // Requirement: The map. The Mayor's office is marked only once the bartender points the cat
   // to her.
-  const flags = { arrived: true, 'mayor-lead': true };
+  const flags = { arrived: true, 'crows-marked': true, 'mayor-lead': true };
   await seedSave(page, {
     room: 'coach-station',
     act: '1',
@@ -224,17 +239,21 @@ test('Entering the pub', async ({ page }) => {
   await expect.poll(async () => distance(await playerPosition(page), content.outsidePub)).toBeLessThanOrEqual(2);
 });
 
-test('Down the High Street', async ({ page }) => {
+test('The High Street, by the map', async ({ page }) => {
   test.slow(); // the walk up the road takes the cop's lines first, as in Entering the pub
-  // Requirement: Exits. The way down the High Street from the opening scene shows the High
-  // Street, with the music shop, the Song Master's flyer and his intercom.
+  // Requirement: The map is the way to navigate. The map goes to the High Street, with the music
+  // shop and the Song Master's intercom, no signposts, and the flyer inside the music shop; back to
+  // the pub by the map too.
   await startOutsidePub(page);
   await toHighStreet(page);
-  for (const name of [content.musicShop, content.lessonFlyer, content.intercom]) {
+  for (const name of [content.musicShop, content.intercom]) {
     await expect(hotspot(page, name)).toBeAttached();
   }
-  await clickHotspot(page, content.backToPub);
-  await expect(game(page)).toHaveAttribute('data-scene', content.opening);
+  await expect(hotspot(page, /three crows|mayor/i)).toHaveCount(0);
+  await expect(hotspot(page, content.lessonFlyer)).toHaveCount(0);
+  await toMusicShop(page);
+  await expect(hotspot(page, content.lessonFlyer)).toBeAttached();
+  await travel(page, content.places.pub, content.opening);
 });
 
 test('Looking at the Wall of Fame', async ({ page }) => {
@@ -243,9 +262,11 @@ test('Looking at the Wall of Fame', async ({ page }) => {
   // animals and vegetables, shown up close one by one (Requirement: Pictures).
   await startOutsidePub(page);
   await enterPub(page);
-  for (const name of [content.sherylCaw, content.secondCrow, content.thirdCrow, /stage/i]) {
+  for (const name of [content.sherylCaw, content.secondCrow, content.thirdCrow]) {
     await expect(hotspot(page, name)).toBeAttached();
   }
+  // A pub floor, tables and couches: no stage (the first show is downstairs).
+  await expect(hotspot(page, /stage/i)).toHaveCount(0);
   await clickHotspot(page, content.wallOfFame);
   for (const photo of [/Rolling Stoats/, /Beetles/, /Romaines/, /Katty Purry/]) {
     await expect(game(page)).toHaveAttribute('data-say', photo);

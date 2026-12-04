@@ -1,8 +1,9 @@
 """Inside The Three Crows: the brick-walled pub, warm and loud. docs/design/rooms/pub.svg is the
-layout: the street door on the left with the blue evening in its glass, the window over the low
-stage, the Wall of Fame and its four photos, the long bar with its taps, the back bar's shelves of
-bottles under the pub's name, and the two lamps hanging from the joists. story/CANON.md (Places)
-describes it.
+layout: the street door on the left with the blue evening in its glass, the window, the Wall of
+Fame and its four photos, the long bar with its taps, the back bar's shelves of bottles under the
+pub's name, and the two lamps hanging from the joists. No stage (the owner, 2026-12-03): it's a
+pub floor, with leather banquettes, round tables and stools; the first show is on the Holding
+Pen's stage downstairs. story/CANON.md (Places) describes it.
 
     blender -b --factory-startup --python art/blender/pub.py -- \\
         --out frontend/public/models/scenes/pub.glb \\
@@ -20,6 +21,7 @@ from collections.abc import Sequence
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
+import bpy
 from mathutils import Vector
 
 from lib.build import Body, Point, blender
@@ -73,34 +75,18 @@ COLOURS = {
     "iron": "#1E1E24",
     "chrome": "#8E8B98",
     "cord": "#16161A",
-    # Floor props & stage
+    # Floor props & seating
     "mat": "#4A464E",
     "mat-coir": "#7A624A",
-    "stage": "#6E4628",
-    "stage-nosing": "#8A5A34",
-    "amp": "#1E1E24",
-    "amp-grille": "#4A464E",
-    "amp-piping": "#D9CDB4",
-    # Wall of Fame & portraits
+    "leather": "#2F4A36",
+    "leather-light": "#3E5E44",
+    "leather-dark": "#23382F",
+    # Wall of Fame (its band pictures' tones are added from the pictures, fame_mosaics())
     "fame-board": "#4A3A30",
     "frame": "#2A1C1A",
     "photo": "#D9CDB4",
     "parchment": "#C9C0AE",
     "cream": "#F4EFE6",
-    "rock": "#6E6A82",
-    "rock-light": "#8E879C",
-    "rock-dark": "#4A4A5E",
-    "beetle": "#26272E",
-    "beetle-sheen": "#3A3C46",
-    "mop-top": "#6E4628",
-    "tuna": "#5FA39A",
-    "tuna-belly": "#D9CDB4",
-    "pike": "#3E5E44",
-    "katty": "#D88A4A",
-    "katty-muzzle": "#EBC9A4",
-    "katty-ear": "#B97A6E",
-    "katty-hair": "#2F2D35",
-    "lips": "#C8483B",
     # Bar & back bar
     "bar": "#6E4628",
     "bar-top": "#8A5A34",
@@ -131,8 +117,11 @@ COLOURS = {
 LEFT, RIGHT = -370, 1650
 #: How deep the bar is, from its front on the boards (the art's row 512) to its back.
 BAR_DEPTH = 0.55
-#: Where the two lamps hang: their depth, between the stage and the walk line.
+#: Where the two lamps hang: their depth, between the banquettes and the walk line.
 LAMP_DEPTH = -1.2
+#: The front table's centre on the boards (x, z): in the dent the content's walkable floor makes
+#: for it at the front left (x -1.85..-0.15, z -0.85..0).
+FRONT_TABLE = (-1.0, -0.4)
 
 #: The back bar's bottles, as the art draws them: (x, top, width, colour), standing on
 #: the upper shelf (row 180) and the lower one (row 270).
@@ -525,18 +514,85 @@ def add_ellipsoid(
     )
 
 
+#: The Wall of Fame's band pictures (frontend/src/assets/pictures.json, node `fame`), in order.
+FAME_PICTURES = ("rolling-stoats", "beetles", "romaines", "katty-purry")
+#: Each picture's mosaic: cells across and down (4:3), and how many flat colours it is cut to.
+MOSAIC_COLS, MOSAIC_ROWS, MOSAIC_TONES = 28, 21, 7
+
+
+def fame_mosaics(colours: dict[str, str]) -> list[list[list[tuple[str, int]]]]:
+    """Each band picture as a coarse flat-colour mosaic: the picture shrunk to MOSAIC_COLS x
+    MOSAIC_ROWS, its colours cut to MOSAIC_TONES by k-means, each tone a part `fame-<band>-<k>`
+    added to `colours`. A mosaic is its rows top to bottom, each row runs of (part, cells)."""
+    repo = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    mosaics = []
+    for band in FAME_PICTURES:
+        path = os.path.join(repo, "frontend", "public", "pictures", "pub", f"fame-{band}.webp")
+        image = bpy.data.images.load(path)
+        image.scale(MOSAIC_COLS, MOSAIC_ROWS)
+        px = list(image.pixels)
+        bpy.data.images.remove(image)
+        # Blender's rows run bottom to top; its 8-bit pixels are the file's sRGB values.
+        cells = [
+            [tuple(px[4 * (y * MOSAIC_COLS + x) + i] for i in range(3)) for x in range(MOSAIC_COLS)]
+            for y in reversed(range(MOSAIC_ROWS))
+        ]
+        tones = _kmeans([c for row in cells for c in row], MOSAIC_TONES)
+        for k, tone in enumerate(tones):
+            colours[f"fame-{band}-{k}"] = "#" + "".join(f"{round(max(0.0, min(1.0, v)) * 255):02X}" for v in tone)
+        mosaic = []
+        for row in cells:
+            runs: list[tuple[str, int]] = []
+            for c in row:
+                part = f"fame-{band}-{min(range(len(tones)), key=lambda k: _distance(c, tones[k]))}"
+                if runs and runs[-1][0] == part:
+                    runs[-1] = (part, runs[-1][1] + 1)
+                else:
+                    runs.append((part, 1))
+            mosaic.append(runs)
+        mosaics.append(mosaic)
+    return mosaics
+
+
+def _distance(a: Sequence[float], b: Sequence[float]) -> float:
+    return sum((x - y) ** 2 for x, y in zip(a, b))
+
+
+def _kmeans(points: list[tuple[float, ...]], k: int, rounds: int = 12) -> list[tuple[float, ...]]:
+    """k colours for `points`, seeded spread through them (by brightness) so a build is repeatable."""
+    ranked = sorted(points, key=sum)
+    centres = [ranked[(2 * i + 1) * len(ranked) // (2 * k)] for i in range(k)]
+    for _ in range(rounds):
+        groups: list[list[tuple[float, ...]]] = [[] for _ in centres]
+        for p in points:
+            groups[min(range(k), key=lambda i: _distance(p, centres[i]))].append(p)
+        centres = [tuple(sum(v) / len(g) for v in zip(*g)) if g else centres[i] for i, g in enumerate(groups)]
+    return centres
+
+
+def _circle_yz(cy: float, cz: float, r: float, n: int) -> list[tuple[float, float]]:
+    """A closed circle of `n` points in the (y, z) plane, for add_extrude_x."""
+    return [(cy + r * math.sin(2 * math.pi * i / n), cz + r * math.cos(2 * math.pi * i / n)) for i in range(n)]
+
+
+def _circle_xy(cx: float, cy: float, r: float, n: int) -> list[tuple[float, float]]:
+    """A closed circle of `n` points in the (x, y) plane, for add_extrude_z."""
+    return [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+
+
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
+    pictures = fame_mosaics(COLOURS)
     room = Room("pub", COLOURS)
-    pub = Pub(room)
+    pub = Pub(room, pictures)
     pub.ground()
     pub.walls()
     pub.shell()
     pub.ceiling()
     pub.window()
     pub.door()
-    pub.stage()
+    pub.furniture()
     pub.fame()
     pub.back_bar()
     pub.bar()
@@ -554,7 +610,9 @@ class Pub:
     """The room's set pieces: the shell, the bar and what hangs on the walls in one mesh, the
     hotspots each on their own, and the evening outside the window."""
 
-    def __init__(self, room: Room):
+    def __init__(self, room: Room, pictures: list[list[list[tuple[str, int]]]]):
+        #: The Wall of Fame's band pictures as mosaics (fame_mosaics()).
+        self.pictures = pictures
         self.room = room
         self.lens = room.lens
         #: The back wall's face, where the floor meets it in the art.
@@ -738,7 +796,7 @@ class Pub:
             y += course_h
             row_i += 1
 
-        # Soldier-course brick lintel arch header over the stage window
+        # Soldier-course brick lintel arch header over the window
         lintel_n = 9
         lx0, lx1 = win_x0 - 0.08, win_x1 + 0.08
         lw = (lx1 - lx0) / lintel_n
@@ -809,7 +867,7 @@ class Pub:
             ]
             add_extrude_x(body, sx0, sx1, skirt_prof, "skirting", smooth=False)
 
-        # Fielded Victorian wainscot panels across the exposed left & stage wall
+        # Fielded Victorian wainscot panels across the exposed left & banquette wall
         panel_y0 = skirt_top + 0.055
         panel_y1 = wain_top - 0.095
         for px0, px1 in ((232, 348), (360, 476), (488, 604), (616, 720)):
@@ -965,7 +1023,7 @@ class Pub:
                     )
 
     def window(self) -> None:
-        """The deep-set Victorian pub window over the stage: brick reveal, moulded timber frame
+        """The deep-set Victorian pub window over the banquette: brick reveal, moulded timber frame
         with bevelled sash mullions and brass latch, thick bullnose corbelled sill, and cozy
         windowsill pub accents (a terracotta ivy pot on the left and a bottle-candle on the right)."""
         body, wall = self.body, self.wall
@@ -1135,7 +1193,7 @@ class Pub:
             sky.hull(lens.box(310, top_px, 165, bot_px - top_px, -150, 1), part)
         sky.finish("sky")
 
-    # --- The hotspots: `hit_door`, `hit_stage` and `hit_fame`. ------------------------------------
+    # --- The hotspots: `hit_door` and `hit_fame`. ------------------------------------
 
     def door(self) -> None:
         """The street door (`hit_door`): moulded Victorian architrave & cornice pediment, deep
@@ -1276,333 +1334,95 @@ class Pub:
 
         self.room.hotspot("door", door.finish("door"))
 
-    def stage(self) -> None:
-        """The low timber live-music stage (`hit_stage`) under the window: planked oak deck with
-        bullnose nosing, brass edge strip and corner guards, fielded front skirt panels, low brass
-        stage footlights, a vintage tube guitar amp with coiled cable, an angled floor monitor
-        wedge, and a classic ribbed-chrome vocal mic on a cast-iron stand."""
-        lens, wall = self.lens, self.wall
-        front = lens.depth_at(522)
-        stage = self.room.body()
+    # --- The pub floor: banquettes, tables and stools (no stage: the first show is downstairs). --
 
-        x0 = lens.at(230, 474, front).x
-        x1 = lens.at(710, 474, front).x
-        deck = lens.at(640, 474, front).y
-        nosing_h = 0.055
-        skirt_top = deck - nosing_h
-        z_back = wall + 0.02
+    def furniture(self) -> None:
+        """The pub's seating, where the stage stood: two green leather Chesterfield banquettes
+        against the back wall, under the window and under the Wall of Fame, each with a round
+        cast-iron pub table and its pints in front, and a third table with two stools out on the
+        boards at the front left, which the content's walkable floor dents round. Everything but
+        that front table stands behind the walk line (the floor's back edge, z = -1.92)."""
+        wall = self.wall
+        seats = self.room.body()
+        # The banquettes: under the window and clock, and under the Wall of Fame.
+        for x0, x1 in ((self.wx(262), self.wx(476)), (self.wx(500), self.wx(694))):
+            self._banquette(seats, x0, x1, wall + 0.04)
+            self._table(seats, (x0 + x1) / 2, wall + 1.0, 0.34, 0.56, pints=((-0.12, 0.05), (0.14, -0.06)))
+        # Out on the boards, in front of the walk line's left: a table and two stools.
+        cx, cz = FRONT_TABLE
+        self._table(seats, cx, cz, 0.34, 0.74, pints=((0.1, 0.02),))
+        for dx in (-0.52, 0.52):
+            self._stool(seats, cx + dx, cz + 0.04)
+        seats.finish("furniture")
 
-        # Recessed dark plinth kick-base along bottom of the stage
-        add_box(stage, (x0 + 0.02, 0.0, z_back), (x1 - 0.02, 0.055, front - 0.015), "wood-dark")
+    def _banquette(self, body: Body, x0: float, x1: float, back: float) -> None:
+        """A buttoned Chesterfield banquette from `x0` to `x1`, its back against the wall at
+        depth `back`: turned feet, a deep seat with two cushions, a tufted back and rolled arms."""
+        depth, seat, top, arm = 0.68, 0.44, 0.94, 0.66
+        front = back + depth
+        for fx in (x0 + 0.1, x1 - 0.1):
+            for fz in (back + 0.08, front - 0.08):
+                add_lathe(body, fx, fz, [(0.0, 0.03), (0.04, 0.038), (0.09, 0.03)], "wood-dark", sides=10)
+        add_box(body, (x0, 0.09, back), (x1, seat - 0.06, front), "leather", bevel=0.03)
+        # Two seat cushions, a seam between them.
+        mid = (x0 + x1) / 2
+        for a, b in ((x0 + 0.14, mid - 0.01), (mid + 0.01, x1 - 0.14)):
+            add_box(body, (a, seat - 0.07, back + 0.2), (b, seat + 0.02, front + 0.015), "leather-light", bevel=0.035)
+        # The back, buttoned in a diamond grid, with a rounded top roll.
+        add_box(body, (x0 + 0.02, seat - 0.07, back), (x1 - 0.02, top - 0.05, back + 0.2), "leather", bevel=0.04)
+        add_extrude_x(body, x0 + 0.02, x1 - 0.02, _circle_yz(top - 0.07, back + 0.1, 0.1, 12), "leather", smooth=True)
+        rows = (seat + 0.14, seat + 0.29, seat + 0.42)
+        count = max(3, round((x1 - x0) / 0.2))
+        for r, y in enumerate(rows):
+            for i in range(count + (r % 2)):
+                bx = x0 + 0.18 + (i + (0.0 if r % 2 else 0.5)) * (x1 - x0 - 0.36) / count
+                if x0 + 0.15 < bx < x1 - 0.15:
+                    add_ellipsoid(body, (bx, y, back + 0.2), (0.016, 0.016, 0.01), "leather-dark", u_segs=6, v_segs=3)
+        # Rolled arms, front to back, on panels down to the seat base.
+        for ax, side in ((x0 + 0.07, 1), (x1 - 0.07, -1)):
+            add_box(body, (ax - 0.07, 0.09, back), (ax + 0.07, arm - 0.06, front), "leather", bevel=0.03)
+            add_extrude_z(body, back, front + 0.02, _circle_xy(ax, arm - 0.06, 0.085, 12), "leather", smooth=True)
+            # A brass stud row along each arm's front.
+            for k in range(5):
+                add_ellipsoid(body, (ax + side * 0.0, 0.16 + k * 0.09, front + 0.022), (0.009, 0.009, 0.006), "brass", u_segs=6, v_segs=3)
 
-        # Main timber stage carcass
-        add_box(stage, (x0, 0.05, z_back), (x1, skirt_top, front), "stage")
-
-        # Four fielded Victorian panels + pilaster stiles across the front skirt of the stage
-        n_bays = 4
-        bay_w = (x1 - x0) / n_bays
-        for i in range(n_bays):
-            bx0 = x0 + i * bay_w + 0.055
-            bx1 = x0 + (i + 1) * bay_w - 0.055
-            add_fielded_panel(
-                stage,
-                bx0,
-                bx1,
-                0.085,
-                skirt_top - 0.032,
-                front,
-                frame_w=0.022,
-                recess_d=0.012,
-                field_out=0.012,
-                field_bevel=0.010,
-                part_recess="wood-dark",
-                part_field="bar-field",
-            )
-        # Corner & bay divider pilasters on stage skirt
-        for i in range(n_bays + 1):
-            px = x0 + i * bay_w
-            pw = 0.028 if 0 < i < n_bays else 0.034
-            add_bevel_rect_z(
-                stage,
-                max(x0 - 0.005, px - pw),
-                min(x1 + 0.005, px + pw),
-                0.05,
-                skirt_top + 0.004,
-                front - 0.005,
-                front + 0.018,
-                0.006,
-                "wood-dark",
-            )
-
-        # Bullnose-moulded warm oak stage nosing overhanging front & sides (keeping z <= front + 0.032)
-        nose_prof = [
-            (skirt_top, z_back),
-            (deck, z_back),
-            (deck, front + 0.016),
-            (deck - 0.008, front + 0.028),
-            (deck - 0.024, front + 0.032),
-            (skirt_top + 0.010, front + 0.028),
-            (skirt_top, front + 0.014),
-        ]
-        add_extrude_x(stage, x0 - 0.022, x1 + 0.022, nose_prof, "stage-nosing", smooth=True)
-        # Side end-cap bullnose mouldings so stage looks crafted from overview angle too
-        for sx0, sx1 in ((x0 - 0.022, x0 + 0.015), (x1 - 0.015, x1 + 0.022)):
-            add_box(stage, (sx0, skirt_top, z_back), (sx1, deck, front + 0.018), "stage-nosing", bevel=0.008)
-
-        # Gleaming brass edge nosing strip & corner guard brackets along front of stage
-        brass_prof = [
-            (deck + 0.002, front + 0.002),
-            (deck + 0.002, front + 0.022),
-            (deck - 0.007, front + 0.031),
-            (deck - 0.022, front + 0.034),
-            (deck - 0.022, front + 0.025),
-            (deck - 0.005, front + 0.002),
-        ]
-        add_extrude_x(stage, x0 - 0.020, x1 + 0.020, brass_prof, "brass", smooth=True)
-
-        # Planked timber stage floorboards on top of deck
-        plank_d = 0.24
-        zp = z_back + 0.04
-        prow = 0
-        while zp < front - 0.04:
-            zp_next = min(front - 0.01, zp + plank_d)
-            if prow % 2 == 1:
-                stage.plate(
-                    [
-                        (x0 + 0.02, deck + 0.0015, zp + 0.008),
-                        (x1 - 0.02, deck + 0.0015, zp + 0.008),
-                        (x1 - 0.02, deck + 0.0015, zp_next - 0.008),
-                        (x0 + 0.02, deck + 0.0015, zp_next - 0.008),
-                    ],
-                    "stage",
-                    UP,
-                )
-            stage.plate(
-                [
-                    (x0, deck + 0.0025, zp_next - 0.005),
-                    (x1, deck + 0.0025, zp_next - 0.005),
-                    (x1, deck + 0.0025, zp_next + 0.005),
-                    (x0, deck + 0.0025, zp_next + 0.005),
-                ],
-                "wood-dark",
-                UP,
-            )
-            zp, prow = zp_next, prow + 1
-
-        # Two low vintage dark-iron & brass theater footlight hoods along the front deck edge
-        for fl_px in (316, 558):
-            fx = lens.at(fl_px, 474, front).x
-            fz = front - 0.075
-            # Curved arched dark-iron shell with brass top rib shielding the front
-            hood_prof = [
-                (deck, fz + 0.052),
-                (deck + 0.048, fz + 0.046),
-                (deck + 0.078, fz + 0.018),
-                (deck + 0.082, fz - 0.026),
-                (deck + 0.064, fz - 0.026),
-                (deck + 0.060, fz + 0.010),
-                (deck + 0.010, fz + 0.030),
-                (deck, fz + 0.030),
-            ]
-            add_extrude_x(stage, fx - 0.085, fx + 0.085, hood_prof, "iron", smooth=True)
-            # Gleaming brass hood lip & end caps
-            add_tube(
-                stage,
-                [(fx - 0.086, deck + 0.075, fz - 0.024), (fx + 0.086, deck + 0.075, fz - 0.024)],
-                0.008,
-                "brass",
-                sides=8,
-            )
-            add_box(stage, (fx - 0.090, deck, fz - 0.022), (fx - 0.080, deck + 0.072, fz + 0.048), "brass-warm", bevel=0.004)
-            add_box(stage, (fx + 0.080, deck, fz - 0.022), (fx + 0.090, deck + 0.072, fz + 0.048), "brass-warm", bevel=0.004)
-            # Warm glowing footlight bulb tucked inside
-            add_ellipsoid(stage, (fx, deck + 0.044, fz - 0.014), (0.056, 0.026, 0.024), "bulbs", u_segs=10, v_segs=5)
-
-        # Angled floor wedge monitor at the back-left corner of the stage (balancing the right amp)
-        mx = lens.at(286, 474, front).x
-        mz = z_back + 0.44
-        mw = 0.23
-        wedge_yz = [
-            (deck, mz - 0.16),
-            (deck, mz + 0.16),
-            (deck + 0.07, mz + 0.18),
-            (deck + 0.25, mz - 0.04),
-            (deck + 0.25, mz - 0.16),
-        ]
-        add_extrude_x(stage, mx - mw, mx + mw, wedge_yz, "amp", smooth=False)
-        # Recessed grille face sloping up toward performer
-        grille_yz = [
-            (deck + 0.085, mz + 0.165),
-            (deck + 0.232, mz - 0.022),
-            (deck + 0.238, mz - 0.012),
-            (deck + 0.092, mz + 0.175),
-        ]
-        add_extrude_x(stage, mx - mw + 0.028, mx + mw - 0.028, grille_yz, "amp-grille", smooth=False)
-        # Cream piping edge on monitor
-        add_box(stage, (mx - mw - 0.004, deck, mz + 0.14), (mx + mw + 0.004, deck + 0.018, mz + 0.168), "amp-piping")
-
-        # Vintage tube guitar amplifier on the stage's right, slightly angled inward (-9 deg)
-        ax0, az0 = lens.at(650, 474, front).x, front - 0.48
-        ang = math.radians(-9.0)
-        ca, sa = math.cos(ang), math.sin(ang)
-
-        def amp_pt(lx: float, ly: float, lz: float) -> Point:
-            return (ax0 + lx * ca - lz * sa, deck + ly, az0 + lx * sa + lz * ca)
-
-        def amp_box(x0l: float, x1l: float, y0l: float, y1l: float, z0l: float, z1l: float, part: str, bevel: float = 0.0) -> None:
-            if bevel > 0:
-                b = min(bevel, (x1l - x0l) * 0.3, (y1l - y0l) * 0.3, (z1l - z0l) * 0.3)
-                eps = min(b * 0.15, 0.0005)
-                def ring_l(zl: float, bi: float) -> list[Point]:
-                    ci = max(eps, b - bi)
-                    return [
-                        amp_pt(x0l + bi + ci, y0l + bi, zl),
-                        amp_pt(x1l - bi - ci, y0l + bi, zl),
-                        amp_pt(x1l - bi, y0l + bi + ci, zl),
-                        amp_pt(x1l - bi, y1l - bi - ci, zl),
-                        amp_pt(x1l - bi - ci, y1l - bi, zl),
-                        amp_pt(x0l + bi + ci, y1l - bi, zl),
-                        amp_pt(x0l + bi, y1l - bi - ci, zl),
-                        amp_pt(x0l + bi, y0l + bi + ci, zl),
-                    ]
-                add_loft(stage, [ring_l(z0l, b * 0.8), ring_l(z0l + b, 0.0), ring_l(z1l - b, 0.0), ring_l(z1l, b * 0.8)], part, smooth=False)
-            else:
-                r0 = [amp_pt(x0l, y0l, z0l), amp_pt(x1l, y0l, z0l), amp_pt(x1l, y1l, z0l), amp_pt(x0l, y1l, z0l)]
-                r1 = [amp_pt(x0l, y0l, z1l), amp_pt(x1l, y0l, z1l), amp_pt(x1l, y1l, z1l), amp_pt(x0l, y1l, z1l)]
-                add_loft(stage, [r0, r1], part, smooth=False)
-
-        aw, ah, ad = 0.255, 0.51, 0.155
-        # Four little rubber amp feet
-        for fx_l in (-aw + 0.045, aw - 0.045):
-            for fz_l in (-ad + 0.04, ad - 0.04):
-                p = amp_pt(fx_l, 0.0, fz_l)
-                add_lathe(stage, p[0], p[2], [(deck, 0.022), (deck + 0.024, 0.026)], "cord", sides=8)
-        # Main bevelled leatherette cabinet
-        amp_box(-aw, aw, 0.022, ah, -ad, ad, "amp", bevel=0.022)
-        # Metal corner protectors on front 4 corners
-        for cx_l in (-aw, aw - 0.048):
-            for cy_l in (0.022, ah - 0.048):
-                amp_box(cx_l - 0.004, cx_l + 0.052, cy_l - 0.004, cy_l + 0.052, ad - 0.045, ad + 0.006, "chrome", bevel=0.008)
-        # Cream piping frame around the speaker grille opening
-        gw, gy0, gy1 = aw - 0.036, 0.062, ah - 0.115
-        amp_box(-gw - 0.010, gw + 0.010, gy0 - 0.010, gy1 + 0.010, ad - 0.01, ad + 0.008, "amp-piping", bevel=0.005)
-        # Woven speaker grille cloth slightly recessed inside the piping
-        amp_box(-gw, gw, gy0, gy1, ad - 0.01, ad + 0.013, "amp-grille")
-        # Subtle vintage horizontal grille ribs & gold diagonal logo badge
-        for k in range(5):
-            ry = gy0 + (gy1 - gy0) * (k + 0.5) / 5
-            amp_box(-gw + 0.01, gw - 0.01, ry - 0.003, ry + 0.003, ad + 0.012, ad + 0.017, "iron")
-        amp_box(-gw + 0.028, -gw + 0.155, gy1 - 0.062, gy1 - 0.026, ad + 0.012, ad + 0.024, "sign-gold", bevel=0.005)
-        # Top control faceplate (brass/gold panel strip with 5 rotary knobs & glowing pilot jewel)
-        amp_box(-gw - 0.005, gw + 0.005, gy1 + 0.018, ah - 0.032, ad - 0.01, ad + 0.010, "brass-warm", bevel=0.004)
-        for k in range(5):
-            kx = -gw + 0.045 + k * ((2 * gw - 0.14) / 4)
-            kp = amp_pt(kx, gy1 + 0.052, ad + 0.020)
-            add_ellipsoid(stage, kp, (0.015, 0.015, 0.014), "amp-piping", u_segs=8, v_segs=5)
-            kp2 = amp_pt(kx, gy1 + 0.052, ad + 0.028)
-            add_ellipsoid(stage, kp2, (0.009, 0.009, 0.008), "iron", u_segs=8, v_segs=4)
-        # Glowing red/amber power pilot jewel lamp on right of control panel
-        jp = amp_pt(gw - 0.032, gy1 + 0.052, ad + 0.018)
-        add_ellipsoid(stage, jp, (0.013, 0.013, 0.012), "lips", u_segs=8, v_segs=5)
-        # Curved leather carry handle on top of the amp with chrome brackets
-        handle_pts = [
-            amp_pt(-0.105, ah - 0.004, 0.0),
-            amp_pt(-0.085, ah + 0.032, 0.0),
-            amp_pt(0.0, ah + 0.042, 0.0),
-            amp_pt(0.085, ah + 0.032, 0.0),
-            amp_pt(0.105, ah - 0.004, 0.0),
-        ]
-        add_tube(stage, handle_pts, 0.013, "wood-dark", sides=8, smooth=True)
-        for hx_l in (-0.112, 0.112):
-            amp_box(hx_l - 0.016, hx_l + 0.016, ah - 0.005, ah + 0.018, -0.020, 0.020, "chrome", bevel=0.004)
-
-        # Coiled instrument cable plugged into amp and looping neatly across the stage boards
-        plug_p = amp_pt(-gw + 0.022, gy1 + 0.052, ad + 0.024)
-        cable_pts = [
-            plug_p,
-            amp_pt(-gw + 0.022, gy1 + 0.040, ad + 0.070),
-            amp_pt(-gw - 0.055, 0.22, ad + 0.095),
-            amp_pt(-gw - 0.14, 0.012, ad + 0.06),
-            (ax0 - 0.48, deck + 0.010, front - 0.32),
-            (ax0 - 0.62, deck + 0.010, front - 0.44),
-            (ax0 - 0.56, deck + 0.010, front - 0.58),
-            (ax0 - 0.40, deck + 0.010, front - 0.54),
-        ]
-        add_tube(stage, cable_pts, 0.0085, "cord", sides=6, smooth=True)
-
-        # Classic vintage vocal microphone & cast-iron stand at front-left of stage (x_px=390)
-        x, z = lens.at(390, 474, front).x, front - 0.35
-        # Sculpted heavy round cast-iron weighted base (clean vintage profile)
-        base_prof = [
-            (deck, 0.165),
-            (deck + 0.014, 0.165),
-            (deck + 0.034, 0.145),
-            (deck + 0.050, 0.095),
-            (deck + 0.056, 0.042),
-            (deck + 0.088, 0.032),
-            (deck + 0.095, 0.018),
-        ]
-        add_lathe(stage, x, z, base_prof, "iron", sides=16, smooth=True)
-        # Brass accent ring around base collar
-        add_lathe(stage, x, z, [(deck + 0.082, 0.036), (deck + 0.096, 0.036)], "brass", sides=12, smooth=True)
-        # Lower iron stand shaft
-        add_lathe(stage, x, z, [(deck + 0.09, 0.015), (deck + 0.78, 0.015)], "iron", sides=10, smooth=True)
-        # Knurled chrome/brass telescoping height clutch
-        clutch_prof = [
-            (deck + 0.76, 0.016),
-            (deck + 0.77, 0.025),
-            (deck + 0.84, 0.025),
-            (deck + 0.85, 0.014),
-        ]
-        add_lathe(stage, x, z, clutch_prof, "chrome", sides=12, smooth=True)
-        # Upper sleek chrome telescoping tube
-        add_lathe(stage, x, z, [(deck + 0.84, 0.0105), (deck + 1.24, 0.0105)], "chrome", sides=10, smooth=True)
-        # Swivel clamp & angled gooseneck/boom head
-        add_ellipsoid(stage, (x, deck + 1.24, z), (0.022, 0.022, 0.022), "iron", u_segs=8, v_segs=5)
-        add_tube(
-            stage,
-            [(x, deck + 1.24, z), (x + 0.01, deck + 1.26, z + 0.055), (x + 0.015, deck + 1.275, z + 0.11)],
-            [0.010, 0.010, 0.012],
-            "chrome",
-            sides=8,
-            smooth=True,
+    def _table(self, body: Body, cx: float, cz: float, radius: float, height: float, pints: Sequence[tuple[float, float]]) -> None:
+        """A round pub table at (`cx`, `cz`): a cast-iron foot and pillar, a dark-edged oak top,
+        a beer mat and pints on it at `pints` (offsets from the centre)."""
+        add_lathe(
+            body,
+            cx,
+            cz,
+            [(0.0, 0.26), (0.03, 0.25), (0.06, 0.09), (0.1, 0.05), (height - 0.07, 0.04), (height - 0.04, 0.1), (height - 0.035, 0.1)],
+            "iron",
+            sides=16,
         )
-        # Iconic vintage ribbed chrome vocal microphone (Shure 55 style) at top (~deck + 1.32)
-        mic_c = (x + 0.018, deck + 1.325, z + 0.135)
-        # Dark acoustic core inside ribbed cage
-        add_ellipsoid(stage, mic_c, (0.031, 0.044, 0.034), "iron", u_segs=10, v_segs=6, rot_xyz=(-18, 0, 0))
-        # Gleaming chrome outer dome & ribs
-        add_ellipsoid(stage, (mic_c[0], mic_c[1] + 0.008, mic_c[2] + 0.004), (0.035, 0.048, 0.036), "chrome", u_segs=12, v_segs=7, rot_xyz=(-18, 0, 0))
-        # Horizontal chrome vintage grill bands wrapping the mic head
-        for dy_r in (-0.018, 0.0, 0.018):
-            add_ellipsoid(
-                stage,
-                (mic_c[0], mic_c[1] + dy_r, mic_c[2] + 0.005),
-                (0.039, 0.007, 0.040),
-                "amp-piping",
-                u_segs=12,
-                v_segs=4,
-                rot_xyz=(-18, 0, 0),
-            )
-        # Draped microphone cable looping smoothly from mic down the stand onto the stage deck
-        mic_cable = [
-            (mic_c[0], mic_c[1] - 0.045, mic_c[2] - 0.01),
-            (x + 0.045, deck + 1.05, z + 0.06),
-            (x - 0.035, deck + 0.68, z + 0.03),
-            (x + 0.040, deck + 0.30, z - 0.02),
-            (x - 0.08, deck + 0.012, z - 0.14),
-            (x - 0.24, deck + 0.010, z - 0.28),
-            (x - 0.18, deck + 0.010, z - 0.44),
-        ]
-        add_tube(stage, mic_cable, 0.007, "cord", sides=6, smooth=True)
+        add_lathe(body, cx, cz, [(height - 0.04, radius - 0.02), (height - 0.02, radius)], "wood-dark", sides=24)
+        add_lathe(body, cx, cz, [(height - 0.02, radius), (height, radius - 0.01)], "bar-top", sides=24)
+        for i, (dx, dz) in enumerate(pints):
+            px, pz = cx + dx, cz + dz
+            add_lathe(body, px, pz, [(height, 0.05), (height + 0.004, 0.05)], "cream", sides=12)
+            add_lathe(body, px, pz, [(height + 0.004, 0.03), (height + 0.11, 0.036), (height + 0.13, 0.037)], "beer", sides=12)
+            add_lathe(body, px, pz, [(height + 0.13, 0.037), (height + 0.155, 0.036)], "froth", sides=12)
 
-        self.room.hotspot("stage", stage.finish("stage"))
+    def _stool(self, body: Body, cx: float, cz: float) -> None:
+        """A low pub stool: four splayed oak legs with a footring, and a buttoned red leather seat."""
+        seat = 0.46
+        for k in range(4):
+            a = math.pi / 4 + k * math.pi / 2
+            top = (cx + 0.11 * math.cos(a), seat - 0.04, cz + 0.11 * math.sin(a))
+            foot = (cx + 0.16 * math.cos(a), 0.0, cz + 0.16 * math.sin(a))
+            add_tube(body, [foot, top], 0.017, "wood-mid", sides=6, smooth=False)
+        add_lathe(body, cx, cz, [(0.16, 0.145), (0.18, 0.145)], "brass", sides=16, cap_bottom=False, cap_top=False)
+        add_lathe(body, cx, cz, [(seat - 0.05, 0.15), (seat - 0.03, 0.17)], "wood-dark", sides=16)
+        add_lathe(body, cx, cz, [(seat - 0.03, 0.17), (seat + 0.03, 0.165), (seat + 0.045, 0.12), (seat + 0.05, 0.0)], "tap-red", sides=16)
 
     def fame(self) -> None:
         """The Wall of Fame (`hit_fame`): ornate Victorian showcase board with bevelled frame,
         brass corner studs, stepped green-and-gold header crest, twin brass gallery picture lamps
-        (on wall body so hit bounds stay tight), and four richly sculpted 3D comedy portraits:
-        the Rolling Stones, the Beetles, Tuna and Pike Turner, and Katty Purry."""
+        (on wall body so hit bounds stay tight), and four framed band pictures, the ones the game
+        shows up close (frontend/public/pictures/pub/fame-*.webp) as flat colour mosaics: the
+        Rolling Stoats, the Beetles, the Romaines and Katty Purry."""
         room, lens, wall = self.room, self.lens, self.wall
         fame = room.body()
         m = lens.metres(wall)
@@ -1714,275 +1534,24 @@ class Pub:
             xm = 0.5 * (x0 + x1)
             add_bevel_rect_z(fame, xm - 0.085, xm + 0.085, y0 + 0.004, y0 + ft - 0.004, wall + 0.054, wall + 0.064, 0.003, "sign-gold")
 
-        z_pic = 0.046
-
-        # --- Portrait 1 (top-left): THE ROLLING STONES (a craggy sculpted pile of rocks) ---
-        # Ground shadow strip under the rock pile
-        add_box(fame, (self.wx(517), self.y(234), wall + z_pic - 0.001), (self.wx(581), self.y(229), wall + z_pic + 0.004), "parchment")
-        # Layered faceted boulders of varied shapes, tilts, and stone tones
-        rocks = (
-            # (cx, cy, rx, ry, rz_mult, rot_z, tone, dz_extra)
-            (527, 224, 12.0, 9.0, 1.0, 12, "rock-dark", 0.004),
-            (549, 226, 13.0, 8.5, 1.1, -6, "rock", 0.008),
-            (570, 224, 11.5, 9.0, 1.0, -16, "rock-dark", 0.004),
-            (536, 209, 11.5, 9.0, 1.1, 18, "rock", 0.011),
-            (560, 209, 12.0, 9.2, 1.1, -14, "rock-light", 0.012),
-            (548, 194, 10.5, 8.4, 1.2, 8, "rock-light", 0.015),
-            # Small tumbled pebbles flanking the base
-            (518, 229, 4.6, 3.3, 0.8, 10, "rock-light", 0.006),
-            (579, 229, 4.3, 3.1, 0.8, -12, "rock", 0.006),
-            (548, 230, 5.4, 3.5, 0.9, 4, "rock-dark", 0.013),
-        )
-        for cx, cy, rx, ry, rzm, rz_deg, tone, dze in rocks:
-            add_ellipsoid(
-                fame,
-                wp(cx, cy, z_pic + dze),
-                (rx * m, ry * m, min(rx, ry) * m * 0.65 * rzm),
-                tone,
-                u_segs=7,
-                v_segs=4,
-                rot_xyz=(6, 0, rz_deg),
-                smooth=False,
-            )
-
-        # --- Portrait 2 (top-right): THE BEETLES (two glossy beetles with 60s mop-top haircuts) ---
-        for cx in (625, 661):
-            # Six curved jointed insect legs fanning naturally from the thorax
-            for side in (-1, 1):
-                for row_y, dy_knee, dy_foot in ((216, -4, -2), (223, -1, 2), (230, 2, 6)):
-                    p0 = wp(cx + side * 5, row_y, z_pic + 0.004)
-                    p1 = wp(cx + side * 12, row_y + dy_knee, z_pic + 0.010)
-                    p2 = wp(cx + side * 15, row_y + dy_foot, z_pic + 0.003)
-                    add_tube(fame, [p0, p1, p2], [0.009, 0.008, 0.006], "beetle", sides=6, smooth=True)
-            # Glossy domed beetle abdomen & wing-case carapace
-            add_ellipsoid(
-                fame,
-                wp(cx, 224, z_pic + 0.008),
-                (9.2 * m, 11.8 * m, 7.5 * m),
-                "beetle",
-                u_segs=12,
-                v_segs=6,
-            )
-            # Wing-case sheen shoulder pads & subtle centre elytra seam
-            add_ellipsoid(
-                fame,
-                wp(cx - 2.5, 222, z_pic + 0.013),
-                (3.6 * m, 6.8 * m, 3.8 * m),
-                "beetle-sheen",
-                u_segs=8,
-                v_segs=5,
-                rot_xyz=(0, 0, 8),
-            )
-            add_tube(
-                fame,
-                [wp(cx, 214, z_pic + 0.056), wp(cx, 234, z_pic + 0.044)],
-                0.004,
-                "cord",
-                sides=5,
-            )
-            # Beetle head & two bright little googly eyes
-            add_ellipsoid(fame, wp(cx, 210, z_pic + 0.012), (6.5 * m, 5.5 * m, 5.5 * m), "beetle", u_segs=10, v_segs=5)
-            for ex in (-2.6, 2.6):
-                add_ellipsoid(fame, wp(cx + ex, 210.5, z_pic + 0.052), (1.7 * m, 1.9 * m, 1.2 * m), "cream", u_segs=6, v_segs=4)
-                add_ellipsoid(fame, wp(cx + ex, 210.7, z_pic + 0.060), (0.9 * m, 1.0 * m, 0.7 * m), "cord", u_segs=6, v_segs=3)
-            # Iconic thick sculpted 1960s Beatles bowl-cut mop-top wig with curved bangs!
-            add_ellipsoid(
-                fame,
-                wp(cx, 203.5, z_pic + 0.018),
-                (11.2 * m, 7.4 * m, 7.5 * m),
-                "mop-top",
-                u_segs=12,
-                v_segs=6,
-            )
-            # Rounded side mop locks & thick straight 60s fringe across the brow
-            for side in (-1, 1):
-                add_ellipsoid(
-                    fame,
-                    wp(cx + side * 8.2, 207.5, z_pic + 0.017),
-                    (3.6 * m, 5.2 * m, 5.2 * m),
-                    "mop-top",
-                    u_segs=8,
-                    v_segs=5,
-                    rot_xyz=(0, 0, side * 14),
-                )
-            add_box(
-                fame,
-                (self.wx(cx - 8.5), self.y(208.5), wall + z_pic + 0.022),
-                (self.wx(cx + 8.5), self.y(204.0), wall + z_pic + 0.066),
-                "mop-top",
-                bevel=0.008,
-            )
-
-        # --- Portrait 3 (bottom-left): TUNA AND PIKE TURNER (stout teal tuna over sleek green pike) ---
-        # Top fish: Stout heroic Tuna facing left
-        tuna_spine = [
-            (515, 286, 1.8, 1.6),
-            (524, 285, 5.8, 8.6),
-            (536, 285, 7.8, 11.4),
-            (549, 286, 6.2, 8.6),
-            (561, 286, 2.6, 3.2),
-        ]
-        tuna_rings = []
-        for fx_p, fy_p, rz_p, ry_p in tuna_spine:
-            c = lens.at(fx_p, fy_p, wall + z_pic + 0.012)
-            tuna_rings.append([
-                (c.x, c.y + ry_p * m * math.sin(t), wall + z_pic + 0.012 + rz_p * m * math.cos(t))
-                for t in (2 * math.pi * k / 12 for k in range(12))
-            ])
-        add_loft(fame, tuna_rings, "tuna", smooth=True)
-        # Pale tuna underbelly highlight (forward of curved belly surface)
-        add_ellipsoid(fame, wp(536, 290.5, z_pic + 0.056), (12.5 * m, 4.0 * m, 3.6 * m), "tuna-belly", u_segs=10, v_segs=5)
-        # Sculpted dorsal fin, pectoral fin & crescent-forked tuna tail
-        add_extrude_z(
-            fame,
-            wall + z_pic + 0.008,
-            wall + z_pic + 0.026,
-            [(self.wx(530), self.y(276)), (self.wx(541), self.y(266)), (self.wx(548), self.y(277))],
-            "tuna",
-        )
-        add_extrude_z(
-            fame,
-            wall + z_pic + 0.068,
-            wall + z_pic + 0.082,
-            [(self.wx(533), self.y(288)), (self.wx(545), self.y(286)), (self.wx(542), self.y(296))],
-            "lamp-shade",
-        )
-        # Forked crescent tuna tail (upper & lower lobes)
-        for dy_t in (-11, 11):
-            add_extrude_z(
-                fame,
-                wall + z_pic + 0.008,
-                wall + z_pic + 0.024,
-                [(self.wx(559), self.y(286)), (self.wx(576), self.y(286 + dy_t)), (self.wx(570), self.y(286))],
-                "tuna",
-            )
-        # Tuna expressive eye & proud gill curve
-        add_ellipsoid(fame, wp(524, 283, z_pic + 0.066), (2.5 * m, 2.5 * m, 1.4 * m), "cream", u_segs=8, v_segs=4)
-        add_ellipsoid(fame, wp(523.5, 283, z_pic + 0.075), (1.25 * m, 1.25 * m, 0.8 * m), "cord", u_segs=6, v_segs=3)
-        add_tube(fame, [wp(529.5, 279.5, z_pic + 0.070), wp(531.5, 285.5, z_pic + 0.076), wp(529.5, 291.5, z_pic + 0.070)], 0.005, "glazing", sides=5)
-
-        # Bottom fish: Long streamlined Pike facing left
-        pike_spine = [
-            (514, 313, 1.4, 1.4),
-            (523, 313, 3.2, 4.2),
-            (538, 313, 4.5, 5.4),
-            (554, 313, 4.2, 4.8),
-            (566, 313, 2.0, 2.4),
-        ]
-        pike_rings = []
-        for fx_p, fy_p, rz_p, ry_p in pike_spine:
-            c = lens.at(fx_p, fy_p, wall + z_pic + 0.010)
-            pike_rings.append([
-                (c.x, c.y + ry_p * m * math.sin(t), wall + z_pic + 0.010 + rz_p * m * math.cos(t))
-                for t in (2 * math.pi * k / 10 for k in range(10))
-            ])
-        add_loft(fame, pike_rings, "pike", smooth=True)
-        # Back-set pike dorsal fin & forked tail
-        add_extrude_z(
-            fame,
-            wall + z_pic + 0.005,
-            wall + z_pic + 0.018,
-            [(self.wx(550), self.y(309)), (self.wx(560), self.y(303)), (self.wx(562), self.y(310))],
-            "pike",
-        )
-        for dy_t in (-7.5, 7.5):
-            add_extrude_z(
-                fame,
-                wall + z_pic + 0.006,
-                wall + z_pic + 0.018,
-                [(self.wx(564), self.y(313)), (self.wx(578), self.y(313 + dy_t)), (self.wx(572), self.y(313))],
-                "pike",
-            )
-        add_ellipsoid(fame, wp(523, 311.5, z_pic + 0.036), (1.9 * m, 1.9 * m, 1.2 * m), "cream", u_segs=6, v_segs=4)
-        add_ellipsoid(fame, wp(522.5, 311.5, z_pic + 0.043), (1.0 * m, 1.0 * m, 0.7 * m), "cord", u_segs=6, v_segs=3)
-
-        # --- Portrait 4 (bottom-right): KATTY PURRY (glamorous pop-star ginger cat portrait!) ---
-        kcx, kcy = 643, 294
-        # Stylish shoulders & neck at bottom of portrait + gold pop-star collar
-        add_ellipsoid(fame, wp(kcx, 318, z_pic + 0.008), (18.5 * m, 8.5 * m, 6.0 * m), "poster-violet", u_segs=10, v_segs=5)
-        add_ellipsoid(fame, wp(kcx, 310, z_pic + 0.010), (5.5 * m, 6.0 * m, 5.0 * m), "katty", u_segs=8, v_segs=4)
-        # Gold necklace beads
-        for dx_n in (-6.0, -3.0, 0.0, 3.0, 6.0):
-            add_ellipsoid(fame, wp(kcx + dx_n, 313.5 + abs(dx_n) * -0.15, z_pic + 0.046), (1.5 * m, 1.5 * m, 1.2 * m), "sign-gold", u_segs=6, v_segs=4)
-        # Sculpted dark pop-star bob hair behind & framing the cat's cheeks
-        add_ellipsoid(fame, wp(kcx, 292, z_pic + 0.006), (20.5 * m, 17.5 * m, 7.0 * m), "katty-hair", u_segs=14, v_segs=6)
-        for side in (-1, 1):
-            add_ellipsoid(
-                fame,
-                wp(kcx + side * 15.0, 300, z_pic + 0.010),
-                (5.6 * m, 11.5 * m, 6.0 * m),
-                "katty-hair",
-                u_segs=8,
-                v_segs=5,
-                rot_xyz=(0, 0, side * 10),
-            )
-        # Sculpted rounded ginger cat head with cheek tufts
-        add_ellipsoid(fame, wp(kcx, 294, z_pic + 0.014), (15.5 * m, 14.0 * m, 10.0 * m), "katty", u_segs=14, v_segs=7)
-        for side in (-1, 1):
-            add_ellipsoid(
-                fame,
-                wp(kcx + side * 12.2, 298, z_pic + 0.016),
-                (5.2 * m, 4.4 * m, 5.5 * m),
-                "katty",
-                u_segs=8,
-                v_segs=5,
-                rot_xyz=(0, 0, side * -15),
-            )
-        # Pointed triangular ginger cat ears poking proudly above her bob + pink inner ears
-        for side in (-1, 1):
-            ear_outer = [
-                (self.wx(kcx + side * 3.5), self.y(282)),
-                (self.wx(kcx + side * 15.0), self.y(284)),
-                (self.wx(kcx + side * 12.2), self.y(265)),
-            ]
-            add_extrude_z(fame, wall + z_pic + 0.008, wall + z_pic + 0.042, ear_outer, "katty")
-            ear_inner = [
-                (self.wx(kcx + side * 5.8), self.y(281)),
-                (self.wx(kcx + side * 13.0), self.y(282.5)),
-                (self.wx(kcx + side * 11.4), self.y(270)),
-            ]
-            add_extrude_z(fame, wall + z_pic + 0.038, wall + z_pic + 0.050, ear_inner, "katty-ear")
-        # Sleek pop-star bangs curved across forehead + cute crimson hair bow
-        add_ellipsoid(fame, wp(kcx, 281.5, z_pic + 0.044), (14.5 * m, 4.6 * m, 4.8 * m), "katty-hair", u_segs=10, v_segs=5)
-        for side in (-1, 1):
-            add_ellipsoid(fame, wp(kcx + 9.0 + side * 3.2, 276.5, z_pic + 0.060), (3.4 * m, 2.2 * m, 2.2 * m), "lips", u_segs=8, v_segs=4, rot_xyz=(0, 0, side * -18))
-        add_ellipsoid(fame, wp(kcx + 9.0, 276.5, z_pic + 0.068), (1.7 * m, 1.7 * m, 1.6 * m), "sign-gold", u_segs=6, v_segs=4)
-        # Prominent cream cat muzzle & cute pink triangle cat nose (clear of ginger face dome!)
-        add_ellipsoid(fame, wp(kcx, 299.5, z_pic + 0.070), (9.2 * m, 5.8 * m, 4.2 * m), "katty-muzzle", u_segs=10, v_segs=5)
-        add_extrude_z(
-            fame,
-            wall + z_pic + 0.092,
-            wall + z_pic + 0.108,
-            [(self.wx(kcx - 3.0), self.y(296.0)), (self.wx(kcx + 3.0), self.y(296.0)), (self.wx(kcx), self.y(299.5))],
-            "katty-ear",
-        )
-        # Glamorous expressive cat eyes with lashes
-        for side in (-1, 1):
-            ex = kcx + side * 6.0
-            add_ellipsoid(fame, wp(ex, 291.0, z_pic + 0.076), (3.6 * m, 3.9 * m, 2.2 * m), "cream", u_segs=10, v_segs=5)
-            add_ellipsoid(fame, wp(ex + side * 0.4, 291.2, z_pic + 0.090), (2.0 * m, 2.4 * m, 1.3 * m), "cord", u_segs=8, v_segs=4)
-            add_ellipsoid(fame, wp(ex - 0.8, 289.8, z_pic + 0.098), (0.8 * m, 0.8 * m, 0.6 * m), "bulbs", u_segs=6, v_segs=3)
-            # Winged eyeliner lash flick
-            add_tube(
-                fame,
-                [wp(ex - side * 3.0, 288.2, z_pic + 0.086), wp(ex + side * 2.5, 287.8, z_pic + 0.088), wp(ex + side * 5.2, 286.6, z_pic + 0.082)],
-                0.006,
-                "cord",
-                sides=5,
-            )
-            # Delicate cat whiskers proud of cheek fur
-            for wy, wdy in ((298.5, -1.6), (301.2, 1.4)):
-                add_tube(
-                    fame,
-                    [wp(kcx + side * 6.5, wy, z_pic + 0.088), wp(kcx + side * 17.5, wy + wdy, z_pic + 0.068)],
-                    0.004,
-                    "cord",
-                    sides=4,
-                )
-        # Iconic bright crimson pop-star bow lips!
-        for side in (-1, 1):
-            add_ellipsoid(fame, wp(kcx + side * 2.0, 302.6, z_pic + 0.096), (2.8 * m, 1.7 * m, 1.6 * m), "lips", u_segs=8, v_segs=4, rot_xyz=(0, 0, side * -12))
-        add_ellipsoid(fame, wp(kcx, 304.2, z_pic + 0.096), (4.0 * m, 1.8 * m, 1.6 * m), "lips", u_segs=8, v_segs=4)
+        # The four band pictures, in reading order (frontend/src/assets/pictures.json), as flat
+        # colour mosaics on the mounts: the set stays untextured, as every model is.
+        for (fx_p, fy_p), mosaic in zip(((508, 172), (602, 172), (508, 256), (602, 256)), self.pictures):
+            inset = 0.028 + 0.009
+            x0, x1 = self.wx(fx_p - 3) + inset, self.wx(fx_p + 85) - inset
+            y0, y1 = self.y(fy_p + 73) + inset, self.y(fy_p - 3) - inset
+            rows = len(mosaic)
+            for r, row in enumerate(mosaic):
+                cy1 = y1 - (y1 - y0) * r / rows
+                cy0 = y1 - (y1 - y0) * (r + 1) / rows
+                cols = sum(n for _, n in row)
+                c = 0
+                for part, n in row:
+                    cx0 = x0 + (x1 - x0) * c / cols
+                    cx1 = x0 + (x1 - x0) * (c + n) / cols
+                    z = wall + 0.0455
+                    fame.plate([(cx0, cy0, z), (cx1, cy0, z), (cx1, cy1, z), (cx0, cy1, z)], part, (0, 0, 1))
+                    c += n
 
         room.hotspot("fame", fame.finish("fame"), name)
 
@@ -2621,7 +2190,7 @@ class Pub:
 
     def lamps(self) -> None:
         """The two classic Victorian green-enamel pendant pub lamps hanging from the ceiling
-        over the stage and room: ceiling rose canopies, braided cords, sculpted tiered brass
+        over the banquettes and room: ceiling rose canopies, braided cords, sculpted tiered brass
         galleries, smoothly flared domed green shades with rolled rims & warm cream inner
         reflectors, and rounded glowing filament bulbs."""
         lens, body, z = self.lens, self.body, LAMP_DEPTH

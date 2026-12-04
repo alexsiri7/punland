@@ -110,8 +110,8 @@ export const content = {
   coach: /^coach$/i,
   mapStand: /^map stand$/i,
   departures: /departures board/i,
-  upTheRoad: /up the road/i,
-  toStation: /to the coach station/i,
+  /** The coach station's way out: it opens the map, the only way between the outdoor places. */
+  wayOut: /^way out$/i,
   /** The map item, and the room using it opens, with its marked places and the way to close it. */
   mapItem: /^map$/i,
   map: 'map',
@@ -128,27 +128,29 @@ export const content = {
   board: /tonight|board/i,
   /** The beetroot cop outside the coach station: the first character to talk to. */
   cop: /cop/i,
-  /** The way from the opening scene down the High Street, and the High Street's room id. */
-  streetExit: /down the high street/i,
+  /** The High Street's room id, and the music shop's. */
   highStreet: 'high-street',
-  /** The way back from the High Street to the pub. */
-  backToPub: /to the three crows/i,
-  /** The Song Master's flyer on the High Street: something the cat can pick up. */
+  musicShopRoom: 'music-shop',
+  /** The Song Master's flyer in the music shop: something the cat can pick up. */
   lessonFlyer: /song master's flyer/i,
   /**
-   * A point on the Song Master's flyer, in scene pixels, clear of the player when they stand on
-   * the High Street's pavement: it stands on the pavement by his intercom.
+   * A point on the Song Master's flyer, in scene pixels, clear of the player at the shop's start:
+   * it leans on the front of the counter, near Mr P. Ano. A little above where it stands.
    */
-  lessonFlyerSprite: { x: 930, y: 535 },
-  /** A walkable spot on the High Street's pavement, in scene pixels. */
-  highStreetPavement: { x: 600, y: 585 },
+  get lessonFlyerSprite(): { x: number; y: number } {
+    const at = scenePoint('music-shop', musicShop.hotspots.find((h: { id: string }) => h.id === 'lesson-flyer').target.at);
+    return { x: at.x, y: at.y - 12 };
+  },
+  /** A walkable spot on the music shop's floor, in scene pixels: where the cat comes in. */
+  get musicShopFloor(): { x: number; y: number } {
+    return scenePoint('music-shop', musicShop.start);
+  },
   intercom: /intercom/i,
   flatDoor: /song master's door/i,
   songMaster: /song master$/i,
   musicShop: /music shop/i,
   strings: named(musicShop.hotspots.find((h: { id: string }) => h.id === 'strings').name),
   shopOwner: named(musicShop.hotspots.find((h: { id: string }) => h.id === 'shop-owner').name),
-  toMayor: /to the mayor's/i,
   mayor: /^the mayor$/i,
   brokenGuitar: /broken guitar/i,
   maneString: named(items.items['mane-string'].name),
@@ -157,7 +159,7 @@ export const content = {
   /** The guitar the mane string mends: a working guitar. */
   guitar: /^guitar$/i,
   ownSong: /my own song/i,
-  /** A character in the pub interior with a conversation goal (the third crow, the kitchen job). */
+  /** The bartender in the pub interior: she lets slip what she knows as the cat chats. */
   bartender: /bartender/i,
   /** The Three Crows behind the bar, in the order of their conditions. */
   sherylCaw: /sheryl caw/i,
@@ -284,8 +286,8 @@ export async function arrive(page: Page): Promise<void> {
 }
 
 /**
- * Up the road from the coach station to outside The Three Crows. The road needs a map with the
- * pub marked on it: the cat takes a free map, if he hasn't yet, and talks to the cop, who marks
+ * From the coach station to outside The Three Crows, by the map: the way out opens it, once it has
+ * the pub marked on it. The cat takes a free map, if he hasn't yet, and talks to the cop, who marks
  * it. During the "star" act the cop's first talk only points the cat at the pub (reaching
  * "ask-around"), without marking the map; a second talk, once past that act, marks it.
  */
@@ -296,17 +298,37 @@ export async function toOutsidePub(page: Page): Promise<void> {
   }
   await clickHotspot(page, content.cop);
   await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
-  await clickHotspot(page, content.upTheRoad);
+  await clickHotspot(page, content.wayOut);
   try {
-    await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 5_000 });
+    await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 5_000 });
   } catch {
     // During the "star" act the cop's first talk only points the cat at the pub (reaching
     // "ask-around"), without marking the map; a second talk, once past that act, marks it.
     await clickHotspot(page, content.cop);
     await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
-    await clickHotspot(page, content.upTheRoad);
-    await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 10_000 });
+    await clickHotspot(page, content.wayOut);
+    await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 10_000 });
   }
+  await clickHotspot(page, content.places.pub);
+  await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 10_000 });
+}
+
+/** Opens the map from the inventory, in any room of the street, once any lines up are over. */
+export async function openMap(page: Page): Promise<void> {
+  // A cutscene (an exchange of lines, such as a trigger's) holds the input until it is over.
+  const cue = (await game(page).getAttribute('data-cue')) === 'on';
+  const saying = ((await game(page).getAttribute('data-say')) ?? '') !== '';
+  if (cue || saying || (await game(page).getAttribute('data-close-up'))) await skipLines(page);
+  await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
+  await inventoryItem(page, content.mapItem).click();
+  await expect(game(page)).toHaveAttribute('data-scene', content.map);
+}
+
+/** Opens the map and goes to one of its marked places: the only way between the outdoor places. */
+export async function travel(page: Page, place: RegExp, room: string): Promise<void> {
+  await openMap(page);
+  await clickHotspot(page, place);
+  await expect(game(page)).toHaveAttribute('data-scene', room);
 }
 
 /** Starts just after the Arrival and walks up the road, to outside The Three Crows. */
@@ -451,10 +473,16 @@ export async function useItemOnItem(page: Page, item: string | RegExp, other: st
   await inventoryItem(page, other).click();
 }
 
-/** From the opening scene down the High Street. */
+/** To the High Street, by the map. */
 export async function toHighStreet(page: Page): Promise<void> {
-  await clickHotspot(page, content.streetExit);
-  await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
+  await travel(page, content.places.highStreet, content.highStreet);
+}
+
+/** To the music shop on the High Street, by the map, where the Song Master's flyer is. */
+export async function toMusicShop(page: Page): Promise<void> {
+  await toHighStreet(page);
+  await clickHotspot(page, content.musicShop);
+  await expect(game(page)).toHaveAttribute('data-scene', content.musicShopRoom);
 }
 
 /**

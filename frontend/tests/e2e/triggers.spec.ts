@@ -9,6 +9,8 @@ import {
   game,
   goal,
   goalNamed,
+  hotspot,
+  openMap,
   seedSave,
   stubDialogue,
   useItemOn,
@@ -188,4 +190,66 @@ test('Without the AI, the guitar shown to Russell', async ({ page }) => {
   await useItemOn(page, content.guitar, content.thirdCrow);
   await expect(game(page)).toHaveAttribute('data-say', /vouch for you/i, { timeout: 15_000 });
   await expectReached(page, 'convince-russell');
+});
+
+/** In the pub, all three crows talked to, the pub marked on the map: what the bartender's hints need. */
+async function atTheBar(page: Page, flags: Record<string, boolean> = {}): Promise<void> {
+  await seedSave(page, {
+    room: 'pub',
+    act: '1',
+    goals: ['arrival', 'go-crows', 'meet-crows'],
+    addedGoals: ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'convince-edgar', 'convince-russell', 'fix-guitar', 'lives-here'],
+    stats: content.newStats,
+    flags: {
+      'crows-explained': true,
+      'crows-marked': true,
+      'talked-sheryl-caw': true,
+      'talked-second-crow': true,
+      'talked-third-crow': true,
+      ...flags,
+    },
+    inventory: { items: ['broken-guitar', 'map'], pickedUp: ['map'] },
+  });
+  await continueGame(page);
+}
+
+test('The bartender lets it slip as the cat chats', async ({ page }) => {
+  // Requirement: Objectives and triggers. The bartender gives what she knows as the cat chats, not
+  // as a direct answer: small talk first, then, once he brings up Russell Caw, she lets the Mayor
+  // slip, setting off her trigger, and the map marks the Mayor's office.
+  test.setTimeout(120_000);
+  const gossip = "Russell won't vouch for a tourist. Want to be a local? Meet the Mayor: she's mad about the arts. Her office is off the High Street.";
+  await stubDialogue(page, (body) => {
+    const reply = body.reply ?? '';
+    const options = ['Go on.', 'Really?', 'Thanks.'].map((text) => ({ text, reaches_goal: false }));
+    if (body.reply === null) return { line: '', options, goal_reached: false, ended: false };
+    if (/russell/i.test(reply)) return { line: gossip, options, goal_reached: false, ended: false, fired: 'mayor-tip' };
+    return { line: 'Loud tonight. Edgar\'s been reciting again.', options, goal_reached: false, ended: false };
+  });
+  await atTheBar(page, { 'shop-lead': true });
+  await clickHotspot(page, content.bartender);
+  await expect(conversation(page)).toHaveAccessibleName(content.bartender);
+  await say(page, 'Busy night?');
+  await expect(conversation(page)).toContainText("Edgar's been reciting again.");
+  await say(page, "Russell Caw won't vouch for me. How do I prove I belong here?");
+  await expect(conversation(page)).toContainText('Her office is off the High Street.');
+  await page.screenshot({ path: test.info().outputPath('bartender-chat.png') });
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  await openMap(page);
+  await expect(hotspot(page, content.places.mayorsOffice)).toBeAttached();
+  await page.screenshot({ path: test.info().outputPath('map-with-mayor.png') });
+});
+
+test('The bartender without the AI', async ({ page }) => {
+  // Requirement: Triggers without the AI. The broken guitar used on the bartender sets off her
+  // hints one after the other: the music shop, then the Mayor, whom the map then marks.
+  test.setTimeout(120_000);
+  await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
+  await atTheBar(page);
+  await useItemOn(page, content.brokenGuitar, content.bartender);
+  await expect(game(page)).toHaveAttribute('data-say', /music shop on the High Street/i, { timeout: 15_000 });
+  await useItemOn(page, content.brokenGuitar, content.bartender);
+  await expect(game(page)).toHaveAttribute('data-say', /Meet the Mayor/i, { timeout: 15_000 });
+  await openMap(page);
+  await expect(hotspot(page, content.places.mayorsOffice)).toBeAttached();
 });

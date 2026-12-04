@@ -110,7 +110,7 @@ for (const way of ['sideways', 'upright'] as const) {
     // Requirement: Playing on a phone. The page doesn't scroll under the finger.
     await turn(page, way);
     await arrive(page);
-    await expect.poll(() => hotspot(page, content.upTheRoad).boundingBox()).not.toBeNull();
+    await expect.poll(() => hotspot(page, content.wayOut).boundingBox()).not.toBeNull();
     const size = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       scrollHeight: document.documentElement.scrollHeight,

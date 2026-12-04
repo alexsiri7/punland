@@ -3,7 +3,7 @@
 - **Type:** location
 - **Tags:** from-game,act-1,street
 
-The street outside the pub, on the High Street: the pub door, a chalkboard reading "Live music below" beside the stairs down to The Holding Pen, the way along the High Street and the way back to the coach station.
+The street outside the pub, on the High Street: the pub door and a chalkboard reading "Live music below" beside the stairs down to The Holding Pen. No signposts: the map is the way to the rest of Punland (the coach station, the High Street's shops, the Mayor's office).
 
 ## Notes
 

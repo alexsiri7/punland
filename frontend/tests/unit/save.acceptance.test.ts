@@ -27,11 +27,11 @@ describe('Serialisable game state', () => {
       { type: 'activate', hotspot: 'map-stand' },
       { type: 'select', item: 'map' },
       { type: 'activate', hotspot: 'cop' },
+      // The way out opens the map, and the map goes to outside The Three Crows.
       { type: 'activate', hotspot: 'road' },
-      { type: 'activate', hotspot: 'street' },
-      { type: 'activate', hotspot: 'lesson-flyer' },
+      { type: 'activate', hotspot: 'pub' },
     ]);
-    expect(state.room).toBe('high-street');
+    expect(state.room).toBe('opening');
     const restored = fromSave(JSON.parse(JSON.stringify(toSave(state, content))), content);
     expect(restored).toEqual({ ...state, selected: null, walk: null, saying: null });
   });

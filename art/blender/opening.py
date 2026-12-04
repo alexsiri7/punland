@@ -1,9 +1,9 @@
 """The opening room: the street outside The Three Crows, the big leaning Victorian corner pub
 up the road from the coach station. docs/design/STYLE.md, board 3 (docs/design/canvas/Pub.dc.html),
 is the reference, and its SVG, docs/design/rooms/opening.svg, the layout: the green shopfront
-with its lit arched windows, the door, the fascia, the chalkboard, the High Street and coach station
-signs on the pavement, the steps down to The Holding Pen, the lamp post, and the side street running back
-past the pub's corner to the city.
+with its lit arched windows, the door, the fascia, the chalkboard, the steps down to The Holding
+Pen, the lamp post, and the side street running back past the pub's corner to the city. No
+signposts: the map is the way between places (the owner, 2026-12-03).
 
     blender -b --factory-startup --python art/blender/opening.py -- \\
         --out frontend/public/models/scenes/opening.glb \\
@@ -674,8 +674,6 @@ def main() -> None:
     street.side_street()
     street.city()
     street.board()
-    street.signpost("signpost", "street", 414, "HIGH ST", "sign-gold", -1)
-    street.signpost("signpost-station", "station", 1138, "COACHES", "sign-gold", 1)
     street.holding_pen()
     street.lamp_post()
     street.finish_all()
@@ -2123,89 +2121,6 @@ class Street:
         add_tube(board, [at_row(537, 0.5, 0.010), at_row(549, 0.5, 0.010)], 0.0045, "chalk", sides=4, smooth=True)
         add_tube(board, [at_row(545, 0.44, 0.010), at_row(553, 0.5, 0.011), at_row(545, 0.56, 0.010)], 0.0045, "chalk", sides=4, smooth=True)
         room.hotspot("board", board.finish("board"), *signs)
-
-    def signpost(
-        self, name: str, node: str, x_px: float, text: str, band: str, pointing: int
-    ) -> None:
-        """Sculpted Victorian street wayfinding bollard (`hit_<node>`), matching the exact
-        screen bounds of `room.signpost` at (x_px, 384, 56x160 px)."""
-        lens = self.lens
-        front = lens.depth_at(544)
-        back = front - 0.14
-        x0 = lens.at(x_px, 384, front).x
-        x1 = lens.at(x_px + 56, 384, front).x
-        top_y = lens.at(x_px, 384, front).y
-        cx = (x0 + x1) / 2
-        cz = (front + back) / 2
-        w = x1 - x0
-
-        post = self.room.body()
-        add_box(post, (x0 - 0.010, 0.0, back - 0.010), (x1 + 0.010, 0.11, front + 0.010), "door-step", bevel=0.009)
-        add_box(post, (x0 - 0.004, 0.11, back - 0.004), (x1 + 0.004, 0.18, front + 0.004), "door-surround", bevel=0.006)
-        cap_y = top_y - 0.055
-        add_box(post, (x0 + 0.008, 0.18, back + 0.006), (x1 - 0.008, cap_y, front - 0.004), "fascia", bevel=0.008)
-
-        band_y0 = lens.at(x_px, 428, front).y
-        band_y1 = lens.at(x_px, 392, front).y
-        add_box(post, (x0 + w * 0.22, 0.25, front - 0.006), (x1 - w * 0.22, band_y0 - 0.06, front + 0.006), "shopfront-trim")
-        add_box(post, (cx - 0.008, 0.30, front + 0.004), (cx + 0.008, band_y0 - 0.11, front + 0.010), "brass")
-        add_box(post, (x0 - 0.004, band_y0 - 0.036, back - 0.002), (x1 + 0.004, band_y0 - 0.010, front + 0.008), "shopfront-trim")
-
-        px0 = lens.at(x_px + 4, 392, front).x
-        px1 = lens.at(x_px + 52, 392, front).x
-        add_box(post, (px0 - 0.008, band_y0 - 0.008, front - 0.004), (px1 + 0.008, band_y1 + 0.008, front + 0.008), "iron")
-        add_box(post, (px0, band_y0, front + 0.004), (px1, band_y1, front + 0.012), band)
-        for rx in (px0 + 0.016, px1 - 0.016):
-            for ry in (band_y0 + 0.016, band_y1 - 0.016):
-                add_box(post, (rx - 0.005, ry - 0.005, front + 0.010), (rx + 0.005, ry + 0.005, front + 0.016), "fascia")
-
-        add_box(post, (x0 - 0.016, cap_y, back - 0.014), (x1 + 0.016, top_y - 0.012, front + 0.016), "door-surround", bevel=0.007)
-        add_quad_solid(
-            post,
-            [(x0 - 0.008, top_y - 0.012, front + 0.008), (x1 + 0.008, top_y - 0.012, front + 0.008), (cx + 0.035, top_y + 0.022, cz + 0.025), (cx - 0.035, top_y + 0.022, cz + 0.025)],
-            [(x0 - 0.008, top_y - 0.012, back - 0.008), (x1 + 0.008, top_y - 0.012, back - 0.008), (cx + 0.035, top_y + 0.022, cz - 0.025), (cx - 0.035, top_y + 0.022, cz - 0.025)],
-            "shopfront-trim",
-        )
-        add_lathe(
-            post,
-            (cx, top_y + 0.020, cz),
-            [(0.0, 0.0), (0.024, 0.0), (0.016, 0.010), (0.026, 0.026), (0.020, 0.042), (0.0, 0.048)],
-            "brass",
-            sides=8,
-            smooth=True,
-        )
-
-        # Balanced font sizing so both "HIGH ST" and "COACHES" have clean gold plaque padding
-        font_size = 10.2 if len(text) >= 7 else 11.2
-        font_spacing = 1.06 if len(text) >= 7 else 1.18
-        lettering = self.room.sign(
-            f"{node}-sign",
-            text,
-            "fascia",
-            font_size * lens.metres(front),
-            tuple(lens.at(x_px + 28, 405, front + 0.014)),
-            spacing=font_spacing,
-        )
-        ends = (lens.at(x_px + 13, 419, front + 0.014), lens.at(x_px + 43, 419, front + 0.014))
-        tip, tail = ends if pointing < 0 else ends[::-1]
-        add_tube(post, [(tip.x - pointing * 0.018, tip.y, tip.z), (tail.x, tail.y, tail.z)], 0.006, "fascia", sides=5, smooth=True)
-        add_quad_solid(
-            post,
-            [
-                (tip.x, tip.y, tip.z + 0.004),
-                (tip.x - pointing * 0.034, tip.y + 0.022, tip.z + 0.004),
-                (tip.x - pointing * 0.024, tip.y, tip.z + 0.004),
-                (tip.x - pointing * 0.034, tip.y - 0.022, tip.z + 0.004),
-            ],
-            [
-                (tip.x, tip.y, tip.z - 0.004),
-                (tip.x - pointing * 0.034, tip.y + 0.022, tip.z - 0.004),
-                (tip.x - pointing * 0.024, tip.y, tip.z - 0.004),
-                (tip.x - pointing * 0.034, tip.y - 0.022, tip.z - 0.004),
-            ],
-            "fascia",
-        )
-        self.room.hotspot(node, post.finish(name), lettering)
 
     def holding_pen(self) -> None:
         """Ornate Victorian wrought-iron basement railings around the steps down to The Holding

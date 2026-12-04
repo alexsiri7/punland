@@ -21,6 +21,8 @@ async function newGame() {
 
 const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
 const select = (item: string): Command => ({ type: 'select', item });
+const leave: Command = { type: 'leave' };
+const useMap: Command = { type: 'useItem', item: 'map' };
 
 describe('Rules as commands and events', () => {
   // Requirement: Rules as commands and events. Every player action is a command the rules apply
@@ -31,17 +33,32 @@ describe('Rules as commands and events', () => {
       activate('map-stand'),
       select('map'),
       activate('cop'),
+      // The way out opens the map: outdoor places are reached only through it.
       activate('road'),
-      activate('street'),
+      activate('pub'),
+      activate('door'),
+      // Each crow's talk opens a conversation, left before the next.
+      activate('sheryl-caw'),
+      leave,
+      activate('second-crow'),
+      leave,
+      activate('third-crow'),
+      leave,
+      activate('door'),
+      useMap,
+      activate('high-street'),
+      activate('shop'),
       activate('lesson-flyer'),
+      activate('door'),
       activate('intercom'),
     ]);
     expect(played.state.room).toBe('high-street');
     expect(played.state.inventory.carried).toContain('lesson-flyer');
-    expect(played.state.flags).toEqual({ 'crows-marked': true, invited: true });
+    expect(played.state.flags).toMatchObject({ 'crows-marked': true, invited: true });
     expect(played.events).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ type: 'roomChanged', room: 'high-street' }),
+        expect.objectContaining({ type: 'roomChanged', room: 'map' }),
+        expect.objectContaining({ type: 'roomChanged', room: 'music-shop' }),
         expect.objectContaining({ type: 'pickedUp', item: 'lesson-flyer', hotspot: 'lesson-flyer' }),
         expect.objectContaining({ type: 'said', line: INVITED }),
       ]),

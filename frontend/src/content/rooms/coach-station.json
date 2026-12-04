@@ -254,8 +254,8 @@
     },
     {
       "id": "road",
-      "name": "Up the road",
-      "verb": "Walk",
+      "name": "Way out",
+      "verb": "Go out",
       "target": {
         "node": "road"
       },
@@ -298,11 +298,10 @@
           "verb": "go",
           "effects": [
             {
-              "goTo": "opening",
-              "at": {
-                "x": 1.47,
-                "z": -0.35
-              }
+              "say": "Right. Where to? I'll check my map."
+            },
+            {
+              "goTo": "map"
             }
           ]
         }

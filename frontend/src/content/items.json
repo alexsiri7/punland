@@ -41,6 +41,103 @@
           "when": [
             {
               "world": "street"
+            },
+            {
+              "not": {
+                "flag": "crows-marked"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A map's no use if I don't know which bit is The Three Crows. That cop looks like he knows his way around."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "world": "street"
+            },
+            {
+              "visited": "pub"
+            },
+            {
+              "not": {
+                "flag": "talked-sheryl-caw"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet. Three crows decide who plays here, and I haven't heard what they all want."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "world": "street"
+            },
+            {
+              "visited": "pub"
+            },
+            {
+              "not": {
+                "flag": "talked-second-crow"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet. Three crows decide who plays here, and I haven't heard what they all want."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "world": "street"
+            },
+            {
+              "visited": "pub"
+            },
+            {
+              "not": {
+                "flag": "talked-third-crow"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet. Three crows decide who plays here, and I haven't heard what they all want."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "world": "street"
+            },
+            {
+              "shown": "first-show"
+            },
+            {
+              "not": {
+                "flag": "first-show-played"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The crowd's waiting downstairs. I'm not running away now."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "world": "street"
             }
           ],
           "effects": [

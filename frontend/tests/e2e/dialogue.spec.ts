@@ -2,15 +2,16 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
   arrive,
+  bundleUrl,
   clickHotspot,
   content,
   conversation,
   enterPub,
   game,
-  expectReached,
-  goal,
   inventoryItem,
+  lighthouse,
   playerPosition,
+  serveBundle,
   skipCrowsExplaining,
   startOutsidePub,
   stubDialogue,
@@ -99,15 +100,25 @@ test('Reaching the goal', async ({ page }) => {
   // The close-up is drawn in software WebGL in CI: slower frames.
   test.slow();
   // Requirement: Conversation goals. A reply that reaches the goal runs the related puzzle step.
+  // Tune Story's characters decide through triggers now, so a fixture game's keeper has the goal.
+  await serveBundle(
+    page,
+    'lighthouse',
+    lighthouse((json) => {
+      json['content/characters.json'].characters[0].onGoal = [{ effects: [{ say: 'Go on, light it.', by: 'keeper' }, { reachGoal: 'light' }] }];
+    }),
+  );
   await stubDialogue(page, (body) =>
     body.reply ? reply('Fine. Start Friday.', { options: [], goal_reached: true, ended: true }) : reply(''),
   );
-  await talkToBartender(page);
-  // Russell Caw's goal, hidden until the crows explain their conditions or the goal is reached.
-  await expect(goal(page, content.livesHereGoal)).toHaveCount(0);
+  await page.goto(bundleUrl('lighthouse'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+  await expect.poll(() => playerPosition(page)).not.toBeNull();
+  await clickHotspot(page, /keeper/i);
   await conversation(page).getByRole('button', { name: OPTIONS[0] }).click();
   await expect(conversation(page)).toContainText('Fine. Start Friday.');
-  await expectReached(page, 'convince-russell');
+  await expect(game(page)).toHaveAttribute('data-say', 'Go on, light it.');
 });
 
 test('Talking to the beetroot cop', async ({ page }) => {
@@ -258,17 +269,15 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   expect(asked).toEqual(['sheryl-caw', 'second-crow']);
 });
 
-test('Convincing the bartender', async ({ page }) => {
+test('The bartender with the AI unavailable', async ({ page }) => {
   // The close-up is drawn in software WebGL in CI: slower frames.
   test.slow();
-  // Requirement: Act 1 conversations. Convincing the bartender the cat is staying reaches her
-  // goal: she gets him a kitchen job, and the third crow says he'll vouch for him.
-  const convinced = reply("You're staying? Leave him to me.", { options: [], goal_reached: true, ended: true });
-  await stubDialogue(page, (body) => (body.reply ? convinced : reply('')));
+  // Requirement: Leaving and failure, scenario "The bartender with the AI unavailable". She is too
+  // busy, and hints at showing her something instead (her triggers' items).
+  const canned = "The bartender raises a wing: busy night, kid. Show me what you've got, or come back later.";
+  await stubDialogue(page, () => reply(canned, { options: [], ended: true }));
   await talkToBartender(page);
-  await conversation(page).getByRole('button', { name: OPTIONS[0] }).click();
-  await expectReached(page, 'convince-russell');
-  await expect(game(page)).toHaveAttribute('data-say', /vouch for you/i);
+  await expect(conversation(page)).toContainText(canned);
 });
 
 test('AI unavailable', async ({ page }) => {
