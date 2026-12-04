@@ -67,7 +67,7 @@ frontend/
                         a room in metres is walked in domain/walkspace.ts (the rooms' camera's scene pixels, #233)
   src/content/          content data: rooms/<room>.json, items.json, worlds.json, characters.json (with each
                         character's onGoal: what a conversation reaching its goal does), objects.json, stats.json
-                        (career stats), acts.json (acts, their goals and which act comes next), protagonist.ts;
+                        (career stats), acts.json (acts, their goals, what reaching each does (`onReach`) and which act comes next), protagonist.ts;
                         validate.ts checks the files ({file, field, message} problems, branded ids); manifest.ts
                         reads a bundle's manifest.json and its schema version; index.ts loadContent() builds Content or throws
   src/content/rooms/<room>.json  room content: its scene model, floor, start point, hotspots: a target (a placed
