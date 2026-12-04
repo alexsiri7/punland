@@ -215,6 +215,14 @@
         "file": "models/objects/electric-guitar.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "scene/kitchen",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/kitchen.glb",
+        "placeholder": false
+      }
     }
   ]
 }

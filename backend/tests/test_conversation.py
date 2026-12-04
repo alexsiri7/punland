@@ -170,3 +170,19 @@ def test_the_player_speaks_first() -> None:
 def test_only_an_opening_answer_may_have_no_line() -> None:
     assert parse_answer('{"line": "", "options": ["a", "b", "c"]}') is None
     assert parse_answer('{"options": ["a", "b", "c"]}', opening=True) is not None
+
+
+def test_characters_pun_on_who_they_are() -> None:
+    # Requirement: Characters pun on who they are (dialogue spec). Scenario: A crow's line.
+    crow = Character(
+        id="sheryl-caw",
+        name="Sheryl Caw",
+        sheet="You are a crow. Your puns: birds, feathers and cawing.",
+        canned="Caw.",
+        goal=None,
+    )
+    system = prepare(crow, Conversation(), "Hi.").messages[0]["content"]
+    assert "Your puns: birds, feathers and cawing." in system
+    assert "pun on who or what you are" in system
+    assert "not in every line" in system
+    assert "suggested replies stay plain" in system

@@ -878,6 +878,32 @@
           ]
         }
       ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "verb": "Go in",
+      "target": {
+        "node": "kitchen"
+      },
+      "walkTo": {
+        "x": 3.7,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "kitchen",
+              "at": {
+                "x": -3.27,
+                "z": -1.75
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "onStart": [

@@ -483,3 +483,23 @@ test('Moving what is not placed', async ({ page }) => {
   await expect(bundleProblem(page)).toContainText('onStart[0].effects[6].to');
   await expect(page.getByRole('button', { name: 'New game', disabled: false })).toBeHidden();
 });
+
+test('Going into the kitchen', async ({ page }) => {
+  test.slow(); // three walks across the kitchen, each to a line
+  // Requirement: The kitchen. Through the swing door at the end of the bar, the kitchen: the
+  // range, the sink and the dish rack to look at, and the door back out to the bar.
+  await seedSave(page, { room: 'pub', act: '1', goals: [], stats: content.newStats, flags: {} });
+  await continueGame(page);
+  await clickHotspot(page, /^kitchen$/i);
+  await expect(game(page)).toHaveAttribute('data-scene', 'kitchen');
+  for (const [name, line] of [
+    [/^stove$/i, /range/],
+    [/^sink$/i, /sink/],
+    [/^dish rack$/i, /saucers/],
+  ] as const) {
+    await clickHotspot(page, name);
+    await expect(game(page)).toHaveAttribute('data-say', line);
+  }
+  await clickHotspot(page, /back to the bar/i);
+  await expect(game(page)).toHaveAttribute('data-scene', 'pub');
+});
