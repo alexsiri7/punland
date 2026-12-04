@@ -7,6 +7,8 @@ import {
   type Condition,
   type Content,
   type Effect,
+  EXPRESSIONS,
+  type Expression,
   type Entity,
   type FlagValue,
   type FloorPoint,
@@ -598,6 +600,8 @@ const EFFECTS = kindsOf<Effect>()([
   'show',
   'zoom',
   'zoomOut',
+  'dollyZoom',
+  'expression',
   'hold',
   'putAway',
   'compose',
@@ -613,7 +617,10 @@ function readEffects(list: Field, known: Known, check?: (field: Field, effect: E
   });
   const hidden = effects.reduce((out, effect) => ('hide' in effect ? true : 'show' in effect ? false : out), false);
   if (hidden) list.problem('hides the player with no `show` after it: the player would be left out of the scene');
-  const zoomed = effects.reduce((out, effect) => ('zoom' in effect ? true : 'zoomOut' in effect ? false : out), false);
+  const zoomed = effects.reduce(
+    (out, effect) => ('zoom' in effect || 'dollyZoom' in effect ? true : 'zoomOut' in effect ? false : out),
+    false,
+  );
   if (zoomed) list.problem('zooms in with no `zoomOut` after it: the camera would stay in');
   return effects;
 }
@@ -701,6 +708,28 @@ function readEffect(effect: Field, known: Known): Effect {
       const zoomOut = effect.get('zoomOut');
       if (zoomOut.value !== true) zoomOut.problem('must be true');
       return { zoomOut: true };
+    }
+    case 'dollyZoom': {
+      const on = effect.get('dollyZoom');
+      const id = on.text();
+      const ms = effect.get('ms').optional((field) => {
+        const value = field.number();
+        if (typeof field.value === 'number' && !(value > 0)) field.problem('must be more than 0');
+        return value;
+      });
+      const timed = ms !== undefined ? { ms } : {};
+      if (id === 'player') return { dollyZoom: 'player', ...timed };
+      if (known.hotspot && id && !known.hotspot.has(id)) on.problem(`is not a hotspot of this room or "player"`);
+      return { dollyZoom: id as HotspotId, ...timed };
+    }
+    case 'expression': {
+      const field = effect.get('expression');
+      const expression = field.text() as Expression;
+      if (typeof field.value === 'string' && !EXPRESSIONS.includes(expression)) {
+        field.problem(`must be one of ${EXPRESSIONS.map((e) => `"${e}"`).join(', ')}`);
+      }
+      const by = effect.get('by').optional((f) => f.id('character', known.character));
+      return { expression, ...(by !== undefined && { by }) };
     }
     case 'hold': {
       const by = effect.get('by').optional((field) => field.id('character', known.character));

@@ -82,7 +82,8 @@ export async function playGame(
     (hotspot, toward) => renderer.face(hotspot, toward),
   );
   session.subscribe((event) => {
-    if (event.type === 'zoomed') renderer.setZoom(event.hotspot);
+    if (event.type === 'zoomed') renderer.setZoom(event.hotspot, event.dolly);
+    else if (event.type === 'expressed') renderer.setExpression(event.who, event.expression);
     else if (event.type === 'held') renderer.hold(event.who, event.model);
     // What is on the player's back follows the inventory: mending the guitar puts the mended one there.
     else if (event.type === 'itemAdded' || event.type === 'itemRemoved' || event.type === 'pickedUp') {

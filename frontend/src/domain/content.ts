@@ -312,8 +312,23 @@ export type Effect =
    * or someone's song on a stage.
    */
   | { zoom: HotspotId | 'player' }
-  /** The camera goes back to the room's own view. */
+  /**
+   * A dolly zoom (the "Vertigo" or "Jaws" shot) on the face of the player ("player") or of what a
+   * hotspot of the current room places: the camera starts close on the face with a wide lens, then
+   * over `ms` (DOLLY_MS when not given) backs away while the lens narrows, so the face keeps its
+   * size and the room behind it stretches. It is held until a `zoomOut` or the room changes, as a
+   * `zoom` is: for a moment of realisation.
+   */
+  | { dollyZoom: HotspotId | 'player'; ms?: number }
+  /** The camera goes back to the room's own view (after a `zoom` or a `dollyZoom`). */
   | { zoomOut: true }
+  /**
+   * The player's face, or that of the character `by` (placed by a hotspot of the current room),
+   * shows an expression (EXPRESSIONS) until another `expression` for them or the room changes:
+   * `surprised` opens the eyes wide, shrinks the pupils, raises the brows and opens the mouth;
+   * `neutral` is the model's own face.
+   */
+  | { expression: Expression; by?: CharacterId }
   /**
    * The player, or the character `by` (placed by a hotspot of the current room), holds the object
    * in front of them, ready to play, until a `putAway` or the room changes: the object's model goes
@@ -336,6 +351,13 @@ export type Effect =
    * is said; in a game with no song composed (one saved before songs were), they say `sing` instead.
    */
   | { sing: string };
+
+/** The faces an `expression` effect can put on: `neutral` is the model's own. */
+export const EXPRESSIONS = ['neutral', 'surprised'] as const;
+export type Expression = (typeof EXPRESSIONS)[number];
+
+/** How long a `dollyZoom` takes when its effect gives no `ms`. */
+export const DOLLY_MS = 3000;
 
 /** What a hotspot is in the scene: a placed character or object, or a part of the scene itself. */
 export type HotspotTarget =

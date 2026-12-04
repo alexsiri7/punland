@@ -3,6 +3,7 @@ import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { model3dFile, type Registry } from '../../assets/registry';
 import type { ModelId } from '../../domain';
+import { addFace } from './face';
 import { toonMaterial } from './look';
 
 /**
@@ -47,6 +48,8 @@ function toonScene(gltf: GLTF): Object3D {
     object.material = Array.isArray(materials) ? materials.map(toon) : toon(materials);
     object.castShadow = true;
   });
+  // A character's face gets its expressions (face.ts); anything else has no eyes and is left as it is.
+  addFace(gltf.scene);
   return gltf.scene;
 }
 

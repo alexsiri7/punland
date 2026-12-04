@@ -6,6 +6,7 @@ import {
   type Compose,
   type Condition,
   type Content,
+  DOLLY_MS,
   type Effect,
   type Encounter,
   fallbackSong,
@@ -481,8 +482,17 @@ function run(
     events.push({ type: 'zoomed', hotspot: effect.zoom });
     return state;
   }
+  if ('dollyZoom' in effect) {
+    events.push({ type: 'zoomed', hotspot: effect.dollyZoom, dolly: effect.ms ?? DOLLY_MS });
+    return state;
+  }
   if ('zoomOut' in effect) {
     events.push({ type: 'zoomed', hotspot: null });
+    return state;
+  }
+  if ('expression' in effect) {
+    const who = holder(content, state, effect.by);
+    if (who !== null) events.push({ type: 'expressed', who, expression: effect.expression });
     return state;
   }
   if ('hold' in effect || 'putAway' in effect) {
