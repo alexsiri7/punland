@@ -338,13 +338,23 @@
           "by": "crowd"
         },
         {
-          "zoomOut": true
+          "dollyZoom": "player",
+          "ms": 3000
+        },
+        {
+          "expression": "surprised"
         },
         {
           "say": "That's the Song Master's song! The one I swore to Edgar was mine!"
         },
         {
           "say": "If I play it now, they'll think I copied him. I need a minute."
+        },
+        {
+          "zoomOut": true
+        },
+        {
+          "expression": "neutral"
         },
         {
           "move": "rival",

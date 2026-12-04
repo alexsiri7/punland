@@ -1,4 +1,4 @@
-import type { CharacterId } from './content';
+import type { CharacterId, Expression } from './content';
 import type { FloorPoint } from './geometry';
 import type { SongPick } from './song';
 import type { Speaker } from './state';
@@ -73,8 +73,13 @@ export type GameEvent =
   | { type: 'hotspotShown' | 'hotspotHidden'; hotspot: string }
   /** The player leaves the scene or comes back into it (a `hide` or `show` effect). */
   | { type: 'playerShown' | 'playerHidden' }
-  /** The camera moves in on the hotspot or "player" (`zoom`), or back to the room's view (null, `zoomOut`). */
-  | { type: 'zoomed'; hotspot: string | null }
+  /**
+   * The camera moves in on the hotspot or "player" (`zoom`), or back to the room's view (null,
+   * `zoomOut`); with `dolly`, a dolly zoom on its face over that many ms (`dollyZoom`).
+   */
+  | { type: 'zoomed'; hotspot: string | null; dolly?: number }
+  /** The face of the player ("player") or of the character placed by the hotspot `who` shows an expression. */
+  | { type: 'expressed'; who: string; expression: Expression }
   /**
    * The player ("player") or the character placed by the hotspot `who` holds the object's model
    * (`hold`), or puts it away (null, `putAway`).

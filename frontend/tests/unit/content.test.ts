@@ -269,6 +269,41 @@ describe('content validation', () => {
       message: /is not a hotspot of this room or "player"/,
     },
     {
+      problem: 'a dolly zoom never zoomed out of',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ dollyZoom: 'player' }),
+      field: 'hotspots[0].interactions[0].effects',
+      message: /zooms in with no `zoomOut` after it/,
+    },
+    {
+      problem: 'a dolly zoom on a hotspot the room lacks',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ dollyZoom: 'nowhere' }, { zoomOut: true }),
+      field: 'hotspots[0].interactions[0].effects[0].dollyZoom',
+      message: /is not a hotspot of this room or "player"/,
+    },
+    {
+      problem: 'a dolly zoom that takes no time',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ dollyZoom: 'player', ms: 0 }, { zoomOut: true }),
+      field: 'hotspots[0].interactions[0].effects[0].ms',
+      message: /must be more than 0/,
+    },
+    {
+      problem: 'an expression the faces do not have',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ expression: 'smug' }),
+      field: 'hotspots[0].interactions[0].effects[0].expression',
+      message: /must be one of "neutral", "surprised"/,
+    },
+    {
+      problem: 'an expression on someone who is not a character',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ expression: 'surprised', by: 'nobody' }),
+      field: 'hotspots[0].interactions[0].effects[0].by',
+      message: /./,
+    },
+    {
       problem: 'a show of the player off the floor',
       file: PUB,
       edit: (room) =>

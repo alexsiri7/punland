@@ -140,7 +140,19 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
   it('zooms in on each song on the Holding Pen stage, the dog\'s and the cat\'s, and back out', () => {
     const zooms = (events: GameEvent[]) => events.flatMap((e) => (e.type === 'zoomed' ? [e.hotspot] : []));
     const dog = play(start, ['sheryl', 'edgar', 'russell'].flatMap((crow) => yes[crow]!));
-    expect(zooms(dog.events)).toEqual(['rival', null]);
+    // The dog's song, then the cat's realisation: a dolly zoom on his surprised face as he thinks it.
+    expect(zooms(dog.events)).toEqual(['rival', 'player', null]);
+    const dolly = dog.events.findIndex((e) => e.type === 'zoomed' && e.dolly !== undefined);
+    const realisation = dog.events
+      .slice(dolly)
+      .filter((e) => e.type === 'zoomed' || e.type === 'expressed' || (e.type === 'said' && e.by === 'player'));
+    expect(realisation.slice(0, 4)).toEqual([
+      { type: 'zoomed', hotspot: 'player', dolly: 3000 },
+      { type: 'expressed', who: 'player', expression: 'surprised' },
+      expect.objectContaining({ type: 'said', line: expect.stringContaining("That's the Song Master's song!") }),
+      expect.objectContaining({ type: 'said', line: expect.stringContaining("they'll think I copied him") }),
+    ]);
+    expect(dog.events).toContainEqual({ type: 'expressed', who: 'player', expression: 'neutral' });
     // The song from the dream: four of the candidates, composed without the AI.
     let state = play(dog.state, [{ type: 'enterWorld', world: 'dream' }]).state;
     const picks = (state.composing?.candidates ?? []).slice(0, 4).map((id) => activate(`memory:${id}`));

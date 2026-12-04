@@ -1,6 +1,6 @@
 import { BasicShadowMap, Color, WebGLRenderer } from 'three';
 import type { Registry } from '../../assets/registry';
-import type { FloorPoint, ModelId, Rect } from '../../domain';
+import type { Expression, FloorPoint, ModelId, Rect } from '../../domain';
 import { holds, PHONE_LANDSCAPE } from '../layout';
 import type { AnimationName, Pick, Renderer, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
@@ -145,8 +145,12 @@ export class Three3dRenderer implements Renderer {
     this.room?.setCloseUp(hotspot);
   }
 
-  setZoom(hotspot: string | null): void {
-    this.room?.setZoom(hotspot);
+  setZoom(hotspot: string | null, dolly?: number): void {
+    this.room?.setZoom(hotspot, dolly);
+  }
+
+  setExpression(who: string, expression: Expression): void {
+    this.room?.setExpression(who, expression);
   }
 
   hold(who: string, model: ModelId | null): void {

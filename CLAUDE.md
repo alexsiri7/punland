@@ -108,7 +108,9 @@ frontend/
                         without WebGL), room.ts (one SceneView: the room's scene model seen from its cam_main, the models
                         on its floor, floor points <-> the floor mesh, a camera that follows the player in a room bigger than the view, hotspot bounds from models and hit_<node> nodes, picking hotspots then the floor by raycast), actor.ts (a placed model's clips: one AnimationMixer
                         each, cross-faded, idle for a missing clip), models.ts (the game's registry's glb files, cached, in toon materials, with their clips),
-                        look.ts (STYLE.md in 3D: the two-step toon ramp and the lights)
+                        look.ts (STYLE.md in 3D: the two-step toon ramp and the lights), dolly.ts (the camera's moves as pure
+                        maths: the dolly zoom on a face, a song's slow push and swing), face.ts (expressions as morph targets
+                        made from a character's face materials, and the open mouth)
   src/app/              main.ts (boot: the game -> title screen -> GameSession -> playGame()), games.ts (the game to
                         play: the built-in one, or loadBundle: a bundle that ?bundle=<manifest path> names, fetched and
                         checked; bundles live in public/bundles/<game>/, ARCHITECTURE.md section 3), game.ts (playGame: the SceneView from the

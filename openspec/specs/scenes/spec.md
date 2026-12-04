@@ -267,8 +267,34 @@ A `zoom` effect SHALL move the camera in on a hotspot of the current room, a par
 - WHEN the dog sings on the Holding Pen's stage, and later the cat sings his own song there
 - THEN the camera zooms in on each singer for their song, the dog and then the cat, and back out after the crowd's cheer
 
+#### Scenario: Filming a song
+- WHEN a zoom is held on a character or the player, such as a singer on a stage
+- THEN the camera keeps moving in slowly and swings a few degrees round them and back, never faster than a few centimetres and degrees a second, so it is filmed and not dizzying
+
 #### Scenario: Never left zoomed in
 - WHEN a room's content zooms with no `zoomOut` after it in the same effects, or zooms on something that is neither a hotspot of the room nor the player
+- THEN the content check names the file and the field, and the game does not start
+
+### Requirement: A dolly zoom
+A `dollyZoom` effect SHALL cut to the face of the player (`"player"`) or of what a hotspot of the room places, then over its `ms` (default 3000) move the camera back while its field of view narrows, so the face keeps its size while the room behind it stretches, never backing past the room's own camera. Like a `zoom`, it is held until a `zoomOut`, which it needs after it in the same effects.
+
+#### Scenario: The cat realises
+- WHEN the dog has sung the Song Master's song on the Holding Pen's stage
+- THEN the camera dolly-zooms on the cat's surprised face while he thinks that he can't play it now, and zooms back out before he leaves
+
+#### Scenario: Never left in a dolly zoom
+- WHEN a room's content dolly-zooms with no `zoomOut` after it, on something that is neither a hotspot of the room nor the player, or with an `ms` of 0 or less
+- THEN the content check names the file and the field, and the game does not start
+
+### Requirement: Faces
+An `expression` effect SHALL put an expression on the face of the player, or of the character `by` in the room, over a moment, until another one for them or the room changes. `surprised` SHALL open the eyes wide with smaller pupils, raise the lids and brows and open the mouth; `neutral` SHALL be the model's own face. A model without the face's materials (asset contract) SHALL keep its face.
+
+#### Scenario: Surprised
+- WHEN a cutscene makes the cat surprised and later neutral
+- THEN his eyes open wide, his brows go up and his mouth opens, and then his face is as it was
+
+#### Scenario: An unknown expression
+- WHEN a room's content asks for an expression other than `neutral` or `surprised`, or for one on someone who is not a character
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: Pictures

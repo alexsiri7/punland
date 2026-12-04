@@ -1,4 +1,4 @@
-import type { FloorPoint, FloorUnits, ModelId, Rect, RoomCamera } from '../domain';
+import type { Expression, FloorPoint, FloorUnits, ModelId, Rect, RoomCamera } from '../domain';
 
 /** A point in scene pixels (1280 x 640 for the room, with the UI bar under it). */
 export interface ScenePoint {
@@ -92,8 +92,16 @@ export interface Renderer {
   /**
    * Moves the camera in on a hotspot or the player ("player") (a `zoom` effect), looking the way the room's camera does,
    * or with null back out; a zoom outranks a close-up. The next room drawn starts zoomed out.
+   * With `dolly` (ms), a dolly zoom on its face instead (a `dollyZoom` effect): the camera backs
+   * away as the lens narrows, so the face keeps its size while the room behind it stretches.
    */
-  setZoom(hotspot: string | null): void;
+  setZoom(hotspot: string | null, dolly?: number): void;
+  /**
+   * The face of the player ("player") or of the character of `hotspot` shows an expression (an
+   * `expression` effect) until another, or the next room drawn; a model without the face's parts
+   * keeps its own.
+   */
+  setExpression(who: 'player' | string, expression: Expression): void;
   /**
    * The player ("player") or the character of `hotspot` holds the model in front of them, ready to
    * play (a `hold` effect), or with null puts it away; the room changing puts it away too.
