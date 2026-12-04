@@ -313,3 +313,30 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
     }
   });
 });
+
+describe("the Song Master's song in the dream", () => {
+  /** The cat's lines as the Song Master's lesson dreams, carrying `guitar` (the broken one, or mended). */
+  function lesson(guitar: 'broken-guitar' | 'guitar'): string[] {
+    const begun = newGame(content);
+    const dreaming: GameState = {
+      ...begun,
+      room: 'dream',
+      flags: { ...begun.flags, 'lesson-dreaming': true },
+      inventory: { ...begun.inventory, carried: [guitar] },
+    };
+    // The lesson's dream ends back in the flat, and the flat's own cutscene sees him out.
+    const { state, events } = play(dreaming, [{ type: 'begin' }]);
+    expect(state.flags['lesson-dreamed']).toBe(true);
+    return events.flatMap((e) => (e.type === 'said' && e.by === 'player' ? [e.line] : []));
+  }
+
+  it('is about the cat while his guitar is broken', () => {
+    expect(lesson('broken-guitar')).toContain("That's... about me!");
+  });
+
+  it('was about the cat once the shop has mended his guitar (the guitar first, then the lesson)', () => {
+    const lines = lesson('guitar');
+    expect(lines).not.toContain("That's... about me!");
+    expect(lines.join(' ')).toMatch(/mended my guitar/);
+  });
+});
