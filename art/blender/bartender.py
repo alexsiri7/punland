@@ -1,8 +1,9 @@
-"""The bartender at The Three Crows: a tall crow in a bib apron, a bar towel tucked in its
-waistband, her wings for arms. The pub's reference art (docs/design/rooms/pub.svg, `#bartender`)
-is the reference: a graceful tapering avian body, a gold beak, two crest feathers, expressive
-knowing eyes, layered crow wings, and a canvas bib apron with straps up to the neck.
-About 1.55 m to the tips of the crest.
+"""The bartender at The Three Crows: a young panther behind the bar, black-furred with faint
+ghost rosettes, gold eyes and short rounded ears, a long low tail with a curl at its tip. She
+wears a teal shirt with its sleeves rolled up past the elbow, dark trousers and boots, a red
+waist apron tied on, a striped bar towel over her left shoulder and a brass bar-key pin. She is
+built on the protagonist's feline frame (art/blender/protagonist.py), so the two cats share the
+game's angular, two-tone, no-outline look (docs/design/STYLE.md). About 1.47 m to her ear tips.
 
     blender -b --factory-startup --python art/blender/bartender.py -- \\
         --out frontend/public/models/characters/bartender.glb \\
@@ -14,7 +15,7 @@ Built from scratch every run. Points are in glTF axes, metres: +Y up, facing +Z,
 import math
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -22,96 +23,116 @@ import bmesh
 from mathutils import Vector
 
 from lib.build import Body, Point, Skin, blend, blender, gltf
-from lib.clips import Style, clips
+from lib.clips import clips
 from lib.export import arguments, empty_scene, export_glb
 from lib.palette import material
 from lib.rig import SIDES, Biped, anchors, armature, mirror
 from lib.rig import torso as torso_skin
 
-# Palette from docs/design/STYLE.md, frontend/src/presentation/theme.ts, and pub.svg.
+# Palette from docs/design/STYLE.md and board 2 (docs/design/canvas/Character.dc.html).
 COLOURS = {
-    "feathers": "#3A3C46",        # STYLE.md Slot edge: rich midnight-slate crow plumage
-    "plumage-sheen": "#4A4A5E",   # STYLE.md Skyline: subtle cool dusk sheen on layered coverts
-    "flight-feathers": "#2E3A52", # STYLE.md Dusk blue: deep iridescent crow primaries & tail
-    "beak": "#E3C58A",            # STYLE.md Sign gold: upper mandible (pub.svg)
-    "beak-lower": "#C99A54",      # STYLE.md Lamp amber: lower mandible (pub.svg)
-    "legs": "#C99A54",            # STYLE.md Lamp amber: avian shanks & toes
-    "claws": "#2A1C1A",           # STYLE.md Ink: dark keratin claws
-    "eyes": "#F4EFE6",            # pub.svg: warm off-white sclera
-    "pupils": "#16161A",          # pub.svg: dark ink pupils & beak line
-    "eye-shine": "#FFE3A0",       # STYLE.md Bulb: warm upper-left catchlight
-    "eyelids": "#26272E",         # STYLE.md Slot: darkest local plumage for lids & brows
-    "apron": "#D9CDB4",           # STYLE.md Flyer paper: warm canvas bib apron (pub.svg)
-    "apron-straps": "#C9C0AE",    # pub.svg: straps, waistband, trim, pocket, back bow
-    "apron-piping": "#8A5A34",    # STYLE.md/pub.svg warm oak tan: subtle pocket piping & stitch
-    "brass": "#C99A54",           # STYLE.md Lamp amber: strap clasps & bar-key ring
-    "towel": "#F4EFE6",           # pub.svg: folded bar towel
-    "towel-stripe": "#C8483B",    # STYLE.md Poster red: woven pub towel stripes
+    "fur": "#26272E",  # STYLE.md Slot: black panther fur
+    "fur-stripe": "#3A3C46",  # STYLE.md Slot edge: faint ghost rosettes and the lit side's sheen
+    "muzzle": "#3A3C46",  # STYLE.md Slot edge: her muzzle, a tone up from the fur
+    "nose": "#141218",  # STYLE.md Cast shadow: dark panther nose
+    "inner-ear": "#6E6478",  # STYLE.md Haze violet: inner ear
+    "eyes": "#E3C58A",  # STYLE.md Sign gold: a panther's gold eyes
+    "pupils": "#141218",  # STYLE.md Cast shadow: pupils
+    "eye-shine": "#FFE3A0",  # STYLE.md Bulb: warm upper-left catchlight
+    "eyelids": "#141218",  # lid line
+    "brows": "#3A3C46",  # brows, a tone up from the fur
+    "mouth": "#141218",  # her small knowing smile and whiskers
+    "hoodie": "#5FA39A",  # STYLE.md Spray teal: her shirt
+    "hoodie-band": "#4E8A82",  # the rolled sleeves and the shirt's hem, a tone down
+    "hood-inner": "#3E6E68",  # inside the shirt's collar
+    "drawstrings": "#CFC9BE",
+    "aglets": "#9A968C",
+    "badge": "#C99A54",  # STYLE.md Lamp amber: brass bar-key pin
+    "strap": "#18181C",
+    "brass": "#C99A54",  # STYLE.md Lamp amber
+    "apron": "#C8483B",  # STYLE.md Poster red: waist apron
+    "apron-straps": "#8E3A32",  # the apron's ties and waistband, a tone down
+    "towel": "#F4EFE6",  # folded bar towel
+    "towel-stripe": "#2E3A52",  # STYLE.md Dusk blue: woven towel stripes
+    "jeans": "#2E3A52",  # STYLE.md Dusk blue: dark work trousers
+    "jeans-rip": "#2E3A52",  # (no rip: the same trousers)
+    "high-tops": "#4A3A30",  # dark brown work boots
+    "shoe-trim": "#3A2E26",  # boot laces and heel tab
+    "soles": "#141218",  # boot soles
 }
 
-#: Metres, to the tips of the crest; the registry's `height` for character/bartender.
-HEIGHT = 1.55
+#: Metres, with the ears; the registry's `height` for character/bartender (1.55) is within the
+#: asset contract's share of it.
+HEIGHT = 1.47
 
-#: The tail's joints, sweeping proudly back from under the feathered rump.
+#: The tail's joints: low and long, a panther's, sweeping down behind her and curling up at the tip.
 TAIL = [
-    (0.0, 0.565, -0.145),
-    (0.0, 0.485, -0.260),
-    (0.0, 0.390, -0.365),
+    (0.020, 0.625, -0.100),
+    (0.070, 0.470, -0.250),
+    (0.120, 0.270, -0.330),
+    (0.150, 0.150, -0.285),
+    (0.165, 0.225, -0.190),
 ]
 
-# Graceful standing crow posture: subtle forward avian S-curve, full smoothly curved wings,
-# digitigrade bird legs grounded cleanly at y = 0, and twin windswept crest plumes rigged as ears.
+# Lanky teenage posture: narrow shoulders, long relaxed arms with paws past the hem, slight
+# forward slouch in spine & neck, plantigrade legs grounded cleanly at y = 0.
 BIPED = Biped(
     spine=(
-        (0.0, 0.56, -0.01),   # hips
-        (0.0, 0.74, 0.005),   # spine
-        (0.0, 0.94, 0.02),    # chest
-        (0.0, 1.12, 0.03),    # neck
-        (0.0, 1.23, 0.038),   # head
-        (0.0, 1.455, 0.030),  # crown
+        (0.0, 0.60, 0.00),  # hips
+        (0.0, 0.75, 0.004),  # spine
+        (0.0, 0.93, 0.015),  # chest
+        (0.0, 1.09, 0.030),  # neck
+        (0.0, 1.155, 0.038),  # head
+        (0.0, 1.370, 0.036),  # crown
     ),
     arm=(
-        (0.156, 1.055, 0.005), # shoulder merged smoothly into sloped crow mantle
-        (0.228, 0.875, -0.020),# elbow softly curved outward for continuous bird-wing arc
-        (0.222, 0.675, 0.022), # wrist relaxed gently forward near hip
-        (0.212, 0.505, -0.010),# primary wingtips sweeping gracefully down & slightly back
+        (0.138, 1.055, 0.024),  # narrow sloped shoulder
+        (0.172, 0.835, 0.015),  # relaxed elbow
+        (0.176, 0.615, 0.034),  # wrist at ribbed cuff
+        (0.172, 0.520, 0.044),  # paw tip past hoodie hem
     ),
     leg=(
-        (0.082, 0.56, -0.005), # hip
-        (0.082, 0.37, 0.055),  # knee forward under body
-        (0.082, 0.17, -0.040), # hock back
-        (0.082, 0.028, 0.028), # ball / foot base
-        (0.082, 0.012, 0.130), # toe tip
+        (0.072, 0.62, 0.0),  # hip (PILOT_LEG = 0.62 in lib/clips.py)
+        (0.072, 0.36, 0.004),  # knee
+        (0.072, 0.09, 0.0),  # ankle
+        (0.072, 0.025, 0.135),  # toe
     ),
-    back=(0.0, 0.88, -0.17),
-    ears=((0.016, 1.43, 0.012), (0.028, 1.55, -0.058)),
+    back=(0.02, 0.85, -0.17),
+    ears=((0.068, 1.325, 0.032), (0.094, 1.405, 0.028)),
     tail=tuple(TAIL),
-    hand=(0.218, 0.585, 0.018),
+    hand=(0.174, 0.555, 0.042),
 )
 
-TORSO_SKIN = torso_skin(BIPED, soft=0.065)
+TORSO_SKIN = torso_skin(BIPED, soft=0.055)
 
-# Unified seamless body + neck + head profile: (y, half_width, front_z, back_z)
-# One continuous loft from feathered undertail through proud breast, sloping crow shoulders,
-# graceful neck, rounded cheeks, broad temples, and smooth crown -> ZERO neck seam!
-BODY_HEAD_PROFILE = [
-    (0.430, 0.118, 0.070, -0.105),  # smooth feathered undertail curve
-    (0.470, 0.165, 0.125, -0.150),  # rounded lower belly & rump swell
-    (0.550, 0.198, 0.156, -0.168),  # full rounded bird rump & hips
-    (0.670, 0.206, 0.166, -0.162),  # broadest lower body
-    (0.790, 0.196, 0.165, -0.150),  # gentle waist under apron sash
-    (0.910, 0.198, 0.175, -0.140),  # proud crow breast swelling forward
-    (1.010, 0.178, 0.158, -0.120),  # sloping bird shoulders
-    (1.080, 0.140, 0.126, -0.092),  # soft feathered mantle collar swell
-    (1.135, 0.098, 0.102, -0.066),  # neck base
-    (1.185, 0.084, 0.097, -0.054),  # mid neck
-    (1.222, 0.096, 0.114, -0.064),  # smooth throat & nape flare into skull
-    (1.255, 0.114, 0.130, -0.080),  # soft lower cheek contour
-    (1.292, 0.124, 0.140, -0.092),  # full rounded cheeks
-    (1.336, 0.126, 0.144, -0.098),  # broad temples & occiput
-    (1.380, 0.114, 0.131, -0.092),  # smooth arched brow & upper temples
-    (1.422, 0.089, 0.102, -0.074),  # rounded forehead & crown
-    (1.452, 0.052, 0.064, -0.045),  # crown cap
+#: How much of the cat's ear height a panther's short round ear keeps.
+EAR_SQUASH = 0.5
+
+# Hoodie torso profile: (y, half_width, front_z, back_z)
+HOODIE_PROFILE = [
+    (0.600, 0.140, 0.094, -0.092),  # bottom hem inner tuck
+    (0.618, 0.150, 0.102, -0.098),  # ribbed hem lower swell
+    (0.642, 0.152, 0.104, -0.099),  # top of ribbed waistband
+    (0.652, 0.157, 0.109, -0.102),  # gentle pullover blousing above band
+    (0.730, 0.154, 0.108, -0.098),  # lower torso
+    (0.830, 0.148, 0.108, -0.092),  # slim waist/midriff
+    (0.940, 0.150, 0.114, -0.084),  # chest (slight forward slouch)
+    (1.020, 0.146, 0.114, -0.074),  # upper chest
+    (1.070, 0.122, 0.104, -0.056),  # sloping shoulders into collar base
+    (1.105, 0.088, 0.088, -0.036),  # neckline under folded collar
+]
+
+# Cat head profile (relative to HEAD_ORIGIN): (dy, rx, front_dz, back_dz)
+HEAD_ORIGIN = (0.0, 1.140, 0.040)
+HEAD_PROFILE = [
+    (-0.004, 0.052, 0.050, -0.044),  # chin underside blending cleanly to neck
+    (0.018, 0.088, 0.084, -0.070),  # soft rounded jawline
+    (0.050, 0.116, 0.100, -0.088),  # rounded feline lower cheeks
+    (0.086, 0.125, 0.106, -0.099),  # fullest friendly cat cheeks
+    (0.124, 0.120, 0.104, -0.104),  # eye & temple level
+    (0.162, 0.107, 0.095, -0.098),  # brow & upper temples
+    (0.196, 0.084, 0.076, -0.082),  # upper forehead
+    (0.220, 0.050, 0.046, -0.050),  # crown cap
 ]
 
 
@@ -168,44 +189,68 @@ def add_loft(
     smooth: bool = True,
     pole_start: Point | None = None,
     pole_end: Point | None = None,
+    row_parts: dict[int, str] | None = None,
+    flat_rows: set[int] | None = None,
 ) -> list[bmesh.types.BMFace]:
     """Lofts a smooth closed tube through `rings` (each ring having equal length `n >= 3`)."""
     bm = body.bm
     n = len(rings[0])
     v_rings = [[bm.verts.new(blender(p)) for p in r] for r in rings]
     faces: list[bmesh.types.BMFace] = []
+    face_overrides: list[tuple[bmesh.types.BMFace, str]] = []
+    flat_faces: list[bmesh.types.BMFace] = []
 
-    for r0, r1 in zip(v_rings, v_rings[1:], strict=False):
+    for r_idx, (r0, r1) in enumerate(zip(v_rings, v_rings[1:], strict=False)):
+        r_part = row_parts.get(r_idx, part) if row_parts else part
+        is_flat = bool(flat_rows and r_idx in flat_rows)
         for i in range(n):
             j = (i + 1) % n
             try:
-                faces.append(bm.faces.new((r0[i], r0[j], r1[j], r1[i])))
+                f = bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
             except ValueError:
-                pass
+                continue
+            faces.append(f)
+            if r_part != part:
+                face_overrides.append((f, r_part))
+            if is_flat:
+                flat_faces.append(f)
 
     if cap_start:
         center = pole_start or tuple(sum(p[k] for p in rings[0]) / n for k in range(3))
         pv = bm.verts.new(blender(center))
         r0 = v_rings[0]
+        c_part = row_parts.get(-1, part) if row_parts else part
         for i in range(n):
             j = (i + 1) % n
             try:
-                faces.append(bm.faces.new((pv, r0[j], r0[i])))
+                f = bm.faces.new((pv, r0[j], r0[i]))
             except ValueError:
-                pass
+                continue
+            faces.append(f)
+            if c_part != part:
+                face_overrides.append((f, c_part))
 
     if cap_end:
         center = pole_end or tuple(sum(p[k] for p in rings[-1]) / n for k in range(3))
         pv = bm.verts.new(blender(center))
         rn = v_rings[-1]
+        c_part = row_parts.get(len(rings) - 1, part) if row_parts else part
         for i in range(n):
             j = (i + 1) % n
             try:
-                faces.append(bm.faces.new((rn[i], rn[j], pv)))
+                f = bm.faces.new((rn[i], rn[j], pv))
             except ValueError:
-                pass
+                continue
+            faces.append(f)
+            if c_part != part:
+                face_overrides.append((f, c_part))
 
-    return _assign_part_and_skin(body, faces, part, skin, smooth=smooth, recalc_normals=True)
+    _assign_part_and_skin(body, faces, part, skin, smooth=smooth, recalc_normals=True)
+    for f, p_name in face_overrides:
+        f.material_index = _ensure_slot(body, p_name)
+    for f in flat_faces:
+        f.smooth = False
+    return faces
 
 
 def add_solid_sheet(
@@ -217,10 +262,10 @@ def add_solid_sheet(
     *,
     smooth: bool = True,
     close_u: bool = False,
+    inner_part: str | None = None,
     row_parts: dict[int, str] | None = None,
 ) -> list[bmesh.types.BMFace]:
-    """Builds a watertight solid cloth shell between outer and inner (rows x cols) grids.
-    Optional `row_parts` maps row-band index `r` (0..rows-2) to a contrast material part name."""
+    """Builds a watertight solid cloth shell between outer and inner (rows x cols) grids."""
     bm = body.bm
     rows = len(outer_grid)
     cols = len(outer_grid[0])
@@ -233,6 +278,7 @@ def add_solid_sheet(
     u_range = cols if close_u else cols - 1
     for r in range(rows - 1):
         band_part = row_parts.get(r, part) if row_parts else part
+        in_part = inner_part if inner_part is not None else band_part
         for c in range(u_range):
             cn = (c + 1) % cols
             fo = bm.faces.new((vo[r][c], vo[r][cn], vo[r + 1][cn], vo[r + 1][c]))
@@ -240,7 +286,8 @@ def add_solid_sheet(
             faces.extend((fo, fi))
             if band_part != part:
                 face_band.append((fo, band_part))
-                face_band.append((fi, band_part))
+            if in_part != part:
+                face_band.append((fi, in_part))
 
     top_part = row_parts.get(0, part) if row_parts else part
     bot_part = row_parts.get(rows - 2, part) if row_parts else part
@@ -280,8 +327,8 @@ def add_ellipsoid(
     part: str,
     skin: Skin | None,
     *,
-    u_segs: int = 10,
-    v_segs: int = 5,
+    u_segs: int = 8,
+    v_segs: int = 4,
     rot_xyz: tuple[float, float, float] = (0.0, 0.0, 0.0),
     smooth: bool = True,
 ) -> list[bmesh.types.BMFace]:
@@ -303,10 +350,12 @@ def add_ellipsoid(
     for iv in range(1, v_segs):
         phi = -math.pi / 2 + math.pi * iv / v_segs
         cp, sp = math.cos(phi), math.sin(phi)
-        rings.append([
-            xform(rx * cp * math.cos(t), ry * sp, rz * cp * math.sin(t))
-            for t in (2 * math.pi * iu / u_segs for iu in range(u_segs))
-        ])
+        rings.append(
+            [
+                xform(rx * cp * math.cos(t), ry * sp, rz * cp * math.sin(t))
+                for t in (2 * math.pi * iu / u_segs for iu in range(u_segs))
+            ]
+        )
 
     return add_loft(
         body,
@@ -333,6 +382,8 @@ def add_curved_tube(
     cap_end: bool = True,
     smooth: bool = True,
     up_hint: tuple[float, float, float] = (0.0, 0.0, 1.0),
+    row_parts: dict[int, str] | None = None,
+    pole_end_extend: float = 0.0,
 ) -> list[bmesh.types.BMFace]:
     """Lofts a smooth (optionally elliptical) tube along a 3D polyline `spine`."""
     pts = [Vector(p) for p in spine]
@@ -362,99 +413,117 @@ def add_curved_tube(
 
         r = radii[i]
         rn, rb = (r, r) if isinstance(r, (int, float)) else r
-        rings.append([
-            tuple(p + n_vec * (rn * math.cos(a)) + b_vec * (rb * math.sin(a)))
-            for a in (2 * math.pi * k / sides for k in range(sides))
-        ])
+        rings.append(
+            [
+                tuple(p + n_vec * (rn * math.cos(a)) + b_vec * (rb * math.sin(a)))
+                for a in (2 * math.pi * k / sides for k in range(sides))
+            ]
+        )
 
-    return add_loft(body, rings, part, skin, cap_start=cap_start, cap_end=cap_end, smooth=smooth)
-
-
-def add_feather_blade(
-    body: Body,
-    spine: Sequence[Point],
-    widths: Sequence[float],
-    thicknesses: Sequence[float],
-    normal_dir: Point,
-    part: str,
-    skin: Skin | None,
-    *,
-    sides: int = 4,
-    smooth: bool = True,
-    root_taper: bool = False,
-    tip_extend: float = 0.011,
-) -> list[bmesh.types.BMFace]:
-    """Sculpts a tapered, lenticular-section curved bird feather along `spine`."""
-    pts = [Vector(p) for p in spine]
-    n_hint = Vector(normal_dir).normalized()
-    rings: list[list[Point]] = []
-
-    for i, p in enumerate(pts):
-        if i == 0:
-            t_vec = (pts[1] - pts[0]).normalized()
-        elif i == len(pts) - 1:
-            t_vec = (pts[-1] - pts[-2]).normalized()
-        else:
-            t_vec = (pts[i + 1] - pts[i - 1]).normalized()
-
-        w_vec = t_vec.cross(n_hint)
-        if w_vec.length < 1e-5:
-            w_vec = t_vec.cross(Vector((0.0, 1.0, 0.0)))
-        w_vec.normalize()
-        n_vec = w_vec.cross(t_vec).normalized()
-
-        w = widths[i]
-        th = thicknesses[i]
-        rings.append([
-            tuple(p + w_vec * (w * math.cos(ang)) + n_vec * (th * math.sin(ang)))
-            for ang in (2 * math.pi * k / sides for k in range(sides))
-        ])
-
-    start_pole = (
-        tuple(pts[0] - (pts[1] - pts[0]).normalized() * 0.012) if root_taper else None
+    end_pole = (
+        tuple(pts[-1] + (pts[-1] - pts[-2]).normalized() * pole_end_extend)
+        if pole_end_extend > 0
+        else None
     )
-    tip = pts[-1] + (pts[-1] - pts[-2]).normalized() * tip_extend
     return add_loft(
         body,
         rings,
         part,
         skin,
-        cap_start=True,
-        cap_end=True,
-        pole_start=start_pole,
-        pole_end=tuple(tip),
+        cap_start=cap_start,
+        cap_end=cap_end,
+        pole_end=end_pole,
         smooth=smooth,
+        row_parts=row_parts,
     )
 
 
-def sample_body_profile(y: float) -> tuple[float, float, float]:
-    """Smoothly interpolates (half_width, front_z, back_z) along the unified body/head loft."""
-    if y <= BODY_HEAD_PROFILE[0][0]:
-        _, w, fz, bz = BODY_HEAD_PROFILE[0]
+def sample_profile(
+    profile: Sequence[tuple[float, float, float, float]], y: float
+) -> tuple[float, float, float]:
+    """Smoothly interpolates (half_width, front_z, back_z) along a 4-tuple profile."""
+    if y <= profile[0][0]:
+        _, w, fz, bz = profile[0]
         return w, fz, bz
-    if y >= BODY_HEAD_PROFILE[-1][0]:
-        _, w, fz, bz = BODY_HEAD_PROFILE[-1]
+    if y >= profile[-1][0]:
+        _, w, fz, bz = profile[-1]
         return w, fz, bz
-    for (y0, w0, f0, b0), (y1, w1, f1, b1) in zip(
-        BODY_HEAD_PROFILE, BODY_HEAD_PROFILE[1:], strict=False
-    ):
+    for (y0, w0, f0, b0), (y1, w1, f1, b1) in zip(profile, profile[1:], strict=False):
         if y0 <= y <= y1:
             t = (y - y0) / (y1 - y0)
             t = t * t * (3 - 2 * t)
             return w0 + (w1 - w0) * t, f0 + (f1 - f0) * t, b0 + (b1 - b0) * t
-    _, w, fz, bz = BODY_HEAD_PROFILE[-1]
+    _, w, fz, bz = profile[-1]
     return w, fz, bz
 
 
-def torso_surface_point(y: float, angle_from_front: float, offset: float = 0.0) -> Point:
-    """Point on the rounded crow body at height `y` and azimuth `angle_from_front`
+def hoodie_surface_point(y: float, angle_from_front: float, offset: float = 0.0) -> Point:
+    """Point on the hoodie torso at height `y` and azimuth `angle_from_front`
     (0 = front +Z, +pi/2 = left +X, -pi/2 = right -X, pi = back -Z)."""
-    w, fz, bz = sample_body_profile(y)
+    w, fz, bz = sample_profile(HOODIE_PROFILE, y)
     cz = 0.5 * (fz + bz)
     rz = 0.5 * (fz - bz)
     s = math.sin(angle_from_front)
     c = math.cos(angle_from_front)
-    return ((w + offset) * s, y, cz + (rz + offset) * c)
+    sq = 1.0 + 0.05 * (s * s * c * c)
+    return ((w * sq + offset) * s, y, cz + (rz * sq + offset) * c)
+
+
+def head_surface_point(dy: float, angle_from_front: float, offset: float = 0.0) -> Point:
+    """Point on the sculpted cat skull at relative height `dy` and azimuth `angle_from_front`."""
+    ox, oy, oz = HEAD_ORIGIN
+    w, fz, bz = sample_profile(HEAD_PROFILE, dy)
+    cz = 0.5 * (fz + bz)
+    rz = 0.5 * (fz - bz)
+    s = math.sin(angle_from_front)
+    c = math.cos(angle_from_front)
+    return (ox + (w + offset) * s, oy + dy, oz + cz + (rz + offset) * c)
+
+
+def catmull_rom(
+    points: Sequence[Point], subdivisions: int = 3, closed: bool = False
+) -> list[Vector]:
+    """Subdivides a 3D control polyline with smooth Catmull-Rom splines."""
+    pts = [Vector(p) for p in points]
+    n = len(pts)
+    if n < 2:
+        return pts
+    if closed:
+        out: list[Vector] = []
+        for i in range(n):
+            p0 = pts[(i - 1) % n]
+            p1 = pts[i]
+            p2 = pts[(i + 1) % n]
+            p3 = pts[(i + 2) % n]
+            for k in range(subdivisions):
+                t = k / subdivisions
+                t2 = t * t
+                t3 = t2 * t
+                pt = 0.5 * (
+                    (2.0 * p1)
+                    + (-p0 + p2) * t
+                    + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+                    + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+                )
+                out.append(pt)
+        return out
+    ext = [pts[0] + (pts[0] - pts[1])] + pts + [pts[-1] + (pts[-1] - pts[-2])]
+    out = []
+    for i in range(1, len(ext) - 2):
+        p0, p1, p2, p3 = ext[i - 1], ext[i], ext[i + 1], ext[i + 2]
+        steps = subdivisions if i < len(ext) - 3 else subdivisions + 1
+        for k in range(steps):
+            t = k / subdivisions
+            t2 = t * t
+            t3 = t2 * t
+            pt = 0.5 * (
+                (2.0 * p1)
+                + (-p0 + p2) * t
+                + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+                + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+            )
+            out.append(pt)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -463,545 +532,505 @@ def torso_surface_point(y: float, angle_from_front: float, offset: float = 0.0) 
 
 
 def build_body(body: Body) -> None:
-    body_and_head(body)
-    beak(body)
-    eyes_and_brows(body)
-    crest(body)
-    apron(body)
-    towel(body)
+    """Her fur, face, ears, shirt, arms, legs and tail; the apron and towel go on in main."""
+    head_and_neck(body)
+    face_details(body)
     for side, x in SIDES.items():
-        wing(body, side, x)
+        ear(body, side, x)
+    torso_and_hood(body)
+    for side, x in SIDES.items():
+        arm(body, side, x)
         leg(body, side, x)
     tail(body)
 
 
-def body_and_head(body: Body) -> None:
-    """Single seamless continuous loft from feathered undertail through proud crow breast,
-    sloping shoulders, graceful neck, rounded cheeks, broad temples, and smooth crown."""
-    segs = 16
-    rings = [
-        [torso_surface_point(y, 2 * math.pi * i / segs) for i in range(segs)]
-        for y, _, _, _ in BODY_HEAD_PROFILE
+def head_and_neck(body: Body) -> None:
+    """Slender ginger neck emerging from the folded hoodie collar, smooth sculpted cat head
+    with soft feline cheek curve, sleek flush tabby forehead & temple stripes, and playful crown
+    tuft."""
+    # 1. Smooth ginger neck blending cleanly from chest -> neck -> head
+    neck_skin = blend((0.0, "chest"), (1.08, "neck"), (1.145, "head"), soft=0.03)
+    neck_stations = [
+        (1.065, 0.052, 0.048, 0.028),
+        (1.098, 0.047, 0.045, 0.034),
+        (1.128, 0.045, 0.044, 0.038),
+        (1.158, 0.050, 0.048, 0.040),
     ]
+    n_segs = 8
+    neck_rings = [
+        [
+            (
+                rx * math.sin(2 * math.pi * i / n_segs),
+                y,
+                zc + rz * math.cos(2 * math.pi * i / n_segs),
+            )
+            for i in range(n_segs)
+        ]
+        for y, rx, rz, zc in neck_stations
+    ]
+    add_loft(body, neck_rings, "fur", neck_skin, cap_start=True, cap_end=True, smooth=True)
 
-    full_skin = blend(
-        (0.0, "hips"),
-        (BIPED.spine[1][1], "spine"),
-        (BIPED.spine[2][1], "chest"),
-        (1.10, "neck"),
-        (1.22, "head"),
-        soft=0.055,
-    )
+    # 2. Smooth 16-segment sculpted feline head (warm rounded oval with gentle cheek fullness)
+    h_segs = 16
+    head_rings: list[list[Point]] = []
+    for dy, _, _, _ in HEAD_PROFILE:
+        ring_pts = []
+        for i in range(h_segs):
+            ang = 2 * math.pi * i / h_segs
+            side_w = (abs(math.sin(ang)) ** 3) * math.exp(-(((dy - 0.078) / 0.036) ** 2))
+            ring_pts.append(head_surface_point(dy, ang, 0.0045 * side_w))
+        head_rings.append(ring_pts)
+
+    ox, oy, oz = HEAD_ORIGIN
     add_loft(
         body,
-        rings,
-        "feathers",
-        full_skin,
+        head_rings,
+        "fur",
+        "head",
         cap_start=True,
         cap_end=True,
-        pole_start=(0.0, 0.40, -0.02),
-        pole_end=(0.0, 1.468, 0.010),
+        pole_start=(ox, oy - 0.012, oz + 0.005),
+        pole_end=(ox, oy + 0.232, oz - 0.002),
         smooth=True,
     )
 
+    # 3. Sleek flush tabby forehead scalloped M-marking (hugging skull closely, Board 2!)
+    for ang_deg, dy_bot, dy_top, hw in (
+        (0.0, 0.168, 0.219, 0.010),
+        (19.0, 0.175, 0.216, 0.008),
+        (-19.0, 0.175, 0.216, 0.008),
+    ):
+        ang = math.radians(ang_deg)
+        pts = [
+            head_surface_point(
+                dy_bot + (dy_top - dy_bot) * t, ang, 0.0018 if 0 < t < 1 else -0.0015
+            )
+            for t in (0.0, 0.4, 0.78, 1.0)
+        ]
+        add_curved_tube(
+            body,
+            pts,
+            [(0.0020, hw * 0.55), (0.0024, hw), (0.0024, hw * 0.9), (0.0018, hw * 0.5)],
+            "fur-stripe",
+            "head",
+            sides=4,
+            up_hint=(0.0, 0.0, 1.0),
+        )
 
-def beak(body: Body) -> None:
-    """Sleek two-part sculpted corvid beak: proud arched Sign Gold upper mandible with crisp
-    tapered crow ridge & slight hook, and trim Lamp Amber lower mandible with warm quiet smile."""
-    upper_stations = [
-        (0.100, 1.358, 1.300, 0.048),
-        (0.138, 1.355, 1.298, 0.041),
-        (0.185, 1.347, 1.298, 0.029),
-        (0.236, 1.334, 1.299, 0.019),
-        (0.285, 1.315, 1.295, 0.010),
-        (0.315, 1.298, 1.290, 0.004),
+    # 4. Playful tiny crown hair-tuft lock (subtle, readable in front & 3/4)
+    add_curved_tube(
+        body,
+        [
+            head_surface_point(0.210, math.radians(6.0), -0.004),
+            (0.011, oy + 0.236, oz + 0.018),
+            (0.022, oy + 0.244, oz + 0.030),
+        ],
+        [(0.009, 0.008), (0.0065, 0.005), (0.002, 0.002)],
+        "fur-stripe",
+        "head",
+        sides=4,
+        pole_end_extend=0.003,
+    )
+
+    # 5. Subtle flush temple & 3 curved back-of-head tabby stripes (Board 2 side & back views!)
+    for x in SIDES.values():
+        pts = [
+            head_surface_point(
+                0.150 - 0.064 * t,
+                x * math.radians(104.0 - 8.0 * math.sin(t * math.pi)),
+                0.0014 if 0 < t < 1 else -0.002,
+            )
+            for t in (0.0, 0.35, 0.7, 1.0)
+        ]
+        add_curved_tube(
+            body,
+            pts,
+            [(0.0015, 0.0040), (0.0016, 0.0065), (0.0016, 0.0060), (0.0013, 0.0035)],
+            "fur-stripe",
+            "head",
+            sides=3,
+            up_hint=(x, 0.0, 0.0),
+        )
+    for back_deg, dy0, dy1 in (
+        (180.0, 0.205, 0.130),
+        (156.0, 0.194, 0.122),
+        (-156.0, 0.194, 0.122),
+    ):
+        b_pts = [
+            head_surface_point(
+                dy0 + (dy1 - dy0) * t,
+                math.radians(back_deg + (4.0 if back_deg > 0 else -4.0) * math.sin(t * math.pi)),
+                0.0013 if 0 < t < 1 else -0.002,
+            )
+            for t in (0.0, 0.38, 0.74, 1.0)
+        ]
+        add_curved_tube(
+            body,
+            b_pts,
+            [(0.0014, 0.0040), (0.0015, 0.0062), (0.0015, 0.0058), (0.0012, 0.0032)],
+            "fur-stripe",
+            "head",
+            sides=3,
+            up_hint=(0.0, 0.0, -1.0),
+        )
+
+
+def face_details(body: Body) -> None:
+    """Warm, friendly, subtly mischievous teenage cat expression: single seamless cream muzzle
+    loft with soft feline cheek-pads, cute terracotta nose, warm small smile, sleek whiskers,
+    expressive seated eyes with subtle upper lids, warm catchlights, and snugly hugged brows."""
+    ox, oy, oz = HEAD_ORIGIN
+
+    # 1. Single seamless sculpted cream feline muzzle (subtle twin whisker-pad contour, zero seams!)
+    m_stations = [
+        # (dz_from_origin, y_center, half_w, half_h, pad_indent)
+        (0.064, 0.056, 0.062, 0.044, 0.000),  # blends inside cheeks
+        (0.095, 0.055, 0.063, 0.043, 0.002),  # main soft muzzle curve
+        (0.122, 0.053, 0.054, 0.036, 0.005),  # twin whisker-pad fullness
+        (0.139, 0.052, 0.036, 0.025, 0.004),  # rounded snout front
     ]
-    u_rings: list[list[Point]] = []
-    for z, yt, yb, hw in upper_stations:
+    m_segs = 10
+    m_rings: list[list[Point]] = []
+    for dz, yc, hw, hh, indent in m_stations:
+        ring_pts = []
+        for i in range(m_segs):
+            ang = 2 * math.pi * i / m_segs  # 0 = top (+Y), pi/2 = left (+X)
+            s = math.sin(ang)
+            c = math.cos(ang)
+            # Subtle twin feline whisker-pad fullness at lower cheeks, gentle center philtrum dip
+            pad_z = indent * (s * s) * (0.4 + 0.6 * max(0.0, -c))
+            # Slightly flatter chin taper at bottom
+            y_scale = 0.88 if c < 0 else 1.0
+            ring_pts.append((ox + hw * s, oy + yc + hh * y_scale * c, oz + dz + pad_z))
+        m_rings.append(ring_pts)
+
+    add_loft(
+        body,
+        m_rings,
+        "muzzle",
+        "head",
+        cap_start=True,
+        cap_end=True,
+        pole_end=(ox, oy + 0.053, oz + 0.146),
+        smooth=True,
+    )
+
+    # 2. Cute sculpted rounded-triangular feline nose
+    nose_stations = [
+        (oz + 0.124, oy + 0.082, oy + 0.065, 0.020),
+        (oz + 0.142, oy + 0.081, oy + 0.064, 0.019),
+        (oz + 0.149, oy + 0.078, oy + 0.066, 0.012),
+    ]
+    n_rings = []
+    for z, yt, yb, hw in nose_stations:
         ym = 0.5 * (yt + yb)
-        hh = 0.5 * (yt - yb)
-        u_rings.append([
-            (0.0, yt, z),
-            (hw * 0.58, yt - hh * 0.24, z),
-            (hw, ym - hh * 0.12, z),
-            (hw * 0.72, yb, z),
-            (0.0, yb - hh * 0.04, z),
-            (-hw * 0.72, yb, z),
-            (-hw, ym - hh * 0.12, z),
-            (-hw * 0.58, yt - hh * 0.24, z),
-        ])
-
+        n_rings.append(
+            [
+                (0.0, yt, z),
+                (hw, ym + 0.004, z),
+                (hw * 0.42, yb + 0.002, z),
+                (0.0, yb, z),
+                (-hw * 0.42, yb + 0.002, z),
+                (-hw, ym + 0.004, z),
+            ]
+        )
     add_loft(
         body,
-        u_rings,
-        "beak",
+        n_rings,
+        "nose",
         "head",
         cap_start=True,
         cap_end=True,
-        pole_end=(0.0, 1.288, 0.326),
+        pole_end=(0.0, oy + 0.073, oz + 0.153),
         smooth=True,
     )
 
-    add_ellipsoid(
-        body,
-        (0.0, 1.354, 0.140),
-        (0.024, 0.0085, 0.022),
-        "feathers",
-        "head",
-        u_segs=8,
-        v_segs=4,
-        rot_xyz=(14.0, 0.0, 0.0),
-    )
-
-    seam_pts = [
-        (-0.043, 1.300, 0.126),
-        (-0.025, 1.298, 0.205),
-        (0.0, 1.293, 0.296),
-        (0.025, 1.298, 0.205),
-        (0.043, 1.300, 0.126),
+    # 3. Warm friendly slightly mischievous cat smile (Board 2!)
+    smile_pts = [
+        (-0.028, oy + 0.042, oz + 0.137),
+        (-0.014, oy + 0.034, oz + 0.143),
+        (0.000, oy + 0.032, oz + 0.144),
+        (0.015, oy + 0.034, oz + 0.143),
+        (0.031, oy + 0.044, oz + 0.136),
     ]
     add_curved_tube(
         body,
-        seam_pts,
-        [0.0038, 0.0031, 0.0019, 0.0031, 0.0038],
-        "pupils",
+        smile_pts,
+        [0.0020, 0.0028, 0.0030, 0.0028, 0.0018],
+        "mouth",
         "head",
-        sides=4,
+        sides=3,
     )
-
-    lower_stations = [
-        (0.100, 1.298, 1.270, 0.035),
-        (0.138, 1.296, 1.272, 0.030),
-        (0.185, 1.296, 1.276, 0.022),
-        (0.234, 1.296, 1.281, 0.013),
-        (0.278, 1.292, 1.285, 0.0065),
-        (0.300, 1.289, 1.286, 0.0028),
-    ]
-    l_rings: list[list[Point]] = []
-    for z, yt, yb, hw in lower_stations:
-        ym = 0.5 * (yt + yb)
-        hh = 0.5 * (yt - yb)
-        l_rings.append([
-            (0.0, yt, z),
-            (hw * 0.80, yt - hh * 0.14, z),
-            (hw * 0.86, ym, z),
-            (0.0, yb, z),
-            (-hw * 0.86, ym, z),
-            (-hw * 0.80, yt - hh * 0.14, z),
-        ])
-
-    add_loft(
+    # Subtle philtrum line from nose to smile
+    add_curved_tube(
         body,
-        l_rings,
-        "beak-lower",
+        [
+            (0.0, oy + 0.065, oz + 0.144),
+            (0.0, oy + 0.048, oz + 0.146),
+            (0.0, oy + 0.034, oz + 0.144),
+        ],
+        [0.0016, 0.0018, 0.0016],
+        "mouth",
         "head",
-        cap_start=True,
-        cap_end=True,
-        pole_end=(0.0, 1.287, 0.308),
-        smooth=True,
+        sides=3,
     )
 
-
-def eyes_and_brows(body: Body) -> None:
-    """Warm, dry, quietly kind knowing half-lidded eyes with bright readable off-white sclera,
-    softly arched friendly brows (pub.svg), clean round pupils, and warm catchlights."""
+    # 4. Sleek delicate cat whiskers (2 per cheek, crisp 3-sided filaments, Board 2!)
     for x in SIDES.values():
-        ex, ey, ez = x * 0.058, 1.358, 0.107
-        yaw = x * 24.0
+        for dy0, dy1, dze, rx in ((0.058, 0.065, -0.015, 0.092), (0.045, 0.041, -0.012, 0.088)):
+            p0 = (x * 0.040, oy + dy0, oz + 0.124)
+            p1 = (x * (0.040 + rx * 0.52), oy + (dy0 + dy1) * 0.5 + 0.003, oz + 0.124 + dze * 0.45)
+            p2 = (x * (0.040 + rx), oy + dy1, oz + 0.124 + dze)
+            add_curved_tube(
+                body,
+                [p0, p1, p2],
+                [0.0021, 0.0015, 0.0007],
+                "mouth",
+                "head",
+                sides=3,
+                up_hint=(0.0, 1.0, 0.0),
+            )
+
+    # 5. Warm expressive eyes seated cleanly in the skull (no side-profile bulge!), richer pupils,
+    #    warm catchlights, friendly relaxed upper lash arc, and skull-hugging friendly brows!
+    for x in SIDES.values():
+        ex, ey, ez = x * 0.047, oy + 0.114, oz + 0.087
+        yaw = x * 19.0
         rad_y = math.radians(yaw)
         tx_vec = Vector((math.cos(rad_y), 0.0, -math.sin(rad_y)))
         up_vec = Vector((0.0, 1.0, 0.0))
         fwd_vec = Vector((math.sin(rad_y), 0.0, math.cos(rad_y)))
         eye_c = Vector((ex, ey, ez))
 
+        # Sclera (clean almond-oval seated nicely in skull contour)
         add_ellipsoid(
             body,
             (ex, ey, ez),
-            (0.0275, 0.028, 0.017),
+            (0.0245, 0.0275, 0.015),
             "eyes",
             "head",
-            u_segs=12,
-            v_segs=6,
-            rot_xyz=(-2.0, yaw, 0.0),
+            u_segs=10,
+            v_segs=5,
+            rot_xyz=(-4.0, yaw, 0.0),
         )
 
-        p_center = eye_c + tx_vec * (-x * 0.0028) + up_vec * (-0.001) + fwd_vec * 0.0145
+        # Warm lively pupil (slightly larger & softer — confident friendly look, never startled!)
+        p_center = eye_c + tx_vec * (-x * 0.0015) + up_vec * (-0.0005) + fwd_vec * 0.0128
         add_ellipsoid(
             body,
             tuple(p_center),
-            (0.0124, 0.0132, 0.0052),
+            (0.0150, 0.0168, 0.0050),
             "pupils",
             "head",
-            u_segs=10,
+            u_segs=8,
             v_segs=4,
-            rot_xyz=(-2.0, yaw, 0.0),
+            rot_xyz=(-4.0, yaw, 0.0),
         )
 
-        c_center = p_center + tx_vec * (-0.0044) + up_vec * 0.0044 + fwd_vec * 0.0038
+        # Warm upper-left catchlight
+        c_center = p_center + tx_vec * (-0.0052) + up_vec * 0.0056 + fwd_vec * 0.0036
         add_ellipsoid(
             body,
             tuple(c_center),
-            (0.0036, 0.0036, 0.0024),
+            (0.0042, 0.0044, 0.0022),
             "eye-shine",
             "head",
             u_segs=6,
-            v_segs=4,
-            rot_xyz=(-2.0, yaw, 0.0),
+            v_segs=3,
+            rot_xyz=(-4.0, yaw, 0.0),
         )
 
+        # Soft upper eyelid hooding top ~16% of eye (relaxed warm friendly smile-eye!)
         lid_outer: list[list[Point]] = []
         lid_inner: list[list[Point]] = []
         u_vals = (-1.0, -0.5, 0.0, 0.5, 1.0)
         for row_t in (0.0, 0.5, 1.0):
             ro, ri = [], []
             for u in u_vals:
-                inward = -u * x
-                edge_y = 0.0142 + 0.0028 * inward - 0.0058 * (u * u)
-                top_y = 0.0285 - 0.0070 * (u * u)
+                edge_y = 0.0205 - 0.0100 * (u * u)
+                top_y = 0.0285 - 0.0075 * (u * u)
                 ly = edge_y + (top_y - edge_y) * row_t
-                lx = u * 0.029 * (1.0 - 0.14 * row_t)
-                dome_r2 = (lx / 0.0305) ** 2 + (ly / 0.0305) ** 2
-                lz_surf = 0.0185 * math.sqrt(max(0.06, 1.0 - min(0.94, dome_r2)))
-                ro.append(tuple(eye_c + tx_vec * lx + up_vec * ly + fwd_vec * (lz_surf + 0.004)))
-                ri.append(tuple(eye_c + tx_vec * lx + up_vec * ly + fwd_vec * (lz_surf - 0.002)))
+                lx = u * 0.026 * (1.0 - 0.12 * row_t)
+                dome_r2 = (lx / 0.028) ** 2 + (ly / 0.030) ** 2
+                lz_surf = 0.0160 * math.sqrt(max(0.06, 1.0 - min(0.94, dome_r2)))
+                ro.append(tuple(eye_c + tx_vec * lx + up_vec * ly + fwd_vec * (lz_surf + 0.0032)))
+                ri.append(tuple(eye_c + tx_vec * lx + up_vec * ly + fwd_vec * (lz_surf - 0.0025)))
             lid_outer.append(ro)
             lid_inner.append(ri)
         add_solid_sheet(body, lid_outer, lid_inner, "eyelids", "head", smooth=True)
 
+        # Skull-hugging friendly warm eyebrows (projected directly onto head surface -> zero floating!)
         brow_pts = []
         brow_rads = []
         for u in (-1.0, -0.35, 0.35, 1.0):
-            inward = -u * x
-            by = 0.0325 + 0.0018 * inward - 0.0082 * (u * u)
-            bx = u * 0.029
-            bz = 0.0165 * math.sqrt(max(0.15, 1.0 - 0.55 * u * u)) + 0.003
-            brow_pts.append(tuple(eye_c + tx_vec * bx + up_vec * by + fwd_vec * bz))
-            brow_rads.append((0.0036 * (1.0 - 0.3 * u * u), 0.0042 * (1.0 - 0.3 * u * u)))
-        add_curved_tube(body, brow_pts, brow_rads, "eyelids", "head", sides=4)
+            # Sample directly on head_surface_point above each eye!
+            ang_deg = x * (25.5 + 14.5 * u * x)
+            dy_brow = 0.1515 - 0.0065 * (u * u) + 0.0015 * (-u * x)
+            brow_pts.append(head_surface_point(dy_brow, math.radians(ang_deg), 0.0028))
+            brow_rads.append((0.0026 * (1.0 - 0.25 * u * u), 0.0040 * (1.0 - 0.25 * u * u)))
+        add_curved_tube(body, brow_pts, brow_rads, "brows", "head", sides=4)
 
 
-def crest(body: Body) -> None:
-    """Jaunty windswept twin crow crest plumes sweeping harmoniously back-and-slightly-left
-    (like pub.svg's staggered pair) with clear separation in front, 3/4, side, and back views."""
-    # Taller front-left plume sweeping smoothly up & back to 1.55 m
-    add_feather_blade(
-        body,
-        [
-            (0.004, 1.430, 0.022),
-            (0.014, 1.475, 0.004),
-            (0.024, 1.518, -0.024),
-            (0.034, 1.545, -0.062),
-        ],
-        widths=[0.017, 0.019, 0.013, 0.004],
-        thicknesses=[0.007, 0.007, 0.005, 0.002],
-        normal_dir=(0.75, 0.25, 0.60),
-        part="feathers",
-        skin="ear_l",
-        sides=6,
-        smooth=True,
-    )
-    # Distinct companion plume fanned slightly right & sweeping harmonically back so BOTH
-    # crest feathers read unmistakably from dead-front AND 3/4/side!
-    add_feather_blade(
-        body,
-        [
-            (-0.015, 1.428, 0.008),
-            (-0.020, 1.468, -0.014),
-            (-0.022, 1.506, -0.044),
-            (-0.020, 1.530, -0.078),
-        ],
-        widths=[0.016, 0.017, 0.011, 0.004],
-        thicknesses=[0.0065, 0.0065, 0.0045, 0.002],
-        normal_dir=(-0.65, 0.25, 0.70),
-        part="feathers",
-        skin="ear_r",
-        sides=6,
-        smooth=True,
-    )
-    # Small dusk-blue nape tuft tucked behind the twin crest for extra silhouette depth
-    add_feather_blade(
-        body,
-        [
-            (0.002, 1.424, -0.016),
-            (0.008, 1.454, -0.048),
-            (0.016, 1.478, -0.084),
-        ],
-        widths=[0.014, 0.014, 0.004],
-        thicknesses=[0.005, 0.005, 0.002],
-        normal_dir=(0.70, 0.20, 0.65),
-        part="flight-feathers",
-        skin="ear_r",
-        sides=4,
-        smooth=True,
-    )
+def ear(body: Body, side: str, x: int) -> None:
+    """Tall pointed sculpted cat ear reaching 1.50 m with gracefully curved outer edge,
+    cupped hollow inner ear in muted rose, and smooth skull attachment."""
+    ear_bone = f"ear_{side}"
+    ear_skin = blend((0.0, "head"), (1.335, ear_bone), soft=0.02)
 
-
-def apron(body: Body) -> None:
-    """Tailored 3D cloth bib apron with soft draped folds, rounded bottom corners, crisp contrast
-    hem/top trim bands, snug woven neck straps + brass clasps, wrap-around waistband sash,
-    naturally draped asymmetric back bow, and a detailed divided front pocket with bar-key."""
-    # 1. Apron skirt (y = 0.475..0.785)
-    skirt_ys = [0.475, 0.502, 0.570, 0.648, 0.720, 0.785]
-    n_u = 12
-    outer_skirt: list[list[Point]] = []
-    inner_skirt: list[list[Point]] = []
-    for y in skirt_ys:
-        t_down = 1.0 - (y - 0.475) / (0.785 - 0.475)
-        max_ang = math.radians(94.0 + 11.0 * t_down)
-        base_lift = 0.014 + 0.024 * (t_down ** 1.35)
-        thick = 0.007
-        row_o, row_i = [], []
-        for iu in range(n_u):
-            u = -1.0 + 2.0 * iu / (n_u - 1)
-            ang = u * max_ang
-            corner_lift_y = 0.014 * (t_down ** 2.0) * (u ** 4)
-            pleat = 0.0055 * (t_down ** 1.3) * math.cos(u * math.pi * 3.0)
-            row_o.append(torso_surface_point(y + corner_lift_y, ang, base_lift + pleat))
-            row_i.append(torso_surface_point(y + corner_lift_y, ang, base_lift + pleat - thick))
-        outer_skirt.append(row_o)
-        inner_skirt.append(row_i)
-
-    add_solid_sheet(
-        body,
-        outer_skirt,
-        inner_skirt,
-        "apron",
-        TORSO_SKIN,
-        smooth=True,
-        row_parts={0: "apron-straps"},
-    )
-
-    # 2. Apron bib (y = 0.782..1.042)
-    bib_ys = [0.782, 0.875, 0.968, 1.022, 1.042]
-    n_bu = 8
-    outer_bib: list[list[Point]] = []
-    inner_bib: list[list[Point]] = []
-    for y in bib_ys:
-        t_up = (y - 0.782) / (1.042 - 0.782)
-        max_ang = math.radians(56.0 - 24.0 * (t_up ** 0.9))
-        lift = 0.0145
-        row_o, row_i = [], []
-        for iu in range(n_bu):
-            u = -1.0 + 2.0 * iu / (n_bu - 1)
-            ang = u * max_ang
-            row_o.append(torso_surface_point(y, ang, lift))
-            row_i.append(torso_surface_point(y, ang, lift - 0.007))
-        outer_bib.append(row_o)
-        inner_bib.append(row_i)
-
-    add_solid_sheet(
-        body,
-        outer_bib,
-        inner_bib,
-        "apron",
-        TORSO_SKIN,
-        smooth=True,
-        row_parts={3: "apron-straps"},
-    )
-
-    # 3. Full 360-degree wrap-around waistband sash
-    n_wb = 14
-    wb_o, wb_i = [], []
-    for y in (0.766, 0.785, 0.804):
-        bulge = 0.0025 if y == 0.785 else 0.0
-        row_o, row_i = [], []
-        for iu in range(n_wb):
-            ang = 2 * math.pi * iu / n_wb
-            row_o.append(torso_surface_point(y, ang, 0.020 + bulge))
-            row_i.append(torso_surface_point(y, ang, 0.010))
-        wb_o.append(row_o)
-        wb_i.append(row_i)
-    add_solid_sheet(body, wb_o, wb_i, "apron-straps", TORSO_SKIN, smooth=True, close_u=True)
-
-    # 4. Sculpted apron back bow + soft gravity-draped, subtly asymmetric ribbon tails
-    bx, by, bz = torso_surface_point(0.785, math.pi, 0.022)
-    add_ellipsoid(
-        body, (bx, by, bz - 0.006), (0.019, 0.016, 0.014), "apron-straps", TORSO_SKIN, u_segs=6, v_segs=4
-    )
-    for x in SIDES.values():
-        loop_spine = [
-            (bx + x * 0.011, by, bz - 0.004),
-            (bx + x * 0.048, by + 0.020, bz - 0.017),
-            (bx + x * 0.072, by + 0.005, bz - 0.014),
-            (bx + x * 0.055, by - 0.016, bz - 0.013),
-            (bx + x * 0.013, by - 0.005, bz - 0.004),
-        ]
-        add_curved_tube(
-            body,
-            loop_spine,
-            [(0.010, 0.007), (0.015, 0.009), (0.017, 0.009), (0.014, 0.008), (0.010, 0.007)],
-            "apron-straps",
-            TORSO_SKIN,
-            sides=5,
-            up_hint=(0.0, 0.0, -1.0),
-        )
-        extra_len = 0.016 if x > 0 else 0.0
-        tail_spine = [
-            (bx + x * 0.011, by - 0.008, bz - 0.008),
-            (bx + x * 0.025, by - 0.055, bz - 0.023),
-            (bx + x * 0.031, by - 0.112 - extra_len * 0.5, bz - 0.032),
-            (bx + x * 0.038, by - 0.155 - extra_len, bz - 0.030),
-        ]
-        add_feather_blade(
-            body,
-            tail_spine,
-            widths=[0.010, 0.015, 0.018, 0.014],
-            thicknesses=[0.004, 0.004, 0.0035, 0.003],
-            normal_dir=(x * 0.12, 0.0, -1.0),
-            part="apron-straps",
-            skin=TORSO_SKIN,
-            sides=4,
-            smooth=True,
-        )
-
-    # 5. Tailored woven canvas neck strap hugging snugly along shoulders & behind nape
-    strap_skin = blend((0.0, "chest"), (1.10, "neck"), soft=0.04)
-    left_samples = [
-        (1.032, math.radians(29.5), 0.0145),
-        (1.078, math.radians(33.0), 0.007),
-        (1.116, math.radians(46.0), 0.005),
-        (1.148, math.radians(78.0), 0.005),
-        (1.164, math.radians(126.0), 0.005),
-        (1.168, math.radians(160.0), 0.005),
+    ear_stations = [
+        (1.310, 0.069, 0.032, 0.048, 0.034, 0.006),
+        (1.352, 0.077, 0.031, 0.044, 0.030, 0.008),
+        (1.400, 0.085, 0.030, 0.033, 0.023, 0.007),
+        (1.448, 0.091, 0.029, 0.020, 0.015, 0.004),
+        (1.484, 0.095, 0.028, 0.008, 0.007, 0.001),
     ]
-    strap_path = [torso_surface_point(y, ang, off) for y, ang, off in left_samples]
-    strap_path.append(torso_surface_point(1.168, math.pi, 0.005))
-    strap_path.extend(torso_surface_point(y, -ang, off) for y, ang, off in reversed(left_samples))
+    # A panther's: short and round, the cat's ear squashed towards the skull and widened.
+    ear_stations = [(1.31 + (y - 1.31) * EAR_SQUASH, cx, cz, hw * 1.32, dz, cup) for y, cx, cz, hw, dz, cup in ear_stations]
+    outer_rings: list[list[Point]] = []
+    yaw = math.radians(-14.0)
+    cy_a, sy_a = math.cos(yaw), math.sin(yaw)
+    for y, cx, cz, hw, dz, cup in ear_stations:
+        pts_local = [
+            (0.0, dz - cup),
+            (hw * 0.72, dz * 0.65),
+            (hw, 0.0),
+            (hw * 0.68, -dz * 0.85),
+            (0.0, -dz),
+            (-hw * 0.68, -dz * 0.85),
+            (-hw, 0.0),
+            (-hw * 0.72, dz * 0.65),
+        ]
+        ring_pts = []
+        for lx, lz in pts_local:
+            rx = lx * cy_a + lz * sy_a
+            rz = -lx * sy_a + lz * cy_a
+            ring_pts.append((x * (cx + rx), y, cz + rz))
+        outer_rings.append(ring_pts)
+
+    add_loft(
+        body,
+        outer_rings,
+        "fur",
+        ear_skin,
+        cap_start=True,
+        cap_end=True,
+        pole_end=(x * 0.097, 1.31 + 0.19 * EAR_SQUASH, 0.028),
+        smooth=True,
+    )
+
+    inner_stations = [
+        (1.335, 0.074, 0.049, 0.025, 0.009),
+        (1.376, 0.080, 0.047, 0.024, 0.009),
+        (1.420, 0.087, 0.041, 0.016, 0.007),
+        (1.458, 0.092, 0.035, 0.007, 0.004),
+    ]
+    inner_stations = [(1.31 + (y - 1.31) * EAR_SQUASH, cx, cz, hw * 1.32, dz) for y, cx, cz, hw, dz in inner_stations]
+    inner_rings: list[list[Point]] = []
+    for y, cx, cz, hw, dz in inner_stations:
+        pts_local = [
+            (0.0, dz),
+            (hw * 0.85, dz * 0.35),
+            (hw, -dz * 0.4),
+            (0.0, -dz * 0.8),
+            (-hw, -dz * 0.4),
+            (-hw * 0.85, dz * 0.35),
+        ]
+        ring_pts = []
+        for lx, lz in pts_local:
+            rx = lx * cy_a + lz * sy_a
+            rz = -lx * sy_a + lz * cy_a
+            ring_pts.append((x * (cx + rx), y, cz + rz))
+        inner_rings.append(ring_pts)
+
+    add_loft(
+        body,
+        inner_rings,
+        "inner-ear",
+        ear_skin,
+        cap_start=True,
+        cap_end=True,
+        pole_end=(x * 0.095, 1.31 + 0.163 * EAR_SQUASH, 0.032),
+        smooth=True,
+    )
+
+
+def torso_and_hood(body: Body) -> None:
+    """Her shirt: the fitted torso with its hem, a rolled collar round the neck, and a brass
+    bar-key pin on her right chest."""
+    # 1. Main hoodie torso loft (14-seg smooth profile; rows 0..1 are ribbed waistband)
+    segs = 14
+    rings = [
+        [hoodie_surface_point(y, 2 * math.pi * i / segs) for i in range(segs)]
+        for y, _, _, _ in HOODIE_PROFILE
+    ]
+    add_loft(
+        body,
+        rings,
+        "hoodie",
+        TORSO_SKIN,
+        cap_start=True,
+        cap_end=True,
+        pole_start=(0.0, 0.598, 0.0),
+        pole_end=(0.0, 1.112, 0.028),
+        smooth=True,
+        row_parts={-1: "hoodie-band", 0: "hoodie-band", 1: "hoodie-band"},
+    )
+
+    # 3. Plush rolled hoodie collar wrapping snugly around the neck (hood DOWN, Board 2)
+    collar_skin = blend((0.0, "chest"), (1.105, "neck"), soft=0.03)
+    c_segs = 10
+    collar_pts: list[Point] = []
+    collar_rads: list[tuple[float, float]] = []
+    for i in range(c_segs + 1):
+        ang = 2 * math.pi * (i % c_segs) / c_segs
+        c_val = math.cos(ang)
+        s_val = math.sin(ang)
+        y = 1.100 - 0.022 * c_val + 0.012 * (1.0 - c_val) * 0.5
+        rx = 0.088 + 0.012 * (1.0 - abs(c_val))
+        rz = 0.072 + 0.018 * (1.0 - c_val) * 0.5
+        zc = 0.024 - 0.012 * (1.0 - c_val) * 0.5
+        collar_pts.append((rx * s_val, y, zc + rz * c_val))
+        r_v = 0.020 + 0.010 * (1.0 - c_val) * 0.5
+        collar_rads.append((r_v, r_v * 0.85))
     add_curved_tube(
         body,
-        strap_path,
-        [(0.0040, 0.0110)] * len(strap_path),
-        "apron-straps",
-        strap_skin,
+        collar_pts,
+        collar_rads,
+        "hoodie",
+        collar_skin,
         sides=5,
+        cap_start=False,
+        cap_end=False,
         up_hint=(0.0, 1.0, 0.0),
     )
-
-    # Brass clasp studs anchoring straps to bib corners
-    for x in SIDES.values():
-        stud_p = torso_surface_point(1.032, x * math.radians(29.0), 0.018)
-        add_ellipsoid(
-            body,
-            stud_p,
-            (0.009, 0.009, 0.005),
-            "brass",
-            "chest",
-            u_segs=8,
-            v_segs=4,
-            rot_xyz=(0.0, x * 28.0, 0.0),
-        )
-
-    # 6. Front apron utility pocket with warm oak-tan stitched top piping & center divider
-    pok_ys = [0.562, 0.618, 0.672, 0.684]
-    n_pu = 6
-    pok_o, pok_i = [], []
-    for iy, y in enumerate(pok_ys):
-        t_down = 1.0 - (y - 0.475) / (0.785 - 0.475)
-        max_ang = math.radians(33.0)
-        base_lift = 0.022 + 0.024 * (t_down ** 1.35) + (0.0022 if iy >= 2 else 0.0)
-        row_o, row_i = [], []
-        for iu in range(n_pu):
-            u = -1.0 + 2.0 * iu / (n_pu - 1)
-            ang = u * max_ang
-            pouch = 0.0045 * (1.0 - u * u) - 0.0022 * math.exp(-((u * 4.5) ** 2))
-            row_o.append(torso_surface_point(y, ang, base_lift + pouch))
-            row_i.append(torso_surface_point(y, ang, base_lift - 0.007))
-        pok_o.append(row_o)
-        pok_i.append(row_i)
-    add_solid_sheet(
+    add_ellipsoid(
         body,
-        pok_o,
-        pok_i,
-        "apron-straps",
-        TORSO_SKIN,
-        smooth=True,
-        row_parts={2: "apron-piping"},  # warm stitched leather-tan top pocket piping!
+        (0.0, 1.102, 0.026),
+        (0.076, 0.020, 0.064),
+        "hood-inner",
+        collar_skin,
+        u_segs=8,
+        v_segs=3,
     )
 
-    div_pts = [
-        torso_surface_point(y, 0.0, 0.024 + 0.024 * ((1.0 - (y - 0.475) / 0.31) ** 1.35))
-        for y in (0.568, 0.620, 0.672)
-    ]
-    add_curved_tube(body, div_pts, [0.0020, 0.0020, 0.0020], "apron-piping", TORSO_SKIN, sides=4)
-
-    # Charming classic brass pub bottle-opener ring peeking out of her left pocket corner!
-    ring_ang = math.radians(17.5)
-    ring_c = Vector(torso_surface_point(0.695, ring_ang, 0.028))
-    ring_pts = []
-    for i in range(7):
-        a = 2 * math.pi * i / 6
-        rx = 0.011 * math.cos(a)
-        ry = 0.015 * math.sin(a)
-        ring_pts.append((ring_c.x + rx * 0.92 - ry * 0.18, ring_c.y + ry * 0.95, ring_c.z - rx * 0.30))
-    add_curved_tube(body, ring_pts, [0.0028] * len(ring_pts), "brass", TORSO_SKIN, sides=4)
-
-
-def towel(body: Body) -> None:
-    """Softly folded double-layer white bar towel draped smoothly over her right apron waistband,
-    with soft rounded fold crest, gentle cloth waves, and two razor-sharp woven pub-red stripes."""
-    towel_rows = [
-        (0.774, 0.017, 0.72, 0.000),
-        (0.804, 0.027, 0.79, 0.002),
-        (0.785, 0.041, 0.89, 0.004),
-        (0.710, 0.045, 0.97, 0.007),
-        (0.642, 0.047, 1.01, 0.008),  # stripe 1 top (row 4)
-        (0.624, 0.048, 1.02, 0.008),
-        (0.606, 0.048, 1.03, 0.009),  # stripe 2 top (row 6)
-        (0.588, 0.049, 1.03, 0.009),
-        (0.556, 0.050, 1.04, 0.010),
-    ]
-    n_u = 6
-    center_ang = math.radians(-56.0)
-    half_span = math.radians(17.0)
-    thick = 0.010
-
-    outer_grid, inner_grid = [], []
-    for iy, (y, lift, ws, wv) in enumerate(towel_rows):
-        ro, ri = [], []
-        for iu in range(n_u):
-            u = -1.0 + 2.0 * iu / (n_u - 1)
-            ang = center_ang + u * half_span * ws
-            ripple = wv * math.cos(u * math.pi * 1.5)
-            hem_wave = 0.005 * math.sin(u * math.pi * 1.3) if iy == len(towel_rows) - 1 else 0.0
-            edge_t = thick * (0.65 + 0.35 * math.cos(u * math.pi * 0.5))
-            ro.append(torso_surface_point(y + hem_wave, ang, lift + ripple))
-            ri.append(torso_surface_point(y + hem_wave, ang, lift + ripple - edge_t))
-        outer_grid.append(ro)
-        inner_grid.append(ri)
-
-    add_solid_sheet(
+    # 6. Crisp round Sign-Gold vinyl-record pin badge on his right chest (-X, Board 2!)
+    badge_ang = math.radians(-29.0)
+    badge_p = hoodie_surface_point(0.985, badge_ang, 0.007)
+    add_ellipsoid(
         body,
-        outer_grid,
-        inner_grid,
-        "towel",
-        TORSO_SKIN,
-        smooth=True,
-        row_parts={4: "towel-stripe", 6: "towel-stripe"},
+        badge_p,
+        (0.020, 0.020, 0.0050),
+        "badge",
+        "chest",
+        u_segs=12,
+        v_segs=4,
+        rot_xyz=(-4.0, -29.0, 0.0),
     )
 
-    back_rows = [
-        (0.600, 0.036, 0.96, 0.005),
-        (0.562, 0.038, 1.00, 0.006),
-        (0.530, 0.040, 1.02, 0.007),
-    ]
-    bo, bi = [], []
-    for y, lift, ws, wv in back_rows:
-        ro, ri = [], []
-        for iu in range(5):
-            u = -1.0 + 2.0 * iu / 4
-            ang = center_ang - math.radians(3.0) + u * half_span * ws
-            ripple = wv * math.sin(u * math.pi)
-            ro.append(torso_surface_point(y, ang, lift + ripple))
-            ri.append(torso_surface_point(y, ang, lift + ripple - 0.007))
-        bo.append(ro)
-        bi.append(ri)
-    add_solid_sheet(body, bo, bi, "towel", TORSO_SKIN, smooth=True)
 
-
-def wing(body: Body, side: str, x: int) -> None:
-    """Full, shapely, smoothly arched crow wing: plump feathered shoulder mantle seamlessly
-    flowing down a rounded bird-wing curve (no elbow kink or skinny gap!), tapered overlapping
-    covert feathers, alula thumb-feather, and sleek rounded-tip dusk-blue primary flight feathers."""
+def arm(body: Body, side: str, x: int) -> None:
+    """Smoothly sloped hoodie sleeve curving down to a plush ribbed cuff and sculpted cat paw
+    hanging past the hoodie hem."""
     shoulder, elbow, wrist, tip = (Vector(mirror(p, x)) for p in BIPED.arm)
     u_bone = f"upper_arm_{side}"
     f_bone = f"forearm_{side}"
@@ -1009,304 +1038,410 @@ def wing(body: Body, side: str, x: int) -> None:
 
     arm_skin = blend(
         (0.0, h_bone),
-        (wrist.y - 0.03, f_bone),
+        (wrist.y - 0.02, f_bone),
         (elbow.y, u_bone),
-        (shoulder.y + 0.02, "chest"),
+        (shoulder.y + 0.015, "chest"),
         soft=0.055,
     )
 
-    # 1. Smoothly curved 7-station airfoil wing blade (plump shoulder-patagium, soft elbow curve)
-    s_top = shoulder + Vector((-0.042 * x, 0.052, 0.0))
-    s_mid = shoulder.lerp(elbow, 0.42) + Vector((0.004 * x, 0.0, -0.004))
-    e_hi = shoulder.lerp(elbow, 0.80) + Vector((0.009 * x, 0.0, -0.008))
-    e_lo = elbow.lerp(wrist, 0.22) + Vector((0.010 * x, 0.0, -0.005))
-    f_mid = elbow.lerp(wrist, 0.60) + Vector((0.007 * x, 0.0, 0.004))
-    w_pt = wrist + Vector((0.0, -0.015, 0.0))
+    s_root = shoulder + Vector((-0.040 * x, 0.004, -0.004))
+    s_cap = shoulder + Vector((0.004 * x, 0.002, 0.0))
+    u_mid = shoulder.lerp(elbow, 0.48) + Vector((0.005 * x, 0.0, -0.003))
+    e_hi = shoulder.lerp(elbow, 0.88) + Vector((0.004 * x, 0.0, -0.002))
+    f_mid = elbow.lerp(wrist, 0.46) + Vector((0.002 * x, 0.0, 0.003))
+    f_blouse = wrist + Vector((0.0, 0.028, 0.0))
+    cuff_top = wrist + Vector((0.0, 0.014, 0.0))
+    cuff_bot = wrist + Vector((0.0, -0.022, 0.002))
 
-    wing_stations = [
-        (s_top, 0.040, 0.056, -0.064),
-        (shoulder, 0.062, 0.080, -0.100),  # fuller plumed shoulder merging into torso!
-        (s_mid, 0.056, 0.076, -0.110),     # plump feathered upper wing (closes armpit gap!)
-        (e_hi, 0.049, 0.070, -0.114),      # smooth rounded upper-elbow sweep
-        (e_lo, 0.042, 0.065, -0.110),      # smooth rounded lower-elbow sweep
-        (f_mid, 0.033, 0.058, -0.098),
-        (w_pt, 0.024, 0.048, -0.078),
+    sleeve_spine = [s_root, s_cap, u_mid, e_hi, f_mid, f_blouse, cuff_top, cuff_bot]
+    sleeve_radii = [
+        (0.044, 0.048),
+        (0.048, 0.051),
+        (0.045, 0.047),
+        (0.042, 0.044),
+        (0.044, 0.046),
+        (0.047, 0.048),
+        (0.041, 0.042),
+        (0.037, 0.038),
     ]
-
-    wing_rings: list[list[Point]] = []
-    segs = 10
-    for center, rx, fz, bz in wing_stations:
-        cz = 0.5 * (fz + bz)
-        rz = 0.5 * (fz - bz)
-        ring_pts = []
-        for i in range(segs):
-            ang = 2 * math.pi * i / segs
-            s, c = math.sin(ang), math.cos(ang)
-            taper_back = 0.50 + 0.50 * (0.5 * (c + 1.0))
-            camber_x = 0.008 * x * (1.0 - c * c)
-            ring_pts.append((center.x + rx * taper_back * s + camber_x, center.y, center.z + cz + rz * c))
-        wing_rings.append(ring_pts)
-
-    add_loft(
+    add_curved_tube(
         body,
-        wing_rings,
-        "feathers",
+        [tuple(p) for p in sleeve_spine],
+        sleeve_radii,
+        "hoodie",
         arm_skin,
-        cap_start=True,
-        cap_end=True,
-        pole_start=tuple(s_top + Vector((-0.02 * x, 0.016, 0.0))),
-        pole_end=tuple(w_pt + Vector((0.0, -0.030, -0.012))),
-        smooth=True,
+        sides=8,
+        up_hint=(0.0, 0.0, 1.0),
+        row_parts={3: "hoodie-band", 4: "fur", 5: "fur", 6: "fur", 7: "fur"},
     )
 
-    # 2. Sleek tapered secondary/greater covert feathers hugging the lower wing cleanly
-    covert_specs = [
-        (0.024, 0.135, 0.025, 0.039, 0.028),
-        (-0.014, 0.148, 0.027, 0.040, 0.028),
-        (-0.052, 0.142, 0.026, 0.036, 0.024),
-        (-0.084, 0.125, 0.023, 0.030, 0.018),
-    ]
-    for z_off, drop, w_val, xm, xt in covert_specs:
-        p0 = elbow.lerp(wrist, 0.12) + Vector((0.018 * x, 0.028, z_off))
-        p1 = elbow.lerp(wrist, 0.56) + Vector((xm * x, 0.006, z_off - 0.006))
-        p2 = elbow.lerp(wrist, 0.56) + Vector((xt * x, -drop * 0.62, z_off - 0.014))
-        add_feather_blade(
-            body,
-            [tuple(p0), tuple(p1), tuple(p2)],
-            widths=[w_val * 0.40, w_val, w_val * 0.42],
-            thicknesses=[0.004, 0.008, 0.003],
-            normal_dir=(x, 0.0, 0.08),
-            part="plumage-sheen",
-            skin=arm_skin,
-            sides=4,
-            smooth=True,
-            root_taper=True,
-            tip_extend=0.008,
-        )
+    # Cute sculpted ginger cat paw hanging past the hoodie hem
+    hand_skin = blend((0.0, h_bone), (wrist.y - 0.008, f_bone), soft=0.018)
+    wrist_p = wrist + Vector((0.0, -0.015, 0.002))
+    palm_p = wrist.lerp(tip, 0.48) + Vector((-0.002 * x, 0.0, 0.002))
+    fingers_p = tip + Vector((-0.004 * x, 0.008, 0.004))
 
-    # 3. Alula / thumb-feather on leading edge of wrist
-    primary_skin = blend((0.0, h_bone), (wrist.y + 0.015, f_bone), soft=0.045)
-    alula_base = wrist + Vector((0.014 * x, 0.040, 0.044))
-    alula_mid = wrist + Vector((0.012 * x, -0.012, 0.064))
-    alula_tip = wrist + Vector((0.002 * x, -0.066, 0.055))
-    add_feather_blade(
+    add_curved_tube(
         body,
-        [tuple(alula_base), tuple(alula_mid), tuple(alula_tip)],
-        widths=[0.018, 0.020, 0.008],
-        thicknesses=[0.006, 0.006, 0.0025],
-        normal_dir=(x * 0.85, 0.0, 0.48),
-        part="flight-feathers",
-        skin=primary_skin,
-        sides=4,
-        smooth=True,
-        tip_extend=0.007,
+        [tuple(wrist_p), tuple(palm_p), tuple(fingers_p)],
+        [(0.024, 0.022), (0.030, 0.023), (0.019, 0.014)],
+        "fur",
+        hand_skin,
+        sides=8,
+        up_hint=(0.0, 0.0, 1.0),
+        pole_end_extend=0.010,
     )
-
-    # 4. Five broad, silky rounded-tip dusk-blue primary flight feathers (cohesive feather fan,
-    # never thin spikes even on the far wing in idle/talk/walk!)
-    primaries = [
-        # (z_root, z_tip_off, length, width, x_layer, tip_flare_x)
-        (0.036, 0.005, 0.146, 0.028, 0.016, 0.002),
-        (0.012, -0.005, 0.182, 0.030, 0.012, -0.001),
-        (-0.014, -0.015, 0.204, 0.031, 0.007, -0.004),
-        (-0.040, -0.026, 0.188, 0.030, 0.002, -0.007),
-        (-0.064, -0.036, 0.160, 0.027, -0.003, -0.010),
-    ]
-    for z_root, z_tip, length, w_val, x_layer, flare_x in primaries:
-        p0 = wrist + Vector((x_layer * x, 0.045, z_root))
-        p1 = wrist + Vector(((x_layer + 0.006) * x, -length * 0.45, z_root + z_tip * 0.45))
-        p2 = wrist + Vector(((x_layer + flare_x) * x, -length, z_root + z_tip))
-        add_feather_blade(
-            body,
-            [tuple(p0), tuple(p1), tuple(p2)],
-            widths=[w_val * 0.90, w_val, w_val * 0.46],
-            thicknesses=[0.007, 0.006, 0.003],
-            normal_dir=(x * 0.94, 0.0, 0.28),
-            part="flight-feathers",
-            skin=primary_skin,
-            sides=4,
-            smooth=True,
-            tip_extend=0.008,
-        )
+    thumb_root = palm_p + Vector((-0.012 * x, 0.010, 0.012))
+    thumb_mid = palm_p + Vector((-0.021 * x, -0.005, 0.021))
+    thumb_tip = palm_p + Vector((-0.019 * x, -0.019, 0.022))
+    add_curved_tube(
+        body,
+        [tuple(thumb_root), tuple(thumb_mid), tuple(thumb_tip)],
+        [0.011, 0.010, 0.0075],
+        "fur",
+        hand_skin,
+        sides=5,
+        up_hint=(0.0, 0.0, 1.0),
+        pole_end_extend=0.004,
+    )
 
 
 def leg(body: Body, side: str, x: int) -> None:
-    """Shapely avian digitigrade legs: fuller feathered drumsticks tapering to cute feathered
-    hock puffs, slender gold-amber tarsi, and 4 articulated toes with curved claws at y = 0."""
-    hip, knee, hock, ball, _toe = (Vector(mirror(p, x)) for p in BIPED.leg)
+    """Sculpted dark skinny jeans (with flush ripped right knee patch from Board 2) and iconic
+    worn off-white canvas high-top sneakers grounded strictly at y = 0."""
+    hip, knee, ankle, _toe = (Vector(mirror(p, x)) for p in BIPED.leg)
     thigh_b = f"thigh_{side}"
     shin_b = f"shin_{side}"
     foot_b = f"foot_{side}"
-    toe_b = f"toe_{side}"
 
-    upper_leg_skin = blend(
+    if side == "l":
+        add_ellipsoid(
+            body,
+            (0.0, 0.620, 0.0),
+            (0.128, 0.070, 0.080),
+            "jeans",
+            "hips",
+            u_segs=8,
+            v_segs=4,
+        )
+
+    leg_skin = blend(
         (0.0, shin_b),
         (knee.y, thigh_b),
-        (hip.y - 0.02, "hips"),
-        soft=0.05,
+        (hip.y - 0.01, "hips"),
+        soft=0.055,
     )
-    leg_spine = [
-        tuple(hip + Vector((0.0, 0.03, 0.0))),
-        tuple(hip.lerp(knee, 0.45)),
-        tuple(knee),
-        tuple(knee.lerp(hock, 0.50)),
-        tuple(hock + Vector((0.0, 0.015, 0.0))),
+    lx = hip.x
+    jean_stations = [
+        (0.640, 0.000, 0.056, 0.058),
+        (0.495, 0.002, 0.050, 0.052),
+        (0.365, 0.006, 0.043, 0.046),  # knee
+        (0.245, 0.002, 0.041, 0.044),  # slim calf
+        (0.162, 0.000, 0.040, 0.043),  # top of cuffed jeans hem
+        (0.146, 0.000, 0.044, 0.047),  # subtle rolled denim hem cuff over high-top collar!
+        (0.130, 0.000, 0.038, 0.041),  # tucked cleanly into sneaker shaft
     ]
+    j_segs = 8
+    jean_rings = [
+        [
+            (
+                lx + rx * math.sin(2 * math.pi * i / j_segs),
+                y,
+                zc + rz * math.cos(2 * math.pi * i / j_segs),
+            )
+            for i in range(j_segs)
+        ]
+        for y, zc, rx, rz in jean_stations
+    ]
+    add_loft(
+        body,
+        jean_rings,
+        "jeans",
+        leg_skin,
+        cap_start=True,
+        cap_end=True,
+        smooth=True,
+        row_parts={4: "jeans-rip", 5: "jeans-rip"},  # subtle lighter-slate turned-up denim cuff!
+    )
+
+    # Flush ripped knee patch + frayed threads on his RIGHT jeans knee (locked cleanly to thigh_r!)
+    if side == "r":
+        add_ellipsoid(
+            body,
+            (lx, 0.392, 0.0475),
+            (0.018, 0.009, 0.0038),
+            "jeans-rip",
+            thigh_b,
+            u_segs=6,
+            v_segs=3,
+        )
+        for dy in (-0.0028, 0.0028):
+            add_curved_tube(
+                body,
+                [
+                    (lx - 0.015, 0.392 + dy, 0.047),
+                    (lx, 0.392 + dy, 0.0518),
+                    (lx + 0.015, 0.392 + dy, 0.047),
+                ],
+                [0.0012, 0.0014, 0.0012],
+                "shoe-trim",
+                thigh_b,
+                sides=3,
+            )
+
+    # Iconic worn canvas high-top sneaker
+    ankle_skin = blend((0.0, foot_b), (0.095, shin_b), soft=0.025)
+
+    shaft_stations = [
+        (0.148, -0.002, 0.042, 0.046),
+        (0.125, 0.000, 0.043, 0.048),
+        (0.095, 0.004, 0.044, 0.052),
+        (0.072, 0.008, 0.045, 0.056),
+    ]
+    s_segs = 8
+    shaft_rings = [
+        [
+            (
+                lx + rx * math.sin(2 * math.pi * i / s_segs),
+                y,
+                zc + rz * math.cos(2 * math.pi * i / s_segs),
+            )
+            for i in range(s_segs)
+        ]
+        for y, zc, rx, rz in shaft_stations
+    ]
+    add_loft(body, shaft_rings, "high-tops", ankle_skin, cap_start=True, cap_end=True, smooth=True)
+
+    # Back heel pull-tab (Board 2!)
     add_curved_tube(
         body,
-        leg_spine,
-        [0.078, 0.070, 0.056, 0.041, 0.030],
-        "feathers",
-        upper_leg_skin,
-        sides=8,
-        smooth=True,
+        [(lx, 0.156, -0.045), (lx, 0.130, -0.048), (lx, 0.105, -0.047)],
+        [(0.004, 0.011), (0.0045, 0.012), (0.004, 0.011)],
+        "shoe-trim",
+        ankle_skin,
+        sides=4,
+        up_hint=(0.0, 0.0, -1.0),
     )
+
+    shoe_stations = [
+        (0.022, 0.047, 0.144, -0.052),
+        (0.040, 0.048, 0.142, -0.054),
+        (0.062, 0.045, 0.120, -0.050),
+        (0.082, 0.041, 0.074, -0.044),
+        (0.098, 0.036, 0.048, -0.036),
+    ]
+    sh_segs = 10
+    shoe_rings = []
+    for y, w, fz, bz in shoe_stations:
+        cz = 0.5 * (fz + bz)
+        rz = 0.5 * (fz - bz)
+        ring_pts = []
+        for i in range(sh_segs):
+            ang = 2 * math.pi * i / sh_segs
+            s, c = math.sin(ang), math.cos(ang)
+            w_mod = w * (0.94 + 0.08 * c)
+            ring_pts.append((lx + w_mod * s, y, cz + rz * c))
+        shoe_rings.append(ring_pts)
+    add_loft(body, shoe_rings, "high-tops", foot_b, cap_start=True, cap_end=True, smooth=True)
+
+    sole_stations = [
+        (0.000, 0.050, 0.149, -0.056),
+        (0.012, 0.051, 0.150, -0.057),
+        (0.023, 0.050, 0.148, -0.055),
+    ]
+    sole_rings = []
+    for y, w, fz, bz in sole_stations:
+        cz = 0.5 * (fz + bz)
+        rz = 0.5 * (fz - bz)
+        ring_pts = []
+        for i in range(sh_segs):
+            ang = 2 * math.pi * i / sh_segs
+            s, c = math.sin(ang), math.cos(ang)
+            w_mod = w * (0.94 + 0.08 * c)
+            ring_pts.append((lx + w_mod * s, y, cz + rz * c))
+        sole_rings.append(ring_pts)
+    add_loft(
+        body,
+        sole_rings,
+        "soles",
+        foot_b,
+        cap_start=True,
+        cap_end=True,
+        pole_start=(lx, 0.000, 0.045),
+        pole_end=(lx, 0.023, 0.045),
+        smooth=True,
+        flat_rows={0, 1},
+    )
+
+    # Canvas laces across instep & ankle collar
+    for ly, lz, hw, l_skin in (
+        (0.132, 0.047, 0.022, ankle_skin),
+        (0.112, 0.050, 0.023, ankle_skin),
+        (0.092, 0.062, 0.024, ankle_skin),
+        (0.072, 0.095, 0.026, foot_b),
+    ):
+        add_curved_tube(
+            body,
+            [(lx - hw, ly, lz - 0.006), (lx, ly + 0.003, lz + 0.003), (lx + hw, ly, lz - 0.006)],
+            [0.0034, 0.0038, 0.0034],
+            "shoe-trim",
+            l_skin,
+            sides=3,
+        )
+
+    # Toe-cap bumper line + outer ankle patch
+    cap_pts = [
+        (lx - 0.044, 0.036, 0.098),
+        (lx - 0.024, 0.052, 0.114),
+        (lx, 0.057, 0.119),
+        (lx + 0.024, 0.052, 0.114),
+        (lx + 0.044, 0.036, 0.098),
+    ]
+    add_curved_tube(body, cap_pts, [0.0024] * len(cap_pts), "aglets", foot_b, sides=3)
 
     add_ellipsoid(
         body,
-        tuple(hock + Vector((0.0, 0.019, 0.0))),
-        (0.036, 0.022, 0.037),
-        "feathers",
-        shin_b,
-        u_segs=8,
-        v_segs=4,
-    )
-
-    shank_skin = blend((0.0, foot_b), (hock.y - 0.01, shin_b), soft=0.025)
-    shank_spine = [
-        tuple(hock + Vector((0.0, 0.012, 0.0))),
-        tuple(hock.lerp(ball, 0.30)),
-        tuple(hock.lerp(ball, 0.72)),
-        tuple(ball + Vector((0.0, -0.004, 0.0))),
-    ]
-    add_curved_tube(
-        body,
-        shank_spine,
-        [0.019, 0.0155, 0.015, 0.019],
-        "legs",
-        shank_skin,
-        sides=8,
-        smooth=True,
-    )
-
-    bx, by, bz = ball
-    add_ellipsoid(body, (bx, 0.017, bz), (0.022, 0.017, 0.023), "legs", foot_b, u_segs=6, v_segs=4)
-
-    for dx, reach in ((-0.044, 0.090), (0.0, 0.110), (0.044, 0.090)):
-        toe_root = (bx + dx * 0.12, 0.014, bz + 0.008)
-        toe_mid = (bx + dx * 0.55, 0.012, bz + reach * 0.55)
-        toe_tip = (bx + dx, 0.010, bz + reach)
-        add_curved_tube(
-            body,
-            [toe_root, toe_mid, toe_tip],
-            [0.013, 0.012, 0.0092],
-            "legs",
-            toe_b,
-            sides=6,
-            smooth=True,
-            up_hint=(0.0, 1.0, 0.0),
-        )
-        dir_v = Vector((dx, 0.0, reach)).normalized()
-        claw_tip = Vector(toe_tip) + dir_v * 0.022 + Vector((0.0, -0.0085, 0.0))
-        add_curved_tube(
-            body,
-            [tuple(Vector(toe_tip) - dir_v * 0.003), tuple(claw_tip)],
-            [0.0072, 0.0018],
-            "claws",
-            toe_b,
-            sides=5,
-            smooth=True,
-            up_hint=(0.0, 1.0, 0.0),
-        )
-
-    rear_tip = (bx, 0.0095, bz - 0.060)
-    add_curved_tube(
-        body,
-        [(bx, 0.014, bz - 0.006), (bx, 0.0115, bz - 0.032), rear_tip],
-        [0.0115, 0.010, 0.0082],
-        "legs",
-        foot_b,
-        sides=6,
-        smooth=True,
-        up_hint=(0.0, 1.0, 0.0),
-    )
-    add_curved_tube(
-        body,
-        [(bx, 0.0095, bz - 0.056), (bx, 0.0015, bz - 0.078)],
-        [0.0068, 0.0016],
-        "claws",
-        foot_b,
-        sides=5,
-        smooth=True,
-        up_hint=(0.0, 1.0, 0.0),
+        (lx + x * 0.042, 0.116, -0.002),
+        (0.0035, 0.014, 0.014),
+        "aglets",
+        ankle_skin,
+        u_segs=6,
+        v_segs=3,
     )
 
 
 def tail(body: Body) -> None:
-    """Proud, lifted layered fan of 5 overlapping crow tail feathers emerging from cohesive
-    feathered rump coverts — iconic storybook crow side & back silhouette."""
-    t0, t1, t2 = (Vector(p) for p in TAIL)
-    tail_skin = blend(
-        (0.0, "tail_2"),
-        (t1.y, "tail_1"),
-        (t0.y + 0.02, "hips"),
-        axis=1,
-        soft=0.06,
-    )
+    """Graceful S-curved plush ginger cat tail with warm tabby bands, smoothly subdivided
+    along the 5 tail joints (plus a silky rounded hook guide at the tip) and blended cleanly
+    across hips & tail_1..tail_4."""
+    tail_ctrl = list(TAIL)
+    smooth_pts = catmull_rom(tail_ctrl, subdivisions=2)
+    n = len(smooth_pts)
 
-    add_ellipsoid(
-        body,
-        (0.0, t0.y + 0.014, t0.z + 0.018),
-        (0.104, 0.064, 0.074),
-        "feathers",
-        "hips",
-        u_segs=8,
-        v_segs=5,
-        rot_xyz=(-22.0, 0.0, 0.0),
-    )
+    dists = [0.0]
+    for a, b in zip(smooth_pts, smooth_pts[1:], strict=False):
+        dists.append(dists[-1] + (b - a).length)
+    total_len = dists[-1] or 1.0
 
-    for sx, lscale in ((-0.034, 0.44), (0.0, 0.48), (0.034, 0.44)):
-        dir_vec = (t2 - t0) * lscale
-        p0 = t0 + Vector((sx * 0.7, 0.022, 0.020))
-        p1 = t0 + dir_vec * 0.55 + Vector((sx * 1.1, 0.022, 0.005))
-        p2 = t0 + dir_vec + Vector((sx * 1.4, 0.016, 0.0))
-        add_feather_blade(
-            body,
-            [tuple(p0), tuple(p1), tuple(p2)],
-            widths=[0.022, 0.028, 0.012],
-            thicknesses=[0.008, 0.007, 0.003],
-            normal_dir=(0.0, 0.85, -0.52),
-            part="plumage-sheen",
-            skin=tail_skin,
-            sides=4,
-            smooth=True,
-            root_taper=True,
-        )
+    joint_vecs = [Vector(p) for p in TAIL]
+    joint_s = [0.0]
+    for a, b in zip(joint_vecs, joint_vecs[1:], strict=False):
+        joint_s.append(joint_s[-1] + (b - a).length)
+    j_total = joint_s[-1] or 1.0
+    joint_u = [s / j_total for s in joint_s]
+    bone_names = ["hips", "tail_1", "tail_2", "tail_3", "tail_4"]
 
-    feathers = [
-        (-0.044, -0.118, 0.88, -0.008, "flight-feathers"),
-        (-0.022, -0.060, 0.96, -0.002, "feathers"),
-        (0.000, 0.000, 1.05, 0.005, "flight-feathers"),
-        (0.022, 0.060, 0.96, -0.002, "feathers"),
-        (0.044, 0.118, 0.88, -0.008, "flight-feathers"),
+    def tail_skin(p: Vector) -> dict[str, float]:
+        best_i = min(range(n), key=lambda i: (smooth_pts[i] - p).length_squared)
+        u = dists[best_i] / total_len
+        weights: dict[str, float] = {}
+        soft = 0.14
+        for idx, bname in enumerate(bone_names):
+            start = 0.0 if idx == 0 else joint_u[idx - 1]
+            end = joint_u[idx] if idx < len(bone_names) - 1 else 2.0
+            lo = 1.0 if idx == 0 else min(1.0, max(0.0, (u - start + soft) / (2 * soft)))
+            hi = (
+                1.0
+                if idx == len(bone_names) - 1
+                else min(1.0, max(0.0, (end + soft - u) / (2 * soft)))
+            )
+            w = min(lo, hi)
+            if w > 0.0:
+                weights[bname] = w
+        return weights or {"tail_1": 1.0}
+
+    radii = [
+        0.042 * (1.0 - 0.32 * (dists[i] / total_len))
+        + 0.002 * math.sin((dists[i] / total_len) * math.pi)
+        for i in range(n)
     ]
-    for sx0, sx1, lscale, y_lay, part in feathers:
-        dir_vec = (t2 - t0) * lscale
-        p0 = t0 + Vector((sx0, y_lay, 0.015))
-        p1 = t0 + dir_vec * 0.45 + Vector((sx0 + (sx1 - sx0) * 0.45, y_lay + 0.008, -0.006))
-        p2 = t0 + dir_vec + Vector((sx1, y_lay - 0.006, -0.010))
-        add_feather_blade(
-            body,
-            [tuple(p0), tuple(p1), tuple(p2)],
-            widths=[0.030, 0.043, 0.024],
-            thicknesses=[0.014, 0.012, 0.006],
-            normal_dir=(0.0, 0.86, -0.50),
-            part=part,
-            skin=tail_skin,
-            sides=4,
-            smooth=True,
-            tip_extend=0.009,
-        )
+    stripe_rows: dict[int, str] = {}
+
+    add_curved_tube(
+        body,
+        [tuple(p) for p in smooth_pts],
+        radii,
+        "fur",
+        tail_skin,
+        sides=7,
+        up_hint=(0.0, 0.0, 1.0),
+        row_parts=stripe_rows,
+        pole_end_extend=0.012,
+    )
+
+
+def apron(body: Body) -> None:
+    """A red waist apron tied on over the shirt's hem: a waistband with its ties knotted at her
+    back, and the apron hanging from it over her thighs, flared a little at its hem, with a
+    pocket. It moves with her hips."""
+    # The waistband, round her middle just over the shirt's hem.
+    band_y = 0.655
+    segs = 16
+    band = [hoodie_surface_point(band_y, 2 * math.pi * i / segs, 0.006) for i in range(segs + 1)]
+    add_curved_tube(body, band, [0.011] * len(band), "apron-straps", "hips", sides=5, up_hint=(0.0, 1.0, 0.0))
+    # The ties' knot and their two tails at her back.
+    knot = hoodie_surface_point(band_y, math.pi, 0.016)
+    add_ellipsoid(body, knot, (0.020, 0.016, 0.012), "apron-straps", "hips", u_segs=8, v_segs=4)
+    for side in (-1, 1):
+        tail_pts = [
+            (knot[0] + side * 0.006, knot[1] - 0.010, knot[2] - 0.004),
+            (knot[0] + side * 0.020, knot[1] - 0.070, knot[2] - 0.010),
+            (knot[0] + side * 0.028, knot[1] - 0.135, knot[2] - 0.006),
+        ]
+        add_curved_tube(body, tail_pts, [(0.012, 0.003)] * 3, "apron-straps", "hips", sides=4, up_hint=(0.0, 0.0, 1.0))
+    # The apron, a curved sheet across her front from the waistband to mid-thigh.
+    rows_o: list[list[Point]] = []
+    rows_i: list[list[Point]] = []
+    for y, half, front, flare in ((0.650, 0.150, 0.110, 0.0), (0.560, 0.154, 0.116, 0.004), (0.470, 0.158, 0.121, 0.010), (0.420, 0.160, 0.124, 0.014)):
+        ro, ri = [], []
+        for iu in range(7):
+            u = -1.0 + 2.0 * iu / 6
+            ang = u * math.radians(80.0)
+            x = half * math.sin(ang) * (1.0 + flare)
+            z = front * math.cos(ang) - 0.010 * (1.0 - math.cos(ang)) + flare * 0.4
+            ro.append((x, y, z + 0.004))
+            ri.append((x * 0.985, y, z - 0.006))
+        rows_o.append(ro)
+        rows_i.append(ri)
+    add_solid_sheet(body, rows_o, rows_i, "apron", "hips", smooth=True)
+    # Its pocket, a patch on the front with a darker top edge.
+    pocket_o, pocket_i = [], []
+    for y in (0.585, 0.520):
+        ro, ri = [], []
+        for iu in range(4):
+            ang = math.radians(-26.0 + 52.0 * iu / 3)
+            x = 0.155 * math.sin(ang)
+            z = 0.117 * math.cos(ang) + 0.006
+            ro.append((x, y, z + 0.006))
+            ri.append((x, y, z))
+        pocket_o.append(ro)
+        pocket_i.append(ri)
+    add_solid_sheet(body, pocket_o, pocket_i, "apron-straps", "hips", smooth=False)
+
+
+def towel(body: Body) -> None:
+    """A folded bar towel, cream with two dusk-blue stripes, slung over her left shoulder: down
+    her chest in front and her shoulder blade behind."""
+    path = [
+        (0.092, 0.905, 0.124),
+        (0.094, 0.990, 0.126),
+        (0.098, 1.060, 0.098),
+        (0.100, 1.106, 0.030),
+        (0.100, 1.094, -0.040),
+        (0.098, 1.035, -0.086),
+        (0.094, 0.940, -0.098),
+    ]
+    rows = {1: "towel-stripe", 5: "towel-stripe"}
+    add_curved_tube(
+        body,
+        path,
+        [(0.036, 0.008)] * len(path),
+        "towel",
+        "chest",
+        sides=4,
+        up_hint=(1.0, 0.0, 0.0),
+        row_parts=rows,
+    )
 
 
 def main() -> None:
@@ -1316,9 +1451,11 @@ def main() -> None:
     rig = armature("bartender", BIPED)
     body = Body(materials)
     build_body(body)
+    apron(body)
+    towel(body)
     body.finish("bartender-body", rig.object)
     anchors(rig, BIPED)
-    clips(rig, BIPED, Style(stride=0.8, knee=0.85, waddle=2.5))
+    clips(rig, BIPED)
     export_glb(os.path.abspath(args.out))
     if args.previews:
         from lib.preview import previews
@@ -1333,4 +1470,5 @@ def main() -> None:
         )
 
 
-main()
+if __name__ == "__main__":
+    main()
