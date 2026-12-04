@@ -181,7 +181,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const hotspot = presentHotspot(content, state, command.hotspot);
       if (!hotspot) return state;
       const item = state.selected;
-      return walkTo(select(state, null, events), hotspot.walkTo, { hotspot: hotspot.id, item }, events, command.run);
+      const to = command.near && 'entity' in hotspot.target && hotspot.target.patrol ? beside(content, state, command.near) : hotspot.walkTo;
+      return walkTo(select(state, null, events), to, { hotspot: hotspot.id, item }, events, command.run);
     }
     case 'select':
       return select(state, command.item, events);
@@ -837,8 +838,30 @@ function obstacles(content: Content, state: GameState): FloorPoint[][] {
   const room = roomOf(content, state.room);
   const space = walkSpace(room.units);
   return room.hotspots
-    .filter((h) => 'entity' in h.target && isPresent(content, state, h))
+    // A character on its rounds is not where its hotspot stands it: the player walks past it.
+    .filter((h) => 'entity' in h.target && !h.target.patrol && isPresent(content, state, h))
     .map((h) => footprint(space.to(placedAt(state, state.room, h.id, (h.target as { at: FloorPoint }).at))));
+}
+
+/** How far from a character on its rounds the player stops to deal with it: in metres, or scene pixels. */
+const BESIDE = { metres: 0.8, scene: 100 } as const;
+
+/**
+ * Where the player stops to deal with a character on its rounds that stands at `near` (room
+ * units): BESIDE it, on the player's side, at the nearest point of the floor that nothing stands on.
+ */
+function beside(content: Content, state: GameState, near: FloorPoint): FloorPoint {
+  const { floor, space } = walkingIn(content, state.room);
+  const units = roomOf(content, state.room).units;
+  const dx = state.at.x - near.x;
+  const dy = state.at.y - near.y;
+  const apart = Math.hypot(dx, dy);
+  // Standing on it already: from the front, the camera's side (+y in either units).
+  const [ux, uy] = apart > 1e-6 ? [dx / apart, dy / apart] : [0, 1];
+  const gap = BESIDE[units];
+  const spot = { x: near.x + ux * gap, y: near.y + uy * gap };
+  const around = obstacles(content, state).filter((o) => !insideObstacle(space.to(state.at), o));
+  return space.from(nearestFree(space.to(spot), floor, around));
 }
 
 /** A room's floor where the rules walk it, and that walk space (domain/walkspace.ts, #233). */

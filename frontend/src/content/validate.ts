@@ -24,6 +24,8 @@ import {
   insidePolygon,
   isSimplePolygon,
   type ObjectId,
+  type Patrol,
+  PATROL_CLIPS,
   type Reaction,
   type Room,
   type RoomCamera,
@@ -482,7 +484,35 @@ function readTarget(target: Field, known: Known): HotspotTarget {
   if (isString(entity.value) && !known.character.has(id) && !known.object.has(id)) {
     entity.problem(`"${id}" is not a known character or object`);
   }
-  return { entity: id as CharacterId | ObjectId, at: target.get('at').checked((f) => f.point(known.units)) ?? NOWHERE };
+  const at = target.get('at').checked((f) => f.point(known.units)) ?? NOWHERE;
+  const patrol = target.get('patrol').optional((field) => readPatrol(field, known));
+  if (patrol !== undefined && known.object.has(id) && !known.character.has(id)) {
+    target.get('patrol').problem('is a character\'s rounds: only a hotspot that places a character has one');
+  }
+  return { entity: id as CharacterId | ObjectId, at, ...(patrol !== undefined && { patrol }) };
+}
+
+/** A character's rounds: at least one point, in the room's units, a pause of no less than 0 ms, and a clip it may play there. */
+function readPatrol(field: Field, known: Known): Patrol | undefined {
+  if (!field.object()) return undefined;
+  const pathField = field.get('path');
+  const path =
+    pathField.checked((list) =>
+      list.list((point) => {
+        // Anywhere on the room's 3D floor, as `at` is (the asset validators check that): behind a
+        // counter too, where the player can't walk.
+        return point.checked((f) => f.point(known.units)) ?? NOWHERE;
+      }),
+    ) ?? [];
+  if (pathField.present && Array.isArray(pathField.value) && pathField.value.length === 0) {
+    pathField.problem('must have at least one point to walk to');
+  }
+  const pauseMs = field.get('pauseMs').optional((f) => f.number());
+  if (pauseMs !== undefined && pauseMs < 0) field.get('pauseMs').problem('must not be less than 0');
+  const clipField = field.get('clip');
+  const clip = clipField.optional((f) => PATROL_CLIPS.find((c) => c === f.value));
+  if (clipField.present && clip === undefined) clipField.problem(`must be ${PATROL_CLIPS.join(' or ')}`);
+  return { path, ...(pauseMs !== undefined && { pauseMs }), ...(clip !== undefined && { clip }) };
 }
 
 function readInteraction(interaction: Field, known: Known): Interaction {

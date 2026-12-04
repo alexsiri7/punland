@@ -6,7 +6,7 @@
       "model3d": {
         "file": "models/characters/bartender.glb",
         "placeholder": false,
-        "height": 1.55
+        "height": 1.75
       }
     },
     {
@@ -25,6 +25,33 @@
         "file": "models/characters/crow.glb",
         "placeholder": false,
         "height": 1.15
+      }
+    },
+    {
+      "id": "character/sheryl-caw",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/sheryl-caw.glb",
+        "placeholder": false,
+        "height": 1.55
+      }
+    },
+    {
+      "id": "character/edgar-caw",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/edgar-caw.glb",
+        "placeholder": false,
+        "height": 1.55
+      }
+    },
+    {
+      "id": "character/russell-caw",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/russell-caw.glb",
+        "placeholder": false,
+        "height": 1.48
       }
     },
     {

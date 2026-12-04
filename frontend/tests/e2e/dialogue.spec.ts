@@ -273,7 +273,7 @@ test('The bartender with the AI unavailable', async ({ page }) => {
   test.slow();
   // Requirement: Leaving and failure, scenario "The bartender with the AI unavailable". She is too
   // busy, and hints at showing her something instead (her triggers' items).
-  const canned = "The bartender raises a wing: busy night, kid. Show me what you've got, or come back later.";
+  const canned = "The bartender flicks her tail: busy night, kid. Show me what you've got, or come back later.";
   await stubDialogue(page, () => reply(canned, { options: [], ended: true }));
   await talkToBartender(page);
   await expect(conversation(page)).toContainText(canned);

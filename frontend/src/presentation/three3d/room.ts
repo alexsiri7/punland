@@ -226,10 +226,10 @@ export class Room {
   /** The clip each walking entity plays once it arrives, if one was asked for meanwhile. */
   private readonly arriving = new Map<string, AnimationName>();
 
-  /** Turns the character of `hotspot` to face the character of `toward` (both in the room). */
+  /** Turns the character of `hotspot` to face the character of `toward`, or the player ("player"). */
   face(hotspot: string, toward: string): void {
     const object = this.entities.get(hotspot);
-    const other = this.entities.get(toward);
+    const other = toward === 'player' ? this.player : this.entities.get(toward);
     if (!object || !other || this.trips.has(hotspot)) return;
     const step = other.position.clone().sub(object.position).setY(0);
     if (step.lengthSq() > 1e-8) object.rotation.y = Math.atan2(step.x, step.z);

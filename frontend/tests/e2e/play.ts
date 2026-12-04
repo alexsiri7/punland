@@ -374,8 +374,27 @@ export async function clickHotspot(page: Page, name: string | RegExp): Promise<v
   const saying = ((await game(page).getAttribute('data-say')) ?? '') !== '';
   if (cue || saying || (await game(page).getAttribute('data-close-up'))) await skipLines(page);
   await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
+  await pointUntilHovered(page, name);
   const at = await hotspotCentre(page, name);
   await page.mouse.click(at.x, at.y);
+}
+
+/**
+ * Points at a hotspot until the game says it is the one under the pointer. A character on its
+ * rounds stops under the pointer (scenes spec, "Characters walk their rounds"), so it is pointed
+ * at again where it has got to; and one that has walked in front of the hotspot is left a moment
+ * (pointer away) to walk on.
+ */
+export async function pointUntilHovered(page: Page, name: string | RegExp): Promise<void> {
+  const wanted = typeof name === 'string' ? new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') : name;
+  for (let i = 0; i < 20; i++) {
+    const at = await hotspotCentre(page, name);
+    await page.mouse.move(at.x, at.y);
+    await page.waitForTimeout(150);
+    if (wanted.test((await game(page).getAttribute('data-hover')) ?? '')) return;
+    await page.mouse.move(1, 1);
+    await page.waitForTimeout(800);
+  }
 }
 
 /**

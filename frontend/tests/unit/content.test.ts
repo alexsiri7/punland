@@ -88,6 +88,46 @@ describe('content validation', () => {
     expect(validateContent(files)).toEqual([]);
   });
 
+  // Scenes spec, "Characters walk their rounds".
+  it("reads a character's rounds: points on the room's floor and a pause", () => {
+    const files = broken(COACH_STATION, (room) => {
+      hotspot(room, 'cop').target.patrol = { path: [written(room, { x: 700, y: 560 }, { x: 1, z: -1 }), written(room, { x: 300, y: 560 }, { x: -1, z: -2 })], pauseMs: 2000, clip: 'use' };
+    });
+    expect(validateContent(files)).toEqual([]);
+    const cop = loadContent(files).rooms['coach-station']!.hotspots.find((h) => h.id === 'cop')!;
+    expect('entity' in cop.target && cop.target.patrol?.path).toHaveLength(2);
+  });
+
+  it.each<{ problem: string; patrol: (room: Json) => Json; field: string; message: RegExp }>([
+    { problem: 'no points', patrol: () => ({ path: [] }), field: 'target.patrol.path', message: /at least one point/ },
+    {
+      problem: 'a clip it cannot busy itself with',
+      patrol: (room) => ({ path: [written(room, { x: 700, y: 560 }, { x: 1, z: -1 })], clip: 'dance' }),
+      field: 'target.patrol.clip',
+      message: /must be use or pickup/,
+    },
+    {
+      problem: 'a pause below 0',
+      patrol: (room) => ({ path: [written(room, { x: 700, y: 560 }, { x: 1, z: -1 })], pauseMs: -5 }),
+      field: 'target.patrol.pauseMs',
+      message: /less than 0/,
+    },
+  ])("reports a character's rounds with $problem", ({ patrol, field, message }) => {
+    const files = broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.patrol = patrol(room)));
+    expect(validateContent(files)).toEqual([
+      { file: COACH_STATION, field: expect.stringMatching(new RegExp(`${field.replace(/[[\].]/g, '\\$&')}$`)), message: expect.stringMatching(message) },
+    ]);
+  });
+
+  it('reports rounds on a hotspot that places an object', () => {
+    const files = broken(COACH_STATION, (room) => {
+      hotspot(room, 'coach').target.patrol = { path: [written(room, { x: 700, y: 560 }, { x: 1, z: -1 })] };
+    });
+    expect(validateContent(files)).toEqual([
+      { file: COACH_STATION, field: expect.stringMatching(/target\.patrol$/), message: expect.stringMatching(/only a hotspot that places a character/) },
+    ]);
+  });
+
   it('reads goals nested at any depth and hidden, and the effect and condition that name them', () => {
     const files = broken(ACTS, (file) => {
       file.acts[3].goals[0].goals = [

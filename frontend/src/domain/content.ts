@@ -361,10 +361,40 @@ export const DOLLY_MS = 3000;
 
 /** What a hotspot is in the scene: a placed character or object, or a part of the scene itself. */
 export type HotspotTarget =
-  /** `at`: the floor point the entity stands on. */
-  | { entity: CharacterId | ObjectId; at: FloorPoint }
+  /**
+   * `at`: the floor point the entity stands on. `patrol`: a character's rounds, which it walks
+   * whenever nobody is dealing with it.
+   */
+  | { entity: CharacterId | ObjectId; at: FloorPoint; patrol?: Patrol }
   /** A part of the scene, such as a door or a board. */
   | { node: string };
+
+/**
+ * A character's rounds of its room (scenes spec, "Characters walk their rounds"): from where it
+ * stands (`at`) it walks through each point of `path` in turn and back to `at`, round the floor's
+ * dents and the characters and props that stand still, standing idle at each point for `pauseMs`
+ * (PATROL_PAUSE_MS when left out), and again. It stops, turns to the player and waits while the
+ * player goes to it, talks to it, or it has a line up, and walks on afterwards.
+ */
+export interface Patrol {
+  /**
+   * Floor points in the room's units, each on the room's 3D floor. Between points on the walkable
+   * floor it walks round the dents; to and from one off it (behind a counter) it goes straight.
+   */
+  path: FloorPoint[];
+  pauseMs?: number;
+  /**
+   * What it does at each point while it stands there, as a clip of the asset contract that plays
+   * once (PATROL_CLIPS): `use` to tidy a shelf, say, `pickup` to pick something up, turned to the
+   * back of the room (where shelves and counters are). It stands idle between goes; it only stands
+   * idle, as it arrived, when left out.
+   */
+  clip?: PatrolClip;
+}
+
+/** The clips a character on its rounds may busy itself with at each point. */
+export const PATROL_CLIPS = ['use', 'pickup'] as const;
+export type PatrolClip = (typeof PATROL_CLIPS)[number];
 
 export interface Hotspot {
   /** Unique in its room. */

@@ -16,15 +16,18 @@ import {
   game,
   hotspot,
   inventoryItem,
+  lighthouse,
   manifest,
   openingSceneModel,
   playerPosition,
   pointAtHotspot,
   scenePixel,
+  scenePoint,
   seedSave,
   continueGame,
   serveBundle,
   startOutsidePub,
+  stubDialogue,
   SUPPORTED_SCHEMA,
   toHighStreet,
   toMusicShop,
@@ -508,4 +511,72 @@ test('Going into the kitchen', async ({ page }) => {
   }
   await clickHotspot(page, /back to the bar/i);
   await expect(game(page)).toHaveAttribute('data-scene', 'pub');
+});
+
+/** The Lighthouse with its keeper walking rounds of the jetty, from where he stands to its far left. */
+const KEEPER_FAR = { x: -1.6, z: -1.3 };
+function keeperOnRounds(): Bundle {
+  return lighthouse((json) => {
+    const keeper = json['content/rooms/jetty.json'].hotspots.find((h: { id: string }) => h.id === 'keeper');
+    keeper.target.patrol = { path: [KEEPER_FAR], pauseMs: 2500 };
+  });
+}
+
+/** Where the keeper's button is once the room is drawn and it is laid out over him. */
+async function keeperDrawn(page: Page): Promise<{ x: number; y: number }> {
+  await expect.poll(() => hotspot(page, /keeper/i).boundingBox(), { timeout: 20_000 }).not.toBeNull();
+  return drawnAt(page, /keeper/i);
+}
+
+test('Walking the rounds', async ({ page }) => {
+  // Requirement: Characters walk their rounds. A character whose placement has a patrol SHALL
+  // walk from where it stands through each of its points and back, again and again, playing its
+  // walk, and idle at each point.
+  test.slow();
+  await serveBundle(page, 'lighthouse', keeperOnRounds());
+  await page.goto(bundleUrl('lighthouse'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+  const start = await keeperDrawn(page);
+  await expect.poll(async () => Math.abs(start.x - (await drawnAt(page, /keeper/i)).x), { timeout: 20_000 }).toBeGreaterThan(80);
+});
+
+test('Stopping to talk', async ({ page }) => {
+  // Requirement: Characters walk their rounds. When the player points at or goes to a character
+  // on its rounds, it SHALL stop where it is and turn to the player, the player walks up beside
+  // it, and it stays while they talk; afterwards it walks on from there.
+  test.slow();
+  await serveBundle(page, 'lighthouse', keeperOnRounds());
+  await stubDialogue(page, () => ({ line: 'Mind the tide.', options: [], goal_reached: false, ended: false }));
+  await page.goto(bundleUrl('lighthouse'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+  const start = await keeperDrawn(page);
+  await expect.poll(async () => Math.abs(start.x - (await drawnAt(page, /keeper/i)).x), { timeout: 30_000 }).toBeGreaterThan(150);
+  // Pointed at (again where he has got to, on a slow machine), he stops where he is, and stays
+  // there for longer than his pause at a point would last.
+  await expect
+    .poll(async () => {
+      await pointAtHotspot(page, /keeper/i);
+      return game(page).getAttribute('data-hover');
+    }, { timeout: 15_000 })
+    .toBe('Keeper');
+  const stopped = await drawnAt(page, /keeper/i);
+  await page.waitForTimeout(6000);
+  expect(Math.abs((await drawnAt(page, /keeper/i)).x - stopped.x)).toBeLessThan(4);
+  await clickHotspot(page, /keeper/i);
+  await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15_000 });
+  // The player came up beside him where he stopped (the jetty is the coach station's scene, its
+  // points in metres), not to the hotspot's walk-to point.
+  const player = await playerPosition(page);
+  const drawn = scenePoint('coach-station', { x: player!.x, z: player!.y });
+  expect(Math.abs(drawn.x - stopped.x)).toBeLessThan(200);
+  await page.getByRole('dialog').getByRole('button', { name: 'Leave' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(game(page)).toHaveAttribute('data-close-up', '');
+  await page.mouse.move(5, 5);
+  const after = await drawnAt(page, /keeper/i);
+  await expect
+    .poll(async () => Math.abs((await drawnAt(page, /keeper/i)).x - after.x), { timeout: 30_000 })
+    .toBeGreaterThan(40);
 });
