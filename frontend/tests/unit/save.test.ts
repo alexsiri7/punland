@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isSaveFor, isSaveGame, type SaveGame } from '../../src/domain';
-import { BackendSaveStore, LocalSaveStore, PUT_GAP_MS, SAVE_KEY, savesFor } from '../../src/services/save';
+import { BackendSaveStore, LocalSaveStore, PUT_GAP_MS, RETRY_MS, RETRY_TRIES, SAVE_KEY, savesFor } from '../../src/services/save';
 
 const game: SaveGame = { version: 1, room: 'opening', savedAt: '2026-10-24T12:00:00.000Z' };
 
@@ -125,7 +125,7 @@ describe('BackendSaveStore', () => {
         puts.push(init.body as string);
         return answer();
       }) as typeof globalThis.fetch;
-      const s = new BackendSaveStore(new LocalSaveStore(), { base: 'https://api', headers: () => ({}), fetch, now: () => Date.now(), page: null });
+      const s = new BackendSaveStore(new LocalSaveStore(), { base: 'https://api', headers: () => ({}), fetch, now: () => Date.now(), random: () => 0, page: null });
       return { s, puts };
     };
     const at = (room: string): SaveGame => ({ version: 1, room, savedAt: '2026-12-04T12:00:00.000Z' });
@@ -161,6 +161,53 @@ describe('BackendSaveStore', () => {
       expect(puts).toHaveLength(1);
       await vi.advanceTimersByTimeAsync(1_000);
       expect(puts.map((b) => JSON.parse(b).room)).toEqual(['one', 'two']);
+    });
+
+    it('backs off longer each time the backend fails or is out of reach, never retrying in a loop, then waits for the next save', async () => {
+      // The backend down (503) for a long while: the save is tried again after RETRY_MS, then
+      // twice that, and so on (jitter at its least here), and given up after RETRY_TRIES.
+      const { s, puts } = timed(() => new Response(null, { status: 503 }));
+      await vi.advanceTimersByTimeAsync(0);
+      void s.save(at('one'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(puts).toHaveLength(1);
+      let waited = 0;
+      for (let n = 1; n < RETRY_TRIES; n++) {
+        const wait = (RETRY_MS * 2 ** (n - 1)) / 2;
+        await vi.advanceTimersByTimeAsync(wait - 1);
+        expect(puts).toHaveLength(n);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(puts).toHaveLength(n + 1);
+        waited += wait;
+      }
+      // Given up: nothing more until the game saves again.
+      await vi.advanceTimersByTimeAsync(60 * 60_000);
+      expect(puts).toHaveLength(RETRY_TRIES);
+      expect(waited).toBeGreaterThan(60_000);
+    });
+
+    it('retries a save that never reached the backend (offline) the same way, and goes back to normal once one gets through', async () => {
+      let down = true;
+      const puts: string[] = [];
+      const fetch = (async (_url: RequestInfo | URL, init: RequestInit = {}) => {
+        puts.push(init.body as string);
+        if (down) throw new TypeError('offline');
+        return new Response(null, { status: 204 });
+      }) as typeof globalThis.fetch;
+      const s = new BackendSaveStore(new LocalSaveStore(), { base: 'https://api', headers: () => ({}), fetch, now: () => Date.now(), random: () => 0.999, page: null });
+      await vi.advanceTimersByTimeAsync(0);
+      void s.save(at('one'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(puts).toHaveLength(1);
+      // With the jitter at its most, the first retry waits nearly RETRY_MS.
+      await vi.advanceTimersByTimeAsync(RETRY_MS * 0.99);
+      expect(puts).toHaveLength(1);
+      down = false;
+      await vi.advanceTimersByTimeAsync(RETRY_MS * 0.02);
+      expect(puts).toHaveLength(2);
+      void s.save(at('two'));
+      await vi.advanceTimersByTimeAsync(PUT_GAP_MS);
+      expect(puts.map((b) => JSON.parse(b).room)).toEqual(['one', 'one', 'two']);
     });
   });
 

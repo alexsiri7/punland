@@ -72,6 +72,8 @@ export interface BackendOptions {
   timeoutMs: number;
   /** The clock, in ms (Date.now): how long since the last PUT. */
   now: () => number;
+  /** A number in [0, 1) (Math.random), for the retries' jitter. */
+  random: () => number;
   /** Where the page says it is being left (`pagehide`), to send the save waiting then; none in tests. */
   page: Pick<Window, 'addEventListener'> | null;
 }
@@ -83,8 +85,16 @@ export interface BackendOptions {
  * local copy has every one at once, and the backend gets the latest when its turn comes.
  */
 export const PUT_GAP_MS = 3000;
-/** How long to hold the save back after the backend says it had too many, without a Retry-After. */
+/**
+ * How long to hold the save back after a PUT the backend refused for now (429, 503 or another
+ * 5xx) or that never reached it: RETRY_MS, doubling with each failure in a row up to
+ * RETRY_MAX_MS, each wait jittered by up to a half so many players don't retry together, and
+ * never shorter than the backend's Retry-After. After RETRY_TRIES failures in a row the save
+ * waits for the next one the game makes: the local copy has it meanwhile.
+ */
 export const RETRY_MS = 10_000;
+export const RETRY_MAX_MS = 5 * 60_000;
+export const RETRY_TRIES = 6;
 
 /**
  * The local copy plus the backend's (GET/PUT/DELETE /saves). The local copy is written first,
@@ -104,6 +114,8 @@ export class BackendSaveStore implements SaveStore {
   /** When the last PUT went, and the earliest the next may (after a 429). */
   private lastPut = -Infinity;
   private notBefore = -Infinity;
+  /** How many PUTs in a row the backend refused or never got. */
+  private failures = 0;
 
   constructor(
     private readonly local: SaveStore,
@@ -115,6 +127,7 @@ export class BackendSaveStore implements SaveStore {
       fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
       timeoutMs: options.timeoutMs ?? 3000,
       now: options.now ?? Date.now,
+      random: options.random ?? Math.random,
       page: options.page !== undefined ? options.page : typeof window === 'undefined' ? null : window,
     };
     // Leaving the page (closing the tab, or a phone putting it away): the waiting save goes now.
@@ -186,11 +199,17 @@ export class BackendSaveStore implements SaveStore {
     this.lastPut = this.options.now();
     const res = await this.send('PUT', sending.body, leaving);
     this.putting = false;
-    if (res?.status === 429 && !this.pending) {
-      // Too many: the same save again once the backend says, unless a newer one comes first.
-      const after = Number(res.headers.get('Retry-After'));
-      this.notBefore = this.options.now() + (Number.isFinite(after) && after > 0 ? after * 1000 : RETRY_MS);
-      this.pending = { body: sending.body, done: [] };
+    const refused = res === null || res.status === 429 || res.status >= 500;
+    if (!refused) this.failures = 0;
+    else {
+      // Never again at once: back off, longer each time, and retry only the latest save.
+      this.failures += 1;
+      const after = Number(res?.headers.get('Retry-After'));
+      const backoff = Math.min(RETRY_MAX_MS, RETRY_MS * 2 ** (this.failures - 1));
+      const wait = Math.max(backoff * (0.5 + this.options.random() / 2), Number.isFinite(after) && after > 0 ? after * 1000 : 0);
+      this.notBefore = this.options.now() + wait;
+      if (this.failures >= RETRY_TRIES) this.failures = 0;
+      else if (!this.pending) this.pending = { body: sending.body, done: [] };
     }
     for (const done of sending.done) done();
     this.schedule();
