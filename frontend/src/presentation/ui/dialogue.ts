@@ -288,7 +288,14 @@ export function createDialoguePanel(
       (mine ? said : line).textContent = event.line;
       (mine ? said : line).hidden = false;
       if (!mine) said.hidden = true;
-    } else if (event.type === 'roomChanged') close();
+    } else if (event.type === 'choiceOffered' && scripted) {
+      // A conversation's choice (docs/CONVERSATIONS.md): numbered options, as replies are.
+      options.replaceChildren(
+        ...event.options.map((text, i) => button(text, () => session.dispatch({ type: 'choose', option: i }), i)),
+      );
+      options.querySelector('button')?.focus();
+    } else if (event.type === 'chosen') options.replaceChildren();
+    else if (event.type === 'roomChanged') close();
     else if (event.type === 'moved' && !scripted && !panel.hidden) {
       // Walking is refused in a conversation; an effect that moves the player still ends it. Not
       // the step that walks up to the character: it comes with the conversation's start, the

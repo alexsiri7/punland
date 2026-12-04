@@ -7,7 +7,8 @@ import { FALLBACK_NOTES, OFFERS_NOTE, OVER_NOTE } from '../../src/presentation/u
 import { createProgress, GOALS_OPEN_KEY, NEWS_MS, PEEK_MS, REACHED_MS } from '../../src/presentation/ui/progress';
 import { CALLOUT_MS } from '../../src/presentation/ui/callout';
 import { OFF_SCREEN } from '../../src/presentation/ui/speech';
-import { bounds, content, edited, editedRoom } from './fixtures/content';
+import { loadContent } from '../../src/content';
+import { bounds, content, edited, editedRoom, files } from './fixtures/content';
 import { readBytes } from './support/files';
 
 // The DOM UI (presentation/ui, docs/ARCHITECTURE.md section 5): the UI bar, the speech line and
@@ -640,6 +641,35 @@ describe('the DOM UI', () => {
       expect(panel.querySelector<HTMLElement>('.dialogue-own')?.hidden).toBe(true);
       expect(panel.querySelector<HTMLElement>('.dialogue-leave')?.hidden).toBe(true);
       expect(speech.hidden).toBe(true);
+      while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect(panel.hidden).toBe(true);
+    });
+  });
+
+  describe("a conversation's choice", () => {
+    it('offers the choice in the conversation panel, numbered, and goes on with the one picked', () => {
+      const copy = structuredClone(files);
+      copy['content/conversations/hello.json'] = {
+        id: 'hello',
+        character: 'bartender',
+        entry: 'ask',
+        nodes: [
+          { id: 'ask', type: 'choice', options: [{ text: 'A job?', next: 'no' }, { text: 'Bye.', next: null }] },
+          { id: 'no', type: 'line', speaker: 'bartender', text: 'No jobs.', next: null },
+        ],
+      };
+      copy['content/rooms/pub.json'].onStart = [{ effects: [{ converse: 'hello' }] }];
+      const given = loadContent(copy);
+      const { game, ui } = mount({ given, state: { ...newGame(given), room: 'pub' } });
+      ui.shown();
+      const panel = container.querySelector<HTMLElement>('.dialogue')!;
+      game.dispatch({ type: 'begin' });
+      expect(panel.hidden).toBe(false);
+      const buttons = () => [...panel.querySelectorAll<HTMLButtonElement>('.dialogue-options button')];
+      expect(buttons().map((b) => b.textContent)).toEqual(['1A job?', '2Bye.']);
+      buttons()[0]!.click();
+      expect(buttons()).toEqual([]);
+      expect(panel.querySelector('.dialogue-said')?.textContent).toBe('A job?');
       while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
       expect(panel.hidden).toBe(true);
     });

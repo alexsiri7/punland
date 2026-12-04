@@ -6,8 +6,12 @@ import {
   type Brief,
   type Character,
   type CharacterId,
+  type ChoiceOption,
   type Condition,
   type Content,
+  type Conversation,
+  type ConversationId,
+  type DialogueNode,
   type Effect,
   EXPRESSIONS,
   type Expression,
@@ -71,6 +75,8 @@ const STATS_FILE = 'content/stats.json';
 const ACTS_FILE = 'content/acts.json';
 /** A room's id is its file name. */
 const ROOM_FILE = /^content\/rooms\/([^/]+)\.json$/;
+/** So is a conversation's. */
+const CONVERSATION_FILE = /^content\/conversations\/([^/]+)\.json$/;
 
 export function validateContent(files: ContentFiles): ContentIssue[] {
   return readContent(files).issues;
@@ -87,6 +93,10 @@ export function readContent(files: ContentFiles): ContentResult {
   const roomFiles = Object.keys(files).flatMap((path) => {
     const id = ROOM_FILE.exec(path)?.[1];
     return id === undefined ? [] : [{ id: id as RoomId, field: file(path) }];
+  });
+  const conversationFiles = Object.keys(files).flatMap((path) => {
+    const id = CONVERSATION_FILE.exec(path)?.[1];
+    return id === undefined ? [] : [{ id: id as ConversationId, field: file(path) }];
   });
   const worldsFile = file(WORLDS_FILE);
   const itemsFile = file(ITEMS_FILE);
@@ -108,6 +118,12 @@ export function readContent(files: ContentFiles): ContentResult {
     act: ids(actsFile.get('acts')),
     goal: new Set(actsFile.get('acts').elements.flatMap((act) => goalTreeIds(act.get('goals')))),
     mover: new Set(['player', ...roomFiles.flatMap(({ field }) => placing(field))]),
+    conversation: new Map(
+      conversationFiles.map(({ id, field }) => [
+        id,
+        new Set(field.get('nodes').elements.map((node) => node.get('id').value).filter(isString)),
+      ]),
+    ),
   };
 
   const worlds = readWorlds(worldsFile, known);
@@ -128,6 +144,9 @@ export function readContent(files: ContentFiles): ContentResult {
   const objects = readEntities(objectsFile.get('objects'), 'object', () => ({}));
   const stats = readStats(statsFile);
   const acts = readActs(actsFile, known);
+  const conversations: Record<string, Conversation> = Object.fromEntries(
+    conversationFiles.map(({ id, field }) => [id, readConversation(field, id, known)]),
+  );
   const read = roomFiles.map(({ id, field }) => ({ id, field, room: readRoom(field, known) }));
   const rooms: Record<string, Room> = Object.fromEntries(read.map(({ id, room }) => [id, room]));
   for (const { field, room } of read) checkExits(field, room, rooms, known);
@@ -154,6 +173,7 @@ export function readContent(files: ContentFiles): ContentResult {
       start: { room: startRoom, items: start },
       stats,
       acts,
+      conversations,
     }),
     issues: [],
   };
@@ -183,6 +203,8 @@ type Known = Record<keyof Ids, ReadonlySet<string>> & {
   floor?: readonly FloorPoint[];
   /** In a room's file, what its floor points are in: all of them must be written that way. */
   units?: FloorUnits;
+  /** The conversations, by id, each with its nodes' ids, which a `converse` names. */
+  conversation: ReadonlyMap<string, ReadonlySet<string>>;
 };
 
 /** The ids of a list of goals and of all their children. */
@@ -293,7 +315,7 @@ function readTriggers(list: Field, known: Known): Trigger[] {
  * Effects that move the player, need a hotspot, open a conversation or wait for a song: a reaction
  * can't have them, but for those `allowed`.
  */
-const HOTSPOT_ONLY = ['goTo', 'goBack', 'pickUp', 'talk', 'compose'] as const;
+const HOTSPOT_ONLY = ['goTo', 'goBack', 'pickUp', 'talk', 'compose', 'converse'] as const;
 
 /** `inWorld`: the reaction's conditions may be `world` ones, as an item's `onUse` may. */
 function readReaction(
@@ -340,7 +362,7 @@ function readActs(file: Field, known: Known): Act[] {
     if (opens) actGoals.push({ field: goal.get('opens'), opens });
     const onReach = goal
       .get('onReach')
-      .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack'])));
+      .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'converse'])));
     return {
       id,
       name,
@@ -435,7 +457,7 @@ function readRoom(room: Field, everywhere: Known): Room {
   // A cutscene may end by leaving the room, as an item's use may.
   const onStart = room
     .get('onStart')
-    .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'compose'])));
+    .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'compose', 'converse'])));
   return {
     world,
     model,
@@ -448,6 +470,70 @@ function readRoom(room: Field, everywhere: Known): Room {
     walkable: floor ?? [],
     hotspots,
     ...(onStart !== undefined && { onStart }),
+  };
+}
+
+const NODE_TYPES = ['line', 'choice', 'action', 'branch', 'improv'] as const;
+
+/**
+ * A conversation (docs/CONVERSATIONS.md): its character, its nodes with ids unique in it, an
+ * entry and every `next` that name one of them, and its actions' effects, which may leave the
+ * room or start another conversation but not pick up, talk or compose.
+ */
+function readConversation(file: Field, id: ConversationId, known: Known): Conversation {
+  const nodeIds = known.conversation.get(id) ?? new Set<string>();
+  const next = (field: Field): string | null => {
+    if (field.value === null) return null;
+    const to = field.text();
+    if (isString(field.value) && !nodeIds.has(to)) field.problem(`"${to}" is not a node of this conversation`);
+    return to;
+  };
+  const seen = new Set<string>();
+  const nodes = file.get('nodes').list((node): DialogueNode => {
+    const idField = node.get('id');
+    const nodeId = idField.text();
+    if (seen.has(nodeId)) idField.problem('is used by another node of this conversation');
+    seen.add(nodeId);
+    const typeField = node.get('type');
+    const type = NODE_TYPES.find((t) => t === typeField.value);
+    if (!type) typeField.problem(typeField.present ? `must be ${NODE_TYPES.join(', ')}` : 'is missing');
+    switch (type) {
+      case 'line': {
+        const speakerField = node.get('speaker');
+        const speaker = speakerField.string();
+        if (isString(speakerField.value) && speaker !== 'player' && !known.character.has(speaker)) {
+          speakerField.problem(`"${speaker}" is not a known character or "player"`);
+        }
+        return { id: nodeId, type, speaker: speaker as CharacterId | 'player', text: named(node.get('text').text(), known), next: next(node.get('next')) };
+      }
+      case 'choice': {
+        const options = node.get('options').list((option): ChoiceOption => {
+          const when = option.get('when').optional((field) => conditions(field, known));
+          return { text: named(option.get('text').text(), known), ...(when !== undefined && { when }), next: next(option.get('next')) };
+        });
+        if (Array.isArray(node.get('options').value) && options.length === 0) node.get('options').problem('must have at least one option');
+        return { id: nodeId, type, options };
+      }
+      case 'action': {
+        const effects = readEffects(node.get('effects'), known, (field, effect) => {
+          if (['pickUp', 'talk', 'compose'].some((kind) => kind in effect)) field.problem("goes only in a hotspot's interactions");
+        });
+        return { id: nodeId, type, effects, next: next(node.get('next')) };
+      }
+      case 'branch':
+        return { id: nodeId, type, if: conditions(node.get('if'), known), then: next(node.get('then')), else: next(node.get('else')) };
+      default:
+        return { id: nodeId, type: 'improv' };
+    }
+  });
+  const entry = file.get('entry');
+  const entryId = entry.text();
+  if (isString(entry.value) && !seen.has(entryId)) entry.problem(`"${entryId}" is not a node of this conversation`);
+  return {
+    id,
+    character: file.get('character').id('character', known.character),
+    entry: entryId,
+    nodes: Object.fromEntries(nodes.map((n) => [n.id, n])),
   };
 }
 
@@ -650,6 +736,7 @@ const EFFECTS = kindsOf<Effect>()([
   'putAway',
   'compose',
   'sing',
+  'converse',
 ]);
 
 /** A list of effects, each checked by `check` too; one that hides the player shows them again. */
@@ -818,6 +905,18 @@ function readEffect(effect: Field, known: Known): Effect {
     }
     case 'sing':
       return { sing: named(effect.get('sing').text(), known) };
+    case 'converse': {
+      const field = effect.get('converse');
+      const id = field.string();
+      const nodes = known.conversation.get(id);
+      if (isString(field.value) && !nodes) field.problem(`"${id}" is not a known conversation`);
+      const at = effect.get('at').optional((f) => {
+        const node = f.text();
+        if (nodes && isString(f.value) && !nodes.has(node)) f.problem(`"${node}" is not a node of conversation "${id}"`);
+        return node;
+      });
+      return { converse: id as ConversationId, ...(at !== undefined && { at }) };
+    }
     case undefined:
       return { say: '' };
   }

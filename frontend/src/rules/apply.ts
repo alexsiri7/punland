@@ -54,6 +54,9 @@ export const GLIDE_SPEED = 480;
 /** How many rooms' cutscenes one run of effects may chain, entering room after room: a guard against content that loops. */
 const MAX_ENTERED = 8;
 
+/** How many conversation nodes one run of effects may walk with no wait or choice between them: a guard against a loop. */
+const MAX_WALKED = 100;
+
 /**
  * The rules: the state after `command`, and the events that say what changed. Pure: the inputs
  * are never mutated, and the same inputs give equal outputs. A command that doesn't apply (a
@@ -222,6 +225,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
     }
     case 'offer':
       return offer(content, state, command, events);
+    case 'choose':
+      return choose(content, state, command.option, events);
     case 'leave':
       return endTalk(state);
     case 'songComposed':
@@ -257,6 +262,75 @@ function held(before: readonly Effect[], onReach: readonly Effect[]): number | n
   if (!onReach.some((e) => 'say' in e)) return null;
   const last = [...before].reverse().find((e) => 'say' in e || 'wait' in e);
   return last !== undefined && 'say' in last ? speechMs(last.say) : null;
+}
+
+/**
+ * A conversation's node, from a `converse` (docs/CONVERSATIONS.md): the panel opens with its
+ * character, and the effects that play the node come back, ending in the next node's `converse`;
+ * or a choice is offered (`choiceOffered`), for the player to pick from. Null for a conversation
+ * or node the content doesn't have.
+ */
+function converse(
+  content: Content,
+  state: GameState,
+  { converse: id, at }: { converse: string; at?: string },
+  events: GameEvent[],
+): { state: GameState; effects: Effect[] } | { state: GameState; choice: string } | null {
+  const conversation = Object.hasOwn(content.conversations, id) ? content.conversations[id] : undefined;
+  const nodeId = at ?? conversation?.entry;
+  const node = conversation && nodeId !== undefined && Object.hasOwn(conversation.nodes, nodeId) ? conversation.nodes[nodeId] : undefined;
+  if (!conversation || !node) return null;
+  let next = state;
+  if (next.chat !== conversation.character && next.talking === undefined && node.type !== 'improv') {
+    events.push({ type: 'chatStarted', character: conversation.character });
+    next = { ...next, chat: conversation.character };
+  }
+  const on = (to: string | null): Effect[] => (to === null ? [] : [{ converse: conversation.id, at: to }]);
+  switch (node.type) {
+    case 'line':
+      return {
+        state: next,
+        effects: [{ say: node.text, ...(node.speaker !== 'player' && { by: node.speaker }) }, { wait: speechMs(node.text) }, ...on(node.next)],
+      };
+    case 'action':
+      return { state: next, effects: [...node.effects, ...on(node.next)] };
+    case 'branch':
+      return { state: next, effects: on(allHold(content, next, node.if) ? node.then : node.else) };
+    case 'improv':
+      return { state: next, effects: [{ talk: conversation.character }] };
+    case 'choice': {
+      const options = node.options.filter(({ when }) => allHold(content, next, when));
+      if (options.length === 0) return { state: next, effects: [] };
+      events.push({ type: 'choiceOffered', character: conversation.character, options: options.map((o) => o.text) });
+      return { state: next, choice: node.id };
+    }
+    default:
+      return node satisfies never;
+  }
+}
+
+/**
+ * The player picks an option of the choice offered, numbered as offered: they say it, the
+ * conversation goes on to its next node, and the effects that waited for the conversation run once it ends.
+ */
+function choose(content: Content, state: GameState, option: number, events: GameEvent[]): GameState {
+  const choosing = state.choosing;
+  if (!choosing || state.cue) return state;
+  const conversation = content.conversations[choosing.conversation];
+  const node = conversation?.nodes[choosing.node];
+  if (!conversation || node?.type !== 'choice') return state;
+  const picked = node.options.filter(({ when }) => allHold(content, state, when))[option];
+  if (!picked) return state;
+  events.push({ type: 'chosen', option });
+  const { choosing: _, ...rest } = state;
+  const on = choosing.hotspot === null ? null : (roomOf(content, state.room).hotspots.find((h) => h.id === choosing.hotspot) ?? null);
+  const after: Effect[] = [
+    { say: picked.text },
+    { wait: speechMs(picked.text) },
+    ...(picked.next === null ? [] : [{ converse: conversation.id, at: picked.next }]),
+    ...choosing.effects,
+  ];
+  return runEffects(content, rest, after, on, events);
 }
 
 /** A `wait` counting down; once it is over, the rest of its effects run. */
@@ -482,6 +556,7 @@ function runEffects(
   hotspot: Hotspot | null,
   events: GameEvent[],
   entered = 0,
+  walked = 0,
 ): GameState {
   const room = roomOf(content, state.room);
   let next = state;
@@ -536,6 +611,19 @@ function runEffects(
       }
       return runEffects(content, settle(content, state, next, events, room), rest, hotspot, events, entered);
     }
+    if ('converse' in effect) {
+      // A conversation's node: what it does goes before the rest of these effects, until a choice
+      // waits for the player.
+      if (walked >= MAX_WALKED) continue;
+      const step = converse(content, next, effect, events);
+      if (step === null) continue;
+      if ('choice' in step) {
+        const choosing = { conversation: effect.converse, node: step.choice, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
+        return settle(content, state, { ...step.state, choosing }, events, room);
+      }
+      const rest = [...step.effects, ...effects.slice(i + 1)];
+      return runEffects(content, settle(content, state, step.state, events, room), rest, hotspot, events, entered, walked + 1);
+    }
     next = run(content, next, effect, hotspot, events);
   }
   // The chat ends with the cutscene.
@@ -565,7 +653,7 @@ function settle(content: Content, state: GameState, next: GameState, events: Gam
 function run(
   content: Content,
   state: GameState,
-  effect: Exclude<Effect, { wait: number } | { move: string } | { compose: number } | { sing: string }>,
+  effect: Exclude<Effect, { wait: number } | { move: string } | { compose: number } | { sing: string } | { converse: string }>,
   hotspot: Hotspot | null,
   events: GameEvent[],
 ): GameState {
@@ -756,9 +844,10 @@ function endTalk(state: GameState): GameState {
 
 /** A cutscene's chat is over. */
 function endChat(state: GameState, events: GameEvent[]): GameState {
-  if (state.chat === undefined) return state;
-  events.push({ type: 'chatEnded' });
-  const { chat: _, ...rest } = state;
+  if (state.chat === undefined && state.choosing === undefined) return state;
+  if (state.chat !== undefined) events.push({ type: 'chatEnded' });
+  // A choice offered goes with the chat.
+  const { chat: _, choosing: __, ...rest } = state;
   return rest;
 }
 

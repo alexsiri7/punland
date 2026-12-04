@@ -16,6 +16,8 @@ export type ActId = string & { readonly __brand: 'ActId' };
 /** Unique across all acts, nested goals included. */
 export type GoalId = string & { readonly __brand: 'GoalId' };
 export type StatId = string & { readonly __brand: 'StatId' };
+/** A conversation's id is its file's name, content/conversations/<id>.json. */
+export type ConversationId = string & { readonly __brand: 'ConversationId' };
 /**
  * A model's id in the model registry (src/assets/models.json), e.g. `character/bartender`: how a
  * room, character or object looks. Unbranded: the content can't see the registry, so the asset
@@ -46,6 +48,47 @@ export interface Content {
   stats: readonly Stat[];
   /** The first is where a new game starts. */
   acts: readonly Act[];
+  /** By conversation id (docs/CONVERSATIONS.md). */
+  conversations: Readonly<Record<string, Conversation>>;
+}
+
+/**
+ * A conversation (docs/CONVERSATIONS.md, dialogue spec "Conversations as graphs"): a graph of
+ * nodes from `entry`, played with `character` in the conversation panel. A `converse` effect
+ * starts it.
+ */
+export interface Conversation {
+  id: ConversationId;
+  character: CharacterId;
+  /** The node it starts at. */
+  entry: string;
+  /** By node id. */
+  nodes: Readonly<Record<string, DialogueNode>>;
+}
+
+/** Where a conversation goes next: a node of the same conversation, or null for its end. */
+export type NodeNext = string | null;
+
+/** One node of a conversation. */
+export type DialogueNode =
+  /** A line, by the character or the player ("player"), held up while it is said. */
+  | { id: string; type: 'line'; speaker: CharacterId | 'player'; text: string; next: NodeNext }
+  /** The player picks one of the options whose conditions hold; with none, the conversation ends. */
+  | { id: string; type: 'choice'; options: ChoiceOption[] }
+  /** Effects, run as an interaction's are, then on. */
+  | { id: string; type: 'action'; effects: Effect[]; next: NodeNext }
+  /** On to `then` while every condition holds, else to `else`. */
+  | { id: string; type: 'branch'; if: Condition[]; then: NodeNext; else: NodeNext }
+  /**
+   * The character improvises with the player (a `talk`), with its brief, triggers and goal; the
+   * conversation ends there. Its persona and the rest are the backend's (its character sheet).
+   */
+  | { id: string; type: 'improv' };
+
+export interface ChoiceOption {
+  text: string;
+  when?: Condition[];
+  next: NodeNext;
 }
 
 /** A career stat (progress spec, "Career stats"), e.g. followers. */
@@ -294,6 +337,11 @@ export type Effect =
   | { talk: CharacterId }
   /** A cutscene's lines from here on go between the player and the character, in the conversation panel, close up. */
   | { chat: CharacterId }
+  /**
+   * The conversation plays, from its entry or the node `at`, in the conversation panel with its
+   * character; the effects after this one wait until it ends.
+   */
+  | { converse: ConversationId; at?: string }
   /** Adds `by` to the stat; `by` may be negative. */
   | { changeStat: StatId; by: number }
   /**

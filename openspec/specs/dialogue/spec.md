@@ -13,6 +13,22 @@ A cutscene SHALL be able to start a chat with a character (`chat`): from there u
 - WHEN a cutscene starts a chat with the beetroot cop and then says lines between him and the player
 - THEN each line shows in the conversation panel in turn, close up on the cop, and the panel closes when the cutscene ends
 
+### Requirement: Conversations as graphs
+A conversation SHALL be content: a graph of lines, choices, actions, branches and an improv turn with one character (docs/CONVERSATIONS.md), started by a `converse` effect and played in the conversation panel. Lines SHALL be held up while they are said, a choice SHALL offer only the options whose conditions hold, numbered, and the effects after the `converse` SHALL wait until the conversation ends.
+
+#### Scenario: Picking an option
+- GIVEN a conversation that says a line and then offers a choice
+- WHEN the player picks an option
+- THEN they say it, the conversation goes on from that option, and the room's other input is refused until it ends
+
+#### Scenario: A branch on the game
+- WHEN a conversation reaches a branch
+- THEN it goes on one way while every condition holds and the other way otherwise
+
+#### Scenario: Handing over to improv
+- WHEN a conversation reaches an improv node
+- THEN the character's improvised conversation opens, with its brief and triggers
+
 ### Requirement: Improvised conversations
 Each reply to the character SHALL be answered with an AI-written line from that character, in character, using what that character knows and what has happened so far.
 
