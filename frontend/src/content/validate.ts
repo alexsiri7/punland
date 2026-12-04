@@ -490,16 +490,16 @@ function readTarget(target: Field, known: Known): HotspotTarget {
   return { entity: id as CharacterId | ObjectId, at, ...(patrol !== undefined && { patrol }) };
 }
 
-/** A character's rounds: at least one point, each on the room's floor, a pause of no less than 0 ms, and a clip it may play there. */
+/** A character's rounds: at least one point, in the room's units, a pause of no less than 0 ms, and a clip it may play there. */
 function readPatrol(field: Field, known: Known): Patrol | undefined {
   if (!field.object()) return undefined;
   const pathField = field.get('path');
   const path =
     pathField.checked((list) =>
       list.list((point) => {
-        const at = point.checked((f) => f.point(known.units));
-        if (at && known.floor && !insidePolygon(at, known.floor)) point.problem("is not on the room's floor");
-        return at ?? NOWHERE;
+        // Anywhere on the room's 3D floor, as `at` is (the asset validators check that): behind a
+        // counter too, where the player can't walk.
+        return point.checked((f) => f.point(known.units)) ?? NOWHERE;
       }),
     ) ?? [];
   if (pathField.present && Array.isArray(pathField.value) && pathField.value.length === 0) {

@@ -1,5 +1,5 @@
 import type { Patrol } from './content';
-import { type FloorPoint, walkPath } from './geometry';
+import { type FloorPoint, insidePolygon, walkPath } from './geometry';
 
 /**
  * How fast a character walks its rounds, in the walk space's scene pixels a second
@@ -38,8 +38,9 @@ const distance = (a: FloorPoint, b: FloorPoint) => Math.hypot(a.x - b.x, a.y - b
 
 /**
  * A character's rounds from `at` through the patrol's points and back to `at`, all in the walk
- * space, on the room's `floor`, round the `obstacles` (the footprints of what stands still). It
- * starts at `at`, standing for one pause before it sets off.
+ * space (`at`, the patrol's points and the floor given in it): a leg between two points on the room's walkable `floor` goes round its dents and the
+ * `obstacles` (the footprints of what stands still); a leg to or from a point off it (behind a
+ * counter) goes straight. It starts at `at`, standing for one pause before it sets off.
  */
 export function patroller(
   at: FloorPoint,
@@ -52,7 +53,10 @@ export function patroller(
   const stops: boolean[] = [];
   points.forEach((from, i) => {
     const to = points[(i + 1) % points.length]!;
-    const leg = walkPath(from, to, floor, obstacles);
+    // On the walkable floor, round its dents; to or from a point off it (behind a counter, where
+    // the player can't go), straight there.
+    const walkable = floor.length >= 3 && insidePolygon(from, floor) && insidePolygon(to, floor);
+    const leg = walkable ? walkPath(from, to, floor, obstacles) : [{ ...to }];
     leg.forEach((corner, j) => {
       route.push(corner);
       stops.push(j === leg.length - 1);

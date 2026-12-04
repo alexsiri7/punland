@@ -355,13 +355,17 @@ export type HotspotTarget =
  * player goes to it, talks to it, or it has a line up, and walks on afterwards.
  */
 export interface Patrol {
-  /** Floor points in the room's units, each on the room's floor. */
+  /**
+   * Floor points in the room's units, each on the room's 3D floor. Between points on the walkable
+   * floor it walks round the dents; to and from one off it (behind a counter) it goes straight.
+   */
   path: FloorPoint[];
   pauseMs?: number;
   /**
    * What it does at each point while it stands there, as a clip of the asset contract that plays
-   * once (PATROL_CLIPS): `use` to tidy a shelf, say, `pickup` to pick something up. It stands idle
-   * between goes; it only stands idle when left out.
+   * once (PATROL_CLIPS): `use` to tidy a shelf, say, `pickup` to pick something up, turned to the
+   * back of the room (where shelves and counters are). It stands idle between goes; it only stands
+   * idle, as it arrived, when left out.
    */
   clip?: PatrolClip;
 }
