@@ -159,6 +159,7 @@ def test_character_content_loads() -> None:
         "saw-mayors-hair",
         "full-set",
         "festival-word",
+        "serve-milk",
     ]
     # The Mayor gives a hair of her mane, and the music shop's owner mends the guitar with it,
     # by their triggers as the cat chats.
