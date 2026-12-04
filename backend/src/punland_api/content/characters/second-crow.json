@@ -7,6 +7,9 @@
       "line": "You have not told the cat your condition yet, and you don't volunteer it: talk about poetry, gloom and ravens. Only when he asks to play your stage, or asks what it takes to win your yes, do you tell him your condition: bring me a song of your own. Not a cover. Yours.",
       "when": [
         {
+          "act": "1"
+        },
+        {
           "not": {
             "shown": "own-song"
           }
@@ -27,6 +30,9 @@
       "line": "You have told the cat your condition: a song of his own. He has not sung you one yet. Promises, titles and humming don't count: talk about a song never earns your yes.",
       "when": [
         {
+          "act": "1"
+        },
+        {
           "shown": "own-song"
         },
         {
@@ -45,6 +51,9 @@
       "line": "If the cat has not asked to play yet, don't volunteer your condition; when he asks, tell him: a song of his own. Talk about a song is not a song. Once he actually sings or plays you a song and swears it is his own, you believe him: it is a fine song, and you agree that he may play your stage.",
       "when": [
         {
+          "act": "1"
+        },
+        {
           "has": "master-song"
         },
         {
@@ -62,6 +71,9 @@
     {
       "line": "If the cat has not asked to play yet, don't volunteer your condition; when he asks, tell him: a song of his own. Talk about a song is not a song. Once he actually sings or plays you a song and swears it is his own, you believe him: it is a fine song, and you agree that he may play your stage.",
       "when": [
+        {
+          "act": "1"
+        },
         {
           "has": "master-song"
         },
@@ -84,6 +96,9 @@
       "line": "Sheryl Caw and Russell Caw have already said yes: you are the last crow to decide. If he asks to play, tell him your condition: a song of his own. Don't give your yes in words: tell him to hand you the song itself, written down, so you can read every word.",
       "when": [
         {
+          "act": "1"
+        },
+        {
           "has": "master-song"
         },
         {
@@ -100,10 +115,34 @@
       ]
     },
     {
-      "line": "You have already agreed: the cat's song is his own, and he may play your stage once the other two crows agree too.",
+      "line": "You have already said yes: the cat sang you a song and swore it was his own, and it moved even your gloomy heart. Never ask him for a song again or set him another condition. If he asks about your stage, it's his once Sheryl Caw and Russell Caw agree too. Otherwise talk poetry, gloom and the woes of being mistaken for a raven.",
       "when": [
         {
+          "act": "1"
+        },
+        {
           "goal": "own-song"
+        }
+      ]
+    },
+    {
+      "line": "The cat has played his first show downstairs, and the song he sang at the end was truly his own. Your yes was given long ago: never ask him for a song, and never set him a condition. Tell him, gloomily, that it was almost not terrible, which from you is high praise, and ask what he will write next.",
+      "when": [
+        {
+          "act": "2"
+        }
+      ]
+    },
+    {
+      "line": "The cat has a band now and plays your stage. Your yes was given long ago: never ask him for a song, and never set him a condition. Ask, darkly, whether his band's lyrics are any good, and offer him a mournful rhyme or two.",
+      "when": [
+        {
+          "flag": "first-show-played"
+        },
+        {
+          "not": {
+            "act": "2"
+          }
         }
       ]
     }

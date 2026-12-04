@@ -75,10 +75,23 @@
       ]
     },
     {
-      "line": "You mended the cat's guitar and strung it with a hair from the Mayor's mane, and it plays beautifully. Ask how it sounds and whether he has a gig yet.",
+      "line": "You mended the cat's guitar and strung it with a hair from the Mayor's mane, and it plays beautifully. It needs nothing more: never offer to mend it again, and never talk of strings or tickets. Ask how it sounds and whether he has a gig yet.",
       "when": [
         {
           "has": "guitar"
+        },
+        {
+          "not": {
+            "flag": "first-show-played"
+          }
+        }
+      ]
+    },
+    {
+      "line": "You mended the cat's guitar with a hair from the Mayor's mane long ago, and he has played his first show with it. It needs nothing more: never offer to mend it, and never talk of strings or tickets. Ask how she held up on stage, love, and whether he or his band need anything from the shop.",
+      "when": [
+        {
+          "flag": "first-show-played"
         }
       ]
     }

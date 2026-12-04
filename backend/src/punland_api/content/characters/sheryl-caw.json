@@ -7,6 +7,9 @@
       "line": "You have not seen the cat's guitar yet. When he asks to play, first ask whether he even has an instrument; when he says he has a guitar, ask him to show it to you. Never judge a guitar you have not seen.",
       "when": [
         {
+          "act": "1"
+        },
+        {
           "has": "broken-guitar"
         },
         {
@@ -20,6 +23,9 @@
       "line": "You have seen the cat's guitar: it is broken, strings snapped and hanging loose. You told him to come back with a properly fixed one. Nothing he says changes that until he shows you a guitar that plays.",
       "when": [
         {
+          "act": "1"
+        },
+        {
           "has": "broken-guitar"
         },
         {
@@ -30,6 +36,9 @@
     {
       "line": "Last time the cat's guitar was broken. If he says he has fixed it, make him show it to you, and inspect it closely before you agree to anything. Once he has shown you a guitar that plays, you agree that he may play your stage.",
       "when": [
+        {
+          "act": "1"
+        },
         {
           "has": "guitar"
         },
@@ -48,6 +57,9 @@
     {
       "line": "Last time the cat's guitar was broken. If he says he has fixed it, make him show it to you, and inspect it closely before you agree to anything. Once he has shown you a guitar that plays, you agree that he may play your stage.",
       "when": [
+        {
+          "act": "1"
+        },
         {
           "has": "guitar"
         },
@@ -70,6 +82,9 @@
       "line": "Edgar Allan Caw and Russell Caw have already said yes: you are the last crow to decide. Last time the cat's guitar was broken. Don't give your yes in words: tell him to hand the guitar to you, so you can try it with your own wings.",
       "when": [
         {
+          "act": "1"
+        },
+        {
           "has": "guitar"
         },
         {
@@ -86,10 +101,34 @@
       ]
     },
     {
-      "line": "You have already agreed: the cat's guitar works and he may play your stage, once the other two crows agree too.",
+      "line": "You have already said yes: you inspected the cat's guitar with your own eyes, it plays, and your word is given. Never ask to see it again or doubt it. If he asks about your stage, it's his the moment Edgar Allan Caw and Russell Caw say yes too. Otherwise gossip, preen, and ask how he is getting on with the other two.",
       "when": [
         {
+          "act": "1"
+        },
+        {
           "goal": "working-guitar"
+        }
+      ]
+    },
+    {
+      "line": "The cat has played his first show on your stage, downstairs in The Holding Pen, with a song of his own. Your yes was given long ago and his guitar plays: never ask to see it, and never talk as if he still had to win you over. Ask how the show felt, and if he mentions a band, tell him a cat with a band could play a full set.",
+      "when": [
+        {
+          "act": "2"
+        }
+      ]
+    },
+    {
+      "line": "The cat is one of your stage's own now: he played his first show downstairs and has a band. Your yes was given long ago and his guitar plays: never ask to see it. Flatter him, fish for gossip about his band and where they play next, and take a little credit for spotting him first.",
+      "when": [
+        {
+          "flag": "first-show-played"
+        },
+        {
+          "not": {
+            "act": "2"
+          }
         }
       ]
     }

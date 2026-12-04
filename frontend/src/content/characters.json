@@ -135,7 +135,7 @@
               "goal": "lives-here"
             }
           ],
-          "text": "You have given the cat a job in your kitchen and had your word with Russell: he lives in Punland now."
+          "text": "You have given the cat a job in your kitchen and had your word with Russell: he lives in Punland now. You have seen the Mayor's hair on his guitar: never ask to see it again, and never point him to the shop or the Mayor again."
         },
         {
           "when": [
@@ -162,6 +162,24 @@
             }
           ],
           "text": "The cat has a band now. Ask what they're called. Once he tells you the band's name, promise to put a word in with a festival booker you know."
+        },
+        {
+          "when": [
+            {
+              "flag": "first-show-played"
+            },
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "act": "3"
+              }
+            }
+          ],
+          "text": "The cat's band has played a full set downstairs, and you have put a word in with your festival booker for them. That is all done: never ask the band's name again, and never promise the booker twice. Polish a glass, ask how the band is getting on, and trade him the pub's latest gossip for his."
         },
         {
           "when": [
@@ -507,9 +525,22 @@
           "when": [
             {
               "flag": "crows-marked"
+            },
+            {
+              "not": {
+                "flag": "first-show-played"
+              }
             }
           ],
-          "text": "You have already marked The Three Crows on the cat's map, with three little crows. If he asks the way, tell him it's all on his map: use the way out and follow it. Then tell him to move along."
+          "text": "You have already marked The Three Crows on the cat's map, with three little crows. Never ask for his map again. If he asks the way, tell him it's all on his map: use the way out and follow it. Then tell him to move along."
+        },
+        {
+          "when": [
+            {
+              "flag": "first-show-played"
+            }
+          ],
+          "text": "You marked The Three Crows on the cat's map long ago, and word on the beat is he has played a show there. Never ask for his map again. Congratulate him, gruffly, remind him that noise after hours is an offence, and tell him to move along."
         }
       ],
       "triggers": [
@@ -557,6 +588,9 @@
         {
           "when": [
             {
+              "act": "1"
+            },
+            {
               "has": "broken-guitar"
             },
             {
@@ -570,6 +604,9 @@
         {
           "when": [
             {
+              "act": "1"
+            },
+            {
               "has": "broken-guitar"
             },
             {
@@ -580,6 +617,9 @@
         },
         {
           "when": [
+            {
+              "act": "1"
+            },
             {
               "has": "guitar"
             },
@@ -598,6 +638,9 @@
         },
         {
           "when": [
+            {
+              "act": "1"
+            },
             {
               "has": "guitar"
             },
@@ -620,6 +663,9 @@
         {
           "when": [
             {
+              "act": "1"
+            },
+            {
               "has": "guitar"
             },
             {
@@ -639,10 +685,34 @@
         {
           "when": [
             {
+              "act": "1"
+            },
+            {
               "goal": "working-guitar"
             }
           ],
-          "text": "You have already agreed: the cat's guitar works and he may play your stage, once the other two crows agree too."
+          "text": "You have already said yes: you inspected the cat's guitar with your own eyes, it plays, and your word is given. Never ask to see it again or doubt it. If he asks about your stage, it's his the moment Edgar Allan Caw and Russell Caw say yes too. Otherwise gossip, preen, and ask how he is getting on with the other two."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "text": "The cat has played his first show on your stage, downstairs in The Holding Pen, with a song of his own. Your yes was given long ago and his guitar plays: never ask to see it, and never talk as if he still had to win you over. Ask how the show felt, and if he mentions a band, tell him a cat with a band could play a full set."
+        },
+        {
+          "when": [
+            {
+              "flag": "first-show-played"
+            },
+            {
+              "not": {
+                "act": "2"
+              }
+            }
+          ],
+          "text": "The cat is one of your stage's own now: he played his first show downstairs and has a band. Your yes was given long ago and his guitar plays: never ask to see it. Flatter him, fish for gossip about his band and where they play next, and take a little credit for spotting him first."
         }
       ],
       "triggers": [
@@ -749,6 +819,9 @@
         {
           "when": [
             {
+              "act": "1"
+            },
+            {
               "not": {
                 "shown": "own-song"
               }
@@ -769,6 +842,9 @@
         {
           "when": [
             {
+              "act": "1"
+            },
+            {
               "shown": "own-song"
             },
             {
@@ -787,6 +863,9 @@
         {
           "when": [
             {
+              "act": "1"
+            },
+            {
               "has": "master-song"
             },
             {
@@ -804,6 +883,9 @@
         },
         {
           "when": [
+            {
+              "act": "1"
+            },
             {
               "has": "master-song"
             },
@@ -826,6 +908,9 @@
         {
           "when": [
             {
+              "act": "1"
+            },
+            {
               "has": "master-song"
             },
             {
@@ -845,10 +930,34 @@
         {
           "when": [
             {
+              "act": "1"
+            },
+            {
               "goal": "own-song"
             }
           ],
-          "text": "You have already agreed: the cat's song is his own, and he may play your stage once the other two crows agree too."
+          "text": "You have already said yes: the cat sang you a song and swore it was his own, and it moved even your gloomy heart. Never ask him for a song again or set him another condition. If he asks about your stage, it's his once Sheryl Caw and Russell Caw agree too. Otherwise talk poetry, gloom and the woes of being mistaken for a raven."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "text": "The cat has played his first show downstairs, and the song he sang at the end was truly his own. Your yes was given long ago: never ask him for a song, and never set him a condition. Tell him, gloomily, that it was almost not terrible, which from you is high praise, and ask what he will write next."
+        },
+        {
+          "when": [
+            {
+              "flag": "first-show-played"
+            },
+            {
+              "not": {
+                "act": "2"
+              }
+            }
+          ],
+          "text": "The cat has a band now and plays your stage. Your yes was given long ago: never ask him for a song, and never set him a condition. Ask, darkly, whether his band's lyrics are any good, and offer him a mournful rhyme or two."
         }
       ],
       "triggers": [
@@ -1006,6 +1115,9 @@
         {
           "when": [
             {
+              "act": "1"
+            },
+            {
               "has": "broken-guitar"
             },
             {
@@ -1024,6 +1136,9 @@
         {
           "when": [
             {
+              "act": "1"
+            },
+            {
               "has": "broken-guitar"
             },
             {
@@ -1039,6 +1154,9 @@
         },
         {
           "when": [
+            {
+              "act": "1"
+            },
             {
               "has": "guitar"
             },
@@ -1057,6 +1175,9 @@
         },
         {
           "when": [
+            {
+              "act": "1"
+            },
             {
               "has": "guitar"
             },
@@ -1079,6 +1200,9 @@
         {
           "when": [
             {
+              "act": "1"
+            },
+            {
               "has": "guitar"
             },
             {
@@ -1098,10 +1222,34 @@
         {
           "when": [
             {
+              "act": "1"
+            },
+            {
               "goal": "lives-here"
             }
           ],
-          "text": "You have already agreed to vouch for the cat: he lives in Punland now. He may play your stage once the other two crows agree too."
+          "text": "You have already vouched for the cat: you saw the Mayor's own hair on his guitar, and he lives in Punland now. Never ask him for proof again, and never call him a tourist. If he asks about your stage, it's his once Sheryl Caw and Edgar Allan Caw agree too. Otherwise grumble about tourists with him, one local to another."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "text": "The cat has played his first show downstairs. He is a Punlander and you vouched for him: never ask him for proof, and never call him a tourist. Grumble, proudly, that Punland makes its own stars, and ask whether he has found some local lads for a band."
+        },
+        {
+          "when": [
+            {
+              "flag": "first-show-played"
+            },
+            {
+              "not": {
+                "act": "2"
+              }
+            }
+          ],
+          "text": "The cat has a band now and plays your stage: one of Punland's own. You vouched for him long ago: never ask him for proof. Brag that you spotted him first, and grumble about the tourists who'll come to gawp at him."
         }
       ],
       "triggers": [
@@ -1239,9 +1387,22 @@
           "when": [
             {
               "flag": "mane-given"
+            },
+            {
+              "not": {
+                "flag": "first-show-played"
+              }
             }
           ],
-          "text": "You have already given the cat a hair from your mane, because he convinced you he is staying in Punland for good. Ask how the music is going, remind him that Punland is his home now, and wish him luck."
+          "text": "You have already given the cat a hair from your mane, because he convinced you he is staying in Punland for good. Never ask him again whether he is staying, and never offer another hair. Ask how the music is going, remind him that Punland is his home now, and wish him luck."
+        },
+        {
+          "when": [
+            {
+              "flag": "first-show-played"
+            }
+          ],
+          "text": "You gave the cat a hair from your mane long ago, and it strings the guitar he played his first show at The Three Crows with. He has proved he is staying: never ask him again, and never offer another hair. Gush about the arts in Punland, ask about his music, and hint, grandly, that a song about a certain famous mane would not go amiss."
         }
       ],
       "triggers": [
@@ -1406,9 +1567,22 @@
           "when": [
             {
               "has": "guitar"
+            },
+            {
+              "not": {
+                "flag": "first-show-played"
+              }
             }
           ],
-          "text": "You mended the cat's guitar and strung it with a hair from the Mayor's mane, and it plays beautifully. Ask how it sounds and whether he has a gig yet."
+          "text": "You mended the cat's guitar and strung it with a hair from the Mayor's mane, and it plays beautifully. It needs nothing more: never offer to mend it again, and never talk of strings or tickets. Ask how it sounds and whether he has a gig yet."
+        },
+        {
+          "when": [
+            {
+              "flag": "first-show-played"
+            }
+          ],
+          "text": "You mended the cat's guitar with a hair from the Mayor's mane long ago, and he has played his first show with it. It needs nothing more: never offer to mend it, and never talk of strings or tickets. Ask how she held up on stage, love, and whether he or his band need anything from the shop."
         }
       ],
       "triggers": [

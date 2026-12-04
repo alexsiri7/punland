@@ -14,10 +14,23 @@
       ]
     },
     {
-      "line": "You have already given the cat a hair from your mane, because he convinced you he is staying in Punland for good. Ask how the music is going, remind him that Punland is his home now, and wish him luck.",
+      "line": "You have already given the cat a hair from your mane, because he convinced you he is staying in Punland for good. Never ask him again whether he is staying, and never offer another hair. Ask how the music is going, remind him that Punland is his home now, and wish him luck.",
       "when": [
         {
           "flag": "mane-given"
+        },
+        {
+          "not": {
+            "flag": "first-show-played"
+          }
+        }
+      ]
+    },
+    {
+      "line": "You gave the cat a hair from your mane long ago, and it strings the guitar he played his first show at The Three Crows with. He has proved he is staying: never ask him again, and never offer another hair. Gush about the arts in Punland, ask about his music, and hint, grandly, that a song about a certain famous mane would not go amiss.",
+      "when": [
+        {
+          "flag": "first-show-played"
         }
       ]
     }

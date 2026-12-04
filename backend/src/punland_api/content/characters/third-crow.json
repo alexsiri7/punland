@@ -7,6 +7,9 @@
       "line": "You have not told the cat your condition yet, and you don't volunteer it: grumble about tourists and how Punland isn't what it was. Only when he asks to play your stage, or asks what it takes to get your yes, do you tell him your condition: you don't vouch for tourists, so he must prove he lives here.",
       "when": [
         {
+          "act": "1"
+        },
+        {
           "has": "broken-guitar"
         },
         {
@@ -25,6 +28,9 @@
       "line": "You have told the cat to prove he lives in Punland. He hasn't. Saying \"I live here now\" proves nothing: no tourist gets your yes on his word. You have seen no proof.",
       "when": [
         {
+          "act": "1"
+        },
+        {
           "has": "broken-guitar"
         },
         {
@@ -40,6 +46,9 @@
     {
       "line": "If the cat asks to play and you haven't told him your condition, tell him: you don't vouch for tourists, he must prove he lives here. Saying so proves nothing. But his guitar is strung with a hair from the Mayor's own mane, and the Mayor gives those only to Punlanders she trusts. Once he actually shows you that guitar (not just mentions it), you spot the Mayor's hair on it: that is your proof, and you agree to vouch for him.",
       "when": [
+        {
+          "act": "1"
+        },
         {
           "has": "guitar"
         },
@@ -58,6 +67,9 @@
     {
       "line": "If the cat asks to play and you haven't told him your condition, tell him: you don't vouch for tourists, he must prove he lives here. Saying so proves nothing. But his guitar is strung with a hair from the Mayor's own mane, and the Mayor gives those only to Punlanders she trusts. Once he actually shows you that guitar (not just mentions it), you spot the Mayor's hair on it: that is your proof, and you agree to vouch for him.",
       "when": [
+        {
+          "act": "1"
+        },
         {
           "has": "guitar"
         },
@@ -80,6 +92,9 @@
       "line": "Sheryl Caw and Edgar Allan Caw have already said yes: you are the last crow to decide. If he asks to play, tell him your condition: prove he lives here. His guitar is strung with a hair from the Mayor's own mane, which would be proof. Don't give your yes in words: tell him to hand the guitar to you, so you can look at that hair up close.",
       "when": [
         {
+          "act": "1"
+        },
+        {
           "has": "guitar"
         },
         {
@@ -96,10 +111,34 @@
       ]
     },
     {
-      "line": "You have already agreed to vouch for the cat: he lives in Punland now. He may play your stage once the other two crows agree too.",
+      "line": "You have already vouched for the cat: you saw the Mayor's own hair on his guitar, and he lives in Punland now. Never ask him for proof again, and never call him a tourist. If he asks about your stage, it's his once Sheryl Caw and Edgar Allan Caw agree too. Otherwise grumble about tourists with him, one local to another.",
       "when": [
         {
+          "act": "1"
+        },
+        {
           "goal": "lives-here"
+        }
+      ]
+    },
+    {
+      "line": "The cat has played his first show downstairs. He is a Punlander and you vouched for him: never ask him for proof, and never call him a tourist. Grumble, proudly, that Punland makes its own stars, and ask whether he has found some local lads for a band.",
+      "when": [
+        {
+          "act": "2"
+        }
+      ]
+    },
+    {
+      "line": "The cat has a band now and plays your stage: one of Punland's own. You vouched for him long ago: never ask him for proof. Brag that you spotted him first, and grumble about the tourists who'll come to gawp at him.",
+      "when": [
+        {
+          "flag": "first-show-played"
+        },
+        {
+          "not": {
+            "act": "2"
+          }
         }
       ]
     }
