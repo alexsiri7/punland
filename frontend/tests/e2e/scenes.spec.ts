@@ -345,7 +345,7 @@ test('Looking at the Wall of Fame', async ({ page }) => {
   await expect(hotspot(page, /stage/i)).toHaveCount(0);
   await clickHotspot(page, content.wallOfFame);
   for (const photo of [/Rolling Stones/, /Beetles/, /Romaines/, /Katty Purry/]) {
-    await expect(game(page)).toHaveAttribute('data-say', photo);
+    await expect(game(page)).toHaveAttribute('data-say', photo, { timeout: 10_000 }); // a line stays up longer the longer it is
     await expect(game(page)).toHaveAttribute('data-picture', /^pictures\/pub\/fame-/);
   }
   await expect(game(page)).toHaveAttribute('data-picture', '', { timeout: 15_000 });
