@@ -434,15 +434,15 @@
             {
               "effects": [
                 {
+                  "set": "crows-marked",
+                  "to": true
+                },
+                {
                   "say": "Thanks! Now I can't get lost."
                 },
                 {
                   "say": "Anyone can get lost. Just not on my beat.",
                   "by": "cop"
-                },
-                {
-                  "set": "crows-marked",
-                  "to": true
                 }
               ]
             }
