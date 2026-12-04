@@ -3,7 +3,7 @@
 // unavailable or the player's turn limit is reached. Keyed by the signed-in account (the session
 // in ./auth.ts) and the game being played; the backend reads every game's character sheets itself, so none is ever sent.
 
-import type { DialogueTurn, GameFacts } from '../domain';
+import type { DialogueTurn, GameFacts, SongPick } from '../domain';
 import { apiBase } from './api';
 import { authHeaders } from './auth';
 
@@ -76,4 +76,34 @@ export class BackendDialogue {
       return null;
     }
   }
+
+  /**
+   * A song the backend's AI composed from the picks (POST /song/compose; worlds spec, "A song from
+   * the dream"): its lines, or null when it composed none, can't be reached, refuses, or takes
+   * longer than SONG_WAIT_MS, and the game composes one itself.
+   */
+  async compose(picks: readonly SongPick[], facts: GameFacts): Promise<string[] | null> {
+    try {
+      const res = await this.options.fetch(`${this.options.base}/song/compose`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...this.options.headers() },
+        body: JSON.stringify({
+          game: this.options.game,
+          picks,
+          state: facts,
+          ...(this.options.annie ? { annie: this.options.annie } : {}),
+        }),
+        signal: AbortSignal.timeout(SONG_WAIT_MS),
+      });
+      if (!res.ok) return null;
+      const song: unknown = await res.json();
+      const lines = isObject(song) ? song.lines : null;
+      return Array.isArray(lines) && lines.length > 0 && lines.every((l) => typeof l === 'string') ? lines : null;
+    } catch {
+      return null;
+    }
+  }
 }
+
+/** How long the game waits for the AI's song before composing one itself. */
+export const SONG_WAIT_MS = 30_000;

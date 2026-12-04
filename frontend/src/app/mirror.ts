@@ -12,8 +12,9 @@ import type { GameSession } from './session';
  * data-player-animation (the clip the player plays) and data-cue (on while a cutscene holds the
  * player's input, off otherwise; first written once the room's cutscene, if any, has begun), and
  * data-moved (each placed entity a `move` sent somewhere, "hotspot:x,y" joined by spaces, where it
- * is going) and data-goals (the current act's reached goals, by id, joined by spaces: the panel
- * lets a reached goal fade, so tests read it here). The player, speech and the act follow
+ * is going), data-goals (the current act's reached goals, by id, joined by spaces: the panel
+ * lets a reached goal fade, so tests read it here) and data-song (a song being written: "picking"
+ * its candidates, "composing" once they are in, "sung" once it is composed, otherwise left out). The player, speech and the act follow
  * the session's events, and the clip follows the app's animator (app/animation.ts) and the cue the app's frames. The room follows the
  * view, which says when it has drawn it and takes clicks there, and hover follows the UI
  * (presentation/ui), which reports it: it is the pointer's and not the session's.
@@ -55,7 +56,14 @@ export function createMirror(container: HTMLElement, session: GameSession): View
     else if (event.type === 'actStarted') data.act = event.act;
     if (event.type === 'goalReached' || event.type === 'actStarted') data.goals = session.state.goals.join(' ');
     else if (event.type === 'entityMoved') moved();
+    if (event.type === 'entityMoved' || event.type === 'songPicked' || event.type === 'songRequested') song();
+    else if (event.type === 'songComposed') data.song = 'sung';
   });
+  const song = () => {
+    const { composing } = session.state;
+    if (composing) data.song = composing.asked ? 'composing' : 'picking';
+    else if (data.song !== 'sung') delete data.song;
+  };
   const moved = () => {
     const prefix = `${session.state.room}/`;
     data.moved = Object.entries(session.state.placed)
@@ -73,6 +81,7 @@ export function createMirror(container: HTMLElement, session: GameSession): View
       data.goals = session.state.goals.join(' ');
       place(at);
       moved();
+      song();
       lines.hush();
     },
     hover(name) {

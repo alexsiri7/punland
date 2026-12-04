@@ -32,6 +32,7 @@ describe('toSave', () => {
       goals: ['working-guitar'],
       stats: { followers: 10, musicians: 0, practice: 0, instruments: 1 },
       visited: ['coach-station'],
+      met: { 'broken-guitar': { how: 'held', room: 'coach-station' } },
     });
   });
 

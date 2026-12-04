@@ -1,5 +1,6 @@
 import type { CharacterId } from './content';
 import type { FloorPoint } from './geometry';
+import type { SongPick } from './song';
 import type { Speaker } from './state';
 
 /** Everything the player does (docs/ARCHITECTURE.md, section 4). */
@@ -33,6 +34,11 @@ export type Command =
   | { type: 'trigger'; character: string; trigger: string }
   /** From the dialogue panel: the player leaves the conversation (Leave or Escape), or the character ended it. */
   | { type: 'leave' }
+  /**
+   * The song asked for (`songRequested`) is composed: its lines, or null when the AI couldn't
+   * compose it, and the game composes one from the picks itself.
+   */
+  | { type: 'songComposed'; lines: string[] | null }
   /**
    * Skips the line up ("."): the line's own time in a cutscene is cut short, and every queue
    * showing lines moves on to the next (`skipped`).
@@ -69,7 +75,7 @@ export type GameEvent =
    * The player ("player") or the character placed by the hotspot `who` holds the object's model
    * (`hold`), or puts it away (null, `putAway`).
    */
-  | { type: 'held'; who: string; model: string | null }
+  | { type: 'held'; who: string; model: string | null; object?: string }
   | { type: 'gathered'; material: string }
   /** The player talks to a character: the dialogue panel takes over. */
   | { type: 'conversationStarted'; character: string }
@@ -84,6 +90,12 @@ export type GameEvent =
   | { type: 'goalReached'; goal: string; completedBy?: string }
   /** An `addGoal` showed the goal, with any hidden goals above it. */
   | { type: 'goalAdded'; goal: string }
+  /** A candidate for the song was picked, or picked again to put it back (`picked` false). */
+  | { type: 'songPicked'; hotspot: string; entity: string; picked: boolean }
+  /** The picks are in: the song is to be composed from them, then sent back with `songComposed`. */
+  | { type: 'songRequested'; picks: SongPick[] }
+  /** The song is composed: these are its lines. */
+  | { type: 'songComposed'; lines: string[] }
   /** A character's trigger fired: its reactions ran. */
   | { type: 'triggerFired'; character: string; trigger: string }
   /** The current act ended and this one started, with none of its goals reached or added. */

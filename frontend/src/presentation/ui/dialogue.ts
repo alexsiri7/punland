@@ -1,4 +1,4 @@
-import { type DialogueTurn, type GameFacts, gameFacts } from '../../domain';
+import { type DialogueTurn, type GameFacts, gameFacts, type SongPick } from '../../domain';
 import type { Session } from '../session';
 import { PLAYER_COLOUR, speakerColour } from './colours';
 
@@ -10,6 +10,11 @@ export interface DialogueBackend {
    * character's brief may depend on.
    */
   turn(character: string, reply: string | null, carrying: readonly string[], facts?: GameFacts): Promise<DialogueTurn | null>;
+  /**
+   * A song composed by the AI from the picks (worlds spec, "A song from the dream"): its lines, or
+   * null when there is none, and the game composes one itself. Without it, the game always does.
+   */
+  compose?(picks: readonly SongPick[], facts: GameFacts): Promise<string[] | null>;
 }
 
 export interface DialoguePanel {

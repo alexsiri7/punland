@@ -60,7 +60,8 @@ frontend/
   index.html            title screen markup (Tune Story, New game, Continue); loads src/app/main.ts
   src/domain/           pure model: floor geometry (FloorPoint in a room's FloorUnits, metres or scene pixels, #233; walking round a floor's dents), content types (content.ts),
                         GameState and newGame (state.ts), Command and GameEvent (commands.ts), SaveGame with toSave/fromSave
-                        (save.ts), inventory/journey save state, DialogueTurn (dialogue.ts); index.ts exports it all
+                        (save.ts), inventory/journey save state, DialogueTurn (dialogue.ts), a song from the dream (song.ts: what the
+                        player came across, a `compose`'s candidates and their hotspots, the fallback song); index.ts exports it all
   src/rules/            pure rules: apply(content, state, command) -> {state, events}, running interactions; isPresent;
                         a room in metres is walked in domain/walkspace.ts (the rooms' camera's scene pixels, #233)
   src/content/          content data: rooms/<room>.json, items.json, worlds.json, characters.json (with each
@@ -96,7 +97,8 @@ frontend/
                         session.ts (the Session interface the UI sees)
   src/presentation/ui/  the DOM UI over the canvas: index.ts mountUi(container, session, renderer, on, dialogue), overlay.ts
                         (lines it up with the renderer's canvas), uiBar.ts (label, action line, hint), speech.ts, hotspots.ts,
-                        inventory.ts, worlds.ts, dialogue.ts (the conversation panel), progress.ts (career stats, the act's goals),
+                        inventory.ts, worlds.ts, dialogue.ts (the conversation panel), song.ts (the dream's song: the picks, then
+                        the AI asked for the song), progress.ts (career stats, the act's goals),
                         turn.ts (the turn-your-phone-sideways prompt over the game on a phone held upright), picture.ts
                         (the picture view: a zoom on a node with pictures opens them full screen, one per line, panning
                         slowly; a click, Escape or Leave closes it, and nothing behind it takes input meanwhile)
@@ -144,6 +146,8 @@ backend/
   src/punland_api/config.py  settings from env vars
   src/punland_api/auth.py    sign-in with Google (ID token checked against Google's keys), the API's bearer sessions,
                              the signed-in account a request is from; collaborators.py asks Annie who may use the dev site
+  src/punland_api/song.py    POST /song/compose: the dream's song from the player's picks, by the dialogue's model and
+                             budgets (PUNLAND_SONG_MAX_TOKENS); {"lines": null} when the model can't, and the game composes it
   tests/                     pytest
 art/blender/            the Blender sources: <id>.py builds a model from scratch with bpy and exports its glb to
                         frontend/public/models/ (protagonist.py and opening.py so far), lib/ the helpers they share (rig.py: a

@@ -152,9 +152,20 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
       expect(state.goals).toEqual(expect.arrayContaining(['working-guitar', 'own-song', 'lives-here']));
       // The last yes leads down to the Holding Pen, where the dog sings first and the cat runs to the bathroom.
       expect(state.room).toBe('bathroom');
-      state = play(state, [{ type: 'enterWorld', world: 'dream' }, activate('stolen-song'), { type: 'enterWorld', world: 'street' }]).state;
+      // In the dream, what the cat came across turns up: he picks four, and without the AI the
+      // game composes the song from them (worlds spec, "A song from the dream").
+      state = play(state, [{ type: 'enterWorld', world: 'dream' }]).state;
+      const candidates = state.composing?.candidates ?? [];
+      expect(candidates).toEqual(expect.arrayContaining(['rival', 'sheryl-caw', 'second-crow', 'third-crow']));
+      const picks = candidates.slice(0, 4);
+      state = play(state, [...picks.map((id) => activate(`memory:${id}`)), { type: 'songComposed', lines: null }]).state;
+      expect(state.song?.picks).toEqual(picks);
+      state = play(state, [{ type: 'enterWorld', world: 'street' }]).state;
       expect(state.inventory.carried).toContain('own-song');
+      // On the stage he sings the song he dreamed.
       const show = play(state, [activate('door'), ...use('own-song', 'stage')]);
+      const said = show.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+      expect(said).toContain(`"${state.song!.lines[0]} / ${state.song!.lines[1]}"`);
       expect(show.events).toContainEqual(expect.objectContaining({ type: 'goalReached', goal: 'first-show' }));
       state = show.state;
       expect(state.act).toBe('2');

@@ -322,7 +322,20 @@ export type Effect =
    */
   | { hold: ObjectId; by?: CharacterId }
   /** The player, or the character `by`, puts away what they hold. */
-  | { putAway: true; by?: CharacterId };
+  | { putAway: true; by?: CharacterId }
+  /**
+   * The player writes a song (worlds spec, "A song from the dream"): the characters and objects
+   * they came across turn up at `spots`, the strongest encounters first (talked to, held, seen),
+   * and they pick `compose` of them; with fewer than that met, `essentials` fill up, in order.
+   * The effects after this one run once the song is composed from the picks, by the AI or, without
+   * it, by the game. Only in a room's file, where a `wait` may go.
+   */
+  | { compose: number; essentials: (CharacterId | ObjectId)[]; spots: FloorPoint[] }
+  /**
+   * The player sings the song composed by a `compose`, two lines at a time, each held up while it
+   * is said; in a game with no song composed (one saved before songs were), they say `sing` instead.
+   */
+  | { sing: string };
 
 /** What a hotspot is in the scene: a placed character or object, or a part of the scene itself. */
 export type HotspotTarget =
@@ -349,6 +362,11 @@ export interface Hotspot {
   interactions: Interaction[];
   /** The hotspot is in its room only while all of these hold; always, when left out. */
   presentWhen?: Condition[];
+  /**
+   * Made by the game, never written in content: the hotspot stands for this character or object
+   * as a candidate for a song (`compose`), there only while it is one.
+   */
+  memory?: CharacterId | ObjectId;
 }
 
 /**
