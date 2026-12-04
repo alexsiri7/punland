@@ -36,6 +36,8 @@ export const SWAY = 0.2;
 export const DRIFT_MS = 1500;
 /** How far below a holder's `anchor_back` what they hold sits, in metres: at the belly, not the chest. */
 export const HOLD_DROP = 0.18;
+/** The name of a character's node for a thing they carry: `carried_<name>`, for item and object/<name>. */
+const CARRIED = 'carried_';
 /** How quickly a following camera catches up with the player, in ms: the time constant it eases with. */
 export const FOLLOW_MS = 300;
 /**
@@ -101,6 +103,8 @@ export class Room {
   /** What each holder ('player' or hotspot id) holds, and the carried thing hidden meanwhile. */
   private readonly holding = new Map<string, { object: Object3D; carried: Object3D | null }>();
   private player: Object3D | null = null;
+  /** The items the player carries: only their `carried_<item>` nodes are drawn; null, every one. */
+  private carries: ReadonlySet<string> | null = null;
   /** What each hotspot is drawn as: the model it places, or its scene model's `hit_<node>`. */
   private readonly hotspots = new Map<string, Object3D>();
   /** The models of the hotspots that place an entity, by hotspot id. */
@@ -161,6 +165,7 @@ export class Room {
       room.scene.add(player);
       room.stand(player, view.player.at);
       player.visible = view.player.visible;
+      if (view.player.carries) room.setCarried(view.player.carries);
       // A following camera starts on the player, with no pan.
       room.followPlayer(Infinity);
       room.aimView(0);
@@ -379,8 +384,8 @@ export class Room {
     const was = this.holding.get(who);
     if (was) {
       was.object.removeFromParent();
-      if (was.carried) was.carried.visible = true;
       this.holding.delete(who);
+      if (was.carried) was.carried.visible = this.carriedShown(who, was.carried);
     }
     if (!holder || !object) return;
     const back = holder.getObjectByName('anchor_back');
@@ -398,9 +403,27 @@ export class Room {
     world.decompose(object.position, object.quaternion, object.scale);
     this.scene.add(object);
     bone.attach(object);
-    const carried = model === null ? null : (holder.getObjectByName(`carried_${model.split('/').pop()}`) ?? null);
+    const carried = model === null ? null : (holder.getObjectByName(`${CARRIED}${model.split('/').pop()}`) ?? null);
     if (carried) carried.visible = false;
     this.holding.set(who, { object, carried });
+  }
+
+  /**
+   * The items the player carries now: each of the player's `carried_<item>` nodes is drawn while
+   * that item is carried and not held, so the guitar on his back is the one he has (the broken
+   * one, `carried_broken-guitar`, then the mended `carried_guitar`), whatever he held and put away.
+   */
+  setCarried(items: readonly string[]): void {
+    this.carries = new Set(items);
+    const held = this.holding.get('player')?.carried ?? null;
+    this.player?.traverse((node) => {
+      if (node.name.startsWith(CARRIED)) node.visible = node !== held && this.carriedShown('player', node);
+    });
+  }
+
+  /** Whether `who`'s carried node is drawn when not held: the player's only while they carry its item. */
+  private carriedShown(who: string, node: Object3D): boolean {
+    return who !== 'player' || this.carries === null || this.carries.has(node.name.slice(CARRIED.length));
   }
 
   /** Whether the camera is zoomed in on a hotspot. */

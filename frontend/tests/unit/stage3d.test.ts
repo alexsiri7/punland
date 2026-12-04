@@ -45,7 +45,9 @@ function character(): Group {
   chest.add(back);
   const carried = new Mesh(new BoxGeometry(0.3, 0.6, 0.1));
   carried.name = 'carried_guitar';
-  body.add(mesh, head, chest, carried);
+  const broken = new Mesh(new BoxGeometry(0.3, 0.5, 0.1));
+  broken.name = 'carried_broken-guitar';
+  body.add(mesh, head, chest, carried, broken);
   return body;
 }
 
@@ -64,7 +66,7 @@ function guitar(): Group {
 const builders: Record<string, () => Group> = { 'scene/pen': sceneModel, 'character/protagonist': character, 'character/rival': character };
 const models = { instance: async (id: ModelId) => builders[id]?.() ?? null } as unknown as Models;
 
-function pen(at: FloorPoint, rival: FloorPoint = { x: 2, y: -1 }): Promise<Room> {
+function pen(at: FloorPoint, rival: FloorPoint = { x: 2, y: -1 }, carries?: readonly string[]): Promise<Room> {
   const view: SceneView = {
     room: 'pen',
     model: 'scene/pen' as ModelId,
@@ -76,7 +78,7 @@ function pen(at: FloorPoint, rival: FloorPoint = { x: 2, y: -1 }): Promise<Room>
       { x: -4, y: 0 },
     ],
     entities: [{ hotspot: 'rival', model: 'character/rival' as ModelId, at: rival, visible: true }],
-    player: { model: 'character/protagonist' as ModelId, at, visible: true },
+    player: { model: 'character/protagonist' as ModelId, at, visible: true, ...(carries && { carries }) },
   };
   return Room.build(view, models);
 }
@@ -120,6 +122,26 @@ describe('a show on a stage, in 3D', () => {
     r.hold('player', null, null);
     expect(held.parent).toBeNull();
     expect(player.getObjectByName('carried_guitar')!.visible).toBe(true);
+  });
+
+  it("draws on the player's back the guitar they carry: the mended one after mending, held and put away", async () => {
+    const mended = (r: Room) => playerOf(r).getObjectByName('carried_guitar')!.visible;
+    const broken = (r: Room) => playerOf(r).getObjectByName('carried_broken-guitar')!.visible;
+    const r = await pen({ x: 0, y: -1 }, undefined, ['broken-guitar']);
+    expect([broken(r), mended(r)]).toEqual([true, false]);
+    // Mending it: the broken guitar is taken and the guitar given.
+    r.setCarried(['guitar']);
+    expect([broken(r), mended(r)]).toEqual([false, true]);
+    // Held on the stage, then put away: back on his back, still mended.
+    r.hold('player', guitar(), 'object/guitar');
+    expect([broken(r), mended(r)]).toEqual([false, false]);
+    r.setCarried(['guitar', 'flyer']);
+    expect(mended(r)).toBe(false);
+    r.hold('player', null, null);
+    expect([broken(r), mended(r)]).toEqual([false, true]);
+    // The next room is drawn with what he carries.
+    const next = await pen({ x: 0, y: -1 }, undefined, ['guitar']);
+    expect([broken(next), mended(next)]).toEqual([false, true]);
   });
 
   it('keeps a character facing the crowd when a close-up comes under a zoom', async () => {
