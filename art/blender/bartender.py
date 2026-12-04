@@ -3,7 +3,8 @@ ghost rosettes, gold eyes and short rounded ears, a long low tail with a curl at
 wears a teal shirt with its sleeves rolled up past the elbow, dark trousers and boots, a red
 waist apron tied on, a striped bar towel over her left shoulder and a brass bar-key pin. She is
 built on the protagonist's feline frame (art/blender/protagonist.py), so the two cats share the
-game's angular, two-tone, no-outline look (docs/design/STYLE.md). About 1.47 m to her ear tips.
+game's angular, two-tone, no-outline look (docs/design/STYLE.md), grown a fifth bigger: about
+1.76 m to her ear tips, so her shoulders clear the bar.
 
     blender -b --factory-startup --python art/blender/bartender.py -- \\
         --out frontend/public/models/characters/bartender.glb \\
@@ -61,9 +62,11 @@ COLOURS = {
     "soles": "#141218",  # boot soles
 }
 
-#: Metres, with the ears; the registry's `height` for character/bartender (1.55) is within the
-#: asset contract's share of it.
-HEIGHT = 1.47
+#: Metres, with the ears, after SCALE; the registry's `height` for character/bartender.
+HEIGHT = 1.47 * 1.2
+
+#: How much bigger than the cat's frame she is built: a panther, a head taller than the cat.
+SCALE = 1.2
 
 #: The tail's joints: low and long, a panther's, sweeping down behind her and curling up at the tip.
 TAIL = [
@@ -1456,6 +1459,17 @@ def main() -> None:
     body.finish("bartender-body", rig.object)
     anchors(rig, BIPED)
     clips(rig, BIPED)
+    # Built on the cat's frame, then grown to a young panther's size: tall enough that her
+    # shoulders clear the bar she stands behind.
+    # The asset contract wants no scaled nodes: the scale goes into the rig and the meshes.
+    import bpy
+
+    rig.object.scale = (SCALE, SCALE, SCALE)
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in [rig.object, *rig.object.children_recursive]:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = rig.object
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     export_glb(os.path.abspath(args.out))
     if args.previews:
         from lib.preview import previews
