@@ -12,6 +12,7 @@ needs no change here or in the schema. Conversations with characters are the bac
 import datetime as dt
 import json
 import logging
+import random
 import threading
 import time
 import uuid
@@ -55,12 +56,58 @@ conversations = sa.Table(
 )
 
 
+# Postgres connections the API holds at most: POOL_SIZE kept, POOL_OVERFLOW more under load.
+# The punland role may open 5 on the shared Supabase project (rolconnlimit), and while Railway
+# deploys, the old container and the new one are both up: 2 x 2 leaves one for the backups.
+# SQLAlchemy's default (5 + 10) ran into "too many connections for role" at every deploy.
+POOL_SIZE = 2
+POOL_OVERFLOW = 0
+# Seconds a request waits for one of those before giving up (503) instead of piling up.
+POOL_TIMEOUT = 5
+# Connections older than this are replaced, so none outlives a pooler's idle cut-off.
+POOL_RECYCLE = 300
+CONNECT_TIMEOUT = 5
+# Reads retried on a connection error: the waits before the 2nd and 3rd tries (jittered).
+READ_RETRY_DELAYS = (0.2, 0.6)
+
+
 def connect(url: str) -> sa.Engine:
     parsed = sa.make_url(url)
     # Supabase hands out postgresql:// URLs, which SQLAlchemy would give to psycopg2.
     if parsed.drivername == "postgresql":
         parsed = parsed.set(drivername="postgresql+psycopg")
-    return sa.create_engine(parsed, pool_pre_ping=True)
+    if parsed.get_backend_name() != "postgresql":
+        return sa.create_engine(parsed, pool_pre_ping=True)
+    return sa.create_engine(
+        parsed,
+        pool_size=POOL_SIZE,
+        max_overflow=POOL_OVERFLOW,
+        pool_timeout=POOL_TIMEOUT,
+        pool_recycle=POOL_RECYCLE,
+        pool_pre_ping=True,
+        # No server-side prepared statements: Supabase's transaction pooler (port 6543) hands
+        # each transaction to any backend, where a statement prepared on another isn't.
+        connect_args={"connect_timeout": CONNECT_TIMEOUT, "prepare_threshold": None},
+    )
+
+
+def retrying_read[T](
+    read: Callable[..., T],
+    *args: Any,
+    delays: tuple[float, ...] | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+) -> T:
+    """read(*args), tried again after each of `delays` while the database can't be reached.
+
+    Only for reads (safe to repeat). Blocking: call it in a thread.
+    """
+    for delay in READ_RETRY_DELAYS if delays is None else delays:
+        try:
+            return read(*args)
+        except sa.exc.OperationalError:
+            logger.warning("database read failed; trying again in %.1fs", delay)
+            sleep(delay * random.uniform(0.75, 1.25))  # noqa: S311 (jitter, not security)
+    return read(*args)
 
 
 def migrate(engine: sa.Engine) -> None:
@@ -239,7 +286,9 @@ async def _store(request: Request, player: uuid.UUID, game: dict[str, Any]) -> N
     quota: StorageQuota | None = getattr(request.app.state, "storage_quota", None)
     new_players: DailyCounter | None = getattr(request.app.state, "new_players", None)
     try:
-        if not await run_in_threadpool(exists, engine, saves, saves.c.player_id == player):
+        if not await run_in_threadpool(
+            retrying_read, exists, engine, saves, saves.c.player_id == player
+        ):
             # A new player: one client starts only so many a day, and only while there is room.
             client = current_client.get()
             if new_players is not None and client is not None and not new_players.take(client):
@@ -261,7 +310,7 @@ Slot = Annotated[int, Query()]
 def get_save(request: Request, account: SignedIn, slot: Slot = 0) -> Any:
     player = _player(request, account, slot)
     try:
-        game = load(_engine(request), player)
+        game = retrying_read(load, _engine(request), player)
     except sa.exc.SQLAlchemyError as error:
         raise _unavailable() from error
     # No save is 204, not 404: the browser logs every 404 as a console error.
@@ -308,7 +357,7 @@ async def import_save(request: Request, account: SignedIn, slot: Slot = 0) -> No
     game = data.get("game")
     if game is None:
         try:
-            game = await run_in_threadpool(load, _engine(request), old)
+            game = await run_in_threadpool(retrying_read, load, _engine(request), old)
         except sa.exc.SQLAlchemyError as error:
             raise _unavailable() from error
         if game is None:

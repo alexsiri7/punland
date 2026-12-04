@@ -1,13 +1,14 @@
 import type { Hotspot, ModelId, Room } from '../../domain';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
+import { type Callouts, createCallouts } from './callout';
 import { createDialoguePanel, type DialogueBackend } from './dialogue';
 import { createFullscreenToggle } from './fullscreen';
 import { createHotspotLayer } from './hotspots';
-import { createInventoryBar } from './inventory';
+import { createInventoryBar, type InventoryBar } from './inventory';
 import { createOverlay } from './overlay';
 import { createPictureView } from './picture';
-import { createProgress } from './progress';
+import { createProgress, type Progress } from './progress';
 import { createSongSheet } from './song';
 import { createSpeech } from './speech';
 import { createTurnPrompt } from './turn';
@@ -57,6 +58,7 @@ export function mountUi(
   const fullscreen = createFullscreenToggle(doc);
   const picture = createPictureView(doc, session, picturesOf, on);
   const song = createSongSheet(doc, session, dialogue);
+  const callouts = createCallouts(doc, () => overlay.root);
   overlay.root.append(
     progress.goals,
     progress.news,
@@ -68,9 +70,11 @@ export function mountUi(
     fullscreen.element,
     speech.element,
     conversation.element,
+    callouts.element,
     // Over everything else: while it is open, nothing behind it takes a click.
     picture.element,
   );
+  followNews(session, progress, inventory, callouts, overlay.root);
   // Over the whole game, not only the canvas, which is a thin band on a phone held upright.
   const turn = createTurnPrompt(doc);
   container.append(turn.element);
@@ -115,6 +119,66 @@ export function mountUi(
     },
     paused: () => turn.showing(),
   };
+}
+
+/**
+ * Something new for the player, shown where they look (progress spec, "News in the goals panel"
+ * and "Calling out something new"): an item that goes into the bag is a ticked "Got: <item>" under
+ * the goals and the bag glows; a place that comes onto the map (a hotspot of a room an item's use
+ * goes to, such as the Map, that wasn't there before) is "New on the map: <place>", the bag glows
+ * and the item that opens it is marked new. An `announce` calls out its button, once the command's
+ * events are all in (a world it names is unlocked by then, and its button made again).
+ */
+function followNews(
+  session: Session,
+  progress: Pick<Progress, 'note' | 'goals'>,
+  inventory: Pick<InventoryBar, 'flash' | 'bag'>,
+  callouts: Callouts,
+  root: HTMLElement,
+): void {
+  const { content } = session;
+  const itemName = (id: string) => content.items[id]?.name ?? id;
+  /** The rooms an item's use goes to (the Map), with the item. */
+  const maps = Object.entries(content.items).flatMap(([item, def]) =>
+    (def.onUse ?? []).flatMap((reaction) =>
+      reaction.effects.flatMap((effect) => ('goTo' in effect && content.rooms[effect.goTo] ? [{ item, room: content.rooms[effect.goTo]! }] : [])),
+    ),
+  );
+  const onMaps = () =>
+    new Set(maps.flatMap(({ room }) => room.hotspots.filter((h) => h.presentWhen && session.isPresent(h)).map((h) => h.id)));
+  let marked = onMaps();
+  let pending = false;
+  const after = () => {
+    pending = false;
+    const now = onMaps();
+    for (const { item, room } of maps) {
+      for (const h of room.hotspots) {
+        if (!now.has(h.id) || marked.has(h.id)) continue;
+        progress.note(`New on the map: ${h.name}`);
+        inventory.flash(session.state.inventory.carried.includes(item) ? item : undefined);
+      }
+    }
+    marked = now;
+  };
+  session.subscribe((event) => {
+    if (event.type === 'pickedUp' || event.type === 'itemAdded') progress.note(`Got: ${itemName(event.item)}`);
+    if (event.type === 'announced') {
+      const { text, at } = event;
+      setTimeout(() => {
+        const button =
+          at === 'bag'
+            ? inventory.bag
+            : at === 'goals'
+              ? progress.goals.querySelector<HTMLElement>('.goals-toggle')
+              : ([...root.querySelectorAll<HTMLElement>('.worlds button')].find((b) => b.dataset.world === at) ?? null);
+        if (button) callouts.show(button, text);
+      });
+    }
+    if (!pending) {
+      pending = true;
+      queueMicrotask(after);
+    }
+  });
 }
 
 interface RoomControls {

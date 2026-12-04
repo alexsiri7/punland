@@ -1,4 +1,5 @@
 import { type Content, goalTree } from './content';
+import { settled } from './settled';
 import { type GameState, isGoalShown } from './state';
 
 /** One turn of a conversation, as the backend's POST /dialogue/turn answers it (#6). */
@@ -51,6 +52,9 @@ export interface GameFacts {
   shown: string[];
   /** The characters' triggers that have fired, as `<character>/<trigger>`. */
   fired: string[];
+  /** What the characters' triggers have settled (domain/settled.ts): the spent ones, and those still pending. */
+  spent: string[];
+  pending: string[];
   /**
    * The story so far in words, for the character's picture of the game (dialogue spec, "What the
    * character knows now"): the shown goals not reached yet, the reached ones, and what the cat carries, by name.
@@ -75,6 +79,7 @@ export function gameFacts(content: Content, state: GameState): GameFacts {
     world: Object.hasOwn(content.rooms, state.room) ? content.rooms[state.room]!.world : null,
     shown: shown.map(({ goal }) => goal.id),
     fired: [...state.fired],
+    ...settled(content, state),
     story: {
       active: shown.filter(({ goal }) => !state.goals.includes(goal.id)).map(({ goal }) => goal.name),
       reached: shown.filter(({ goal }) => state.goals.includes(goal.id)).map(({ goal }) => goal.name),

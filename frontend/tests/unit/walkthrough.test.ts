@@ -270,6 +270,35 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
     });
   }
 
+  // Progress spec, "The first show": "All three crows agree" is one moment, whichever crow says
+  // the last yes and however it is said. It plays once, the first show is added, and the cat goes
+  // down to the Holding Pen (whose cutscene takes him on to the bathroom).
+  describe('all three crows agree, however the last yes lands', () => {
+    const AGREE = 'All three crows agree. My first show, at The Three Crows!';
+    const lastYes: Record<string, { first: string[]; last: Command[] }> = {
+      'Sheryl Caw, shown the guitar': { first: ['edgar', 'russell'], last: yes.sheryl! },
+      'Edgar Allan Caw, given the song': { first: ['sheryl', 'russell'], last: yes.edgar! },
+      'Russell Caw, shown the guitar': { first: ['sheryl', 'edgar'], last: yes.russell! },
+      'the bartender, shown the guitar': { first: ['sheryl', 'edgar'], last: yes['russell by the bartender']! },
+    };
+    for (const [how, { first, last }] of Object.entries(lastYes)) {
+      it(`by ${how}`, () => {
+        const before = play(start, first.flatMap((crow) => yes[crow]!)).state;
+        expect(before.goals).not.toContain('play-crows');
+        const { state, events } = play(before, last);
+        const said = events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+        expect(said.filter((line) => line === AGREE)).toHaveLength(1);
+        expect(events).toContainEqual({ type: 'goalAdded', goal: 'first-show' });
+        expect(state.goals).toContain('play-crows');
+        const rooms = events.flatMap((e) => (e.type === 'roomChanged' ? [e.room] : []));
+        expect(rooms.slice(0, 2)).toEqual(['holding-pen', 'bathroom']);
+        // The agreement is said before the cat leaves the pub.
+        const agreed = events.findIndex((e) => e.type === 'said' && e.line === AGREE);
+        expect(agreed).toBeLessThan(events.findIndex((e) => e.type === 'roomChanged'));
+      });
+    }
+  });
+
   it("won't go down the steps to the Holding Pen before all three crows agree", () => {
     const outside = { ...start, room: 'opening', at: { ...content.rooms.opening!.start } };
     const refused = play(outside, [activate('stairs')]);
@@ -282,5 +311,32 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
       const there = { ...start, room, at: { ...content.rooms[room]!.start } };
       expect(play(there, [useMap]).state.room, room).toBe('map');
     }
+  });
+});
+
+describe("the Song Master's song in the dream", () => {
+  /** The cat's lines as the Song Master's lesson dreams, carrying `guitar` (the broken one, or mended). */
+  function lesson(guitar: 'broken-guitar' | 'guitar'): string[] {
+    const begun = newGame(content);
+    const dreaming: GameState = {
+      ...begun,
+      room: 'dream',
+      flags: { ...begun.flags, 'lesson-dreaming': true },
+      inventory: { ...begun.inventory, carried: [guitar] },
+    };
+    // The lesson's dream ends back in the flat, and the flat's own cutscene sees him out.
+    const { state, events } = play(dreaming, [{ type: 'begin' }]);
+    expect(state.flags['lesson-dreamed']).toBe(true);
+    return events.flatMap((e) => (e.type === 'said' && e.by === 'player' ? [e.line] : []));
+  }
+
+  it('is about the cat while his guitar is broken', () => {
+    expect(lesson('broken-guitar')).toContain("That's... about me!");
+  });
+
+  it('was about the cat once the shop has mended his guitar (the guitar first, then the lesson)', () => {
+    const lines = lesson('guitar');
+    expect(lines).not.toContain("That's... about me!");
+    expect(lines.join(' ')).toMatch(/mended my guitar/);
   });
 });

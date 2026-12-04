@@ -8,6 +8,11 @@ A turn is prepare (the prompt for the model), the model's answer, then conclude 
 conversation after the turn and what the player sees). Neither changes the conversation
 it is given. The prompt tells the model the character's `must_say` lines that hold for
 what the cat carries.
+
+What is settled stays settled (dialogue spec): a trigger the game says is spent (fired, or the goal
+it reaches reached some other way) is never offered again and is told to the character as done;
+once none of a character's triggers is left for the cat, its objective gives way to a friendly
+chat; and when what is settled changes, the talk before it is kept as past, not sent as turns.
 """
 
 import json
@@ -63,29 +68,44 @@ class Option:
 
 @dataclass(frozen=True)
 class Conversation:
-    history: tuple[dict[str, str], ...] = ()
+    # Each entry a speaker and text; one from before what is settled last changed has "past": True.
+    history: tuple[dict[str, Any], ...] = ()
     attempts: int = 0
     goal_reached: bool = False
     offered: tuple[Option, ...] = ()
+    # The character's spent triggers as of the last turn; None in conversations from before.
+    settled: tuple[str, ...] | None = None
 
     def to_state(self) -> dict[str, Any]:
-        return {
+        state: dict[str, Any] = {
             "history": [dict(entry) for entry in self.history],
             "attempts": self.attempts,
             "goal_reached": self.goal_reached,
             "offered": [{"text": o.text, "reaches_goal": o.reaches_goal} for o in self.offered],
         }
+        if self.settled is not None:
+            state["settled"] = list(self.settled)
+        return state
 
     @classmethod
     def from_state(cls, state: dict[str, Any]) -> "Conversation":
+        settled = state.get("settled")
         return cls(
-            history=tuple({"speaker": e["speaker"], "text": e["text"]} for e in state["history"]),
+            history=tuple(
+                {
+                    "speaker": e["speaker"],
+                    "text": e["text"],
+                    **({"past": True} if e.get("past") else {}),
+                }
+                for e in state["history"]
+            ),
             attempts=int(state["attempts"]),
             goal_reached=bool(state["goal_reached"]),
             offered=tuple(
                 Option(text=str(o["text"]), reaches_goal=bool(o["reaches_goal"]))
                 for o in state["offered"]
             ),
+            settled=tuple(str(t) for t in settled) if isinstance(settled, list) else None,
         )
 
 
@@ -100,6 +120,10 @@ class Prompt:
     messages: list[dict[str, Any]]
     # The triggers the model may set off this turn.
     offered: tuple[Trigger, ...] = ()
+    # The character's spent triggers now (None when the game doesn't say), and whether none of its
+    # triggers is left for the cat: its objective is done.
+    settled: tuple[str, ...] | None = None
+    done: bool = False
 
 
 @dataclass(frozen=True)
@@ -119,9 +143,18 @@ class Outcome:
     fired: str | None = None
 
 
-def canned(character: Character) -> Outcome:
-    """The character's fallback line, which ends the conversation (dialogue spec)."""
-    return Outcome(line=character.canned, options=(), goal_reached=False, ended=True)
+def canned(character: Character, done: bool = False) -> Outcome:
+    """The character's fallback line, which ends the conversation (dialogue spec).
+
+    Its canned line asks for what the cat has to win from it, so once that is settled the
+    character says a plain one instead.
+    """
+    line = settled_canned(character) if done else character.canned
+    return Outcome(line=line, options=(), goal_reached=False, ended=True)
+
+
+def settled_canned(character: Character) -> str:
+    return f"{character.name} is busy just now. Come back for a chat later."
 
 
 # The scripted conversation, for when the model can't be asked (dialogue spec, Spending limits):
@@ -138,8 +171,9 @@ def scripted(
     character says its canned line and offers SCRIPTED_REPLY, which reaches the goal; picking it
     (or any reply already offered that reaches it) reaches the goal with no model call either.
     """
+    conv = with_past(conv, prompt.settled)
     if not prompt.goal_open:
-        return conv, canned(character)
+        return conv, canned(character, prompt.done)
     history = list(conv.history)
     if prompt.reply is not None:
         history.append({"speaker": "cat", "text": prompt.reply})
@@ -181,6 +215,9 @@ def prepare(
     n = goal_options(attempts) if goal_open and not conceding else 0
     # The opening turn has no line of the character's, so nothing to set off.
     offered = offered_triggers(character, facts) if reply is not None else ()
+    settled = settled_now(character, facts)
+    done = objective_done(character, facts)
+    conv = with_past(conv, settled)
     return Prompt(
         reply=reply,
         goal_open=goal_open,
@@ -189,26 +226,75 @@ def prepare(
         attempts=attempts,
         reaching=n,
         messages=build_messages(
-            character, conv, reply, goal_open, n, conceding, carrying, facts, offered
+            character, conv, reply, goal_open, n, conceding, carrying, facts, offered, done
         ),
         offered=offered,
+        settled=settled,
+        done=done,
     )
 
 
 def offered_triggers(character: Character, facts: GameFacts | None) -> tuple[Trigger, ...]:
-    """The character's triggers that may fire now: not fired, their conditions holding."""
+    """The character's triggers that may fire now: not spent, their conditions holding."""
     if facts is None:
         return ()
+    spent = spent_keys(facts)
     return tuple(
         t
         for t in character.triggers
-        if f"{character.id}/{t.id}" not in facts.fired and all_hold(facts, t.when)
+        if f"{character.id}/{t.id}" not in spent and all_hold(facts, t.when)
     )
+
+
+def spent_keys(facts: GameFacts) -> frozenset[str]:
+    """The spent triggers, as "<character>/<trigger>": fired, and those the game says are spent."""
+    return frozenset(facts.fired) | frozenset(facts.spent or ())
+
+
+def settled_now(character: Character, facts: GameFacts | None) -> tuple[str, ...] | None:
+    """The ids of the character's spent triggers, or None from a game that sends no facts."""
+    if facts is None:
+        return None
+    spent = spent_keys(facts)
+    return tuple(t.id for t in character.triggers if f"{character.id}/{t.id}" in spent)
+
+
+def objective_done(character: Character, facts: GameFacts | None) -> bool:
+    """Whether none of the character's triggers is left for the cat.
+
+    A trigger is left while it is not spent and either may fire now or still reaches a goal
+    (`pending`). Only a game that says what is spent (`spent`) can tell; any other keeps the
+    objective, as before.
+    """
+    if not character.triggers or facts is None or facts.spent is None:
+        return False
+    spent = spent_keys(facts)
+    pending = frozenset(facts.pending or ())
+    for t in character.triggers:
+        key = f"{character.id}/{t.id}"
+        if key not in spent and (key in pending or all_hold(facts, t.when)):
+            return False
+    return True
+
+
+def with_past(conv: Conversation, settled: tuple[str, ...] | None) -> Conversation:
+    """The conversation with its talk marked past if what is settled changed since its last turn.
+
+    Talk from before a trigger was spent asked for what is done now; sent as turns, it pulls the
+    model back to asking again.
+    """
+    if settled is None or tuple(conv.settled or ()) == settled:
+        return (
+            conv if settled is None or conv.settled is not None else replace(conv, settled=settled)
+        )
+    history = tuple({**entry, "past": True} for entry in conv.history)
+    return replace(conv, history=history, settled=settled)
 
 
 def conclude(
     conv: Conversation, prompt: Prompt, answer: Answer, fired: str | None = None
 ) -> tuple[Conversation, Outcome]:
+    conv = with_past(conv, prompt.settled)
     reply = prompt.reply
     goal_reached = prompt.conceding or (
         prompt.goal_open and reply is not None and prompt.picked is None and answer.goal_reached
@@ -252,11 +338,14 @@ def build_messages(
     carrying: frozenset[str] = frozenset(),
     facts: GameFacts | None = None,
     offered: tuple[Trigger, ...] = (),
+    done: bool = False,
 ) -> list[dict[str, Any]]:
     # The game's facts, or, from a game that sends only what the cat carries, just that.
     facts = facts or GameFacts(carrying=sorted(carrying))
     system = [character.sheet, THE_CAT, "Stay in character; say one or two short sentences.", PUNS]
-    if character.player_objective:
+    if done:
+        system.append(OBJECTIVE_DONE)
+    elif character.player_objective:
         system.append(f"What the cat is trying to do: {character.player_objective}.")
     system.append(game_state(character, facts))
     system.extend(
@@ -289,8 +378,11 @@ def build_messages(
     if reply is None:
         system.append(OPENING_FORMAT)
 
+    current = [entry for entry in conv.history if not entry.get("past")]
+    if len(current) < len(conv.history):
+        system.append(PAST_TALK)
     messages = [{"role": "system", "content": "\n".join(system)}]
-    for entry in conv.history[-2 * HISTORY_SENT :] if HISTORY_SENT > 0 else ():
+    for entry in current[-2 * HISTORY_SENT :] if HISTORY_SENT > 0 else ():
         role = "user" if entry["speaker"] == "cat" else "assistant"
         messages.append({"role": role, "content": entry["text"]})
     if reply is not None:
@@ -319,11 +411,26 @@ def game_state(character: Character, facts: GameFacts) -> str:
             f"{name} = {json.dumps(value)}" for name, value in sorted(facts.flags.items())
         )
         lines.append(f"- Story flags: {flags}.")
-    done = [t for t in character.triggers if f"{character.id}/{t.id}" in facts.fired]
-    if done:
+    happened = [t for t in character.triggers if f"{character.id}/{t.id}" in facts.fired]
+    if happened:
         lines.append("- Already happened between you and the cat:")
         lines.extend(
-            f"  - {t.condition}" + (f' (you said: "{t.line}")' if t.line else "") for t in done
+            f"  - {t.condition}" + (f' (you said: "{t.line}")' if t.line else "") for t in happened
+        )
+    spent = spent_keys(facts)
+    told = {t.condition for t in happened}
+    settled = []
+    for t in character.triggers:
+        if f"{character.id}/{t.id}" in spent and t.condition not in told:
+            told.add(t.condition)
+            settled.append(t)
+    if settled:
+        lines.append("- Already settled, one way or another:")
+        lines.extend(f"  - {t.condition}" for t in settled)
+    if happened or settled:
+        lines.append(
+            "  All of that is done: never ask the cat for it again, and never talk as if it were "
+            "still to do."
         )
     return "\n".join(lines)
 
@@ -331,6 +438,18 @@ def game_state(character: Character, facts: GameFacts) -> str:
 def _listed(names: list[str]) -> str:
     return "; ".join(names) if names else "nothing"
 
+
+# In place of a character's objective once none of its triggers is left (objective_done).
+OBJECTIVE_DONE = (
+    "The cat already has from you everything he came to you for: that is settled (see below). "
+    "Don't ask him for anything you asked for before, and don't set him a task. Chat with him "
+    "as a friend, about what he is up to now and whatever he brings up."
+)
+# When the conversation has talk from before what is settled last changed, which isn't sent.
+PAST_TALK = (
+    "You and the cat have talked before, but that was before what is settled now: what you "
+    "asked of him then is done. Don't pick it up again."
+)
 
 FIRE_TRIGGER = "fire_trigger"
 

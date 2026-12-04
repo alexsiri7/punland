@@ -105,9 +105,10 @@ test('Something done in the street turns up in the dream', async ({ page }) => {
   );
   await worlds(page).getByRole('button', { name: 'Dream' }).click();
   await expect(game(page)).toHaveAttribute('data-world', 'dream');
-  // The dog the cat just heard is there, among the four he picks for his own song.
+  // The dog the cat just heard is there, among the four he picks for his own song: the others
+  // are who he saw in the packed basement, the crows at the front.
   await expect(game(page)).toHaveAttribute('data-song', 'picking', { timeout: 30_000 });
-  for (const name of [/^bark anthony$/i, /^song master$/i, /^coach$/i, /^guitar$/i]) await clickHotspot(page, name);
+  for (const name of [/^bark anthony$/i, content.sherylCaw, content.secondCrow, content.thirdCrow]) await clickHotspot(page, name);
   await expect(game(page)).toHaveAttribute('data-song', 'sung', { timeout: 30_000 });
   await expect(game(page)).toHaveAttribute('data-say', /\S/);
   await expect(inventoryItem(page, content.ownSong)).toBeAttached({ timeout: 30_000 });
@@ -134,6 +135,10 @@ test('The dream opens', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-say', /mirror/, { timeout: 20_000 });
   await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 60_000 });
   await expect(dream).toBeEnabled();
+  // Called out on its button (progress spec, "Calling out something new").
+  await expect(page.locator('.callout')).toHaveText('Now you can dream!');
+  await expect(dream).toHaveClass(/callout-flash/);
+  await page.screenshot({ path: test.info().outputPath('dream-callout.png') });
   await dream.click();
   await expect(game(page)).toHaveAttribute('data-world', 'dream');
 });
