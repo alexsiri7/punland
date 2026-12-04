@@ -447,6 +447,16 @@ test('Without the AI, the guitar and the hair brought to Mr P. Ano together', as
 /** The backend answering without the model, for `reason`: the character's canned line, ended. */
 const withoutTheModel = (line: string, reason: string) => () => ({ line, options: [], goal_reached: false, ended: true, reason });
 
+/**
+ * Talks to the bartender through her hotspot's button: the crows walk their rounds along the bar,
+ * and a click on the room could land on one walking past in front of her.
+ */
+async function talkToBartender(page: Page): Promise<void> {
+  await expect(hotspot(page, content.bartender)).toBeAttached({ timeout: 30_000 });
+  await hotspot(page, content.bartender).dispatchEvent('click');
+  await expect(conversation(page)).toHaveAccessibleName(content.bartender, { timeout: 30_000 });
+}
+
 test('The cop when the AI is out for the day', async ({ page }) => {
   // Requirement: Never silent while a character holds what you need. The day's budget is spent:
   // the cop gives his canned line, the panel says why and offers the map, and picked, it is marked.
@@ -474,7 +484,7 @@ test('The backend out of reach', async ({ page }) => {
   // Not an error status: the browser would log it, and the fixture fails on console errors.
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '"down"' }));
   await inThePub(page, [], { 'milk-served': true });
-  await clickHotspot(page, content.bartender);
+  await talkToBartender(page);
   await expect(conversation(page)).toContainText(/lost in thought/i);
   await expect(conversation(page)).toContainText(/can't reach the improvised chat/i);
   await expect(conversation(page)).toContainText('The conversation is over.');
@@ -492,7 +502,7 @@ test('The character ends it', async ({ page }) => {
       : { line: "That's me done, kid.", options: [], goal_reached: false, ended: true },
   );
   await inThePub(page);
-  await clickHotspot(page, content.bartender);
+  await talkToBartender(page);
   await say(page, 'Bye then.');
   await expect(conversation(page)).toContainText("That's me done, kid.");
   await expect(conversation(page)).toContainText('The conversation is over.');
@@ -509,11 +519,12 @@ test('Ordering milk', async ({ page }) => {
     return { line: 'One milk, no ice. Purr-fectly chilled.', options: OPTIONS, goal_reached: false, ended: false, fired: 'serve-milk' };
   });
   await inThePub(page, []);
-  await clickHotspot(page, content.bartender);
+  await talkToBartender(page);
   await say(page, 'Could I get a glass of milk?');
   await expect(conversation(page)).toContainText('Purr-fectly chilled');
-  await expect(inventoryItem(page, /glass of milk/i)).toBeVisible();
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  // The inventory is inert during a conversation, out of the accessibility tree until it ends.
+  await expect(inventoryItem(page, /glass of milk/i)).toBeVisible();
   await inventoryItem(page, /glass of milk/i).click();
   await expect(game(page)).toHaveAttribute('data-say', /milk moustache/i, { timeout: 15_000 });
   await expect(inventoryItem(page, /glass of milk/i)).toHaveCount(0);
@@ -525,14 +536,14 @@ test('Milk without the AI', async ({ page }) => {
   test.setTimeout(90_000);
   await stubDialogue(page, withoutTheModel('The bartender flicks her tail: busy night, kid.', 'turns'));
   await inThePub(page, []);
-  await clickHotspot(page, content.bartender);
+  await talkToBartender(page);
   await expect(conversation(page)).toContainText(/all your improvised chat for today/i);
   await conversation(page).getByRole('button', { name: 'Ask for: Glass of milk' }).click();
   await expect(game(page)).toHaveAttribute('data-say', /one milk/i, { timeout: 15_000 });
   await expect(inventoryItem(page, /glass of milk/i)).toBeVisible();
   // A repeat order: no second glass.
   await skipLines(page);
-  await clickHotspot(page, content.bartender);
+  await talkToBartender(page);
   await expect(conversation(page)).toContainText('The conversation is over.');
   await expect(conversation(page).getByRole('button', { name: /Ask for/ })).toHaveCount(0);
 });
