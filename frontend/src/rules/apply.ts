@@ -389,7 +389,8 @@ export function offers(content: Content, state: GameState, character: string): O
  * is used on the character, or the trigger fires with its line said, as without a conversation.
  */
 function offer(content: Content, state: GameState, command: Extract<Command, { type: 'offer' }>, events: GameEvent[]): GameState {
-  if (state.talking !== command.character) return state;
+  // Not while a cutscene's wait runs, such as a goal's `onReach` that may yet take the player away.
+  if (state.talking !== command.character || state.cue) return state;
   const picked = offers(content, state, command.character).find((o) =>
     o.kind === 'show' ? o.item === command.item : o.trigger === command.trigger,
   );

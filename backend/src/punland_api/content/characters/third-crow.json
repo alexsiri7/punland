@@ -56,57 +56,6 @@
           "not": {
             "goal": "lives-here"
           }
-        },
-        {
-          "not": {
-            "goal": "working-guitar"
-          }
-        }
-      ]
-    },
-    {
-      "line": "If the cat asks to play and you haven't told him your condition, tell him: you don't vouch for tourists, he must prove he lives here. Saying so proves nothing. But his guitar is strung with a hair from the Mayor's own mane, and the Mayor gives those only to Punlanders she trusts. Once he actually shows you that guitar (not just mentions it), you spot the Mayor's hair on it: that is your proof, and you agree to vouch for him.",
-      "when": [
-        {
-          "act": "1"
-        },
-        {
-          "has": "guitar"
-        },
-        {
-          "not": {
-            "goal": "lives-here"
-          }
-        },
-        {
-          "goal": "working-guitar"
-        },
-        {
-          "not": {
-            "goal": "own-song"
-          }
-        }
-      ]
-    },
-    {
-      "line": "Sheryl Caw and Edgar Allan Caw have already said yes: you are the last crow to decide. If he asks to play, tell him your condition: prove he lives here. His guitar is strung with a hair from the Mayor's own mane, which would be proof. Don't give your yes in words: tell him to hand the guitar to you, so you can look at that hair up close.",
-      "when": [
-        {
-          "act": "1"
-        },
-        {
-          "has": "guitar"
-        },
-        {
-          "not": {
-            "goal": "lives-here"
-          }
-        },
-        {
-          "goal": "working-guitar"
-        },
-        {
-          "goal": "own-song"
         }
       ]
     },
@@ -181,37 +130,6 @@
         {
           "not": {
             "goal": "lives-here"
-          }
-        },
-        {
-          "not": {
-            "goal": "working-guitar"
-          }
-        }
-      ],
-      "line": "The Mayor's own hair, on your string? She doesn't give that to tourists. Fine: I'll vouch for you."
-    },
-    {
-      "id": "saw-mayors-hair-after-sheryl",
-      "condition": "the cat has actually shown you his guitar (not just talked about it), you have seen the Mayor's hair strung on it, and you agree to vouch for him",
-      "when": [
-        {
-          "act": "1"
-        },
-        {
-          "has": "guitar"
-        },
-        {
-          "not": {
-            "goal": "lives-here"
-          }
-        },
-        {
-          "goal": "working-guitar"
-        },
-        {
-          "not": {
-            "goal": "own-song"
           }
         }
       ],
