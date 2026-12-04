@@ -12,6 +12,12 @@ and a draft is built: their lines are copied verbatim under "Act 1: the outline"
 (without their `OPEN:` lines, which are in PENDING). They are the most exact spec the
 game has for Act 1; where the prose sections here summarise them, the outline lines win.
 
+Brought in line with the game's content on 2026-12-04, where Annie's outline lags behind
+it: the Song Master's flyer is in the music shop, The Three Crows has tables and couches
+and no stage (the shows are downstairs in The Holding Pen), the bartender gives her
+leads through chat rather than having a conversation goal, and the outdoor places are
+reached by the map.
+
 ## Premise and world
 
 - **Tune Story** (working title) is a Monkey Island-style point-and-click adventure
@@ -55,28 +61,33 @@ game has for Act 1; where the prose sections here summarise them, the outline li
      twice.
   3. the **third crow** wants someone who lives in Punland; he doesn't vouch for
      tourists and says "I won't vouch for you". Suspicious, set in his ways and proud of
-     Punland. The bartender can change his mind if the cat is staying.
+     Punland. A hair from the Mayor's own mane on the cat's guitar is the proof he
+     takes, as the bartender lets slip.
   The pub.
 - **The bartender** (supporting). Love interest. Works the bar at The Three Crows; dry,
   unhurried and quietly kind, has heard every musician's story twice, with a soft spot
-  for the new cat from Literal Village. When he says he is staying in Punland, she
-  promises to convince the third crow and gets him a job in the pub's kitchen. The game
-  makes her a crow in an apron. The pub.
+  for the new cat from Literal Village. She never hands out advice in one go: her leads
+  come out through chat, a little at a time, as gossip: the music shop on the High
+  Street for strings, and the Mayor, mad about the arts, for proving he belongs. When he
+  shows her his guitar strung with the Mayor's hair, she offers him a job in the pub's
+  kitchen and has a word with the third crow. The game makes her a crow in an apron.
+  The pub.
 - **The Mayor** (supporting). The Mayor of Punland is a mare. She makes the cat a guitar
   string out of her mane ("Play something good for Punland"). The Mayor's office.
 - **The rival, the dog** (antagonist). A male singer in a leather jacket. Appears in
   Act 1 and is always one step ahead of the cat: he buys the last guitar string at the
-  music shop ("Better luck next time, kitty"), and he is on stage at the pub playing the
-  exact same song the Song Master taught the cat. By the end of Act 2 the cat is beating
+  music shop, and on the stage of The Holding Pen, just before the cat's first show,
+  he sings the exact same song the Song Master taught the cat, as his own. By the end of Act 2 the cat is beating
   him, and the rival then does something that sends the cat's story down a different
-  path (Act 3). Music shop, the pub's stage, and the dream.
+  path (Act 3). Music shop, The Holding Pen's stage, and the dream.
 - **The Song Master** (supporting). A rat. A wise old master in the spirit of Monkey
   Island's sword-fighting trainer, here a songwriting trainer. Name open in Annie. His
-  flyer is on the High Street; his flat is behind an intercom marked "S.M.". His lesson
+  flyer is in the music shop; his flat is behind an intercom on the High Street marked
+  "S.M.". His lesson
   is a cutscene: the same lesson ("a dream, a problem, and a rhyme") and the same basic
   rhyming song for everyone: "I came to the city / to find my dream / my guitar is
-  broken / my clothes ain't clean". After the dog performs that song, the Song Master
-  stops answering the doorbell.
+  broken / my clothes ain't clean". After the lesson, the Song Master stops answering
+  the doorbell.
 - **The bouncer** (minor). Guards the venue. A character you talk your way past with
   improvised dialogue. Not placed in any room yet.
 - **Influencers** (supporting). Online-world characters you can chat with; they can
@@ -89,27 +100,30 @@ game has for Act 1; where the prose sections here summarise them, the outline li
   with free maps by the exit, the beetroot cop just outside, and the road up to Outside
   The Three Crows.
 - **Outside The Three Crows** (the game labels it "PUNLAND · HIGH STREET"). The street
-  outside the pub: the pub door, a chalkboard ("Live music below") beside the stairs down
-  to The Holding Pen, the way along the High Street and the way back to the coach
-  station.
+  outside the pub: the pub door and a chalkboard ("Live music below") beside the stairs
+  down to The Holding Pen. Everywhere else is reached by the map.
 - **The Three Crows.** The pub and venue where the cat plays, a big leaning Victorian
   corner pub. The name is settled in Annie. A very famous place where great stars
-  played. The bartender works here, the Three Crows sit behind the bar, the bouncer
-  guards it, and it has a stage where the rival performs.
+  played. The bartender works here, the Three Crows sit behind the bar, and the bouncer
+  guards it. Its floor is a pub's: green leather couches against the back wall, round
+  pub tables with pints, and stools. There is no stage up here: the shows are
+  downstairs in The Holding Pen.
   - **The Wall of Fame.** A wall in the pub with photos of famous acts that played
     there, as visual puns: the Rolling Stones (a pile of rocks), the Beetles (beetles
     with 60s haircuts), Tuna and Pike Turner (two fish), Katty Purry (a cat).
-  - **The Holding Pen.** The live-music room downstairs, down the stairs beside the pub
-    ("Live music below"). Scenery only in Act 1. The name was decided in the game; see
-    PENDING.
-- **The High Street.** Shops, including the music shop; the Song Master's flyer and his
-  intercom and door; a way to the Mayor's once the strings are sold out.
-- **The music shop.** On the High Street. Guitars on every wall, strings on the rack;
-  where the dog buys the last string.
+  - **The Holding Pen.** The live-music basement under the pub, with the stage: once
+    all three crows agree, the dog sings there first, and the cat plays his first show.
+    Its bathroom (a sink and a cracked mirror) is where the cat goes to dream. The name
+    was decided in the game; see PENDING.
+- **The High Street.** Shops, including the music shop; the Song Master's intercom and
+  door.
+- **The music shop.** On the High Street. Guitars on every wall, strings on the rack,
+  the shop owner Mr P. Ano and the Song Master's flyer; where the dog buys the last
+  string.
 - **The Song Master's flat.** Up from the High Street, behind the intercom. An old piano
   and a chair; where the lesson happens.
-- **The Mayor's office.** Reached from the High Street (and the map) once the strings
-  are sold out. A portrait, a flag, and the Mayor.
+- **The Mayor's office.** Off the High Street, reached by the map once the bartender has
+  told the cat about the Mayor. A portrait, a flag, and the Mayor.
 - **The Map.** Punland from above: a view rather than a place, built as a street-world
   room, opened by using the free map from the coach station. Only the places Paws has
   heard of or been to are marked; clicking one travels there.
@@ -140,32 +154,40 @@ instruments (the four career stats).
 
 **Opening.** The Arrival cutscene (below): the coach, the beetroot cop, "Grab a map from
 the stand". The player starts in the Coach station with the broken guitar, picks up a
-free map, and walks up the road to The Three Crows, where all three crows must agree to
-let him perform.
+free map, has the cop mark The Three Crows on it, and goes there by the map; all three
+crows must agree to let him perform. From then on the outdoor places are reached by
+the map.
 
-**1. A working guitar** (Sheryl Caw). Buying a string at the music shop: the dog buys
-the last one (strings sold out). The way to the Mayor's opens; she makes a string from
-her mane. Use the mane string on the broken guitar to get the guitar; give it to Sheryl
-Caw.
+**1. A working guitar** (Sheryl Caw). She turns the broken guitar down. In chat the
+bartender lets drop that the music shop on the High Street sells strings; there the dog
+buys the last one, and the strings are sold out. The Mayor gives the cat a hair from
+her mane; use it on the broken guitar to get the guitar, and show it to Sheryl Caw.
 
-**2. A song of my own** (second crow). Pick up the Song Master's flyer on the High
-Street, press the intercom (invited), go up and listen to the lesson. At the pub, listen
-to the dog on stage: he sings the lesson's song. The dream opens; on the Dream stage,
-write about the dream of the stolen song to get "my own song"; give it to the second
-crow.
+**2. A song of my own** (Edgar Allan Caw, the second crow). Pick up the Song Master's
+flyer in the music shop, press the intercom on the High Street (invited) and go up for
+the lesson, which ends with the Song Master's song in the inventory. The cat gives it
+to Edgar as his own.
 
-**3. Someone who lives here** (third crow). The third crow says "I won't vouch for you"
-(optional). Convince the bartender he is staying in Punland (conversation goal): the
-kitchen job, followers +10, and the third crow vouches.
+**3. Someone who lives here** (Russell Caw, the third crow). He won't vouch for
+tourists. In chat the bartender lets slip that the Mayor is mad about the arts, which
+marks her office on the map. The Mayor's hair strung on the mended guitar is the proof:
+shown to Russell, or to the bartender, who offers the cat a job in her kitchen and has
+a word with Russell.
 
-**Ending.** When all three goals are reached, the cutscene The first show: followers
-+50, "All three crows agree. My first show, at The Three Crows!", and Act 2 starts.
+**Ending.** When all three crows agree ("All three crows agree. My first show, at The
+Three Crows!"), the cat goes down to The Holding Pen. The dog takes the stage first and
+sings the Song Master's song as his own; the cat, who swore to Edgar that song was his,
+runs to the bathroom, dreams, and on the Dream stage writes about the dream of the
+stolen song to get "my own song". Back in The Holding Pen he plays it on the stage:
+followers +50, the first show, and Act 2 starts.
 
 Throughout Act 1 the rival is always one step ahead of the cat.
 
 ### Act 1: the outline
 
-Copied verbatim from Annie's Act 1 outline (all scenes `draft`), `OPEN:` lines left out.
+Copied from Annie's Act 1 outline (all scenes `draft`), `OPEN:` lines left out, with
+the entries that the game's content has since changed brought in line with it
+(2026-12-04): the flyer, the stage, the bartender, the Holding Pen and the map.
 
 #### Puzzle chart
 
@@ -176,11 +198,11 @@ GOAL: A working guitar
 
 sold-out: Try to buy a guitar string @ Music shop. NEEDS start. GETS sold-out. PLAYS The last string.
 
-mane: Ask the Mayor for help @ Mayor's office. NEEDS sold-out. GETS "mane string". PLAYS The mane string.
+mane: Ask the Mayor for help @ Mayor's office. NEEDS mayor-lead. GETS "mane string". PLAYS The mane string.
 
 fixed: Use the "mane string" on the "broken guitar" @ Inventory. NEEDS mane. GETS "guitar".
 
-guitar-agreed: Give the "guitar" to Sheryl Caw @ The Three Crows. NEEDS fixed. GETS goal.
+guitar-agreed: Show the "guitar" to Sheryl Caw @ The Three Crows. NEEDS fixed. GETS goal.
 ```
 
 ##### A song of my own
@@ -188,17 +210,13 @@ guitar-agreed: Give the "guitar" to Sheryl Caw @ The Three Crows. NEEDS fixed. G
 ```
 GOAL: A song of my own
 
-flyer: Pick up the Song Master's flyer @ High Street. NEEDS start. GETS "lesson flyer".
+flyer: Pick up the Song Master's flyer @ Music shop. NEEDS start. GETS "lesson flyer".
 
 invited: Press the intercom @ High Street. NEEDS flyer. GETS invited.
 
-lesson: Go up and listen to the Song Master @ Song Master's flat. NEEDS invited. PLAYS The lesson.
+lesson: Go up and listen to the Song Master @ Song Master's flat. NEEDS invited. PLAYS The lesson. GETS "the Song Master's song".
 
-stolen: Listen to the dog on stage @ The Three Crows. NEEDS lesson. PLAYS The dog sings it first.
-
-dreamed: Write about the dream of the stolen song @ Dream stage. NEEDS stolen. PLAYS The stolen song. GETS "my own song".
-
-song-agreed: Give "my own song" to the second crow @ The Three Crows. NEEDS dreamed. GETS goal.
+song-agreed: Give "the Song Master's song" to the second crow @ The Three Crows. NEEDS lesson. GETS goal.
 ```
 
 ##### Someone who lives here
@@ -206,11 +224,11 @@ song-agreed: Give "my own song" to the second crow @ The Three Crows. NEEDS drea
 ```
 GOAL: Someone who lives here
 
-refused: Talk to the third crow @ The Three Crows. NEEDS start. He says "I won't vouch for you". Optional.
+refused: Talk to the third crow @ The Three Crows. NEEDS start. He won't vouch for tourists.
 
-convinced: Convince the bartender he is staying in Punland @ The Three Crows. NEEDS start. GETS kitchen-job. (Conversation goal: see Conversations, Bartender.)
+mayor-lead: Chat with the bartender about the third crow @ The Three Crows. NEEDS refused. She lets slip that the Mayor is mad about the arts; the Mayor's office is marked on the map. (A chat trigger: see Conversations, Bartender.)
 
-lives-agreed: The third crow vouches @ The Three Crows. NEEDS convinced. GETS goal.
+lives-agreed: Show the "guitar", strung with the Mayor's hair, to the third crow or the bartender @ The Three Crows. NEEDS refused, fixed. GETS goal (from the bartender, the kitchen job too).
 ```
 
 ##### Ending: the first show
@@ -218,7 +236,13 @@ lives-agreed: The third crow vouches @ The Three Crows. NEEDS convinced. GETS go
 ```
 ENDING: The first show
 
-first-show: All three crows agree @ The Three Crows. NEEDS guitar-agreed, song-agreed, lives-agreed. PLAYS The first show.
+agreed: All three crows agree @ The Three Crows. NEEDS guitar-agreed, song-agreed, lives-agreed. Down to The Holding Pen.
+
+stolen: The dog takes the stage first @ The Holding Pen. NEEDS agreed. PLAYS The dog sings it first.
+
+dreamed: Write about the dream of the stolen song @ Dream stage. NEEDS stolen. PLAYS The stolen song. GETS "my own song".
+
+first-show: Play "my own song" on the stage @ The Holding Pen. NEEDS dreamed. PLAYS The first show.
 ```
 
 #### Rooms
@@ -244,15 +268,19 @@ ROOM: Coach station · WORLD: street · HINT: Where every dreamer gets off. Free
 
 - look: CAT: Next coach to Literal Village: tomorrow. Not that I'm going back.
 
-* Up the road (walk)
+* Way out (go out)
 
-- go: [go to: Outside The Three Crows]
+- go WHEN not "map": CAT: I don't know where to go. I'll just get lost out there.
+
+- go WHEN not crows-marked: CAT: A map's no use if I don't know which bit is The Three Crows. That cop looks like he knows his way around.
+
+- go: CAT: Right. Where to? I'll check my map. / [go to: Map]
 ```
 
 ##### Outside The Three Crows
 
 ```
-ROOM: Outside The Three Crows · WORLD: street · HINT: Live music below.
+ROOM: Outside The Three Crows · WORLD: street · HINT: Live music below. Everywhere else is on my map.
 
 * Pub door (go in)
 
@@ -261,14 +289,6 @@ ROOM: Outside The Three Crows · WORLD: street · HINT: Live music below.
 * Chalkboard (look at)
 
 - look: CAT: "Live music below." Below what? Oh: downstairs. We didn't have a downstairs in Literal Village.
-
-* Down the High Street (walk)
-
-- go: [go to: High Street]
-
-* To the coach station (walk)
-
-- go: [go to: Coach station]
 ```
 
 ##### The Three Crows
@@ -282,6 +302,8 @@ ROOM: The Three Crows · WORLD: street · HINT: Warm, loud, and three crows at t
 
 * Bartender (talk to)
 
+- use with "guitar" WHEN refused, not lives-agreed: BARTENDER: Is that... a hair from the Mayor's mane, on your guitar? / BARTENDER: If the Mayor trusts you, so do I. There's a job in my kitchen if you want it. / BARTENDER: And I'll have a word with Russell. / THIRD CROW: She says you're staying and you work in her kitchen. Fine: I'll vouch for you. / [goal: Someone who lives here]
+
 - talk: [talk: Bartender]
 
 * Sheryl Caw (talk to)
@@ -292,27 +314,67 @@ ROOM: The Three Crows · WORLD: street · HINT: Warm, loud, and three crows at t
 
 * Second crow (talk to)
 
-- use with "my own song" WHEN not song-agreed: SECOND CROW: Now that's a song of your own. I agree. / [goal: A song of my own]
+- use with "the Song Master's song" WHEN not song-agreed: SECOND CROW: Is it your own? Truly? / CAT: Every word. Wrote it myself. / SECOND CROW: Now that's a song of your own. I agree. / [goal: A song of my own]
 
 - talk: [talk: Second crow]
 
 * Third crow (talk to)
 
+- use with "guitar" WHEN not lives-agreed: THIRD CROW: The Mayor's own hair, on your string? She doesn't give that to tourists. Fine: I'll vouch for you. / [goal: Someone who lives here]
+
 - talk: [talk: Third crow]
-
-* Stage (look at)
-
-- look: CAT: The stage. The greats all played here. One day, me.
 
 * Wall of Fame (look at)
 
 - look: CAT: The Wall of Fame: the Rolling Stones, a pile of rocks. The Beetles, beetles with 60s haircuts. Tuna and Pike Turner. Katty Purry.
 
-* Dog on stage (listen to) SHOWN WHEN lesson
+Once all three crows agree, each of them and the bartender send the cat down: CAT: Down to the basement, then. The Holding Pen. / [go to: The Holding Pen]
+```
 
-- listen WHEN not stolen: PLAYS The dog sings it first
+##### The Holding Pen
 
-- listen: CAT: He's still up there, playing the same song.
+```
+ROOM: The Holding Pen · WORLD: street · HINT: The live-music basement under The Three Crows.
+
+* Stairs up (go up)
+
+- go WHEN not first-show: CAT: The crowd's waiting. I'm not running away.
+
+- go: [go to: Outside The Three Crows]
+
+* Bathroom (go in)
+
+- go: [go to: Bathroom]
+
+* The dog (look at) SHOWN WHEN not first-show
+
+- look: CAT: The dog from the music shop. Smug as a cat with the cream.
+
+* Stage (play on)
+
+- use with "my own song" WHEN not first-show: PLAYS The first show
+
+- look WHEN not first-show: CAT: Everyone's waiting. And the only song I know, he's just sung.
+
+- look: CAT: My first stage in Punland. Not the last.
+```
+
+##### Bathroom
+
+```
+ROOM: Bathroom · WORLD: street · HINT: A sink, a cracked mirror, and somewhere to panic.
+
+On first coming in: CAT: Breathe. Just breathe. / CAT: The Song Master said the best songs come to you in a dream. / CAT: I can't sleep now... but I can dream. (The dream opens.)
+
+* Back to the stage (go out)
+
+- go: [go to: The Holding Pen]
+
+* Mirror (look at)
+
+- look WHEN not "my own song": CAT: A scared cat looks back at me. He needs a song of his own.
+
+- look: CAT: Same cat. Better song.
 ```
 
 ##### High Street
@@ -320,35 +382,27 @@ ROOM: The Three Crows · WORLD: street · HINT: Warm, loud, and three crows at t
 ```
 ROOM: High Street · WORLD: street · HINT: Shops, a buzzer marked S.M., and strings for sale.
 
-* To The Three Crows (walk)
-
-- go: [go to: Outside The Three Crows]
-
 * Music shop (go in)
 
 - go: [go to: Music shop]
-
-* Song Master's flyer (pick up) SHOWN WHEN not flyer
-
-- pick up: CAT: "Songwriting lessons with the Song Master. Ring the bell." Don't mind if I do. / [give: "lesson flyer"] / [set: flyer]
 
 * Intercom (press)
 
 - use with "lesson flyer": CAT: I hold the flyer up to the buzzer. It doesn't read. I should just press it.
 
-- press WHEN stolen: CAT: I buzz. And buzz. Nobody answers any more.
+- press WHEN lesson: CAT: I buzz. And buzz. Nobody's home any more.
 
 - press WHEN flyer: CAT: I buzz. A crackly voice: "Songwriting? Come on up." / [set: invited]
 
 - press: CAT: A buzzer marked "S.M.". Whoever that is.
 
-* Song Master's door (go up) SHOWN WHEN invited, not stolen
+* Song Master's door (go up)
 
-- go: [go to: Song Master's flat]
+- go WHEN lesson: CAT: Locked. The lesson's over, and nobody's answering.
 
-* To the Mayor's (go to) SHOWN WHEN sold-out
+- go WHEN invited: [go to: Song Master's flat]
 
-- go: [go to: Mayor's office]
+- go: CAT: Locked. There's a buzzer next to it.
 ```
 
 ##### Music shop
@@ -363,6 +417,10 @@ ROOM: Music shop · WORLD: street · HINT: Guitars on every wall, and strings on
 * Dog at the counter (look at) SHOWN WHEN not lesson
 
 - look: CAT: A dog in a leather jacket, leaning on the counter like he owns the place.
+
+* Song Master's flyer (pick up) SHOWN WHEN not flyer
+
+- pick up: CAT: "Songwriting lessons with the Song Master. Ring the bell." Don't mind if I do. / [give: "lesson flyer"] / [set: flyer]
 
 * Guitar strings (buy)
 
@@ -460,9 +518,13 @@ ROOM: Inventory · WORLD: any · HINT: What the cat carries. He starts with the 
 
 - use: CAT: It plays now. Just not for that.
 
+* "the Song Master's song"
+
+- use: CAT: That song is for Edgar Allan Caw.
+
 * "my own song"
 
-- use: CAT: My song is for the crows.
+- use: CAT: My song is for the stage.
 ```
 
 ##### Map
@@ -474,7 +536,7 @@ ROOM: Map · WORLD: street · HINT: Punland from above. Only the places Paws kno
 
 - go: [go to: Coach station]
 
-* The Three Crows (go to)
+* The Three Crows (go to) SHOWN WHEN crows-marked
 
 - go: [go to: Outside The Three Crows]
 
@@ -482,7 +544,7 @@ ROOM: Map · WORLD: street · HINT: Punland from above. Only the places Paws kno
 
 - go: [go to: High Street]
 
-* Mayor's office (go to) SHOWN WHEN sold-out
+* Mayor's office (go to) SHOWN WHEN mayor-lead
 
 - go: [go to: Mayor's office]
 
@@ -588,7 +650,9 @@ MUSIC: stops
 
 CAMERA: close on the cat
 
-CAT: A song! I'll play it to the second crow.
+CAT: A whole dream for one song? I haven't got that kind of time. I'll just play this one to Edgar Allan Caw.
+
+[give: "the Song Master's song"]
 
 [set: lesson]
 ```
@@ -596,21 +660,35 @@ CAT: A song! I'll play it to the second crow.
 ##### The dog sings it first
 
 ```
-CUTSCENE: The dog sings it first · ROOM: The Three Crows · TRIGGER: listen to the dog on stage · WHEN lesson, not stolen
+CUTSCENE: The dog sings it first · ROOM: The Holding Pen · TRIGGER: coming down to The Holding Pen once all three crows agree · WHEN not stolen
 
-CAMERA: close on the dog
+CAT: The basement's packed. Crows at the front, the bartender at the back.
 
-> The dog plays strum.
+CROWD: Bark! Bark! Bark! Bark!
+
+> The dog takes his electric guitar and walks up onto the stage.
+
+CAMERA: zoom on the dog
+
+THE DOG: This one's mine. Wrote it myself.
 
 THE DOG (sings): "I came to the city / to find my dream / my guitar is broken / my clothes ain't clean."
 
-CAMERA: close on the cat
+CROWD: WOOOO! Encore! ENCORE!
 
-CAT: That's the Song Master's song, word for word! I... don't feel well. I need a song of my own.
+CAMERA: back to the room
+
+CAT: That's the Song Master's song! The one I swore to Edgar was mine!
+
+CAT: If I play it now, they'll think I copied him. I need a minute.
+
+> The dog comes down off the stage and puts his guitar away.
+
+[gather: same-song]
 
 [set: stolen]
 
-[gather: same-song]
+[go to: Bathroom]
 ```
 
 ##### The stolen song
@@ -628,11 +706,27 @@ CAT: The dog, singing my song back at me. But I didn't come to the city to find 
 ##### The first show
 
 ```
-CUTSCENE: The first show · ROOM: The Three Crows · TRIGGER: the last of the three goals is reached
+CUTSCENE: The first show · ROOM: The Holding Pen · TRIGGER: play "my own song" on the stage · WHEN not first-show
+
+> The cat takes his guitar in front of him and walks up onto the stage.
+
+CROWD: Go on, cat!
+
+CAT: This one's new. I wrote it tonight.
+
+CAT (sings): "I didn't come to find a dream, / I brought my own from home. / My guitar's strung with a lucky mane, / and this song is mine alone."
+
+CROWD: WOOOO! *whistles* Encore! ENCORE!
+
+CAT: The crowd's cheering. Even Edgar Allan Caw is nodding along.
 
 [followers +50]
 
-CAT: All three crows agree. My first show, at The Three Crows!
+CAT: My first show. And my own song.
+
+> The cat puts his guitar away.
+
+[goal: The first show]
 ```
 
 #### Conversations
@@ -690,7 +784,7 @@ CHARACTER: Third crow
 
 KNOWS: He is one of the Three Crows behind the bar, who decide who performs at The Three Crows. All three must agree.
 
-KNOWS: The bartender could change his mind, if the cat were staying in Punland.
+KNOWS: The Mayor gives a hair from her mane only to Punlanders she trusts: one strung on the cat's guitar is proof he lives here. He has to see it, not just hear about it.
 
 WANTS: Someone who lives in Punland. He doesn't vouch for tourists. Suspicious, set in his ways and proud of Punland.
 
@@ -708,9 +802,15 @@ KNOWS: She works the bar at The Three Crows and has heard every musician's story
 
 KNOWS: The third crow won't vouch for anyone who doesn't live in Punland, but he listens to her. The pub's kitchen always needs a pair of paws.
 
-GOAL: She promises to convince the third crow to vouch for him, and gets him a job in the pub's kitchen, once he says he is staying in Punland. Unlocks the step convinced.
+KNOWS: The music shop on the High Street is where anyone in Punland gets strings. The Mayor is mad about the arts and soft on musicians, and her office is off the High Street; the third crow would never argue with anyone the Mayor trusts.
 
-ON GOAL: [set: kitchen-job] / [followers +10] / THIRD CROW: She says you're staying and you work in her kitchen. Fine: I'll vouch for you. / [goal: Someone who lives here]
+No conversation goal: she gives the cat information through chat. She never hands out advice in one go or in her first reply; it comes out as gossip, a little at a time, once the cat has talked to the crows. Each lead is a trigger:
+
+TRIGGER WHEN talked to Sheryl Caw, has "broken guitar": BARTENDER: Snapped strings? Try the music shop on the High Street. If anyone has a string, they do. / [set: shop-lead]
+
+TRIGGER WHEN talked to the third crow, not lives-agreed: BARTENDER: Russell won't vouch for a tourist. Want to be a local? Meet the Mayor: she's mad about the arts. Her office is off the High Street. / [set: mayor-lead]
+
+TRIGGER WHEN talked to the third crow, has "guitar", not lives-agreed, once he shows her the guitar: BARTENDER: Is that a hair from the Mayor's mane? If she trusts you, so do I. There's a job in my kitchen, and I'll have a word with Russell. / [set: kitchen-job] / [followers +10] / THIRD CROW: She says you're staying and you work in her kitchen. Fine: I'll vouch for you. / [goal: Someone who lives here]
 
 IF UNAVAILABLE: The bartender raises a wing: busy night, kid. Come back later.
 ```
@@ -754,17 +854,19 @@ The real endings are not settled in Annie.
   using the character's brief (what they know, what they want, what they must say,
   sometimes under a condition) and what has happened so far. Each turn offers three
   suggested replies and a field to type your own. A conversation may have a goal (for
-  example getting past the bouncer, or convincing the bartender); the options escalate
+  example getting past the bouncer); the options escalate
   toward it: at first none of the three reaches it, later one does, eventually all three
   do. A clever typed reply may reach the goal at any time. Reaching the goal triggers its
-  `ON GOAL` effects. Characters remember earlier conversations in the same game. The
+  `ON GOAL` effects. A character may also have triggers: things that, once they come up
+  in the chat, run effects (the bartender's leads, the crows' yeses). Characters
+  remember earlier conversations in the same game. The
   player can leave at any time. If the AI is unavailable, or the player's turn limit is
   reached, the character gives its `IF UNAVAILABLE` line and the conversation ends
   without breaking the game.
 - **Inventory and puzzles.** The cat picks things up and uses them on hotspots and on
   each other; a use that does nothing gets a line from the cat. A new game starts with
   the broken guitar in the inventory. Act 1 items: broken guitar, map, lesson flyer,
-  mane string, guitar, my own song. Using the map opens the Map.
+  mane string, guitar, the Song Master's song, my own song. Using the map opens the Map.
 - **The map.** A map room of Punland: a place is marked once Paws has heard of it or been
   there (by a story flag, or by having visited the room); clicking a marked place takes
   him there; closing it goes back to the room he came from.
