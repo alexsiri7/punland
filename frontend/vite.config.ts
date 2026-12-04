@@ -1,5 +1,6 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { constants, gzipSync } from 'node:zlib';
 import { type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
@@ -30,8 +31,35 @@ export function devSiteCsp(env: NodeJS.ProcessEnv = process.env): Plugin {
   };
 }
 
+/**
+ * Gzips the model files in dist/models/ in place: Cloudflare doesn't compress model/gltf-binary,
+ * and a glb (float vertex data, no textures) is about a quarter of its size gzipped. public/_headers
+ * serves /models/* with `Content-Encoding: gzip`, so the browser unzips them and the game, the
+ * tests' routes and the URLs see the same .glb as before. The files in public/ stay as they are,
+ * for the asset contract and the tests that read them.
+ */
+export function gzipModels(): Plugin {
+  return {
+    name: 'gzip-models',
+    apply: 'build',
+    writeBundle(options) {
+      const root = join(options.dir ?? 'dist', 'models');
+      let files: string[];
+      try {
+        files = readdirSync(root, { recursive: true, encoding: 'utf8' });
+      } catch {
+        return;
+      }
+      for (const file of files.filter((f) => f.endsWith('.glb'))) {
+        const path = join(root, file);
+        writeFileSync(path, gzipSync(readFileSync(path), { level: constants.Z_BEST_COMPRESSION }));
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [devSiteCsp()],
+  plugins: [devSiteCsp(), gzipModels()],
   // The dev site (Pages project punland-dev) plays the game live from Annie once connected (app/annie.ts).
   // #draft= links play only off the production site and its branch previews: on the dev site, and in
   // CI and local builds (no Pages build), where the e2e tests use them.
