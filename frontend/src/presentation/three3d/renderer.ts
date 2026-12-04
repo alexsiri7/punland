@@ -64,6 +64,8 @@ export class Three3dRenderer implements Renderer {
   private readonly frames = new Set<(dtMs: number) => void>();
   /** Until when the room counts as changing, on the animation loop's clock (performance.now). */
   private changing = 0;
+  /** The time since the room was last moved on (Room.animate), in ms. */
+  private undrawnMs = 0;
   /** When the room was last drawn; -Infinity: draw it on the next frame. */
   private drawnAt = -Infinity;
   /** The view's matrices when it was last drawn, to tell a moving camera from a still one. */
@@ -117,11 +119,17 @@ export class Three3dRenderer implements Renderer {
     gl.setAnimationLoop((time) => {
       const dtMs = last === undefined ? 0 : time - last;
       last = time;
-      // The room's trips first: a cue the frame ends finds the move it waited for over.
-      this.room?.animate(dtMs);
+      // The game runs every frame; the room is drawn only as often as it needs to be, and its
+      // clips, trips and camera move on by the time since it was last drawn when it is.
+      this.undrawnMs += dtMs;
+      const drawing = this.due(time);
+      if (drawing) {
+        // The room's trips first: a cue the frame ends finds the move it waited for over.
+        this.room?.animate(this.undrawnMs);
+        this.undrawnMs = 0;
+      }
       for (const callback of this.frames) callback(dtMs);
-      // The game runs every frame; the room is drawn only as often as it needs to be.
-      if (this.due(time)) this.draw();
+      if (drawing) this.draw();
     });
     return Promise.resolve();
   }
@@ -143,6 +151,7 @@ export class Three3dRenderer implements Renderer {
     room.play('player', this.playerClip);
     room.setCloseUp(this.closeUp);
     this.room = room;
+    this.undrawnMs = 0;
     this.changed();
     this.drawnAt = -Infinity;
   }
