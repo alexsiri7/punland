@@ -1153,3 +1153,44 @@ body {
   padding: 0 16px;
   font-size: 15px;
 }
+
+/* The song being written in the dream (worlds spec, "A song from the dream"): the picks so far. */
+.song {
+  position: absolute;
+  top: calc(24px * var(--s));
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(240px * var(--s));
+  padding: calc(12px * var(--s)) calc(16px * var(--s));
+  background: var(--ui-ground);
+  border: calc(1px * var(--s)) solid var(--sign-gold);
+  border-radius: calc(10px * var(--s));
+  font-size: calc(13px * var(--s));
+  color: var(--ui-text);
+}
+
+.song-title {
+  margin: 0 0 calc(4px * var(--s));
+  font-family: var(--font-sign);
+  font-size: calc(22px * var(--s));
+  font-weight: 400;
+  letter-spacing: calc(1px * var(--s));
+  color: var(--sign-gold);
+}
+
+.song-status {
+  margin: 0 0 calc(6px * var(--s));
+  color: var(--muted-text);
+}
+
+.song-picks {
+  margin: 0;
+  padding-left: calc(20px * var(--s));
+  display: flex;
+  flex-direction: column;
+  gap: calc(2px * var(--s));
+}
+
+.song-picks .song-empty {
+  color: var(--label-text);
+}

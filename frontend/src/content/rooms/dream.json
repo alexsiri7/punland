@@ -94,14 +94,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "The dog, singing my song back at me. But I didn't come to the city to find a dream: I brought my own. That's a line. And another."
-            },
-            {
-              "give": "own-song"
-            },
-            {
-              "set": "wrote-song",
-              "to": true
+              "say": "The dog, singing my song back at me. Let him: I've got my own now."
             }
           ]
         }
@@ -111,9 +104,7 @@
           "gathered": "same-song"
         },
         {
-          "not": {
-            "flag": "wrote-song"
-          }
+          "flag": "wrote-song"
         }
       ]
     }
@@ -170,6 +161,85 @@
             "x": 0.38,
             "z": -1.03
           }
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "gathered": "same-song"
+        },
+        {
+          "not": {
+            "flag": "wrote-song"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 600
+        },
+        {
+          "say": "The dog, singing my song back at me. But I didn't come to the city to find a dream: I brought my own."
+        },
+        {
+          "say": "Everyone and everything I came across tonight is here. Four of them make a song."
+        },
+        {
+          "compose": 4,
+          "essentials": [
+            "rival",
+            "song-master",
+            "coach",
+            "guitar"
+          ],
+          "spots": [
+            {
+              "x": -1.3,
+              "z": -1.45
+            },
+            {
+              "x": 0,
+              "z": -1.45
+            },
+            {
+              "x": 1.3,
+              "z": -1.45
+            },
+            {
+              "x": 2.6,
+              "z": -1.45
+            },
+            {
+              "x": -0.65,
+              "z": -0.45
+            },
+            {
+              "x": 0.65,
+              "z": -0.45
+            },
+            {
+              "x": 1.95,
+              "z": -0.45
+            },
+            {
+              "x": -2.6,
+              "z": -1.45
+            }
+          ]
+        },
+        {
+          "say": "That's a line. And another."
+        },
+        {
+          "sing": "\"I didn't come to find a dream, / I brought my own from home. / My guitar's strung with a lucky mane, / and this song is mine alone.\""
+        },
+        {
+          "give": "own-song"
+        },
+        {
+          "set": "wrote-song",
+          "to": true
         }
       ]
     }

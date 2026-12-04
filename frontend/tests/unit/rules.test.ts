@@ -67,6 +67,9 @@ describe('newGame', () => {
       visited: ['street'],
       fired: [],
       placed: {},
+      // The start items, held from the start (worlds spec, "A song from the dream").
+      met: { guitar: { how: 'held', room: 'street' } },
+      song: null,
       hidden: false,
       back: null,
       selected: null,
@@ -143,8 +146,8 @@ describe('walk and tick', () => {
     });
     const step = walkOn(apply(given, { ...newGame(given), room: 'pub' }, activate('bar')), given);
     expect(step.events.filter((e) => e.type === 'held')).toEqual([
-      { type: 'held', who: 'busker', model: 'object/flyer' },
-      { type: 'held', who: 'player', model: 'object/flyer' },
+      { type: 'held', who: 'busker', model: 'object/flyer', object: 'flyer' },
+      { type: 'held', who: 'player', model: 'object/flyer', object: 'flyer' },
       { type: 'held', who: 'busker', model: null },
       { type: 'held', who: 'player', model: null },
     ]);
@@ -694,7 +697,9 @@ describe('talk', () => {
   it('starts a conversation with the character, leaving the rest of the state as it is', () => {
     const inPub = play(start(), [activate('door')]).state;
     const { state, events } = play(inPub, [activate('bartender')]);
-    expect(state).toEqual({ ...inPub, at: { x: 700, y: 550 }, talking: 'bartender' });
+    // The bartender, seen on coming in, is now talked to (worlds spec, "A song from the dream").
+    const met = { ...inPub.met, bartender: { how: 'talked', room: 'pub' } };
+    expect(state).toEqual({ ...inPub, at: { x: 700, y: 550 }, talking: 'bartender', met });
     expect(events.slice(-2)).toEqual([{ type: 'conversationStarted', character: 'bartender' }, { type: 'saved' }]);
   });
 

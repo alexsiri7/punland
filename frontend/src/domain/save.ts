@@ -1,6 +1,7 @@
 import { type Act, type Content, type FlagValue, goalTree } from './content';
 import type { FloorPoint, FloorUnits } from './geometry';
 import type { InventoryState } from './inventory';
+import { type Encounter, type Met, memorable, type Song } from './song';
 import { newGame, type GameState } from './state';
 
 /**
@@ -55,6 +56,13 @@ export interface SaveGame {
   fired?: string[];
   /** The game the save was made for; absent in saves from before #143: the game being played. */
   gameId?: string;
+  /**
+   * What the player came across, by id: how and where first (worlds spec, "A song from the dream");
+   * absent in older saves: worked out from the rooms visited, the items held and the triggers fired.
+   */
+  met?: Record<string, Met>;
+  /** The song composed in the dream; absent when none was. */
+  song?: Song;
 }
 
 /** A save without its timestamp, which the rules can't read: whoever writes the save stamps it. */
@@ -88,6 +96,10 @@ const isRecordOf = (value: unknown, ok: (v: unknown) => boolean): boolean =>
   isObject(value) && !Array.isArray(value) && Object.values(value).every(ok);
 const isFlags = (value: unknown): boolean => isRecordOf(value, isFlag);
 const isStats = (value: unknown): boolean => isRecordOf(value, (v) => typeof v === 'number' && Number.isFinite(v));
+const ENCOUNTERS: readonly unknown[] = ['seen', 'held', 'talked'] satisfies Encounter[];
+const isMet = (value: unknown): boolean =>
+  isRecordOf(value, (v) => isObject(v) && ENCOUNTERS.includes(v.how) && typeof v.room === 'string');
+const isSong = (value: unknown): boolean => isObject(value) && isStrings(value.picks) && isStrings(value.lines);
 
 /** A save this game can resume. Fields it doesn't know (from a newer game) are ignored. */
 export function isSaveGame(value: unknown): value is SaveGame {
@@ -108,7 +120,9 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.back === undefined || isPlace(value.back)) &&
     (value.placed === undefined || isRecordOf(value.placed, isPoint)) &&
     (value.fired === undefined || isStrings(value.fired)) &&
-    (value.gameId === undefined || typeof value.gameId === 'string')
+    (value.gameId === undefined || typeof value.gameId === 'string') &&
+    (value.met === undefined || isMet(value.met)) &&
+    (value.song === undefined || isSong(value.song))
   );
 }
 
@@ -156,6 +170,10 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     visited: [...state.visited],
     ...(state.fired.length > 0 && { fired: [...state.fired] }),
     ...(state.back && { back: place(state.back) }),
+    ...(Object.keys(state.met).length > 0 && {
+      met: Object.fromEntries(Object.entries(state.met).map(([id, met]) => [id, { ...met }])),
+    }),
+    ...(state.song && { song: { picks: [...state.song.picks], lines: [...state.song.lines] } }),
     ...(Object.keys(state.placed).length > 0 && {
       placed: Object.fromEntries(
         Object.entries(state.placed).map(([key, at]) => [key, written(at, unitsIn(content, key.split('/')[0] ?? ''))]),
@@ -217,7 +235,35 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
         return at ? [[key, at]] : [];
       }),
     ),
+    met: save.met
+      ? Object.fromEntries(Object.entries(save.met).map(([id, met]) => [id, { ...met }]))
+      : metBefore(save, content),
+    song: save.song ? { picks: [...save.song.picks], lines: [...save.song.lines] } : null,
   };
+}
+
+/**
+ * What a save from before `met` came across, as near as it can be told: the characters whose
+ * triggers fired (talked), the items carried or picked up (held), and the characters and objects
+ * that are in the rooms visited now (seen).
+ */
+function metBefore(save: UnstampedSave, content: Content): Record<string, Met> {
+  const met: Record<string, Met> = {};
+  const room = save.room;
+  for (const key of save.fired ?? []) {
+    const character = key.split('/')[0] ?? '';
+    if (Object.hasOwn(content.characters, character)) met[character] = { how: 'talked', room };
+  }
+  for (const item of [...(save.inventory?.items ?? []), ...(save.inventory?.pickedUp ?? [])]) {
+    if (!Object.hasOwn(met, item)) met[item] = { how: 'held', room };
+  }
+  for (const visited of save.visited ?? [room]) {
+    for (const hotspot of Object.hasOwn(content.rooms, visited) ? content.rooms[visited]!.hotspots : []) {
+      const entity = memorable(hotspot);
+      if (entity !== undefined && !Object.hasOwn(met, entity)) met[entity] = { how: 'seen', room: visited };
+    }
+  }
+  return met;
 }
 
 /** The goals of `act`'s tree that `goals` names. */

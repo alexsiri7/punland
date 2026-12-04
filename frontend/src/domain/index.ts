@@ -57,4 +57,22 @@ export type { InventoryState } from './inventory';
 export type { JourneyState, Place } from './journey';
 export { type WalkSpace, walkSpace } from './walkspace';
 export { fromSave, isSaveFor, isSaveGame, type SaveGame, type SavedPoint, toSave, type UnstampedSave } from './save';
+export {
+  candidateSpots,
+  type Compose,
+  type Composing,
+  type Encounter,
+  fallbackSong,
+  type Met,
+  memorable,
+  memoryHotspot,
+  dreamable,
+  type Song,
+  songCandidates,
+  type SongPick,
+  songPicks,
+  stronger,
+  verses,
+  withMemories,
+} from './song';
 export { type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';

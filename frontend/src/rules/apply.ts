@@ -1,10 +1,14 @@
 import {
   type Act,
+  candidateSpots,
   type CharacterId,
   type Command,
+  type Compose,
   type Condition,
   type Content,
   type Effect,
+  type Encounter,
+  fallbackSong,
   firedKey,
   type FloorPoint,
   footprint,
@@ -15,6 +19,8 @@ import {
   type Interaction,
   insideObstacle,
   isGoalShown,
+  memorable,
+  memoryHotspot,
   nearestFree,
   nearestWalkable,
   pathLength,
@@ -25,9 +31,13 @@ import {
   type Place,
   type PlacedGoal,
   type Room,
+  songCandidates,
+  songPicks,
   type Speaker,
   speechMs,
+  stronger,
   type Trigger,
+  verses,
   type World,
 } from '../domain';
 
@@ -54,12 +64,47 @@ export function apply(
 ): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
   const next = step(content, state, command, events);
-  return { state: next, events };
+  return { state: noticing(content, next, command, events), events };
 }
 
-/** Whether the hotspot is in its room: all its `presentWhen` conditions hold. */
+/**
+ * Whether the hotspot is in its room: all its `presentWhen` conditions hold; a song's candidate
+ * while the song is being written.
+ */
 export function isPresent(content: Content, state: GameState, hotspot: Hotspot): boolean {
+  if (hotspot.memory !== undefined) return state.composing?.candidates.includes(hotspot.memory) ?? false;
   return allHold(content, state, hotspot.presentWhen);
+}
+
+/**
+ * What the player came across in this command (worlds spec, "A song from the dream"): the
+ * characters and objects of the room's hotspots that are there (seen), the items picked up,
+ * given or held up (held), and the characters talked to, chatted with or heard (talked).
+ */
+function noticing(content: Content, state: GameState, command: Command, events: readonly GameEvent[]): GameState {
+  // A command that changed nothing leaves the state as it is; a frame's tick, unless effects ran.
+  if (events.length === 0 || (command.type === 'tick' && !events.some((e) => e.type === 'saved'))) return state;
+  let met = state.met;
+  const meet = (id: string, how: Encounter) => {
+    const was = Object.hasOwn(met, id) ? met[id] : undefined;
+    const now = stronger(was?.how, how);
+    if (was?.how === now) return;
+    met = { ...met, [id]: { how: now, room: was?.room ?? state.room } };
+  };
+  const room = Object.hasOwn(content.rooms, state.room) ? content.rooms[state.room] : undefined;
+  for (const h of room?.hotspots ?? []) {
+    const entity = memorable(h);
+    if (entity !== undefined && isPresent(content, state, h)) meet(entity, 'seen');
+  }
+  for (const event of events) {
+    if (event.type === 'conversationStarted' || event.type === 'chatStarted') meet(event.character, 'talked');
+    else if (event.type === 'triggerFired') meet(event.character, 'talked');
+    else if (event.type === 'said' && event.by !== 'player' && Object.hasOwn(content.characters, event.by)) {
+      meet(event.by, 'talked');
+    } else if (event.type === 'pickedUp' || event.type === 'itemAdded') meet(event.item, 'held');
+    else if (event.type === 'held' && event.who === 'player' && event.object !== undefined) meet(event.object, 'held');
+  }
+  return met === state.met ? state : { ...state, met };
 }
 
 /** Whether the world can be entered: it isn't locked, or all its `unlockWhen` conditions hold. */
@@ -114,6 +159,12 @@ const INPUT = new Set<Command['type']>(['walk', 'activate', 'select', 'combine',
 
 function step(content: Content, state: GameState, command: Command, events: GameEvent[]): GameState {
   if ((state.cue || state.hidden) && INPUT.has(command.type)) return state;
+  // While a song is being written, the player only picks its candidates, and waits once they are in.
+  if (state.composing && INPUT.has(command.type)) {
+    if (command.type !== 'activate' || state.composing.asked) return state;
+    const hotspot = presentHotspot(content, state, command.hotspot);
+    return hotspot?.memory === undefined ? state : pick(content, state, hotspot, events);
+  }
   // In a conversation, only its panel is played: the rest waits until the player leaves it.
   if ((state.talking !== undefined || state.chat !== undefined) && INPUT.has(command.type)) return state;
   switch (command.type) {
@@ -167,6 +218,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
     }
     case 'leave':
       return endTalk(state);
+    case 'songComposed':
+      return composed(content, state, command.lines, events);
     default:
       return command satisfies never;
   }
@@ -355,6 +408,7 @@ function runEffects(
 ): GameState {
   const room = roomOf(content, state.room);
   let next = state;
+  effects = singing(effects, state);
   for (const [i, effect] of effects.entries()) {
     if (('goTo' in effect || 'goBack' in effect) && entered < MAX_ENTERED) {
       // Entering a room plays its cutscene, after the rest of these effects.
@@ -373,6 +427,12 @@ function runEffects(
       next = { ...next, cue: { ms: effect.wait, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null, ...line } };
       break;
     }
+    if ('compose' in effect) {
+      // The effects after it wait for the song, unless there is nothing to pick.
+      next = compose(content, next, effect, effects.slice(i + 1), hotspot, events);
+      if (next.composing) break;
+      continue;
+    }
     if ('move' in effect) {
       const moved = move(content, next, effect, events);
       next = moved.state;
@@ -382,6 +442,8 @@ function runEffects(
       }
       continue;
     }
+    // `singing` said every `sing` already.
+    if ('sing' in effect) continue;
     next = run(content, next, effect, hotspot, events);
   }
   // The chat ends with the cutscene.
@@ -411,7 +473,7 @@ function settle(content: Content, state: GameState, next: GameState, events: Gam
 function run(
   content: Content,
   state: GameState,
-  effect: Exclude<Effect, { wait: number } | { move: string }>,
+  effect: Exclude<Effect, { wait: number } | { move: string } | { compose: number } | { sing: string }>,
   hotspot: Hotspot | null,
   events: GameEvent[],
 ): GameState {
@@ -427,7 +489,12 @@ function run(
     const who = holder(content, state, effect.by);
     if (who === null) return state;
     const object = 'hold' in effect ? content.objects[effect.hold] : undefined;
-    events.push({ type: 'held', who, model: object ? object.model : null });
+    events.push({
+      type: 'held',
+      who,
+      model: object ? object.model : null,
+      ...('hold' in effect && object && { object: effect.hold }),
+    });
     return state;
   }
   if ('hide' in effect) {
@@ -470,6 +537,100 @@ function run(
   const talking = endChat(state, events);
   events.push({ type: 'conversationStarted', character: effect.talk });
   return { ...talking, talking: effect.talk };
+}
+
+/**
+ * A `sing`: the song's verses, or with no song composed, the effect's own line, each said by the
+ * player and held up while it is. Those after a `compose` wait for its song.
+ */
+function singing(effects: readonly Effect[], state: GameState): readonly Effect[] {
+  if (!effects.some((e) => 'sing' in e)) return effects;
+  let composing = false;
+  return effects.flatMap((effect): Effect[] => {
+    composing ||= 'compose' in effect;
+    if (!('sing' in effect) || composing) return [effect];
+    const lines = state.song ? verses(state.song.lines) : [effect.sing];
+    return lines.flatMap((line): Effect[] => [{ say: line }, { wait: speechMs(line) }]);
+  });
+}
+
+/**
+ * A `compose` begins: the song's candidates come into the room at its spots, and the effects
+ * after it wait in `composing` until the song is composed.
+ */
+function compose(
+  content: Content,
+  state: GameState,
+  effect: Compose,
+  rest: readonly Effect[],
+  hotspot: Hotspot | null,
+  events: GameEvent[],
+): GameState {
+  const room = roomOf(content, state.room);
+  // Who already stands in the room, by a hotspot of its own, isn't drawn twice.
+  const standing = new Set(
+    room.hotspots.filter((h) => h.memory === undefined && isPresent(content, state, h)).flatMap((h) => {
+      const entity = memorable(h);
+      return entity === undefined ? [] : [entity];
+    }),
+  );
+  const candidates = songCandidates(content, state, state.room, effect, standing);
+  // Nothing to pick (every essential already stands in the room): no song, and the effects go on.
+  if (candidates.length === 0) return state;
+  const spots = candidateSpots(effect, candidates);
+  const placed = { ...state.placed };
+  for (const id of candidates) {
+    const at = spots[id]!;
+    placed[`${state.room}/${memoryHotspot(id)}`] = at;
+    events.push({ type: 'entityMoved', hotspot: memoryHotspot(id), from: { ...at }, to: { ...at }, ms: 0 });
+  }
+  return {
+    ...hush(state, events),
+    placed,
+    composing: {
+      need: Math.min(effect.compose, candidates.length),
+      candidates,
+      picks: [],
+      effects: [...rest],
+      hotspot: hotspot?.id ?? null,
+    },
+  };
+}
+
+/** A candidate picked for the song, or picked again to put it back; once the picks are in, the song is asked for. */
+function pick(content: Content, state: GameState, hotspot: Hotspot, events: GameEvent[]): GameState {
+  const composing = state.composing!;
+  const entity = hotspot.memory!;
+  const picked = !composing.picks.includes(entity);
+  const picks = picked ? [...composing.picks, entity] : composing.picks.filter((id) => id !== entity);
+  events.push({ type: 'songPicked', hotspot: hotspot.id, entity, picked });
+  if (picks.length < composing.need) return { ...state, composing: { ...composing, picks } };
+  events.push({ type: 'songRequested', picks: songPicks(content, state, picks) });
+  return { ...state, composing: { ...composing, picks, asked: true } };
+}
+
+/** The longest song kept, in lines, and the longest line, in characters. */
+const SONG_LINES = 12;
+const SONG_LINE_CHARS = 120;
+
+/**
+ * The song asked for is composed: from `lines`, or without them from the picks by the game itself.
+ * The candidates leave, the song is kept, and the effects that waited for it run.
+ */
+function composed(content: Content, state: GameState, lines: string[] | null, events: GameEvent[]): GameState {
+  const composing = state.composing;
+  if (!composing?.asked) return state;
+  const given = (lines ?? [])
+    .map((line) => line.trim().slice(0, SONG_LINE_CHARS))
+    .filter((line) => line.length > 0)
+    .slice(0, SONG_LINES);
+  const song = given.length > 0 ? given : fallbackSong(songPicks(content, state, composing.picks));
+  events.push({ type: 'songComposed', lines: song });
+  for (const id of composing.candidates) events.push({ type: 'hotspotHidden', hotspot: memoryHotspot(id) });
+  const { composing: _, ...rest } = state;
+  const on =
+    composing.hotspot === null ? null : (roomOf(content, state.room).hotspots.find((h) => h.id === composing.hotspot) ?? null);
+  return runEffects(content, { ...rest, song: { picks: [...composing.picks], lines: song } }, composing.effects, on, events);
 }
 
 /** Who holds or puts away: "player", or the present hotspot of the room that places the character `by`; null for one not there. */

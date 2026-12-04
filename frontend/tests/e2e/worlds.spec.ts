@@ -85,7 +85,7 @@ test('Locked world', async ({ page }) => {
 
 test('Something done in the street turns up in the dream', async ({ page }) => {
   // Requirement: Things cross worlds. In Act 1, hearing the dog sing the Song Master's song in
-  // the Holding Pen is dream material: the cat writes a song of his own about it.
+  // the Holding Pen is dream material: the cat writes a song of his own, the dog in it.
   test.slow();
   await seedSave(page, {
     room: 'holding-pen',
@@ -99,12 +99,19 @@ test('Something done in the street turns up in the dream', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 10_000 });
   // The dog takes the stage and sings, the crowd cheering.
   await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 60_000 });
+  // Without the AI, the game composes the song itself (worlds spec, "A song from the dream").
+  await page.route('**/song/compose', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"lines":null}' }),
+  );
   await worlds(page).getByRole('button', { name: 'Dream' }).click();
   await expect(game(page)).toHaveAttribute('data-world', 'dream');
-  await clickHotspot(page, content.dreamSong);
+  // The dog the cat just heard is there, among the four he picks for his own song.
+  await expect(game(page)).toHaveAttribute('data-song', 'picking', { timeout: 30_000 });
+  for (const name of [/^bark anthony$/i, /^song master$/i, /^coach$/i, /^guitar$/i]) await clickHotspot(page, name);
+  await expect(game(page)).toHaveAttribute('data-song', 'sung', { timeout: 30_000 });
   await expect(game(page)).toHaveAttribute('data-say', /\S/);
-  await expect(inventoryItem(page, content.ownSong)).toBeVisible();
-  await expect(hotspot(page, content.dreamSong)).toHaveCount(0);
+  await expect(inventoryItem(page, content.ownSong)).toBeVisible({ timeout: 30_000 });
+  await expect(hotspot(page, content.dreamSong)).toHaveCount(1);
 });
 
 test('The dream opens', async ({ page }) => {

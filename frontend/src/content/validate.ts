@@ -30,6 +30,7 @@ import {
   type StatId,
   type Trigger,
   VERBS,
+  withMemories,
   type World,
   type WorldId,
 } from '../domain';
@@ -134,8 +135,9 @@ export function readContent(files: ContentFiles): ContentResult {
   if (startRoom === undefined && worldsFile.present) worldsFile.get('worlds').problem('must list at least one world');
 
   if (issues.length > 0 || startRoom === undefined || acts.length === 0) return { content: null, issues };
+  // A room that writes a song gets a hotspot for each of its candidates (domain/song.ts).
   return {
-    content: {
+    content: withMemories({
       worlds,
       rooms,
       items,
@@ -145,7 +147,7 @@ export function readContent(files: ContentFiles): ContentResult {
       start: { room: startRoom, items: start },
       stats,
       acts,
-    },
+    }),
     issues: [],
   };
 }
@@ -280,8 +282,11 @@ function readTriggers(list: Field, known: Known): Trigger[] {
   });
 }
 
-/** Effects that move the player, need a hotspot or open a conversation: a reaction can't have them, but for those `allowed`. */
-const HOTSPOT_ONLY = ['goTo', 'goBack', 'pickUp', 'talk'] as const;
+/**
+ * Effects that move the player, need a hotspot, open a conversation or wait for a song: a reaction
+ * can't have them, but for those `allowed`.
+ */
+const HOTSPOT_ONLY = ['goTo', 'goBack', 'pickUp', 'talk', 'compose'] as const;
 
 /** `inWorld`: the reaction's conditions may be `world` ones, as an item's `onUse` may. */
 function readReaction(
@@ -419,7 +424,7 @@ function readRoom(room: Field, everywhere: Known): Room {
   // A cutscene may end by leaving the room, as an item's use may.
   const onStart = room
     .get('onStart')
-    .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack'])));
+    .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'compose'])));
   return {
     world,
     model,
@@ -595,6 +600,8 @@ const EFFECTS = kindsOf<Effect>()([
   'zoomOut',
   'hold',
   'putAway',
+  'compose',
+  'sing',
 ]);
 
 /** A list of effects, each checked by `check` too; one that hides the player shows them again. */
@@ -705,6 +712,30 @@ function readEffect(effect: Field, known: Known): Effect {
       const by = effect.get('by').optional((field) => field.id('character', known.character));
       return { putAway: true, ...(by !== undefined && { by }) };
     }
+    case 'compose': {
+      const count = effect.get('compose');
+      const picks = count.number();
+      const whole = Number.isInteger(picks) && picks > 0;
+      if (typeof count.value === 'number' && !whole) count.problem('must be a whole number more than 0');
+      const essentials = effect.get('essentials').list((field) => {
+        const id = field.text();
+        if (isString(field.value) && !known.character.has(id) && !known.object.has(id)) {
+          field.problem(`"${id}" is not a known character or object`);
+        }
+        return id as CharacterId | ObjectId;
+      });
+      if (new Set(essentials).size !== essentials.length) effect.get('essentials').problem('names a character or object twice');
+      if (whole && effect.get('essentials').present && essentials.length < picks) {
+        effect.get('essentials').problem(`must name at least ${picks}, one for each pick, so a song can always be written`);
+      }
+      const spots = effect.get('spots').list((field) => field.checked((f) => f.point(known.units)) ?? NOWHERE);
+      if (whole && effect.get('spots').present && spots.length < picks) {
+        effect.get('spots').problem(`must have at least ${picks}, one for each pick`);
+      }
+      return { compose: picks, essentials, spots };
+    }
+    case 'sing':
+      return { sing: named(effect.get('sing').text(), known) };
     case undefined:
       return { say: '' };
   }

@@ -52,6 +52,9 @@ LINE_MAX_CHARS = _int("PUNLAND_LINE_MAX_CHARS", 280)
 HISTORY_EXCHANGES = _int("PUNLAND_HISTORY_EXCHANGES", 10)
 MAX_TOKENS = _int("PUNLAND_DIALOGUE_MAX_TOKENS", 300)
 TRIGGER_MAX_TOKENS = _int("PUNLAND_TRIGGER_MAX_TOKENS", 1024)
+# The model's max_tokens for a song from the dream (song.py): eight short lines and the JSON round
+# them, with room for the model's thinking, as for triggers.
+SONG_MAX_TOKENS = _int("PUNLAND_SONG_MAX_TOKENS", 1024)
 
 
 @dataclass(frozen=True)

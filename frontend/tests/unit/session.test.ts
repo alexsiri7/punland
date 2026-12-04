@@ -64,6 +64,12 @@ describe('GameSession', () => {
       stats: { fame: 0, skill: 1 },
       visited: ['street', 'pub'],
       back: { room: 'street', at: { x: 500, y: 550 } },
+      met: {
+        guitar: { how: 'held', room: 'street' },
+        flyer: { how: 'held', room: 'street' },
+        bartender: { how: 'seen', room: 'pub' },
+        busker: { how: 'seen', room: 'pub' },
+      },
     });
     expect(saves.every(isSaveGame)).toBe(true);
   });
@@ -88,6 +94,13 @@ describe('GameSession', () => {
         stats: { fame: 0, skill: 1 },
         visited: ['pub', 'street'],
         back: { room: 'pub', at: { x: 100, y: 550 } },
+        // What it came across, worked out from the save: the items it held, and who is in the rooms it visited.
+        met: {
+          guitar: { how: 'held', room: 'pub' },
+          flyer: { how: 'held', room: 'pub' },
+          bartender: { how: 'seen', room: 'pub' },
+          busker: { how: 'seen', room: 'pub' },
+        },
       },
     ]);
   });

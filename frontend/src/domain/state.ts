@@ -1,6 +1,7 @@
 import type { Content, Effect, FlagValue, PlacedGoal } from './content';
 import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
+import type { Composing, Met, Song } from './song';
 
 /** Who says a line: the protagonist, or a character by id. */
 export type Speaker = 'player' | string;
@@ -48,6 +49,15 @@ export interface GameState {
   fired: string[];
   /** Where `move` effects left placed entities, by `<room>/<hotspot>`; the rest stand where their hotspot puts them. */
   placed: Record<string, FloorPoint>;
+  /**
+   * The characters, objects and items the player came across, by id, first met first: how (the
+   * strongest way so far) and where (worlds spec, "A song from the dream").
+   */
+  met: Record<string, Met>;
+  /** The song a `compose` made, once one has. */
+  song: Song | null;
+  /** A song being written: a `compose` waiting for its picks and then for the song. Not saved. */
+  composing?: Composing;
   /** The player is out of the scene, between a cutscene's `hide` and `show`; not saved. */
   hidden: boolean;
   /** Where a `goBack` effect returns to: where the player last left a room by `goTo` or `goBack`. */
@@ -90,6 +100,8 @@ export function newGame(content: Content): GameState {
     visited: [content.start.room],
     fired: [],
     placed: {},
+    met: Object.fromEntries(content.start.items.map((item) => [item, { how: 'held', room: content.start.room }])),
+    song: null,
     hidden: false,
     back: null,
     selected: null,

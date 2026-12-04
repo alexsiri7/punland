@@ -182,6 +182,7 @@ export class Room {
       }
       const object = entities[i];
       if (!object) return;
+      if (entity.fit && player) fitTo(object, player);
       room.stand(object, entity.at);
       object.visible = entity.visible;
       room.entities.set(entity.hotspot, object);
@@ -742,4 +743,16 @@ export class Room {
     const ndc = world.project(this.view);
     return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
   }
+}
+
+/** Scales `object` down, if it is taller than `than`, to its height. */
+function fitTo(object: Object3D, than: Object3D): void {
+  const height = (o: Object3D) => {
+    o.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(o);
+    return box.isEmpty() ? 0 : box.max.y - box.min.y;
+  };
+  const tall = height(object);
+  const limit = height(than);
+  if (tall > limit && limit > 0) object.scale.multiplyScalar(limit / tall);
 }

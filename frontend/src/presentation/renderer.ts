@@ -35,7 +35,8 @@ export interface SceneView {
  * it stands on, and a part of the scene has the node that draws it in the scene model.
  */
 export type SceneEntity = { hotspot: string; visible: boolean } & (
-  | { model: ModelId; at: FloorPoint }
+  /** `fit`: drawn no taller than the player, as a song's candidate in a dream is, a coach too. */
+  | { model: ModelId; at: FloorPoint; fit?: true }
   | { model?: undefined; node: string }
 );
 

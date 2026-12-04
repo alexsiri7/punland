@@ -8,7 +8,7 @@ import sqlalchemy as sa
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import __version__, auth, dialogue, dialogue_store, limits, saves
+from . import __version__, auth, dialogue, dialogue_store, limits, saves, song
 from .annie import AnnieSheets
 from .bundles import BundleSheets
 from .characters import load_characters
@@ -26,6 +26,7 @@ def default_rules() -> list[limits.Rule]:
     """Requests one client address can make to each route: a burst, then so many a minute."""
     return [
         limits.Rule(frozenset({"POST"}), "/dialogue/turn", limits.RateLimiter(20, 20)),
+        limits.Rule(frozenset({"POST"}), "/song/compose", limits.RateLimiter(5, 5)),
         limits.Rule(frozenset({"PUT", "DELETE"}), "/saves", limits.RateLimiter(30, 30)),
         limits.Rule(frozenset({"GET"}), "/saves", limits.RateLimiter(30, 30)),
         limits.Rule(frozenset({"POST"}), "/saves/import", limits.RateLimiter(5, 5)),
@@ -125,22 +126,22 @@ def create_app(
 
     app.include_router(auth.router)
     app.include_router(saves.router)
-    app.include_router(
-        dialogue.router(
-            limits.BudgetedModel(
-                model or model_from_settings(settings),
-                total=limits.DailyCounter(settings.daily_model_calls),
-                per_client=limits.DailyCounter(settings.client_model_calls),
-            ),
-            load_characters(),
-            dialogue_store.DialogueStore(
-                lambda: getattr(app.state, "saves_engine", None), quota=quota
-            ),
-            allowance or dialogue_store.TurnAllowance(per_day=settings.account_turns_per_day),
-            bundles or BundleSheets(),
-            annie or AnnieSheets(),
-        )
+    # The dialogue and the dream's songs share the model's budgets, the account's turns for the
+    # day, the conversations (a song hears what a character said) and the games' sheets.
+    budgeted = limits.BudgetedModel(
+        model or model_from_settings(settings),
+        total=limits.DailyCounter(settings.daily_model_calls),
+        per_client=limits.DailyCounter(settings.client_model_calls),
     )
+    characters = load_characters()
+    store = dialogue_store.DialogueStore(
+        lambda: getattr(app.state, "saves_engine", None), quota=quota
+    )
+    turns = allowance or dialogue_store.TurnAllowance(per_day=settings.account_turns_per_day)
+    bundles = bundles or BundleSheets()
+    annie = annie or AnnieSheets()
+    app.include_router(dialogue.router(budgeted, characters, store, turns, bundles, annie))
+    app.include_router(song.router(budgeted, characters, store, turns, bundles, annie))
     return app
 
 

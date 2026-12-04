@@ -11,6 +11,8 @@ export interface HotspotLayer {
   place(id: string): void;
   /** Lays every button over where its hotspot is drawn now, e.g. while the camera pans. */
   placeAll(): void;
+  /** Marks a song's candidate as picked or not (`aria-pressed`). */
+  press(id: string, pressed: boolean): void;
   destroy(): void;
 }
 
@@ -52,6 +54,8 @@ export function createHotspotLayer(
     button.type = 'button';
     button.setAttribute('aria-label', h.name);
     button.dataset.hotspot = h.id;
+    // A song's candidate is a toggle: picked or not (worlds spec, "A song from the dream").
+    if (h.memory !== undefined) button.setAttribute('aria-pressed', 'false');
     lay(button, rect);
     button.addEventListener('pointerenter', () => on.hover(h), { signal });
     button.addEventListener('focus', () => on.hover(h), { signal });
@@ -79,6 +83,9 @@ export function createHotspotLayer(
         const rect = bounds(h);
         if (rect) lay(button, rect);
       }
+    },
+    press(id, pressed) {
+      buttons.get(id)?.button.setAttribute('aria-pressed', String(pressed));
     },
     destroy() {
       listening.abort();

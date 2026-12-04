@@ -8,6 +8,7 @@ import { createInventoryBar } from './inventory';
 import { createOverlay } from './overlay';
 import { createPictureView } from './picture';
 import { createProgress } from './progress';
+import { createSongSheet } from './song';
 import { createSpeech } from './speech';
 import { createTurnPrompt } from './turn';
 import { createUiBar } from './uiBar';
@@ -55,11 +56,13 @@ export function mountUi(
   const progress = createProgress(doc, session);
   const fullscreen = createFullscreenToggle(doc);
   const picture = createPictureView(doc, session, picturesOf, on);
+  const song = createSongSheet(doc, session, dialogue);
   overlay.root.append(
     progress.goals,
     progress.news,
     bar.element,
     progress.stats,
+    song.element,
     inventory.element,
     // Under the speech line and the conversation panel, which cover it on a phone.
     fullscreen.element,
@@ -173,6 +176,8 @@ function createRoomControls(
       if (shown) hotspots.add(shown);
     } else if (event.type === 'hotspotHidden') {
       hotspots.remove(event.hotspot);
+    } else if (event.type === 'songPicked') {
+      hotspots.press(event.hotspot, event.picked);
     } else if (event.type === 'worldUnlocked') {
       showWorlds();
     }
