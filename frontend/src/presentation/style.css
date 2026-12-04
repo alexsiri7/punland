@@ -649,7 +649,8 @@ body {
   padding: calc(24px * var(--s)) calc(32px * var(--s));
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto auto 1fr;
+  /* The name, what was said, the line, then the note on why the AI didn't answer or that it's over. */
+  grid-template-rows: auto auto auto 1fr;
   column-gap: calc(40px * var(--s));
   align-content: start;
   background: var(--ui-ground);
@@ -683,9 +684,25 @@ body {
   color: var(--ui-text);
 }
 
+.dialogue-note {
+  grid-column: 1;
+  grid-row: 4;
+  align-self: start;
+  margin: calc(10px * var(--s)) 0 0;
+  font-size: calc(14px * var(--s));
+  font-style: italic;
+  line-height: 1.35;
+  color: var(--muted-text);
+}
+
+/* Over: the character's line stays up, dimmed a little, with the note under it. */
+.dialogue.over .dialogue-line {
+  opacity: 0.85;
+}
+
 .dialogue-options {
   grid-column: 2;
-  grid-row: 1 / span 3;
+  grid-row: 1 / span 4;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1063,6 +1080,12 @@ body {
 .ui.phone .dialogue-line {
   grid-row: 3;
   font-size: 15px;
+}
+
+.ui.phone .dialogue-note {
+  grid-row: 4;
+  margin-top: 4px;
+  font-size: 12px;
 }
 
 .ui.phone .dialogue-options {

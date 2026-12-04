@@ -5,10 +5,11 @@ import {
   type GameEvent,
   type GameState,
   type Hotspot,
+  type Offer,
   toSave,
   type World,
 } from '../domain';
-import { apply, isPresent, isUnlocked } from '../rules';
+import { apply, isPresent, isUnlocked, offers } from '../rules';
 import type { SaveStore } from '../services/save';
 
 export type Listener = (event: GameEvent) => void;
@@ -57,6 +58,10 @@ export class GameSession {
     return () => {
       this.listeners.delete(listener);
     };
+  }
+
+  offers(character: string): Offer[] {
+    return offers(this.content, this.current, character);
   }
 
   isPresent(hotspot: Hotspot): boolean {

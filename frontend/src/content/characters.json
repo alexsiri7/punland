@@ -162,6 +162,35 @@
             }
           ],
           "text": "The cat has a band now. Ask what they're called. Once he tells you the band's name, promise to put a word in with a festival booker you know."
+        },
+        {
+          "when": [
+            {
+              "not": {
+                "flag": "milk-served"
+              }
+            }
+          ],
+          "text": "You pour milk as gladly as anything else. If the cat asks for milk (a glass, a saucer, anything milky), pour him a glass, on the house: a young cat in a pub should have something to lap."
+        },
+        {
+          "when": [
+            {
+              "flag": "milk-served"
+            },
+            {
+              "has": "glass-of-milk"
+            }
+          ],
+          "text": "You have poured the cat a glass of milk and he hasn't drunk it yet. If he asks for another, nod at the one in his paw."
+        },
+        {
+          "when": [
+            {
+              "flag": "drank-milk"
+            }
+          ],
+          "text": "The cat has drunk the glass of milk you poured him, and has a milk moustache to show for it. If he asks for another, tease him kindly: one on the house a night, and the cow's on her break. Pour nothing more."
         }
       ],
       "triggers": [
@@ -412,6 +441,31 @@
           ],
           "line": "Good name. I know a festival booker. I'll put a word in.",
           "useItem": "guitar"
+        },
+        {
+          "id": "serve-milk",
+          "condition": "the cat has asked you for milk (a glass, a saucer, anything milky), and you pour him a glass",
+          "when": [
+            {
+              "not": {
+                "flag": "milk-served"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "give": "glass-of-milk"
+                },
+                {
+                  "set": "milk-served",
+                  "to": true
+                }
+              ]
+            }
+          ],
+          "line": "One milk, no ice. Purr-fectly chilled, and on the house, kid."
         }
       ]
     },

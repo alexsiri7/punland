@@ -34,6 +34,10 @@ class Reply:
 Model = Callable[..., Awaitable[Any]]
 
 
+class ModelUnusable(Exception):
+    """The model answered, but with no message to use: an error body, or no content at all."""
+
+
 class RequestyModel:
     """Requesty's OpenAI-compatible chat completions. The key never leaves the backend."""
 
@@ -74,9 +78,20 @@ class RequestyModel:
                 json=body,
             )
             res.raise_for_status()
-            message = res.json()["choices"][0]["message"]
+            data = res.json()
+        choices = data.get("choices") if isinstance(data, dict) else None
+        choice = choices[0] if isinstance(choices, list) and choices else None
+        message = choice.get("message") if isinstance(choice, dict) else None
+        if not isinstance(message, dict):
+            error = data.get("error") if isinstance(data, dict) else None
+            raise ModelUnusable(f"no message (error: {str(error)[:200]})")
+        finish = choice.get("finish_reason")
         if not tools:
-            return message["content"]
+            content = message.get("content")
+            # A model that thinks can spend all of max_tokens before it writes anything.
+            if not content:
+                raise ModelUnusable(f"no content (finish_reason: {finish})")
+            return content
         calls = tuple(
             ToolCall(
                 id=str(call.get("id", "")),
@@ -84,7 +99,9 @@ class RequestyModel:
                 arguments=str(call["function"].get("arguments") or "{}"),
             )
             for call in message.get("tool_calls") or []
-            if isinstance(call, dict) and isinstance(call.get("function"), dict)
+            if isinstance(call, dict)
+            and isinstance(call.get("function"), dict)
+            and isinstance(call["function"].get("name"), str)
         )
         return Reply(text=message.get("content"), tool_calls=calls)
 

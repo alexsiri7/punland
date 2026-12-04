@@ -141,6 +141,26 @@
     "repair-ticket": {
       "name": "Repair ticket",
       "noUse": "Mr P. Ano's ticket for my guitar. It's not coming back without a string."
+    },
+    "glass-of-milk": {
+      "name": "Glass of milk",
+      "noUse": "That's a waste of good milk. It's for drinking.",
+      "onUse": [
+        {
+          "effects": [
+            {
+              "take": "glass-of-milk"
+            },
+            {
+              "set": "drank-milk",
+              "to": true
+            },
+            {
+              "say": "Lap, lap, lap... Ahh. A milk moustache: every rock star needs a signature look."
+            }
+          ]
+        }
+      ]
     }
   }
 }

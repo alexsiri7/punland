@@ -3,6 +3,7 @@ import { GameSession } from '../../src/app/session';
 import { type Content, type DialogueTurn, type GameState, newGame, type Rect, speechMs } from '../../src/domain';
 import type { ScenePoint } from '../../src/presentation/renderer';
 import { type DialogueBackend, mountUi } from '../../src/presentation/ui';
+import { FALLBACK_NOTES, OFFERS_NOTE, OVER_NOTE } from '../../src/presentation/ui/dialogue';
 import { createProgress, NEWS_MS, REACHED_MS } from '../../src/presentation/ui/progress';
 import { OFF_SCREEN } from '../../src/presentation/ui/speech';
 import { bounds, content, edited, editedRoom } from './fixtures/content';
@@ -552,12 +553,61 @@ describe('the DOM UI', () => {
       expect(field.closest('form')?.hidden).toBe(false);
     });
 
-    it("ends the conversation in character when the backend doesn't answer", async () => {
-      const { panel, options, field } = talk();
+    it("never goes silent when the backend doesn't answer: a line, why, and that it's over", async () => {
+      // Dialogue spec, "Never silent while a character holds what you need".
+      const { game, panel, options, field } = talk();
       await answer(null);
-      expect(panel.querySelector('.dialogue-line')?.textContent).toBe("Bartender doesn't answer.");
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Bartender seems lost in thought for a moment.');
+      const note = panel.querySelector<HTMLElement>('.dialogue-note')!;
+      expect(note.hidden).toBe(false);
+      expect(note.textContent).toBe(`${FALLBACK_NOTES.offline} ${OVER_NOTE}`);
+      expect(panel.classList.contains('over')).toBe(true);
       expect(options()).toEqual([]);
       expect(field.closest('form')?.hidden).toBe(true);
+      expect(game.state.talking).toBeUndefined();
+    });
+
+    it("says the conversation is over when the character ends it, and why the AI didn't answer", async () => {
+      const { panel } = talk();
+      await answer(turn('Busy night, kid.', { options: [], ended: true, reason: 'budget' }));
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Busy night, kid.');
+      expect(panel.querySelector('.dialogue-note')?.textContent).toBe(`${FALLBACK_NOTES.budget} ${OVER_NOTE}`);
+    });
+
+    it('shows no note while the AI answers', async () => {
+      const { panel } = talk();
+      await answer(turn('Evening.'));
+      expect(panel.querySelector<HTMLElement>('.dialogue-note')?.hidden).toBe(true);
+      expect(panel.classList.contains('over')).toBe(false);
+    });
+
+    it('keeps the conversation open with what the character holds when the AI is out for the day', async () => {
+      const { game, panel, options, field } = talk();
+      vi.spyOn(game, 'offers').mockReturnValue([
+        { kind: 'show', item: 'guitar', name: 'Guitar' },
+        { kind: 'ask', trigger: 'serve-milk', item: 'glass-of-milk', name: 'Glass of milk' },
+      ]);
+      const dispatch = vi.spyOn(game, 'dispatch');
+      await answer(turn('Busy night, kid.', { options: [], ended: true, reason: 'turns' }));
+      expect(panel.querySelector('.dialogue-note')?.textContent).toBe(`${FALLBACK_NOTES.turns} ${OFFERS_NOTE}`);
+      expect(options()).toEqual(['1Show: Guitar', '2Ask for: Glass of milk']);
+      // Typing would only get the canned line again today.
+      expect(field.closest('form')?.hidden).toBe(true);
+      expect(game.state.talking).toBe('bartender');
+      expect(dispatch).not.toHaveBeenCalledWith({ type: 'leave' });
+      panel.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true }));
+      expect(dispatch).toHaveBeenCalledWith({ type: 'offer', character: 'bartender', trigger: 'serve-milk' });
+      expect(panel.hidden).toBe(true);
+    });
+
+    it('lets the player try again when the AI is only out for a moment', async () => {
+      const { game, panel, field } = talk();
+      vi.spyOn(game, 'offers').mockReturnValue([{ kind: 'show', item: 'guitar', name: 'Guitar' }]);
+      const dispatch = vi.spyOn(game, 'dispatch');
+      await answer(turn('Busy night, kid.', { options: [], ended: true, reason: 'unavailable' }));
+      expect(field.closest('form')?.hidden).toBe(false);
+      panel.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+      expect(dispatch).toHaveBeenCalledWith({ type: 'offer', character: 'bartender', item: 'guitar' });
     });
 
     it('closes on Leave and on Escape, not on walking away, dropping an answer still on its way', async () => {

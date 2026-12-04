@@ -12,7 +12,25 @@ export interface DialogueTurn {
   ended: boolean;
   /** The id of the character's trigger the model set off this turn, if any (dialogue spec, "Objectives and triggers"). */
   fired?: string | null;
+  /**
+   * Set when the AI did not answer this turn, and why (dialogue spec, "Never silent while a
+   * character holds what you need"): `unavailable` (the model failed or gave no usable answer),
+   * `turns` (the player's AI turns for the day are used up), `budget` (the day's AI budget for
+   * everyone is spent), from the backend with the character's canned line; or, from the client
+   * when the backend gave no turn at all, `busy` (too many requests), `signedOut` or `offline`.
+   */
+  reason?: FallbackReason;
 }
+
+export const FALLBACK_REASONS = ['unavailable', 'turns', 'budget', 'busy', 'signedOut', 'offline'] as const;
+export type FallbackReason = (typeof FALLBACK_REASONS)[number];
+
+/**
+ * What the player can still do with a character when the AI can't answer (rules `offers`): show
+ * it a carried item that it reacts to (a `use` of the item on it, or a trigger's `useItem`), or
+ * ask for an item one of its triggers gives.
+ */
+export type Offer = { kind: 'show'; item: string; name: string } | { kind: 'ask'; trigger: string; item: string; name: string };
 
 /**
  * What a turn tells the backend about the player's game, for a character's lines that hold only

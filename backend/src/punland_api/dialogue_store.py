@@ -1,7 +1,9 @@
 """What the dialogue route keeps between turns: conversations and the players' turn allowance.
 
 Each player gets TURNS_PER_DAY model-backed turns per UTC day (dialogue spec, Spending
-limits); after that every character answers with its canned line and the conversation ends.
+limits); after that every character answers with its canned line and the reason "turns", and the
+game offers what the character still holds (dialogue spec, "Never silent while a character holds
+what you need").
 """
 
 import asyncio
