@@ -64,7 +64,17 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - name: Install Mesa's lavapipe (software Vulkan) for WebGL
+        # playwright.config.ts draws WebGL through it when PLAYWRIGHT_LAVAPIPE is set:
+        # several times faster than SwiftShader on the runner's cores.
+        run: |
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
+          icd=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -n 1)
+          test -n "$icd"
+          echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
       - run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
+        env:
+          PLAYWRIGHT_LAVAPIPE: "1"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
