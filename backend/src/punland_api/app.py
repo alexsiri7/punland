@@ -72,6 +72,10 @@ def create_app(
         docs_url=None if settings.environment == "production" else "/docs",
         redoc_url=None,
         openapi_url=None if settings.environment == "production" else "/openapi.json",
+        # No OpenTelemetry logs: the API exports none, and FastAPI 0.165.1's request logger calls
+        # opentelemetry-api 1.46's get_logger with positional arguments it no longer takes, failing
+        # every request (its check for an unconfigured provider misses 1.46's moved proxy class).
+        telemetry={"logs": False},
     )
     # At warning level so it shows in the deploy log (no logging setup raises app loggers to info).
     logger.warning(
