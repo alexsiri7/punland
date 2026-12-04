@@ -484,7 +484,7 @@ function readTarget(target: Field, known: Known): HotspotTarget {
   }
   const at = target.get('at').checked((f) => f.point(known.units)) ?? NOWHERE;
   const patrol = target.get('patrol').optional((field) => readPatrol(field, known));
-  if (patrol !== undefined && isString(entity.value) && !known.character.has(id)) {
+  if (patrol !== undefined && known.object.has(id) && !known.character.has(id)) {
     target.get('patrol').problem('is a character\'s rounds: only a hotspot that places a character has one');
   }
   return { entity: id as CharacterId | ObjectId, at, ...(patrol !== undefined && { patrol }) };
