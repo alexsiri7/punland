@@ -207,6 +207,9 @@
               }
             },
             {
+              "zoom": "player"
+            },
+            {
               "say": "Go on, cat!",
               "by": "crowd"
             },
@@ -219,6 +222,9 @@
             {
               "say": "WOOOO! *whistles* Encore! ENCORE!",
               "by": "crowd"
+            },
+            {
+              "zoomOut": true
             },
             {
               "say": "The crowd's cheering. Even Edgar Allan Caw is nodding along."
