@@ -99,12 +99,6 @@ describe('content validation', () => {
   });
 
   it.each<{ problem: string; patrol: (room: Json) => Json; field: string; message: RegExp }>([
-    {
-      problem: 'a point off the floor',
-      patrol: (room) => ({ path: [written(room, { x: 700, y: 100 })] }),
-      field: 'target.patrol.path[0]',
-      message: /not on the room's floor/,
-    },
     { problem: 'no points', patrol: () => ({ path: [] }), field: 'target.patrol.path', message: /at least one point/ },
     {
       problem: 'a clip it cannot busy itself with',

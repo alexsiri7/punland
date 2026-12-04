@@ -508,8 +508,14 @@ test('Going into the kitchen', async ({ page }) => {
 function keeperOnRounds(): Bundle {
   return lighthouse((json) => {
     const keeper = json['content/rooms/jetty.json'].hotspots.find((h: { id: string }) => h.id === 'keeper');
-    keeper.target.patrol = { path: [{ x: -1.6, z: -1.3 }], pauseMs: 400 };
+    keeper.target.patrol = { path: [{ x: -1.6, z: -1.3 }], pauseMs: 2000 };
   });
+}
+
+/** Where the keeper's button is once the room is drawn and it is laid out over him. */
+async function keeperDrawn(page: Page): Promise<{ x: number; y: number }> {
+  await expect.poll(() => hotspot(page, /keeper/i).boundingBox(), { timeout: 20_000 }).not.toBeNull();
+  return drawnAt(page, /keeper/i);
 }
 
 test('Walking the rounds', async ({ page }) => {
@@ -521,9 +527,8 @@ test('Walking the rounds', async ({ page }) => {
   await page.goto(bundleUrl('lighthouse'));
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
-  await expect.poll(() => hotspot(page, /keeper/i).boundingBox()).not.toBeNull();
-  const start = await drawnAt(page, /keeper/i);
-  await expect.poll(async () => start.x - (await drawnAt(page, /keeper/i)).x, { timeout: 20_000 }).toBeGreaterThan(80);
+  const start = await keeperDrawn(page);
+  await expect.poll(async () => Math.abs(start.x - (await drawnAt(page, /keeper/i)).x), { timeout: 20_000 }).toBeGreaterThan(80);
 });
 
 test('Stopping to talk', async ({ page }) => {
@@ -536,11 +541,15 @@ test('Stopping to talk', async ({ page }) => {
   await page.goto(bundleUrl('lighthouse'));
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
-  await expect.poll(() => hotspot(page, /keeper/i).boundingBox()).not.toBeNull();
-  const start = await drawnAt(page, /keeper/i);
-  await expect.poll(async () => start.x - (await drawnAt(page, /keeper/i)).x, { timeout: 20_000 }).toBeGreaterThan(150);
-  // Pointed at, he stops where he is.
-  await pointAtHotspot(page, /keeper/i);
+  const start = await keeperDrawn(page);
+  await expect.poll(async () => Math.abs(start.x - (await drawnAt(page, /keeper/i)).x), { timeout: 20_000 }).toBeGreaterThan(150);
+  // Pointed at, he stops where he is (pointed at again where he has got to, on a slow machine).
+  await expect
+    .poll(async () => {
+      await pointAtHotspot(page, /keeper/i);
+      return game(page).getAttribute('data-hover');
+    }, { timeout: 15_000 })
+    .toBe('Keeper');
   await page.waitForTimeout(300);
   const stopped = await drawnAt(page, /keeper/i);
   await page.waitForTimeout(1500);

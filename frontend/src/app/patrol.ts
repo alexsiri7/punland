@@ -91,6 +91,9 @@ export function patrols(session: GameSession, renderer: Pick<Renderer, 'moveEnti
       renderer.play(round.hotspot, 'idle');
     }
     if (clock >= round.nextBusy && round.clip) {
+      // Turned to the back of the room, where the shelves are: a step away from the camera.
+      const at = space().from(round.patroller.at);
+      renderer.moveEntity(round.hotspot, { x: at.x, y: at.y + 0.01 }, at, 0);
       renderer.play(round.hotspot, round.clip);
       round.idleAt = clock + ONCE_MS;
       round.nextBusy = clock + BUSY_EVERY_MS;
@@ -141,7 +144,12 @@ export function patrols(session: GameSession, renderer: Pick<Renderer, 'moveEnti
         rounds.set(h.id, {
           hotspot: h.id,
           character: h.target.entity,
-          patroller: patroller(walk.to(h.target.at), h.target.patrol, floor, still),
+          patroller: patroller(
+            walk.to(h.target.at),
+            { ...h.target.patrol, path: h.target.patrol.path.map((p) => walk.to(p)) },
+            floor,
+            still,
+          ),
           walking: false,
           until: 0,
           ...(h.target.patrol.clip && { clip: h.target.patrol.clip }),

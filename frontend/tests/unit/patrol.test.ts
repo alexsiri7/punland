@@ -81,6 +81,11 @@ describe('a patrol (domain)', () => {
     expect(points.every((p) => !(p.x > 400.001 && p.x < 599.999 && p.y > 520.001))).toBe(true);
   });
 
+  it('goes straight to and from a point off the walkable floor, behind a counter', () => {
+    const start = patroller({ x: 300, y: 580 }, { path: [{ x: 500, y: 450 }], pauseMs: 0 }, dented);
+    expect(start.route).toEqual([{ x: 500, y: 450 }, { x: 300, y: 580 }]);
+  });
+
   it('stands still when its points are where it stands', () => {
     const start = patroller({ x: 100, y: 550 }, { path: [{ x: 100, y: 550 }], pauseMs: 0 }, dented);
     expect(patrolStep(start, 10_000)).toEqual({ patroller: start, walking: false });
