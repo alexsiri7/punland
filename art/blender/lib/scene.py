@@ -398,6 +398,19 @@ class Room:
             part.parent = hit
         return hit
 
+    def area(self, hotspot: str, *parts: bpy.types.Object) -> bpy.types.Object:
+        """`hit_<hotspot>`, for the content's hotspot `hotspot` that places an entity (a map pin):
+        an empty holding the visible `parts` of the scene that pick it too, such as the building the
+        pin marks. The renderer always draws them, and picks them only while the hotspot is present."""
+        ids = {h["id"] for h in self.content["hotspots"] if "entity" in h["target"]}
+        if hotspot not in ids:
+            raise ValueError(f"{self.id} has no hotspot {hotspot!r} that places an entity")
+        hit = bpy.data.objects.new(f"hit_{hotspot}", None)
+        bpy.context.scene.collection.objects.link(hit)
+        for part in parts:
+            part.parent = hit
+        return hit
+
     def depth(self, z: float) -> str:
         """The depth ramp's layer for a far set piece whose front is at depth `z`: the nearest
         out to twice the camera's distance to the back of the walkable area, then a step lighter

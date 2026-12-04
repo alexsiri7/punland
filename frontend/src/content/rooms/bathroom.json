@@ -108,7 +108,42 @@
           "say": "Breathe. Just breathe."
         },
         {
+          "move": "player",
+          "to": {
+            "x": 0.56,
+            "z": -1.8
+          }
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": 0.56,
+            "z": -2
+          }
+        },
+        {
+          "zoom": "mirror"
+        },
+        {
+          "expression": "surprised"
+        },
+        {
+          "say": "Is that what a star looks like? A scared cat in a cracked mirror."
+        },
+        {
+          "expression": "neutral"
+        },
+        {
+          "say": "I told Edgar that song was mine. Now the whole basement thinks it's the dog's."
+        },
+        {
+          "say": "Copying won't get me up on that stage. I need a song nobody else can sing."
+        },
+        {
           "say": "The Song Master said the best songs come to you in a dream."
+        },
+        {
+          "zoomOut": true
         },
         {
           "say": "I can't sleep now... but I can dream."

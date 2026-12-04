@@ -1148,6 +1148,11 @@ class Bathroom:
 
         # Base recessed mirror glass plane + antique bevel-cut glass perimeter border!
         add_box(m, (gx0, gy0, wall + 0.022), (gx1, gy1, gz), "mirror-base")
+        # The glass the game draws a reflection on (`mirror_glass`, asset contract): a plane just
+        # over the base glass, under the streaks, shards and cracks, so they stay on top of it.
+        glass = self.room.body()
+        add_quad_z(glass, [gp(0.0, 0.0), gp(1.0, 0.0), gp(1.0, 1.0), gp(0.0, 1.0)], gz + 0.001, "mirror-base")
+        self.mirror_glass = glass
         # Antique bevelled glass edges: luminous upper-left bevel catch, deeper lower-right bevel shade
         bv = 0.036
         add_quad_z(m, [gp(0.0, 1.0), gp(1.0, 1.0), gp(1.0 - bv, 1.0 - bv), gp(bv, 1.0 - bv)], gz + 0.0015, "mirror-bevel")
@@ -1155,11 +1160,9 @@ class Bathroom:
         add_quad_z(m, [gp(0.0, 0.0), gp(1.0, 0.0), gp(1.0 - bv, bv), gp(bv, bv)], gz + 0.0015, "mirror-dark")
         add_quad_z(m, [gp(1.0, 0.0), gp(1.0, 1.0), gp(1.0 - bv, 1.0 - bv), gp(1.0 - bv, bv)], gz + 0.0015, "mirror-dark")
 
-        # Diagonal glossy reflection streaks (classic Punland stylized mirror read!)
+        # A glossy streak in the top corner only: the game draws a real reflection on the glass
+        # (`mirror_glass`), and wider streaks would hide the cat's face in it.
         streaks = (
-            ([(0.05, 0.22), (0.21, 0.22), (0.76, 0.96), (0.60, 0.96)], "mirror-light", 0.0022),
-            ([(0.26, 0.22), (0.33, 0.22), (0.87, 0.96), (0.80, 0.96)], "mirror-bright", 0.0032),
-            ([(0.04, 0.04), (0.14, 0.04), (0.48, 0.50), (0.38, 0.50)], "mirror-light", 0.0022),
             ([(0.04, 0.72), (0.12, 0.72), (0.34, 0.96), (0.26, 0.96)], "mirror-bright", 0.0026),
         )
         for uv_poly, tone, dz in streaks:
@@ -1263,7 +1266,7 @@ class Bathroom:
             "cream", rot_xyz=(0.0, 0.0, -8.0), pivot=(sx_st, sy_st, gz + 0.005),
         )
 
-        self.room.hotspot("mirror", m.finish("mirror"))
+        self.room.hotspot("mirror", m.finish("mirror"), self.mirror_glass.finish("mirror_glass"))
 
     # --- Overhead twin-globe Victorian brass vanity light above the mirror (NOT in hit_mirror). ---
 

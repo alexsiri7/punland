@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, PerspectiveCamera, PlaneGeometry } from 'three';
+import { Box3, BoxGeometry, Group, Mesh, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { ModelId } from '../../src/domain';
 import type { SceneView } from '../../src/presentation/renderer';
@@ -149,4 +149,102 @@ describe('the 3D renderer, picking', () => {
     expect(r.hotspotAt({ x: bounds.x + 0.1 * bounds.width, y: bounds.y + bounds.height - 10 })).toBe('flyer');
     expect(r.hotspotAt({ x: bounds.x + bounds.width / 2, y: bounds.y + 0.1 * bounds.height })).toBeNull();
   });
+
+  // Scenes spec, "A finger-sized target" and "Clicking a place's building".
+  describe('A finger-sized target, and clicking a place’s building: a map pin', () => {
+    /** A thin pin on a map, and the building it marks off to its left, `hit_pin` in the scene. */
+    const mapScene = () => {
+      const scene = sceneModel();
+      const building = new Mesh(new BoxGeometry(0.6, 0.5, 0.6));
+      building.position.set(-1.5, 0.25, -1);
+      const area = new Group();
+      area.name = 'hit_pin';
+      area.add(building);
+      // The streets painted on the map's ground: a wide part of the scene that is a hotspot too.
+      const streets = new Mesh(new PlaneGeometry(10, 10));
+      streets.name = 'hit_streets';
+      streets.rotation.x = -Math.PI / 2;
+      streets.position.y = 0.002;
+      scene.add(area, streets);
+      return scene;
+    };
+    const pinModel = () => {
+      const pin = new Group();
+      const post = new Mesh(new BoxGeometry(0.02, 0.6, 0.02));
+      post.position.y = 0.3;
+      pin.add(post);
+      return pin;
+    };
+    const mapRoom = (pinShown = true, streets = false) =>
+      Room.build(
+        {
+          room: 'map',
+          model: 'scene/map',
+          units: 'scene',
+          entities: [
+            { hotspot: 'pin', model: 'object/pin', at: { x: 640, y: 500 }, visible: pinShown },
+            // A wide part of the scene behind the pin, as the map's blank streets are.
+            ...(streets ? [{ hotspot: 'streets', node: 'streets', visible: true }] : []),
+          ],
+          player: { model: 'character/protagonist', at: { x: 200, y: 600 } },
+        } as SceneView,
+        fakeModels({ 'scene/map': mapScene, 'object/pin': pinModel }),
+      );
+    const REACH = 30;
+
+    it('picks the pin from a touch beside it, within reach, but not further off', async () => {
+      const r = await mapRoom();
+      const pin = r.hotspotBounds('pin')!;
+      expect(pin.width).toBeLessThan(2 * REACH);
+      const beside = { x: pin.x + pin.width + REACH * 0.8, y: pin.y + pin.height / 2 };
+      expect(r.hotspotAt(beside)).toBeNull();
+      expect(r.hotspotNear(beside, REACH)).toBe('pin');
+      expect(r.hotspotNear({ x: pin.x + pin.width + REACH * 1.5, y: beside.y }, REACH)).toBeNull();
+      // Without a reach (no canvas drawn yet), only what is drawn there.
+      expect(r.hotspotNear(beside, 0)).toBeNull();
+    });
+
+    it('picks the pin from beside it even over a wide hotspot drawn there, such as the streets behind', async () => {
+      const r = await mapRoom(true, true);
+      const pin = r.hotspotBounds('pin')!;
+      const beside = { x: pin.x + pin.width + REACH * 0.6, y: pin.y + pin.height / 2 };
+      expect(r.hotspotAt(beside)).toBe('streets');
+      expect(r.hotspotNear(beside, REACH)).toBe('pin');
+      expect(r.hotspotNear(beside, 0)).toBe('streets');
+      // Further off, the streets.
+      expect(r.hotspotNear({ x: beside.x + REACH, y: beside.y }, REACH)).toBe('streets');
+    });
+
+    it('does not grow a wide hotspot: a click just off the door walks', async () => {
+      const r = await room();
+      const door = r.hotspotBounds('door')!;
+      expect(r.hotspotNear({ x: door.x - REACH / 2, y: door.y + 10 }, REACH)).toBeNull();
+    });
+
+    it("picks the pin from the building it marks, the scene's hit_<hotspot>", async () => {
+      const r = await mapRoom();
+      const area = (r as unknown as { scene: Group }).scene.getObjectByName('hit_pin')!;
+      const building = new Box3().setFromObject(area).getCenter(new Vector3());
+      const at = toScene(r, building);
+      expect(r.hotspotAt(at)).toBe('pin');
+      expect(area.visible).toBe(true);
+    });
+
+    it("doesn't pick a place's building while its pin is not on the map, but still draws it", async () => {
+      const r = await mapRoom(false);
+      const area = (r as unknown as { scene: Group }).scene.getObjectByName('hit_pin')!;
+      const at = toScene(r, new Box3().setFromObject(area).getCenter(new Vector3()));
+      expect(r.hotspotNear(at, REACH)).toBeNull();
+      expect(area.visible).toBe(true);
+      r.setVisible('pin', true);
+      expect(r.hotspotNear(at, REACH)).toBe('pin');
+    });
+  });
 });
+
+/** Where a point of the world is drawn in the room's view, in scene pixels. */
+function toScene(r: Room, world: Vector3): { x: number; y: number } {
+  const view = (r as unknown as { view: PerspectiveCamera }).view;
+  const ndc = world.clone().project(view);
+  return { x: ((ndc.x + 1) / 2) * 1280, y: ((1 - ndc.y) / 2) * 640 };
+}

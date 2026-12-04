@@ -479,6 +479,33 @@ export function scenePoint(room: string, at: { x: number; y: number } | { x: num
   return { x: Math.round(seen.x), y: Math.round(seen.y) };
 }
 
+/**
+ * Where the middle of a part of a room's scene is drawn from its camera, in scene pixels: the
+ * middle of the bounds of the meshes under its node `name` (as Blender exports them, in the
+ * scene's own space), such as a building on the map (`hit_pub`).
+ */
+export function sceneNodePoint(room: string, name: string): { x: number; y: number } {
+  const glb = sceneOf(room);
+  const node = glb?.nodes.find((n) => n.name === name);
+  if (!glb || !node) throw new Error(`${room}'s scene has no node ${name}`);
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  const visit = (index: number) => {
+    const n = glb.nodes[index]!;
+    for (const primitive of n.mesh === null ? [] : glb.meshes[n.mesh]!) {
+      for (let k = 0; k < 3; k++) {
+        min[k] = Math.min(min[k]!, primitive.bounds!.min[k]!);
+        max[k] = Math.max(max[k]!, primitive.bounds!.max[k]!);
+      }
+    }
+    n.children.forEach(visit);
+  };
+  visit(glb.nodes.indexOf(node));
+  const seen = seenAt(glb, [(min[0]! + max[0]!) / 2, (min[1]! + max[1]!) / 2, (min[2]! + max[2]!) / 2]);
+  if (!seen) throw new Error(`can't see ${name} in ${room}`);
+  return { x: Math.round(seen.x), y: Math.round(seen.y) };
+}
+
 /** Selects an inventory item, then clicks a hotspot with it. */
 export async function useItemOn(page: Page, item: string | RegExp, target: string | RegExp): Promise<void> {
   await inventoryItem(page, item).click();

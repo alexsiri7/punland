@@ -103,6 +103,11 @@ Rooms SHALL contain hotspots (objects and characters) that show their name on ho
 - WHEN the player clicks a hotspot
 - THEN the character walks to it and the hotspot's action happens (a description, picking it up, talking, or using it)
 
+#### Scenario: A finger-sized target
+- WHEN the player clicks or taps within 22 CSS pixels of a hotspot drawn narrower or shorter than 44 CSS pixels, such as a pin on the map, at whatever size the game is drawn
+- THEN that hotspot is picked, the nearest first, even where a wide hotspot (the map's streets) is drawn right there
+- AND a click just beside a wide hotspot, such as a door, still walks there
+
 #### Scenario: A part of the scene comes and goes
 - WHEN a hotspot on a part of the scene (its scene model's `hit_<node>`) stops being present, by its conditions
 - THEN that part is no longer drawn, unless another present hotspot is on the same part; and it is drawn again once one is present
@@ -146,11 +151,16 @@ Where the browser can put the page full screen, the first tap on a touch screen 
 - THEN it opens with no browser bars, and upright still asks for the phone to be turned (iOS ignores the manifest's orientation)
 
 ### Requirement: Exits
-Rooms SHALL have exits that take the player to other rooms. The outdoor places (the coach station, outside The Three Crows and the High Street) SHALL have no exits, signposts or other markers to one another: the map is the way between them (requirement "The map"). Doors SHALL join an outdoor place to the rooms inside it, and those rooms to one another.
+Rooms SHALL have exits that take the player to other rooms. The outdoor places (the coach station, outside The Three Crows and the High Street) SHALL have no exits, signposts or other markers to one another: the map is the way between them (requirement "The map"). Doors SHALL join an outdoor place to the rooms inside it, and those rooms to one another: outside The Three Crows, the pub door and the steps down to The Holding Pen.
 
 #### Scenario: Entering the pub
 - WHEN the player clicks the pub door outside The Three Crows
 - THEN the player enters the pub interior room
+
+#### Scenario: The Holding Pen from the street
+- WHEN the player clicks the basement steps outside The Three Crows
+- THEN before all three crows have agreed, the cat says the Holding Pen isn't for him yet, and stays outside
+- AND once they have, he goes down to The Holding Pen (the dog's song plays the first time), and its stairs up lead back to the steps
 
 #### Scenario: The High Street, by the map
 - WHEN the player opens the map outside The Three Crows and picks the High Street
@@ -289,6 +299,10 @@ A `zoom` effect SHALL move the camera in on a hotspot of the current room, a par
 #### Scenario: Filming a song
 - WHEN a zoom is held on a character or the player, such as a singer on a stage
 - THEN the camera keeps moving in slowly and swings a few degrees round them and back, never faster than a few centimetres and degrees a second, so it is filmed and not dizzying
+
+#### Scenario: In the mirror
+- WHEN a zoom is on a hotspot whose part of the scene holds mirror glass, while the player is drawn, as when the cat steadies himself at the bathroom mirror after the dog's song
+- THEN the camera films over the player's shoulder at the height of their face, the back of their head at one side of the frame and their face reflected in the glass in the middle, while they talk to themselves
 
 #### Scenario: Never left zoomed in
 - WHEN a room's content zooms with no `zoomOut` after it in the same effects, or zooms on something that is neither a hotspot of the room nor the player
@@ -432,6 +446,11 @@ Using the map SHALL open the Map, Punland from above, where only the places the 
 #### Scenario: Going to a place
 - WHEN the player clicks a marked place on the map
 - THEN the player goes there
+
+#### Scenario: Clicking a place's building
+- WHEN the player clicks the building on the map of a place that is marked, such as The Three Crows
+- THEN the player goes there, as by its pin
+- AND the building of a place not marked yet is drawn but does nothing
 
 #### Scenario: Closing the map
 - WHEN the player closes the map
