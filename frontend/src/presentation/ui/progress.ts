@@ -143,11 +143,20 @@ export function createProgress(doc: Document, session: Session): Progress {
   );
   /** The toast up for each goal, which a parent it completes takes over. */
   const toasts = new Map<string, HTMLElement>();
+  /**
+   * What has been announced already: the acts before Act 1 share goals' names with it ("Arrive in
+   * Punland", "Go to The Three Crows", "Become a star"), so coming into the pub announced them a
+   * second time, five toasts at once. Each message is announced once.
+   */
+  const announced = new Set<string>();
   const announce = (goal: string, text: string, completedBy?: string) => {
+    const message = `${text}: ${names.get(goal) ?? goal}`;
+    if (announced.has(message)) return;
+    announced.add(message);
     const taken = completedBy === undefined ? undefined : toasts.get(completedBy);
     const toast = taken ?? doc.createElement('p');
     if (completedBy !== undefined) toasts.delete(completedBy);
-    toast.textContent = `${text}: ${names.get(goal) ?? goal}`;
+    toast.textContent = message;
     toast.dataset.goal = goal;
     toasts.set(goal, toast);
     if (taken) return;

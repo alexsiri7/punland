@@ -85,6 +85,11 @@ The game SHALL show the current act's shown goals still to reach as an indented 
 - THEN the parent is reached, folds into one ticked line, and one announcement names it
 - AND a moment later that line fades out of the panel
 
+#### Scenario: The same announcement once
+- GIVEN goals of the same name in two acts, as the acts before Act 1 have
+- WHEN the second one is added or reached after the first
+- THEN its announcement is not shown again: the same message is announced once in a session
+
 #### Scenario: An act that ends at once
 - GIVEN an act with a single goal
 - WHEN an effect reaches it and the next act starts
