@@ -77,9 +77,9 @@ export function createSpeech(doc: Document, session: Session, renderer: Pick<Ren
   /** The line's half width and height in scene px, with the margin: measured once per line. */
   let size = { half: 0, height: 0 };
   /**
-   * Over the speaker's head: the player's, or a character's in the room. A character the room
-   * doesn't place is a voice from off-screen, such as the crowd: low in the middle of the scene,
-   * on the camera's side.
+   * Over the speaker's head: the player's, or a character's in the room, or over the part of the
+   * scene its hotspot of the speaker's id is on (a crowd). A character the room doesn't place is a
+   * voice from off-screen: low in the middle of the scene, on the camera's side.
    */
   const locate = (by: Speaker): ScenePoint => {
     const room = session.content.rooms[session.state.room];
@@ -88,6 +88,9 @@ export function createSpeech(doc: Document, session: Session, renderer: Pick<Ren
         ? undefined
         : room?.hotspots.find((h) => 'entity' in h.target && h.target.entity === by && session.isPresent(h));
     if (hotspot && 'entity' in hotspot.target) return renderer.anchor(hotspot.id, 'head') ?? hotspot.target.at;
+    // A voice that is a part of the scene (the crowd in the Holding Pen): over the hotspot of its name.
+    const part = by === 'player' ? undefined : room?.hotspots.find((h) => h.id === by && 'node' in h.target && session.isPresent(h));
+    if (part) return renderer.anchor(part.id, 'head') ?? OFF_SCREEN;
     if (by !== 'player') return OFF_SCREEN;
     return renderer.anchor('player', 'head') ?? session.state.at;
   };
