@@ -360,11 +360,12 @@ export class Room {
   }
 
   /**
-   * Moves the camera in on a hotspot of the room, or with null back out to whatever the view
-   * would be without it, over CUT_MS. A hotspot the room draws as nothing is not zoomed on.
+   * Moves the camera in on a hotspot of the room or the player ("player"), or with null back out
+   * to whatever the view would be without it, over CUT_MS. A hotspot the room draws as nothing
+   * (or the player out of the scene) is not zoomed on.
    */
   setZoom(hotspot: string | null): void {
-    const on = hotspot !== null && this.hotspots.has(hotspot) ? hotspot : null;
+    const on = hotspot !== null && this.zoomTarget(hotspot) ? hotspot : null;
     if (on === this.zoomOn) return;
     this.zoomOn = on;
     this.shot = { from: pose(this.view), elapsed: 0 };
@@ -424,6 +425,12 @@ export class Room {
   /** Whether `who`'s carried node is drawn when not held: the player's only while they carry its item. */
   private carriedShown(who: string, node: Object3D): boolean {
     return who !== 'player' || this.carries === null || this.carries.has(node.name.slice(CARRIED.length));
+  }
+
+  /** What a zoom on `hotspot` frames: the player ("player") while drawn, else the hotspot's model or node. */
+  private zoomTarget(hotspot: string): Object3D | null {
+    if (hotspot === 'player') return this.player?.visible ? this.player : null;
+    return this.hotspots.get(hotspot) ?? null;
   }
 
   /** Whether the camera is zoomed in on a hotspot. */
@@ -490,7 +497,7 @@ export class Room {
    * drawn as fills about four fifths of the frame's height; never further out than the room's view.
    */
   private focus(hotspot: string): Pose | null {
-    const object = this.hotspots.get(hotspot);
+    const object = this.zoomTarget(hotspot);
     if (!object) return null;
     object.updateMatrixWorld(true);
     const box = new Box3().setFromObject(object);

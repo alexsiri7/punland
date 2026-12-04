@@ -135,6 +135,17 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
     ['russell by the bartender', 'edgar', 'sheryl'],
   ];
 
+  // Scenes spec, "Zooming in": the stage camera zooms on whoever sings, the dog and then the cat.
+  it('zooms in on each song on the Holding Pen stage, the dog\'s and the cat\'s, and back out', () => {
+    const zooms = (events: GameEvent[]) => events.flatMap((e) => (e.type === 'zoomed' ? [e.hotspot] : []));
+    const dog = play(start, ['sheryl', 'edgar', 'russell'].flatMap((crow) => yes[crow]!));
+    expect(zooms(dog.events)).toEqual(['rival', null]);
+    let state = play(dog.state, [{ type: 'enterWorld', world: 'dream' }, activate('stolen-song'), { type: 'enterWorld', world: 'street' }]).state;
+    state = play(state, [activate('door')]).state;
+    const cat = play(state, use('own-song', 'stage'));
+    expect(zooms(cat.events)).toEqual(['player', null]);
+  });
+
   for (const order of orders) {
     it(`plays the first show and Acts 2 and 3: ${order.join(', then ')}`, () => {
       let state = play(start, order.flatMap((crow) => yes[crow]!)).state;

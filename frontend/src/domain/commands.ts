@@ -63,7 +63,7 @@ export type GameEvent =
   | { type: 'hotspotShown' | 'hotspotHidden'; hotspot: string }
   /** The player leaves the scene or comes back into it (a `hide` or `show` effect). */
   | { type: 'playerShown' | 'playerHidden' }
-  /** The camera moves in on the hotspot (`zoom`), or back to the room's view (null, `zoomOut`). */
+  /** The camera moves in on the hotspot or "player" (`zoom`), or back to the room's view (null, `zoomOut`). */
   | { type: 'zoomed'; hotspot: string | null }
   /**
    * The player ("player") or the character placed by the hotspot `who` holds the object's model

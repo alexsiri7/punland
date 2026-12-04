@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, Object3D, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
+import { Box3, BoxGeometry, Group, Mesh, Object3D, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { FloorPoint, ModelId } from '../../src/domain';
 import type { SceneView } from '../../src/presentation/renderer';
@@ -142,6 +142,32 @@ describe('a show on a stage, in 3D', () => {
     // The next room is drawn with what he carries.
     const next = await pen({ x: 0, y: -1 }, undefined, ['guitar']);
     expect([broken(next), mended(next)]).toEqual([false, true]);
+  });
+
+  it('zooms in on the player on the stage, centred and larger, as on a character, and back out', async () => {
+    const r = await pen({ x: -0.3, y: -2.5 });
+    /** The player's box on screen, in normalised device coordinates: its centre across and its height. */
+    const onScreen = () => {
+      const box = new Box3().setFromObject(playerOf(r));
+      const corners = [box.min, box.max].flatMap((a) => [box.min, box.max].map((b) => new Vector3(a.x, b.y, a.z).project(r.view)));
+      const ys = corners.map((c) => c.y);
+      const xs = corners.map((c) => c.x);
+      return { x: (Math.min(...xs) + Math.max(...xs)) / 2, height: Math.max(...ys) - Math.min(...ys) };
+    };
+    r.animate(CUT_MS);
+    const before = onScreen();
+    r.setZoom('player');
+    r.animate(CUT_MS);
+    expect(r.zoomed).toBe(true);
+    const near = onScreen();
+    expect(near.height).toBeGreaterThan(before.height * 1.5);
+    expect(Math.abs(near.x)).toBeLessThan(0.2);
+    r.setZoom(null);
+    expect(r.zoomed).toBe(false);
+    // Not while the player is out of the scene.
+    r.setVisible('player', false);
+    r.setZoom('player');
+    expect(r.zoomed).toBe(false);
   });
 
   it('keeps a character facing the crowd when a close-up comes under a zoom', async () => {
