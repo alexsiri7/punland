@@ -387,11 +387,15 @@ export async function clickHotspot(page: Page, name: string | RegExp): Promise<v
  */
 export async function pointUntilHovered(page: Page, name: string | RegExp): Promise<void> {
   const wanted = typeof name === 'string' ? new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') : name;
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 6; i++) {
     const at = await hotspotCentre(page, name);
     await page.mouse.move(at.x, at.y);
     await page.waitForTimeout(150);
-    if (wanted.test((await game(page).getAttribute('data-hover')) ?? '')) return;
+    const hovered = (await game(page).getAttribute('data-hover')) ?? '';
+    if (wanted.test(hovered)) return;
+    // Missed (it walked on from under the pointer): point again where it is now.
+    if (hovered === '') continue;
+    // Another hotspot in front of it (a character on its rounds) is left a moment to walk on.
     // Away for longer than a character stays put once no longer pointed at (app/patrol.ts LINGER_MS).
     await page.mouse.move(1, 1);
     await page.waitForTimeout(2000);
