@@ -18,9 +18,10 @@ export interface Manifest {
  * and `putAway`, 8 characters' objectives, briefs and triggers, 9 `compose` and `sing`, a song
  * from the dream, 10 `dollyZoom` and `expression`, 11 characters' rounds (`patrol`), 12 a
  * character's `pose` (sitting), 13 a goal's `onReach`, what reaching it does, 14 `announce`, a
- * call-out on a button, and 15 conversations as graphs (content/conversations/, `converse`).
+ * call-out on a button, 15 conversations as graphs (content/conversations/, `converse`), and 16
+ * the player's questions and characters' knowledge (content/knowledge.json, `knows`, `ask`, `learn`).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 15 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 16 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

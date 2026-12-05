@@ -54,6 +54,9 @@ export interface SaveGame {
   placed?: Record<string, SavedPoint>;
   /** The characters' triggers that have fired, as `<character>/<trigger>`; absent in older saves, and when none have: none. */
   fired?: string[];
+  /** The knowledge items given and the questions an `ask` opened (docs/CONVERSATIONS.md); absent in older saves, and when none: none. */
+  known?: string[];
+  asked?: string[];
   /** The game the save was made for; absent in saves from before #143: the game being played. */
   gameId?: string;
   /**
@@ -120,6 +123,8 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.back === undefined || isPlace(value.back)) &&
     (value.placed === undefined || isRecordOf(value.placed, isPoint)) &&
     (value.fired === undefined || isStrings(value.fired)) &&
+    (value.known === undefined || isStrings(value.known)) &&
+    (value.asked === undefined || isStrings(value.asked)) &&
     (value.gameId === undefined || typeof value.gameId === 'string') &&
     (value.met === undefined || isMet(value.met)) &&
     (value.song === undefined || isSong(value.song))
@@ -169,6 +174,8 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     stats: { ...state.stats },
     visited: [...state.visited],
     ...(state.fired.length > 0 && { fired: [...state.fired] }),
+    ...((state.known ?? []).length > 0 && { known: [...state.known!] }),
+    ...((state.asked ?? []).length > 0 && { asked: [...state.asked!] }),
     ...(state.back && { back: place(state.back) }),
     ...(Object.keys(state.met).length > 0 && {
       met: Object.fromEntries(Object.entries(state.met).map(([id, met]) => [id, { ...met }])),
@@ -226,6 +233,8 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
     addedGoals: act ? inAct(act, save.addedGoals) : game.addedGoals,
     visited: save.visited ? [...save.visited] : [room ? save.room : game.room],
     fired: save.fired ? [...save.fired] : [],
+    ...(save.known && { known: [...save.known] }),
+    ...(save.asked && { asked: [...save.asked] }),
     back: save.back && Object.hasOwn(content.rooms, save.back.room) ? place(save.back) : null,
     placed: Object.fromEntries(
       Object.entries(save.placed ?? {}).flatMap(([key, saved]) => {

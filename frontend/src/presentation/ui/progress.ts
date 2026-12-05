@@ -86,7 +86,11 @@ export function createProgress(doc: Document, session: Session): Progress {
   const notes = goalList(doc);
   notes.classList.add('goals-notes');
   notes.setAttribute('aria-label', 'Just now');
-  body.append(actName, list, notes);
+  // The player's open questions (docs/CONVERSATIONS.md), under the goals: who to ask is up to them.
+  const asks = goalList(doc);
+  asks.classList.add('goals-asks');
+  asks.setAttribute('aria-label', 'Ask around');
+  body.append(actName, list, asks, notes);
   goals.append(toggle, body);
 
   const kept = remembered(doc, GOALS_OPEN_KEY);
@@ -257,8 +261,27 @@ export function createProgress(doc: Document, session: Session): Progress {
     }, NEWS_MS);
   };
 
+  /** The open questions last drawn, by id: the list is redrawn only when they change. */
+  let asked = '';
+  const renderAsks = () => {
+    const open = session.openQuestions?.() ?? [];
+    const ids = open.map((q) => q.id).join('\n');
+    if (ids === asked) return;
+    asked = ids;
+    asks.replaceChildren(
+      ...open.map((q) => {
+        const entry = doc.createElement('li');
+        entry.textContent = `Ask around: ${q.text}`;
+        return entry;
+      }),
+    );
+  };
+
   render();
+  renderAsks();
   session.subscribe((event) => {
+    // Questions open and close with any change of state, which each ends in a save.
+    if (['saved', 'learned', 'questionAsked', 'actStarted'].includes(event.type)) renderAsks();
     follow(event as { type: string; goal?: string; act?: string });
     if (event.type === 'goalAdded') announce(event.goal, 'New objective');
     else if (event.type === 'goalReached') announce(event.goal, 'Objective complete', event.completedBy);

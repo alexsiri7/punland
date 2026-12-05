@@ -18,6 +18,10 @@ export type GoalId = string & { readonly __brand: 'GoalId' };
 export type StatId = string & { readonly __brand: 'StatId' };
 /** A conversation's id is its file's name, content/conversations/<id>.json. */
 export type ConversationId = string & { readonly __brand: 'ConversationId' };
+/** A question the player can have (content/knowledge.json, docs/CONVERSATIONS.md "Knowledge and the player's open questions"). */
+export type QuestionId = string & { readonly __brand: 'QuestionId' };
+/** A knowledge item: an answer a character can give (content/knowledge.json). */
+export type KnowledgeId = string & { readonly __brand: 'KnowledgeId' };
 /**
  * A model's id in the model registry (src/assets/models.json), e.g. `character/bartender`: how a
  * room, character or object looks. Unbranded: the content can't see the registry, so the asset
@@ -50,7 +54,50 @@ export interface Content {
   acts: readonly Act[];
   /** By conversation id (docs/CONVERSATIONS.md). */
   conversations: Readonly<Record<string, Conversation>>;
+  /** The questions the player can have, in priority order (content/knowledge.json; none without one). */
+  questions: readonly Question[];
+  /** The knowledge items, by id, in the file's order. */
+  knowledge: Readonly<Record<string, Knowledge>>;
 }
+
+/**
+ * A question the player can have (docs/CONVERSATIONS.md, "Knowledge and the player's open
+ * questions"), e.g. "Where do I find the Mayor?". It is open while `opensWhen` holds, or since an
+ * `ask` opened it, until a knowledge item that answers it is known or `closesWhen` holds. With no
+ * `opensWhen`, only an `ask` opens it.
+ */
+export interface Question {
+  id: QuestionId;
+  text: string;
+  opensWhen?: Condition[];
+  closesWhen?: Condition[];
+}
+
+/**
+ * Something a character can tell the player (docs/CONVERSATIONS.md): it answers its questions.
+ * A character gives it when it is in its `knows`, or when it is `common` and not in its
+ * `doesNotKnow`. Given (by the model, an offer without the AI, one of its `useItems`, or a `learn`), it
+ * is known for good, the questions it answers close, and its effects run.
+ */
+export interface Knowledge {
+  id: KnowledgeId;
+  answers: QuestionId[];
+  /** What the model is told it may say. For the backend, which has it in the character's sheet. */
+  fact: string;
+  /** What the character says giving it without the model's words. */
+  line: string;
+  common?: boolean;
+  effects?: Effect[];
+  /**
+   * Using one of these items on a character with the item in its own `knows`, while it answers an
+   * open question, gives it, as a trigger's `useItem` does: the first one carried (a hint that comes with the
+   * broken guitar or, once that is at the shop, its repair ticket).
+   */
+  useItems?: ItemId[];
+}
+
+/** A character's trigger that gives a knowledge item, while it answers an open question: `answer-<knowledge>`. */
+export const ANSWER_PREFIX = 'answer-';
 
 /**
  * A conversation (docs/CONVERSATIONS.md, dialogue spec "Conversations as graphs"): a graph of
@@ -242,6 +289,10 @@ export interface Character extends Entity {
   briefs?: Brief[];
   /** What the character may set off in a conversation, once each. */
   triggers?: Trigger[];
+  /** The knowledge items the character can give, besides the common ones (docs/CONVERSATIONS.md, "The NPC model"). */
+  knows?: KnowledgeId[];
+  /** Common knowledge items the character can't give, e.g. a dog who knows nothing of Punland. */
+  doesNotKnow?: KnowledgeId[];
 }
 
 /** An improv instruction a character is given while every condition in `when` holds. */
@@ -274,6 +325,8 @@ export interface Trigger {
    * character saying `line`, when none of its hotspot's own interactions takes the item.
    */
   useItem?: ItemId;
+  /** For an answer (`answer-<knowledge>`): the question it answers, as the player asks it in an offer. Not in content. */
+  ask?: string;
 }
 
 /** How a fired trigger is kept in `GameState.fired`: `<character>/<trigger>`. */
@@ -350,6 +403,8 @@ export type Condition =
   | { visited: RoomId }
   /** The player is in a room of the world. */
   | { world: WorldId }
+  /** The knowledge item is known: a character gave it. */
+  | { known: KnowledgeId }
   | { not: Condition };
 
 /** The buttons an `announce` can call out besides the worlds' (a world's id calls out its button). */
@@ -387,6 +442,10 @@ export type Effect =
    * character; the effects after this one wait until it ends.
    */
   | { converse: ConversationId; at?: string }
+  /** The question is open from now on, until it is answered or closed (docs/CONVERSATIONS.md). */
+  | { ask: QuestionId }
+  /** The knowledge item is known: the questions it answers close, and its effects run now. */
+  | { learn: KnowledgeId }
   /** Adds `by` to the stat; `by` may be negative. */
   | { changeStat: StatId; by: number }
   /**

@@ -1187,6 +1187,18 @@ body {
   margin-top: calc(6px * var(--s));
 }
 
+.goals-asks {
+  margin-top: calc(6px * var(--s));
+}
+
+.goals-asks:empty {
+  display: none;
+}
+
+.goals-asks li {
+  font-style: italic;
+}
+
 .goals-notes:empty {
   display: none;
 }

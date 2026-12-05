@@ -1,5 +1,6 @@
 import {
   type Act,
+  ANSWER_PREFIX,
   candidateSpots,
   type CharacterId,
   type Command,
@@ -20,6 +21,7 @@ import {
   type Hotspot,
   type Interaction,
   insideObstacle,
+  type Knowledge,
   isGoalShown,
   memorable,
   memoryHotspot,
@@ -32,6 +34,7 @@ import {
   walkSpace,
   type Place,
   type PlacedGoal,
+  type Question,
   type Room,
   songCandidates,
   songPicks,
@@ -158,6 +161,7 @@ function holds(content: Content, state: GameState, condition: Condition, world: 
   }
   if ('visited' in condition) return state.visited.includes(condition.visited);
   if ('world' in condition) return condition.world === world;
+  if ('known' in condition) return (state.known ?? []).includes(condition.known);
   return !holds(content, state, condition.not, world);
 }
 
@@ -483,9 +487,10 @@ export function offers(content: Content, state: GameState, character: string): O
   });
   const ownIds = new Set((Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined)?.map((t) => t.id) ?? []);
   const said: Offer[] = triggers.flatMap((t) => {
-    if (ownIds.has(t.id) || t.useItem !== undefined || asked.some((a) => a.kind === 'ask' && a.trigger === t.id)) return [];
+    // An answer is asked for by its question, whether or not an item gives it too.
+    if (ownIds.has(t.id) || (t.useItem !== undefined && t.ask === undefined) || asked.some((a) => a.kind === 'ask' && a.trigger === t.id)) return [];
     if (!triggerOf(content, state, character, t.id)) return [];
-    return [{ kind: 'say', trigger: t.id, text: t.line ?? t.condition } as const];
+    return [{ kind: 'say', trigger: t.id, text: t.ask !== undefined ? `Ask: ${t.ask}` : (t.line ?? t.condition) } as const];
   });
   return [...shown, ...asked, ...said];
 }
@@ -576,7 +581,70 @@ export function triggersOf(content: Content, state: GameState, character: string
   const conversation = at && Object.hasOwn(content.conversations, at.conversation) ? content.conversations[at.conversation] : undefined;
   const node = conversation?.character === character ? conversation.nodes[at!.node] : undefined;
   const outcomes = node?.type === 'improv' ? (node.outcomes ?? []).map((o) => outcomeTrigger(conversation!.id, o)) : [];
-  return [...own, ...outcomes];
+  return [...own, ...outcomes, ...answers(content, state, character)];
+}
+
+/**
+ * The player's open questions, in priority order (docs/CONVERSATIONS.md, "Knowledge and the
+ * player's open questions"): opened by their `opensWhen` or an `ask`, and neither answered (a known
+ * item answers them) nor closed by their `closesWhen`.
+ */
+export function openQuestions(content: Content, state: GameState): Question[] {
+  const asked = state.asked ?? [];
+  const closed = new Set(closedQuestions(content, state).map((q) => q.id));
+  return content.questions.filter(
+    (q) => !closed.has(q.id) && (asked.includes(q.id) || (q.opensWhen !== undefined && allHold(content, state, q.opensWhen))),
+  );
+}
+
+/** The questions closed for good: answered (a known item answers them) or closed by their `closesWhen`. */
+export function closedQuestions(content: Content, state: GameState): Question[] {
+  const known = state.known ?? [];
+  const answered = new Set(known.flatMap((k) => (Object.hasOwn(content.knowledge, k) ? content.knowledge[k]!.answers : [])));
+  return content.questions.filter(
+    (q) => answered.has(q.id) || (q.closesWhen !== undefined && q.closesWhen.length > 0 && allHold(content, state, q.closesWhen)),
+  );
+}
+
+/** Whether the character can give the knowledge item: it knows it, or it is common and the character not a stranger to it. */
+export function canGive(content: Content, character: string, knowledge: Knowledge): boolean {
+  const c = Object.hasOwn(content.characters, character) ? content.characters[character] : undefined;
+  if (!c) return false;
+  if (c.knows?.includes(knowledge.id)) return true;
+  return knowledge.common === true && !(c.doesNotKnow ?? []).includes(knowledge.id);
+}
+
+/**
+ * The character's answers now, as triggers (`answer-<knowledge>`): one for each item it can give
+ * that is not known yet and answers an open question. Firing one gives the item (`learn`). The
+ * model is offered them like any trigger; without the AI, the player asks by the question, or uses
+ * one of the item's `useItems` (the first carried) on a character with the item in its own `knows`.
+ */
+function answers(content: Content, state: GameState, character: string): Trigger[] {
+  const open = openQuestions(content, state);
+  if (open.length === 0) return [];
+  const known = state.known ?? [];
+  return Object.values(content.knowledge).flatMap((k): Trigger[] => {
+    if (known.includes(k.id) || !canGive(content, character, k)) return [];
+    const asked = open.filter((q) => k.answers.includes(q.id));
+    if (asked.length === 0) return [];
+    const questions = asked.map((q) => `"${q.text}"`).join(' or ');
+    // Only a character who holds the item in its own `knows` takes it by an item: common knowledge
+    // is asked for, or the map handed to anyone would mark the pub.
+    const own = Object.hasOwn(content.characters, character) && (content.characters[character]!.knows ?? []).includes(k.id);
+    const items = own ? (k.useItems ?? []) : [];
+    const useItem = items.find((item) => state.inventory.carried.includes(item)) ?? items[0];
+    return [
+      {
+        id: `${ANSWER_PREFIX}${k.id}`,
+        condition: `the cat has asked you ${questions}, or as good as, and you have told him: ${k.fact}`,
+        onFire: [{ effects: [{ learn: k.id }] }],
+        line: k.line,
+        ...(useItem !== undefined && { useItem }),
+        ask: asked[0]!.text,
+      },
+    ];
+  });
 }
 
 /**
@@ -705,6 +773,16 @@ function runEffects(
       }
       return runEffects(content, settle(content, state, next, events, room), rest, hotspot, events, entered);
     }
+    if ('learn' in effect) {
+      // A knowledge item given: its questions close, and what learning it does runs now, before the rest.
+      const k = Object.hasOwn(content.knowledge, effect.learn) ? content.knowledge[effect.learn] : undefined;
+      if (!k || (next.known ?? []).includes(k.id)) continue;
+      const closed = openQuestions(content, next).filter((q) => k.answers.includes(q.id));
+      next = { ...next, known: [...(next.known ?? []), k.id] };
+      events.push({ type: 'learned', knowledge: k.id, questions: closed.map((q) => q.id) });
+      if (!k.effects || k.effects.length === 0) continue;
+      return runEffects(content, settle(content, state, next, events, room), [...k.effects, ...effects.slice(i + 1)], hotspot, events, entered, walked);
+    }
     if ('converse' in effect) {
       // A conversation's node: what it does goes before the rest of these effects, until a choice
       // waits for the player.
@@ -754,7 +832,7 @@ function settle(content: Content, state: GameState, next: GameState, events: Gam
 function run(
   content: Content,
   state: GameState,
-  effect: Exclude<Effect, { wait: number } | { move: string } | { compose: number } | { sing: string } | { converse: string }>,
+  effect: Exclude<Effect, { wait: number } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string }>,
   hotspot: Hotspot | null,
   events: GameEvent[],
 ): GameState {
@@ -773,6 +851,12 @@ function run(
   if ('announce' in effect) {
     events.push({ type: 'announced', text: effect.announce, at: effect.at });
     return state;
+  }
+  if ('ask' in effect) {
+    const asked = state.asked ?? [];
+    if (asked.includes(effect.ask)) return state;
+    events.push({ type: 'questionAsked', question: effect.ask });
+    return { ...state, asked: [...asked, effect.ask] };
   }
   if ('expression' in effect) {
     const who = holder(content, state, effect.by);
