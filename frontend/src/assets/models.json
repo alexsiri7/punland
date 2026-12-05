@@ -28,6 +28,15 @@
       }
     },
     {
+      "id": "character/broody-mars",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/broody-mars.glb",
+        "placeholder": false,
+        "height": 1.36
+      }
+    },
+    {
       "id": "character/bug-walker",
       "kind": "character",
       "model3d": {
