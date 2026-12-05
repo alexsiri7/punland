@@ -435,8 +435,10 @@ export async function clickHotspot(page: Page, name: string | RegExp): Promise<v
   const saying = ((await game(page).getAttribute('data-say')) ?? '') !== '';
   if (cue || saying || (await game(page).getAttribute('data-close-up'))) await skipLines(page);
   await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
-  await pointUntilHovered(page, name);
-  const at = await hotspotCentre(page, name);
+  // Clicked where the game last said it was under the pointer, not at the button's centre read
+  // again: as the view cuts back from a close-up (CUT_MS) the buttons still move, and a centre
+  // read a moment later can be off the character, so the click misses it (the flaky crows).
+  const at = await pointUntilHovered(page, name);
   await page.mouse.click(at.x, at.y);
 }
 
@@ -444,16 +446,16 @@ export async function clickHotspot(page: Page, name: string | RegExp): Promise<v
  * Points at a hotspot until the game says it is the one under the pointer. A character on its
  * rounds stops under the pointer (scenes spec, "Characters walk their rounds"), so it is pointed
  * at again where it has got to; and one that has walked in front of the hotspot is left a moment
- * (pointer away) to walk on.
+ * (pointer away) to walk on. Gives the point the game last said it was under.
  */
-export async function pointUntilHovered(page: Page, name: string | RegExp): Promise<void> {
+export async function pointUntilHovered(page: Page, name: string | RegExp): Promise<{ x: number; y: number }> {
   const wanted = typeof name === 'string' ? new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') : name;
   for (let i = 0; i < 6; i++) {
     const at = await hotspotCentre(page, name);
     await page.mouse.move(at.x, at.y);
     await page.waitForTimeout(150);
     const hovered = (await game(page).getAttribute('data-hover')) ?? '';
-    if (wanted.test(hovered)) return;
+    if (wanted.test(hovered)) return at;
     // Missed (it walked on from under the pointer): point again where it is now.
     if (hovered === '') continue;
     // Another hotspot in front of it (a character on its rounds) is left a moment to walk on.
@@ -461,6 +463,7 @@ export async function pointUntilHovered(page: Page, name: string | RegExp): Prom
     await page.mouse.move(1, 1);
     await page.waitForTimeout(2000);
   }
+  return hotspotCentre(page, name);
 }
 
 /**
