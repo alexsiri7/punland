@@ -220,7 +220,10 @@ export const hotspot = (page: Page, name: string | RegExp): Locator =>
 export const inventory = (page: Page): Locator =>
   page.getByRole('list', { name: 'Inventory', includeHidden: true });
 export const inventoryItem = (page: Page, name: string | RegExp): Locator =>
-  inventory(page).getByRole('button', { name, includeHidden: true });
+  // The item itself, not the "Use <item> on…" button under an item with a use of its own.
+  inventory(page)
+    .getByRole('button', { name, includeHidden: true })
+    .and(page.locator(':not(.inventory-use-on)'));
 /** The bag on the UI bar, which opens and closes the inventory panel. */
 export const bag = (page: Page): Locator => page.getByRole('button', { name: /^Inventory/ });
 
