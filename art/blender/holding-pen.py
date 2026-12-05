@@ -22,7 +22,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bmesh
 from mathutils import Vector
 
-from lib.build import Body, Point, blender
+import bpy
+
+from lib.build import Body, Point, blender, limb, ring
 from lib.export import arguments, empty_scene, export_glb
 from lib.scene import FRONT, UP, Room
 
@@ -100,6 +102,20 @@ COLOURS = {
     "rug-teal": "#4A7A74",
     "tape": "#5E5A62",
     "red-accent": "#C8483B",
+    # The crowd (HoldingPen.crowd): Punland's music fans, in dusk-muted coats and fur tones.
+    "crowd-coat-blue": "#3E526A",
+    "crowd-coat-teal": "#4A7A74",
+    "crowd-coat-brick": "#7A483D",
+    "crowd-coat-mustard": "#A8823F",
+    "crowd-coat-violet": "#5E5578",
+    "crowd-coat-green": "#2F4A36",
+    "crowd-legs": "#26272E",
+    "crowd-fur-ginger": "#B8743E",
+    "crowd-fur-grey": "#8E8B98",
+    "crowd-fur-brown": "#6E4628",
+    "crowd-fur-cream": "#D9CDB4",
+    "crowd-fur-black": "#34363F",
+    "crowd-beak": "#C99A54",
 }
 
 #: The room's sides, in pixels at the back wall: where its side walls stand, MARGIN (3 m) and a
@@ -558,6 +574,7 @@ def main() -> None:
     pen.bathroom_door()
     pen.venue_props()
     pen.body.finish("holding-pen")
+    pen.crowd()
     room.camera()
     export_glb(os.path.abspath(args.out), cameras=True)
     if args.previews:
@@ -2504,6 +2521,87 @@ class HoldingPen:
             add_bevel_rect_z(body, sw_x - 0.040, sw_x + 0.040, sw_y - 0.052, sw_y + 0.052, wall - 0.004, wall + 0.024, 0.008, "wood-dark")
             add_ellipsoid(body, (sw_x, sw_y, wall + 0.028), (0.026, 0.026, 0.012), "brass", u_segs=10, v_segs=4)
             add_ellipsoid(body, (sw_x, sw_y + 0.008, wall + 0.041), (0.009, 0.015, 0.012), "brass-warm", u_segs=6, v_segs=3)
+
+    # --- The Crowd (`hit_crowd`) -------------------------------------------------------------
+
+    #: Each kind of fan: its coat, its fur, its ears or beak, and whether an arm is up, cheering.
+    FANS = (
+        ("crowd-coat-blue", "crowd-fur-ginger", "cat", False),
+        ("crowd-coat-brick", "crowd-fur-brown", "dog", True),
+        ("crowd-coat-teal", "crowd-fur-cream", "rabbit", False),
+        ("crowd-coat-mustard", "crowd-fur-black", "bird", False),
+        ("crowd-coat-violet", "crowd-fur-grey", "cat", True),
+        ("crowd-coat-green", "crowd-fur-brown", "bear", False),
+    )
+    #: Where the fans stand, in metres on the floor ({x, z} as the content writes them), and which
+    #: kind each is. Clear of the player's ways (the front of the floor, the stairs, the aisle up
+    #: to the stage steps and the bathroom door) and of the dog's way to the stage from his spot.
+    SPOTS = (
+        # Left of the aisle, three rows deep in front of the stage.
+        (-2.42, -1.98, 0), (-2.0, -1.96, 1), (-1.58, -1.99, 2), (-1.17, -1.97, 3), (-0.78, -1.95, 4),
+        (-2.25, -1.66, 5), (-1.82, -1.68, 3), (-1.4, -1.64, 0), (-0.98, -1.67, 1),
+        (-2.45, -1.36, 2), (-2.05, -1.38, 4), (-1.62, -1.35, 5),
+        # Right of the dog's spot, by the bathroom wall.
+        (2.18, -1.97, 2), (2.58, -1.95, 0), (2.38, -1.66, 3), (2.75, -1.62, 1), (2.22, -1.42, 4),
+        # Behind the dog's way to the stage.
+        (1.05, -2.02, 5), (1.42, -2.0, 2),
+    )
+
+    def crowd(self) -> None:
+        """The packed basement on show night (`hit_crowd`): low-poly fans of Punland, cats, dogs,
+        rabbits, birds and bears, facing the stage with their backs to the camera, some turned to
+        a neighbour, a few with an arm up. Each kind is one mesh, shared by every fan of that kind
+        (linked duplicates), so the renderer draws all of a kind in one instanced draw."""
+        kinds = [self._fan(i, *fan) for i, fan in enumerate(self.FANS)]
+        fans = []
+        for n, (x, z, kind) in enumerate(self.SPOTS):
+            mesh = kinds[kind]
+            obj = bpy.data.objects.new(f"fan-{n:02d}", mesh)
+            bpy.context.scene.collection.objects.link(obj)
+            # Facing the stage (-Z), each turned a little its own way (no scale: the asset contract).
+            turn = math.radians(((n * 37) % 70) - 35)
+            obj.location = blender((x, 0.0, z))
+            obj.rotation_euler = (0.0, 0.0, math.pi + turn)
+            fans.append(obj)
+        self.room.hotspot("crowd", *fans)
+
+    def _fan(self, index: int, coat: str, fur: str, ears: str, cheering: bool) -> bpy.types.Mesh:
+        """One kind of fan as a mesh, standing at the origin facing +Z."""
+        body = self.room.body()
+        legs = "crowd-legs"
+        for side in (-1, 1):
+            body.hull(limb((0.09 * side, 0.0, 0.0), (0.1 * side, 0.6, 0.0), 0.075, 0.09, sides=5), legs)
+        body.hull(ring((0, 0.55, 0), 0.21, 0.13) + ring((0, 1.02, 0), 0.24, 0.14) + ring((0, 1.1, 0), 0.15, 0.1), coat)
+        for side in (-1, 1):
+            up = cheering and side == 1
+            hand = (0.3 * side, 1.62, 0.02) if up else (0.29 * side, 0.6, 0.06)
+            body.hull(limb((0.25 * side, 1.0, 0.0), hand, 0.065, 0.055, sides=5), coat)
+            body.hull(limb(hand, (hand[0], hand[1] + (0.08 if up else -0.08), hand[2]), 0.05, 0.045, sides=5), fur)
+        head = 1.3
+        body.hull(ring((0, head - 0.14, 0), 0.12, 0.11) + ring((0, head, 0.01), 0.15, 0.14) + ring((0, head + 0.12, 0), 0.11, 0.1), fur)
+        if ears == "cat":
+            for side in (-1, 1):
+                body.hull([(0.05 * side, head + 0.1, 0.0), (0.13 * side, head + 0.1, 0.0), (0.1 * side, head + 0.24, 0.0), (0.09 * side, head + 0.1, -0.04)], fur)
+        elif ears == "rabbit":
+            for side in (-1, 1):
+                body.hull(limb((0.06 * side, head + 0.1, 0.0), (0.08 * side, head + 0.4, -0.02), 0.035, 0.03, sides=4), fur)
+        elif ears == "bear":
+            for side in (-1, 1):
+                body.hull(ring((0.11 * side, head + 0.13, 0.0), 0.045, 0.025, 0.4) + ring((0.11 * side, head + 0.2, 0.0), 0.035, 0.02, 0.4), fur)
+        elif ears == "dog":
+            for side in (-1, 1):
+                body.hull([(0.13 * side, head + 0.08, 0.02), (0.13 * side, head + 0.08, -0.06), (0.17 * side, head - 0.1, -0.02), (0.15 * side, head - 0.12, 0.03)], fur)
+            body.hull(ring((0, head - 0.04, 0.14), 0.06, 0.05) + ring((0, head - 0.02, 0.22), 0.045, 0.035), fur)
+        elif ears == "bird":
+            body.hull([(-0.05, head, 0.13), (0.05, head, 0.13), (0, head + 0.04, 0.13), (0, head - 0.01, 0.27)], "crowd-beak")
+            body.hull([(0, head + 0.1, 0.06), (0, head + 0.1, -0.08), (0, head + 0.25, -0.04)] + [(0.02, head + 0.1, 0), (-0.02, head + 0.1, 0)], fur)
+        # Each kind its own height, about 1.2 to 1.35 m: shorter than the crows at the front.
+        size = (0.9, 0.86, 0.92, 0.84, 0.88, 0.95)[index % 6]
+        bmesh.ops.scale(body.bm, vec=(size, size, size), verts=list(body.bm.verts))
+        obj = body.finish(f"fan-kind-{index}")
+        mesh = obj.data
+        bpy.data.objects.remove(obj)
+        return mesh
 
 
 main()

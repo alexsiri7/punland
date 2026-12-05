@@ -49,7 +49,7 @@ describe('the song sheet', () => {
       },
     });
     expect(sheet.hidden).toBe(false);
-    expect(sheet.textContent).toContain('Pick 2 more');
+    expect(sheet.textContent).toContain('Pick 2 to sing about');
     game.dispatch({ type: 'activate', hotspot: 'memory:busker' });
     expect([...sheet.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Busker', '…']);
     game.dispatch({ type: 'activate', hotspot: 'memory:bartender' });
@@ -80,7 +80,7 @@ describe('the song sheet', () => {
 
 describe('BackendDialogue.compose', () => {
   const picks: SongPick[] = [{ id: 'busker', name: 'Busker', kind: 'character', notes: ['talked with the cat at it'] }];
-  const facts = { carrying: [], picked_up: [], gathered: [], flags: {}, stats: {}, act: '1', goals: [], visited: [], world: 'dream', shown: [], fired: [], story: { active: [], reached: [], carrying: [] } };
+  const facts = { carrying: [], picked_up: [], gathered: [], flags: {}, stats: {}, act: '1', goals: [], visited: [], world: 'dream', shown: [], fired: [], spent: [], pending: [], story: { active: [], reached: [], carrying: [] } };
 
   it('posts the picks and the game for the player, and returns the lines', async () => {
     const calls: [string, RequestInit | undefined][] = [];

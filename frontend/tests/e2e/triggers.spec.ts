@@ -427,12 +427,12 @@ test('Mr P. Ano strings the guitar left with him with the Mayor\'s hair', async 
 
 test('Without the AI, the guitar and the hair brought to Mr P. Ano together', async ({ page }) => {
   // Requirement: Triggers without the AI. The Mayor's hair used on Mr P. Ano sets off his
-  // trigger: the guitar the cat brought with it is mended. The guitar alone asks for the hair too.
+  // trigger: the guitar the cat brought with it is mended. The guitar alone points him to the hair.
   test.setTimeout(90_000);
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await inTheMusicShop(page, ['broken-guitar', 'map', 'mane-string'], { 'mane-given': true });
   await useItemOn(page, content.brokenGuitar, content.shopOwner);
-  await expect(game(page)).toHaveAttribute('data-say', /Mayor's hair as well/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', /Mayor's hair is the string/i, { timeout: 15_000 });
   await skipLines(page);
   await useItemOn(page, content.maneString, content.shopOwner);
   await expect(game(page)).toHaveAttribute('data-say', /mended, strung and in tune/i, { timeout: 15_000 });

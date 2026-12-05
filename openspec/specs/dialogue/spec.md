@@ -120,6 +120,32 @@ A character MAY be told the player's objective and MAY have triggers: each an id
 - AND WHEN the cat later hands him the Mayor's hair
 - THEN he strings the guitar with it and hands it back, mended, and "Fix the guitar" is reached
 
+### Requirement: What is settled stays settled
+A character's trigger SHALL be spent once it has fired, once every goal its reactions reach is reached (even another way, such as the item used on the character), or once the act it is gated to is over. Each turn SHALL say which triggers are spent and which are pending (not spent, reaching a goal still to reach). A spent trigger SHALL NOT be offered again, and the character SHALL be told it is done and never to ask for it again.
+
+#### Scenario: Talking to Sheryl after her yes
+- GIVEN Sheryl Caw has agreed that the cat may play, by her trigger or by the guitar used on her
+- WHEN the player talks to her again
+- THEN she is not offered her trigger, is told her yes is settled, is not told the cat's objective, and is not asked to see the guitar
+
+#### Scenario: Sheryl in Act 2
+- GIVEN the first show is played and Act 2 has begun, its goals not reached, and the cat still carries the guitar
+- WHEN the player talks to Sheryl Caw
+- THEN her yes is still spent, and she is briefed about the show, not about seeing the guitar
+
+### Requirement: After a character's objective
+Once none of a character's triggers is left (each spent, or neither able to fire now nor pending), it SHALL NOT be told the player's objective but to chat as a friend, and its canned line SHALL NOT ask for anything. When what is spent for it changes, the talk before SHALL be kept as past, not sent as turns. Each improvised character SHALL have a brief for each state after its objective, and none of its earlier asking briefs SHALL hold then.
+
+#### Scenario: Talk from before the yes
+- GIVEN the player talked to Sheryl Caw before her yes
+- WHEN the player talks to her after it
+- THEN that talk is not sent to the model as turns, and she is told it is past
+
+#### Scenario: The AI unavailable after the yes
+- GIVEN Sheryl Caw has agreed and none of her triggers is left
+- WHEN a turn falls back without the model
+- THEN her line doesn't ask for a working guitar
+
 ### Requirement: The game checks a trigger
 The game SHALL run a trigger only if it is the character's being talked to, its conditions hold and it has not fired before in the game, and SHALL never trust the model beyond that.
 
