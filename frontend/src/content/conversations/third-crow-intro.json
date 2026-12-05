@@ -1,0 +1,56 @@
+{
+  "id": "third-crow-intro",
+  "character": "third-crow",
+  "entry": "line-1",
+  "nodes": [
+    {
+      "id": "line-1",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Hold it. Nobody plays here unless all three of us say so.",
+      "next": "line-2"
+    },
+    {
+      "id": "line-2",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Russell Caw. That's Sheryl Caw, and that's Edgar Allan Caw.",
+      "next": "line-3"
+    },
+    {
+      "id": "line-3",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Convince all three of us. I'll warn you now: I'm the hard one.",
+      "next": "line-4"
+    },
+    {
+      "id": "line-4",
+      "type": "line",
+      "speaker": "player",
+      "text": "Three yeses. Got it.",
+      "next": "agreed"
+    },
+    {
+      "id": "agreed",
+      "type": "action",
+      "effects": [
+        {
+          "reachGoal": "meet-crows"
+        },
+        {
+          "set": "crows-explained",
+          "to": true
+        },
+        {
+          "set": "talked-third-crow",
+          "to": true
+        },
+        {
+          "converse": "third-crow-talk"
+        }
+      ],
+      "next": null
+    }
+  ]
+}

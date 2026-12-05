@@ -1,0 +1,56 @@
+{
+  "id": "sheryl-caw-intro",
+  "character": "sheryl-caw",
+  "entry": "line-1",
+  "nodes": [
+    {
+      "id": "line-1",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "Want to play The Three Crows, honey? Then all three of us have to say yes.",
+      "next": "line-2"
+    },
+    {
+      "id": "line-2",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "I'm Sheryl Caw. That's Edgar Allan Caw, and that's Russell Caw.",
+      "next": "line-3"
+    },
+    {
+      "id": "line-3",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "Win each of us over, and the stage is yours.",
+      "next": "line-4"
+    },
+    {
+      "id": "line-4",
+      "type": "line",
+      "speaker": "player",
+      "text": "Three yeses. Got it.",
+      "next": "agreed"
+    },
+    {
+      "id": "agreed",
+      "type": "action",
+      "effects": [
+        {
+          "reachGoal": "meet-crows"
+        },
+        {
+          "set": "crows-explained",
+          "to": true
+        },
+        {
+          "set": "talked-sheryl-caw",
+          "to": true
+        },
+        {
+          "converse": "sheryl-caw-talk"
+        }
+      ],
+      "next": null
+    }
+  ]
+}
