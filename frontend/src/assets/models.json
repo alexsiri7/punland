@@ -37,12 +37,57 @@
       }
     },
     {
+      "id": "character/dolly-partridge",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/dolly-partridge.glb",
+        "placeholder": false,
+        "height": 1.45
+      }
+    },
+    {
+      "id": "character/edgar-caw",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/edgar-caw.glb",
+        "placeholder": false,
+        "height": 1.55
+      }
+    },
+    {
+      "id": "character/elvis-parsley",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/elvis-parsley.glb",
+        "placeholder": false,
+        "height": 1.65
+      }
+    },
+    {
+      "id": "character/frank-sinatrout",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/frank-sinatrout.glb",
+        "placeholder": false,
+        "height": 1.32
+      }
+    },
+    {
       "id": "character/mayor",
       "kind": "character",
       "model3d": {
         "file": "models/characters/mayor.glb",
         "placeholder": false,
         "height": 1.8
+      }
+    },
+    {
+      "id": "character/melonia",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/melonia.glb",
+        "placeholder": false,
+        "height": 1.48
       }
     },
     {
@@ -64,12 +109,48 @@
       }
     },
     {
+      "id": "character/russell-caw",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/russell-caw.glb",
+        "placeholder": false,
+        "height": 1.48
+      }
+    },
+    {
+      "id": "character/sheryl-caw",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/sheryl-caw.glb",
+        "placeholder": false,
+        "height": 1.55
+      }
+    },
+    {
+      "id": "character/shop-owner",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/shop-owner.glb",
+        "placeholder": false,
+        "height": 1.4
+      }
+    },
+    {
       "id": "character/song-master",
       "kind": "character",
       "model3d": {
         "file": "models/characters/song-master.glb",
         "placeholder": false,
         "height": 1.2
+      }
+    },
+    {
+      "id": "character/tuna-turner",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/tuna-turner.glb",
+        "placeholder": false,
+        "height": 1.56
       }
     },
     {
@@ -89,6 +170,14 @@
       }
     },
     {
+      "id": "object/electric-guitar",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/electric-guitar.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/flyer",
       "kind": "object",
       "model3d": {
@@ -97,10 +186,26 @@
       }
     },
     {
+      "id": "object/guitar",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/guitar.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/map-pin",
       "kind": "object",
       "model3d": {
         "file": "models/objects/map-pin.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/bathroom",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/bathroom.glb",
         "placeholder": false
       }
     },
@@ -145,6 +250,22 @@
       }
     },
     {
+      "id": "scene/holding-pen",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/holding-pen.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/kitchen",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/kitchen.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "scene/map",
       "kind": "scene",
       "model3d": {
@@ -182,118 +303,6 @@
       "model3d": {
         "file": "models/scenes/pub.glb",
         "placeholder": false
-      }
-    },
-    {
-      "id": "character/shop-owner",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/shop-owner.glb",
-        "placeholder": false,
-        "height": 1.4
-      }
-    },
-    {
-      "id": "scene/holding-pen",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/holding-pen.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/bathroom",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/bathroom.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/guitar",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/guitar.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/electric-guitar",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/electric-guitar.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "character/sheryl-caw",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/sheryl-caw.glb",
-        "placeholder": false,
-        "height": 1.55
-      }
-    },
-    {
-      "id": "character/edgar-caw",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/edgar-caw.glb",
-        "placeholder": false,
-        "height": 1.55
-      }
-    },
-    {
-      "id": "character/russell-caw",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/russell-caw.glb",
-        "placeholder": false,
-        "height": 1.48
-      }
-    },
-    {
-      "id": "scene/kitchen",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/kitchen.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "character/elvis-parsley",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/elvis-parsley.glb",
-        "placeholder": false,
-        "height": 1.65
-      }
-    },
-    {
-      "id": "character/dolly-partridge",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/dolly-partridge.glb",
-        "placeholder": false,
-        "height": 1.45
-      }
-    },
-    {
-      "id": "character/frank-sinatrout",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/frank-sinatrout.glb",
-        "placeholder": false,
-        "height": 1.32
-      }
-    },
-    {
-      "id": "character/melonia",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/melonia.glb",
-        "placeholder": false,
-        "height": 1.48
       }
     }
   ]
