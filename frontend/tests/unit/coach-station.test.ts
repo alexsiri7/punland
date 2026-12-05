@@ -139,6 +139,11 @@ describe('the coach station', () => {
       'Anyone can get lost. Just not on my beat.',
     ]);
     expect(state.flags['crows-marked']).toBe(true);
+    // An exchange, a cutscene: his line is held up before the cat's thanks, not said over at once.
+    let step = apply(content, play(newGame(content), markedMap.slice(0, -1)).state, markedMap.at(-1)!);
+    while (step.state.walk && !step.state.cue) step = apply(content, step.state, { type: 'tick', dtMs: 50 });
+    expect(step.state.saying?.line).toMatch(/three crows on it/i);
+    expect(step.state.cue).toMatchObject({ line: true });
     const again = play(state, [{ type: 'select', item: 'map' }, activate('cop')]);
     expect(again.events).toContainEqual(expect.objectContaining({ type: 'said', by: 'cop', line: expect.stringMatching(/^It's already marked/) }));
     expect(again.events).not.toContainEqual(expect.objectContaining({ type: 'triggerFired' }));
