@@ -19,6 +19,15 @@
       }
     },
     {
+      "id": "character/bob-marrow",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bob-marrow.glb",
+        "placeholder": false,
+        "height": 1.52
+      }
+    },
+    {
       "id": "character/cop",
       "kind": "character",
       "model3d": {
@@ -100,6 +109,15 @@
       }
     },
     {
+      "id": "character/pike-turner",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/pike-turner.glb",
+        "placeholder": false,
+        "height": 1.64
+      }
+    },
+    {
       "id": "character/protagonist",
       "kind": "character",
       "model3d": {
@@ -151,6 +169,15 @@
         "file": "models/characters/song-master.glb",
         "placeholder": false,
         "height": 1.2
+      }
+    },
+    {
+      "id": "character/starchy",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/starchy.glb",
+        "placeholder": false,
+        "height": 1.24
       }
     },
     {
