@@ -141,23 +141,48 @@ def test_question_words_come_only_from_the_sheet() -> None:
     ]
 
 
-def test_an_open_question_it_can_answer_keeps_its_objective() -> None:
+def test_what_it_knows_keeps_its_objective_until_the_cat_knows_it() -> None:
     character = character_from(
         {
             "name": "Bartender",
             "sheet": "S",
             "canned": "C",
             "triggers": [{"id": "serve-milk", "condition": "milk"}],
-            "knowledge": [{"id": "k", "answers": ["q"], "fact": "F.", "line": "L."}],
+            "knowledge": [{"id": "k", "answers": ["q"], "fact": "F.", "line": "L.", "own": True}],
             "questions": [{"id": "q", "text": "Q?"}],
         },
         "bartender",
         "test",
     )
-    spent = GameFacts(spent=["bartender/serve-milk"], pending=[])
-    assert objective_done(character, spent)
+    # What it knows is left for the cat until he knows it, asked yet or not.
     asking = GameFacts(spent=["bartender/serve-milk"], pending=[], questions=["q"])
     assert not objective_done(character, asking)
+    assert not objective_done(character, GameFacts(spent=["bartender/serve-milk"], pending=[]))
+    told = GameFacts(spent=["bartender/serve-milk"], pending=[], known=["k"])
+    assert objective_done(character, told)
+    # A character with knowledge and no triggers is done once the cat knows it all.
+    cop = character_from(
+        {
+            "name": "Cop",
+            "sheet": "S",
+            "canned": "C",
+            "knowledge": [
+                {"id": "k", "answers": ["q"], "fact": "F.", "line": "L.", "own": True},
+                {"id": "common", "answers": ["other"], "fact": "C.", "line": "C."},
+            ],
+            "questions": [{"id": "q", "text": "Q?"}, {"id": "other", "text": "O?"}],
+        },
+        "cop",
+        "test",
+    )
+    assert not objective_done(cop, GameFacts(spent=[], pending=[]))
+    assert objective_done(cop, GameFacts(spent=[], pending=[], known=["k"]))
+    # Or once its question closed another way (the story closed it).
+    assert objective_done(cop, GameFacts(spent=[], pending=[], closed=["q"]))
+    # Common knowledge keeps it only while it answers one of the cat's open questions.
+    assert not objective_done(
+        cop, GameFacts(spent=[], pending=[], known=["k"], questions=["other"])
+    )
 
 
 def test_a_turn_sends_the_answer_trigger_to_the_model_by_its_id() -> None:

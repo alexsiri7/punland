@@ -12,9 +12,10 @@ fired trigger's effects itself, after checking it again.
 
 The NPC model (docs/CONVERSATIONS.md, "The NPC model"): its optional `goals` are what the
 character wants for itself, each while its `when` holds; its optional `knowledge` lists the
-knowledge items it can give, each with the question ids it `answers`, the `fact` it may say and
-the `line` said for it; and its optional `questions` are every question of the game by id with its
-words, so the browser names questions only by id.
+knowledge items it can give, each with the question ids it `answers`, the `fact` it may say, the
+`line` said for it and `own` when it is the character's own rather than common knowledge; and its
+optional `questions` are every question of the game by id with its words, so the browser names
+questions only by id.
 """
 
 import json
@@ -65,6 +66,8 @@ class Knowledge:
     answers: tuple[str, ...]
     fact: str
     line: str
+    # The character's own (in its `knows`), not only common knowledge it can give.
+    own: bool = False
 
 
 @dataclass(frozen=True)
@@ -177,6 +180,7 @@ def _knowledge(data: dict, source: str) -> tuple[Knowledge, ...]:
                 answers=_ids(entry, "answers", source),
                 fact=_text(entry, "fact", source),
                 line=_text(entry, "line", source),
+                own=entry.get("own") is True,
             )
         )
     return tuple(items)

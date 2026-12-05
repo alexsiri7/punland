@@ -55,6 +55,8 @@ class GameFacts(BaseModel):
     # (docs/CONVERSATIONS.md): their words come from the character's sheet, never the browser.
     known: list[Id] = Field(default_factory=list, max_length=MANY)
     questions: list[Id] = Field(default_factory=list, max_length=MANY)
+    # The questions closed for good (answered, or by the story), by id.
+    closed: list[Id] = Field(default_factory=list, max_length=MANY)
 
     @field_validator("flags", "stats")
     @classmethod

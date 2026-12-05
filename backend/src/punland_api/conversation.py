@@ -314,16 +314,24 @@ def settled_now(character: Character, facts: GameFacts | None) -> tuple[str, ...
 
 
 def objective_done(character: Character, facts: GameFacts | None) -> bool:
-    """Whether none of the character's triggers is left for the cat.
+    """Whether nothing the character holds is left for the cat: none of its triggers, and none of
+    its knowledge.
 
     A trigger is left while it is not spent and either may fire now or still reaches a goal
-    (`pending`). Only a game that says what is spent (`spent`) can tell; any other keeps the
-    objective, as before.
+    (`pending`); its own knowledge while the cat doesn't know it and one of its questions isn't
+    closed (`closed`: answered, or closed by the story), and common knowledge while it answers one
+    of his open questions. Only a game that says what is spent (`spent`) can tell; any other keeps
+    the objective, as before.
     """
-    if not character.triggers or facts is None or facts.spent is None:
+    if facts is None or facts.spent is None:
         return False
-    # An open question the character can answer is still something the cat came for.
-    if answers(character, facts):
+    if not character.triggers and not any(k.own for k in character.knowledge):
+        return False
+    closed = frozenset(facts.closed)
+    if any(
+        k.own and k.id not in facts.known and any(q not in closed for q in k.answers)
+        for k in character.knowledge
+    ) or answers(character, facts):
         return False
     spent = spent_keys(facts)
     pending = frozenset(facts.pending or ())
