@@ -83,6 +83,23 @@ def test_coming_back() -> None:
     assert any("kazoo" in message["content"] for message in model.calls[0])
 
 
+def test_showing_an_item_opens_the_conversation_on_it() -> None:
+    # Requirement: Showing a character an item. An item used on a character that nothing else
+    # takes opens its conversation, and the character is told what the cat shows it.
+    model = FakeModel()
+    client = dialogue_client(model)
+    res = client.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={"character": "cop", "reply": None, "showing": "Glass of milk"},
+    )
+    assert res.status_code == 200
+    assert model.calls[0][-1] == {
+        "role": "user",
+        "content": "(The cat walks up to you and shows you: Glass of milk.)",
+    }
+
+
 def test_ai_unavailable() -> None:
     # Requirement: Leaving and failure. If the AI is unavailable the character says so in
     # character and the conversation ends, without an error the game would have to handle.

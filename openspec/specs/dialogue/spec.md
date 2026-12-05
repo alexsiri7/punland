@@ -13,6 +13,18 @@ A cutscene SHALL be able to start a chat with a character (`chat`): from there u
 - WHEN a cutscene starts a chat with the beetroot cop and then says lines between him and the player
 - THEN each line shows in the conversation panel in turn, close up on the cop, and the panel closes when the cutscene ends
 
+### Requirement: Showing a character an item
+Using an item on a character that no interaction or trigger of the character takes SHALL open the character's conversation, as talking to it would, with the item shown (docs/CONVERSATIONS.md): the character SHALL be told what the cat shows it, and without the AI the cat SHALL still say the item's refusal line.
+
+#### Scenario: An item nothing takes
+- GIVEN a character the cat can talk to, and an item none of its interactions or triggers takes
+- WHEN the cat uses the item on the character
+- THEN the character's conversation opens, and its first turn tells it what the cat shows it
+
+#### Scenario: Without the AI
+- WHEN the character's first turn is not answered by the AI
+- THEN the cat says the item's refusal line in the panel, and the panel offers what it always does
+
 ### Requirement: Conversations as graphs
 A conversation SHALL be content: a graph of lines, choices, actions, branches and an improv turn with one character (docs/CONVERSATIONS.md), started by a `converse` effect and played in the conversation panel. Lines SHALL be held up while they are said, a choice SHALL offer only the options whose conditions hold, numbered, and the effects after the `converse` SHALL wait until the conversation ends.
 

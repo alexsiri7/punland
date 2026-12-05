@@ -79,6 +79,8 @@ export interface GameState {
    * changes; meanwhile the player's other input is refused. Not saved.
    */
   talking?: string;
+  /** An item used on a character that nothing else takes: shown to it as its conversation opens. Not saved. */
+  showing?: string;
   /** The improv node a conversation's `talk` came from, whose outcomes are the character's triggers meanwhile. Not saved. */
   improv?: { conversation: string; node: string; after: Effect[]; fellBack?: true };
   /**

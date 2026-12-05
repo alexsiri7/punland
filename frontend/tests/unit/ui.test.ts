@@ -17,11 +17,11 @@ import { readBytes } from './support/files';
 describe('the DOM UI', () => {
   let container: HTMLElement;
   let hovered: string[];
-  let asked: { character: string; reply: string | null; carrying: readonly string[] }[];
+  let asked: { character: string; reply: string | null; carrying: readonly string[]; showing?: string }[];
   let answers: ((turn: DialogueTurn | null) => void)[];
   const dialogue: DialogueBackend = {
-    turn: (character, reply, carrying) => {
-      asked.push({ character, reply, carrying });
+    turn: (character, reply, carrying, _facts, showing) => {
+      asked.push({ character, reply, carrying, ...(showing !== undefined && { showing }) });
       return new Promise((resolve) => answers.push(resolve));
     },
   };
@@ -733,6 +733,23 @@ describe('the DOM UI', () => {
       answers.shift()!(next);
       for (let i = 0; i < 5; i++) await Promise.resolve();
     }
+
+    it('opens on an item used on the character that nothing else takes, telling the character what the cat shows it', async () => {
+      const { game, ui } = mount();
+      game.dispatch({ type: 'activate', hotspot: 'door' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      ui.shown();
+      game.dispatch({ type: 'select', item: 'guitar' });
+      game.dispatch({ type: 'activate', hotspot: 'bartender' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      const panel = container.querySelector<HTMLElement>('[role="dialog"]')!;
+      expect(panel.hidden).toBe(false);
+      expect(asked).toEqual([{ character: 'bartender', reply: null, carrying: ['guitar'], showing: 'Guitar' }]);
+      expect(panel.querySelector('.dialogue-said')?.textContent).toBe('(Shows: Guitar)');
+      // Without the AI, the cat says why the item does nothing here, and the conversation goes on as ever.
+      await answer(turn('Busy night, kid.', { options: [], ended: true, reason: 'unavailable' }));
+      expect(panel.querySelector('.dialogue-said')?.textContent).toBe('Not the guitar.');
+    });
 
     it("opens on talking to a character with three numbered ways to begin and one's own: the player speaks first", async () => {
       const { panel, options, field } = talk();
