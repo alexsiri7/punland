@@ -250,6 +250,42 @@
         "file": "models/scenes/kitchen.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "character/elvis-parsley",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/elvis-parsley.glb",
+        "placeholder": false,
+        "height": 1.65
+      }
+    },
+    {
+      "id": "character/dolly-partridge",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/dolly-partridge.glb",
+        "placeholder": false,
+        "height": 1.45
+      }
+    },
+    {
+      "id": "character/frank-sinatrout",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/frank-sinatrout.glb",
+        "placeholder": false,
+        "height": 1.32
+      }
+    },
+    {
+      "id": "character/melonia",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/melonia.glb",
+        "placeholder": false,
+        "height": 1.48
+      }
     }
   ]
 }
