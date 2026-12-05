@@ -102,7 +102,8 @@ export type GameEvent =
   | { type: 'held'; who: string; model: string | null; object?: string }
   | { type: 'gathered'; material: string }
   /** The player talks to a character: the dialogue panel takes over. */
-  | { type: 'conversationStarted'; character: string }
+  /** With `item`, the conversation opened on the item used on the character, which the cat shows it. */
+  | { type: 'conversationStarted'; character: string; item?: string }
   /** A cutscene's lines go to the conversation panel, with the character, until `chatEnded`. */
   | { type: 'chatStarted'; character: string }
   | { type: 'chatEnded' }

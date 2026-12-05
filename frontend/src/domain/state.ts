@@ -79,6 +79,8 @@ export interface GameState {
    * changes; meanwhile the player's other input is refused. Not saved.
    */
   talking?: string;
+  /** An item used on a character that nothing else takes: shown to it as its conversation opens. Not saved. */
+  showing?: string;
 }
 
 /** A new game: the start room's start point, carrying the start items, in the first act with the start stats. */
