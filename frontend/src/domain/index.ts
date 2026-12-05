@@ -34,6 +34,8 @@ export {
   type ItemUse,
   type ModelId,
   type NodeNext,
+  type Outcome,
+  outcomeTrigger,
   type ObjectId,
   type Patrol,
   PATROL_CLIPS,

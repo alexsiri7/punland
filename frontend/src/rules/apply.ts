@@ -38,6 +38,7 @@ import {
   speechMs,
   stronger,
   type Offer,
+  outcomeTrigger,
   type Trigger,
   verses,
   type World,
@@ -227,8 +228,12 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return offer(content, state, command, events);
     case 'choose':
       return choose(content, state, command.option, events);
-    case 'leave':
-      return endTalk(state);
+    case 'leave': {
+      // What waited for the conversation's improvisation runs once the player leaves it.
+      const after = state.improv?.after ?? [];
+      const left = endTalk(state);
+      return after.length > 0 ? runEffects(content, left, after, null, events) : left;
+    }
     case 'songComposed':
       return composed(content, state, command.lines, events);
     default:
@@ -275,7 +280,11 @@ function converse(
   state: GameState,
   { converse: id, at }: { converse: string; at?: string },
   events: GameEvent[],
-): { state: GameState; effects: Effect[] } | { state: GameState; choice: string } | null {
+):
+  | { state: GameState; effects: Effect[] }
+  | { state: GameState; choice: string }
+  | { state: GameState; improv: { conversation: string; node: string } }
+  | null {
   const conversation = Object.hasOwn(content.conversations, id) ? content.conversations[id] : undefined;
   const nodeId = at ?? conversation?.entry;
   const node = conversation && nodeId !== undefined && Object.hasOwn(conversation.nodes, nodeId) ? conversation.nodes[nodeId] : undefined;
@@ -300,7 +309,9 @@ function converse(
     case 'branch':
       return { state: next, effects: on(allHold(content, next, node.if) ? node.then : node.else) };
     case 'improv':
-      return { state: next, effects: [{ talk: conversation.character }] };
+      // Its outcomes are the character's triggers while it plays (`triggersOf`); `runEffects` opens
+      // the talk, keeping the effects after the conversation in `improv.after`.
+      return { state: next, improv: { conversation: conversation.id, node: node.id } };
     case 'choice': {
       const options = node.options.filter(({ when }) => allHold(content, next, when));
       if (options.length === 0) return { state: next, effects: [] };
@@ -408,8 +419,7 @@ function interact(
   if (!interaction && item !== null && 'entity' in hotspot.target) {
     // Without the AI, the item a character's trigger names fires it (dialogue spec, "Objectives and triggers").
     const character = hotspot.target.entity;
-    const triggers = Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined;
-    const trigger = triggers?.find((t) => t.useItem === item && triggerOf(content, state, character, t.id));
+    const trigger = triggersOf(content, state, character).find((t) => t.useItem === item && triggerOf(content, state, character, t.id));
     if (trigger) {
       events.push({ type: 'used', item, hotspot: hotspot.id });
       return fire(content, state, character, trigger, true, events);
@@ -434,7 +444,7 @@ export function offers(content: Content, state: GameState, character: string): O
   const hotspots = roomOf(content, state.room).hotspots.filter(
     (h) => 'entity' in h.target && h.target.entity === character && isPresent(content, state, h),
   );
-  const triggers = (Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined) ?? [];
+  const triggers = triggersOf(content, state, character);
   const nameOf = (item: string) => (Object.hasOwn(content.items, item) ? content.items[item]!.name : item);
   // Showing an item is using it on the character's hotspot, so it needs one in the room.
   const shown: Offer[] = (hotspots.length > 0 ? state.inventory.carried : [])
@@ -472,14 +482,25 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
     o.kind === 'show' ? o.item === command.item : o.trigger === command.trigger,
   );
   if (!picked) return state;
+  // An improv node's outcomes are looked up while the conversation is still open; what waited for
+  // it runs after the outcome.
+  const tail = state.improv?.after ?? [];
   const after = endTalk(state);
   if (picked.kind === 'ask') {
-    const trigger = triggerOf(content, after, command.character, picked.trigger);
-    return trigger ? fire(content, after, command.character, trigger, true, events) : after;
+    const trigger = triggerOf(content, state, command.character, picked.trigger);
+    return trigger ? fire(content, after, command.character, trigger, true, events, tail) : after;
   }
   const hotspot = roomOf(content, state.room).hotspots.find(
     (h) => 'entity' in h.target && h.target.entity === command.character && isPresent(content, state, h),
   );
+  const takes = hotspot?.interactions.some((i) => i.verb === 'use' && i.item === picked.item && allHold(content, state, i.when));
+  const outcome = triggersOf(content, state, command.character).find(
+    (t) => t.useItem === picked.item && triggerOf(content, state, command.character, t.id),
+  );
+  if (!takes && outcome) {
+    events.push({ type: 'used', item: picked.item, hotspot: hotspot?.id ?? command.character });
+    return fire(content, after, command.character, outcome, true, events, tail);
+  }
   return hotspot ? interact(content, after, hotspot, picked.item, events) : after;
 }
 
@@ -488,10 +509,33 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
  * it has not fired before in this game.
  */
 export function triggerOf(content: Content, state: GameState, character: string, id: string): Trigger | undefined {
-  const triggers = Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined;
-  const trigger = triggers?.find((t) => t.id === id);
+  const trigger = triggersOf(content, state, character).find((t) => t.id === id);
   if (!trigger || state.fired.includes(firedKey(character, id))) return undefined;
   return allHold(content, state, trigger.when) ? trigger : undefined;
+}
+
+/** Whether `id` is an outcome of the improv node playing that goes on to another node. */
+function isOutcomeOnward(content: Content, at: { conversation: string; node: string }, id: string): boolean {
+  const node = Object.hasOwn(content.conversations, at.conversation) ? content.conversations[at.conversation]?.nodes[at.node] : undefined;
+  return node?.type === 'improv' && (node.outcomes ?? []).some((o) => o.id === id && o.next !== null);
+}
+
+/** The character a conversation is with. */
+function contentCharacter(content: Content, conversation: string): CharacterId {
+  return content.conversations[conversation]!.character;
+}
+
+/**
+ * The character's triggers now: its own, and while a conversation's improv node with it plays,
+ * that node's outcomes (docs/CONVERSATIONS.md).
+ */
+export function triggersOf(content: Content, state: GameState, character: string): Trigger[] {
+  const own = (Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined) ?? [];
+  const at = state.improv;
+  const conversation = at && Object.hasOwn(content.conversations, at.conversation) ? content.conversations[at.conversation] : undefined;
+  const node = conversation?.character === character ? conversation.nodes[at!.node] : undefined;
+  const outcomes = node?.type === 'improv' ? (node.outcomes ?? []).map((o) => outcomeTrigger(conversation!.id, o)) : [];
+  return [...own, ...outcomes];
 }
 
 /**
@@ -506,12 +550,15 @@ function fire(
   trigger: Trigger,
   say: boolean,
   events: GameEvent[],
+  tail: readonly Effect[] = [],
 ): GameState {
   events.push({ type: 'triggerFired', character, trigger: trigger.id });
+  // An improv node's outcome that goes on to the rest of its conversation takes along what waited for it.
+  if (tail.length === 0 && state.improv && isOutcomeOnward(content, state.improv, trigger.id)) tail = state.improv.after;
   const fired = { ...state, fired: [...state.fired, firedKey(character, trigger.id)] };
   const reaction = trigger.onFire.find(({ when }) => allHold(content, fired, when));
   const line: Effect[] = say && trigger.line !== undefined ? [{ say: trigger.line, by: character as CharacterId }] : [];
-  return runEffects(content, fired, exchange([...line, ...(reaction?.effects ?? [])]), null, events);
+  return runEffects(content, fired, exchange([...line, ...(reaction?.effects ?? []), ...tail]), null, events);
 }
 
 /** A carried item used on its own: its first `onUse` reaction that holds, or else it is selected. */
@@ -623,6 +670,13 @@ function runEffects(
       if ('choice' in step) {
         const choosing = { conversation: effect.converse, node: step.choice, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
         return settle(content, state, { ...step.state, choosing }, events, room);
+      }
+      if ('improv' in step) {
+        // An improv node: the improvisation opens, and what comes after the conversation waits
+        // for it to end (leaving it, or an outcome going on to the rest of the conversation).
+        const improv = { ...step.improv, after: effects.slice(i + 1) };
+        next = run(content, { ...step.state, improv }, { talk: contentCharacter(content, effect.converse) }, hotspot, events);
+        return settle(content, state, next, events, room);
       }
       const rest = [...step.effects, ...effects.slice(i + 1)];
       return runEffects(content, settle(content, state, step.state, events, room), rest, hotspot, events, entered, walked + 1);
@@ -840,8 +894,8 @@ function holder(content: Content, state: GameState, by: CharacterId | undefined)
 
 /** The conversation is over: the player's input goes to the room again. */
 function endTalk(state: GameState): GameState {
-  if (state.talking === undefined) return state;
-  const { talking: _, ...rest } = state;
+  if (state.talking === undefined && state.improv === undefined) return state;
+  const { talking: _, improv: __, ...rest } = state;
   return rest;
 }
 

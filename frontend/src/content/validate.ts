@@ -14,6 +14,7 @@ import {
   type DialogueNode,
   type Effect,
   EXPRESSIONS,
+  type Outcome,
   type Expression,
   type Entity,
   type FlagValue,
@@ -118,6 +119,14 @@ export function readContent(files: ContentFiles): ContentResult {
     act: ids(actsFile.get('acts')),
     goal: new Set(actsFile.get('acts').elements.flatMap((act) => goalTreeIds(act.get('goals')))),
     mover: new Set(['player', ...roomFiles.flatMap(({ field }) => placing(field))]),
+    triggers: new Map(
+      charactersFile
+        .get('characters')
+        .elements.map((c) => [
+          String(c.get('id').value),
+          c.get('triggers').elements.map((t) => t.get('id').value).filter(isString),
+        ]),
+    ),
     conversation: new Map(
       conversationFiles.map(({ id, field }) => [
         id,
@@ -205,6 +214,8 @@ type Known = Record<keyof Ids, ReadonlySet<string>> & {
   units?: FloorUnits;
   /** The conversations, by id, each with its nodes' ids, which a `converse` names. */
   conversation: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Each character's trigger ids, which an improv node's outcomes must not reuse. */
+  triggers: ReadonlyMap<string, readonly string[]>;
 };
 
 /** The ids of a list of goals and of all their children. */
@@ -522,8 +533,40 @@ function readConversation(file: Field, id: ConversationId, known: Known): Conver
       }
       case 'branch':
         return { id: nodeId, type, if: conditions(node.get('if'), known), then: next(node.get('then')), else: next(node.get('else')) };
-      default:
-        return { id: nodeId, type: 'improv' };
+      default: {
+        const character = file.get('character').value;
+        const triggers = new Set(
+          file.get('character').present
+            ? (known.triggers.get(isString(character) ? character : '') ?? [])
+            : [],
+        );
+        const taken = new Set<string>();
+        const outcomes = node.get('outcomes').optional((field) =>
+          field.list((outcome): Outcome => {
+            const idField = outcome.get('id');
+            const id = idField.text();
+            if (taken.has(id)) idField.problem('is used by another outcome of this node');
+            else if (triggers.has(id)) idField.problem("is used by one of the character's triggers");
+            taken.add(id);
+            const requires = outcome.get('requires').optional((f) => conditions(f, known));
+            const line = outcome.get('line').optional((f) => named(f.text(), known));
+            const useItem = outcome.get('useItem').optional((f) => f.id('item', known.item));
+            const effects = readEffects(outcome.get('effects'), known, (f, effect) => {
+              if (['pickUp', 'talk', 'compose'].some((kind) => kind in effect)) f.problem("goes only in a hotspot's interactions");
+            });
+            return {
+              id,
+              when: outcome.get('when').text(),
+              ...(requires !== undefined && { requires }),
+              ...(line !== undefined && { line }),
+              ...(useItem !== undefined && { useItem }),
+              effects,
+              next: next(outcome.get('next')),
+            };
+          }),
+        );
+        return { id: nodeId, type: 'improv', ...(outcomes !== undefined && outcomes.length > 0 && { outcomes }) };
+      }
     }
   });
   const entry = file.get('entry');

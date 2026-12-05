@@ -80,10 +80,44 @@ export type DialogueNode =
   /** On to `then` while every condition holds, else to `else`. */
   | { id: string; type: 'branch'; if: Condition[]; then: NodeNext; else: NodeNext }
   /**
-   * The character improvises with the player (a `talk`), with its brief, triggers and goal; the
-   * conversation ends there. Its persona and the rest are the backend's (its character sheet).
+   * The character improvises with the player (a `talk`), with its brief, triggers and goal, and
+   * this node's `outcomes` as triggers of its own. Its persona and the rest are the backend's (its
+   * character sheet). The conversation ends there, unless an outcome taken goes on to its `next`.
    */
-  | { id: string; type: 'improv' };
+  | { id: string; type: 'improv'; outcomes?: Outcome[] };
+
+/**
+ * Where an improv node can lead (docs/CONVERSATIONS.md, "Improv nodes and their outcomes"): a
+ * trigger of the character's while the node plays, which the model sets off when it judges `when`
+ * met, or the player takes without the AI (its `useItem`, or an offer). Its effects run, then the
+ * conversation goes on at `next`; null leaves the improvisation going.
+ */
+export interface Outcome {
+  /** Unique among the node's outcomes and the character's triggers. */
+  id: string;
+  /** In plain words, what the character judges, e.g. "the cat has asked for a job". */
+  when: string;
+  /** The engine's own conditions: offered, and taken, only while they hold. */
+  requires?: Condition[];
+  /** What the character says as it is taken without the model's words. */
+  line?: string;
+  useItem?: ItemId;
+  effects: Effect[];
+  next: NodeNext;
+}
+
+/** An improv node's outcome as the character's trigger it acts as while the node plays. */
+export function outcomeTrigger(conversation: string, outcome: Outcome): Trigger {
+  const next: Effect[] = outcome.next === null ? [] : [{ converse: conversation as ConversationId, at: outcome.next }];
+  return {
+    id: outcome.id,
+    condition: outcome.when,
+    ...(outcome.requires !== undefined && { when: outcome.requires }),
+    onFire: [{ effects: [...outcome.effects, ...next] }],
+    ...(outcome.line !== undefined && { line: outcome.line }),
+    ...(outcome.useItem !== undefined && { useItem: outcome.useItem }),
+  };
+}
 
 export interface ChoiceOption {
   text: string;

@@ -28,6 +28,13 @@ A conversation SHALL be content: a graph of lines, choices, actions, branches an
 #### Scenario: Handing over to improv
 - WHEN a conversation reaches an improv node
 - THEN the character's improvised conversation opens, with its brief and triggers
+- AND what comes after the conversation waits until the player leaves it
+
+#### Scenario: An improv node's outcomes
+- GIVEN an improv node with several outcomes
+- WHEN the character judges one of them met, or the player takes it without the AI by its item or an offer
+- THEN its effects run and the conversation goes on at its next node, once each game
+- AND outside that node, it is not one of the character's triggers
 
 ### Requirement: Improvised conversations
 Each reply to the character SHALL be answered with an AI-written line from that character, in character, using what that character knows and what has happened so far.

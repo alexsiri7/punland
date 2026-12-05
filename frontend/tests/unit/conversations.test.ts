@@ -120,6 +120,73 @@ describe('a conversation', () => {
   });
 });
 
+describe("an improv node's outcomes", () => {
+  const withOutcomes = (outcomes: object[]) =>
+    given({
+      ...INTRO,
+      nodes: INTRO.nodes.map((n) => (n.id === 'gossip' ? { ...n, outcomes } : n)),
+    });
+  const hired = { id: 'hired', when: 'the cat asks for a job', effects: [{ reachGoal: 'job' }], next: 'thanks' };
+  /** At the bar with the guitar, the conversation's improv node playing. */
+  const improvising = (c: Content) => {
+    const offered = play(c, inPub(c, { inventory: { carried: ['guitar'], pickedUp: [] } }), [look]).state;
+    return play(c, offered, [{ type: 'choose', option: 1 }]).state;
+  };
+
+  it('are the character\'s triggers while the node plays: one taken runs its effects and goes on to its next', () => {
+    const c = withOutcomes([hired]);
+    const talking = improvising(c);
+    expect(talking.talking).toBe('bartender');
+    expect(talking.improv).toEqual({ conversation: 'intro', node: 'gossip', after: [{ say: 'Afterwards.' }] });
+    const { state, events } = play(c, talking, [{ type: 'trigger', character: 'bartender', trigger: 'hired' }]);
+    expect(events).toContainEqual({ type: 'triggerFired', character: 'bartender', trigger: 'hired' });
+    expect(state.goals).toContain('job');
+    expect(lines(events)).toEqual(['player: Thanks!', 'player: Afterwards.']);
+    expect(state.talking).toBeUndefined();
+    expect(state.improv).toBeUndefined();
+    expect(state.fired).toContain('bartender/hired');
+  });
+
+  it('keep what comes after the conversation waiting until the player leaves the improvisation', () => {
+    const c = withOutcomes([hired]);
+    const talking = improvising(c);
+    const { state, events } = play(c, talking, [{ type: 'leave' }]);
+    expect(lines(events)).toEqual(['player: Afterwards.']);
+    expect(state.improv).toBeUndefined();
+  });
+
+  it('are not the character\'s triggers outside the node, and hold only while they are required', () => {
+    const c = withOutcomes([{ ...hired, requires: [{ flag: 'regular' }] }]);
+    const talking = improvising(c);
+    expect(apply(c, talking, { type: 'trigger', character: 'bartender', trigger: 'hired' }).state).toBe(talking);
+    const outside = { ...inPub(c), talking: 'bartender' as never, flags: { regular: true } };
+    expect(apply(c, outside, { type: 'trigger', character: 'bartender', trigger: 'hired' }).state).toBe(outside);
+  });
+
+  it('may be taken without the AI, by the item they name, as an offer of the conversation', () => {
+    const c = withOutcomes([{ ...hired, useItem: 'guitar', line: 'A guitarist! You can wash glasses.' }]);
+    const talking = improvising(c);
+    const { state, events } = play(c, talking, [{ type: 'offer', character: 'bartender', item: 'guitar' }]);
+    expect(lines(events)).toContain('bartender: A guitarist! You can wash glasses.');
+    expect(state.goals).toContain('job');
+  });
+
+  it('are refused with an id of another outcome or of a trigger of the character', () => {
+    const copy = structuredClone(files);
+    copy['content/characters.json'].characters[0].triggers = [{ id: 'hired', condition: 'x', onFire: [{ effects: [] }] }];
+    copy['content/conversations/intro.json'] = {
+      ...INTRO,
+      nodes: INTRO.nodes.map((n) => (n.id === 'gossip' ? { ...n, outcomes: [hired, { ...hired, id: 'again' }, { ...hired, id: 'again', next: 'gone' }] } : n)),
+    };
+    const fields = validateContent(copy).map((p) => `${p.field}: ${p.message}`);
+    expect(fields).toEqual([
+      "nodes[6].outcomes[0].id: is used by one of the character's triggers",
+      'nodes[6].outcomes[2].id: is used by another outcome of this node',
+      'nodes[6].outcomes[2].next: "gone" is not a node of this conversation',
+    ]);
+  });
+});
+
 describe('a conversation from what reaching a goal does', () => {
   it('takes the panel over from the improvised conversation whose trigger reached the goal', () => {
     const copy = structuredClone(files);
