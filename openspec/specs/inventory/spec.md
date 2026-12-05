@@ -47,6 +47,36 @@ An item with a use of its own (the map) SHALL be used on its own when clicked or
 - WHEN the player taps "Use on…" under the map in the inventory panel
 - THEN the map is held, and tapping the beetroot cop hands it to him
 
+### Requirement: The map within reach
+While the cat carries the map, a Map button SHALL sit on the UI bar beside the bag, and pressing it or the M key SHALL use the map on its own, as picking it in the inventory panel does, whatever is held. The map SHALL stay in the inventory too.
+
+#### Scenario: Opening the map from the bar
+- GIVEN the cat carries the map, with The Three Crows marked on it
+- WHEN the player presses the Map button beside the bag
+- THEN the Map opens
+- AND WHEN the player is back in a room and presses M
+- THEN the Map opens
+
+#### Scenario: Still in the bag
+- WHEN the player opens the bag while the cat carries the map
+- THEN the map is in it, with "Use on…" to hand it over
+
+#### Scenario: No map yet
+- WHEN the cat carries no map
+- THEN there is no Map button on the UI bar, and M does nothing
+
+#### Scenario: The Map button on a phone
+- WHEN the game is played on a phone held sideways and the cat carries the map
+- THEN the Map button is at least 44 px each way, beside the bag
+
+#### Scenario: Not while talking or typing
+- WHEN a conversation is open, or the player is typing a reply
+- THEN the Map button takes no input, and M types or does nothing
+
+#### Scenario: A new place on the map
+- WHEN a place comes onto the map
+- THEN the Map button glows with the bag
+
 ### Requirement: The bag
 The inventory SHALL be a bag button on the UI bar, showing how many items are carried, that opens a panel of the items over the scene, each with its name, and closes it. A click or tap outside the open panel, its close button and Escape SHALL close it too, and that click SHALL do nothing else. On a phone held sideways the bag, the items and the panel's buttons SHALL be at least 44 px each way.
 

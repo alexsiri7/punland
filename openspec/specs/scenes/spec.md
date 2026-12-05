@@ -168,10 +168,11 @@ Rooms SHALL have exits that take the player to other rooms. The outdoor places (
 - AND the Song Master's flyer is inside the music shop, by the counter near Mr P. Ano
 - AND the way back to The Three Crows is the map
 
-#### Scenario: The Mayor's office, off the High Street
-- WHEN the player clicks the blue door beside the Song Master's on the High Street
-- THEN before the bartender has let the Mayor slip, the cat reads its brass plate, "The Mayor", finds it locked, and stays outside
-- AND once she has, the door is the Mayor's office and takes him in, as the office's pin on the map does, and the office's door out leads back to it
+#### Scenario: The Mayor's office, by the map
+- GIVEN the bartender has let the Mayor slip, so her office is marked on the map
+- WHEN the player opens the map and picks the Mayor's office
+- THEN the cat is in the Mayor's office
+- AND its door out opens the map, and the High Street has no door to it
 
 ### Requirement: Room cutscenes
 A room's cutscene SHALL play whenever its conditions hold as the player comes into the room: when play starts there, through an exit, by entering a world, or at the end of another room's cutscene. Its conditions, not the engine, SHALL decide whether it plays again. A cutscene MAY end by leaving the room.

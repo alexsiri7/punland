@@ -19,6 +19,7 @@ def linear(hex_colour: str) -> tuple[float, float, float, float]:
 def material(name: str, hex_colour: str) -> bpy.types.Material:
     """The part's material, named after it, with `hex_colour` as its base colour."""
     mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
     bsdf = next(node for node in mat.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Base Color"].default_value = linear(hex_colour)
     bsdf.inputs["Metallic"].default_value = 0.0

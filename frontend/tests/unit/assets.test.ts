@@ -89,6 +89,16 @@ describe('the model registry', () => {
       message: /must be "models\/objects\/flyer.glb"/,
     },
     {
+      problem: 'a finished model on the shared stand-in',
+      registry: broken('object/flyer', (model) => {
+        model.model3d.file = 'models/objects/placeholder.glb';
+        model.model3d.placeholder = false;
+      }),
+      file: 'assets/models.json',
+      field: 'models[id=object/flyer].model3d.file',
+      message: /must be "models\/objects\/flyer.glb", after the model id$/,
+    },
+    {
       problem: 'a missing model file',
       registry: registryFile,
       files: Object.fromEntries(Object.entries(modelFiles).filter(([path]) => !path.endsWith('broken-guitar.glb'))),
@@ -117,6 +127,15 @@ describe('the model registry', () => {
       field,
       message: expect.stringMatching(message),
     });
+  });
+
+  it('lets a placeholder model use its kind’s shared stand-in, the crate', () => {
+    // models spec, "A model asked for before it is made"
+    const registry = broken('object/flyer', (model) => {
+      model.model3d.file = 'models/objects/placeholder.glb';
+      model.model3d.placeholder = true;
+    });
+    expect(validateAssets(registry, content, modelFiles)).toEqual([]);
   });
 
   it("reports a scene file without the hit node of one of its room's parts", () => {

@@ -284,6 +284,6 @@ class Rig:
         """Shows `action` at `frame` (for previews)."""
         animation = self.object.animation_data
         animation.action = action
-        if action.slots:
+        if getattr(action, "slots", None):
             animation.action_slot = action.slots[0]
         bpy.context.scene.frame_set(int(frame), subframe=frame % 1)
