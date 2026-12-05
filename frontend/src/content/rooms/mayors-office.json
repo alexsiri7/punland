@@ -46,11 +46,10 @@
           "verb": "go",
           "effects": [
             {
-              "goTo": "high-street",
-              "at": {
-                "x": 2.16,
-                "z": -1.05
-              }
+              "say": "Right. Where to? I'll check my map."
+            },
+            {
+              "goTo": "map"
             }
           ]
         }

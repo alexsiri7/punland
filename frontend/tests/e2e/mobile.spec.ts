@@ -175,7 +175,10 @@ test('Held sideways: text and controls a finger can use', async ({ page }) => {
     }
     return controls.map(({ name }) => name);
   };
-  expect(await sized()).toEqual(expect.arrayContaining([expect.stringMatching(/^Inventory/), expect.stringMatching(/^Goals/)]));
+  // The Map button beside the bag too (inventory spec, "The map within reach").
+  expect(await sized()).toEqual(
+    expect.arrayContaining([expect.stringMatching(/^Inventory/), expect.stringMatching(/^Goals/), 'Map']),
+  );
   await tapItem(page, content.brokenGuitar);
   await expect(inventory(page)).toBeHidden();
   expect(await sized()).toEqual(expect.arrayContaining([expect.stringMatching(/^Put away/)]));
@@ -185,6 +188,8 @@ test('Held sideways: text and controls a finger can use', async ({ page }) => {
     expect.arrayContaining([expect.stringMatching(content.brokenGuitar), 'Use Map on…', 'Close inventory']),
   );
   await page.screenshot({ path: test.info().outputPath('sideways-inventory.png') });
+  await page.getByRole('button', { name: 'Close inventory' }).tap();
+  await page.screenshot({ path: test.info().outputPath('sideways-map-button.png') });
   await expect(worlds(page)).toBeVisible();
 });
 
@@ -263,6 +268,13 @@ test('Opening the map with a tap', async ({ page }) => {
   await tapItem(page, content.mapItem);
   await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 15_000 });
   await expect(page.locator('.inventory-held')).toBeHidden();
+  // The Map button beside the bag opens it too (inventory spec, "The map within reach"): back to
+  // the coach station, then a tap on it.
+  await tapHotspot(page, content.places.coachStation);
+  await expect(game(page)).toHaveAttribute('data-scene', content.coachStation, { timeout: 15_000 });
+  await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 15_000 });
+  await page.getByRole('button', { name: 'Map', exact: true }).tap();
+  await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 15_000 });
   await page.screenshot({ path: test.info().outputPath('map-opened-by-tap.png') });
   await tapHotspot(page, content.places.pub);
   await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 15_000 });
