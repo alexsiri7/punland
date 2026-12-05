@@ -73,6 +73,15 @@
       }
     },
     {
+      "id": "character/husk",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/husk.glb",
+        "placeholder": false,
+        "height": 1.58
+      }
+    },
+    {
       "id": "character/mayor",
       "kind": "character",
       "model3d": {
