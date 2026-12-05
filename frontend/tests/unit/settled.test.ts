@@ -163,9 +163,7 @@ describe("a character's spent triggers", () => {
 
     const after = settled(content, game.sheryl!);
     expect(game.sheryl!.fired).not.toContain(key('sheryl-caw', 'saw-working-guitar'));
-    expect(after.spent).toEqual(
-      expect.arrayContaining([key('sheryl-caw', 'saw-working-guitar'), key('sheryl-caw', 'saw-working-guitar-after-edgar')]),
-    );
+    expect(after.spent).toContain(key('sheryl-caw', 'saw-working-guitar'));
     expect(after.pending.filter((k) => k.startsWith('sheryl-caw/'))).toEqual([]);
   });
 

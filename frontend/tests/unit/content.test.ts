@@ -395,8 +395,8 @@ describe('content validation', () => {
     {
       problem: 'a talk with an unknown character',
       file: PUB,
-      edit: (room) => (hotspot(room, 'bartender').interactions[3].effects[0].talk = 'bouncer'),
-      field: 'hotspots[1].interactions[3].effects[0].talk',
+      edit: (room) => (hotspot(room, 'bartender').interactions[1].effects[0].talk = 'bouncer'),
+      field: 'hotspots[1].interactions[1].effects[0].talk',
       message: /"bouncer" is not a known character/,
     },
     {
