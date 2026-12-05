@@ -292,3 +292,28 @@ describe('conversation files', () => {
     ]);
   });
 });
+
+describe('an item shown to a character whose talk is a conversation', () => {
+  it('plays the conversation, and its improvisation opens with the item shown', () => {
+    // Dialogue spec, "Showing a character an item": talking that opens a conversation's
+    // improvisation (a `converse`) opens it for an item nothing takes, as a `talk` does.
+    const copy = structuredClone(files);
+    copy['content/conversations/hello.json'] = {
+      id: 'hello',
+      character: 'bartender',
+      entry: 'hi',
+      nodes: [
+        { id: 'hi', type: 'line', speaker: 'bartender', text: 'Evening, kid.', next: 'talk' },
+        { id: 'talk', type: 'improv' },
+      ],
+    };
+    const hotspot = copy['content/rooms/pub.json'].hotspots.find((h: { id: string }) => h.id === 'bartender');
+    hotspot.interactions = [{ verb: 'talk', effects: [{ converse: 'hello' }] }];
+    const c = loadContent(copy);
+    const state = { ...newGame(c), room: 'pub', at: { x: 700, y: 550 }, inventory: { carried: ['flyer'], pickedUp: [] } };
+    const { events } = play(c, state, [{ type: 'select', item: 'flyer' }, { type: 'activate', hotspot: 'bartender' }]);
+    expect(events).toContainEqual({ type: 'used', item: 'flyer', hotspot: 'bartender' });
+    expect(events).toContainEqual(expect.objectContaining({ type: 'said', line: 'Evening, kid.' }));
+    expect(events).toContainEqual({ type: 'conversationStarted', character: 'bartender', item: 'flyer' });
+  });
+});

@@ -23,6 +23,9 @@ DEV_ORIGINS = ("https://punland-dev.pages.dev",)
 # Per Google account (auth.py): AI dialogue turns a day, save writes (a burst, then a minute),
 # the largest save, and save slots.
 ACCOUNT_TURNS_PER_DAY = 100
+# Model calls a day per Google account: a turn may call the model more than once (a trigger's
+# follow-up, a retry after a quick failure), so turns alone don't bound what one account spends.
+ACCOUNT_MODEL_CALLS = 200
 ACCOUNT_SAVE_BURST = 10
 ACCOUNT_SAVES_PER_MINUTE = 20
 MAX_SAVE_KB = 64
@@ -93,6 +96,7 @@ class Settings:
     dev_origins: tuple[str, ...] = DEV_ORIGINS
     # Per Google account, on top of the per-address limits.
     account_turns_per_day: int = ACCOUNT_TURNS_PER_DAY
+    account_model_calls: int = ACCOUNT_MODEL_CALLS
     account_save_burst: int = ACCOUNT_SAVE_BURST
     account_saves_per_minute: int = ACCOUNT_SAVES_PER_MINUTE
     max_save_bytes: int = MAX_SAVE_KB * 1024
@@ -127,6 +131,7 @@ class Settings:
             session_hours=_int("PUNLAND_SESSION_HOURS", SESSION_HOURS),
             dev_origins=_split(os.environ.get("PUNLAND_DEV_ORIGINS", "")) or DEV_ORIGINS,
             account_turns_per_day=_int("PUNLAND_ACCOUNT_TURNS_PER_DAY", ACCOUNT_TURNS_PER_DAY),
+            account_model_calls=_int("PUNLAND_ACCOUNT_MODEL_CALLS", ACCOUNT_MODEL_CALLS),
             account_save_burst=_int("PUNLAND_ACCOUNT_SAVE_BURST", ACCOUNT_SAVE_BURST),
             account_saves_per_minute=_int(
                 "PUNLAND_ACCOUNT_SAVES_PER_MINUTE", ACCOUNT_SAVES_PER_MINUTE
