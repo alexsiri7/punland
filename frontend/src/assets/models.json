@@ -118,6 +118,15 @@
       }
     },
     {
+      "id": "character/kurt-cobbain",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/kurt-cobbain.glb",
+        "placeholder": false,
+        "height": 1.56
+      }
+    },
+    {
       "id": "character/mariah-carrot",
       "kind": "character",
       "model3d": {
