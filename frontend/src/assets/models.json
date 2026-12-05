@@ -19,6 +19,24 @@
       }
     },
     {
+      "id": "character/bob-marrow",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bob-marrow.glb",
+        "placeholder": false,
+        "height": 1.52
+      }
+    },
+    {
+      "id": "character/bug-walker",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bug-walker.glb",
+        "placeholder": false,
+        "height": 1.68
+      }
+    },
+    {
       "id": "character/cop",
       "kind": "character",
       "model3d": {
@@ -73,6 +91,15 @@
       }
     },
     {
+      "id": "character/husk",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/husk.glb",
+        "placeholder": false,
+        "height": 1.58
+      }
+    },
+    {
       "id": "character/mayor",
       "kind": "character",
       "model3d": {
@@ -88,6 +115,15 @@
         "file": "models/characters/melonia.glb",
         "placeholder": false,
         "height": 1.48
+      }
+    },
+    {
+      "id": "character/pike-turner",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/pike-turner.glb",
+        "placeholder": false,
+        "height": 1.64
       }
     },
     {
@@ -151,6 +187,15 @@
         "file": "models/characters/song-master.glb",
         "placeholder": false,
         "height": 1.2
+      }
+    },
+    {
+      "id": "character/starchy",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/starchy.glb",
+        "placeholder": false,
+        "height": 1.24
       }
     },
     {
