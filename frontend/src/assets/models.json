@@ -82,6 +82,15 @@
       }
     },
     {
+      "id": "character/mariah-carrot",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/mariah-carrot.glb",
+        "placeholder": false,
+        "height": 1.7
+      }
+    },
+    {
       "id": "character/mayor",
       "kind": "character",
       "model3d": {
