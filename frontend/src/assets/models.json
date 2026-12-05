@@ -250,6 +250,15 @@
         "file": "models/scenes/kitchen.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "character/tuna-turner",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/tuna-turner.glb",
+        "placeholder": false,
+        "height": 1.56
+      }
     }
   ]
 }
