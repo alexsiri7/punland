@@ -549,6 +549,7 @@ body {
 }
 
 .inventory-bag,
+.inventory-map,
 .inventory-items button,
 .inventory-put-away,
 .inventory-close {
@@ -571,6 +572,7 @@ body {
 }
 
 .inventory-bag svg,
+.inventory-map svg,
 .inventory-put-away svg,
 .inventory-close svg {
   display: block;
@@ -599,13 +601,24 @@ body {
   text-align: center;
 }
 
+/* The map within reach: a button left of the bag while the cat carries it (inventory spec). */
+.inventory-map {
+  position: absolute;
+  top: calc((var(--scene-height) + 56px) * var(--s));
+  right: calc(112px * var(--s));
+  width: calc(64px * var(--s));
+  height: calc(64px * var(--s));
+  border-radius: calc(10px * var(--s));
+}
+
 /* Over the backdrop while the panel is open, so the bag closes it again. */
 .inventory-open .inventory-bag {
   z-index: 2;
 }
 
 /* Something new went into the bag: it glows gold for a moment (colour only, so it never moves). */
-.inventory-bag.inventory-new {
+.inventory-bag.inventory-new,
+.inventory-map.inventory-new {
   animation: inventory-new 1200ms ease-out;
 }
 
@@ -623,6 +636,8 @@ body {
 
 .inventory-bag:hover,
 .inventory-bag:focus-visible,
+.inventory-map:hover,
+.inventory-map:focus-visible,
 .inventory-bag[aria-expanded='true'],
 .inventory-items button:hover,
 .inventory-items button:focus-visible,
@@ -637,6 +652,7 @@ body {
 }
 
 .inventory-bag:focus-visible,
+.inventory-map:focus-visible,
 .inventory-items button:focus-visible,
 .inventory-put-away:focus-visible,
 .inventory-close:focus-visible {
@@ -1385,6 +1401,11 @@ body {
   letter-spacing: 1px;
 }
 
+/* The Map button takes the held item's place by the bag: the chip moves left of it. */
+.inventory-has-map .inventory-held {
+  right: calc(192px * var(--s));
+}
+
 /* On a phone the bag is in the strip, left of the full-screen button, the item held left of it. */
 .ui.phone .inventory-bag {
   top: calc(var(--canvas-height) - var(--phone-bar) + 4px);
@@ -1413,6 +1434,19 @@ body {
   padding: 0 0 0 6px;
   border-radius: 8px;
   font-size: 12px;
+}
+
+/* On a phone the Map button is left of the bag in the strip, and the item held left of the Map. */
+.ui.phone .inventory-map {
+  top: calc(var(--canvas-height) - var(--phone-bar) + 4px);
+  right: 112px;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+}
+
+.ui.phone .inventory-has-map .inventory-held {
+  right: 164px;
 }
 
 /* The action line already says what the held item would be used on: the chip is its picture and cross. */

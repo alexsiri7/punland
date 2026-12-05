@@ -35,11 +35,17 @@ Model files SHALL follow the asset contract in docs/ARCHITECTURE.md: format, uni
 - THEN the unit tests fail, naming the file and the rule it breaks
 
 ### Requirement: Placeholder models
-Every registry entry SHALL have a placeholder model that follows the asset contract and uses the Tune Story palette, until the designer's model replaces it. Replacing a model MUST NOT require a code or content change.
+Every registry entry SHALL have a placeholder model that follows the asset contract and uses the Tune Story palette, until the designer's model replaces it. An entry still marked placeholder MAY use its kind's shared stand-in (an object's is a crate) instead of a file of its own. Replacing a model MUST NOT require a code or content change.
 
 #### Scenario: Replacing a placeholder
 - WHEN a placeholder model file is replaced by a model that follows the contract
 - THEN the game shows the new model, and its hotspots and exits still work
+
+#### Scenario: A model asked for before it is made
+- GIVEN a new object model marked placeholder, on the shared stand-in, with an art prompt for the real one
+- WHEN a room places an object with that model
+- THEN the game plays, showing the crate there, with its hotspot working
+- AND WHEN the model's own file is made, the entry points at it and is no longer a placeholder
 
 ### Requirement: Picking in 3D
 Clicks and hovers SHALL hit what is drawn: the pointer over an entity's model or hit area hovers its hotspot, a click on it activates the hotspot, and a click on the floor walks the player there.

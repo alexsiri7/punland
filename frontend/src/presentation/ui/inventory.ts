@@ -9,12 +9,16 @@ export interface InventoryBar {
   flash(item?: string): void;
   /** The bag button, for a call-out. */
   readonly bag: HTMLElement;
+  /** The Map button, beside the bag while the cat carries the map (null in a game with no map). */
+  readonly map: HTMLElement | null;
 }
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** A satchel with a flap and a strap, and a cross, on a 24 unit grid. */
 const BAG = 'M5 9h14l-1 11H6L5 9zM9 9V7a3 3 0 0 1 6 0v2M5 9l2 4h10l2-4';
 const CROSS = 'M7 7l10 10M17 7L7 17';
+/** A map folded in three, on a 24 unit grid. */
+const MAP = 'M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5V6.5zM9 4v13.5M15 6.5V20';
 
 /**
  * The inventory (inventory spec, "The bag"), as buttons over the canvas so a player with a
@@ -28,6 +32,10 @@ const CROSS = 'M7 7l10 10M17 7L7 17';
  * the cop) instead (inventory spec, "Items with a use of their own"). The item held (selected)
  * shows as a chip by the bag, with a button that puts it away, while it waits to be used on a
  * hotspot or a character. The item under the pointer or focus goes to `on.hover`, null once none is.
+ *
+ * The map is in easy reach too (inventory spec, "The map within reach"): while the cat carries it,
+ * a Map button beside the bag, and the M key, use it on its own, as picking it in the panel does.
+ * The map is the item whose use of its own goes to a room (the Map), the way between places.
  */
 export function createInventoryBar(
   doc: Document,
@@ -103,7 +111,36 @@ export function createInventoryBar(
   empty.textContent = 'Nothing in the bag.';
   panel.append(head, list, empty);
 
-  element.append(held, bag, backdrop, panel);
+  const mapItem =
+    Object.entries(session.content.items).find(([, def]) =>
+      (def.onUse ?? []).some((reaction) => reaction.effects.some((effect) => 'goTo' in effect)),
+    )?.[0] ?? null;
+  let map: HTMLButtonElement | null = null;
+  if (mapItem !== null) {
+    map = doc.createElement('button');
+    map.type = 'button';
+    map.className = 'inventory-map';
+    map.setAttribute('aria-label', itemName(mapItem));
+    map.title = `${itemName(mapItem)} (M)`;
+    map.setAttribute('aria-keyshortcuts', 'M');
+    map.append(icon(doc, MAP));
+    map.addEventListener('click', () => {
+      close();
+      session.dispatch({ type: 'useItem', item: mapItem });
+    });
+  }
+
+  element.append(held, ...(map ? [map] : []), bag, backdrop, panel);
+
+  // M opens the map, unless a key is for typing, or the bar takes no input (a cutscene, the map shut).
+  doc.addEventListener('keydown', (event) => {
+    if (!map || map.hidden || event.key.toLowerCase() !== 'm' || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (element.closest('[inert]') || map.closest('[inert]')) return;
+    event.preventDefault();
+    map.click();
+  });
 
   const isOpen = () => !panel.hidden;
   const show = (open: boolean) => {
@@ -205,6 +242,10 @@ export function createInventoryBar(
     bag.setAttribute('aria-label', `Inventory, ${items}`);
     bag.title = 'Inventory';
     held.hidden = selected === null;
+    if (map) {
+      map.hidden = mapItem === null || !carried.includes(mapItem);
+      element.classList.toggle('inventory-has-map', !map.hidden);
+    }
     if (selected !== null) {
       heldIcon.src = `items/${selected}.svg`;
       heldName.textContent = `Use ${itemName(selected)} on…`;
@@ -213,9 +254,12 @@ export function createInventoryBar(
   };
   /** The bag glows: something new went into it, or something it holds changed. */
   function flash(item?: string) {
-    bag.classList.remove('inventory-new');
-    void bag.offsetWidth;
-    bag.classList.add('inventory-new');
+    const glowing = item !== undefined && item === mapItem && map ? [bag, map] : [bag];
+    for (const button of glowing) {
+      button.classList.remove('inventory-new');
+      void button.offsetWidth;
+      button.classList.add('inventory-new');
+    }
     if (item !== undefined && !isOpen()) {
       fresh.add(item);
       render();
@@ -234,7 +278,7 @@ export function createInventoryBar(
       render();
     }
   });
-  return { element, close, flash, bag };
+  return { element, close, flash, bag, map };
 }
 
 function icon(doc: Document, d: string): SVGSVGElement {

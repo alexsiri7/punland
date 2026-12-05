@@ -222,10 +222,11 @@ describe('the DOM UI', () => {
     expect(notes()).toEqual(['Got: Flyer', 'New on the map: Echo']);
     expect(container.querySelector('[aria-label="Just now"] input')).toHaveProperty('checked', true);
     expect(bag.classList.contains('inventory-new')).toBe(true);
+    expect(container.querySelector('.inventory-map')!.classList.contains('inventory-new')).toBe(true);
     bag.click();
-    expect(container.querySelector('[aria-label="Flyer"]')!.classList.contains('inventory-fresh')).toBe(true);
+    expect(container.querySelector('.inventory-items [aria-label="Flyer"]')!.classList.contains('inventory-fresh')).toBe(true);
     bag.click();
-    expect(container.querySelector('[aria-label="Flyer"]')!.classList.contains('inventory-fresh')).toBe(false);
+    expect(container.querySelector('.inventory-items [aria-label="Flyer"]')!.classList.contains('inventory-fresh')).toBe(false);
     vi.advanceTimersByTime(REACHED_MS);
     expect(notes()).toEqual([]);
   });
