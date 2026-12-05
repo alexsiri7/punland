@@ -250,6 +250,15 @@
         "file": "models/scenes/kitchen.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "character/pike-turner",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/pike-turner.glb",
+        "placeholder": false,
+        "height": 1.64
+      }
     }
   ]
 }
