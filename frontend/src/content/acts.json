@@ -70,7 +70,12 @@
               "goals": [
                 {
                   "id": "meet-crows",
-                  "name": "Talk to the Three Crows"
+                  "name": "Talk to the Three Crows",
+                  "opens": [
+                    "convince-sheryl",
+                    "convince-edgar",
+                    "convince-russell"
+                  ]
                 },
                 {
                   "id": "convince-sheryl",
@@ -124,6 +129,24 @@
                       "id": "lives-here",
                       "name": "Prove to Russell Caw I live here",
                       "hidden": true
+                    }
+                  ]
+                }
+              ],
+              "onReach": [
+                {
+                  "effects": [
+                    {
+                      "addGoal": "first-show"
+                    },
+                    {
+                      "say": "All three crows agree. My first show, at The Three Crows!"
+                    },
+                    {
+                      "say": "Down to the basement, then. The Holding Pen."
+                    },
+                    {
+                      "goTo": "holding-pen"
                     }
                   ]
                 }

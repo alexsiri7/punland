@@ -60,7 +60,7 @@ frontend/
   index.html            title screen markup (Tune Story, New game, Continue); loads src/app/main.ts
   src/domain/           pure model: floor geometry (FloorPoint in a room's FloorUnits, metres or scene pixels, #233; walking round a floor's dents), content types (content.ts),
                         GameState and newGame (state.ts), Command and GameEvent (commands.ts), SaveGame with toSave/fromSave
-                        (save.ts), inventory/journey save state, DialogueTurn (dialogue.ts), a song from the dream (song.ts: what the
+                        (save.ts), inventory/journey save state, DialogueTurn and the facts a turn sends (dialogue.ts), settled.ts (which characters' triggers are spent or still pending, so a character never asks again for what is done), a song from the dream (song.ts: what the
                         player came across, a `compose`'s candidates and their hotspots, the fallback song), patrol.ts (a character's rounds of a room: its legs round the floor's dents, and
                         where it is on them); index.ts exports it all
   src/rules/            pure rules: apply(content, state, command) -> {state, events}, running interactions; isPresent;
@@ -98,7 +98,7 @@ frontend/
                         session.ts (the Session interface the UI sees)
   src/presentation/ui/  the DOM UI over the canvas: index.ts mountUi(container, session, renderer, on, dialogue), overlay.ts
                         (lines it up with the renderer's canvas), uiBar.ts (label, action line, hint), speech.ts, hotspots.ts,
-                        inventory.ts, worlds.ts, dialogue.ts (the conversation panel), song.ts (the dream's song: the picks, then
+                        inventory.ts (the bag and its panel), callout.ts (an `announce`), remember.ts, worlds.ts, dialogue.ts (the conversation panel), song.ts (the dream's song: the picks, then
                         the AI asked for the song), progress.ts (career stats, the act's goals),
                         turn.ts (the turn-your-phone-sideways prompt over the game on a phone held upright), picture.ts
                         (the picture view: a zoom on a node with pictures opens them full screen, one per line, panning

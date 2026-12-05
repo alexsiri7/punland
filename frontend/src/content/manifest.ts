@@ -17,9 +17,10 @@ export interface Manifest {
  * `zoom`, 5 `chat`, 6 rooms in metres with a camera that follows the player (#233), 7 `hold`
  * and `putAway`, 8 characters' objectives, briefs and triggers, 9 `compose` and `sing`, a song
  * from the dream, 10 `dollyZoom` and `expression`, 11 characters' rounds (`patrol`), 12 a
- * character's `pose` (sitting), and 13 a goal's `onReach`, what reaching it does.
+ * character's `pose` (sitting), 13 a goal's `onReach`, what reaching it does, and 14 `announce`,
+ * a call-out on a button.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 13 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 14 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

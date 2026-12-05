@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { validateContent } from '../../src/content';
+import { loadContent, validateContent } from '../../src/content';
 import {
   type Content,
   fallbackSong,
@@ -9,7 +9,10 @@ import {
   isSaveGame,
   memoryHotspot,
   newGame,
+  SONG_NOTE_MAX_CHARS,
+  SONG_NOTES,
   type SongPick,
+  songPicks,
   speechMs,
   toSave,
   verses,
@@ -159,6 +162,36 @@ describe('the dream', () => {
     });
     // Waiting for the song, nothing else is taken, not even a pick.
     expect(apply(content, asked, activate('memory:busker')).state).toBe(asked);
+  });
+
+  it("cuts each note to what the backend takes, so a long trigger's condition never costs the AI's song", () => {
+    // POST /song/compose refuses (422) a note over 160 characters or more than 6 notes, and the
+    // game then sings its own song: in a real playthrough most picks had one.
+    const condition = `the cat has done ${'a great many things, '.repeat(12)}and you saw it`;
+    const content = edited({
+      characters: (file) => {
+        const bartender = file.characters.find((c: { id: string }) => c.id === 'bartender');
+        bartender.triggers = Array.from({ length: 8 }, (_, i) => ({ id: `t${i}`, condition, line: 'Right.', onFire: [] }));
+      },
+    });
+    const [pick] = songPicks(
+      content,
+      { met: { bartender: { how: 'talked', room: 'pub' } }, fired: Array.from({ length: 8 }, (_, i) => `bartender/t${i}`), inventory: { carried: [], pickedUp: [] } },
+      ['bartender'],
+    );
+    expect(pick!.notes).toHaveLength(SONG_NOTES);
+    for (const note of pick!.notes) expect(note.length).toBeLessThanOrEqual(SONG_NOTE_MAX_CHARS);
+    expect(pick!.notes[1]).toMatch(/^it happened: the cat has done a great many things, .*[a-z]…$/);
+  });
+
+  it("fits every note of the game's own characters, every trigger fired", () => {
+    const content = loadContent();
+    for (const [id, character] of Object.entries(content.characters)) {
+      const fired = (character.triggers ?? []).map((t) => `${id}/${t.id}`);
+      const [pick] = songPicks(content, { met: { [id]: { how: 'talked', room: 'pub' } }, fired, inventory: { carried: [], pickedUp: [] } }, [id]);
+      expect(pick!.notes.length).toBeLessThanOrEqual(SONG_NOTES);
+      for (const note of pick!.notes) expect(note.length, `${id}: ${note}`).toBeLessThanOrEqual(SONG_NOTE_MAX_CHARS);
+    }
   });
 
   it('sings the composed song, keeps it, and goes on with the cutscene', () => {

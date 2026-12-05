@@ -135,6 +135,10 @@ test('The dream opens', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-say', /mirror/, { timeout: 20_000 });
   await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 60_000 });
   await expect(dream).toBeEnabled();
+  // Called out on its button (progress spec, "Calling out something new").
+  await expect(page.locator('.callout')).toHaveText('Now you can dream!');
+  await expect(dream).toHaveClass(/callout-flash/);
+  await page.screenshot({ path: test.info().outputPath('dream-callout.png') });
   await dream.click();
   await expect(game(page)).toHaveAttribute('data-world', 'dream');
 });

@@ -264,6 +264,10 @@ export type Condition =
   | { world: WorldId }
   | { not: Condition };
 
+/** The buttons an `announce` can call out besides the worlds' (a world's id calls out its button). */
+export const ANNOUNCE_BUTTONS = ['bag', 'goals'] as const;
+export type AnnounceTarget = (typeof ANNOUNCE_BUTTONS)[number] | WorldId;
+
 /** One thing an interaction does. */
 export type Effect =
   /** The player says the line, or the character `by`. */
@@ -332,6 +336,12 @@ export type Effect =
   | { dollyZoom: HotspotId | 'player'; ms?: number }
   /** The camera goes back to the room's own view (after a `zoom` or a `dollyZoom`). */
   | { zoomOut: true }
+  /**
+   * A short call-out on a button, which flashes: something new the player can do now, such as
+   * "Now you can dream!" on the Dream world's button. `at` is the button: "bag" (the inventory),
+   * "goals" (the goals panel's header) or a world's id (its button in the world switcher).
+   */
+  | { announce: string; at: AnnounceTarget }
   /**
    * The player's face, or that of the character `by` (placed by a hotspot of the current room),
    * shows an expression (EXPRESSIONS) until another `expression` for them or the room changes:

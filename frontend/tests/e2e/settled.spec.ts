@@ -1,0 +1,76 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { clickHotspot, content, continueGame, conversation, game, seedSave, stubDialogue, useItemOn } from './play';
+
+// Acceptance tests for openspec/specs/dialogue/spec.md, "What is settled stays settled": once the
+// cat has what he came to a character for, every turn tells the backend that the trigger is spent,
+// whether it fired in a conversation or the goal was reached without the AI, and in later acts.
+
+test.use({ actionTimeout: 5_000 });
+
+type Sent = { reply: string | null; character: string; state?: { spent?: string[]; pending?: string[] } };
+const OPTIONS = ['Okay.', 'Hm.', 'Bye.'].map((text) => ({ text, reaches_goal: false }));
+
+/** A stand-in model that records each turn and answers with a plain line. */
+async function recording(page: Page): Promise<Sent[]> {
+  const sent: Sent[] = [];
+  await stubDialogue(page, (body) => {
+    sent.push(body as Sent);
+    return { line: body.reply === null ? '' : 'Darling!', options: OPTIONS, goal_reached: false, ended: false };
+  });
+  return sent;
+}
+
+const YES = 'sheryl-caw/saw-working-guitar';
+
+test("Sheryl's yes without the AI is spent in her next conversation", async ({ page }) => {
+  // Requirement: What is settled stays settled. The mended guitar used on Sheryl Caw (no AI)
+  // reaches her goal without her trigger firing; talking to her afterwards, the game sends it as spent.
+  test.setTimeout(90_000);
+  const sent = await recording(page);
+  await seedSave(page, {
+    room: 'pub',
+    act: '1',
+    stats: content.newStats,
+    goals: ['arrival', 'go-crows', 'meet-crows', 'shop-mend', 'new-string', 'fix-guitar'],
+    addedGoals: ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'convince-edgar', 'convince-russell', 'fix-guitar', 'working-guitar'],
+    flags: { 'crows-explained': true, 'talked-sheryl-caw': true },
+    fired: ['sheryl-caw/saw-broken-guitar'],
+    inventory: { items: ['guitar', 'map'], pickedUp: ['map'] },
+  });
+  await continueGame(page);
+  await clickHotspot(page, content.sherylCaw);
+  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
+  await expect.poll(() => sent.at(-1)?.state?.pending).toContain(YES);
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+
+  await useItemOn(page, content.guitar, content.sherylCaw);
+  await expect(game(page)).toHaveAttribute('data-say', /guitar that works/i, { timeout: 15_000 });
+  await clickHotspot(page, content.sherylCaw);
+  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
+  await expect.poll(() => sent.at(-1)?.state?.spent).toContain(YES);
+  expect(sent.at(-1)?.state?.pending ?? []).not.toContain(YES);
+});
+
+test("In Act 2, Sheryl's yes is still spent", async ({ page }) => {
+  // Requirement: What is settled stays settled. A new act starts with no goals reached, but what
+  // the crows agreed to in Act 1 stays spent.
+  test.setTimeout(90_000);
+  const sent = await recording(page);
+  await seedSave(page, {
+    room: 'pub',
+    act: '2',
+    stats: content.newStats,
+    goals: [],
+    flags: { 'crows-explained': true, 'talked-sheryl-caw': true, 'first-show-played': true },
+    fired: ['sheryl-caw/saw-broken-guitar'],
+    inventory: { items: ['guitar', 'map', 'own-song'], pickedUp: ['map'] },
+  });
+  await continueGame(page);
+  await clickHotspot(page, content.sherylCaw);
+  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
+  await expect.poll(() => sent.at(-1)?.state?.spent).toEqual(
+    expect.arrayContaining([YES, 'second-crow/heard-own-song', 'third-crow/saw-mayors-hair']),
+  );
+  expect((sent.at(-1)?.state?.pending ?? []).filter((k) => k.startsWith('sheryl-caw/'))).toEqual([]);
+});

@@ -301,6 +301,20 @@ describe('content validation', () => {
       message: /must be more than 0/,
     },
     {
+      problem: 'a call-out on a button there is not',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ announce: 'Now you can fly!', at: 'sky' }),
+      field: 'hotspots[0].interactions[0].effects[0].at',
+      message: /must be "bag", "goals" or a world's id/,
+    },
+    {
+      problem: 'a call-out that says nothing',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ announce: ' ', at: 'bag' }),
+      field: 'hotspots[0].interactions[0].effects[0].announce',
+      message: /is empty/,
+    },
+    {
       problem: 'an expression the faces do not have',
       file: PUB,
       edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ expression: 'smug' }),
@@ -381,8 +395,8 @@ describe('content validation', () => {
     {
       problem: 'a talk with an unknown character',
       file: PUB,
-      edit: (room) => (hotspot(room, 'bartender').interactions[3].effects[0].talk = 'bouncer'),
-      field: 'hotspots[1].interactions[3].effects[0].talk',
+      edit: (room) => (hotspot(room, 'bartender').interactions[1].effects[0].talk = 'bouncer'),
+      field: 'hotspots[1].interactions[1].effects[0].talk',
       message: /"bouncer" is not a known character/,
     },
     {

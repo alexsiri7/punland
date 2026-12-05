@@ -21,7 +21,7 @@ import { toonMaterial } from './look';
  * carries the file's clips as its `animations`.
  */
 export class Models {
-  private readonly loader = new GLTFLoader();
+  private readonly loader = new GzipGLTFLoader();
   private readonly loaded = new Map<ModelId, Promise<Object3D>>();
 
   constructor(private readonly registry: Registry) {}
@@ -46,6 +46,38 @@ export class Models {
       return null;
     }
   }
+}
+
+/**
+ * GLTFLoader for the site's gzipped model files: the build gzips them (vite.config.ts,
+ * gzipModels), since Cloudflare doesn't compress model/gltf-binary. A file that starts with
+ * gzip's magic bytes is unzipped before it is parsed; a plain one, as public/ and the dev server
+ * have it, is parsed as it is.
+ */
+class GzipGLTFLoader extends GLTFLoader {
+  override parse(
+    data: ArrayBuffer | string,
+    path: string,
+    onLoad: (gltf: GLTF) => void,
+    onError?: (error: ErrorEvent) => void,
+  ): void {
+    const bytes = typeof data === 'string' ? null : new Uint8Array(data);
+    if (!bytes || bytes[0] !== 0x1f || bytes[1] !== 0x8b) return super.parse(data, path, onLoad, onError);
+    gunzip(bytes).then(
+      (glb) => super.parse(glb.slice().buffer, path, onLoad, onError),
+      (error: unknown) => onError?.(error as ErrorEvent),
+    );
+  }
+}
+
+/** Unzips with the browser's own DecompressionStream, or Three's fflate where there is none (iOS before 16.4). */
+async function gunzip(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
+  if (typeof DecompressionStream === 'undefined') {
+    const { gunzipSync } = await import('three/examples/jsm/libs/fflate.module.js');
+    return gunzipSync(bytes);
+  }
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
 /** The scene, toon-shaded, carrying the file's clips, which its copies share. */
