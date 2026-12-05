@@ -150,12 +150,16 @@ def test_character_content_loads() -> None:
     assert any("Three Crows" in line for line, _ in cop_lines)
     assert ("Grab a map from the stand, or you'll get lost.", "map") in cop_lines
     assert characters["bouncer"].goal == GOAL
-    # The bartender tells what she knows through triggers as the cat chats, with no goal.
+    # The bartender tells what she knows as the cat chats, with no goal: the music shop and the
+    # Mayor are her knowledge (docs/CONVERSATIONS.md), the rest her triggers.
     assert characters["bartender"].goal is None
+    # Her own knowledge, and the common knowledge she can give too.
+    assert [(k.id, k.own) for k in characters["bartender"].knowledge] == [
+        ("shop-strings", True),
+        ("meet-mayor", True),
+        ("crows-pub", False),
+    ]
     assert [t.id for t in characters["bartender"].triggers] == [
-        "shop-tip",
-        "mayor-tip",
-        "mayor-tip-ticket",
         "saw-mayors-hair",
         "full-set",
         "festival-word",

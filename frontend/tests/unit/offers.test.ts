@@ -32,13 +32,15 @@ function talking(character: string, room: string, carried: string[], change: Par
 }
 
 describe('what a character still holds for the player without the AI', () => {
-  it('offers milk at the bar, and the broken guitar once the bartender has a tip for it', () => {
+  it('offers milk at the bar, and the broken guitar and the question it answers once the bartender has a tip for it', () => {
     const before = talking('bartender', 'pub', ['broken-guitar']);
     expect(offers(content, before, 'bartender')).toEqual([{ kind: 'ask', trigger: 'serve-milk', item: 'glass-of-milk', name: 'Glass of milk' }]);
     const met = { ...before, flags: { 'talked-sheryl-caw': true } };
     expect(offers(content, met, 'bartender')).toEqual([
       { kind: 'show', item: 'broken-guitar', name: 'Broken guitar' },
       { kind: 'ask', trigger: 'serve-milk', item: 'glass-of-milk', name: 'Glass of milk' },
+      // The player's open question, which she can answer (docs/CONVERSATIONS.md, "Asking around").
+      { kind: 'say', trigger: 'answer-shop-strings', text: 'Ask: Where do I get a string for my guitar?' },
     ]);
   });
 
@@ -53,10 +55,14 @@ describe('what a character still holds for the player without the AI', () => {
 
   it("offers the map to the beetroot cop, who marks it, and nothing he doesn't react to", () => {
     const state = talking('cop', 'coach-station', ['map', 'broken-guitar']);
-    expect(offers(content, state, 'cop')).toEqual([{ kind: 'show', item: 'map', name: 'Map' }]);
+    expect(offers(content, state, 'cop')).toEqual([
+      { kind: 'show', item: 'map', name: 'Map' },
+      // The player's open question, which the cop answers by marking the map (docs/CONVERSATIONS.md).
+      { kind: 'say', trigger: 'answer-crows-pub', text: 'Ask: Where do the musicians go in Punland?' },
+    ]);
     const after = settle(apply(content, state, { type: 'offer', character: 'cop', item: 'map' }).state);
     expect(after.flags['crows-marked']).toBe(true);
-    expect(after.fired).toContain('cop/marked-map');
+    expect(after.fired).toContain('cop/answer-crows-pub');
     expect(offers(content, { ...after, talking: 'cop' }, 'cop')).toEqual([]);
   });
 
@@ -64,7 +70,7 @@ describe('what a character still holds for the player without the AI', () => {
     const state = talking('bartender', 'pub', ['broken-guitar']);
     expect(apply(content, state, { type: 'offer', character: 'bartender', item: 'broken-guitar' }).state).toBe(state);
     expect(apply(content, state, { type: 'offer', character: 'cop', trigger: 'serve-milk' }).state).toBe(state);
-    expect(apply(content, state, { type: 'offer', character: 'bartender', trigger: 'shop-tip' }).state).toBe(state);
+    expect(apply(content, state, { type: 'offer', character: 'bartender', trigger: 'answer-shop-strings' }).state).toBe(state);
   });
 });
 

@@ -25,81 +25,6 @@
       ]
     },
     {
-      "line": "You saw Sheryl Caw turn her beak up at the cat's guitar: snapped strings, hanging loose. You know the music shop on the High Street is where anyone in Punland gets strings, but you don't lead with it. Gossip about Sheryl first (she once sent a harpist home over one flat string). Only once he has chatted a bit, or brings up his guitar or strings, let it drop, almost in passing, that the music shop on the High Street sells strings.",
-      "when": [
-        {
-          "act": "1"
-        },
-        {
-          "flag": "talked-sheryl-caw"
-        },
-        {
-          "not": {
-            "flag": "shop-lead"
-          }
-        },
-        {
-          "has": "broken-guitar"
-        }
-      ]
-    },
-    {
-      "line": "You have already pointed the cat to the music shop on the High Street for a string.",
-      "when": [
-        {
-          "act": "1"
-        },
-        {
-          "flag": "shop-lead"
-        },
-        {
-          "has": "broken-guitar"
-        }
-      ]
-    },
-    {
-      "line": "Russell Caw won't vouch for tourists, and you know it. You also know the Mayor: mad about the arts, soft on musicians, and Russell would never argue with anyone the Mayor trusts. Her office is off the High Street. Don't announce this as advice. Grumble fondly about Russell first; when the cat brings up Russell, being new here, or proving he belongs, let it slip as gossip that the Mayor is mad about the arts, that if she took to him Russell would have to listen, and that her office is off the High Street.",
-      "when": [
-        {
-          "act": "1"
-        },
-        {
-          "flag": "talked-third-crow"
-        },
-        {
-          "not": {
-            "flag": "mayor-lead"
-          }
-        },
-        {
-          "not": {
-            "goal": "lives-here"
-          }
-        }
-      ]
-    },
-    {
-      "line": "You have already told the cat to go and meet the Mayor, whose office is off the High Street. You know nothing yet of how that went.",
-      "when": [
-        {
-          "act": "1"
-        },
-        {
-          "flag": "mayor-lead"
-        },
-        {
-          "not": {
-            "goal": "lives-here"
-          }
-        },
-        {
-          "not": {
-            "has": "guitar"
-          }
-        }
-      ]
-    },
-    {
       "line": "The cat's guitar is strung now, with a hair from the Mayor's own mane: the Mayor gives those only to Punlanders she trusts. You haven't seen it until he actually shows you the guitar (not just mentions it). Once he does, you notice the hair, offer him a job in your kitchen, and promise to have a word with Russell.",
       "when": [
         {
@@ -206,81 +131,6 @@
   "player_objective": "win over the Three Crows so he can play their stage downstairs in The Holding Pen, and find his feet in Punland",
   "triggers": [
     {
-      "id": "shop-tip",
-      "condition": "after chatting a while (not in your first reply), you have told the cat that the music shop on the High Street is where to get guitar strings",
-      "when": [
-        {
-          "act": "1"
-        },
-        {
-          "flag": "talked-sheryl-caw"
-        },
-        {
-          "not": {
-            "flag": "shop-lead"
-          }
-        },
-        {
-          "has": "broken-guitar"
-        }
-      ],
-      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do."
-    },
-    {
-      "id": "mayor-tip",
-      "condition": "the cat has brought up Russell Caw not vouching for him, being new in Punland, or how to prove he belongs (not just said hello or made small talk), so you tell him about the Mayor now",
-      "when": [
-        {
-          "act": "1"
-        },
-        {
-          "flag": "talked-third-crow"
-        },
-        {
-          "not": {
-            "flag": "mayor-lead"
-          }
-        },
-        {
-          "not": {
-            "goal": "lives-here"
-          }
-        },
-        {
-          "not": {
-            "has": "repair-ticket"
-          }
-        }
-      ],
-      "line": "Russell won't vouch for a tourist. Want to be a local? Meet the Mayor: she's mad about the arts. Her office is off the High Street."
-    },
-    {
-      "id": "mayor-tip-ticket",
-      "condition": "the cat has brought up Russell Caw not vouching for him, being new in Punland, or how to prove he belongs (not just said hello or made small talk), so you tell him about the Mayor now",
-      "when": [
-        {
-          "act": "1"
-        },
-        {
-          "flag": "talked-third-crow"
-        },
-        {
-          "not": {
-            "flag": "mayor-lead"
-          }
-        },
-        {
-          "not": {
-            "goal": "lives-here"
-          }
-        },
-        {
-          "has": "repair-ticket"
-        }
-      ],
-      "line": "Russell won't vouch for a tourist. Want to be a local? Meet the Mayor: she's mad about the arts. Her office is off the High Street."
-    },
-    {
       "id": "saw-mayors-hair",
       "condition": "the cat has actually shown you his guitar (not just talked about it), you have seen the Mayor's hair strung on it, and you have offered him a job in your kitchen and promised to have a word with Russell",
       "when": [
@@ -342,6 +192,60 @@
         }
       ],
       "line": "One milk, no ice. Purr-fectly chilled, and on the house, kid."
+    }
+  ],
+  "goals": [
+    {
+      "line": "Keep the bar running, the regulars happy and the kitchen staffed."
+    },
+    {
+      "line": "Hear how the new cat from Literal Village is getting on, and trade gossip for gossip."
+    }
+  ],
+  "knowledge": [
+    {
+      "id": "shop-strings",
+      "answers": [
+        "where-string"
+      ],
+      "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
+      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
+      "own": true
+    },
+    {
+      "id": "meet-mayor",
+      "answers": [
+        "prove-local"
+      ],
+      "fact": "Russell Caw won't vouch for tourists, but he would never argue with anyone the Mayor trusts. The Mayor is mad about the arts and soft on musicians, and her office is off the High Street.",
+      "line": "Russell won't vouch for a tourist. Want to be a local? Meet the Mayor: she's mad about the arts. Her office is off the High Street.",
+      "own": true
+    },
+    {
+      "id": "crows-pub",
+      "answers": [
+        "where-musicians"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. You never give the way in words: you take the cat's map and mark The Three Crows on it, with three little crows.",
+      "line": "Hand it here. You are here: the coach station. And... there: The Three Crows. I've drawn three crows on it. Accuracy is the law, son."
+    }
+  ],
+  "questions": [
+    {
+      "id": "where-string",
+      "text": "Where do I get a string for my guitar?"
+    },
+    {
+      "id": "prove-local",
+      "text": "How do I prove I live in Punland?"
+    },
+    {
+      "id": "where-musicians",
+      "text": "Where do the musicians go in Punland?"
+    },
+    {
+      "id": "new-string",
+      "text": "Where do I find a string, with none left in Punland?"
     }
   ]
 }

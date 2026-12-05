@@ -222,14 +222,14 @@ async function atTheBar(page: Page, flags: Record<string, boolean> = {}): Promis
 test('The bartender lets it slip as the cat chats', async ({ page }) => {
   // Requirement: Objectives and triggers. The bartender gives what she knows as the cat chats, not
   // as a direct answer: small talk first, then, once he brings up Russell Caw, she lets the Mayor
-  // slip, setting off her trigger, and the map marks the Mayor's office.
+  // slip, answering his open question (docs/CONVERSATIONS.md), and the map marks the Mayor's office.
   test.setTimeout(120_000);
   const gossip = "Russell won't vouch for a tourist. Want to be a local? Meet the Mayor: she's mad about the arts. Her office is off the High Street.";
   await stubDialogue(page, (body) => {
     const reply = body.reply ?? '';
     const options = ['Go on.', 'Really?', 'Thanks.'].map((text) => ({ text, reaches_goal: false }));
     if (body.reply === null) return { line: '', options, goal_reached: false, ended: false };
-    if (/russell/i.test(reply)) return { line: gossip, options, goal_reached: false, ended: false, fired: 'mayor-tip' };
+    if (/russell/i.test(reply)) return { line: gossip, options, goal_reached: false, ended: false, fired: 'answer-meet-mayor' };
     return { line: 'Loud tonight. Edgar\'s been reciting again.', options, goal_reached: false, ended: false };
   });
   await atTheBar(page, { 'shop-lead': true });
@@ -277,7 +277,7 @@ test('The cop marks the map once it is handed to him', async ({ page }) => {
     page,
     crowSays([
       [/where/i, "Directions out loud? Not on my beat, son. Hand me that map and I'll mark it. Properly."],
-      [/here you go/i, "There: The Three Crows. I've drawn three crows on it. Accuracy is the law, son.", 'marked-map'],
+      [/here you go/i, "There: The Three Crows. I've drawn three crows on it. Accuracy is the law, son.", 'answer-crows-pub'],
     ]),
   );
   await withAnUnmarkedMap(page);

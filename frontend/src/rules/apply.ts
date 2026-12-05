@@ -792,7 +792,15 @@ function runEffects(
       next = { ...next, known: [...(next.known ?? []), k.id] };
       events.push({ type: 'learned', knowledge: k.id, questions: closed.map((q) => q.id) });
       if (!k.effects || k.effects.length === 0) continue;
-      return runEffects(content, settle(content, state, next, events, room), [...k.effects, ...effects.slice(i + 1)], hotspot, events, entered, walked);
+      // Its lines and the line just said are one exchange, paced as a cutscene, as a goal's `onReach` is.
+      const hold = held(effects.slice(0, i), k.effects);
+      const lines = hold !== null ? paced(k.effects) : exchange(k.effects);
+      const rest = [...lines, ...effects.slice(i + 1)];
+      if (hold !== null) {
+        next = { ...next, cue: { ms: hold, effects: rest, hotspot: hotspot?.id ?? null, line: true } };
+        return settle(content, state, next, events, room);
+      }
+      return runEffects(content, settle(content, state, next, events, room), rest, hotspot, events, entered, walked);
     }
     if ('converse' in effect) {
       // A conversation's node: what it does goes before the rest of these effects, until a choice

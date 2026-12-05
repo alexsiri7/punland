@@ -135,5 +135,46 @@
       ],
       "line": "The Mayor's own hair, on your string? She doesn't give that to tourists. Fine: I'll vouch for you."
     }
+  ],
+  "goals": [
+    {
+      "line": "Keep the stage for Punland's own, not for tourists passing through."
+    }
+  ],
+  "knowledge": [
+    {
+      "id": "shop-strings",
+      "answers": [
+        "where-string"
+      ],
+      "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
+      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do."
+    },
+    {
+      "id": "crows-pub",
+      "answers": [
+        "where-musicians"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. You never give the way in words: you take the cat's map and mark The Three Crows on it, with three little crows.",
+      "line": "Hand it here. You are here: the coach station. And... there: The Three Crows. I've drawn three crows on it. Accuracy is the law, son."
+    }
+  ],
+  "questions": [
+    {
+      "id": "where-string",
+      "text": "Where do I get a string for my guitar?"
+    },
+    {
+      "id": "prove-local",
+      "text": "How do I prove I live in Punland?"
+    },
+    {
+      "id": "where-musicians",
+      "text": "Where do the musicians go in Punland?"
+    },
+    {
+      "id": "new-string",
+      "text": "Where do I find a string, with none left in Punland?"
+    }
   ]
 }

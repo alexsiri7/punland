@@ -119,18 +119,18 @@ describe('the coach station', () => {
     expect(talking.talking).toBe('cop');
     expect(talking.flags['crows-marked']).toBeUndefined();
     // The model sets off his trigger once the cat has handed him the map: it marks The Three Crows, once.
-    const fired = play(talking, [{ type: 'trigger', character: 'cop', trigger: 'marked-map' }]);
-    expect(fired.events).toContainEqual({ type: 'triggerFired', character: 'cop', trigger: 'marked-map' });
+    const fired = play(talking, [{ type: 'trigger', character: 'cop', trigger: 'answer-crows-pub' }]);
+    expect(fired.events).toContainEqual({ type: 'triggerFired', character: 'cop', trigger: 'answer-crows-pub' });
     expect(fired.state.flags['crows-marked']).toBe(true);
     expect(play(fired.state, [leave, activate('road')]).state.room).toBe('map');
     // Not without the map: the rules never take the model on trust.
     const noMap = play(newGame(content), [activate('cop')]).state;
-    expect(apply(content, noMap, { type: 'trigger', character: 'cop', trigger: 'marked-map' }).state.flags['crows-marked']).toBeUndefined();
+    expect(apply(content, noMap, { type: 'trigger', character: 'cop', trigger: 'answer-crows-pub' }).state.flags['crows-marked']).toBeUndefined();
   });
 
   it('without the AI, the map handed to the cop sets off his trigger, then gets "already marked"', () => {
     const { state, events } = play(newGame(content), markedMap);
-    expect(events).toContainEqual({ type: 'triggerFired', character: 'cop', trigger: 'marked-map' });
+    expect(events).toContainEqual({ type: 'triggerFired', character: 'cop', trigger: 'answer-crows-pub' });
     // The scripted exchange as before: his line, the cat's thanks, and his last word.
     const said = events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
     expect(said.slice(-3)).toEqual([
@@ -139,6 +139,11 @@ describe('the coach station', () => {
       'Anyone can get lost. Just not on my beat.',
     ]);
     expect(state.flags['crows-marked']).toBe(true);
+    // An exchange, a cutscene: his line is held up before the cat's thanks, not said over at once.
+    let step = apply(content, play(newGame(content), markedMap.slice(0, -1)).state, markedMap.at(-1)!);
+    while (step.state.walk && !step.state.cue) step = apply(content, step.state, { type: 'tick', dtMs: 50 });
+    expect(step.state.saying?.line).toMatch(/three crows on it/i);
+    expect(step.state.cue).toMatchObject({ line: true });
     const again = play(state, [{ type: 'select', item: 'map' }, activate('cop')]);
     expect(again.events).toContainEqual(expect.objectContaining({ type: 'said', by: 'cop', line: expect.stringMatching(/^It's already marked/) }));
     expect(again.events).not.toContainEqual(expect.objectContaining({ type: 'triggerFired' }));

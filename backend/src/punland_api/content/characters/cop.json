@@ -63,21 +63,46 @@
     }
   ],
   "player_objective": "find out where the music lot go in Punland, so he can start becoming a star, and get the way there marked on his map",
-  "triggers": [
+  "goals": [
     {
-      "id": "marked-map",
-      "condition": "the cat has actually handed you his map (not just said he has one), and you have marked The Three Crows on it",
-      "when": [
-        {
-          "has": "map"
-        },
-        {
-          "not": {
-            "flag": "crows-marked"
-          }
-        }
+      "line": "Keep the coach station in order, and look important doing it."
+    }
+  ],
+  "knowledge": [
+    {
+      "id": "shop-strings",
+      "answers": [
+        "where-string"
       ],
-      "line": "Hand it here. You are here: the coach station. And... there: The Three Crows. I've drawn three crows on it. Accuracy is the law, son."
+      "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
+      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do."
+    },
+    {
+      "id": "crows-pub",
+      "answers": [
+        "where-musicians"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. You never give the way in words: you take the cat's map and mark The Three Crows on it, with three little crows.",
+      "line": "Hand it here. You are here: the coach station. And... there: The Three Crows. I've drawn three crows on it. Accuracy is the law, son.",
+      "own": true
+    }
+  ],
+  "questions": [
+    {
+      "id": "where-string",
+      "text": "Where do I get a string for my guitar?"
+    },
+    {
+      "id": "prove-local",
+      "text": "How do I prove I live in Punland?"
+    },
+    {
+      "id": "where-musicians",
+      "text": "Where do the musicians go in Punland?"
+    },
+    {
+      "id": "new-string",
+      "text": "Where do I find a string, with none left in Punland?"
     }
   ]
 }
