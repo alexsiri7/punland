@@ -548,9 +548,10 @@ export type HotspotTarget =
   /**
    * `at`: the floor point the entity stands on. `patrol`: a character's rounds, which it walks
    * whenever nobody is dealing with it. `pose`: how a character rests wherever it would stand
-   * idle, such as sitting on the seat behind `at`.
+   * idle, such as sitting on the seat behind `at`. `visit`: a character that comes and goes, not
+   * always in the room.
    */
-  | { entity: CharacterId | ObjectId; at: FloorPoint; patrol?: Patrol; pose?: Pose }
+  | { entity: CharacterId | ObjectId; at: FloorPoint; patrol?: Patrol; pose?: Pose; visit?: Visit }
   /** A part of the scene, such as a door or a board. */
   | { node: string };
 
@@ -575,6 +576,19 @@ export interface Patrol {
    * idle, as it arrived, when left out.
    */
   clip?: PatrolClip;
+}
+
+/**
+ * A character that comes and goes (scenes spec, "Townsfolk come and go"): it walks in from `from`
+ * (a door, on the room's 3D floor) to where it stands, stays about `stayMs` (VISIT_STAY_MS when
+ * left out), walking its rounds if it has a patrol, walks back out to `from`, and is away about
+ * `awayMs` (VISIT_AWAY_MS) before it comes again. It never leaves while the player deals with it.
+ * For townsfolk, not for a character the story needs: while it is away, nothing in the room is it.
+ */
+export interface Visit {
+  from: FloorPoint;
+  stayMs?: number;
+  awayMs?: number;
 }
 
 /**

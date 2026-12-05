@@ -261,6 +261,31 @@ A character's placement in a room MAY have a `patrol`: points on the room's 3D f
 - WHEN a room's content gives a character a patrol point off the room's 3D floor, a patrol with no points, a clip other than `use` or `pickup`, or a patrol on an object
 - THEN the content or asset check names the file and the field
 
+### Requirement: Townsfolk come and go
+A character's placement MAY have a `visit`: a point on the room's 3D floor it comes in from and goes out to, and how long it stays and is away. Such a character SHALL be in the room or away by chance as the room is shown, walk in from its point, stay (on its rounds if it has a patrol), walk back out and be away a while, and again. While it is away its hotspot is not in the room. It is for townsfolk, never a character the story needs; who is away is not saved.
+
+#### Scenario: Coming in
+- WHEN a room is shown while a character with a visit is away
+- THEN it is not in the room, and once its time away is over it walks in from its visit's point to where it stands, and can be clicked
+
+#### Scenario: Going out
+- WHEN a character with a visit has stayed its time
+- THEN it walks out to its visit's point and is gone from the room
+
+### Requirement: Townsfolk stay for the player
+A character with a visit SHALL never leave while the player points at it, goes to it or talks with it; its stay waits meanwhile.
+
+#### Scenario: Not while talking
+- WHEN the player talks with a character with a visit whose stay is over
+- THEN it stays through the conversation, and leaves only after
+
+### Requirement: Townsfolk come and go, checked
+A visit SHALL only be on a character, with its point on the room's 3D floor and its times no less than 0; the content or asset check refuses any other.
+
+#### Scenario: A visit on an object
+- WHEN a room's content gives an object a visit, a visit's point off the room's 3D floor, or a time below 0
+- THEN the content or asset check names the file and the field
+
 ### Requirement: Sitting and poses
 A character's placement MAY have a `pose`, `sit`: the character SHALL rest in that pose wherever it would stand idle, on the seat behind where it is placed. It stays clickable; spoken to, it stands to talk and turns to the player, and afterwards sits again, facing as it was placed. A model without the pose's clip stands idle.
 
@@ -487,3 +512,21 @@ The skeleton SHALL work with placeholder art, and replacing a room's art MUST NO
 #### Scenario: Swapping art
 - WHEN a room's art file (its art layers in 2D, its scene model in 3D) is replaced
 - THEN the room shows the new art and its hotspots and exits still work
+
+### Requirement: Dev mode
+On the dev site, and in local builds, the game SHALL have a Dev button at the scene's top right that turns dev mode on and off, remembered in the browser. With dev mode on, it SHALL list every item of the game with a checkbox, ticked while the player carries it; ticking or unticking one carries the item or puts it away.
+
+#### Scenario: Carrying anything
+- WHEN dev mode is on and the player ticks an item they don't carry
+- THEN the item is in the inventory, and unticking it puts it away
+
+#### Scenario: No dev mode in production
+- WHEN the game is played on the production site
+- THEN there is no Dev button, and a conversation's turns carry no internal state
+
+### Requirement: Dev mode shows a character's state
+With dev mode on, while the player talks with a character, the game SHALL show what the backend says the character was told and holds that turn (its brief, goal, the player's attempts, the triggers offered and spent, whether the model answered), and its triggers' state in the game. The backend SHALL send it to the dev site only.
+
+#### Scenario: Seeing a character's state
+- WHEN dev mode is on and the player talks with a character on the dev site
+- THEN the character's brief, goal, attempts and triggers are shown beside the conversation

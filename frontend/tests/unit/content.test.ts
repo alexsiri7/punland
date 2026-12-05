@@ -139,6 +139,21 @@ describe('content validation', () => {
     ]);
   });
 
+  // Scenes spec, "Townsfolk come and go".
+  it("reads a character's coming and going, and refuses one on an object or with a time below 0", () => {
+    const from = (room: Json) => written(room, { x: 300, y: 560 }, { x: -1, z: -1 });
+    const files = broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.visit = { from: from(room), stayMs: 20000, awayMs: 10000 }));
+    expect(validateContent(files)).toEqual([]);
+    const cop = loadContent(files).rooms['coach-station']!.hotspots.find((h) => h.id === 'cop')!;
+    expect('entity' in cop.target && cop.target.visit?.stayMs).toBe(20000);
+    expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'coach').target.visit = { from: from(room) })))).toEqual([
+      { file: COACH_STATION, field: expect.stringMatching(/target\.visit$/), message: expect.stringMatching(/only a hotspot that places a character/) },
+    ]);
+    expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.visit = { from: from(room), awayMs: -1 })))).toEqual([
+      { file: COACH_STATION, field: expect.stringMatching(/target\.visit\.awayMs$/), message: expect.stringMatching(/less than 0/) },
+    ]);
+  });
+
   it('reads goals nested at any depth and hidden, and the effect and condition that name them', () => {
     const files = broken(ACTS, (file) => {
       file.acts[3].goals[0].goals = [

@@ -2,11 +2,15 @@ import {
   type FloorPoint,
   footprint,
   type GameEvent,
+  leave,
   type Patroller,
   type PatrolClip,
   patroller,
   patrolStep,
   speechMs,
+  type Visitor,
+  visitor,
+  visitStep,
   walkSpace,
 } from '../domain';
 import { ONCE_MS } from './animation';
@@ -25,7 +29,10 @@ export interface Patrols {
   where(hotspot: string): FloorPoint | null;
   /** The hotspot under the pointer or focus: its character stops for the player. */
   hovered(hotspot: string | null): void;
-  /** The session's room is drawn: its characters with a patrol set off from where they stand. */
+  /**
+   * The session's room is drawn: its characters with a patrol set off from where they stand, and
+   * of those that come and go, some are in the room and the rest away (dispatched as `visit`s).
+   */
   shown(): void;
   /** Walks the rounds on by `dtMs`, or stops the characters the player is dealing with. */
   frame(dtMs: number): void;
@@ -34,7 +41,14 @@ export interface Patrols {
 interface Round {
   hotspot: string;
   character: string;
-  patroller: Patroller;
+  /** Its rounds, if it has a patrol: walked while it is in the room. */
+  patroller: Patroller | null;
+  /** Its rounds as it sets off on them from where it stands, each time it comes in. */
+  start: Patroller | null;
+  /** Where it stands while it is in the room, in the walk space. */
+  spot: FloorPoint;
+  /** Its comings and goings, if it has a visit. */
+  visitor: Visitor | null;
   walking: boolean;
   /** The clock time it stays put until: the player dealt with it until shortly before. */
   until: number;
@@ -55,7 +69,11 @@ interface Round {
  * ends its rounds for the visit: it stays where the move leaves it, as it is saved. Its rounds
  * aren't saved: in a room shown again, it starts from where its hotspot stands it.
  */
-export function patrols(session: GameSession, renderer: Pick<Renderer, 'moveEntity' | 'play' | 'face'>): Patrols {
+export function patrols(
+  session: GameSession,
+  renderer: Pick<Renderer, 'moveEntity' | 'play' | 'face'>,
+  random: () => number = () => Math.random(),
+): Patrols {
   let rounds = new Map<string, Round>();
   let clock = 0;
   let hovered: string | null = null;
@@ -63,6 +81,12 @@ export function patrols(session: GameSession, renderer: Pick<Renderer, 'moveEnti
   let linesEnd = 0;
 
   const space = () => walkSpace(session.content.rooms[session.state.room]!.units);
+  /** Where it is now, in the walk space: coming or going, on its rounds, or where it stands. */
+  const at = (round: Round): FloorPoint => {
+    const phase = round.visitor?.phase;
+    if (phase === 'coming' || phase === 'going') return round.visitor!.at;
+    return round.patroller?.at ?? round.spot;
+  };
   const roundOf = (character: string) => [...rounds.values()].find((r) => r.character === character);
 
   const dealtWith = (round: Round): boolean => {
@@ -92,8 +116,8 @@ export function patrols(session: GameSession, renderer: Pick<Renderer, 'moveEnti
     }
     if (clock >= round.nextBusy && round.clip) {
       // Turned to the back of the room, where the shelves are: a step away from the camera.
-      const at = space().from(round.patroller.at);
-      renderer.moveEntity(round.hotspot, { x: at.x, y: at.y + 0.01 }, at, 0);
+      const where = space().from(at(round));
+      renderer.moveEntity(round.hotspot, { x: where.x, y: where.y + 0.01 }, where, 0);
       renderer.play(round.hotspot, round.clip);
       round.idleAt = clock + ONCE_MS;
       round.nextBusy = clock + BUSY_EVERY_MS;
@@ -121,7 +145,7 @@ export function patrols(session: GameSession, renderer: Pick<Renderer, 'moveEnti
   return {
     where(hotspot) {
       const round = rounds.get(hotspot);
-      return round ? space().from(round.patroller.at) : null;
+      return round && (round.patroller || round.visitor) ? space().from(at(round)) : null;
     },
     hovered(hotspot) {
       hovered = hotspot;
@@ -134,41 +158,98 @@ export function patrols(session: GameSession, renderer: Pick<Renderer, 'moveEnti
       const walk = walkSpace(room.units);
       const floor = room.walkable.map((p) => walk.to(p));
       const placed = (id: string) => Object.hasOwn(state.placed, `${state.room}/${id}`);
-      // What stands still, where it stands: the characters on their rounds walk round it.
+      // What stands still, where it stands: the characters on their rounds, and those coming and going, walk round it.
       const still = room.hotspots
-        .filter((h) => 'entity' in h.target && !h.target.patrol && session.isPresent(h))
+        .filter((h) => 'entity' in h.target && !h.target.patrol && !h.target.visit && session.isPresent(h))
         .map((h) => footprint(walk.to(state.placed[`${state.room}/${h.id}`] ?? (h.target as { at: FloorPoint }).at)));
+      const away: string[] = [];
       for (const h of room.hotspots) {
-        if (!('entity' in h.target) || !h.target.patrol || placed(h.id)) continue;
+        if (!('entity' in h.target) || (!h.target.patrol && !h.target.visit) || placed(h.id)) continue;
         if (!content.characters[h.target.entity]) continue;
+        const { patrol, visit } = h.target;
+        const spot = walk.to(h.target.at);
+        const start = patrol
+          ? patroller(spot, { ...patrol, path: patrol.path.map((p) => walk.to(p)) }, floor, still)
+          : null;
+        const comes = visit ? visitor(spot, walk.to(visit.from), visit, random(), floor, still) : null;
+        if (comes?.phase === 'away') away.push(h.id);
         rounds.set(h.id, {
           hotspot: h.id,
           character: h.target.entity,
-          patroller: patroller(
-            walk.to(h.target.at),
-            { ...h.target.patrol, path: h.target.patrol.path.map((p) => walk.to(p)) },
-            floor,
-            still,
-          ),
+          patroller: start,
+          start,
+          spot,
+          visitor: comes,
           walking: false,
           until: 0,
-          ...(h.target.patrol.clip && { clip: h.target.patrol.clip }),
+          ...(patrol?.clip && { clip: patrol.clip }),
           nextBusy: 0,
           idleAt: 0,
         });
       }
+      // Drawn before its first frame: those away are gone from the room before it is seen.
+      for (const id of away) session.dispatch({ type: 'visit', hotspot: id, here: false });
     },
     frame(dtMs) {
       clock += dtMs;
       if (rounds.size === 0) return;
       const walk = space();
-      for (const round of rounds.values()) {
+      for (const round of [...rounds.values()]) {
+        if (round.visitor?.phase === 'away') {
+          round.visitor = visitStep(round.visitor, dtMs);
+          if (round.visitor.phase !== 'coming') continue;
+          // In at its door, walking to where it stands.
+          const door = walk.from(round.visitor.door);
+          renderer.moveEntity(round.hotspot, door, door, 0);
+          session.dispatch({ type: 'visit', hotspot: round.hotspot, here: true });
+          round.walking = true;
+          renderer.play(round.hotspot, 'walk');
+          continue;
+        }
         if (dealtWith(round)) round.until = Math.max(round.until, clock + LINGER_MS);
         if (clock < round.until) {
           stop(round);
           renderer.face(round.hotspot, 'player');
           continue;
         }
+        if (round.visitor) {
+          const phase = round.visitor.phase;
+          if (phase === 'here') {
+            const next = visitStep(round.visitor, dtMs);
+            if (next.phase === 'here') {
+              round.visitor = next;
+            } else {
+              // Its stay is over: out from wherever it is on its rounds.
+              round.visitor = leave(next, at(round));
+              round.walking = true;
+              round.idleAt = 0;
+              renderer.play(round.hotspot, 'walk');
+              continue;
+            }
+          } else {
+            const from = round.visitor.at;
+            if (!round.walking) {
+              round.walking = true;
+              renderer.play(round.hotspot, 'walk');
+            }
+            round.visitor = visitStep(round.visitor, dtMs);
+            const to = round.visitor.at;
+            if (from.x !== to.x || from.y !== to.y) renderer.moveEntity(round.hotspot, walk.from(from), walk.from(to), 0);
+            if (round.visitor.phase === 'here') {
+              // In: it stands where it stands, setting off on its rounds from there.
+              round.patroller = round.start;
+              round.walking = false;
+              round.nextBusy = 0;
+              renderer.play(round.hotspot, 'idle');
+            } else if (round.visitor.phase === 'away') {
+              round.walking = false;
+              renderer.play(round.hotspot, 'idle');
+              session.dispatch({ type: 'visit', hotspot: round.hotspot, here: false });
+            }
+            continue;
+          }
+        }
+        if (!round.patroller) continue;
         const step = patrolStep(round.patroller, dtMs);
         const from = round.patroller.at;
         round.patroller = step.patroller;

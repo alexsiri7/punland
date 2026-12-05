@@ -179,4 +179,16 @@ describe('a show on a stage, in 3D', () => {
     r.animate(CUT_MS);
     expect(rival.rotation.y).toBe(0);
   });
+
+  it('turns a performer to the crowd as the zoom comes in on them, whichever way they last walked', async () => {
+    const r = await pen({ x: 0, y: -2.5 });
+    const player = playerOf(r);
+    // Their back to the crowd, as after walking up onto the stage.
+    player.rotation.y = Math.PI;
+    r.setZoom('player');
+    const camera = r.scene.getObjectByName('cam_main')?.position ?? new Vector3(0, 2.5, 8);
+    const toward = camera.clone().sub(player.position).setY(0).normalize();
+    const ahead = new Vector3(Math.sin(player.rotation.y), 0, Math.cos(player.rotation.y));
+    expect(ahead.dot(toward)).toBeGreaterThan(0.99);
+  });
 });

@@ -125,6 +125,9 @@ function floorPoints(id: string, room: Room, content: Content): (FloorPoint & { 
       hotspot.target.patrol?.path.forEach((point, i) =>
         points.push({ ...point, file, field: `hotspots[id=${hotspot.id}].target.patrol.path[${i}]` }),
       );
+      if (hotspot.target.visit) {
+        points.push({ ...hotspot.target.visit.from, file, field: `hotspots[id=${hotspot.id}].target.visit.from` });
+      }
     }
   }
   for (const [from, other] of Object.entries(content.rooms)) {

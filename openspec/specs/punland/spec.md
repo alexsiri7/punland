@@ -13,6 +13,13 @@ The game SHALL be playable in a desktop web browser at a public URL, with no ins
 - WHEN a player opens the game's URL in a desktop browser
 - THEN a title screen is shown with the working title and a New game button
 
+### Requirement: Production is behind but always working
+The production site SHALL only deploy a build whose game (its content, model registry and model files) holds together with the code it is built with: the build SHALL fail when the game's content or models don't validate, so the site stays on the last build that passed.
+
+#### Scenario: Content the code can't play
+- WHEN a commit's content names something the code or the models don't have
+- THEN its build fails and the production site keeps the build before it
+
 ### Requirement: New game and continue
 The title screen SHALL offer New game, and SHALL offer Continue when this browser has a saved game.
 

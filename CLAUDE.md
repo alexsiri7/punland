@@ -16,7 +16,7 @@ Take colours from `src/presentation/theme.ts` and the CSS variables, not new hex
 
 | Part | Tech | Hosted |
 | --- | --- | --- |
-| `frontend/` | Three.js + Vite + TypeScript. Title screen is DOM; rooms are drawn in 3D on a canvas in a `#game` container, with a DOM UI over it. | Cloudflare Pages project `punland`, git-connected: every push to `main` deploys https://punland.interstellarai.net, and PR branches get preview URLs (`<branch>.punland.pages.dev`). Root dir `frontend`, build `npm run build`, output `dist`. |
+| `frontend/` | Three.js + Vite + TypeScript. Title screen is DOM; rooms are drawn in 3D on a canvas in a `#game` container, with a DOM UI over it. | Cloudflare Pages project `punland`, git-connected: every push to `main` deploys https://punland.interstellarai.net, and PR branches get preview URLs (`<branch>.punland.pages.dev`). Root dir `frontend`, build `npm run build`, output `dist`. The build first runs `tests/unit/shippable.test.ts`: a commit whose content or models don't hold together with its code fails to build, and the site stays on the last good deploy. |
 | `backend/` | Python 3.12, FastAPI, uvicorn. | Railway project `punland`, service `api`, root dir `/backend`, deploys `main` from GitHub (Dockerfile + `railway.toml`, healthcheck `/health`). Public at https://punland-api.interstellarai.net. |
 | Database (from #10) | Postgres on the shared Supabase projects, one schema + role per app: `punland` on Prod (`goxtnasdisqkfrldtbej`), `punland_staging` on Staging (`xhcfolmrdctmtqgqqxec`). Accessed only by the backend, never from the browser. | — |
 | AI dialogue (from #6) | Requesty (OpenAI-compatible router), called only by the backend. | — |
@@ -66,7 +66,7 @@ frontend/
                         GameState and newGame (state.ts), Command and GameEvent (commands.ts), SaveGame with toSave/fromSave
                         (save.ts), inventory/journey save state, DialogueTurn and the facts a turn sends (dialogue.ts), settled.ts (which characters' triggers are spent or still pending, so a character never asks again for what is done), a song from the dream (song.ts: what the
                         player came across, a `compose`'s candidates and their hotspots, the fallback song), patrol.ts (a character's rounds of a room: its legs round the floor's dents, and
-                        where it is on them); index.ts exports it all
+                        where it is on them), visit.ts (townsfolk who come and go: away, coming, here, going); index.ts exports it all
   src/rules/            pure rules: apply(content, state, command) -> {state, events}, running interactions; isPresent;
                         a room in metres is walked in domain/walkspace.ts (the rooms' camera's scene pixels, #233)
   src/content/          content data: rooms/<room>.json, conversations/<id>.json (conversations as graphs, docs/CONVERSATIONS.md), knowledge.json (the player's questions and what characters know, optional), items.json, worlds.json, characters.json (with each
@@ -104,6 +104,8 @@ frontend/
                         (lines it up with the renderer's canvas), uiBar.ts (label, action line, hint), speech.ts, hotspots.ts,
                         inventory.ts (the bag and its panel), callout.ts (an `announce`), remember.ts, worlds.ts, dialogue.ts (the conversation panel), song.ts (the dream's song: the picks, then
                         the AI asked for the song), progress.ts (career stats, the act's goals),
+                        dev.ts (dev mode, dev site and local builds only: every item to carry or not, and the
+                        state of the character being talked to, from the backend's dev-only `debug`),
                         turn.ts (the turn-your-phone-sideways prompt over the game on a phone held upright), picture.ts
                         (the picture view: a zoom on a node with pictures opens them full screen, one per line, panning
                         slowly; a click, Escape or Leave closes it, and nothing behind it takes input meanwhile)
@@ -126,6 +128,7 @@ frontend/
                         collaborators-only page; the offer to import the game from before sign-in),
                         animation.ts (animate: session events -> the clip each character plays, for renderer.play and the mirror),
                         session.ts (GameSession: the state, dispatch/subscribe, autosave on `saved`),
+                        dev.ts (dev mode's store, where there is a dev mode: `__DRAFTS__`),
                         patrol.ts (patrols: walks the room's characters round their `patrol` in the renderer, and stops
                         each one the player points at, goes to or talks with, turned to the player),
                         mirror.ts (data-scene/-world/-player/-hover/-say/-act/-player-animation/-cue on #game)

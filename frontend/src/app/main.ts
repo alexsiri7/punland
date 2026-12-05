@@ -13,6 +13,7 @@ import { createRenderer, preloadRenderer } from './renderers';
 import { GameSession } from './session';
 import { signInGate } from './signin';
 import { initTitleScreen, refuseGame } from './title';
+import { devStore } from './dev';
 
 /**
  * The game this page plays: the bundle `?bundle=<manifest path>` names, or with no bundle the
@@ -58,7 +59,7 @@ async function playFrom(game: Game, start: DraftStart, container: HTMLElement, d
   document.querySelector<HTMLElement>('#title-screen')?.setAttribute('hidden', '');
   container.hidden = false;
   const session = new GameSession(game.content, state.state, NO_SAVES);
-  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start));
+  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start), devStore());
 }
 
 /** The title screen for `game`: New game, or Continue its save. */
@@ -78,7 +79,7 @@ async function offer(game: Game, container: HTMLElement, dialogue: BackendDialog
       container.hidden = false;
       const session = new GameSession(content, save ? fromSave(save, content) : newGame(content), store);
       session.save();
-      await playGame(container, session, await createRenderer(registry), dialogue);
+      await playGame(container, session, await createRenderer(registry), dialogue, {}, devStore());
     },
   });
 }
