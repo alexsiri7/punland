@@ -28,6 +28,24 @@
       }
     },
     {
+      "id": "character/bruce-sproutsteen",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bruce-sproutsteen.glb",
+        "placeholder": false,
+        "height": 1.18
+      }
+    },
+    {
+      "id": "character/bug-walker",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bug-walker.glb",
+        "placeholder": false,
+        "height": 1.68
+      }
+    },
+    {
       "id": "character/cop",
       "kind": "character",
       "model3d": {
@@ -79,6 +97,24 @@
         "file": "models/characters/frank-sinatrout.glb",
         "placeholder": false,
         "height": 1.32
+      }
+    },
+    {
+      "id": "character/hare-styles",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/hare-styles.glb",
+        "placeholder": false,
+        "height": 1.74
+      }
+    },
+    {
+      "id": "character/husk",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/husk.glb",
+        "placeholder": false,
+        "height": 1.58
       }
     },
     {
@@ -163,12 +199,39 @@
       }
     },
     {
+      "id": "character/snoop-hog",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/snoop-hog.glb",
+        "placeholder": false,
+        "height": 1.66
+      }
+    },
+    {
       "id": "character/song-master",
       "kind": "character",
       "model3d": {
         "file": "models/characters/song-master.glb",
         "placeholder": false,
         "height": 1.2
+      }
+    },
+    {
+      "id": "character/starchy",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/starchy.glb",
+        "placeholder": false,
+        "height": 1.24
+      }
+    },
+    {
+      "id": "character/tina-turnip",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/tina-turnip.glb",
+        "placeholder": false,
+        "height": 1.46
       }
     },
     {
