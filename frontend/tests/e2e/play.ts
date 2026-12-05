@@ -271,6 +271,9 @@ export const useOnButton = (page: Page, name: string | RegExp): Locator =>
 export async function holdItem(page: Page, name: string | RegExp, by: 'click' | 'tap' = 'click'): Promise<void> {
   if (by === 'tap') await tapBagOpen(page);
   else await openInventory(page);
+  // In the bag before asking whether it has "Use on…": an item still being picked up (the cat
+  // walking to it) has neither yet, and the item clicked once it arrives would be used on its own.
+  await expect(inventoryItem(page, name)).toBeVisible({ timeout: 15_000 });
   const useOn = useOnButton(page, name);
   const target = (await useOn.count()) > 0 ? useOn : inventoryItem(page, name);
   await (by === 'tap' ? target.tap() : target.click());
