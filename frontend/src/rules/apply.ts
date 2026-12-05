@@ -84,6 +84,7 @@ export function apply(
  */
 export function isPresent(content: Content, state: GameState, hotspot: Hotspot): boolean {
   if (hotspot.memory !== undefined) return state.composing?.candidates.includes(hotspot.memory) ?? false;
+  if (state.away?.includes(hotspot.id)) return false;
   return allHold(content, state, hotspot.presentWhen);
 }
 
@@ -192,7 +193,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const hotspot = presentHotspot(content, state, command.hotspot);
       if (!hotspot) return state;
       const item = state.selected;
-      const to = command.near && 'entity' in hotspot.target && hotspot.target.patrol ? beside(content, state, command.near) : hotspot.walkTo;
+      const moving = 'entity' in hotspot.target && (hotspot.target.patrol || hotspot.target.visit);
+      const to = command.near && moving ? beside(content, state, command.near) : hotspot.walkTo;
       return walkTo(select(state, null, events), to, { hotspot: hotspot.id, item }, events, command.run);
     }
     case 'select':
@@ -210,6 +212,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return enterWorld(content, state, command.world, events);
     case 'tick':
       return tick(content, state, command.dtMs, events);
+    case 'visit':
+      return visit(content, state, command.hotspot, command.here, events);
     case 'skip': {
       events.push({ type: 'skipped' });
       // In a cutscene, the wait that holds a line up ends now, and the cutscene goes on.
@@ -247,6 +251,21 @@ function step(content: Content, state: GameState, command: Command, events: Game
     default:
       return command satisfies never;
   }
+}
+
+/** A character that comes and goes leaves the room or comes into it: its hotspot is hidden or shown. */
+function visit(content: Content, state: GameState, id: string, here: boolean, events: GameEvent[]): GameState {
+  const hotspot = roomOf(content, state.room).hotspots.find((h) => h.id === id);
+  if (!hotspot || !('entity' in hotspot.target) || !hotspot.target.visit) return state;
+  const away = state.away ?? [];
+  if (away.includes(id) !== here) return state;
+  const was = isPresent(content, state, hotspot);
+  const rest = away.filter((h) => h !== id);
+  const { away: _, ...without } = state;
+  const next = here ? (rest.length > 0 ? { ...without, away: rest } : without) : { ...state, away: [...away, id] };
+  const is = isPresent(content, next, hotspot);
+  if (was !== is) events.push({ type: is ? 'hotspotShown' : 'hotspotHidden', hotspot: id });
+  return next;
 }
 
 function tick(content: Content, state: GameState, dtMs: number, events: GameEvent[]): GameState {
@@ -1128,7 +1147,8 @@ function arrive(content: Content, state: GameState, place: Place, events: GameEv
   events.push({ type: 'roomChanged', room: place.room, at });
   if (room.world !== from) events.push({ type: 'worldChanged', world: room.world });
   const visited = next.visited.includes(place.room) ? next.visited : [...next.visited, place.room];
-  return { ...endTalk(endChat(next, events)), room: place.room, at, walk: null, visited };
+  const { away: _, ...entered } = endTalk(endChat(next, events));
+  return { ...entered, room: place.room, at, walk: null, visited };
 }
 
 /** The item goes into the inventory, and counts as picked up for good. */
@@ -1238,8 +1258,8 @@ function obstacles(content: Content, state: GameState): FloorPoint[][] {
   const room = roomOf(content, state.room);
   const space = walkSpace(room.units);
   return room.hotspots
-    // A character on its rounds is not where its hotspot stands it: the player walks past it.
-    .filter((h) => 'entity' in h.target && !h.target.patrol && isPresent(content, state, h))
+    // A character on its rounds, or coming and going, is not where its hotspot stands it: the player walks past it.
+    .filter((h) => 'entity' in h.target && !h.target.patrol && !h.target.visit && isPresent(content, state, h))
     .map((h) => footprint(space.to(placedAt(state, state.room, h.id, (h.target as { at: FloorPoint }).at))));
 }
 

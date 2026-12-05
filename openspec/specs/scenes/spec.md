@@ -261,6 +261,25 @@ A character's placement in a room MAY have a `patrol`: points on the room's 3D f
 - WHEN a room's content gives a character a patrol point off the room's 3D floor, a patrol with no points, a clip other than `use` or `pickup`, or a patrol on an object
 - THEN the content or asset check names the file and the field
 
+### Requirement: Townsfolk come and go
+A character's placement in a room MAY have a `visit`: a point on the room's 3D floor it comes in from and goes out to (a door), and how long it stays and is away. Such a character SHALL not always be in the room: as the room is shown it is in or away by chance, as often as it stays out of its stay and time away; it walks in from its point to where it stands, stays (walking its rounds, if it has a patrol), walks back out, and is gone for its time away, and again. While it is away its hotspot is not in the room. It SHALL never leave while the player points at it, goes to it or talks with it, and its stay waits meanwhile. A visit is for townsfolk, never for a character the story needs; who is away is not saved.
+
+#### Scenario: Coming in
+- WHEN a room is shown while a character with a visit is away
+- THEN it is not in the room, and once its time away is over it walks in from its visit's point to where it stands, and can be clicked
+
+#### Scenario: Going out
+- WHEN a character with a visit has stayed its time
+- THEN it walks out to its visit's point and is gone from the room
+
+#### Scenario: Not while talking
+- WHEN the player talks with a character with a visit whose stay is over
+- THEN it stays through the conversation, and leaves only after
+
+#### Scenario: A visit on an object
+- WHEN a room's content gives an object a visit, a visit's point off the room's 3D floor, or a time below 0
+- THEN the content or asset check names the file and the field
+
 ### Requirement: Sitting and poses
 A character's placement MAY have a `pose`, `sit`: the character SHALL rest in that pose wherever it would stand idle, on the seat behind where it is placed. It stays clickable; spoken to, it stands to talk and turns to the player, and afterwards sits again, facing as it was placed. A model without the pose's clip stands idle.
 

@@ -670,3 +670,85 @@ test('Stopping to talk', async ({ page }) => {
     .poll(async () => Math.abs((await drawnAt(page, /keeper/i)).x - after.x), { timeout: 30_000 })
     .toBeGreaterThan(40);
 });
+
+/** The Lighthouse with its keeper coming and going from the jetty's far left; every roll of the dice `roll`. */
+async function keeperVisiting(page: Page, visit: { stayMs: number; awayMs: number }, roll: number): Promise<void> {
+  await page.addInitScript((r) => {
+    Math.random = () => r;
+  }, roll);
+  await serveBundle(
+    page,
+    'lighthouse',
+    lighthouse((json) => {
+      const keeper = json['content/rooms/jetty.json'].hotspots.find((h: { id: string }) => h.id === 'keeper');
+      keeper.target.visit = { from: KEEPER_FAR, ...visit };
+    }),
+  );
+}
+
+test('Coming in', async ({ page }) => {
+  // Requirement: Townsfolk come and go. A character with a visit that is away as the room is
+  // shown SHALL not be in the room, and once its time away is over it walks in and can be clicked.
+  test.slow();
+  // Rolled 0.95 of its round: away, for the last 3 s of its time away.
+  await keeperVisiting(page, { stayMs: 57_000, awayMs: 3000 }, 0.95);
+  await stubDialogue(page, () => ({ line: 'Mind the tide.', options: [], goal_reached: false, ended: false }));
+  await page.goto(bundleUrl('lighthouse'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+  await expect(hotspot(page, /keeper/i)).toHaveCount(0);
+  const came = await keeperDrawn(page);
+  await expect.poll(async () => Math.abs(came.x - (await drawnAt(page, /keeper/i)).x), { timeout: 20_000 }).toBeGreaterThan(40);
+  await clickHotspot(page, /keeper/i);
+  await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15_000 });
+});
+
+test('Going out', async ({ page }) => {
+  // Requirement: Townsfolk come and go. Once a character with a visit has stayed its time, it
+  // SHALL walk out to its visit's point and be gone from the room.
+  test.slow();
+  await keeperVisiting(page, { stayMs: 3000, awayMs: 600_000 }, 0);
+  await page.goto(bundleUrl('lighthouse'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+  await keeperDrawn(page);
+  await expect(hotspot(page, /keeper/i)).toHaveCount(0, { timeout: 30_000 });
+});
+
+test('Not while talking', async ({ page }) => {
+  // Requirement: Townsfolk come and go. A character with a visit SHALL never leave while the
+  // player talks with it: it stays through the conversation, and leaves only after.
+  test.slow();
+  await keeperVisiting(page, { stayMs: 4000, awayMs: 600_000 }, 0);
+  await stubDialogue(page, () => ({ line: 'Mind the tide.', options: [], goal_reached: false, ended: false }));
+  await page.goto(bundleUrl('lighthouse'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+  await keeperDrawn(page);
+  await clickHotspot(page, /keeper/i);
+  await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15_000 });
+  // Well past its stay, it is still there, in the conversation.
+  await page.waitForTimeout(6000);
+  await expect(hotspot(page, /keeper/i)).toBeAttached();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Leave' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.mouse.move(5, 5);
+  await expect(hotspot(page, /keeper/i)).toHaveCount(0, { timeout: 30_000 });
+});
+
+test('A visit on an object', async ({ page }) => {
+  // Requirement: Townsfolk come and go. A visit's point off the room's 3D floor is refused by
+  // the content or asset check, which names the file and the field.
+  await serveBundle(
+    page,
+    'lighthouse',
+    lighthouse((json) => {
+      const keeper = json['content/rooms/jetty.json'].hotspots.find((h: { id: string }) => h.id === 'keeper');
+      keeper.target.visit = { from: { x: 40, z: 40 } };
+    }),
+  );
+  await page.goto(bundleUrl('lighthouse'));
+  await expect(bundleProblem(page)).toContainText('rooms/jetty.json');
+  await expect(bundleProblem(page)).toContainText('target.visit.from');
+});

@@ -26,6 +26,11 @@ export type Command =
    * from Annie).
    */
   | { type: 'begin'; reaction?: number; talk?: CharacterId }
+  /**
+   * A character that comes and goes (its hotspot's `visit`) leaves the room (`here: false`) or
+   * comes into it, from app/patrol.ts's schedule. Only for a hotspot of the room with a visit.
+   */
+  | { type: 'visit'; hotspot: string; here: boolean }
   /** Advances walking and a `wait`: runs what the walk was for on arrival, and what the wait held back once it is over. */
   | { type: 'tick'; dtMs: number }
   /** From the dialogue panel, when a reply reaches the conversation's goal. */

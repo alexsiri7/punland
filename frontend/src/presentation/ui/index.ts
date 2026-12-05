@@ -226,8 +226,8 @@ function createRoomControls(
 
   /** The hotspots a `move` is taking somewhere, and how much longer it takes, in ms. */
   const moving = new Map<string, number>();
-  /** The hotspots of characters on their rounds, which may be anywhere on them any frame. */
-  const rounds = room.hotspots.filter((h) => 'entity' in h.target && h.target.patrol).map((h) => h.id);
+  /** The hotspots of characters on their rounds or coming and going, which may be anywhere on them any frame. */
+  const rounds = room.hotspots.filter((h) => 'entity' in h.target && (h.target.patrol || h.target.visit)).map((h) => h.id);
   // A move a frame's tick starts counts that frame here, not in the renderer: one more frame catches up.
   const unframe = renderer.frame((dtMs) => {
     // A camera following the player moves every button with the room.
