@@ -190,13 +190,21 @@ def test_talking_to_a_crow() -> None:
 
 def test_the_bartender_tells_as_you_chat() -> None:
     # Requirement: Act 1 conversations. The bartender has no conversation goal: what she knows
-    # comes out as the cat chats, as triggers (the music shop once the cat has met Sheryl Caw,
-    # the Mayor once he has met Russell Caw), never on the opening turn.
+    # comes out as the cat chats, as answers to his open questions (the music shop once Sheryl
+    # Caw has sent him for a string, the Mayor once Russell Caw won't vouch for him; the game
+    # opens the questions), never on the opening turn.
     bartender = load_characters()["bartender"]
     assert bartender.goal is None
 
-    def offered(flags: dict, carrying: list[str]) -> tuple[list[str], str]:
-        facts = GameFacts(act="1", flags={**flags, "milk-served": True}, carrying=carrying)
+    def offered(
+        flags: dict, carrying: list[str], questions: tuple[str, ...] = ()
+    ) -> tuple[list[str], str]:
+        facts = GameFacts(
+            act="1",
+            flags={**flags, "milk-served": True},
+            carrying=carrying,
+            questions=list(questions),
+        )
         prompt = prepare(bartender, Conversation(), "Evening!", facts=facts)
         # Milk is on offer all along (dialogue spec, "Milk at the bar"); the tips are what change.
         ids = [t.id for t in prompt.offered if t.id != "serve-milk"]
@@ -205,9 +213,14 @@ def test_the_bartender_tells_as_you_chat() -> None:
     ids, system = offered({}, ["broken-guitar"])
     assert ids == []
     assert "High Street" not in system
-    ids, system = offered({"talked-sheryl-caw": True}, ["broken-guitar"])
-    assert ids == ["shop-tip"] and "music shop on the High Street" in system
-    ids, system = offered({"talked-third-crow": True}, ["broken-guitar"])
-    assert ids == ["mayor-tip"] and "her office is off the High Street" in system
-    facts = GameFacts(act="1", flags={"talked-sheryl-caw": True}, carrying=["broken-guitar"])
+    ids, system = offered({"talked-sheryl-caw": True}, ["broken-guitar"], ("where-string",))
+    assert ids == ["answer-shop-strings"] and "music shop on the High Street" in system
+    ids, system = offered({"talked-third-crow": True}, ["broken-guitar"], ("prove-local",))
+    assert ids == ["answer-meet-mayor"] and "her office is off the High Street" in system
+    facts = GameFacts(
+        act="1",
+        flags={"talked-sheryl-caw": True},
+        carrying=["broken-guitar"],
+        questions=["where-string"],
+    )
     assert prepare(bartender, Conversation(), None, facts=facts).offered == ()

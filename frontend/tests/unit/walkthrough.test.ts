@@ -100,12 +100,12 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
 
     // The bartender's first hint, by the broken guitar shown to her: the music shop.
     const shopHint = play(state, use('broken-guitar', 'bartender'));
-    expect(shopHint.events).toContainEqual(expect.objectContaining({ type: 'triggerFired', character: 'bartender', trigger: 'shop-tip' }));
+    expect(shopHint.events).toContainEqual(expect.objectContaining({ type: 'triggerFired', character: 'bartender', trigger: 'answer-shop-strings' }));
     state = shopHint.state;
     if (order === 'both together') {
       // Her second, by the broken guitar again: the Mayor.
       const mayorHint = play(state, use('broken-guitar', 'bartender'));
-      expect(mayorHint.events).toContainEqual(expect.objectContaining({ type: 'triggerFired', character: 'bartender', trigger: 'mayor-tip' }));
+      expect(mayorHint.events).toContainEqual(expect.objectContaining({ type: 'triggerFired', character: 'bartender', trigger: 'answer-meet-mayor' }));
       state = mayorHint.state;
     }
 
@@ -133,7 +133,7 @@ describe('Act 1 to Act 3 with no AI, by the map', () => {
       state = play(state, [...travel('pub'), activate('door')]).state;
       const mayorHint = play(state, use('repair-ticket', 'bartender'));
       expect(mayorHint.events).toContainEqual(
-        expect.objectContaining({ type: 'triggerFired', character: 'bartender', trigger: 'mayor-tip-ticket' }),
+        expect.objectContaining({ type: 'triggerFired', character: 'bartender', trigger: 'answer-meet-mayor' }),
       );
       state = play(mayorHint.state, [activate('door')]).state;
     }
