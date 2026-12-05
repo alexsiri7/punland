@@ -437,13 +437,16 @@ function fire(
   return runEffects(content, fired, exchange([...line, ...(reaction?.effects ?? [])]), null, events);
 }
 
-/** A carried item used on its own: its first `onUse` reaction that holds, or else it is selected. */
+/**
+ * A carried item used on its own: its first `onUse` reaction that holds, whatever is held (it is
+ * put away), or else it is selected, or put away if it was the one held.
+ */
 function useItem(content: Content, state: GameState, item: string, events: GameEvent[]): GameState {
   if (!state.inventory.carried.includes(item)) return state;
   const world = roomOf(content, state.room).world;
   const onUse = Object.hasOwn(content.items, item) ? content.items[item]?.onUse : undefined;
   const reaction = onUse?.find(({ when }) => allHold(content, state, when, world));
-  if (!reaction) return select(state, item, events);
+  if (!reaction) return select(state, state.selected === item ? null : item, events);
   return runEffects(content, hush(select(state, null, events), events), exchange(reaction.effects), null, events);
 }
 

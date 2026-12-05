@@ -151,10 +151,11 @@ test('Not before the pub is marked', async ({ page }) => {
   // Requirement: The map. Until the cop has marked The Three Crows on it, the map stays shut.
   await arrive(page);
   await clickHotspot(page, content.mapStand);
-  // Used, it is selected instead, ready to hand to the cop; the way out says why.
+  // Used, it stays shut and the cat says why, as the way out does; nothing is left held.
   await clickItem(page, content.mapItem);
-  await expect(inventoryItem(page, content.mapItem)).toHaveAttribute('aria-pressed', 'true');
-  await clickItem(page, content.mapItem);
+  await expect(game(page)).toHaveAttribute('data-say', /^A map's no use/);
+  await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
+  await expect(inventoryItem(page, content.mapItem)).toHaveAttribute('aria-pressed', 'false');
   await clickHotspot(page, content.wayOut);
   await expect(game(page)).toHaveAttribute('data-say', /^A map's no use/);
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);

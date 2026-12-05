@@ -440,8 +440,8 @@ Using the map SHALL open the Map, Punland from above, where only the places the 
 
 #### Scenario: Not before the pub is marked
 - WHEN the player uses the map before the beetroot cop has marked The Three Crows on it
-- THEN the map stays shut and is selected instead, ready to hand to the cop
-- AND taking the way out, the cat says a map's no use until he knows which bit is The Three Crows
+- THEN the map stays shut, and the cat says a map's no use until he knows which bit is The Three Crows, as taking the way out does
+- AND the map's "Use on…" in the inventory panel (or "Show: Map" in a conversation with the cop) hands it to the cop
 
 #### Scenario: Places always marked
 - WHEN the player opens the map
