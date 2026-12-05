@@ -145,6 +145,15 @@
       }
     },
     {
+      "id": "character/gordon-ram-sey",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/gordon-ram-sey.glb",
+        "placeholder": false,
+        "height": 1.56
+      }
+    },
+    {
       "id": "character/hare-styles",
       "kind": "character",
       "model3d": {
