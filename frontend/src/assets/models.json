@@ -154,6 +154,15 @@
       }
     },
     {
+      "id": "character/tina-turnip",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/tina-turnip.glb",
+        "placeholder": false,
+        "height": 1.46
+      }
+    },
+    {
       "id": "character/tuna-turner",
       "kind": "character",
       "model3d": {
