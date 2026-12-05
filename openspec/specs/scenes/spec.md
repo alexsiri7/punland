@@ -262,7 +262,7 @@ A character's placement in a room MAY have a `patrol`: points on the room's 3D f
 - THEN the content or asset check names the file and the field
 
 ### Requirement: Townsfolk come and go
-A character's placement in a room MAY have a `visit`: a point on the room's 3D floor it comes in from and goes out to (a door), and how long it stays and is away. Such a character SHALL not always be in the room: as the room is shown it is in or away by chance, as often as it stays out of its stay and time away; it walks in from its point to where it stands, stays (walking its rounds, if it has a patrol), walks back out, and is gone for its time away, and again. While it is away its hotspot is not in the room. It SHALL never leave while the player points at it, goes to it or talks with it, and its stay waits meanwhile. A visit is for townsfolk, never for a character the story needs; who is away is not saved.
+A character's placement MAY have a `visit`: a point on the room's 3D floor it comes in from and goes out to, and how long it stays and is away. Such a character SHALL be in the room or away by chance as the room is shown, walk in from its point, stay (on its rounds if it has a patrol), walk back out and be away a while, and again. While it is away its hotspot is not in the room. It is for townsfolk, never a character the story needs; who is away is not saved.
 
 #### Scenario: Coming in
 - WHEN a room is shown while a character with a visit is away
@@ -272,9 +272,15 @@ A character's placement in a room MAY have a `visit`: a point on the room's 3D f
 - WHEN a character with a visit has stayed its time
 - THEN it walks out to its visit's point and is gone from the room
 
+### Requirement: Townsfolk stay for the player
+A character with a visit SHALL never leave while the player points at it, goes to it or talks with it; its stay waits meanwhile.
+
 #### Scenario: Not while talking
 - WHEN the player talks with a character with a visit whose stay is over
 - THEN it stays through the conversation, and leaves only after
+
+### Requirement: Townsfolk come and go, checked
+A visit SHALL only be on a character, with its point on the room's 3D floor and its times no less than 0; the content or asset check refuses any other.
 
 #### Scenario: A visit on an object
 - WHEN a room's content gives an object a visit, a visit's point off the room's 3D floor, or a time below 0
@@ -508,16 +514,19 @@ The skeleton SHALL work with placeholder art, and replacing a room's art MUST NO
 - THEN the room shows the new art and its hotspots and exits still work
 
 ### Requirement: Dev mode
-On the dev site, and in local builds, the game SHALL have a Dev button at the scene's top right that turns dev mode on and off, remembered in the browser. With dev mode on, it SHALL list every item of the game with a checkbox, ticked while the player carries it; ticking or unticking one carries the item or puts it away. While the player talks with a character, it SHALL show that character's internal state: what the backend says the character was told and holds that turn (its brief, its goal, the player's attempts, the triggers offered and spent, whether the model answered), and its triggers' state in the game. The production site SHALL have no dev mode, and the backend SHALL send a character's internal state to the dev site only.
+On the dev site, and in local builds, the game SHALL have a Dev button at the scene's top right that turns dev mode on and off, remembered in the browser. With dev mode on, it SHALL list every item of the game with a checkbox, ticked while the player carries it; ticking or unticking one carries the item or puts it away.
 
 #### Scenario: Carrying anything
 - WHEN dev mode is on and the player ticks an item they don't carry
 - THEN the item is in the inventory, and unticking it puts it away
 
-#### Scenario: Seeing a character's state
-- WHEN dev mode is on and the player talks with a character on the dev site
-- THEN the character's brief, goal, attempts and triggers are shown beside the conversation
-
 #### Scenario: No dev mode in production
 - WHEN the game is played on the production site
 - THEN there is no Dev button, and a conversation's turns carry no internal state
+
+### Requirement: Dev mode shows a character's state
+With dev mode on, while the player talks with a character, the game SHALL show what the backend says the character was told and holds that turn (its brief, goal, the player's attempts, the triggers offered and spent, whether the model answered), and its triggers' state in the game. The backend SHALL send it to the dev site only.
+
+#### Scenario: Seeing a character's state
+- WHEN dev mode is on and the player talks with a character on the dev site
+- THEN the character's brief, goal, attempts and triggers are shown beside the conversation

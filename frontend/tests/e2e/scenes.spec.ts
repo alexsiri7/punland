@@ -716,7 +716,7 @@ test('Going out', async ({ page }) => {
 });
 
 test('Not while talking', async ({ page }) => {
-  // Requirement: Townsfolk come and go. A character with a visit SHALL never leave while the
+  // Requirement: Townsfolk stay for the player. A character with a visit SHALL never leave while the
   // player talks with it: it stays through the conversation, and leaves only after.
   test.slow();
   await keeperVisiting(page, { stayMs: 4000, awayMs: 600_000 }, 0);
@@ -738,7 +738,7 @@ test('Not while talking', async ({ page }) => {
 });
 
 test('A visit on an object', async ({ page }) => {
-  // Requirement: Townsfolk come and go. A visit's point off the room's 3D floor is refused by
+  // Requirement: Townsfolk come and go, checked. A visit's point off the room's 3D floor is refused by
   // the content or asset check, which names the file and the field.
   await serveBundle(
     page,

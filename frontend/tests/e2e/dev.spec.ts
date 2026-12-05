@@ -28,7 +28,7 @@ test('Carrying anything', async ({ page }) => {
 });
 
 test('Seeing a character\'s state', async ({ page }) => {
-  // Requirement: Dev mode. While the player talks with a character, its brief, goal, attempts and
+  // Requirement: Dev mode shows a character's state. While the player talks with a character, its brief, goal, attempts and
   // triggers, as the backend sends them on the dev site, are shown beside the conversation.
   test.slow();
   await stubDialogue(page, () => ({
