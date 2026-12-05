@@ -64,10 +64,16 @@ export interface GameFacts {
    * character knows now"): the shown goals not reached yet, the reached ones, and what the cat carries, by name.
    */
   story: { active: string[]; reached: string[]; carrying: string[] };
+  /** The knowledge items the player was given, for `known` conditions and what the character already told him. */
+  known?: string[];
+  /** The player's open questions (rules `openQuestions`), by id, in priority order: the character's sheet has their words. */
+  questions?: string[];
+  /** The questions closed for good (answered, or by the story), by id: what a character knows stops being left for the cat. */
+  closed?: string[];
 }
 
-/** What a turn tells the backend about `state` (GameFacts). */
-export function gameFacts(content: Content, state: GameState): GameFacts {
+/** What a turn tells the backend about `state` (GameFacts), with the player's open and closed questions by id. */
+export function gameFacts(content: Content, state: GameState, questions: readonly string[] = [], closed: readonly string[] = []): GameFacts {
   const act = content.acts.find((a) => a.id === state.act);
   const shown = act ? goalTree(act).filter((placed) => isGoalShown(state, placed)) : [];
   const itemName = (id: string) => (Object.hasOwn(content.items, id) ? content.items[id]!.name : id);
@@ -89,5 +95,8 @@ export function gameFacts(content: Content, state: GameState): GameFacts {
       reached: shown.filter(({ goal }) => state.goals.includes(goal.id)).map(({ goal }) => goal.name),
       carrying: state.inventory.carried.map(itemName),
     },
+    known: [...(state.known ?? [])],
+    questions: [...questions],
+    closed: [...closed],
   };
 }

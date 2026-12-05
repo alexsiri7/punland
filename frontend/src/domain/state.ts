@@ -47,6 +47,10 @@ export interface GameState {
   visited: string[];
   /** The characters' triggers that have fired, as `<character>/<trigger>` (domain/content.ts firedKey). */
   fired: string[];
+  /** The knowledge items the player has been given (docs/CONVERSATIONS.md); none when left out. */
+  known?: string[];
+  /** The questions an `ask` opened; none when left out. */
+  asked?: string[];
   /** Where `move` effects left placed entities, by `<room>/<hotspot>`; the rest stand where their hotspot puts them. */
   placed: Record<string, FloorPoint>;
   /**
