@@ -70,9 +70,10 @@ describe('Rules as commands and events', () => {
   it('Use X on Y', async () => {
     const { content, state } = await newGame();
     const inPub = { ...state, room: 'pub', act: '1', inventory: { carried: ['broken-guitar', 'guitar', 'map'], pickedUp: [] } };
-    const refused = await play(content, inPub, [select('map'), activate('sheryl-caw')]);
-    expect(refused.events).toContainEqual(expect.objectContaining({ type: 'said', line: MAP_NO_USE }));
-    expect(refused.state.goals).toEqual([]);
+    // An item nothing takes opens her chat on it (dialogue spec, "Showing a character an item").
+    const shown = await play(content, inPub, [select('map'), activate('sheryl-caw')]);
+    expect(shown.events).toContainEqual({ type: 'conversationStarted', character: 'sheryl-caw', item: 'map' });
+    expect(shown.events.some((e) => e.type === 'said' && e.line === MAP_NO_USE)).toBe(false);
     // The broken guitar sets off her trigger without the AI (dialogue spec, "Triggers without the AI").
     const turnedDown = await play(content, inPub, [select('broken-guitar'), activate('sheryl-caw')]);
     expect(turnedDown.events).toContainEqual(expect.objectContaining({ type: 'said', line: SHERYL_TURNS_IT_DOWN }));

@@ -432,6 +432,15 @@ function interact(
       return fire(content, state, character, trigger, true, events);
     }
   }
+  if (!interaction && item !== null && 'entity' in hotspot.target) {
+    // Nothing else takes the item: the character's chat opens with it shown (docs/CONVERSATIONS.md,
+    // dialogue spec "Showing a character an item"), as talking to it would, if talking opens one.
+    const talk = hotspot.interactions.find((i) => i.verb === 'talk' && i.item === undefined && allHold(content, state, i.when));
+    if (talk?.effects.some((e) => 'talk' in e)) {
+      events.push({ type: 'used', item, hotspot: hotspot.id });
+      return runEffects(content, { ...state, showing: item }, exchange(talk.effects), hotspot, events);
+    }
+  }
   if (!interaction) {
     const noUse = item === null ? undefined : content.items[item]?.noUse;
     return noUse === undefined ? state : say(state, noUse, 'player', events);
@@ -902,8 +911,8 @@ function run(
     events.push({ type: 'chatStarted', character: effect.chat });
     return { ...state, chat: effect.chat };
   }
-  const talking = endChat(state, events);
-  events.push({ type: 'conversationStarted', character: effect.talk });
+  const { showing, ...talking } = endChat(state, events);
+  events.push({ type: 'conversationStarted', character: effect.talk, ...(showing !== undefined && { item: showing }) });
   return { ...talking, talking: effect.talk };
 }
 

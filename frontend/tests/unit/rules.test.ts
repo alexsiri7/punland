@@ -902,8 +902,10 @@ describe('interactions as data', () => {
     );
     let { state, events } = play(inPub(given), [activate('bartender')], given);
     expect(events).toContainEqual({ type: 'conversationStarted', character: 'bartender' });
-    ({ state } = play(state, [{ type: 'leave' }, select('guitar'), activate('bartender')], given));
-    expect(state.saying?.line).toBe('Not the guitar.');
+    // No use takes the guitar: the bartender's chat opens on it (dialogue spec, "Showing a character an item").
+    ({ state, events } = play(state, [{ type: 'leave' }, select('guitar'), activate('bartender')], given));
+    expect(events).toContainEqual({ type: 'conversationStarted', character: 'bartender', item: 'guitar' });
+    ({ state } = play(state, [{ type: 'leave' }], given));
     state = { ...state, flags: { served: false } };
     ({ state } = play(state, [select('guitar'), activate('bartender'), activate('bartender')], given));
     expect(state.flags).toEqual({ served: true });
