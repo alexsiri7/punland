@@ -120,6 +120,27 @@ describe('a conversation', () => {
   });
 });
 
+describe('a conversation from what reaching a goal does', () => {
+  it('takes the panel over from the improvised conversation whose trigger reached the goal', () => {
+    const copy = structuredClone(files);
+    copy['content/conversations/intro.json'] = INTRO;
+    copy['content/acts.json'].acts[0].goals[1].onReach = [{ effects: [{ converse: 'intro', at: 'ask' }, { set: 'after', to: true }] }];
+    copy['content/characters.json'].characters[0].triggers = [
+      { id: 'hired', condition: 'the cat gets the job', onFire: [{ effects: [{ reachGoal: 'job' }] }] },
+    ];
+    const c = loadContent(copy);
+    const talking = inPub(c, { talking: 'bartender' as never });
+    const { state, events } = play(c, talking, [{ type: 'trigger', character: 'bartender', trigger: 'hired' }]);
+    expect(state.talking).toBeUndefined();
+    expect(state.chat).toBe('bartender');
+    expect(events).toContainEqual(expect.objectContaining({ type: 'choiceOffered', character: 'bartender' }));
+    const done = play(c, state, [{ type: 'choose', option: 0 }]).state;
+    expect(done.choosing).toBeUndefined();
+    expect(done.chat).toBeUndefined();
+    expect(done.flags['after']).toBe(true);
+  });
+});
+
 describe('conversation files', () => {
   const problems = (conversation: object, more: Record<string, unknown> = {}) =>
     validateContent({ ...structuredClone(files), 'content/conversations/intro.json': conversation, ...more });

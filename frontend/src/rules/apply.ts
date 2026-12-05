@@ -281,7 +281,10 @@ function converse(
   const node = conversation && nodeId !== undefined && Object.hasOwn(conversation.nodes, nodeId) ? conversation.nodes[nodeId] : undefined;
   if (!conversation || !node) return null;
   let next = state;
-  if (next.chat !== conversation.character && next.talking === undefined && node.type !== 'improv') {
+  if (next.chat !== conversation.character && node.type !== 'improv') {
+    // The conversation takes the panel, from an improvised one too (a goal's onReach a trigger
+    // set off): that one ends, and the panel turns to this conversation.
+    next = endTalk(next);
     events.push({ type: 'chatStarted', character: conversation.character });
     next = { ...next, chat: conversation.character };
   }
