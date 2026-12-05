@@ -188,9 +188,13 @@ describe('the map', () => {
     expect(closed).toMatchObject({ room: 'opening', at: withMap.at });
   });
 
-  it('stays shut until The Three Crows is marked on it: selected instead, to hand to the cop; the way out says why', () => {
+  it('stays shut until The Three Crows is marked on it: the cat says why, as the way out does', () => {
     const unmarked = play(newGame(content), [activate('map-stand'), useMap]);
-    expect(unmarked.state).toMatchObject({ room: 'coach-station', selected: 'map' });
+    expect(unmarked.state).toMatchObject({ room: 'coach-station', selected: null });
+    expect(unmarked.events).toContainEqual(expect.objectContaining({ type: 'said', line: expect.stringMatching(/^A map's no use/) }));
+    // Held, whatever else was: a tap on it in the bag never leaves it held instead of answering.
+    const holding = play(newGame(content), [activate('map-stand'), { type: 'select', item: 'map' }, useMap]);
+    expect(holding.state.selected).toBeNull();
     const out = play(newGame(content), [activate('map-stand'), activate('road')]);
     expect(out.state.room).toBe('coach-station');
     expect(out.events).toContainEqual(expect.objectContaining({ type: 'said', line: expect.stringMatching(/^A map's no use/) }));

@@ -34,7 +34,18 @@ The player SHALL be able to use an inventory item on a hotspot or on another ite
 
 #### Scenario: Two items that do not go together
 - WHEN the player uses an item on an inventory item that does not accept it
-- THEN that other item is selected instead
+- THEN that other item is selected instead, unless it has a use of its own (the map), which then happens
+
+### Requirement: Items with a use of their own
+An item with a use of its own (the map) SHALL be used on its own when clicked or tapped in the inventory panel, whatever is held, unless the held item has a use with it. It SHALL have a second button under it, "Use on…", that holds it to use on a hotspot or a character, at least 44 px each way on a phone held sideways. Picking the held item again SHALL put it away when no use of its own holds.
+
+#### Scenario: Opening the map with a tap
+- WHEN the player taps the map in the inventory panel on a touch screen, with the pub marked on it, whatever is held
+- THEN the Map opens
+
+#### Scenario: Handing the map over
+- WHEN the player taps "Use on…" under the map in the inventory panel
+- THEN the map is held, and tapping the beetroot cop hands it to him
 
 ### Requirement: The bag
 The inventory SHALL be a bag button on the UI bar, showing how many items are carried, that opens a panel of the items over the scene, each with its name, and closes it. A click or tap outside the open panel, its close button and Escape SHALL close it too, and that click SHALL do nothing else. On a phone held sideways the bag, the items and the panel's buttons SHALL be at least 44 px each way.

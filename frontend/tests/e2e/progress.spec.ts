@@ -61,6 +61,11 @@ async function statValues(page: Page): Promise<string[]> {
   return stats(page).getByRole('listitem').allTextContents();
 }
 
+/** The saves the backend has been sent, read back. */
+function backendSaves(saves: Map<string, string>): { room?: string; inventory?: { items?: string[] } }[] {
+  return [...saves.values()].filter((save) => save.length > 0).map((save) => JSON.parse(save));
+}
+
 test('Closing and coming back', async ({ page, context }) => {
   // Requirement: Autosave. Progress is saved automatically, without signing up.
   const saves = new Map<string, string>();
@@ -69,7 +74,9 @@ test('Closing and coming back', async ({ page, context }) => {
   await newGame(page);
   await toOutsidePub(page);
   await enterPub(page);
-  await expect.poll(() => [...saves.values()].some((save) => save.length > 0)).toBe(true);
+  // The backend gets at most one save every few seconds (the latest of a burst): wait for the one
+  // made in the pub, not an earlier one.
+  await expect.poll(() => backendSaves(saves).some((save) => content.pubInterior.test(save.room ?? ''))).toBe(true);
   await page.close();
 
   const again = await context.newPage();
@@ -90,7 +97,9 @@ test('Continue keeps the inventory', async ({ page, context }) => {
   await toMusicShop(page);
   await clickHotspot(page, content.lessonFlyer);
   await expect(inventoryItem(page, content.lessonFlyer)).toBeAttached();
-  await expect.poll(() => [...saves.values()].some((save) => save.includes('lesson-flyer'))).toBe(true);
+  // The save that carries the flyer, not one from the walk to it (which names it too): the backend
+  // gets at most one save every few seconds, the latest of a burst.
+  await expect.poll(() => backendSaves(saves).some((save) => save.inventory?.items?.includes('lesson-flyer'))).toBe(true);
   await page.close();
 
   const again = await context.newPage();
