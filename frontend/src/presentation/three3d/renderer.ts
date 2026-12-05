@@ -31,6 +31,11 @@ const CALM_MS = 1000 / 30;
 const SETTLE_MS = 500;
 /** How much earlier than its time a frame may be drawn: the display's ticks jitter a little. */
 const SLACK_MS = 2;
+/**
+ * On a phone held sideways, 1.5 drawn pixels per CSS pixel: about half the fill of 2 on a phone
+ * GPU, and with the antialiasing the toon shapes' edges look the same at arm's length.
+ */
+const PHONE_PIXEL_RATIO = 1.5;
 
 /**
  * The 3D renderer (docs/ARCHITECTURE.md, sections 5 and 7): each view is a Room of glb models
@@ -96,7 +101,6 @@ export class Three3dRenderer implements Renderer {
       return new Promise(() => {});
     }
     const gl = new WebGLRenderer({ canvas, context });
-    gl.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
     gl.shadowMap.enabled = true;
     // STYLE.md wants hard, flat shadows, and a filtered map costs much more to sample under a
     // software WebGL renderer (headless Chromium in CI), so the hard-edged map stays.
@@ -283,6 +287,8 @@ export class Three3dRenderer implements Renderer {
     const phone = holds(container.ownerDocument.defaultView, PHONE_LANDSCAPE);
     const { clientWidth, clientHeight } = container;
     const scale = Math.min(clientWidth / SCENE_WIDTH, clientHeight / (phone ? SCENE_HEIGHT : HEIGHT));
+    const ratio = container.ownerDocument.defaultView?.devicePixelRatio ?? 1;
+    gl.setPixelRatio(Math.min(ratio, phone ? PHONE_PIXEL_RATIO : MAX_PIXEL_RATIO));
     const width = Math.floor(SCENE_WIDTH * scale);
     const height = phone ? Math.min(Math.floor(HEIGHT * scale), clientHeight) : Math.floor(HEIGHT * scale);
     gl.setSize(width, height);
