@@ -28,6 +28,15 @@
       }
     },
     {
+      "id": "character/bruce-sproutsteen",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bruce-sproutsteen.glb",
+        "placeholder": false,
+        "height": 1.18
+      }
+    },
+    {
       "id": "character/bug-walker",
       "kind": "character",
       "model3d": {
