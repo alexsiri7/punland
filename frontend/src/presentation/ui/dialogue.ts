@@ -40,6 +40,7 @@ export const OFFERS_NOTE = 'You can still show or ask for what you need.';
 
 /** An offer's button text: showing an item, or asking for one. */
 export function offerText(offer: Offer): string {
+  if (offer.kind === 'say') return offer.text;
   return offer.kind === 'show' ? `Show: ${offer.name}` : `Ask for: ${offer.name}`;
 }
 
@@ -174,6 +175,13 @@ export function createDialoguePanel(
     // A trigger the model set off: the rules run it only if it may fire now.
     if (turn.fired) session.dispatch({ type: 'trigger', character, trigger: turn.fired });
     if (turn.goal_reached) session.dispatch({ type: 'dialogueResult', character, goalReached: true });
+    if (reason) {
+      // The improv node's own fallback, once (docs/CONVERSATIONS.md): its line, and maybe the rest
+      // of the conversation, which takes the panel over.
+      const asked = conversation;
+      session.dispatch({ type: 'fallback', character });
+      if (asked !== conversation || session.state.talking !== character) return;
+    }
     // Without the AI, what the character still holds for the player stays in reach (dialogue spec,
     // "Never silent while a character holds what you need"): the conversation stays open with it.
     const offered = reason ? (session.offers?.(character) ?? []) : [];
@@ -295,6 +303,7 @@ export function createDialoguePanel(
       );
       options.querySelector('button')?.focus();
     } else if (event.type === 'chosen') options.replaceChildren();
+    else if (event.type === 'fellBack' && !scripted && event.line) line.textContent = event.line;
     else if (event.type === 'roomChanged') close();
     else if (event.type === 'moved' && !scripted && !panel.hidden) {
       // Walking is refused in a conversation; an effect that moves the player still ends it. Not

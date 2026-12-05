@@ -35,6 +35,7 @@ export {
   type ModelId,
   type NodeNext,
   type Outcome,
+  type ImprovFallback,
   outcomeTrigger,
   type ObjectId,
   type Patrol,

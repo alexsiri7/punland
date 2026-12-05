@@ -6,6 +6,7 @@ import {
   type Compose,
   type Condition,
   type Content,
+  type ConversationId,
   DOLLY_MS,
   type Effect,
   type Encounter,
@@ -228,6 +229,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return offer(content, state, command, events);
     case 'choose':
       return choose(content, state, command.option, events);
+    case 'fallback':
+      return fallBack(content, state, command.character, events);
     case 'leave': {
       // What waited for the conversation's improvisation runs once the player leaves it.
       const after = state.improv?.after ?? [];
@@ -468,7 +471,13 @@ export function offers(content: Content, state: GameState, character: string): O
       ? [{ kind: 'ask', trigger: t.id, item: given.give, name: nameOf(given.give) } as const]
       : [];
   });
-  return [...shown, ...asked];
+  const ownIds = new Set((Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined)?.map((t) => t.id) ?? []);
+  const said: Offer[] = triggers.flatMap((t) => {
+    if (ownIds.has(t.id) || t.useItem !== undefined || asked.some((a) => a.kind === 'ask' && a.trigger === t.id)) return [];
+    if (!triggerOf(content, state, character, t.id)) return [];
+    return [{ kind: 'say', trigger: t.id, text: t.line ?? t.condition } as const];
+  });
+  return [...shown, ...asked, ...said];
 }
 
 /**
@@ -486,7 +495,7 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
   // it runs after the outcome.
   const tail = state.improv?.after ?? [];
   const after = endTalk(state);
-  if (picked.kind === 'ask') {
+  if (picked.kind === 'ask' || picked.kind === 'say') {
     const trigger = triggerOf(content, state, command.character, picked.trigger);
     return trigger ? fire(content, after, command.character, trigger, true, events, tail) : after;
   }
@@ -512,6 +521,28 @@ export function triggerOf(content: Content, state: GameState, character: string,
   const trigger = triggersOf(content, state, character).find((t) => t.id === id);
   if (!trigger || state.fired.includes(firedKey(character, id))) return undefined;
   return allHold(content, state, trigger.when) ? trigger : undefined;
+}
+
+/**
+ * The improv node playing falls back, the AI not answering (docs/CONVERSATIONS.md): once a
+ * conversation, its character says the fallback's line, its effects run, and the conversation goes
+ * on at its next node, taking along what waited for it; without one, the improvisation stays open.
+ */
+function fallBack(content: Content, state: GameState, character: string, events: GameEvent[]): GameState {
+  const at = state.improv;
+  if (state.talking !== character || !at || at.fellBack || state.cue) return state;
+  const node = Object.hasOwn(content.conversations, at.conversation) ? content.conversations[at.conversation]?.nodes[at.node] : undefined;
+  const fallback = node?.type === 'improv' ? node.fallback : undefined;
+  if (!fallback) return state;
+  events.push({ type: 'fellBack', character, ...(fallback.line !== undefined && { line: fallback.line }) });
+  const said: Effect[] = fallback.line !== undefined ? [{ say: fallback.line, by: character as CharacterId }] : [];
+  const effects = [...said, ...(fallback.effects ?? [])];
+  if (fallback.next === undefined || fallback.next === null) {
+    return runEffects(content, { ...state, improv: { ...at, fellBack: true } }, effects, null, events);
+  }
+  // The line is held up before the conversation goes on.
+  const onward: Effect[] = [...paced(said), ...(fallback.effects ?? []), { converse: at.conversation as ConversationId, at: fallback.next }, ...at.after];
+  return runEffects(content, endTalk(state), onward, null, events);
 }
 
 /** Whether `id` is an outcome of the improv node playing that goes on to another node. */

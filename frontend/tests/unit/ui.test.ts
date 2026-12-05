@@ -646,6 +646,35 @@ describe('the DOM UI', () => {
     });
   });
 
+  describe("an improv node's fallback", () => {
+    it('puts its line in the panel when the AI does not answer, and goes on to the rest of the conversation', async () => {
+      const copy = structuredClone(files);
+      copy['content/conversations/hello.json'] = {
+        id: 'hello',
+        character: 'bartender',
+        entry: 'chat',
+        nodes: [
+          { id: 'chat', type: 'improv', fallback: { line: 'Busy night, kid.', next: 'bye' } },
+          { id: 'bye', type: 'line', speaker: 'bartender', text: 'Come back later.', next: null },
+        ],
+      };
+      copy['content/rooms/pub.json'].onStart = [{ effects: [{ converse: 'hello' }] }];
+      const given = loadContent(copy);
+      const { game, ui } = mount({ given, state: { ...newGame(given), room: 'pub' } });
+      ui.shown();
+      game.dispatch({ type: 'begin' });
+      expect(game.state.talking).toBe('bartender');
+      const panel = container.querySelector<HTMLElement>('.dialogue')!;
+      answers.shift()!({ line: '', options: [], goal_reached: false, ended: true, reason: 'unavailable' });
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      expect(game.state.talking).toBeUndefined();
+      expect(panel.hidden).toBe(false);
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Busy night, kid.');
+      while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect(panel.hidden).toBe(true);
+    });
+  });
+
   describe("a conversation's choice", () => {
     it('offers the choice in the conversation panel, numbered, and goes on with the one picked', () => {
       const copy = structuredClone(files);

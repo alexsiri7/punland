@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent, validateContent } from '../../src/content';
 import { type Content, type GameEvent, type GameState, newGame } from '../../src/domain';
-import { apply, type Command } from '../../src/rules';
+import { apply, type Command, offers } from '../../src/rules';
 import { files } from './fixtures/content';
 
 // Conversations as graphs (docs/CONVERSATIONS.md, dialogue spec "Conversations as graphs"):
@@ -184,6 +184,47 @@ describe("an improv node's outcomes", () => {
       'nodes[6].outcomes[2].id: is used by another outcome of this node',
       'nodes[6].outcomes[2].next: "gone" is not a node of this conversation',
     ]);
+  });
+});
+
+describe("an improv node's offline fallback", () => {
+  const withNode = (extra: object) =>
+    given({ ...INTRO, nodes: INTRO.nodes.map((n) => (n.id === 'gossip' ? { ...n, ...extra } : n)) });
+  const improvising = (c: Content) => {
+    const offered = play(c, inPub(c, { inventory: { carried: ['guitar'], pickedUp: [] } }), [look]).state;
+    return play(c, offered, [{ type: 'choose', option: 1 }]).state;
+  };
+  const fallback: Command = { type: 'fallback', character: 'bartender' };
+
+  it('says its line and runs its effects once, the improvisation staying open with the outcomes offered', () => {
+    const c = withNode({
+      fallback: { line: 'Busy night. Want the job?', effects: [{ set: 'asked', to: true }] },
+      outcomes: [{ id: 'hired', when: 'the cat asks for a job', line: 'Then grab an apron.', effects: [{ reachGoal: 'job' }], next: null }],
+    });
+    const talking = improvising(c);
+    const { state, events } = play(c, talking, [fallback]);
+    expect(events).toContainEqual({ type: 'fellBack', character: 'bartender', line: 'Busy night. Want the job?' });
+    expect(state.flags['asked']).toBe(true);
+    expect(state.talking).toBe('bartender');
+    expect(apply(c, state, fallback).state).toBe(state);
+    expect(offers(c, state, 'bartender')).toContainEqual({ kind: 'say', trigger: 'hired', text: 'Then grab an apron.' });
+    const taken = play(c, state, [{ type: 'offer', character: 'bartender', trigger: 'hired' }]);
+    expect(lines(taken.events)).toContain('bartender: Then grab an apron.');
+    expect(taken.state.goals).toContain('job');
+  });
+
+  it('goes on at its next node, taking along what waited for the conversation', () => {
+    const c = withNode({ fallback: { line: 'Ask me later.', next: 'thanks' } });
+    const { state, events } = play(c, improvising(c), [fallback]);
+    expect(lines(events)).toEqual(['bartender: Ask me later.', 'player: Thanks!', 'player: Afterwards.']);
+    expect(state.talking).toBeUndefined();
+    expect(state.improv).toBeUndefined();
+  });
+
+  it('does nothing for a node without one', () => {
+    const c = given();
+    const talking = improvising(c);
+    expect(apply(c, talking, fallback).state).toBe(talking);
   });
 });
 

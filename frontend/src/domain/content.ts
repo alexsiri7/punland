@@ -84,7 +84,18 @@ export type DialogueNode =
    * this node's `outcomes` as triggers of its own. Its persona and the rest are the backend's (its
    * character sheet). The conversation ends there, unless an outcome taken goes on to its `next`.
    */
-  | { id: string; type: 'improv'; outcomes?: Outcome[] };
+  | { id: string; type: 'improv'; outcomes?: Outcome[]; fallback?: ImprovFallback };
+
+/**
+ * What an improv node does when the AI can't answer (docs/CONVERSATIONS.md, the offline fallback),
+ * once a conversation: the character says `line`, the effects run, and the conversation goes on at
+ * `next`; with no `next`, the improvisation stays open, offering the node's outcomes as choices.
+ */
+export interface ImprovFallback {
+  line?: string;
+  effects?: Effect[];
+  next?: NodeNext;
+}
 
 /**
  * Where an improv node can lead (docs/CONVERSATIONS.md, "Improv nodes and their outcomes"): a

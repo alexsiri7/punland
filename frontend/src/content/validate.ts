@@ -14,6 +14,7 @@ import {
   type DialogueNode,
   type Effect,
   EXPRESSIONS,
+  type ImprovFallback,
   type Outcome,
   type Expression,
   type Entity,
@@ -565,7 +566,26 @@ function readConversation(file: Field, id: ConversationId, known: Known): Conver
             };
           }),
         );
-        return { id: nodeId, type: 'improv', ...(outcomes !== undefined && outcomes.length > 0 && { outcomes }) };
+        const fallback = node.get('fallback').optional((field): ImprovFallback => {
+          const line = field.get('line').optional((f) => named(f.text(), known));
+          const effects = field.get('effects').optional((f) =>
+            readEffects(f, known, (e, effect) => {
+              if (['pickUp', 'talk', 'compose'].some((kind) => kind in effect)) e.problem("goes only in a hotspot's interactions");
+            }),
+          );
+          const onward = field.get('next').optional((f) => next(f));
+          return {
+            ...(line !== undefined && { line }),
+            ...(effects !== undefined && effects.length > 0 && { effects }),
+            ...(onward !== undefined && { next: onward }),
+          };
+        });
+        return {
+          id: nodeId,
+          type: 'improv',
+          ...(outcomes !== undefined && outcomes.length > 0 && { outcomes }),
+          ...(fallback !== undefined && { fallback }),
+        };
       }
     }
   });

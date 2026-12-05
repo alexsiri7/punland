@@ -30,6 +30,12 @@ A conversation SHALL be content: a graph of lines, choices, actions, branches an
 - THEN the character's improvised conversation opens, with its brief and triggers
 - AND what comes after the conversation waits until the player leaves it
 
+#### Scenario: An improv node's offline fallback
+- GIVEN an improv node with a fallback
+- WHEN the AI does not answer one of its turns
+- THEN, once a conversation, the character says the fallback's line and its effects run
+- AND the conversation goes on at the fallback's next node, or, with none, the improvisation stays open offering the node's outcomes as choices
+
 #### Scenario: An improv node's outcomes
 - GIVEN an improv node with several outcomes
 - WHEN the character judges one of them met, or the player takes it without the AI by its item or an offer
