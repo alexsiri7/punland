@@ -98,6 +98,7 @@ export function placeholders() {
     'models/objects/broken-guitar.glb': glb(brokenGuitar()),
     'models/objects/coach.glb': glb(coach()),
     'models/objects/map-pin.glb': glb(mapPin()),
+    'models/objects/placeholder.glb': glb(stand()),
     'models/scenes/opening.glb': glb(opening()),
     'models/scenes/pub.glb': glb(pub()),
     'models/scenes/feed.glb': glb(feed()),
@@ -514,6 +515,23 @@ function mapPin() {
     part: 'beam',
     shape: frustum(4, 0.02, 0.03, 0.65),
     children: [{ name: 'pin-head', part: 'sash', shape: frustum(6, 0.14, 0.14, 0.24, [0, 0.65, 0]) }],
+  };
+}
+
+/**
+ * A stand-in for a prop whose model isn't made yet: a plain crate about 0.6 m a side, two-tone, with
+ * a gold band round it. Annie registers a model that isn't built yet (an object of a room) with this file and
+ * placeholder: true, so the game plays at once; the real model replaces the file, nothing else.
+ */
+function stand() {
+  return {
+    name: 'placeholder',
+    part: 'platform',
+    shape: box([-0.3, 0, -0.3], [0.6, 0.6, 0.6]),
+    children: [
+      { name: 'band', part: 'sign-gold', shape: box([-0.31, 0.26, -0.31], [0.62, 0.08, 0.62]) },
+      { name: 'lid', part: 'road', shape: box([-0.31, 0.6, -0.31], [0.62, 0.04, 0.62]) },
+    ],
   };
 }
 

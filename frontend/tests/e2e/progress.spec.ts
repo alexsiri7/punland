@@ -247,6 +247,8 @@ test('A working guitar', async ({ page }) => {
       'talked-third-crow': true,
     },
     inventory: { items: ['broken-guitar', 'map'], pickedUp: ['map'] },
+    // Come by the map, as play does: the High Street's pin is on it once he has been outside the pub.
+    visited: ['coach-station', 'opening', 'high-street'],
   });
   await continueGame(page);
   await clickHotspot(page, content.musicShop);
@@ -269,9 +271,11 @@ test('A working guitar', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-say', /hair from my mane/i, { timeout: 15_000 });
   await expect(inventoryItem(page, content.maneString)).toBeAttached({ timeout: 20_000 });
   await skipLines(page);
-  // The Mayor's door opens onto the High Street.
+  // The Mayor's door out opens the map (scenes spec, "The Mayor's office, by the map"): to the High Street.
   await clickHotspot(page, content.pubDoor);
-  await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
+  await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 15_000 });
+  await clickHotspot(page, content.places.highStreet);
+  await expect(game(page)).toHaveAttribute('data-scene', content.highStreet, { timeout: 15_000 });
   await clickHotspot(page, content.musicShop);
   await expect(game(page)).toHaveAttribute('data-scene', 'music-shop');
   // Her hair handed to Mr P. Ano: he strings the guitar with it.

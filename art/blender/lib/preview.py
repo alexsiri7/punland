@@ -64,6 +64,7 @@ def stage() -> None:
     scene.view_settings.view_transform = "Standard"
     scene.render.film_transparent = False
     world = bpy.data.worlds.new("backdrop")
+    world.use_nodes = True
     scene.world = world
     tree = world.node_tree
     for node in list(tree.nodes):

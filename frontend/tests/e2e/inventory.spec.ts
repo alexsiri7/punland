@@ -114,6 +114,54 @@ test('Using the map', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
 });
 
+/** A save outside The Three Crows with the map marked, as if the cat had come by it. */
+const markedMapSave = {
+  room: 'opening',
+  act: '1',
+  goals: ['arrival'],
+  stats: content.newStats,
+  flags: {
+    arrived: true,
+    'crows-marked': true,
+    'talked-sheryl-caw': true,
+    'talked-second-crow': true,
+    'talked-third-crow': true,
+  },
+  visited: ['coach-station', 'opening', 'pub'],
+  inventory: { items: ['broken-guitar', 'map'], pickedUp: ['map'] },
+};
+
+test('Opening the map from the bar', async ({ page }) => {
+  // Requirement: The map within reach. While the cat carries the map, a Map button beside the
+  // bag opens it, and so does M; the map stays in the bag too.
+  await seedSave(page, markedMapSave);
+  await continueGame(page);
+  const mapButton = page.getByRole('button', { name: 'Map', exact: true });
+  await expect(mapButton).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('map-button.png') });
+  await bag(page).click();
+  await expect(inventoryItem(page, content.mapItem)).toBeVisible();
+  await bag(page).click();
+  await mapButton.click();
+  await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 15_000 });
+  await clickHotspot(page, content.places.pub);
+  await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 15_000 });
+  await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 15_000 });
+  await page.keyboard.press('m');
+  await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 15_000 });
+});
+
+test('No map yet', async ({ page }) => {
+  // Requirement: The map within reach. With no map carried, there is no Map button.
+  await seedSave(page, { ...markedMapSave, inventory: { items: ['broken-guitar'], pickedUp: [] } });
+  await continueGame(page);
+  await expect(bag(page)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Map', exact: true })).toBeHidden();
+  await page.keyboard.press('m');
+  await page.waitForTimeout(500);
+  await expect(game(page)).toHaveAttribute('data-scene', content.opening);
+});
+
 test('Two items that do not go together', async ({ page }) => {
   // Requirement: Using items. An item used on an inventory item that does not accept it
   // selects that item instead: the flyer does nothing for the broken guitar.
