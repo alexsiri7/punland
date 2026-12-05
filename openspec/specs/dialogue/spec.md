@@ -13,6 +13,22 @@ A cutscene SHALL be able to start a chat with a character (`chat`): from there u
 - WHEN a cutscene starts a chat with the beetroot cop and then says lines between him and the player
 - THEN each line shows in the conversation panel in turn, close up on the cop, and the panel closes when the cutscene ends
 
+### Requirement: The prompt from the NPC model
+An improvising character SHALL be told its own goals that hold, the cat's open questions it can answer with what it may say, the open questions it can't answer, and what the cat already knows from its knowledge (docs/CONVERSATIONS.md, "How the prompt is built"). The browser SHALL name questions and knowledge only by id; their words come from the character's sheet.
+
+#### Scenario: An open question the character can answer
+- GIVEN the cat has an open question that the character's knowledge answers
+- THEN the model is offered that answer as a trigger, with the fact it may say
+- AND the character's objective is not done while it can still answer one
+
+#### Scenario: An open question the character can't answer
+- GIVEN the cat has an open question that none of the character's knowledge answers
+- THEN the character is told it doesn't know the answer and must not invent one
+
+#### Scenario: Already told
+- GIVEN the cat knows an item of the character's knowledge
+- THEN the character is told it was told already, and it is not offered again
+
 ### Requirement: Showing a character an item
 Using an item on a character that no interaction or trigger of the character takes SHALL open the character's conversation, as talking to it would, with the item shown (docs/CONVERSATIONS.md): the character SHALL be told what the cat shows it, and without the AI the cat SHALL still say the item's refusal line.
 
