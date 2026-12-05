@@ -42,6 +42,31 @@ A conversation SHALL be content: a graph of lines, choices, actions, branches an
 - THEN its effects run and the conversation goes on at its next node, once each game
 - AND outside that node, it is not one of the character's triggers
 
+### Requirement: Asking around
+The player SHALL have open questions, from game state or an `ask` effect, listed under the goals as "Ask around: <question>" (docs/CONVERSATIONS.md). A character SHALL be able to give a knowledge item that answers one when the item is in its `knows`, or is common and not in its `doesNotKnow`. Giving it SHALL make it known, close its questions and run its effects, once a game.
+
+#### Scenario: A question opens from the game
+- GIVEN a question whose `opensWhen` holds
+- THEN the goals panel lists it under the goals as "Ask around: <question>"
+
+#### Scenario: Asking someone who knows
+- GIVEN an open question and a character who can give an item that answers it
+- WHEN the character judges it asked and answered in a conversation
+- THEN the item is known, the question leaves the goals panel, and the item's effects run
+
+#### Scenario: Asking without the AI
+- GIVEN an open question and a character who can answer it, when the AI does not answer
+- THEN the conversation offers "Ask: <question>"
+- AND picking it, or using one of the item's `useItems` on a character with the item in its own `knows`, has the character say the item's line and gives it as the AI would
+
+#### Scenario: A character who doesn't know
+- GIVEN an open question that a character can't answer: not in its `knows`, or common but in its `doesNotKnow`
+- THEN it is not offered, and the character can't give it
+
+#### Scenario: Answered once
+- WHEN one character has given a knowledge item
+- THEN no character offers it again, and the questions it answers stay closed
+
 ### Requirement: Improvised conversations
 Each reply to the character SHALL be answered with an AI-written line from that character, in character, using what that character knows and what has happened so far.
 

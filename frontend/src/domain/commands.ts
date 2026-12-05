@@ -132,6 +132,10 @@ export type GameEvent =
   | { type: 'songComposed'; lines: string[] }
   /** A character's trigger fired: its reactions ran. */
   | { type: 'triggerFired'; character: string; trigger: string }
+  /** A knowledge item became known (docs/CONVERSATIONS.md): the open questions it closed. */
+  | { type: 'learned'; knowledge: string; questions: string[] }
+  /** An `ask` opened a question. */
+  | { type: 'questionAsked'; question: string }
   /** The current act ended and this one started, with none of its goals reached or added. */
   | { type: 'actStarted'; act: string }
   /** State worth persisting changed. */
