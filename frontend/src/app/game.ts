@@ -3,7 +3,7 @@ import { type CharacterId, type FloorPoint, placedAt } from '../domain';
 import { hiddenOnBegin } from '../rules';
 import type { Renderer, SceneEntity, SceneView } from '../presentation/renderer';
 import { SCENE_WIDTH } from '../presentation/theme';
-import { type DialogueBackend, mountUi } from '../presentation/ui';
+import { type DevStore, type DialogueBackend, mountUi } from '../presentation/ui';
 import { animate } from './animation';
 import { frameShots } from './framing';
 import { createMirror } from './mirror';
@@ -74,6 +74,8 @@ export async function playGame(
   dialogue: DialogueBackend,
   /** How to begin when not as usual: a Play from Annie of a cutscene or a conversation. */
   begin: Begin = {},
+  /** Dev mode's store, where there is a dev mode (app/dev.ts). */
+  devStore?: DevStore,
 ): Promise<void> {
   const mirror = createMirror(container, session);
   // Before the animation's subscription: a character on its rounds stops before it is told to talk.
@@ -121,6 +123,7 @@ export async function playGame(
     },
     dialogue,
     picturesOf,
+    devStore,
   );
   await renderer.mount(container);
 

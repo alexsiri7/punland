@@ -1788,3 +1788,96 @@ body {
 .song-picks .song-empty {
   color: var(--label-text);
 }
+
+/* Dev mode (ui/dev.ts), on the dev site and local builds: a button left of the full-screen one,
+   and under it the items to carry, and the character's state while talking. */
+.dev-toggle {
+  position: absolute;
+  top: calc(16px * var(--s));
+  right: calc(60px * var(--s));
+  height: calc(36px * var(--s));
+  padding: 0 calc(10px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(6px * var(--s));
+  background: rgb(28 29 34 / 0.72);
+  color: var(--muted-text);
+  font: 600 calc(13px * var(--s)) / 1 var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.dev-toggle[aria-pressed='true'],
+.dev-toggle:hover,
+.dev-toggle:focus-visible {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+}
+
+.dev-items,
+.dev-npc {
+  position: absolute;
+  right: calc(16px * var(--s));
+  overflow: auto;
+  padding: calc(10px * var(--s)) calc(12px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(6px * var(--s));
+  background: rgb(28 29 34 / 0.9);
+  color: var(--ui-text);
+  font: 400 calc(12px * var(--s)) / 1.4 var(--font-ui);
+  pointer-events: auto;
+}
+
+.dev-items {
+  top: calc(60px * var(--s));
+  width: calc(200px * var(--s));
+  max-height: calc(240px * var(--s));
+}
+
+.dev-npc {
+  top: calc(60px * var(--s));
+  right: calc(228px * var(--s));
+  width: calc(420px * var(--s));
+  max-height: calc((var(--scene-height) - 240px) * var(--s));
+}
+
+.dev-items[hidden],
+.dev-npc[hidden] {
+  display: none;
+}
+
+.dev h3 {
+  margin: 0 0 calc(6px * var(--s));
+  font: 400 calc(18px * var(--s)) / 1 var(--font-sign);
+  letter-spacing: 0.06em;
+  color: var(--sign-gold);
+}
+
+.dev ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dev dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: calc(2px * var(--s)) calc(10px * var(--s));
+  margin: 0 0 calc(8px * var(--s));
+}
+
+.dev dt {
+  color: var(--label-text);
+}
+
+.dev dd {
+  margin: 0;
+}
+
+.dev-brief {
+  margin: 0;
+  white-space: pre-wrap;
+  font: 400 calc(11px * var(--s)) / 1.4 ui-monospace, monospace;
+  color: var(--muted-text);
+}

@@ -62,6 +62,11 @@ export interface GameState {
   song: Song | null;
   /** A song being written: a `compose` waiting for its picks and then for the song. Not saved. */
   composing?: Composing;
+  /**
+   * The hotspots of the room whose characters come and go (a `visit`) that are away now; reset as
+   * the player enters a room. Not saved.
+   */
+  away?: string[];
   /** The player is out of the scene, between a cutscene's `hide` and `show`; not saved. */
   hidden: boolean;
   /** Where a `goBack` effect returns to: where the player last left a room by `goTo` or `goBack`. */

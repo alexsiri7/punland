@@ -155,6 +155,8 @@ export class Room {
   private readonly hidden = new Set<string>();
   /** The player's and each placed entity's clips, by 'player' or hotspot id; each starts idle. */
   private readonly actors = new Map<string, Actor>();
+  /** The hotspots of the placed characters (not props): those a zoom turns to the camera. */
+  private readonly characters = new Set<string>();
 
   /** Whether an object of the scene model is part of a hotspot's `hit_<node>`. */
   private inHotspot(object: Object3D): boolean {
@@ -232,6 +234,7 @@ export class Room {
       object.visible = entity.visible;
       room.entities.set(entity.hotspot, object);
       room.actors.set(entity.hotspot, new Actor(object, entity.pose));
+      if (entity.model.startsWith('character/')) room.characters.add(entity.hotspot);
       if (entity.pose) room.seated.set(entity.hotspot, object.rotation.y);
       room.hotspots.set(entity.hotspot, object);
       room.scene.add(object);
@@ -476,6 +479,13 @@ export class Room {
     this.zoomAge = 0;
     this.drift = null;
     this.dolly = null;
+    // A zoom on someone is a performer's moment (a song on a stage, a face filling the frame): they
+    // turn to the room's camera, the crowd, whichever way their last steps left them.
+    const performer = on === 'player' ? this.player : on !== null ? this.entities.get(on) : undefined;
+    if (performer && target && !this.trips.has(on!) && (on === 'player' || this.characters.has(on!))) {
+      const toward = this.roomPose().position.clone().sub(performer.position).setY(0);
+      if (toward.lengthSq() > 1e-8) performer.rotation.y = Math.atan2(toward.x, toward.z);
+    }
     if (target && dolly !== undefined) {
       // A dolly zoom cuts straight to the face, so the face is the same size from its first frame.
       const { subject, half } = this.faceOf(target);

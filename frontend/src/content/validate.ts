@@ -35,6 +35,7 @@ import {
   isSimplePolygon,
   type ObjectId,
   type Patrol,
+  type Visit,
   PATROL_CLIPS,
   PLAY_MODES,
   type PlayMode,
@@ -735,7 +736,30 @@ function readTarget(target: Field, known: Known): HotspotTarget {
   if (patrol !== undefined && known.object.has(id) && !known.character.has(id)) {
     target.get('patrol').problem('is a character\'s rounds: only a hotspot that places a character has one');
   }
-  return { entity: id as CharacterId | ObjectId, at, ...(patrol !== undefined && { patrol }), ...(pose !== undefined && { pose }) };
+  const visit = target.get('visit').optional((field) => readVisit(field, known));
+  if (visit !== undefined && known.object.has(id) && !known.character.has(id)) {
+    target.get('visit').problem("is a character's coming and going: only a hotspot that places a character has one");
+  }
+  return {
+    entity: id as CharacterId | ObjectId,
+    at,
+    ...(patrol !== undefined && { patrol }),
+    ...(pose !== undefined && { pose }),
+    ...(visit !== undefined && { visit }),
+  };
+}
+
+/** A character's coming and going: where it comes in from, in the room's units, and times of no less than 0 ms. */
+function readVisit(field: Field, known: Known): Visit | undefined {
+  if (!field.object()) return undefined;
+  const from = field.get('from').checked((f) => f.point(known.units)) ?? NOWHERE;
+  const times: { stayMs?: number; awayMs?: number } = {};
+  for (const key of ['stayMs', 'awayMs'] as const) {
+    const ms = field.get(key).optional((f) => f.number());
+    if (ms !== undefined && ms < 0) field.get(key).problem('must not be less than 0');
+    if (ms !== undefined) times[key] = ms;
+  }
+  return { from, ...times };
 }
 
 /** A character's rounds: at least one point, in the room's units, a pause of no less than 0 ms, and a clip it may play there. */
