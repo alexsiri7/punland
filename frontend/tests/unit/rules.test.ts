@@ -521,6 +521,16 @@ describe('use an item on its own', () => {
     }
   });
 
+  it('puts away the item held, used again with no use of its own that holds', () => {
+    const { state } = apply(given, { ...carrying(), selected: 'guitar' }, useItem('guitar'));
+    expect(state.selected).toBeNull();
+  });
+
+  it('runs its reaction whatever is held, and puts the held item away', () => {
+    const { state } = apply(given, { ...carrying(), selected: 'guitar' }, useItem('flyer'));
+    expect(state).toMatchObject({ selected: null, saying: { line: 'Open mic tonight.' } });
+  });
+
   it('does nothing with an item the player does not carry', () => {
     const state = newGame(given);
     expect(apply(given, state, useItem('flyer'))).toEqual({ state, events: [] });

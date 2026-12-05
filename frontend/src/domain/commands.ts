@@ -44,6 +44,10 @@ export type Command =
    */
   | { type: 'offer'; character: string; item: string; trigger?: undefined }
   | { type: 'offer'; character: string; trigger: string; item?: undefined }
+  /** From the conversation panel: the AI couldn't answer a turn of an improv node, whose fallback, if it has one, plays once. */
+  | { type: 'fallback'; character: string }
+  /** From the conversation panel: the player picks the option numbered `option` of the choice offered (`choiceOffered`). */
+  | { type: 'choose'; option: number }
   /** From the dialogue panel: the player leaves the conversation (Leave or Escape), or the character ended it. */
   | { type: 'leave' }
   /**
@@ -107,6 +111,12 @@ export type GameEvent =
   /** A cutscene's lines go to the conversation panel, with the character, until `chatEnded`. */
   | { type: 'chatStarted'; character: string }
   | { type: 'chatEnded' }
+  /** A conversation's choice: the options the player may pick, in order, until `chosen`. */
+  | { type: 'choiceOffered'; character: string; options: string[] }
+  /** The option picked, numbered as offered. */
+  | { type: 'chosen'; option: number }
+  /** An improv node's fallback played: the character's `line`, for the panel, when it has one. */
+  | { type: 'fellBack'; character: string; line?: string }
   | { type: 'statChanged'; stat: string; value: number }
   /**
    * Reached by a `reachGoal`, or `completedBy` reaching its last child in the same `reachGoal`: a
