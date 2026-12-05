@@ -28,6 +28,15 @@
       }
     },
     {
+      "id": "character/cluck-berry",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/cluck-berry.glb",
+        "placeholder": false,
+        "height": 1.64
+      }
+    },
+    {
       "id": "character/cop",
       "kind": "character",
       "model3d": {
