@@ -1,6 +1,7 @@
 """The High Street, further down from The Three Crows. docs/design/rooms/high-street.svg is the
 layout: the green-fronted music shop with its lit window full of guitars, the brick house next
-door with the Song Master's green door and his brass intercom marked S.M., and the city through
+door with the Song Master's green door and his brass intercom marked S.M., the Mayor's office's
+blue door beside them (the office is off the High Street, story/CANON.md), and the city through
 the side streets either side, lighter and bluer with distance. No signposts: the map is the way
 between places (the owner, 2026-12-03). story/CANON.md (Places) describes it.
 
@@ -86,6 +87,9 @@ COLOURS = {
     "curtain-fold": "#B38444",
     "silhouette": "#7A4C2C",
     "green-door": "#2F4A36",
+    # The Mayor's office door: STYLE.md's dusk blue, its panels in the skyline tone
+    "office-door": "#2E3A52",
+    "office-panel": "#4A4A5E",
     "door-panel": "#23382F",
     "lintel": "#A89F8E",
     "intercom": "#E3C58A",
@@ -442,6 +446,7 @@ def main() -> None:
     street.house()
     street.flat_door()
     street.intercom()
+    street.office_door()
     street.street_details()
     street.side_streets()
     street.finish_parts()
@@ -1896,6 +1901,67 @@ class HighStreet:
         )
         self.room.hotspot("intercom", buzzer.finish("intercom"), initials)
 
+    def office_door(self) -> None:
+        """`hit_office-door`: the Mayor's office, off the High Street: a civic dusk-blue door
+        right of the Song Master's intercom (strictly within x=884..996, y=236..532), with a
+        stone hood, a lit fanlight, four fielded panels, a brass plate reading THE MAYOR, a
+        brass knob, a gilt crest over the hood and a stone step. The content gates what it
+        does: locked until the bartender lets the Mayor slip, then the way in."""
+        lens, wall = self.lens, self.wall
+        door = self.room.body()
+
+        # Stone hood lintel and cornice over the door, with twin corbels
+        self.px_box(door, 888, 275, 104, 15, 0.072, 0.078, "lintel", bevel=0.011)
+        self.px_box(door, 884, 272, 112, 6, 0.090, 0.095, "cornice", bevel=0.008)
+        for cx in (890, 980):
+            self.px_box(door, cx, 289, 10, 12, 0.062, 0.065, "stone-shade", bevel=0.006)
+
+        # Gilt civic crest on the brick over the hood: a round boss on a stone roundel
+        self.px_box(door, 926, 240, 28, 28, 0.030, 0.034, "stone", bevel=0.008)
+        crest = lens.at(940, 254, wall + 0.040)
+        add_ellipsoid(door, (crest.x, crest.y, crest.z), (0.075, 0.075, 0.018), "brass-bright", u_segs=12, v_segs=5)
+
+        # Dark timber surround: head, jambs and the transom bar under the fanlight
+        self.px_box(door, 892, 290, 96, 9, 0.056, 0.060, "frame", bevel=0.007)
+        self.px_box(door, 892, 290, 9, 228, 0.056, 0.060, "frame", bevel=0.007)
+        self.px_box(door, 979, 290, 9, 228, 0.056, 0.060, "frame", bevel=0.007)
+        self.px_box(door, 899, 324, 82, 6, 0.060, 0.050, "frame", bevel=0.005)
+
+        # Lit fanlight over the door, split by two glazing bars
+        self.px_box(door, 900, 298, 80, 27, 0.040, 0.020, "window-glow", bevel=0.003)
+        for gx in (925, 953):
+            self.px_box(door, gx, 298, 3, 27, 0.046, 0.010, "frame", bevel=0.002)
+
+        # The door leaf, dusk blue, with four fielded panels in the skyline tone
+        self.px_box(door, 899, 330, 82, 186, 0.068, 0.036, "office-door", bevel=0.006)
+        for y, h in ((340, 58), (420, 86)):
+            for x in (907, 943):
+                self.px_box(door, x, y, 30, h, 0.073, 0.010, "office-panel", bevel=0.005)
+                self.px_box(door, x + 5, y + 6, 20, h - 12, 0.080, 0.010, "office-door", bevel=0.006)
+
+        # Brass plate on the middle rail, lettered THE MAYOR
+        self.px_box(door, 908, 401, 64, 15, 0.076, 0.008, "brass", bevel=0.003)
+        plate = self.room.sign(
+            "office-door-plate",
+            "THE MAYOR",
+            "button",
+            8.0 * lens.metres(wall),
+            tuple(lens.at(940, 408.5, wall + 0.081)),
+            spacing=1.1,
+        )
+
+        # Turned brass knob on its rose
+        kp = lens.at(970, 460, wall + 0.070)
+        add_ellipsoid(door, (kp.x, kp.y, kp.z), (0.022, 0.022, 0.008), "brass", u_segs=10, v_segs=4)
+        add_tube(door, [(kp.x, kp.y, kp.z), (kp.x, kp.y, kp.z + 0.032)], [0.011, 0.008], "brass", sides=8)
+        add_ellipsoid(door, (kp.x, kp.y, kp.z + 0.041), (0.020, 0.020, 0.016), "brass-bright", u_segs=10, v_segs=6)
+
+        # Chamfered bullnose stone doorstep
+        step = lens.at(886, 518, wall)
+        end = lens.at(994, 518, wall)
+        add_bevel_box(door, (step.x, 0.0, wall), (end.x, 0.056, wall + 0.155), "step", bevel=0.012)
+        self.room.hotspot("office-door", door.finish("office-door"), plate)
+
     # --- Storytelling street details. ----------------------------------------------------------
 
     def street_details(self) -> None:
@@ -2096,11 +2162,7 @@ class HighStreet:
                 rot_xyz=(18, side_x * 24, side_x * 28),
             )
 
-        # 5. Subtle cast-iron cellar ventilation grate low in the brick plinth (x=908..952, y=498..514)
-        house_body = self.part("house-shell")
-        self.px_chamfer(house_body, 908, 498, 44, 16, 0.046, 0.012, "iron", bevel=0.004)
-        for gx in range(914, 949, 7):
-            house_body.hull(lens.box(gx, 500, 3, 12, wall + 0.048, 0.006), "iron-dark")
+        # 5. (The cellar grate that was here, x=908..952, gave way to the Mayor's office door.)
 
         # 6. Small tasteful framed concert poster on the narrow green pier between window & shop door
         shop_body = self.part("music-shop-shell")

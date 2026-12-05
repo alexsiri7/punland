@@ -57,6 +57,21 @@ export interface SongPick {
   notes: string[];
 }
 
+/**
+ * The most notes a pick carries, and the longest note, in characters: what POST /song/compose
+ * takes (backend song.py's `Pick`). Past either, the backend refuses the whole song (422) and the
+ * game falls back to its own, so a note is cut to fit, at its last whole word.
+ */
+export const SONG_NOTES = 6;
+export const SONG_NOTE_MAX_CHARS = 160;
+
+function fitNote(note: string): string {
+  if (note.length <= SONG_NOTE_MAX_CHARS) return note;
+  const cut = note.slice(0, SONG_NOTE_MAX_CHARS - 1);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > 0 ? cut.slice(0, space) : cut).replace(/[\s,;:(]+$/, '')}…`;
+}
+
 /** The id of the hotspot that stands for a candidate in a room with a `compose` effect. */
 export const memoryHotspot = (entity: string): HotspotId => `memory:${entity}` as HotspotId;
 
@@ -216,7 +231,7 @@ export function songPicks(
       id,
       name: (character ?? content.objects[id])?.name ?? id,
       kind: character ? 'character' : 'object',
-      notes: notes.slice(0, 6),
+      notes: notes.slice(0, SONG_NOTES).map(fitNote),
     };
   });
 }
@@ -226,14 +241,21 @@ export function songPicks(
  * lines for each pick.
  */
 export function fallbackSong(picks: readonly SongPick[]): string[] {
-  const where = (pick: SongPick) => / at (.+)$/.exec(pick.notes.find((n) => / at /.test(n)) ?? '')?.[1];
+  // Mid-line, a place's "The" before a word in lower case is "the" ("the music shop", not "The
+  // music shop"), while a name all in capitals keeps it ("The Three Crows").
+  const where = (pick: SongPick) => {
+    const place = / at (.+)$/.exec(pick.notes.find((n) => / at /.test(n)) ?? '')?.[1];
+    return place?.replace(/^The (?=[a-z])/, 'the ');
+  };
   const couplet = (pick: SongPick, i: number): [string, string] => {
     const place = where(pick);
     if (pick.kind === 'character') {
+      // A character's "The" (The Mayor) starts a line as it is, and is "the" inside one.
+      const inside = pick.name.replace(/^The /, 'the ');
       const opening = [
         `${pick.name}${place ? ` down at ${place}` : ''},`,
-        `I still hear ${pick.name},`,
-        `Oh ${pick.name}, you told me straight,`,
+        `I still hear ${inside},`,
+        `Oh ${inside}, you told me straight,`,
         `${pick.name} looked me in the eye,`,
       ][i % 4]!;
       const answer = [

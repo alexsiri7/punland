@@ -74,6 +74,22 @@ An act's goals SHALL form a tree that grows during play: a goal MAY hold child g
 - THEN the same goals are shown, and the reached ones are not listed
 - AND a save from before goal trees loads with only the act's goals that are not hidden shown
 
+### Requirement: What reaching a goal does
+A goal MAY say what reaching it does, once, as reactions on the goal: lines, cutscene steps, goals, items, flags, stats or another room. However the goal is reached, the game SHALL run the first reaction whose conditions hold, once, right after the effect that reached it, each line held up while it is said. The reaction SHALL be chosen as the goal is reached, before a next act starts.
+
+#### Scenario: The same moment however it comes
+- GIVEN a goal that says what reaching it does
+- WHEN it is reached by an interaction, an item used on a character, the character's trigger in a conversation or by its item without the AI, a conversation's goal, a cutscene, or its last child
+- THEN the same effects run, once, in each case
+
+#### Scenario: A line before it
+- WHEN the effect before the one that reaches the goal is a line, and reaching the goal says lines too
+- THEN the line before is held up for its time first, and each of the goal's lines after it
+
+#### Scenario: Leaving a conversation
+- WHEN reaching the goal in a conversation takes the player to another room
+- THEN the conversation ends, the character's later triggers are refused while the goal's lines are held up, and the room changes
+
 ### Requirement: The goals panel
 The game SHALL show the current act's shown goals still to reach as an indented tree in the act's order, with no trace of a hidden goal not yet added, and SHALL announce each goal added and reached. A goal reached SHALL be shown ticked for a moment (about 2.5 seconds) and then fade out of the panel, its children with it.
 
@@ -111,6 +127,21 @@ While the goals panel is folded, a goal added or reached SHALL open it by itself
 - GIVEN the goals panel folded
 - WHEN a goal is reached
 - THEN the panel opens with the goal ticked, and folds again once it has faded
+
+### Requirement: News in the goals panel
+Something new the player gets SHALL show in the goals panel as a ticked line that fades as a reached goal does: an item going into the inventory ("Got: Map"), and a place coming onto the map ("New on the map: The Three Crows"). The bag SHALL glow with it, and for the map the item that opens it is marked new in the bag until the panel next closes. At most three such lines SHALL show at once, and the same news only once.
+
+#### Scenario: Getting the map, and a place on it
+- WHEN the cat takes a free map and the cop marks The Three Crows on it
+- THEN the goals panel shows "Got: Map", then "New on the map: The Three Crows", each ticked for a moment
+- AND the bag glows, and the map is marked new in it
+
+### Requirement: Calling out something new
+An `announce` effect SHALL call out a button with its text for a few seconds: the bag ("bag"), the goals panel's header ("goals") or a world's button (its id). The button SHALL flash while the call-out is up, and a new call-out SHALL take the place of one already up.
+
+#### Scenario: The dream opens
+- WHEN the cat steadies himself in the bathroom and the dream unlocks
+- THEN the Dream button flashes with the call-out "Now you can dream!"
 
 ### Requirement: Act 1: the first show
 Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree to let the cat perform, each for its own condition. Its goals SHALL be a tree that grows as the cat learns what he has to do.
@@ -158,7 +189,7 @@ Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree
 #### Scenario: The first show
 - WHEN all three crows have agreed
 - THEN Act 1 ends with the cat's first show and Act 2 starts
-- AND whichever crow agrees last, the cat goes down to the Holding Pen for it
+- AND whichever crow agrees last, and however (shown the item, in a conversation, or by the conversation's offer), "All three crows agree" is said once and the cat goes down to the Holding Pen for it
 
 ### Requirement: Story as content
 Rooms, hotspots, items, characters, puzzles, cutscenes and acts SHALL be defined as content data, so story can be added or changed without changing game code.

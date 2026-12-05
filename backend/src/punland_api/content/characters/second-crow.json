@@ -60,57 +60,6 @@
           "not": {
             "goal": "own-song"
           }
-        },
-        {
-          "not": {
-            "goal": "working-guitar"
-          }
-        }
-      ]
-    },
-    {
-      "line": "If the cat has not asked to play yet, don't volunteer your condition; when he asks, tell him: a song of his own. Talk about a song is not a song. Once he actually sings or plays you a song and swears it is his own, you believe him: it is a fine song, and you agree that he may play your stage.",
-      "when": [
-        {
-          "act": "1"
-        },
-        {
-          "has": "master-song"
-        },
-        {
-          "not": {
-            "goal": "own-song"
-          }
-        },
-        {
-          "goal": "working-guitar"
-        },
-        {
-          "not": {
-            "goal": "lives-here"
-          }
-        }
-      ]
-    },
-    {
-      "line": "Sheryl Caw and Russell Caw have already said yes: you are the last crow to decide. If he asks to play, tell him your condition: a song of his own. Don't give your yes in words: tell him to hand you the song itself, written down, so you can read every word.",
-      "when": [
-        {
-          "act": "1"
-        },
-        {
-          "has": "master-song"
-        },
-        {
-          "not": {
-            "goal": "own-song"
-          }
-        },
-        {
-          "goal": "working-guitar"
-        },
-        {
-          "goal": "lives-here"
         }
       ]
     },
@@ -218,37 +167,6 @@
         {
           "not": {
             "goal": "own-song"
-          }
-        },
-        {
-          "not": {
-            "goal": "working-guitar"
-          }
-        }
-      ],
-      "line": "Now that's a song of your own. I agree."
-    },
-    {
-      "id": "heard-own-song-after-sheryl",
-      "condition": "the cat has actually sung or played you a song (not just talked about one) and sworn it is his own, and you agree that he may play",
-      "when": [
-        {
-          "act": "1"
-        },
-        {
-          "has": "master-song"
-        },
-        {
-          "not": {
-            "goal": "own-song"
-          }
-        },
-        {
-          "goal": "working-guitar"
-        },
-        {
-          "not": {
-            "goal": "lives-here"
           }
         }
       ],

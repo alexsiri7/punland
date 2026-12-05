@@ -215,7 +215,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
     }
     case 'trigger': {
       // Only the character being talked to, with a trigger of its own that may fire now: the model is never taken on trust.
-      if (state.talking !== command.character) return state;
+      // Not while a cutscene's wait runs, such as a goal's `onReach` a trigger set off: it may yet take the player away.
+      if (state.talking !== command.character || state.cue) return state;
       const trigger = triggerOf(content, state, command.character, command.trigger);
       return trigger ? fire(content, state, command.character, trigger, false, events) : state;
     }
@@ -246,6 +247,16 @@ function exchange(effects: readonly Effect[]): readonly Effect[] {
 
 function paced(effects: readonly Effect[]): Effect[] {
   return effects.flatMap((effect): Effect[] => ('say' in effect ? [effect, { wait: speechMs(effect.say) }] : [effect]));
+}
+
+/**
+ * How long to hold up the line said just before a goal's `onReach`, when that has lines of its own
+ * and nothing holds it up already (else the goal's first line would cover it at once); null for no wait.
+ */
+function held(before: readonly Effect[], onReach: readonly Effect[]): number | null {
+  if (!onReach.some((e) => 'say' in e)) return null;
+  const last = [...before].reverse().find((e) => 'say' in e || 'wait' in e);
+  return last !== undefined && 'say' in last ? speechMs(last.say) : null;
 }
 
 /** A `wait` counting down; once it is over, the rest of its effects run. */
@@ -378,7 +389,8 @@ export function offers(content: Content, state: GameState, character: string): O
  * is used on the character, or the trigger fires with its line said, as without a conversation.
  */
 function offer(content: Content, state: GameState, command: Extract<Command, { type: 'offer' }>, events: GameEvent[]): GameState {
-  if (state.talking !== command.character) return state;
+  // Not while a cutscene's wait runs, such as a goal's `onReach` that may yet take the player away.
+  if (state.talking !== command.character || state.cue) return state;
   const picked = offers(content, state, command.character).find((o) =>
     o.kind === 'show' ? o.item === command.item : o.trigger === command.trigger,
   );
@@ -425,13 +437,16 @@ function fire(
   return runEffects(content, fired, exchange([...line, ...(reaction?.effects ?? [])]), null, events);
 }
 
-/** A carried item used on its own: its first `onUse` reaction that holds, or else it is selected. */
+/**
+ * A carried item used on its own: its first `onUse` reaction that holds, whatever is held (it is
+ * put away), or else it is selected, or put away if it was the one held.
+ */
 function useItem(content: Content, state: GameState, item: string, events: GameEvent[]): GameState {
   if (!state.inventory.carried.includes(item)) return state;
   const world = roomOf(content, state.room).world;
   const onUse = Object.hasOwn(content.items, item) ? content.items[item]?.onUse : undefined;
   const reaction = onUse?.find(({ when }) => allHold(content, state, when, world));
-  if (!reaction) return select(state, item, events);
+  if (!reaction) return select(state, state.selected === item ? null : item, events);
   return runEffects(content, hush(select(state, null, events), events), exchange(reaction.effects), null, events);
 }
 
@@ -509,6 +524,21 @@ function runEffects(
     }
     // `singing` said every `sing` already.
     if ('sing' in effect) continue;
+    if ('reachGoal' in effect) {
+      // What reaching the goal, and each goal above it that it completes, does (their `onReach`)
+      // runs now, before the rest of these effects.
+      const onReach: Effect[] = [];
+      next = reachGoal(content, next, effect.reachGoal, events, onReach);
+      if (onReach.length === 0) continue;
+      const rest = [...paced(onReach), ...effects.slice(i + 1)];
+      const hold = held(effects.slice(0, i), onReach);
+      if (hold !== null) {
+        // The line just said is held up first, as a wait after it would.
+        next = { ...next, cue: { ms: hold, effects: rest, hotspot: hotspot?.id ?? null, line: true } };
+        return settle(content, state, next, events, room);
+      }
+      return runEffects(content, settle(content, state, next, events, room), rest, hotspot, events, entered);
+    }
     next = run(content, next, effect, hotspot, events);
   }
   // The chat ends with the cutscene.
@@ -552,6 +582,10 @@ function run(
   }
   if ('zoomOut' in effect) {
     events.push({ type: 'zoomed', hotspot: null });
+    return state;
+  }
+  if ('announce' in effect) {
+    events.push({ type: 'announced', text: effect.announce, at: effect.at });
     return state;
   }
   if ('expression' in effect) {
@@ -602,7 +636,7 @@ function run(
   if ('gather' in effect) return gather(state, effect.gather, events);
   if ('set' in effect) return { ...state, flags: { ...state.flags, [effect.set]: effect.to } };
   if ('changeStat' in effect) return changeStat(state, effect.changeStat, effect.by, events);
-  if ('reachGoal' in effect) return reachGoal(content, state, effect.reachGoal, events);
+  if ('reachGoal' in effect) return reachGoal(content, state, effect.reachGoal, events, []);
   if ('addGoal' in effect) return addGoal(content, state, effect.addGoal, events);
   if ('chat' in effect) {
     events.push({ type: 'chatStarted', character: effect.chat });
@@ -842,10 +876,12 @@ function changeStat(state: GameState, stat: string, by: number, events: GameEven
 /**
  * A goal of the current act, added first if it was hidden; a goal of another act, or one already
  * reached, does nothing. Each parent whose children are now all reached is reached too, child
- * first, upward. The goals each of them `opens` are then added. Once that settles, reaching the
- * act's last top-level goal starts the first next act whose conditions hold.
+ * first, upward. The goals each of them `opens` are then added, and the effects of each one's
+ * first `onReach` reaction whose conditions hold, chosen now, go into `onReach`, in the order they
+ * were reached, for the caller to run. Once that settles, reaching the act's last top-level goal
+ * starts the first next act whose conditions hold.
  */
-function reachGoal(content: Content, state: GameState, goal: string, events: GameEvent[]): GameState {
+function reachGoal(content: Content, state: GameState, goal: string, events: GameEvent[], onReach: Effect[]): GameState {
   const placed = placedGoal(content, state, goal);
   if (!placed || state.goals.includes(goal)) return state;
   const goals = [...state.goals, goal];
@@ -859,9 +895,14 @@ function reachGoal(content: Content, state: GameState, goal: string, events: Gam
   }
   let reached: GameState = { ...state, goals, addedGoals: [...state.addedGoals, ...unadded(state, placed)] };
   // What the goals just reached open, each added as an addGoal would, in the order they were reached.
-  for (const id of goals.slice(state.goals.length)) {
-    const opened = goalTree(actOf(content, state.act)).find((p) => p.goal.id === id)?.goal.opens ?? [];
-    for (const open of opened) reached = addGoal(content, reached, open, events);
+  const tree = goalTree(actOf(content, state.act));
+  const just = goals.slice(state.goals.length).flatMap((id) => tree.find((p) => p.goal.id === id)?.goal ?? []);
+  for (const { opens } of just) {
+    for (const open of opens ?? []) reached = addGoal(content, reached, open, events);
+  }
+  for (const { onReach: reactions } of just) {
+    const reaction = reactions?.find(({ when }) => allHold(content, reached, when));
+    if (reaction) onReach.push(...reaction.effects);
   }
   const act = actOf(content, state.act);
   if (!act.goals.every((g) => goals.includes(g.id))) return reached;

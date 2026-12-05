@@ -5,6 +5,7 @@ import type { ScenePoint } from '../../src/presentation/renderer';
 import { type DialogueBackend, mountUi } from '../../src/presentation/ui';
 import { FALLBACK_NOTES, OFFERS_NOTE, OVER_NOTE } from '../../src/presentation/ui/dialogue';
 import { createProgress, GOALS_OPEN_KEY, NEWS_MS, PEEK_MS, REACHED_MS } from '../../src/presentation/ui/progress';
+import { CALLOUT_MS } from '../../src/presentation/ui/callout';
 import { OFF_SCREEN } from '../../src/presentation/ui/speech';
 import { bounds, content, edited, editedRoom } from './fixtures/content';
 import { readBytes } from './support/files';
@@ -203,6 +204,59 @@ describe('the DOM UI', () => {
     expect([game.state.selected, held.hidden]).toEqual([null, true]);
   });
 
+  it('shows what the player got and what came onto the map as ticked news under the goals, and marks the map new', async () => {
+    // The flyer opens the street, a map of sorts: the echo on it shows once the open mic is gathered.
+    const given = edited({
+      items: (file) => {
+        file.items.flyer.onUse = [{ effects: [{ goTo: 'street' }] }];
+      },
+    });
+    const { game } = mount({ given });
+    const notes = () => [...container.querySelectorAll('[aria-label="Just now"] li')].map((li) => li.textContent?.trim());
+    const bag = container.querySelector<HTMLElement>('.inventory-bag')!;
+    expect(notes()).toEqual([]);
+    game.dispatch({ type: 'activate', hotspot: 'flyer' });
+    while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+    await Promise.resolve();
+    expect(notes()).toEqual(['Got: Flyer', 'New on the map: Echo']);
+    expect(container.querySelector('[aria-label="Just now"] input')).toHaveProperty('checked', true);
+    expect(bag.classList.contains('inventory-new')).toBe(true);
+    bag.click();
+    expect(container.querySelector('[aria-label="Flyer"]')!.classList.contains('inventory-fresh')).toBe(true);
+    bag.click();
+    expect(container.querySelector('[aria-label="Flyer"]')!.classList.contains('inventory-fresh')).toBe(false);
+    vi.advanceTimersByTime(REACHED_MS);
+    expect(notes()).toEqual([]);
+  });
+
+  it('keeps at most a few lines of news, and the same news once', () => {
+    const game = new GameSession(content, { ...newGame(content), room: 'pub' }, { save: async () => {} });
+    const progress = createProgress(document, game);
+    container.append(progress.goals);
+    const notes = () => [...container.querySelectorAll('[aria-label="Just now"] li')].map((li) => li.textContent?.trim());
+    for (const text of ['Got: A', 'Got: B', 'Got: A', 'Got: C', 'Got: D']) progress.note(text);
+    expect(notes()).toEqual(['Got: A', 'Got: C', 'Got: D']);
+  });
+
+  it('calls out the button an announce names, which flashes, one call-out at a time', () => {
+    const given = edited({
+      'rooms/street': (room) => {
+        const sign = room.hotspots.find((h: { id: string }) => h.id === 'sign');
+        sign.interactions[0].effects.push({ announce: 'Now you can dream!', at: 'dream' });
+      },
+    });
+    const { game } = mount({ given });
+    game.dispatch({ type: 'activate', hotspot: 'sign' });
+    while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+    vi.advanceTimersByTime(0);
+    const callout = container.querySelector<HTMLElement>('.callout')!;
+    const dream = container.querySelector<HTMLElement>('.worlds button[data-world="dream"]')!;
+    expect([callout.hidden, callout.textContent]).toEqual([false, 'Now you can dream!']);
+    expect(dream.classList.contains('callout-flash')).toBe(true);
+    vi.advanceTimersByTime(CALLOUT_MS);
+    expect([callout.hidden, dream.classList.contains('callout-flash')]).toEqual([true, false]);
+  });
+
   it('shows the shown goals as a tree in data order that folds a reached parent, and announces goals added and reached', () => {
     const tree = edited({
       acts: (file) =>
@@ -360,6 +414,68 @@ describe('the DOM UI', () => {
     while (game.state.walk || game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
     expect(speech.textContent).toBe('Woo!');
     expect([speech.style.left, speech.style.top]).toEqual(['50%', `${(100 * OFF_SCREEN.y) / 800}%`]);
+  });
+
+  describe('on a phone held sideways, where the HUD lies over the scene', () => {
+    /** Lays the phone's HUD out: the strip over the scene's foot from y 590, the goals over its top. */
+    const phone = (goals: { left: number; right: number; bottom: number }) => {
+      const root = container.querySelector<HTMLElement>('.ui')!;
+      root.classList.add('phone');
+      const rect = (r: Partial<DOMRect>) => () => ({ left: 0, top: 0, right: 0, bottom: 0, ...r }) as DOMRect;
+      const laid = (e: Element, r: Partial<DOMRect>) => {
+        e.getBoundingClientRect = rect(r);
+        e.getClientRects = () => [rect(r)()] as unknown as DOMRectList;
+      };
+      laid(root, { left: 0, top: 0 });
+      laid(root.querySelector('.ui-bar')!, { top: 590, bottom: 642 });
+      laid(root.querySelector('.goals')!, { top: 8, ...goals });
+    };
+
+    it('keeps a voice from off-screen off the strip of stats at the foot', () => {
+      const given = editedRoom('street', (room) => {
+        room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions[0].effects = [{ say: 'Woo!', by: 'busker' }];
+      });
+      const { game } = mount({ given });
+      phone({ left: 8, right: 300, bottom: 60 });
+      const speech = container.querySelector<HTMLElement>('.speech')!;
+      game.dispatch({ type: 'activate', hotspot: 'sign' });
+      while (game.state.walk || game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect(speech.textContent).toBe('Woo!');
+      expect([speech.style.left, speech.style.top]).toEqual(['50%', `${(100 * (590 - 8)) / 800}%`]);
+    });
+
+    it('puts a line that would lie under the goals low in the middle, as a subtitle over the strip', () => {
+      const { game } = mount();
+      phone({ left: 8, right: 1272, bottom: 400 });
+      const speech = container.querySelector<HTMLElement>('.speech')!;
+      game.dispatch({ type: 'activate', hotspot: 'sign' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect(speech.textContent).toBe('A sign.');
+      expect([speech.style.left, speech.style.top]).toEqual(['50%', `${(100 * (590 - 8)) / 800}%`]);
+    });
+
+    it('leaves a line over its speaker where the HUD is clear of it', () => {
+      const { game } = mount();
+      phone({ left: 8, right: 300, bottom: 60 });
+      const speech = container.querySelector<HTMLElement>('.speech')!;
+      game.dispatch({ type: 'activate', hotspot: 'sign' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect([speech.style.left, speech.style.top]).toEqual(['43.75%', '37.5%']);
+    });
+  });
+
+  it("shows a voice that is a part of the scene over that part: the hotspot of the speaker's name on a scene node", () => {
+    // Requirement: a crowd drawn in the scene (the Holding Pen's) speaks from over its heads.
+    const given = editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions[0].effects = [{ say: 'Woo!', by: 'busker' }];
+      room.hotspots.push({ id: 'busker', name: 'The crowd', verb: 'Look at', target: { node: 'sign' }, walkTo: { x: 640, y: 580 }, interactions: [] });
+    });
+    const { game } = mount({ given, anchors: { busker: { x: 960, y: 320 } } });
+    const speech = container.querySelector<HTMLElement>('.speech')!;
+    game.dispatch({ type: 'activate', hotspot: 'sign' });
+    while (game.state.walk || game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+    expect(speech.textContent).toBe('Woo!');
+    expect([speech.style.left, speech.style.top]).toEqual(['75%', '40%']);
   });
 
   it('shows lines said one after another in turn, each over its speaker, until they are hushed', () => {

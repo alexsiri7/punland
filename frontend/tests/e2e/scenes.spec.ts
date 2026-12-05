@@ -151,10 +151,11 @@ test('Not before the pub is marked', async ({ page }) => {
   // Requirement: The map. Until the cop has marked The Three Crows on it, the map stays shut.
   await arrive(page);
   await clickHotspot(page, content.mapStand);
-  // Used, it is selected instead, ready to hand to the cop; the way out says why.
+  // Used, it stays shut and the cat says why, as the way out does; nothing is left held.
   await clickItem(page, content.mapItem);
-  await expect(inventoryItem(page, content.mapItem)).toHaveAttribute('aria-pressed', 'true');
-  await clickItem(page, content.mapItem);
+  await expect(game(page)).toHaveAttribute('data-say', /^A map's no use/);
+  await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
+  await expect(inventoryItem(page, content.mapItem)).toHaveAttribute('aria-pressed', 'false');
   await clickHotspot(page, content.wayOut);
   await expect(game(page)).toHaveAttribute('data-say', /^A map's no use/);
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
@@ -346,7 +347,9 @@ test('Looking at the Wall of Fame', async ({ page }) => {
   await expect(hotspot(page, /stage/i)).toHaveCount(0);
   await clickHotspot(page, content.wallOfFame);
   for (const photo of [/Rolling Stones/, /Beetles/, /Romaines/, /Katty Purry/]) {
-    await expect(game(page)).toHaveAttribute('data-say', photo, { timeout: 10_000 }); // a line stays up longer the longer it is
+    // A line stays up longer the longer it is (speechMs: 60 ms a character, the first photo's
+    // 7.5 s), with a pause before the next: time enough for the longest and its pause.
+    await expect(game(page)).toHaveAttribute('data-say', photo, { timeout: 20_000 });
     await expect(game(page)).toHaveAttribute('data-picture', /^pictures\/pub\/fame-/);
   }
   await expect(game(page)).toHaveAttribute('data-picture', '', { timeout: 15_000 });
@@ -474,6 +477,25 @@ async function drawnAt(page: Page, name: RegExp): Promise<{ x: number; y: number
 }
 
 /**
+ * Where a hotspot's button is, in scene pixels, once it holds still: the camera eases back from
+ * the close-up of the last line after the cutscene ends, and a room's buttons are laid out a
+ * moment after it shows, so a button read too soon is where the view was a frame or two ago.
+ */
+async function settledAt(page: Page, name: RegExp): Promise<{ x: number; y: number }> {
+  let last = await drawnAt(page, name);
+  await expect
+    .poll(async () => {
+      await page.waitForTimeout(250);
+      const now = await drawnAt(page, name);
+      const moved = Math.hypot(now.x - last.x, now.y - last.y);
+      last = now;
+      return moved;
+    }, { timeout: 15_000, intervals: [0], message: `${name} holds still` })
+    .toBeLessThan(1);
+  return last;
+}
+
+/**
  * Where a hotspot's button is, in scene pixels, the moment `line` is said: the effects after a
  * line run at once, so a move after it is already under way by the time a test polls.
  */
@@ -536,13 +558,13 @@ test('Where it was left', async ({ page }) => {
   test.slow();
   await coachStopGame(page);
   await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 20_000 });
-  const there = await drawnAt(page, /^cop$/i);
+  const there = await settledAt(page, /^cop$/i);
   await page.goto(bundleUrl('coach-stop'));
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'stop');
   await expect(game(page)).toHaveAttribute('data-moved', `coach:${mirrored(written(GONE))} cop:${mirrored(written(COP_TO))}`);
   await expect(hotspot(page, /^cop$/i)).toBeAttached();
-  const again = await drawnAt(page, /^cop$/i);
+  const again = await settledAt(page, /^cop$/i);
   expect(Math.abs(again.x - there.x)).toBeLessThan(20);
   await expect(hotspot(page, /^coach$/i)).toHaveCount(0);
   await expect(game(page)).toHaveAttribute('data-say', '');

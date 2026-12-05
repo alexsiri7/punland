@@ -301,6 +301,20 @@ describe('content validation', () => {
       message: /must be more than 0/,
     },
     {
+      problem: 'a call-out on a button there is not',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ announce: 'Now you can fly!', at: 'sky' }),
+      field: 'hotspots[0].interactions[0].effects[0].at',
+      message: /must be "bag", "goals" or a world's id/,
+    },
+    {
+      problem: 'a call-out that says nothing',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ announce: ' ', at: 'bag' }),
+      field: 'hotspots[0].interactions[0].effects[0].announce',
+      message: /is empty/,
+    },
+    {
       problem: 'an expression the faces do not have',
       file: PUB,
       edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ expression: 'smug' }),
@@ -381,8 +395,8 @@ describe('content validation', () => {
     {
       problem: 'a talk with an unknown character',
       file: PUB,
-      edit: (room) => (hotspot(room, 'bartender').interactions[3].effects[0].talk = 'bouncer'),
-      field: 'hotspots[1].interactions[3].effects[0].talk',
+      edit: (room) => (hotspot(room, 'bartender').interactions[1].effects[0].talk = 'bouncer'),
+      field: 'hotspots[1].interactions[1].effects[0].talk',
       message: /"bouncer" is not a known character/,
     },
     {
@@ -629,6 +643,20 @@ describe('content validation', () => {
       edit: (file) => (file.acts[3].goals[0].opens = ['act2-first']),
       field: 'acts[3].goals[0].opens[0]',
       message: /another act/,
+    },
+    {
+      problem: 'what reaching a goal does picking something up',
+      file: ACTS,
+      edit: (file) => (file.acts[3].goals[0].onReach = [{ effects: [{ pickUp: 'guitar' }] }]),
+      field: 'acts[3].goals[0].onReach[0].effects[0]',
+      message: /only in a hotspot's interactions/,
+    },
+    {
+      problem: 'what reaching a goal does adding an unknown goal',
+      file: ACTS,
+      edit: (file) => (file.acts[3].goals[0].onReach = [{ effects: [{ addGoal: 'encore' }] }]),
+      field: 'acts[3].goals[0].onReach[0].effects[0].addGoal',
+      message: /goal/,
     },
     {
       problem: 'a hidden that is not true or false',

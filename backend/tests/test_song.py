@@ -87,6 +87,12 @@ def test_the_song_is_composed_from_the_picks() -> None:
     assert data["story_so_far"] == {"done": ["Fix the guitar"], "carrying": ["Guitar"]}
 
 
+def test_the_song_leaves_the_model_room_to_think() -> None:
+    # Haiku 5.5 thinks before it writes: a song took 1,000 to 2,000 tokens in all, and at 1024 most
+    # calls stopped at "length" with no content, so the player always got the game's own song.
+    assert config.SONG_MAX_TOKENS >= 4096
+
+
 def test_what_a_character_said_goes_into_the_song() -> None:
     # Scenario: The song is composed from the picks. A character the cat talked to brings what
     # was said.

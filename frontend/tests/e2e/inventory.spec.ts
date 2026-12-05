@@ -190,3 +190,18 @@ test('Holding an item', async ({ page }) => {
   await expect(putAway).toBeHidden();
   await expect(inventoryItem(page, content.guitar)).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('News of what the cat got', async ({ page }) => {
+  test.slow();
+  // Requirement: News in the goals panel. An item got, and a place that comes onto the map, are
+  // ticked lines under the goals for a moment; the bag glows, and the map is marked new in it.
+  await arrive(page);
+  const news = page.getByRole('list', { name: 'Just now' });
+  await clickHotspot(page, content.mapStand);
+  await expect(news).toContainText('Got: Map');
+  await expect(bag(page)).toHaveClass(/inventory-new/);
+  await useItemOn(page, content.mapItem, content.cop);
+  await expect(news).toContainText(/New on the map: The Three Crows/, { timeout: 60_000 });
+  await page.screenshot({ path: test.info().outputPath('news-map.png') });
+  await expect(inventoryItem(page, content.mapItem)).toHaveClass(/inventory-fresh/);
+});

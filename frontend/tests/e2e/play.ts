@@ -220,7 +220,10 @@ export const hotspot = (page: Page, name: string | RegExp): Locator =>
 export const inventory = (page: Page): Locator =>
   page.getByRole('list', { name: 'Inventory', includeHidden: true });
 export const inventoryItem = (page: Page, name: string | RegExp): Locator =>
-  inventory(page).getByRole('button', { name, includeHidden: true });
+  // The item itself, not the "Use <item> on…" button under an item with a use of its own.
+  inventory(page)
+    .getByRole('button', { name, includeHidden: true })
+    .and(page.locator(':not(.inventory-use-on)'));
 /** The bag on the UI bar, which opens and closes the inventory panel. */
 export const bag = (page: Page): Locator => page.getByRole('button', { name: /^Inventory/ });
 
@@ -243,11 +246,38 @@ export async function clickItem(page: Page, name: string | RegExp): Promise<void
 
 /** Taps an inventory item on a touch screen: taps the bag open, then the item. */
 export async function tapItem(page: Page, name: string | RegExp): Promise<void> {
+  await tapBagOpen(page);
+  await inventoryItem(page, name).tap();
+}
+
+async function tapBagOpen(page: Page): Promise<void> {
   await expect(async () => {
     if ((await bag(page).getAttribute('aria-expanded')) !== 'true') await bag(page).tap({ timeout: 15_000 });
     await expect(inventory(page)).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 40_000 });
-  await inventoryItem(page, name).tap();
+}
+
+/**
+ * The "Use on…" button under an item with a use of its own (the map): it holds the item, to use
+ * on a hotspot or a character, where a click on the item itself would use it on its own.
+ */
+export const useOnButton = (page: Page, name: string | RegExp): Locator =>
+  inventoryItem(page, name).locator('xpath=..').locator('.inventory-use-on');
+
+/**
+ * Holds an inventory item, to use on something: opens the bag, then clicks (or taps) the item's
+ * "Use on…" button if it has a use of its own (the map), or else the item.
+ */
+export async function holdItem(page: Page, name: string | RegExp, by: 'click' | 'tap' = 'click'): Promise<void> {
+  if (by === 'tap') await tapBagOpen(page);
+  else await openInventory(page);
+  // In the bag before asking whether it has "Use on…": an item still being picked up (the cat
+  // walking to it) has neither yet, and the item clicked once it arrives would be used on its own.
+  await expect(inventoryItem(page, name)).toBeVisible({ timeout: 15_000 });
+  const useOn = useOnButton(page, name);
+  const target = (await useOn.count()) > 0 ? useOn : inventoryItem(page, name);
+  await (by === 'tap' ? target.tap() : target.click());
+  await expect(inventory(page)).toBeHidden();
 }
 export const worlds = (page: Page): Locator => page.getByRole('navigation', { name: 'Worlds' });
 export const stats = (page: Page): Locator => page.getByRole('list', { name: 'Career stats' });
@@ -408,8 +438,7 @@ export async function clickHotspot(page: Page, name: string | RegExp): Promise<v
   const saying = ((await game(page).getAttribute('data-say')) ?? '') !== '';
   if (cue || saying || (await game(page).getAttribute('data-close-up'))) await skipLines(page);
   await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
-  await pointUntilHovered(page, name);
-  const at = await hotspotCentre(page, name);
+  const at = await pointUntilHovered(page, name);
   await page.mouse.click(at.x, at.y);
 }
 
@@ -417,16 +446,26 @@ export async function clickHotspot(page: Page, name: string | RegExp): Promise<v
  * Points at a hotspot until the game says it is the one under the pointer. A character on its
  * rounds stops under the pointer (scenes spec, "Characters walk their rounds"), so it is pointed
  * at again where it has got to; and one that has walked in front of the hotspot is left a moment
- * (pointer away) to walk on.
+ * (pointer away) to walk on. Gives the point to click: under the pointer, and holding still there.
+ *
+ * Right after a close-up the view is still cutting back to the room (CUT_MS), so the hotspot
+ * moves on screen though the game said it was under the pointer, and the game only says what is
+ * under the pointer when it moves: a click there a moment later can land on the floor (the crows'
+ * test). So it is pointed at until it stays put, where the game says it is.
  */
-export async function pointUntilHovered(page: Page, name: string | RegExp): Promise<void> {
+export async function pointUntilHovered(page: Page, name: string | RegExp): Promise<{ x: number; y: number }> {
   const wanted = typeof name === 'string' ? new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') : name;
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 12; i++) {
     const at = await hotspotCentre(page, name);
     await page.mouse.move(at.x, at.y);
     await page.waitForTimeout(150);
     const hovered = (await game(page).getAttribute('data-hover')) ?? '';
-    if (wanted.test(hovered)) return;
+    if (wanted.test(hovered)) {
+      // Still where it was pointed at: the view and the character have come to rest.
+      const now = await hotspotCentre(page, name);
+      if (Math.hypot(now.x - at.x, now.y - at.y) < 2) return at;
+      continue;
+    }
     // Missed (it walked on from under the pointer): point again where it is now.
     if (hovered === '') continue;
     // Another hotspot in front of it (a character on its rounds) is left a moment to walk on.
@@ -434,6 +473,7 @@ export async function pointUntilHovered(page: Page, name: string | RegExp): Prom
     await page.mouse.move(1, 1);
     await page.waitForTimeout(2000);
   }
+  return hotspotCentre(page, name);
 }
 
 /**
@@ -540,9 +580,9 @@ export function sceneNodePoint(room: string, name: string): { x: number; y: numb
   return { x: Math.round(seen.x), y: Math.round(seen.y) };
 }
 
-/** Selects an inventory item, then clicks a hotspot with it. */
+/** Holds an inventory item, then clicks a hotspot with it. */
 export async function useItemOn(page: Page, item: string | RegExp, target: string | RegExp): Promise<void> {
-  await clickItem(page, item);
+  await holdItem(page, item);
   await clickHotspot(page, target);
 }
 
@@ -616,7 +656,7 @@ export async function stubSaves(page: Page, store: Map<string, string>): Promise
 
 /** A saved game, as the title screen's Continue loads it, with the fields the tests set; seedSave stamps the rest. */
 export type Save = Required<Pick<SaveGame, 'room' | 'act' | 'goals' | 'stats'>> &
-  Pick<SaveGame, 'flags' | 'inventory' | 'gameId' | 'addedGoals' | 'journey' | 'song'>;
+  Pick<SaveGame, 'flags' | 'inventory' | 'gameId' | 'addedGoals' | 'journey' | 'song' | 'fired'>;
 
 let seeds = 0;
 
