@@ -189,7 +189,7 @@ Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree
 #### Scenario: The first show
 - WHEN all three crows have agreed
 - THEN Act 1 ends with the cat's first show and Act 2 starts
-- AND whichever crow agrees last, the cat goes down to the Holding Pen for it
+- AND whichever crow agrees last, and however (shown the item, in a conversation, or by the conversation's offer), "All three crows agree" is said once and the cat goes down to the Holding Pen for it
 
 ### Requirement: Story as content
 Rooms, hotspots, items, characters, puzzles, cutscenes and acts SHALL be defined as content data, so story can be added or changed without changing game code.

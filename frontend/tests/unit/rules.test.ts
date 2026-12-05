@@ -521,6 +521,16 @@ describe('use an item on its own', () => {
     }
   });
 
+  it('puts away the item held, used again with no use of its own that holds', () => {
+    const { state } = apply(given, { ...carrying(), selected: 'guitar' }, useItem('guitar'));
+    expect(state.selected).toBeNull();
+  });
+
+  it('runs its reaction whatever is held, and puts the held item away', () => {
+    const { state } = apply(given, { ...carrying(), selected: 'guitar' }, useItem('flyer'));
+    expect(state).toMatchObject({ selected: null, saying: { line: 'Open mic tonight.' } });
+  });
+
   it('does nothing with an item the player does not carry', () => {
     const state = newGame(given);
     expect(apply(given, state, useItem('flyer'))).toEqual({ state, events: [] });
@@ -1419,12 +1429,13 @@ describe('goal trees', () => {
       expect(state.talking).toBeUndefined();
     });
 
-    it('refuses a trigger in the conversation while its lines are held up', () => {
+    it('refuses a trigger or an offer in the conversation while its lines are held up', () => {
       const c = hooked('crows', both, [], {
         characters: (file) => {
           file.characters[0].triggers = [
             { id: 'second', condition: 'the second crow agrees', onFire: [{ effects: [{ reachGoal: 'crow-2' }] }] },
             { id: 'more', condition: 'anything else', onFire: [{ effects: [{ set: 'more', to: true }] }] },
+            { id: 'gift', condition: 'a gift', onFire: [{ effects: [{ give: 'flyer' }] }] },
           ];
         },
       });
@@ -1432,6 +1443,8 @@ describe('goal trees', () => {
       const fired = apply(c, talking, { type: 'trigger', character: 'bartender', trigger: 'second' });
       expect(fired.state.cue).not.toBeNull();
       expect(apply(c, fired.state, { type: 'trigger', character: 'bartender', trigger: 'more' }).state).toBe(fired.state);
+      // Nor an offer picked in the panel meanwhile (PR 284's "Ask for").
+      expect(apply(c, fired.state, { type: 'offer', character: 'bartender', trigger: 'gift' }).state).toBe(fired.state);
       const done = played(fired.state, [tick()], c);
       expect(apply(c, done.state, { type: 'trigger', character: 'bartender', trigger: 'more' }).state.flags['more']).toBe(true);
     });

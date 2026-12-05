@@ -389,7 +389,8 @@ export function offers(content: Content, state: GameState, character: string): O
  * is used on the character, or the trigger fires with its line said, as without a conversation.
  */
 function offer(content: Content, state: GameState, command: Extract<Command, { type: 'offer' }>, events: GameEvent[]): GameState {
-  if (state.talking !== command.character) return state;
+  // Not while a cutscene's wait runs, such as a goal's `onReach` that may yet take the player away.
+  if (state.talking !== command.character || state.cue) return state;
   const picked = offers(content, state, command.character).find((o) =>
     o.kind === 'show' ? o.item === command.item : o.trigger === command.trigger,
   );
@@ -436,13 +437,16 @@ function fire(
   return runEffects(content, fired, exchange([...line, ...(reaction?.effects ?? [])]), null, events);
 }
 
-/** A carried item used on its own: its first `onUse` reaction that holds, or else it is selected. */
+/**
+ * A carried item used on its own: its first `onUse` reaction that holds, whatever is held (it is
+ * put away), or else it is selected, or put away if it was the one held.
+ */
 function useItem(content: Content, state: GameState, item: string, events: GameEvent[]): GameState {
   if (!state.inventory.carried.includes(item)) return state;
   const world = roomOf(content, state.room).world;
   const onUse = Object.hasOwn(content.items, item) ? content.items[item]?.onUse : undefined;
   const reaction = onUse?.find(({ when }) => allHold(content, state, when, world));
-  if (!reaction) return select(state, item, events);
+  if (!reaction) return select(state, state.selected === item ? null : item, events);
   return runEffects(content, hush(select(state, null, events), events), exchange(reaction.effects), null, events);
 }
 
