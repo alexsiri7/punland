@@ -1243,6 +1243,9 @@
           "line": "A hair from the Mayor's own mane? Strong as wire. Hold on, love... There: mended, strung and in tune. Give her a strum.",
           "useItem": "mane-string"
         }
+      ],
+      "knows": [
+        "mane-string"
       ]
     },
     {

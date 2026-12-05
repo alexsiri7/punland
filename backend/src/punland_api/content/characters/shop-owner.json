@@ -146,5 +146,55 @@
       ],
       "line": "A hair from the Mayor's own mane? Strong as wire. Hold on, love... There: mended, strung and in tune. Give her a strum."
     }
+  ],
+  "goals": [
+    {
+      "line": "Mend every neglected instrument that comes through his door."
+    }
+  ],
+  "knowledge": [
+    {
+      "id": "shop-strings",
+      "answers": [
+        "where-string"
+      ],
+      "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
+      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do."
+    },
+    {
+      "id": "crows-pub",
+      "answers": [
+        "where-musicians"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. You never give the way in words: you take the cat's map and mark The Three Crows on it, with three little crows.",
+      "line": "Hand it here. You are here: the coach station. And... there: The Three Crows. I've drawn three crows on it. Accuracy is the law, son."
+    },
+    {
+      "id": "mane-string",
+      "answers": [
+        "new-string"
+      ],
+      "fact": "The Mayor of Punland has a famous, very long gold mane: one hair from it would make a fine guitar string, strong as wire. Whether she would part with one, nobody knows.",
+      "line": "Something long and strong would do, love. The Mayor's mane, say: long as a tune and strong as wire.",
+      "own": true
+    }
+  ],
+  "questions": [
+    {
+      "id": "where-string",
+      "text": "Where do I get a string for my guitar?"
+    },
+    {
+      "id": "prove-local",
+      "text": "How do I prove I live in Punland?"
+    },
+    {
+      "id": "where-musicians",
+      "text": "Where do the musicians go in Punland?"
+    },
+    {
+      "id": "new-string",
+      "text": "Where do I find a string, with none left in Punland?"
+    }
   ]
 }
