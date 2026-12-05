@@ -10,6 +10,15 @@
       }
     },
     {
+      "id": "character/bob-marrow",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bob-marrow.glb",
+        "placeholder": false,
+        "height": 1.52
+      }
+    },
+    {
       "id": "character/cop",
       "kind": "character",
       "model3d": {
