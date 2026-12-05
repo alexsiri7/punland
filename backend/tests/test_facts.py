@@ -66,3 +66,36 @@ def test_a_sheet_reads_brief_and_when() -> None:
     read = character_from(sheet, "sheryl-caw", "sheryl.json")
     assert read.brief == (Brief("It works.", ({"goal": "working-guitar"},)),)
     assert read.must_say == (MustSay("Play.", when=({"has": "guitar"},)),)
+
+
+def test_what_the_browser_says_of_the_game_is_kept_short_in_the_prompt() -> None:
+    # Every model call carries the game's state; a request that sends the most the schema
+    # allows must not make each call many times longer than a real game's.
+    from punland_api.characters import load_characters
+    from punland_api.conversation import STATE_MAX_CHARS, Conversation, prepare
+    from punland_api.facts import Story
+
+    long = [f"{i:03d} " + "x" * 116 for i in range(200)]
+    facts = GameFacts(
+        flags={f"flag-{i}": "y" * 64 for i in range(200)},
+        story=Story(active=long, reached=long, carrying=long),
+    )
+    character = load_characters()["bartender"]
+    system = prepare(character, Conversation(), "Hi.", frozenset(), facts).messages[0]["content"]
+    plain = prepare(character, Conversation(), "Hi.", frozenset(), GameFacts()).messages[0]
+    assert len(system) < len(plain["content"]) + STATE_MAX_CHARS + 200
+    assert "199 " not in system
+
+
+def test_a_real_games_state_is_told_in_full() -> None:
+    from punland_api.characters import load_characters
+    from punland_api.conversation import game_state
+    from punland_api.facts import Story
+
+    facts = GameFacts(
+        flags={"door": True},
+        story=Story(active=["Find the stage"], reached=["Arrive"], carrying=["guitar"]),
+    )
+    text = game_state(load_characters()["bartender"], facts)
+    for name in ("Find the stage", "Arrive", "guitar", "door = true"):
+        assert name in text

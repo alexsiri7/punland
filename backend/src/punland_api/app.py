@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
-from . import __version__, auth, dialogue, dialogue_store, limits, saves, song
+from . import __version__, auth, dialogue, dialogue_store, limits, saves, song, usage
 from .annie import AnnieSheets
 from .bundles import BundleSheets
 from .characters import load_characters
@@ -77,6 +77,9 @@ def create_app(
 ) -> FastAPI:
     settings = settings or Settings.from_env()
     quota = saves.StorageQuota(settings.max_saves, settings.max_storage_bytes)
+    total_calls = limits.DailyCounter(settings.daily_model_calls)
+    account_calls = limits.DailyCounter(settings.account_model_calls)
+    kept = usage.KeptCalls(total_calls, account_calls)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -97,7 +100,14 @@ def create_app(
                 app.state.saves_engine = engine
             else:
                 retry = asyncio.create_task(_keep_trying(app, engine))
+        # The day's model calls are kept in the database while it is usable (usage.py).
+        current = lambda: getattr(app.state, "saves_engine", None)  # noqa: E731
+        keeping = asyncio.create_task(kept.keep(current, limits._today))
         yield
+        keeping.cancel()
+        with suppress(asyncio.CancelledError):
+            await keeping
+        await kept.flush_now(current, limits._today)
         if retry is not None:
             retry.cancel()
             with suppress(asyncio.CancelledError):
@@ -174,8 +184,9 @@ def create_app(
     # day, the conversations (a song hears what a character said) and the games' sheets.
     budgeted = limits.BudgetedModel(
         model or model_from_settings(settings),
-        total=limits.DailyCounter(settings.daily_model_calls),
+        total=total_calls,
         per_client=limits.DailyCounter(settings.client_model_calls),
+        per_account=account_calls,
     )
     characters = load_characters()
     store = dialogue_store.DialogueStore(

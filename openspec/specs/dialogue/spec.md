@@ -334,6 +334,10 @@ The game MUST limit how many AI dialogue turns one player (a signed-in Google ac
 - WHEN a player reaches the turn limit
 - THEN the character ends the conversation with a canned line and the panel says the player's improvised chat is over for today, or, with its goal still open, gives the canned line and the scripted reply that reaches it, or, still holding something for the player, offers it (see "Never silent while a character holds what you need")
 
+#### Scenario: A player's AI calls for the day are spent
+- WHEN one player's turns and songs have called the AI as many times as one account may in a day (a turn can call it more than once: a trigger's follow-up, or a retry after a quick failure)
+- THEN that player's characters answer as when the day's budget is spent, and other players are not affected
+
 #### Scenario: The day's budget is spent
 - WHEN the AI dialogue turns for all players together reach the day's budget
 - THEN every character ends the conversation with a canned line until the day turns over (offering the scripted reply while its goal is open, and what it still holds for the player), the panel says the improvised chat is resting for today, and the game goes on
