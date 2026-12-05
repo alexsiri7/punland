@@ -28,6 +28,15 @@
       }
     },
     {
+      "id": "character/broody-mars",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/broody-mars.glb",
+        "placeholder": false,
+        "height": 1.36
+      }
+    },
+    {
       "id": "character/bruce-sproutsteen",
       "kind": "character",
       "model3d": {
@@ -43,6 +52,24 @@
         "file": "models/characters/bug-walker.glb",
         "placeholder": false,
         "height": 1.68
+      }
+    },
+    {
+      "id": "character/charli-d-emu-lio",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/charli-d-emu-lio.glb",
+        "placeholder": false,
+        "height": 1.72
+      }
+    },
+    {
+      "id": "character/cluck-berry",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/cluck-berry.glb",
+        "placeholder": false,
+        "height": 1.64
       }
     },
     {
@@ -82,6 +109,24 @@
       }
     },
     {
+      "id": "character/egg-sheeran",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/egg-sheeran.glb",
+        "placeholder": false,
+        "height": 1.12
+      }
+    },
+    {
+      "id": "character/eggy-pop",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/eggy-pop.glb",
+        "placeholder": false,
+        "height": 1.66
+      }
+    },
+    {
       "id": "character/elvis-parsley",
       "kind": "character",
       "model3d": {
@@ -100,6 +145,15 @@
       }
     },
     {
+      "id": "character/gordon-ram-sey",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/gordon-ram-sey.glb",
+        "placeholder": false,
+        "height": 1.56
+      }
+    },
+    {
       "id": "character/hare-styles",
       "kind": "character",
       "model3d": {
@@ -109,12 +163,48 @@
       }
     },
     {
+      "id": "character/henny-lennox",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/henny-lennox.glb",
+        "placeholder": false,
+        "height": 1.6
+      }
+    },
+    {
       "id": "character/husk",
       "kind": "character",
       "model3d": {
         "file": "models/characters/husk.glb",
         "placeholder": false,
         "height": 1.58
+      }
+    },
+    {
+      "id": "character/jimi-hendricks",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/jimi-hendricks.glb",
+        "placeholder": false,
+        "height": 1.48
+      }
+    },
+    {
+      "id": "character/kale-ie-jenner",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/kale-ie-jenner.glb",
+        "placeholder": false,
+        "height": 1.74
+      }
+    },
+    {
+      "id": "character/kim-kar-dachshund",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/kim-kar-dachshund.glb",
+        "placeholder": false,
+        "height": 1.44
       }
     },
     {
@@ -151,6 +241,24 @@
         "file": "models/characters/melonia.glb",
         "placeholder": false,
         "height": 1.48
+      }
+    },
+    {
+      "id": "character/ozzy-owlsbourne",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/ozzy-owlsbourne.glb",
+        "placeholder": false,
+        "height": 1.62
+      }
+    },
+    {
+      "id": "character/pew-die-pie",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/pew-die-pie.glb",
+        "placeholder": false,
+        "height": 1.62
       }
     },
     {
