@@ -172,6 +172,15 @@
       }
     },
     {
+      "id": "character/kale-ie-jenner",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/kale-ie-jenner.glb",
+        "placeholder": false,
+        "height": 1.74
+      }
+    },
+    {
       "id": "character/kurt-cobbain",
       "kind": "character",
       "model3d": {
