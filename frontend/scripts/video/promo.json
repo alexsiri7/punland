@@ -27,7 +27,7 @@
     },
     "third-crow": {
       "opening": {
-        "line": "",
+        "line": "I don't vouch for tourists. Prove you live here.",
         "options": [
           "I live here now. Since this morning.",
           "Is a coach ticket proof?",
@@ -234,7 +234,8 @@
           ],
           "flags": {
             "arrived": true,
-            "crows-marked": true
+            "crows-marked": true,
+            "crows-explained": true
           }
         }
       },
@@ -246,13 +247,10 @@
           "until": "idle"
         },
         {
-          "click": "third-crow"
-        },
-        {
-          "skipTo": "I don't vouch for tourists"
-        },
-        {
           "record": true
+        },
+        {
+          "click": "third-crow"
         },
         {
           "until": "chat",

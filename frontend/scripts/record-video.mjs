@@ -403,13 +403,27 @@ async function runStep(rec, step, ctx) {
     await rec.frame();
   } else if ('use' in step) {
     await settle(rec);
-    const item = await page.evaluate((name) => {
-      const buttons = [...document.querySelectorAll('#game .inventory button')];
-      const b = buttons.find((x) => (x.getAttribute('aria-label') ?? x.textContent ?? '').toLowerCase().includes(name.toLowerCase()));
-      if (!b) return null;
-      const r = b.getBoundingClientRect();
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-    }, step.item ?? step.use);
+    // The items are in the bag's panel: open it, then click the item's "Use … on" button if it has
+    // one (an item with a use of its own), else the item.
+    const bag = page.getByRole('button', { name: /^Inventory/ });
+    if ((await bag.getAttribute('aria-expanded')) !== 'true') {
+      const box = await bag.boundingBox();
+      if (!box) throw new Error('no bag on the UI bar');
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    }
+    let item = null;
+    for (let i = 0; i < 60 && !item; i++) {
+      await rec.frame();
+      item = await page.evaluate((name) => {
+        const named = (x) => (x.getAttribute('aria-label') ?? x.textContent ?? '').toLowerCase().includes(name.toLowerCase());
+        const buttons = [...document.querySelectorAll('#game .inventory-items button:not(.inventory-use-on)')];
+        const b = buttons.find((x) => named(x) && x.getBoundingClientRect().width > 0);
+        if (!b) return null;
+        const target = b.parentElement?.querySelector('.inventory-use-on') ?? b;
+        const r = target.getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      }, step.item ?? step.use);
+    }
     if (!item) throw new Error(`no ${step.use} in the inventory`);
     await page.mouse.click(item.x, item.y);
     await rec.frame();
