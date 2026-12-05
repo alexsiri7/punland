@@ -1,4 +1,4 @@
-import type { Content, Effect, FlagValue, PlacedGoal } from './content';
+import type { Content, Effect, FlagValue, PlacedGoal, PlayMode } from './content';
 import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
 import type { Composing, Met, Song } from './song';
@@ -90,7 +90,7 @@ export interface GameState {
    * effects that wait for the conversation to end. Meanwhile the player's other input is
    * refused. Not saved.
    */
-  choosing?: { conversation: string; node: string; effects: Effect[]; hotspot: string | null };
+  choosing?: { conversation: string; node: string; effects: Effect[]; hotspot: string | null; play?: PlayMode };
 }
 
 /** A new game: the start room's start point, carrying the start items, in the first act with the start stats. */
