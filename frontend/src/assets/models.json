@@ -163,6 +163,15 @@
       }
     },
     {
+      "id": "character/starchy",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/starchy.glb",
+        "placeholder": false,
+        "height": 1.24
+      }
+    },
+    {
       "id": "character/tuna-turner",
       "kind": "character",
       "model3d": {
