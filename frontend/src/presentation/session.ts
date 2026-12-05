@@ -1,4 +1,4 @@
-import type { Command, Content, GameEvent, GameState, Hotspot, Offer, World } from '../domain';
+import type { Command, Content, GameEvent, GameState, Hotspot, Offer, Question, World } from '../domain';
 
 /** The game session presentation plays (app/session.ts): it reads the state and sends commands. */
 export interface Session {
@@ -10,4 +10,8 @@ export interface Session {
   isUnlocked(world: World): boolean;
   /** What the player can still show or ask `character` for when the AI can't answer (rules `offers`). */
   offers?(character: string): Offer[];
+  /** The player's open questions, in priority order (rules `openQuestions`, docs/CONVERSATIONS.md). */
+  openQuestions?(): Question[];
+  /** The questions closed for good: answered, or closed by the story (rules `closedQuestions`). */
+  closedQuestions?(): Question[];
 }

@@ -154,3 +154,43 @@ describe('the 3D renderer, close-up', () => {
     expect(Math.abs(below!.x - 400)).toBeLessThan(200);
   });
 });
+
+describe('the 3D renderer, close-up on a phone', () => {
+  it("frames both faces in the band the phone's conversation panel leaves clear at the top", async () => {
+    const r = await room();
+    const band = 0.4;
+    r.setBand(band);
+    r.setCloseUp('cop');
+    r.animate(CUT_MS);
+    for (const who of ['player', 'cop']) {
+      const head = r.anchor(who, 'head')!;
+      expect(head.x).toBeGreaterThan(0);
+      expect(head.x).toBeLessThan(SCENE_WIDTH);
+      expect(head.y).toBeGreaterThan(0);
+      // Above the panel, with room for the face under the head's top.
+      expect(head.y).toBeLessThan(band * SCENE_HEIGHT * 0.7);
+    }
+    // From the side, not from behind the player: the two are about as far from the camera.
+    const camera = r.view.getWorldPosition(new Vector3());
+    const heads = r.scene.children.filter((o) => o.getObjectByName('anchor_head'));
+    const [near, far] = heads.map((o) => o.getObjectByName('anchor_head')!.getWorldPosition(new Vector3()).distanceTo(camera));
+    expect(Math.abs(near! - far!) / far!).toBeLessThan(0.15);
+    // Each turned from the other part way to the camera, so both faces show (the camera is on +z).
+    const forward = (o: Object3D) => new Vector3(Math.sin(o.rotation.y), 0, Math.cos(o.rotation.y));
+    expect(forward(heads[0]!).x).toBeGreaterThan(0);
+    expect(forward(heads[0]!).z).toBeGreaterThan(0.3);
+    expect(forward(heads[1]!).x).toBeLessThan(0);
+    expect(forward(heads[1]!).z).toBeGreaterThan(0.3);
+  });
+
+  it('keeps the desktop close-up as it was with the whole frame clear', async () => {
+    const shotWith = async (band?: number) => {
+      const r = await room();
+      if (band !== undefined) r.setBand(band);
+      r.setCloseUp('cop');
+      r.animate(CUT_MS);
+      return r.view.getWorldPosition(new Vector3());
+    };
+    expect((await shotWith(1)).distanceTo(await shotWith())).toBeLessThan(1e-9);
+  });
+});

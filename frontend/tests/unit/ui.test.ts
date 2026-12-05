@@ -5,8 +5,10 @@ import type { ScenePoint } from '../../src/presentation/renderer';
 import { type DialogueBackend, mountUi } from '../../src/presentation/ui';
 import { FALLBACK_NOTES, OFFERS_NOTE, OVER_NOTE } from '../../src/presentation/ui/dialogue';
 import { createProgress, GOALS_OPEN_KEY, NEWS_MS, PEEK_MS, REACHED_MS } from '../../src/presentation/ui/progress';
+import { CALLOUT_MS } from '../../src/presentation/ui/callout';
 import { OFF_SCREEN } from '../../src/presentation/ui/speech';
-import { bounds, content, edited, editedRoom } from './fixtures/content';
+import { loadContent } from '../../src/content';
+import { bounds, content, edited, editedRoom, files } from './fixtures/content';
 import { readBytes } from './support/files';
 
 // The DOM UI (presentation/ui, docs/ARCHITECTURE.md section 5): the UI bar, the speech line and
@@ -15,11 +17,11 @@ import { readBytes } from './support/files';
 describe('the DOM UI', () => {
   let container: HTMLElement;
   let hovered: string[];
-  let asked: { character: string; reply: string | null; carrying: readonly string[] }[];
+  let asked: { character: string; reply: string | null; carrying: readonly string[]; showing?: string }[];
   let answers: ((turn: DialogueTurn | null) => void)[];
   const dialogue: DialogueBackend = {
-    turn: (character, reply, carrying) => {
-      asked.push({ character, reply, carrying });
+    turn: (character, reply, carrying, _facts, showing) => {
+      asked.push({ character, reply, carrying, ...(showing !== undefined && { showing }) });
       return new Promise((resolve) => answers.push(resolve));
     },
   };
@@ -203,6 +205,59 @@ describe('the DOM UI', () => {
     expect([game.state.selected, held.hidden]).toEqual([null, true]);
   });
 
+  it('shows what the player got and what came onto the map as ticked news under the goals, and marks the map new', async () => {
+    // The flyer opens the street, a map of sorts: the echo on it shows once the open mic is gathered.
+    const given = edited({
+      items: (file) => {
+        file.items.flyer.onUse = [{ effects: [{ goTo: 'street' }] }];
+      },
+    });
+    const { game } = mount({ given });
+    const notes = () => [...container.querySelectorAll('[aria-label="Just now"] li')].map((li) => li.textContent?.trim());
+    const bag = container.querySelector<HTMLElement>('.inventory-bag')!;
+    expect(notes()).toEqual([]);
+    game.dispatch({ type: 'activate', hotspot: 'flyer' });
+    while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+    await Promise.resolve();
+    expect(notes()).toEqual(['Got: Flyer', 'New on the map: Echo']);
+    expect(container.querySelector('[aria-label="Just now"] input')).toHaveProperty('checked', true);
+    expect(bag.classList.contains('inventory-new')).toBe(true);
+    bag.click();
+    expect(container.querySelector('[aria-label="Flyer"]')!.classList.contains('inventory-fresh')).toBe(true);
+    bag.click();
+    expect(container.querySelector('[aria-label="Flyer"]')!.classList.contains('inventory-fresh')).toBe(false);
+    vi.advanceTimersByTime(REACHED_MS);
+    expect(notes()).toEqual([]);
+  });
+
+  it('keeps at most a few lines of news, and the same news once', () => {
+    const game = new GameSession(content, { ...newGame(content), room: 'pub' }, { save: async () => {} });
+    const progress = createProgress(document, game);
+    container.append(progress.goals);
+    const notes = () => [...container.querySelectorAll('[aria-label="Just now"] li')].map((li) => li.textContent?.trim());
+    for (const text of ['Got: A', 'Got: B', 'Got: A', 'Got: C', 'Got: D']) progress.note(text);
+    expect(notes()).toEqual(['Got: A', 'Got: C', 'Got: D']);
+  });
+
+  it('calls out the button an announce names, which flashes, one call-out at a time', () => {
+    const given = edited({
+      'rooms/street': (room) => {
+        const sign = room.hotspots.find((h: { id: string }) => h.id === 'sign');
+        sign.interactions[0].effects.push({ announce: 'Now you can dream!', at: 'dream' });
+      },
+    });
+    const { game } = mount({ given });
+    game.dispatch({ type: 'activate', hotspot: 'sign' });
+    while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+    vi.advanceTimersByTime(0);
+    const callout = container.querySelector<HTMLElement>('.callout')!;
+    const dream = container.querySelector<HTMLElement>('.worlds button[data-world="dream"]')!;
+    expect([callout.hidden, callout.textContent]).toEqual([false, 'Now you can dream!']);
+    expect(dream.classList.contains('callout-flash')).toBe(true);
+    vi.advanceTimersByTime(CALLOUT_MS);
+    expect([callout.hidden, dream.classList.contains('callout-flash')]).toEqual([true, false]);
+  });
+
   it('shows the shown goals as a tree in data order that folds a reached parent, and announces goals added and reached', () => {
     const tree = edited({
       acts: (file) =>
@@ -360,6 +415,68 @@ describe('the DOM UI', () => {
     while (game.state.walk || game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
     expect(speech.textContent).toBe('Woo!');
     expect([speech.style.left, speech.style.top]).toEqual(['50%', `${(100 * OFF_SCREEN.y) / 800}%`]);
+  });
+
+  describe('on a phone held sideways, where the HUD lies over the scene', () => {
+    /** Lays the phone's HUD out: the strip over the scene's foot from y 590, the goals over its top. */
+    const phone = (goals: { left: number; right: number; bottom: number }) => {
+      const root = container.querySelector<HTMLElement>('.ui')!;
+      root.classList.add('phone');
+      const rect = (r: Partial<DOMRect>) => () => ({ left: 0, top: 0, right: 0, bottom: 0, ...r }) as DOMRect;
+      const laid = (e: Element, r: Partial<DOMRect>) => {
+        e.getBoundingClientRect = rect(r);
+        e.getClientRects = () => [rect(r)()] as unknown as DOMRectList;
+      };
+      laid(root, { left: 0, top: 0 });
+      laid(root.querySelector('.ui-bar')!, { top: 590, bottom: 642 });
+      laid(root.querySelector('.goals')!, { top: 8, ...goals });
+    };
+
+    it('keeps a voice from off-screen off the strip of stats at the foot', () => {
+      const given = editedRoom('street', (room) => {
+        room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions[0].effects = [{ say: 'Woo!', by: 'busker' }];
+      });
+      const { game } = mount({ given });
+      phone({ left: 8, right: 300, bottom: 60 });
+      const speech = container.querySelector<HTMLElement>('.speech')!;
+      game.dispatch({ type: 'activate', hotspot: 'sign' });
+      while (game.state.walk || game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect(speech.textContent).toBe('Woo!');
+      expect([speech.style.left, speech.style.top]).toEqual(['50%', `${(100 * (590 - 8)) / 800}%`]);
+    });
+
+    it('puts a line that would lie under the goals low in the middle, as a subtitle over the strip', () => {
+      const { game } = mount();
+      phone({ left: 8, right: 1272, bottom: 400 });
+      const speech = container.querySelector<HTMLElement>('.speech')!;
+      game.dispatch({ type: 'activate', hotspot: 'sign' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect(speech.textContent).toBe('A sign.');
+      expect([speech.style.left, speech.style.top]).toEqual(['50%', `${(100 * (590 - 8)) / 800}%`]);
+    });
+
+    it('leaves a line over its speaker where the HUD is clear of it', () => {
+      const { game } = mount();
+      phone({ left: 8, right: 300, bottom: 60 });
+      const speech = container.querySelector<HTMLElement>('.speech')!;
+      game.dispatch({ type: 'activate', hotspot: 'sign' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect([speech.style.left, speech.style.top]).toEqual(['43.75%', '37.5%']);
+    });
+  });
+
+  it("shows a voice that is a part of the scene over that part: the hotspot of the speaker's name on a scene node", () => {
+    // Requirement: a crowd drawn in the scene (the Holding Pen's) speaks from over its heads.
+    const given = editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions[0].effects = [{ say: 'Woo!', by: 'busker' }];
+      room.hotspots.push({ id: 'busker', name: 'The crowd', verb: 'Look at', target: { node: 'sign' }, walkTo: { x: 640, y: 580 }, interactions: [] });
+    });
+    const { game } = mount({ given, anchors: { busker: { x: 960, y: 320 } } });
+    const speech = container.querySelector<HTMLElement>('.speech')!;
+    game.dispatch({ type: 'activate', hotspot: 'sign' });
+    while (game.state.walk || game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+    expect(speech.textContent).toBe('Woo!');
+    expect([speech.style.left, speech.style.top]).toEqual(['75%', '40%']);
   });
 
   it('shows lines said one after another in turn, each over its speaker, until they are hushed', () => {
@@ -529,6 +646,64 @@ describe('the DOM UI', () => {
     });
   });
 
+  describe("an improv node's fallback", () => {
+    it('puts its line in the panel when the AI does not answer, and goes on to the rest of the conversation', async () => {
+      const copy = structuredClone(files);
+      copy['content/conversations/hello.json'] = {
+        id: 'hello',
+        character: 'bartender',
+        entry: 'chat',
+        nodes: [
+          { id: 'chat', type: 'improv', fallback: { line: 'Busy night, kid.', next: 'bye' } },
+          { id: 'bye', type: 'line', speaker: 'bartender', text: 'Come back later.', next: null },
+        ],
+      };
+      copy['content/rooms/pub.json'].onStart = [{ effects: [{ converse: 'hello' }] }];
+      const given = loadContent(copy);
+      const { game, ui } = mount({ given, state: { ...newGame(given), room: 'pub' } });
+      ui.shown();
+      game.dispatch({ type: 'begin' });
+      expect(game.state.talking).toBe('bartender');
+      const panel = container.querySelector<HTMLElement>('.dialogue')!;
+      answers.shift()!({ line: '', options: [], goal_reached: false, ended: true, reason: 'unavailable' });
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      expect(game.state.talking).toBeUndefined();
+      expect(panel.hidden).toBe(false);
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Busy night, kid.');
+      while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect(panel.hidden).toBe(true);
+    });
+  });
+
+  describe("a conversation's choice", () => {
+    it('offers the choice in the conversation panel, numbered, and goes on with the one picked', () => {
+      const copy = structuredClone(files);
+      copy['content/conversations/hello.json'] = {
+        id: 'hello',
+        character: 'bartender',
+        entry: 'ask',
+        nodes: [
+          { id: 'ask', type: 'choice', options: [{ text: 'A job?', next: 'no' }, { text: 'Bye.', next: null }] },
+          { id: 'no', type: 'line', speaker: 'bartender', text: 'No jobs.', next: null },
+        ],
+      };
+      copy['content/rooms/pub.json'].onStart = [{ effects: [{ converse: 'hello' }] }];
+      const given = loadContent(copy);
+      const { game, ui } = mount({ given, state: { ...newGame(given), room: 'pub' } });
+      ui.shown();
+      const panel = container.querySelector<HTMLElement>('.dialogue')!;
+      game.dispatch({ type: 'begin' });
+      expect(panel.hidden).toBe(false);
+      const buttons = () => [...panel.querySelectorAll<HTMLButtonElement>('.dialogue-options button')];
+      expect(buttons().map((b) => b.textContent)).toEqual(['1A job?', '2Bye.']);
+      buttons()[0]!.click();
+      expect(buttons()).toEqual([]);
+      expect(panel.querySelector('.dialogue-said')?.textContent).toBe('A job?');
+      while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect(panel.hidden).toBe(true);
+    });
+  });
+
   describe('the dialogue panel', () => {
     const OPTIONS = ['Got any work?', 'Nice pub.', 'Any good?'];
     const turn = (line: string, extra: Partial<DialogueTurn> = {}): DialogueTurn => ({
@@ -558,6 +733,23 @@ describe('the DOM UI', () => {
       answers.shift()!(next);
       for (let i = 0; i < 5; i++) await Promise.resolve();
     }
+
+    it('opens on an item used on the character that nothing else takes, telling the character what the cat shows it', async () => {
+      const { game, ui } = mount();
+      game.dispatch({ type: 'activate', hotspot: 'door' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      ui.shown();
+      game.dispatch({ type: 'select', item: 'guitar' });
+      game.dispatch({ type: 'activate', hotspot: 'bartender' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      const panel = container.querySelector<HTMLElement>('[role="dialog"]')!;
+      expect(panel.hidden).toBe(false);
+      expect(asked).toEqual([{ character: 'bartender', reply: null, carrying: ['guitar'], showing: 'Guitar' }]);
+      expect(panel.querySelector('.dialogue-said')?.textContent).toBe('(Shows: Guitar)');
+      // Without the AI, the cat says why the item does nothing here, and the conversation goes on as ever.
+      await answer(turn('Busy night, kid.', { options: [], ended: true, reason: 'unavailable' }));
+      expect(panel.querySelector('.dialogue-said')?.textContent).toBe('Not the guitar.');
+    });
 
     it("opens on talking to a character with three numbered ways to begin and one's own: the player speaks first", async () => {
       const { panel, options, field } = talk();

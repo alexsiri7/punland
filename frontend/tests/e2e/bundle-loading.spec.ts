@@ -173,7 +173,13 @@ test("A bundle's characters talk from its sheets", async ({ page }) => {
         world: 'island',
         shown: ['light'],
         fired: [],
+        spent: [],
+        pending: [],
         story: { active: ['Light the lamp'], reached: [], carrying: [] },
+        // The player's open questions and what he knows (docs/CONVERSATIONS.md): none in this bundle.
+        known: [],
+        questions: [],
+        closed: [],
       },
     },
   ]);

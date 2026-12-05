@@ -7,6 +7,22 @@
 /** A phone held sideways: touch first and short. The scene fills the screen, the UI lies over its foot. */
 export const PHONE_LANDSCAPE = '(pointer: coarse) and (orientation: landscape) and (max-height: 540px)';
 
+/**
+ * How tall the conversation panel is at most on a phone held sideways, in CSS pixels: a line of
+ * the character's, three replies and one's own reply box (style.css, `.ui.phone .dialogue`). It
+ * covers the scene's foot there, so a close-up frames the two's faces in what is left above it.
+ */
+export const PHONE_PANEL = 236;
+
+/**
+ * The share of the scene's height, from its top, that a phone's conversation panel leaves clear,
+ * with the scene drawn `sceneHeight` CSS pixels tall; never less than a third.
+ */
+export function phoneBand(sceneHeight: number): number {
+  if (sceneHeight <= 0) return 1;
+  return Math.min(1, Math.max(1 / 3, 1 - PHONE_PANEL / sceneHeight));
+}
+
 /** A phone held upright: the game asks for it to be turned sideways, and waits. */
 export const PHONE_PORTRAIT = '(pointer: coarse) and (orientation: portrait) and (max-width: 540px)';
 

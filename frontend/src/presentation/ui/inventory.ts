@@ -5,6 +5,10 @@ export interface InventoryBar {
   readonly element: HTMLElement;
   /** Closes the panel, if it is open. */
   close(): void;
+  /** The bag glows for a moment; `item`, when given, is marked new in the panel until it next closes. */
+  flash(item?: string): void;
+  /** The bag button, for a call-out. */
+  readonly bag: HTMLElement;
 }
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -16,18 +20,27 @@ const CROSS = 'M7 7l10 10M17 7L7 17';
  * The inventory (inventory spec, "The bag"), as buttons over the canvas so a player with a
  * keyboard or a screen reader can use it too: a bag button on the UI bar with the number of items
  * carried, which opens a panel of them over the scene, each with its name, and closes it again,
- * as do a click or tap outside the panel, its close button and Escape. Clicking an item uses it
- * on its own (selects it, when the story gives it no use of its own), or unselects it, or uses the
- * selected item on it, and closes the panel. The item held (selected) shows as a chip by the bag,
- * with a button that puts it away, while it waits to be used on a hotspot or a character. The
- * item under the pointer or focus goes to `on.hover`, null once none is.
+ * as do a click or tap outside the panel, its close button and Escape. Clicking or tapping an item
+ * uses it on its own (selects it, when the story gives it no use of its own), or unselects it, or
+ * uses the selected item on it, and closes the panel. An item with a use of its own (the map opens
+ * the Map) is used on its own whatever is held, unless the two items go together, and has a second
+ * button under it, "Use on…", that holds it to use on a hotspot or a character (the map handed to
+ * the cop) instead (inventory spec, "Items with a use of their own"). The item held (selected)
+ * shows as a chip by the bag, with a button that puts it away, while it waits to be used on a
+ * hotspot or a character. The item under the pointer or focus goes to `on.hover`, null once none is.
  */
 export function createInventoryBar(
   doc: Document,
   session: Session,
   on: { hover(id: string | null): void },
 ): InventoryBar {
-  const itemName = (id: string) => session.content.items[id]?.name ?? id;
+  const itemOf = (id: string) => (Object.hasOwn(session.content.items, id) ? session.content.items[id] : undefined);
+  const itemName = (id: string) => itemOf(id)?.name ?? id;
+  /** Whether the story gives the item a use of its own, such as the map's. */
+  const usable = (id: string) => (itemOf(id)?.onUse?.length ?? 0) > 0;
+  /** Whether either item has a use for the other. */
+  const together = (a: string, b: string) =>
+    !!itemOf(a)?.uses?.some((use) => use.item === b) || !!itemOf(b)?.uses?.some((use) => use.item === a);
   const element = doc.createElement('div');
   element.className = 'inventory';
 
@@ -99,10 +112,16 @@ export function createInventoryBar(
     bag.setAttribute('aria-expanded', String(open));
     element.classList.toggle('inventory-open', open);
   };
+  /** Items marked new in the panel, until it next closes. */
+  const fresh = new Set<string>();
   function close() {
     if (!isOpen()) return;
     const focused = panel.contains(doc.activeElement);
     show(false);
+    if (fresh.size > 0) {
+      fresh.clear();
+      render();
+    }
     // Hiding the item under the pointer fires no pointerleave: the action line lets it go here.
     on.hover(null);
     if (focused) bag.focus();
@@ -125,9 +144,16 @@ export function createInventoryBar(
 
   const select = (id: string) => {
     const { selected } = session.state;
-    if (selected === null) session.dispatch({ type: 'useItem', item: id });
-    else if (selected !== id) session.dispatch({ type: 'combine', item: selected, on: id });
-    else session.dispatch({ type: 'select', item: null });
+    // The held item on this one; else this one on its own (the rules select it, or put it away if
+    // it was the one held, when it has no use of its own that holds).
+    if (selected !== null && selected !== id && (!usable(id) || together(selected, id)))
+      session.dispatch({ type: 'combine', item: selected, on: id });
+    else session.dispatch({ type: 'useItem', item: id });
+    close();
+  };
+  /** Holds the item, to use on a hotspot or a character: an item with a use of its own's second button. */
+  const hold = (id: string) => {
+    session.dispatch({ type: 'select', item: id });
     close();
   };
   // Removing a focused or hovered button fires blur/pointerleave: stop listening first.
@@ -144,6 +170,7 @@ export function createInventoryBar(
         button.type = 'button';
         button.setAttribute('aria-label', itemName(id));
         button.setAttribute('aria-pressed', String(id === selected));
+        if (fresh.has(id)) button.classList.add('inventory-fresh');
         const picture = doc.createElement('img');
         picture.src = `items/${id}.svg`;
         picture.alt = '';
@@ -159,6 +186,15 @@ export function createInventoryBar(
         button.addEventListener('click', () => select(id), { signal });
         const slot = doc.createElement('li');
         slot.append(button);
+        if (usable(id)) {
+          const useOn = doc.createElement('button');
+          useOn.type = 'button';
+          useOn.className = 'inventory-use-on';
+          useOn.textContent = 'Use on…';
+          useOn.setAttribute('aria-label', `Use ${itemName(id)} on…`);
+          useOn.addEventListener('click', () => hold(id), { signal });
+          slot.append(useOn);
+        }
         return slot;
       }),
     );
@@ -175,15 +211,20 @@ export function createInventoryBar(
       putAway.setAttribute('aria-label', `Put away ${itemName(selected)}`);
     }
   };
+  /** The bag glows: something new went into it, or something it holds changed. */
+  function flash(item?: string) {
+    bag.classList.remove('inventory-new');
+    void bag.offsetWidth;
+    bag.classList.add('inventory-new');
+    if (item !== undefined && !isOpen()) {
+      fresh.add(item);
+      render();
+    }
+  }
   render();
   session.subscribe((event) => {
     if (event.type === 'roomChanged') close();
-    if (event.type === 'pickedUp' || event.type === 'itemAdded') {
-      // The bag nudges: something new went into it.
-      bag.classList.remove('inventory-new');
-      void bag.offsetWidth;
-      bag.classList.add('inventory-new');
-    }
+    if (event.type === 'pickedUp' || event.type === 'itemAdded') flash(event.item);
     if (
       event.type === 'pickedUp' ||
       event.type === 'itemAdded' ||
@@ -193,7 +234,7 @@ export function createInventoryBar(
       render();
     }
   });
-  return { element, close };
+  return { element, close, flash, bag };
 }
 
 function icon(doc: Document, d: string): SVGSVGElement {

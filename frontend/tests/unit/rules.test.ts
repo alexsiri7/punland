@@ -521,6 +521,16 @@ describe('use an item on its own', () => {
     }
   });
 
+  it('puts away the item held, used again with no use of its own that holds', () => {
+    const { state } = apply(given, { ...carrying(), selected: 'guitar' }, useItem('guitar'));
+    expect(state.selected).toBeNull();
+  });
+
+  it('runs its reaction whatever is held, and puts the held item away', () => {
+    const { state } = apply(given, { ...carrying(), selected: 'guitar' }, useItem('flyer'));
+    expect(state).toMatchObject({ selected: null, saying: { line: 'Open mic tonight.' } });
+  });
+
   it('does nothing with an item the player does not carry', () => {
     const state = newGame(given);
     expect(apply(given, state, useItem('flyer'))).toEqual({ state, events: [] });
@@ -892,8 +902,10 @@ describe('interactions as data', () => {
     );
     let { state, events } = play(inPub(given), [activate('bartender')], given);
     expect(events).toContainEqual({ type: 'conversationStarted', character: 'bartender' });
-    ({ state } = play(state, [{ type: 'leave' }, select('guitar'), activate('bartender')], given));
-    expect(state.saying?.line).toBe('Not the guitar.');
+    // No use takes the guitar: the bartender's chat opens on it (dialogue spec, "Showing a character an item").
+    ({ state, events } = play(state, [{ type: 'leave' }, select('guitar'), activate('bartender')], given));
+    expect(events).toContainEqual({ type: 'conversationStarted', character: 'bartender', item: 'guitar' });
+    ({ state } = play(state, [{ type: 'leave' }], given));
     state = { ...state, flags: { served: false } };
     ({ state } = play(state, [select('guitar'), activate('bartender'), activate('bartender')], given));
     expect(state.flags).toEqual({ served: true });
@@ -1318,4 +1330,126 @@ describe('goal trees', () => {
     expect(said('crows', { goals: ['crows'] })).toEqual(['Shown.', 'A bar.']);
     expect(said('gig', {})).toEqual(['A bar.', 'Not yet.']);
   });
+
+  // Requirement: What reaching a goal does (progress spec). Written once on the goal, it runs
+  // however the goal is reached: here the parent `crows`, reached by its last child.
+  describe('a goal\'s onReach', () => {
+    /** `star` with `onReach` on its goal `id`, the bar running `effects` when looked at. */
+    const hooked = (id: string, onReach: unknown[], effects: unknown[] = [], more: Record<string, (file: any) => void> = {}) =>
+      given(effects, undefined, {
+        acts: (file) => {
+          const tree = structuredClone(star) as any;
+          const find = (goals: any[]): any => goals.map((g) => (g.id === id ? g : find(g.goals ?? []))).find(Boolean);
+          find([tree]).onReach = onReach;
+          file.acts[0].goals.push(tree);
+        },
+        ...more,
+      });
+    const lines = (events: GameEvent[]) => events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+    /** Applies each command, ticking after each until the player stands still and no wait is left. */
+    const played = (state: GameState, commands: readonly Command[], c: Content): Step => {
+      let step: Step = { state, events: [] };
+      for (const command of commands) {
+        let next = apply(c, step.state, command);
+        const events = [...step.events, ...next.events];
+        while (next.state.walk || next.state.cue) {
+          next = apply(c, next.state, tick());
+          events.push(...next.events);
+        }
+        step = { state: next.state, events };
+      }
+      return step;
+    };
+    const both = [{ when: [{ act: 'one' }], effects: [{ say: 'Both crows agree.' }, { set: 'agreed', to: true }] }];
+
+    it('runs once its goal is reached by its last child, right after the effect that reached it', () => {
+      const c = hooked('crows', both, [{ say: 'Caw.' }, { reachGoal: 'crow-2' }, { say: 'After.' }]);
+      const { state, events } = played(inPub({ goals: ['crow-1'], addedGoals: ['star', 'crows', 'crow-1'] }, c), [activate('bar')], c);
+      expect(lines(events)).toEqual(['Caw.', 'Both crows agree.', 'After.']);
+      expect(state.flags['agreed']).toBe(true);
+      const reached = events.findIndex((e) => e.type === 'goalReached' && e.goal === 'crows');
+      const agreed = events.findIndex((e) => e.type === 'said' && e.line === 'Both crows agree.');
+      expect(reached).toBeGreaterThan(-1);
+      expect(agreed).toBeGreaterThan(reached);
+    });
+
+    it('holds up the line before it and each of its own, so none is covered at once', () => {
+      const c = hooked('crows', both, [{ say: 'Caw.' }, { reachGoal: 'crow-2' }]);
+      const step = apply(c, inPub({ goals: ['crow-1'], addedGoals: ['star', 'crows', 'crow-1'], at: { x: 800, y: 550 } }, c), activate('bar'));
+      const arrived = walkOn(step, c);
+      // "Caw." is up and held; the goal's line waits for it.
+      expect(arrived.state.saying?.line).toBe('Caw.');
+      expect(arrived.state.cue).toMatchObject({ ms: speechMs('Caw.'), line: true });
+      const said = apply(c, arrived.state, tick(speechMs('Caw.')));
+      expect(said.state.saying?.line).toBe('Both crows agree.');
+      expect(said.state.cue).toMatchObject({ ms: speechMs('Both crows agree.'), line: true });
+    });
+
+    it('does not run when its goal is reached before, or for a goal of another act', () => {
+      const c = hooked('crows', both, [{ reachGoal: 'crow-2' }]);
+      const { events } = played(inPub({ goals: ['crow-1', 'crow-2', 'crows'], addedGoals: ['star', 'crows'] }, c), [activate('bar')], c);
+      expect(lines(events)).toEqual([]);
+    });
+
+    it('runs the first reaction whose conditions hold as the goal is reached, before the next act starts', () => {
+      const c = hooked('star', [
+        { when: [{ act: 'two' }], effects: [{ say: 'Wrong act.' }] },
+        { when: [{ act: 'one' }, { goal: 'star' }], effects: [{ say: 'A star!' }] },
+      ], [], {
+        characters: (file) => file.characters[0].onGoal.unshift({ effects: [{ reachGoal: 'crow-2' }] }),
+      });
+      const before = inPub({ goals: ['guitar', 'job', 'crow-1', 'stage'], addedGoals: ['star', 'crows', 'crow-1'] }, c);
+      const { state, events } = played(before, [{ type: 'dialogueResult', character: 'bartender', goalReached: true }], c);
+      // The act ends with the chain; the goal's effects run after, in the act that started.
+      expect(state.act).toBe('two');
+      expect(lines(events)).toEqual(['A star!']);
+      expect(events.findIndex((e) => e.type === 'actStarted')).toBeLessThan(events.findIndex((e) => e.type === 'said'));
+    });
+
+    it('runs for a goal reached by name, and for each goal of a chain, child first', () => {
+      const c = given([{ reachGoal: 'crow-2' }], undefined, {
+        acts: (file) => {
+          const tree = structuredClone(star) as any;
+          tree.goals[0].goals[1].onReach = [{ effects: [{ set: 'second', to: true }, { say: 'The second crow.' }] }];
+          tree.goals[0].onReach = [{ effects: [{ say: 'Both crows.' }] }];
+          file.acts[0].goals.push(tree);
+        },
+      });
+      const { state, events } = played(inPub({ goals: ['crow-1'], addedGoals: ['star', 'crows', 'crow-1'] }, c), [activate('bar')], c);
+      expect(lines(events)).toEqual(['The second crow.', 'Both crows.']);
+      expect(state.flags['second']).toBe(true);
+    });
+
+    it('may take the player to another room, which ends the conversation that reached it', () => {
+      const c = hooked('crows', [{ effects: [{ say: 'Downstairs!' }, { goTo: 'street' }] }], [], {
+        characters: (file) => (file.characters[0].onGoal = [{ effects: [{ reachGoal: 'crow-2' }] }]),
+      });
+      const talking = inPub({ goals: ['crow-1'], addedGoals: ['star', 'crows', 'crow-1'], talking: 'bartender' as CharacterId }, c);
+      const { state, events } = played(talking, [{ type: 'dialogueResult', character: 'bartender', goalReached: true }], c);
+      expect(lines(events)).toEqual(['Downstairs!']);
+      expect(state.room).toBe('street');
+      expect(state.talking).toBeUndefined();
+    });
+
+    it('refuses a trigger or an offer in the conversation while its lines are held up', () => {
+      const c = hooked('crows', both, [], {
+        characters: (file) => {
+          file.characters[0].triggers = [
+            { id: 'second', condition: 'the second crow agrees', onFire: [{ effects: [{ reachGoal: 'crow-2' }] }] },
+            { id: 'more', condition: 'anything else', onFire: [{ effects: [{ set: 'more', to: true }] }] },
+            { id: 'gift', condition: 'a gift', onFire: [{ effects: [{ give: 'flyer' }] }] },
+          ];
+        },
+      });
+      const talking = inPub({ goals: ['crow-1'], addedGoals: ['star', 'crows', 'crow-1'], talking: 'bartender' as CharacterId }, c);
+      const fired = apply(c, talking, { type: 'trigger', character: 'bartender', trigger: 'second' });
+      expect(fired.state.cue).not.toBeNull();
+      expect(apply(c, fired.state, { type: 'trigger', character: 'bartender', trigger: 'more' }).state).toBe(fired.state);
+      // Nor an offer picked in the panel meanwhile (PR 284's "Ask for").
+      expect(apply(c, fired.state, { type: 'offer', character: 'bartender', trigger: 'gift' }).state).toBe(fired.state);
+      const done = played(fired.state, [tick()], c);
+      expect(apply(c, done.state, { type: 'trigger', character: 'bartender', trigger: 'more' }).state.flags['more']).toBe(true);
+    });
+  });
+
 });

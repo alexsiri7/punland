@@ -10,7 +10,16 @@ export interface Progress {
   readonly goals: HTMLElement;
   /** Goals added and reached, each a short toast, and the live region that announces them. */
   readonly news: HTMLElement;
+  /**
+   * Something new the player got (progress spec, "News in the goals panel"), such as "Got: Map" or
+   * "New on the map: The Three Crows": a ticked line under the goals that fades as a reached goal
+   * does, opening a folded panel for a moment as a goal does.
+   */
+  note(text: string): void;
 }
+
+/** At most this many lines of news under the goals at once: the oldest goes first. */
+export const NOTES_MAX = 3;
 
 /** How long a toast about a goal stays up, in ms. */
 export const NEWS_MS = 4000;
@@ -74,7 +83,14 @@ export function createProgress(doc: Document, session: Session): Progress {
   actName.className = 'goals-act';
   const list = goalList(doc);
   list.setAttribute('aria-label', 'Goals');
-  body.append(actName, list);
+  const notes = goalList(doc);
+  notes.classList.add('goals-notes');
+  notes.setAttribute('aria-label', 'Just now');
+  // The player's open questions (docs/CONVERSATIONS.md), under the goals: who to ask is up to them.
+  const asks = goalList(doc);
+  asks.classList.add('goals-asks');
+  asks.setAttribute('aria-label', 'Ask around');
+  body.append(actName, list, asks, notes);
   goals.append(toggle, body);
 
   const kept = remembered(doc, GOALS_OPEN_KEY);
@@ -245,15 +261,67 @@ export function createProgress(doc: Document, session: Session): Progress {
     }, NEWS_MS);
   };
 
+  /** The open questions last drawn, by id: the list is redrawn only when they change. */
+  let asked = '';
+  const renderAsks = () => {
+    const open = session.openQuestions?.() ?? [];
+    const ids = open.map((q) => q.id).join('\n');
+    if (ids === asked) return;
+    asked = ids;
+    asks.replaceChildren(
+      ...open.map((q) => {
+        const entry = doc.createElement('li');
+        entry.textContent = `Ask around: ${q.text}`;
+        return entry;
+      }),
+    );
+  };
+
   render();
+  renderAsks();
   session.subscribe((event) => {
+    // Questions open and close with any change of state, which each ends in a save.
+    if (['saved', 'learned', 'questionAsked', 'actStarted'].includes(event.type)) renderAsks();
     follow(event as { type: string; goal?: string; act?: string });
     if (event.type === 'goalAdded') announce(event.goal, 'New objective');
     else if (event.type === 'goalReached') announce(event.goal, 'Objective complete', event.completedBy);
     if (['statChanged', 'goalAdded', 'goalReached', 'actStarted'].includes(event.type)) render();
     if (['goalAdded', 'goalReached', 'actStarted'].includes(event.type)) peek();
   });
-  return { stats, goals, news };
+  /** The news lines up, by text: the same news again starts its line over rather than adding one. */
+  const noted = new Map<string, { entry: HTMLElement; timer: ReturnType<typeof setTimeout> }>();
+  const note = (text: string) => {
+    const old = noted.get(text);
+    if (old) {
+      clearTimeout(old.timer);
+      old.entry.remove();
+      noted.delete(text);
+    }
+    while (noted.size >= NOTES_MAX) {
+      const [first, up] = noted.entries().next().value!;
+      clearTimeout(up.timer);
+      up.entry.remove();
+      noted.delete(first);
+    }
+    const box = doc.createElement('input');
+    box.type = 'checkbox';
+    box.disabled = true;
+    box.checked = true;
+    const label = doc.createElement('label');
+    label.append(box, ` ${text}`);
+    const entry = doc.createElement('li');
+    entry.className = 'goals-reached';
+    entry.append(label);
+    notes.append(entry);
+    const timer = setTimeout(() => {
+      entry.remove();
+      if (noted.get(text)?.entry === entry) noted.delete(text);
+    }, REACHED_MS);
+    noted.set(text, { entry, timer });
+    peek();
+  };
+
+  return { stats, goals, news, note };
 }
 
 /** The goal to work on now: the first shown goal still to reach in `from` with none still to reach under it. */

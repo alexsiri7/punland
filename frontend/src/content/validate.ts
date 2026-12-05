@@ -1,13 +1,21 @@
 import {
   type Act,
   type ActId,
+  ANNOUNCE_BUTTONS,
+  type AnnounceTarget,
   type Brief,
   type Character,
   type CharacterId,
+  type ChoiceOption,
   type Condition,
   type Content,
+  type Conversation,
+  type ConversationId,
+  type DialogueNode,
   type Effect,
   EXPRESSIONS,
+  type ImprovFallback,
+  type Outcome,
   type Expression,
   type Entity,
   type FlagValue,
@@ -22,11 +30,15 @@ import {
   type Item,
   type ItemId,
   insidePolygon,
+  type Knowledge,
+  type KnowledgeId,
   isSimplePolygon,
   type ObjectId,
   type Patrol,
   PATROL_CLIPS,
   POSES,
+  type Question,
+  type QuestionId,
   type Reaction,
   type Room,
   type RoomCamera,
@@ -67,8 +79,12 @@ const CHARACTERS_FILE = 'content/characters.json';
 const OBJECTS_FILE = 'content/objects.json';
 const STATS_FILE = 'content/stats.json';
 const ACTS_FILE = 'content/acts.json';
+/** The player's questions and the knowledge that answers them (docs/CONVERSATIONS.md); a game may have none. */
+const KNOWLEDGE_FILE = 'content/knowledge.json';
 /** A room's id is its file name. */
 const ROOM_FILE = /^content\/rooms\/([^/]+)\.json$/;
+/** So is a conversation's. */
+const CONVERSATION_FILE = /^content\/conversations\/([^/]+)\.json$/;
 
 export function validateContent(files: ContentFiles): ContentIssue[] {
   return readContent(files).issues;
@@ -86,12 +102,17 @@ export function readContent(files: ContentFiles): ContentResult {
     const id = ROOM_FILE.exec(path)?.[1];
     return id === undefined ? [] : [{ id: id as RoomId, field: file(path) }];
   });
+  const conversationFiles = Object.keys(files).flatMap((path) => {
+    const id = CONVERSATION_FILE.exec(path)?.[1];
+    return id === undefined ? [] : [{ id: id as ConversationId, field: file(path) }];
+  });
   const worldsFile = file(WORLDS_FILE);
   const itemsFile = file(ITEMS_FILE);
   const charactersFile = file(CHARACTERS_FILE);
   const objectsFile = file(OBJECTS_FILE);
   const statsFile = file(STATS_FILE);
   const actsFile = file(ACTS_FILE);
+  const knowledgeFile = new Field(issues, KNOWLEDGE_FILE, '', files[KNOWLEDGE_FILE] ?? { questions: [], knowledge: [] });
   const itemsById = itemsFile.get('items').value;
   const ids = (list: Field) => new Set(list.elements.map((entry) => entry.get('id').value).filter(isString));
   const protagonistFile = charactersFile.get('protagonist');
@@ -104,8 +125,24 @@ export function readContent(files: ContentFiles): ContentResult {
     object: ids(objectsFile.get('objects')),
     stat: ids(statsFile.get('stats')),
     act: ids(actsFile.get('acts')),
+    question: ids(knowledgeFile.get('questions')),
+    knowledge: ids(knowledgeFile.get('knowledge')),
     goal: new Set(actsFile.get('acts').elements.flatMap((act) => goalTreeIds(act.get('goals')))),
     mover: new Set(['player', ...roomFiles.flatMap(({ field }) => placing(field))]),
+    triggers: new Map(
+      charactersFile
+        .get('characters')
+        .elements.map((c) => [
+          String(c.get('id').value),
+          c.get('triggers').elements.map((t) => t.get('id').value).filter(isString),
+        ]),
+    ),
+    conversation: new Map(
+      conversationFiles.map(({ id, field }) => [
+        id,
+        new Set(field.get('nodes').elements.map((node) => node.get('id').value).filter(isString)),
+      ]),
+    ),
   };
 
   const worlds = readWorlds(worldsFile, known);
@@ -115,17 +152,26 @@ export function readContent(files: ContentFiles): ContentResult {
     const playerObjective = entry.get('playerObjective').optional((field) => field.text());
     const briefs = entry.get('briefs').optional((field) => field.list((brief) => readBrief(brief, known)));
     const triggers = entry.get('triggers').optional((field) => readTriggers(field, known));
+    const knowledgeIds = (field: Field) => field.list((k) => k.id('knowledge', known.knowledge));
+    const knows = entry.get('knows').optional(knowledgeIds);
+    const doesNotKnow = entry.get('doesNotKnow').optional(knowledgeIds);
     return {
       ...(onGoal !== undefined && { onGoal }),
       ...(playerObjective !== undefined && { playerObjective }),
       ...(briefs !== undefined && { briefs }),
       ...(triggers !== undefined && { triggers }),
+      ...(knows !== undefined && { knows }),
+      ...(doesNotKnow !== undefined && { doesNotKnow }),
     };
   });
   const protagonist = { name: known.protagonist, model: protagonistFile.get('model').text() };
   const objects = readEntities(objectsFile.get('objects'), 'object', () => ({}));
   const stats = readStats(statsFile);
   const acts = readActs(actsFile, known);
+  const { questions, knowledge } = readKnowledge(knowledgeFile, known);
+  const conversations: Record<string, Conversation> = Object.fromEntries(
+    conversationFiles.map(({ id, field }) => [id, readConversation(field, id, known)]),
+  );
   const read = roomFiles.map(({ id, field }) => ({ id, field, room: readRoom(field, known) }));
   const rooms: Record<string, Room> = Object.fromEntries(read.map(({ id, room }) => [id, room]));
   for (const { field, room } of read) checkExits(field, room, rooms, known);
@@ -152,6 +198,9 @@ export function readContent(files: ContentFiles): ContentResult {
       start: { room: startRoom, items: start },
       stats,
       acts,
+      conversations,
+      questions,
+      knowledge,
     }),
     issues: [],
   };
@@ -181,6 +230,10 @@ type Known = Record<keyof Ids, ReadonlySet<string>> & {
   floor?: readonly FloorPoint[];
   /** In a room's file, what its floor points are in: all of them must be written that way. */
   units?: FloorUnits;
+  /** The conversations, by id, each with its nodes' ids, which a `converse` names. */
+  conversation: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Each character's trigger ids, which an improv node's outcomes must not reuse. */
+  triggers: ReadonlyMap<string, readonly string[]>;
 };
 
 /** The ids of a list of goals and of all their children. */
@@ -291,7 +344,7 @@ function readTriggers(list: Field, known: Known): Trigger[] {
  * Effects that move the player, need a hotspot, open a conversation or wait for a song: a reaction
  * can't have them, but for those `allowed`.
  */
-const HOTSPOT_ONLY = ['goTo', 'goBack', 'pickUp', 'talk', 'compose'] as const;
+const HOTSPOT_ONLY = ['goTo', 'goBack', 'pickUp', 'talk', 'compose', 'converse'] as const;
 
 /** `inWorld`: the reaction's conditions may be `world` ones, as an item's `onUse` may. */
 function readReaction(
@@ -307,6 +360,53 @@ function readReaction(
     }
   });
   return { ...(when !== undefined && { when }), effects };
+}
+
+/**
+ * content/knowledge.json (docs/CONVERSATIONS.md, "Knowledge and the player's open questions"): the
+ * questions, ids unique, and the knowledge items, ids unique, each answering known questions, with
+ * effects as a reaction's.
+ */
+function readKnowledge(file: Field, known: Known): { questions: Question[]; knowledge: Record<string, Knowledge> } {
+  const unique = (seen: Set<string>, kind: string) => (field: Field) => {
+    const id = field.text();
+    if (seen.has(id)) field.problem(`is used by another ${kind}`);
+    seen.add(id);
+    return id;
+  };
+  const questionId = unique(new Set(), 'question');
+  const questions = file.get('questions').list((q): Question => {
+    const opensWhen = q.get('opensWhen').optional((f) => conditions(f, known));
+    const closesWhen = q.get('closesWhen').optional((f) => conditions(f, known));
+    return {
+      id: questionId(q.get('id')) as QuestionId,
+      text: named(q.get('text').text(), known),
+      ...(opensWhen !== undefined && { opensWhen }),
+      ...(closesWhen !== undefined && { closesWhen }),
+    };
+  });
+  const knowledgeId = unique(new Set(), 'knowledge item');
+  const items = file.get('knowledge').list((k): Knowledge => {
+    const id = knowledgeId(k.get('id')) as KnowledgeId;
+    const answers = k.get('answers').list((a) => a.id('question', known.question));
+    const common = k.get('common').optional((f) => f.boolean());
+    const effects = k.get('effects').optional((f) =>
+      readEffects(f, known, (e, effect) => {
+        if (HOTSPOT_ONLY.some((kind) => kind in effect)) e.problem("goes only in a hotspot's interactions");
+      }),
+    );
+    const useItems = k.get('useItems').optional((f) => f.list((item) => item.id('item', known.item)));
+    return {
+      id,
+      answers,
+      fact: k.get('fact').text(),
+      line: named(k.get('line').text(), known),
+      ...(common !== undefined && { common }),
+      ...(effects !== undefined && effects.length > 0 && { effects }),
+      ...(useItems !== undefined && useItems.length > 0 && { useItems }),
+    };
+  });
+  return { questions, knowledge: Object.fromEntries(items.map((k) => [k.id, k])) };
 }
 
 function readStats(file: Field): Stat[] {
@@ -336,12 +436,16 @@ function readActs(file: Field, known: Known): Act[] {
     const hidden = goal.get('hidden').optional((field) => field.boolean());
     const opens = goal.get('opens').optional((field) => field.list((entry) => entry.id('goal', known.goal)));
     if (opens) actGoals.push({ field: goal.get('opens'), opens });
+    const onReach = goal
+      .get('onReach')
+      .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'converse'])));
     return {
       id,
       name,
       ...(goals !== undefined && { goals }),
       ...(hidden !== undefined && { hidden }),
       ...(opens !== undefined && { opens }),
+      ...(onReach !== undefined && { onReach }),
     };
   };
   /** Each goal's `opens` in the act being read: they must name goals of that same act. */
@@ -429,7 +533,7 @@ function readRoom(room: Field, everywhere: Known): Room {
   // A cutscene may end by leaving the room, as an item's use may.
   const onStart = room
     .get('onStart')
-    .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'compose'])));
+    .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'compose', 'converse'])));
   return {
     world,
     model,
@@ -442,6 +546,121 @@ function readRoom(room: Field, everywhere: Known): Room {
     walkable: floor ?? [],
     hotspots,
     ...(onStart !== undefined && { onStart }),
+  };
+}
+
+const NODE_TYPES = ['line', 'choice', 'action', 'branch', 'improv'] as const;
+
+/**
+ * A conversation (docs/CONVERSATIONS.md): its character, its nodes with ids unique in it, an
+ * entry and every `next` that name one of them, and its actions' effects, which may leave the
+ * room or start another conversation but not pick up, talk or compose.
+ */
+function readConversation(file: Field, id: ConversationId, known: Known): Conversation {
+  const nodeIds = known.conversation.get(id) ?? new Set<string>();
+  const next = (field: Field): string | null => {
+    if (field.value === null) return null;
+    const to = field.text();
+    if (isString(field.value) && !nodeIds.has(to)) field.problem(`"${to}" is not a node of this conversation`);
+    return to;
+  };
+  const seen = new Set<string>();
+  const nodes = file.get('nodes').list((node): DialogueNode => {
+    const idField = node.get('id');
+    const nodeId = idField.text();
+    if (seen.has(nodeId)) idField.problem('is used by another node of this conversation');
+    seen.add(nodeId);
+    const typeField = node.get('type');
+    const type = NODE_TYPES.find((t) => t === typeField.value);
+    if (!type) typeField.problem(typeField.present ? `must be ${NODE_TYPES.join(', ')}` : 'is missing');
+    switch (type) {
+      case 'line': {
+        const speakerField = node.get('speaker');
+        const speaker = speakerField.string();
+        if (isString(speakerField.value) && speaker !== 'player' && !known.character.has(speaker)) {
+          speakerField.problem(`"${speaker}" is not a known character or "player"`);
+        }
+        return { id: nodeId, type, speaker: speaker as CharacterId | 'player', text: named(node.get('text').text(), known), next: next(node.get('next')) };
+      }
+      case 'choice': {
+        const options = node.get('options').list((option): ChoiceOption => {
+          const when = option.get('when').optional((field) => conditions(field, known));
+          return { text: named(option.get('text').text(), known), ...(when !== undefined && { when }), next: next(option.get('next')) };
+        });
+        if (Array.isArray(node.get('options').value) && options.length === 0) node.get('options').problem('must have at least one option');
+        return { id: nodeId, type, options };
+      }
+      case 'action': {
+        const effects = readEffects(node.get('effects'), known, (field, effect) => {
+          if (['pickUp', 'talk', 'compose'].some((kind) => kind in effect)) field.problem("goes only in a hotspot's interactions");
+        });
+        return { id: nodeId, type, effects, next: next(node.get('next')) };
+      }
+      case 'branch':
+        return { id: nodeId, type, if: conditions(node.get('if'), known), then: next(node.get('then')), else: next(node.get('else')) };
+      default: {
+        const character = file.get('character').value;
+        const triggers = new Set(
+          file.get('character').present
+            ? (known.triggers.get(isString(character) ? character : '') ?? [])
+            : [],
+        );
+        const taken = new Set<string>();
+        const outcomes = node.get('outcomes').optional((field) =>
+          field.list((outcome): Outcome => {
+            const idField = outcome.get('id');
+            const id = idField.text();
+            if (taken.has(id)) idField.problem('is used by another outcome of this node');
+            else if (triggers.has(id)) idField.problem("is used by one of the character's triggers");
+            taken.add(id);
+            const requires = outcome.get('requires').optional((f) => conditions(f, known));
+            const line = outcome.get('line').optional((f) => named(f.text(), known));
+            const useItem = outcome.get('useItem').optional((f) => f.id('item', known.item));
+            const effects = readEffects(outcome.get('effects'), known, (f, effect) => {
+              if (['pickUp', 'talk', 'compose'].some((kind) => kind in effect)) f.problem("goes only in a hotspot's interactions");
+            });
+            return {
+              id,
+              when: outcome.get('when').text(),
+              ...(requires !== undefined && { requires }),
+              ...(line !== undefined && { line }),
+              ...(useItem !== undefined && { useItem }),
+              effects,
+              next: next(outcome.get('next')),
+            };
+          }),
+        );
+        const fallback = node.get('fallback').optional((field): ImprovFallback => {
+          const line = field.get('line').optional((f) => named(f.text(), known));
+          const effects = field.get('effects').optional((f) =>
+            readEffects(f, known, (e, effect) => {
+              if (['pickUp', 'talk', 'compose'].some((kind) => kind in effect)) e.problem("goes only in a hotspot's interactions");
+            }),
+          );
+          const onward = field.get('next').optional((f) => next(f));
+          return {
+            ...(line !== undefined && { line }),
+            ...(effects !== undefined && effects.length > 0 && { effects }),
+            ...(onward !== undefined && { next: onward }),
+          };
+        });
+        return {
+          id: nodeId,
+          type: 'improv',
+          ...(outcomes !== undefined && outcomes.length > 0 && { outcomes }),
+          ...(fallback !== undefined && { fallback }),
+        };
+      }
+    }
+  });
+  const entry = file.get('entry');
+  const entryId = entry.text();
+  if (isString(entry.value) && !seen.has(entryId)) entry.problem(`"${entryId}" is not a node of this conversation`);
+  return {
+    id,
+    character: file.get('character').id('character', known.character),
+    entry: entryId,
+    nodes: Object.fromEntries(nodes.map((n) => [n.id, n])),
   };
 }
 
@@ -580,6 +799,7 @@ const CONDITIONS = kindsOf<Condition>()([
   'shown',
   'visited',
   'world',
+  'known',
   'not',
 ]);
 
@@ -610,6 +830,8 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
       if (!inWorld) world.problem("goes only in an item's onUse");
       return { world: world.id('world', known.world) };
     }
+    case 'known':
+      return { known: condition.get('known').id('knowledge', known.knowledge) };
     case 'not':
       return { not: readCondition(condition.get('not'), known, inWorld) };
     case undefined:
@@ -638,11 +860,15 @@ const EFFECTS = kindsOf<Effect>()([
   'zoom',
   'zoomOut',
   'dollyZoom',
+  'announce',
   'expression',
   'hold',
   'putAway',
   'compose',
   'sing',
+  'converse',
+  'ask',
+  'learn',
 ]);
 
 /** A list of effects, each checked by `check` too; one that hides the player shows them again. */
@@ -741,6 +967,15 @@ function readEffect(effect: Field, known: Known): Effect {
       if (known.hotspot && id && !known.hotspot.has(id)) zoom.problem(`is not a hotspot of this room or "player"`);
       return { zoom: id as HotspotId };
     }
+    case 'announce': {
+      const text = effect.get('announce').text();
+      const at = effect.get('at');
+      const target = at.text();
+      if (typeof at.value === 'string' && !(ANNOUNCE_BUTTONS as readonly string[]).includes(target) && !known.world.has(target)) {
+        at.problem(`must be ${ANNOUNCE_BUTTONS.map((b) => `"${b}"`).join(', ')} or a world's id`);
+      }
+      return { announce: text, at: target as AnnounceTarget };
+    }
     case 'zoomOut': {
       const zoomOut = effect.get('zoomOut');
       if (zoomOut.value !== true) zoomOut.problem('must be true');
@@ -802,6 +1037,22 @@ function readEffect(effect: Field, known: Known): Effect {
     }
     case 'sing':
       return { sing: named(effect.get('sing').text(), known) };
+    case 'converse': {
+      const field = effect.get('converse');
+      const id = field.string();
+      const nodes = known.conversation.get(id);
+      if (isString(field.value) && !nodes) field.problem(`"${id}" is not a known conversation`);
+      const at = effect.get('at').optional((f) => {
+        const node = f.text();
+        if (nodes && isString(f.value) && !nodes.has(node)) f.problem(`"${node}" is not a node of conversation "${id}"`);
+        return node;
+      });
+      return { converse: id as ConversationId, ...(at !== undefined && { at }) };
+    }
+    case 'ask':
+      return { ask: effect.get('ask').id('question', known.question) };
+    case 'learn':
+      return { learn: effect.get('learn').id('knowledge', known.knowledge) };
     case undefined:
       return { say: '' };
   }
@@ -845,6 +1096,8 @@ interface Ids {
   act: ActId;
   goal: GoalId;
   stat: StatId;
+  question: QuestionId;
+  knowledge: KnowledgeId;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
