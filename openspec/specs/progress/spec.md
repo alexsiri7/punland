@@ -128,6 +128,21 @@ While the goals panel is folded, a goal added or reached SHALL open it by itself
 - WHEN a goal is reached
 - THEN the panel opens with the goal ticked, and folds again once it has faded
 
+### Requirement: News in the goals panel
+Something new the player gets SHALL show in the goals panel as a ticked line that fades as a reached goal does: an item going into the inventory ("Got: Map"), and a place coming onto the map ("New on the map: The Three Crows"). The bag SHALL glow with it, and for the map the item that opens it is marked new in the bag until the panel next closes. At most three such lines SHALL show at once, and the same news only once.
+
+#### Scenario: Getting the map, and a place on it
+- WHEN the cat takes a free map and the cop marks The Three Crows on it
+- THEN the goals panel shows "Got: Map", then "New on the map: The Three Crows", each ticked for a moment
+- AND the bag glows, and the map is marked new in it
+
+### Requirement: Calling out something new
+An `announce` effect SHALL call out a button with its text for a few seconds: the bag ("bag"), the goals panel's header ("goals") or a world's button (its id). The button SHALL flash while the call-out is up, and a new call-out SHALL take the place of one already up.
+
+#### Scenario: The dream opens
+- WHEN the cat steadies himself in the bathroom and the dream unlocks
+- THEN the Dream button flashes with the call-out "Now you can dream!"
+
 ### Requirement: Act 1: the first show
 Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree to let the cat perform, each for its own condition. Its goals SHALL be a tree that grows as the cat learns what he has to do.
 
@@ -174,7 +189,7 @@ Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree
 #### Scenario: The first show
 - WHEN all three crows have agreed
 - THEN Act 1 ends with the cat's first show and Act 2 starts
-- AND whichever crow agrees last, the cat goes down to the Holding Pen for it
+- AND whichever crow agrees last, and however (shown the item, in a conversation, or by the conversation's offer), "All three crows agree" is said once and the cat goes down to the Holding Pen for it
 
 ### Requirement: Story as content
 Rooms, hotspots, items, characters, puzzles, cutscenes and acts SHALL be defined as content data, so story can be added or changed without changing game code.

@@ -66,7 +66,16 @@ export const OFF_SCREEN: ScenePoint = { x: SCENE_WIDTH / 2, y: SCENE_HEIGHT - 24
  * the session changes room, until the new one is shown) is not shown; `hushed` drops them all.
  * The line follows its speaker's head every frame.
  */
-export function createSpeech(doc: Document, session: Session, renderer: Pick<Renderer, 'anchor' | 'frame'>): Speech {
+export function createSpeech(
+  doc: Document,
+  session: Session,
+  renderer: Pick<Renderer, 'anchor' | 'frame'>,
+  /**
+   * On a phone held sideways (the overlay's `.phone`), the UI lying over the scene: what is over
+   * its top (the goals, the worlds) and the strip over its foot. A line keeps clear of both.
+   */
+  hud: () => { over: readonly Element[]; strip: Element | null } = () => ({ over: [], strip: null }),
+): Speech {
   const element = doc.createElement('p');
   element.className = 'speech';
   element.hidden = true;
@@ -94,9 +103,39 @@ export function createSpeech(doc: Document, session: Session, renderer: Pick<Ren
     if (by !== 'player') return OFF_SCREEN;
     return renderer.anchor('player', 'head') ?? session.state.at;
   };
+  /**
+   * On a phone, the HUD in scene px, measured as each line comes up: the parts over the scene's
+   * top (their left, right and bottom) and the top of the strip over its foot. Null elsewhere.
+   */
+  let clear: { over: { left: number; right: number; bottom: number }[]; floor: number } | null = null;
+  const measure = (s: number) => {
+    const root = element.parentElement;
+    clear = null;
+    if (!root?.classList.contains('phone')) return;
+    const origin = root.getBoundingClientRect();
+    const { over, strip } = hud();
+    const shown = (e: Element) => e.isConnected && !(e as HTMLElement).hidden && e.getClientRects().length > 0;
+    clear = {
+      over: over.filter(shown).map((e) => {
+        const r = e.getBoundingClientRect();
+        return { left: (r.left - origin.left) / s, right: (r.right - origin.left) / s, bottom: (r.bottom - origin.top) / s };
+      }),
+      floor: strip && shown(strip) ? (strip.getBoundingClientRect().top - origin.top) / s - 8 : SCENE_HEIGHT,
+    };
+  };
   const place = (at: ScenePoint) => {
-    const x = Math.min(Math.max(at.x, size.half), SCENE_WIDTH - size.half);
-    const y = Math.max(size.height, at.y);
+    let x = Math.min(Math.max(at.x, size.half), SCENE_WIDTH - size.half);
+    let y = Math.max(size.height, at.y);
+    if (clear) {
+      // On a phone: a line that would lie under the goals or the worlds at the top goes low in the
+      // middle instead, as a subtitle over the strip; and no line lies on the strip.
+      const top = y - size.height;
+      const under = clear.over.some((r) => r.bottom > top && r.left < x + size.half && r.right > x - size.half);
+      if (under || y > clear.floor) {
+        y = clear.floor;
+        if (under) x = SCENE_WIDTH / 2;
+      }
+    }
     element.style.left = `${(100 * x) / SCENE_WIDTH}%`;
     element.style.top = `${(100 * y) / (SCENE_HEIGHT + UI_BAR_HEIGHT)}%`;
   };
@@ -110,6 +149,7 @@ export function createSpeech(doc: Document, session: Session, renderer: Pick<Ren
     const parent = element.offsetParent;
     const s = parent ? parent.clientWidth / SCENE_WIDTH : 1;
     size = { half: element.offsetWidth / s / 2 + 16, height: element.offsetHeight / s + 16 };
+    measure(s);
     place(locate(line.by));
   });
   // A cutscene's chat shows its lines in the conversation panel, not over the speakers.

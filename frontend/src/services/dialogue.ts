@@ -59,10 +59,17 @@ export class BackendDialogue {
 
   /**
    * The character's answer to `reply`, or its opening line when `reply` is null, to a cat carrying
-   * `carrying`. When the backend can't be reached, refuses, or answers with something else, an
-   * ended turn with no line and the reason: `busy` (429), `signedOut` (401) or `offline`.
+   * `carrying`; `showing`, the name of the item the cat opened the conversation by showing it. When
+   * the backend can't be reached, refuses, or answers with something else, an ended turn with no
+   * line and the reason: `busy` (429), `signedOut` (401) or `offline`.
    */
-  async turn(character: string, reply: string | null, carrying: readonly string[], facts?: GameFacts): Promise<DialogueTurn> {
+  async turn(
+    character: string,
+    reply: string | null,
+    carrying: readonly string[],
+    facts?: GameFacts,
+    showing?: string,
+  ): Promise<DialogueTurn> {
     try {
       const res = await this.options.fetch(`${this.options.base}/dialogue/turn`, {
         method: 'POST',
@@ -73,6 +80,7 @@ export class BackendDialogue {
           reply,
           carrying,
           ...(facts ? { state: facts } : {}),
+          ...(showing ? { showing } : {}),
           ...(this.options.annie ? { annie: this.options.annie } : {}),
         }),
       });

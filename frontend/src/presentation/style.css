@@ -734,8 +734,20 @@ body {
 }
 
 .inventory-items li {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--s));
   margin: 0;
   padding: 0;
+}
+
+/* An item with a use of its own (the map): under it, the button that holds it to use on something. */
+.inventory-items button.inventory-use-on {
+  min-height: calc(32px * var(--s));
+  padding: 0 calc(4px * var(--s));
+  justify-content: center;
+  font: 500 calc(12px * var(--s)) / 1.2 var(--font-ui);
+  color: var(--ui-text);
 }
 
 .inventory-items button {
@@ -1170,6 +1182,112 @@ body {
   accent-color: var(--sign-gold);
 }
 
+/* News under the goals (ui/progress.ts, note): "Got: Map", ticked, fading as a reached goal does. */
+.goals-notes {
+  margin-top: calc(6px * var(--s));
+}
+
+.goals-asks {
+  margin-top: calc(6px * var(--s));
+}
+
+.goals-asks:empty {
+  display: none;
+}
+
+.goals-asks li {
+  font-style: italic;
+}
+
+.goals-notes:empty {
+  display: none;
+}
+
+/*
+ * A call-out on a button (ui/callout.ts, an `announce`): a short gold-edged bubble pointing at
+ * the button, which flashes gold while it is up.
+ */
+.callout {
+  position: absolute;
+  z-index: 3;
+  max-width: calc(360px * var(--s));
+  margin: 0;
+  padding: calc(8px * var(--s)) calc(14px * var(--s));
+  border: calc(1px * var(--s)) solid var(--sign-gold);
+  border-radius: calc(10px * var(--s));
+  background: var(--ui-ground);
+  box-shadow: calc(5px * var(--s)) calc(5px * var(--s)) 0 var(--cast-shadow);
+  font: 500 calc(15px * var(--s)) / 1.3 var(--font-ui);
+  color: var(--sign-gold);
+  pointer-events: none;
+  animation: callout-in 250ms ease-out;
+}
+
+.callout[hidden] {
+  display: none;
+}
+
+.callout::after {
+  content: '';
+  position: absolute;
+  right: var(--arrow-right, 12px);
+  bottom: calc(-7px * var(--s));
+  width: calc(12px * var(--s));
+  height: calc(12px * var(--s));
+  background: var(--ui-ground);
+  border-right: calc(1px * var(--s)) solid var(--sign-gold);
+  border-bottom: calc(1px * var(--s)) solid var(--sign-gold);
+  transform: rotate(45deg);
+}
+
+.callout.callout-below::after {
+  top: calc(-7px * var(--s));
+  bottom: auto;
+  transform: rotate(-135deg);
+}
+
+@keyframes callout-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.callout-flash {
+  animation: callout-flash 1000ms ease-in-out 5;
+}
+
+@keyframes callout-flash {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(227 197 138 / 0);
+  }
+  50% {
+    border-color: var(--sign-gold);
+    color: var(--sign-gold);
+    box-shadow: 0 0 0 calc(5px * var(--s)) rgb(227 197 138 / 0.45);
+  }
+}
+
+/* An item marked new in the inventory panel (the map with a new place on it): a gold dot. */
+.inventory-items button.inventory-fresh {
+  position: relative;
+  border-color: var(--sign-gold);
+}
+
+.inventory-items button.inventory-fresh::after {
+  content: '';
+  position: absolute;
+  top: calc(6px * var(--s));
+  right: calc(6px * var(--s));
+  width: calc(10px * var(--s));
+  height: calc(10px * var(--s));
+  border-radius: 50%;
+  background: var(--sign-gold);
+}
+
 /* Goals added and reached (ui/progress.ts): short toasts at the top of the scene, which a live region reads out. */
 .goals-news {
   position: absolute;
@@ -1360,6 +1478,16 @@ body {
   border-radius: 8px;
 }
 
+.ui.phone .inventory-items li {
+  gap: 4px;
+}
+
+.ui.phone .inventory-items button.inventory-use-on {
+  min-height: 44px;
+  padding: 0 2px;
+  font-size: 12px;
+}
+
 .ui.phone .inventory-items img {
   width: 40px;
   height: 40px;
@@ -1428,6 +1556,14 @@ body {
   width: 12px;
   height: 12px;
   margin-right: 5px;
+}
+
+.ui.phone .callout {
+  max-width: 60%;
+  padding: 6px 12px;
+  border-width: 1px;
+  border-radius: 8px;
+  font-size: 14px;
 }
 
 .ui.phone .goals-news {

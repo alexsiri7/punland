@@ -44,6 +44,10 @@ export type Command =
    */
   | { type: 'offer'; character: string; item: string; trigger?: undefined }
   | { type: 'offer'; character: string; trigger: string; item?: undefined }
+  /** From the conversation panel: the AI couldn't answer a turn of an improv node, whose fallback, if it has one, plays once. */
+  | { type: 'fallback'; character: string }
+  /** From the conversation panel: the player picks the option numbered `option` of the choice offered (`choiceOffered`). */
+  | { type: 'choose'; option: number }
   /** From the dialogue panel: the player leaves the conversation (Leave or Escape), or the character ended it. */
   | { type: 'leave' }
   /**
@@ -83,6 +87,8 @@ export type GameEvent =
   | { type: 'worldChanged'; world: string }
   /** The world's unlock conditions came to hold: it can be entered now. */
   | { type: 'worldUnlocked'; world: string }
+  /** An `announce`: a short call-out on the button `at` ("bag", "goals" or a world's id). */
+  | { type: 'announced'; text: string; at: string }
   | { type: 'hotspotShown' | 'hotspotHidden'; hotspot: string }
   /** The player leaves the scene or comes back into it (a `hide` or `show` effect). */
   | { type: 'playerShown' | 'playerHidden' }
@@ -100,10 +106,17 @@ export type GameEvent =
   | { type: 'held'; who: string; model: string | null; object?: string }
   | { type: 'gathered'; material: string }
   /** The player talks to a character: the dialogue panel takes over. */
-  | { type: 'conversationStarted'; character: string }
+  /** With `item`, the conversation opened on the item used on the character, which the cat shows it. */
+  | { type: 'conversationStarted'; character: string; item?: string }
   /** A cutscene's lines go to the conversation panel, with the character, until `chatEnded`. */
   | { type: 'chatStarted'; character: string }
   | { type: 'chatEnded' }
+  /** A conversation's choice: the options the player may pick, in order, until `chosen`. */
+  | { type: 'choiceOffered'; character: string; options: string[] }
+  /** The option picked, numbered as offered. */
+  | { type: 'chosen'; option: number }
+  /** An improv node's fallback played: the character's `line`, for the panel, when it has one. */
+  | { type: 'fellBack'; character: string; line?: string }
   | { type: 'statChanged'; stat: string; value: number }
   /**
    * Reached by a `reachGoal`, or `completedBy` reaching its last child in the same `reachGoal`: a
@@ -120,6 +133,10 @@ export type GameEvent =
   | { type: 'songComposed'; lines: string[] }
   /** A character's trigger fired: its reactions ran. */
   | { type: 'triggerFired'; character: string; trigger: string }
+  /** A knowledge item became known (docs/CONVERSATIONS.md): the open questions it closed. */
+  | { type: 'learned'; knowledge: string; questions: string[] }
+  /** An `ask` opened a question. */
+  | { type: 'questionAsked'; question: string }
   /** The current act ended and this one started, with none of its goals reached or added. */
   | { type: 'actStarted'; act: string }
   /** State worth persisting changed. */

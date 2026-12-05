@@ -16,6 +16,12 @@ export type ActId = string & { readonly __brand: 'ActId' };
 /** Unique across all acts, nested goals included. */
 export type GoalId = string & { readonly __brand: 'GoalId' };
 export type StatId = string & { readonly __brand: 'StatId' };
+/** A conversation's id is its file's name, content/conversations/<id>.json. */
+export type ConversationId = string & { readonly __brand: 'ConversationId' };
+/** A question the player can have (content/knowledge.json, docs/CONVERSATIONS.md "Knowledge and the player's open questions"). */
+export type QuestionId = string & { readonly __brand: 'QuestionId' };
+/** A knowledge item: an answer a character can give (content/knowledge.json). */
+export type KnowledgeId = string & { readonly __brand: 'KnowledgeId' };
 /**
  * A model's id in the model registry (src/assets/models.json), e.g. `character/bartender`: how a
  * room, character or object looks. Unbranded: the content can't see the registry, so the asset
@@ -46,6 +52,135 @@ export interface Content {
   stats: readonly Stat[];
   /** The first is where a new game starts. */
   acts: readonly Act[];
+  /** By conversation id (docs/CONVERSATIONS.md). */
+  conversations: Readonly<Record<string, Conversation>>;
+  /** The questions the player can have, in priority order (content/knowledge.json; none without one). */
+  questions: readonly Question[];
+  /** The knowledge items, by id, in the file's order. */
+  knowledge: Readonly<Record<string, Knowledge>>;
+}
+
+/**
+ * A question the player can have (docs/CONVERSATIONS.md, "Knowledge and the player's open
+ * questions"), e.g. "Where do I find the Mayor?". It is open while `opensWhen` holds, or since an
+ * `ask` opened it, until a knowledge item that answers it is known or `closesWhen` holds. With no
+ * `opensWhen`, only an `ask` opens it.
+ */
+export interface Question {
+  id: QuestionId;
+  text: string;
+  opensWhen?: Condition[];
+  closesWhen?: Condition[];
+}
+
+/**
+ * Something a character can tell the player (docs/CONVERSATIONS.md): it answers its questions.
+ * A character gives it when it is in its `knows`, or when it is `common` and not in its
+ * `doesNotKnow`. Given (by the model, an offer without the AI, one of its `useItems`, or a `learn`), it
+ * is known for good, the questions it answers close, and its effects run.
+ */
+export interface Knowledge {
+  id: KnowledgeId;
+  answers: QuestionId[];
+  /** What the model is told it may say. For the backend, which has it in the character's sheet. */
+  fact: string;
+  /** What the character says giving it without the model's words. */
+  line: string;
+  common?: boolean;
+  effects?: Effect[];
+  /**
+   * Using one of these items on a character with the item in its own `knows`, while it answers an
+   * open question, gives it, as a trigger's `useItem` does: the first one carried (a hint that comes with the
+   * broken guitar or, once that is at the shop, its repair ticket).
+   */
+  useItems?: ItemId[];
+}
+
+/** A character's trigger that gives a knowledge item, while it answers an open question: `answer-<knowledge>`. */
+export const ANSWER_PREFIX = 'answer-';
+
+/**
+ * A conversation (docs/CONVERSATIONS.md, dialogue spec "Conversations as graphs"): a graph of
+ * nodes from `entry`, played with `character` in the conversation panel. A `converse` effect
+ * starts it.
+ */
+export interface Conversation {
+  id: ConversationId;
+  character: CharacterId;
+  /** The node it starts at. */
+  entry: string;
+  /** By node id. */
+  nodes: Readonly<Record<string, DialogueNode>>;
+}
+
+/** Where a conversation goes next: a node of the same conversation, or null for its end. */
+export type NodeNext = string | null;
+
+/** One node of a conversation. */
+export type DialogueNode =
+  /** A line, by the character or the player ("player"), held up while it is said. */
+  | { id: string; type: 'line'; speaker: CharacterId | 'player'; text: string; next: NodeNext }
+  /** The player picks one of the options whose conditions hold; with none, the conversation ends. */
+  | { id: string; type: 'choice'; options: ChoiceOption[] }
+  /** Effects, run as an interaction's are, then on. */
+  | { id: string; type: 'action'; effects: Effect[]; next: NodeNext }
+  /** On to `then` while every condition holds, else to `else`. */
+  | { id: string; type: 'branch'; if: Condition[]; then: NodeNext; else: NodeNext }
+  /**
+   * The character improvises with the player (a `talk`), with its brief, triggers and goal, and
+   * this node's `outcomes` as triggers of its own. Its persona and the rest are the backend's (its
+   * character sheet). The conversation ends there, unless an outcome taken goes on to its `next`.
+   */
+  | { id: string; type: 'improv'; outcomes?: Outcome[]; fallback?: ImprovFallback };
+
+/**
+ * What an improv node does when the AI can't answer (docs/CONVERSATIONS.md, the offline fallback),
+ * once a conversation: the character says `line`, the effects run, and the conversation goes on at
+ * `next`; with no `next`, the improvisation stays open, offering the node's outcomes as choices.
+ */
+export interface ImprovFallback {
+  line?: string;
+  effects?: Effect[];
+  next?: NodeNext;
+}
+
+/**
+ * Where an improv node can lead (docs/CONVERSATIONS.md, "Improv nodes and their outcomes"): a
+ * trigger of the character's while the node plays, which the model sets off when it judges `when`
+ * met, or the player takes without the AI (its `useItem`, or an offer). Its effects run, then the
+ * conversation goes on at `next`; null leaves the improvisation going.
+ */
+export interface Outcome {
+  /** Unique among the node's outcomes and the character's triggers. */
+  id: string;
+  /** In plain words, what the character judges, e.g. "the cat has asked for a job". */
+  when: string;
+  /** The engine's own conditions: offered, and taken, only while they hold. */
+  requires?: Condition[];
+  /** What the character says as it is taken without the model's words. */
+  line?: string;
+  useItem?: ItemId;
+  effects: Effect[];
+  next: NodeNext;
+}
+
+/** An improv node's outcome as the character's trigger it acts as while the node plays. */
+export function outcomeTrigger(conversation: string, outcome: Outcome): Trigger {
+  const next: Effect[] = outcome.next === null ? [] : [{ converse: conversation as ConversationId, at: outcome.next }];
+  return {
+    id: outcome.id,
+    condition: outcome.when,
+    ...(outcome.requires !== undefined && { when: outcome.requires }),
+    onFire: [{ effects: [...outcome.effects, ...next] }],
+    ...(outcome.line !== undefined && { line: outcome.line }),
+    ...(outcome.useItem !== undefined && { useItem: outcome.useItem }),
+  };
+}
+
+export interface ChoiceOption {
+  text: string;
+  when?: Condition[];
+  next: NodeNext;
 }
 
 /** A career stat (progress spec, "Career stats"), e.g. followers. */
@@ -154,6 +289,10 @@ export interface Character extends Entity {
   briefs?: Brief[];
   /** What the character may set off in a conversation, once each. */
   triggers?: Trigger[];
+  /** The knowledge items the character can give, besides the common ones (docs/CONVERSATIONS.md, "The NPC model"). */
+  knows?: KnowledgeId[];
+  /** Common knowledge items the character can't give, e.g. a dog who knows nothing of Punland. */
+  doesNotKnow?: KnowledgeId[];
 }
 
 /** An improv instruction a character is given while every condition in `when` holds. */
@@ -186,6 +325,8 @@ export interface Trigger {
    * character saying `line`, when none of its hotspot's own interactions takes the item.
    */
   useItem?: ItemId;
+  /** For an answer (`answer-<knowledge>`): the question it answers, as the player asks it in an offer. Not in content. */
+  ask?: string;
 }
 
 /** How a fired trigger is kept in `GameState.fired`: `<character>/<trigger>`. */
@@ -262,7 +403,13 @@ export type Condition =
   | { visited: RoomId }
   /** The player is in a room of the world. */
   | { world: WorldId }
+  /** The knowledge item is known: a character gave it. */
+  | { known: KnowledgeId }
   | { not: Condition };
+
+/** The buttons an `announce` can call out besides the worlds' (a world's id calls out its button). */
+export const ANNOUNCE_BUTTONS = ['bag', 'goals'] as const;
+export type AnnounceTarget = (typeof ANNOUNCE_BUTTONS)[number] | WorldId;
 
 /** One thing an interaction does. */
 export type Effect =
@@ -290,6 +437,15 @@ export type Effect =
   | { talk: CharacterId }
   /** A cutscene's lines from here on go between the player and the character, in the conversation panel, close up. */
   | { chat: CharacterId }
+  /**
+   * The conversation plays, from its entry or the node `at`, in the conversation panel with its
+   * character; the effects after this one wait until it ends.
+   */
+  | { converse: ConversationId; at?: string }
+  /** The question is open from now on, until it is answered or closed (docs/CONVERSATIONS.md). */
+  | { ask: QuestionId }
+  /** The knowledge item is known: the questions it answers close, and its effects run now. */
+  | { learn: KnowledgeId }
   /** Adds `by` to the stat; `by` may be negative. */
   | { changeStat: StatId; by: number }
   /**
@@ -332,6 +488,12 @@ export type Effect =
   | { dollyZoom: HotspotId | 'player'; ms?: number }
   /** The camera goes back to the room's own view (after a `zoom` or a `dollyZoom`). */
   | { zoomOut: true }
+  /**
+   * A short call-out on a button, which flashes: something new the player can do now, such as
+   * "Now you can dream!" on the Dream world's button. `at` is the button: "bag" (the inventory),
+   * "goals" (the goals panel's header) or a world's id (its button in the world switcher).
+   */
+  | { announce: string; at: AnnounceTarget }
   /**
    * The player's face, or that of the character `by` (placed by a hotspot of the current room),
    * shows an expression (EXPRESSIONS) until another `expression` for them or the room changes:

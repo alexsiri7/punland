@@ -9,6 +9,13 @@ its optional `triggers` are what it may set off in a conversation (dialogue spec
 triggers"): each an `id`, a `condition` in plain words the model judges, the engine conditions
 (`when`) that must hold for it to be offered, and the `line` it says as it fires. The game runs a
 fired trigger's effects itself, after checking it again.
+
+The NPC model (docs/CONVERSATIONS.md, "The NPC model"): its optional `goals` are what the
+character wants for itself, each while its `when` holds; its optional `knowledge` lists the
+knowledge items it can give, each with the question ids it `answers`, the `fact` it may say, the
+`line` said for it and `own` when it is the character's own rather than common knowledge; and its
+optional `questions` are every question of the game by id with its words, so the browser names
+questions only by id.
 """
 
 import json
@@ -44,6 +51,26 @@ class Trigger:
 
 
 @dataclass(frozen=True)
+class Goal:
+    """What the character wants for itself while every condition of `when` holds."""
+
+    line: str
+    when: tuple[dict, ...] = ()
+
+
+@dataclass(frozen=True)
+class Knowledge:
+    """An answer the character can give: the questions it answers, what it may say, its line."""
+
+    id: str
+    answers: tuple[str, ...]
+    fact: str
+    line: str
+    # The character's own (in its `knows`), not only common knowledge it can give.
+    own: bool = False
+
+
+@dataclass(frozen=True)
 class Character:
     id: str
     name: str
@@ -54,6 +81,10 @@ class Character:
     brief: tuple[Brief, ...] = ()
     player_objective: str | None = None
     triggers: tuple[Trigger, ...] = ()
+    goals: tuple[Goal, ...] = ()
+    knowledge: tuple[Knowledge, ...] = ()
+    # Every question of the game, by id: its words.
+    questions: dict[str, str] | None = None
 
 
 def _text(data: dict, key: str, source: str) -> str:
@@ -118,6 +149,52 @@ def _triggers(data: dict, source: str) -> tuple[Trigger, ...]:
     return tuple(triggers)
 
 
+def _goals(data: dict, source: str) -> tuple[Goal, ...]:
+    entries = data.get("goals", [])
+    if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+        raise ValueError(f"{source}: 'goals' must be a list of objects")
+    return tuple(Goal(line=_text(e, "line", source), when=_when(e, source)) for e in entries)
+
+
+def _ids(entry: dict, key: str, source: str) -> tuple[str, ...]:
+    value = entry.get(key)
+    if not isinstance(value, list) or not all(
+        isinstance(v, str) and TRIGGER_ID.match(v) for v in value
+    ):
+        raise ValueError(f"{source}: {key!r} must be a list of ids")
+    return tuple(value)
+
+
+def _knowledge(data: dict, source: str) -> tuple[Knowledge, ...]:
+    entries = data.get("knowledge", [])
+    if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+        raise ValueError(f"{source}: 'knowledge' must be a list of objects")
+    items = []
+    for entry in entries:
+        knowledge_id = _text(entry, "id", source)
+        if not TRIGGER_ID.match(knowledge_id) or any(k.id == knowledge_id for k in items):
+            raise ValueError(f"{source}: knowledge id {knowledge_id!r} must be a unique id")
+        items.append(
+            Knowledge(
+                id=knowledge_id,
+                answers=_ids(entry, "answers", source),
+                fact=_text(entry, "fact", source),
+                line=_text(entry, "line", source),
+                own=entry.get("own") is True,
+            )
+        )
+    return tuple(items)
+
+
+def _questions(data: dict, source: str) -> dict[str, str] | None:
+    entries = data.get("questions")
+    if entries is None:
+        return None
+    if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+        raise ValueError(f"{source}: 'questions' must be a list of objects")
+    return {_text(e, "id", source): _text(e, "text", source) for e in entries}
+
+
 def character_from(data: dict, character_id: str, source: str) -> Character:
     """The character a sheet's JSON describes; ValueError if it isn't a valid sheet."""
     if not isinstance(data, dict):
@@ -134,6 +211,9 @@ def character_from(data: dict, character_id: str, source: str) -> Character:
             _text(data, "player_objective", source) if "player_objective" in data else None
         ),
         triggers=_triggers(data, source),
+        goals=_goals(data, source),
+        knowledge=_knowledge(data, source),
+        questions=_questions(data, source),
     )
 
 

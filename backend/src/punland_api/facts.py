@@ -3,8 +3,8 @@ only under conditions (dialogue spec, "What the character knows now").
 
 The conditions are the engine's (frontend/src/rules/apply.ts `holds`), as content writes them:
 has, pickedUp, gathered, flag (with an optional `is`), stat (atLeast), act, goal, shown, visited,
-world and not. The facts come from the player's browser, so they choose only among the lines a sheet
-already has: a forged request can turn an authored line on or off, never add one.
+world, known and not. The facts come from the player's browser, so they choose only among the
+lines a sheet already has: a forged request can turn an authored line on or off, never add one.
 """
 
 from typing import Annotated
@@ -51,6 +51,12 @@ class GameFacts(BaseModel):
     )
     # The story so far in words: shown goals not yet reached, reached ones, what the cat carries.
     story: Story | None = None
+    # The knowledge items the cat was given, and his open questions by id in priority order
+    # (docs/CONVERSATIONS.md): their words come from the character's sheet, never the browser.
+    known: list[Id] = Field(default_factory=list, max_length=MANY)
+    questions: list[Id] = Field(default_factory=list, max_length=MANY)
+    # The questions closed for good (answered, or by the story), by id.
+    closed: list[Id] = Field(default_factory=list, max_length=MANY)
 
     @field_validator("flags", "stats")
     @classmethod
@@ -88,6 +94,8 @@ def holds(facts: GameFacts, condition: object) -> bool:
         return condition["visited"] in facts.visited
     if "world" in condition:
         return facts.world == condition["world"]
+    if "known" in condition:
+        return condition["known"] in facts.known
     if "not" in condition:
         return not holds(facts, condition["not"])
     return False
