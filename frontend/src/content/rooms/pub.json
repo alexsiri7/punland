@@ -229,36 +229,7 @@
           ],
           "effects": [
             {
-              "chat": "sheryl-caw"
-            },
-            {
-              "say": "Want to play The Three Crows, honey? Then all three of us have to say yes.",
-              "by": "sheryl-caw"
-            },
-            {
-              "say": "I'm Sheryl Caw. That's Edgar Allan Caw, and that's Russell Caw.",
-              "by": "sheryl-caw"
-            },
-            {
-              "say": "Win each of us over, and the stage is yours.",
-              "by": "sheryl-caw"
-            },
-            {
-              "say": "Three yeses. Got it."
-            },
-            {
-              "reachGoal": "meet-crows"
-            },
-            {
-              "set": "crows-explained",
-              "to": true
-            },
-            {
-              "set": "talked-sheryl-caw",
-              "to": true
-            },
-            {
-              "talk": "sheryl-caw"
+              "converse": "sheryl-caw-intro"
             }
           ]
         },
@@ -375,36 +346,7 @@
           ],
           "effects": [
             {
-              "chat": "second-crow"
-            },
-            {
-              "say": "Another hopeful. Know this: all three of us must agree before you play.",
-              "by": "second-crow"
-            },
-            {
-              "say": "I am Edgar Allan Caw. Beside me, Sheryl Caw and Russell Caw.",
-              "by": "second-crow"
-            },
-            {
-              "say": "Convince each of us. It has never been done quickly.",
-              "by": "second-crow"
-            },
-            {
-              "say": "Three yeses. Got it."
-            },
-            {
-              "reachGoal": "meet-crows"
-            },
-            {
-              "set": "crows-explained",
-              "to": true
-            },
-            {
-              "set": "talked-second-crow",
-              "to": true
-            },
-            {
-              "talk": "second-crow"
+              "converse": "second-crow-intro"
             }
           ]
         },
@@ -540,36 +482,7 @@
           ],
           "effects": [
             {
-              "chat": "third-crow"
-            },
-            {
-              "say": "Hold it. Nobody plays here unless all three of us say so.",
-              "by": "third-crow"
-            },
-            {
-              "say": "Russell Caw. That's Sheryl Caw, and that's Edgar Allan Caw.",
-              "by": "third-crow"
-            },
-            {
-              "say": "Convince all three of us. I'll warn you now: I'm the hard one.",
-              "by": "third-crow"
-            },
-            {
-              "say": "Three yeses. Got it."
-            },
-            {
-              "reachGoal": "meet-crows"
-            },
-            {
-              "set": "crows-explained",
-              "to": true
-            },
-            {
-              "set": "talked-third-crow",
-              "to": true
-            },
-            {
-              "talk": "third-crow"
+              "converse": "third-crow-intro"
             }
           ]
         },

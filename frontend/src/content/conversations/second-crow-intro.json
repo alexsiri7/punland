@@ -1,0 +1,56 @@
+{
+  "id": "second-crow-intro",
+  "character": "second-crow",
+  "entry": "line-1",
+  "nodes": [
+    {
+      "id": "line-1",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "Another hopeful. Know this: all three of us must agree before you play.",
+      "next": "line-2"
+    },
+    {
+      "id": "line-2",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "I am Edgar Allan Caw. Beside me, Sheryl Caw and Russell Caw.",
+      "next": "line-3"
+    },
+    {
+      "id": "line-3",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "Convince each of us. It has never been done quickly.",
+      "next": "line-4"
+    },
+    {
+      "id": "line-4",
+      "type": "line",
+      "speaker": "player",
+      "text": "Three yeses. Got it.",
+      "next": "agreed"
+    },
+    {
+      "id": "agreed",
+      "type": "action",
+      "effects": [
+        {
+          "reachGoal": "meet-crows"
+        },
+        {
+          "set": "crows-explained",
+          "to": true
+        },
+        {
+          "set": "talked-second-crow",
+          "to": true
+        },
+        {
+          "converse": "second-crow-talk"
+        }
+      ],
+      "next": null
+    }
+  ]
+}
