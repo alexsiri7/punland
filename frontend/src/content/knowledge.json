@@ -1,0 +1,128 @@
+{
+  "questions": [
+    {
+      "id": "where-string",
+      "text": "Where do I get a string for my guitar?",
+      "opensWhen": [
+        {
+          "act": "1"
+        },
+        {
+          "flag": "talked-sheryl-caw"
+        },
+        {
+          "has": "broken-guitar"
+        }
+      ],
+      "closesWhen": [
+        {
+          "flag": "shop-lead"
+        }
+      ]
+    },
+    {
+      "id": "prove-local",
+      "text": "How do I prove I live in Punland?",
+      "opensWhen": [
+        {
+          "act": "1"
+        },
+        {
+          "flag": "talked-third-crow"
+        },
+        {
+          "not": {
+            "goal": "lives-here"
+          }
+        }
+      ],
+      "closesWhen": [
+        {
+          "flag": "mayor-lead"
+        }
+      ]
+    },
+    {
+      "id": "where-musicians",
+      "text": "Where do the musicians go in Punland?",
+      "opensWhen": [
+        {
+          "has": "map"
+        },
+        {
+          "not": {
+            "flag": "crows-marked"
+          }
+        }
+      ],
+      "closesWhen": [
+        {
+          "flag": "crows-marked"
+        }
+      ]
+    }
+  ],
+  "knowledge": [
+    {
+      "id": "shop-strings",
+      "answers": [
+        "where-string"
+      ],
+      "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
+      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
+      "effects": [
+        {
+          "set": "shop-lead",
+          "to": true
+        }
+      ],
+      "useItems": [
+        "broken-guitar"
+      ],
+      "common": true
+    },
+    {
+      "id": "meet-mayor",
+      "answers": [
+        "prove-local"
+      ],
+      "fact": "Russell Caw won't vouch for tourists, but he would never argue with anyone the Mayor trusts. The Mayor is mad about the arts and soft on musicians, and her office is off the High Street.",
+      "line": "Russell won't vouch for a tourist. Want to be a local? Meet the Mayor: she's mad about the arts. Her office is off the High Street.",
+      "effects": [
+        {
+          "set": "mayor-lead",
+          "to": true
+        }
+      ],
+      "useItems": [
+        "broken-guitar",
+        "repair-ticket"
+      ]
+    },
+    {
+      "id": "crows-pub",
+      "answers": [
+        "where-musicians"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. You never give the way in words: you take the cat's map and mark The Three Crows on it, with three little crows.",
+      "line": "Hand it here. You are here: the coach station. And... there: The Three Crows. I've drawn three crows on it. Accuracy is the law, son.",
+      "common": true,
+      "effects": [
+        {
+          "set": "crows-marked",
+          "to": true
+        },
+        {
+          "say": "Thanks! Now I can't get lost."
+        },
+        {
+          "say": "Anyone can get lost. Just not on my beat.",
+          "by": "cop"
+        }
+      ],
+      "useItems": [
+        "map"
+      ]
+    }
+  ]
+}

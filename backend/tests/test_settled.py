@@ -198,8 +198,7 @@ CASES = [
             act="crows",
             carrying=["map"],
             flags={"crows-marked": True},
-            fired=["cop/marked-map"],
-            spent=["cop/marked-map"],
+            known=["crows-pub"],
         ),
     ),
     Case(
@@ -209,8 +208,7 @@ CASES = [
             act="2",
             carrying=["map", "guitar"],
             flags=AFTER_SHOW,
-            fired=["cop/marked-map"],
-            spent=["cop/marked-map"],
+            known=["crows-pub"],
         ),
     ),
     Case(
@@ -284,11 +282,10 @@ CASES = [
             carrying=["guitar"],
             flags={**AFTER_SHOW, "milk-served": True, "drank-milk": True},
             fired=["bartender/full-set", "bartender/festival-word", "bartender/serve-milk"],
+            # Her hints are answered or closed by the story (docs/CONVERSATIONS.md).
+            closed=["where-string", "prove-local"],
             spent=[
                 "bartender/serve-milk",
-                "bartender/shop-tip",
-                "bartender/mayor-tip",
-                "bartender/mayor-tip-ticket",
                 "bartender/saw-mayors-hair",
                 "bartender/full-set",
                 "bartender/festival-word",
@@ -335,7 +332,11 @@ def test_after_its_objective_a_character_no_longer_asks(
     for trigger in character.triggers:
         if f"{character.id}/{trigger.id}" in (case.after.spent or []):
             assert trigger.condition in text
-    assert "never ask the cat for it again" in text
+    # What it told the cat is done, as a trigger it set off is (docs/CONVERSATIONS.md).
+    if character.triggers:
+        assert "never ask the cat for it again" in text
+    else:
+        assert "already told the cat" in text
     # And it has something to say now: a brief for this state.
     assert any(b.when and all_hold(case.after, b.when) for b in character.brief)
 

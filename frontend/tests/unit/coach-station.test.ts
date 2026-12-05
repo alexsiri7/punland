@@ -119,18 +119,18 @@ describe('the coach station', () => {
     expect(talking.talking).toBe('cop');
     expect(talking.flags['crows-marked']).toBeUndefined();
     // The model sets off his trigger once the cat has handed him the map: it marks The Three Crows, once.
-    const fired = play(talking, [{ type: 'trigger', character: 'cop', trigger: 'marked-map' }]);
-    expect(fired.events).toContainEqual({ type: 'triggerFired', character: 'cop', trigger: 'marked-map' });
+    const fired = play(talking, [{ type: 'trigger', character: 'cop', trigger: 'answer-crows-pub' }]);
+    expect(fired.events).toContainEqual({ type: 'triggerFired', character: 'cop', trigger: 'answer-crows-pub' });
     expect(fired.state.flags['crows-marked']).toBe(true);
     expect(play(fired.state, [leave, activate('road')]).state.room).toBe('map');
     // Not without the map: the rules never take the model on trust.
     const noMap = play(newGame(content), [activate('cop')]).state;
-    expect(apply(content, noMap, { type: 'trigger', character: 'cop', trigger: 'marked-map' }).state.flags['crows-marked']).toBeUndefined();
+    expect(apply(content, noMap, { type: 'trigger', character: 'cop', trigger: 'answer-crows-pub' }).state.flags['crows-marked']).toBeUndefined();
   });
 
   it('without the AI, the map handed to the cop sets off his trigger, then gets "already marked"', () => {
     const { state, events } = play(newGame(content), markedMap);
-    expect(events).toContainEqual({ type: 'triggerFired', character: 'cop', trigger: 'marked-map' });
+    expect(events).toContainEqual({ type: 'triggerFired', character: 'cop', trigger: 'answer-crows-pub' });
     // The scripted exchange as before: his line, the cat's thanks, and his last word.
     const said = events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
     expect(said.slice(-3)).toEqual([
