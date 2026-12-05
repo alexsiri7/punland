@@ -7,7 +7,7 @@
   "dialogue": {
     "second-crow": {
       "opening": {
-        "line": "",
+        "line": "Another hopeful. Speak, if you must. Briefly.",
         "options": [
           "I'll write you one tonight.",
           "Does a limerick count?",
@@ -16,7 +16,7 @@
       },
       "replies": [
         {
-          "line": "Tonight. Quoth the cat. I have heard that before. Bring it, and we shall see.",
+          "line": "Covers are borrowed feathers. Bring me a song of your own. Not a cover. Yours.",
           "options": [
             "You will!",
             "Nevermore covers.",
@@ -27,7 +27,7 @@
     },
     "third-crow": {
       "opening": {
-        "line": "",
+        "line": "I don't vouch for tourists. Prove you live here.",
         "options": [
           "I live here now. Since this morning.",
           "Is a coach ticket proof?",
@@ -197,14 +197,10 @@
           "until": "idle"
         },
         {
-          "click": "second-crow"
-        },
-        {
-          "until": "line",
-          "text": "bring me a song of your own"
-        },
-        {
           "record": true
+        },
+        {
+          "click": "second-crow"
         },
         {
           "until": "chat",
@@ -214,7 +210,7 @@
           "hold": 0.8
         },
         {
-          "pick": 1
+          "pick": 3
         },
         {
           "until": "answered",
@@ -238,7 +234,8 @@
           ],
           "flags": {
             "arrived": true,
-            "crows-marked": true
+            "crows-marked": true,
+            "crows-explained": true
           }
         }
       },
@@ -250,13 +247,10 @@
           "until": "idle"
         },
         {
-          "click": "third-crow"
-        },
-        {
-          "skipTo": "I don't vouch for tourists"
-        },
-        {
           "record": true
+        },
+        {
+          "click": "third-crow"
         },
         {
           "until": "chat",
