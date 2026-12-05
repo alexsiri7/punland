@@ -37,6 +37,15 @@
       }
     },
     {
+      "id": "character/charli-d-emu-lio",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/charli-d-emu-lio.glb",
+        "placeholder": false,
+        "height": 1.72
+      }
+    },
+    {
       "id": "character/cop",
       "kind": "character",
       "model3d": {
