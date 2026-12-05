@@ -136,6 +136,15 @@
       }
     },
     {
+      "id": "character/snoop-hog",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/snoop-hog.glb",
+        "placeholder": false,
+        "height": 1.66
+      }
+    },
+    {
       "id": "character/song-master",
       "kind": "character",
       "model3d": {
