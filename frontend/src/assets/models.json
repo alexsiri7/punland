@@ -1,6 +1,15 @@
 {
   "models": [
     {
+      "id": "character/baa-no",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/baa-no.glb",
+        "placeholder": false,
+        "height": 1.54
+      }
+    },
+    {
       "id": "character/bartender",
       "kind": "character",
       "model3d": {
