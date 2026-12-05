@@ -100,6 +100,15 @@
       }
     },
     {
+      "id": "character/pike-turner",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/pike-turner.glb",
+        "placeholder": false,
+        "height": 1.64
+      }
+    },
+    {
       "id": "character/protagonist",
       "kind": "character",
       "model3d": {
