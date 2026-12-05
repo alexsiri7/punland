@@ -408,9 +408,6 @@ export async function clickHotspot(page: Page, name: string | RegExp): Promise<v
   const saying = ((await game(page).getAttribute('data-say')) ?? '') !== '';
   if (cue || saying || (await game(page).getAttribute('data-close-up'))) await skipLines(page);
   await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
-  // Clicked where the game last said it was under the pointer, not at the button's centre read
-  // again: as the view cuts back from a close-up (CUT_MS) the buttons still move, and a centre
-  // read a moment later can be off the character, so the click misses it (the flaky crows).
   const at = await pointUntilHovered(page, name);
   await page.mouse.click(at.x, at.y);
 }
@@ -419,16 +416,26 @@ export async function clickHotspot(page: Page, name: string | RegExp): Promise<v
  * Points at a hotspot until the game says it is the one under the pointer. A character on its
  * rounds stops under the pointer (scenes spec, "Characters walk their rounds"), so it is pointed
  * at again where it has got to; and one that has walked in front of the hotspot is left a moment
- * (pointer away) to walk on. Gives the point the game last said it was under.
+ * (pointer away) to walk on. Gives the point to click: under the pointer, and holding still there.
+ *
+ * Right after a close-up the view is still cutting back to the room (CUT_MS), so the hotspot
+ * moves on screen though the game said it was under the pointer, and the game only says what is
+ * under the pointer when it moves: a click there a moment later can land on the floor (the crows'
+ * test). So it is pointed at until it stays put, where the game says it is.
  */
 export async function pointUntilHovered(page: Page, name: string | RegExp): Promise<{ x: number; y: number }> {
   const wanted = typeof name === 'string' ? new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') : name;
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 12; i++) {
     const at = await hotspotCentre(page, name);
     await page.mouse.move(at.x, at.y);
     await page.waitForTimeout(150);
     const hovered = (await game(page).getAttribute('data-hover')) ?? '';
-    if (wanted.test(hovered)) return at;
+    if (wanted.test(hovered)) {
+      // Still where it was pointed at: the view and the character have come to rest.
+      const now = await hotspotCentre(page, name);
+      if (Math.hypot(now.x - at.x, now.y - at.y) < 2) return at;
+      continue;
+    }
     // Missed (it walked on from under the pointer): point again where it is now.
     if (hovered === '') continue;
     // Another hotspot in front of it (a character on its rounds) is left a moment to walk on.
