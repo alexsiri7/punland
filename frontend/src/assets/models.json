@@ -262,6 +262,15 @@
       }
     },
     {
+      "id": "character/pidge-hilton",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/pidge-hilton.glb",
+        "placeholder": false,
+        "height": 1.48
+      }
+    },
+    {
       "id": "character/pike-turner",
       "kind": "character",
       "model3d": {
