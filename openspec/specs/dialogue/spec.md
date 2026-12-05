@@ -13,6 +13,35 @@ A cutscene SHALL be able to start a chat with a character (`chat`): from there u
 - WHEN a cutscene starts a chat with the beetroot cop and then says lines between him and the player
 - THEN each line shows in the conversation panel in turn, close up on the cop, and the panel closes when the cutscene ends
 
+### Requirement: Conversations as graphs
+A conversation SHALL be content: a graph of lines, choices, actions, branches and an improv turn with one character (docs/CONVERSATIONS.md), started by a `converse` effect and played in the conversation panel. Lines SHALL be held up while they are said, a choice SHALL offer only the options whose conditions hold, numbered, and the effects after the `converse` SHALL wait until the conversation ends.
+
+#### Scenario: Picking an option
+- GIVEN a conversation that says a line and then offers a choice
+- WHEN the player picks an option
+- THEN they say it, the conversation goes on from that option, and the room's other input is refused until it ends
+
+#### Scenario: A branch on the game
+- WHEN a conversation reaches a branch
+- THEN it goes on one way while every condition holds and the other way otherwise
+
+#### Scenario: Handing over to improv
+- WHEN a conversation reaches an improv node
+- THEN the character's improvised conversation opens, with its brief and triggers
+- AND what comes after the conversation waits until the player leaves it
+
+#### Scenario: An improv node's offline fallback
+- GIVEN an improv node with a fallback
+- WHEN the AI does not answer one of its turns
+- THEN, once a conversation, the character says the fallback's line and its effects run
+- AND the conversation goes on at the fallback's next node, or, with none, the improvisation stays open offering the node's outcomes as choices
+
+#### Scenario: An improv node's outcomes
+- GIVEN an improv node with several outcomes
+- WHEN the character judges one of them met, or the player takes it without the AI by its item or an offer
+- THEN its effects run and the conversation goes on at its next node, once each game
+- AND outside that node, it is not one of the character's triggers
+
 ### Requirement: Improvised conversations
 Each reply to the character SHALL be answered with an AI-written line from that character, in character, using what that character knows and what has happened so far.
 
