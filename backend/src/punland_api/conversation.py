@@ -212,6 +212,7 @@ def prepare(
     reply: str | None,
     carrying: frozenset[str] = frozenset(),
     facts: GameFacts | None = None,
+    showing: str | None = None,
 ) -> Prompt:
     goal_open = character.goal is not None and not conv.goal_reached
     reply = reply.strip() if reply is not None else None
@@ -232,7 +233,7 @@ def prepare(
         attempts=attempts,
         reaching=n,
         messages=build_messages(
-            character, conv, reply, goal_open, n, conceding, carrying, facts, offered, done
+            character, conv, reply, goal_open, n, conceding, carrying, facts, offered, done, showing
         ),
         offered=offered,
         settled=settled,
@@ -404,6 +405,7 @@ def build_messages(
     facts: GameFacts | None = None,
     offered: tuple[Trigger, ...] = (),
     done: bool = False,
+    showing: str | None = None,
 ) -> list[dict[str, Any]]:
     # The game's facts, or, from a game that sends only what the cat carries, just that.
     facts = facts or GameFacts(carrying=sorted(carrying))
@@ -453,6 +455,12 @@ def build_messages(
         messages.append({"role": role, "content": entry["text"]})
     if reply is not None:
         messages.append({"role": "user", "content": reply})
+    elif showing:
+        # The cat used an item on the character that nothing else takes (dialogue spec, "Showing a
+        # character an item"): the conversation opens on it.
+        messages.append(
+            {"role": "user", "content": f"(The cat walks up to you and shows you: {showing}.)"}
+        )
     elif conv.history:
         messages.append({"role": "user", "content": "(The cat comes back to talk to you again.)"})
     else:

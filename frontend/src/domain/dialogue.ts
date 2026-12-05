@@ -31,7 +31,11 @@ export type FallbackReason = (typeof FALLBACK_REASONS)[number];
  * it a carried item that it reacts to (a `use` of the item on it, or a trigger's `useItem`), or
  * ask for an item one of its triggers gives.
  */
-export type Offer = { kind: 'show'; item: string; name: string } | { kind: 'ask'; trigger: string; item: string; name: string };
+export type Offer =
+  | { kind: 'show'; item: string; name: string }
+  | { kind: 'ask'; trigger: string; item: string; name: string }
+  /** An outcome of the improv node playing, taken by its words (docs/CONVERSATIONS.md, the offline fallback). */
+  | { kind: 'say'; trigger: string; text: string };
 
 /**
  * What a turn tells the backend about the player's game, for a character's lines that hold only

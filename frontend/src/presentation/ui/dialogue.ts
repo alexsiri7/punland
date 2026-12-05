@@ -9,7 +9,13 @@ export interface DialogueBackend {
    * `carrying`, the items the cat carries, and `facts`, the rest of the game's state, are what the
    * character's brief may depend on.
    */
-  turn(character: string, reply: string | null, carrying: readonly string[], facts?: GameFacts): Promise<DialogueTurn | null>;
+  turn(
+    character: string,
+    reply: string | null,
+    carrying: readonly string[],
+    facts?: GameFacts,
+    showing?: string,
+  ): Promise<DialogueTurn | null>;
   /**
    * A song composed by the AI from the picks (worlds spec, "A song from the dream"): its lines, or
    * null when there is none, and the game composes one itself. Without it, the game always does.
@@ -40,6 +46,7 @@ export const OFFERS_NOTE = 'You can still show or ask for what you need.';
 
 /** An offer's button text: showing an item, or asking for one. */
 export function offerText(offer: Offer): string {
+  if (offer.kind === 'say') return offer.text;
   return offer.kind === 'show' ? `Show: ${offer.name}` : `Ask for: ${offer.name}`;
 }
 
@@ -128,6 +135,8 @@ export function createDialoguePanel(
   field.addEventListener('focus', keepInSight);
 
   let character = '';
+  // The item the conversation opens on, until its first turn is asked.
+  let showing: string | undefined;
   // A cutscene's chat: its lines show here, with no replies to pick, until it ends.
   let scripted = false;
   // Counts conversations, so an answer to one that has ended is dropped.
@@ -174,6 +183,13 @@ export function createDialoguePanel(
     // A trigger the model set off: the rules run it only if it may fire now.
     if (turn.fired) session.dispatch({ type: 'trigger', character, trigger: turn.fired });
     if (turn.goal_reached) session.dispatch({ type: 'dialogueResult', character, goalReached: true });
+    if (reason) {
+      // The improv node's own fallback, once (docs/CONVERSATIONS.md): its line, and maybe the rest
+      // of the conversation, which takes the panel over.
+      const asked = conversation;
+      session.dispatch({ type: 'fallback', character });
+      if (asked !== conversation || session.state.talking !== character) return;
+    }
     // Without the AI, what the character still holds for the player stays in reach (dialogue spec,
     // "Never silent while a character holds what you need"): the conversation stays open with it.
     const offered = reason ? (session.offers?.(character) ?? []) : [];
@@ -197,8 +213,12 @@ export function createDialoguePanel(
 
   const reply = async (text: string | null) => {
     const asked = conversation;
-    said.textContent = text ?? '';
-    said.hidden = text === null;
+    // The item the conversation opened on, shown with the first turn only.
+    const shown = text === null ? showing : undefined;
+    showing = undefined;
+    const shownName = shown === undefined ? undefined : (session.content.items[shown]?.name ?? shown);
+    said.textContent = text ?? (shownName ? `(Shows: ${shownName})` : '');
+    said.hidden = said.textContent === '';
     line.textContent = '…';
     line.hidden = false;
     note.hidden = true;
@@ -208,8 +228,15 @@ export function createDialoguePanel(
     send.disabled = true;
     const { state } = session;
     const facts = gameFacts(session.content, state);
-    const turn = await backend.turn(character, text, state.inventory.carried, facts);
-    if (asked === conversation) answered(turn);
+    const turn = await backend.turn(character, text, state.inventory.carried, facts, shownName);
+    if (asked !== conversation) return;
+    answered(turn);
+    // Without the AI, the cat still says why the item does nothing here.
+    const noUse = shown === undefined ? undefined : session.content.items[shown]?.noUse;
+    if (noUse && (!turn || turn.reason)) {
+      said.textContent = noUse;
+      said.hidden = false;
+    }
   };
 
   // Enter says the reply, as it would in a one-line field; Shift+Enter starts a new line.
@@ -240,9 +267,10 @@ export function createDialoguePanel(
     }
   });
 
-  const open = (id: string) => {
+  const open = (id: string, item?: string) => {
     close();
     character = id;
+    showing = item;
     const title = session.content.characters[id]?.name ?? id;
     name.textContent = title;
     panel.setAttribute('aria-label', title);
@@ -278,7 +306,7 @@ export function createDialoguePanel(
     panel.hidden = false;
   };
   session.subscribe((event) => {
-    if (event.type === 'conversationStarted') open(event.character);
+    if (event.type === 'conversationStarted') open(event.character, event.item);
     else if (event.type === 'chatStarted') script(event.character);
     else if (event.type === 'chatEnded') {
       if (scripted) close();
@@ -288,7 +316,15 @@ export function createDialoguePanel(
       (mine ? said : line).textContent = event.line;
       (mine ? said : line).hidden = false;
       if (!mine) said.hidden = true;
-    } else if (event.type === 'roomChanged') close();
+    } else if (event.type === 'choiceOffered' && scripted) {
+      // A conversation's choice (docs/CONVERSATIONS.md): numbered options, as replies are.
+      options.replaceChildren(
+        ...event.options.map((text, i) => button(text, () => session.dispatch({ type: 'choose', option: i }), i)),
+      );
+      options.querySelector('button')?.focus();
+    } else if (event.type === 'chosen') options.replaceChildren();
+    else if (event.type === 'fellBack' && !scripted && event.line) line.textContent = event.line;
+    else if (event.type === 'roomChanged') close();
     else if (event.type === 'moved' && !scripted && !panel.hidden) {
       // Walking is refused in a conversation; an effect that moves the player still ends it. Not
       // the step that walks up to the character: it comes with the conversation's start, the
