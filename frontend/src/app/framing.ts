@@ -13,8 +13,9 @@ import type { GameSession } from './session';
  *   are up in turn, as the speech line shows them. A line of a character in
  *   the room puts the close-up on them, and so does a line of the player's answered by one of
  *   theirs: the line waiting after it, or the next effect of the cutscene. A line of the player's
- *   after one of theirs keeps it. It ends once no line is up and the cutscene is over (`frame`
- *   checks), or when the player walks, someone moves or the room changes.
+ *   after one of theirs keeps it, and so does a character's next line after its own. It ends
+ *   once no line is up and the cutscene is over (`frame` checks), or when the player walks,
+ *   someone moves or the room changes.
  */
 export function frameShots(
   session: GameSession,
@@ -59,8 +60,12 @@ export function frameShots(
   const lines = createLineQueue((line, next) => {
     lineUp = line !== null;
     if (!line) {
-      lastBy = null;
+      // A beat between a cutscene's lines is still one line after another.
+      if (!session.state.cue) lastBy = null;
       over();
+    } else if (line.by !== 'player' && line.by === lastBy) {
+      // A character going on with its own lines says them to whom it said the first: the shot
+      // holds, though someone else answers the last (the bartender's vouch, then Russell's).
     } else if (line.by !== 'player') {
       // Whom the line is to: who answers it, else who it answers, else the player.
       const ahead = next ? next.by : nextSay();

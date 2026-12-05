@@ -70,6 +70,8 @@ class TurnRequest(BaseModel):
     # What the game says about the player's game, for lines that hold only under conditions;
     # a game that sends none has only `carrying`.
     state: GameFacts | None = None
+    # The name of the item the cat opened the conversation by showing the character.
+    showing: str | None = Field(default=None, max_length=80)
     # A game played straight from Annie: its sheets come from that project's export.
     annie: AnnieRef | None = None
 
@@ -211,7 +213,9 @@ def router(
         )
         async with store.lock(player, key):
             conv = await store.get(player, key)
-            prompt = prepare(character, conv, body.reply, frozenset(body.carrying), body.state)
+            prompt = prepare(
+                character, conv, body.reply, frozenset(body.carrying), body.state, body.showing
+            )
             answer: Answer | None = None
             fired: str | None = None
             reason: Fallback | None = "turns"

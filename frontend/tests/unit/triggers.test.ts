@@ -127,12 +127,14 @@ describe("a character trigger's item, without the AI", () => {
     expect(state.addedGoals).toEqual(['guitar']);
   });
 
-  it("is the item's refusal once the trigger has fired", () => {
+  it("opens the character's chat on the item once the trigger has fired (dialogue spec, \"Showing a character an item\")", () => {
     const content = withTrigger({ when: [{ has: 'guitar' }] });
     const first = useGuitarOnBusker(content).state;
-    const { events } = useGuitarOnBusker(content, { ...first, saying: null });
+    const { state, events } = useGuitarOnBusker(content, { ...first, saying: null });
     expect(fired(events)).toEqual([]);
-    expect(events).toContainEqual({ type: 'said', line: 'Not the guitar.', by: 'player' });
+    expect(events).toContainEqual({ type: 'conversationStarted', character: 'busker', item: 'guitar' });
+    expect(state.talking).toBe('busker');
+    expect(state.showing).toBeUndefined();
   });
 });
 

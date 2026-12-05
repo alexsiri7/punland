@@ -734,8 +734,20 @@ body {
 }
 
 .inventory-items li {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--s));
   margin: 0;
   padding: 0;
+}
+
+/* An item with a use of its own (the map): under it, the button that holds it to use on something. */
+.inventory-items button.inventory-use-on {
+  min-height: calc(32px * var(--s));
+  padding: 0 calc(4px * var(--s));
+  justify-content: center;
+  font: 500 calc(12px * var(--s)) / 1.2 var(--font-ui);
+  color: var(--ui-text);
 }
 
 .inventory-items button {
@@ -1175,6 +1187,18 @@ body {
   margin-top: calc(6px * var(--s));
 }
 
+.goals-asks {
+  margin-top: calc(6px * var(--s));
+}
+
+.goals-asks:empty {
+  display: none;
+}
+
+.goals-asks li {
+  font-style: italic;
+}
+
 .goals-notes:empty {
   display: none;
 }
@@ -1452,6 +1476,16 @@ body {
   gap: 4px;
   padding: 6px 2px;
   border-radius: 8px;
+}
+
+.ui.phone .inventory-items li {
+  gap: 4px;
+}
+
+.ui.phone .inventory-items button.inventory-use-on {
+  min-height: 44px;
+  padding: 0 2px;
+  font-size: 12px;
 }
 
 .ui.phone .inventory-items img {

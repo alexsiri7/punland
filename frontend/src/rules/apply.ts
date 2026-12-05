@@ -1,11 +1,13 @@
 import {
   type Act,
+  ANSWER_PREFIX,
   candidateSpots,
   type CharacterId,
   type Command,
   type Compose,
   type Condition,
   type Content,
+  type ConversationId,
   DOLLY_MS,
   type Effect,
   type Encounter,
@@ -19,6 +21,7 @@ import {
   type Hotspot,
   type Interaction,
   insideObstacle,
+  type Knowledge,
   isGoalShown,
   memorable,
   memoryHotspot,
@@ -31,6 +34,7 @@ import {
   walkSpace,
   type Place,
   type PlacedGoal,
+  type Question,
   type Room,
   songCandidates,
   songPicks,
@@ -38,6 +42,7 @@ import {
   speechMs,
   stronger,
   type Offer,
+  outcomeTrigger,
   type Trigger,
   verses,
   type World,
@@ -53,6 +58,9 @@ export const GLIDE_SPEED = 480;
 
 /** How many rooms' cutscenes one run of effects may chain, entering room after room: a guard against content that loops. */
 const MAX_ENTERED = 8;
+
+/** How many conversation nodes one run of effects may walk with no wait or choice between them: a guard against a loop. */
+const MAX_WALKED = 100;
 
 /**
  * The rules: the state after `command`, and the events that say what changed. Pure: the inputs
@@ -153,6 +161,7 @@ function holds(content: Content, state: GameState, condition: Condition, world: 
   }
   if ('visited' in condition) return state.visited.includes(condition.visited);
   if ('world' in condition) return condition.world === world;
+  if ('known' in condition) return (state.known ?? []).includes(condition.known);
   return !holds(content, state, condition.not, world);
 }
 
@@ -222,8 +231,16 @@ function step(content: Content, state: GameState, command: Command, events: Game
     }
     case 'offer':
       return offer(content, state, command, events);
-    case 'leave':
-      return endTalk(state);
+    case 'choose':
+      return choose(content, state, command.option, events);
+    case 'fallback':
+      return fallBack(content, state, command.character, events);
+    case 'leave': {
+      // What waited for the conversation's improvisation runs once the player leaves it.
+      const after = state.improv?.after ?? [];
+      const left = endTalk(state);
+      return after.length > 0 ? runEffects(content, left, after, null, events) : left;
+    }
     case 'songComposed':
       return composed(content, state, command.lines, events);
     default:
@@ -257,6 +274,84 @@ function held(before: readonly Effect[], onReach: readonly Effect[]): number | n
   if (!onReach.some((e) => 'say' in e)) return null;
   const last = [...before].reverse().find((e) => 'say' in e || 'wait' in e);
   return last !== undefined && 'say' in last ? speechMs(last.say) : null;
+}
+
+/**
+ * A conversation's node, from a `converse` (docs/CONVERSATIONS.md): the panel opens with its
+ * character, and the effects that play the node come back, ending in the next node's `converse`;
+ * or a choice is offered (`choiceOffered`), for the player to pick from. Null for a conversation
+ * or node the content doesn't have.
+ */
+function converse(
+  content: Content,
+  state: GameState,
+  { converse: id, at }: { converse: string; at?: string },
+  events: GameEvent[],
+):
+  | { state: GameState; effects: Effect[] }
+  | { state: GameState; choice: string }
+  | { state: GameState; improv: { conversation: string; node: string } }
+  | null {
+  const conversation = Object.hasOwn(content.conversations, id) ? content.conversations[id] : undefined;
+  const nodeId = at ?? conversation?.entry;
+  const node = conversation && nodeId !== undefined && Object.hasOwn(conversation.nodes, nodeId) ? conversation.nodes[nodeId] : undefined;
+  if (!conversation || !node) return null;
+  let next = state;
+  if (next.chat !== conversation.character && node.type !== 'improv') {
+    // The conversation takes the panel, from an improvised one too (a goal's onReach a trigger
+    // set off): that one ends, and the panel turns to this conversation.
+    next = endTalk(next);
+    events.push({ type: 'chatStarted', character: conversation.character });
+    next = { ...next, chat: conversation.character };
+  }
+  const on = (to: string | null): Effect[] => (to === null ? [] : [{ converse: conversation.id, at: to }]);
+  switch (node.type) {
+    case 'line':
+      return {
+        state: next,
+        effects: [{ say: node.text, ...(node.speaker !== 'player' && { by: node.speaker }) }, { wait: speechMs(node.text) }, ...on(node.next)],
+      };
+    case 'action':
+      return { state: next, effects: [...node.effects, ...on(node.next)] };
+    case 'branch':
+      return { state: next, effects: on(allHold(content, next, node.if) ? node.then : node.else) };
+    case 'improv':
+      // Its outcomes are the character's triggers while it plays (`triggersOf`); `runEffects` opens
+      // the talk, keeping the effects after the conversation in `improv.after`.
+      return { state: next, improv: { conversation: conversation.id, node: node.id } };
+    case 'choice': {
+      const options = node.options.filter(({ when }) => allHold(content, next, when));
+      if (options.length === 0) return { state: next, effects: [] };
+      events.push({ type: 'choiceOffered', character: conversation.character, options: options.map((o) => o.text) });
+      return { state: next, choice: node.id };
+    }
+    default:
+      return node satisfies never;
+  }
+}
+
+/**
+ * The player picks an option of the choice offered, numbered as offered: they say it, the
+ * conversation goes on to its next node, and the effects that waited for the conversation run once it ends.
+ */
+function choose(content: Content, state: GameState, option: number, events: GameEvent[]): GameState {
+  const choosing = state.choosing;
+  if (!choosing || state.cue) return state;
+  const conversation = content.conversations[choosing.conversation];
+  const node = conversation?.nodes[choosing.node];
+  if (!conversation || node?.type !== 'choice') return state;
+  const picked = node.options.filter(({ when }) => allHold(content, state, when))[option];
+  if (!picked) return state;
+  events.push({ type: 'chosen', option });
+  const { choosing: _, ...rest } = state;
+  const on = choosing.hotspot === null ? null : (roomOf(content, state.room).hotspots.find((h) => h.id === choosing.hotspot) ?? null);
+  const after: Effect[] = [
+    { say: picked.text },
+    { wait: speechMs(picked.text) },
+    ...(picked.next === null ? [] : [{ converse: conversation.id, at: picked.next }]),
+    ...choosing.effects,
+  ];
+  return runEffects(content, rest, after, on, events);
 }
 
 /** A `wait` counting down; once it is over, the rest of its effects run. */
@@ -331,11 +426,20 @@ function interact(
   if (!interaction && item !== null && 'entity' in hotspot.target) {
     // Without the AI, the item a character's trigger names fires it (dialogue spec, "Objectives and triggers").
     const character = hotspot.target.entity;
-    const triggers = Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined;
-    const trigger = triggers?.find((t) => t.useItem === item && triggerOf(content, state, character, t.id));
+    const trigger = triggersOf(content, state, character).find((t) => t.useItem === item && triggerOf(content, state, character, t.id));
     if (trigger) {
       events.push({ type: 'used', item, hotspot: hotspot.id });
       return fire(content, state, character, trigger, true, events);
+    }
+  }
+  if (!interaction && item !== null && 'entity' in hotspot.target) {
+    // Nothing else takes the item: the character's chat opens with it shown (docs/CONVERSATIONS.md,
+    // dialogue spec "Showing a character an item"), as talking to it would, if talking opens one:
+    // a `talk`, or a conversation (`converse`) that comes to one.
+    const talk = hotspot.interactions.find((i) => i.verb === 'talk' && i.item === undefined && allHold(content, state, i.when));
+    if (talk?.effects.some((e) => 'talk' in e || 'converse' in e)) {
+      events.push({ type: 'used', item, hotspot: hotspot.id });
+      return runEffects(content, { ...state, showing: item }, exchange(talk.effects), hotspot, events);
     }
   }
   if (!interaction) {
@@ -357,7 +461,7 @@ export function offers(content: Content, state: GameState, character: string): O
   const hotspots = roomOf(content, state.room).hotspots.filter(
     (h) => 'entity' in h.target && h.target.entity === character && isPresent(content, state, h),
   );
-  const triggers = (Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined) ?? [];
+  const triggers = triggersOf(content, state, character);
   const nameOf = (item: string) => (Object.hasOwn(content.items, item) ? content.items[item]!.name : item);
   // Showing an item is using it on the character's hotspot, so it needs one in the room.
   const shown: Offer[] = (hotspots.length > 0 ? state.inventory.carried : [])
@@ -381,7 +485,14 @@ export function offers(content: Content, state: GameState, character: string): O
       ? [{ kind: 'ask', trigger: t.id, item: given.give, name: nameOf(given.give) } as const]
       : [];
   });
-  return [...shown, ...asked];
+  const ownIds = new Set((Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined)?.map((t) => t.id) ?? []);
+  const said: Offer[] = triggers.flatMap((t) => {
+    // An answer is asked for by its question, whether or not an item gives it too.
+    if (ownIds.has(t.id) || (t.useItem !== undefined && t.ask === undefined) || asked.some((a) => a.kind === 'ask' && a.trigger === t.id)) return [];
+    if (!triggerOf(content, state, character, t.id)) return [];
+    return [{ kind: 'say', trigger: t.id, text: t.ask !== undefined ? `Ask: ${t.ask}` : (t.line ?? t.condition) } as const];
+  });
+  return [...shown, ...asked, ...said];
 }
 
 /**
@@ -395,14 +506,25 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
     o.kind === 'show' ? o.item === command.item : o.trigger === command.trigger,
   );
   if (!picked) return state;
+  // An improv node's outcomes are looked up while the conversation is still open; what waited for
+  // it runs after the outcome.
+  const tail = state.improv?.after ?? [];
   const after = endTalk(state);
-  if (picked.kind === 'ask') {
-    const trigger = triggerOf(content, after, command.character, picked.trigger);
-    return trigger ? fire(content, after, command.character, trigger, true, events) : after;
+  if (picked.kind === 'ask' || picked.kind === 'say') {
+    const trigger = triggerOf(content, state, command.character, picked.trigger);
+    return trigger ? fire(content, after, command.character, trigger, true, events, tail) : after;
   }
   const hotspot = roomOf(content, state.room).hotspots.find(
     (h) => 'entity' in h.target && h.target.entity === command.character && isPresent(content, state, h),
   );
+  const takes = hotspot?.interactions.some((i) => i.verb === 'use' && i.item === picked.item && allHold(content, state, i.when));
+  const outcome = triggersOf(content, state, command.character).find(
+    (t) => t.useItem === picked.item && triggerOf(content, state, command.character, t.id),
+  );
+  if (!takes && outcome) {
+    events.push({ type: 'used', item: picked.item, hotspot: hotspot?.id ?? command.character });
+    return fire(content, after, command.character, outcome, true, events, tail);
+  }
   return hotspot ? interact(content, after, hotspot, picked.item, events) : after;
 }
 
@@ -411,10 +533,118 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
  * it has not fired before in this game.
  */
 export function triggerOf(content: Content, state: GameState, character: string, id: string): Trigger | undefined {
-  const triggers = Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined;
-  const trigger = triggers?.find((t) => t.id === id);
+  const trigger = triggersOf(content, state, character).find((t) => t.id === id);
   if (!trigger || state.fired.includes(firedKey(character, id))) return undefined;
   return allHold(content, state, trigger.when) ? trigger : undefined;
+}
+
+/**
+ * The improv node playing falls back, the AI not answering (docs/CONVERSATIONS.md): once a
+ * conversation, its character says the fallback's line, its effects run, and the conversation goes
+ * on at its next node, taking along what waited for it; without one, the improvisation stays open.
+ */
+function fallBack(content: Content, state: GameState, character: string, events: GameEvent[]): GameState {
+  const at = state.improv;
+  if (state.talking !== character || !at || at.fellBack || state.cue) return state;
+  const node = Object.hasOwn(content.conversations, at.conversation) ? content.conversations[at.conversation]?.nodes[at.node] : undefined;
+  const fallback = node?.type === 'improv' ? node.fallback : undefined;
+  if (!fallback) return state;
+  events.push({ type: 'fellBack', character, ...(fallback.line !== undefined && { line: fallback.line }) });
+  const said: Effect[] = fallback.line !== undefined ? [{ say: fallback.line, by: character as CharacterId }] : [];
+  const effects = [...said, ...(fallback.effects ?? [])];
+  if (fallback.next === undefined || fallback.next === null) {
+    return runEffects(content, { ...state, improv: { ...at, fellBack: true } }, effects, null, events);
+  }
+  // The line is held up before the conversation goes on.
+  const onward: Effect[] = [...paced(said), ...(fallback.effects ?? []), { converse: at.conversation as ConversationId, at: fallback.next }, ...at.after];
+  return runEffects(content, endTalk(state), onward, null, events);
+}
+
+/** Whether `id` is an outcome of the improv node playing that goes on to another node. */
+function isOutcomeOnward(content: Content, at: { conversation: string; node: string }, id: string): boolean {
+  const node = Object.hasOwn(content.conversations, at.conversation) ? content.conversations[at.conversation]?.nodes[at.node] : undefined;
+  return node?.type === 'improv' && (node.outcomes ?? []).some((o) => o.id === id && o.next !== null);
+}
+
+/** The character a conversation is with. */
+function contentCharacter(content: Content, conversation: string): CharacterId {
+  return content.conversations[conversation]!.character;
+}
+
+/**
+ * The character's triggers now: its own, and while a conversation's improv node with it plays,
+ * that node's outcomes (docs/CONVERSATIONS.md).
+ */
+export function triggersOf(content: Content, state: GameState, character: string): Trigger[] {
+  const own = (Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined) ?? [];
+  const at = state.improv;
+  const conversation = at && Object.hasOwn(content.conversations, at.conversation) ? content.conversations[at.conversation] : undefined;
+  const node = conversation?.character === character ? conversation.nodes[at!.node] : undefined;
+  const outcomes = node?.type === 'improv' ? (node.outcomes ?? []).map((o) => outcomeTrigger(conversation!.id, o)) : [];
+  return [...own, ...outcomes, ...answers(content, state, character)];
+}
+
+/**
+ * The player's open questions, in priority order (docs/CONVERSATIONS.md, "Knowledge and the
+ * player's open questions"): opened by their `opensWhen` or an `ask`, and neither answered (a known
+ * item answers them) nor closed by their `closesWhen`.
+ */
+export function openQuestions(content: Content, state: GameState): Question[] {
+  const asked = state.asked ?? [];
+  const closed = new Set(closedQuestions(content, state).map((q) => q.id));
+  return content.questions.filter(
+    (q) => !closed.has(q.id) && (asked.includes(q.id) || (q.opensWhen !== undefined && allHold(content, state, q.opensWhen))),
+  );
+}
+
+/** The questions closed for good: answered (a known item answers them) or closed by their `closesWhen`. */
+export function closedQuestions(content: Content, state: GameState): Question[] {
+  const known = state.known ?? [];
+  const answered = new Set(known.flatMap((k) => (Object.hasOwn(content.knowledge, k) ? content.knowledge[k]!.answers : [])));
+  return content.questions.filter(
+    (q) => answered.has(q.id) || (q.closesWhen !== undefined && q.closesWhen.length > 0 && allHold(content, state, q.closesWhen)),
+  );
+}
+
+/** Whether the character can give the knowledge item: it knows it, or it is common and the character not a stranger to it. */
+export function canGive(content: Content, character: string, knowledge: Knowledge): boolean {
+  const c = Object.hasOwn(content.characters, character) ? content.characters[character] : undefined;
+  if (!c) return false;
+  if (c.knows?.includes(knowledge.id)) return true;
+  return knowledge.common === true && !(c.doesNotKnow ?? []).includes(knowledge.id);
+}
+
+/**
+ * The character's answers now, as triggers (`answer-<knowledge>`): one for each item it can give
+ * that is not known yet and answers an open question. Firing one gives the item (`learn`). The
+ * model is offered them like any trigger; without the AI, the player asks by the question, or uses
+ * one of the item's `useItems` (the first carried) on a character with the item in its own `knows`.
+ */
+function answers(content: Content, state: GameState, character: string): Trigger[] {
+  const open = openQuestions(content, state);
+  if (open.length === 0) return [];
+  const known = state.known ?? [];
+  return Object.values(content.knowledge).flatMap((k): Trigger[] => {
+    if (known.includes(k.id) || !canGive(content, character, k)) return [];
+    const asked = open.filter((q) => k.answers.includes(q.id));
+    if (asked.length === 0) return [];
+    const questions = asked.map((q) => `"${q.text}"`).join(' or ');
+    // Only a character who holds the item in its own `knows` takes it by an item: common knowledge
+    // is asked for, or the map handed to anyone would mark the pub.
+    const own = Object.hasOwn(content.characters, character) && (content.characters[character]!.knows ?? []).includes(k.id);
+    const items = own ? (k.useItems ?? []) : [];
+    const useItem = items.find((item) => state.inventory.carried.includes(item)) ?? items[0];
+    return [
+      {
+        id: `${ANSWER_PREFIX}${k.id}`,
+        condition: `the cat has asked you ${questions}, or as good as, and you have told him: ${k.fact}`,
+        onFire: [{ effects: [{ learn: k.id }] }],
+        line: k.line,
+        ...(useItem !== undefined && { useItem }),
+        ask: asked[0]!.text,
+      },
+    ];
+  });
 }
 
 /**
@@ -429,21 +659,27 @@ function fire(
   trigger: Trigger,
   say: boolean,
   events: GameEvent[],
+  tail: readonly Effect[] = [],
 ): GameState {
   events.push({ type: 'triggerFired', character, trigger: trigger.id });
+  // An improv node's outcome that goes on to the rest of its conversation takes along what waited for it.
+  if (tail.length === 0 && state.improv && isOutcomeOnward(content, state.improv, trigger.id)) tail = state.improv.after;
   const fired = { ...state, fired: [...state.fired, firedKey(character, trigger.id)] };
   const reaction = trigger.onFire.find(({ when }) => allHold(content, fired, when));
   const line: Effect[] = say && trigger.line !== undefined ? [{ say: trigger.line, by: character as CharacterId }] : [];
-  return runEffects(content, fired, exchange([...line, ...(reaction?.effects ?? [])]), null, events);
+  return runEffects(content, fired, exchange([...line, ...(reaction?.effects ?? []), ...tail]), null, events);
 }
 
-/** A carried item used on its own: its first `onUse` reaction that holds, or else it is selected. */
+/**
+ * A carried item used on its own: its first `onUse` reaction that holds, whatever is held (it is
+ * put away), or else it is selected, or put away if it was the one held.
+ */
 function useItem(content: Content, state: GameState, item: string, events: GameEvent[]): GameState {
   if (!state.inventory.carried.includes(item)) return state;
   const world = roomOf(content, state.room).world;
   const onUse = Object.hasOwn(content.items, item) ? content.items[item]?.onUse : undefined;
   const reaction = onUse?.find(({ when }) => allHold(content, state, when, world));
-  if (!reaction) return select(state, item, events);
+  if (!reaction) return select(state, state.selected === item ? null : item, events);
   return runEffects(content, hush(select(state, null, events), events), exchange(reaction.effects), null, events);
 }
 
@@ -482,6 +718,7 @@ function runEffects(
   hotspot: Hotspot | null,
   events: GameEvent[],
   entered = 0,
+  walked = 0,
 ): GameState {
   const room = roomOf(content, state.room);
   let next = state;
@@ -536,6 +773,36 @@ function runEffects(
       }
       return runEffects(content, settle(content, state, next, events, room), rest, hotspot, events, entered);
     }
+    if ('learn' in effect) {
+      // A knowledge item given: its questions close, and what learning it does runs now, before the rest.
+      const k = Object.hasOwn(content.knowledge, effect.learn) ? content.knowledge[effect.learn] : undefined;
+      if (!k || (next.known ?? []).includes(k.id)) continue;
+      const closed = openQuestions(content, next).filter((q) => k.answers.includes(q.id));
+      next = { ...next, known: [...(next.known ?? []), k.id] };
+      events.push({ type: 'learned', knowledge: k.id, questions: closed.map((q) => q.id) });
+      if (!k.effects || k.effects.length === 0) continue;
+      return runEffects(content, settle(content, state, next, events, room), [...k.effects, ...effects.slice(i + 1)], hotspot, events, entered, walked);
+    }
+    if ('converse' in effect) {
+      // A conversation's node: what it does goes before the rest of these effects, until a choice
+      // waits for the player.
+      if (walked >= MAX_WALKED) continue;
+      const step = converse(content, next, effect, events);
+      if (step === null) continue;
+      if ('choice' in step) {
+        const choosing = { conversation: effect.converse, node: step.choice, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
+        return settle(content, state, { ...step.state, choosing }, events, room);
+      }
+      if ('improv' in step) {
+        // An improv node: the improvisation opens, and what comes after the conversation waits
+        // for it to end (leaving it, or an outcome going on to the rest of the conversation).
+        const improv = { ...step.improv, after: effects.slice(i + 1) };
+        next = run(content, { ...step.state, improv }, { talk: contentCharacter(content, effect.converse) }, hotspot, events);
+        return settle(content, state, next, events, room);
+      }
+      const rest = [...step.effects, ...effects.slice(i + 1)];
+      return runEffects(content, settle(content, state, step.state, events, room), rest, hotspot, events, entered, walked + 1);
+    }
     next = run(content, next, effect, hotspot, events);
   }
   // The chat ends with the cutscene.
@@ -565,7 +832,7 @@ function settle(content: Content, state: GameState, next: GameState, events: Gam
 function run(
   content: Content,
   state: GameState,
-  effect: Exclude<Effect, { wait: number } | { move: string } | { compose: number } | { sing: string }>,
+  effect: Exclude<Effect, { wait: number } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string }>,
   hotspot: Hotspot | null,
   events: GameEvent[],
 ): GameState {
@@ -584,6 +851,12 @@ function run(
   if ('announce' in effect) {
     events.push({ type: 'announced', text: effect.announce, at: effect.at });
     return state;
+  }
+  if ('ask' in effect) {
+    const asked = state.asked ?? [];
+    if (asked.includes(effect.ask)) return state;
+    events.push({ type: 'questionAsked', question: effect.ask });
+    return { ...state, asked: [...asked, effect.ask] };
   }
   if ('expression' in effect) {
     const who = holder(content, state, effect.by);
@@ -639,8 +912,8 @@ function run(
     events.push({ type: 'chatStarted', character: effect.chat });
     return { ...state, chat: effect.chat };
   }
-  const talking = endChat(state, events);
-  events.push({ type: 'conversationStarted', character: effect.talk });
+  const { showing, ...talking } = endChat(state, events);
+  events.push({ type: 'conversationStarted', character: effect.talk, ...(showing !== undefined && { item: showing }) });
   return { ...talking, talking: effect.talk };
 }
 
@@ -749,16 +1022,17 @@ function holder(content: Content, state: GameState, by: CharacterId | undefined)
 
 /** The conversation is over: the player's input goes to the room again. */
 function endTalk(state: GameState): GameState {
-  if (state.talking === undefined) return state;
-  const { talking: _, ...rest } = state;
+  if (state.talking === undefined && state.improv === undefined) return state;
+  const { talking: _, improv: __, ...rest } = state;
   return rest;
 }
 
 /** A cutscene's chat is over. */
 function endChat(state: GameState, events: GameEvent[]): GameState {
-  if (state.chat === undefined) return state;
-  events.push({ type: 'chatEnded' });
-  const { chat: _, ...rest } = state;
+  if (state.chat === undefined && state.choosing === undefined) return state;
+  if (state.chat !== undefined) events.push({ type: 'chatEnded' });
+  // A choice offered goes with the chat.
+  const { chat: _, choosing: __, ...rest } = state;
   return rest;
 }
 

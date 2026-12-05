@@ -7,7 +7,8 @@ import { FALLBACK_NOTES, OFFERS_NOTE, OVER_NOTE } from '../../src/presentation/u
 import { createProgress, GOALS_OPEN_KEY, NEWS_MS, PEEK_MS, REACHED_MS } from '../../src/presentation/ui/progress';
 import { CALLOUT_MS } from '../../src/presentation/ui/callout';
 import { OFF_SCREEN } from '../../src/presentation/ui/speech';
-import { bounds, content, edited, editedRoom } from './fixtures/content';
+import { loadContent } from '../../src/content';
+import { bounds, content, edited, editedRoom, files } from './fixtures/content';
 import { readBytes } from './support/files';
 
 // The DOM UI (presentation/ui, docs/ARCHITECTURE.md section 5): the UI bar, the speech line and
@@ -16,11 +17,11 @@ import { readBytes } from './support/files';
 describe('the DOM UI', () => {
   let container: HTMLElement;
   let hovered: string[];
-  let asked: { character: string; reply: string | null; carrying: readonly string[] }[];
+  let asked: { character: string; reply: string | null; carrying: readonly string[]; showing?: string }[];
   let answers: ((turn: DialogueTurn | null) => void)[];
   const dialogue: DialogueBackend = {
-    turn: (character, reply, carrying) => {
-      asked.push({ character, reply, carrying });
+    turn: (character, reply, carrying, _facts, showing) => {
+      asked.push({ character, reply, carrying, ...(showing !== undefined && { showing }) });
       return new Promise((resolve) => answers.push(resolve));
     },
   };
@@ -645,6 +646,64 @@ describe('the DOM UI', () => {
     });
   });
 
+  describe("an improv node's fallback", () => {
+    it('puts its line in the panel when the AI does not answer, and goes on to the rest of the conversation', async () => {
+      const copy = structuredClone(files);
+      copy['content/conversations/hello.json'] = {
+        id: 'hello',
+        character: 'bartender',
+        entry: 'chat',
+        nodes: [
+          { id: 'chat', type: 'improv', fallback: { line: 'Busy night, kid.', next: 'bye' } },
+          { id: 'bye', type: 'line', speaker: 'bartender', text: 'Come back later.', next: null },
+        ],
+      };
+      copy['content/rooms/pub.json'].onStart = [{ effects: [{ converse: 'hello' }] }];
+      const given = loadContent(copy);
+      const { game, ui } = mount({ given, state: { ...newGame(given), room: 'pub' } });
+      ui.shown();
+      game.dispatch({ type: 'begin' });
+      expect(game.state.talking).toBe('bartender');
+      const panel = container.querySelector<HTMLElement>('.dialogue')!;
+      answers.shift()!({ line: '', options: [], goal_reached: false, ended: true, reason: 'unavailable' });
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      expect(game.state.talking).toBeUndefined();
+      expect(panel.hidden).toBe(false);
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Busy night, kid.');
+      while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect(panel.hidden).toBe(true);
+    });
+  });
+
+  describe("a conversation's choice", () => {
+    it('offers the choice in the conversation panel, numbered, and goes on with the one picked', () => {
+      const copy = structuredClone(files);
+      copy['content/conversations/hello.json'] = {
+        id: 'hello',
+        character: 'bartender',
+        entry: 'ask',
+        nodes: [
+          { id: 'ask', type: 'choice', options: [{ text: 'A job?', next: 'no' }, { text: 'Bye.', next: null }] },
+          { id: 'no', type: 'line', speaker: 'bartender', text: 'No jobs.', next: null },
+        ],
+      };
+      copy['content/rooms/pub.json'].onStart = [{ effects: [{ converse: 'hello' }] }];
+      const given = loadContent(copy);
+      const { game, ui } = mount({ given, state: { ...newGame(given), room: 'pub' } });
+      ui.shown();
+      const panel = container.querySelector<HTMLElement>('.dialogue')!;
+      game.dispatch({ type: 'begin' });
+      expect(panel.hidden).toBe(false);
+      const buttons = () => [...panel.querySelectorAll<HTMLButtonElement>('.dialogue-options button')];
+      expect(buttons().map((b) => b.textContent)).toEqual(['1A job?', '2Bye.']);
+      buttons()[0]!.click();
+      expect(buttons()).toEqual([]);
+      expect(panel.querySelector('.dialogue-said')?.textContent).toBe('A job?');
+      while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect(panel.hidden).toBe(true);
+    });
+  });
+
   describe('the dialogue panel', () => {
     const OPTIONS = ['Got any work?', 'Nice pub.', 'Any good?'];
     const turn = (line: string, extra: Partial<DialogueTurn> = {}): DialogueTurn => ({
@@ -674,6 +733,23 @@ describe('the DOM UI', () => {
       answers.shift()!(next);
       for (let i = 0; i < 5; i++) await Promise.resolve();
     }
+
+    it('opens on an item used on the character that nothing else takes, telling the character what the cat shows it', async () => {
+      const { game, ui } = mount();
+      game.dispatch({ type: 'activate', hotspot: 'door' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      ui.shown();
+      game.dispatch({ type: 'select', item: 'guitar' });
+      game.dispatch({ type: 'activate', hotspot: 'bartender' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      const panel = container.querySelector<HTMLElement>('[role="dialog"]')!;
+      expect(panel.hidden).toBe(false);
+      expect(asked).toEqual([{ character: 'bartender', reply: null, carrying: ['guitar'], showing: 'Guitar' }]);
+      expect(panel.querySelector('.dialogue-said')?.textContent).toBe('(Shows: Guitar)');
+      // Without the AI, the cat says why the item does nothing here, and the conversation goes on as ever.
+      await answer(turn('Busy night, kid.', { options: [], ended: true, reason: 'unavailable' }));
+      expect(panel.querySelector('.dialogue-said')?.textContent).toBe('Not the guitar.');
+    });
 
     it("opens on talking to a character with three numbered ways to begin and one's own: the player speaks first", async () => {
       const { panel, options, field } = talk();

@@ -7,8 +7,10 @@ import {
   continueGame,
   conversation,
   game,
+  holdItem,
   hotspot,
   inventoryItem,
+  skipLines,
   pointUntilHovered,
   playerPosition,
   seedSave,
@@ -160,8 +162,8 @@ test('Held sideways: text and controls a finger can use', async ({ page }) => {
   await arrive(page);
   await tapHotspot(page, content.mapStand);
   await expect(inventoryItem(page, content.mapItem)).toBeAttached();
-  // The bag, the goals' header and the worlds; then, with the map held, the cross that puts it
-  // away; then the bag opened, its items and its close button.
+  // The bag, the goals' header and the worlds; then, with the broken guitar held, the cross that
+  // puts it away; then the bag opened, its items, the map's "Use on…" and its close button.
   const sized = async () => {
     for (const { text, px } of await textSizes(page.locator('.ui-bar, .goals, .stats, .worlds, .inventory')))
       expect(px, `"${text}"`).toBeGreaterThanOrEqual(12);
@@ -174,12 +176,14 @@ test('Held sideways: text and controls a finger can use', async ({ page }) => {
     return controls.map(({ name }) => name);
   };
   expect(await sized()).toEqual(expect.arrayContaining([expect.stringMatching(/^Inventory/), expect.stringMatching(/^Goals/)]));
-  await tapItem(page, content.mapItem);
+  await tapItem(page, content.brokenGuitar);
   await expect(inventory(page)).toBeHidden();
   expect(await sized()).toEqual(expect.arrayContaining([expect.stringMatching(/^Put away/)]));
   await bag(page).tap();
   await expect(inventory(page)).toBeVisible();
-  expect(await sized()).toEqual(expect.arrayContaining([expect.stringMatching(content.brokenGuitar), 'Close inventory']));
+  expect(await sized()).toEqual(
+    expect.arrayContaining([expect.stringMatching(content.brokenGuitar), 'Use Map on…', 'Close inventory']),
+  );
   await page.screenshot({ path: test.info().outputPath('sideways-inventory.png') });
   await expect(worlds(page)).toBeVisible();
 });
@@ -229,6 +233,39 @@ test('Typing a reply', async ({ page }) => {
     }, 'the reply box is on screen')
     .toBe(true);
   await page.screenshot({ path: test.info().outputPath('keyboard-up.png') });
+});
+
+test('Opening the map with a tap', async ({ page }) => {
+  // Requirements: Items with a use of their own (inventory spec), The map (scenes spec). On a
+  // phone held sideways: a tap on the map in the bag says why it stays shut until the cop has
+  // marked it; its "Use on…" hands it to him; then a tap on it opens the Map, whatever is held,
+  // and a tap on a marked place goes there.
+  test.slow();
+  await turn(page, 'sideways');
+  await arrive(page);
+  await tapHotspot(page, content.mapStand);
+  await expect(inventoryItem(page, content.mapItem)).toBeAttached();
+  await skipLines(page);
+  await tapItem(page, content.mapItem);
+  await expect(game(page)).toHaveAttribute('data-say', /^A map's no use/);
+  await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
+  await skipLines(page);
+  // The cop marks it, handed over by touch.
+  await holdItem(page, content.mapItem, 'tap');
+  await expect(page.locator('.inventory-held')).toBeVisible();
+  await tapHotspot(page, content.cop);
+  await expect(game(page)).toHaveAttribute('data-say', /three crows on it/i, { timeout: 15_000 });
+  await skipLines(page);
+  await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
+  // Something else held: a tap on the map still opens it.
+  await tapItem(page, content.brokenGuitar);
+  await expect(page.locator('.inventory-held')).toBeVisible();
+  await tapItem(page, content.mapItem);
+  await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 15_000 });
+  await expect(page.locator('.inventory-held')).toBeHidden();
+  await page.screenshot({ path: test.info().outputPath('map-opened-by-tap.png') });
+  await tapHotspot(page, content.places.pub);
+  await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 15_000 });
 });
 
 test('Walking with a tap', async ({ page }) => {
@@ -281,7 +318,7 @@ test('Skipping with a tap', async ({ page }) => {
   await tapScene(page, { x: 300, y: 590 });
   await expect(game(page)).toHaveAttribute('data-say', '', { timeout: 1_500 });
   // The map handed to the cop: his lines are an exchange, a cutscene.
-  await tapItem(page, content.mapItem);
+  await holdItem(page, content.mapItem, 'tap');
   await tapHotspot(page, content.cop);
   await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 10_000 });
   await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });

@@ -113,6 +113,33 @@ describe('close-ups', () => {
     expect(closeUps()).toEqual(['busker', null]);
   });
 
+  it("stays close up while a character goes on with its own lines, though another answers the last", async () => {
+    // The bartender's vouch (QA 2026-12-04, item 23): three lines of hers to the cat, then Russell's.
+    const lines = [
+      { say: 'Is that... a hair from the Mayor\'s mane?', by: 'bartender' },
+      { say: 'There\'s a job in my kitchen if you want it.', by: 'bartender' },
+      { say: 'And I\'ll have a word with Russell.', by: 'bartender' },
+      { say: 'Fine: I\'ll vouch for you.', by: 'busker' },
+    ];
+    const given = editedRoom('pub', (room) => {
+      // A beat between her lines, as a slow frame gives one: nothing is said for a moment.
+      room.onStart = [{ effects: [lines[0]!, lines[1]!, { wait: 300 }, lines[2]!, lines[3]!] }];
+    });
+    await start({ ...newGame(given), room: 'pub' }, given);
+    const run = async (ms: number) => {
+      for (let t = 0; t < ms; t += 50) {
+        renderer.step(50);
+        await vi.advanceTimersByTimeAsync(50);
+      }
+    };
+    await run(speechMs(lines[0]!.say) + speechMs(lines[1]!.say) + 300 + 200);
+    expect(game.state.cue?.effects.find((e) => 'say' in e)).toMatchObject({ by: 'busker' });
+    // Her last line, though Russell answers it, is still hers to the cat: no cut out of the close-up.
+    expect(closeUps()).toEqual(['bartender']);
+    await run(speechMs(lines[2]!.say) + speechMs(lines[3]!.say) + 400);
+    expect(closeUps()).toEqual(['bartender', null]);
+  });
+
   it('closes up on an exchange said on a click, and goes back once its lines are over', async () => {
     await start({ ...newGame(content), room: 'pub' });
     game.dispatch({ type: 'activate', hotspot: 'busker' });

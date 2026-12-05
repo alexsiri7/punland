@@ -9,6 +9,12 @@ conversation after the turn and what the player sees). Neither changes the conve
 it is given. The prompt tells the model the character's `must_say` lines that hold for
 what the cat carries.
 
+Asking around (docs/CONVERSATIONS.md, "Knowledge and the player's open questions"): the game sends
+the cat's open questions by id; the character's sheet has their words and the knowledge it can
+give. Each item it can give for an open question is offered as a trigger, `answer-<knowledge>`,
+with its fact; the questions it can't answer are named so it never invents one; what it already
+told the cat is done; and its own goals give the talk somewhere to go.
+
 What is settled stays settled (dialogue spec): a trigger the game says is spent (fired, or the goal
 it reaches reached some other way) is never offered again and is told to the character as done;
 once none of a character's triggers is left for the cat, its objective gives way to a friendly
@@ -21,7 +27,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from . import config
-from .characters import Character, Trigger
+from .characters import Character, Knowledge, Trigger
 from .facts import GameFacts, all_hold
 from .model import Reply, ToolCall
 
@@ -206,6 +212,7 @@ def prepare(
     reply: str | None,
     carrying: frozenset[str] = frozenset(),
     facts: GameFacts | None = None,
+    showing: str | None = None,
 ) -> Prompt:
     goal_open = character.goal is not None and not conv.goal_reached
     reply = reply.strip() if reply is not None else None
@@ -226,7 +233,7 @@ def prepare(
         attempts=attempts,
         reaching=n,
         messages=build_messages(
-            character, conv, reply, goal_open, n, conceding, carrying, facts, offered, done
+            character, conv, reply, goal_open, n, conceding, carrying, facts, offered, done, showing
         ),
         offered=offered,
         settled=settled,
@@ -235,15 +242,63 @@ def prepare(
 
 
 def offered_triggers(character: Character, facts: GameFacts | None) -> tuple[Trigger, ...]:
-    """The character's triggers that may fire now: not spent, their conditions holding."""
+    """The character's triggers that may fire now: not spent, their conditions holding, and its
+    answers to the cat's open questions."""
     if facts is None:
         return ()
     spent = spent_keys(facts)
-    return tuple(
+    own = tuple(
         t
         for t in character.triggers
         if f"{character.id}/{t.id}" not in spent and all_hold(facts, t.when)
     )
+    return own + tuple(trigger for _, trigger in answers(character, facts))
+
+
+# A character's trigger that gives a knowledge item (the engine's ANSWER_PREFIX).
+ANSWER_PREFIX = "answer-"
+
+
+def answers(character: Character, facts: GameFacts | None) -> list[tuple[Knowledge, Trigger]]:
+    """The knowledge items the character can give now, each with its trigger: not known yet, and
+    answering one of the cat's open questions (as the engine's `answers`)."""
+    if facts is None or not facts.questions or not character.questions:
+        return []
+    out = []
+    for k in character.knowledge:
+        if k.id in facts.known:
+            continue
+        asked = asked_of(character, facts, k)
+        if not asked:
+            continue
+        said = " or ".join(asked)
+        out.append(
+            (
+                k,
+                Trigger(
+                    id=f"{ANSWER_PREFIX}{k.id}",
+                    condition=(
+                        f"the cat has asked you {said}, or as good as, and you have told him: "
+                        f"{k.fact}"
+                    ),
+                    line=k.line,
+                ),
+            )
+        )
+    return out
+
+
+def asked_of(character: Character, facts: GameFacts, k: Knowledge) -> list[str]:
+    """The cat's open questions the knowledge item answers, quoted."""
+    questions = character.questions or {}
+    return [f'"{questions[q]}"' for q in facts.questions if q in k.answers and q in questions]
+
+
+def open_questions(character: Character, facts: GameFacts) -> list[str]:
+    """The words of the cat's open questions, in priority order, as the sheet has them."""
+    if not character.questions:
+        return []
+    return [character.questions[q] for q in facts.questions if q in character.questions]
 
 
 def spent_keys(facts: GameFacts) -> frozenset[str]:
@@ -260,13 +315,24 @@ def settled_now(character: Character, facts: GameFacts | None) -> tuple[str, ...
 
 
 def objective_done(character: Character, facts: GameFacts | None) -> bool:
-    """Whether none of the character's triggers is left for the cat.
+    """Whether nothing the character holds is left for the cat: none of its triggers, and none of
+    its knowledge.
 
     A trigger is left while it is not spent and either may fire now or still reaches a goal
-    (`pending`). Only a game that says what is spent (`spent`) can tell; any other keeps the
-    objective, as before.
+    (`pending`); its own knowledge while the cat doesn't know it and one of its questions isn't
+    closed (`closed`: answered, or closed by the story), and common knowledge while it answers one
+    of his open questions. Only a game that says what is spent (`spent`) can tell; any other keeps
+    the objective, as before.
     """
-    if not character.triggers or facts is None or facts.spent is None:
+    if facts is None or facts.spent is None:
+        return False
+    if not character.triggers and not any(k.own for k in character.knowledge):
+        return False
+    closed = frozenset(facts.closed)
+    if any(
+        k.own and k.id not in facts.known and any(q not in closed for q in k.answers)
+        for k in character.knowledge
+    ) or answers(character, facts):
         return False
     spent = spent_keys(facts)
     pending = frozenset(facts.pending or ())
@@ -339,6 +405,7 @@ def build_messages(
     facts: GameFacts | None = None,
     offered: tuple[Trigger, ...] = (),
     done: bool = False,
+    showing: str | None = None,
 ) -> list[dict[str, Any]]:
     # The game's facts, or, from a game that sends only what the cat carries, just that.
     facts = facts or GameFacts(carrying=sorted(carrying))
@@ -356,6 +423,7 @@ def build_messages(
         for must in character.must_say
         if must.unless_carrying not in facts.carrying and all_hold(facts, must.when)
     )
+    system.extend(npc_model(character, conv, facts))
     if goal_open:
         system.append(f"The cat wants you to {character.goal}.")
         if conceding:
@@ -387,6 +455,12 @@ def build_messages(
         messages.append({"role": role, "content": entry["text"]})
     if reply is not None:
         messages.append({"role": "user", "content": reply})
+    elif showing:
+        # The cat used an item on the character that nothing else takes (dialogue spec, "Showing a
+        # character an item"): the conversation opens on it.
+        messages.append(
+            {"role": "user", "content": f"(The cat walks up to you and shows you: {showing}.)"}
+        )
     elif conv.history:
         messages.append({"role": "user", "content": "(The cat comes back to talk to you again.)"})
     else:
@@ -398,6 +472,46 @@ def build_messages(
 # a request sends: at most STATE_ITEMS names from each list or flags, and STATE_MAX_CHARS in all.
 STATE_ITEMS = 40
 STATE_MAX_CHARS = 4000
+
+
+def npc_model(character: Character, conv: Conversation, facts: GameFacts) -> list[str]:
+    """The character's own goals, and the cat's open questions: those it can answer, with what it
+    may say, those it can't, and what it already told him (docs/CONVERSATIONS.md, "How the prompt
+    is built")."""
+    lines = [
+        f"What you want for yourself: {g.line}" for g in character.goals if all_hold(facts, g.when)
+    ]
+    can = answers(character, facts)
+    if can:
+        lines.append(
+            "The cat has questions you can answer. Answer one only once he asks it (or as good "
+            "as), in your own words, and set off its answer trigger as you do:"
+        )
+        lines.extend(f"- {' or '.join(asked_of(character, facts, k))}: {k.fact}" for k, _ in can)
+    answered = {q for k, _ in can for q in k.answers}
+    cannot = [
+        character.questions[q]
+        for q in facts.questions
+        if character.questions and q in character.questions and q not in answered
+    ]
+    if cannot:
+        lines.append(
+            "The cat also wants to know: "
+            + "; ".join(f'"{text}"' for text in cannot)
+            + ". You don't know the answer: never invent one. Say so, or who might know."
+        )
+    told = [k for k in character.knowledge if k.id in facts.known]
+    if told:
+        lines.append(
+            "You, or someone, already told the cat: "
+            + " ".join(k.fact for k in told)
+            + " Don't tell him again unless he asks."
+        )
+    asked_before = {e["text"] for e in conv.history if e.get("speaker") == "cat"}
+    suggest = next((q for q in open_questions(character, facts) if q not in asked_before), None)
+    if suggest:
+        lines.append(f'Make the first of your 3 suggested replies the cat asking you: "{suggest}"')
+    return lines
 
 
 def game_state(character: Character, facts: GameFacts) -> str:
