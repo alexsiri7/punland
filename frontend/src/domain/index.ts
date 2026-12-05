@@ -43,6 +43,8 @@ export {
   type ObjectId,
   type Patrol,
   PATROL_CLIPS,
+  PLAY_MODES,
+  type PlayMode,
   type Pose,
   POSES,
   type PatrolClip,
