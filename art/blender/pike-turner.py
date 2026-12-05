@@ -72,9 +72,9 @@ BIPED = Biped(
     ),
     arm=(
         (0.184, 1.155, -0.002), # sharp 70s suit shoulder
-        (0.236, 0.945, -0.012), # elbow
-        (0.228, 0.750, 0.024),  # flared satin cuff wrist
-        (0.218, 0.635, 0.046),  # spotted pike fin fingertip
+        (0.242, 0.945, -0.006), # elbow
+        (0.244, 0.752, 0.036),  # flared satin cuff wrist
+        (0.236, 0.638, 0.062),  # spotted pike fin fingertip
     ),
     leg=(
         (0.078, 0.740, -0.004), # hip
@@ -334,8 +334,8 @@ def build_body(body: Body) -> None:
 
 
 def soul_suit_torso(body: Body) -> None:
-    """Flashy 70s plum-violet stage suit with dramatic wide satin lapels, unbuttoned amber-gold
-    silk shirt collar, chunky gold medallion chain, and gold-buckled belt."""
+    """Tailored 70s plum-violet stage suit with crisp satin peak lapels, neat open amber-gold
+    silk shirt collar, chunky gold medallion chain, pocket square, jacket buttons, and belt."""
     profile = [
         (0.665, 0.148, 0.098, -0.100),  # jacket coattail hem
         (0.745, 0.146, 0.102, -0.102),  # hips
@@ -345,71 +345,95 @@ def soul_suit_torso(body: Body) -> None:
         (1.155, 0.192, 0.118, -0.104),  # sharp shoulder line
         (1.220, 0.112, 0.080, -0.076),  # neckline
     ]
-    segs = 14
+    segs = 18
     rings = [
         [(hw * math.cos(a), y, (fz if math.sin(a) >= 0 else -bz) * math.sin(a)) for a in (2 * math.pi * i / segs for i in range(segs))]
         for y, hw, fz, bz in profile
     ]
     add_loft(body, rings, "suit", TORSO_SKIN, smooth=True)
 
-    # Unbuttoned amber-gold silk 70s shirt V-front
+    # Crisp unbuttoned amber-gold silk 70s shirt V-front tucked neatly inside the jacket
     body.hull(
         [
-            (0.0, 0.960, 0.122),
-            (0.064, 1.155, 0.120),
-            (-0.064, 1.155, 0.120),
-            (0.060, 1.225, 0.088),
-            (-0.060, 1.225, 0.088),
-            (0.0, 1.080, 0.132),
-            (0.0, 1.080, 0.096),
+            (0.0, 0.952, 0.114),
+            (0.056, 1.158, 0.116),
+            (-0.056, 1.158, 0.116),
+            (0.058, 1.222, 0.086),
+            (-0.058, 1.222, 0.086),
+            (0.0, 1.080, 0.122),
+            (0.0, 1.080, 0.092),
         ],
         "shirt",
         TORSO_SKIN,
     )
 
-    # Wide pointed 70s amber-gold disco shirt collar flaps splayed over the suit jacket!
+    # Crisp tailored lapels & sleek pointed 70s shirt collar resting cleanly over jacket
     for sx in (1, -1):
+        # Dramatic wide poster-violet satin peak lapels sitting cleanly proud of chest
         body.hull(
             [
-                (sx * 0.025, 1.215, 0.094),
-                (sx * 0.095, 1.180, 0.116),
-                (sx * 0.122, 1.125, 0.126),
-                (sx * 0.058, 1.148, 0.126),
-                (sx * 0.025, 1.215, 0.078),
-                (sx * 0.110, 1.125, 0.112),
-            ],
-            "shirt",
-            blend((1.12, "chest"), (1.22, "neck"), soft=0.04),
-        )
-        # Dramatic wide poster-violet satin peak lapels!
-        body.hull(
-            [
-                (sx * 0.012, 0.955, 0.124),
-                (sx * 0.062, 1.138, 0.122),
-                (sx * 0.132, 1.078, 0.126),
-                (sx * 0.082, 0.978, 0.130),
-                (sx * 0.012, 0.955, 0.106),
-                (sx * 0.122, 1.075, 0.110),
+                (sx * 0.008, 0.942, 0.116),
+                (sx * 0.062, 1.160, 0.121),
+                (sx * 0.128, 1.095, 0.124),
+                (sx * 0.074, 0.972, 0.122),
+                (sx * 0.008, 0.942, 0.100),
+                (sx * 0.116, 1.092, 0.106),
             ],
             "suit-lapel",
             "chest",
         )
+        # Clean pointed amber-gold shirt collar tips framing neck cleanly above the lapels
+        body.hull(
+            [
+                (sx * 0.044, 1.222, 0.086),
+                (sx * 0.082, 1.202, 0.096),
+                (sx * 0.092, 1.150, 0.122),
+                (sx * 0.052, 1.168, 0.122),
+                (sx * 0.044, 1.216, 0.074),
+                (sx * 0.084, 1.150, 0.108),
+            ],
+            "shirt",
+            blend((1.12, "chest"), (1.22, "neck"), soft=0.04),
+        )
+
+    # Crisp gold pocket square peeking from left breast pocket
+    body.hull(
+        [
+            (0.072, 1.010, 0.112),
+            (0.118, 1.012, 0.106),
+            (0.104, 1.044, 0.114),
+            (0.084, 1.036, 0.118),
+            (0.072, 1.010, 0.102),
+            (0.118, 1.012, 0.096),
+        ],
+        "shirt",
+        "chest",
+    )
+
+    # Front suit jacket buttons (matching shop-owner/song-master micro-detailing)
+    for by, bz in ((0.918, 0.112), (0.780, 0.108)):
+        add_ellipsoid(body, (0.0, by, bz), (0.011, 0.011, 0.006), "gold", rigid_skin_at(TORSO_SKIN, (0.0, by, bz)), u_segs=8, v_segs=4, smooth=True)
 
     # Chunky 70s gold medallion chain gleaming on his unbuttoned chest
     add_curved_tube(
         body,
-        [(-0.048, 1.215, 0.092), (-0.032, 1.135, 0.132), (0.0, 1.068, 0.138), (0.032, 1.135, 0.132), (0.048, 1.215, 0.092)],
-        [0.0055] * 5,
+        [(-0.044, 1.215, 0.090), (-0.028, 1.135, 0.126), (0.0, 1.066, 0.132), (0.028, 1.135, 0.126), (0.044, 1.215, 0.090)],
+        [0.005] * 5,
         "gold",
         TORSO_SKIN,
-        sides=4,
+        sides=5,
+        smooth=True,
     )
-    add_ellipsoid(body, (0.0, 1.058, 0.140), (0.026, 0.026, 0.009), "gold", rigid_skin_at(TORSO_SKIN, (0.0, 1.058, 0.140)), u_segs=8, v_segs=3, smooth=False)
+    add_ellipsoid(body, (0.0, 1.055, 0.134), (0.025, 0.025, 0.008), "gold", rigid_skin_at(TORSO_SKIN, (0.0, 1.055, 0.134)), u_segs=10, v_segs=4, smooth=True)
 
-    # Belt & gold buckle
-    belt_pts = [(0.136 * math.cos(a), 0.842, 0.102 * math.sin(a)) for a in (2 * math.pi * i / 14 for i in range(14))]
-    add_curved_tube(body, belt_pts + [belt_pts[0]], [0.014] * 15, "amber", TORSO_SKIN, sides=5, cap_start=False, cap_end=False)
-    add_ellipsoid(body, (0.0, 0.842, 0.108), (0.034, 0.026, 0.012), "gold", rigid_skin_at(TORSO_SKIN, (0.0, 0.842, 0.108)), u_segs=6, v_segs=3, smooth=False)
+    # Tailored amber belt with crisp rectangular gold buckle frame
+    belt_pts = [(0.136 * math.cos(a), 0.842, 0.102 * math.sin(a)) for a in (2 * math.pi * i / 18 for i in range(18))]
+    add_curved_tube(body, belt_pts + [belt_pts[0]], [0.014] * 19, "amber", TORSO_SKIN, sides=6, cap_start=False, cap_end=False, smooth=True)
+    b_skin = rigid_skin_at(TORSO_SKIN, (0.0, 0.842, 0.110))
+    for bx in (-0.022, 0.022):
+        add_curved_tube(body, [(bx, 0.822, 0.110), (bx, 0.862, 0.110)], [0.006, 0.006], "gold", b_skin, sides=4, smooth=False)
+    for by in (0.822, 0.862):
+        add_curved_tube(body, [(-0.022, by, 0.110), (0.022, by, 0.110)], [0.006, 0.006], "gold", b_skin, sides=4, smooth=False)
 
 
 def pike_head_and_snout(body: Body) -> None:
@@ -510,47 +534,70 @@ def pike_head_and_snout(body: Body) -> None:
 
 
 def soul_pompadour(body: Body) -> None:
-    """Slick swept-back 70s soul-funk dark pompadour hairdo with sharp sideburns reaching HEIGHT = 1.64 m."""
-    hair_profile = [
-        (1.420, -0.098, 0.094, 0.048),
-        (1.475, -0.068, 0.106, 0.064),
-        (1.535, -0.015, 0.112, 0.074),
-        (1.568, 0.048, 0.104, 0.068),
-        (1.545, 0.105, 0.082, 0.048),
-        (1.495, 0.130, 0.048, 0.026),
-    ]
-    segs = 10
-    rings = [
-        [
-            (rx * math.cos(a), y + ry * math.sin(a) * (1.15 if math.sin(a) > 0 else 0.7), z)
-            for a in (2 * math.pi * i / segs for i in range(segs))
-        ]
-        for y, z, rx, ry in hair_profile
-    ]
-    add_loft(body, rings, "hair", "head", smooth=False)
-
-    # Slick swept-back sheen waves & long sharp 70s sideburns!
-    add_blade(
+    """Sleek, sculpted swept-back 70s soul-funk dark pompadour hugging the pike crown cleanly
+    with glossy highlight wave, nape ducktail, and sharp sideburns reaching HEIGHT = 1.64 m."""
+    # Fitted smooth crown cap hugging temples and nape
+    add_ellipsoid(body, (0.0, 1.448, -0.026), (0.102, 0.068, 0.114), "hair", "head", u_segs=14, v_segs=7, smooth=True)
+    # Sculpted sweeping pompadour roll arching cleanly from forehead back over crown
+    add_curved_tube(
         body,
-        [(0.0, 1.565, 0.075), (0.0, 1.635, -0.010), (0.0, 1.565, -0.118)],
-        widths=[0.042, 0.052, 0.024],
-        thicknesses=[0.018, 0.018, 0.010],
-        normal_dir=(0.0, 0.95, 0.3),
-        part="hair-sheen",
-        skin="head",
-        tip_extend=0.014,
+        [
+            (0.0, 1.442, 0.104),
+            (0.0, 1.522, 0.088),
+            (0.0, 1.585, 0.025),
+            (0.0, 1.565, -0.055),
+            (0.0, 1.468, -0.114),
+            (0.0, 1.355, -0.102),
+        ],
+        [
+            (0.058, 0.034),
+            (0.088, 0.054),
+            (0.104, 0.062),
+            (0.096, 0.056),
+            (0.082, 0.044),
+            (0.056, 0.026),
+        ],
+        "hair",
+        "head",
+        sides=12,
+        smooth=True,
     )
+    # Side-swept temple wings blending pompadour into the sides
     for sx in (1, -1):
-        add_blade(
+        add_curved_tube(
             body,
-            [(sx * 0.092, 1.445, 0.025), (sx * 0.102, 1.380, 0.032), (sx * 0.096, 1.315, 0.035)],
-            widths=[0.024, 0.022, 0.010],
-            thicknesses=[0.012, 0.010, 0.006],
-            normal_dir=(sx, 0.0, 0.2),
-            part="hair",
-            skin="head",
-            tip_extend=0.008,
+            [
+                (sx * 0.072, 1.462, 0.072),
+                (sx * 0.104, 1.472, 0.008),
+                (sx * 0.094, 1.438, -0.075),
+                (sx * 0.058, 1.372, -0.102),
+            ],
+            [0.028, 0.034, 0.030, 0.018],
+            "hair",
+            "head",
+            sides=8,
+            smooth=True,
         )
+        # Sharp sculpted 70s sideburns
+        add_curved_tube(
+            body,
+            [(sx * 0.090, 1.442, 0.024), (sx * 0.098, 1.380, 0.034), (sx * 0.094, 1.320, 0.036)],
+            [(0.016, 0.009), (0.018, 0.009), (0.010, 0.006)],
+            "hair",
+            "head",
+            sides=6,
+            smooth=True,
+        )
+    # Glossy swept-back sheen crest wave along the pompadour peak
+    add_curved_tube(
+        body,
+        [(0.016, 1.525, 0.090), (0.018, 1.612, 0.024), (0.012, 1.592, -0.058), (0.0, 1.515, -0.106)],
+        [(0.032, 0.016), (0.042, 0.020), (0.034, 0.016), (0.016, 0.010)],
+        "hair-sheen",
+        "head",
+        sides=8,
+        smooth=True,
+    )
 
 
 def suit_arm_and_pike_fin(body: Body, side: str, x_sign: int) -> None:
