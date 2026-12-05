@@ -100,6 +100,15 @@
       }
     },
     {
+      "id": "character/kim-kar-dachshund",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/kim-kar-dachshund.glb",
+        "placeholder": false,
+        "height": 1.44
+      }
+    },
+    {
       "id": "character/mayor",
       "kind": "character",
       "model3d": {
