@@ -163,6 +163,15 @@
       }
     },
     {
+      "id": "character/ozzy-owlsbourne",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/ozzy-owlsbourne.glb",
+        "placeholder": false,
+        "height": 1.62
+      }
+    },
+    {
       "id": "character/pike-turner",
       "kind": "character",
       "model3d": {
