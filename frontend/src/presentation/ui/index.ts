@@ -52,9 +52,12 @@ export function mountUi(
   const overlay = createOverlay(container);
   const bar = createUiBar(doc, session, on);
   const inventory = createInventoryBar(doc, session, { hover: (id) => bar.hoverItem(id) });
-  const speech = createSpeech(doc, session, renderer);
-  const conversation = createDialoguePanel(doc, session, dialogue, on);
   const progress = createProgress(doc, session);
+  const speech = createSpeech(doc, session, renderer, () => ({
+    over: [progress.goals, ...overlay.root.querySelectorAll('.worlds')],
+    strip: bar.element,
+  }));
+  const conversation = createDialoguePanel(doc, session, dialogue, on);
   const fullscreen = createFullscreenToggle(doc);
   const picture = createPictureView(doc, session, picturesOf, on);
   const song = createSongSheet(doc, session, dialogue);

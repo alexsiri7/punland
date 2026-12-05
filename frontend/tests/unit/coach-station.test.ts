@@ -279,9 +279,9 @@ describe("the crows' conditions", () => {
   });
 
   // Dialogue spec, "Objectives and triggers": shown the working guitar in a conversation, Sheryl
-  // Caw sets off a trigger that reaches "Bring the working guitar", but never as the last crow to
-  // agree. Then the cat hands her the guitar instead, whose interaction leads to the first show
-  // in the Holding Pen, which a trigger can't (no goTo in a conversation).
+  // Caw sets off a trigger that reaches "Bring the working guitar", the last crow to agree or not.
+  // As the last, "Get a slot to play" is reached, and what reaching it does (its `onReach`) takes
+  // the cat down to the Holding Pen, out of the conversation.
   describe("Sheryl Caw's working-guitar trigger", () => {
     const fixed = (goals: string[]): GameState => ({
       ...inPub,
@@ -305,18 +305,21 @@ describe("the crows' conditions", () => {
       }
     });
 
-    it('is not offered to the last crow, whose guitar handed over leads to the Holding Pen', () => {
+    it('is offered to the last crow too, and leads to the Holding Pen, as the guitar handed over does', () => {
       const last = fixed(['own-song', 'convince-edgar', 'lives-here', 'convince-russell']);
-      expect(offered(last)).toEqual([]);
+      expect(offered(last)).toEqual(['saw-working-guitar']);
+      const chat = play({ ...last, talking: 'sheryl-caw' }, [{ type: 'trigger', character: 'sheryl-caw', trigger: 'saw-working-guitar' }]);
       const { state, events } = play(last, [{ type: 'select', item: 'guitar' }, activate('sheryl-caw')]);
-      expect(state.goals).toContain('working-guitar');
-      expect(events).toContainEqual(expect.objectContaining({ type: 'roomChanged', room: 'holding-pen' }));
+      for (const way of [chat, { state, events }]) {
+        expect(way.state.goals).toEqual(expect.arrayContaining(['working-guitar', 'play-crows']));
+        expect(way.events).toContainEqual(expect.objectContaining({ type: 'roomChanged', room: 'holding-pen' }));
+        expect(way.state.talking).toBeUndefined();
+      }
     });
   });
-  // Progress spec, Act 1 "The first show": whichever crow agrees last, the cat goes down to the
-  // Holding Pen. A crow's agreement trigger reaches its condition and that crow's goal while
-  // another crow is still to agree, and is never offered to the last crow: a conversation can't
-  // goTo, so the last crow's item (or the bartender's) leads down instead.
+  // Progress spec, Act 1 "The first show": whichever crow agrees last, and however (its trigger in
+  // a conversation, or the item given), the cat goes down to the Holding Pen: "Get a slot to play"
+  // says so once, in its `onReach` (progress spec, "What reaching a goal does").
   describe('whichever crow agrees last', () => {
     const reached = {
       sheryl: ['fix-guitar', 'working-guitar', 'convince-sheryl'],
@@ -325,9 +328,9 @@ describe("the crows' conditions", () => {
     };
     type Crow = keyof typeof reached;
     const crows: { crow: Crow; id: string; item: string; triggers: string[]; goal: string; parent: string }[] = [
-      { crow: 'sheryl', id: 'sheryl-caw', item: 'guitar', triggers: ['saw-working-guitar', 'saw-working-guitar-after-edgar'], goal: 'working-guitar', parent: 'convince-sheryl' },
-      { crow: 'edgar', id: 'second-crow', item: 'master-song', triggers: ['heard-own-song', 'heard-own-song-after-sheryl'], goal: 'own-song', parent: 'convince-edgar' },
-      { crow: 'russell', id: 'third-crow', item: 'guitar', triggers: ['saw-mayors-hair', 'saw-mayors-hair-after-sheryl'], goal: 'lives-here', parent: 'convince-russell' },
+      { crow: 'sheryl', id: 'sheryl-caw', item: 'guitar', triggers: ['saw-working-guitar'], goal: 'working-guitar', parent: 'convince-sheryl' },
+      { crow: 'edgar', id: 'second-crow', item: 'master-song', triggers: ['heard-own-song'], goal: 'own-song', parent: 'convince-edgar' },
+      { crow: 'russell', id: 'third-crow', item: 'guitar', triggers: ['saw-mayors-hair'], goal: 'lives-here', parent: 'convince-russell' },
     ];
     /** In the pub with the crows met and asked, the fixed guitar and the Song Master's song carried, `agreed` crows won over. */
     const agreed = (crows: Crow[]): GameState => ({
@@ -358,13 +361,16 @@ describe("the crows' conditions", () => {
         }
       });
 
-      it(`${crow}: as the last crow, is offered no trigger, and the ${item} given leads to the Holding Pen`, () => {
+      it(`${crow}: as the last crow, its trigger in a conversation and the ${item} given both lead to the Holding Pen`, () => {
         const last = agreed(others);
-        expect(offered(last, id)).toEqual([]);
-        const { state, events } = play(last, [{ type: 'select', item }, activate(id)]);
-        expect(state.goals).toEqual(expect.arrayContaining([goal, parent]));
-        expect(events).toContainEqual(toHoldingPen);
-        expect(state.room).toBe('holding-pen');
+        expect(offered(last, id)).toEqual(triggers);
+        const chat = play({ ...last, talking: id }, [{ type: 'trigger', character: id, trigger: triggers[0]! }]);
+        const given = play(last, [{ type: 'select', item }, activate(id)]);
+        for (const { state, events } of [chat, given]) {
+          expect(state.goals).toEqual(expect.arrayContaining([goal, parent, 'play-crows']));
+          expect(events).toContainEqual(toHoldingPen);
+          expect(state.talking).toBeUndefined();
+        }
       });
     }
 
@@ -374,16 +380,19 @@ describe("the crows' conditions", () => {
       expect(events).toContainEqual(toHoldingPen);
     });
 
-    it("russell: as the last crow, the bartender's chat setting off her trigger, then a talk to any crow or the bartender, leads to the Holding Pen", () => {
-      // A trigger can't goTo: the talk after it takes the cat down.
-      const { state } = play({ ...agreed(['sheryl', 'edgar']), talking: 'bartender' }, [
+    it("russell: as the last crow, the bartender's chat setting off her trigger leads to the Holding Pen", () => {
+      const { state, events } = play({ ...agreed(['sheryl', 'edgar']), talking: 'bartender' }, [
         { type: 'trigger', character: 'bartender', trigger: 'saw-mayors-hair' },
-        leave,
       ]);
-      expect(state.goals).toEqual(expect.arrayContaining(['lives-here', 'convince-russell']));
-      expect(state.room).toBe('pub');
+      expect(state.goals).toEqual(expect.arrayContaining(['lives-here', 'convince-russell', 'play-crows']));
+      expect(events).toContainEqual(toHoldingPen);
+      expect(state.talking).toBeUndefined();
+    });
+
+    it('after all three have agreed, a talk to any crow or the bartender leads to the Holding Pen', () => {
+      const all = { ...agreed(['sheryl', 'edgar', 'russell']), goals: [...agreed(['sheryl', 'edgar', 'russell']).goals, 'play-crows'] };
       for (const who of ['bartender', 'sheryl-caw', 'second-crow', 'third-crow']) {
-        const { events } = play(state, [activate(who)]);
+        const { events } = play(all, [activate(who)]);
         expect(events, who).toContainEqual(toHoldingPen);
       }
     });

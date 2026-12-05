@@ -163,100 +163,6 @@
           ]
         },
         {
-          "verb": "use",
-          "item": "guitar",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "flag": "talked-third-crow"
-            },
-            {
-              "not": {
-                "goal": "lives-here"
-              }
-            },
-            {
-              "goal": "working-guitar"
-            },
-            {
-              "goal": "own-song"
-            }
-          ],
-          "effects": [
-            {
-              "say": "Is that... a hair from the Mayor's mane, on your guitar?",
-              "by": "bartender"
-            },
-            {
-              "say": "If the Mayor trusts you, so do I. There's a job in my kitchen if you want it.",
-              "by": "bartender"
-            },
-            {
-              "say": "And I'll have a word with Russell.",
-              "by": "bartender"
-            },
-            {
-              "say": "She says you're staying and you work in her kitchen. Fine: I'll vouch for you.",
-              "by": "third-crow"
-            },
-            {
-              "reachGoal": "lives-here"
-            },
-            {
-              "addGoal": "first-show"
-            },
-            {
-              "say": "All three crows agree. My first show, at The Three Crows!"
-            },
-            {
-              "say": "Down to the basement, then. The Holding Pen."
-            },
-            {
-              "goTo": "holding-pen"
-            }
-          ]
-        },
-        {
-          "verb": "use",
-          "item": "guitar",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "flag": "talked-third-crow"
-            },
-            {
-              "not": {
-                "goal": "lives-here"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Is that... a hair from the Mayor's mane, on your guitar?",
-              "by": "bartender"
-            },
-            {
-              "say": "If the Mayor trusts you, so do I. There's a job in my kitchen if you want it.",
-              "by": "bartender"
-            },
-            {
-              "say": "And I'll have a word with Russell.",
-              "by": "bartender"
-            },
-            {
-              "say": "She says you're staying and you work in her kitchen. Fine: I'll vouch for you.",
-              "by": "third-crow"
-            },
-            {
-              "reachGoal": "lives-here"
-            }
-          ]
-        },
-        {
           "verb": "talk",
           "effects": [
             {
@@ -344,15 +250,6 @@
               "reachGoal": "meet-crows"
             },
             {
-              "addGoal": "convince-sheryl"
-            },
-            {
-              "addGoal": "convince-edgar"
-            },
-            {
-              "addGoal": "convince-russell"
-            },
-            {
               "set": "crows-explained",
               "to": true
             },
@@ -393,47 +290,6 @@
             },
             {
               "talk": "sheryl-caw"
-            }
-          ]
-        },
-        {
-          "verb": "use",
-          "item": "guitar",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "not": {
-                "goal": "working-guitar"
-              }
-            },
-            {
-              "goal": "own-song"
-            },
-            {
-              "goal": "lives-here"
-            }
-          ],
-          "effects": [
-            {
-              "say": "A guitar that works. Caw! I agree: you can play.",
-              "by": "sheryl-caw"
-            },
-            {
-              "reachGoal": "working-guitar"
-            },
-            {
-              "addGoal": "first-show"
-            },
-            {
-              "say": "All three crows agree. My first show, at The Three Crows!"
-            },
-            {
-              "say": "Down to the basement, then. The Holding Pen."
-            },
-            {
-              "goTo": "holding-pen"
             }
           ]
         },
@@ -540,15 +396,6 @@
               "reachGoal": "meet-crows"
             },
             {
-              "addGoal": "convince-sheryl"
-            },
-            {
-              "addGoal": "convince-edgar"
-            },
-            {
-              "addGoal": "convince-russell"
-            },
-            {
               "set": "crows-explained",
               "to": true
             },
@@ -589,54 +436,6 @@
             },
             {
               "talk": "second-crow"
-            }
-          ]
-        },
-        {
-          "verb": "use",
-          "item": "master-song",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "not": {
-                "goal": "own-song"
-              }
-            },
-            {
-              "goal": "working-guitar"
-            },
-            {
-              "goal": "lives-here"
-            }
-          ],
-          "effects": [
-            {
-              "say": "Is it your own? Truly?",
-              "by": "second-crow"
-            },
-            {
-              "say": "Every word. Wrote it myself."
-            },
-            {
-              "say": "Now that's a song of your own. I agree.",
-              "by": "second-crow"
-            },
-            {
-              "reachGoal": "own-song"
-            },
-            {
-              "addGoal": "first-show"
-            },
-            {
-              "say": "All three crows agree. My first show, at The Three Crows!"
-            },
-            {
-              "say": "Down to the basement, then. The Holding Pen."
-            },
-            {
-              "goTo": "holding-pen"
             }
           ]
         },
@@ -762,15 +561,6 @@
               "reachGoal": "meet-crows"
             },
             {
-              "addGoal": "convince-sheryl"
-            },
-            {
-              "addGoal": "convince-edgar"
-            },
-            {
-              "addGoal": "convince-russell"
-            },
-            {
               "set": "crows-explained",
               "to": true
             },
@@ -811,47 +601,6 @@
             },
             {
               "talk": "third-crow"
-            }
-          ]
-        },
-        {
-          "verb": "use",
-          "item": "guitar",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "not": {
-                "goal": "lives-here"
-              }
-            },
-            {
-              "goal": "working-guitar"
-            },
-            {
-              "goal": "own-song"
-            }
-          ],
-          "effects": [
-            {
-              "say": "The Mayor's own hair, on your string? She doesn't give that to tourists. Fine: I'll vouch for you.",
-              "by": "third-crow"
-            },
-            {
-              "reachGoal": "lives-here"
-            },
-            {
-              "addGoal": "first-show"
-            },
-            {
-              "say": "All three crows agree. My first show, at The Three Crows!"
-            },
-            {
-              "say": "Down to the basement, then. The Holding Pen."
-            },
-            {
-              "goTo": "holding-pen"
             }
           ]
         }
