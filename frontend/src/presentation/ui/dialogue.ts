@@ -215,7 +215,8 @@ export function createDialoguePanel(
     field.disabled = true;
     send.disabled = true;
     const { state } = session;
-    const facts = gameFacts(session.content, state);
+    const ids = (questions: { id: string }[] | undefined) => questions?.map((q) => q.id) ?? [];
+    const facts = gameFacts(session.content, state, ids(session.openQuestions?.()), ids(session.closedQuestions?.()));
     const turn = await backend.turn(character, text, state.inventory.carried, facts);
     if (asked === conversation) answered(turn);
   };

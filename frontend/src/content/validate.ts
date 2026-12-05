@@ -30,11 +30,15 @@ import {
   type Item,
   type ItemId,
   insidePolygon,
+  type Knowledge,
+  type KnowledgeId,
   isSimplePolygon,
   type ObjectId,
   type Patrol,
   PATROL_CLIPS,
   POSES,
+  type Question,
+  type QuestionId,
   type Reaction,
   type Room,
   type RoomCamera,
@@ -75,6 +79,8 @@ const CHARACTERS_FILE = 'content/characters.json';
 const OBJECTS_FILE = 'content/objects.json';
 const STATS_FILE = 'content/stats.json';
 const ACTS_FILE = 'content/acts.json';
+/** The player's questions and the knowledge that answers them (docs/CONVERSATIONS.md); a game may have none. */
+const KNOWLEDGE_FILE = 'content/knowledge.json';
 /** A room's id is its file name. */
 const ROOM_FILE = /^content\/rooms\/([^/]+)\.json$/;
 /** So is a conversation's. */
@@ -106,6 +112,7 @@ export function readContent(files: ContentFiles): ContentResult {
   const objectsFile = file(OBJECTS_FILE);
   const statsFile = file(STATS_FILE);
   const actsFile = file(ACTS_FILE);
+  const knowledgeFile = new Field(issues, KNOWLEDGE_FILE, '', files[KNOWLEDGE_FILE] ?? { questions: [], knowledge: [] });
   const itemsById = itemsFile.get('items').value;
   const ids = (list: Field) => new Set(list.elements.map((entry) => entry.get('id').value).filter(isString));
   const protagonistFile = charactersFile.get('protagonist');
@@ -118,6 +125,8 @@ export function readContent(files: ContentFiles): ContentResult {
     object: ids(objectsFile.get('objects')),
     stat: ids(statsFile.get('stats')),
     act: ids(actsFile.get('acts')),
+    question: ids(knowledgeFile.get('questions')),
+    knowledge: ids(knowledgeFile.get('knowledge')),
     goal: new Set(actsFile.get('acts').elements.flatMap((act) => goalTreeIds(act.get('goals')))),
     mover: new Set(['player', ...roomFiles.flatMap(({ field }) => placing(field))]),
     triggers: new Map(
@@ -143,17 +152,23 @@ export function readContent(files: ContentFiles): ContentResult {
     const playerObjective = entry.get('playerObjective').optional((field) => field.text());
     const briefs = entry.get('briefs').optional((field) => field.list((brief) => readBrief(brief, known)));
     const triggers = entry.get('triggers').optional((field) => readTriggers(field, known));
+    const knowledgeIds = (field: Field) => field.list((k) => k.id('knowledge', known.knowledge));
+    const knows = entry.get('knows').optional(knowledgeIds);
+    const doesNotKnow = entry.get('doesNotKnow').optional(knowledgeIds);
     return {
       ...(onGoal !== undefined && { onGoal }),
       ...(playerObjective !== undefined && { playerObjective }),
       ...(briefs !== undefined && { briefs }),
       ...(triggers !== undefined && { triggers }),
+      ...(knows !== undefined && { knows }),
+      ...(doesNotKnow !== undefined && { doesNotKnow }),
     };
   });
   const protagonist = { name: known.protagonist, model: protagonistFile.get('model').text() };
   const objects = readEntities(objectsFile.get('objects'), 'object', () => ({}));
   const stats = readStats(statsFile);
   const acts = readActs(actsFile, known);
+  const { questions, knowledge } = readKnowledge(knowledgeFile, known);
   const conversations: Record<string, Conversation> = Object.fromEntries(
     conversationFiles.map(({ id, field }) => [id, readConversation(field, id, known)]),
   );
@@ -184,6 +199,8 @@ export function readContent(files: ContentFiles): ContentResult {
       stats,
       acts,
       conversations,
+      questions,
+      knowledge,
     }),
     issues: [],
   };
@@ -343,6 +360,53 @@ function readReaction(
     }
   });
   return { ...(when !== undefined && { when }), effects };
+}
+
+/**
+ * content/knowledge.json (docs/CONVERSATIONS.md, "Knowledge and the player's open questions"): the
+ * questions, ids unique, and the knowledge items, ids unique, each answering known questions, with
+ * effects as a reaction's.
+ */
+function readKnowledge(file: Field, known: Known): { questions: Question[]; knowledge: Record<string, Knowledge> } {
+  const unique = (seen: Set<string>, kind: string) => (field: Field) => {
+    const id = field.text();
+    if (seen.has(id)) field.problem(`is used by another ${kind}`);
+    seen.add(id);
+    return id;
+  };
+  const questionId = unique(new Set(), 'question');
+  const questions = file.get('questions').list((q): Question => {
+    const opensWhen = q.get('opensWhen').optional((f) => conditions(f, known));
+    const closesWhen = q.get('closesWhen').optional((f) => conditions(f, known));
+    return {
+      id: questionId(q.get('id')) as QuestionId,
+      text: named(q.get('text').text(), known),
+      ...(opensWhen !== undefined && { opensWhen }),
+      ...(closesWhen !== undefined && { closesWhen }),
+    };
+  });
+  const knowledgeId = unique(new Set(), 'knowledge item');
+  const items = file.get('knowledge').list((k): Knowledge => {
+    const id = knowledgeId(k.get('id')) as KnowledgeId;
+    const answers = k.get('answers').list((a) => a.id('question', known.question));
+    const common = k.get('common').optional((f) => f.boolean());
+    const effects = k.get('effects').optional((f) =>
+      readEffects(f, known, (e, effect) => {
+        if (HOTSPOT_ONLY.some((kind) => kind in effect)) e.problem("goes only in a hotspot's interactions");
+      }),
+    );
+    const useItems = k.get('useItems').optional((f) => f.list((item) => item.id('item', known.item)));
+    return {
+      id,
+      answers,
+      fact: k.get('fact').text(),
+      line: named(k.get('line').text(), known),
+      ...(common !== undefined && { common }),
+      ...(effects !== undefined && effects.length > 0 && { effects }),
+      ...(useItems !== undefined && useItems.length > 0 && { useItems }),
+    };
+  });
+  return { questions, knowledge: Object.fromEntries(items.map((k) => [k.id, k])) };
 }
 
 function readStats(file: Field): Stat[] {
@@ -735,6 +799,7 @@ const CONDITIONS = kindsOf<Condition>()([
   'shown',
   'visited',
   'world',
+  'known',
   'not',
 ]);
 
@@ -765,6 +830,8 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
       if (!inWorld) world.problem("goes only in an item's onUse");
       return { world: world.id('world', known.world) };
     }
+    case 'known':
+      return { known: condition.get('known').id('knowledge', known.knowledge) };
     case 'not':
       return { not: readCondition(condition.get('not'), known, inWorld) };
     case undefined:
@@ -800,6 +867,8 @@ const EFFECTS = kindsOf<Effect>()([
   'compose',
   'sing',
   'converse',
+  'ask',
+  'learn',
 ]);
 
 /** A list of effects, each checked by `check` too; one that hides the player shows them again. */
@@ -980,6 +1049,10 @@ function readEffect(effect: Field, known: Known): Effect {
       });
       return { converse: id as ConversationId, ...(at !== undefined && { at }) };
     }
+    case 'ask':
+      return { ask: effect.get('ask').id('question', known.question) };
+    case 'learn':
+      return { learn: effect.get('learn').id('knowledge', known.knowledge) };
     case undefined:
       return { say: '' };
   }
@@ -1023,6 +1096,8 @@ interface Ids {
   act: ActId;
   goal: GoalId;
   stat: StatId;
+  question: QuestionId;
+  knowledge: KnowledgeId;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
