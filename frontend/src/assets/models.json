@@ -82,6 +82,15 @@
       }
     },
     {
+      "id": "character/henny-lennox",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/henny-lennox.glb",
+        "placeholder": false,
+        "height": 1.6
+      }
+    },
+    {
       "id": "character/husk",
       "kind": "character",
       "model3d": {
