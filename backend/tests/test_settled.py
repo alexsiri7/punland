@@ -49,10 +49,9 @@ def facts(**kwargs) -> GameFacts:
 SHERYL_SPENT = [
     "sheryl-caw/saw-broken-guitar",
     "sheryl-caw/saw-working-guitar",
-    "sheryl-caw/saw-working-guitar-after-edgar",
 ]
-EDGAR_SPENT = ["second-crow/heard-own-song", "second-crow/heard-own-song-after-sheryl"]
-RUSSELL_SPENT = ["third-crow/saw-mayors-hair", "third-crow/saw-mayors-hair-after-sheryl"]
+EDGAR_SPENT = ["second-crow/heard-own-song"]
+RUSSELL_SPENT = ["third-crow/saw-mayors-hair"]
 
 SHERYL_BEFORE = facts(
     act="1",
@@ -62,7 +61,7 @@ SHERYL_BEFORE = facts(
     flags={"talked-sheryl-caw": True},
     fired=["sheryl-caw/saw-broken-guitar"],
     spent=["sheryl-caw/saw-broken-guitar"],
-    pending=["sheryl-caw/saw-working-guitar", "sheryl-caw/saw-working-guitar-after-edgar"],
+    pending=["sheryl-caw/saw-working-guitar"],
 )
 
 CASES = [
@@ -396,7 +395,6 @@ def test_talk_from_before_the_objective_is_past_not_turns(sheets: dict[str, Char
     assert after.settled == (
         "saw-broken-guitar",
         "saw-working-guitar",
-        "saw-working-guitar-after-edgar",
     )
     assert [e.get("past", False) for e in after.history] == [True, True, False, False]
     # Stored and read back, and the next turn sends the new talk as turns again.
