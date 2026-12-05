@@ -64,6 +64,15 @@
       }
     },
     {
+      "id": "character/egg-sheeran",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/egg-sheeran.glb",
+        "placeholder": false,
+        "height": 1.12
+      }
+    },
+    {
       "id": "character/elvis-parsley",
       "kind": "character",
       "model3d": {
