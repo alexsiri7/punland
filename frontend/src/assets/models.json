@@ -82,6 +82,15 @@
       }
     },
     {
+      "id": "character/hare-styles",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/hare-styles.glb",
+        "placeholder": false,
+        "height": 1.74
+      }
+    },
+    {
       "id": "character/mayor",
       "kind": "character",
       "model3d": {
