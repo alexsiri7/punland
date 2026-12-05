@@ -110,7 +110,9 @@ def test_malformed_database_url_degrades() -> None:
         assert client.get("/health").status_code == 200
 
 
-@pytest.mark.parametrize("table", [saves.saves, saves.conversations], ids=lambda t: t.name)
+@pytest.mark.parametrize(
+    "table", [saves.saves, saves.conversations, saves.model_calls], ids=lambda t: t.name
+)
 def test_migrations_build_the_table_the_app_queries(database: Settings, table: sa.Table) -> None:
     # The migrations and saves.py declare the tables separately; a column changed in only
     # one of them would turn every call that uses the table into an error.

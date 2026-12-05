@@ -14,7 +14,8 @@ import datetime as dt
 import ipaddress
 import time
 from collections import OrderedDict
-from collections.abc import Awaitable, Callable, Iterable
+from collections.abc import Awaitable, Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
@@ -144,6 +145,21 @@ class DailyCounter:
         self._day: dt.date | None = None
         self._used: OrderedDict[Any, int] = OrderedDict()
 
+    def counts(self) -> tuple[dt.date | None, dict[Any, int]]:
+        """The day counted and each key's uses that day."""
+        return self._day, dict(self._used)
+
+    def restore(self, day: dt.date, counts: dict[Any, int]) -> None:
+        """Takes uses counted elsewhere today (before a restart) on top: the larger count wins."""
+        if day != self._today():
+            return
+        if day != self._day:
+            self._day, self._used = day, OrderedDict()
+        for key, used in counts.items():
+            self._used[key] = max(self._used.pop(key, 0), min(int(used), self._per_day))
+        while len(self._used) > self._max_keys:
+            self._used.popitem(last=False)
+
     def take(self, key: Any = None) -> bool:
         """Synchronous on purpose: check and increment can't interleave on the event loop."""
         day = self._today()
@@ -161,13 +177,29 @@ current_client: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "current_client", default=None
 )
 
+# The signed-in account the model calls being made are for (set by the routes that call it).
+current_account: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "current_account", default=None
+)
+
+
+@contextmanager
+def charging(account: object) -> Iterator[None]:
+    """Model calls made inside are charged to `account`'s daily calls too."""
+    token = current_account.set(str(account))
+    try:
+        yield
+    finally:
+        current_account.reset(token)
+
 
 class BudgetSpent(Exception):
     """The day's model calls are used up; the dialogue answers with its canned line."""
 
 
 class BudgetedModel:
-    """The dialogue model, with every call charged to the day's budget and to the client's.
+    """The dialogue model, with every call charged to the day's budget, the client's and the
+    account's.
 
     Charging each call, not each turn, counts a turn that calls the model twice as two.
     """
@@ -177,12 +209,21 @@ class BudgetedModel:
         model: Callable[..., Awaitable[Any]],
         total: DailyCounter,
         per_client: DailyCounter,
+        per_account: DailyCounter | None = None,
     ) -> None:
         self._model = model
         self._total = total
         self._per_client = per_client
+        self._per_account = per_account
 
     async def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        account = current_account.get()
+        if (
+            self._per_account is not None
+            and account is not None
+            and not self._per_account.take(account)
+        ):
+            raise BudgetSpent("account")
         client = current_client.get()
         if client is not None and not self._per_client.take(client):
             raise BudgetSpent("client")

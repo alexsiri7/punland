@@ -8,10 +8,12 @@ import httpx
 from accounts import settings, signed_in
 from fastapi.testclient import TestClient
 
+from punland_api import auth
 from punland_api.annie import TTL, AnnieSheets
 from punland_api.app import create_app
 
-PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
+# Games from Annie are played on the dev site, by its collaborators.
+PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94", site=auth.DEV)
 TOKEN = "annie_pat_" + "a" * 43
 EXPORT = "https://annie.interstellarai.net/api/projects/p1/game/export"
 
@@ -102,3 +104,19 @@ def test_a_game_from_annie_keeps_its_conversations_apart() -> None:
     from punland_api import annie
 
     assert annie.conversation_key("bartender") == "annie/bartender"
+
+
+def test_only_the_dev_site_plays_games_from_annie() -> None:
+    # A production session doesn't name an Annie project and token: those games are the dev site's.
+    annie, clock = Annie(), Clock()
+    ref = {"project": "p1", "token": TOKEN}
+    prod = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
+    with client(FakeModel(), annie, clock) as c:
+        talk = c.post("/dialogue/turn", headers=prod, json={"character": "bartender", "annie": ref})
+        song = c.post(
+            "/song/compose",
+            headers=prod,
+            json={"picks": [{"id": "bartender", "name": "B", "kind": "character"}], "annie": ref},
+        )
+    assert talk.status_code == song.status_code == 403
+    assert annie.requests == []

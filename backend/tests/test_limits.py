@@ -5,6 +5,7 @@ import gc
 import json
 import uuid
 from collections.abc import Iterator
+from datetime import date as dt_date
 from pathlib import Path
 
 import pytest
@@ -300,3 +301,90 @@ def test_security_headers(client: TestClient) -> None:
     res = client.get("/health")
     assert res.headers["strict-transport-security"] == "max-age=31536000"
     assert res.headers["x-content-type-options"] == "nosniff"
+
+
+def test_an_account_spends_only_its_model_calls_whatever_its_turns_or_address() -> None:
+    # A turn may call the model more than once (a quick failure is tried again), so the
+    # account's turns alone don't bound its calls: they are counted per account too.
+    calls = 0
+
+    async def failing(messages: object, **_: object) -> str:
+        nonlocal calls
+        calls += 1
+        raise ValueError("not an answer")
+
+    settings = make_settings(account_model_calls=4, account_turns_per_day=100)
+    app = create_app(settings, model=failing, rules=[])
+    me = signed_in("same-account")
+    body = {"character": "cop", "reply": "Hello?"}
+    with TestClient(app) as client:
+        first = [client.post("/dialogue/turn", headers=me, json=body).json() for _ in range(2)]
+        elsewhere = TestClient(app, client=("198.51.100.7", 50000))
+        later = elsewhere.post("/dialogue/turn", headers=me, json=body).json()
+        song = elsewhere.post(
+            "/song/compose",
+            headers=me,
+            json={"picks": [{"id": "cop", "name": "The cop", "kind": "character"}]},
+        ).json()
+    assert calls == 4
+    assert [a["reason"] for a in first] == ["unavailable", "unavailable"]
+    assert later["reason"] == "budget"
+    assert song == {"lines": None}
+
+
+def test_another_account_still_has_its_model_calls() -> None:
+    model = CountingModel()
+    app = create_app(make_settings(account_model_calls=1), model=model, rules=[])
+    body = {"character": "cop", "reply": "Hello?"}
+    with TestClient(app) as client:
+        mine = [client.post("/dialogue/turn", headers=player(), json=body) for _ in range(1)]
+        spent = client.post("/dialogue/turn", headers=signed_in("a"), json=body).json()
+        spent_again = client.post("/dialogue/turn", headers=signed_in("a"), json=body).json()
+        theirs = client.post("/dialogue/turn", headers=signed_in("b"), json=body).json()
+    assert mine[0].status_code == 200
+    assert "reason" not in spent
+    assert spent_again["reason"] == "budget"
+    assert "reason" not in theirs
+
+
+def test_a_restart_does_not_hand_out_the_days_model_calls_again(tmp_path: Path) -> None:
+    # The budgets are counted in memory; the day's counts for everyone and per account are kept
+    # in the database, so a deploy or a restart picks them up where they were.
+    model = CountingModel()
+    db = f"sqlite:///{tmp_path}/saves.db"
+    body = {"character": "cop", "reply": "Hello?"}
+    me = signed_in("kept-account")
+
+    def app(**more: int) -> TestClient:
+        return TestClient(create_app(make_settings(database_url=db, **more), model=model, rules=[]))
+
+    with app(daily_model_calls=3) as client:
+        first = [
+            client.post("/dialogue/turn", headers=player(), json=body).json() for _ in range(2)
+        ]
+    with app(daily_model_calls=3) as client:
+        again = [
+            client.post("/dialogue/turn", headers=player(), json=body).json() for _ in range(2)
+        ]
+    assert [a.get("reason") for a in first + again] == [None, None, None, "budget"]
+    assert model.calls == 3
+
+    with app(account_model_calls=1) as client:
+        assert "reason" not in client.post("/dialogue/turn", headers=me, json=body).json()
+    with app(account_model_calls=1) as client:
+        assert client.post("/dialogue/turn", headers=me, json=body).json()["reason"] == "budget"
+
+
+def test_only_todays_model_calls_are_kept(tmp_path: Path) -> None:
+    from punland_api import saves, usage
+
+    engine = saves.connect(f"sqlite:///{tmp_path}/saves.db")
+    saves.migrate(engine)
+    yesterday, today = dt_date(2026, 12, 3), dt_date(2026, 12, 4)
+    usage.save(engine, yesterday, {"total": 900})
+    usage.save(engine, today, {"total": 5, "account:a": 2})
+    usage.save(engine, today, {"total": 3})
+    assert usage.load(engine, yesterday) == {}
+    # A smaller count (another container's, during a deploy) never lowers a stored one.
+    assert usage.load(engine, today) == {"total": 5, "account:a": 2}
+    engine.dispose()

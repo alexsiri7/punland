@@ -55,6 +55,16 @@ conversations = sa.Table(
     sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
 )
 
+# The day's model calls (usage.py): for everyone together ("total") and per account
+# ("account:<id>"), so a restart or a deploy doesn't hand out the day's budget again.
+model_calls = sa.Table(
+    "model_calls",
+    metadata,
+    sa.Column("day", sa.Date(), primary_key=True),
+    sa.Column("key", sa.String(64), primary_key=True),
+    sa.Column("calls", sa.Integer(), nullable=False),
+)
+
 
 # Postgres connections the API holds at most: POOL_SIZE kept, POOL_OVERFLOW more under load.
 # The punland role may open 5 on the shared Supabase project (rolconnlimit), and while Railway

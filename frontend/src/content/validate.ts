@@ -36,6 +36,8 @@ import {
   type ObjectId,
   type Patrol,
   PATROL_CLIPS,
+  PLAY_MODES,
+  type PlayMode,
   POSES,
   type Question,
   type QuestionId,
@@ -565,7 +567,8 @@ function readConversation(file: Field, id: ConversationId, known: Known): Conver
     return to;
   };
   const seen = new Set<string>();
-  const nodes = file.get('nodes').list((node): DialogueNode => {
+  const nodes = file.get('nodes').list((node): DialogueNode => withPlay(node, readNode(node)));
+  function readNode(node: Field): DialogueNode {
     const idField = node.get('id');
     const nodeId = idField.text();
     if (seen.has(nodeId)) idField.problem('is used by another node of this conversation');
@@ -652,16 +655,33 @@ function readConversation(file: Field, id: ConversationId, known: Known): Conver
         };
       }
     }
-  });
+  }
   const entry = file.get('entry');
   const entryId = entry.text();
   if (isString(entry.value) && !seen.has(entryId)) entry.problem(`"${entryId}" is not a node of this conversation`);
+  const play = readPlay(file);
   return {
     id,
     character: file.get('character').id('character', known.character),
     entry: entryId,
+    ...(play !== undefined && { play }),
     nodes: Object.fromEntries(nodes.map((n) => [n.id, n])),
   };
+}
+
+/** How a conversation, a node or a `converse` plays (docs/CONVERSATIONS.md, "Play modes"), when it says. */
+function readPlay(field: Field): PlayMode | undefined {
+  const play = field.get('play');
+  if (!play.present) return undefined;
+  const mode = PLAY_MODES.find((m) => m === play.value);
+  if (mode === undefined) play.problem(`must be ${PLAY_MODES.map((m) => `"${m}"`).join(', ')}`);
+  return mode;
+}
+
+/** The node with its own `play`, when it has one. */
+function withPlay(field: Field, node: DialogueNode): DialogueNode {
+  const play = readPlay(field);
+  return play === undefined ? node : { ...node, play };
 }
 
 /** What a room's floor points are in: as its floor's first corner is written, else its start; scene pixels by default. */
@@ -1047,7 +1067,8 @@ function readEffect(effect: Field, known: Known): Effect {
         if (nodes && isString(f.value) && !nodes.has(node)) f.problem(`"${node}" is not a node of conversation "${id}"`);
         return node;
       });
-      return { converse: id as ConversationId, ...(at !== undefined && { at }) };
+      const play = readPlay(effect);
+      return { converse: id as ConversationId, ...(at !== undefined && { at }), ...(play !== undefined && { play }) };
     }
     case 'ask':
       return { ask: effect.get('ask').id('question', known.question) };

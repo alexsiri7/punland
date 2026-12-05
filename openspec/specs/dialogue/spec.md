@@ -70,6 +70,18 @@ A conversation SHALL be content: a graph of lines, choices, actions, branches an
 - THEN its effects run and the conversation goes on at its next node, once each game
 - AND outside that node, it is not one of the character's triggers
 
+### Requirement: Conversations in the room and as cutscenes
+A conversation SHALL play in one of three modes (docs/CONVERSATIONS.md, "Play modes"): `chat`, in the conversation panel (the default); `room`, its lines over the speakers, the last not held; `cutscene`, its lines over the speakers, each held while said. A `converse` MAY name the mode, and a node MAY switch it from there on. In the room and in a cutscene a choice SHALL open the panel for that node only.
+
+#### Scenario: A cutscene with a choice
+- GIVEN a conversation played as a cutscene with a line, a choice and another line
+- WHEN it plays
+- THEN the first line is said in the room while the player waits, the choice is offered in the panel, and the line after the pick is said in the room again
+
+#### Scenario: A cutscene that ends in a chat
+- GIVEN a cutscene whose last node plays in the chat
+- THEN that node and what follows it play in the conversation panel
+
 ### Requirement: Asking around
 The player SHALL have open questions, from game state or an `ask` effect, listed under the goals as "Ask around: <question>" (docs/CONVERSATIONS.md). A character SHALL be able to give a knowledge item that answers one when the item is in its `knows`, or is common and not in its `doesNotKnow`. Giving it SHALL make it known, close its questions and run its effects, once a game.
 
@@ -333,6 +345,10 @@ The game MUST limit how many AI dialogue turns one player (a signed-in Google ac
 #### Scenario: Limit reached
 - WHEN a player reaches the turn limit
 - THEN the character ends the conversation with a canned line and the panel says the player's improvised chat is over for today, or, with its goal still open, gives the canned line and the scripted reply that reaches it, or, still holding something for the player, offers it (see "Never silent while a character holds what you need")
+
+#### Scenario: A player's AI calls for the day are spent
+- WHEN one player's turns and songs have called the AI as many times as one account may in a day (a turn can call it more than once: a trigger's follow-up, or a retry after a quick failure)
+- THEN that player's characters answer as when the day's budget is spent, and other players are not affected
 
 #### Scenario: The day's budget is spent
 - WHEN the AI dialogue turns for all players together reach the day's budget

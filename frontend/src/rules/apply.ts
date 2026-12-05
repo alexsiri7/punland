@@ -34,6 +34,7 @@ import {
   walkSpace,
   type Place,
   type PlacedGoal,
+  type PlayMode,
   type Question,
   type Room,
   songCandidates,
@@ -285,32 +286,42 @@ function held(before: readonly Effect[], onReach: readonly Effect[]): number | n
 function converse(
   content: Content,
   state: GameState,
-  { converse: id, at }: { converse: string; at?: string },
+  { converse: id, at, play }: { converse: string; at?: string; play?: PlayMode },
   events: GameEvent[],
 ):
   | { state: GameState; effects: Effect[] }
-  | { state: GameState; choice: string }
+  | { state: GameState; choice: string; play: PlayMode }
   | { state: GameState; improv: { conversation: string; node: string } }
   | null {
   const conversation = Object.hasOwn(content.conversations, id) ? content.conversations[id] : undefined;
   const nodeId = at ?? conversation?.entry;
   const node = conversation && nodeId !== undefined && Object.hasOwn(conversation.nodes, nodeId) ? conversation.nodes[nodeId] : undefined;
   if (!conversation || !node) return null;
+  // The mode from here on (docs/CONVERSATIONS.md, "Play modes"): the node's own, else the one it was played in.
+  const mode: PlayMode = node.play ?? play ?? conversation.play ?? 'chat';
   let next = state;
-  if (next.chat !== conversation.character && node.type !== 'improv') {
+  const panel = mode === 'chat' || node.type === 'choice';
+  if (panel && next.chat !== conversation.character && node.type !== 'improv') {
     // The conversation takes the panel, from an improvised one too (a goal's onReach a trigger
     // set off): that one ends, and the panel turns to this conversation.
     next = endTalk(next);
     events.push({ type: 'chatStarted', character: conversation.character });
     next = { ...next, chat: conversation.character };
+  } else if (!panel && node.type !== 'improv' && next.chat === conversation.character) {
+    // Back in the room after a choice: the lines go over the speakers again.
+    next = endChat(next, events);
   }
-  const on = (to: string | null): Effect[] => (to === null ? [] : [{ converse: conversation.id, at: to }]);
+  const on = (to: string | null): Effect[] =>
+    to === null ? [] : [{ converse: conversation.id, at: to, play: mode }];
   switch (node.type) {
-    case 'line':
+    case 'line': {
+      // In the room, the last line is not held: the player has the room back as it is said.
+      const held = mode !== 'room' || node.next !== null;
       return {
         state: next,
-        effects: [{ say: node.text, ...(node.speaker !== 'player' && { by: node.speaker }) }, { wait: speechMs(node.text) }, ...on(node.next)],
+        effects: [{ say: node.text, ...(node.speaker !== 'player' && { by: node.speaker }) }, ...(held ? [{ wait: speechMs(node.text) }] : []), ...on(node.next)],
       };
+    }
     case 'action':
       return { state: next, effects: [...node.effects, ...on(node.next)] };
     case 'branch':
@@ -323,7 +334,7 @@ function converse(
       const options = node.options.filter(({ when }) => allHold(content, next, when));
       if (options.length === 0) return { state: next, effects: [] };
       events.push({ type: 'choiceOffered', character: conversation.character, options: options.map((o) => o.text) });
-      return { state: next, choice: node.id };
+      return { state: next, choice: node.id, play: mode };
     }
     default:
       return node satisfies never;
@@ -348,7 +359,7 @@ function choose(content: Content, state: GameState, option: number, events: Game
   const after: Effect[] = [
     { say: picked.text },
     { wait: speechMs(picked.text) },
-    ...(picked.next === null ? [] : [{ converse: conversation.id, at: picked.next }]),
+    ...(picked.next === null ? [] : [{ converse: conversation.id, at: picked.next, ...(choosing.play !== undefined && { play: choosing.play }) }]),
     ...choosing.effects,
   ];
   return runEffects(content, rest, after, on, events);
@@ -798,7 +809,13 @@ function runEffects(
       const step = converse(content, next, effect, events);
       if (step === null) continue;
       if ('choice' in step) {
-        const choosing = { conversation: effect.converse, node: step.choice, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
+        const choosing = {
+          conversation: effect.converse,
+          node: step.choice,
+          effects: effects.slice(i + 1),
+          hotspot: hotspot?.id ?? null,
+          play: step.play,
+        };
         return settle(content, state, { ...step.state, choosing }, events, room);
       }
       if ('improv' in step) {

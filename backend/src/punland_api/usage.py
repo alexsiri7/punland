@@ -1,0 +1,112 @@
+"""The day's model calls, kept in the database so a restart or a deploy doesn't reset them.
+
+limits.BudgetedModel counts in memory (the API is one process). This keeps those counts for the
+day's budget ("total") and each account ("account:<id>") in the model_calls table: read back
+when the database is first usable, written every FLUSH_SECONDS and when the API stops. The
+per-address counts are not kept: addresses are many and cheap, and each would be a row.
+Rows of earlier days are deleted as today's are written.
+"""
+
+import asyncio
+import datetime as dt
+import logging
+from collections.abc import Callable
+
+import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql, sqlite
+from starlette.concurrency import run_in_threadpool
+
+from .limits import DailyCounter
+from .saves import model_calls
+
+FLUSH_SECONDS = 60.0
+TOTAL = "total"
+ACCOUNT = "account:"
+
+log = logging.getLogger(__name__)
+
+
+def load(engine: sa.Engine, day: dt.date) -> dict[str, int]:
+    with engine.connect() as connection:
+        rows = connection.execute(
+            sa.select(model_calls.c.key, model_calls.c.calls).where(model_calls.c.day == day)
+        )
+        return {key: int(calls) for key, calls in rows}
+
+
+def save(engine: sa.Engine, day: dt.date, counts: dict[str, int]) -> None:
+    """Writes the day's counts (a stored count that is larger stays) and drops earlier days."""
+    with engine.begin() as connection:
+        connection.execute(sa.delete(model_calls).where(model_calls.c.day < day))
+        if not counts:
+            return
+        pg = engine.dialect.name == "postgresql"
+        insert = postgresql.insert if pg else sqlite.insert
+        stmt = insert(model_calls).values(
+            [{"day": day, "key": key, "calls": calls} for key, calls in counts.items()]
+        )
+        larger = sa.func.greatest if pg else sa.func.max
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[model_calls.c.day, model_calls.c.key],
+            set_={"calls": larger(model_calls.c.calls, stmt.excluded.calls)},
+        )
+        connection.execute(stmt)
+
+
+class KeptCalls:
+    """Moves the counts of the day's budget and the accounts' calls to and from the database."""
+
+    def __init__(self, total: DailyCounter, per_account: DailyCounter) -> None:
+        self._total = total
+        self._per_account = per_account
+        self._loaded = False
+
+    def _counts(self, today: dt.date) -> dict[str, int]:
+        """Today's counts; a counter last used on an earlier day has none."""
+        counts: dict[str, int] = {}
+        day, total = self._total.counts()
+        if day == today and None in total:
+            counts[TOTAL] = total[None]
+        day, accounts = self._per_account.counts()
+        if day == today:
+            counts.update({f"{ACCOUNT}{key}": used for key, used in accounts.items()})
+        return counts
+
+    def restore(self, engine: sa.Engine, day: dt.date) -> None:
+        """Blocking: call it in a thread."""
+        stored = load(engine, day)
+        if TOTAL in stored:
+            self._total.restore(day, {None: stored[TOTAL]})
+        self._per_account.restore(
+            day,
+            {k.removeprefix(ACCOUNT): v for k, v in stored.items() if k.startswith(ACCOUNT)},
+        )
+        self._loaded = True
+
+    def flush(self, engine: sa.Engine, today: dt.date) -> None:
+        """Blocking: call it in a thread. Reads the stored counts first, the first time."""
+        if not self._loaded:
+            self.restore(engine, today)
+        save(engine, today, self._counts(today))
+
+    async def keep(
+        self,
+        engine: Callable[[], sa.Engine | None],
+        today: Callable[[], dt.date],
+        every: float = FLUSH_SECONDS,
+    ) -> None:
+        """Flushes now and every `every` seconds, for as long as the API runs."""
+        while True:
+            await self.flush_now(engine, today)
+            await asyncio.sleep(every)
+
+    async def flush_now(
+        self, engine: Callable[[], sa.Engine | None], today: Callable[[], dt.date]
+    ) -> None:
+        current = engine()
+        if current is None:
+            return
+        try:
+            await run_in_threadpool(self.flush, current, today())
+        except Exception as exc:  # noqa: BLE001 (the counts in memory go on regardless)
+            log.warning("model calls not kept: %s", type(exc).__name__)

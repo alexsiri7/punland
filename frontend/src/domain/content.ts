@@ -109,9 +109,20 @@ export interface Conversation {
   character: CharacterId;
   /** The node it starts at. */
   entry: string;
+  /** How it plays unless a `converse` or a node says otherwise; `chat` when left out. */
+  play?: PlayMode;
   /** By node id. */
   nodes: Readonly<Record<string, DialogueNode>>;
 }
+
+/**
+ * How a conversation plays (docs/CONVERSATIONS.md, "Play modes"): `chat` in the conversation
+ * panel, close up; `room` with its lines spoken over the speakers in the room, the last one not held;
+ * `cutscene` the same, every line held while it is said, so the player waits. In the room and in a
+ * cutscene a choice opens the panel for that node only; an improv node always plays in it.
+ */
+export const PLAY_MODES = ['chat', 'room', 'cutscene'] as const;
+export type PlayMode = (typeof PLAY_MODES)[number];
 
 /** Where a conversation goes next: a node of the same conversation, or null for its end. */
 export type NodeNext = string | null;
@@ -119,19 +130,19 @@ export type NodeNext = string | null;
 /** One node of a conversation. */
 export type DialogueNode =
   /** A line, by the character or the player ("player"), held up while it is said. */
-  | { id: string; type: 'line'; speaker: CharacterId | 'player'; text: string; next: NodeNext }
+  | { id: string; type: 'line'; speaker: CharacterId | 'player'; text: string; next: NodeNext; play?: PlayMode }
   /** The player picks one of the options whose conditions hold; with none, the conversation ends. */
-  | { id: string; type: 'choice'; options: ChoiceOption[] }
+  | { id: string; type: 'choice'; options: ChoiceOption[]; play?: PlayMode }
   /** Effects, run as an interaction's are, then on. */
-  | { id: string; type: 'action'; effects: Effect[]; next: NodeNext }
+  | { id: string; type: 'action'; effects: Effect[]; next: NodeNext; play?: PlayMode }
   /** On to `then` while every condition holds, else to `else`. */
-  | { id: string; type: 'branch'; if: Condition[]; then: NodeNext; else: NodeNext }
+  | { id: string; type: 'branch'; if: Condition[]; then: NodeNext; else: NodeNext; play?: PlayMode }
   /**
    * The character improvises with the player (a `talk`), with its brief, triggers and goal, and
    * this node's `outcomes` as triggers of its own. Its persona and the rest are the backend's (its
    * character sheet). The conversation ends there, unless an outcome taken goes on to its `next`.
    */
-  | { id: string; type: 'improv'; outcomes?: Outcome[]; fallback?: ImprovFallback };
+  | { id: string; type: 'improv'; outcomes?: Outcome[]; fallback?: ImprovFallback; play?: PlayMode };
 
 /**
  * What an improv node does when the AI can't answer (docs/CONVERSATIONS.md, the offline fallback),
@@ -438,10 +449,11 @@ export type Effect =
   /** A cutscene's lines from here on go between the player and the character, in the conversation panel, close up. */
   | { chat: CharacterId }
   /**
-   * The conversation plays, from its entry or the node `at`, in the conversation panel with its
-   * character; the effects after this one wait until it ends.
+   * The conversation plays, from its entry or the node `at`, as `play` says (else as it says
+   * itself: in the conversation panel with its character by default); the effects after this one
+   * wait until it ends. A node's own `play` changes the mode from that node on.
    */
-  | { converse: ConversationId; at?: string }
+  | { converse: ConversationId; at?: string; play?: PlayMode }
   /** The question is open from now on, until it is answered or closed (docs/CONVERSATIONS.md). */
   | { ask: QuestionId }
   /** The knowledge item is known: the questions it answers close, and its effects run now. */
