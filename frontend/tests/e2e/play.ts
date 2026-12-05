@@ -243,11 +243,35 @@ export async function clickItem(page: Page, name: string | RegExp): Promise<void
 
 /** Taps an inventory item on a touch screen: taps the bag open, then the item. */
 export async function tapItem(page: Page, name: string | RegExp): Promise<void> {
+  await tapBagOpen(page);
+  await inventoryItem(page, name).tap();
+}
+
+async function tapBagOpen(page: Page): Promise<void> {
   await expect(async () => {
     if ((await bag(page).getAttribute('aria-expanded')) !== 'true') await bag(page).tap({ timeout: 15_000 });
     await expect(inventory(page)).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 40_000 });
-  await inventoryItem(page, name).tap();
+}
+
+/**
+ * The "Use on…" button under an item with a use of its own (the map): it holds the item, to use
+ * on a hotspot or a character, where a click on the item itself would use it on its own.
+ */
+export const useOnButton = (page: Page, name: string | RegExp): Locator =>
+  inventoryItem(page, name).locator('xpath=..').locator('.inventory-use-on');
+
+/**
+ * Holds an inventory item, to use on something: opens the bag, then clicks (or taps) the item's
+ * "Use on…" button if it has a use of its own (the map), or else the item.
+ */
+export async function holdItem(page: Page, name: string | RegExp, by: 'click' | 'tap' = 'click'): Promise<void> {
+  if (by === 'tap') await tapBagOpen(page);
+  else await openInventory(page);
+  const useOn = useOnButton(page, name);
+  const target = (await useOn.count()) > 0 ? useOn : inventoryItem(page, name);
+  await (by === 'tap' ? target.tap() : target.click());
+  await expect(inventory(page)).toBeHidden();
 }
 export const worlds = (page: Page): Locator => page.getByRole('navigation', { name: 'Worlds' });
 export const stats = (page: Page): Locator => page.getByRole('list', { name: 'Career stats' });
@@ -540,9 +564,9 @@ export function sceneNodePoint(room: string, name: string): { x: number; y: numb
   return { x: Math.round(seen.x), y: Math.round(seen.y) };
 }
 
-/** Selects an inventory item, then clicks a hotspot with it. */
+/** Holds an inventory item, then clicks a hotspot with it. */
 export async function useItemOn(page: Page, item: string | RegExp, target: string | RegExp): Promise<void> {
-  await clickItem(page, item);
+  await holdItem(page, item);
   await clickHotspot(page, target);
 }
 
