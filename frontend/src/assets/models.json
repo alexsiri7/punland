@@ -73,6 +73,15 @@
       }
     },
     {
+      "id": "character/eggy-pop",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/eggy-pop.glb",
+        "placeholder": false,
+        "height": 1.66
+      }
+    },
+    {
       "id": "character/elvis-parsley",
       "kind": "character",
       "model3d": {
