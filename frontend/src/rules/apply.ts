@@ -430,9 +430,10 @@ function interact(
   }
   if (!interaction && item !== null && 'entity' in hotspot.target) {
     // Nothing else takes the item: the character's chat opens with it shown (docs/CONVERSATIONS.md,
-    // dialogue spec "Showing a character an item"), as talking to it would, if talking opens one.
+    // dialogue spec "Showing a character an item"), as talking to it would, if talking opens one:
+    // a `talk`, or a conversation (`converse`) that comes to one.
     const talk = hotspot.interactions.find((i) => i.verb === 'talk' && i.item === undefined && allHold(content, state, i.when));
-    if (talk?.effects.some((e) => 'talk' in e)) {
+    if (talk?.effects.some((e) => 'talk' in e || 'converse' in e)) {
       events.push({ type: 'used', item, hotspot: hotspot.id });
       return runEffects(content, { ...state, showing: item }, exchange(talk.effects), hotspot, events);
     }
