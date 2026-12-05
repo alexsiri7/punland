@@ -31,6 +31,11 @@ export type Command =
    * comes into it, from app/patrol.ts's schedule. Only for a hotspot of the room with a visit.
    */
   | { type: 'visit'; hotspot: string; here: boolean }
+  /**
+   * Dev mode (the dev site's, and local builds'): the player carries `item` or not, as the dev
+   * panel's checkbox says, whatever the story says. Not a player's command: the game never sends it.
+   */
+  | { type: 'devItem'; item: string; carried: boolean }
   /** Advances walking and a `wait`: runs what the walk was for on arrival, and what the wait held back once it is over. */
   | { type: 'tick'; dtMs: number }
   /** From the dialogue panel, when a reply reaches the conversation's goal. */

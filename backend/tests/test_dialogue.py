@@ -224,3 +224,23 @@ def test_the_bartender_tells_as_you_chat() -> None:
         questions=["where-string"],
     )
     assert prepare(bartender, Conversation(), None, facts=facts).offered == ()
+
+
+def test_the_dev_site_sees_a_characters_internal_state() -> None:
+    # Requirement: Dev mode. On the dev site a turn also says what the character was told and
+    # holds: its brief, its goal, the triggers it could set off and those spent; nowhere else.
+    from accounts import signed_in as dev_player
+
+    from punland_api import auth
+
+    client = dialogue_client(FakeModel())
+    dev = dev_player(site=auth.DEV)
+    res = client.post("/dialogue/turn", headers=dev, json={"character": "bouncer", "reply": None})
+    assert res.status_code == 200
+    debug = res.json()["debug"]
+    assert "Hm." not in debug["brief"] and len(debug["brief"]) > 40
+    assert debug["goal_open"] is True
+    assert debug["by_model"] is True
+    assert debug["attempts"] == 0
+    assert isinstance(debug["offered"], list)
+    assert "debug" not in turn(client, "bouncer")

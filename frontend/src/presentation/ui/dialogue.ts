@@ -71,7 +71,7 @@ export function createDialoguePanel(
   doc: Document,
   session: Session,
   backend: DialogueBackend,
-  on: { left(): void; ended?(): void },
+  on: { left(): void; ended?(): void; turn?(character: string, turn: DialogueTurn): void },
 ): DialoguePanel {
   const panel = doc.createElement('section');
   panel.className = 'dialogue';
@@ -175,6 +175,7 @@ export function createDialoguePanel(
     // No turn at all is the backend out of reach.
     const turn: DialogueTurn = answer ?? { line: '', options: [], goal_reached: false, ended: true, reason: 'offline' };
     const reason = turn.reason ?? undefined;
+    on.turn?.(character, turn);
     const who = name.textContent ?? '';
     // A character is never silent: with no line from the backend, it is lost in thought, in so many words.
     line.textContent = turn.line || (reason ? `${who} seems lost in thought for a moment.` : '');

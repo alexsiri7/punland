@@ -506,3 +506,18 @@ The skeleton SHALL work with placeholder art, and replacing a room's art MUST NO
 #### Scenario: Swapping art
 - WHEN a room's art file (its art layers in 2D, its scene model in 3D) is replaced
 - THEN the room shows the new art and its hotspots and exits still work
+
+### Requirement: Dev mode
+On the dev site, and in local builds, the game SHALL have a Dev button at the scene's top right that turns dev mode on and off, remembered in the browser. With dev mode on, it SHALL list every item of the game with a checkbox, ticked while the player carries it; ticking or unticking one carries the item or puts it away. While the player talks with a character, it SHALL show that character's internal state: what the backend says the character was told and holds that turn (its brief, its goal, the player's attempts, the triggers offered and spent, whether the model answered), and its triggers' state in the game. The production site SHALL have no dev mode, and the backend SHALL send a character's internal state to the dev site only.
+
+#### Scenario: Carrying anything
+- WHEN dev mode is on and the player ticks an item they don't carry
+- THEN the item is in the inventory, and unticking it puts it away
+
+#### Scenario: Seeing a character's state
+- WHEN dev mode is on and the player talks with a character on the dev site
+- THEN the character's brief, goal, attempts and triggers are shown beside the conversation
+
+#### Scenario: No dev mode in production
+- WHEN the game is played on the production site
+- THEN there is no Dev button, and a conversation's turns carry no internal state

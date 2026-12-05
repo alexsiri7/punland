@@ -21,6 +21,26 @@ export interface DialogueTurn {
    * when the backend gave no turn at all, `busy` (too many requests), `signedOut` or `offline`.
    */
   reason?: FallbackReason;
+  /** The character's internal state this turn: sent by the backend on the dev site only, for its dev mode. */
+  debug?: TurnDebug;
+}
+
+/** What a character was told and holds in a turn (the backend's TurnDebug), for the dev site's dev mode. */
+export interface TurnDebug {
+  /** The brief the model was given: persona, goal, knowledge, what it must not reveal, the facts. */
+  brief: string;
+  goal_open: boolean;
+  goal_reached: boolean;
+  /** The player's replies toward the goal so far, and how many replies that reach it are offered now. */
+  attempts: number;
+  reaching: number;
+  conceding: boolean;
+  /** The triggers the model could set off this turn, and those already spent (null when the game didn't say). */
+  offered: string[];
+  settled: string[] | null;
+  done: boolean;
+  /** Whether the model answered, or the line is scripted. */
+  by_model: boolean;
 }
 
 export const FALLBACK_REASONS = ['unavailable', 'turns', 'budget', 'busy', 'signedOut', 'offline'] as const;

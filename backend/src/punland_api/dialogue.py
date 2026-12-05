@@ -82,6 +82,25 @@ class TurnRequest(BaseModel):
 Fallback = Literal["unavailable", "turns", "budget"]
 
 
+class TurnDebug(BaseModel):
+    """What the character was told and holds this turn: on the dev site only, for its dev mode."""
+
+    # The brief the model was given: persona, goal, knowledge, what it must not reveal, the facts.
+    brief: str
+    goal_open: bool
+    goal_reached: bool
+    # The cat's replies toward the goal so far, and how many replies that reach it are offered now.
+    attempts: int
+    reaching: int
+    conceding: bool
+    # The character's triggers the model could set off this turn, and those already spent.
+    offered: list[str]
+    settled: list[str] | None
+    done: bool
+    # Whether the model answered, or the line is scripted (the turn's `reason` says why).
+    by_model: bool
+
+
 class TurnAnswer(BaseModel):
     line: str
     options: list[Option]
@@ -92,6 +111,8 @@ class TurnAnswer(BaseModel):
     # Set only on a turn the model didn't answer: the game says why, and offers what the character
     # still holds for the player.
     reason: Fallback | None = None
+    # The character's internal state this turn, on the dev site only.
+    debug: TurnDebug | None = None
 
     @classmethod
     def of(cls, outcome: Outcome, reason: Fallback | None = None) -> "TurnAnswer":
@@ -103,6 +124,23 @@ class TurnAnswer(BaseModel):
             fired=outcome.fired,
             reason=reason,
         )
+
+
+def debug_of(prompt: Prompt, outcome: Outcome, by_model: bool) -> TurnDebug:
+    """The character's internal state this turn, for the dev site's dev mode."""
+    brief = next((m["content"] for m in prompt.messages if m.get("role") == "system"), "")
+    return TurnDebug(
+        brief=str(brief),
+        goal_open=prompt.goal_open,
+        goal_reached=outcome.goal_reached,
+        attempts=prompt.attempts,
+        reaching=prompt.reaching,
+        conceding=prompt.conceding,
+        offered=[t.id for t in prompt.offered],
+        settled=list(prompt.settled) if prompt.settled is not None else None,
+        done=prompt.done,
+        by_model=by_model,
+    )
 
 
 async def ask(model: Model, prompt: Prompt, opening: bool) -> tuple[Answer | None, str | None]:
@@ -232,6 +270,9 @@ def router(
                 conv, outcome = conclude(conv, prompt, answer, fired)
                 reason = None
             await store.put(player, key, conv)
-            return TurnAnswer.of(outcome, reason)
+            result = TurnAnswer.of(outcome, reason)
+            if account.site == DEV:
+                result.debug = debug_of(prompt, outcome, by_model=answer is not None)
+            return result
 
     return api

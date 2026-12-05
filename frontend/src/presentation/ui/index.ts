@@ -2,6 +2,7 @@ import type { Hotspot, ModelId, Room } from '../../domain';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
 import { type Callouts, createCallouts } from './callout';
+import { createDevTools, type DevStore } from './dev';
 import { createDialoguePanel, type DialogueBackend } from './dialogue';
 import { createFullscreenToggle } from './fullscreen';
 import { createHotspotLayer } from './hotspots';
@@ -16,6 +17,7 @@ import { createUiBar } from './uiBar';
 import { createWorldSwitcher, type WorldSwitcher } from './worlds';
 
 export type { DialogueBackend } from './dialogue';
+export type { DevStore } from './dev';
 
 export interface Ui {
   /** The renderer has drawn the session's room and takes input there: lay the room's controls over it. */
@@ -47,6 +49,8 @@ export function mountUi(
   dialogue: DialogueBackend,
   /** The pictures of a scene's node (assets/pictures.ts), which a `zoom` on its hotspot opens. */
   picturesOf: (scene: ModelId, node: string) => readonly string[] = () => [],
+  /** Dev mode's store, on the dev site and in local builds; none elsewhere, where there is no dev mode. */
+  devStore?: DevStore,
 ): Ui {
   const doc = container.ownerDocument;
   const overlay = createOverlay(container);
@@ -57,7 +61,11 @@ export function mountUi(
     over: [progress.goals, ...overlay.root.querySelectorAll('.worlds')],
     strip: bar.element,
   }));
-  const conversation = createDialoguePanel(doc, session, dialogue, on);
+  const dev = devStore ? createDevTools(doc, session, devStore) : null;
+  const conversation = createDialoguePanel(doc, session, dialogue, {
+    ...on,
+    turn: (character, turn) => dev?.turn(character, turn),
+  });
   const fullscreen = createFullscreenToggle(doc);
   const picture = createPictureView(doc, session, picturesOf, on);
   const song = createSongSheet(doc, session, dialogue);
@@ -76,6 +84,7 @@ export function mountUi(
     callouts.element,
     // Over everything else: while it is open, nothing behind it takes a click.
     picture.element,
+    ...(dev ? [dev.element] : []),
   );
   followNews(session, progress, inventory, callouts, overlay.root);
   // Over the whole game, not only the canvas, which is a thin band on a phone held upright.
@@ -99,6 +108,7 @@ export function mountUi(
     inventory.element.toggleAttribute('inert', locked);
     if (locked) inventory.close();
     controls?.lock(locked);
+    dev?.frame();
   });
 
   return {

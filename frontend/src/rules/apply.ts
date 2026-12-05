@@ -214,6 +214,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return tick(content, state, command.dtMs, events);
     case 'visit':
       return visit(content, state, command.hotspot, command.here, events);
+    case 'devItem':
+      return devItem(content, state, command.item, command.carried, events);
     case 'skip': {
       events.push({ type: 'skipped' });
       // In a cutscene, the wait that holds a line up ends now, and the cutscene goes on.
@@ -266,6 +268,22 @@ function visit(content: Content, state: GameState, id: string, here: boolean, ev
   const is = isPresent(content, next, hotspot);
   if (was !== is) events.push({ type: is ? 'hotspotShown' : 'hotspotHidden', hotspot: id });
   return next;
+}
+
+/** Dev mode: the item is carried, or not, as the dev panel says; a save follows. */
+function devItem(content: Content, state: GameState, item: string, carried: boolean, events: GameEvent[]): GameState {
+  if (!Object.hasOwn(content.items, item)) return state;
+  const has = state.inventory.carried.includes(item);
+  if (has === carried) return state;
+  const inventory = {
+    ...state.inventory,
+    carried: carried ? [...state.inventory.carried, item] : state.inventory.carried.filter((i) => i !== item),
+  };
+  events.push({ type: carried ? 'itemAdded' : 'itemRemoved', item });
+  const next = { ...state, inventory };
+  const unselected = !carried && state.selected === item ? select(next, null, events) : next;
+  events.push({ type: 'saved' });
+  return unselected;
 }
 
 function tick(content: Content, state: GameState, dtMs: number, events: GameEvent[]): GameState {
