@@ -118,6 +118,15 @@
       }
     },
     {
+      "id": "character/pew-die-pie",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/pew-die-pie.glb",
+        "placeholder": false,
+        "height": 1.62
+      }
+    },
+    {
       "id": "character/pike-turner",
       "kind": "character",
       "model3d": {
