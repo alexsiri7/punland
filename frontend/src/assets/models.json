@@ -118,6 +118,15 @@
       }
     },
     {
+      "id": "character/jimi-hendricks",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/jimi-hendricks.glb",
+        "placeholder": false,
+        "height": 1.48
+      }
+    },
+    {
       "id": "character/kurt-cobbain",
       "kind": "character",
       "model3d": {
