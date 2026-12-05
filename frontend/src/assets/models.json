@@ -19,6 +19,15 @@
       }
     },
     {
+      "id": "character/bug-walker",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bug-walker.glb",
+        "placeholder": false,
+        "height": 1.68
+      }
+    },
+    {
       "id": "character/cop",
       "kind": "character",
       "model3d": {
