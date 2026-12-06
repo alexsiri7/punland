@@ -38,6 +38,8 @@ import {
   type PlacedGoal,
   type PlayMode,
   type Question,
+  type Ranking,
+  type RankingEntry,
   type Room,
   songCandidates,
   songPicks,
@@ -77,7 +79,44 @@ export function apply(
 ): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
   const next = step(content, state, command, events);
+  if (next !== state) placesMoved(content, state, next, events);
   return { state: noticing(content, next, command, events), events };
+}
+
+/** An entry of a ranking, placed: 1 is the top. */
+export interface Placed {
+  entry: RankingEntry;
+  score: number;
+  place: number;
+}
+
+/**
+ * The ranking's entries in order (progress spec, "Rankings"): by score, highest first, a tie
+ * going to the entry listed first. An entry's score is its first score row whose conditions hold.
+ */
+export function rankOf(content: Content, state: GameState, ranking: Ranking): Placed[] {
+  const scored = ranking.entries.map((entry) => ({ entry, score: scoreOf(content, state, entry) }));
+  return scored.sort((a, b) => b.score - a.score).map((placed, i) => ({ ...placed, place: i + 1 }));
+}
+
+function scoreOf(content: Content, state: GameState, entry: RankingEntry): number {
+  // The validators end every entry's rows with one without conditions.
+  const { value } = entry.score.find(({ when }) => allHold(content, state, when)) ?? { value: 0 };
+  return typeof value === 'number' ? value : (state.stats[value.stat] ?? 0) + (value.plus ?? 0);
+}
+
+function placeOf(content: Content, state: GameState, ranking: Ranking, entry: (e: RankingEntry) => boolean) {
+  return rankOf(content, state, ranking).find((placed) => entry(placed.entry))?.place;
+}
+
+/** A `rankChanged` for each ranking whose player entry's place moved from `before` to `after`. */
+function placesMoved(content: Content, before: GameState, after: GameState, events: GameEvent[]): void {
+  for (const ranking of Object.values(content.rankings)) {
+    const was = placeOf(content, before, ranking, (e) => e.player === true);
+    const place = placeOf(content, after, ranking, (e) => e.player === true);
+    if (was !== undefined && place !== undefined && place !== was)
+      events.push({ type: 'rankChanged', ranking: ranking.id, place, was });
+  }
 }
 
 /**
@@ -166,6 +205,11 @@ function holds(content: Content, state: GameState, condition: Condition, world: 
   if ('visited' in condition) return state.visited.includes(condition.visited);
   if ('world' in condition) return condition.world === world;
   if ('known' in condition) return (state.known ?? []).includes(condition.known);
+  if ('rank' in condition) {
+    const ranking = Object.hasOwn(content.rankings, condition.rank) ? content.rankings[condition.rank] : undefined;
+    const place = ranking && placeOf(content, state, ranking, (e) => e.id === condition.entry);
+    return place !== undefined && place <= condition.atMost;
+  }
   return !holds(content, state, condition.not, world);
 }
 
