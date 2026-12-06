@@ -1214,6 +1214,11 @@ function run(
     if (who !== null) events.push({ type: 'expressed', who, expression: effect.expression });
     return state;
   }
+  if ('face' in effect) {
+    const who = holder(content, state, effect.by);
+    if (who !== null) events.push({ type: 'faced', who, toward: effect.face });
+    return state;
+  }
   if ('hold' in effect || 'putAway' in effect) {
     const who = holder(content, state, effect.by);
     if (who === null) return state;

@@ -155,6 +155,27 @@ describe('walk and tick', () => {
     ]);
   });
 
+  it("turns a placed character to a point, the player or the camera, as events for the renderer (#452)", () => {
+    // Requirement: Characters face a point (scenes spec).
+    const given = editedRoom('pub', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'bar').interactions.unshift({
+        verb: 'look',
+        effects: [
+          { face: { x: 300, y: 500 }, by: 'busker' },
+          { face: 'player', by: 'busker' },
+          { face: 'camera', by: 'busker' },
+          { say: 'Done.' },
+        ],
+      });
+    });
+    const step = walkOn(apply(given, { ...newGame(given), room: 'pub' }, activate('bar')), given);
+    expect(step.events.filter((e) => e.type === 'faced')).toEqual([
+      { type: 'faced', who: 'busker', toward: { x: 300, y: 500 } },
+      { type: 'faced', who: 'busker', toward: 'player' },
+      { type: 'faced', who: 'busker', toward: 'camera' },
+    ]);
+  });
+
   it('holds nothing for a character the room does not place', () => {
     const given = editedRoom('street', (room) => {
       room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions.unshift({ verb: 'look', effects: [{ hold: 'flyer', by: 'busker' }, { say: 'Hm.' }] });
