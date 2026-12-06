@@ -46,6 +46,9 @@ export function validateAssets(json: unknown, content: Content, files: ModelFile
   for (const { id, model: modelId } of Object.values(content.objects)) {
     model(modelId, 'object', 'content/objects.json', `objects[id=${id}].model`);
   }
+  for (const [id, item] of Object.entries(content.items)) {
+    if (item.model !== undefined) model(item.model, 'object', 'content/items.json', `items.${id}.model`);
+  }
 
   for (const [id, room] of Object.entries(content.rooms)) {
     const scene = model(room.model, 'scene', `content/rooms/${id}.json`, 'model');

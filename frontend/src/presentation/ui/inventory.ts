@@ -1,4 +1,8 @@
+import type { ModelId } from '../../domain';
 import type { Session } from '../session';
+
+/** Pixel dimension of the cached square 3D item thumbnail, shared by the panel tile and held chip. */
+export const THUMBNAIL_SIZE = 128;
 
 export interface InventoryBar {
   /** The bag, the chip of the item held and the panel the bag opens, in one element. */
@@ -41,9 +45,14 @@ export function createInventoryBar(
   doc: Document,
   session: Session,
   on: { hover(id: string | null): void },
+  thumbnail?: (model: ModelId, size: number) => Promise<string | null>,
 ): InventoryBar {
   const itemOf = (id: string) => (Object.hasOwn(session.content.items, id) ? session.content.items[id] : undefined);
   const itemName = (id: string) => itemOf(id)?.name ?? id;
+  /** The 3D object model for `id`: its explicit `model`, or `object/<id>` by default. */
+  const itemModel = (id: string): ModelId => itemOf(id)?.model ?? `object/${id}`;
+  /** Resolved 3D thumbnail data URLs (or null when unavailable), reused synchronously across re-renders. */
+  const thumbnails = new Map<ModelId, string | null>();
   /** Whether the story gives the item a use of its own, such as the map's. */
   const usable = (id: string) => (itemOf(id)?.onUse?.length ?? 0) > 0;
   /** Whether either item has a use for the other. */
@@ -193,6 +202,33 @@ export function createInventoryBar(
     session.dispatch({ type: 'select', item: id });
     close();
   };
+  /** Starts with the SVG icon and upgrades to the cached 3D thumbnail when available. */
+  const applyPicture = (img: HTMLImageElement, id: string, signal: AbortSignal) => {
+    const model = itemModel(id);
+    if (thumbnails.has(model)) {
+      const cached = thumbnails.get(model);
+      if (cached) {
+        img.src = cached;
+        img.classList.add('inventory-thumb-3d');
+      } else {
+        img.src = `items/${id}.svg`;
+        img.classList.remove('inventory-thumb-3d');
+      }
+      return;
+    }
+    img.src = `items/${id}.svg`;
+    img.classList.remove('inventory-thumb-3d');
+    if (!thumbnail) return;
+    void thumbnail(model, THUMBNAIL_SIZE).then(
+      (url) => {
+        thumbnails.set(model, url);
+        if (signal.aborted || !url) return;
+        img.src = url;
+        img.classList.add('inventory-thumb-3d');
+      },
+      () => {},
+    );
+  };
   // Removing a focused or hovered button fires blur/pointerleave: stop listening first.
   let listening = new AbortController();
   const render = () => {
@@ -209,8 +245,8 @@ export function createInventoryBar(
         button.setAttribute('aria-pressed', String(id === selected));
         if (fresh.has(id)) button.classList.add('inventory-fresh');
         const picture = doc.createElement('img');
-        picture.src = `items/${id}.svg`;
         picture.alt = '';
+        applyPicture(picture, id, signal);
         const name = doc.createElement('span');
         name.className = 'inventory-name';
         name.setAttribute('aria-hidden', 'true');
@@ -247,7 +283,7 @@ export function createInventoryBar(
       element.classList.toggle('inventory-has-map', !map.hidden);
     }
     if (selected !== null) {
-      heldIcon.src = `items/${selected}.svg`;
+      applyPicture(heldIcon, selected, signal);
       heldName.textContent = `Use ${itemName(selected)} on…`;
       putAway.setAttribute('aria-label', `Put away ${itemName(selected)}`);
     }

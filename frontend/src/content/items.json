@@ -19,7 +19,8 @@
     },
     "lesson-flyer": {
       "name": "Song Master's flyer",
-      "noUse": "The Song Master's flyer won't help with that."
+      "noUse": "The Song Master's flyer won't help with that.",
+      "model": "object/flyer"
     },
     "map": {
       "name": "Map",

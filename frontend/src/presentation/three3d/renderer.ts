@@ -6,6 +6,7 @@ import type { AnimationName, Pick, Renderer, ScenePoint, SceneView } from '../re
 import { palette, SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
 import { Models } from './models';
 import { Room } from './room';
+import { Thumbnails } from './thumbnail';
 
 const HEIGHT = SCENE_HEIGHT + UI_BAR_HEIGHT;
 const UI_GROUND = new Color(palette.uiGround);
@@ -51,6 +52,7 @@ export class Three3dRenderer implements Renderer {
   private grain: HTMLElement | null = null;
   private observer: ResizeObserver | null = null;
   private readonly models: Models;
+  private readonly thumbnails: Thumbnails;
   private view: SceneView | null = null;
   /** The room of `view`, once it is drawn. */
   private room: Room | null = null;
@@ -84,6 +86,10 @@ export class Three3dRenderer implements Renderer {
 
   constructor(registry: Registry) {
     this.models = new Models(registry);
+    this.thumbnails = new Thumbnails(
+      this.models,
+      () => this.container?.ownerDocument ?? (typeof document !== 'undefined' ? document : null),
+    );
   }
 
   /**
@@ -245,6 +251,10 @@ export class Three3dRenderer implements Renderer {
     this.changed(450);
   }
 
+  thumbnail(model: ModelId, size: number): Promise<string | null> {
+    return this.thumbnails.render(model, size);
+  }
+
   /** What is drawn at the point, in a close-up too: a hotspot in the room, else the floor. */
   pick(screen: ScenePoint): Pick {
     if (!this.room || screen.y >= SCENE_HEIGHT) return { kind: 'none' };
@@ -293,6 +303,7 @@ export class Three3dRenderer implements Renderer {
     this.gl = null;
     this.room?.dispose();
     this.room = null;
+    this.thumbnails.dispose();
   }
 
   /**

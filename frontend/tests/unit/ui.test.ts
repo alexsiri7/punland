@@ -49,6 +49,7 @@ describe('the DOM UI', () => {
     picksHotspots = false,
     anchors = {},
     boundsOf,
+    thumbnail,
   }: {
     given?: Content;
     head?: ScenePoint;
@@ -56,6 +57,7 @@ describe('the DOM UI', () => {
     picksHotspots?: boolean;
     anchors?: Record<string, ScenePoint>;
     boundsOf?: (id: string) => Rect | null;
+    thumbnail?: (model: string, size: number) => Promise<string | null>;
   } = {}) {
     const game = new GameSession(given, state, { save: async () => {} });
     const canvas = document.createElement('canvas');
@@ -71,6 +73,7 @@ describe('the DOM UI', () => {
       hotspotBounds: boundsOf ?? ((id: string) => bounds[given.rooms[game.state.room]!.model]?.[id] ?? null),
       anchor: (who: string) => (who === 'player' ? head : (anchors[who] ?? null)),
       panned: () => false,
+      ...(thumbnail ? { thumbnail } : {}),
     };
     const ui = mountUi(container, game, renderer, { hover: (name) => hovered.push(name), left: () => {} }, dialogue);
     ui.shown();
@@ -203,6 +206,83 @@ describe('the DOM UI', () => {
     expect([held.hidden, held.textContent]).toEqual([false, 'Use Guitar on…']);
     container.querySelector<HTMLButtonElement>('[aria-label="Put away Guitar"]')!.click();
     expect([game.state.selected, held.hidden]).toEqual([null, true]);
+  });
+
+  it('shows 3D thumbnails in the panel and held chip, resolves item.model, and falls back to SVG', async () => {
+    const given = edited({
+      items: (file) => {
+        file.items.flyer.model = 'object/custom-flyer';
+      },
+    });
+    const requests: Array<{ model: string; size: number }> = [];
+    const urls: Record<string, string | null> = {
+      'object/guitar': 'data:image/png;base64,GUITAR3D',
+      'object/custom-flyer': 'data:image/png;base64,FLYER3D',
+      'object/string': null,
+    };
+    const thumbnail = vi.fn(async (model: string, size: number) => {
+      requests.push({ model, size });
+      return urls[model] ?? null;
+    });
+    const { button } = mount({
+      given,
+      state: { ...newGame(given), inventory: { carried: ['guitar', 'flyer', 'string'], pickedUp: [] } },
+      thumbnail,
+    });
+
+    // Starts immediately on the SVG icons before the async 3D renders resolve.
+    const guitarImg = button('Inventory', 'Guitar').querySelector('img')!;
+    const flyerImg = button('Inventory', 'Flyer').querySelector('img')!;
+    const stringImg = button('Inventory', 'String').querySelector('img')!;
+    expect(guitarImg.getAttribute('src')).toBe('items/guitar.svg');
+    expect(guitarImg.classList.contains('inventory-thumb-3d')).toBe(false);
+    expect(requests.map((r) => r.model)).toEqual(['object/guitar', 'object/custom-flyer', 'object/string']);
+
+    await Promise.resolve();
+    expect(guitarImg.getAttribute('src')).toBe('data:image/png;base64,GUITAR3D');
+    expect(guitarImg.classList.contains('inventory-thumb-3d')).toBe(true);
+    expect(flyerImg.getAttribute('src')).toBe('data:image/png;base64,FLYER3D');
+    expect(flyerImg.classList.contains('inventory-thumb-3d')).toBe(true);
+    // Missing 3D model keeps the SVG icon cleanly without the 3D class.
+    expect(stringImg.getAttribute('src')).toBe('items/string.svg');
+    expect(stringImg.classList.contains('inventory-thumb-3d')).toBe(false);
+
+    // Selecting an item reuses the same cached 3D thumbnail in the held chip synchronously.
+    button('Inventory', 'Guitar').click();
+    const heldImg = container.querySelector<HTMLImageElement>('.inventory-held img')!;
+    expect(heldImg.getAttribute('src')).toBe('data:image/png;base64,GUITAR3D');
+    expect(heldImg.classList.contains('inventory-thumb-3d')).toBe(true);
+    expect(thumbnail).toHaveBeenCalledTimes(3);
+  });
+
+  it('ignores stale thumbnail callbacks after the inventory re-renders', async () => {
+    const pending = new Map<string, (url: string | null) => void>();
+    const thumbnail = (model: string) =>
+      new Promise<string | null>((resolve) => {
+        pending.set(model, resolve);
+      });
+    const { game } = mount({
+      state: { ...newGame(content), inventory: { carried: ['guitar', 'flyer'], pickedUp: [] }, selected: 'guitar' },
+      thumbnail,
+    });
+    const heldImg = container.querySelector<HTMLImageElement>('.inventory-held img')!;
+    expect(heldImg.getAttribute('src')).toBe('items/guitar.svg');
+
+    // Switch the held item to flyer before guitar's thumbnail resolves.
+    const resolveGuitar = pending.get('object/guitar')!;
+    game.dispatch({ type: 'select', item: 'flyer' });
+    const resolveFlyer = pending.get('object/flyer')!;
+
+    resolveGuitar('data:image/png;base64,GUITAR_LATE');
+    await Promise.resolve();
+    // The stale guitar callback must not overwrite the held chip now showing flyer.
+    expect(heldImg.getAttribute('src')).toBe('items/flyer.svg');
+    expect(heldImg.classList.contains('inventory-thumb-3d')).toBe(false);
+
+    resolveFlyer('data:image/png;base64,FLYER_FRESH');
+    await Promise.resolve();
+    expect(heldImg.getAttribute('src')).toBe('data:image/png;base64,FLYER_FRESH');
+    expect(heldImg.classList.contains('inventory-thumb-3d')).toBe(true);
   });
 
   it('shows what the player got and what came onto the map as ticked news under the goals, and marks the map new', async () => {

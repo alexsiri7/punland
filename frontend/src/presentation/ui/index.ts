@@ -48,7 +48,10 @@ export interface Ui {
 export function mountUi(
   container: HTMLElement,
   session: Session,
-  renderer: Pick<Renderer, 'picksHotspots' | 'canvas' | 'onResize' | 'hotspotBounds' | 'anchor' | 'frame' | 'panned'>,
+  renderer: Pick<
+    Renderer,
+    'picksHotspots' | 'canvas' | 'onResize' | 'hotspotBounds' | 'anchor' | 'frame' | 'panned' | 'thumbnail'
+  >,
   on: { hover(name: string): void; left(): void; ended?(): void; picture?(file: string): void },
   dialogue: DialogueBackend,
   /** The pictures of a scene's node (assets/pictures.ts), which a `zoom` on its hotspot opens. */
@@ -61,7 +64,8 @@ export function mountUi(
   const doc = container.ownerDocument;
   const overlay = createOverlay(container);
   const bar = createUiBar(doc, session, on);
-  const inventory = createInventoryBar(doc, session, { hover: (id) => bar.hoverItem(id) });
+  const thumbnail = renderer.thumbnail ? (model: ModelId, size: number) => renderer.thumbnail!(model, size) : undefined;
+  const inventory = createInventoryBar(doc, session, { hover: (id) => bar.hoverItem(id) }, thumbnail);
   const progress = createProgress(doc, session);
   const speech = createSpeech(doc, session, renderer, () => ({
     over: [progress.goals, ...overlay.root.querySelectorAll('.worlds')],

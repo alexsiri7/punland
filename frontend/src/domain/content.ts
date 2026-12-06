@@ -489,6 +489,11 @@ export interface Item {
   name: string;
   /** What the cat says on using the item on a hotspot that doesn't accept it. */
   noUse: string;
+  /**
+   * Its 3D object model in the model registry, e.g. `object/flyer` (schema 1.32): when left out,
+   * the inventory tries `object/<id>` and falls back to `public/items/<id>.svg`.
+   */
+  model?: ModelId;
   /** What using other items on this one does. */
   uses?: ItemUse[];
   /**

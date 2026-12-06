@@ -28,10 +28,10 @@ export interface Manifest {
  * band roster (content/instruments.json, a character's `plays`, `join`, `leave`, `inBand`,
  * `bandHas` and `bandSize`), 28 sound: a room's `music` and `ambience`, and the `sound` and
  * `music` effects, 29 a patrol's stops: a clip, `hold` and `putAway` at a point, 30 an act's
- * `startWith`, what a game started in it begins with, and 31 a goal's `ask`, and knowledge that
- * answers goals.
+ * `startWith`, what a game started in it begins with, 31 a goal's `ask`, and knowledge that
+ * answers goals, and 32 an item's `model`, its 3D object model in the bag.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 31 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 32 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

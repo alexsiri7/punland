@@ -57,10 +57,14 @@ describe('One engine per renderer', () => {
       'presentation/three3d/scene.ts':
         "import { Scene } from 'three';\nimport { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';",
       'presentation/ui/bar.ts': "import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';",
+      'presentation/ui/inventory.ts':
+        "import { WebGLRenderer } from 'three';\nimport { Thumbnails } from '../three3d/thumbnail';",
       'app/main.ts': "import { Mesh } from 'three';",
     });
     expect(violations).toEqual([
       { file: 'presentation/ui/bar.ts', import: 'three/addons/loaders/GLTFLoader.js', rule: 'three only in presentation/three3d' },
+      { file: 'presentation/ui/inventory.ts', import: 'three', rule: 'three only in presentation/three3d' },
+      { file: 'presentation/ui/inventory.ts', import: '../three3d/thumbnail', rule: 'presentation must not import three3d' },
       { file: 'app/main.ts', import: 'three', rule: 'three only in presentation/three3d' },
     ]);
   });
