@@ -194,3 +194,92 @@ def test_a_turn_sends_the_answer_trigger_to_the_model_by_its_id() -> None:
     )
     assert [t.id for t in prompt.offered] == ["serve-milk", "answer-shop-strings"]
     assert "answer-shop-strings" in prompt.messages[0]["content"]
+
+
+# Asking about an objective (dialogue spec, "Asking about an objective"; #443): the game sends the
+# cat's open objectives (shown goals not reached) by id with their names, and those the character
+# can help with by its triggers. A knowledge item may answer a goal by its id.
+
+JOB = {"id": "get-job", "name": "Get a job in Punland"}
+GIG = {"id": "play-gig", "name": "Play a gig", "ask": "Know anywhere I could play?"}
+ROOM = {"id": "find-room", "name": "Find a room for the night"}
+
+WORKER = character_from(
+    {
+        "name": "Bartender",
+        "sheet": "S",
+        "canned": "C",
+        "knowledge": [
+            {
+                "id": "kitchen-work",
+                "answers": ["get-job"],
+                "fact": "The kitchen needs a pot-washer.",
+                "line": "Kitchen's hiring, kid.",
+                "own": True,
+            }
+        ],
+        "questions": [{"id": "where-string", "text": "Where do I get a string?"}],
+        "triggers": [{"id": "book-gig", "condition": "the cat asks to play"}],
+    },
+    "bartender",
+    "test",
+)
+
+
+def objectives(**more) -> GameFacts:
+    return GameFacts.model_validate(
+        {"objectives": [JOB, GIG, ROOM], "helps": ["play-gig"], "spent": [], "pending": [], **more}
+    )
+
+
+def test_the_prompt_lists_the_objectives_it_can_help_with_and_those_it_cannot() -> None:
+    text = prepare(WORKER, Conversation(), "Hi.", facts=objectives()).messages[0]["content"]
+    # Its knowledge answers one: offered as an answer trigger, with the fact.
+    assert '- about "Get a job in Punland": The kitchen needs a pot-washer.' in text
+    # Its triggers reach another, as the game says.
+    assert (
+        'The cat is also trying to: "Play a gig". You can help with that, but only in the ways '
+        "your triggers say." in text
+    )
+    # And the rest it must not invent a way for.
+    assert (
+        'The cat is also trying to: "Find a room for the night". You can\'t help with that: '
+        "never invent a way" in text
+    )
+    assert "shrug it off, or say who might know" in text
+    # The first objective is a suggested reply, in its own words or "Ask about: <name>".
+    assert 'the cat asking you: "Ask about: Get a job in Punland"' in text
+    assert [t.id for t in offered_triggers(WORKER, objectives())] == [
+        "book-gig",
+        "answer-kitchen-work",
+    ]
+
+
+def test_an_objective_is_asked_in_its_own_words_once_the_first_was_asked() -> None:
+    conv = Conversation(history=({"speaker": "cat", "text": "Ask about: Get a job in Punland"},))
+    text = prepare(WORKER, conv, "Hi.", facts=objectives()).messages[0]["content"]
+    assert 'the cat asking you: "Know anywhere I could play?"' in text
+
+
+def test_no_answer_once_the_objective_is_reached_or_the_item_known() -> None:
+    reached = objectives(objectives=[GIG, ROOM])
+    assert [t.id for t in offered_triggers(WORKER, reached)] == ["book-gig"]
+    assert (
+        "Get a job"
+        not in prepare(WORKER, Conversation(), "Hi.", facts=reached).messages[0]["content"]
+    )
+    assert [t.id for t in offered_triggers(WORKER, objectives(known=["kitchen-work"]))] == [
+        "book-gig"
+    ]
+
+
+def test_what_it_knows_about_an_objective_is_left_for_the_cat_until_it_is_reached() -> None:
+    spent = {"spent": ["bartender/book-gig"]}
+    assert not objective_done(WORKER, objectives(**spent))
+    assert objective_done(WORKER, objectives(objectives=[ROOM], **spent))
+
+
+def test_a_game_that_sends_no_objectives_gets_the_prompt_it_did() -> None:
+    text = prepare(WORKER, Conversation(), "Hi.", facts=GameFacts()).messages[0]["content"]
+    assert "trying to:" not in text
+    assert "Ask about:" not in text

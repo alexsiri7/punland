@@ -380,8 +380,8 @@ function readReaction(
 
 /**
  * content/knowledge.json (docs/CONVERSATIONS.md, "Knowledge and the player's open questions"): the
- * questions, ids unique, and the knowledge items, ids unique, each answering known questions, with
- * effects as a reaction's.
+ * questions, ids unique and none a goal's, and the knowledge items, ids unique, each answering
+ * known questions or goals (schema 1.31), with effects as a reaction's.
  */
 function readKnowledge(file: Field, known: Known): { questions: Question[]; knowledge: Record<string, Knowledge> } {
   const unique = (seen: Set<string>, kind: string) => (field: Field) => {
@@ -394,8 +394,11 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
   const questions = file.get('questions').list((q): Question => {
     const opensWhen = q.get('opensWhen').optional((f) => conditions(f, known));
     const closesWhen = q.get('closesWhen').optional((f) => conditions(f, known));
+    const id = questionId(q.get('id')) as QuestionId;
+    // A knowledge item's `answers` names questions and goals alike (schema 1.31).
+    if (known.goal.has(id)) q.get('id').problem("is a goal's id too: a knowledge item answering it would be ambiguous");
     return {
-      id: questionId(q.get('id')) as QuestionId,
+      id,
       text: named(q.get('text').text(), known),
       ...(opensWhen !== undefined && { opensWhen }),
       ...(closesWhen !== undefined && { closesWhen }),
@@ -404,7 +407,11 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
   const knowledgeId = unique(new Set(), 'knowledge item');
   const items = file.get('knowledge').list((k): Knowledge => {
     const id = knowledgeId(k.get('id')) as KnowledgeId;
-    const answers = k.get('answers').list((a) => a.id('question', known.question));
+    const answers = k.get('answers').list((a): QuestionId | GoalId => {
+      const answer = a.string();
+      if (isString(a.value) && !known.question.has(answer) && !known.goal.has(answer)) a.problem(`"${answer}" is not a known question or goal`);
+      return answer as QuestionId | GoalId;
+    });
     const common = k.get('common').optional((f) => f.boolean());
     const effects = k.get('effects').optional((f) =>
       readEffects(f, known, (e, effect) => {
@@ -483,6 +490,12 @@ function readActs(file: Field, known: Known): Act[] {
     const onReach = goal
       .get('onReach')
       .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'converse'])));
+    const ask = goal.get('ask').optional((field): string | false => {
+      if (field.value === false) return false;
+      if (isString(field.value)) return named(field.text(), known);
+      field.problem('must be the words to ask with, or false');
+      return false;
+    });
     return {
       id,
       name,
@@ -490,6 +503,7 @@ function readActs(file: Field, known: Known): Act[] {
       ...(hidden !== undefined && { hidden }),
       ...(opens !== undefined && { opens }),
       ...(onReach !== undefined && { onReach }),
+      ...(ask !== undefined && { ask }),
     };
   };
   /** Each goal's `opens` in the act being read: they must name goals of that same act. */

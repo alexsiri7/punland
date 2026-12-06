@@ -25,6 +25,15 @@ class Story(BaseModel):
     carrying: list[Name] = Field(default_factory=list, max_length=MANY)
 
 
+class Objective(BaseModel):
+    """A goal the cat can ask about (the engine's `openGoals`): its id, the name the goals panel
+    shows, and its own words for asking, if it has any."""
+
+    id: Id
+    name: Name
+    ask: Name | None = None
+
+
 class GameFacts(BaseModel):
     carrying: list[Id] = Field(default_factory=list, max_length=MANY)
     picked_up: list[Id] = Field(default_factory=list, max_length=MANY)
@@ -58,6 +67,11 @@ class GameFacts(BaseModel):
     questions: list[Id] = Field(default_factory=list, max_length=MANY)
     # The questions closed for good (answered, or by the story), by id.
     closed: list[Id] = Field(default_factory=list, max_length=MANY)
+    # The goals the cat can ask anyone about (shown, not reached, not `ask: false`), in the act's
+    # order, with their names as the goals panel shows them (as `story` sends them), and those of
+    # them the character can help with by its triggers. A knowledge item answers one by its id.
+    objectives: list[Objective] = Field(default_factory=list, max_length=MANY)
+    helps: list[Id] = Field(default_factory=list, max_length=MANY)
 
     @field_validator("flags", "stats")
     @classmethod

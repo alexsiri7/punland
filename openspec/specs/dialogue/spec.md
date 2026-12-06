@@ -107,6 +107,27 @@ The player SHALL have open questions, from game state or an `ask` effect, listed
 - WHEN one character has given a knowledge item
 - THEN no character offers it again, and the questions it answers stay closed
 
+### Requirement: Asking about an objective
+Every shown goal not reached SHALL be a topic the player can ask any character about, unless its `ask` is `false`, until it is reached. A character SHALL be able to help with it when it can give a knowledge item that `answers` the goal, or a trigger of its reaches or adds the goal or one under it; a character that can't SHALL be told so, and SHALL NOT invent a way.
+
+#### Scenario: A goal is a topic until it is reached
+- GIVEN a shown goal not reached, whose `ask` is not `false`
+- THEN it is a topic with every character, and the improv prompt lists it
+- AND once it is reached it is no longer one
+
+#### Scenario: Asking someone who can help
+- GIVEN an open goal and a character who can give a knowledge item that answers it
+- WHEN the character judges it asked in a conversation, or the player picks "Ask about: <goal>" (or the goal's `ask` words) without the AI
+- THEN the character says the item's line, the item is known and its effects run
+
+#### Scenario: Asking someone who can't help
+- GIVEN an open goal and a character with no knowledge or trigger for it
+- THEN no offer asks about it, and the improv prompt marks it as one the character can't help with
+
+#### Scenario: A goal kept out of chats
+- GIVEN a goal whose `ask` is `false`
+- THEN it is never a topic
+
 ### Requirement: Improvised conversations
 Each reply to the character SHALL be answered with an AI-written line from that character, in character, using what that character knows and what has happened so far.
 

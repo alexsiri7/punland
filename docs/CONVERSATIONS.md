@@ -134,8 +134,10 @@ A new content file, `content/knowledge.json`, holds two lists:
   - the improv prompt tells the model which open questions the player has;
   - the player asks pretty much everyone until someone answers.
 
+**Objectives are topics too (schema 1.31, #443).** Every goal of the current act that is shown and not reached is something the player can ask any character about, as an open question is, until it is reached. A goal's `ask` gives the player's words ("Is there any work going?"); left out, the option reads "Ask about: <goal name>"; `ask: false` keeps the goal out of chats (a parent goal, "Arrive in Punland"). A character **can help** with one when it can give a knowledge item that answers the goal, or one of its triggers or outcomes reaches or adds the goal or a goal under it. The improv prompt lists the open objectives it can help with, with the item's `fact`, and those it can't, which it must not invent a way for: it may shrug, or say who might know. Without the AI, a character with an item answering the goal offers "Ask about: <goal>" (or the `ask` words), which says the item's `line` and runs its effects. The game sends the objectives by id with their names (rules `openGoals`), and those the character's triggers help with (`helpsWith`).
+
 **Knowledge items.**
-- A knowledge item **answers** one or more questions.
+- A knowledge item **answers** one or more questions, or goals (by the goal's id; no question has a goal's id).
 - It is **unique** when it is in exactly one character's `knows`, and **common** (`common: true`) when any character may give it. A character can opt out with `doesNotKnow`, for example the Song Master's dog, who knows nothing of Punland.
 - **When a character who knows an answer gives it:**
   1. The answer can be given by the model (an outcome `answer:<knowledge>` offered like a trigger), by a scripted node, or offline.
