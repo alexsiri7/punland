@@ -1,5 +1,6 @@
 import { type Content, goalTree } from './content';
 import { settled } from './settled';
+import { statValue } from './stats';
 import { type GameState, isGoalShown } from './state';
 
 /** One turn of a conversation, as the backend's POST /dialogue/turn answers it (#6). */
@@ -102,7 +103,8 @@ export function gameFacts(content: Content, state: GameState, questions: readonl
     picked_up: [...state.inventory.pickedUp],
     gathered: [...state.journey.gathered],
     flags: { ...state.flags },
-    stats: { ...state.stats },
+    // Every stat's value now, those that add others up too, for the sheet's stat conditions.
+    stats: { ...state.stats, ...Object.fromEntries(content.stats.map((stat) => [stat.id, statValue(content, state, stat.id)])) },
     act: state.act,
     goals: [...state.goals],
     visited: [...state.visited],
