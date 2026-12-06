@@ -1,9 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { type Glb, type Mat4, readGlb, type Vec3 } from '../../src/assets/glb';
-
-const PUBLIC = resolve(__dirname, '../../public');
+import { readBytes } from './support/files';
 
 const IDENTITY: Mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
@@ -64,7 +61,7 @@ function worldBoundsY(glb: Glb, match: (name: string) => boolean): { minY: numbe
 }
 
 function loadGlb(relativePath: string): Glb {
-  return readGlb(new Uint8Array(readFileSync(resolve(PUBLIC, relativePath))));
+  return readGlb(readBytes(`public/${relativePath}`));
 }
 
 describe('waist-height counters (#396, #397)', () => {
