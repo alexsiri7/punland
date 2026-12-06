@@ -1048,7 +1048,7 @@ body {
   gap: calc(4px * var(--s));
   min-height: calc(28px * var(--s));
   padding: 0 calc(6px * var(--s));
-  font: 500 calc(11px * var(--s)) / 1.2 var(--font-ui);
+  font: 500 calc(12px * var(--s)) / 1.2 var(--font-ui);
   color: var(--muted-text);
 }
 
@@ -1909,7 +1909,7 @@ body {
   min-height: 44px;
   gap: 3px;
   padding: 0 4px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .ui.phone .inventory-items button.inventory-inspect svg {
