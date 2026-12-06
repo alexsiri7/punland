@@ -85,6 +85,7 @@ export type { JourneyState, Place } from './journey';
 export { type WalkSpace, walkSpace } from './walkspace';
 export { PATROL_PACE, PATROL_PAUSE_MS, type Patroller, patroller, type PatrolStep, patrolStep } from './patrol';
 export { leave, VISIT_AWAY_MS, VISIT_STAY_MS, type VisitPhase, type Visitor, visitor, visitStep } from './visit';
+export { type ModelFileEntry, type ModelFileKind, modelFileFor, modelFileProblem, standInFor } from './modelfile';
 export { fromSave, isSaveFor, isSaveGame, type SaveGame, type SavedPoint, toSave, type UnstampedSave } from './save';
 export {
   candidateSpots,

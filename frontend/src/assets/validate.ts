@@ -1,4 +1,4 @@
-import type { Content, FloorPoint, ModelId, Room } from '../domain';
+import { type Content, type FloorPoint, type ModelId, modelFileProblem, type Room } from '../domain';
 import { checkModel, offFloor } from './contract';
 import { type Glb, readGlb } from './glb';
 import { type AssetIssue, MODELS_FILE, type Model, type ModelKind, readRegistry } from './registry';
@@ -51,23 +51,16 @@ export function validateAssets(json: unknown, content: Content, files: ModelFile
 }
 
 /**
- * The contract's location rule: models/<kind>s/<id>.glb for the entry <kind>/<id>, in lowercase
- * kebab-case. An entry still marked placeholder may use its kind's shared stand-in instead,
- * models/<kind>s/placeholder.glb (the crate), so a model asked for in Annie plays before its file exists.
+ * The contract's location rule (domain/modelfile.ts, which Annie runs too): models/<kind>s/<id>.glb
+ * for the entry <kind>/<id>, in lowercase kebab-case, or, while a placeholder, its kind's shared
+ * stand-in, models/<kind>s/placeholder.glb (the crate), so a model asked for in Annie plays before
+ * its file exists. Then the file is under public/ and keeps the asset contract.
  */
 function modelFileIssues(entry: Model, files: ModelFiles): AssetIssue[] {
   const { file, height, placeholder } = entry.model3d;
-  const name = entry.id.slice(`${entry.kind}/`.length);
-  const expected = `models/${entry.kind}s/${name}.glb`;
-  const standIn = `models/${entry.kind}s/placeholder.glb`;
   const field = `models[id=${entry.id}].model3d.file`;
-  if (!entry.id.startsWith(`${entry.kind}/`) || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) {
-    return [{ file: MODELS_FILE, field, message: `has no file name: the id must be ${entry.kind}/<lowercase-kebab-case>` }];
-  }
-  if (file !== expected && !(placeholder && file === standIn)) {
-    const or = placeholder ? `, or "${standIn}" while a placeholder` : '';
-    return [{ file: MODELS_FILE, field, message: `must be "${expected}", after the model id${or}` }];
-  }
+  const problem = modelFileProblem({ id: entry.id, kind: entry.kind, file, placeholder });
+  if (problem) return [{ file: MODELS_FILE, field, message: problem }];
   const bytes = Object.hasOwn(files, file) ? files[file] : undefined;
   if (!bytes) return [{ file: MODELS_FILE, field, message: `"${file}" is not under public/` }];
   return checkModel(bytes, entry.kind, `public/${file}`, height).map(({ file, rule, message }) => ({
