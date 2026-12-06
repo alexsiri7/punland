@@ -13,7 +13,8 @@ export const DRAFT_KEY = 'draft';
 /**
  * Where a draft starts: a new game in `room` (the game's start room when left out), beginning with
  * its onStart reaction `cutscene`, or in a conversation with the character `talk`, when given; in
- * the act `act` when given, with what that act's `startWith` says it begins with (schema 1.30).
+ * the act `act` when given, with what that act's `startWith` says it begins with (schema 1.30), and
+ * in that act's own `start` room when the draft names none (schema 1.34).
  */
 export interface DraftStart {
   room?: string;
@@ -76,24 +77,27 @@ function readDraftJson(json: unknown): DraftResult {
  * conditions contradict each other is a problem.
  */
 export function startState(content: Content, start: DraftStart): { state: GameState } | { problem: string } {
-  const id = start.room ?? content.start.room;
+  const act = start.act === undefined ? undefined : content.acts.find((a) => a.id === start.act);
+  // The act's own start counts only when the draft names no room.
+  const actStart = start.room === undefined ? act?.start : undefined;
+  const id = start.room ?? actStart?.room ?? content.start.room;
   const room = Object.hasOwn(content.rooms, id) ? content.rooms[id] : undefined;
   if (!room) return { problem: `draft start.room: "${id}" is not a room of this game` };
   if (start.cutscene !== undefined && room.onStart?.[start.cutscene] === undefined)
     return { problem: `draft start.cutscene: ${id} has no cutscene ${start.cutscene}` };
   if (start.talk !== undefined && content.characters[start.talk] === undefined)
     return { problem: `draft start.talk: "${start.talk}" is not a character of this game` };
-  if (start.act !== undefined && !content.acts.some((a) => a.id === start.act))
+  if (start.act !== undefined && !act)
     return { problem: `act: "${start.act}" is not an act of this game` };
   const game = newGame(content);
   const state: GameState = {
     ...game,
     room: id,
-    at: { ...room.start },
+    at: { ...(actStart?.at ?? room.start) },
     visited: [id],
     ...(start.act !== undefined && { act: start.act }),
   };
-  const startWith = content.acts.find((a) => a.id === start.act)?.startWith ?? [];
+  const startWith = act?.startWith ?? [];
   const begun = meeting(content, state, startWith);
   if (!allHold(content, begun, startWith)) return { problem: `act: the startWith of "${start.act}" can't all hold at once` };
   if (start.cutscene === undefined) return { state: startWith.length === 0 ? state : begun };

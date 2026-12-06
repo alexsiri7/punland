@@ -63,6 +63,18 @@ test('Playing an act from Annie', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', 'coach-station');
 });
 
+test("Playing an act from Annie that has its own start room", async ({ page }) => {
+  // Requirement: Playing from Annie. With no `&room=`, a game started in an act begins in that
+  // act's own `start` room (schema 1.34).
+  await annie(page, (files) => {
+    files['content/acts.json'].acts[1].start = { room: 'pub' };
+  });
+  const second = (tuneStoryBundle().json['content/acts.json'] as Json).acts[1].id as string;
+  await page.goto(`/#annie=p1&token=annie_pat_ok&act=${second}`);
+  await expect(game(page)).toHaveAttribute('data-act', second);
+  await expect(game(page)).toHaveAttribute('data-scene', 'pub');
+});
+
 test('Connecting to Annie', async ({ page, problems }) => {
   // Requirement: Playing from Annie. With no token, or one Annie refuses, the title screen says
   // so and links to Annie's page that connects this browser, carrying the start through.
