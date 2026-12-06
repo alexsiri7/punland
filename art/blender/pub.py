@@ -1996,8 +1996,10 @@ class Pub:
         pump handles with medallions, plus a sculpted tulip pint on a coaster and brass bar bell."""
         lens, body = self.lens, self.body
         front = lens.depth_at(512)
-        under = lens.at(748, 382, front).y
-        top = lens.at(748, 356, front + 0.06).y
+        # Lowered from rows 356/382 (1.16 m) to rows 385/411 (~0.95 m waist height, #396),
+        # preserving bullnose thickness and horizontal extent.
+        under = lens.at(748, 411, front).y
+        top = lens.at(748, 385, front + 0.06).y
         bar_x0 = lens.at(748, 382, front).x
         top_x0 = lens.at(732, 356, front + 0.06).x
         right = lens.at(RIGHT, 356, front).x
@@ -2008,7 +2010,9 @@ class Pub:
         # Main oak bar carcass
         add_box(body, (bar_x0, 0.09, z_back), (right, under, front), "bar")
 
-        # Thick bullnose-moulded overhanging oak bar counter top
+        # Thick bullnose-moulded overhanging oak bar counter top (exported as its own
+        # `counter-top` node so unit tests can assert its waist height directly).
+        top_body = self.room.body()
         bar_top_prof = [
             (under, z_back - 0.04),
             (top, z_back - 0.04),
@@ -2019,9 +2023,10 @@ class Pub:
             (under + 0.022, front + 0.048),
             (under, front + 0.024),
         ]
-        add_extrude_x(body, top_x0, right, bar_top_prof, "bar-top", smooth=True)
+        add_extrude_x(top_body, top_x0, right, bar_top_prof, "bar-top", smooth=True)
         # Bevelled left end-cap of bar top overhang
-        add_box(body, (top_x0 - 0.004, under + 0.006, z_back - 0.04), (bar_x0 + 0.04, top, front + 0.058), "bar-top", bevel=0.016)
+        add_box(top_body, (top_x0 - 0.004, under + 0.006, z_back - 0.04), (bar_x0 + 0.04, top, front + 0.058), "bar-top", bevel=0.016)
+        top_body.finish("counter-top")
         # Stepped dark under-counter moulding apron running right beneath the bar lip
         apron_prof = [
             (under, front - 0.02),
