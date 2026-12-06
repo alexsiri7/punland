@@ -22,14 +22,15 @@ export interface Manifest {
  * player's questions and characters' knowledge (content/knowledge.json, `knows`, `ask`, `learn`),
  * 17 conversations played in the room or as a cutscene (`play`), 18 townsfolk who come and go
  * (`visit`), 23 `fade`, 27 the band roster (content/instruments.json, a character's `plays`,
- * `join`, `leave`, `inBand`, `bandHas` and `bandSize`), and 28 sound: a room's `music` and
- * `ambience`, and the `sound` and `music` effects. The rest of 19 to 26 are Annie's for features
- * this engine doesn't play yet (#399 to #404 and #406): hidden stats (19), computed stats (20), comparing
- * stats (21), the highest stat (22), rankings (24), watches (25) and ranking boards (26).
- * validate.ts refuses a bundle that uses one of their conditions, effects or files; a new field (a
- * stat's `hidden`) is ignored until the engine plays it.
+ * `join`, `leave`, `inBand`, `bandHas` and `bandSize`), 28 sound: a room's `music` and
+ * `ambience`, and the `sound` and `music` effects, and 29 a patrol's stops: a clip, `hold` and
+ * `putAway` at a point. The rest of 19 to 26 are Annie's for features this engine doesn't play
+ * yet (#399 to #404 and #406): hidden stats (19), computed stats (20), comparing stats (21), the
+ * highest stat (22), rankings (24), watches (25) and ranking boards (26). validate.ts refuses a
+ * bundle that uses one of their conditions, effects or files; a new field (a stat's `hidden`) is
+ * ignored until the engine plays it.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 28 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 29 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 
