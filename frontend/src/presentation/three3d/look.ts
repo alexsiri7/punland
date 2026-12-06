@@ -1,9 +1,10 @@
 import {
-  AmbientLight,
   Box3,
   type Color,
   DataTexture,
   DirectionalLight,
+  HemisphereLight,
+  MeshBasicMaterial,
   MeshToonMaterial,
   NearestFilter,
   type PerspectiveCamera,
@@ -20,13 +21,30 @@ import {
  * overlay (style.css, `.grain`).
  *
  * Light is in Three's physical units, where a diffuse surface lit with intensity π shows its own
- * colour: the key and the ambient light add up to that on the lit side. The shade is the key
- * light's ramp step plus the ambient, about 20% darker than the base tone once in sRGB, and a
- * cast shadow leaves the ambient alone, about 45% darker.
+ * colour: the key and hemisphere fill add up to that on the lit side. The shade is the key
+ * light's ramp step plus the indie-dusk hemisphere fill (cool dusk sky from above, warm brick/wood
+ * bounce from below), and a cast shadow leaves the hemisphere fill alone. Emissive light-source
+ * materials (`bulb`, `bulbs`, `window-glow`, `door-glass`, `lamp-inner`, `screen-glow`, etc.) stay
+ * unlit so lamps, windows, and online UI glow cleanly without catching shadow stripes.
  */
 const KEY = Math.PI * 0.75;
-const AMBIENT = Math.PI * 0.25;
+const AMBIENT = Math.PI * 0.28;
 const SHADE_STEP = 0.52;
+const KEY_TINT = 0xfff6ea;
+const SKY_FILL = 0x8694cc;
+const GROUND_FILL = 0xd6a47c;
+
+const GLOW_MATERIALS = new Set([
+  'bulb',
+  'bulbs',
+  'window-glow',
+  'door-glass',
+  'lamp-inner',
+  'lamp-glow',
+  'stair-glow',
+  'screen-glow',
+  'neon',
+]);
 
 const ramp = new DataTexture(new Uint8Array([Math.round(SHADE_STEP * 255), 255]), 2, 1, RedFormat);
 ramp.minFilter = NearestFilter;
@@ -34,9 +52,19 @@ ramp.magFilter = NearestFilter;
 ramp.generateMipmaps = false;
 ramp.needsUpdate = true;
 
+/** Whether a glTF material name denotes a self-lit light source (bulb, glowing window, UI screen). */
+export function isGlowMaterial(name: string): boolean {
+  return GLOW_MATERIALS.has(name.split('.')[0]!);
+}
+
 /** A material in its base tone, shaded by the two-step toon ramp. */
 export function toonMaterial(base: Color | string | undefined): MeshToonMaterial {
   return new MeshToonMaterial({ ...(base !== undefined && { color: base }), gradientMap: ramp });
+}
+
+/** An unlit self-glowing material for bulbs, lit windows, and glowing online UI accents. */
+export function glowMaterial(base: Color | string | undefined): MeshBasicMaterial {
+  return new MeshBasicMaterial({ ...(base !== undefined && { color: base }) });
 }
 
 /**
@@ -54,14 +82,15 @@ const BETWEEN_RAYS = 0.5;
 
 /**
  * Lights `scene` from the upper left, with hard shadows from the key light over what `view` sees
- * of it, up to SHADOW_REACH, with BETWEEN_RAYS to spare. Fitting the shadow map to that, and not to
- * the whole scene with its distant sky or a span that fits every room, keeps its texels small, and
- * the normal bias of a couple of texels keeps lit surfaces from shadowing themselves in stripes,
- * most on the walls the light only grazes.
+ * of it, up to SHADOW_REACH, with BETWEEN_RAYS to spare, plus an indie-dusk hemisphere fill (cool
+ * dusk sky above, warm ground bounce below). Fitting the shadow map to that, and not to the whole
+ * scene with its distant sky or a span that fits every room, keeps its texels small, and the normal
+ * bias of a couple of texels keeps lit surfaces from shadowing themselves in stripes, most on the
+ * walls the light only grazes.
  */
 export function light(scene: Scene, view: PerspectiveCamera): void {
-  scene.add(new AmbientLight(0xffffff, AMBIENT));
-  const key = new DirectionalLight(0xffffff, KEY);
+  scene.add(new HemisphereLight(SKY_FILL, GROUND_FILL, AMBIENT));
+  const key = new DirectionalLight(KEY_TINT, KEY);
   key.position.set(-6, 9, 2);
   const camera = key.shadow.camera;
   camera.position.copy(key.position);
