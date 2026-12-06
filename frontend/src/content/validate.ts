@@ -52,6 +52,7 @@ import {
   PLAY_MODES,
   type PlayMode,
   type Plays,
+  type Watch,
   POSES,
   type Question,
   type QuestionId,
@@ -108,6 +109,8 @@ const KNOWLEDGE_FILE = 'content/knowledge.json';
 const INSTRUMENTS_FILE = 'content/instruments.json';
 /** The rankings (progress spec, "Rankings"); a game may have none. */
 const RANKINGS_FILE = 'content/rankings.json';
+/** What happens by itself (progress spec, "Watches"); a game may have none. */
+const WATCHES_FILE = 'content/watches.json';
 /** A room's id is its file name. */
 const ROOM_FILE = /^content\/rooms\/([^/]+)\.json$/;
 /** So is a conversation's. */
@@ -142,6 +145,7 @@ export function readContent(files: ContentFiles): ContentResult {
   const knowledgeFile = new Field(issues, KNOWLEDGE_FILE, '', files[KNOWLEDGE_FILE] ?? { questions: [], knowledge: [] });
   const instrumentsFile = new Field(issues, INSTRUMENTS_FILE, '', files[INSTRUMENTS_FILE] ?? { instruments: [] });
   const rankingsFile = new Field(issues, RANKINGS_FILE, '', files[RANKINGS_FILE] ?? { rankings: [] });
+  const watchesFile = new Field(issues, WATCHES_FILE, '', files[WATCHES_FILE] ?? { watches: [] });
   const itemsById = itemsFile.get('items').value;
   const ids = (list: Field) => new Set(list.elements.map((entry) => entry.get('id').value).filter(isString));
   const protagonistFile = charactersFile.get('protagonist');
@@ -199,6 +203,8 @@ export function readContent(files: ContentFiles): ContentResult {
     const knows = entry.get('knows').optional(knowledgeIds);
     const doesNotKnow = entry.get('doesNotKnow').optional(knowledgeIds);
     const plays = entry.get('plays').optional((field) => readPlays(field, known));
+    const stays = entry.get('stays').optional((field) => conditions(field, known));
+    const onQuit = entry.get('onQuit').optional((field) => readEffects(field, known));
     return {
       ...(onGoal !== undefined && { onGoal }),
       ...(playerObjective !== undefined && { playerObjective }),
@@ -207,6 +213,8 @@ export function readContent(files: ContentFiles): ContentResult {
       ...(knows !== undefined && { knows }),
       ...(doesNotKnow !== undefined && { doesNotKnow }),
       ...(plays !== undefined && { plays }),
+      ...(stays !== undefined && { stays }),
+      ...(onQuit !== undefined && { onQuit }),
     };
   });
   const protagonist = { name: known.protagonist, model: protagonistFile.get('model').text() };
@@ -216,6 +224,7 @@ export function readContent(files: ContentFiles): ContentResult {
   const { questions, knowledge } = readKnowledge(knowledgeFile, known);
   const instruments = readInstruments(instrumentsFile);
   const rankings = readRankings(rankingsFile, known);
+  const watches = readWatches(watchesFile, known);
   const conversations: Record<string, Conversation> = Object.fromEntries(
     conversationFiles.map(({ id, field }) => [id, readConversation(field, id, known)]),
   );
@@ -250,6 +259,7 @@ export function readContent(files: ContentFiles): ContentResult {
       knowledge,
       instruments,
       rankings,
+      watches,
     }),
     issues: [],
   };
@@ -419,8 +429,8 @@ function readReaction(
 
 /**
  * content/knowledge.json (docs/CONVERSATIONS.md, "Knowledge and the player's open questions"): the
- * questions, ids unique, and the knowledge items, ids unique, each answering known questions, with
- * effects as a reaction's.
+ * questions, ids unique and none a goal's, and the knowledge items, ids unique, each answering
+ * known questions or goals (schema 1.31), with effects as a reaction's.
  */
 function readKnowledge(file: Field, known: Known): { questions: Question[]; knowledge: Record<string, Knowledge> } {
   const unique = (seen: Set<string>, kind: string) => (field: Field) => {
@@ -433,8 +443,11 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
   const questions = file.get('questions').list((q): Question => {
     const opensWhen = q.get('opensWhen').optional((f) => conditions(f, known));
     const closesWhen = q.get('closesWhen').optional((f) => conditions(f, known));
+    const id = questionId(q.get('id')) as QuestionId;
+    // A knowledge item's `answers` names questions and goals alike (schema 1.31).
+    if (known.goal.has(id)) q.get('id').problem("is a goal's id too: a knowledge item answering it would be ambiguous");
     return {
-      id: questionId(q.get('id')) as QuestionId,
+      id,
       text: named(q.get('text').text(), known),
       ...(opensWhen !== undefined && { opensWhen }),
       ...(closesWhen !== undefined && { closesWhen }),
@@ -443,7 +456,11 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
   const knowledgeId = unique(new Set(), 'knowledge item');
   const items = file.get('knowledge').list((k): Knowledge => {
     const id = knowledgeId(k.get('id')) as KnowledgeId;
-    const answers = k.get('answers').list((a) => a.id('question', known.question));
+    const answers = k.get('answers').list((a): QuestionId | GoalId => {
+      const answer = a.string();
+      if (isString(a.value) && !known.question.has(answer) && !known.goal.has(answer)) a.problem(`"${answer}" is not a known question or goal`);
+      return answer as QuestionId | GoalId;
+    });
     const common = k.get('common').optional((f) => f.boolean());
     const effects = k.get('effects').optional((f) =>
       readEffects(f, known, (e, effect) => {
@@ -475,6 +492,25 @@ function readInstruments(file: Field): Record<string, Instrument> {
     return { id: id as InstrumentId, name: instrument.get('name').text() };
   });
   return Object.fromEntries(instruments.map((i) => [i.id, i]));
+}
+
+/** The watches: ids used once, at least one condition each, effects, and `repeat` true or false. */
+function readWatches(file: Field, known: Known): Watch[] {
+  const seen = new Set<string>();
+  return file.get('watches').list((watch): Watch => {
+    const idField = watch.get('id');
+    const id = idField.text();
+    if (seen.has(id)) idField.problem('is used by another watch');
+    seen.add(id);
+    const whenField = watch.get('when');
+    const when = conditions(whenField, known);
+    if (Array.isArray(whenField.value) && whenField.value.length === 0) whenField.problem('must have a condition to wait for');
+    const repeat = watch.get('repeat').optional((field) => {
+      if (typeof field.value !== 'boolean') field.problem('must be true or false');
+      return field.value === true;
+    });
+    return { id, when, effects: readEffects(watch.get('effects'), known), ...(repeat && { repeat }) };
+  });
 }
 
 /** What a character plays in the band: known instruments, each listed once, skills in range, raises of known stats. */
@@ -631,6 +667,12 @@ function readActs(file: Field, known: Known): Act[] {
     const onReach = goal
       .get('onReach')
       .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'converse'])));
+    const ask = goal.get('ask').optional((field): string | false => {
+      if (field.value === false) return false;
+      if (isString(field.value)) return named(field.text(), known);
+      field.problem('must be the words to ask with, or false');
+      return false;
+    });
     return {
       id,
       name,
@@ -638,6 +680,7 @@ function readActs(file: Field, known: Known): Act[] {
       ...(hidden !== undefined && { hidden }),
       ...(opens !== undefined && { opens }),
       ...(onReach !== undefined && { onReach }),
+      ...(ask !== undefined && { ask }),
     };
   };
   /** Each goal's `opens` in the act being read: they must name goals of that same act. */
@@ -719,6 +762,9 @@ function readRoom(room: Field, everywhere: Known): Room {
     if (seen.has(id)) idField.problem('is used by another hotspot in this room');
     seen.add(id);
     const presentWhen = hotspot.get('presentWhen').optional((field) => conditions(field, known));
+    const board = hotspot.get('board').optional((field) => field.id('ranking', known.ranking));
+    const size = hotspot.get('size').optional(boardSize);
+    if (size !== undefined && board === undefined) hotspot.get('size').problem('goes only with board');
     return {
       id: id as HotspotId,
       name: hotspot.get('name').text(),
@@ -727,6 +773,8 @@ function readRoom(room: Field, everywhere: Known): Room {
       walkTo: onFloor(hotspot.get('walkTo')),
       interactions: hotspot.get('interactions').list((interaction) => readInteraction(interaction, known)),
       ...(presentWhen !== undefined && { presentWhen }),
+      ...(board !== undefined && { board }),
+      ...(size !== undefined && { size }),
     };
   });
 
@@ -1229,7 +1277,15 @@ const EFFECTS = kindsOf<Effect>()([
   'learn',
   'sound',
   'music',
+  'showRanking',
 ]);
+
+/** How many places a chart shows: a whole number, 1 or more. */
+function boardSize(field: Field): number {
+  const size = field.number();
+  if (typeof field.value === 'number' && !(Number.isInteger(size) && size >= 1)) field.problem('must be a whole number, 1 or more');
+  return size;
+}
 
 /** A list of effects, each checked by `check` too; one that hides the player shows them again. */
 function readEffects(list: Field, known: Known, check?: (field: Field, effect: Effect) => void): Effect[] {
@@ -1458,6 +1514,13 @@ function readEffect(effect: Field, known: Known): Effect {
     }
     case 'sing':
       return { sing: named(effect.get('sing').text(), known) };
+    case 'showRanking': {
+      for (const key of Object.keys(effect.value as object)) {
+        if (key !== 'showRanking' && key !== 'size') effect.get(key).problem('is not part of a showRanking');
+      }
+      const size = effect.get('size').optional(boardSize);
+      return { showRanking: effect.get('showRanking').id('ranking', known.ranking), ...(size !== undefined && { size }) };
+    }
     case 'sound':
       return { sound: soundId(effect.get('sound')) };
     case 'music': {

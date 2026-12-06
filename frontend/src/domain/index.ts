@@ -1,5 +1,5 @@
 export type { Command, GameEvent } from './commands';
-export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, gameFacts, type Offer } from './dialogue';
+export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, gameFacts, type Objectives, type Offer } from './dialogue';
 export { type Settled, settled } from './settled';
 export { type BandMember, bandHolds, playsOf } from './band';
 export {
@@ -10,6 +10,7 @@ export {
   type AnnounceTarget,
   type Brief,
   type Character,
+  type Watch,
   type CharacterId,
   type ChoiceOption,
   type Condition,
@@ -35,6 +36,7 @@ export {
   type Goal,
   type GoalId,
   firedKey,
+  goalAsk,
   goalTree,
   type Hotspot,
   type HotspotId,
@@ -142,4 +144,4 @@ export {
   verses,
   withMemories,
 } from './song';
-export { type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';
+export { type ChartPlace, type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';

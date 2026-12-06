@@ -70,7 +70,7 @@ frontend/
                         location rule, which assets/validate.ts and Annie's export both run); index.ts exports it all
   src/rules/            pure rules: apply(content, state, command) -> {state, events}, running interactions; isPresent;
                         a room in metres is walked in domain/walkspace.ts (the rooms' camera's scene pixels, #233)
-  src/content/          content data: rooms/<room>.json, conversations/<id>.json (conversations as graphs, docs/CONVERSATIONS.md), knowledge.json (the player's questions and what characters know, optional), rankings.json (charts the player climbs, optional), instruments.json (what band members can play, optional), items.json, worlds.json, characters.json (with each
+  src/content/          content data: rooms/<room>.json, conversations/<id>.json (conversations as graphs, docs/CONVERSATIONS.md), knowledge.json (the player's questions and what characters know, optional), rankings.json (charts the player climbs, optional), instruments.json (what band members can play, optional), watches.json (what happens by itself once its conditions come to hold, optional), items.json, worlds.json, characters.json (with each character's `stays` and `onQuit`, a band member's terms, and each
                         character's onGoal: what a conversation reaching its goal does, and `plays`: what they play in the band), objects.json, stats.json
                         (career stats), acts.json (acts, their goals, what reaching each does (`onReach`) and which act comes next), protagonist.ts;
                         validate.ts checks the files ({file, field, message} problems, branded ids); manifest.ts
@@ -106,7 +106,7 @@ frontend/
                         session.ts (the Session interface the UI sees)
   src/presentation/ui/  the DOM UI over the canvas: index.ts mountUi(container, session, renderer, on, dialogue), overlay.ts
                         (lines it up with the renderer's canvas), uiBar.ts (label, action line, hint), speech.ts, hotspots.ts,
-                        inventory.ts (the bag and its panel), callout.ts (an `announce`), remember.ts, worlds.ts, dialogue.ts (the conversation panel), fade.ts (the view faded to black or white and back by a `fade` effect, a short cut with reduced motion), song.ts (the dream's song: the picks, then
+                        inventory.ts (the bag and its panel), callout.ts (an `announce`), remember.ts, worlds.ts, dialogue.ts (the conversation panel), board.ts (a ranking's chart, which a board hotspot or `showRanking` opens), fade.ts (the view faded to black or white and back by a `fade` effect, a short cut with reduced motion), song.ts (the dream's song: the picks, then
                         the AI asked for the song), progress.ts (career stats, the act's goals),
                         dev.ts (dev mode, dev site and local builds only: every item to carry or not, and the
                         state of the character being talked to, from the backend's dev-only `debug`),

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent, validateContent } from '../../src/content';
 import { type Content, fromSave, type GameEvent, type GameState, gameFacts, newGame, toSave } from '../../src/domain';
-import { apply, closedQuestions, type Command, offers, openQuestions } from '../../src/rules';
+import { apply, closedQuestions, type Command, helpsWith, offers, openGoals, openQuestions } from '../../src/rules';
 import { files } from './fixtures/content';
 
 // The player's open questions and the characters' knowledge (docs/CONVERSATIONS.md, "Knowledge and
@@ -206,7 +206,7 @@ describe('knowledge.json', () => {
     expect(issues).toEqual(
       expect.arrayContaining([
         { file: 'content/knowledge.json', field: 'questions[1].id', message: 'is used by another question' },
-        { file: 'content/knowledge.json', field: 'knowledge[0].answers[0]', message: '"nope" is not a known question' },
+        { file: 'content/knowledge.json', field: 'knowledge[0].answers[0]', message: '"nope" is not a known question or goal' },
         { file: 'content/knowledge.json', field: 'knowledge[0].useItems[0]', message: '"nothing" is not a known item' },
         { file: 'content/knowledge.json', field: 'knowledge[0].effects[0]', message: "goes only in a hotspot's interactions" },
         { file: 'content/characters.json', field: 'characters[0].knows[0]', message: '"unknown" is not a known knowledge' },
@@ -215,5 +215,124 @@ describe('knowledge.json', () => {
       ]),
     );
     expect(issues).toHaveLength(7);
+  });
+});
+
+// Asking any character about an open objective (#443; dialogue spec, "Asking about an objective"):
+// every shown goal not reached is a topic, unless its `ask` is false; a character who knows an item
+// that answers the goal, or whose triggers reach it, can help, and the rest can't.
+describe('asking about an open goal', () => {
+  const WORK = { id: 'work', answers: ['job'], fact: 'The pub needs someone behind the bar.', line: 'We need a barman. Start Monday?', effects: [{ set: 'barman', to: true }] };
+
+  /** The fixture with the bartender knowing an item that answers the goal "Get a job"; `goal` edits that goal. */
+  function asking(goal: (job: Record<string, unknown>) => void = () => {}, edit: (copy: Record<string, any>) => void = () => {}): Content {
+    return given({ questions: [], knowledge: [WORK] }, (copy) => {
+      copy['content/characters.json'].characters[0].knows = ['work'];
+      delete copy['content/characters.json'].characters[1].doesNotKnow;
+      goal(copy['content/acts.json'].acts[0].goals[1]);
+      edit(copy);
+    });
+  }
+
+  const topics = (c: Content, s: GameState) => openGoals(c, s).map((g) => g.id);
+
+  it('is an open topic with every character while it is shown, and stops being one once reached', () => {
+    const c = asking();
+    const start = newGame(c);
+    expect(topics(c, start)).toEqual(['guitar', 'job']);
+    // The facts any character is sent name it, by id with its name.
+    expect(gameFacts(c, start, [], [], { open: openGoals(c, start) }).objectives).toEqual([
+      { id: 'guitar', name: 'Fix the guitar' },
+      { id: 'job', name: 'Get a job' },
+    ]);
+    const reached = { ...start, goals: ['job'] };
+    expect(topics(c, reached)).toEqual(['guitar']);
+    expect(offers(c, { ...talking(c), goals: ['job'] }, 'bartender')).not.toContainEqual(expect.objectContaining({ trigger: 'answer-work' }));
+  });
+
+  it('is not a topic while the goal is hidden', () => {
+    const c = asking((job) => (job.hidden = true));
+    expect(topics(c, newGame(c))).toEqual(['guitar']);
+    expect(topics(c, { ...newGame(c), addedGoals: ['job'] })).toEqual(['guitar', 'job']);
+  });
+
+  it('is answered by a character who knows an item answering it: the model is offered it, and firing it gives the item', () => {
+    const c = asking();
+    const state = talking(c);
+    expect(helpsWith(c, state, 'bartender')).toEqual(['job']);
+    const fired = play(c, state, [{ type: 'trigger', character: 'bartender', trigger: 'answer-work' }]);
+    expect(fired.events).toContainEqual({ type: 'learned', knowledge: 'work', questions: [] });
+    expect(fired.state.known).toEqual(['work']);
+    expect(fired.state.flags.barman).toBe(true);
+    // The goal is still to reach: learning about it doesn't reach it.
+    expect(topics(c, fired.state)).toContain('job');
+    expect(helpsWith(c, fired.state, 'bartender')).toEqual([]);
+  });
+
+  it('offers it without the AI as "Ask about: <goal>", saying the item\'s line and running its effects', () => {
+    const c = asking();
+    const state = talking(c);
+    expect(offers(c, state, 'bartender')).toContainEqual({ kind: 'say', trigger: 'answer-work', text: 'Ask about: Get a job' });
+    const asked = play(c, state, [{ type: 'offer', character: 'bartender', trigger: 'answer-work' }]);
+    expect(lines(asked.events)).toContain('bartender: We need a barman. Start Monday?');
+    expect(asked.state.known).toEqual(['work']);
+    expect(asked.state.flags.barman).toBe(true);
+  });
+
+  it("is not answered by a character who doesn't know an item answering it", () => {
+    const c = asking();
+    const state = { ...talking(c), talking: 'busker' };
+    expect(helpsWith(c, state, 'busker')).toEqual([]);
+    expect(offers(c, state, 'busker')).not.toContainEqual(expect.objectContaining({ trigger: 'answer-work' }));
+    expect(apply(c, state, { type: 'trigger', character: 'busker', trigger: 'answer-work' }).state).toBe(state);
+  });
+
+  it('can be helped with by a character whose trigger reaches it, or a goal under it', () => {
+    const c = asking(
+      (job) => (job.goals = [{ id: 'apply', name: 'Apply for the job' }]),
+      (copy) => {
+        copy['content/characters.json'].characters[0].knows = [];
+        copy['content/characters.json'].characters[1].triggers = [
+          { id: 'hire', condition: 'the cat asks for work', onFire: [{ effects: [{ reachGoal: 'apply' }] }] },
+        ];
+      },
+    );
+    const state = newGame(c);
+    expect(helpsWith(c, state, 'busker')).toEqual(['job', 'apply']);
+    expect(helpsWith(c, state, 'bartender')).toEqual([]);
+    expect(gameFacts(c, state, [], [], { open: openGoals(c, state), helps: helpsWith(c, state, 'busker') }).helps).toEqual(['job', 'apply']);
+  });
+
+  it('is never a topic with ask: false', () => {
+    const c = asking((job) => (job.ask = false));
+    const state = talking(c);
+    expect(topics(c, state)).toEqual(['guitar']);
+    expect(helpsWith(c, state, 'bartender')).toEqual([]);
+    expect(offers(c, state, 'bartender')).not.toContainEqual(expect.objectContaining({ trigger: 'answer-work' }));
+  });
+
+  it("is asked in the goal's own words when its ask is a string", () => {
+    const c = asking((job) => (job.ask = 'Is there any work going?'));
+    const state = talking(c);
+    expect(offers(c, state, 'bartender')).toContainEqual({ kind: 'say', trigger: 'answer-work', text: 'Is there any work going?' });
+    expect(gameFacts(c, state, [], [], { open: openGoals(c, state) }).objectives).toContainEqual({
+      id: 'job',
+      name: 'Get a job',
+      ask: 'Is there any work going?',
+    });
+  });
+
+  it("refuses a question with a goal's id, an answer that is neither, and an ask that is neither words nor false", () => {
+    const copy = structuredClone(files);
+    copy['content/knowledge.json'] = {
+      questions: [{ id: 'job', text: 'Any work?' }],
+      knowledge: [{ id: 'k', answers: ['guitar', 'job', 'nope'], fact: 'f', line: 'l' }],
+    };
+    copy['content/acts.json'].acts[0].goals[0].ask = true;
+    expect(validateContent(copy)).toEqual([
+      { file: 'content/acts.json', field: 'acts[0].goals[0].ask', message: 'must be the words to ask with, or false' },
+      { file: 'content/knowledge.json', field: 'questions[0].id', message: "is a goal's id too: a knowledge item answering it would be ambiguous" },
+      { file: 'content/knowledge.json', field: 'knowledge[0].answers[2]', message: '"nope" is not a known question or goal' },
+    ]);
   });
 });

@@ -57,6 +57,8 @@ export interface Content {
   items: Readonly<Record<string, Item>>;
   /** By character id. */
   characters: Readonly<Record<string, Character>>;
+  /** The watches, in the file's order (content/watches.json; none without one). */
+  watches: readonly Watch[];
   /** By object id. */
   objects: Readonly<Record<string, Prop>>;
   /** The protagonist's display data; the name is characters.json's, or else content/protagonist.ts's. */
@@ -148,7 +150,11 @@ export interface Question {
  */
 export interface Knowledge {
   id: KnowledgeId;
-  answers: QuestionId[];
+  /**
+   * The questions it answers, and the goals (schema 1.31): a goal it answers is a topic the
+   * character can help with while the goal is open. No question shares a goal's id.
+   */
+  answers: (QuestionId | GoalId)[];
   /** What the model is told it may say. For the backend, which has it in the character's sheet. */
   fact: string;
   /** What the character says giving it without the model's words. */
@@ -163,7 +169,7 @@ export interface Knowledge {
   useItems?: ItemId[];
 }
 
-/** A character's trigger that gives a knowledge item, while it answers an open question: `answer-<knowledge>`. */
+/** A character's trigger that gives a knowledge item, while it answers an open question or goal: `answer-<knowledge>`. */
 export const ANSWER_PREFIX = 'answer-';
 
 /**
@@ -337,6 +343,17 @@ export interface Goal {
    * `pickUp`, `talk` or `compose`.
    */
   onReach?: Reaction[];
+  /**
+   * How the player asks characters about it while it is shown and not reached (schema 1.31,
+   * docs/CONVERSATIONS.md): left out, "Ask about: <name>"; a string, those words; `false`, never
+   * (a parent goal, or one nobody could help with).
+   */
+  ask?: string | false;
+}
+
+/** The player's words asking a character about an open goal (its `ask`, else "Ask about: <name>"). */
+export function goalAsk(goal: Goal): string {
+  return typeof goal.ask === 'string' ? goal.ask : `Ask about: ${goal.name}`;
 }
 
 /** A goal in its act's tree, with the goals above it, top first. */
@@ -403,6 +420,21 @@ export interface Character extends Entity {
   doesNotKnow?: KnowledgeId[];
   /** The instruments the character can play in the band, each listed once. */
   plays?: Plays[];
+  /** A band member's terms: while in the band, once these stop holding they leave it (progress spec, "Watches"). */
+  stays?: Condition[];
+  /** What happens when they leave over their terms, after anything playing ends. */
+  onQuit?: Effect[];
+}
+
+/**
+ * Something that happens by itself (progress spec, "Watches"): once its conditions come to hold
+ * after a change, its effects run, after anything playing ends; once a game unless `repeat`.
+ */
+export interface Watch {
+  id: string;
+  when: Condition[];
+  effects: Effect[];
+  repeat?: boolean;
 }
 
 /** An improv instruction a character is given while every condition in `when` holds. */
@@ -435,7 +467,10 @@ export interface Trigger {
    * character saying `line`, when none of its hotspot's own interactions takes the item.
    */
   useItem?: ItemId;
-  /** For an answer (`answer-<knowledge>`): the question it answers, as the player asks it in an offer. Not in content. */
+  /**
+   * For an answer (`answer-<knowledge>`): the player's words for it in an offer, "Ask: <question>"
+   * for a question, or the goal's `goalAsk` for a goal. Not in content.
+   */
   ask?: string;
 }
 
@@ -570,6 +605,12 @@ export type Effect =
   | { ask: QuestionId }
   /** The knowledge item is known: the questions it answers close, and its effects run now. */
   | { learn: KnowledgeId }
+  /**
+   * The ranking's chart opens (progress spec, "Ranking boards", schema 1.26): its top `size` places
+   * (10 when left out) by name, the player's highlighted. The effects after it wait until it closes.
+   * Content writes only `showRanking`; a board hotspot's look gives its `size`.
+   */
+  | { showRanking: RankingId; size?: number }
   /** Adds `by` to the stat; `by` may be negative. */
   | { changeStat: StatId; by: number }
   /**
@@ -807,6 +848,10 @@ export interface Hotspot {
   interactions: Interaction[];
   /** The hotspot is in its room only while all of these hold; always, when left out. */
   presentWhen?: Condition[];
+  /** Looking at it opens this ranking's chart, after its own look (schema 1.26). */
+  board?: RankingId;
+  /** How many places its chart shows: 10 when left out. */
+  size?: number;
   /**
    * Made by the game, never written in content: the hotspot stands for this character or object
    * as a candidate for a song (`compose`), there only while it is one.

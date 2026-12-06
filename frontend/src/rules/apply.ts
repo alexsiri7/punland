@@ -21,6 +21,8 @@ import {
   footprint,
   type GameEvent,
   type GameState,
+  type Goal,
+  goalAsk,
   goalTree,
   type Hotspot,
   type Interaction,
@@ -87,10 +89,13 @@ export function apply(
   command: Command,
 ): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
-  const next = step(content, state, command, events);
+  const next = watching(content, state, step(content, state, command, events), events);
   if (next !== state) placesMoved(content, state, next, events);
   return { state: noticing(content, next, command, events), events };
 }
+
+/** How many places a ranking's chart shows, unless it says (progress spec, "Ranking boards"). */
+export const BOARD_SIZE = 10;
 
 /** An entry of a ranking, placed: 1 is the top. */
 export interface Placed {
@@ -125,6 +130,82 @@ function placesMoved(content: Content, before: GameState, after: GameState, even
     if (was !== undefined && place !== undefined && place !== was)
       events.push({ type: 'rankChanged', ranking: ranking.id, place, was });
   }
+}
+
+/** How many times in one command watches' effects may run and set off more; the rest wait for the next. */
+export const MAX_WATCH_ROUNDS = 8;
+/** A band member's `onQuit` waiting to run, among the due watches. */
+const QUIT = 'quit/';
+
+/**
+ * Watches and band members' terms (progress spec, "Watches"), after a command changed `state` to
+ * `next`: a band member whose `stays` no longer holds leaves the band, and each watch whose `when`
+ * has just come to hold, once a game unless `repeat`, comes due. What is due runs once nothing is
+ * playing (a cutscene, a conversation, a song being written, a walk, a ranking's chart open), and what it changes
+ * is watched in turn, up to MAX_WATCH_ROUNDS times.
+ */
+function watching(content: Content, state: GameState, next: GameState, events: GameEvent[]): GameState {
+  if (content.watches.length === 0 && next.due === undefined && !next.band.some((m) => content.characters[m.character]?.stays)) {
+    return next;
+  }
+  let before = state;
+  let now = next;
+  for (let round = 0; round < MAX_WATCH_ROUNDS; round++) {
+    if (now !== before) now = comeDue(content, before, now, events);
+    if (playing(now) || !now.due?.length) return now;
+    const { due, ...idle } = now;
+    const effects = due.flatMap((id) => dueEffects(content, id));
+    // A line still up is held up first, if these have lines of their own that would cover it.
+    const hold = idle.saying !== null && effects.some((e) => 'say' in e) ? [{ wait: speechMs(idle.saying.line) }] : [];
+    effects.unshift(...hold);
+    before = idle;
+    now = runEffects(content, idle, effects, null, events);
+  }
+  // What the last round set off waits for the next command.
+  return now === before ? now : comeDue(content, before, now, events);
+}
+
+/** Whether something is playing that a watch's effects wait for. */
+function playing(state: GameState): boolean {
+  return (
+    state.cue !== null ||
+    state.walk !== null ||
+    state.talking !== undefined ||
+    state.chat !== undefined ||
+    state.composing !== undefined ||
+    state.board !== undefined
+  );
+}
+
+/** The effects a due id runs: a watch's, or a band member's `onQuit`; none for one the content no longer has. */
+function dueEffects(content: Content, id: string): readonly Effect[] {
+  if (id.startsWith(QUIT)) {
+    const character = id.slice(QUIT.length);
+    return Object.hasOwn(content.characters, character) ? (content.characters[character]!.onQuit ?? []) : [];
+  }
+  return content.watches.find((w) => w.id === id)?.effects ?? [];
+}
+
+/** `next` with the band members out of terms gone, and the watches that came to hold since `before` due. */
+function comeDue(content: Content, before: GameState, next: GameState, events: GameEvent[]): GameState {
+  let now = next;
+  const due = [...(next.due ?? [])];
+  for (const { character } of next.band) {
+    const terms = Object.hasOwn(content.characters, character) ? content.characters[character]!.stays : undefined;
+    if (!terms || allHold(content, now, terms)) continue;
+    now = leaveBand(content, now, character, events);
+    if (content.characters[character]!.onQuit?.length) due.push(QUIT + character);
+  }
+  if (now !== next) now = settle(content, next, now, events, roomOf(content, now.room));
+  const watched = [...(now.watched ?? [])];
+  for (const watch of content.watches) {
+    if (!watch.repeat && watched.includes(watch.id)) continue;
+    if (allHold(content, before, watch.when) || !allHold(content, now, watch.when)) continue;
+    due.push(watch.id);
+    if (!watch.repeat) watched.push(watch.id);
+  }
+  if (due.length === (now.due?.length ?? 0) && watched.length === (now.watched?.length ?? 0)) return now;
+  return { ...now, ...(due.length > 0 && { due }), ...(watched.length > 0 && { watched }) };
 }
 
 /**
@@ -236,6 +317,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
     const hotspot = presentHotspot(content, state, command.hotspot);
     return hotspot?.memory === undefined ? state : pick(content, state, hotspot, events);
   }
+  // While a ranking's chart is open, only closing it does anything.
+  if (state.board && INPUT.has(command.type)) return state;
   // In a conversation, only its panel is played: the rest waits until the player leaves it.
   if ((state.talking !== undefined || state.chat !== undefined) && INPUT.has(command.type)) return state;
   switch (command.type) {
@@ -314,6 +397,13 @@ function step(content: Content, state: GameState, command: Command, events: Game
     }
     case 'songComposed':
       return composed(content, state, command.lines, events);
+    case 'closeBoard': {
+      if (!state.board) return state;
+      const { board, ...rest } = state;
+      events.push({ type: 'boardClosed', ranking: board.ranking });
+      const on = board.hotspot === null ? null : (roomOf(content, state.room).hotspots.find((h) => h.id === board.hotspot) ?? null);
+      return runEffects(content, rest, board.effects, on, events);
+    }
     default:
       return command satisfies never;
   }
@@ -583,6 +673,11 @@ function interact(
       return runEffects(content, { ...state, showing: item }, exchange(talk.effects), hotspot, events);
     }
   }
+  if (item === null && hotspot.board !== undefined) {
+    // A ranking board: its own look, if it has one, then its chart.
+    const chart: Effect = { showRanking: hotspot.board, ...(hotspot.size !== undefined && { size: hotspot.size }) };
+    return runEffects(content, state, [...(interaction ? exchange(interaction.effects) : []), chart], hotspot, events);
+  }
   if (!interaction) {
     const noUse = item === null ? undefined : content.items[item]?.noUse;
     return noUse === undefined ? state : say(state, noUse, 'player', events);
@@ -631,7 +726,7 @@ export function offers(content: Content, state: GameState, character: string): O
     // An answer is asked for by its question, whether or not an item gives it too.
     if (ownIds.has(t.id) || (t.useItem !== undefined && t.ask === undefined) || asked.some((a) => a.kind === 'ask' && a.trigger === t.id)) return [];
     if (!triggerOf(content, state, character, t.id)) return [];
-    return [{ kind: 'say', trigger: t.id, text: t.ask !== undefined ? `Ask: ${t.ask}` : (t.line ?? t.condition) } as const];
+    return [{ kind: 'say', trigger: t.id, text: t.ask ?? t.line ?? t.condition } as const];
   });
   return [...shown, ...asked, ...said];
 }
@@ -756,20 +851,77 @@ export function canGive(content: Content, character: string, knowledge: Knowledg
 }
 
 /**
+ * The goals the player can ask characters about (docs/CONVERSATIONS.md, "Knowledge and the
+ * player's open questions"; schema 1.31): the current act's goals that are shown and not reached,
+ * at any depth, in the act's order, unless their `ask` is `false`. One closes once it is reached.
+ */
+export function openGoals(content: Content, state: GameState): Goal[] {
+  const act = content.acts.find((a) => a.id === state.act);
+  if (!act) return [];
+  return goalTree(act)
+    .filter((placed) => placed.goal.ask !== false && !state.goals.includes(placed.goal.id) && isGoalShown(state, placed))
+    .map(({ goal }) => goal);
+}
+
+/**
+ * What the player can ask any character about now: the open questions, then the open goals, each
+ * with the words the model is told it was asked by and the player's words for it in an offer.
+ */
+function openTopics(content: Content, state: GameState): { id: string; asked: string; ask: string }[] {
+  return [
+    ...openQuestions(content, state).map((q) => ({ id: q.id, asked: `"${q.text}"`, ask: `Ask: ${q.text}` })),
+    ...openGoals(content, state).map((g) => ({ id: g.id, asked: `about "${g.name}"`, ask: goalAsk(g) })),
+  ];
+}
+
+/**
+ * The open goals the character can help with now (schema 1.31): a trigger of its that may fire now
+ * (an improv node's outcome, or an answer: a knowledge item it can give that answers the goal,
+ * included) reaches, adds or answers the goal or one under it, by its effects or by what the
+ * knowledge it gives answers and does.
+ */
+export function helpsWith(content: Content, state: GameState, character: string): GoalId[] {
+  const open = openGoals(content, state);
+  if (open.length === 0) return [];
+  const triggers = triggersOf(content, state, character).filter((t) => triggerOf(content, state, character, t.id));
+  const reached = new Set<string>();
+  const seen = new Set<string>();
+  const walk = (effects: readonly Effect[]) => {
+    for (const effect of effects) {
+      if ('reachGoal' in effect) reached.add(effect.reachGoal);
+      else if ('addGoal' in effect) reached.add(effect.addGoal);
+      else if ('learn' in effect && !seen.has(effect.learn) && Object.hasOwn(content.knowledge, effect.learn)) {
+        seen.add(effect.learn);
+        const k = content.knowledge[effect.learn]!;
+        // A goal the item answers, the item helps with.
+        for (const answer of k.answers) reached.add(answer);
+        walk(k.effects ?? []);
+      }
+    }
+  };
+  for (const t of triggers) for (const reaction of t.onFire) walk(reaction.effects);
+  const tree = goalTree(actOf(content, state.act));
+  const under = (id: string, goal: Goal) => id === goal.id || (tree.find((p) => p.goal.id === id)?.above.some((g) => g.id === goal.id) ?? false);
+  return open
+    .filter((goal) => [...reached].some((id) => under(id, goal)))
+    .map((goal) => goal.id);
+}
+
+/**
  * The character's answers now, as triggers (`answer-<knowledge>`): one for each item it can give
- * that is not known yet and answers an open question. Firing one gives the item (`learn`). The
- * model is offered them like any trigger; without the AI, the player asks by the question, or uses
+ * that is not known yet and answers an open question or goal. Firing one gives the item (`learn`). The
+ * model is offered them like any trigger; without the AI, the player asks by the question or goal, or uses
  * one of the item's `useItems` (the first carried) on a character with the item in its own `knows`.
  */
 function answers(content: Content, state: GameState, character: string): Trigger[] {
-  const open = openQuestions(content, state);
+  const open = openTopics(content, state);
   if (open.length === 0) return [];
   const known = state.known ?? [];
   return Object.values(content.knowledge).flatMap((k): Trigger[] => {
     if (known.includes(k.id) || !canGive(content, character, k)) return [];
-    const asked = open.filter((q) => k.answers.includes(q.id));
+    const asked = open.filter((topic) => k.answers.includes(topic.id as GoalId));
     if (asked.length === 0) return [];
-    const questions = asked.map((q) => `"${q.text}"`).join(' or ');
+    const questions = asked.map((topic) => topic.asked).join(' or ');
     // Only a character who holds the item in its own `knows` takes it by an item: common knowledge
     // is asked for, or the map handed to anyone would mark the pub.
     const own = Object.hasOwn(content.characters, character) && (content.characters[character]!.knows ?? []).includes(k.id);
@@ -782,7 +934,7 @@ function answers(content: Content, state: GameState, character: string): Trigger
         onFire: [{ effects: [{ learn: k.id }] }],
         line: k.line,
         ...(useItem !== undefined && { useItem }),
-        ask: asked[0]!.text,
+        ask: asked[0]!.ask,
       },
     ];
   });
@@ -937,6 +1089,23 @@ function runEffects(
       }
       return runEffects(content, settle(content, state, next, events, room), rest, hotspot, events, entered, walked);
     }
+    if ('showRanking' in effect) {
+      // The chart opens, placed as things stand now, and the rest waits until it closes.
+      const ranking = Object.hasOwn(content.rankings, effect.showRanking) ? content.rankings[effect.showRanking]! : undefined;
+      if (!ranking) continue;
+      // The top of it, and the player's own line below that wherever they are.
+      const all = rankOf(content, next, ranking);
+      const top = all.slice(0, effect.size ?? BOARD_SIZE);
+      const own = all.find(({ entry }) => entry.player);
+      const places = [...top, ...(own && !top.includes(own) ? [own] : [])].map(({ entry, place }) => ({
+        place,
+        name: entry.name,
+        ...(entry.player && { player: true as const }),
+      }));
+      const board = { ranking: ranking.id, name: ranking.name, places, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
+      events.push({ type: 'boardShown', ranking: ranking.id });
+      return settle(content, state, { ...next, board }, events, room);
+    }
     if ('converse' in effect) {
       // A conversation's node: what it does goes before the rest of these effects, until a choice
       // waits for the player.
@@ -1087,6 +1256,8 @@ function run(
     events.push({ type: 'chatStarted', character: effect.chat });
     return { ...state, chat: effect.chat };
   }
+  // A chart only opens from runEffects, which waits on it.
+  if ('showRanking' in effect) return state;
   const { showing, ...talking } = endChat(state, events);
   events.push({ type: 'conversationStarted', character: effect.talk, ...(showing !== undefined && { item: showing }) });
   return { ...talking, talking: effect.talk };

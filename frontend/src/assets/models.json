@@ -379,6 +379,14 @@
       }
     },
     {
+      "id": "object/bar-cloth",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/bar-cloth.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/bass-guitar",
       "kind": "object",
       "model3d": {
@@ -395,10 +403,26 @@
       }
     },
     {
+      "id": "object/cap-and-glasses",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/cap-and-glasses.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/coach",
       "kind": "object",
       "model3d": {
         "file": "models/objects/coach.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/comic-rack",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/comic-rack.glb",
         "placeholder": false
       }
     },
@@ -515,10 +539,34 @@
       }
     },
     {
+      "id": "object/mayors-approval",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/mayors-approval.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/mayors-rosette",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/mayors-rosette.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/microphone",
       "kind": "object",
       "model3d": {
         "file": "models/objects/microphone.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/mop",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/mop.glb",
         "placeholder": false
       }
     },
@@ -551,6 +599,14 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/repair-ticket.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/supermeow",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/supermeow.glb",
         "placeholder": false
       }
     },
