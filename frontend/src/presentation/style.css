@@ -951,6 +951,12 @@ body {
   height: calc(32px * var(--s));
 }
 
+.inventory-held img.inventory-thumb-3d {
+  width: calc(36px * var(--s));
+  height: calc(36px * var(--s));
+  object-fit: contain;
+}
+
 .inventory-put-away {
   width: calc(36px * var(--s));
   height: calc(36px * var(--s));
@@ -1050,6 +1056,12 @@ body {
 .inventory-items img {
   width: calc(56px * var(--s));
   height: calc(56px * var(--s));
+}
+
+.inventory-items img.inventory-thumb-3d {
+  width: calc(64px * var(--s));
+  height: calc(64px * var(--s));
+  object-fit: contain;
 }
 
 .inventory-name {
@@ -1802,6 +1814,11 @@ body {
   height: 30px;
 }
 
+.ui.phone .inventory-held img.inventory-thumb-3d {
+  width: 34px;
+  height: 34px;
+}
+
 .ui.phone .inventory-put-away {
   width: 44px;
   height: 44px;
@@ -1868,6 +1885,11 @@ body {
 .ui.phone .inventory-items img {
   width: 40px;
   height: 40px;
+}
+
+.ui.phone .inventory-items img.inventory-thumb-3d {
+  width: 44px;
+  height: 44px;
 }
 
 .ui.phone .inventory-name,

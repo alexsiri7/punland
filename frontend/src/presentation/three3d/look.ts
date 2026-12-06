@@ -97,28 +97,30 @@ const BETWEEN_RAYS = 0.5;
  * bias of a couple of texels keeps lit surfaces from shadowing themselves in stripes, most on the
  * walls the light only grazes.
  */
-export function light(scene: Scene, view: PerspectiveCamera): void {
+export function light(scene: Scene, view?: PerspectiveCamera): void {
   scene.add(new HemisphereLight(SKY_FILL, GROUND_FILL, AMBIENT));
   const key = new DirectionalLight(KEY_TINT, KEY);
   key.position.set(-6, 9, 2);
-  const camera = key.shadow.camera;
-  camera.position.copy(key.position);
-  camera.lookAt(key.target.position);
-  camera.updateMatrixWorld();
-  const seen = new Box3();
-  for (const point of seenFrom(view, scene)) seen.expandByPoint(point.applyMatrix4(camera.matrixWorldInverse));
-  key.castShadow = !seen.isEmpty();
-  seen.expandByScalar(BETWEEN_RAYS);
-  key.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
-  camera.left = seen.min.x;
-  camera.right = seen.max.x;
-  camera.bottom = seen.min.y;
-  camera.top = seen.max.y;
-  // The shadow camera looks down its -z axis.
-  camera.near = -seen.max.z - CASTER_REACH;
-  camera.far = -seen.min.z;
-  camera.updateProjectionMatrix();
-  key.shadow.normalBias = (2 * Math.max(seen.max.x - seen.min.x, seen.max.y - seen.min.y)) / SHADOW_MAP;
+  if (view) {
+    const camera = key.shadow.camera;
+    camera.position.copy(key.position);
+    camera.lookAt(key.target.position);
+    camera.updateMatrixWorld();
+    const seen = new Box3();
+    for (const point of seenFrom(view, scene)) seen.expandByPoint(point.applyMatrix4(camera.matrixWorldInverse));
+    key.castShadow = !seen.isEmpty();
+    seen.expandByScalar(BETWEEN_RAYS);
+    key.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
+    camera.left = seen.min.x;
+    camera.right = seen.max.x;
+    camera.bottom = seen.min.y;
+    camera.top = seen.max.y;
+    // The shadow camera looks down its -z axis.
+    camera.near = -seen.max.z - CASTER_REACH;
+    camera.far = -seen.min.z;
+    camera.updateProjectionMatrix();
+    key.shadow.normalBias = (2 * Math.max(seen.max.x - seen.min.x, seen.max.y - seen.min.y)) / SHADOW_MAP;
+  }
   scene.add(key);
 }
 

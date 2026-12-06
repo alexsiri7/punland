@@ -138,6 +138,11 @@ export interface Renderer {
   setHover?(hotspot: string | null): void;
   /** Shows a brief pulsing marker on the floor at the point the player clicked/tapped to walk to. */
   showWalkTarget?(at: FloorPoint, run?: boolean): void;
+  /**
+   * Renders an object model once off-screen as a square `size` px image on a transparent ground
+   * in the renderer's look, cached by model and size, or null when missing or unavailable.
+   */
+  thumbnail?(model: ModelId, size: number): Promise<string | null>;
   /** `screen` is in scene pixels. Nothing is picked while no room is drawn; in a
    * close-up, what the close-up draws there, a floor point still as the room's camera sees it. */
   pick(screen: ScenePoint): Pick;

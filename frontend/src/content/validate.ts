@@ -342,6 +342,7 @@ function readWorlds(file: Field, known: Known): World[] {
 function readItems(file: Field, known: Known): { items: Record<string, Item>; start: ItemId[] } {
   return {
     items: file.get('items').record((item) => {
+      const model = item.get('model').optional((field) => field.text());
       const uses = item.get('uses').optional((field) =>
         field.list((use) => ({ item: use.get('item').id('item', known.item), ...readReaction(use, known) })),
       );
@@ -351,6 +352,7 @@ function readItems(file: Field, known: Known): { items: Record<string, Item>; st
       return {
         name: item.get('name').text(),
         noUse: item.get('noUse').text(),
+        ...(model !== undefined && { model }),
         ...(uses !== undefined && { uses }),
         ...(onUse !== undefined && { onUse }),
       };

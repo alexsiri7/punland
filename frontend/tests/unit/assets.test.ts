@@ -201,6 +201,35 @@ describe('the model registry', () => {
     ]);
   });
 
+  it('refuses an item model that is missing or not an object, and allows an item without one', () => {
+    const missing = structuredClone(content) as Content;
+    missing.items['broken-guitar']!.model = 'object/not-in-registry';
+    expect(validateAssets(registryFile, missing, modelFiles)).toEqual([
+      {
+        file: 'content/items.json',
+        field: 'items.broken-guitar.model',
+        message: '"object/not-in-registry" is not in the model registry',
+      },
+    ]);
+
+    const wrongKind = structuredClone(content) as Content;
+    wrongKind.items['broken-guitar']!.model = 'character/bartender';
+    expect(validateAssets(registryFile, wrongKind, modelFiles)).toEqual([
+      {
+        file: 'content/items.json',
+        field: 'items.broken-guitar.model',
+        message: '"character/bartender" is a character, not a object',
+      },
+    ]);
+
+    const fallbackOnly = structuredClone(content) as Content;
+    (fallbackOnly.items as Record<string, Content['items'][string]>)['svg-only-item'] = {
+      name: 'SVG only',
+      noUse: 'Nothing.',
+    };
+    expect(validateAssets(registryFile, fallbackOnly, modelFiles)).toEqual([]);
+  });
+
   it("reports where an act starts that misses the floor of its room's scene file (schema 1.34)", () => {
     const given = structuredClone(content) as Content;
     const act = given.acts[1]!;

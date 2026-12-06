@@ -830,6 +830,20 @@ describe('content validation', () => {
       field: 'stats[1].id',
       message: /another stat/,
     },
+    {
+      problem: 'an item model that is empty',
+      file: ITEMS,
+      edit: (file) => (file.items['broken-guitar'].model = '   '),
+      field: 'items.broken-guitar.model',
+      message: /is empty/,
+    },
+    {
+      problem: 'an item model that is not a string',
+      file: ITEMS,
+      edit: (file) => (file.items['broken-guitar'].model = 42),
+      field: 'items.broken-guitar.model',
+      message: /must be a string/,
+    },
   ])('reports $problem with its file and field', ({ file, edit, field, message }) => {
     expect(validateContent(broken(file, edit))).toEqual([{ file, field, message: expect.stringMatching(message) }]);
   });
