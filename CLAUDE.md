@@ -70,7 +70,7 @@ frontend/
                         location rule, which assets/validate.ts and Annie's export both run); index.ts exports it all
   src/rules/            pure rules: apply(content, state, command) -> {state, events}, running interactions; isPresent;
                         a room in metres is walked in domain/walkspace.ts (the rooms' camera's scene pixels, #233)
-  src/content/          content data: rooms/<room>.json, conversations/<id>.json (conversations as graphs, docs/CONVERSATIONS.md), knowledge.json (the player's questions and what characters know, optional), instruments.json (what band members can play, optional), items.json, worlds.json, characters.json (with each
+  src/content/          content data: rooms/<room>.json, conversations/<id>.json (conversations as graphs, docs/CONVERSATIONS.md), knowledge.json (the player's questions and what characters know, optional), rankings.json (charts the player climbs, optional), instruments.json (what band members can play, optional), items.json, worlds.json, characters.json (with each
                         character's onGoal: what a conversation reaching its goal does, and `plays`: what they play in the band), objects.json, stats.json
                         (career stats), acts.json (acts, their goals, what reaching each does (`onReach`) and which act comes next), protagonist.ts;
                         validate.ts checks the files ({file, field, message} problems, branded ids); manifest.ts

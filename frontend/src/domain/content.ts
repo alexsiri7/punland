@@ -24,6 +24,8 @@ export type QuestionId = string & { readonly __brand: 'QuestionId' };
 export type KnowledgeId = string & { readonly __brand: 'KnowledgeId' };
 /** An instrument a band member can play (content/instruments.json). */
 export type InstrumentId = string & { readonly __brand: 'InstrumentId' };
+/** A ranking (content/rankings.json), e.g. the charts. */
+export type RankingId = string & { readonly __brand: 'RankingId' };
 /**
  * A model's id in the model registry (src/assets/models.json), e.g. `character/bartender`: how a
  * room, character or object looks. Unbranded: the content can't see the registry, so the asset
@@ -73,6 +75,8 @@ export interface Content {
   knowledge: Readonly<Record<string, Knowledge>>;
   /** The instruments band members can play, by id, in the file's order (content/instruments.json; none without one). */
   instruments: Readonly<Record<string, Instrument>>;
+  /** By ranking id (content/rankings.json; none without one). */
+  rankings: Readonly<Record<string, Ranking>>;
 }
 
 /** An instrument a band member can play. */
@@ -93,6 +97,34 @@ export interface Plays {
   instrument: InstrumentId;
   skill: number;
   raises?: { stat: StatId; by: number }[];
+}
+
+/**
+ * Scores in order, highest first (progress spec, "Rankings"), such as the charts the player climbs:
+ * each entry is placed by its score, a tie going to the entry listed first.
+ */
+export interface Ranking {
+  id: RankingId;
+  name: string;
+  entries: RankingEntry[];
+}
+
+export interface RankingEntry {
+  /** Unique in its ranking. */
+  id: string;
+  name: string;
+  /** The character the entry stands for, if any. */
+  character?: CharacterId;
+  /** The entry is the player: its place is the one a `rankChanged` follows. At most one per ranking. */
+  player?: true;
+  /** Its score is the first row whose conditions hold; while none holds it is off the chart. */
+  score: ScoreRow[];
+}
+
+export interface ScoreRow {
+  when?: Condition[];
+  /** A fixed score, or a stat's value plus `plus`. */
+  value: number | StatOffset;
 }
 
 /**
@@ -494,6 +526,8 @@ export type Condition =
   | { bandHas: InstrumentId; skill?: number }
   /** The band has at least `atLeast` and at most `atMost` members, the protagonist not counted; one or both given. */
   | { bandSize: { atLeast?: number; atMost?: number } }
+  /** The ranking's entry is placed `atMost` or better: 1 is the top. */
+  | { rank: RankingId; entry: string; atMost: number }
   | { not: Condition };
 
 /** The buttons an `announce` can call out besides the worlds' (a world's id calls out its button). */

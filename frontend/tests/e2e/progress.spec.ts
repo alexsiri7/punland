@@ -391,7 +391,11 @@ test('Someone who lives here', async ({ page }) => {
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await expect(goal(page, content.livesHereGoal)).not.toBeChecked();
   await clickHotspot(page, content.bartender);
-  await conversation(page).getByRole('button', { name: 'Look at my guitar.' }).click();
+  // The cat walks round to the bar and the camera comes in before the conversation opens: seconds
+  // on CI's software rendering, longer than a click waits by default.
+  const guitar = conversation(page).getByRole('button', { name: 'Look at my guitar.' });
+  await expect(guitar).toBeVisible({ timeout: 15_000 });
+  await guitar.click();
   await expectReached(page, 'convince-russell');
   await expect(game(page)).toHaveAttribute('data-say', /vouch for you/i);
 });
