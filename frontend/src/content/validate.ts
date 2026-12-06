@@ -1,5 +1,8 @@
 import {
   type Act,
+  SOUND_KINDS,
+  type SoundId,
+  type SoundKind,
   type ActId,
   ANNOUNCE_BUTTONS,
   type AnnounceTarget,
@@ -501,6 +504,8 @@ function readRoom(room: Field, everywhere: Known): Room {
   if (floor && !isSimplePolygon(floor)) room.get('walkable').problem('must be a polygon of at least 3 points whose edges do not cross');
   const walkable = floor && isSimplePolygon(floor) ? floor : undefined;
   const camera = room.get('camera').optional((field) => readCamera(field, units));
+  const music = room.get('music').optional((field) => soundId(field, 'music'));
+  const ambience = room.get('ambience').optional((field) => soundId(field, 'ambience'));
   const onFloor = (field: Field): FloorPoint => {
     const point = field.checked((f) => f.point(units));
     if (point && walkable && !insidePolygon(point, walkable)) field.problem("is not on the room's floor");
@@ -545,6 +550,8 @@ function readRoom(room: Field, everywhere: Known): Room {
     hint,
     units,
     ...(camera !== undefined && { camera }),
+    ...(music !== undefined && { music }),
+    ...(ambience !== undefined && { ambience }),
     start,
     walkable: floor ?? [],
     hotspots,
@@ -913,6 +920,8 @@ const EFFECTS = kindsOf<Effect>()([
   'converse',
   'ask',
   'learn',
+  'sound',
+  'music',
 ]);
 
 /** A list of effects, each checked by `check` too; one that hides the player shows them again. */
@@ -930,6 +939,23 @@ function readEffects(list: Field, known: Known, check?: (field: Field, effect: E
   );
   if (zoomed) list.problem('zooms in with no `zoomOut` after it: the camera would stay in');
   return effects;
+}
+
+/**
+ * A sound's id, `<kind>/<lowercase-kebab-case>`, of `kind` when one is asked for. Whether the
+ * sound registry has it is for the asset validators (src/assets/sounds.ts), as for a model.
+ */
+function soundId(field: Field, kind?: SoundKind): SoundId {
+  const id = field.text();
+  const [of, name] = id.split('/', 2);
+  const kinds: readonly string[] = SOUND_KINDS;
+  if (typeof field.value !== 'string') return id;
+  if (!of || !kinds.includes(of) || !name || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name) || id.split('/').length !== 2) {
+    field.problem(`must be a sound id: ${SOUND_KINDS.join(', ')}, a slash and a lowercase-kebab-case name`);
+  } else if (kind && of !== kind) {
+    field.problem(`must be a ${kind} sound (${kind}/…), not ${of}`);
+  }
+  return id;
 }
 
 function readEffect(effect: Field, known: Known): Effect {
@@ -1081,6 +1107,18 @@ function readEffect(effect: Field, known: Known): Effect {
     }
     case 'sing':
       return { sing: named(effect.get('sing').text(), known) };
+    case 'sound':
+      return { sound: soundId(effect.get('sound')) };
+    case 'music': {
+      const field = effect.get('music');
+      const music = field.value === null ? null : soundId(field, 'music');
+      const ms = effect.get('ms').optional((f) => {
+        const value = f.number();
+        if (typeof f.value === 'number' && !(value >= 0)) f.problem('must be 0 or more');
+        return value;
+      });
+      return { music, ...(ms !== undefined && { ms }) };
+    }
     case 'converse': {
       const field = effect.get('converse');
       const id = field.string();

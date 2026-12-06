@@ -99,6 +99,10 @@ export type GameEvent =
   | { type: 'worldUnlocked'; world: string }
   /** An `announce`: a short call-out on the button `at` ("bag", "goals" or a world's id). */
   | { type: 'announced'; text: string; at: string }
+  /** A sound plays once (a `sound` effect). */
+  | { type: 'sounded'; sound: string }
+  /** The room's music changes until the player leaves, or fades out (null), over `ms` (a `music` effect). */
+  | { type: 'musicChanged'; music: string | null; ms: number }
   | { type: 'hotspotShown' | 'hotspotHidden'; hotspot: string }
   /** The player leaves the scene or comes back into it (a `hide` or `show` effect). */
   | { type: 'playerShown' | 'playerHidden' }

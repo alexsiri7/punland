@@ -752,3 +752,47 @@ test('A visit on an object', async ({ page }) => {
   await expect(bundleProblem(page)).toContainText('rooms/jetty.json');
   await expect(bundleProblem(page)).toContainText('target.visit.from');
 });
+
+/** Counts, on window.decoded, each sound file the page's Web Audio decodes, by the bytes' length. */
+async function countDecodes(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const decoded: number[] = [];
+    Object.assign(window, { decoded });
+    const decode = AudioContext.prototype.decodeAudioData;
+    AudioContext.prototype.decodeAudioData = function (this: AudioContext, bytes: ArrayBuffer) {
+      const length = bytes.byteLength;
+      return decode.call(this, bytes).then((buffer) => {
+        decoded.push(length);
+        return buffer;
+      });
+    } as typeof decode;
+  });
+}
+
+test('A room’s music', async ({ page }) => {
+  test.slow(); // the walk up the road takes the cop's lines first
+  // Requirement: Music and sound. Inside The Three Crows its jukebox plays, once the player has
+  // clicked (browsers keep a page quiet until then); outside, where there is none, nothing does.
+  await countDecodes(page);
+  await startOutsidePub(page);
+  await expect(game(page)).toHaveAttribute('data-music', '');
+  const jukebox = page.waitForResponse((r) => r.url().endsWith('/sounds/music/pub-jukebox.ogg') && r.ok());
+  await enterPub(page);
+  await expect(game(page)).toHaveAttribute('data-music', 'music/pub-jukebox');
+  const bytes = (await (await jukebox).body()).length;
+  await expect.poll(() => page.evaluate(() => (window as unknown as { decoded: number[] }).decoded)).toContain(bytes);
+});
+
+test('Muting the game', async ({ page }) => {
+  // Requirement: Muting. The mute button beside the full-screen button turns the
+  // sound off and on, and the choice is kept for the next visit.
+  await arrive(page);
+  const mute = page.getByRole('button', { name: 'Mute', exact: true });
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+  await mute.click();
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await continueGame(page);
+  await expect(page.getByRole('button', { name: 'Mute', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Mute', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Mute', exact: true })).toHaveAttribute('aria-pressed', 'false');
+});

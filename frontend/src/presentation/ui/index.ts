@@ -1,4 +1,5 @@
 import type { Hotspot, ModelId, Room } from '../../domain';
+import type { SoundPlayer } from '../audio';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
 import { type Callouts, createCallouts } from './callout';
@@ -7,6 +8,7 @@ import { createDialoguePanel, type DialogueBackend } from './dialogue';
 import { createFullscreenToggle } from './fullscreen';
 import { createHotspotLayer } from './hotspots';
 import { createInventoryBar, type InventoryBar } from './inventory';
+import { createMuteToggle } from './mute';
 import { createOverlay } from './overlay';
 import { createPictureView } from './picture';
 import { createProgress, type Progress } from './progress';
@@ -51,6 +53,8 @@ export function mountUi(
   picturesOf: (scene: ModelId, node: string) => readonly string[] = () => [],
   /** Dev mode's store, on the dev site and in local builds; none elsewhere, where there is no dev mode. */
   devStore?: DevStore,
+  /** The game's sound, for the mute button; none, no button. */
+  sound?: Pick<SoundPlayer, 'muted' | 'setMuted'>,
 ): Ui {
   const doc = container.ownerDocument;
   const overlay = createOverlay(container);
@@ -67,6 +71,7 @@ export function mountUi(
     turn: (character, turn) => dev?.turn(character, turn),
   });
   const fullscreen = createFullscreenToggle(doc);
+  const mute = sound ? createMuteToggle(doc, sound) : null;
   const picture = createPictureView(doc, session, picturesOf, on);
   const song = createSongSheet(doc, session, dialogue);
   const callouts = createCallouts(doc, () => overlay.root);
@@ -79,6 +84,7 @@ export function mountUi(
     inventory.element,
     // Under the speech line and the conversation panel, which cover it on a phone.
     fullscreen.element,
+    ...(mute ? [mute.element] : []),
     speech.element,
     conversation.element,
     callouts.element,

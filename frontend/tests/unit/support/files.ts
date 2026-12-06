@@ -22,3 +22,11 @@ export const modelFiles: Record<string, Uint8Array> = Object.fromEntries(
     readBytes(path.slice(1)),
   ]),
 );
+
+/** Every sound file under public/sounds/, by its path under public/. */
+export const soundFiles: Record<string, Uint8Array> = Object.fromEntries(
+  Object.keys(import.meta.glob('/public/sounds/**/*.ogg')).map((path) => [
+    path.replace(/^\/public\//, ''),
+    readBytes(path.slice(1)),
+  ]),
+);

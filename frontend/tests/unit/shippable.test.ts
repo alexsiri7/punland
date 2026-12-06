@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { validateAssets } from '../../src/assets/validate';
 import registryFile from '../../src/assets/models.json';
+import soundsFile from '../../src/assets/sounds.json';
+import { validateSounds } from '../../src/assets/sounds';
 import { type ContentFiles, loadContent, validateContent } from '../../src/content';
-import { modelFiles } from './support/files';
+import { modelFiles, soundFiles } from './support/files';
 
 // The build's gate (`npm run build` runs this first): the game this commit ships, its content, its
 // model registry and its model files, holds together with this commit's code. Cloudflare Pages
@@ -23,5 +25,9 @@ describe('the game this build ships', () => {
 
   it('has the models and model files its content needs', () => {
     expect(validateAssets(registryFile, loadContent(), modelFiles)).toEqual([]);
+  });
+
+  it('has the sounds and sound files its content needs', () => {
+    expect(validateSounds(soundsFile, loadContent(), soundFiles)).toEqual([]);
   });
 });

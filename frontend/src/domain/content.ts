@@ -30,6 +30,17 @@ export type KnowledgeId = string & { readonly __brand: 'KnowledgeId' };
 export type ModelId = string;
 
 /**
+ * A sound's id in the sound registry (src/assets/sounds.json), e.g. `music/pub-jukebox`: its
+ * kind (`music`, `ambience` or `sfx`), a slash and its name. Unbranded, like a model id: the
+ * asset validators check that each one the content names is there.
+ */
+export type SoundId = string;
+
+/** The kinds of sound there are: a room's music, its background sound, and short one-shots. */
+export const SOUND_KINDS = ['music', 'ambience', 'sfx'] as const;
+export type SoundKind = (typeof SOUND_KINDS)[number];
+
+/**
  * The game's content as the rules read it (progress spec, "Story as content"): the shapes of
  * the data files in src/content/, which checks and loads them (loadContent()).
  */
@@ -534,7 +545,17 @@ export type Effect =
    * The player sings the song composed by a `compose`, two lines at a time, each held up while it
    * is said; in a game with no song composed (one saved before songs were), they say `sing` instead.
    */
-  | { sing: string };
+  | { sing: string }
+  /** A sound plays once, and the effects after it don't wait for it: a door, a cheer, a string snapping. */
+  | { sound: SoundId }
+  /**
+   * The music changes to `music` (a `music/…` sound), fading over `ms` (MUSIC_FADE_MS when left
+   * out), until the player leaves the room; null fades it out. Not looped when its file isn't.
+   */
+  | { music: SoundId | null; ms?: number };
+
+/** How long music takes to fade from one piece to the next, unless a `music` effect says. */
+export const MUSIC_FADE_MS = 1000;
 
 /** The faces an `expression` effect can put on: `neutral` is the model's own. */
 export const EXPRESSIONS = ['neutral', 'surprised'] as const;
@@ -662,6 +683,13 @@ export interface Room {
   units: FloorUnits;
   /** How the camera frames the room; the fixed `cam_main` when left out. */
   camera?: RoomCamera;
+  /**
+   * The music that plays while the player is in the room (a `music/…` sound), looped; it fades
+   * into the next room's, and plays on through rooms that have the same. None: silence.
+   */
+  music?: SoundId;
+  /** The room's background sound (an `ambience/…` sound), looped under its music. */
+  ambience?: SoundId;
   /** Where the player stands on arriving, unless the exit says otherwise. */
   start: FloorPoint;
   /** The floor, a polygon whose edges don't cross: the player walks in straight lines inside it, round its dents. */

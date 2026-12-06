@@ -9,6 +9,7 @@ import {
   type Content,
   type ConversationId,
   DOLLY_MS,
+  MUSIC_FADE_MS,
   type Effect,
   type Encounter,
   fallbackSong,
@@ -912,6 +913,14 @@ function run(
   }
   if ('announce' in effect) {
     events.push({ type: 'announced', text: effect.announce, at: effect.at });
+    return state;
+  }
+  if ('sound' in effect) {
+    events.push({ type: 'sounded', sound: effect.sound });
+    return state;
+  }
+  if ('music' in effect) {
+    events.push({ type: 'musicChanged', music: effect.music, ms: effect.ms ?? MUSIC_FADE_MS });
     return state;
   }
   if ('ask' in effect) {

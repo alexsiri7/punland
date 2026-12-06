@@ -1,6 +1,8 @@
 import { picturesOf } from '../assets/pictures';
+import { sounds } from '../assets/sounds';
 import { type CharacterId, type FloorPoint, placedAt } from '../domain';
 import { hiddenOnBegin } from '../rules';
+import { createWebAudio } from '../presentation/audio';
 import type { Renderer, SceneEntity, SceneView } from '../presentation/renderer';
 import { SCENE_WIDTH } from '../presentation/theme';
 import { type DevStore, type DialogueBackend, mountUi } from '../presentation/ui';
@@ -9,6 +11,7 @@ import { frameShots } from './framing';
 import { createMirror } from './mirror';
 import { patrols } from './patrol';
 import type { GameSession } from './session';
+import { soundtrack } from './sound';
 
 /** Two taps on a touch screen within this long and this near (CSS px) are a double tap, which runs. */
 const DOUBLE_TAP = { ms: 300, px: 24 } as const;
@@ -103,6 +106,12 @@ export async function playGame(
       renderer.setCarried(session.state.inventory.carried);
     }
   });
+  // The room's music and ambience, and the effects' sounds; a bundle's ids play from the built-in registry.
+  const sound = createWebAudio(container.ownerDocument, sounds);
+  soundtrack(session, sound, (music) => {
+    // data-music: the music that should play now, for tests to wait on.
+    container.dataset.music = music ?? '';
+  });
   const left = () => {
     animation.conversationLeft();
     shots.conversationLeft();
@@ -124,6 +133,7 @@ export async function playGame(
     dialogue,
     picturesOf,
     devStore,
+    sound,
   );
   await renderer.mount(container);
 
