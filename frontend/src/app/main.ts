@@ -5,7 +5,7 @@ import { BackendDialogue } from '../services/dialogue';
 import { accountSaveKey, type Session } from '../services/auth';
 import { BackendSaveStore, LocalSaveStore, type SaveStore, savesFor } from '../services/save';
 import { type AnnieLink, connectUrl, PROJECT_KEY, readAnnieGame, readAnnieLink, rememberedAnnieLink, TOKEN_KEY, withoutToken } from './annie';
-import { type DraftResult, type DraftStart, readDraft, startState } from './draft';
+import { DRAFT_KEY, type DraftResult, type DraftStart, readDraft, startState } from './draft';
 import { type Game, builtInGame, dialogueGame, gameFromFiles, loadBundle } from './games';
 import { fullscreenOnFirstTap } from '../presentation/fullscreen';
 import { type Begin, playGame } from './game';
@@ -204,10 +204,22 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
   await offer(game, container, new BackendDialogue({ game: dialogueGame(game) }));
 }
 
+/**
+ * A link that says what to play (#annie=…, #draft=…), followed in a tab already on the site,
+ * changes only the address's fragment, which loads nothing: the page starts again from the link.
+ */
+function restartOnNewLink(): void {
+  window.addEventListener('hashchange', () => {
+    const params = new URLSearchParams(location.hash.replace(/^#/, ''));
+    if (params.has('annie') || params.has(DRAFT_KEY)) location.reload();
+  });
+}
+
 const container = document.querySelector<HTMLElement>('#game');
 const newGameButton = document.querySelector<HTMLButtonElement>('#new-game');
 if (!container || !newGameButton) throw new Error('#game container or New game missing');
 // On a phone the browser's bars take much of a screen held sideways: the first tap (New game,
 // Continue, or the room) puts the game full screen.
 fullscreenOnFirstTap(document);
+restartOnNewLink();
 void boot(container, newGameButton);

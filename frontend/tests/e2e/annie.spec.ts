@@ -63,6 +63,19 @@ test('Playing an act from Annie', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', 'coach-station');
 });
 
+test('Following another Annie link in the same tab', async ({ page }) => {
+  // Requirement: Playing from Annie. A link followed in a tab already playing from Annie changes
+  // only the address's fragment; the game starts again from the new link.
+  test.slow();
+  await annie(page);
+  await page.goto('/#annie=p1&token=annie_pat_ok&room=coach-station');
+  await expect(game(page)).toHaveAttribute('data-scene', 'coach-station');
+  await page.evaluate(() => {
+    location.hash = 'annie=p1&room=pub';
+  });
+  await expect(game(page)).toHaveAttribute('data-scene', 'pub', { timeout: 20_000 });
+});
+
 test('Connecting to Annie', async ({ page, problems }) => {
   // Requirement: Playing from Annie. With no token, or one Annie refuses, the title screen says
   // so and links to Annie's page that connects this browser, carrying the start through.
