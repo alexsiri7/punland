@@ -76,13 +76,13 @@ export const DEAD_ZONE = 0.4;
 /** How far, in metres, the player's distance ahead of a camera following in depth may stray before it moves. */
 export const DEAD_DEPTH = 1;
 /** Sign-gold emissive tint applied to a hovered interactive prop or character (no outlines, STYLE.md). */
-const HOVER_TINT = new Color(palette.signGold);
 /**
- * How far a hovered thing's own colours lift: a touch lighter and a touch toward sign gold. Its
- * colours, not an emissive glow, so its two tones and its own glow (a lit sign) stay as they are.
+ * How a hovered thing's own colours lift: brighter by a factor, and a little lighter still so a
+ * near-black one shows too, each keeping its hue (a navy hat stays navy). Its colours, not an
+ * emissive glow, so its two tones and its own glow (a lit sign) stay as they are.
  */
-const HOVER_LIGHTER = 1.12;
-const HOVER_GOLD = 0.06;
+const HOVER_BRIGHTER = 1.3;
+const HOVER_LIGHTER = 0.06;
 /** Duration of the floor walk-target pulse ring, in ms (shorter/snappier when running). */
 export const WALK_RING_MS = 420;
 const RUN_RING_MS = 280;
@@ -419,8 +419,8 @@ export class Room {
   }
 
   /**
-   * Subtly highlights a hovered interactive prop or character by lifting its own colours a touch
-   * lighter and toward Sign Gold (no outlines, matching STYLE.md), back as they were on leave. Clones shared MeshToonMaterials lazily once per mesh so
+   * Subtly highlights a hovered interactive prop or character by lifting its own colours, keeping
+   * their hue (no outlines, matching STYLE.md), back as they were on leave. Clones shared MeshToonMaterials lazily once per mesh so
    * hovering one copy never lights up a sibling instance.
    */
   setHover(hotspot: string | null): void {
@@ -446,7 +446,7 @@ export class Room {
           if (!seen.has(owned)) {
             seen.add(owned);
             this.hoveredMaterials.push({ material: owned, color: owned.color.clone() });
-            owned.color.multiplyScalar(HOVER_LIGHTER).lerp(HOVER_TINT, HOVER_GOLD);
+            owned.color.multiplyScalar(HOVER_BRIGHTER).offsetHSL(0, 0, HOVER_LIGHTER);
           }
           return owned;
         };

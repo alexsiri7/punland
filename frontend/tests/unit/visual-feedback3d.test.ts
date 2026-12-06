@@ -99,7 +99,7 @@ describe('3D visual feedback: hover highlight, walk target ring, natural blinkin
     expect(room.hovered).toBe('poster');
     const lit = poster.material as MeshToonMaterial;
     expect(lit.color.getHex()).not.toBe(before.getHex());
-    // Subtle: no channel moves by more than a fifth.
+    // A lift, not a wash: no channel moves by more than a fifth.
     for (const c of ['r', 'g', 'b'] as const) expect(Math.abs(lit.color[c] - before[c])).toBeLessThan(0.2);
     expect(lit.emissive.getHex()).toBe(0x221100);
 
