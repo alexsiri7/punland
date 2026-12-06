@@ -45,7 +45,11 @@ export interface PatrolStep {
 
 /** A point of a patrol as a stop: a bare floor point is a stop that does nothing of its own. */
 export function patrolStop(point: PatrolPoint): PatrolStop {
-  return 'at' in point ? point : { at: point };
+  return isPatrolStop(point) ? point : { at: point };
+}
+
+export function isPatrolStop(point: PatrolPoint): point is PatrolStop {
+  return 'at' in point;
 }
 
 const distance = (a: FloorPoint, b: FloorPoint) => Math.hypot(a.x - b.x, a.y - b.y);

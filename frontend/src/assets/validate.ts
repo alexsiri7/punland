@@ -1,4 +1,12 @@
-import { type Content, type FloorPoint, type ModelId, modelFileProblem, patrolStop, type Room } from '../domain';
+import {
+  type Content,
+  type FloorPoint,
+  isPatrolStop,
+  type ModelId,
+  modelFileProblem,
+  patrolStop,
+  type Room,
+} from '../domain';
 import { checkModel, offFloor } from './contract';
 import { type Glb, readGlb } from './glb';
 import { type AssetIssue, MODELS_FILE, type Model, type ModelKind, readRegistry } from './registry';
@@ -119,7 +127,7 @@ function floorPoints(id: string, room: Room, content: Content): (FloorPoint & { 
         points.push({
           ...patrolStop(point).at,
           file,
-          field: `hotspots[id=${hotspot.id}].target.patrol.path[${i}]${'at' in point ? '.at' : ''}`,
+          field: `hotspots[id=${hotspot.id}].target.patrol.path[${i}]${isPatrolStop(point) ? '.at' : ''}`,
         }),
       );
       if (hotspot.target.visit) {

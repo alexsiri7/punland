@@ -101,6 +101,7 @@ export {
   patroller,
   type PatrolStep,
   patrolStep,
+  isPatrolStop,
   patrolStop,
 } from './patrol';
 export { leave, VISIT_AWAY_MS, VISIT_STAY_MS, type VisitPhase, type Visitor, visitor, visitStep } from './visit';
