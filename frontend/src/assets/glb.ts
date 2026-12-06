@@ -98,13 +98,17 @@ function readGltf(json: Record<string, unknown>, bin: DataView | null): Omit<Glb
   const asset = isObject(json.asset) ? json.asset : {};
   const scenes = objects(json.scenes);
   const scene = scenes[integer(json.scene) ?? 0];
+  const accessors = objects(json.accessors);
+  const bufferViews = objects(json.bufferViews);
   return {
     version: typeof asset.version === 'string' ? asset.version : '',
     extensionsUsed: strings(json.extensionsUsed),
     extensionsRequired: strings(json.extensionsRequired),
     nodes: objects(json.nodes).map(readNode),
     roots: scene ? integers(scene.nodes) : [],
-    meshes: objects(json.meshes).map((mesh) => objects(mesh.primitives).map((p) => readPrimitive(p, json, bin))),
+    meshes: objects(json.meshes).map((mesh) =>
+      objects(mesh.primitives).map((p) => readPrimitive(p, accessors, bufferViews, bin)),
+    ),
     cameras: objects(json.cameras).map(readCamera),
     skins: objects(json.skins).map((skin) => integers(skin.joints)),
     animations: objects(json.animations).map((animation) => (typeof animation.name === 'string' ? animation.name : '')),
@@ -135,22 +139,29 @@ const TRIANGLES = 4;
 
 function readPrimitive(
   primitive: Record<string, unknown>,
-  json: Record<string, unknown>,
+  accessors: Record<string, unknown>[],
+  bufferViews: Record<string, unknown>[],
   bin: DataView | null,
 ): GlbPrimitive {
-  const accessors = objects(json.accessors);
   const attributes = isObject(primitive.attributes) ? primitive.attributes : {};
   const position = accessors[integer(attributes.POSITION) ?? -1];
   const indices = accessors[integer(primitive.indices) ?? -1];
   const min = numbers(position?.min, 3);
   const max = numbers(position?.max, 3);
   const mode = integer(primitive.mode) ?? TRIANGLES;
+  let cachedTriangles: Triangle[] | null = null;
   return {
     mode,
     vertices: integer((indices ?? position)?.count) ?? 0,
     bounds: min && max ? { min: [min[0]!, min[1]!, min[2]!], max: [max[0]!, max[1]!, max[2]!] } : null,
     attributes: Object.keys(attributes),
-    triangles: mode === TRIANGLES && position && bin ? readTriangles(json, bin, position, indices) : [],
+    get triangles(): readonly Triangle[] {
+      if (cachedTriangles === null) {
+        cachedTriangles =
+          mode === TRIANGLES && position && bin ? readTriangles(bufferViews, bin, position, indices) : [];
+      }
+      return cachedTriangles;
+    },
   };
 }
 
@@ -166,27 +177,35 @@ const COMPONENT_BYTES: Readonly<Record<number, number>> = {
 };
 
 function readTriangles(
-  json: Record<string, unknown>,
+  bufferViews: Record<string, unknown>[],
   bin: DataView,
   position: Record<string, unknown>,
   indices: Record<string, unknown> | undefined,
 ): Triangle[] {
   if (position.componentType !== FLOAT || position.type !== 'VEC3') return [];
-  const corners = readAccessor(json, bin, position, 3)?.map(([x, y, z]): Vec3 => [x!, y!, z!]);
-  const order = indices ? readAccessor(json, bin, indices, 1)?.map(([i]) => i!) : corners?.map((_, i) => i);
-  if (!corners || !order) return [];
+  const corners = readVec3Accessor(bufferViews, bin, position);
+  if (!corners) return [];
+  const order = indices ? readScalarAccessor(bufferViews, bin, indices) : null;
+  if (indices && !order) return [];
+  const count = order ? order.length : corners.length;
   const triangles: Triangle[] = [];
-  for (let i = 0; i + 2 < order.length; i += 3) {
-    const [a, b, c] = [corners[order[i]!], corners[order[i + 1]!], corners[order[i + 2]!]];
+  for (let i = 0; i + 2 < count; i += 3) {
+    const a = corners[order ? order[i]! : i];
+    const b = corners[order ? order[i + 1]! : i + 1];
+    const c = corners[order ? order[i + 2]! : i + 2];
     if (!a || !b || !c) return [];
     triangles.push([a, b, c]);
   }
   return triangles;
 }
 
-/** An accessor's elements, each `size` components, or null if they are not all in the binary chunk. */
-function readAccessor(json: Record<string, unknown>, bin: DataView, accessor: Record<string, unknown>, size: number): number[][] | null {
-  const view = objects(json.bufferViews)[integer(accessor.bufferView) ?? -1];
+function accessorLayout(
+  bufferViews: Record<string, unknown>[],
+  bin: DataView,
+  accessor: Record<string, unknown>,
+  size: number,
+): { start: number; stride: number; count: number; type: number } | null {
+  const view = bufferViews[integer(accessor.bufferView) ?? -1];
   const type = integer(accessor.componentType) ?? -1;
   const bytes = COMPONENT_BYTES[type];
   const count = integer(accessor.count);
@@ -194,15 +213,44 @@ function readAccessor(json: Record<string, unknown>, bin: DataView, accessor: Re
   const stride = integer(view.byteStride) ?? bytes * size;
   const start = (integer(view.byteOffset) ?? 0) + (integer(accessor.byteOffset) ?? 0);
   if (count > 0 && start + stride * (count - 1) + bytes * size > bin.byteLength) return null;
-  const read = (at: number) => {
-    if (type === FLOAT) return bin.getFloat32(at, true);
-    if (type === UNSIGNED_INT) return bin.getUint32(at, true);
-    if (type === UNSIGNED_SHORT) return bin.getUint16(at, true);
-    return bin.getUint8(at);
-  };
-  return Array.from({ length: count }, (_, i) =>
-    Array.from({ length: size }, (_, c) => read(start + i * stride + c * bytes)),
-  );
+  return { start, stride, count, type };
+}
+
+function readVec3Accessor(
+  bufferViews: Record<string, unknown>[],
+  bin: DataView,
+  accessor: Record<string, unknown>,
+): Vec3[] | null {
+  const layout = accessorLayout(bufferViews, bin, accessor, 3);
+  if (!layout || layout.type !== FLOAT) return null;
+  const { start, stride, count } = layout;
+  const out = new Array<Vec3>(count);
+  for (let i = 0; i < count; i++) {
+    const at = start + i * stride;
+    out[i] = [bin.getFloat32(at, true), bin.getFloat32(at + 4, true), bin.getFloat32(at + 8, true)];
+  }
+  return out;
+}
+
+function readScalarAccessor(
+  bufferViews: Record<string, unknown>[],
+  bin: DataView,
+  accessor: Record<string, unknown>,
+): number[] | null {
+  const layout = accessorLayout(bufferViews, bin, accessor, 1);
+  if (!layout) return null;
+  const { start, stride, count, type } = layout;
+  const out = new Array<number>(count);
+  if (type === UNSIGNED_SHORT) {
+    for (let i = 0; i < count; i++) out[i] = bin.getUint16(start + i * stride, true);
+  } else if (type === UNSIGNED_INT) {
+    for (let i = 0; i < count; i++) out[i] = bin.getUint32(start + i * stride, true);
+  } else if (type === UNSIGNED_BYTE) {
+    for (let i = 0; i < count; i++) out[i] = bin.getUint8(start + i * stride);
+  } else {
+    for (let i = 0; i < count; i++) out[i] = bin.getFloat32(start + i * stride, true);
+  }
+  return out;
 }
 
 /** A node's translation, rotation (a unit quaternion) and scale as one matrix. */

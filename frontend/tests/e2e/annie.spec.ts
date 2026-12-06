@@ -53,6 +53,16 @@ test('Playing a conversation from Annie with its sheet', async ({ page }) => {
   expect(turns[0]).toMatchObject({ character: 'bartender', annie: { project: 'p1', token: 'annie_pat_ok' } });
 });
 
+test('Playing an act from Annie', async ({ page }) => {
+  // Requirement: Playing from Annie. `&act=` starts a new game in that act, in the game's start
+  // room unless `&room=` says, with nothing an earlier act gives set.
+  await annie(page);
+  const second = (tuneStoryBundle().json['content/acts.json'] as Json).acts[1].id as string;
+  await page.goto(`/#annie=p1&token=annie_pat_ok&act=${second}`);
+  await expect(game(page)).toHaveAttribute('data-act', second);
+  await expect(game(page)).toHaveAttribute('data-scene', 'coach-station');
+});
+
 test('Connecting to Annie', async ({ page, problems }) => {
   // Requirement: Playing from Annie. With no token, or one Annie refuses, the title screen says
   // so and links to Annie's page that connects this browser, carrying the start through.
