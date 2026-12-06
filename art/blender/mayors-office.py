@@ -1,4 +1,4 @@
-"""The Mayor's office, off the High Street, where the Mayor makes the cat a guitar string from her
+"""The Mayor's office, reached via the map (#364), where the Mayor makes the cat a guitar string from her
 mane. docs/design/rooms/mayors-office.svg is the layout: the green door out on the left, panelled
 walls, a gilt portrait of the Mayor, a long wooden desk, and a red flag on its pole. story/CANON.md
 (Places) places it as a civic, slightly pompous office whose Mayor champions Punland's arts.
