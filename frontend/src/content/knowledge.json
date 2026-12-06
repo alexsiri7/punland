@@ -62,7 +62,7 @@
       ]
     },
     {
-      "id": "new-string",
+      "id": "where-new-string",
       "text": "Where do I find a string, with none left in Punland?",
       "opensWhen": [
         {
@@ -149,7 +149,7 @@
     {
       "id": "mane-string",
       "answers": [
-        "new-string"
+        "where-new-string"
       ],
       "fact": "The Mayor of Punland has a famous, very long gold mane: one hair from it would make a fine guitar string, strong as wire. Whether she would part with one, nobody knows.",
       "line": "Something long and strong would do, love. The Mayor's mane, say: long as a tune and strong as wire."
