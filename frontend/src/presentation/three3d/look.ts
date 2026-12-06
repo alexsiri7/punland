@@ -40,9 +40,12 @@ const GLOW_MATERIALS = new Set([
   'window-glow',
   'door-glass',
   'lamp-inner',
+  'lamp-liner',
   'lamp-glow',
   'stair-glow',
   'screen-glow',
+  'flame',
+  'flame-hot',
   'neon',
 ]);
 
