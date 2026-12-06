@@ -109,6 +109,7 @@ export function placeholders() {
     'models/scenes/mayors-office.glb': glb(mayorsOffice()),
     'models/scenes/holding-pen.glb': glb(holdingPen()),
     'models/scenes/bathroom.glb': glb(bathroom()),
+    'models/scenes/placeholder.glb': glb(sceneStandIn()),
     'models/scenes/coach-station.glb': glb(coachStation()),
     'models/scenes/map.glb': glb(map()),
   };
@@ -882,6 +883,27 @@ function bathroom() {
       { name: 'tiles', part: 'night', shape: room.panel(rect(-40, 360, 1360, 120), wall + 0.03, 0.03) },
       { name: 'hit_mirror', part: 'bar-top', shape: room.panel(rect(620, 140, 180, 220), wall + 0.05, 0.05) },
       { name: 'sink', part: 'bar', shape: room.standing(rect(600, 420, 220, 110), 0.5) },
+      { name: 'hit_door', part: 'green-door', shape: room.panel(rect(60, 150, 160, 330), wall + 0.06, 0.06) },
+      room.camera,
+    ],
+  };
+}
+
+/**
+ * A stand-in for a room whose scene isn't made yet: a bare room with a plain back wall and a door
+ * on the left (hit_door), laid out like the Holding Pen, so its floor takes the same walkable area.
+ * Annie registers a room that isn't built yet with this file and placeholder: true (the location
+ * rule's stand-in for a scene, domain/modelfile.ts), so the game plays at once; the real scene
+ * replaces it at the room's own path, nothing else.
+ */
+function sceneStandIn() {
+  const room = shell({ x: 640, y: 615 });
+  const wall = room.depthAt(480);
+  return {
+    name: 'placeholder',
+    children: [
+      ...room.floor(480, 'boards', 'boards'),
+      { name: 'wall', part: 'wainscot', shape: room.panel(rect(-40, -400, 1360, 880), wall, 0.2) },
       { name: 'hit_door', part: 'green-door', shape: room.panel(rect(60, 150, 160, 330), wall + 0.06, 0.06) },
       room.camera,
     ],
