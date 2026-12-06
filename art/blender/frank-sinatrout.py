@@ -23,7 +23,7 @@ import bmesh
 from mathutils import Vector
 
 from lib.build import Body, Point, Skin, blend, blender, gltf
-from lib.clips import Style, clips
+from lib.clips import Style, clips, perched_sit_clip
 from lib.export import arguments, empty_scene, export_glb
 from lib.palette import material
 from lib.rig import SIDES, Biped, anchors, armature, mirror
@@ -1017,7 +1017,9 @@ def main() -> None:
     body.finish("frank-sinatrout-body", rig.object)
     anchors(rig, BIPED)
     # Subtle lounge-singer sway & croon while his pedestal & fishbowl stay rock-solid on root
-    clips(rig, BIPED, Style(stride=0.14, knee=0.15, waddle=1.0, head=(-5, 8, -3)))
+    style = Style(stride=0.14, knee=0.15, waddle=1.0, head=(-5, 8, -3))
+    clips(rig, BIPED, style)
+    perched_sit_clip(rig, BIPED, style)
     export_glb(os.path.abspath(args.out))
     if args.previews:
         from lib.preview import previews
