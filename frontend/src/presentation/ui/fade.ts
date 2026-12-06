@@ -1,3 +1,4 @@
+import { holds } from '../layout';
 import type { Session } from '../session';
 
 /** How long a fade takes at most with reduced motion asked for, in ms: a short cut. */
@@ -15,12 +16,10 @@ export function createFade(doc: Document, session: Session): HTMLElement {
   element.hidden = true;
   element.setAttribute('aria-hidden', 'true');
   element.style.opacity = '0';
-  const view = doc.defaultView;
-  const still = () => view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   let clearing: ReturnType<typeof setTimeout> | undefined;
   session.subscribe((event) => {
     if (event.type !== 'faded') return;
-    const ms = still() ? Math.min(event.ms, STILL_FADE_MS) : event.ms;
+    const ms = holds(doc.defaultView, '(prefers-reduced-motion: reduce)') ? Math.min(event.ms, STILL_FADE_MS) : event.ms;
     clearTimeout(clearing);
     element.dataset.colour = event.colour;
     element.style.transitionDuration = `${ms}ms`;

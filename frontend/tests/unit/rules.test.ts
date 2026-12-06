@@ -693,6 +693,23 @@ describe('fade', () => {
     expect(events).toContainEqual({ type: 'faded', fade: 'in', colour: 'black', ms: FADE_MS });
     expect(state.fade).toBeUndefined();
   });
+
+  it("keeps the view faded as the player leaves while the goal's cutscene still runs, until it ends", () => {
+    const c = edited({
+      characters: (file) => {
+        file.characters[0].onGoal = [{ effects: [{ fade: 'out' }, { say: 'Later that night.' }, { wait: 2000 }, { fade: 'in' }] }];
+      },
+    });
+    const talking: GameState = { ...newGame(c), room: 'pub', talking: 'bartender' };
+    const goal = apply(c, talking, { type: 'dialogueResult', character: 'bartender', goalReached: true }).state;
+    const left = apply(c, goal, { type: 'leave' });
+    expect(left.state.fade).toBe('black');
+    expect(left.state.cue).not.toBeNull();
+    expect(left.events.some((e) => e.type === 'faded')).toBe(false);
+    const ended = play(left.state, [tick(FADE_MS), tick(5000), tick(FADE_MS)], c);
+    expect(ended.events).toContainEqual({ type: 'faded', fade: 'in', colour: 'black', ms: FADE_MS });
+    expect(ended.state.fade).toBeUndefined();
+  });
 });
 
 describe('exit', () => {

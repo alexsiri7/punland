@@ -245,10 +245,12 @@ function step(content: Content, state: GameState, command: Command, events: Game
     case 'fallback':
       return fallBack(content, state, command.character, events);
     case 'leave': {
-      // What waited for the conversation's improvisation runs once the player leaves it.
+      // What waited for the conversation's improvisation runs once the player leaves it. A
+      // cutscene still running (its goal's, say) fades the view back in itself as it ends.
       const after = state.improv?.after ?? [];
       const left = endTalk(state);
-      return after.length > 0 ? runEffects(content, left, after, null, events) : fadeIn(left, events);
+      if (after.length > 0) return runEffects(content, left, after, null, events);
+      return left.cue ? left : fadeIn(left, events);
     }
     case 'songComposed':
       return composed(content, state, command.lines, events);
