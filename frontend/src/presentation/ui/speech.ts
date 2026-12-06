@@ -1,4 +1,5 @@
 import { type Speaker, speechMs } from '../../domain';
+import { createVoiceBurst, type SoundPlayer } from '../audio';
 import type { Renderer, ScenePoint } from '../renderer';
 import type { Session } from '../session';
 import { SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
@@ -75,10 +76,13 @@ export function createSpeech(
    * its top (the goals, the worlds) and the strip over its foot. A line keeps clear of both.
    */
   hud: () => { over: readonly Element[]; strip: Element | null } = () => ({ over: [], strip: null }),
+  /** Optional sound player for pitched character voice blips when lines appear. */
+  sound?: Pick<SoundPlayer, 'blip'>,
 ): Speech {
   const element = doc.createElement('p');
   element.className = 'speech';
   element.hidden = true;
+  const voice = createVoiceBurst(sound);
   let current: SpokenLine | null = null;
   let drawn = false;
   /** Whether the line follows its speaker every frame; from the first room shown, once the renderer is mounted. */
@@ -142,7 +146,10 @@ export function createSpeech(
   const queue = createLineQueue((line) => {
     current = line;
     element.hidden = line === null;
-    if (!line) return;
+    if (!line) {
+      voice.stop();
+      return;
+    }
     element.textContent = line.text;
     // Each speaker's own colour, so it's clear who is talking.
     element.style.color = speakerColour(session.content, line.by);
@@ -151,6 +158,7 @@ export function createSpeech(
     size = { half: element.offsetWidth / s / 2 + 16, height: element.offsetHeight / s + 16 };
     measure(s);
     place(locate(line.by));
+    voice.speak(line.by, line.text);
   });
   // A cutscene's chat shows its lines in the conversation panel, not over the speakers.
   let chatting = false;
@@ -160,7 +168,10 @@ export function createSpeech(
     if (event.type === 'said' && drawn && !chatting) queue.say(event.line, event.by);
     else if (event.type === 'hushed') queue.hush();
     else if (event.type === 'skipped') queue.skip();
-    else if (event.type === 'roomChanged') drawn = false;
+    else if (event.type === 'roomChanged') {
+      drawn = false;
+      voice.stop();
+    }
   });
   return {
     element,

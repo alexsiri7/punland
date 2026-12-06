@@ -57,8 +57,9 @@ export function mountUi(
   picturesOf: (scene: ModelId, node: string) => readonly string[] = () => [],
   /** Dev mode's store, on the dev site and in local builds; none elsewhere, where there is no dev mode. */
   devStore?: DevStore,
-  /** The game's sound, for the mute button and subtle UI clicks; none, no button or clicks. */
-  sound?: Pick<SoundPlayer, 'muted' | 'setMuted'> & Partial<Pick<SoundPlayer, 'play'>>,
+  /** The game's sound, for the mute button, audio settings, UI clicks and voice blips; none, no controls. */
+  sound?: Pick<SoundPlayer, 'muted' | 'setMuted' | 'volume' | 'setVolume' | 'voicesEnabled' | 'setVoicesEnabled' | 'blip'> &
+    Partial<Pick<SoundPlayer, 'play'>>,
 ): Ui {
   const doc = container.ownerDocument;
   const uiClick = () => sound?.play?.('sfx/ui-click', 0.45);
@@ -66,15 +67,27 @@ export function mountUi(
   const bar = createUiBar(doc, session, on);
   const inventory = createInventoryBar(doc, session, { hover: (id) => bar.hoverItem(id), click: uiClick });
   const progress = createProgress(doc, session);
-  const speech = createSpeech(doc, session, renderer, () => ({
-    over: [progress.goals, ...overlay.root.querySelectorAll('.worlds')],
-    strip: bar.element,
-  }));
+  const speech = createSpeech(
+    doc,
+    session,
+    renderer,
+    () => ({
+      over: [progress.goals, ...overlay.root.querySelectorAll('.worlds')],
+      strip: bar.element,
+    }),
+    sound,
+  );
   const dev = devStore ? createDevTools(doc, session, devStore) : null;
-  const conversation = createDialoguePanel(doc, session, dialogue, {
-    ...on,
-    turn: (character, turn) => dev?.turn(character, turn),
-  });
+  const conversation = createDialoguePanel(
+    doc,
+    session,
+    dialogue,
+    {
+      ...on,
+      turn: (character, turn) => dev?.turn(character, turn),
+    },
+    sound,
+  );
   const fullscreen = createFullscreenToggle(doc);
   const mute = sound ? createMuteToggle(doc, sound) : null;
   const reveal = createHotspotReveal(doc, session, renderer);
@@ -93,7 +106,7 @@ export function mountUi(
     reveal.element,
     // Under the speech line and the conversation panel, which cover it on a phone.
     fullscreen.element,
-    ...(mute ? [mute.element] : []),
+    ...(mute ? [mute.element, mute.settings] : []),
     reveal.button,
     createFade(doc, session),
     speech.element,

@@ -328,6 +328,7 @@ body {
 /* The full-screen, mute and hotspot-reveal buttons (ui/fullscreen.ts, mute.ts, reveal.ts): at the scene's top right. */
 .fullscreen-toggle,
 .mute-toggle,
+.audio-settings-toggle,
 .reveal-toggle {
   position: absolute;
   top: calc(16px * var(--s));
@@ -355,13 +356,23 @@ body {
   right: calc(60px * var(--s));
 }
 
-/* The hotspot-reveal button (ui/reveal.ts): left of the mute button. */
-.reveal-toggle {
+/* Companion audio settings button & popover (ui/mute.ts): left of the mute button. */
+.audio-settings {
+  display: contents;
+}
+
+.audio-settings-toggle {
   right: calc(104px * var(--s));
+}
+
+/* The hotspot-reveal button (ui/reveal.ts): left of the audio settings button. */
+.reveal-toggle {
+  right: calc(148px * var(--s));
 }
 
 .fullscreen-toggle svg,
 .mute-toggle svg,
+.audio-settings-toggle svg,
 .reveal-toggle svg {
   width: 100%;
   height: 100%;
@@ -376,6 +387,9 @@ body {
 .fullscreen-toggle:focus-visible,
 .mute-toggle:hover,
 .mute-toggle:focus-visible,
+.audio-settings-toggle:hover,
+.audio-settings-toggle:focus-visible,
+.audio-settings-toggle[aria-expanded='true'],
 .reveal-toggle:hover,
 .reveal-toggle:focus-visible,
 .reveal-toggle[aria-pressed='true'] {
@@ -385,9 +399,142 @@ body {
 
 .fullscreen-toggle:focus-visible,
 .mute-toggle:focus-visible,
+.audio-settings-toggle:focus-visible,
 .reveal-toggle:focus-visible {
   outline: 2px dashed var(--sign-gold);
   outline-offset: 2px;
+}
+
+.audio-settings-popover {
+  position: absolute;
+  z-index: 3;
+  top: calc(60px * var(--s));
+  right: calc(60px * var(--s));
+  width: calc(228px * var(--s));
+  padding: calc(12px * var(--s)) calc(14px * var(--s));
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--s));
+  border: calc(1px * var(--s)) solid var(--slot-edge);
+  border-radius: calc(10px * var(--s));
+  background: var(--ui-ground);
+  box-shadow: calc(6px * var(--s)) calc(6px * var(--s)) 0 var(--cast-shadow);
+  color: var(--ui-text);
+  font-family: var(--font-ui);
+  pointer-events: auto;
+}
+
+.audio-settings-title {
+  margin: 0;
+  font-size: calc(12px * var(--s));
+  font-weight: 500;
+  letter-spacing: calc(2px * var(--s));
+  text-transform: uppercase;
+  color: var(--label-text);
+}
+
+.audio-settings-row {
+  display: flex;
+  flex-direction: column;
+  gap: calc(5px * var(--s));
+  cursor: pointer;
+}
+
+.audio-settings-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(8px * var(--s));
+  font-size: calc(13px * var(--s));
+}
+
+.audio-settings-label {
+  font-weight: 500;
+  color: var(--ui-text);
+}
+
+.audio-settings-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-text);
+}
+
+.audio-settings-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: calc(6px * var(--s));
+  margin: 0;
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(3px * var(--s));
+  background: linear-gradient(
+    to right,
+    var(--sign-gold) 0%,
+    var(--sign-gold) var(--fill, 100%),
+    var(--slot) var(--fill, 100%),
+    var(--slot) 100%
+  );
+  accent-color: var(--sign-gold);
+  cursor: pointer;
+}
+
+.audio-settings-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: calc(14px * var(--s));
+  height: calc(14px * var(--s));
+  border: 1px solid var(--ui-ground);
+  border-radius: calc(3px * var(--s));
+  background: var(--sign-gold);
+  cursor: pointer;
+}
+
+.audio-settings-slider:hover::-webkit-slider-thumb,
+.audio-settings-slider:focus-visible::-webkit-slider-thumb {
+  background: var(--sign-gold-hover);
+}
+
+.audio-settings-slider::-moz-range-thumb {
+  width: calc(14px * var(--s));
+  height: calc(14px * var(--s));
+  border: 1px solid var(--ui-ground);
+  border-radius: calc(3px * var(--s));
+  background: var(--sign-gold);
+  cursor: pointer;
+}
+
+.audio-settings-slider:hover::-moz-range-thumb,
+.audio-settings-slider:focus-visible::-moz-range-thumb {
+  background: var(--sign-gold-hover);
+}
+
+.audio-settings-slider:focus-visible,
+.audio-settings-checkbox:focus-visible {
+  outline: 2px dashed var(--sign-gold);
+  outline-offset: 2px;
+}
+
+.audio-settings-divider {
+  margin: calc(2px * var(--s)) 0;
+  border: 0;
+  border-top: 1px solid var(--divider);
+}
+
+.audio-settings-voice {
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--s));
+  font-size: calc(13px * var(--s));
+  font-weight: 500;
+  color: var(--ui-text);
+  cursor: pointer;
+}
+
+.audio-settings-checkbox {
+  width: calc(15px * var(--s));
+  height: calc(15px * var(--s));
+  margin: 0;
+  accent-color: var(--sign-gold);
+  cursor: pointer;
 }
 
 /* A phone held upright (ui/turn.ts): over the whole game, which waits under it. */
@@ -1514,6 +1661,7 @@ body {
 
 .ui.phone .fullscreen-toggle,
 .ui.phone .mute-toggle,
+.ui.phone .audio-settings-toggle,
 .ui.phone .reveal-toggle {
   /* The world switcher has the top right: at the right end of the strip over the scene's foot. */
   top: calc(var(--canvas-height) - var(--phone-bar) + 4px);
@@ -1528,6 +1676,51 @@ body {
   /* The strip over the scene's foot is full (the bag, the map, what is held): under the worlds. */
   top: 60px;
   right: 8px;
+}
+
+.ui.phone .audio-settings-toggle {
+  top: 60px;
+  right: 60px;
+}
+
+.ui.phone .audio-settings-popover {
+  top: 112px;
+  right: 8px;
+  width: min(240px, calc(100% - 16px));
+  padding: 10px 12px;
+  gap: 8px;
+  border-width: 1px;
+  border-radius: 10px;
+  box-shadow: 5px 5px 0 var(--cast-shadow);
+}
+
+.ui.phone .audio-settings-title {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+}
+
+.ui.phone .audio-settings-head,
+.ui.phone .audio-settings-voice {
+  font-size: 13px;
+}
+
+.ui.phone .audio-settings-slider {
+  height: 6px;
+}
+
+.ui.phone .audio-settings-slider::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+}
+
+.ui.phone .audio-settings-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+}
+
+.ui.phone .audio-settings-checkbox {
+  width: 18px;
+  height: 18px;
 }
 
 .ui.phone .reveal-toggle {
@@ -1945,7 +2138,7 @@ body {
 .dev-toggle {
   position: absolute;
   top: calc(16px * var(--s));
-  right: calc(148px * var(--s));
+  right: calc(192px * var(--s));
   height: calc(36px * var(--s));
   padding: 0 calc(10px * var(--s));
   border: 1px solid var(--slot-edge);
