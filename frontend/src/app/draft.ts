@@ -13,7 +13,7 @@ export const DRAFT_KEY = 'draft';
 /**
  * Where a draft starts: a new game in `room` (the game's start room when left out), beginning with
  * its onStart reaction `cutscene`, or in a conversation with the character `talk`, when given; in
- * the act `act` when given, though nothing an earlier act gives is set.
+ * the act `act` when given, with what that act's `startWith` says it begins with (schema 1.30).
  */
 export interface DraftStart {
   room?: string;
@@ -93,9 +93,12 @@ export function startState(content: Content, start: DraftStart): { state: GameSt
     visited: [id],
     ...(start.act !== undefined && { act: start.act }),
   };
-  if (start.cutscene === undefined) return { state };
+  const startWith = content.acts.find((a) => a.id === start.act)?.startWith ?? [];
+  const begun = meeting(content, state, startWith);
+  if (!allHold(content, begun, startWith)) return { problem: `act: the startWith of "${start.act}" can't all hold at once` };
+  if (start.cutscene === undefined) return { state: startWith.length === 0 ? state : begun };
   const when = room.onStart![start.cutscene]!.when;
-  const met = meeting(content, state, when ?? []);
+  const met = meeting(content, begun, when ?? []);
   if (!allHold(content, met, when))
     return { problem: `draft start.cutscene: the conditions of ${id}'s cutscene ${start.cutscene} can't all hold at once` };
   return { state: met };

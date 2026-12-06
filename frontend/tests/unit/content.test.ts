@@ -697,6 +697,20 @@ describe('content validation', () => {
       message: /left out of the last entry/,
     },
     {
+      problem: 'an unknown item an act starts with',
+      file: ACTS,
+      edit: (file) => (file.acts[1].startWith = [{ has: 'lute' }]),
+      field: 'acts[1].startWith[0].has',
+      message: /"lute" is not a known item/,
+    },
+    {
+      problem: 'a goal an act starts with',
+      file: ACTS,
+      edit: (file) => (file.acts[1].startWith = [{ flag: 'arrived' }, { not: { goal: 'working-guitar' } }]),
+      field: 'acts[1].startWith[1].not.goal',
+      message: /can't be in an act's startWith/,
+    },
+    {
       problem: 'a goal id in two acts',
       file: ACTS,
       edit: (file) => (file.acts[6].goals[0].id = 'working-guitar'),
