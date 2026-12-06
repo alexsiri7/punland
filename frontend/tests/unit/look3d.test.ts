@@ -338,6 +338,9 @@ describe('the 3D look, the key light', () => {
     expect(isGlowMaterial('bulbs')).toBe(true);
     expect(isGlowMaterial('window-glow.001')).toBe(true);
     expect(isGlowMaterial('screen-glow')).toBe(true);
+    expect(isGlowMaterial('lamp-amber')).toBe(true);
+    expect(isGlowMaterial('exit-glow')).toBe(true);
+    expect(isGlowMaterial('mirror-light')).toBe(true);
     expect(isGlowMaterial('brick')).toBe(false);
     expect(glowMaterial('#FFE3A0')).toBeInstanceOf(MeshBasicMaterial);
   });

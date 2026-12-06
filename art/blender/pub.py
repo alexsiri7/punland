@@ -1394,7 +1394,7 @@ class Pub:
         self._table(seats, cx, cz, 0.34, 0.74, pints=((0.1, 0.02),))
         for dx in (-0.52, 0.52):
             self._stool(seats, cx + dx, cz + 0.04)
-        seats.finish("furniture")
+        self.room.hotspot("banquette", seats.finish("furniture"), strict=False)
 
     def _banquette(self, body: Body, x0: float, x1: float, back: float) -> None:
         """A buttoned Chesterfield banquette from `x0` to `x1`, its back against the wall at
@@ -2026,7 +2026,7 @@ class Pub:
         add_extrude_x(top_body, top_x0, right, bar_top_prof, "bar-top", smooth=True)
         # Bevelled left end-cap of bar top overhang
         add_box(top_body, (top_x0 - 0.004, under + 0.006, z_back - 0.04), (bar_x0 + 0.04, top, front + 0.058), "bar-top", bevel=0.016)
-        top_body.finish("counter-top")
+        self.room.hotspot("bar", top_body.finish("counter-top"), strict=False)
         # Stepped dark under-counter moulding apron running right beneath the bar lip
         apron_prof = [
             (under, front - 0.02),
