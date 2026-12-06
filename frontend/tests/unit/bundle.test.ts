@@ -89,6 +89,18 @@ describe('loading a bundle', () => {
     expect(result.game.content.stats.map((s) => s.id)).toEqual(['music', 'looks', 'total']);
   });
 
+  it('loads an export of schema 1.24 with a ranking (#403)', async () => {
+    const charted = lighthouse((json) => {
+      json['content/rankings.json'] = {
+        rankings: [{ id: 'charts', name: 'Charts', entries: [{ id: 'me', name: 'Me', player: true, score: [{ when: [{ flag: 'x' }], value: 1 }] }] }],
+      };
+      json['content/rooms/jetty.json'].hotspots[0].interactions[0].when = [{ rank: 'charts', entry: 'me', atMost: 3 }];
+    }, '1.24');
+    const result = await load(charted).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(Object.keys(result.game.content.rankings)).toEqual(['charts']);
+  });
+
   it('lists a broken file by its file and field', async () => {
     const broken = lighthouse((json) =>
       json['content/rooms/jetty.json'].hotspots[0].interactions.push({
