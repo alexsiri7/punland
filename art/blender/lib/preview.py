@@ -25,33 +25,108 @@ PAVEMENT = "#5E5A62"
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 
+GLOW_MATERIALS = {
+    "bulb",
+    "bulbs",
+    "window-glow",
+    "door-glass",
+    "lamp-inner",
+    "lamp-glow",
+    "stair-glow",
+    "screen-glow",
+    "neon",
+}
+
+
 def toon(mat: bpy.types.Material) -> None:
-    """Makes `mat` its base tone where the key light reaches and SHADE of it where it doesn't."""
+    """Makes `mat` match browser look.ts: two-step toon ramp + indie-dusk hemisphere fill,
+    with unlit pass-through for self-lit bulbs, glowing windows, and online UI accents."""
     tree = mat.node_tree
     bsdf = next(node for node in tree.nodes if node.type == "BSDF_PRINCIPLED")
     base = tuple(bsdf.inputs["Base Color"].default_value)
+    is_glow = mat.name.split(".")[0] in GLOW_MATERIALS
     for node in list(tree.nodes):
         tree.nodes.remove(node)
+
+    emission = tree.nodes.new("ShaderNodeEmission")
+    out = tree.nodes.new("ShaderNodeOutputMaterial")
+    tree.links.new(emission.outputs["Emission"], out.inputs["Surface"])
+
+    if is_glow:
+        emission.inputs["Color"].default_value = (
+            min(1.0, base[0] * 1.08),
+            min(1.0, base[1] * 1.06),
+            min(1.0, base[2] * 1.03),
+            1.0,
+        )
+        mat.use_backface_culling = True
+        return
+
     diffuse = tree.nodes.new("ShaderNodeBsdfDiffuse")
     diffuse.inputs["Color"].default_value = (1, 1, 1, 1)
     to_rgb = tree.nodes.new("ShaderNodeShaderToRGB")
-    ramp = tree.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.interpolation = "CONSTANT"
-    ramp.color_ramp.elements[0].color = (SHADE, SHADE, SHADE, 1)
-    ramp.color_ramp.elements[1].position = 0.02
-    ramp.color_ramp.elements[1].color = (1, 1, 1, 1)
+    tree.links.new(diffuse.outputs["BSDF"], to_rgb.inputs["Shader"])
+
+    geom = tree.nodes.new("ShaderNodeNewGeometry")
+    dot_nl = tree.nodes.new("ShaderNodeVectorMath")
+    dot_nl.operation = "DOT_PRODUCT"
+    l_dir = blender(KEY).normalized()
+    dot_nl.inputs[1].default_value = (l_dir.x, l_dir.y, l_dir.z)
+    tree.links.new(geom.outputs["Normal"], dot_nl.inputs[0])
+
+    ramp_key = tree.nodes.new("ShaderNodeValToRGB")
+    ramp_key.color_ramp.interpolation = "CONSTANT"
+    ramp_key.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
+    ramp_key.color_ramp.elements[1].position = 0.02
+    ramp_key.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
+    tree.links.new(to_rgb.outputs["Color"], ramp_key.inputs["Fac"])
+
+    ramp_nl = tree.nodes.new("ShaderNodeValToRGB")
+    ramp_nl.color_ramp.interpolation = "CONSTANT"
+    ramp_nl.color_ramp.elements[0].color = (0.52, 0.52, 0.52, 1.0)
+    ramp_nl.color_ramp.elements[1].position = 0.02
+    ramp_nl.color_ramp.elements[1].color = (0.0, 0.0, 0.0, 1.0)
+    tree.links.new(dot_nl.outputs["Value"], ramp_nl.inputs["Fac"])
+
+    key_val = tree.nodes.new("ShaderNodeMath")
+    key_val.operation = "MAXIMUM"
+    tree.links.new(ramp_key.outputs["Color"], key_val.inputs[0])
+    tree.links.new(ramp_nl.outputs["Color"], key_val.inputs[1])
+
+    key_scaled = tree.nodes.new("ShaderNodeMix")
+    key_scaled.data_type = "RGBA"
+    key_scaled.blend_type = "MULTIPLY"
+    key_scaled.inputs["Factor"].default_value = 1.0
+    key_scaled.inputs["A"].default_value = (0.78, 0.75, 0.70, 1.0)
+    tree.links.new(key_val.outputs["Value"], key_scaled.inputs["B"])
+
+    sep = tree.nodes.new("ShaderNodeSeparateXYZ")
+    tree.links.new(geom.outputs["Normal"], sep.inputs["Vector"])
+    mrange = tree.nodes.new("ShaderNodeMapRange")
+    mrange.inputs["From Min"].default_value = -1.0
+    mrange.inputs["From Max"].default_value = 1.0
+    tree.links.new(sep.outputs["Z"], mrange.inputs["Value"])
+
+    hemi_mix = tree.nodes.new("ShaderNodeMix")
+    hemi_mix.data_type = "RGBA"
+    hemi_mix.inputs["A"].default_value = (0.32, 0.23, 0.16, 1.0)
+    hemi_mix.inputs["B"].default_value = (0.18, 0.21, 0.34, 1.0)
+    tree.links.new(mrange.outputs["Result"], hemi_mix.inputs["Factor"])
+
+    total_light = tree.nodes.new("ShaderNodeMix")
+    total_light.data_type = "RGBA"
+    total_light.blend_type = "ADD"
+    total_light.inputs["Factor"].default_value = 1.0
+    tree.links.new(hemi_mix.outputs["Result"], total_light.inputs["A"])
+    tree.links.new(key_scaled.outputs["Result"], total_light.inputs["B"])
+
     tint = tree.nodes.new("ShaderNodeMix")
     tint.data_type = "RGBA"
     tint.blend_type = "MULTIPLY"
     tint.inputs["Factor"].default_value = 1.0
-    tint.inputs["B"].default_value = base
-    emission = tree.nodes.new("ShaderNodeEmission")
-    out = tree.nodes.new("ShaderNodeOutputMaterial")
-    tree.links.new(diffuse.outputs["BSDF"], to_rgb.inputs["Shader"])
-    tree.links.new(to_rgb.outputs["Color"], ramp.inputs["Fac"])
-    tree.links.new(ramp.outputs["Color"], tint.inputs["A"])
+    tint.inputs["A"].default_value = base
+    tree.links.new(total_light.outputs["Result"], tint.inputs["B"])
     tree.links.new(tint.outputs["Result"], emission.inputs["Color"])
-    tree.links.new(emission.outputs["Emission"], out.inputs["Surface"])
     # The game draws only a face's front (glTF's default, single-sided), so the previews do too.
     mat.use_backface_culling = True
 
@@ -61,6 +136,8 @@ def stage() -> None:
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
     scene.eevee.taa_render_samples = 16
+    scene.eevee.shadow_cube_size = "2048"
+    scene.eevee.shadow_cascade_size = "2048"
     scene.view_settings.view_transform = "Standard"
     scene.render.film_transparent = False
     world = bpy.data.worlds.new("backdrop")
@@ -82,7 +159,7 @@ def stage() -> None:
     tree.links.new(mix.outputs["Shader"], out.inputs["Surface"])
 
     sun = bpy.data.objects.new("key", bpy.data.lights.new("key", "SUN"))
-    sun.data.energy = 3.0
+    sun.data.energy = 1.0
     sun.data.angle = 0.0
     sun.rotation_euler = (-blender(KEY)).to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(sun)
