@@ -167,4 +167,22 @@ describe('the 3D look, the key light', () => {
     light(scene, new PerspectiveCamera());
     expect(keyLight(scene).castShadow).toBe(false);
   });
+
+  it('adds an indie-dusk hemisphere fill light instead of flat ambient', async () => {
+    const { HemisphereLight } = await import('three');
+    const { scene, view } = room();
+    light(scene, view);
+    const hemi = scene.children.find((child) => child instanceof HemisphereLight);
+    expect(hemi).toBeDefined();
+  });
+
+  it('recognises self-lit glow materials and returns an unlit basic material for them', async () => {
+    const { MeshBasicMaterial } = await import('three');
+    const { glowMaterial, isGlowMaterial } = await import('../../src/presentation/three3d/look');
+    expect(isGlowMaterial('bulbs')).toBe(true);
+    expect(isGlowMaterial('window-glow.001')).toBe(true);
+    expect(isGlowMaterial('screen-glow')).toBe(true);
+    expect(isGlowMaterial('brick')).toBe(false);
+    expect(glowMaterial('#FFE3A0')).toBeInstanceOf(MeshBasicMaterial);
+  });
 });

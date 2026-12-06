@@ -15,6 +15,7 @@ ONLINE_COLOURS: dict[str, str] = {
     "floor-edge": "#3A3C46",
     "scroll-track": "#34363F",
     "scroll-thumb": "#5FA39A",
+    "screen-glow": "#64B5AB",
     "chrome-dark": "#1C1D22",
     "chrome-mid": "#26272E",
     "chrome-light": "#3A3C46",
@@ -56,7 +57,13 @@ def online_content(
     z_back, z_front = walkable_z
     hotspots = []
     for ent, x, z in entities or []:
-        hotspots.append({"id": ent, "target": {"entity": ent, "at": {"x": x, "z": z}}})
+        wx = x - 1.15 if x >= 0 else x + 1.15
+        wz = max(z_back + 0.15, min(z_front - 0.15, z + 0.35))
+        hotspots.append({
+            "id": ent,
+            "target": {"entity": ent, "at": {"x": x, "z": z}},
+            "walkTo": {"x": wx, "z": wz},
+        })
     return {
         "world": "online",
         "start": {"x": -2.0, "z": -0.45},
@@ -87,8 +94,8 @@ def build_online_base(
         (1090, 285, 140, 175),
     ),
 ) -> tuple[float, float]:
-    """Builds the closed Online-world room shell, scroll-bar floor + teal thumb, top status bar,
-    and distant scrolling blank posts in the depth ramp. Returns (wall_z, ceiling_y)."""
+    """Builds the closed Online-world room shell, scroll-bar floor + glowing teal thumb, top
+    status bar, and distant scrolling blank posts in the depth ramp. Returns (wall_z, ceiling_y)."""
     lens = room.lens
     wall = lens.depth_at(wall_row)
     back_floor = wall - 1.4
@@ -97,17 +104,22 @@ def build_online_base(
     # 1. Floor (contract: flat at y = 0, ending at FRONT) + front apron behind cam_main
     room.floor([(-14, back_floor), (14, back_floor), (14, FRONT), (-14, FRONT)], "hall-floor")
     body.plate([(-14, 0, FRONT), (14, 0, FRONT), (14, 0, 5.5), (-14, 0, 5.5)], "hall-floor", UP)
-    # Crisp glowing back floor edge strip
+    # Crisp glowing back floor edge strip + stepped UI sill kerb
     body.plate(
         [(-14, 0.002, back_floor), (14, 0.002, back_floor), (14, 0.002, back_floor + 0.10), (-14, 0.002, back_floor + 0.10)],
         "floor-edge",
         UP,
     )
-    # Scroll track under walkable area + Spray-teal scroll thumb
+    body.plate(
+        [(-14, 0.004, back_floor + 0.02), (14, 0.004, back_floor + 0.02), (14, 0.004, back_floor + 0.05), (-14, 0.004, back_floor + 0.05)],
+        "screen-glow",
+        UP,
+    )
+    # Scroll track under walkable area + self-lit Spray-teal scroll thumb
     track = [(p.x, 0.002, p.z) for p in room.walkable]
     body.plate(track, "scroll-track", UP)
     thumb = [lens.floor(x, y) for x, y in rounded(*thumb_rect, 10)]
-    body.plate([(p.x, 0.004, p.z) for p in thumb], "scroll-thumb", UP)
+    body.plate([(p.x, 0.005, p.z) for p in thumb], "screen-glow", UP)
 
     # 2. Closed dark-screen-void shell (#232: zero void in reverse.png or close-ups!)
     left, right = room.sides(wall)
@@ -118,30 +130,36 @@ def build_online_base(
     # Solid dark back screen void wall closing the set behind the distant posts
     body.hull(box((left, 0.0, back_shell - 0.3), (right, top_y + 1.2, back_shell)), "void")
 
-    # Subtle side-wall floating UI bars so close-ups looking sideways feel genuinely online
+    # Subtle side-wall floating UI bars with projecting chrome headers so close-ups feel rich
+    def wall_span(side_x: float, sign_in: float, depth: float) -> tuple[float, float]:
+        return (side_x, side_x + depth) if sign_in > 0 else (side_x - depth, side_x)
+
     for side_x, sign_in in ((left + 0.02, 1.0), (right - 0.02, -1.0)):
         for z_card in (-4.5, -1.8, 0.9):
-            x0 = side_x if sign_in > 0 else side_x - 0.08
-            x1 = side_x + 0.08 if sign_in > 0 else side_x
+            x0, x1 = wall_span(side_x, sign_in, 0.10)
             body.hull(box((x0, 0.95, z_card - 0.65), (x1, 2.15, z_card + 0.65)), "depth-1")
-            body.hull(box((x0, 1.45, z_card - 0.52), (x1 + sign_in * 0.02, 2.02, z_card + 0.52)), "depth-2")
-            body.hull(box((x0, 1.15, z_card - 0.52), (x1 + sign_in * 0.02, 1.24, z_card + 0.25)), "depth-3")
+            hx0, hx1 = wall_span(side_x, sign_in, 0.16)
+            body.hull(box((hx0, 2.05, z_card - 0.68), (hx1, 2.18, z_card + 0.68)), "chrome-dark")
+            ix0, ix1 = wall_span(side_x, sign_in, 0.13)
+            body.hull(box((ix0, 1.45, z_card - 0.52), (ix1, 2.00, z_card + 0.52)), "depth-2")
+            body.hull(box((ix0, 1.15, z_card - 0.52), (ix1, 1.24, z_card + 0.25)), "depth-3")
 
     # 3. Distant scrolling blank posts & notification dots hanging in the back void (depth ramp)
     z_far = back_shell + 0.45
     for x, y, w, h in far_posts:
-        room.far(body, lens.outline(rect(x, y, w, h), z_far, 0.12))
-        body.hull(lens.outline(rect(x + 14, y + 14, w - 28, h * 0.52), z_far + 0.02, 0.02), "depth-2")
+        room.far(body, lens.outline(rect(x, y, w, h), z_far, 0.16))
+        body.hull(lens.outline(rect(x - 4, y - 4, w + 8, 10), z_far + 0.05, 0.08), "chrome-dark")
+        body.hull(lens.outline(rect(x + 14, y + 14, w - 28, h * 0.52), z_far + 0.03, 0.03), "depth-2")
         for ln, row in ((w * 0.60, h * 0.72), (w * 0.42, h * 0.82)):
-            body.hull(lens.outline(rect(x + 14, y + row, ln, 5), z_far + 0.02, 0.02), "depth-3")
+            body.hull(lens.outline(rect(x + 14, y + row, ln, 5), z_far + 0.03, 0.02), "depth-3")
         # Small red notification dot in top-right of each scrolling post
-        body.hull(lens.outline(ellipse(x + w - 8, y + 8, 9, 9, sides=10), z_far + 0.04, 0.03), "red")
+        body.hull(lens.outline(ellipse(x + w - 8, y + 8, 9, 9, sides=10), z_far + 0.06, 0.04), "red")
 
     # 4. Phone status bar across the very top of cam_main's view
     z_bar = lens.eye.z - 3.0
     body.hull(lens.outline(rect(-40, -40, 1360, 52), z_bar, 0.05), "chrome-dark")
     for pts in (rounded(24, 4, 22, 6, 2), rounded(1224, 4, 30, 6, 2)):
-        body.hull(lens.outline(pts, z_bar + 0.01, 0.01), "cream")
+        body.hull(lens.outline(pts, z_bar + 0.01, 0.01), "bulbs")
 
     return wall, top_y
 
@@ -150,9 +168,10 @@ def tab_exit(room: Room, node_id: str, icon: str, x: float, z: float, *, label: 
     """Places a literal 3D tab-icon exit plinth at floor edge (x, z) and registers `hit_<node_id>`
     (with strict=False so upcoming Annie exits build cleanly before content export)."""
     tab = room.body()
-    # Low glowing UI tab plinth resting on y = 0
-    tab.hull(box((x - 0.34, 0.0, z - 0.22), (x + 0.34, 0.11, z + 0.22)), "chrome-dark")
-    tab.hull(box((x - 0.31, 0.11, z - 0.19), (x + 0.31, 0.145, z + 0.19)), "teal")
+    # Stepped bevelled dark-chrome UI plinth with glowing screen-glow rim resting on y = 0
+    tab.hull(box((x - 0.37, 0.0, z - 0.25), (x + 0.37, 0.04, z + 0.25)), "chrome-light")
+    tab.hull(box((x - 0.34, 0.04, z - 0.22), (x + 0.34, 0.115, z + 0.22)), "chrome-dark")
+    tab.hull(box((x - 0.32, 0.115, z - 0.20), (x + 0.32, 0.145, z + 0.20)), "screen-glow")
 
     by = 0.145
     if icon == "house":
@@ -217,8 +236,8 @@ def tab_exit(room: Room, node_id: str, icon: str, x: float, z: float, *, label: 
                 f"tab-label-{node_id}",
                 label,
                 "gold",
-                0.085,
-                (x, 0.06, z + 0.228),
+                0.070,
+                (x, 0.080, z + 0.226),
                 spacing=1.18,
             )
         )
