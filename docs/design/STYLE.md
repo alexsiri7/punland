@@ -93,6 +93,21 @@ The 2D reference art for each room is a 1280 × 640 SVG in [`rooms/`](rooms/) (`
 
 Swapping a room's look means replacing its glb at the same path, with no code or content change. That keeps to the "art is a swappable placeholder file per room" invariant. The placeholders are written by `frontend/scripts/make-placeholders.mjs`; section 8 says how a designer's file replaces one.
 
+## The online world
+
+The online world is Punland's social media built as a place you walk around in, where every room is a visual pun on an app word.
+
+- **Same style, different light.** Indie dusk still holds: flat shapes, two tones, hard shadows, no outlines, and the grain overlay. What changes is the light. The street is "warm against cool" (cool city, warm shop light). Online flips it: rooms are lit by **screen glow** — cool spray teal `#5FA39A` and poster violet `#8A7FA8` light pools — with warm sign gold `#E3C58A` saved for the band's own things (its name, its posts, its likes). Use the palette's existing tokens; no new hex values.
+- **No sky, no city.** Behind every online room is the dark void of a screen (`#1C1D22` → `#26272E`), with the depth ramp made of things scrolling away — posts, hearts, and notification dots — floating in 3 or 4 flat layers just as the street uses buildings.
+- **Floors are UI.** The player walks on app chrome: a scroll bar, a tab bar, or a text field. Exits between online rooms are the app's tab icons, built as large low-poly objects standing on the floor:
+  - **House** — the band's page (`feed`, the online start room)
+  - **Trough** — The feed (`timeline`, the hub)
+  - **Pigeon** — The inbox (`inbox`)
+  - **Camera** — The photo booth (`photo-booth`)
+  - **Flame** — Trending (`trending`)
+- **Every prop is a pun.** Take the app word literally: posts are wooden fence posts, the feed is a feeding trough, a thread is a thread, followers physically follow behind you, a story is a storybook, trending is a treadmill, and a DM is a pigeon.
+- **Type.** In-world UI text (counts, handles, captions) uses **Bebas Neue**, like the street's signs. Handles start with `@`.
+
 ## The protagonist (board 2)
 
 - **Name: Paws Anka (placeholder).** A pun on Paul Anka, chosen by the owner on 2026-10-24 as a working name. It may change, so treat it as a placeholder: don't build puns, puzzles or dialogue that only work with this exact name, and don't invent a different one. In code the name lives only in `frontend/src/content/protagonist.ts`; read it from there, never hard-code it. The canvas still says `[PROTAGONIST NAME]`.
