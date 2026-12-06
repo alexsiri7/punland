@@ -34,6 +34,51 @@ describe('a draft played from Annie', () => {
     expect(startState(content, { room: 'pub', talk: 'bartender' })).toMatchObject({ state: { room: 'pub' } });
     expect(startState(content, { room: 'nowhere' })).toEqual({ problem: 'draft start.room: "nowhere" is not a room of this game' });
   });
+  it('starts a new game in an act, in the start room unless a room is given, and nothing else set', () => {
+    const content = loadContent();
+    const second = content.acts[1]!.id;
+    const fresh = startState(content, {});
+    if (!('state' in fresh)) throw new Error(fresh.problem);
+    const start = startState(content, { act: second });
+    expect(start).toEqual({ state: { ...fresh.state, act: second } });
+    expect(startState(content, { act: second, room: 'pub' })).toMatchObject({ state: { act: second, room: 'pub', goals: [], flags: {} } });
+    expect(startState(content, { act: 'nope' })).toEqual({ problem: 'act: "nope" is not an act of this game' });
+  });
+
+  it("begins a game started in an act with what that act's startWith says, under a cutscene's own conditions", () => {
+    const content = loadContent();
+    const second = content.acts[1]!;
+    const item = Object.keys(content.items)[0]!;
+    const stat = content.stats.find((s) => s.start !== undefined)!.id;
+    const startWith = [{ flag: 'arrived' }, { has: item }, { stat, atLeast: 3 }, { visited: 'pub' }] as Condition[];
+    const game: Content = { ...content, acts: content.acts.map((a) => (a === second ? { ...a, startWith } : a)) };
+    const start = startState(game, { act: second.id, room: 'music-shop' });
+    if (!('state' in start)) throw new Error(start.problem);
+    expect(start.state).toMatchObject({ act: second.id, room: 'music-shop', flags: { arrived: true }, goals: [] });
+    expect(start.state.inventory.carried).toContain(item);
+    expect(start.state.stats[stat]).toBe(3);
+    expect(start.state.visited).toEqual(expect.arrayContaining(['music-shop', 'pub']));
+    expect(allHold(game, start.state, startWith)).toBe(true);
+    // Another act, or no act, begins with none of it.
+    const plain = startState(game, {});
+    expect(plain).toMatchObject({ state: { flags: {} } });
+
+    // A cutscene's conditions are met on top: where they clash, the cutscene's win.
+    const dream = game.rooms.dream!;
+    const clash: Content = {
+      ...game,
+      rooms: { ...game.rooms, dream: { ...dream, onStart: [{ ...dream.onStart![0]!, when: [{ not: { flag: 'arrived' } }] }] } },
+    };
+    const cut = startState(clash, { act: second.id, room: 'dream', cutscene: 0 });
+    if (!('state' in cut)) throw new Error(cut.problem);
+    expect(cut.state.flags.arrived).toBe(false);
+    expect(cut.state.inventory.carried).toContain(item);
+
+    const contradicts = [{ flag: 'arrived' }, { not: { flag: 'arrived' } }] as Condition[];
+    const bad: Content = { ...content, acts: content.acts.map((a) => (a === second ? { ...a, startWith: contradicts } : a)) };
+    expect(startState(bad, { act: second.id })).toEqual({ problem: `act: the startWith of "${second.id}" can't all hold at once` });
+  });
+
   describe("a cutscene's start meets its conditions", () => {
     const content = loadContent();
     /** The built-in game with the dream's first cutscene's `when` replaced (plain ids, unbranded). */

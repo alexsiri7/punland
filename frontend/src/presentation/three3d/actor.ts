@@ -2,7 +2,7 @@ import { type AnimationAction, AnimationClip, AnimationMixer, LoopOnce, type Obj
 import type { AnimationName } from '../renderer';
 
 /** Seconds one clip takes to cross-fade into the next. */
-const FADE_S = 0.15;
+const FADE_S = 0.2;
 /** How much faster `walk` plays for a model with no `run` clip. */
 const RUN_PACE = 1.8;
 /** The asset contract's clips that play once; the rest loop. */
@@ -13,13 +13,19 @@ export class Actor {
   private readonly mixer: AnimationMixer;
   private current: AnimationAction | null = null;
 
-  /** `rest`: the clip it plays for `idle` when its model has it, such as `sit` for a seated placement. */
+  /**
+   * `rest`: the clip it plays for `idle` when its model has it, such as `sit` for a seated
+   * placement. `phaseS`: optional starting offset in seconds so characters in the same room
+   * breathe naturally out of phase rather than in lockstep.
+   */
   constructor(
     readonly object: Object3D,
     private readonly rest?: AnimationName,
+    phaseS = 0,
   ) {
     this.mixer = new AnimationMixer(object);
     this.play('idle');
+    if (phaseS > 0 && this.current) this.mixer.update(phaseS);
   }
 
   /**

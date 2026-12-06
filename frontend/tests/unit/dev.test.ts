@@ -3,6 +3,7 @@ import { devStore } from '../../src/app/dev';
 import { GameSession } from '../../src/app/session';
 import { newGame } from '../../src/domain';
 import { createDevTools } from '../../src/presentation/ui/dev';
+import { loadContent } from '../../src/content';
 import { apply } from '../../src/rules';
 import { content } from './fixtures/content';
 
@@ -24,6 +25,61 @@ describe('dev mode (rules)', () => {
     const state = newGame(content);
     expect(apply(content, state, { type: 'devItem', item: 'nothing', carried: true }).events).toEqual([]);
     expect(apply(content, state, { type: 'devItem', item: 'flyer', carried: false }).events).toEqual([]);
+  });
+});
+
+describe('dev mode: places on the map and objectives (rules)', () => {
+  const game = loadContent();
+  const act = game.acts[3]!;
+  const playing = { ...newGame(game), act: act.id };
+
+  it('shows a place on the map by meeting its conditions, and hides it by unmeeting one', () => {
+    const state = newGame(game);
+    expect(state.flags['crows-marked']).toBeUndefined();
+    const shown = apply(game, state, { type: 'devPlace', room: 'map', hotspot: 'pub', shown: true });
+    expect(shown.state.flags['crows-marked']).toBe(true);
+    expect(shown.events).toContainEqual({ type: 'saved' });
+    const hidden = apply(game, shown.state, { type: 'devPlace', room: 'map', hotspot: 'pub', shown: false });
+    expect(hidden.state.flags['crows-marked']).toBe(false);
+    // A place always shown, or one already so, changes nothing.
+    expect(apply(game, state, { type: 'devPlace', room: 'map', hotspot: 'coach-station', shown: false }).events).toEqual([]);
+    expect(apply(game, shown.state, { type: 'devPlace', room: 'map', hotspot: 'pub', shown: true }).events).toEqual([]);
+  });
+
+  it('reaches an objective as the game would, opening what it opens, and takes it back with those above it', () => {
+    const reached = apply(game, playing, { type: 'devGoal', goal: 'meet-crows', reached: true });
+    expect(reached.state.goals).toContain('meet-crows');
+    expect(reached.events).toContainEqual({ type: 'goalReached', goal: 'meet-crows' });
+    expect(reached.state.addedGoals).toEqual(expect.arrayContaining(['convince-sheryl', 'convince-edgar', 'convince-russell']));
+    const undone = apply(game, reached.state, { type: 'devGoal', goal: 'meet-crows', reached: false });
+    expect(undone.state.goals).not.toContain('meet-crows');
+    expect(undone.events).toEqual(expect.arrayContaining([{ type: 'goalUnreached', goal: 'meet-crows' }, { type: 'saved' }]));
+    // A goal of another act changes nothing.
+    expect(apply(game, playing, { type: 'devGoal', goal: 'arrive-punland', reached: true }).events).toEqual([]);
+  });
+
+  it("lists the map's places and the act's objectives as a tree, ticked while shown or reached", () => {
+    const session = new GameSession(game, playing, { save: async () => {} });
+    const dev = createDevTools(document, session, { on: () => true, set: () => {} });
+    const places = dev.element.querySelector<HTMLElement>('.dev-places')!;
+    const names = [...places.querySelectorAll('label')].map((l) => l.textContent?.trim());
+    expect(names).toEqual(['The Three Crows', 'High Street', "Mayor's office"]);
+    const pub = [...places.querySelectorAll('label')].find((l) => l.textContent?.includes('Three Crows'))!.querySelector('input')!;
+    expect(pub.checked).toBe(false);
+    pub.checked = true;
+    pub.dispatchEvent(new Event('change'));
+    expect(session.state.flags['crows-marked']).toBe(true);
+
+    const goals = dev.element.querySelector<HTMLElement>('.dev-goals')!;
+    expect(goals.querySelector('h3')!.textContent).toBe(`Objectives: ${act.name}`);
+    const meet = [...goals.querySelectorAll('label')].find((l) => l.textContent?.includes('Talk to the Three Crows'))!;
+    expect(meet.closest('ul')!.parentElement!.closest('li')!.textContent).toContain('Get a slot to play (hidden)');
+    const box = meet.querySelector('input')!;
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+    expect(session.state.goals).toContain('meet-crows');
+    const again = [...goals.querySelectorAll('label')].find((l) => l.textContent?.includes('Talk to the Three Crows'))!;
+    expect(again.querySelector('input')!.checked).toBe(true);
   });
 });
 

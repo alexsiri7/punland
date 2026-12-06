@@ -1,7 +1,11 @@
-"""The five clips every character has (idle, walk, talk, pickup, use) for a rig built by rig.py.
+"""Shared character animation clips for rigs built by rig.py.
 
-Turns are angles, so they fit any biped as they are; the hips' moves are metres, so they scale
-with the legs. Poses name bones a biped may not have (ears, tail); a rig without them ignores them.
+Core clips: `idle`, `walk`, `run`, `talk`, `pickup`, `use`, plus expressive contract clips
+(`look`, `curious`, `bored`, `smug`, `panicked`) and optional `sit` via `sit_clip()`.
+
+Turns are angles (degrees about the model's own axes), so they fit any biped as they are; hip
+translations are metres, scaled with `biped.leg_length / PILOT_LEG`. Poses name bones a biped may
+not have (ears, tail); a rig without them ignores them cleanly.
 """
 
 from dataclasses import dataclass
@@ -57,10 +61,10 @@ def mirrored(pose):
 # Turns are degrees about the model's own axes: +x tips a bone that hangs down backwards and one
 # that points up forwards; +y turns to its left.
 REST_ARMS = {
-    "upper_arm_l": {"turn": (0, 0, 4)},
-    "upper_arm_r": {"turn": (0, 0, -4)},
-    "forearm_l": {"turn": (-6, 0, 0)},
-    "forearm_r": {"turn": (-6, 0, 0)},
+    "upper_arm_l": {"turn": (0, 0, 5)},
+    "upper_arm_r": {"turn": (0, 0, -5)},
+    "forearm_l": {"turn": (-8, 0, 0)},
+    "forearm_r": {"turn": (-8, 0, 0)},
 }
 
 
@@ -68,92 +72,515 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
     style = style or Style()
     k = biped.leg_length / PILOT_LEG
     hx, hy, hz = style.head
-    breathe_in = {
+    stride, knee = style.stride, style.knee
+
+    # 1. `idle` (72f = 3.0 s): organic 4-beat breathing with subtle hip weight shift, relaxed
+    #    shoulder sway, occasional curious glance, ear flick, and gentle tail curve.
+    idle_0 = {
         **REST_ARMS,
-        "chest": {"turn": (-2, 0, 0)},
-        "head": {"turn": (hx - 2, hy, hz)},
-        "tail_2": {"turn": (0, 0, 8)},
-        "tail_3": {"turn": (0, 0, 10)},
+        "hips": {"move": (0.006 * k, 0.0, 0.0), "turn": (0, 1.5, 1.2)},
+        "spine": {"turn": (-1.0, -1.0, -0.8)},
+        "chest": {"turn": (-2.2, 0, 0)},
+        "head": {"turn": (hx - 2.0, hy + 2.5, hz)},
+        "upper_arm_l": {"turn": (1.5, 0, 5.5)},
+        "upper_arm_r": {"turn": (-1.5, 0, -5.5)},
+        "tail_1": {"turn": (4, 0, 5)},
+        "tail_2": {"turn": (0, 0, 9)},
+        "tail_3": {"turn": (0, 0, 11)},
     }
-    breathe_out = {
+    idle_1 = {
         **REST_ARMS,
-        "chest": {"turn": (2, 0, 0)},
-        "head": {"turn": (hx + 2, hy, hz)},
-        "ear_r": {"turn": (0, 0, -10)},
+        "hips": {"move": (0.0, -0.004 * k, 0.0), "turn": (0, 0, 0)},
+        "spine": {"turn": (1.2, 0, 0)},
+        "chest": {"turn": (2.4, 0, 0)},
+        "head": {"turn": (hx + 2.2, hy + 4.5, hz + 1.5)},
+        "upper_arm_l": {"turn": (-1.0, 0, 4.0)},
+        "upper_arm_r": {"turn": (1.0, 0, -4.0)},
+        "ear_r": {"turn": (0, 0, -11)},
+        "tail_1": {"turn": (2, 0, -3)},
+        "tail_2": {"turn": (0, 0, -7)},
+        "tail_3": {"turn": (0, 0, -9)},
+    }
+    idle_2 = {
+        **REST_ARMS,
+        "hips": {"move": (-0.006 * k, 0.0, 0.0), "turn": (0, -1.5, -1.2)},
+        "spine": {"turn": (-1.0, 1.0, 0.8)},
+        "chest": {"turn": (-2.0, 0, 0)},
+        "head": {"turn": (hx - 1.5, hy - 3.5, hz - 1.0)},
+        "upper_arm_l": {"turn": (-1.5, 0, 5.5)},
+        "upper_arm_r": {"turn": (1.5, 0, -5.5)},
+        "ear_l": {"turn": (0, 0, 9)},
+        "tail_1": {"turn": (5, 0, -5)},
         "tail_2": {"turn": (0, 0, -8)},
         "tail_3": {"turn": (0, 0, -10)},
     }
-    rig.clip("idle", {0: breathe_in, 24: breathe_out, 48: breathe_in})
+    idle_3 = {
+        **REST_ARMS,
+        "hips": {"move": (0.0, -0.004 * k, 0.0), "turn": (0, 0, 0)},
+        "spine": {"turn": (1.0, 0, 0)},
+        "chest": {"turn": (2.2, 0, 0)},
+        "head": {"turn": (hx + 2.0, hy - 1.5, hz)},
+        "upper_arm_l": {"turn": (1.0, 0, 4.0)},
+        "upper_arm_r": {"turn": (-1.0, 0, -4.0)},
+        "tail_1": {"turn": (3, 0, 4)},
+        "tail_2": {"turn": (0, 0, 7)},
+        "tail_3": {"turn": (0, 0, 8)},
+    }
+    rig.clip("idle", {0: idle_0, 18: idle_1, 36: idle_2, 54: idle_3, 72: idle_0})
 
-    # A stride: left foot down in front, right pushing off behind; then the right leg passes.
-    stride, knee = style.stride, style.knee
+    # 2. `walk` (20f = 0.83 s): smooth heel-to-toe stride, continuous arm crossing (no passing
+    #    snap), counter-rotated hips/chest, subtle lateral weight shift, and lively tail/ear motion.
     contact = {
-        **legs(-26 * stride, 6 * knee, -12 * stride, 22 * stride, 22 * knee, 18 * stride),
-        "hips": {"move": (0, -0.035 * k, 0), "turn": (0, 6, style.waddle)},
-        "spine": {"turn": (4, -4, 0)},
-        "chest": {"turn": (0, -6, 0)},
-        "head": {"turn": (-3, 4, 0)},
-        "upper_arm_l": {"turn": (24 * stride, 0, 4)},
-        "forearm_l": {"turn": (-6, 0, 0)},
-        "upper_arm_r": {"turn": (-26 * stride, 0, -4)},
-        "forearm_r": {"turn": (-24, 0, 0)},
-        "tail_1": {"turn": (18, 0, 10)},
-        "tail_2": {"turn": (0, 0, -6)},
+        **legs(-28 * stride, 8 * knee, -14 * stride, 24 * stride, 24 * knee, 20 * stride),
+        "hips": {"move": (0.010 * k, -0.036 * k, 0), "turn": (0, 7, style.waddle + 1.5)},
+        "spine": {"turn": (4.5, -5, -1.0)},
+        "chest": {"turn": (1.0, -7, 0)},
+        "head": {"turn": (-3.5, 5, 0)},
+        "upper_arm_l": {"turn": (26 * stride, 0, 5)},
+        "forearm_l": {"turn": (-10, 0, 0)},
+        "upper_arm_r": {"turn": (-28 * stride, 0, -5)},
+        "forearm_r": {"turn": (-28, 0, 0)},
+        "ear_l": {"turn": (4, 0, 3)},
+        "ear_r": {"turn": (4, 0, -3)},
+        "tail_1": {"turn": (18, 0, 11)},
+        "tail_2": {"turn": (0, 0, -8)},
+        "tail_3": {"turn": (0, 0, -6)},
     }
     passing = {
-        **legs(4 * stride, 4 * knee, -4 * stride, -14 * stride, 60 * knee, 8 * stride),
-        "hips": {"move": (0, 0.01 * k, 0)},
-        "spine": {"turn": (5, 0, 0)},
-        "head": {"turn": (-3, 0, 0)},
-        **REST_ARMS,
-        "tail_1": {"turn": (22, 0, 0)},
-        "tail_2": {"turn": (0, 0, 6)},
+        **legs(5 * stride, 4 * knee, -4 * stride, -16 * stride, 64 * knee, 10 * stride),
+        "hips": {"move": (0.014 * k, 0.014 * k, 0), "turn": (0, 1, style.waddle * 0.5 + 2.2)},
+        "spine": {"turn": (5.5, -1, -1.2)},
+        "chest": {"turn": (0, 0, 0)},
+        "head": {"turn": (-2.5, 1, 0)},
+        "upper_arm_l": {"turn": (4 * stride, 0, 5)},
+        "forearm_l": {"turn": (-14, 0, 0)},
+        "upper_arm_r": {"turn": (-4 * stride, 0, -5)},
+        "forearm_r": {"turn": (-16, 0, 0)},
+        "ear_l": {"turn": (-2, 0, 0)},
+        "ear_r": {"turn": (-2, 0, 0)},
+        "tail_1": {"turn": (22, 0, 2)},
+        "tail_2": {"turn": (0, 0, 7)},
+        "tail_3": {"turn": (0, 0, 6)},
     }
     rig.clip(
         "walk", {0: contact, 5: passing, 10: mirrored(contact), 15: mirrored(passing), 20: contact}
     )
 
-    gesture = {
-        **REST_ARMS,
-        "upper_arm_r": {"turn": (-30, 0, -10)},
-        "forearm_r": {"turn": (-60, 0, 0)},
-        "hand_r": {"turn": (0, 0, 0)},
+    # 3. `run` (14f = 0.58 s): energetic leaning jog for double-click / double-tap running, with
+    #    pumping bent elbows, higher knee lift, forward torso lean, and swept ears/tail.
+    run_stride = min(1.35, max(0.35, stride * 1.25))
+    run_knee = min(1.3, max(0.35, knee * 1.15))
+    run_contact = {
+        **legs(-38 * run_stride, 16 * run_knee, -18 * run_stride, 32 * run_stride, 36 * run_knee, 26 * run_stride),
+        "hips": {"move": (0.012 * k, -0.052 * k, 0), "turn": (4, 10, style.waddle * 0.8)},
+        "spine": {"turn": (11, -7, 0)},
+        "chest": {"turn": (6, -9, 0)},
+        "head": {"turn": (-10, 6, 0)},
+        "upper_arm_l": {"turn": (40 * run_stride, 0, 8)},
+        "forearm_l": {"turn": (-54, 0, 0)},
+        "upper_arm_r": {"turn": (-42 * run_stride, 0, -8)},
+        "forearm_r": {"turn": (-74, 0, 0)},
+        "ear_l": {"turn": (-14, 0, 4)},
+        "ear_r": {"turn": (-14, 0, -4)},
+        "tail_1": {"turn": (32, 0, 12)},
+        "tail_2": {"turn": (8, 0, -10)},
+        "tail_3": {"turn": (6, 0, -8)},
+    }
+    run_flight = {
+        **legs(10 * run_stride, 12 * run_knee, -8 * run_stride, -26 * run_stride, 82 * run_knee, 16 * run_stride),
+        "hips": {"move": (0.0, 0.028 * k, 0), "turn": (3, 0, 0)},
+        "spine": {"turn": (12, 0, 0)},
+        "chest": {"turn": (5, 0, 0)},
+        "head": {"turn": (-9, 0, 0)},
+        "upper_arm_l": {"turn": (6 * run_stride, 0, 8)},
+        "forearm_l": {"turn": (-64, 0, 0)},
+        "upper_arm_r": {"turn": (-6 * run_stride, 0, -8)},
+        "forearm_r": {"turn": (-64, 0, 0)},
+        "ear_l": {"turn": (-10, 0, 0)},
+        "ear_r": {"turn": (-10, 0, 0)},
+        "tail_1": {"turn": (36, 0, 0)},
+        "tail_2": {"turn": (10, 0, 6)},
+        "tail_3": {"turn": (8, 0, 6)},
     }
     rig.clip(
-        "talk",
-        {
-            0: {**gesture, "head": {"turn": (-3, 0, 0)}},
-            9: {
-                **gesture,
-                "head": {"turn": (4, 4, 0)},
-                "forearm_r": {"turn": (-70, 0, 0)},
-                "ear_l": {"turn": (0, 0, 8)},
-            },
-            18: {**gesture, "head": {"turn": (-2, -3, 0)}, "forearm_r": {"turn": (-55, 0, 0)}},
-            27: {**gesture, "head": {"turn": (3, 2, 0)}, "forearm_r": {"turn": (-68, 0, 0)}},
-            36: {**gesture, "head": {"turn": (-3, 0, 0)}},
-        },
+        "run",
+        {0: run_contact, 3: run_flight, 7: mirrored(run_contact), 10: mirrored(run_flight), 14: run_contact},
     )
 
-    # Crouch and reach: hips down as far as the bent knees take them, the feet kept flat.
-    reach = {
-        **legs(-30, 58, -28, -30, 58, -28),
-        "hips": {"move": (0, -0.065 * k, 0)},
-        "spine": {"turn": (22, 0, 0)},
-        "chest": {"turn": (14, 0, 0)},
-        "head": {"turn": (-14, 0, 0)},
-        "upper_arm_r": {"turn": (-45, 0, 0)},
-        "forearm_r": {"turn": (-10, 0, 0)},
-        "upper_arm_l": {"turn": (10, 0, 6)},
-    }
-    rig.clip("pickup", {0: REST_ARMS, 7: reach, 15: REST_ARMS})
-    use = {
+    # 4. `talk` (48f = 2.0 s): expressive two-handed conversation beats with torso lean & head nods.
+    talk_0 = {
         **REST_ARMS,
-        "chest": {"turn": (4, 0, 0)},
-        "upper_arm_r": {"turn": (-75, 0, -6)},
-        "forearm_r": {"turn": (-20, 0, 0)},
+        "spine": {"turn": (2, -2, 0)},
+        "chest": {"turn": (1, -3, 0)},
+        "head": {"turn": (hx - 3, hy + 2, hz)},
+        "upper_arm_r": {"turn": (-34, 0, -12)},
+        "forearm_r": {"turn": (-56, 0, 0)},
+        "upper_arm_l": {"turn": (-10, 0, 8)},
+        "forearm_l": {"turn": (-26, 0, 0)},
+        "tail_2": {"turn": (0, 0, 6)},
     }
-    rig.clip("use", {0: REST_ARMS, 7: use, 15: REST_ARMS})
+    talk_1 = {
+        **REST_ARMS,
+        "spine": {"turn": (4, 2, 0)},
+        "chest": {"turn": (3, 3, 0)},
+        "head": {"turn": (hx + 4, hy + 5, hz + 3)},
+        "upper_arm_r": {"turn": (-44, 0, -18)},
+        "forearm_r": {"turn": (-72, 0, 0)},
+        "upper_arm_l": {"turn": (-20, 0, 12)},
+        "forearm_l": {"turn": (-42, 0, 0)},
+        "ear_l": {"turn": (0, 0, 9)},
+        "tail_2": {"turn": (0, 0, -6)},
+    }
+    talk_2 = {
+        **REST_ARMS,
+        "spine": {"turn": (2, 3, 0)},
+        "chest": {"turn": (0, 4, 0)},
+        "head": {"turn": (hx - 2, hy - 4, hz - 3)},
+        "upper_arm_r": {"turn": (-16, 0, -9)},
+        "forearm_r": {"turn": (-34, 0, 0)},
+        "upper_arm_l": {"turn": (-34, 0, 14)},
+        "forearm_l": {"turn": (-62, 0, 0)},
+        "ear_r": {"turn": (0, 0, -9)},
+        "tail_2": {"turn": (0, 0, 8)},
+    }
+    talk_3 = {
+        **REST_ARMS,
+        "spine": {"turn": (3, -1, 0)},
+        "chest": {"turn": (2, -2, 0)},
+        "head": {"turn": (hx + 3, hy + 2, hz + 1)},
+        "upper_arm_r": {"turn": (-38, 0, -14)},
+        "forearm_r": {"turn": (-66, 0, 0)},
+        "upper_arm_l": {"turn": (-14, 0, 10)},
+        "forearm_l": {"turn": (-36, 0, 0)},
+        "tail_2": {"turn": (0, 0, -5)},
+    }
+    rig.clip("talk", {0: talk_0, 12: talk_1, 24: talk_2, 36: talk_3, 48: talk_0})
+
+    # 5. `pickup` (18f one-shot): crouch and reach with brief anticipation & clean recovery.
+    prep = {
+        **legs(-10, 20, -10, -10, 20, -10),
+        "hips": {"move": (0, -0.015 * k, 0)},
+        "spine": {"turn": (6, 0, 0)},
+        "upper_arm_r": {"turn": (8, 0, -6)},
+        "forearm_r": {"turn": (-16, 0, 0)},
+        "upper_arm_l": {"turn": (4, 0, 6)},
+    }
+    reach = {
+        **legs(-32, 62, -30, -32, 62, -30),
+        "hips": {"move": (0, -0.072 * k, 0)},
+        "spine": {"turn": (24, -4, 0)},
+        "chest": {"turn": (15, -4, 0)},
+        "head": {"turn": (-15, 4, 0)},
+        "upper_arm_r": {"turn": (-52, 0, -4)},
+        "forearm_r": {"turn": (-14, 0, 0)},
+        "upper_arm_l": {"turn": (14, 0, 8)},
+        "forearm_l": {"turn": (-18, 0, 0)},
+        "tail_1": {"turn": (14, 0, 0)},
+    }
+    rig.clip("pickup", {0: REST_ARMS, 4: prep, 9: reach, 18: REST_ARMS})
+
+    # 6. `use` (18f one-shot): lean forward and extend hand with crisp press/flick.
+    use_prep = {
+        **REST_ARMS,
+        "chest": {"turn": (-2, 4, 0)},
+        "upper_arm_r": {"turn": (-24, 0, -8)},
+        "forearm_r": {"turn": (-42, 0, 0)},
+    }
+    use_act = {
+        **REST_ARMS,
+        "spine": {"turn": (5, -4, 0)},
+        "chest": {"turn": (6, -5, 0)},
+        "head": {"turn": (-4, 3, 0)},
+        "upper_arm_r": {"turn": (-78, 0, -6)},
+        "forearm_r": {"turn": (-18, 0, 0)},
+        "hand_r": {"turn": (12, 0, 0)},
+        "upper_arm_l": {"turn": (8, 0, 6)},
+    }
+    rig.clip("use", {0: REST_ARMS, 4: use_prep, 9: use_act, 18: REST_ARMS})
+
+    # 7. Expressive contract clips (`look`, `curious`, `bored`, `smug`, `panicked`).
+    look_l = {
+        **REST_ARMS,
+        "spine": {"turn": (6, 4, 0)},
+        "chest": {"turn": (5, 5, 0)},
+        "head": {"turn": (hx - 4, hy + 16, hz + 3)},
+        "upper_arm_r": {"turn": (-34, 0, -10)},
+        "forearm_r": {"turn": (-82, 0, 0)},
+        "ear_l": {"turn": (6, 0, 10)},
+        "ear_r": {"turn": (6, 0, -6)},
+    }
+    look_r = {
+        **REST_ARMS,
+        "spine": {"turn": (6, -4, 0)},
+        "chest": {"turn": (5, -5, 0)},
+        "head": {"turn": (hx - 3, hy - 14, hz - 3)},
+        "upper_arm_r": {"turn": (-32, 0, -8)},
+        "forearm_r": {"turn": (-78, 0, 0)},
+        "ear_l": {"turn": (6, 0, 6)},
+        "ear_r": {"turn": (6, 0, -10)},
+    }
+    rig.clip("look", {0: look_l, 24: look_r, 48: look_l})
+
+    curious_a = {
+        **REST_ARMS,
+        "spine": {"turn": (7, 0, 2)},
+        "chest": {"turn": (5, 2, 2)},
+        "head": {"turn": (hx - 5, hy + 8, hz + 12)},
+        "upper_arm_l": {"turn": (-16, 0, 12)},
+        "forearm_l": {"turn": (-42, 0, 0)},
+        "ear_l": {"turn": (8, 0, 12)},
+        "ear_r": {"turn": (4, 0, -4)},
+        "tail_1": {"turn": (10, 0, 8)},
+    }
+    curious_b = {
+        **REST_ARMS,
+        "spine": {"turn": (5, 0, -2)},
+        "chest": {"turn": (4, -2, -2)},
+        "head": {"turn": (hx - 4, hy - 8, hz - 10)},
+        "upper_arm_l": {"turn": (-12, 0, 10)},
+        "forearm_l": {"turn": (-36, 0, 0)},
+        "ear_l": {"turn": (4, 0, 4)},
+        "ear_r": {"turn": (8, 0, -12)},
+        "tail_1": {"turn": (10, 0, -8)},
+    }
+    rig.clip("curious", {0: curious_a, 24: curious_b, 48: curious_a})
+
+    bored_a = {
+        **REST_ARMS,
+        "hips": {"move": (-0.014 * k, -0.012 * k, 0), "turn": (0, 0, -3)},
+        "spine": {"turn": (6, 0, 3)},
+        "chest": {"turn": (7, 0, 2)},
+        "head": {"turn": (hx + 10, hy - 8, hz + 5)},
+        "upper_arm_l": {"turn": (4, 0, 3)},
+        "upper_arm_r": {"turn": (4, 0, -3)},
+        "ear_l": {"turn": (-10, 0, -8)},
+        "ear_r": {"turn": (-10, 0, 8)},
+        "tail_1": {"turn": (-10, 0, -4)},
+    }
+    bored_b = {
+        **bored_a,
+        "hips": {"move": (0.010 * k, -0.016 * k, 0), "turn": (0, 0, 2)},
+        "chest": {"turn": (10, 0, -2)},
+        "head": {"turn": (hx + 13, hy + 6, hz - 4)},
+    }
+    rig.clip("bored", {0: bored_a, 30: bored_b, 60: bored_a})
+
+    smug_a = {
+        "hips": {"move": (0.010 * k, 0.0, 0.0), "turn": (0, -8, 3)},
+        "spine": {"turn": (-5, 4, -2)},
+        "chest": {"turn": (-6, 6, 0)},
+        "head": {"turn": (hx - 10, hy + 10, hz - 4)},
+        "upper_arm_l": {"turn": (6, 0, 36)},
+        "forearm_l": {"turn": (-36, 0, -54)},
+        "upper_arm_r": {"turn": (6, 0, -36)},
+        "forearm_r": {"turn": (-36, 0, 54)},
+        "tail_1": {"turn": (14, 0, 10)},
+        "tail_2": {"turn": (0, 0, 12)},
+    }
+    smug_b = {
+        **smug_a,
+        "chest": {"turn": (-8, 8, 0)},
+        "head": {"turn": (hx - 12, hy + 14, hz - 6)},
+        "tail_2": {"turn": (0, 0, -10)},
+    }
+    rig.clip("smug", {0: smug_a, 24: smug_b, 48: smug_a})
+
+    panic_l = {
+        **legs(-12, 24, -12, -8, 18, -10),
+        "hips": {"move": (-0.014 * k, -0.022 * k, 0), "turn": (0, 6, -3)},
+        "spine": {"turn": (10, -6, 3)},
+        "chest": {"turn": (8, -6, 0)},
+        "head": {"turn": (hx - 8, hy + 18, hz - 5)},
+        "upper_arm_l": {"turn": (-82, 0, 32)},
+        "forearm_l": {"turn": (-68, 0, 0)},
+        "upper_arm_r": {"turn": (-68, 0, -24)},
+        "forearm_r": {"turn": (-82, 0, 0)},
+        "ear_l": {"turn": (-18, 0, 14)},
+        "ear_r": {"turn": (-18, 0, -14)},
+        "tail_1": {"turn": (30, 0, 18)},
+    }
+    panic_r = {
+        **legs(-8, 18, -10, -12, 24, -12),
+        "hips": {"move": (0.014 * k, -0.022 * k, 0), "turn": (0, -6, 3)},
+        "spine": {"turn": (10, 6, -3)},
+        "chest": {"turn": (8, 6, 0)},
+        "head": {"turn": (hx - 8, hy - 18, hz + 5)},
+        "upper_arm_l": {"turn": (-68, 0, 24)},
+        "forearm_l": {"turn": (-82, 0, 0)},
+        "upper_arm_r": {"turn": (-82, 0, -32)},
+        "forearm_r": {"turn": (-68, 0, 0)},
+        "ear_l": {"turn": (-18, 0, 14)},
+        "ear_r": {"turn": (-18, 0, -14)},
+        "tail_1": {"turn": (30, 0, -18)},
+    }
+    rig.clip("panicked", {0: panic_l, 12: panic_r, 24: panic_l})
+
+    # 8. Stage performance loops (`strum`, `sing`, `drum`, `keys`) — 32f rhythmic grooves so any
+    #    character in the cast can play guitar/bass, lead vocals, drums, or keyboards on stage.
+    strum_down = {
+        **legs(-10 * stride, 22 * knee, -12 * stride, -10 * stride, 22 * knee, -12 * stride),
+        "hips": {"move": (0.010 * k, -0.022 * k, 0), "turn": (0, -5, 2)},
+        "spine": {"turn": (5, -4, 1)},
+        "chest": {"turn": (4, -6, 0)},
+        "head": {"turn": (hx + 5, hy + 6, hz + 3)},
+        "upper_arm_l": {"turn": (-46, 0, 14)},
+        "forearm_l": {"turn": (-58, 0, -26)},
+        "upper_arm_r": {"turn": (-36, 0, 14)},
+        "forearm_r": {"turn": (-36, 0, 20)},
+        "hand_r": {"turn": (12, 0, 0)},
+        "tail_1": {"turn": (14, 0, 10)},
+        "tail_2": {"turn": (0, 0, 8)},
+    }
+    strum_up = {
+        **legs(-6 * stride, 12 * knee, -6 * stride, -6 * stride, 12 * knee, -6 * stride),
+        "hips": {"move": (-0.008 * k, 0.004 * k, 0), "turn": (0, 3, -2)},
+        "spine": {"turn": (2, 2, -1)},
+        "chest": {"turn": (1, 3, 0)},
+        "head": {"turn": (hx - 4, hy + 2, hz - 2)},
+        "upper_arm_l": {"turn": (-50, 0, 16)},
+        "forearm_l": {"turn": (-52, 0, -24)},
+        "upper_arm_r": {"turn": (-42, 0, 16)},
+        "forearm_r": {"turn": (-64, 0, 28)},
+        "hand_r": {"turn": (-10, 0, 0)},
+        "tail_1": {"turn": (10, 0, -8)},
+        "tail_2": {"turn": (0, 0, -8)},
+    }
+    strum_accent = {
+        **legs(-14 * stride, 28 * knee, -14 * stride, -8 * stride, 18 * knee, -10 * stride),
+        "hips": {"move": (0.014 * k, -0.028 * k, 0), "turn": (2, -8, 3)},
+        "spine": {"turn": (8, -6, 2)},
+        "chest": {"turn": (6, -8, 0)},
+        "head": {"turn": (hx + 8, hy + 10, hz + 4)},
+        "upper_arm_l": {"turn": (-52, 0, 18)},
+        "forearm_l": {"turn": (-62, 0, -28)},
+        "upper_arm_r": {"turn": (-34, 0, 12)},
+        "forearm_r": {"turn": (-30, 0, 18)},
+        "hand_r": {"turn": (16, 0, 0)},
+        "ear_l": {"turn": (-6, 0, 6)},
+        "ear_r": {"turn": (-6, 0, -6)},
+        "tail_1": {"turn": (18, 0, 12)},
+        "tail_2": {"turn": (0, 0, 10)},
+    }
+    rig.clip(
+        "strum",
+        {0: strum_down, 8: strum_up, 16: strum_accent, 24: strum_up, 32: strum_down},
+    )
+
+    sing_a = {
+        **REST_ARMS,
+        "hips": {"move": (0.010 * k, -0.012 * k, 0), "turn": (0, -4, 2)},
+        "spine": {"turn": (5, -3, 1)},
+        "chest": {"turn": (3, -4, 0)},
+        "head": {"turn": (hx - 5, hy + 4, hz + 2)},
+        "upper_arm_r": {"turn": (-60, 0, 8)},
+        "forearm_r": {"turn": (-80, 0, 22)},
+        "upper_arm_l": {"turn": (-24, 0, 22)},
+        "forearm_l": {"turn": (-42, 0, 0)},
+        "tail_1": {"turn": (12, 0, 8)},
+    }
+    sing_belt = {
+        **REST_ARMS,
+        "hips": {"move": (-0.010 * k, -0.004 * k, 0), "turn": (0, 5, -2)},
+        "spine": {"turn": (-4, 4, -1)},
+        "chest": {"turn": (-6, 5, 0)},
+        "head": {"turn": (hx - 12, hy - 6, hz - 3)},
+        "upper_arm_r": {"turn": (-66, 0, 10)},
+        "forearm_r": {"turn": (-86, 0, 24)},
+        "upper_arm_l": {"turn": (-48, 0, 34)},
+        "forearm_l": {"turn": (-32, 0, 0)},
+        "ear_l": {"turn": (4, 0, 8)},
+        "ear_r": {"turn": (4, 0, -8)},
+        "tail_1": {"turn": (18, 0, -10)},
+    }
+    sing_groove = {
+        **REST_ARMS,
+        "hips": {"move": (0.008 * k, -0.018 * k, 0), "turn": (0, 2, 1)},
+        "spine": {"turn": (6, 2, 0)},
+        "chest": {"turn": (4, 2, 0)},
+        "head": {"turn": (hx + 4, hy - 4, hz + 3)},
+        "upper_arm_r": {"turn": (-56, 0, 6)},
+        "forearm_r": {"turn": (-76, 0, 20)},
+        "upper_arm_l": {"turn": (-32, 0, 16)},
+        "forearm_l": {"turn": (-54, 0, 0)},
+        "tail_1": {"turn": (10, 0, 6)},
+    }
+    rig.clip("sing", {0: sing_a, 8: sing_belt, 16: sing_groove, 24: sing_belt, 32: sing_a})
+
+    drum_l = {
+        **legs(-16 * stride, 30 * knee, -14 * stride, -16 * stride, 30 * knee, -14 * stride),
+        "hips": {"move": (-0.008 * k, -0.022 * k, 0), "turn": (0, 5, -2)},
+        "spine": {"turn": (8, 4, -1)},
+        "chest": {"turn": (5, 5, 0)},
+        "head": {"turn": (hx + 7, hy - 4, hz - 2)},
+        "upper_arm_l": {"turn": (-40, 0, 14)},
+        "forearm_l": {"turn": (-38, 0, -8)},
+        "upper_arm_r": {"turn": (-54, 0, -16)},
+        "forearm_r": {"turn": (-74, 0, 8)},
+        "tail_1": {"turn": (14, 0, -8)},
+    }
+    drum_r = {
+        **legs(-12 * stride, 24 * knee, -12 * stride, -12 * stride, 24 * knee, -12 * stride),
+        "hips": {"move": (0.008 * k, -0.014 * k, 0), "turn": (0, -5, 2)},
+        "spine": {"turn": (6, -4, 1)},
+        "chest": {"turn": (4, -5, 0)},
+        "head": {"turn": (hx - 2, hy + 4, hz + 2)},
+        "upper_arm_l": {"turn": (-54, 0, 16)},
+        "forearm_l": {"turn": (-74, 0, -8)},
+        "upper_arm_r": {"turn": (-40, 0, -14)},
+        "forearm_r": {"turn": (-38, 0, 8)},
+        "tail_1": {"turn": (14, 0, 8)},
+    }
+    drum_crash = {
+        **legs(-18 * stride, 34 * knee, -16 * stride, -18 * stride, 34 * knee, -16 * stride),
+        "hips": {"move": (0.010 * k, -0.026 * k, 0), "turn": (0, -7, 3)},
+        "spine": {"turn": (9, -6, 2)},
+        "chest": {"turn": (6, -7, 0)},
+        "head": {"turn": (hx + 8, hy + 6, hz + 3)},
+        "upper_arm_l": {"turn": (-42, 0, 12)},
+        "forearm_l": {"turn": (-40, 0, -6)},
+        "upper_arm_r": {"turn": (-64, 0, -26)},
+        "forearm_r": {"turn": (-46, 0, 12)},
+        "tail_1": {"turn": (18, 0, 10)},
+    }
+    rig.clip("drum", {0: drum_l, 8: drum_r, 16: drum_crash, 24: drum_r, 32: drum_l})
+
+    keys_l = {
+        **legs(-8 * stride, 16 * knee, -8 * stride, -8 * stride, 16 * knee, -8 * stride),
+        "hips": {"move": (-0.014 * k, -0.014 * k, 0), "turn": (0, 5, -2)},
+        "spine": {"turn": (6, 4, -2)},
+        "chest": {"turn": (4, 5, 0)},
+        "head": {"turn": (hx + 5, hy + 8, hz - 3)},
+        "upper_arm_l": {"turn": (-42, 0, 14)},
+        "forearm_l": {"turn": (-54, 0, 6)},
+        "upper_arm_r": {"turn": (-44, 0, -10)},
+        "forearm_r": {"turn": (-68, 0, -4)},
+        "tail_1": {"turn": (10, 0, -8)},
+    }
+    keys_mid = {
+        **legs(-6 * stride, 12 * knee, -6 * stride, -6 * stride, 12 * knee, -6 * stride),
+        "hips": {"move": (0.0, -0.006 * k, 0), "turn": (0, 0, 0)},
+        "spine": {"turn": (4, 0, 0)},
+        "chest": {"turn": (2, 0, 0)},
+        "head": {"turn": (hx - 3, hy, hz)},
+        "upper_arm_l": {"turn": (-44, 0, 10)},
+        "forearm_l": {"turn": (-66, 0, 4)},
+        "upper_arm_r": {"turn": (-42, 0, -14)},
+        "forearm_r": {"turn": (-52, 0, -6)},
+        "tail_1": {"turn": (8, 0, 0)},
+    }
+    keys_r = {
+        **legs(-8 * stride, 16 * knee, -8 * stride, -8 * stride, 16 * knee, -8 * stride),
+        "hips": {"move": (0.014 * k, -0.014 * k, 0), "turn": (0, -5, 2)},
+        "spine": {"turn": (6, -4, 2)},
+        "chest": {"turn": (4, -5, 0)},
+        "head": {"turn": (hx + 5, hy - 8, hz + 3)},
+        "upper_arm_l": {"turn": (-44, 0, 10)},
+        "forearm_l": {"turn": (-68, 0, 4)},
+        "upper_arm_r": {"turn": (-42, 0, -14)},
+        "forearm_r": {"turn": (-54, 0, -6)},
+        "tail_1": {"turn": (10, 0, 8)},
+    }
+    rig.clip("keys", {0: keys_l, 8: keys_mid, 16: keys_r, 24: keys_mid, 32: keys_l})
 
 
 def sit_clip(rig: Rig, biped: Biped, style: Style | None = None) -> None:
@@ -174,16 +601,65 @@ def sit_clip(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         "chest": {"turn": (-4, 0, 0)},
         "upper_arm_l": {"turn": (8, 0, 10)},
         "upper_arm_r": {"turn": (8, 0, -10)},
-        "forearm_l": {"turn": (-20, 0, 0)},
-        "forearm_r": {"turn": (-20, 0, 0)},
+        "forearm_l": {"turn": (-22, 0, 0)},
+        "forearm_r": {"turn": (-22, 0, 0)},
         "tail_1": {"turn": (-30, 0, 0)},
     }
     rig.clip(
         "sit",
         {
-            0: {**seated, "chest": {"turn": (-5, 0, 0)}, "head": {"turn": (hx - 2, hy, hz)}},
-            30: {**seated, "chest": {"turn": (-2, 0, 0)}, "head": {"turn": (hx + 1, hy + 10, hz)}},
-            60: {**seated, "chest": {"turn": (-5, 0, 0)}, "head": {"turn": (hx - 2, hy - 6, hz)}},
-            96: {**seated, "chest": {"turn": (-5, 0, 0)}, "head": {"turn": (hx - 2, hy, hz)}},
+            0: {**seated, "chest": {"turn": (-5, 0, 0)}, "head": {"turn": (hx - 2, hy, hz)}, "tail_2": {"turn": (0, 0, 6)}},
+            30: {
+                **seated,
+                "chest": {"turn": (-2, 1.5, 0)},
+                "head": {"turn": (hx + 1, hy + 11, hz + 2)},
+                "forearm_r": {"turn": (-28, 0, 0)},
+                "tail_2": {"turn": (0, 0, -7)},
+            },
+            60: {
+                **seated,
+                "chest": {"turn": (-5, -1.5, 0)},
+                "head": {"turn": (hx - 2, hy - 8, hz - 2)},
+                "forearm_l": {"turn": (-28, 0, 0)},
+                "ear_r": {"turn": (0, 0, -10)},
+                "tail_2": {"turn": (0, 0, 7)},
+            },
+            96: {**seated, "chest": {"turn": (-5, 0, 0)}, "head": {"turn": (hx - 2, hy, hz)}, "tail_2": {"turn": (0, 0, 6)}},
+        },
+    )
+
+
+def perched_sit_clip(rig: Rig, _biped: Biped, style: Style | None = None) -> None:
+    """`sit` for characters already seated/perched in their rest pose (e.g. a crow on a cushion
+    or Frank Sinatrout inside his fishbowl): keeps hips anchored so they don't sink into their
+    perch while gently breathing, swaying, and glancing about."""
+    style = style or Style()
+    hx, hy, hz = style.head
+    base = {
+        **REST_ARMS,
+        "spine": {"turn": (-3, 0, 0)},
+        "chest": {"turn": (-2, 0, 0)},
+        "forearm_l": {"turn": (-16, 0, 0)},
+        "forearm_r": {"turn": (-16, 0, 0)},
+    }
+    rig.clip(
+        "sit",
+        {
+            0: {**base, "head": {"turn": (hx - 2, hy, hz)}, "tail_2": {"turn": (0, 0, 5)}},
+            30: {
+                **base,
+                "chest": {"turn": (0, 2.0, 0)},
+                "head": {"turn": (hx + 1, hy + 10, hz + 2)},
+                "forearm_r": {"turn": (-22, 0, 0)},
+                "tail_2": {"turn": (0, 0, -6)},
+            },
+            60: {
+                **base,
+                "chest": {"turn": (-3, -2.0, 0)},
+                "head": {"turn": (hx - 1, hy - 8, hz - 2)},
+                "forearm_l": {"turn": (-22, 0, 0)},
+                "tail_2": {"turn": (0, 0, 6)},
+            },
+            96: {**base, "head": {"turn": (hx - 2, hy, hz)}, "tail_2": {"turn": (0, 0, 5)}},
         },
     )

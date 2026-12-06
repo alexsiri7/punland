@@ -195,11 +195,13 @@ export class Three3dRenderer implements Renderer {
   setCloseUp(hotspot: string | null): void {
     this.closeUp = hotspot;
     this.changed();
+    if (hotspot !== null) this.room?.setHover(null);
     this.room?.setCloseUp(hotspot);
   }
 
   setZoom(hotspot: string | null, dolly?: number): void {
     this.changed();
+    if (hotspot !== null) this.room?.setHover(null);
     this.room?.setZoom(hotspot, dolly);
   }
 
@@ -229,6 +231,18 @@ export class Three3dRenderer implements Renderer {
     this.carries = items;
     this.changed();
     this.room?.setCarried(items);
+  }
+
+  setHover(hotspot: string | null): void {
+    if (!this.room || this.room.hovered === hotspot) return;
+    this.room.setHover(hotspot);
+    this.changed();
+  }
+
+  showWalkTarget(at: FloorPoint, run = false): void {
+    if (!this.room) return;
+    this.room.showWalkTarget(at, run);
+    this.changed(450);
   }
 
   /** What is drawn at the point, in a close-up too: a hotspot in the room, else the floor. */

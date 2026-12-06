@@ -1832,7 +1832,8 @@ body {
 }
 
 /* Dev mode (ui/dev.ts), on the dev site and local builds: a button left of the full-screen one,
-   and under it the items to carry, and the character's state while talking. */
+   and under it the items to carry, the map's places and the act's objectives, and the character's
+   state while talking. */
 .dev-toggle {
   position: absolute;
   top: calc(16px * var(--s));
@@ -1857,7 +1858,7 @@ body {
   color: var(--sign-gold);
 }
 
-.dev-items,
+.dev-lists,
 .dev-npc {
   position: absolute;
   right: calc(16px * var(--s));
@@ -1871,20 +1872,33 @@ body {
   pointer-events: auto;
 }
 
-.dev-items {
+.dev-lists {
   top: calc(60px * var(--s));
-  width: calc(200px * var(--s));
-  max-height: calc(240px * var(--s));
+  width: calc(220px * var(--s));
+  max-height: calc((var(--scene-height) - 120px) * var(--s));
+}
+
+.dev-places,
+.dev-goals {
+  margin-top: calc(12px * var(--s));
+}
+
+/* An objective's own objectives, under it. */
+.dev-goals ul ul {
+  padding-left: calc(14px * var(--s));
 }
 
 .dev-npc {
   top: calc(60px * var(--s));
-  right: calc(228px * var(--s));
+  right: calc(248px * var(--s));
   width: calc(420px * var(--s));
   max-height: calc((var(--scene-height) - 240px) * var(--s));
 }
 
+.dev-lists[hidden],
 .dev-items[hidden],
+.dev-places[hidden],
+.dev-goals[hidden],
 .dev-npc[hidden] {
   display: none;
 }

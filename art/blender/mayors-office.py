@@ -1871,7 +1871,7 @@ class MayorsOffice:
         )
         add_ellipsoid(body, (cx + 0.06, iy0 + 0.18, z_c + 0.058), (0.056, 0.056, 0.014), "gilt", u_segs=10, v_segs=5)
         add_ellipsoid(body, (cx + 0.06, iy0 + 0.18, z_c + 0.068), (0.028, 0.028, 0.009), "lamp-amber", u_segs=8, v_segs=4)
-        body.finish("portrait")
+        self.room.hotspot("portrait", body.finish("portrait"), strict=False)
 
     def charter(self) -> None:
         """Punland's founding charter, framed in carved gilt & mahogany on the wall between the
@@ -1975,7 +1975,7 @@ class MayorsOffice:
         add_ellipsoid(body, (sx, sy, z_ink + 0.010), (0.078, 0.078, 0.015), "seal", u_segs=14, v_segs=6)
         add_ellipsoid(body, (sx, sy, z_ink + 0.020), (0.056, 0.056, 0.010), "velvet-deep", u_segs=12, v_segs=5)
         add_ellipsoid(body, (sx, sy, z_ink + 0.025), (0.032, 0.032, 0.008), "seal", u_segs=10, v_segs=4)
-        body.finish("charter")
+        self.room.hotspot("charter", body.finish("charter"), strict=False)
 
     # --- The Grand Pedestal Desk & Tabletop Props. ---------------------------------------------
 
@@ -2076,22 +2076,23 @@ class MayorsOffice:
             part_field="desk",
         )
         self.name_plate(middle, 0.455, z_mod + 0.015)
-        body.finish("desk")
+        desk_obj = body.finish("desk")
 
         # Rich tabletop storytelling props, each in its own tight bounding box
         y_top = top + 0.008
         self._begin()
         self.bankers_lamp(left + 0.36, y_top, back + 0.24)
-        self.body.finish("bankers-lamp")
+        lamp_obj = self.body.finish("bankers-lamp")
         self._begin()
         self.papers(left + 0.88, y_top, front - 0.28)
-        self.body.finish("papers")
+        papers_obj = self.body.finish("papers")
         self._begin()
         self.stamp(middle + 0.48, y_top, front - 0.30)
-        self.body.finish("stamp")
+        stamp_obj = self.body.finish("stamp")
         self._begin()
         self.inkwell(right - 0.48, y_top, front - 0.26)
-        self.body.finish("inkwell")
+        inkwell_obj = self.body.finish("inkwell")
+        self.room.hotspot("desk", desk_obj, lamp_obj, papers_obj, stamp_obj, inkwell_obj, strict=False)
 
     def _bail_pull(self, cx: float, cy: float, z_face: float, span: float = 0.062) -> None:
         """Classic Victorian brass swan-neck drawer bail pull with backplate & twin rosettes."""
@@ -2664,7 +2665,7 @@ class MayorsOffice:
                 "gilt",
                 sides=10,
             )
-        body.finish("flag")
+        self.room.hotspot("flag", body.finish("flag"), strict=False)
 
     # --- Left-Bay Mahogany Hall Console, Potted Parlor Fern & Civic Ledgers. -------------------
 
@@ -2985,7 +2986,7 @@ class MayorsOffice:
             "gilt",
             sides=6,
         )
-        body.finish("bookcase")
+        self.room.hotspot("bookcase", body.finish("bookcase"), strict=False)
 
 
 main()

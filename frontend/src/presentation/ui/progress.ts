@@ -304,7 +304,7 @@ export function createProgress(doc: Document, session: Session): Progress {
     follow(event as { type: string; goal?: string; act?: string });
     if (event.type === 'goalAdded') announce(event.goal, 'New objective');
     else if (event.type === 'goalReached') announce(event.goal, 'Objective complete', event.completedBy);
-    if (['statChanged', 'goalAdded', 'goalReached', 'actStarted'].includes(event.type)) render();
+    if (['statChanged', 'goalAdded', 'goalReached', 'goalUnreached', 'actStarted'].includes(event.type)) render();
     if (event.type === 'joinedBand' || event.type === 'leftBand') renderBand();
     if (['goalAdded', 'goalReached', 'actStarted', 'joinedBand', 'leftBand'].includes(event.type)) peek();
   });

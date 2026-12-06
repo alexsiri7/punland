@@ -23,7 +23,7 @@ import bmesh
 from mathutils import Vector
 
 from lib.build import Body, Point, Skin, blend, blender, gltf
-from lib.clips import Style, clips
+from lib.clips import Style, clips, sit_clip
 from lib.export import arguments, empty_scene, export_glb
 from lib.palette import material
 from lib.rig import SIDES, Biped, anchors, armature, mirror
@@ -1453,7 +1453,9 @@ def main() -> None:
     build_body(body)
     mesh_obj = body.finish("shop-owner-body", rig.object)
     anchors(rig, BIPED)
-    clips(rig, BIPED, Style(stride=0.72, knee=0.82, waddle=3.6))
+    style = Style(stride=0.72, knee=0.82, waddle=3.6)
+    clips(rig, BIPED, style)
+    sit_clip(rig, BIPED, style)
     out_path = os.path.abspath(args.out)
     export_glb(out_path)
     tris = sum(len(p.vertices) - 2 for p in mesh_obj.data.polygons)

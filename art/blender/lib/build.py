@@ -264,15 +264,31 @@ class Rig:
 
     def clip(self, name: str, keys: dict[int, dict[str, dict[str, Point]]]) -> bpy.types.Action:
         """The clip `name`: the rig posed at each key frame (24 fps), every bone keyed at each.
-        A looping clip ends on its first pose."""
+        A looping clip ends on its first pose; re-defining a clip name replaces the earlier one."""
+        old = bpy.data.actions.get(name)
+        if old is not None:
+            bpy.data.actions.remove(old)
         action = bpy.data.actions.new(name)
         animation = self.object.animation_data or self.object.animation_data_create()
         animation.action = action
+        moved_bones = {"hips"} | {
+            bone_name
+            for pose in keys.values()
+            for bone_name, parts in pose.items()
+            if "move" in parts
+        }
+        prev_q = {}
         for frame, pose in sorted(keys.items()):
             self.pose(pose)
             for bone in self.object.pose.bones:
+                q = bone.rotation_quaternion.copy()
+                if bone.name in prev_q:
+                    q.make_compatible(prev_q[bone.name])
+                    bone.rotation_quaternion = q
+                prev_q[bone.name] = q.copy()
                 bone.keyframe_insert("rotation_quaternion", frame=frame)
-                bone.keyframe_insert("location", frame=frame)
+                if bone.name in moved_bones:
+                    bone.keyframe_insert("location", frame=frame)
         action.use_frame_range = True
         action.frame_range = (min(keys), max(keys))
         action.use_fake_user = True

@@ -59,7 +59,12 @@ export type AnimationName =
   | 'smug'
   | 'panicked'
   /** Sitting, a loop: a placement's `pose`, played wherever `idle` would be. */
-  | 'sit';
+  | 'sit'
+  /** Stage performance loops for band members and solo shows. */
+  | 'strum'
+  | 'sing'
+  | 'drum'
+  | 'keys';
 
 /**
  * Draws the game (docs/ARCHITECTURE.md, section 5) and decides nothing: the app tells it what to
@@ -117,6 +122,13 @@ export interface Renderer {
    * the view's `player.carries`, so mending the guitar puts the mended one on his back.
    */
   setCarried(items: readonly string[]): void;
+  /**
+   * Subtly highlights the hovered hotspot's 3D prop or character so the player can see what is
+   * interactive as they point around the room, or clears the highlight with null.
+   */
+  setHover?(hotspot: string | null): void;
+  /** Shows a brief pulsing marker on the floor at the point the player clicked/tapped to walk to. */
+  showWalkTarget?(at: FloorPoint, run?: boolean): void;
   /** `screen` is in scene pixels. Nothing is picked while no room is drawn; in a
    * close-up, what the close-up draws there, a floor point still as the room's camera sees it. */
   pick(screen: ScenePoint): Pick;

@@ -586,11 +586,13 @@ class Bathroom:
     def wx(self, px: float) -> float:
         return self.lens.at(px, 320, self.wall).x
 
-    def _part_mesh(self, name: str, builder) -> None:
+    def _part_mesh(self, name: str, builder, *, hotspot: str | None = None) -> None:
         prev = self.body
         self.body = self.room.body()
         builder()
-        self.body.finish(name)
+        obj = self.body.finish(name)
+        if hotspot:
+            self.room.hotspot(hotspot, obj, strict=False)
         self.body = prev
 
     def build_all(self) -> None:
@@ -603,14 +605,14 @@ class Bathroom:
         self.mirror()
 
         self._part_mesh("vanity-light", self.vanity_light)
-        self._part_mesh("sink-console", self.sink_console)
+        self._part_mesh("sink-console", self.sink_console, hotspot="sink")
         self._part_mesh("cellar-window", self.cellar_window)
         self._part_mesh("plumbing-runs", self.plumbing_runs)
-        self._part_mesh("posters", self.posters)
+        self._part_mesh("posters", self.posters, hotspot="posters")
         self._part_mesh("radiator", self.radiator)
         self._part_mesh("dispenser-and-bin", self.dispenser_and_bin)
         self._part_mesh("towel-and-sign", self.towel_and_sign)
-        self._part_mesh("cubicles", self.cubicles)
+        self._part_mesh("cubicles", self.cubicles, hotspot="cubicles")
 
     # --- Floor: contract floor plate + checkered Victorian tile grid + bathmat & floor drain. ---
 

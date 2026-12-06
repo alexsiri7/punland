@@ -24,7 +24,7 @@ import bmesh
 from mathutils import Vector
 
 from lib.build import Body, Point, Skin, blend, blender, gltf
-from lib.clips import clips
+from lib.clips import clips, sit_clip
 from lib.export import arguments, empty_scene, export_glb
 from lib.palette import material
 from lib.rig import SIDES, Biped, anchors, armature, mirror
@@ -1459,6 +1459,7 @@ def main() -> None:
     body.finish("bartender-body", rig.object)
     anchors(rig, BIPED)
     clips(rig, BIPED)
+    sit_clip(rig, BIPED)
     # Built on the cat's frame, then grown to a young panther's size: tall enough that her
     # shoulders clear the bar she stands behind.
     # The asset contract wants no scaled nodes: the scale goes into the rig and the meshes.
