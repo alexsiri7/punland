@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640">
+  <!-- Layout reference for The Co-op (#346), a supermarket staffed by chickens. -->
+  <rect width="1280" height="640" fill="#2A4035"/>
+  <!-- Upper sage-green wall & wainscot -->
+  <rect x="0" y="0" width="1280" height="470" fill="#3B5446"/>
+  <rect x="0" y="340" width="1280" height="130" fill="#4A3A30"/>
+  <!-- Tiled supermarket floor -->
+  <polygon points="0,470 1280,470 1280,640 0,640" fill="#B5AC9B"/>
+  <!-- Overhead Co-op banner -->
+  <rect x="330" y="36" width="620" height="72" rx="4" fill="#1F352B" stroke="#E3C58A" stroke-width="4"/>
+  <text x="640" y="70" fill="#E3C58A" font-family="sans-serif" font-size="28" text-anchor="middle">THE CO-OP</text>
+  <text x="640" y="96" fill="#E8E4DC" font-family="sans-serif" font-size="14" text-anchor="middle">OWNED BY OUR MEMBERS · LAID BY OUR STAFF</text>
+  <!-- Left exit door back to High Street -->
+  <rect x="52" y="165" width="136" height="305" fill="#2F5246" stroke="#2A1C1A" stroke-width="6"/>
+  <rect x="70" y="185" width="100" height="125" fill="#E8B566"/>
+  <!-- Checkout counter with till by the door -->
+  <rect x="210" y="370" width="220" height="120" fill="#8A5A34" stroke="#4A3A30" stroke-width="4"/>
+  <rect x="255" y="330" width="66" height="44" fill="#5E5A62"/>
+  <!-- Nesting-box shelving aisles (tins, milk, cereal, cat food, eggs + straw) -->
+  <rect x="465" y="180" width="195" height="285" fill="#6E4628" stroke="#3A2E26" stroke-width="4"/>
+  <rect x="685" y="180" width="195" height="285" fill="#6E4628" stroke="#3A2E26" stroke-width="4"/>
+  <!-- Pointedly empty fresh produce crate rack -->
+  <rect x="905" y="245" width="150" height="220" fill="#7D5432" stroke="#3A2E26" stroke-width="4"/>
+  <text x="980" y="232" fill="#E3C58A" font-family="sans-serif" font-size="12" text-anchor="middle">FRESH PRODUCE: PLEASE ASK</text>
+  <!-- Bakery counter & Manager's raised office window on right -->
+  <rect x="1075" y="140" width="175" height="135" fill="#E8B566" stroke="#2A1C1A" stroke-width="5"/>
+  <rect x="1075" y="340" width="185" height="130" fill="#8A5A34" stroke="#4A3A30" stroke-width="4"/>
+</svg>
