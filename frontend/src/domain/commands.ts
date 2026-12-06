@@ -134,6 +134,10 @@ export type GameEvent =
   /** An improv node's fallback played: the character's `line`, for the panel, when it has one. */
   | { type: 'fellBack'; character: string; line?: string }
   | { type: 'statChanged'; stat: string; value: number }
+  /** The character joined the band playing the instrument, or changed to it (a `join`). */
+  | { type: 'joinedBand'; character: string; instrument: string }
+  /** The character left the band (a `leave`). */
+  | { type: 'leftBand'; character: string }
   /**
    * Reached by a `reachGoal`, or `completedBy` reaching its last child in the same `reachGoal`: a
    * chain of parents is reached child first, upward.
