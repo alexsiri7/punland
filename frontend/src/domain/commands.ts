@@ -36,6 +36,10 @@ export type Command =
    * panel's checkbox says, whatever the story says. Not a player's command: the game never sends it.
    */
   | { type: 'devItem'; item: string; carried: boolean }
+  /** Dev mode: a place on the map shown or not, its `presentWhen` met or one of them unmet. */
+  | { type: 'devPlace'; room: string; hotspot: string; shown: boolean }
+  /** Dev mode: a goal of the act being played reached (as a reachGoal would) or not yet. */
+  | { type: 'devGoal'; goal: string; reached: boolean }
   /** Advances walking and a `wait`: runs what the walk was for on arrival, and what the wait held back once it is over. */
   | { type: 'tick'; dtMs: number }
   /** From the dialogue panel, when a reply reaches the conversation's goal. */
@@ -141,6 +145,8 @@ export type GameEvent =
   | { type: 'goalReached'; goal: string; completedBy?: string }
   /** An `addGoal` showed the goal, with any hidden goals above it. */
   | { type: 'goalAdded'; goal: string }
+  /** Dev mode took the goal, and those above it, back off the reached list. */
+  | { type: 'goalUnreached'; goal: string }
   /** A candidate for the song was picked, or picked again to put it back (`picked` false). */
   | { type: 'songPicked'; hotspot: string; entity: string; picked: boolean }
   /** The picks are in: the song is to be composed from them, then sent back with `songComposed`. */
