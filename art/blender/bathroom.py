@@ -20,10 +20,12 @@ from collections.abc import Sequence
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
+import bpy
 from mathutils import Euler, Matrix, Vector
 
 from lib.build import Body, Point, blender
 from lib.export import arguments, empty_scene, export_glb
+from lib.preview import SCENE_HEIGHT, SCENE_WIDTH, render
 from lib.scene import FRONT, UP, Room
 
 # STYLE.md indie-dusk palette harmonized with The Three Crows (pub.py / opening.py).
@@ -113,6 +115,9 @@ COLOURS = {
     "fascia": "#1A2822",
     "bin-green": "#394B40",
     "bin-lid": "#4B6053",
+    "tape": "#D9BE84",
+    "plunger-rubber": "#A83B32",
+    "plunger-wood": "#9B7349",
 }
 
 #: Left extent cleanly past left frame edge, and right corner return wall X (metres, outside walkable X=4.23).
@@ -540,6 +545,14 @@ def add_quad_z(
 # ---------------------------------------------------------------------------
 
 
+def _set_tree_hidden(node_name: str, hidden: bool) -> None:
+    root = bpy.data.objects.get(node_name)
+    if root is None:
+        return
+    for obj in (root, *root.children_recursive):
+        obj.hide_render = hidden
+
+
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
@@ -549,7 +562,24 @@ def main() -> None:
     room.camera()
     export_glb(os.path.abspath(args.out), cameras=True)
     if args.previews:
-        room.previews(os.path.abspath(args.previews))
+        out_dir = os.path.abspath(args.previews)
+        # Render default scene & close-up with the shut OUT OF ORDER stall shown
+        _set_tree_hidden("hit_last-stall", False)
+        _set_tree_hidden("hit_last-stall-open", True)
+        room.previews(out_dir)
+        stall_cam = room.shot(
+            "stall-closeup",
+            Vector((2.85, 1.38, -0.15)),
+            Vector((4.05, 1.12, -2.50)),
+            42.0,
+        )
+        render(os.path.join(out_dir, "stall-shut-closeup.png"), stall_cam, SCENE_WIDTH, SCENE_HEIGHT)
+        # Swap to the swung-open empty stall and render both main view & close-up
+        _set_tree_hidden("hit_last-stall", True)
+        _set_tree_hidden("hit_last-stall-open", False)
+        cam_main = bpy.data.objects["cam_main"]
+        render(os.path.join(out_dir, "scene-open.png"), cam_main, SCENE_WIDTH, SCENE_HEIGHT)
+        render(os.path.join(out_dir, "stall-open-closeup.png"), stall_cam, SCENE_WIDTH, SCENE_HEIGHT)
 
 
 class Bathroom:
@@ -613,6 +643,7 @@ class Bathroom:
         self._part_mesh("dispenser-and-bin", self.dispenser_and_bin)
         self._part_mesh("towel-and-sign", self.towel_and_sign)
         self._part_mesh("cubicles", self.cubicles, hotspot="cubicles")
+        self.last_stall()
 
     # --- Floor: contract floor plate + checkered Victorian tile grid + bathmat & floor drain. ---
 
@@ -1987,27 +2018,84 @@ class Bathroom:
 
     # --- Twin Victorian Pub Toilet Cubicles + High-Level Overhead Cast-Iron Cisterns (x=925..1230). ---
 
-    def cubicles(self) -> None:
-        """Two classic British Victorian pub toilet cubicles in warm dark oak/mahogany along the
-        right side of the bathroom (distinct from the bottle-green exit door!), raised 0.24 m on
-        turned brass feet: left cubicle closed (crimson ENGAGED indicator), right cubicle swung
-        ajar revealing a sculpted porcelain toilet bowl & paper roll holder inside, high-mounted
-        cast-iron overhead flush cisterns connected to the copper main line, and a clear circular
-        exhaust vent fan centered cleanly between them."""
-        body, wall = self.body, self.wall
+    def _cubicle_metrics(self) -> tuple[float, float, float, float, float, float, float]:
+        """Shared dimensions for both cubicles: (x_start, x_mid, x_end, z_front, y_bot, y_top, post_w)."""
         x_start = self.wx(948)  # breathing space right of the hanging towel & plaque
         x_end = self.wall_right - 0.02
         x_mid = 0.5 * (x_start + x_end)
-        z_front = wall + 1.14  # ~-2.40 m (0.34 m clear of walkable; lets ajar door swing 27 deg cleanly!)
-        y_bot = 0.24
-        y_top = 2.08
+        z_front = self.wall + 1.14  # ~-2.40 m (0.34 m clear of walkable)
+        return x_start, x_mid, x_end, z_front, 0.24, 2.08, 0.110
+
+    def _build_cubicle_door(
+        self,
+        body: Body,
+        dx0: float,
+        dx1: float,
+        z_front: float,
+        y_bot: float,
+        y_top: float,
+        open_deg: float,
+        indicator_tone: str,
+        *,
+        inner_detail: bool = False,
+    ) -> None:
+        v_before = set(body.bm.verts)
+        add_box(body, (dx0, y_bot + 0.03, z_front - 0.052), (dx1, y_top - 0.03, z_front - 0.002), "stall-wood", bevel=0.008)
+        add_fielded_panel(
+            body, dx0 + 0.080, dx1 - 0.080, 1.10, y_top - 0.12, z_front - 0.002,
+            frame_w=0.024, recess_d=0.012, field_out=0.012, field_bevel=0.009,
+            part_recess="stall-panel", part_field="stall-wood", part_trim="stall-trim",
+        )
+        for k in range(4):
+            ly = y_top - 0.24 - k * 0.040
+            add_box(body, (dx0 + 0.14, ly, z_front + 0.014), (dx1 - 0.14, ly + 0.017, z_front + 0.028), "stall-panel", bevel=0.002)
+        add_fielded_panel(
+            body, dx0 + 0.080, dx1 - 0.080, y_bot + 0.11, 0.98, z_front - 0.002,
+            frame_w=0.024, recess_d=0.012, field_out=0.012, field_bevel=0.009,
+            part_recess="stall-panel", part_field="stall-wood", part_trim="stall-trim",
+        )
+        for hy in (0.50, 1.74):
+            add_box(body, (dx0 - 0.012, hy - 0.024, z_front - 0.006), (dx0 + 0.082, hy + 0.024, z_front + 0.014), "brass-warm", bevel=0.004)
+        lx = dx1 - 0.078
+        ly = 1.06
+        add_ellipsoid(body, (lx, ly, z_front + 0.008), (0.044, 0.044, 0.014), "brass", u_segs=12, v_segs=5)
+        add_box(body, (lx - 0.026, ly - 0.012, z_front + 0.018), (lx + 0.026, ly + 0.012, z_front + 0.025), indicator_tone)
+        add_tube(body, [(lx, ly - 0.082, z_front), (lx, ly - 0.082, z_front + 0.048)], 0.010, "brass-warm", sides=8)
+        add_ellipsoid(body, (lx, ly - 0.082, z_front + 0.056), (0.024, 0.024, 0.018), "brass", u_segs=10, v_segs=5)
+
+        if inner_detail:
+            # Finished back-face panels + brass slide bolt & coat hook visible when swung open
+            z_back = z_front - 0.052
+            add_box(body, (dx0 + 0.09, 1.12, z_back - 0.010), (dx1 - 0.09, y_top - 0.14, z_back + 0.002), "stall-panel", bevel=0.003)
+            add_box(body, (dx0 + 0.09, y_bot + 0.12, z_back - 0.010), (dx1 - 0.09, 0.96, z_back + 0.002), "stall-panel", bevel=0.003)
+            # Inner brass slide-bolt plate & knob
+            add_box(body, (lx - 0.048, ly - 0.022, z_back - 0.014), (lx + 0.048, ly + 0.022, z_back), "brass-warm", bevel=0.003)
+            add_tube(body, [(lx - 0.042, ly, z_back - 0.022), (lx + 0.042, ly, z_back - 0.022)], 0.009, "brass", sides=8)
+            add_ellipsoid(body, (lx - 0.018, ly, z_back - 0.036), (0.014, 0.014, 0.014), "brass", u_segs=8, v_segs=4)
+            # Small brass coat hook near top centre of inner door face
+            hx = 0.5 * (dx0 + dx1)
+            add_box(body, (hx - 0.024, 1.66, z_back - 0.012), (hx + 0.024, 1.72, z_back), "brass-warm", bevel=0.003)
+            add_tube(body, [(hx, 1.68, z_back - 0.010), (hx, 1.67, z_back - 0.046), (hx, 1.70, z_back - 0.052)], 0.008, "brass", sides=6)
+
+        if abs(open_deg) > 0.1:
+            door_verts = list(set(body.bm.verts) - v_before)
+            _transform_verts(door_verts, (0.0, open_deg, 0.0), pivot=(dx0, 1.0, z_front - 0.026))
+
+    def cubicles(self) -> None:
+        """Two classic British Victorian pub toilet cubicles in warm dark oak/mahogany along the
+        right side of the bathroom (distinct from the bottle-green exit door!), raised 0.24 m on
+        turned brass feet: left cubicle closed (crimson ENGAGED indicator) with toilet inside,
+        right cubicle interior left empty for its separate shut/open door nodes (`hit_last-stall` /
+        `hit_last-stall-open`), high-mounted cast-iron overhead flush cisterns connected to the
+        copper main line, and a clear circular exhaust vent fan centered cleanly between them."""
+        body, wall = self.body, self.wall
+        x_start, x_mid, x_end, z_front, y_bot, y_top, post_w = self._cubicle_metrics()
 
         # Left side & center oak partition panels back to tiled wall
         add_box(body, (x_start, y_bot, wall - 0.005), (x_start + 0.065, y_top, z_front), "stall-wood", bevel=0.008)
         add_box(body, (x_mid - 0.032, y_bot, wall - 0.005), (x_mid + 0.032, y_top, z_front), "stall-wood", bevel=0.008)
 
         # Three moulded oak front pilaster posts on turned brass pedestal feet
-        post_w = 0.110
         for px in (x_start + post_w * 0.5, x_mid, x_end - post_w * 0.5):
             add_lathe(
                 body, px, z_front - 0.035,
@@ -2028,65 +2116,36 @@ class Bathroom:
         add_box(body, (x_start - 0.02, y_top, z_front - 0.095), (x_end + 0.02, y_top + 0.072, z_front + 0.028), "stall-rail", bevel=0.012)
         add_box(body, (x_start - 0.01, y_top, wall), (x_start + 0.072, y_top + 0.062, z_front), "stall-rail", bevel=0.010)
 
-        def build_cubicle_door(dx0: float, dx1: float, open_deg: float, indicator_tone: str) -> None:
-            v_before = set(body.bm.verts)
-            add_box(body, (dx0, y_bot + 0.03, z_front - 0.052), (dx1, y_top - 0.03, z_front - 0.002), "stall-wood", bevel=0.008)
-            add_fielded_panel(
-                body, dx0 + 0.080, dx1 - 0.080, 1.10, y_top - 0.12, z_front - 0.002,
-                frame_w=0.024, recess_d=0.012, field_out=0.012, field_bevel=0.009,
-                part_recess="stall-panel", part_field="stall-wood", part_trim="stall-trim",
-            )
-            for k in range(4):
-                ly = y_top - 0.24 - k * 0.040
-                add_box(body, (dx0 + 0.14, ly, z_front + 0.014), (dx1 - 0.14, ly + 0.017, z_front + 0.028), "stall-panel", bevel=0.002)
-            add_fielded_panel(
-                body, dx0 + 0.080, dx1 - 0.080, y_bot + 0.11, 0.98, z_front - 0.002,
-                frame_w=0.024, recess_d=0.012, field_out=0.012, field_bevel=0.009,
-                part_recess="stall-panel", part_field="stall-wood", part_trim="stall-trim",
-            )
-            for hy in (0.50, 1.74):
-                add_box(body, (dx0 - 0.012, hy - 0.024, z_front - 0.006), (dx0 + 0.082, hy + 0.024, z_front + 0.014), "brass-warm", bevel=0.004)
-            lx = dx1 - 0.078
-            ly = 1.06
-            add_ellipsoid(body, (lx, ly, z_front + 0.008), (0.044, 0.044, 0.014), "brass", u_segs=12, v_segs=5)
-            add_box(body, (lx - 0.026, ly - 0.012, z_front + 0.018), (lx + 0.026, ly + 0.012, z_front + 0.025), indicator_tone)
-            add_tube(body, [(lx, ly - 0.082, z_front), (lx, ly - 0.082, z_front + 0.048)], 0.010, "brass-warm", sides=8)
-            add_ellipsoid(body, (lx, ly - 0.082, z_front + 0.056), (0.024, 0.024, 0.018), "brass", u_segs=10, v_segs=5)
-
-            if abs(open_deg) > 0.1:
-                door_verts = list(set(body.bm.verts) - v_before)
-                _transform_verts(door_verts, (0.0, open_deg, 0.0), pivot=(dx0, 1.0, z_front - 0.026))
-
         # Cubicle 1 (left): closed with crimson ENGAGED indicator
-        build_cubicle_door(x_start + post_w + 0.012, x_mid - post_w * 0.5 - 0.012, 0.0, "tap-hot")
-        # Cubicle 2 (right): swung ajar inward 27 deg — cleanly clears compact porcelain toilet bowl with ZERO clip!
-        build_cubicle_door(x_mid + post_w * 0.5 + 0.012, x_end - post_w - 0.012, 27.0, "water-tint")
+        self._build_cubicle_door(
+            body, x_start + post_w + 0.012, x_mid - post_w * 0.5 - 0.012,
+            z_front, y_bot, y_top, 0.0, "tap-hot",
+        )
 
-        # Inside both cubicles: compact sculpted white porcelain Victorian WCs + toilet roll + high-level cisterns!
+        # Inside left cubicle: porcelain WC. Inside right cubicle: left empty (floor clear for Song Master).
+        # Both cubicles keep their high-level overhead cast-iron cisterns & copper plumbing.
         pipe_top_y = self.ceil_y - 0.370
         for idx_s, stall_cx in enumerate((0.5 * (x_start + x_mid), 0.5 * (x_mid + x_end))):
-            tz = wall + 0.34  # snugly against back wall so ajar door swings completely clear (0.14 m clearance!)
-            add_lathe(
-                body, stall_cx, tz,
-                [(0.0, 0.148), (0.04, 0.140), (0.14, 0.104), (0.28, 0.125), (0.38, 0.184), (0.43, 0.194)],
-                "porcelain", sides=14, scale_z=1.18,
-            )
-            add_lathe(body, stall_cx, tz + 0.01, [(0.43, 0.198), (0.46, 0.202), (0.465, 0.172)], "wood-warm", sides=14, scale_z=1.18)
-            add_ellipsoid(
-                body, (stall_cx, 0.64, wall + 0.14), (0.178, 0.205, 0.020),
-                "wood-mid", u_segs=14, v_segs=5, rot_xyz=(-10.0, 0.0, 0.0),
-            )
-            # Toilet-paper roll holder + hanging tail of paper on right return wall inside ajar stall 2!
-            if idx_s == 1:
-                tpx = self.wall_right - 0.105
-                add_box(body, (self.wall_right - 0.035, 0.68, wall + 0.58), (self.wall_right, 0.78, wall + 0.70), "brass-warm", bevel=0.005)
-                add_tube(body, [(tpx, 0.73, wall + 0.55), (tpx, 0.73, wall + 0.73)], 0.012, "brass", sides=8)
-                add_tube(body, [(tpx, 0.73, wall + 0.57), (tpx, 0.73, wall + 0.71)], 0.056, "cream", sides=14)
-                # Hanging paper sheet drooping neatly off the roll
-                add_box(body, (tpx - 0.060, 0.55, wall + 0.58), (tpx - 0.048, 0.73, wall + 0.70), "cream", bevel=0.002)
+            if idx_s == 0:
+                tz = wall + 0.34
+                add_lathe(
+                    body, stall_cx, tz,
+                    [(0.0, 0.148), (0.04, 0.140), (0.14, 0.104), (0.28, 0.125), (0.38, 0.184), (0.43, 0.194)],
+                    "porcelain", sides=14, scale_z=1.18,
+                )
+                add_lathe(body, stall_cx, tz + 0.01, [(0.43, 0.198), (0.46, 0.202), (0.465, 0.172)], "wood-warm", sides=14, scale_z=1.18)
+                add_ellipsoid(
+                    body, (stall_cx, 0.64, wall + 0.14), (0.178, 0.205, 0.020),
+                    "wood-mid", u_segs=14, v_segs=5, rot_xyz=(-10.0, 0.0, 0.0),
+                )
 
             # Vertical copper flush downpipe with curved brass elbow & wall mounting clips up to cistern!
             add_tube(body, [(stall_cx, 0.36, wall + 0.072), (stall_cx, 2.38, wall + 0.072)], 0.021, "copper", sides=10)
+            if idx_s == 1:
+                # Neat brass elbow & wall escutcheon cap so the empty stall's flush pipe terminates cleanly into the wall
+                add_tube(body, [(stall_cx, 0.36, wall + 0.072), (stall_cx, 0.36, wall + 0.008)], 0.021, "copper", sides=10)
+                add_ellipsoid(body, (stall_cx, 0.36, wall + 0.072), (0.026, 0.026, 0.026), "brass-warm", u_segs=8, v_segs=4)
+                add_box(body, (stall_cx - 0.036, 0.324, wall + 0.018), (stall_cx + 0.036, 0.396, wall + 0.032), "brass", bevel=0.003)
             add_box(body, (stall_cx - 0.034, 2.18, wall + 0.01), (stall_cx + 0.034, 2.22, wall + 0.095), "brass-warm", bevel=0.004)
             # Vertical slim copper feed pipe connecting overhead copper main (at wall + 0.072) straight into cistern!
             add_tube(body, [(stall_cx - 0.18, 2.72, wall + 0.072), (stall_cx - 0.18, pipe_top_y, wall + 0.072)], 0.014, "copper-dark", sides=8)
@@ -2160,6 +2219,123 @@ class Bathroom:
             ly = fy + k * 0.064
             span = math.sqrt(max(0.001, 0.185**2 - (k * 0.064) ** 2))
             add_box(body, (fx - span, ly - 0.007, wall + 0.055), (fx + span, ly + 0.007, wall + 0.070), "brass", bevel=0.002)
+
+    # --- Right-hand (last) stall: shut (`hit_last-stall`) & swung-open (`hit_last-stall-open`). ---
+
+    def last_stall(self) -> None:
+        """Builds the right-hand cubicle door twice as swappable hotspot nodes:
+        - `hit_last-stall`: door shut tight with a crooked hand-written 'OUT OF ORDER' taped paper
+          sign (Bebas Neue lettering + corner masking tape), a sagging caution cord across the door,
+          and a toilet plunger leaning against it (all clear of the walkable floor).
+        - `hit_last-stall-open`: the exact same door swung wide open inward (+82 deg) revealing the
+          empty stall interior (also completely clear of the walkable floor)."""
+        _x_start, x_mid, x_end, z_front, y_bot, y_top, post_w = self._cubicle_metrics()
+        dx0 = x_mid + post_w * 0.5 + 0.012
+        dx1 = x_end - post_w - 0.012
+        dcx = 0.5 * (dx0 + dx1)
+
+        # --- 1) Shut last stall (`hit_last-stall`) ---
+        shut = self.room.body()
+        self._build_cubicle_door(shut, dx0, dx1, z_front, y_bot, y_top, 0.0, "tap-hot")
+
+        # Crooked scrappy paper sheet taped across the upper-middle front of the shut door
+        tilt = -6.0
+        ang = math.radians(tilt)
+        # Position slightly left of mathematical door center so the entire sign stays inside cam_main's right edge
+        pcx = dcx - 0.06
+        pcy = 1.44
+        pw, ph = 0.58, 0.40
+        pz0, pz1 = z_front + 0.026, z_front + 0.035
+        piv = (pcx, pcy, 0.5 * (pz0 + pz1))
+        add_box(shut, (pcx - pw * 0.5, pcy - ph * 0.5, pz0), (pcx + pw * 0.5, pcy + ph * 0.5, pz1), "cream", bevel=0.002, rot_xyz=(0.0, 0.0, tilt), pivot=piv)
+        # Scrappy hand-drawn red marker top/bottom bars framing the lettering
+        add_box(shut, (pcx - pw * 0.42, pcy + ph * 0.36, pz1 - 0.001), (pcx + pw * 0.42, pcy + ph * 0.41, pz1 + 0.004), "poster-red", rot_xyz=(0.0, 0.0, tilt), pivot=piv)
+        add_box(shut, (pcx - pw * 0.40, pcy - ph * 0.41, pz1 - 0.001), (pcx + pw * 0.40, pcy - ph * 0.36, pz1 + 0.004), "poster-red", rot_xyz=(0.0, 0.0, tilt), pivot=piv)
+
+        # Four diagonal buff masking-tape strips holding the corners of the crooked sheet
+        for sx, sy, tape_ang in (
+            (-1.0, 1.0, 38.0),
+            (1.0, 1.0, -34.0),
+            (-1.0, -1.0, -40.0),
+            (1.0, -1.0, 36.0),
+        ):
+            lx = sx * (pw * 0.47)
+            ly = sy * (ph * 0.47)
+            tx = pcx + lx * math.cos(ang) - ly * math.sin(ang)
+            ty = pcy + lx * math.sin(ang) + ly * math.cos(ang)
+            add_box(
+                shut,
+                (tx - 0.052, ty - 0.017, pz1 - 0.001),
+                (tx + 0.052, ty + 0.017, pz1 + 0.007),
+                "tape",
+                bevel=0.001,
+                rot_xyz=(0.0, 0.0, tilt + tape_ang),
+                pivot=(tx, ty, pz1 + 0.003),
+            )
+
+        # Bebas Neue marker lettering: "OUT OF" / "ORDER" rotated cleanly with the sheet
+        def rot_pt(dy: float, z: float) -> Point:
+            return (pcx - dy * math.sin(ang), pcy + dy * math.cos(ang), z)
+
+        sign_out = self.room.sign(
+            "last-stall-out-of", "OUT OF", "poster-red", 0.115,
+            rot_pt(0.068, pz1 + 0.006), turn=(0.0, 0.0, tilt), spacing=1.08,
+        )
+        sign_order = self.room.sign(
+            "last-stall-order", "ORDER", "iron", 0.125,
+            rot_pt(-0.068, pz1 + 0.006), turn=(0.0, 0.0, tilt), spacing=1.10,
+        )
+
+        # Sagging crimson caution cord with brass anchor hooks across the shut door
+        cord_x0, cord_x1 = dx0 - 0.030, dx1 + 0.030
+        cord_y = 1.03
+        for hx in (cord_x0, cord_x1):
+            add_ellipsoid(shut, (hx, cord_y, z_front + 0.024), (0.018, 0.018, 0.014), "brass-warm", u_segs=8, v_segs=4)
+        cord_pts = []
+        steps = 12
+        for i in range(steps + 1):
+            u = i / steps
+            cx = cord_x0 + (cord_x1 - cord_x0) * u
+            sag = 4.0 * u * (1.0 - u)
+            cy = cord_y - 0.17 * sag
+            cz = z_front + 0.034 + 0.026 * sag
+            cord_pts.append((cx, cy, cz))
+        add_tube(shut, cord_pts, 0.011, "poster-red", sides=8)
+        # Small brass clip collars along the sagging cord
+        for u in (0.18, 0.50, 0.82):
+            cx = cord_x0 + (cord_x1 - cord_x0) * u
+            sag = 4.0 * u * (1.0 - u)
+            add_ellipsoid(
+                shut, (cx, cord_y - 0.17 * sag, z_front + 0.034 + 0.026 * sag),
+                (0.016, 0.016, 0.016), "brass", u_segs=8, v_segs=4,
+            )
+
+        # Toilet plunger leaning casually against the lower front of the shut door (well behind walkable z=-2.06)
+        pl_x = dx0 + 0.28
+        pl_z = z_front + 0.18
+        add_lathe(
+            shut, pl_x, pl_z,
+            [(0.0, 0.080), (0.016, 0.078), (0.055, 0.068), (0.095, 0.044), (0.118, 0.024), (0.132, 0.024)],
+            "plunger-rubber", sides=14,
+        )
+        # Brass ferrule ring & angled turned wood handle leaning cleanly against the shut door face
+        handle_top = (pl_x + 0.16, 0.78, z_front + 0.026)
+        add_tube(shut, [(pl_x, 0.118, pl_z), handle_top], 0.016, "plunger-wood", sides=10)
+        add_ellipsoid(shut, handle_top, (0.018, 0.018, 0.018), "plunger-wood", u_segs=8, v_segs=4)
+        add_lathe(shut, pl_x, pl_z, [(0.122, 0.022), (0.145, 0.021)], "brass", sides=10)
+
+        shut_obj = shut.finish("last-stall-shut")
+        self.room.hotspot("last-stall", shut_obj, sign_out, sign_order, strict=False)
+
+        # --- 2) Swung-open last stall (`hit_last-stall-open`) ---
+        opened = self.room.body()
+        # Swing +55 deg inward toward the back wall: visibly open past the center post from
+        # cam_main, clearing the back wall tiles and 100% clear of the walkable floor!
+        self._build_cubicle_door(
+            opened, dx0, dx1, z_front, y_bot, y_top, 55.0, "water-tint", inner_detail=True,
+        )
+        open_obj = opened.finish("last-stall-open")
+        self.room.hotspot("last-stall-open", open_obj, strict=False)
 
 
 main()
