@@ -1,6 +1,7 @@
 {
   "world": "street",
   "model": "scene/high-street",
+  "music": "music/high-street-busker",
   "label": "PUNLAND · HIGH STREET",
   "place": {
     "verb": "On",

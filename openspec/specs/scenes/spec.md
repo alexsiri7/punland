@@ -150,6 +150,20 @@ Where the browser can put the page full screen, the first tap on a touch screen 
 - WHEN the game is added to the home screen of a phone with no Fullscreen API for a page (iOS Safari)
 - THEN it opens with no browser bars, and upright still asks for the phone to be turned (iOS ignores the manifest's orientation)
 
+### Requirement: Music and sound
+A room SHALL play its music and its ambience while the player is in it, looping, and cross-fade to the next room's; the same music SHALL carry on uninterrupted. A cutscene or interaction SHALL be able to change or stop the music until the room changes, and play a one-shot sound. Nothing SHALL sound before the player's first click or key press, and a sound that can't load SHALL be silence, never an error.
+
+#### Scenario: A room's music
+- WHEN the player, having clicked, goes into The Three Crows
+- THEN its jukebox music plays, looping; outside, where there is none, no music plays
+
+### Requirement: Muting
+A button beside the full-screen button SHALL turn all sound off and on again, and the choice SHALL be kept for the next visit.
+
+#### Scenario: Muting the game
+- WHEN the player presses the mute button
+- THEN the game falls silent, the button shows it is pressed, and it is still muted on the next visit until pressed again
+
 ### Requirement: Exits
 Rooms SHALL have exits that take the player to other rooms. The outdoor places (the coach station, outside The Three Crows and the High Street) SHALL have no exits, signposts or other markers to one another: the map is the way between them (requirement "The map"). Doors SHALL join an outdoor place to the rooms inside it, and those rooms to one another: outside The Three Crows, the pub door and the steps down to The Holding Pen.
 
