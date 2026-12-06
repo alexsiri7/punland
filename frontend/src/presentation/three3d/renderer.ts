@@ -57,6 +57,8 @@ export class Three3dRenderer implements Renderer {
   private at: FloorPoint = { x: 0, y: 0 };
   /** The items the player carries, for their `carried_<item>` nodes; null: the view gave none. */
   private carries: readonly string[] | null = null;
+  /** Each holder's latest `hold`: a model still loading for an older one is not put in its hands. */
+  private readonly holdAsked = new Map<string, object>();
   /** The hotspot of the character the view is in a close-up with, if any. */
   private closeUp: string | null = null;
   /** The player's clip, kept from room to room. */
@@ -209,14 +211,16 @@ export class Three3dRenderer implements Renderer {
   hold(who: string, model: ModelId | null): void {
     const room = this.room;
     if (!room) return;
+    const asked = {};
+    this.holdAsked.set(who, asked);
     if (model === null) {
       this.changed();
       room.hold(who, null, null);
       return;
     }
     void this.models.instance(model).then((object) => {
-      // A room drawn since puts it away.
-      if (this.room === room) room.hold(who, object, model);
+      // A room drawn since, or a later hold, puts it away.
+      if (this.room === room && this.holdAsked.get(who) === asked) room.hold(who, object, model);
       this.changed();
     });
   }
