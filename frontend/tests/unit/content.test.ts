@@ -98,6 +98,25 @@ describe('content validation', () => {
     expect('entity' in cop.target && cop.target.patrol?.path).toHaveLength(2);
   });
 
+  it("reads a character's stops: a clip of its own, and an object it picks up or puts down", () => {
+    const files = broken(COACH_STATION, (room) => {
+      hotspot(room, 'cop').target.patrol = {
+        path: [
+          { at: written(room, { x: 700, y: 560 }, { x: 1, z: -1 }), clip: 'pickup', hold: 'guitar' },
+          written(room, { x: 500, y: 560 }, { x: 0, z: -1 }),
+          { at: written(room, { x: 300, y: 560 }, { x: -1, z: -2 }), putAway: true },
+        ],
+        clip: 'use',
+      };
+    });
+    expect(validateContent(files)).toEqual([]);
+    const cop = loadContent(files).rooms['coach-station']!.hotspots.find((h) => h.id === 'cop')!;
+    const path = 'entity' in cop.target ? cop.target.patrol?.path : undefined;
+    expect(path?.[0]).toMatchObject({ clip: 'pickup', hold: 'guitar' });
+    expect(path?.[1]).not.toHaveProperty('at');
+    expect(path?.[2]).toMatchObject({ putAway: true });
+  });
+
   // Scenes spec, "Sitting and poses".
   it("reads a character's pose, and refuses one it doesn't know or one on an object", () => {
     expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.pose = 'sit')))).toEqual([]);
@@ -116,6 +135,30 @@ describe('content validation', () => {
       patrol: (room) => ({ path: [written(room, { x: 700, y: 560 }, { x: 1, z: -1 })], clip: 'dance' }),
       field: 'target.patrol.clip',
       message: /must be use or pickup/,
+    },
+    {
+      problem: "a stop's clip it cannot busy itself with",
+      patrol: (room) => ({ path: [{ at: written(room, { x: 700, y: 560 }, { x: 1, z: -1 }), clip: 'dance' }] }),
+      field: 'target.patrol.path[0].clip',
+      message: /must be use or pickup/,
+    },
+    {
+      problem: 'a stop that holds what is not an object',
+      patrol: (room) => ({ path: [{ at: written(room, { x: 700, y: 560 }, { x: 1, z: -1 }), hold: 'plate' }] }),
+      field: 'target.patrol.path[0].hold',
+      message: /"plate" is not a known object/,
+    },
+    {
+      problem: 'a stop that both holds and puts away',
+      patrol: (room) => ({ path: [{ at: written(room, { x: 700, y: 560 }, { x: 1, z: -1 }), hold: 'guitar', putAway: true }] }),
+      field: 'target.patrol.path[0].putAway',
+      message: /not at a stop that holds something/,
+    },
+    {
+      problem: 'a stop that puts away other than true',
+      patrol: (room) => ({ path: [{ at: written(room, { x: 700, y: 560 }, { x: 1, z: -1 }), putAway: 'yes' }] }),
+      field: 'target.patrol.path[0].putAway',
+      message: /must be true/,
     },
     {
       problem: 'a pause below 0',

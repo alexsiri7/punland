@@ -602,18 +602,34 @@ export type HotspotTarget =
  */
 export interface Patrol {
   /**
-   * Floor points in the room's units, each on the room's 3D floor. Between points on the walkable
-   * floor it walks round the dents; to and from one off it (behind a counter) it goes straight.
+   * Floor points in the room's units, each on the room's 3D floor, or stops: a point where it does
+   * something of its own. Between points on the walkable floor it walks round the dents; to and
+   * from one off it (behind a counter) it goes straight.
    */
-  path: FloorPoint[];
+  path: PatrolPoint[];
   pauseMs?: number;
   /**
    * What it does at each point while it stands there, as a clip of the asset contract that plays
    * once (PATROL_CLIPS): `use` to tidy a shelf, say, `pickup` to pick something up, turned to the
-   * back of the room (where shelves and counters are). It stands idle between goes; it only stands
-   * idle, as it arrived, when left out.
+   * back of the room (where shelves and counters are), at each point that gives none of its own.
+   * It stands idle between goes; it only stands idle, as it arrived, when left out.
    */
   clip?: PatrolClip;
+}
+
+/** A point of a character's rounds: a bare floor point, or a stop. */
+export type PatrolPoint = FloorPoint | PatrolStop;
+
+/**
+ * A point of a character's rounds where it does something of its own: plays its own `clip` there
+ * instead of the patrol's, and on arriving picks up an object to carry (`hold`, a plate at the
+ * kitchen hatch, say) or puts down what its rounds gave it (`putAway`), not both.
+ */
+export interface PatrolStop {
+  at: FloorPoint;
+  clip?: PatrolClip;
+  hold?: ObjectId;
+  putAway?: true;
 }
 
 /**
