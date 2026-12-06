@@ -296,6 +296,21 @@ describe('a patrol (app)', () => {
     expect(holds()).toEqual(['object/flyer', null]);
   });
 
+  it('leaves a prop a cutscene put in its hands: its rounds take nothing over it', async () => {
+    await start(editedRoom('pub', (room) => {
+      const busker = room.hotspots.find((h: { id: string }) => h.id === 'busker');
+      busker.target.patrol = { path: [{ at: { x: 800, y: 520 } }, { at: { x: 600, y: 540 }, hold: 'flyer' }], pauseMs: 1000 };
+      const bar = room.hotspots.find((h: { id: string }) => h.id === 'bar');
+      bar.interactions.unshift({ verb: 'look', effects: [{ hold: 'flyer', by: 'busker' }] });
+    }));
+    game.dispatch({ type: 'activate', hotspot: 'bar' });
+    while (game.state.walk) await frames(100);
+    expect(holds()).toEqual(['object/flyer']);
+    while (moves().at(-1)?.to.x !== 600) await frames(100);
+    await frames(100);
+    expect(holds()).toEqual(['object/flyer']);
+  });
+
   it('puts down what it carries when it walks out of the room', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     await start(editedRoom('pub', (room) => {

@@ -61,6 +61,8 @@ interface Round {
   points: readonly { clip: PatrolClip | undefined; hold: ModelId | null | undefined }[];
   /** Whether it carries something its rounds gave it, which a stop that puts away puts down. */
   holding: boolean;
+  /** Whether it holds something a cutscene gave it, which its rounds leave in its hands. */
+  story: boolean;
   /** When it next goes at its clip, standing at a point; 0 to go at once. */
   nextBusy: number;
   /** When its clip is over and it stands idle again; 0 while it is not at it. */
@@ -75,7 +77,8 @@ interface Round {
  * up, and for LINGER_MS after; then it walks on from where it stopped. A cutscene's `move` of it
  * ends its rounds for the visit: it stays where the move leaves it, as it is saved. Arriving at a
  * stop that holds an object it carries it (`renderer.hold`) until a stop that puts it away, or it
- * walks out of the room; a cutscene's `hold` or `putAway` of it takes its hands over. Its rounds
+ * walks out of the room; a cutscene's `hold` or `putAway` of it takes its hands over, and while a
+ * cutscene has it holding something its stops neither take nor put down a prop. Its rounds
  * aren't saved: in a room shown again, it starts from where its hotspot stands it.
  */
 export function patrols(
@@ -158,7 +161,10 @@ export function patrols(
     } else if (event.type === 'held') {
       // A cutscene's: what it carries is the story's now, not its rounds'.
       const round = rounds.get(event.who);
-      if (round) round.holding = false;
+      if (round) {
+        round.holding = false;
+        round.story = event.model !== null;
+      }
     }
   });
 
@@ -211,6 +217,7 @@ export function patrols(
             })),
           ],
           holding: false,
+          story: false,
           nextBusy: 0,
           idleAt: 0,
         });
@@ -294,7 +301,7 @@ export function patrols(
         for (const point of step.arrived) {
           const model = round.points[point]?.hold;
           if (model === null) putDown(round);
-          else if (model !== undefined) {
+          else if (model !== undefined && !round.story) {
             round.holding = true;
             renderer.hold(round.hotspot, model);
           }
