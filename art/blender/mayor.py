@@ -23,7 +23,7 @@ import bmesh
 from mathutils import Vector
 
 from lib.build import Body, Point, Skin, blend, blender, gltf
-from lib.clips import Style, clips
+from lib.clips import Style, clips, sit_clip
 from lib.export import arguments, empty_scene, export_glb
 from lib.palette import material
 from lib.rig import SIDES, Biped, anchors, armature, mirror
@@ -1591,7 +1591,9 @@ def main() -> None:
     build_body(body)
     body.finish("mayor-body", rig.object)
     anchors(rig, BIPED)
-    clips(rig, BIPED, Style(stride=0.85, knee=0.8, head=(-5, 0, 0)))
+    style = Style(stride=0.85, knee=0.8, head=(-5, 0, 0))
+    clips(rig, BIPED, style)
+    sit_clip(rig, BIPED, style)
     export_glb(os.path.abspath(args.out))
     if args.previews:
         from lib.preview import previews

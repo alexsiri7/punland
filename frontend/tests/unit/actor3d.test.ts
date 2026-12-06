@@ -88,4 +88,16 @@ describe('the 3D renderer, animating a model', () => {
       }
     }
   });
+
+  it('gives every character model sit plus stage performance clips (strum, sing, drum, keys)', async () => {
+    const { readGlb } = await import('../../src/assets/glb');
+    const characterFiles = Object.entries(modelFiles).filter(([path]) => path.startsWith('models/characters/'));
+    expect(characterFiles.length).toBeGreaterThanOrEqual(41);
+    for (const [path, bytes] of characterFiles) {
+      const clips = new Set(readGlb(bytes).animations);
+      for (const expected of ['sit', 'strum', 'sing', 'drum', 'keys']) {
+        expect(clips.has(expected), `${path} missing clip "${expected}"`).toBe(true);
+      }
+    }
+  });
 });
