@@ -63,7 +63,7 @@ The dev site (https://punland-dev.pages.dev) SHALL play a game straight from Ann
 
 #### Scenario: Playing an act from Annie
 - WHEN the dev site opens with an Annie project and an act, with or without a room
-- THEN a new game starts in that act, in that room or else the game's start room, with what the act's `startWith` says it begins with and nothing else an earlier act gives; an act the game hasn't, or a `startWith` that contradicts itself, is refused
+- THEN a new game starts in that act, in that room or else the act's own `start` room (at its point, or the room's start) or else the game's start room, with what the act's `startWith` says it begins with and nothing else an earlier act gives; an act the game hasn't, or a `startWith` that contradicts itself, is refused
 
 #### Scenario: Connecting to Annie
 - WHEN the dev site has no token for Annie, or Annie refuses it

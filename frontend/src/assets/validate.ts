@@ -153,5 +153,9 @@ function floorPoints(id: string, room: Room, content: Content): (FloorPoint & { 
       );
     }
   }
+  // A game started in an act begins here (schema 1.34).
+  for (const act of content.acts) {
+    if (act.start?.room === id && act.start.at) points.push({ ...act.start.at, file: 'content/acts.json', field: `acts[id=${act.id}].start.at` });
+  }
   return points;
 }

@@ -317,6 +317,12 @@ export interface Act {
    * shown, act or world conditions.
    */
   startWith?: Condition[];
+  /**
+   * Where a game started in this act begins (schema 1.34): a room, at `at` or else the room's own
+   * start. Only a new game started in this act uses it, when nothing else names a room; an act
+   * reached in play ignores it.
+   */
+  start?: { room: RoomId; at?: FloorPoint };
 }
 
 /**

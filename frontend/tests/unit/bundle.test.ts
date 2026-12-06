@@ -55,6 +55,16 @@ describe('loading a bundle', () => {
     expect(fetch.asked).toEqual([MANIFEST_URL]);
   });
 
+  it("loads an export of schema 1.34 with an act's start room (#474)", async () => {
+    const starting = lighthouse((json) => {
+      const jetty = json['content/rooms/jetty.json'];
+      json['content/acts.json'].acts[0].start = { room: 'jetty', at: jetty.start };
+    }, '1.34');
+    const result = await load(starting).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.acts[0]?.start).toMatchObject({ room: 'jetty' });
+  });
+
   it('loads an export of schema 1.31 with goals to ask about and knowledge that answers one (#443)', async () => {
     const asking = lighthouse((json) => {
       json['content/acts.json'].acts[0].goals = [

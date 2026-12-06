@@ -45,6 +45,26 @@ describe('a draft played from Annie', () => {
     expect(startState(content, { act: 'nope' })).toEqual({ problem: 'act: "nope" is not an act of this game' });
   });
 
+  it("starts a game in an act in that act's own start room, at its point, unless the draft names a room (schema 1.34)", () => {
+    const content = loadContent();
+    const second = content.acts[1]!;
+    const at = { ...content.rooms.pub!.hotspots[0]!.walkTo };
+    const withStart = (start: NonNullable<Content['acts'][number]['start']>): Content => ({
+      ...content,
+      acts: content.acts.map((a) => (a === second ? { ...a, start } : a)),
+    });
+    const game = withStart({ room: 'pub' as never, at });
+    expect(startState(game, { act: second.id })).toMatchObject({ state: { act: second.id, room: 'pub', at, visited: ['pub'] } });
+    // Without `at`, the room's own start.
+    expect(startState(withStart({ room: 'pub' as never }), { act: second.id })).toMatchObject({ state: { room: 'pub', at: content.rooms.pub!.start } });
+    // A room the draft names wins, at that room's start.
+    expect(startState(game, { act: second.id, room: 'music-shop' })).toMatchObject({
+      state: { room: 'music-shop', at: content.rooms['music-shop']!.start },
+    });
+    // Another act, or none, starts where it always did.
+    expect(startState(game, {})).toMatchObject({ state: { room: content.start.room } });
+  });
+
   it("begins a game started in an act with what that act's startWith says, under a cutscene's own conditions", () => {
     const content = loadContent();
     const second = content.acts[1]!;
