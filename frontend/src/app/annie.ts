@@ -4,7 +4,8 @@ import type { DraftStart } from './draft';
  * The dev site playing a game straight from Annie (bundle-loading spec, "Playing from Annie"):
  * `#annie=<project>` names an Annie GAME project; the page reads its export from Annie with a
  * game-export token the author connected it with (`&token=` once, then kept in this browser), so a
- * reload plays the latest saved edits. `&room=` with `&cutscene=` or `&talk=` says where to start.
+ * reload plays the latest saved edits. `&room=` with `&cutscene=` or `&talk=` says where to start,
+ * and `&act=` in which act (in the game's start room unless `&room=` says).
  * Only the dev build's CSP lets the page reach Annie; production can't.
  */
 export const ANNIE_ORIGIN = 'https://annie.interstellarai.net';
@@ -44,6 +45,8 @@ export function readAnnieLink(hash: string): AnnieLink | { problem: string } | n
   const room = params.get('room');
   const cutscene = params.get('cutscene');
   const talk = params.get('talk');
+  const act = params.get('act');
+  if (act !== null && !ID.test(act)) return { problem: 'act: must be an act id' };
   let start: DraftStart | null = null;
   if (room !== null) {
     if (!ID.test(room)) return { problem: 'room: must be a room id' };
@@ -55,6 +58,8 @@ export function readAnnieLink(hash: string): AnnieLink | { problem: string } | n
       start = { room, talk };
     } else start = { room };
   }
+  // An act alone starts in the game's start room.
+  if (act !== null) start = { ...start, act };
   return { project, start, token: params.get('token') };
 }
 
@@ -71,9 +76,10 @@ export function withoutToken(href: string): string {
 export function connectUrl(project: string, start: DraftStart | null): string {
   const url = new URL(`/project/${encodeURIComponent(project)}/dev-site`, ANNIE_ORIGIN);
   if (start) {
-    url.searchParams.set('room', start.room);
+    if (start.room !== undefined) url.searchParams.set('room', start.room);
     if (start.cutscene !== undefined) url.searchParams.set('cutscene', String(start.cutscene));
     if (start.talk !== undefined) url.searchParams.set('talk', start.talk);
+    if (start.act !== undefined) url.searchParams.set('act', start.act);
   }
   return url.href;
 }

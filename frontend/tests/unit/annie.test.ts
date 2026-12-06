@@ -11,6 +11,9 @@ describe('a game played straight from Annie', () => {
       start: { room: 'pub', cutscene: 2 },
     });
     expect(readAnnieLink('#annie=p1&room=pub&talk=bartender')).toMatchObject({ start: { room: 'pub', talk: 'bartender' } });
+    expect(readAnnieLink('#annie=p1&act=two')).toMatchObject({ start: { act: 'two' } });
+    expect(readAnnieLink('#annie=p1&room=pub&act=two')).toMatchObject({ start: { room: 'pub', act: 'two' } });
+    expect(readAnnieLink('#annie=p1&act=Two!')).toEqual({ problem: 'act: must be an act id' });
     expect(readAnnieLink('#annie=../x')).toEqual({ problem: 'annie: "../x" is not an Annie project id' });
     expect(readAnnieLink('#annie=p1&room=pub&cutscene=-1')).toEqual({ problem: 'cutscene: must be a whole number' });
   });
@@ -22,6 +25,7 @@ describe('a game played straight from Annie', () => {
     expect(connectUrl('p1', { room: 'pub', talk: 'bartender' })).toBe(
       'https://annie.interstellarai.net/project/p1/dev-site?room=pub&talk=bartender',
     );
+    expect(connectUrl('p1', { act: 'two' })).toBe('https://annie.interstellarai.net/project/p1/dev-site?act=two');
   });
 
   it("reads the export's files with the token, and says when to connect again", async () => {

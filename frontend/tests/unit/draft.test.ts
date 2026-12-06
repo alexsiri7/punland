@@ -34,6 +34,17 @@ describe('a draft played from Annie', () => {
     expect(startState(content, { room: 'pub', talk: 'bartender' })).toMatchObject({ state: { room: 'pub' } });
     expect(startState(content, { room: 'nowhere' })).toEqual({ problem: 'draft start.room: "nowhere" is not a room of this game' });
   });
+  it('starts a new game in an act, in the start room unless a room is given, and nothing else set', () => {
+    const content = loadContent();
+    const second = content.acts[1]!.id;
+    const fresh = startState(content, {});
+    if (!('state' in fresh)) throw new Error(fresh.problem);
+    const start = startState(content, { act: second });
+    expect(start).toEqual({ state: { ...fresh.state, act: second } });
+    expect(startState(content, { act: second, room: 'pub' })).toMatchObject({ state: { act: second, room: 'pub', goals: [], flags: {} } });
+    expect(startState(content, { act: 'nope' })).toEqual({ problem: 'act: "nope" is not an act of this game' });
+  });
+
   describe("a cutscene's start meets its conditions", () => {
     const content = loadContent();
     /** The built-in game with the dream's first cutscene's `when` replaced (plain ids, unbranded). */
