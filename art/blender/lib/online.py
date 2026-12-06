@@ -1,0 +1,225 @@
+"""Shared helpers for the Online World rooms (#352–#357): indie-dusk + screen-glow palette,
+closed dark-screen-void shell, scrolling distant blank posts in the depth ramp, scroll-bar floor
+with Spray-teal thumb, phone status bar, and literal 3D floor-edge tab-icon exits (house, feeding
+trough, pigeon postbox, camera, flame)."""
+
+import math
+from typing import Any
+
+from .build import Body, Point, limb
+from .scene import FRONT, UP, Room, box, ellipse, rect, rounded
+
+#: Shared Online World palette (#352: indie dusk + screen glow).
+ONLINE_COLOURS: dict[str, str] = {
+    "hall-floor": "#26272E",
+    "floor-edge": "#3A3C46",
+    "scroll-track": "#34363F",
+    "scroll-thumb": "#5FA39A",
+    "chrome-dark": "#1C1D22",
+    "chrome-mid": "#26272E",
+    "chrome-light": "#3A3C46",
+    "void": "#222129",
+    "void-wall": "#2A2933",
+    "teal": "#5FA39A",
+    "teal-dark": "#3E6F69",
+    "violet": "#8A7FA8",
+    "violet-dark": "#5B5373",
+    "gold": "#E3C58A",
+    "brass": "#C9A86A",
+    "red": "#C8483B",
+    "red-dark": "#8E3028",
+    "cream": "#E8E4DC",
+    "paper": "#D9CDB4",
+    "slate": "#8E8B98",
+    "muted": "#A9A6B2",
+    "wood": "#6E4628",
+    "wood-warm": "#8A5A34",
+    "wood-dark": "#3B281B",
+    "grass": "#3F5E48",
+    "clay": "#B86B4B",
+    "sepia": "#A8885C",
+    "blue-tick": "#4F8AC4",
+    "bulbs": "#FFE3A0",
+    "pigeon-grey": "#7C828E",
+    "pigeon-dark": "#4A4E59",
+    "pigeon-neck": "#5C7C74",
+    "spam-blue": "#36547A",
+    "spam-pink": "#C9827C",
+    "velvet": "#7E2E2B",
+}
+
+#: Standard fallback content for Online World rooms not yet exported from Annie.
+def online_content(
+    entities: list[tuple[str, float, float]] | None = None,
+    walkable_z: tuple[float, float] = (-1.65, 0.0),
+) -> dict[str, Any]:
+    z_back, z_front = walkable_z
+    hotspots = []
+    for ent, x, z in entities or []:
+        hotspots.append({"id": ent, "target": {"entity": ent, "at": {"x": x, "z": z}}})
+    return {
+        "world": "online",
+        "start": {"x": -2.0, "z": -0.45},
+        "walkable": [
+            {"x": -3.15, "z": z_back},
+            {"x": 3.15, "z": z_back},
+            {"x": 3.00, "z": z_front},
+            {"x": -3.00, "z": z_front},
+        ],
+        "hotspots": hotspots,
+    }
+
+
+def strut(body: Body, a: Point, b: Point, ra: float, rb: float, part: str, sides: int = 6) -> None:
+    body.hull(limb(a, b, ra, rb, sides), part)
+
+
+def build_online_base(
+    room: Room,
+    body: Body,
+    *,
+    wall_row: float = 490,
+    thumb_rect: tuple[float, float, float, float] = (420, 574, 260, 24),
+    far_posts: tuple[tuple[float, float, float, float], ...] = (
+        (50, 70, 140, 175),
+        (50, 285, 140, 175),
+        (1090, 70, 140, 175),
+        (1090, 285, 140, 175),
+    ),
+) -> tuple[float, float]:
+    """Builds the closed Online-world room shell, scroll-bar floor + teal thumb, top status bar,
+    and distant scrolling blank posts in the depth ramp. Returns (wall_z, ceiling_y)."""
+    lens = room.lens
+    wall = lens.depth_at(wall_row)
+    back_floor = wall - 1.4
+    top_y = lens.at(640, -10, wall).y
+
+    # 1. Floor (contract: flat at y = 0, ending at FRONT) + front apron behind cam_main
+    room.floor([(-14, back_floor), (14, back_floor), (14, FRONT), (-14, FRONT)], "hall-floor")
+    body.plate([(-14, 0, FRONT), (14, 0, FRONT), (14, 0, 5.5), (-14, 0, 5.5)], "hall-floor", UP)
+    # Crisp glowing back floor edge strip
+    body.plate(
+        [(-14, 0.002, back_floor), (14, 0.002, back_floor), (14, 0.002, back_floor + 0.10), (-14, 0.002, back_floor + 0.10)],
+        "floor-edge",
+        UP,
+    )
+    # Scroll track under walkable area + Spray-teal scroll thumb
+    track = [(p.x, 0.002, p.z) for p in room.walkable]
+    body.plate(track, "scroll-track", UP)
+    thumb = [lens.floor(x, y) for x, y in rounded(*thumb_rect, 10)]
+    body.plate([(p.x, 0.004, p.z) for p in thumb], "scroll-thumb", UP)
+
+    # 2. Closed dark-screen-void shell (#232: zero void in reverse.png or close-ups!)
+    left, right = room.sides(wall)
+    left -= 1.5
+    right += 1.5
+    back_shell = wall - 7.0
+    room.shell(body, left, right, back_shell, top_y + 1.2, "void-wall", floor="hall-floor", ceiling="void")
+    # Solid dark back screen void wall closing the set behind the distant posts
+    body.hull(box((left, 0.0, back_shell - 0.3), (right, top_y + 1.2, back_shell)), "void")
+
+    # Subtle side-wall floating UI bars so close-ups looking sideways feel genuinely online
+    for side_x, sign_in in ((left + 0.02, 1.0), (right - 0.02, -1.0)):
+        for z_card in (-4.5, -1.8, 0.9):
+            x0 = side_x if sign_in > 0 else side_x - 0.08
+            x1 = side_x + 0.08 if sign_in > 0 else side_x
+            body.hull(box((x0, 0.95, z_card - 0.65), (x1, 2.15, z_card + 0.65)), "depth-1")
+            body.hull(box((x0, 1.45, z_card - 0.52), (x1 + sign_in * 0.02, 2.02, z_card + 0.52)), "depth-2")
+            body.hull(box((x0, 1.15, z_card - 0.52), (x1 + sign_in * 0.02, 1.24, z_card + 0.25)), "depth-3")
+
+    # 3. Distant scrolling blank posts & notification dots hanging in the back void (depth ramp)
+    z_far = back_shell + 0.45
+    for x, y, w, h in far_posts:
+        room.far(body, lens.outline(rect(x, y, w, h), z_far, 0.12))
+        body.hull(lens.outline(rect(x + 14, y + 14, w - 28, h * 0.52), z_far + 0.02, 0.02), "depth-2")
+        for ln, row in ((w * 0.60, h * 0.72), (w * 0.42, h * 0.82)):
+            body.hull(lens.outline(rect(x + 14, y + row, ln, 5), z_far + 0.02, 0.02), "depth-3")
+        # Small red notification dot in top-right of each scrolling post
+        body.hull(lens.outline(ellipse(x + w - 8, y + 8, 9, 9, sides=10), z_far + 0.04, 0.03), "red")
+
+    # 4. Phone status bar across the very top of cam_main's view
+    z_bar = lens.eye.z - 3.0
+    body.hull(lens.outline(rect(-40, -40, 1360, 52), z_bar, 0.05), "chrome-dark")
+    for pts in (rounded(24, 4, 22, 6, 2), rounded(1224, 4, 30, 6, 2)):
+        body.hull(lens.outline(pts, z_bar + 0.01, 0.01), "cream")
+
+    return wall, top_y
+
+
+def tab_exit(room: Room, node_id: str, icon: str, x: float, z: float, *, label: str = "") -> None:
+    """Places a literal 3D tab-icon exit plinth at floor edge (x, z) and registers `hit_<node_id>`
+    (with strict=False so upcoming Annie exits build cleanly before content export)."""
+    tab = room.body()
+    # Low glowing UI tab plinth resting on y = 0
+    tab.hull(box((x - 0.34, 0.0, z - 0.22), (x + 0.34, 0.11, z + 0.22)), "chrome-dark")
+    tab.hull(box((x - 0.31, 0.11, z - 0.19), (x + 0.31, 0.145, z + 0.19)), "teal")
+
+    by = 0.145
+    if icon == "house":
+        # Literal little house icon (to band's page `feed`)
+        tab.hull(box((x - 0.16, by, z - 0.12), (x + 0.16, by + 0.24, z + 0.12)), "cream")
+        tab.hull(box((x - 0.05, by, z + 0.11), (x + 0.05, by + 0.15, z + 0.14)), "wood")
+        # Pitched roof prism
+        tab.hull(
+            [
+                (x - 0.21, by + 0.23, z - 0.15), (x + 0.21, by + 0.23, z - 0.15),
+                (x + 0.21, by + 0.23, z + 0.15), (x - 0.21, by + 0.23, z + 0.15),
+                (x, by + 0.42, z - 0.15), (x, by + 0.42, z + 0.15),
+            ],
+            "red",
+        )
+    elif icon == "trough":
+        # Miniature feeding trough icon (to `timeline`)
+        for lx in (x - 0.18, x + 0.18):
+            tab.hull(box((lx - 0.03, by, z - 0.11), (lx + 0.03, by + 0.16, z + 0.11)), "wood-dark")
+        tab.hull(box((x - 0.22, by + 0.12, z - 0.12), (x + 0.22, by + 0.28, z + 0.12)), "wood-warm")
+        tab.hull(box((x - 0.18, by + 0.24, z - 0.08), (x + 0.18, by + 0.30, z + 0.08)), "teal")
+    elif icon == "inbox":
+        # Pigeon perched on a little postbox (to `inbox`)
+        tab.hull(box((x - 0.04, by, z - 0.04), (x + 0.04, by + 0.18, z + 0.04)), "chrome-light")
+        tab.hull(box((x - 0.15, by + 0.16, z - 0.11), (x + 0.15, by + 0.34, z + 0.11)), "red")
+        tab.hull(box((x - 0.10, by + 0.26, z + 0.10), (x + 0.10, by + 0.30, z + 0.13)), "cream")
+        # Tiny perched pigeon silhouette on top
+        tab.hull(box((x - 0.08, by + 0.34, z - 0.06), (x + 0.08, by + 0.44, z + 0.06)), "pigeon-grey")
+        tab.hull(box((x + 0.04, by + 0.43, z - 0.04), (x + 0.11, by + 0.50, z + 0.04)), "pigeon-neck")
+        tab.hull(box((x + 0.10, by + 0.45, z - 0.02), (x + 0.15, by + 0.48, z + 0.02)), "gold")
+    elif icon == "camera":
+        # Miniature vintage box camera icon (to `photo-booth`)
+        tab.hull(box((x - 0.18, by + 0.02, z - 0.11), (x + 0.18, by + 0.28, z + 0.11)), "chrome-dark")
+        tab.hull(box((x - 0.14, by + 0.28, z - 0.07), (x - 0.02, by + 0.34, z + 0.07)), "chrome-light")
+        tab.hull(box((x + 0.06, by + 0.28, z - 0.05), (x + 0.14, by + 0.33, z + 0.05)), "red")
+        # Lens barrel pointing forward
+        strut(tab, (x, by + 0.15, z + 0.08), (x, by + 0.15, z + 0.20), 0.085, 0.075, "brass", sides=10)
+        strut(tab, (x, by + 0.15, z + 0.18), (x, by + 0.15, z + 0.21), 0.058, 0.058, "teal", sides=10)
+    elif icon == "flame":
+        # Stylized low-poly flame icon (to `trending`)
+        tab.hull(
+            [
+                (x - 0.14, by + 0.08, z - 0.08), (x + 0.14, by + 0.08, z - 0.08),
+                (x + 0.14, by + 0.08, z + 0.08), (x - 0.14, by + 0.08, z + 0.08),
+                (x - 0.08, by + 0.28, z), (x + 0.10, by + 0.26, z), (x, by + 0.46, z),
+            ],
+            "red",
+        )
+        tab.hull(
+            [
+                (x - 0.07, by + 0.10, z + 0.05), (x + 0.07, by + 0.10, z + 0.05),
+                (x + 0.07, by + 0.10, z + 0.10), (x - 0.07, by + 0.10, z + 0.10),
+                (x, by + 0.31, z + 0.08),
+            ],
+            "gold",
+        )
+
+    parts = [tab.finish(f"tab-{node_id}")]
+    if label:
+        parts.append(
+            room.sign(
+                f"tab-label-{node_id}",
+                label,
+                "gold",
+                0.085,
+                (x, 0.06, z + 0.228),
+                spacing=1.18,
+            )
+        )
+    room.hotspot(node_id, *parts, strict=False)

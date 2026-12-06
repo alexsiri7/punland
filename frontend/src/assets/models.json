@@ -482,6 +482,14 @@
       }
     },
     {
+      "id": "scene/inbox",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/inbox.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "scene/kitchen",
       "kind": "scene",
       "model3d": {
@@ -522,10 +530,34 @@
       }
     },
     {
+      "id": "scene/photo-booth",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/photo-booth.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "scene/pub",
       "kind": "scene",
       "model3d": {
         "file": "models/scenes/pub.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/timeline",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/timeline.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/trending",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/trending.glb",
         "placeholder": false
       }
     }

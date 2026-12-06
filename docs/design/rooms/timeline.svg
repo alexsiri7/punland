@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="The feed (timeline): a long wooden feeding trough carrying a conveyor stream of picture cards, low-poly grazers along it, a giant unwinding yarn thread, a painted hashtag grid on the floor, a spinning story rack, a Suggested For You signpost, and floor tab exits to The band's page and Trending">
+<rect width="1280" height="640" fill="#222129"/>
+<rect x="0" y="485" width="1280" height="155" fill="#26272E"/>
+<rect x="420" y="574" width="260" height="24" rx="12" fill="#5FA39A"/>
+<rect x="290" y="340" width="700" height="95" fill="#8A5A34"/>
+<rect x="305" y="325" width="670" height="26" fill="#5FA39A"/>
+<circle cx="170" cy="400" r="68" fill="#8A7FA8"/>
+<rect x="1010" y="250" width="110" height="190" fill="#6E4628"/>
+<rect x="1110" y="220" width="18" height="250" fill="#3A3C46"/>
+<g stroke="#5FA39A" stroke-width="6"><line x1="560" y1="510" x2="560" y2="560"/><line x1="620" y1="510" x2="620" y2="560"/><line x1="520" y1="525" x2="660" y2="525"/><line x1="520" y1="545" x2="660" y2="545"/></g>
+</svg>
