@@ -2,6 +2,7 @@ import {
   Box3,
   Color,
   DoubleSide,
+  Euler,
   Light,
   MathUtils,
   Matrix4,
@@ -78,6 +79,7 @@ export const DEAD_DEPTH = 1;
 /** Sign-gold emissive tint applied to a hovered interactive prop or character (no outlines, STYLE.md). */
 const HOVER_EMISSIVE = new Color(palette.signGold);
 const HOVER_INTENSITY = 0.24;
+const HOVER_PULSE = 0.06;
 const BLACK = new Color(0x000000);
 /** Duration of the floor walk-target pulse ring, in ms (shorter/snappier when running). */
 export const WALK_RING_MS = 420;
@@ -86,6 +88,27 @@ const RUN_RING_MS = 280;
 export const BLINK_MS = 140;
 const BLINK_MIN_MS = 2800;
 const BLINK_SPAN_MS = 2600;
+/** Protagonist head-tracking limits (radians) and exponential damping time constant (ms). */
+export const GAZE_MAX_YAW = MathUtils.degToRad(30);
+export const GAZE_MAX_PITCH = MathUtils.degToRad(14);
+export const GAZE_MS = 140;
+const GAZE_BEHIND_CUTOFF = Math.PI * 0.72;
+/** Active light-source materials that receive a gentle warm ambient shimmer (never flat windows). */
+const SHIMMER_MATERIALS = new Set([
+  'bulb',
+  'bulbs',
+  'lamp-glow',
+  'lamp-inner',
+  'lamp-liner',
+  'screen-glow',
+  'flame',
+  'flame-hot',
+  'neon',
+]);
+const UP_AXIS = new Vector3(0, 1, 0);
+/** Gentle spin rates (rad/s) for freestanding rotating display props (`hit_stories`). */
+const STORIES_SPIN_RAD_S = 0.42;
+const STORIES_HOVER_SPIN_RAD_S = 0.1;
 
 /** Deterministic 0..1 seed from an id so idle breathing and blink timings stay staggered yet repeatable. */
 function seedOf(id: string): number {
@@ -148,8 +171,27 @@ export class Room {
   private readonly blinks = new Map<string, { elapsed: number; waitMs: number; count: number }>();
   /** Currently hovered hotspot id, materials lit by hover, and lazily cloned materials owned by this room. */
   private hoveredOn: string | null = null;
+  private hoverElapsed = 0;
   private hoveredMaterials: MeshToonMaterial[] = [];
   private readonly hoverClones = new Set<MeshToonMaterial>();
+  /** Protagonist head-tracking state: smoothly glances toward hovered interactive props and characters. */
+  private gazeBone: Object3D | null = null;
+  private gazeYaw = 0;
+  private gazePitch = 0;
+  private readonly gazeApplied = new Quaternion();
+  private readonly gazeTmpQuat = new Quaternion();
+  private readonly gazeTmpEuler = new Euler(0, 0, 0, 'YXZ');
+  /** Cloned self-lit materials (bulbs, screens, neon) owned by this room for subtle warm ambient shimmer. */
+  private readonly glowShimmers: { material: MeshBasicMaterial; base: Color; phase: number; speed: number }[] = [];
+  /** Freestanding rotating display prop (`hit_stories` carousel rack), pivoted cleanly on its base. */
+  private storiesRack: {
+    node: Object3D;
+    pivot: Vector3;
+    angle: number;
+    baseQuat: Quaternion;
+    basePos: Vector3;
+  } | null = null;
+  private ambientTimeS = 0;
   /** Brief floor ring pulsing where the player clicked/tapped to walk. */
   private walkRing: Mesh<RingGeometry, MeshBasicMaterial> | null = null;
   private walkPulse: { elapsed: number; ms: number } | null = null;
@@ -224,6 +266,8 @@ export class Room {
       });
       this.scene.add(model);
       this.mirrors = makeMirrors(model, this.scene);
+      this.initGlowShimmers(model);
+      this.initAmbientProps(model);
     }
     this.scene.updateMatrixWorld(true);
     light(this.scene, this.camera);
@@ -239,6 +283,7 @@ export class Room {
     const room = new Room(scene, view.units, view.units === 'metres' ? view.camera : undefined, view.walkable ?? []);
     if (player) {
       room.player = player;
+      room.gazeBone = player.getObjectByName('head') ?? null;
       room.actors.set('player', new Actor(player));
       room.blinks.set('player', { elapsed: 0, waitMs: BLINK_MIN_MS + seedOf('player') * BLINK_SPAN_MS, count: 0 });
       room.scene.add(player);
@@ -287,13 +332,15 @@ export class Room {
   /**
    * Frees what the room holds on the GPU of its own, once it is no longer drawn: its mirrors'
    * reflections, its key light's shadow map, each placed copy's skeleton (its bone texture), any
-   * hover-cloned materials and the floor walk-target ring.
+   * hover-cloned or shimmer-cloned materials, and the floor walk-target ring.
    * The models' geometry and materials are shared with Models' loaded copies, which keep them.
    */
   dispose(): void {
     this.setHover(null);
     for (const mat of this.hoverClones) mat.dispose();
     this.hoverClones.clear();
+    for (const entry of this.glowShimmers) entry.material.dispose();
+    this.glowShimmers.length = 0;
     if (this.walkRing) {
       this.walkRing.geometry.dispose();
       this.walkRing.material.dispose();
@@ -388,8 +435,13 @@ export class Room {
     this.trips.set(hotspot, { from: start, to: end, elapsed: 0, ms });
   }
 
-  /** Advances every clip, trip, blink, floor pulse ring, and camera move by `dtMs`. */
+  /** Advances every clip, trip, gaze, blink, ambient prop/light motion, hover pulse, walk ring, and camera move by `dtMs`. */
   animate(dtMs: number): void {
+    // Undo the previous frame's additive gaze before animation mixers update bones so unkeyed rigs never accumulate.
+    if (this.gazeBone && (this.gazeYaw !== 0 || this.gazePitch !== 0)) {
+      this.gazeBone.quaternion.multiply(this.gazeTmpQuat.copy(this.gazeApplied).invert());
+      this.gazeApplied.identity();
+    }
     for (const actor of this.actors.values()) actor.update(dtMs / 1000);
     for (const [hotspot, trip] of this.trips) {
       const object = this.entities.get(hotspot);
@@ -404,7 +456,12 @@ export class Room {
     }
     this.changeFaces(dtMs);
     this.blinkFaces(dtMs);
+    this.updateGaze(dtMs);
+    this.pulseHover(dtMs);
     this.pulseWalkRing(dtMs);
+    this.ambientTimeS += dtMs / 1000;
+    this.shimmerGlows();
+    this.animateProps(dtMs);
     this.followPlayer(dtMs);
     this.aimView(dtMs);
   }
@@ -412,6 +469,11 @@ export class Room {
   /** Currently hovered hotspot id, if any. */
   get hovered(): string | null {
     return this.hoveredOn;
+  }
+
+  /** Current protagonist head-tracking angles in radians (for tests). */
+  get playerGaze(): { yaw: number; pitch: number } {
+    return { yaw: this.gazeYaw, pitch: this.gazePitch };
   }
 
   /**
@@ -426,6 +488,7 @@ export class Room {
       mat.emissiveIntensity = 0;
     }
     this.hoveredMaterials = [];
+    this.hoverElapsed = 0;
     this.hoveredOn = hotspot;
     if (hotspot === null || this.hidden.has(hotspot)) return;
     const roots = [this.hotspots.get(hotspot), this.areas.get(hotspot)].filter(
@@ -454,6 +517,136 @@ export class Room {
         else object.material = own(object.material) as typeof object.material;
       });
     }
+  }
+
+  /** Softly breathes the hovered Sign-Gold highlight so pointed props feel responsive and alive. */
+  private pulseHover(dtMs: number): void {
+    if (this.hoveredMaterials.length === 0 || dtMs <= 0) return;
+    this.hoverElapsed += dtMs / 1000;
+    const intensity = HOVER_INTENSITY + HOVER_PULSE * Math.sin(this.hoverElapsed * 4.5);
+    for (const mat of this.hoveredMaterials) mat.emissiveIntensity = intensity;
+  }
+
+  /**
+   * Smoothly turns Paws's `head` bone toward whichever interactive prop or character the player
+   * hovers over (classic point-and-click gaze tracking), easing back to neutral when idle or in
+   * close-ups/zooms.
+   */
+  private updateGaze(dtMs: number): void {
+    if (!this.player || !this.gazeBone) return;
+    let targetYaw = 0;
+    let targetPitch = 0;
+    if (
+      this.player.visible &&
+      this.hoveredOn !== null &&
+      !this.hidden.has(this.hoveredOn) &&
+      this.closeUpOn === null &&
+      this.zoomOn === null
+    ) {
+      const target = this.hotspots.get(this.hoveredOn);
+      if (target && target !== this.player) {
+        let focus: Vector3 | null = null;
+        if (this.characters.has(this.hoveredOn)) {
+          focus = this.head(target);
+        } else {
+          target.updateMatrixWorld(true);
+          const box = new Box3().setFromObject(target);
+          if (!box.isEmpty()) focus = box.getCenter(new Vector3());
+        }
+        if (focus) {
+          this.player.updateMatrixWorld(true);
+          const headWorld = this.gazeBone.getWorldPosition(new Vector3());
+          const invPlayer = this.player.getWorldQuaternion(new Quaternion()).invert();
+          const local = focus.sub(headWorld).applyQuaternion(invPlayer);
+          if (local.lengthSq() > 1e-4) {
+            const rawYaw = Math.atan2(local.x, local.z);
+            if (Math.abs(rawYaw) < GAZE_BEHIND_CUTOFF) {
+              targetYaw = MathUtils.clamp(rawYaw, -GAZE_MAX_YAW, GAZE_MAX_YAW);
+              const horiz = Math.hypot(local.x, local.z);
+              targetPitch = MathUtils.clamp(-Math.atan2(local.y, Math.max(horiz, 0.05)), -GAZE_MAX_PITCH, GAZE_MAX_PITCH);
+            }
+          }
+        }
+      }
+    }
+    const k = dtMs > 0 ? 1 - Math.exp(-dtMs / GAZE_MS) : 0;
+    this.gazeYaw = MathUtils.lerp(this.gazeYaw, targetYaw, k);
+    this.gazePitch = MathUtils.lerp(this.gazePitch, targetPitch, k);
+    if (targetYaw === 0 && Math.abs(this.gazeYaw) < 1e-4) this.gazeYaw = 0;
+    if (targetPitch === 0 && Math.abs(this.gazePitch) < 1e-4) this.gazePitch = 0;
+    if (this.gazeYaw !== 0 || this.gazePitch !== 0) {
+      this.gazeTmpEuler.set(this.gazePitch, this.gazeYaw, 0, 'YXZ');
+      this.gazeApplied.setFromEuler(this.gazeTmpEuler);
+      this.gazeBone.quaternion.multiply(this.gazeApplied);
+    } else {
+      this.gazeApplied.identity();
+    }
+  }
+
+  /** Clones room-owned self-lit bulb/screen/neon materials once so they can softly shimmer without mutating shared templates. */
+  private initGlowShimmers(model: Object3D): void {
+    const cloned = new Map<MeshBasicMaterial, MeshBasicMaterial>();
+    model.traverse((object) => {
+      if (!(object instanceof Mesh)) return;
+      const own = (mat: unknown): unknown => {
+        if (!(mat instanceof MeshBasicMaterial)) return mat;
+        const baseName = mat.name.split('.')[0] ?? '';
+        if (!SHIMMER_MATERIALS.has(baseName)) return mat;
+        let owned = cloned.get(mat);
+        if (!owned) {
+          owned = mat.clone();
+          cloned.set(mat, owned);
+          const seed = seedOf(mat.name || baseName);
+          this.glowShimmers.push({
+            material: owned,
+            base: owned.color.clone(),
+            phase: seed * Math.PI * 2,
+            speed: 1.9 + seed * 1.1,
+          });
+        }
+        return owned;
+      };
+      if (Array.isArray(object.material)) object.material = object.material.map(own) as typeof object.material;
+      else object.material = own(object.material) as typeof object.material;
+    });
+  }
+
+  /** Applies an ultra-subtle (±3.5%) warm hum to active bulbs, lamps, neon, and online UI screens. */
+  private shimmerGlows(): void {
+    for (const entry of this.glowShimmers) {
+      const factor = 1 + 0.035 * Math.sin(this.ambientTimeS * entry.speed + entry.phase);
+      entry.material.color.copy(entry.base).multiplyScalar(factor);
+    }
+  }
+
+  /** Finds freestanding ambient animated scene props (such as the spinning `hit_stories` carousel rack). */
+  private initAmbientProps(model: Object3D): void {
+    const stories = model.getObjectByName('hit_stories');
+    if (!stories) return;
+    stories.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(stories);
+    if (box.isEmpty()) return;
+    const center = box.getCenter(new Vector3());
+    const pivot = new Vector3(center.x, box.min.y, center.z);
+    if (stories.parent) stories.parent.worldToLocal(pivot);
+    this.storiesRack = {
+      node: stories,
+      pivot,
+      angle: 0,
+      baseQuat: stories.quaternion.clone(),
+      basePos: stories.position.clone(),
+    };
+  }
+
+  /** Drives subtle continuous prop motion (e.g., slowing the spinning story rack slightly while hovered). */
+  private animateProps(dtMs: number): void {
+    const rack = this.storiesRack;
+    if (!rack || !rack.node.visible || dtMs <= 0) return;
+    const speed = this.hoveredOn === 'stories' ? STORIES_HOVER_SPIN_RAD_S : STORIES_SPIN_RAD_S;
+    rack.angle = (rack.angle + speed * (dtMs / 1000)) % (Math.PI * 2);
+    const q = this.gazeTmpQuat.setFromAxisAngle(UP_AXIS, rack.angle);
+    rack.node.quaternion.copy(q).multiply(rack.baseQuat);
+    rack.node.position.copy(rack.basePos).sub(rack.pivot).applyQuaternion(q).add(rack.pivot);
   }
 
   /** Places and pulses a crisp Sign-Gold ring on the floor where the player clicked/tapped to walk. */
