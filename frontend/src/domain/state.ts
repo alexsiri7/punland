@@ -51,6 +51,11 @@ export interface GameState {
   goals: string[];
   /** The hidden goals of the current act an `addGoal` or `reachGoal` has shown. */
   addedGoals: string[];
+  /**
+   * The goals reached in the acts that are over (progress spec, "Goals of finished acts"; schema
+   * 1.35): they still count for `goal` and `shown` conditions; none when left out.
+   */
+  pastGoals?: string[];
   /** The rooms the player has been in. */
   visited: string[];
   /** The characters' triggers that have fired, as `<character>/<trigger>` (domain/content.ts firedKey). */

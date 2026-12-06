@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { draftFragment, readDraft, startState } from '../../src/app/draft';
 import { loadContent } from '../../src/content';
-import type { Condition, Content } from '../../src/domain';
+import { type Condition, type Content, goalTree } from '../../src/domain';
 import { allHold } from '../../src/rules';
 
 describe('a draft played from Annie', () => {
@@ -40,7 +40,9 @@ describe('a draft played from Annie', () => {
     const fresh = startState(content, {});
     if (!('state' in fresh)) throw new Error(fresh.problem);
     const start = startState(content, { act: second });
-    expect(start).toEqual({ state: { ...fresh.state, act: second } });
+    // The goals of the acts before it on its path are reached (#479), and nothing else is set.
+    const pastGoals = goalTree(content.acts[0]!).map(({ goal }) => goal.id);
+    expect(start).toEqual({ state: { ...fresh.state, act: second, pastGoals } });
     expect(startState(content, { act: second, room: 'pub' })).toMatchObject({ state: { act: second, room: 'pub', goals: [], flags: {} } });
     expect(startState(content, { act: 'nope' })).toEqual({ problem: 'act: "nope" is not an act of this game' });
   });

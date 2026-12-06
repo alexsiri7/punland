@@ -93,6 +93,36 @@ The game SHALL be divided into acts. Acts 1 to 3 SHALL be the same for every pla
 - WHEN the player finishes the act before the last
 - THEN the last act that matches their decisions and stats starts
 
+### Requirement: Goals of finished acts
+A goal reached in an act that is over SHALL still count for the rest of the game: the game SHALL keep the goals of finished acts, a condition on such a goal being reached, or shown, SHALL hold, and a save SHALL keep them. A game started in a later act SHALL have every goal of the acts before it on its path (from the first act by `next`, the shortest way) reached.
+
+#### Scenario: A goal of the act before
+- GIVEN content gated on a goal of an act that is over, reached or not
+- WHEN the next act is being played
+- THEN the goal still counts as reached, and as shown, and its `not` does not hold
+
+#### Scenario: Across a reload
+- WHEN the player reloads in a later act
+- THEN the goals of the acts that are over still count
+- AND a save from before they were kept loads with every goal of the acts before its act on that act's path reached
+
+#### Scenario: Playing from a later act
+- WHEN a new game starts in a later act
+- THEN every goal of the acts before it on its path counts as reached
+
+### Requirement: An act's opening
+An act MAY say what plays the moment it begins, as effects on the act (`onStart`, schema 1.35). Started in play, they SHALL play after the rest of the effects that began it, each line held up while it is said; in a new game started in that act, first, before the room's own cutscene. As a goal's `onReach`, they SHALL NOT `pickUp`, `talk` or `compose`.
+
+#### Scenario: Reached in play
+- GIVEN a cutscene that reaches the last goal of an act and then says a line
+- WHEN it plays
+- THEN the line is said, and then the next act's opening plays
+
+#### Scenario: A new game in that act
+- WHEN a new game starts in an act with an opening, from the title screen or played from that act
+- THEN the opening plays first, and the room's own cutscene after it
+- AND a game resumed from a save does not play it again
+
 ### Requirement: Goals as a tree
 An act's goals SHALL form a tree that grows during play: a goal MAY hold child goals, at any depth, and MAY be hidden until an effect adds it. Goal ids SHALL be unique across the game, nested ones included. A parent SHALL be reached the moment its last child is reached, hidden children included, and an act SHALL end when all its top-level goals are reached. A goal MAY name goals of its act that it opens: once it is reached, each of them is added.
 

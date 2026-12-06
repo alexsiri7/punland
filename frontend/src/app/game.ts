@@ -18,11 +18,13 @@ const DOUBLE_TAP = { ms: 300, px: 24 } as const;
 
 /**
  * How a play begins when not as usual (a Play from Annie): with the room's onStart reaction
- * `reaction` whatever its conditions, or in a conversation with the character `talk`.
+ * `reaction` whatever its conditions, or in a conversation with the character `talk`; and, for a
+ * new game, `opening`: the act's onStart plays first (schema 1.35).
  */
 export interface Begin {
   reaction?: number;
   talk?: CharacterId;
+  opening?: true;
 }
 
 /** What the renderer draws for the session's state: its room, the room's hotspots and the player. */
@@ -65,7 +67,7 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
     player: {
       model: content.protagonist.model,
       at: state.at,
-      visible: !state.hidden && !(beforeBegin && begin.talk === undefined && hiddenOnBegin(content, state, begin.reaction)),
+      visible: !state.hidden && !(beforeBegin && begin.talk === undefined && hiddenOnBegin(content, state, begin.reaction, begin.opening)),
       carries: [...state.inventory.carried],
     },
   };

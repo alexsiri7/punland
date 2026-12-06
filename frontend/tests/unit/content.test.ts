@@ -761,6 +761,27 @@ describe('content validation', () => {
       message: /./,
     },
     {
+      problem: "an act's opening picking something up (schema 1.35)",
+      file: ACTS,
+      edit: (file) => (file.acts[1].onStart = [{ say: 'Act two.' }, { pickUp: 'guitar' }]),
+      field: 'acts[1].onStart[1]',
+      message: /only in a hotspot's interactions/,
+    },
+    {
+      problem: "an act's opening talking to a character",
+      file: ACTS,
+      edit: (file) => (file.acts[1].onStart = [{ talk: 'bartender' }]),
+      field: 'acts[1].onStart[0]',
+      message: /only in a hotspot's interactions/,
+    },
+    {
+      problem: "an act's opening that isn't a list of effects",
+      file: ACTS,
+      edit: (file) => (file.acts[1].onStart = { say: 'Act two.' }),
+      field: 'acts[1].onStart',
+      message: /./,
+    },
+    {
       problem: 'a goal id in two acts',
       file: ACTS,
       edit: (file) => (file.acts[6].goals[0].id = 'working-guitar'),

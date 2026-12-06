@@ -20,7 +20,7 @@ export interface Settled {
 
 export function settled(content: Content, state: GameState): Settled {
   const over = actsOver(content, state.act);
-  const done = new Set<string>(state.goals);
+  const done = new Set<string>([...(state.pastGoals ?? []), ...state.goals]);
   for (const act of content.acts) {
     if (over.has(act.id)) for (const { goal } of goalTree(act)) done.add(goal.id);
   }

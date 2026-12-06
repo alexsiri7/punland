@@ -256,9 +256,9 @@ function noticing(content: Content, state: GameState, command: Command, events: 
  * (a wait, a move, a line or a show): the first room is then drawn without them, not with them
  * for a frame first.
  */
-export function hiddenOnBegin(content: Content, state: GameState, reaction?: number): boolean {
-  const effects = beginning(content, state, reaction)?.effects;
-  const first = effects?.find((e) => 'hide' in e || 'show' in e || 'wait' in e || 'move' in e || 'say' in e);
+export function hiddenOnBegin(content: Content, state: GameState, reaction?: number, opening = false): boolean {
+  const effects = [...(opening ? (actOf(content, state.act).onStart ?? []) : []), ...(beginning(content, state, reaction)?.effects ?? [])];
+  const first = effects.find((e) => 'hide' in e || 'show' in e || 'wait' in e || 'move' in e || 'say' in e);
   return first !== undefined && 'hide' in first;
 }
 
@@ -288,8 +288,10 @@ function holds(content: Content, state: GameState, condition: Condition, world: 
   if ('stat' in condition) return statValue(content, state, condition.stat) >= statAmount(content, state, condition.atLeast);
   if ('highest' in condition) return highestOf(content, state, condition.among) === condition.highest;
   if ('act' in condition) return state.act === condition.act;
-  if ('goal' in condition) return state.goals.includes(condition.goal);
+  // A goal reached in an act that is over still counts (#479).
+  if ('goal' in condition) return state.goals.includes(condition.goal) || (state.pastGoals ?? []).includes(condition.goal);
   if ('shown' in condition) {
+    if ((state.pastGoals ?? []).includes(condition.shown)) return true;
     const placed = placedGoal(content, state, condition.shown);
     return placed !== undefined && isGoalShown(state, placed);
   }
@@ -351,8 +353,11 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return useItem(content, state, command.item, events);
     case 'begin': {
       if (command.talk !== undefined) return runEffects(content, state, [{ talk: command.talk }], null, events);
+      // A new game: the act's onStart first (schema 1.35), then the room's cutscene, chosen now.
+      const opening = command.opening ? (actOf(content, state.act).onStart ?? []) : [];
       const reaction = beginning(content, state, command.reaction);
-      return reaction ? runEffects(content, state, paced(reaction.effects), null, events) : state;
+      const effects = [...paced(opening), ...paced(reaction?.effects ?? [])];
+      return effects.length > 0 ? runEffects(content, state, effects, null, events) : state;
     }
     case 'enterWorld':
       return enterWorld(content, state, command.world, events);
@@ -1074,11 +1079,16 @@ function runEffects(
     if ('reachGoal' in effect) {
       // What reaching the goal, and each goal above it that it completes, does (their `onReach`)
       // runs now, before the rest of these effects.
+      // An act it begins plays its onStart after the rest of them (schema 1.35).
       const onReach: Effect[] = [];
-      next = reachGoal(content, next, effect.reachGoal, events, onReach);
-      if (onReach.length === 0) continue;
-      const rest = [...paced(onReach), ...effects.slice(i + 1)];
-      const hold = held(effects.slice(0, i), onReach);
+      const opening: Effect[] = [];
+      next = reachGoal(content, next, effect.reachGoal, events, onReach, opening);
+      if (onReach.length === 0 && opening.length === 0) continue;
+      const follow = [...paced(onReach), ...effects.slice(i + 1)];
+      // The last line before the act's onStart is held up, unless something already holds it.
+      const lead = follow.length > 0 ? held([...effects.slice(0, i), ...follow], opening) : null;
+      const rest = [...follow, ...(lead !== null ? [{ wait: lead }] : []), ...paced(opening)];
+      const hold = held(effects.slice(0, i), onReach.length > 0 ? onReach : follow.length === 0 ? opening : []);
       if (hold !== null) {
         // The line just said is held up first, as a wait after it would.
         next = { ...next, cue: { ms: hold, effects: rest, hotspot: hotspot?.id ?? null, line: true } };
@@ -1565,9 +1575,17 @@ function raise(content: Content, state: GameState, member: BandMember, sign: 1 |
  * first, upward. The goals each of them `opens` are then added, and the effects of each one's
  * first `onReach` reaction whose conditions hold, chosen now, go into `onReach`, in the order they
  * were reached, for the caller to run. Once that settles, reaching the act's last top-level goal
- * starts the first next act whose conditions hold.
+ * starts the first next act whose conditions hold: its goals are kept in `pastGoals`, and the new
+ * act's `onStart` goes into `opening`, for the caller to run after the rest of its effects.
  */
-function reachGoal(content: Content, state: GameState, goal: string, events: GameEvent[], onReach: Effect[]): GameState {
+function reachGoal(
+  content: Content,
+  state: GameState,
+  goal: string,
+  events: GameEvent[],
+  onReach: Effect[],
+  opening: Effect[] = [],
+): GameState {
   const placed = placedGoal(content, state, goal);
   if (!placed || state.goals.includes(goal)) return state;
   const goals = [...state.goals, goal];
@@ -1595,7 +1613,9 @@ function reachGoal(content: Content, state: GameState, goal: string, events: Gam
   const next = act.next?.find(({ when }) => allHold(content, reached, when));
   if (!next) return reached;
   events.push({ type: 'actStarted', act: next.act });
-  return { ...reached, act: next.act, goals: [], addedGoals: [] };
+  opening.push(...(actOf(content, next.act).onStart ?? []));
+  // The goals of the act that is over still count (#479).
+  return { ...reached, act: next.act, goals: [], addedGoals: [], pastGoals: [...(state.pastGoals ?? []), ...goals] };
 }
 
 /**

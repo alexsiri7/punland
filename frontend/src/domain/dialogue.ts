@@ -71,10 +71,11 @@ export interface GameFacts {
   flags: Record<string, boolean | number | string>;
   stats: Record<string, number>;
   act: string;
+  /** The reached goals: of the current act, and of the acts that are over (#479). */
   goals: string[];
   visited: string[];
   world: string | null;
-  /** The goals of the current act that are shown, reached or not, for `shown` conditions. */
+  /** The goals of the current act that are shown, reached or not, and those reached in acts that are over, for `shown` conditions. */
   shown: string[];
   /** The characters' triggers that have fired, as `<character>/<trigger>`. */
   fired: string[];
@@ -132,10 +133,11 @@ export function gameFacts(
     // Every stat's value now, those that add others up too, for the sheet's stat conditions.
     stats: { ...state.stats, ...Object.fromEntries(content.stats.map((stat) => [stat.id, statValue(content, state, stat.id)])) },
     act: state.act,
-    goals: [...state.goals],
+    // The goals of finished acts count as reached for the sheet's `goal` and `shown` conditions (#479).
+    goals: [...(state.pastGoals ?? []), ...state.goals],
     visited: [...state.visited],
     world: Object.hasOwn(content.rooms, state.room) ? content.rooms[state.room]!.world : null,
-    shown: shown.map(({ goal }) => goal.id),
+    shown: [...(state.pastGoals ?? []), ...shown.map(({ goal }) => goal.id)],
     fired: [...state.fired],
     ...settled(content, state),
     story: {
