@@ -20,7 +20,7 @@ function draftUrl(start: Json, edit?: (files: Json) => void): string {
 
 test('Playing a cutscene from Annie', async ({ page }) => {
   // Requirement: Playing a draft. A draft played at a room's cutscene starts a new game in that
-  // room and plays that cutscene, whatever its conditions, past the title screen.
+  // room and plays that cutscene, with its conditions met, past the title screen.
   test.slow();
   const said: string[] = [];
   await page.exposeFunction('heard', (line: string) => said.push(line));
