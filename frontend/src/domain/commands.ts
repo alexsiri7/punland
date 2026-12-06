@@ -60,6 +60,8 @@ export type Command =
   | { type: 'offer'; character: string; trigger: string; item?: undefined }
   /** From the conversation panel: the AI couldn't answer a turn of an improv node, whose fallback, if it has one, plays once. */
   | { type: 'fallback'; character: string }
+  /** The player closes a ranking's chart; what waited for it goes on. */
+  | { type: 'closeBoard' }
   /** From the conversation panel: the player picks the option numbered `option` of the choice offered (`choiceOffered`). */
   | { type: 'choose'; option: number }
   /** From the dialogue panel: the player leaves the conversation (Leave or Escape), or the character ended it. */
@@ -138,6 +140,12 @@ export type GameEvent =
   /** An improv node's fallback played: the character's `line`, for the panel, when it has one. */
   | { type: 'fellBack'; character: string; line?: string }
   | { type: 'statChanged'; stat: string; value: number }
+  /** The character joined the band playing the instrument, or changed to it (a `join`). */
+  | { type: 'joinedBand'; character: string; instrument: string }
+  /** The character left the band (a `leave`). */
+  | { type: 'leftBand'; character: string }
+  /** The player's entry in the ranking moved from place `was` to `place` (1 is the top). */
+  | { type: 'rankChanged'; ranking: string; place: number; was: number }
   /**
    * Reached by a `reachGoal`, or `completedBy` reaching its last child in the same `reachGoal`: a
    * chain of parents is reached child first, upward.
@@ -157,6 +165,9 @@ export type GameEvent =
   | { type: 'triggerFired'; character: string; trigger: string }
   /** A knowledge item became known (docs/CONVERSATIONS.md): the open questions it closed. */
   | { type: 'learned'; knowledge: string; questions: string[] }
+  /** A ranking's chart opened (`state.board`), or closed. */
+  | { type: 'boardShown'; ranking: string }
+  | { type: 'boardClosed'; ranking: string }
   /** An `ask` opened a question. */
   | { type: 'questionAsked'; question: string }
   /** The current act ended and this one started, with none of its goals reached or added. */

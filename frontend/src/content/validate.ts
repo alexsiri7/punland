@@ -34,6 +34,8 @@ import {
   type HotspotId,
   type HotspotTarget,
   type Interaction,
+  type Instrument,
+  type InstrumentId,
   type Item,
   type ItemId,
   insidePolygon,
@@ -48,13 +50,21 @@ import {
   PATROL_CLIPS,
   PLAY_MODES,
   type PlayMode,
+  type Plays,
+  type Watch,
   POSES,
   type Question,
   type QuestionId,
+  type Ranking,
+  type RankingEntry,
+  type RankingId,
   type Reaction,
   type Room,
   type RoomCamera,
   type RoomId,
+  SKILL_MAX,
+  SKILL_MIN,
+  type ScoreRow,
   type Stat,
   type StatId,
   type StatOffset,
@@ -68,9 +78,9 @@ import { PROTAGONIST } from './protagonist';
 
 /**
  * Content checked as it loads (architecture spec, "Validated content"): the shapes of
- * worlds.json, items.json, characters.json, objects.json, stats.json, acts.json and
- * rooms/<room>.json, and that they hold together. `{protagonist}` in a line or a hint reads as
- * the protagonist's name.
+ * worlds.json, items.json, characters.json, objects.json, stats.json, acts.json,
+ * rooms/<room>.json and the files a game may leave out, and that they hold together.
+ * `{protagonist}` in a line or a hint reads as the protagonist's name.
  */
 
 /** A problem in a content file: the file by its path under src/, and the field's JSON path in it. */
@@ -94,6 +104,12 @@ const STATS_FILE = 'content/stats.json';
 const ACTS_FILE = 'content/acts.json';
 /** The player's questions and the knowledge that answers them (docs/CONVERSATIONS.md); a game may have none. */
 const KNOWLEDGE_FILE = 'content/knowledge.json';
+/** The instruments band members can play; a game may have none. */
+const INSTRUMENTS_FILE = 'content/instruments.json';
+/** The rankings (progress spec, "Rankings"); a game may have none. */
+const RANKINGS_FILE = 'content/rankings.json';
+/** What happens by itself (progress spec, "Watches"); a game may have none. */
+const WATCHES_FILE = 'content/watches.json';
 /** A room's id is its file name. */
 const ROOM_FILE = /^content\/rooms\/([^/]+)\.json$/;
 /** So is a conversation's. */
@@ -126,6 +142,9 @@ export function readContent(files: ContentFiles): ContentResult {
   const statsFile = file(STATS_FILE);
   const actsFile = file(ACTS_FILE);
   const knowledgeFile = new Field(issues, KNOWLEDGE_FILE, '', files[KNOWLEDGE_FILE] ?? { questions: [], knowledge: [] });
+  const instrumentsFile = new Field(issues, INSTRUMENTS_FILE, '', files[INSTRUMENTS_FILE] ?? { instruments: [] });
+  const rankingsFile = new Field(issues, RANKINGS_FILE, '', files[RANKINGS_FILE] ?? { rankings: [] });
+  const watchesFile = new Field(issues, WATCHES_FILE, '', files[WATCHES_FILE] ?? { watches: [] });
   const itemsById = itemsFile.get('items').value;
   const ids = (list: Field) => new Set(list.elements.map((entry) => entry.get('id').value).filter(isString));
   const protagonistFile = charactersFile.get('protagonist');
@@ -141,6 +160,11 @@ export function readContent(files: ContentFiles): ContentResult {
     act: ids(actsFile.get('acts')),
     question: ids(knowledgeFile.get('questions')),
     knowledge: ids(knowledgeFile.get('knowledge')),
+    instrument: ids(instrumentsFile.get('instruments')),
+    ranking: ids(rankingsFile.get('rankings')),
+    entries: new Map(
+      rankingsFile.get('rankings').elements.map((r) => [String(r.get('id').value), ids(r.get('entries'))]),
+    ),
     goal: new Set(actsFile.get('acts').elements.flatMap((act) => goalTreeIds(act.get('goals')))),
     mover: new Set(['player', ...roomFiles.flatMap(({ field }) => placing(field))]),
     triggers: new Map(
@@ -149,6 +173,14 @@ export function readContent(files: ContentFiles): ContentResult {
         .elements.map((c) => [
           String(c.get('id').value),
           c.get('triggers').elements.map((t) => t.get('id').value).filter(isString),
+        ]),
+    ),
+    plays: new Map(
+      charactersFile
+        .get('characters')
+        .elements.map((c) => [
+          String(c.get('id').value),
+          new Set(c.get('plays').elements.map((p) => p.get('instrument').value).filter(isString)),
         ]),
     ),
     conversation: new Map(
@@ -169,6 +201,9 @@ export function readContent(files: ContentFiles): ContentResult {
     const knowledgeIds = (field: Field) => field.list((k) => k.id('knowledge', known.knowledge));
     const knows = entry.get('knows').optional(knowledgeIds);
     const doesNotKnow = entry.get('doesNotKnow').optional(knowledgeIds);
+    const plays = entry.get('plays').optional((field) => readPlays(field, known));
+    const stays = entry.get('stays').optional((field) => conditions(field, known));
+    const onQuit = entry.get('onQuit').optional((field) => readEffects(field, known));
     return {
       ...(onGoal !== undefined && { onGoal }),
       ...(playerObjective !== undefined && { playerObjective }),
@@ -176,6 +211,9 @@ export function readContent(files: ContentFiles): ContentResult {
       ...(triggers !== undefined && { triggers }),
       ...(knows !== undefined && { knows }),
       ...(doesNotKnow !== undefined && { doesNotKnow }),
+      ...(plays !== undefined && { plays }),
+      ...(stays !== undefined && { stays }),
+      ...(onQuit !== undefined && { onQuit }),
     };
   });
   const protagonist = { name: known.protagonist, model: protagonistFile.get('model').text() };
@@ -183,6 +221,9 @@ export function readContent(files: ContentFiles): ContentResult {
   const stats = readStats(statsFile);
   const acts = readActs(actsFile, known);
   const { questions, knowledge } = readKnowledge(knowledgeFile, known);
+  const instruments = readInstruments(instrumentsFile);
+  const rankings = readRankings(rankingsFile, known);
+  const watches = readWatches(watchesFile, known);
   const conversations: Record<string, Conversation> = Object.fromEntries(
     conversationFiles.map(({ id, field }) => [id, readConversation(field, id, known)]),
   );
@@ -215,6 +256,9 @@ export function readContent(files: ContentFiles): ContentResult {
       conversations,
       questions,
       knowledge,
+      instruments,
+      rankings,
+      watches,
     }),
     issues: [],
   };
@@ -246,10 +290,14 @@ type Known = Record<keyof Ids, ReadonlySet<string>> & {
   units?: FloorUnits;
   /** The conversations, by id, each with its nodes' ids, which a `converse` names. */
   conversation: ReadonlyMap<string, ReadonlySet<string>>;
+  /** The instruments each character plays, by character id, which a `join` must name. */
+  plays: ReadonlyMap<string, ReadonlySet<string>>;
   /** Each character's trigger ids, which an improv node's outcomes must not reuse. */
   triggers: ReadonlyMap<string, readonly string[]>;
   /** The stats that add others up, which no effect changes (schema 1.20). */
   sum: ReadonlySet<string>;
+  /** Each ranking's entry ids, which a `rank` condition names. */
+  entries: ReadonlyMap<string, ReadonlySet<string>>;
 };
 
 /** The ids of a list of goals and of all their children. */
@@ -425,6 +473,77 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
   return { questions, knowledge: Object.fromEntries(items.map((k) => [k.id, k])) };
 }
 
+/** content/instruments.json: the instruments band members can play, ids unique. */
+function readInstruments(file: Field): Record<string, Instrument> {
+  const seen = new Set<string>();
+  const instruments = file.get('instruments').list((instrument): Instrument => {
+    const idField = instrument.get('id');
+    const id = idField.text();
+    if (seen.has(id)) idField.problem('is used by another instrument');
+    seen.add(id);
+    return { id: id as InstrumentId, name: instrument.get('name').text() };
+  });
+  return Object.fromEntries(instruments.map((i) => [i.id, i]));
+}
+
+/** The watches: ids used once, at least one condition each, effects, and `repeat` true or false. */
+function readWatches(file: Field, known: Known): Watch[] {
+  const seen = new Set<string>();
+  return file.get('watches').list((watch): Watch => {
+    const idField = watch.get('id');
+    const id = idField.text();
+    if (seen.has(id)) idField.problem('is used by another watch');
+    seen.add(id);
+    const whenField = watch.get('when');
+    const when = conditions(whenField, known);
+    if (Array.isArray(whenField.value) && whenField.value.length === 0) whenField.problem('must have a condition to wait for');
+    const repeat = watch.get('repeat').optional((field) => {
+      if (typeof field.value !== 'boolean') field.problem('must be true or false');
+      return field.value === true;
+    });
+    return { id, when, effects: readEffects(watch.get('effects'), known), ...(repeat && { repeat }) };
+  });
+}
+
+/** What a character plays in the band: known instruments, each listed once, skills in range, raises of known stats. */
+function readPlays(list: Field, known: Known): Plays[] {
+  const seen = new Set<string>();
+  return list.list((plays): Plays => {
+    const instrumentField = plays.get('instrument');
+    const instrument = instrumentField.id('instrument', known.instrument);
+    if (seen.has(instrument)) instrumentField.problem('is listed twice');
+    seen.add(instrument);
+    const raises = plays
+      .get('raises')
+      .optional((field) =>
+        field.list((r) => {
+          const stat = r.get('stat').id('stat', known.stat);
+          if (known.sum.has(stat)) r.get('stat').problem(`"${stat}" is the sum of other stats: raise those instead`);
+          return { stat, by: r.get('by').number() };
+        }),
+      );
+    return { instrument, skill: skill(plays.get('skill')), ...(raises !== undefined && { raises }) };
+  });
+}
+
+/** How well a musician plays an instrument: a whole number from SKILL_MIN to SKILL_MAX. */
+function skill(field: Field): number {
+  const value = field.number();
+  if (typeof field.value === 'number' && !(Number.isInteger(value) && value >= SKILL_MIN && value <= SKILL_MAX)) {
+    field.problem(`must be a whole number from ${SKILL_MIN} to ${SKILL_MAX}`);
+  }
+  return value;
+}
+
+/** A band size's bound: a whole number, 0 or more. */
+function members(field: Field): number {
+  const value = field.number();
+  if (typeof field.value === 'number' && !(Number.isInteger(value) && value >= 0)) {
+    field.problem('must be a whole number, 0 or more');
+  }
+  return value;
+}
+
 /**
  * The stats: each with a `start` of its own, or the sum of other stats (`sumOf`, schema 1.20) and no
  * start, never part of its own sum however deep; either may be `hidden` (schema 1.19).
@@ -463,6 +582,63 @@ function readStats(file: Field): Stat[] {
   });
   return stats;
 }
+
+function readRankings(file: Field, known: Known): Record<string, Ranking> {
+  const rankingIds = new Set<string>();
+  const rankings = file.get('rankings').list((ranking): Ranking => {
+    const idField = ranking.get('id');
+    const id = idField.text();
+    if (rankingIds.has(id)) idField.problem('is used by another ranking');
+    rankingIds.add(id);
+    const entryIds = new Set<string>();
+    const list = ranking.get('entries');
+    const entries = list.list((entry): RankingEntry => {
+      const entryId = entry.get('id');
+      const eid = entryId.text();
+      if (entryIds.has(eid)) entryId.problem('is used by another entry of the ranking');
+      entryIds.add(eid);
+      const character = entry.get('character').optional((field) => field.id('character', known.character));
+      const player = entry.get('player').optional((field) => field.boolean());
+      if (player === true && character !== undefined) entry.get('character').problem('is left out of the player\'s entry: an entry is the player or a character, not both');
+      return {
+        id: eid,
+        name: entry.get('name').text(),
+        ...(character !== undefined && { character }),
+        ...(player === true && { player }),
+        score: readScore(entry.get('score'), known),
+      };
+    });
+    if (Array.isArray(list.value) && entries.length === 0) list.problem('must list at least one entry');
+    if (entries.filter((entry) => entry.player).length > 1) list.problem('may have only one player entry');
+    return { id: id as RankingId, name: ranking.get('name').text(), entries };
+  });
+  return Object.fromEntries(rankings.map((ranking) => [ranking.id, ranking]));
+}
+
+/** An entry's score rows, none of which reads a ranking. */
+function readScore(rows: Field, known: Known): ScoreRow[] {
+  const score = rows.list((row): ScoreRow => {
+    const when = row.get('when').optional((field) => conditions(field, known));
+    // A score that read a ranking could read its own.
+    if (when?.some(readsRank)) row.get('when').problem("can't have a rank condition");
+    return { ...(when !== undefined && { when }), value: readScoreValue(row.get('value'), known) };
+  });
+  if (Array.isArray(rows.value) && score.length === 0) rows.problem('must list at least one score');
+  return score;
+}
+
+function readScoreValue(field: Field, known: Known): ScoreRow['value'] {
+  if (isObject(field.value)) {
+    const plus = field.get('plus').optional((f) => f.number());
+    return { stat: field.get('stat').id('stat', known.stat), ...(plus !== undefined && { plus }) };
+  }
+  if (typeof field.value === 'number' && Number.isFinite(field.value)) return field.value;
+  field.problem(field.present ? 'must be a number or { stat, plus }' : 'is missing');
+  return 0;
+}
+
+const readsRank = (condition: Condition): boolean =>
+  'rank' in condition || ('not' in condition && readsRank(condition.not));
 
 function readActs(file: Field, known: Known): Act[] {
   const actIds = new Set<string>();
@@ -571,6 +747,9 @@ function readRoom(room: Field, everywhere: Known): Room {
     if (seen.has(id)) idField.problem('is used by another hotspot in this room');
     seen.add(id);
     const presentWhen = hotspot.get('presentWhen').optional((field) => conditions(field, known));
+    const board = hotspot.get('board').optional((field) => field.id('ranking', known.ranking));
+    const size = hotspot.get('size').optional(boardSize);
+    if (size !== undefined && board === undefined) hotspot.get('size').problem('goes only with board');
     return {
       id: id as HotspotId,
       name: hotspot.get('name').text(),
@@ -579,6 +758,8 @@ function readRoom(room: Field, everywhere: Known): Room {
       walkTo: onFloor(hotspot.get('walkTo')),
       interactions: hotspot.get('interactions').list((interaction) => readInteraction(interaction, known)),
       ...(presentWhen !== undefined && { presentWhen }),
+      ...(board !== undefined && { board }),
+      ...(size !== undefined && { size }),
     };
   });
 
@@ -935,6 +1116,10 @@ const CONDITIONS = kindsOf<Condition>()([
   'visited',
   'world',
   'known',
+  'inBand',
+  'bandHas',
+  'bandSize',
+  'rank',
   'not',
 ]);
 
@@ -985,6 +1170,36 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
     }
     case 'known':
       return { known: condition.get('known').id('knowledge', known.knowledge) };
+    case 'inBand':
+      return { inBand: condition.get('inBand').id('character', known.character) };
+    case 'bandHas': {
+      const level = condition.get('skill').optional(skill);
+      return { bandHas: condition.get('bandHas').id('instrument', known.instrument), ...(level !== undefined && { skill: level }) };
+    }
+    case 'bandSize': {
+      const size = condition.get('bandSize');
+      if (!size.object()) return { bandSize: {} };
+      const atLeast = size.get('atLeast').optional(members);
+      const atMost = size.get('atMost').optional(members);
+      if (atLeast === undefined && atMost === undefined) size.problem('must give atLeast, atMost or both');
+      else if (atLeast !== undefined && atMost !== undefined && atLeast > atMost) {
+        size.get('atLeast').problem('is more than atMost, so it never holds');
+      }
+      return { bandSize: { ...(atLeast !== undefined && { atLeast }), ...(atMost !== undefined && { atMost }) } };
+    }
+    case 'rank': {
+      const rank = condition.get('rank').id('ranking', known.ranking);
+      const entryField = condition.get('entry');
+      const entry = entryField.text();
+      const entries = known.entries.get(rank);
+      if (entries && isString(entryField.value) && !entries.has(entry))
+        entryField.problem(`"${entry}" is not an entry of the ranking "${rank}"`);
+      const atMostField = condition.get('atMost');
+      const atMost = atMostField.number();
+      if (typeof atMostField.value === 'number' && !(Number.isInteger(atMost) && atMost >= 1))
+        atMostField.problem('must be a place: a whole number from 1');
+      return { rank, entry, atMost };
+    }
     case 'not':
       return { not: readCondition(condition.get('not'), known, inWorld) };
     case undefined:
@@ -1012,6 +1227,8 @@ const EFFECTS = kindsOf<Effect>()([
   'talk',
   'chat',
   'changeStat',
+  'join',
+  'leave',
   'reachGoal',
   'addGoal',
   'move',
@@ -1032,7 +1249,15 @@ const EFFECTS = kindsOf<Effect>()([
   'learn',
   'sound',
   'music',
+  'showRanking',
 ]);
+
+/** How many places a chart shows: a whole number, 1 or more. */
+function boardSize(field: Field): number {
+  const size = field.number();
+  if (typeof field.value === 'number' && !(Number.isInteger(size) && size >= 1)) field.problem('must be a whole number, 1 or more');
+  return size;
+}
 
 /** A list of effects, each checked by `check` too; one that hides the player shows them again. */
 function readEffects(list: Field, known: Known, check?: (field: Field, effect: Effect) => void): Effect[] {
@@ -1109,6 +1334,18 @@ function readEffect(effect: Field, known: Known): Effect {
       if (known.sum.has(id)) stat.problem(`"${id}" is the sum of other stats: change those instead`);
       return { changeStat: id, by: effect.get('by').number() };
     }
+    case 'join': {
+      const character = effect.get('join').id('character', known.character);
+      const as = effect.get('as');
+      const instrument = as.id('instrument', known.instrument);
+      const plays = known.plays.get(character);
+      if (plays && known.instrument.has(instrument) && !plays.has(instrument)) {
+        as.problem(`is not an instrument "${character}" plays`);
+      }
+      return { join: character, as: instrument };
+    }
+    case 'leave':
+      return { leave: effect.get('leave').id('character', known.character) };
     case 'reachGoal':
       return { reachGoal: effect.get('reachGoal').id('goal', known.goal) };
     case 'addGoal':
@@ -1239,6 +1476,13 @@ function readEffect(effect: Field, known: Known): Effect {
     }
     case 'sing':
       return { sing: named(effect.get('sing').text(), known) };
+    case 'showRanking': {
+      for (const key of Object.keys(effect.value as object)) {
+        if (key !== 'showRanking' && key !== 'size') effect.get(key).problem('is not part of a showRanking');
+      }
+      const size = effect.get('size').optional(boardSize);
+      return { showRanking: effect.get('showRanking').id('ranking', known.ranking), ...(size !== undefined && { size }) };
+    }
     case 'sound':
       return { sound: soundId(effect.get('sound')) };
     case 'music': {
@@ -1313,6 +1557,8 @@ interface Ids {
   stat: StatId;
   question: QuestionId;
   knowledge: KnowledgeId;
+  instrument: InstrumentId;
+  ranking: RankingId;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -1417,7 +1663,7 @@ class Field {
     return Object.fromEntries(Object.keys(this.value).map((key) => [key, read(this.get(key))]));
   }
 
-  /** The id of a room, item, world, character, object, act, goal or stat that is in the content. */
+  /** The id of a thing of that kind that is in the content. */
   id<K extends keyof Ids>(kind: K, known: ReadonlySet<string>): Ids[K] {
     const id = this.string();
     if (isString(this.value) && !known.has(id)) this.problem(`"${id}" is not a known ${kind}`);

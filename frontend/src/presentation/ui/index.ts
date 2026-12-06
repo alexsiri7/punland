@@ -12,6 +12,7 @@ import { createHotspotLayer } from './hotspots';
 import { createInventoryBar, type InventoryBar } from './inventory';
 import { createMuteToggle } from './mute';
 import { createOverlay } from './overlay';
+import { createBoardView } from './board';
 import { createPictureView } from './picture';
 import { createProgress, type Progress } from './progress';
 import { createSongSheet } from './song';
@@ -75,6 +76,7 @@ export function mountUi(
   const fullscreen = createFullscreenToggle(doc);
   const mute = sound ? createMuteToggle(doc, sound) : null;
   const picture = createPictureView(doc, session, picturesOf, on);
+  const board = createBoardView(doc, session);
   const credits = createCreditsView(doc, session);
   const song = createSongSheet(doc, session, dialogue);
   const callouts = createCallouts(doc, () => overlay.root);
@@ -94,6 +96,7 @@ export function mountUi(
     callouts.element,
     // Over everything else: while it is open, nothing behind it takes a click.
     picture.element,
+    board.element,
     credits.element,
     ...(dev ? [dev.element] : []),
   );
@@ -113,9 +116,14 @@ export function mountUi(
   });
   // In a conversation, or a cutscene's chat, the room's buttons, the inventory and the worlds
   // can't be reached, by pointer or keyboard: only the conversation panel and Leave are played.
-  // Nor while the picture view or finale credits overlay is open: only it takes input.
+  // Nor while the picture view, a ranking's chart, or the finale credits overlay is open.
   renderer.frame(() => {
-    const locked = session.state.talking !== undefined || session.state.chat !== undefined || picture.open() || credits.open();
+    const locked =
+      session.state.talking !== undefined ||
+      session.state.chat !== undefined ||
+      picture.open() ||
+      board.open() ||
+      credits.open();
     inventory.element.toggleAttribute('inert', locked);
     if (locked) inventory.close();
     controls?.lock(locked);

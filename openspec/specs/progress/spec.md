@@ -55,6 +55,32 @@ A condition `{ highest, among }` (schema 1.22) SHALL hold while that stat is at 
 #### Scenario: A tie
 - WHEN two stats of `among` are level and higher than the rest
 - THEN only the one listed first counts as highest
+### Requirement: Rankings
+The story SHALL be able to rank the player among others, such as the charts of musicians, as content data (`content/rankings.json`). An entry's score SHALL be the first of its score rows whose conditions hold: a fixed number, or a stat plus an amount; while none holds, the entry is off the chart. Entries SHALL be placed by score, highest first, a tie going to the entry listed first. A `rank` condition SHALL hold while an entry is placed at a given place or better.
+
+#### Scenario: Overtaking on the charts
+- GIVEN a rival whose score is the player's stat plus 50 until a flag is set
+- WHEN the player's stat rises
+- THEN the rival stays ahead of the player
+- AND WHEN the flag is set, the player overtakes the rival and a condition on the player's place holds
+
+#### Scenario: A tie on the charts
+- WHEN two entries have the same score
+- THEN the one listed first is placed higher
+
+### Requirement: Ranking boards
+A hotspot SHALL be able to be a board of a ranking (`board`; `size`, ten places unless it says): looking at it SHALL play its own look, if any, then show the chart as things stand, the player's line below the top places when lower. A `showRanking` effect SHALL show a chart, the effects after it waiting until the player closes it. While a chart is open the room SHALL take no other input.
+
+#### Scenario: Reading the charts
+- GIVEN a hotspot that is a board of the charts
+- WHEN the player looks at it
+- THEN its own look plays and the chart shows the places, the player's own line marked
+
+#### Scenario: The charts in a cutscene
+- GIVEN a cutscene with a line, a `showRanking` and another line
+- WHEN it plays
+- THEN the first line is said and the chart shows
+- AND only when the player closes the chart is the last line said
 
 ### Requirement: Acts
 The game SHALL be divided into acts. Acts 1 to 3 SHALL be the same for every player; the last act SHALL be chosen from the player's decisions and stats, leading to different endings.
@@ -153,7 +179,7 @@ The goals panel SHALL fold into its header, which shows a flag, the goal to work
 - THEN the panel folds to its header, and it is still folded after reloading the page
 
 ### Requirement: Goals seen while folded
-While the goals panel is folded, a goal added or reached SHALL open it by itself long enough for a reached goal's tick and fade to be seen, and then fold it again, without changing the choice kept.
+While the goals panel is folded, a goal added or reached, or a musician joining or leaving the band, SHALL open it by itself long enough for a reached goal's tick and fade to be seen, and then fold it again, without changing the choice kept.
 
 #### Scenario: A goal reached while folded
 - GIVEN the goals panel folded
@@ -174,6 +200,51 @@ An `announce` effect SHALL call out a button with its text for a few seconds: th
 #### Scenario: The dream opens
 - WHEN the cat steadies himself in the bathroom and the dream unlocks
 - THEN the Dream button flashes with the call-out "Now you can dream!"
+
+### Requirement: The band
+The game SHALL keep a band with no fixed line-up: content lists the instruments, and what each character plays, with a skill from 1 to 5 and the stats it raises. A `join` effect SHALL put a character in the band on an instrument they play, and a `leave` SHALL take them out; what a member raises SHALL count in the stats only while they are in it. The band SHALL be saved, and the goals panel SHALL list who plays what, at what skill.
+
+#### Scenario: A musician joins
+- WHEN a musician joins the band on an instrument they play
+- THEN they are in the band on it, and the stats it raises go up by its amounts
+- AND the goals panel lists them on that instrument, at their skill on it
+
+#### Scenario: A member leaves
+- WHEN a member leaves the band
+- THEN they are no longer in it, and what they raised is taken back off the stats
+
+#### Scenario: A join on an instrument the character doesn't play
+- WHEN content has a character join on an instrument they don't play
+- THEN the content check names the field and refuses it
+
+#### Scenario: The band is saved
+- WHEN a game with a band is saved and resumed
+- THEN the same members play the same instruments, and the stats are as they were
+
+### Requirement: Watches
+The story SHALL be able to make things happen by themselves, as content data (`content/watches.json`): once a watch's conditions come to hold after a change, its effects SHALL run after whatever is playing ends, once a game unless it repeats. A band member SHALL be able to have terms (`stays`): once they stop holding, the member leaves the band and their `onQuit` runs. Loading a game SHALL set nothing off.
+
+#### Scenario: Something happens by itself
+- GIVEN a watch for the player's fame reaching 3
+- WHEN a look raises the fame to 3
+- THEN the look's line is said, and then the watch's
+
+#### Scenario: A band member quits
+- GIVEN a band member who stays while the player's fame is 2 or more
+- WHEN the fame drops below 2
+- THEN the member leaves the band and their `onQuit` line is said
+
+#### Scenario: A loaded game sets nothing off
+- GIVEN a save in which a watch's conditions already hold
+- WHEN the game is loaded and played on
+- THEN the watch does not run
+
+### Requirement: Band conditions
+The `inBand`, `bandHas` (someone on the instrument, at a skill or better when one is given) and `bandSize` (at least, at most, or both; the protagonist not counted) conditions SHALL read the band.
+
+#### Scenario: Conditions read the band
+- WHEN the band has two members, one on drums at skill 3
+- THEN a size of at least 2 holds, and drums at skill 3 holds, but drums at skill 4 does not
 
 ### Requirement: Act 1: the first show
 Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree to let the cat perform, each for its own condition. Its goals SHALL be a tree that grows as the cat learns what he has to do.

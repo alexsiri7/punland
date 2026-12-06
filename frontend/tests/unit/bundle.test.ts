@@ -72,6 +72,41 @@ describe('loading a bundle', () => {
     });
   });
 
+  it('loads an export of schema 1.25 with a watch (#406)', async () => {
+    const watched = lighthouse((json) => {
+      json['content/watches.json'] = {
+        watches: [{ id: 'dusk', when: [{ flag: 'lit' }], effects: [{ say: 'The light is on.' }], repeat: false }],
+      };
+    }, '1.25');
+    const result = await load(watched).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.watches.map((w) => w.id)).toEqual(['dusk']);
+  });
+
+  it('loads an export of schema 1.27 with a band (#405)', async () => {
+    const band = lighthouse((json) => {
+      json['content/instruments.json'] = { instruments: [{ id: 'fiddle', name: 'Fiddle' }] };
+      json['content/stats.json'].stats = [{ id: 'crowd', name: 'Crowd', start: 0 }];
+      json['content/characters.json'].characters = [
+        {
+          id: 'keeper',
+          name: 'Keeper',
+          model: 'character/protagonist',
+          plays: [{ instrument: 'fiddle', skill: 2, raises: [{ stat: 'crowd', by: 5 }] }],
+        },
+      ];
+      const look = json['content/rooms/jetty.json'].hotspots[0].interactions[0];
+      look.when = [{ not: { inBand: 'keeper' } }, { bandSize: { atMost: 0 } }];
+      look.effects = [{ join: 'keeper', as: 'fiddle' }, { say: 'A tune for the tide.' }];
+    }, '1.27');
+    const result = await load(band).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.instruments).toEqual({ fiddle: { id: 'fiddle', name: 'Fiddle' } });
+    expect(result.game.content.characters['keeper']?.plays).toEqual([
+      { instrument: 'fiddle', skill: 2, raises: [{ stat: 'crowd', by: 5 }] },
+    ]);
+  });
+
   it('loads an export of schema 1.22 with hidden, added-up and compared stats (#399 to #402)', async () => {
     const scored = lighthouse((json) => {
       json['content/stats.json'].stats = [
@@ -87,6 +122,31 @@ describe('loading a bundle', () => {
     const result = await load(scored).loaded;
     if (!('game' in result)) throw new Error(result.problems.join('\n'));
     expect(result.game.content.stats.map((s) => s.id)).toEqual(['music', 'looks', 'total']);
+  });
+
+  it('loads an export of schema 1.24 with a ranking (#403)', async () => {
+    const charted = lighthouse((json) => {
+      json['content/rankings.json'] = {
+        rankings: [{ id: 'charts', name: 'Charts', entries: [{ id: 'me', name: 'Me', player: true, score: [{ when: [{ flag: 'x' }], value: 1 }] }] }],
+      };
+      json['content/rooms/jetty.json'].hotspots[0].interactions[0].when = [{ rank: 'charts', entry: 'me', atMost: 3 }];
+    }, '1.24');
+    const result = await load(charted).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(Object.keys(result.game.content.rankings)).toEqual(['charts']);
+  });
+
+  it('loads an export of schema 1.26 with a ranking board (#404)', async () => {
+    const boarded = lighthouse((json) => {
+      json['content/rankings.json'] = {
+        rankings: [{ id: 'charts', name: 'Charts', entries: [{ id: 'me', name: 'Me', player: true, score: [{ value: 1 }] }] }],
+      };
+      Object.assign(json['content/rooms/jetty.json'].hotspots[0], { board: 'charts', size: 5 });
+      json['content/rooms/jetty.json'].hotspots[0].interactions[0].effects.push({ showRanking: 'charts' });
+    }, '1.26');
+    const result = await load(boarded).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.rooms.jetty!.hotspots[0]).toMatchObject({ board: 'charts', size: 5 });
   });
 
   it('lists a broken file by its file and field', async () => {

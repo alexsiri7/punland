@@ -1,6 +1,7 @@
 export type { Command, GameEvent } from './commands';
 export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, gameFacts, type Offer } from './dialogue';
 export { type Settled, settled } from './settled';
+export { type BandMember, bandHolds, playsOf } from './band';
 export {
   type Act,
   type ActId,
@@ -9,6 +10,7 @@ export {
   type AnnounceTarget,
   type Brief,
   type Character,
+  type Watch,
   type CharacterId,
   type ChoiceOption,
   type Condition,
@@ -42,6 +44,8 @@ export {
   type Item,
   type ItemId,
   type ItemUse,
+  type Instrument,
+  type InstrumentId,
   type Knowledge,
   type KnowledgeId,
   type ModelId,
@@ -61,14 +65,21 @@ export {
   type PatrolPoint,
   type PatrolStop,
   type PlacedGoal,
+  type Plays,
   type Prop,
   type Question,
   type QuestionId,
+  type Ranking,
+  type RankingEntry,
+  type RankingId,
   type Reaction,
   type Room,
   type RoomCamera,
   type RoomId,
+  SKILL_MAX,
+  SKILL_MIN,
   type ComputedStat,
+  type ScoreRow,
   type Stat,
   type StatId,
   type StatOffset,
@@ -131,4 +142,4 @@ export {
   verses,
   withMemories,
 } from './song';
-export { type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';
+export { type ChartPlace, type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';

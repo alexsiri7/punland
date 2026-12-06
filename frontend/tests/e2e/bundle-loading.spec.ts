@@ -163,6 +163,7 @@ test("A bundle's characters talk from its sheets", async ({ page }) => {
       carrying: [],
       state: {
         act: 'one',
+        band: [],
         carrying: [],
         flags: {},
         gathered: [],

@@ -22,6 +22,10 @@ export type ConversationId = string & { readonly __brand: 'ConversationId' };
 export type QuestionId = string & { readonly __brand: 'QuestionId' };
 /** A knowledge item: an answer a character can give (content/knowledge.json). */
 export type KnowledgeId = string & { readonly __brand: 'KnowledgeId' };
+/** An instrument a band member can play (content/instruments.json). */
+export type InstrumentId = string & { readonly __brand: 'InstrumentId' };
+/** A ranking (content/rankings.json), e.g. the charts. */
+export type RankingId = string & { readonly __brand: 'RankingId' };
 /**
  * A model's id in the model registry (src/assets/models.json), e.g. `character/bartender`: how a
  * room, character or object looks. Unbranded: the content can't see the registry, so the asset
@@ -53,6 +57,8 @@ export interface Content {
   items: Readonly<Record<string, Item>>;
   /** By character id. */
   characters: Readonly<Record<string, Character>>;
+  /** The watches, in the file's order (content/watches.json; none without one). */
+  watches: readonly Watch[];
   /** By object id. */
   objects: Readonly<Record<string, Prop>>;
   /** The protagonist's display data; the name is characters.json's, or else content/protagonist.ts's. */
@@ -69,6 +75,58 @@ export interface Content {
   questions: readonly Question[];
   /** The knowledge items, by id, in the file's order. */
   knowledge: Readonly<Record<string, Knowledge>>;
+  /** The instruments band members can play, by id, in the file's order (content/instruments.json; none without one). */
+  instruments: Readonly<Record<string, Instrument>>;
+  /** By ranking id (content/rankings.json; none without one). */
+  rankings: Readonly<Record<string, Ranking>>;
+}
+
+/** An instrument a band member can play. */
+export interface Instrument {
+  id: InstrumentId;
+  name: string;
+}
+
+/** The skills a musician can have on an instrument: 1 can just about keep a beat, 5 is brilliant. */
+export const SKILL_MIN = 1;
+export const SKILL_MAX = 5;
+
+/**
+ * An instrument a character can play in the band, how well (SKILL_MIN to SKILL_MAX), and what each
+ * stat gains by `by` while they are in the band playing it, taken back when they leave.
+ */
+export interface Plays {
+  instrument: InstrumentId;
+  skill: number;
+  raises?: { stat: StatId; by: number }[];
+}
+
+/**
+ * Scores in order, highest first (progress spec, "Rankings"), such as the charts the player climbs:
+ * each entry is placed by its score, a tie going to the entry listed first.
+ */
+export interface Ranking {
+  id: RankingId;
+  name: string;
+  entries: RankingEntry[];
+}
+
+export interface RankingEntry {
+  /** Unique in its ranking. */
+  id: string;
+  name: string;
+  /** The character the entry stands for, if any. */
+  character?: CharacterId;
+  /** The entry is the player: its place is the one a `rankChanged` follows. At most one per ranking. */
+  player?: true;
+  /** Its score is the first row whose conditions hold; while none holds it is off the chart. */
+  score: ScoreRow[];
+}
+
+export interface ScoreRow {
+  when?: Condition[];
+  /** A fixed score, or a stat's value plus `plus`. */
+  value: number | StatOffset;
 }
 
 /**
@@ -345,6 +403,23 @@ export interface Character extends Entity {
   knows?: KnowledgeId[];
   /** Common knowledge items the character can't give, e.g. a dog who knows nothing of Punland. */
   doesNotKnow?: KnowledgeId[];
+  /** The instruments the character can play in the band, each listed once. */
+  plays?: Plays[];
+  /** A band member's terms: while in the band, once these stop holding they leave it (progress spec, "Watches"). */
+  stays?: Condition[];
+  /** What happens when they leave over their terms, after anything playing ends. */
+  onQuit?: Effect[];
+}
+
+/**
+ * Something that happens by itself (progress spec, "Watches"): once its conditions come to hold
+ * after a change, its effects run, after anything playing ends; once a game unless `repeat`.
+ */
+export interface Watch {
+  id: string;
+  when: Condition[];
+  effects: Effect[];
+  repeat?: boolean;
 }
 
 /** An improv instruction a character is given while every condition in `when` holds. */
@@ -462,6 +537,14 @@ export type Condition =
   | { world: WorldId }
   /** The knowledge item is known: a character gave it. */
   | { known: KnowledgeId }
+  /** The character is in the band. */
+  | { inBand: CharacterId }
+  /** Someone in the band plays the instrument, at `skill` or better when given. */
+  | { bandHas: InstrumentId; skill?: number }
+  /** The band has at least `atLeast` and at most `atMost` members, the protagonist not counted; one or both given. */
+  | { bandSize: { atLeast?: number; atMost?: number } }
+  /** The ranking's entry is placed `atMost` or better: 1 is the top. */
+  | { rank: RankingId; entry: string; atMost: number }
   | { not: Condition };
 
 /** The buttons an `announce` can call out besides the worlds' (a world's id calls out its button). */
@@ -504,8 +587,21 @@ export type Effect =
   | { ask: QuestionId }
   /** The knowledge item is known: the questions it answers close, and its effects run now. */
   | { learn: KnowledgeId }
+  /**
+   * The ranking's chart opens (progress spec, "Ranking boards", schema 1.26): its top `size` places
+   * (10 when left out) by name, the player's highlighted. The effects after it wait until it closes.
+   * Content writes only `showRanking`; a board hotspot's look gives its `size`.
+   */
+  | { showRanking: RankingId; size?: number }
   /** Adds `by` to the stat; `by` may be negative. */
   | { changeStat: StatId; by: number }
+  /**
+   * The character joins the band playing `as`, an instrument they play, and what it raises is
+   * added to the stats; one in the band already changes instrument.
+   */
+  | { join: CharacterId; as: InstrumentId }
+  /** The character leaves the band, and what they raised is taken back. */
+  | { leave: CharacterId }
   /**
    * The goal is reached, if it is the current act's, and added first if it was hidden. A parent
    * whose children are now all reached is reached too, and so on up. Reaching the act's last
@@ -711,6 +807,10 @@ export interface Hotspot {
   interactions: Interaction[];
   /** The hotspot is in its room only while all of these hold; always, when left out. */
   presentWhen?: Condition[];
+  /** Looking at it opens this ranking's chart, after its own look (schema 1.26). */
+  board?: RankingId;
+  /** How many places its chart shows: 10 when left out. */
+  size?: number;
   /**
    * Made by the game, never written in content: the hotspot stands for this character or object
    * as a candidate for a song (`compose`), there only while it is one.

@@ -1,0 +1,244 @@
+import { describe, expect, it } from 'vitest';
+import { startState } from '../../src/app/draft';
+import { GameSession } from '../../src/app/session';
+import { loadContent, validateContent } from '../../src/content';
+import { type Content, fromSave, gameFacts, type GameState, isSaveGame, newGame, toSave } from '../../src/domain';
+import { createProgress, GOALS_OPEN_KEY } from '../../src/presentation/ui/progress';
+import { allHold, apply, type Command, type GameEvent } from '../../src/rules';
+import { files } from './fixtures/content';
+
+// The band roster (progress spec, "The band"): who joins, on what, and what they raise while in it.
+
+type Json = Record<string, any>;
+
+/** The fixture game with instruments, and a busker and a bartender who play them. */
+function bandFiles(edit?: (json: Json) => void): Json {
+  const json: Json = structuredClone(files);
+  json['content/instruments.json'] = {
+    instruments: [
+      { id: 'guitar', name: 'Guitar' },
+      { id: 'drums', name: 'Drums' },
+    ],
+  };
+  const characters = json['content/characters.json'].characters;
+  characters.find((c: Json) => c.id === 'busker').plays = [
+    { instrument: 'guitar', skill: 4, raises: [{ stat: 'fame', by: 3 }] },
+    { instrument: 'drums', skill: 1, raises: [{ stat: 'skill', by: 1 }] },
+  ];
+  characters.find((c: Json) => c.id === 'bartender').plays = [{ instrument: 'drums', skill: 3 }];
+  edit?.(json);
+  return json;
+}
+
+const sign = (json: Json): Json =>
+  json['content/rooms/street.json'].hotspots.find((h: Json) => h.id === 'sign').interactions[0];
+
+/** The game where looking at the sign runs `effects`. */
+const onSign = (effects: object[]): Content =>
+  loadContent(
+    bandFiles((json) => {
+      sign(json).effects = effects;
+    }),
+  );
+
+/** Looks at the sign, walking there first. */
+function lookAtSign(content: Content, state: GameState): { state: GameState; events: GameEvent[] } {
+  const events: GameEvent[] = [];
+  const run = (command: Command) => {
+    const step = apply(content, state, command);
+    state = step.state;
+    events.push(...step.events);
+  };
+  run({ type: 'activate', hotspot: 'sign' });
+  while (state.walk !== null) run({ type: 'tick', dtMs: 50 });
+  return { state, events };
+}
+
+describe('the band', () => {
+  // Requirement: The band. Scenario: A musician joins
+  it('a musician joins on an instrument they play, and what it raises is added to the stats', () => {
+    const c = onSign([{ join: 'busker', as: 'guitar' }]);
+    const { state, events } = lookAtSign(c, newGame(c));
+    expect(state.band).toEqual([{ character: 'busker', instrument: 'guitar' }]);
+    expect(state.stats).toEqual({ fame: 3, skill: 1 });
+    expect(events).toContainEqual({ type: 'statChanged', stat: 'fame', value: 3 });
+    expect(events).toContainEqual({ type: 'joinedBand', character: 'busker', instrument: 'guitar' });
+  });
+
+  it('a member who joins again on another instrument changes to it, what the first raised taken back', () => {
+    const c = onSign([{ join: 'busker', as: 'guitar' }, { join: 'bartender', as: 'drums' }, { join: 'busker', as: 'drums' }]);
+    const { state } = lookAtSign(c, newGame(c));
+    expect(state.band).toEqual([
+      { character: 'busker', instrument: 'drums' },
+      { character: 'bartender', instrument: 'drums' },
+    ]);
+    expect(state.stats).toEqual({ fame: 0, skill: 2 });
+  });
+
+  it('joining on the instrument a member already plays does nothing', () => {
+    const c = onSign([{ join: 'busker', as: 'guitar' }]);
+    const once = lookAtSign(c, newGame(c)).state;
+    const again = lookAtSign(c, once);
+    expect(again.state.band).toEqual(once.band);
+    expect(again.state.stats).toEqual(once.stats);
+    expect(again.events.some((e) => e.type === 'joinedBand' || e.type === 'statChanged')).toBe(false);
+  });
+
+  // Requirement: The band. Scenario: A member leaves
+  it('a member leaves, and what they raised is taken back; one not in the band leaving does nothing', () => {
+    const c = onSign([{ join: 'busker', as: 'guitar' }, { leave: 'busker' }, { leave: 'bartender' }]);
+    const { state, events } = lookAtSign(c, newGame(c));
+    expect(state.band).toEqual([]);
+    expect(state.stats).toEqual({ fame: 0, skill: 1 });
+    expect(events.filter((e) => e.type === 'leftBand')).toEqual([{ type: 'leftBand', character: 'busker' }]);
+  });
+
+  // Requirement: Band conditions. Scenario: Conditions read the band
+  it('inBand, bandHas (at a skill or better) and bandSize read the band', () => {
+    const c = onSign([{ join: 'busker', as: 'guitar' }, { join: 'bartender', as: 'drums' }]);
+    const empty = newGame(c);
+    const band = lookAtSign(c, empty).state;
+    const holds = (state: GameState, condition: object) => allHold(c, state, [condition as never]);
+
+    expect(holds(band, { inBand: 'busker' })).toBe(true);
+    expect(holds(empty, { inBand: 'busker' })).toBe(false);
+    expect(holds(band, { bandHas: 'guitar' })).toBe(true);
+    expect(holds(band, { bandHas: 'guitar', skill: 4 })).toBe(true);
+    expect(holds(band, { bandHas: 'guitar', skill: 5 })).toBe(false);
+    // The busker plays drums too, at 1, but in the band he plays guitar: the bartender's 3 counts.
+    expect(holds(band, { bandHas: 'drums', skill: 3 })).toBe(true);
+    expect(holds(band, { bandHas: 'drums', skill: 4 })).toBe(false);
+    expect(holds(empty, { bandHas: 'drums' })).toBe(false);
+    expect(holds(band, { bandSize: { atLeast: 2 } })).toBe(true);
+    expect(holds(band, { bandSize: { atLeast: 3 } })).toBe(false);
+    expect(holds(band, { bandSize: { atMost: 1 } })).toBe(false);
+    expect(holds(empty, { bandSize: { atLeast: 0, atMost: 0 } })).toBe(true);
+    expect(holds(empty, { not: { bandSize: { atLeast: 1 } } })).toBe(true);
+  });
+
+  // Requirement: The band. Scenario: The band is saved
+  it('a save keeps the band, and drops a member the content no longer has playing that instrument', () => {
+    const c = onSign([{ join: 'busker', as: 'guitar' }, { join: 'bartender', as: 'drums' }]);
+    const { state } = lookAtSign(c, newGame(c));
+    const save = JSON.parse(JSON.stringify({ ...toSave(state, c), savedAt: '2026-12-06T00:00:00Z' }));
+    expect(isSaveGame(save)).toBe(true);
+    expect(save.band).toEqual(state.band);
+    expect(fromSave(save, c).band).toEqual(state.band);
+    expect(fromSave(save, c).stats).toEqual(state.stats);
+
+    expect(toSave(newGame(c), c)).not.toHaveProperty('band');
+    expect(isSaveGame({ ...save, band: [{ character: 'busker' }] })).toBe(false);
+    const changed = loadContent(
+      bandFiles((json) => {
+        delete json['content/characters.json'].characters.find((ch: Json) => ch.id === 'bartender').plays;
+      }),
+    );
+    expect(fromSave(save, changed).band).toEqual([{ character: 'busker', instrument: 'guitar' }]);
+  });
+
+  it('tells the backend who is in the band, on what and how well, for its band conditions', () => {
+    const c = onSign([{ join: 'busker', as: 'guitar' }]);
+    const { state } = lookAtSign(c, newGame(c));
+    expect(gameFacts(c, state).band).toEqual([{ character: 'busker', instrument: 'guitar', skill: 4 }]);
+  });
+
+  // Requirement: The band. Scenario: A musician joins (the goals panel)
+  it('the goals panel lists who is in the band and what each plays, as they join and leave', () => {
+    const c = onSign([{ join: 'busker', as: 'guitar' }]);
+    const game = new GameSession(c, newGame(c), { save: async () => {} });
+    const progress = createProgress(document, game);
+    const band = () => [...progress.goals.querySelectorAll('[aria-label="Band"] li')].map((li) => li.textContent);
+    expect(band()).toEqual([]);
+    game.dispatch({ type: 'activate', hotspot: 'sign' });
+    while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+    expect(band()).toEqual(['Band: Busker on Guitar (4/5)']);
+  });
+
+  // Requirement: Goals seen while folded (a musician joining)
+  it('a musician joining opens the folded goals panel for a moment', () => {
+    localStorage.setItem(GOALS_OPEN_KEY, 'folded');
+    const c = onSign([{ join: 'busker', as: 'guitar' }]);
+    const game = new GameSession(c, newGame(c), { save: async () => {} });
+    const header = createProgress(document, game).goals.querySelector('.goals-toggle')!;
+    expect(header.getAttribute('aria-expanded')).toBe('false');
+    game.dispatch({ type: 'activate', hotspot: 'sign' });
+    while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+    expect(header.getAttribute('aria-expanded')).toBe('true');
+    localStorage.removeItem(GOALS_OPEN_KEY);
+  });
+
+  it("a draft's cutscene start puts the band its conditions ask for together", () => {
+    const withWhen = (when: object[]) =>
+      loadContent(
+        bandFiles((json) => {
+          json['content/rooms/street.json'].onStart = [{ when, effects: [{ say: 'Here we go.' }] }];
+        }),
+      );
+    const startWith = (when: object[]) => {
+      const c = withWhen(when);
+      const start = startState(c, { room: 'street', cutscene: 0 });
+      if (!('state' in start)) throw new Error(start.problem);
+      expect(allHold(c, start.state, when as never)).toBe(true);
+      return start.state;
+    };
+    expect(startWith([{ inBand: 'busker' }]).band).toEqual([{ character: 'busker', instrument: 'guitar' }]);
+    expect(startWith([{ inBand: 'busker' }]).stats).toEqual({ fame: 3, skill: 1 });
+    expect(startWith([{ bandHas: 'drums', skill: 2 }]).band).toEqual([{ character: 'bartender', instrument: 'drums' }]);
+    expect(startWith([{ bandSize: { atLeast: 2 } }]).band).toHaveLength(2);
+    const crowded = startState(withWhen([{ inBand: 'busker' }, { bandSize: { atMost: 0 } }]), { room: 'street', cutscene: 0 });
+    expect(crowded).toHaveProperty('problem');
+    expect(startWith([{ bandSize: { atLeast: 1 } }, { not: { inBand: 'bartender' } }]).band).toEqual([
+      { character: 'busker', instrument: 'guitar' },
+    ]);
+  });
+
+  it.each([
+    ['a size before who is in it', [{ bandSize: { atLeast: 1, atMost: 1 } }, { inBand: 'busker' }], [{ character: 'busker', instrument: 'guitar' }]],
+    ['who is in it before a size', [{ inBand: 'busker' }, { bandSize: { atLeast: 1, atMost: 1 } }], [{ character: 'busker', instrument: 'guitar' }]],
+    ['an instrument before the musician who can play it', [{ bandHas: 'drums' }, { inBand: 'busker' }, { bandSize: { atMost: 1 } }], [{ character: 'busker', instrument: 'drums' }]],
+    ['fewer than a negated atLeast', [{ not: { bandSize: { atLeast: 2 } } }, { inBand: 'busker' }], [{ character: 'busker', instrument: 'guitar' }]],
+    ['more than a negated atMost', [{ not: { bandSize: { atMost: 1 } } }], [{ character: 'bartender', instrument: 'drums' }, { character: 'busker', instrument: 'guitar' }]],
+  ])("a draft's cutscene start meets the band's conditions with %s", (_, when, band) => {
+    const c = loadContent(
+      bandFiles((json) => {
+        json['content/rooms/street.json'].onStart = [{ when, effects: [{ say: 'Here we go.' }] }];
+      }),
+    );
+    const start = startState(c, { room: 'street', cutscene: 0 });
+    if (!('state' in start)) throw new Error(start.problem);
+    expect(allHold(c, start.state, when as never)).toBe(true);
+    expect(start.state.band).toEqual(band);
+  });
+});
+
+describe('band content', () => {
+  const problems = (edit: (json: Json) => void) => validateContent(bandFiles(edit));
+  const busker = (json: Json) => json['content/characters.json'].characters.find((c: Json) => c.id === 'busker');
+
+  it('loads instruments, what characters play and the band effects and conditions', () => {
+    const c = onSign([{ join: 'busker', as: 'drums' }, { leave: 'busker' }]);
+    expect(c.instruments).toEqual({ guitar: { id: 'guitar', name: 'Guitar' }, drums: { id: 'drums', name: 'Drums' } });
+    expect(c.characters.bartender?.plays).toEqual([{ instrument: 'drums', skill: 3 }]);
+    expect(loadContent(files).instruments).toEqual({});
+  });
+
+  // Requirement: The band. Scenario: A join on an instrument the character doesn't play (and the rest of its shape)
+  it.each([
+    ['an instrument used twice', (j: Json) => j['content/instruments.json'].instruments.push({ id: 'drums', name: 'Kit' }), 'instruments[2].id', /another instrument/],
+    ['a character playing an unknown instrument', (j: Json) => (busker(j).plays[0].instrument = 'harp'), 'characters[1].plays[0].instrument', /not a known instrument/],
+    ['a skill of 0', (j: Json) => (busker(j).plays[0].skill = 0), 'characters[1].plays[0].skill', /whole number from 1 to 5/],
+    ['a skill of 6', (j: Json) => (busker(j).plays[0].skill = 6), 'characters[1].plays[0].skill', /whole number from 1 to 5/],
+    ['a skill of 2.5', (j: Json) => (busker(j).plays[0].skill = 2.5), 'characters[1].plays[0].skill', /whole number from 1 to 5/],
+    ['one instrument listed twice', (j: Json) => (busker(j).plays[1].instrument = 'guitar'), 'characters[1].plays[1].instrument', /listed twice/],
+    ['a raise of an unknown stat', (j: Json) => (busker(j).plays[0].raises[0].stat = 'luck'), 'characters[1].plays[0].raises[0].stat', /not a known stat/],
+    ['a join on an instrument the character does not play', (j: Json) => (sign(j).effects = [{ join: 'bartender', as: 'guitar' }]), 'hotspots[2].interactions[0].effects[0].as', /not an instrument "bartender" plays/],
+    ['a join of an unknown character', (j: Json) => (sign(j).effects = [{ join: 'ringo', as: 'drums' }]), 'hotspots[2].interactions[0].effects[0].join', /not a known character/],
+    ['a leave of an unknown character', (j: Json) => (sign(j).effects = [{ leave: 'ringo' }]), 'hotspots[2].interactions[0].effects[0].leave', /not a known character/],
+    ['bandHas at a skill out of range', (j: Json) => (sign(j).when = [{ bandHas: 'drums', skill: 9 }]), 'hotspots[2].interactions[0].when[0].skill', /whole number from 1 to 5/],
+    ['a band size with no bound', (j: Json) => (sign(j).when = [{ bandSize: {} }]), 'hotspots[2].interactions[0].when[0].bandSize', /atLeast, atMost or both/],
+    ['a band size that never holds', (j: Json) => (sign(j).when = [{ bandSize: { atLeast: 3, atMost: 1 } }]), 'hotspots[2].interactions[0].when[0].bandSize.atLeast', /more than atMost/],
+    ['a band size below none', (j: Json) => (sign(j).when = [{ bandSize: { atMost: -1 } }]), 'hotspots[2].interactions[0].when[0].bandSize.atMost', /0 or more/],
+  ])('refuses %s', (_, edit, field, message) => {
+    expect(problems(edit)).toContainEqual({ file: expect.any(String), field, message: expect.stringMatching(message) });
+  });
+});

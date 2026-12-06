@@ -1,3 +1,4 @@
+import type { BandMember } from './band';
 import type { Content, Effect, FadeColour, FlagValue, PlacedGoal, PlayMode } from './content';
 import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
@@ -29,6 +30,13 @@ export function speechMs(line: string): number {
  * The whole game as plain data (docs/ARCHITECTURE.md, section 3). The rules (src/rules) turn
  * one state into the next. `selected`, `walk`, `saying` and `cue` are transient and never saved.
  */
+/** A line of a ranking's chart: its place (1 is the top) and name, and whether it is the player. */
+export interface ChartPlace {
+  place: number;
+  name: string;
+  player?: true;
+}
+
 export interface GameState {
   room: string;
   at: FloorPoint;
@@ -51,6 +59,15 @@ export interface GameState {
   known?: string[];
   /** The questions an `ask` opened; none when left out. */
   asked?: string[];
+  /** Who is in the band, in the order they joined, and what each plays in it; their raises are in `stats`. */
+  band: BandMember[];
+  /** The watches without `repeat` that have fired, which never fire again; none when left out. */
+  watched?: string[];
+  /**
+   * What is waiting to run once nothing is playing: watches' ids, and `quit/<character>` for a
+   * band member's `onQuit`, in the order they came due; none when left out.
+   */
+  due?: string[];
   /** Where `move` effects left placed entities, by `<room>/<hotspot>`; the rest stand where their hotspot puts them. */
   placed: Record<string, FloorPoint>;
   /**
@@ -100,6 +117,11 @@ export interface GameState {
    * refused. Not saved.
    */
   choosing?: { conversation: string; node: string; effects: Effect[]; hotspot: string | null; play?: PlayMode };
+  /**
+   * A ranking's chart, open (`showRanking`, a board's look): its places as they were when it opened,
+   * and the effects that wait for it to close. Nothing else takes input meanwhile. Not saved.
+   */
+  board?: { ranking: string; name: string; places: ChartPlace[]; effects: Effect[]; hotspot: string | null };
 }
 
 /** A new game: the start room's start point, carrying the start items, in the first act with the start stats. */
@@ -120,6 +142,7 @@ export function newGame(content: Content): GameState {
     addedGoals: [],
     visited: [content.start.room],
     fired: [],
+    band: [],
     placed: {},
     met: Object.fromEntries(content.start.items.map((item) => [item, { how: 'held', room: content.start.room }])),
     song: null,
