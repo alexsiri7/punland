@@ -136,6 +136,9 @@
             },
             {
               "pickUp": "map"
+            },
+            {
+              "sound": "sfx/pickup"
             }
           ]
         }

@@ -1,6 +1,7 @@
 {
   "world": "street",
   "model": "scene/kitchen",
+  "ambience": "ambience/kitchen",
   "label": "PUNLAND · THE THREE CROWS KITCHEN",
   "place": {
     "verb": "In",
@@ -45,6 +46,9 @@
         {
           "verb": "go",
           "effects": [
+            {
+              "sound": "sfx/door"
+            },
             {
               "goTo": "pub",
               "at": {

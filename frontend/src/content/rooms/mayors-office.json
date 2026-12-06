@@ -1,6 +1,7 @@
 {
   "world": "street",
   "model": "scene/mayors-office",
+  "ambience": "ambience/mayors-office",
   "label": "PUNLAND · THE MAYOR'S OFFICE",
   "place": {
     "verb": "In",
@@ -47,6 +48,9 @@
           "effects": [
             {
               "say": "Right. Where to? I'll check my map."
+            },
+            {
+              "sound": "sfx/door"
             },
             {
               "goTo": "map"

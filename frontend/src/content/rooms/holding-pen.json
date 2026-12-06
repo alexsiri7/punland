@@ -128,6 +128,9 @@
           "verb": "go",
           "effects": [
             {
+              "sound": "sfx/door"
+            },
+            {
               "goTo": "bathroom"
             }
           ]
@@ -221,8 +224,14 @@
               "sing": "\"I didn't come to find a dream, / I brought my own from home. / My guitar's strung with a lucky mane, / and this song is mine alone.\""
             },
             {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
               "say": "WOOOO! *whistles* Encore! ENCORE!",
               "by": "crowd"
+            },
+            {
+              "sound": "sfx/crowd-clap"
             },
             {
               "zoomOut": true

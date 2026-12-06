@@ -55,13 +55,14 @@ export function mountUi(
   picturesOf: (scene: ModelId, node: string) => readonly string[] = () => [],
   /** Dev mode's store, on the dev site and in local builds; none elsewhere, where there is no dev mode. */
   devStore?: DevStore,
-  /** The game's sound, for the mute button; none, no button. */
-  sound?: Pick<SoundPlayer, 'muted' | 'setMuted'>,
+  /** The game's sound, for the mute button and subtle UI clicks; none, no button or clicks. */
+  sound?: Pick<SoundPlayer, 'muted' | 'setMuted'> & Partial<Pick<SoundPlayer, 'play'>>,
 ): Ui {
   const doc = container.ownerDocument;
+  const uiClick = () => sound?.play?.('sfx/ui-click', 0.45);
   const overlay = createOverlay(container);
   const bar = createUiBar(doc, session, on);
-  const inventory = createInventoryBar(doc, session, { hover: (id) => bar.hoverItem(id) });
+  const inventory = createInventoryBar(doc, session, { hover: (id) => bar.hoverItem(id), click: uiClick });
   const progress = createProgress(doc, session);
   const speech = createSpeech(doc, session, renderer, () => ({
     over: [progress.goals, ...overlay.root.querySelectorAll('.worlds')],
@@ -129,7 +130,7 @@ export function mountUi(
       overlay.follow(renderer);
       speech.shown();
       bar.show(current);
-      controls = createRoomControls(doc, session, renderer, current, inventory.element, bar);
+      controls = createRoomControls(doc, session, renderer, current, inventory.element, { hover: (h) => bar.hover(h), click: uiClick });
     },
     walked() {
       pointedAt = null;
@@ -225,7 +226,7 @@ function createRoomControls(
   renderer: Pick<Renderer, 'hotspotBounds' | 'picksHotspots' | 'frame' | 'panned'>,
   room: Room,
   inventory: HTMLElement,
-  on: { hover(h: Hotspot | null): void },
+  on: { hover(h: Hotspot | null): void; click?(): void },
 ): RoomControls {
   const hotspots = createHotspotLayer(
     doc,
@@ -239,7 +240,10 @@ function createRoomControls(
   const showWorlds = () => {
     switcher?.destroy();
     switcher = createWorldSwitcher(doc, session.content.worlds, room.world, (w) => session.isUnlocked(w), {
-      enter: (w) => session.dispatch({ type: 'enterWorld', world: w.id }),
+      enter: (w) => {
+        on.click?.();
+        session.dispatch({ type: 'enterWorld', world: w.id });
+      },
     });
     inventory.after(switcher.element);
   };

@@ -31,6 +31,24 @@
       "loop": true
     },
     {
+      "id": "music/online-world",
+      "kind": "music",
+      "file": "sounds/music/online-world.ogg",
+      "loop": true
+    },
+    {
+      "id": "music/co-op",
+      "kind": "music",
+      "file": "sounds/music/co-op.ogg",
+      "loop": true
+    },
+    {
+      "id": "music/flat",
+      "kind": "music",
+      "file": "sounds/music/flat.ogg",
+      "loop": true
+    },
+    {
       "id": "ambience/holding-pen-crowd",
       "kind": "ambience",
       "file": "sounds/ambience/holding-pen-crowd.ogg",
@@ -40,6 +58,36 @@
       "id": "ambience/coach-station",
       "kind": "ambience",
       "file": "sounds/ambience/coach-station.ogg",
+      "loop": true
+    },
+    {
+      "id": "ambience/kitchen",
+      "kind": "ambience",
+      "file": "sounds/ambience/kitchen.ogg",
+      "loop": true
+    },
+    {
+      "id": "ambience/music-shop",
+      "kind": "ambience",
+      "file": "sounds/ambience/music-shop.ogg",
+      "loop": true
+    },
+    {
+      "id": "ambience/mayors-office",
+      "kind": "ambience",
+      "file": "sounds/ambience/mayors-office.ogg",
+      "loop": true
+    },
+    {
+      "id": "ambience/opening",
+      "kind": "ambience",
+      "file": "sounds/ambience/opening.ogg",
+      "loop": true
+    },
+    {
+      "id": "ambience/bathroom",
+      "kind": "ambience",
+      "file": "sounds/ambience/bathroom.ogg",
       "loop": true
     },
     {
@@ -82,6 +130,18 @@
       "id": "sfx/pickup",
       "kind": "sfx",
       "file": "sounds/sfx/pickup.ogg",
+      "loop": false
+    },
+    {
+      "id": "sfx/footstep",
+      "kind": "sfx",
+      "file": "sounds/sfx/footstep.ogg",
+      "loop": false
+    },
+    {
+      "id": "sfx/ui-click",
+      "kind": "sfx",
+      "file": "sounds/sfx/ui-click.ogg",
       "loop": false
     }
   ]
