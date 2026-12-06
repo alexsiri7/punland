@@ -72,6 +72,29 @@ describe('loading a bundle', () => {
     });
   });
 
+  it("loads an export of schema 1.32 whose characters face a point and turn (#452)", async () => {
+    const facing = lighthouse((json) => {
+      json['content/characters.json'].characters = [{ id: 'keeper', name: 'Keeper', model: 'character/protagonist' }];
+      const room = json['content/rooms/jetty.json'];
+      room.hotspots.push({
+        id: 'keeper',
+        name: 'Keeper',
+        verb: 'Talk to',
+        target: { entity: 'keeper', at: { x: 1, z: -0.5 }, faces: { x: -1, z: -0.5 } },
+        walkTo: room.start,
+        interactions: [{ verb: 'look', effects: [{ face: 'player', by: 'keeper' }, { face: 'camera', by: 'keeper' }] }],
+      });
+    }, '1.32');
+    const result = await load(facing).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    const keeper = result.game.content.rooms['jetty' as RoomId]?.hotspots[1];
+    expect(keeper?.target).toMatchObject({ entity: 'keeper', faces: { x: -1, y: -0.5 } });
+    expect(keeper?.interactions[0]?.effects).toEqual([
+      { face: 'player', by: 'keeper' },
+      { face: 'camera', by: 'keeper' },
+    ]);
+  });
+
   it('loads an export of schema 1.22 with hidden, added-up and compared stats (#399 to #402)', async () => {
     const scored = lighthouse((json) => {
       json['content/stats.json'].stats = [

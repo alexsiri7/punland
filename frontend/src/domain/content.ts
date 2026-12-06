@@ -566,6 +566,14 @@ export type Effect =
    */
   | { expression: Expression; by?: CharacterId }
   /**
+   * The character `by` (placed by a hotspot of the current room) turns to look at a floor point
+   * (in the room's units), at the player ("player") or at the camera ("camera"): for a cutscene,
+   * such as a crowd turning to the stage. A point or "camera" is where it looks while idle from
+   * then on, as its placement's `faces` is, until another `face` for it or the room changes;
+   * "player" turns it once, and it goes back to where it looks after.
+   */
+  | { face: FloorPoint | 'player' | 'camera'; by: CharacterId }
+  /**
    * The player, or the character `by` (placed by a hotspot of the current room), holds the object
    * in front of them, ready to play, until a `putAway` or the room changes: the object's model goes
    * where its `anchor_grip` says, and a thing the holder carries that the object stands for (a
@@ -622,9 +630,18 @@ export type HotspotTarget =
    * `at`: the floor point the entity stands on. `patrol`: a character's rounds, which it walks
    * whenever nobody is dealing with it. `pose`: how a character rests wherever it would stand
    * idle, such as sitting on the seat behind `at`. `visit`: a character that comes and goes, not
-   * always in the room.
+   * always in the room. `faces`: where a character looks while it stands idle (scenes spec,
+   * "Characters face a point"), a floor point on the room's 3D floor, or the camera ("camera",
+   * as when left out).
    */
-  | { entity: CharacterId | ObjectId; at: FloorPoint; patrol?: Patrol; pose?: Pose; visit?: Visit }
+  | {
+      entity: CharacterId | ObjectId;
+      at: FloorPoint;
+      patrol?: Patrol;
+      pose?: Pose;
+      visit?: Visit;
+      faces?: Facing;
+    }
   /** A part of the scene, such as a door or a board. */
   | { node: string };
 
@@ -651,6 +668,12 @@ export interface Patrol {
    */
   clip?: PatrolClip;
 }
+
+/**
+ * Where a placed character looks while it stands idle: a floor point in the room's units, or the
+ * camera ("camera"), as every character does unless told otherwise.
+ */
+export type Facing = FloorPoint | 'camera';
 
 /** A point of a character's rounds: a bare floor point, or a stop. */
 export type PatrolPoint = FloorPoint | PatrolStop;

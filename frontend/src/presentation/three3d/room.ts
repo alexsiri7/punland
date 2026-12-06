@@ -325,6 +325,8 @@ export class Room {
         room.characters.add(entity.hotspot);
         room.blinks.set(entity.hotspot, { elapsed: 0, waitMs: BLINK_MIN_MS + seed * BLINK_SPAN_MS, count: 0 });
       }
+      // Turned to where it looks (its `faces`) first, so a pose rests that way too.
+      if (entity.faces && room.characters.has(entity.hotspot)) room.setFacing(entity.hotspot, entity.faces);
       if (entity.pose) room.seated.set(entity.hotspot, object.rotation.y);
       room.hotspots.set(entity.hotspot, object);
       room.scene.add(object);
@@ -378,10 +380,48 @@ export class Room {
    */
   private readonly seated = new Map<string, number>();
 
+  /**
+   * Where each character with a `faces` (or a `face` effect) looks while idle, by hotspot: a point
+   * on the ground, or the camera. The others keep whichever way they last turned.
+   */
+  private readonly rests = new Map<string, Vector3 | 'camera'>();
+
+  /**
+   * Where the character of `hotspot` looks while idle (`faces`, a `face` effect): it turns there
+   * now and each time it stands idle again, or with null keeps whichever way it last turned.
+   */
+  setFacing(hotspot: string, toward: FloorPoint | 'camera' | null): void {
+    if (toward === null) {
+      this.rests.delete(hotspot);
+      return;
+    }
+    const point = toward === 'camera' ? 'camera' : this.ground(toward);
+    if (!point || !this.entities.has(hotspot)) return;
+    this.rests.set(hotspot, point);
+    this.rest(hotspot);
+  }
+
+  /**
+   * The character of `hotspot` turns to where it looks while idle, if it has somewhere: not on its
+   * way somewhere, nor while it is in a close-up with the player, turned to them.
+   */
+  private rest(hotspot: string): void {
+    const toward = this.rests.get(hotspot);
+    const object = this.entities.get(hotspot);
+    if (toward === undefined || !object || this.trips.has(hotspot) || hotspot === this.closeUpOn) return;
+    if (toward === 'camera') {
+      object.rotation.y = 0;
+      return;
+    }
+    const step = toward.clone().sub(object.position).setY(0);
+    if (step.lengthSq() > 1e-8) object.rotation.y = Math.atan2(step.x, step.z);
+  }
+
   play(who: string, clip: AnimationName): void {
     const facing = this.seated.get(who);
     const object = this.entities.get(who);
     if (clip === 'idle' && facing !== undefined && object && !this.trips.has(who)) object.rotation.y = facing;
+    if (clip === 'idle') this.rest(who);
     // An entity on its way somewhere keeps walking; the clip asked for plays once it arrives.
     if (this.trips.has(who)) {
       this.arriving.set(who, clip);
@@ -802,7 +842,10 @@ export class Room {
   setCloseUp(hotspot: string | null): void {
     const on = hotspot !== null && this.player?.visible && this.entities.get(hotspot)?.visible ? hotspot : null;
     if (on === this.closeUpOn) return;
+    const was = this.closeUpOn;
     this.closeUpOn = on;
+    // Out of the close-up, the character turns back to where it looks while idle.
+    if (was !== null) this.rest(was);
     this.held = null;
     // Turns the two to each other first, so the close-up is held as they will stand; under a
     // zoom, which outranks it, no one turns (a performer on a stage keeps facing the crowd).

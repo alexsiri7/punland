@@ -67,6 +67,8 @@ interface Round {
   nextBusy: number;
   /** When its clip is over and it stands idle again; 0 while it is not at it. */
   idleAt: number;
+  /** Whether it is turned to the player, who dealt with it: it turns back to where it looks once they are done. */
+  turned: boolean;
 }
 
 /**
@@ -129,14 +131,17 @@ export function patrols(
 
   /** At a point, it goes at `clip` every BUSY_EVERY_MS, standing idle in between. */
   const busy = (round: Round, clip: PatrolClip) => {
+    // Turned to the back of the room, where the shelves are: a step away from the camera.
+    const where = space().from(at(round));
+    const back = () => renderer.moveEntity(round.hotspot, { x: where.x, y: where.y + 0.01 }, where, 0);
     if (round.idleAt && clock >= round.idleAt) {
       round.idleAt = 0;
       renderer.play(round.hotspot, 'idle');
+      // Standing idle between goes, it stays turned to the shelves, not to where it looks (`faces`).
+      back();
     }
     if (clock >= round.nextBusy) {
-      // Turned to the back of the room, where the shelves are: a step away from the camera.
-      const where = space().from(at(round));
-      renderer.moveEntity(round.hotspot, { x: where.x, y: where.y + 0.01 }, where, 0);
+      back();
       renderer.play(round.hotspot, clip);
       round.idleAt = clock + ONCE_MS;
       round.nextBusy = clock + BUSY_EVERY_MS;
@@ -220,6 +225,7 @@ export function patrols(
           story: false,
           nextBusy: 0,
           idleAt: 0,
+          turned: false,
         });
       }
       // Drawn before its first frame: those away are gone from the room before it is seen.
@@ -245,7 +251,13 @@ export function patrols(
         if (clock < round.until) {
           stop(round);
           renderer.face(round.hotspot, 'player');
+          round.turned = true;
           continue;
+        }
+        if (round.turned) {
+          // The player is done with it: idle, it turns back to where it looks (its `faces`).
+          round.turned = false;
+          if (!round.walking) renderer.play(round.hotspot, 'idle');
         }
         if (round.visitor) {
           const phase = round.visitor.phase;

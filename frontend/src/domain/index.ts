@@ -50,6 +50,7 @@ export {
   type ImprovFallback,
   outcomeTrigger,
   type ObjectId,
+  type Facing,
   type Patrol,
   type Visit,
   PATROL_CLIPS,

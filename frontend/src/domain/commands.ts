@@ -120,6 +120,11 @@ export type GameEvent =
   /** The face of the player ("player") or of the character placed by the hotspot `who` shows an expression. */
   | { type: 'expressed'; who: string; expression: Expression }
   /**
+   * The character placed by the hotspot `who` turns to look at a floor point, the player or the
+   * camera (a `face` effect).
+   */
+  | { type: 'faced'; who: string; toward: FloorPoint | 'player' | 'camera' }
+  /**
    * The player ("player") or the character placed by the hotspot `who` holds the object's model
    * (`hold`), or puts it away (null, `putAway`).
    */

@@ -43,6 +43,9 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       const entity = content.characters[target.entity] ?? content.objects[target.entity];
       if (!entity) throw new Error(`entity "${target.entity}" is not in the content`);
       const at = placedAt(state, state.room, h.id, target.at);
+      // Moved by a cutscene, it faces the way it walked there, not its `faces`.
+      const moved = Object.hasOwn(state.placed, `${state.room}/${h.id}`);
+      const faces = target.faces !== undefined && target.faces !== 'camera' && !moved ? target.faces : undefined;
       // A song's candidate in a dream is drawn no bigger than the player, a coach too.
       return {
         hotspot: h.id,
@@ -51,6 +54,7 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
         visible,
         ...(h.memory !== undefined && { fit: true as const }),
         ...(target.pose && { pose: target.pose }),
+        ...(faces && { faces }),
       };
     }),
     player: {
@@ -100,6 +104,10 @@ export async function playGame(
   session.subscribe((event) => {
     if (event.type === 'zoomed') renderer.setZoom(event.hotspot, event.dolly);
     else if (event.type === 'expressed') renderer.setExpression(event.who, event.expression);
+    else if (event.type === 'faced') {
+      if (event.toward === 'player') renderer.face(event.who, 'player');
+      else renderer.setFacing(event.who, event.toward);
+    }
     else if (event.type === 'held') renderer.hold(event.who, event.model);
     // What is on the player's back follows the inventory: mending the guitar puts the mended one there.
     else if (event.type === 'itemAdded' || event.type === 'itemRemoved' || event.type === 'pickedUp') {
@@ -159,6 +167,8 @@ export async function playGame(
       // Arrived at what he came to deal with, the cat faces it before he picks it up, looks, uses or talks.
       renderer.face('player', event.hotspot);
     } else if (event.type === 'entityMoved') {
+      // Where a `move` leaves it, it faces the way it walked, not its `faces`.
+      renderer.setFacing(event.hotspot, null);
       renderer.moveEntity(event.hotspot, event.from, event.to, event.ms);
     } else if (event.type === 'hotspotShown' || event.type === 'hotspotHidden') {
       renderer.setVisible(event.hotspot, event.type === 'hotspotShown');

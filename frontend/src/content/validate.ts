@@ -20,6 +20,7 @@ import {
   type ImprovFallback,
   type Outcome,
   type Expression,
+  type Facing,
   type Entity,
   type Fade,
   FADE_COLOURS,
@@ -791,12 +792,24 @@ function readTarget(target: Field, known: Known): HotspotTarget {
   if (visit !== undefined && known.object.has(id) && !known.character.has(id)) {
     target.get('visit').problem("is a character's coming and going: only a hotspot that places a character has one");
   }
+  // Anywhere on the room's 3D floor, as `at` is (the asset validators check that): a stage too.
+  const facesField = target.get('faces');
+  const faces = facesField.optional((f): Facing =>
+    f.value === 'camera' ? 'camera' : typeof f.value === 'string' ? NOWHERE : (f.checked((p) => p.point(known.units)) ?? NOWHERE),
+  );
+  if (typeof facesField.value === 'string' && facesField.value !== 'camera') {
+    facesField.problem('must be a floor point or "camera"');
+  }
+  if (faces !== undefined && known.object.has(id) && !known.character.has(id)) {
+    facesField.problem("is where a character looks: only a hotspot that places a character has one");
+  }
   return {
     entity: id as CharacterId | ObjectId,
     at,
     ...(patrol !== undefined && { patrol }),
     ...(pose !== undefined && { pose }),
     ...(visit !== undefined && { visit }),
+    ...(faces !== undefined && { faces }),
   };
 }
 
@@ -1023,6 +1036,7 @@ const EFFECTS = kindsOf<Effect>()([
   'fade',
   'announce',
   'expression',
+  'face',
   'hold',
   'putAway',
   'compose',
@@ -1204,6 +1218,16 @@ function readEffect(effect: Field, known: Known): Effect {
       }
       const by = effect.get('by').optional((f) => f.id('character', known.character));
       return { expression, ...(by !== undefined && { by }) };
+    }
+    case 'face': {
+      const field = effect.get('face');
+      const by = effect.get('by').id('character', known.character);
+      if (field.value === 'player' || field.value === 'camera') return { face: field.value, by };
+      if (typeof field.value === 'string') {
+        field.problem('must be a floor point, "player" or "camera"');
+        return { face: 'camera', by };
+      }
+      return { face: field.checked((f) => f.point(known.units)) ?? NOWHERE, by };
     }
     case 'hold': {
       const by = effect.get('by').optional((field) => field.id('character', known.character));
