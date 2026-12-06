@@ -45,6 +45,19 @@ SHERYL = Character(
 )
 
 
+def test_stats_against_other_stats_and_the_highest() -> None:
+    # Requirement: Comparing stats, The highest stat (progress spec). The browser sends every
+    # stat's value, those that add others up too.
+    facts = GameFacts(stats={"paws": 10, "dog": 9, "looks": 4, "music": 4, "lyrics": 1})
+    assert holds(facts, {"stat": "paws", "atLeast": {"stat": "dog", "plus": 1}})
+    assert not holds(facts, {"stat": "paws", "atLeast": {"stat": "dog", "plus": 2}})
+    assert holds(facts, {"stat": "dog", "atLeast": {"stat": "dog"}})
+    assert not holds(facts, {"stat": "paws", "atLeast": {"plus": 1}})
+    assert holds(facts, {"highest": "looks", "among": ["looks", "music", "lyrics"]})
+    assert not holds(facts, {"highest": "music", "among": ["looks", "music", "lyrics"]})
+    assert holds(facts, {"highest": "music", "among": ["music", "looks"]})
+
+
 def test_lines_hold_only_while_their_conditions_do() -> None:
     fixed = prepare(SHERYL, Conversation(), None, facts=FACTS).messages[0]["content"]
     assert "Right now: The cat's guitar works now" in fixed
