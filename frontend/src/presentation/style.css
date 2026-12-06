@@ -382,6 +382,23 @@ body {
 }
 
 /*
+ * The view faded by a `fade` effect (ui/fade.ts), to the darkest ink or the UI's warm white. Its
+ * transition's duration is the fade's, set as it starts.
+ */
+.fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--cast-shadow);
+  transition-property: opacity;
+  transition-timing-function: ease-in-out;
+}
+
+.fade[data-colour='white'] {
+  background: var(--ui-text);
+}
+
+/*
  * The picture view (ui/picture.ts): a zoom on a part of the scene with pictures, such as the Wall
  * of Fame, over the whole game. The picture pans slowly under it, the line said is its caption,
  * and a click anywhere, Escape or Leave closes it.

@@ -5,6 +5,7 @@ import type { Session } from '../session';
 import { type Callouts, createCallouts } from './callout';
 import { createDevTools, type DevStore } from './dev';
 import { createDialoguePanel, type DialogueBackend } from './dialogue';
+import { createFade } from './fade';
 import { createFullscreenToggle } from './fullscreen';
 import { createHotspotLayer } from './hotspots';
 import { createInventoryBar, type InventoryBar } from './inventory';
@@ -34,8 +35,8 @@ export interface Ui {
 
 /**
  * All of the game's text and controls, as DOM over the canvas (docs/ARCHITECTURE.md, section 5):
- * the UI bar, the career stats, the act's goals and the news of them, the inventory (a bag that opens a panel), the speech
- * line, the dialogue panel, which talks to `dialogue`, and the picture view of `picturesOf`, each following the session itself, and
+ * the UI bar, the career stats, the act's goals and the news of them, the inventory (a bag that opens a panel), the view
+ * faded by a `fade`, the speech line, the dialogue panel, which talks to `dialogue`, and the picture view of `picturesOf`, each following the session itself, and
  * the room's controls (its hotspot buttons and the world switcher) while the room is drawn, and
  * a full-screen button where the browser can put the page full screen. A new
  * part is created here and appended to the overlay's root. The overlay lines up with the
@@ -85,6 +86,7 @@ export function mountUi(
     // Under the speech line and the conversation panel, which cover it on a phone.
     fullscreen.element,
     ...(mute ? [mute.element] : []),
+    createFade(doc, session),
     speech.element,
     conversation.element,
     callouts.element,

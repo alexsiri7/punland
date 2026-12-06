@@ -512,6 +512,12 @@ export type Effect =
   /** The camera goes back to the room's own view (after a `zoom` or a `dollyZoom`). */
   | { zoomOut: true }
   /**
+   * The view fades to `colour` (black when left out) and stays so (`out`), or fades back (`in`),
+   * over `ms` (FADE_MS when left out); the effects after it run once it is done, so `fade out`,
+   * `goTo`, `fade in` is a smooth room change. A view still faded when the cutscene ends fades back in.
+   */
+  | { fade: Fade; ms?: number; colour?: FadeColour }
+  /**
    * A short call-out on a button, which flashes: something new the player can do now, such as
    * "Now you can dream!" on the Dream world's button. `at` is the button: "bag" (the inventory),
    * "goals" (the goals panel's header) or a world's id (its button in the world switcher).
@@ -560,6 +566,17 @@ export const MUSIC_FADE_MS = 1000;
 /** The faces an `expression` effect can put on: `neutral` is the model's own. */
 export const EXPRESSIONS = ['neutral', 'surprised'] as const;
 export type Expression = (typeof EXPRESSIONS)[number];
+
+/** Which way a `fade` effect goes: out to its colour, or back in to the view. */
+export const FADES = ['out', 'in'] as const;
+export type Fade = (typeof FADES)[number];
+
+/** The colours a `fade` effect can fade the view to. */
+export const FADE_COLOURS = ['black', 'white'] as const;
+export type FadeColour = (typeof FADE_COLOURS)[number];
+
+/** How long a `fade` takes when its effect gives no `ms`. */
+export const FADE_MS = 1000;
 
 /** How long a `dollyZoom` takes when its effect gives no `ms`. */
 export const DOLLY_MS = 3000;

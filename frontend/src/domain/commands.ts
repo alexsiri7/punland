@@ -1,4 +1,4 @@
-import type { CharacterId, Expression } from './content';
+import type { CharacterId, Expression, Fade, FadeColour } from './content';
 import type { FloorPoint } from './geometry';
 import type { SongPick } from './song';
 import type { Speaker } from './state';
@@ -111,6 +111,8 @@ export type GameEvent =
    * `zoomOut`); with `dolly`, a dolly zoom on its face over that many ms (`dollyZoom`).
    */
   | { type: 'zoomed'; hotspot: string | null; dolly?: number }
+  /** The view fades to `colour` and stays so (`out`), or back from it (`in`), over `ms` (a `fade` effect, or the cutscene ending faded). */
+  | { type: 'faded'; fade: Fade; colour: FadeColour; ms: number }
   /** The face of the player ("player") or of the character placed by the hotspot `who` shows an expression. */
   | { type: 'expressed'; who: string; expression: Expression }
   /**
