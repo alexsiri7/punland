@@ -87,7 +87,7 @@ export function apply(
   command: Command,
 ): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
-  const next = step(content, state, command, events);
+  const next = watching(content, state, step(content, state, command, events), events);
   if (next !== state) placesMoved(content, state, next, events);
   return { state: noticing(content, next, command, events), events };
 }
@@ -125,6 +125,81 @@ function placesMoved(content: Content, before: GameState, after: GameState, even
     if (was !== undefined && place !== undefined && place !== was)
       events.push({ type: 'rankChanged', ranking: ranking.id, place, was });
   }
+}
+
+/** How many times in one command watches' effects may run and set off more; the rest wait for the next. */
+export const MAX_WATCH_ROUNDS = 8;
+/** A band member's `onQuit` waiting to run, among the due watches. */
+const QUIT = 'quit/';
+
+/**
+ * Watches and band members' terms (progress spec, "Watches"), after a command changed `state` to
+ * `next`: a band member whose `stays` no longer holds leaves the band, and each watch whose `when`
+ * has just come to hold, once a game unless `repeat`, comes due. What is due runs once nothing is
+ * playing (a cutscene, a conversation, a song being written, a walk), and what it changes
+ * is watched in turn, up to MAX_WATCH_ROUNDS times.
+ */
+function watching(content: Content, state: GameState, next: GameState, events: GameEvent[]): GameState {
+  if (content.watches.length === 0 && next.due === undefined && !next.band.some((m) => content.characters[m.character]?.stays)) {
+    return next;
+  }
+  let before = state;
+  let now = next;
+  for (let round = 0; round < MAX_WATCH_ROUNDS; round++) {
+    if (now !== before) now = comeDue(content, before, now, events);
+    if (playing(now) || !now.due?.length) return now;
+    const { due, ...idle } = now;
+    const effects = due.flatMap((id) => dueEffects(content, id));
+    // A line still up is held up first, if these have lines of their own that would cover it.
+    const hold = idle.saying !== null && effects.some((e) => 'say' in e) ? [{ wait: speechMs(idle.saying.line) }] : [];
+    effects.unshift(...hold);
+    before = idle;
+    now = runEffects(content, idle, effects, null, events);
+  }
+  // What the last round set off waits for the next command.
+  return now === before ? now : comeDue(content, before, now, events);
+}
+
+/** Whether something is playing that a watch's effects wait for. */
+function playing(state: GameState): boolean {
+  return (
+    state.cue !== null ||
+    state.walk !== null ||
+    state.talking !== undefined ||
+    state.chat !== undefined ||
+    state.composing !== undefined
+  );
+}
+
+/** The effects a due id runs: a watch's, or a band member's `onQuit`; none for one the content no longer has. */
+function dueEffects(content: Content, id: string): readonly Effect[] {
+  if (id.startsWith(QUIT)) {
+    const character = id.slice(QUIT.length);
+    return Object.hasOwn(content.characters, character) ? (content.characters[character]!.onQuit ?? []) : [];
+  }
+  return content.watches.find((w) => w.id === id)?.effects ?? [];
+}
+
+/** `next` with the band members out of terms gone, and the watches that came to hold since `before` due. */
+function comeDue(content: Content, before: GameState, next: GameState, events: GameEvent[]): GameState {
+  let now = next;
+  const due = [...(next.due ?? [])];
+  for (const { character } of next.band) {
+    const terms = Object.hasOwn(content.characters, character) ? content.characters[character]!.stays : undefined;
+    if (!terms || allHold(content, now, terms)) continue;
+    now = leaveBand(content, now, character, events);
+    if (content.characters[character]!.onQuit?.length) due.push(QUIT + character);
+  }
+  if (now !== next) now = settle(content, next, now, events, roomOf(content, now.room));
+  const watched = [...(now.watched ?? [])];
+  for (const watch of content.watches) {
+    if (!watch.repeat && watched.includes(watch.id)) continue;
+    if (allHold(content, before, watch.when) || !allHold(content, now, watch.when)) continue;
+    due.push(watch.id);
+    if (!watch.repeat) watched.push(watch.id);
+  }
+  if (due.length === (now.due?.length ?? 0) && watched.length === (now.watched?.length ?? 0)) return now;
+  return { ...now, ...(due.length > 0 && { due }), ...(watched.length > 0 && { watched }) };
 }
 
 /**

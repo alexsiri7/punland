@@ -10,6 +10,7 @@ export {
   type AnnounceTarget,
   type Brief,
   type Character,
+  type Watch,
   type CharacterId,
   type ChoiceOption,
   type Condition,
