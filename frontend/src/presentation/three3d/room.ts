@@ -85,9 +85,9 @@ const HOVER_BRIGHTER = 1.3;
 const HOVER_LIGHTER = 0.06;
 /** How much the lift breathes while hovered, either way of HOVER_BRIGHTER. */
 const HOVER_PULSE = 0.06;
-/** Duration of the floor walk-target pulse ring, in ms (shorter/snappier when running). */
+/** Duration of the floor walk-target pulse ring, in ms (shorter/snappier double-ring when running). */
 export const WALK_RING_MS = 420;
-const RUN_RING_MS = 280;
+export const RUN_RING_MS = 300;
 /** Natural blink cadence and duration, in ms. */
 export const BLINK_MS = 140;
 const BLINK_MIN_MS = 2800;
@@ -201,9 +201,10 @@ export class Room {
     basePos: Vector3;
   } | null = null;
   private ambientTimeS = 0;
-  /** Brief floor ring pulsing where the player clicked/tapped to walk. */
+  /** Brief floor ring pulsing where the player clicked/tapped to walk (with a second outer ring when running). */
   private walkRing: Mesh<RingGeometry, MeshBasicMaterial> | null = null;
-  private walkPulse: { elapsed: number; ms: number } | null = null;
+  private walkRingOuter: Mesh<RingGeometry, MeshBasicMaterial> | null = null;
+  private walkPulse: { elapsed: number; ms: number; run: boolean } | null = null;
   /** The view's way from where it was to where it is going, over CUT_MS. */
   private shot: { from: Pose; elapsed: number } | null = null;
   /** The close-up as it was first framed, which the view sways around by SWAY. */
@@ -354,6 +355,11 @@ export class Room {
       this.walkRing.geometry.dispose();
       this.walkRing.material.dispose();
       this.walkRing = null;
+    }
+    if (this.walkRingOuter) {
+      this.walkRingOuter.geometry.dispose();
+      this.walkRingOuter.material.dispose();
+      this.walkRingOuter = null;
     }
     for (const mirror of this.mirrors) mirror.reflection.dispose();
     this.mirrors = [];
@@ -654,7 +660,7 @@ export class Room {
     rack.node.position.copy(rack.basePos).sub(rack.pivot).applyQuaternion(q).add(rack.pivot);
   }
 
-  /** Places and pulses a crisp Sign-Gold ring on the floor where the player clicked/tapped to walk. */
+  /** Places and pulses a crisp Sign-Gold ring on the floor where the player clicked/tapped to walk, with a concentric double-ring pulse when running. */
   showWalkTarget(at: FloorPoint, run = false): void {
     const point = this.ground(at);
     if (!point) return;
@@ -674,10 +680,33 @@ export class Room {
       this.scene.add(this.walkRing);
     }
     this.walkRing.position.set(point.x, point.y + 0.015, point.z);
-    this.walkRing.scale.setScalar(0.65);
-    this.walkRing.material.opacity = 0.85;
+    this.walkRing.scale.setScalar(run ? 0.55 : 0.65);
+    this.walkRing.material.opacity = run ? 0.92 : 0.85;
     this.walkRing.visible = true;
-    this.walkPulse = { elapsed: 0, ms: run ? RUN_RING_MS : WALK_RING_MS };
+    if (run) {
+      if (!this.walkRingOuter) {
+        const outerGeo = new RingGeometry(0.145, 0.185, 28);
+        outerGeo.rotateX(-Math.PI / 2);
+        const outerMat = new MeshBasicMaterial({
+          color: palette.bulb,
+          transparent: true,
+          opacity: 0.75,
+          depthWrite: false,
+          side: DoubleSide,
+        });
+        this.walkRingOuter = new Mesh(outerGeo, outerMat);
+        this.walkRingOuter.name = 'walk_target_ring_outer';
+        this.walkRingOuter.renderOrder = 2;
+        this.scene.add(this.walkRingOuter);
+      }
+      this.walkRingOuter.position.set(point.x, point.y + 0.016, point.z);
+      this.walkRingOuter.scale.setScalar(0.85);
+      this.walkRingOuter.material.opacity = 0.75;
+      this.walkRingOuter.visible = true;
+    } else if (this.walkRingOuter) {
+      this.walkRingOuter.visible = false;
+    }
+    this.walkPulse = { elapsed: 0, ms: run ? RUN_RING_MS : WALK_RING_MS, run };
   }
 
   /** Whether the floor walk-target ring is currently animating. */
@@ -685,16 +714,26 @@ export class Room {
     return this.walkPulse !== null;
   }
 
-  /** Expands and fades out the floor walk-target ring. */
+  /** Expands and fades out the floor walk-target ring (and outer ring when running). */
   private pulseWalkRing(dtMs: number): void {
     if (!this.walkPulse || !this.walkRing) return;
     this.walkPulse.elapsed += dtMs;
     const t = Math.min(1, this.walkPulse.elapsed / this.walkPulse.ms);
     const eased = 1 - (1 - t) * (1 - t);
-    this.walkRing.scale.setScalar(0.65 + 0.7 * eased);
-    this.walkRing.material.opacity = 0.85 * (1 - t);
+    if (this.walkPulse.run) {
+      this.walkRing.scale.setScalar(0.55 + 0.8 * eased);
+      this.walkRing.material.opacity = 0.92 * (1 - t);
+      if (this.walkRingOuter) {
+        this.walkRingOuter.scale.setScalar(0.85 + 0.95 * eased);
+        this.walkRingOuter.material.opacity = 0.75 * (1 - t);
+      }
+    } else {
+      this.walkRing.scale.setScalar(0.65 + 0.7 * eased);
+      this.walkRing.material.opacity = 0.85 * (1 - t);
+    }
     if (t >= 1) {
       this.walkRing.visible = false;
+      if (this.walkRingOuter) this.walkRingOuter.visible = false;
       this.walkPulse = null;
     }
   }

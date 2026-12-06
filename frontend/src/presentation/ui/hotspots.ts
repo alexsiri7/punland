@@ -28,7 +28,7 @@ export function createHotspotLayer(
   hotspots: readonly Hotspot[],
   bounds: (h: Hotspot) => Rect | null,
   picksHotspots: boolean,
-  on: { hover(h: Hotspot | null): void; activate(h: Hotspot): void },
+  on: { hover(h: Hotspot | null): void; activate(h: Hotspot, run?: boolean): void },
 ): HotspotLayer {
   const layer = doc.createElement('div');
   layer.className = 'hotspots';
@@ -62,6 +62,7 @@ export function createHotspotLayer(
     button.addEventListener('pointerleave', () => on.hover(null), { signal });
     button.addEventListener('blur', () => on.hover(null), { signal });
     button.addEventListener('click', () => on.activate(h), { signal });
+    button.addEventListener('dblclick', () => on.activate(h, true), { signal });
     layer.append(button);
     buttons.set(h.id, { h, button });
   };
