@@ -22,6 +22,8 @@ export type ConversationId = string & { readonly __brand: 'ConversationId' };
 export type QuestionId = string & { readonly __brand: 'QuestionId' };
 /** A knowledge item: an answer a character can give (content/knowledge.json). */
 export type KnowledgeId = string & { readonly __brand: 'KnowledgeId' };
+/** A ranking (content/rankings.json), e.g. the charts. */
+export type RankingId = string & { readonly __brand: 'RankingId' };
 /**
  * A model's id in the model registry (src/assets/models.json), e.g. `character/bartender`: how a
  * room, character or object looks. Unbranded: the content can't see the registry, so the asset
@@ -69,6 +71,36 @@ export interface Content {
   questions: readonly Question[];
   /** The knowledge items, by id, in the file's order. */
   knowledge: Readonly<Record<string, Knowledge>>;
+  /** By ranking id (content/rankings.json; none without one). */
+  rankings: Readonly<Record<string, Ranking>>;
+}
+
+/**
+ * Scores in order, highest first (progress spec, "Rankings"), such as the charts the player climbs:
+ * each entry is placed by its score, a tie going to the entry listed first.
+ */
+export interface Ranking {
+  id: RankingId;
+  name: string;
+  entries: RankingEntry[];
+}
+
+export interface RankingEntry {
+  /** Unique in its ranking. */
+  id: string;
+  name: string;
+  /** The character the entry stands for, if any. */
+  character?: CharacterId;
+  /** The entry is the player: its place is the one a `rankChanged` follows. At most one per ranking. */
+  player?: true;
+  /** Its score is the first row whose conditions hold; while none holds it is off the chart. */
+  score: ScoreRow[];
+}
+
+export interface ScoreRow {
+  when?: Condition[];
+  /** A fixed score, or a stat's value plus `plus`. */
+  value: number | StatOffset;
 }
 
 /**
@@ -462,6 +494,8 @@ export type Condition =
   | { world: WorldId }
   /** The knowledge item is known: a character gave it. */
   | { known: KnowledgeId }
+  /** The ranking's entry is placed `atMost` or better: 1 is the top. */
+  | { rank: RankingId; entry: string; atMost: number }
   | { not: Condition };
 
 /** The buttons an `announce` can call out besides the worlds' (a world's id calls out its button). */
