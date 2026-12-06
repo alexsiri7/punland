@@ -426,6 +426,14 @@
       }
     },
     {
+      "id": "scene/co-op",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/co-op.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "scene/coach-station",
       "kind": "scene",
       "model3d": {

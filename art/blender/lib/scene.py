@@ -192,10 +192,16 @@ class Room:
     """A room being built: its content, the lens its reference art is seen through, and one
     material per part from `colours`, with the depth ramp's layers as `depth-0` to `depth-3`."""
 
-    def __init__(self, room: str, colours: dict[str, str]):
+    def __init__(self, room: str, colours: dict[str, str], *, content: dict | None = None):
         self.id = room
-        with open(os.path.join(REPO, "frontend/src/content/rooms", f"{room}.json")) as file:
-            self.content = json.load(file)
+        room_json = os.path.join(REPO, "frontend/src/content/rooms", f"{room}.json")
+        if os.path.exists(room_json):
+            with open(room_json) as file:
+                self.content = json.load(file)
+        elif content is not None:
+            self.content = content
+        else:
+            raise FileNotFoundError(room_json)
         svg = os.path.join(REPO, "docs/design/rooms", f"{room}.svg")
         if os.path.exists(svg):
             with open(svg) as file:
@@ -385,13 +391,14 @@ class Room:
                 )
             z, row = z + 0.64, row + 1
 
-    def hotspot(self, node: str, *parts: bpy.types.Object) -> bpy.types.Object:
+    def hotspot(self, node: str, *parts: bpy.types.Object, strict: bool = True) -> bpy.types.Object:
         """`hit_<node>`, for the content's hotspot on the scene node `node`: an empty holding the
         visible `parts` the player points at. The renderer picks and frames the node with its
         children, and draws every mesh, so a hit area is what is seen rather than a proxy."""
-        nodes = {h["target"].get("node") for h in self.content["hotspots"]}
-        if node not in nodes:
-            raise ValueError(f"{self.id} has no hotspot on the node {node!r}")
+        if strict:
+            nodes = {h["target"].get("node") for h in self.content["hotspots"]}
+            if node not in nodes:
+                raise ValueError(f"{self.id} has no hotspot on the node {node!r}")
         hit = bpy.data.objects.new(f"hit_{node}", None)
         bpy.context.scene.collection.objects.link(hit)
         for part in parts:
@@ -561,9 +568,12 @@ class Room:
             files = {m["id"]: m["model3d"]["file"] for m in json.load(file)["models"]}
         for hotspot in self.content["hotspots"]:
             who = hotspot["target"].get("entity")
-            if who not in characters:
+            if not who:
                 continue
-            other = self.place(files[characters[who]].removeprefix("models/"), hotspot["target"]["at"])
+            model_id = characters.get(who) or (f"character/{who}" if f"character/{who}" in files else None)
+            if not model_id or model_id not in files:
+                continue
+            other = self.place(files[model_id].removeprefix("models/"), hotspot["target"]["at"])
             walk_to = hotspot["walkTo"]
             player.location = blender(self.ground(walk_to))
             position, look, fov = two_shot(player, other, self.lens.eye)
