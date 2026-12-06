@@ -1405,7 +1405,9 @@ body {
 }
 
 .ui.phone .mute-toggle {
-  right: 56px;
+  /* The strip over the scene's foot is full (the bag, the map, what is held): under the worlds. */
+  top: 60px;
+  right: 8px;
 }
 
 .ui.phone .worlds button {
