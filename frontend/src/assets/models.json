@@ -386,6 +386,14 @@
       }
     },
     {
+      "id": "object/drum-kit",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/drum-kit.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/electric-guitar",
       "kind": "object",
       "model3d": {
@@ -410,10 +418,34 @@
       }
     },
     {
+      "id": "object/guitar-stand",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/guitar-stand.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/keyboard-stand",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/keyboard-stand.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/map-pin",
       "kind": "object",
       "model3d": {
         "file": "models/objects/map-pin.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/ranking-board",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/ranking-board.glb",
         "placeholder": false
       }
     },
