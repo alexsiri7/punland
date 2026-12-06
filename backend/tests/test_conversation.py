@@ -1,5 +1,7 @@
 """The conversation rules on their own: prepare and conclude, without the app or a database."""
 
+import json
+
 from punland_api.characters import Character, MustSay
 from punland_api.conversation import (
     HISTORY_LIMIT,
@@ -186,3 +188,23 @@ def test_characters_pun_on_who_they_are() -> None:
     assert "pun on who or what you are" in system
     assert "not in every line" in system
     assert "suggested replies stay plain" in system
+
+
+# Dialogue spec, "Lines are plain speech", scenario "A line with an action and a list".
+def test_a_line_drops_actions_markdown_and_a_list_of_replies():
+    text = json.dumps(
+        {
+            "line": "*Leans in, narrowing my eyes.* Let me see it **properly**, darling. "
+            "Strum a *chord*.\n\n1. Strum it\n2. Refuse",
+            "options": ["*Strums.* Like this?", "**No.**", "Maybe later."],
+        }
+    )
+    answer = parse_answer(text)
+    assert answer is not None
+    assert answer.line == "Let me see it properly, darling. Strum a chord."
+    assert answer.options == ("Like this?", "No.", "Maybe later.")
+
+
+def test_an_option_that_is_only_an_action_is_no_answer():
+    text = json.dumps({"line": "Well?", "options": ["*Shrugs.*", "Yes.", "No."]})
+    assert parse_answer(text) is None

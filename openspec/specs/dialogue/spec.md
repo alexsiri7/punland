@@ -121,6 +121,13 @@ An improvising character SHALL now and then, not in every line, pun on its own n
 - WHEN the player talks to a crow with the AI available
 - THEN the model is told to pun lightly on what the character is, in its own line, and to keep the cat's three suggested replies plain
 
+### Requirement: Lines are plain speech
+A character's improvised line and the cat's suggested replies SHALL be plain spoken words: no markdown, no actions or stage directions, and no list of replies inside the line. The model SHALL be asked for that, and what it sends anyway SHALL be cleaned before the player sees it.
+
+#### Scenario: A line with an action and a list
+- WHEN the model answers "*Leans in.* Let me see it **properly**. 1. Strum it 2. Refuse"
+- THEN the player sees "Let me see it properly." and the replies are only the three options
+
 ### Requirement: The player speaks first
 A conversation SHALL open with no line from the character: the view moves in and the player is offered three improvised ways to begin, or their own.
 
