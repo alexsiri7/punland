@@ -23,6 +23,8 @@ const BAG = 'M5 9h14l-1 11H6L5 9zM9 9V7a3 3 0 0 1 6 0v2M5 9l2 4h10l2-4';
 const CROSS = 'M7 7l10 10M17 7L7 17';
 /** A map folded in three, on a 24 unit grid. */
 const MAP = 'M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5V6.5zM9 4v13.5M15 6.5V20';
+/** A magnifying glass for inspecting an item up close, on a 24 unit grid. */
+const LOUPE = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2';
 
 /**
  * The inventory (inventory spec, "The bag"), as buttons over the canvas so a player with a
@@ -44,7 +46,7 @@ const MAP = 'M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5V6.5zM9 4v13.5M15 6
 export function createInventoryBar(
   doc: Document,
   session: Session,
-  on: { hover(id: string | null): void; click?(): void },
+  on: { hover(id: string | null): void; click?(): void; inspect?(id: string): void },
   thumbnail?: (model: ModelId, size: number) => Promise<string | null>,
 ): InventoryBar {
   const itemOf = (id: string) => (Object.hasOwn(session.content.items, id) ? session.content.items[id] : undefined);
@@ -277,6 +279,25 @@ export function createInventoryBar(
           useOn.setAttribute('aria-label', `Use ${itemName(id)} on…`);
           useOn.addEventListener('click', () => hold(id), { signal });
           slot.append(useOn);
+        }
+        if (on.inspect) {
+          const inspect = doc.createElement('button');
+          inspect.type = 'button';
+          inspect.className = 'inventory-inspect';
+          inspect.setAttribute('aria-label', `Inspect ${itemName(id)}`);
+          const label = doc.createElement('span');
+          label.textContent = 'Inspect';
+          inspect.append(icon(doc, LOUPE), label);
+          inspect.addEventListener(
+            'click',
+            () => {
+              on.click?.();
+              close();
+              on.inspect!(id);
+            },
+            { signal },
+          );
+          slot.append(inspect);
         }
         return slot;
       }),

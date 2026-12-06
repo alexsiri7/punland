@@ -1,8 +1,11 @@
-import { Object3D } from 'three';
+import { BoxGeometry, Group, Mesh, Object3D, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Registry } from '../../src/assets/registry';
 import type { ModelId } from '../../src/domain';
+import type { SceneView } from '../../src/presentation/renderer';
+import type { Models } from '../../src/presentation/three3d/models';
 import { Three3dRenderer } from '../../src/presentation/three3d/renderer';
+import { HOLD_DROP, Room } from '../../src/presentation/three3d/room';
 
 // Carrying something on the rounds (scenes spec, "Stops on the rounds"): a stop that puts a prop
 // away, or holds another, wins over an earlier hold whose model is still loading.
@@ -20,6 +23,57 @@ function rendererWithLoads() {
     await Promise.resolve();
   };
   return { renderer, held, load };
+}
+
+function sceneModel(): Group {
+  const scene = new Group();
+  const camera = new PerspectiveCamera(25);
+  camera.name = 'cam_main';
+  camera.position.set(0, 2.5, 8);
+  camera.lookAt(0, 1, 0);
+  const floor = new Mesh(new PlaneGeometry(10, 4));
+  floor.name = 'floor';
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.z = -2;
+  scene.add(camera, floor);
+  return scene;
+}
+
+/** A character rig with chest (`anchor_back`) and right forearm (`anchor_hand_r`, rotated down like real GLB rigs). */
+function riggedCharacter(): Group {
+  const body = new Group();
+  body.add(new Mesh(new BoxGeometry(0.4, 1.4, 0.3)));
+  const head = new Object3D();
+  head.name = 'anchor_head';
+  head.position.y = 1.4;
+  const chest = new Object3D();
+  chest.name = 'chest';
+  chest.position.y = 0.9;
+  const back = new Object3D();
+  back.name = 'anchor_back';
+  back.position.z = -0.18;
+  chest.add(back);
+  const forearmR = new Object3D();
+  forearmR.name = 'forearm_r';
+  forearmR.position.set(-0.28, 0.72, 0.08);
+  // Real Blender arm bones point downward (~180° around X); held props must stay upright in the holder's frame.
+  forearmR.rotation.x = Math.PI;
+  const handR = new Object3D();
+  handR.name = 'anchor_hand_r';
+  handR.position.set(0, 0.06, 0);
+  forearmR.add(handR);
+  body.add(head, chest, forearmR);
+  return body;
+}
+
+function propWithGrip(gripY: number): Group {
+  const object = new Group();
+  object.add(new Mesh(new BoxGeometry(0.14, 0.24, 0.04)));
+  const grip = new Object3D();
+  grip.name = 'anchor_grip';
+  grip.position.set(0, gripY, 0);
+  object.add(grip);
+  return object;
 }
 
 describe('the 3D renderer, holding', () => {
@@ -46,5 +100,61 @@ describe('the 3D renderer, holding', () => {
     renderer.hold('cook', null);
     await load('object/plate' as ModelId);
     expect(held.get('waitress')).toBe('object/plate');
+  });
+
+  it('aligns handheld prop anchor_grip cleanly to anchor_hand_r, keeps it upright, and rides the hand bone', async () => {
+    const builders: Record<string, () => Group> = {
+      'scene/test': sceneModel,
+      'character/protagonist': riggedCharacter,
+    };
+    const models = { instance: async (id: ModelId) => builders[id]?.() ?? null } as unknown as Models;
+    const view: SceneView = {
+      room: 'test',
+      model: 'scene/test' as ModelId,
+      units: 'metres',
+      entities: [],
+      player: { model: 'character/protagonist' as ModelId, at: { x: 0.5, y: -1 }, visible: true },
+    };
+    const room = await Room.build(view, models);
+    const player = room.scene.children.find((o) => o.getObjectByName('anchor_hand_r'))!;
+    const hand = player.getObjectByName('anchor_hand_r')!;
+    const forearm = player.getObjectByName('forearm_r')!;
+
+    const flyer = propWithGrip(0.125);
+    room.hold('player', flyer, 'object/flyer');
+    room.scene.updateMatrixWorld(true);
+
+    const expectedHand = hand.getWorldPosition(new Vector3());
+    const actualGrip = flyer.getObjectByName('anchor_grip')!.getWorldPosition(new Vector3());
+    expect(actualGrip.x).toBeCloseTo(expectedHand.x, 4);
+    expect(actualGrip.y).toBeCloseTo(expectedHand.y, 4);
+    expect(actualGrip.z).toBeCloseTo(expectedHand.z, 4);
+
+    // Upright in holder frame (+Y stays +Y even though forearm_r is rotated 180° around X).
+    const up = new Vector3(0, 1, 0).transformDirection(flyer.matrixWorld);
+    expect(up.y).toBeCloseTo(1, 4);
+
+    // Rides the right-hand bone when the arm moves.
+    expect(flyer.parent).toBe(forearm);
+    forearm.position.y += 0.35;
+    room.scene.updateMatrixWorld(true);
+    expect(flyer.getObjectByName('anchor_grip')!.getWorldPosition(new Vector3()).y).toBeCloseTo(
+      hand.getWorldPosition(new Vector3()).y,
+      4,
+    );
+
+    // Two-handed guitars still align across the front of the chest (HOLD_DROP below anchor_back).
+    const guitar = propWithGrip(0.22);
+    room.hold('player', guitar, 'object/guitar');
+    room.scene.updateMatrixWorld(true);
+    const guitarGrip = guitar.getObjectByName('anchor_grip')!.getWorldPosition(new Vector3());
+    expect(guitarGrip.x).toBeCloseTo(player.position.x, 4);
+    expect(guitarGrip.y).toBeCloseTo(0.9 - HOLD_DROP, 4);
+    expect(guitarGrip.z).toBeCloseTo(player.position.z + 0.18, 4);
+    expect(flyer.parent).toBeNull();
+
+    // Putting away removes the prop cleanly.
+    room.hold('player', null, null);
+    expect(guitar.parent).toBeNull();
   });
 });

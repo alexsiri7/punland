@@ -66,6 +66,8 @@ export const SWAY = 0.2;
 export const DRIFT_MS = 1500;
 /** How far below a holder's `anchor_back` what they hold sits, in metres: at the belly, not the chest. */
 export const HOLD_DROP = 0.18;
+/** Two-handed instruments carried across the holder's front (aligned via `anchor_back`) rather than in one hand (`anchor_hand_r`). */
+const FRONT_HELD = new Set(['guitar', 'broken-guitar', 'electric-guitar', 'bass-guitar', 'ukulele']);
 /** The name of a character's node for a thing they carry: `carried_<name>`, for item and object/<name>. */
 const CARRIED = 'carried_';
 /** How quickly a following camera catches up with the player, in ms: the time constant it eases with. */
@@ -1037,11 +1039,13 @@ export class Room {
   }
 
   /**
-   * The player ("player") or the entity of `hotspot` holds `object` in front of them, ready to
-   * play, or with null puts away what they hold. The object's `anchor_grip` goes on the holder's
-   * front, HOLD_DROP below its `anchor_back` and as far in front as that is behind, with the grip's
-   * axes the holder's own; it rides the bone `anchor_back` is on, so it moves as the holder does.
-   * The holder's `carried_<name>` node for the object's model (`object/<name>`) is hidden meanwhile.
+   * The player ("player") or the entity of `hotspot` holds `object`, or with null puts away what
+   * they hold. Handheld props align `anchor_grip` to the holder's `anchor_hand_r` (with the grip's
+   * axes aligned to the holder's facing frame, riding the right-hand bone so it swings naturally).
+   * Two-handed instruments (or rigs without `anchor_hand_r`) place `anchor_grip` on the holder's
+   * front, HOLD_DROP below `anchor_back` and as far in front as that is behind, riding the chest
+   * bone. The holder's `carried_<name>` node for the object's model (`object/<name>`) is hidden
+   * meanwhile.
    */
   hold(who: string, object: Object3D | null, model: string | null): void {
     const holder = who === 'player' ? this.player : this.entities.get(who);
@@ -1052,22 +1056,33 @@ export class Room {
       if (was.carried) was.carried.visible = this.carriedShown(who, was.carried);
     }
     if (!holder || !object) return;
-    const back = holder.getObjectByName('anchor_back');
-    const bone = back?.parent ?? holder;
     holder.updateMatrixWorld(true);
-    const behind = back ? holder.worldToLocal(back.getWorldPosition(new Vector3())) : new Vector3(0, 0.5, -0.1);
-    const front = new Vector3(0, behind.y - HOLD_DROP, -behind.z);
+    const shortName = model?.split('/').pop() ?? null;
+    const hand = shortName !== null && FRONT_HELD.has(shortName) ? null : (holder.getObjectByName('anchor_hand_r') ?? null);
+    const back = holder.getObjectByName('anchor_back');
+    const bone = (hand ? hand.parent : back?.parent) ?? holder;
     object.position.set(0, 0, 0);
     object.quaternion.identity();
     object.scale.set(1, 1, 1);
     object.updateMatrixWorld(true);
     const grip = object.getObjectByName('anchor_grip');
     const gripMatrix = grip ? grip.matrixWorld.clone() : new Matrix4();
-    const world = holder.matrixWorld.clone().multiply(new Matrix4().makeTranslation(front)).multiply(gripMatrix.invert());
+    let target: Matrix4;
+    if (hand) {
+      const handWorld = hand.getWorldPosition(new Vector3());
+      const holderQuat = holder.getWorldQuaternion(new Quaternion());
+      const holderScale = holder.getWorldScale(new Vector3());
+      target = new Matrix4().compose(handWorld, holderQuat, holderScale);
+    } else {
+      const behind = back ? holder.worldToLocal(back.getWorldPosition(new Vector3())) : new Vector3(0, 0.5, -0.1);
+      const front = new Vector3(0, behind.y - HOLD_DROP, -behind.z);
+      target = holder.matrixWorld.clone().multiply(new Matrix4().makeTranslation(front));
+    }
+    const world = target.multiply(gripMatrix.invert());
     world.decompose(object.position, object.quaternion, object.scale);
     this.scene.add(object);
     bone.attach(object);
-    const carried = model === null ? null : (holder.getObjectByName(`${CARRIED}${model.split('/').pop()}`) ?? null);
+    const carried = shortName === null ? null : (holder.getObjectByName(`${CARRIED}${shortName}`) ?? null);
     if (carried) carried.visible = false;
     this.holding.set(who, { object, carried });
   }
