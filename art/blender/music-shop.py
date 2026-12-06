@@ -121,8 +121,9 @@ GUITARS = (
 )
 #: How much larger than life the guitars hang, as the art draws them, so they read from the door.
 GUITAR_SCALE = 1.35
-#: The counter's front on the boards (the art's row 520), how deep it is, and its top's row.
-COUNTER_ROW, COUNTER_DEPTH, COUNTER_TOP = 520, 0.6, 370
+#: The counter's front on the boards (the art's row 520), how deep it is, and its top/underside
+#: rows (lowered to ~0.85 m waist height, #397).
+COUNTER_ROW, COUNTER_DEPTH, COUNTER_TOP, COUNTER_UNDER = 520, 0.6, 404, 416
 #: Where the two lamps hang: their depth, between the counter and the walk line.
 LAMP_DEPTH = -1.6
 
@@ -1819,10 +1820,33 @@ class MusicShop:
 
     def counter(self) -> None:
         """The handcrafted wooden shop counter at row 520, split into tight-AABB meshes for the
-        counter carcass, vintage cash register, and left-counter service bell & accessories."""
+        counter carcass, overhanging counter-top, vintage cash register, and left-counter service
+        bell & accessories."""
         self._finish_part("counter", self._build_counter_carcass)
+        self._finish_part("counter-top", self._build_counter_top)
         self._finish_part("till", self._build_till)
         self._finish_part("counter-props", self._build_counter_props)
+
+    def _build_counter_top(self) -> None:
+        """Overhanging bevelled mahogany countertop exported as `counter-top` for height tests."""
+        lens, body = self.lens, self.body
+        front = lens.depth_at(COUNTER_ROW)
+        back = front - COUNTER_DEPTH
+        y_under = lens.at(680, COUNTER_UNDER, front).y
+        y_top = lens.at(672, COUNTER_TOP, front + 0.05).y
+        x_top_l = lens.at(672, COUNTER_TOP, front + 0.05).x
+        x_top_r = lens.at(1008, COUNTER_TOP, front + 0.05).x
+        z_ov_back = back - 0.04
+        z_ov_front = front + 0.052
+        add_box(
+            body,
+            (x_top_l, y_under + 0.018, z_ov_back),
+            (x_top_r, y_top, z_ov_front),
+            "counter-top",
+            bevel=0.014,
+            segs=2,
+            smooth_bevel=True,
+        )
 
     def _build_counter_carcass(self) -> None:
         lens, body = self.lens, self.body
@@ -1830,8 +1854,7 @@ class MusicShop:
         back = front - COUNTER_DEPTH
         x_body_l = lens.at(680, COUNTER_ROW, front).x
         x_body_r = lens.at(1000, COUNTER_ROW, front).x
-        y_under = lens.at(680, 382, front).y
-        y_top = lens.at(672, COUNTER_TOP, front + 0.05).y
+        y_under = lens.at(680, COUNTER_UNDER, front).y
         x_top_l = lens.at(672, COUNTER_TOP, front + 0.05).x
         x_top_r = lens.at(1008, COUNTER_TOP, front + 0.05).x
         y_plinth = 0.095
@@ -1864,19 +1887,6 @@ class MusicShop:
             segs=1,
         )
 
-        # Profiled overhanging mahogany countertop with smooth rounded bullnose front edge
-        z_ov_back = back - 0.04
-        z_ov_front = front + 0.052
-        # Main bevelled top slab
-        add_box(
-            body,
-            (x_top_l, y_under + 0.018, z_ov_back),
-            (x_top_r, y_top, z_ov_front),
-            "counter-top",
-            bevel=0.014,
-            segs=2,
-            smooth_bevel=True,
-        )
         # Stepped cove frieze under the countertop overhang
         add_box(
             body,
