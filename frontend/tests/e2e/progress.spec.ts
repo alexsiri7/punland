@@ -515,3 +515,38 @@ test('Folding the goals panel', async ({ page }) => {
   await expect(header).toHaveAttribute('aria-expanded', 'false', { timeout: 10_000 });
   await expect(list).toBeHidden();
 });
+
+test('Reading the charts', async ({ page }) => {
+  // Requirement: Ranking boards. A hotspot SHALL be able to be a board of a ranking: looking at
+  // it SHALL play its own look, then show the chart as things stand, the player's line marked.
+  // While a chart is open the room SHALL take no other input.
+  const charted = lighthouse((json) => {
+    json['content/rankings.json'] = {
+      rankings: [
+        {
+          id: 'charts',
+          name: 'Island Charts',
+          entries: [
+            { id: 'gulls', name: 'The Gulls', score: [{ value: 90 }] },
+            { id: 'me', name: 'Paws', player: true, score: [{ value: 40 }] },
+            { id: 'foghorn', name: 'Foghorn', score: [{ value: 10 }] },
+          ],
+        },
+      ],
+    };
+    json['content/rooms/jetty.json'].hotspots[0].board = 'charts';
+  });
+  await serveBundle(page, 'lighthouse', charted);
+  await page.goto(bundleUrl('lighthouse'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+  await expect.poll(() => playerPosition(page)).not.toBeNull();
+  await clickHotspot(page, /tide table/i);
+  const chart = page.getByRole('dialog', { name: 'Island Charts' });
+  await expect(chart).toBeVisible();
+  await expect(chart.getByRole('listitem')).toHaveText(['1The Gulls', '2Paws', '3Foghorn']);
+  await expect(chart.locator('[aria-current]')).toHaveText('2Paws');
+  await page.screenshot({ path: test.info().outputPath('chart.png') });
+  await page.keyboard.press('Escape');
+  await expect(chart).toBeHidden();
+});
