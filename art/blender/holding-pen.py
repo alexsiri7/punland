@@ -744,8 +744,8 @@ class HoldingPen:
                 )
 
         # Neat gaffer-taped stage power cable hugging the stage left side back to the roadie flight case
-        st_l = lens.at(440, 522, self.stage_front).x
-        fc_x = self.wx(340)
+        st_l = lens.at(368, 522, self.stage_front).x
+        fc_x = self.wx(292)
         add_tube(
             body,
             [
@@ -863,10 +863,10 @@ class HoldingPen:
 
         # 3D bevelled relief stretcher-bond accent bricks catching upper-left toon light
         bath_x0, bath_x1 = self.wx(1030), self.wx(1210)
-        stage_x0, stage_x1 = self.wx(438), self.wx(842)
-        board_x0, board_x1 = self.wx(870), self.wx(990)
+        stage_x0, stage_x1 = self.wx(366), self.wx(914)
+        board_x0, board_x1 = self.wx(930), self.wx(1022)
         board_y0, board_y1 = self.y(276), self.y(158)
-        poster_x0, poster_x1 = self.wx(256), self.wx(415)
+        poster_x0, poster_x1 = self.wx(246), self.wx(346)
         poster_y0, poster_y1 = self.y(352), self.y(182)
 
         brick_len = 0.275
@@ -896,11 +896,11 @@ class HoldingPen:
             y += course_h
             row_i += 1
 
-        # Substantial cellar brick piers framing the stage bay and outer wall bays
+        # Substantial cellar brick piers framing the widened full-band stage bay and outer wall bays
         pier_specs = (
             (self.wx(22), 0.115),
-            (self.wx(432), 0.125),
-            (self.wx(848), 0.125),
+            (self.wx(362), 0.125),
+            (self.wx(918), 0.125),
             (self.wx(1248), 0.115),
         )
         for px, pw in pier_specs:
@@ -922,10 +922,10 @@ class HoldingPen:
             add_bevel_rect_z(body, px - pw * 1.42, px + pw * 1.42, ceil_y - 0.15, ceil_y - 0.05, wall - 0.01, wall + 0.145, 0.014, "wood-dark")
 
         # Segmented cellar brick arch header springing cleanly above 'THE HOLDING PEN' marquee!
-        arch_x0, arch_x1 = self.wx(446), self.wx(834)
+        arch_x0, arch_x1 = self.wx(374), self.wx(906)
         arch_base_y = self.y(132)
         arch_rise = 0.25
-        n_voussoirs = 19
+        n_voussoirs = 23
         for k in range(n_voussoirs):
             t0 = k / n_voussoirs
             t1 = (k + 1) / n_voussoirs
@@ -971,10 +971,10 @@ class HoldingPen:
                     tone,
                 )
 
-        # Lower cellar timber wainscoting cleanly broken at stairs, stage, and bathroom door
+        # Lower cellar timber wainscoting cleanly broken at stairs, widened stage, and bathroom door
         wain_top = self.y(384)
         skirt_top = self.y(460)
-        for sx0_px, sx1_px in ((LEFT, 56), (244, 430), (850, 1034), (1206, RIGHT)):
+        for sx0_px, sx1_px in ((LEFT, 56), (244, 358), (922, 1034), (1206, RIGHT)):
             sx0, sx1 = self.wx(sx0_px), self.wx(sx1_px)
             add_box(body, (sx0, 0.0, wall - 0.005), (sx1, wain_top, wall + 0.032), "wainscot")
             # Contoured Victorian dado rail
@@ -1004,7 +1004,7 @@ class HoldingPen:
         # Fielded Victorian wainscot panels in the exposed bays
         panel_y0 = skirt_top + 0.055
         panel_y1 = wain_top - 0.095
-        for px0, px1 in ((256, 336), (346, 418), (866, 944), (954, 1022), (1216, 1296)):
+        for px0, px1 in ((256, 344), (936, 1022), (1216, 1296)):
             add_fielded_panel(
                 body,
                 self.wx(px0),
@@ -1060,7 +1060,7 @@ class HoldingPen:
         joist_w = 0.185
         joist_h = 0.285
         cham = 0.036
-        for x_px in (22, 432, 848, 1248):
+        for x_px in (22, 362, 918, 1248):
             cx = self.lens.at(x_px, 40, wall).x
             hw = joist_w * 0.5
             j_prof = [
@@ -1316,7 +1316,7 @@ class HoldingPen:
         floors"). The content's walkable area reaches the deck up these steps."""
         lens, front = self.lens, self.stage_front
         deck = lens.at(640, 472, front).y
-        x0, x1 = lens.at(440, 474, front).x, lens.at(840, 474, front).x
+        x0, x1 = lens.at(368, 474, front).x, lens.at(912, 474, front).x
         z_back = self.wall + 0.02
         sx0, sx1 = self.STEPS_X
         treads = []
@@ -1341,16 +1341,17 @@ class HoldingPen:
     # --- Live-Music Stage & Velvet Backdrop (`hit_stage`) ----------------------------------------
 
     def stage(self) -> None:
-        """The Holding Pen live-music stage (`hit_stage`, centred at x=640, spanning x=440..840):
-        low dark-oak timber riser with fielded skirt, bullnose nosing, gleaming brass edge, three
-        curved theater footlights, undulating pleated crimson velvet backdrop curtain with gold
-        valance and tie-backs, vintage Shure-55 vocal mic on cast-iron stand, dual wedge monitors,
-        twin-stack tube guitar amp with coiled cable, and a compact vintage club drum kit."""
+        """The Holding Pen full-band live-music stage (`hit_stage`, centred at x=640, spanning
+        x=368..912): low dark-oak timber riser with fielded skirt, bullnose nosing, gleaming brass
+        edge, four curved theater footlights, undulating pleated crimson velvet backdrop curtain
+        with gold valance and tie-backs, vintage Shure-55 vocal mic on cast-iron stand, dual wedge
+        monitors, and twin-stack tube guitar amp on stage right, leaving open deck space for
+        separately placed band instruments (drum-kit, keyboard-stand, guitar-stand)."""
         lens, wall, front = self.lens, self.wall, self.stage_front
         stage = self.room.body()
 
-        x0 = lens.at(440, 474, front).x
-        x1 = lens.at(840, 474, front).x
+        x0 = lens.at(368, 474, front).x
+        x1 = lens.at(912, 474, front).x
         deck = lens.at(640, 472, front).y
         nosing_h = 0.056
         skirt_top = deck - nosing_h
@@ -1360,8 +1361,8 @@ class HoldingPen:
         add_box(stage, (x0 + 0.02, 0.0, z_back), (x1 - 0.02, 0.055, front - 0.015), "wood-dark")
         add_box(stage, (x0, 0.05, z_back), (x1, skirt_top, front), "stage")
 
-        # 4 fielded Victorian wood panels across the front skirt
-        n_bays = 4
+        # 6 fielded Victorian wood panels across the widened front skirt
+        n_bays = 6
         bay_w = (x1 - x0) / n_bays
         for i in range(n_bays):
             bx0 = x0 + i * bay_w + 0.048
@@ -1451,8 +1452,8 @@ class HoldingPen:
             )
             zp, prow = zp_next, prow + 1
 
-        # Three vintage curved brass-rimmed theater footlight hoods along front edge (warm glow peeking out!)
-        for fl_px in (482, 640, 798):
+        # Four vintage curved brass-rimmed theater footlight hoods along front edge (clear of stage steps!)
+        for fl_px in (422, 566, 756, 868):
             fx = lens.at(fl_px, 474, front).x
             fz = front - 0.072
             hood_prof = [
@@ -1491,8 +1492,8 @@ class HoldingPen:
         # Deep crimson velvet recessed shadow troughs behind the pleats
         add_box(stage, (cx0, cy_bot, wall + 0.01), (cx1, cy_top, z_curt - 0.015), "curtain-deep")
 
-        # 14 bold, deeply sculpted theatre pleats catching crisp two-tone upper-left toon shading!
-        n_pleats = 14
+        # 18 bold, deeply sculpted theatre pleats across the widened stage backdrop!
+        n_pleats = 18
         pw = (cx1 - cx0) / n_pleats
         for i in range(n_pleats):
             px_mid = cx0 + (i + 0.5) * pw
@@ -1566,7 +1567,7 @@ class HoldingPen:
         # Bevelled dark-timber proscenium trim stiles flanking the curtain cleanly
         for px_t in (cx0 - 0.055, cx1 + 0.005):
             add_bevel_rect_z(self.body, px_t, px_t + 0.050, deck - 0.02, cy_top + 0.02, wall - 0.01, z_curt + 0.04, 0.009, "wood-dark")
-        n_swags = 5
+        n_swags = 7
         swag_w = (cx1 - cx0) / n_swags
         for s in range(n_swags):
             sx_a = cx0 + s * swag_w
@@ -1587,7 +1588,7 @@ class HoldingPen:
             add_tube(stage, [(p[0], p[1] - 0.008, p[2] + 0.022) for p in bot_pts], 0.012, "curtain-trim", sides=6, smooth=True)
 
         # --- 3. Dual Angled Wedge Floor Monitors (staggered cleanly behind & between footlights!) ---
-        for m_px, turn_deg in ((548, 12.0), (732, -12.0)):
+        for m_px, turn_deg in ((506, 12.0), (774, -12.0)):
             mx = lens.at(m_px, 474, front).x
             mz = front - 0.34
             mw = 0.190
@@ -1681,8 +1682,8 @@ class HoldingPen:
                 UP,
             )
 
-        # --- 5. Vintage Twin-Stack Tube Guitar Amp on Stage Right (x=786, angled -12 deg) ---
-        ax0, az0 = lens.at(786, 474, front).x, z_back + 0.56
+        # --- 5. Vintage Twin-Stack Tube Guitar Amp on Stage Right (x=858, angled -12 deg) ---
+        ax0, az0 = lens.at(858, 474, front).x, z_back + 0.56
         ang = math.radians(-12.0)
         ca, sa = math.cos(ang), math.sin(ang)
 
@@ -1778,115 +1779,9 @@ class HoldingPen:
             smooth=True,
         )
 
-        # --- 6. Compact Vintage Indie/Jazz Club Drum Kit on Stage Left (x=498) ---
-        dx, dz = lens.at(498, 474, front).x, z_back + 0.58
-        dang = math.radians(12.0)
-        dca, dsa = math.cos(dang), math.sin(dang)
-
-        def d_pt(lx: float, ly: float, lz: float) -> Point:
-            return (dx + lx * dca - lz * dsa, deck + ly, dz + lx * dsa + lz * dca)
-
-        # Midnight-blue vintage bass drum shell resting on angled chrome spurs
-        bd_r = 0.268
-        bd_cy = bd_r + 0.035
-        bd_d = 0.20
-        add_cylinder_axis(stage, d_pt(0, bd_cy, -bd_d), d_pt(0, bd_cy, bd_d), bd_r, bd_r, "drum-shell", sides=20, smooth=True)
-        # True HOLLOW sculpted maple wood hoops around both ends (so the cream front drumhead shows cleanly!)
-        def hoop_pt(lx: float, ly: float, lz: float) -> Point:
-            return d_pt(lx, bd_cy + ly, lz)
-
-        add_hollow_ring(stage, hoop_pt, bd_r - 0.010, bd_r + 0.018, -bd_d - 0.028, -bd_d + 0.010, "wood-warm", sides=20)
-        add_hollow_ring(stage, hoop_pt, bd_r - 0.010, bd_r + 0.018, bd_d - 0.010, bd_d + 0.028, "wood-warm", sides=20)
-        # Cream resonant front drumhead recessed cleanly inside the hollow maple hoop!
-        add_cylinder_axis(stage, d_pt(0, bd_cy, bd_d - 0.008), d_pt(0, bd_cy, bd_d + 0.008), bd_r - 0.008, bd_r - 0.008, "drum-head", sides=20, smooth=False)
-        # Flush circular sound-port hole & crisp vintage club emblem on the cream bass drum head!
-        add_ellipsoid(stage, d_pt(0.105, bd_cy - 0.085, bd_d + 0.010), (0.056, 0.056, 0.005), "brass", u_segs=14, v_segs=4, rot_xyz=(0, -12, 0))
-        add_ellipsoid(stage, d_pt(0.105, bd_cy - 0.085, bd_d + 0.014), (0.044, 0.044, 0.005), "iron", u_segs=12, v_segs=4, rot_xyz=(0, -12, 0))
-        # Dark heritage-green club banner crest with crisp Bebas Neue 'LIVE' gold lettering!
-        add_ellipsoid(stage, d_pt(-0.012, bd_cy + 0.068, bd_d + 0.010), (0.150, 0.052, 0.005), "brass", u_segs=16, v_segs=4, rot_xyz=(0, -12, 0))
-        add_ellipsoid(stage, d_pt(-0.012, bd_cy + 0.068, bd_d + 0.013), (0.136, 0.042, 0.005), "fascia", u_segs=16, v_segs=4, rot_xyz=(0, -12, 0))
-        drum_text = self.room.sign(
-            "drum-head-logo",
-            "LIVE",
-            "sign-gold",
-            0.055,
-            d_pt(-0.012, bd_cy + 0.068, bd_d + 0.020),
-            turn=(0, -12, 0),
-            spacing=1.35,
-        )
-        # Chrome tension lugs & slender rods spaced around the bass drum shell
-        for k in range(8):
-            a = 2 * math.pi * k / 8
-            ca_l, sa_l = math.cos(a), math.sin(a)
-            lug = d_pt((bd_r + 0.012) * ca_l, bd_cy + (bd_r + 0.012) * sa_l, bd_d - 0.06)
-            add_ellipsoid(stage, lug, (0.013, 0.013, 0.024), "chrome", u_segs=8, v_segs=4, rot_xyz=(0, -12, 0))
-            add_tube(
-                stage,
-                [
-                    d_pt((bd_r + 0.012) * ca_l, bd_cy + (bd_r + 0.012) * sa_l, bd_d - 0.06),
-                    d_pt((bd_r + 0.014) * ca_l, bd_cy + (bd_r + 0.014) * sa_l, bd_d + 0.022),
-                ],
-                0.004,
-                "chrome",
-                sides=5,
-            )
-        # Twin angled chrome bass-drum spur legs bracing it on the deck
-        for side in (-1, 1):
-            add_tube(stage, [d_pt(side * (bd_r - 0.03), bd_cy - 0.10, bd_d * 0.4), d_pt(side * (bd_r + 0.10), 0.0, bd_d * 0.7)], 0.009, "chrome", sides=6)
-
-        # Mounted rack tom perched neatly above the bass drum
-        tom_c = d_pt(0.08, bd_cy + bd_r + 0.125, -0.02)
-        add_tube(stage, [d_pt(0.0, bd_cy + bd_r - 0.01, -0.02), d_pt(0.0, bd_cy + bd_r + 0.14, -0.02), tom_c], 0.012, "chrome", sides=8)
-        add_lathe(stage, tom_c[0], tom_c[2], [(tom_c[1] - 0.095, 0.115), (tom_c[1] + 0.095, 0.115)], "drum-shell", sides=14, smooth=True)
-        add_lathe(stage, tom_c[0], tom_c[2], [(tom_c[1] + 0.088, 0.122), (tom_c[1] + 0.104, 0.122)], "chrome", sides=14)
-        add_lathe(stage, tom_c[0], tom_c[2], [(tom_c[1] + 0.098, 0.114), (tom_c[1] + 0.106, 0.114)], "drum-head", sides=14)
-
-        # Chrome snare drum on slender tripod stand with wooden drumsticks resting across the head!
-        sn_x, sn_z = dx + 0.34, dz + 0.02
-        sn_y = deck + 0.56
-        for k in range(3):
-            a = math.radians(20 + k * 120)
-            add_tube(stage, [(sn_x, deck + 0.18, sn_z), (sn_x + 0.15 * math.cos(a), deck + 0.008, sn_z + 0.15 * math.sin(a))], 0.008, "chrome", sides=6)
-        add_lathe(stage, sn_x, sn_z, [(deck + 0.08, 0.012), (sn_y - 0.05, 0.012)], "chrome", sides=8)
-        add_lathe(stage, sn_x, sn_z, [(sn_y - 0.055, 0.142), (sn_y + 0.055, 0.142)], "chrome", sides=16, smooth=True)
-        add_lathe(stage, sn_x, sn_z, [(sn_y + 0.048, 0.148), (sn_y + 0.062, 0.148)], "brass", sides=16)
-        add_lathe(stage, sn_x, sn_z, [(sn_y + 0.058, 0.140), (sn_y + 0.065, 0.140)], "drum-head", sides=16)
-        # Pair of wooden drumsticks resting neatly across the snare rim
-        add_tube(stage, [(sn_x - 0.14, sn_y + 0.070, sn_z + 0.04), (sn_x + 0.14, sn_y + 0.072, sn_z - 0.05)], [0.007, 0.005], "wood-warm", sides=6)
-        add_tube(stage, [(sn_x - 0.12, sn_y + 0.070, sn_z - 0.06), (sn_x + 0.15, sn_y + 0.072, sn_z + 0.02)], [0.007, 0.005], "wood-warm", sides=6)
-
-        # Compact brass hi-hat cymbal pair on slender chrome stand behind snare right
-        hh_x, hh_z = dx + 0.44, dz - 0.18
-        for k in range(3):
-            a = math.radians(45 + k * 120)
-            add_tube(stage, [(hh_x, deck + 0.18, hh_z), (hh_x + 0.13 * math.cos(a), deck + 0.008, hh_z + 0.13 * math.sin(a))], 0.007, "chrome", sides=6)
-        add_lathe(stage, hh_x, hh_z, [(deck + 0.04, 0.011), (deck + 0.96, 0.008)], "chrome", sides=8)
-        # Lower & upper brass hi-hat cymbal discs
-        add_lathe(stage, hh_x, hh_z, [(deck + 0.85, 0.138), (deck + 0.84, 0.048), (deck + 0.835, 0.024)], "brass-warm", sides=16, smooth=True)
-        add_lathe(stage, hh_x, hh_z, [(deck + 0.865, 0.138), (deck + 0.878, 0.048), (deck + 0.892, 0.024)], "cymbal", sides=16, smooth=True)
-
-        # Slender chrome cymbal boom stand & gleaming tilted brass crash cymbal (cleanly below left curtain tie-back!)
-        cym_x, cym_z = dx - 0.25, dz - 0.06
-        for k in range(3):
-            a = math.radians(30 + k * 120)
-            add_tube(stage, [(cym_x, deck + 0.20, cym_z), (cym_x + 0.16 * math.cos(a), deck + 0.008, cym_z + 0.16 * math.sin(a))], 0.008, "chrome", sides=6)
-        add_lathe(stage, cym_x, cym_z, [(deck + 0.06, 0.013), (deck + 0.62, 0.013)], "chrome", sides=8)
-        add_lathe(stage, cym_x, cym_z, [(deck + 0.61, 0.010), (deck + 1.04, 0.009)], "chrome", sides=8)
-        # Tilted sculpted crash cymbal (smoothly bell-domed brass disc!)
-        c_top = (cym_x + 0.04, deck + 1.045, cym_z + 0.03)
-        cym_rings = []
-        for rad, dy_b in ((0.220, -0.022), (0.142, -0.008), (0.058, 0.010), (0.034, 0.024)):
-            ring = []
-            for k in range(18):
-                t = 2 * math.pi * k / 18
-                lx, lz = rad * math.cos(t), rad * math.sin(t)
-                ly = dy_b - 0.18 * lz + 0.10 * lx
-                ring.append((c_top[0] + lx, c_top[1] + ly, c_top[2] + lz))
-            cym_rings.append(ring)
-        add_loft(stage, cym_rings, "cymbal", smooth=True, cap_start=True, cap_end=True)
-        add_ellipsoid(stage, (c_top[0], c_top[1] + 0.030, c_top[2]), (0.014, 0.016, 0.014), "iron", u_segs=8, v_segs=4)
-
-        self.room.hotspot("stage", stage.finish("stage"), drum_text)
+        # Open stage-left & upstage-centre deck left clear for separately placed band gear
+        # (object/drum-kit, object/keyboard-stand, object/guitar-stand) as musicians join the band.
+        self.room.hotspot("stage", stage.finish("stage"))
 
     # --- Overhead Marquee Sign, Stage Lighting Truss & Hanging PA Speakers -----------------------
 
@@ -1966,13 +1861,13 @@ class HoldingPen:
 
         # --- 2. Overhead Black-Steel Stage Lighting Truss & 4 Sculpted Par-Can Spotlights ---
         tz = self.stage_front + 0.22
-        tx0, tx1 = lens.at(446, 86, tz).x, lens.at(834, 86, tz).x
+        tx0, tx1 = lens.at(374, 86, tz).x, lens.at(906, 86, tz).x
         ty_hi = lens.at(640, 68, tz).y
         ty_lo = lens.at(640, 88, tz).y
         for ty in (ty_hi, ty_lo):
             add_tube(body, [(tx0, ty, tz), (tx1, ty, tz)], 0.016, "iron", sides=8, smooth=True)
         add_tube(body, [(tx0, 0.5 * (ty_hi + ty_lo), tz - 0.14), (tx1, 0.5 * (ty_hi + ty_lo), tz - 0.14)], 0.014, "iron", sides=8, smooth=True)
-        n_diag = 12
+        n_diag = 16
         for k in range(n_diag):
             x_a = tx0 + (tx1 - tx0) * k / n_diag
             x_b = tx0 + (tx1 - tx0) * (k + 1) / n_diag
@@ -1998,12 +1893,12 @@ class HoldingPen:
                 smooth=True,
             )
 
-        # 4 theatrical par-can spotlights spaced wide so inner cans frame the Three Crows sunburst with crisp breathing room!
+        # 4 theatrical par-can spotlights spaced wide across the full-band stage
         for s_px, aim_x, lens_col in (
-            (470, 0.20, "bulbs"),
-            (540, 0.10, "window-glow"),
-            (740, -0.10, "window-glow"),
-            (810, -0.20, "bulbs"),
+            (408, 0.20, "bulbs"),
+            (516, 0.10, "window-glow"),
+            (764, -0.10, "window-glow"),
+            (872, -0.20, "bulbs"),
         ):
             sx = lens.at(s_px, 88, tz).x
             add_tube(body, [(sx, ty_lo, tz), (sx, ty_lo - 0.068, tz)], 0.009, "chrome", sides=6)
@@ -2050,7 +1945,7 @@ class HoldingPen:
             add_tube(body, [p_back, (sx - aim_x * 0.10, ty_lo - 0.02, tz - 0.08), (sx, ty_lo, tz)], 0.006, "cord", sides=5, smooth=True)
 
         # --- 3. Twin Wall-Mounted Vintage PA Speaker Cabinets Mounted Cleanly ON the Stage Piers! ---
-        for side, px_sp in ((-1, 432), (1, 848)):
+        for side, px_sp in ((-1, 362), (1, 918)):
             sx = self.wx(px_sp)
             sy = self.y(246)
             sz = wall + 0.28
@@ -2234,8 +2129,8 @@ class HoldingPen:
         # --- 1. Graceful Catenary Festoon String Lights Draped Cleanly ABOVE Both Signs! ---
         z_fest = self.stage_front + 0.35
         for x_start, x_end, y_a, y_b, sag, n_bulbs in (
-            (28, 434, 58, 66, 26, 6),
-            (846, 1252, 66, 58, 26, 6),
+            (28, 364, 58, 66, 22, 5),
+            (916, 1252, 66, 58, 22, 5),
         ):
             fest_pts = [
                 tuple(
@@ -2256,7 +2151,7 @@ class HoldingPen:
                 add_ellipsoid(body, (bp[0], bp[1] - 0.050, bp[2]), (0.029, 0.036, 0.029), "bulbs", u_segs=10, v_segs=6)
 
         # --- 2. Classic Victorian Pub Gooseneck Green-Enamel Wall Sconces (tying to The Three Crows!) ---
-        for s_px, s_py in ((322, 162), (1008, 194)):
+        for s_px, s_py in ((306, 162), (1014, 194)):
             sx, sy = self.wx(s_px), self.y(s_py)
             # Stepped dark-iron & brass rosette wall plate
             add_ellipsoid(body, (sx, sy, wall + 0.010), (0.060, 0.088, 0.018), "iron", u_segs=12, v_segs=5)
@@ -2282,9 +2177,9 @@ class HoldingPen:
             add_lathe(body, sx, s_cz, dome_s, "lamp-shade", sides=16, smooth=True, cap_bottom=False)
             add_ellipsoid(body, (sx, sy - 0.082, s_cz), (0.042, 0.040, 0.042), "bulbs", u_segs=10, v_segs=6)
 
-        # --- 3. Mid-Left Bay: Framed Indie Gig Posters & Dimmer Switchboard (well clear of left PA!) ---
-        # Primary framed poster (x=286..356, y=214..322): Red & cream OPEN MIC vintage gig poster with Bebas Neue title!
-        px0, px1 = self.wx(286), self.wx(356)
+        # --- 3. Mid-Left Bay: Framed Indie Gig Poster & Dimmer Switchboard (clear of x=362 pier!) ---
+        # Primary framed poster (x=276..340, y=214..322): Red & cream OPEN MIC vintage gig poster with Bebas Neue title!
+        px0, px1 = self.wx(276), self.wx(340)
         py_bot, py_top = self.y(322), self.y(214)
         add_bevel_rect_z(body, px0 - 0.022, px1 + 0.022, py_bot - 0.022, py_top + 0.022, wall - 0.004, wall + 0.028, 0.007, "door-frame")
         add_box(body, (px0, py_bot, wall + 0.018), (px1, py_top, wall + 0.034), "paper")
@@ -2301,7 +2196,7 @@ class HoldingPen:
             "poster-title",
             "OPEN MIC",
             "cream",
-            12.5 * m,
+            11.5 * m,
             (pmx, py_top - ph * 0.15, wall + 0.044),
             spacing=1.18,
         )
@@ -2309,34 +2204,13 @@ class HoldingPen:
             "poster-footer",
             "9PM LIVE",
             "sign-gold",
-            8.5 * m,
+            8.0 * m,
             (pmx, py_bot + ph * 0.105, wall + 0.044),
             spacing=1.22,
         )
 
-        # Secondary framed teal & violet club bill cleanly between red poster & left brick pier (x=366..402, y=248..336)
-        qx0, qx1 = self.wx(366), self.wx(402)
-        qy_bot, qy_top = self.y(336), self.y(248)
-        add_bevel_rect_z(body, qx0 - 0.014, qx1 + 0.014, qy_bot - 0.014, qy_top + 0.014, wall - 0.004, wall + 0.022, 0.005, "wood-dark")
-        add_box(body, (qx0, qy_bot, wall + 0.015), (qx1, qy_top, wall + 0.028), "poster-teal")
-        qh = qy_top - qy_bot
-        qmx = 0.5 * (qx0 + qx1)
-        add_box(body, (qx0 + 0.02, qy_bot + qh * 0.24, wall + 0.026), (qx1 - 0.02, qy_top - qh * 0.22, wall + 0.032), "paper")
-        add_ellipsoid(body, (qmx, qy_bot + qh * 0.52, wall + 0.034), (0.082, 0.082, 0.008), "iron", u_segs=14, v_segs=4)
-        add_ellipsoid(body, (qmx, qy_bot + qh * 0.52, wall + 0.040), (0.032, 0.032, 0.006), "poster-violet", u_segs=10, v_segs=4)
-        add_ellipsoid(body, (qmx, qy_bot + qh * 0.52, wall + 0.044), (0.008, 0.008, 0.005), "sign-gold", u_segs=8, v_segs=4)
-        self.room.sign(
-            "poster-vinyl-title",
-            "GIGS",
-            "cream",
-            10.0 * m,
-            (qmx, qy_top - qh * 0.11, wall + 0.035),
-            spacing=1.25,
-        )
-        add_box(body, (qx0 + 0.05, qy_bot + qh * 0.08, wall + 0.028), (qx1 - 0.05, qy_bot + qh * 0.14, wall + 0.034), "sign-gold")
-
-        # Coiled spare XLR mic cable WITH dangling chrome 3-pin connectors on a brass peg below the teal poster!
-        hk_x, hk_y = self.wx(386), self.y(350)
+        # Coiled spare XLR mic cable WITH dangling chrome 3-pin connectors on a brass peg below the poster!
+        hk_x, hk_y = self.wx(312), self.y(350)
         add_bevel_rect_z(body, hk_x - 0.034, hk_x + 0.034, hk_y - 0.034, hk_y + 0.034, wall - 0.004, wall + 0.020, 0.006, "wood-dark")
         add_tube(body, [(hk_x, hk_y, wall + 0.018), (hk_x, hk_y - 0.004, wall + 0.072), (hk_x, hk_y + 0.024, wall + 0.076)], 0.009, "brass", sides=6, smooth=True)
         for rx_c, ry_c, z_l in ((0.064, 0.105, wall + 0.044), (0.056, 0.096, wall + 0.058)):
@@ -2351,15 +2225,15 @@ class HoldingPen:
             add_lathe(body, hk_x + dx_p, wall + 0.058, [(hk_y + dy_p, 0.012), (hk_y + dy_p + 0.052, 0.012)], "chrome", sides=8)
             add_lathe(body, hk_x + dx_p, wall + 0.058, [(hk_y + dy_p - 0.010, 0.009), (hk_y + dy_p, 0.009)], "brass", sides=8)
 
-        # Vintage dark-iron cellar dimmer switchbox & conduit beside the stairs (x=256..282, y=250..322)
-        dx0, dx1 = self.wx(256), self.wx(282)
+        # Vintage dark-iron cellar dimmer switchbox & conduit beside the stairs (x=248..270, y=250..322)
+        dx0, dx1 = self.wx(248), self.wx(270)
         dy_bot, dy_top = self.y(322), self.y(250)
         add_bevel_rect_z(body, dx0, dx1, dy_bot, dy_top, wall - 0.005, wall + 0.075, 0.010, "iron")
         add_box(body, (dx0 + 0.024, dy_bot + 0.028, wall + 0.070), (dx1 - 0.024, dy_top - 0.028, wall + 0.084), "iron-mid")
         add_box(body, (dx0 + 0.042, dy_top - 0.046, wall + 0.082), (dx1 - 0.042, dy_top - 0.030, wall + 0.090), "brass")
         # 3 small stage dimmer sliders + tiny indicator bulbs
         for k in range(3):
-            sx_d = dx0 + 0.052 + k * ((dx1 - dx0 - 0.104) / 2)
+            sx_d = dx0 + 0.044 + k * ((dx1 - dx0 - 0.088) / 2)
             add_box(body, (sx_d - 0.006, dy_bot + 0.09, wall + 0.082), (sx_d + 0.006, dy_top - 0.14, wall + 0.088), "cord")
             knob_y = dy_bot + 0.14 + (k % 2) * 0.12
             add_box(body, (sx_d - 0.018, knob_y - 0.016, wall + 0.086), (sx_d + 0.018, knob_y + 0.016, wall + 0.108), "brass", bevel=0.004)
@@ -2368,9 +2242,8 @@ class HoldingPen:
         dm_x = 0.5 * (dx0 + dx1)
         add_tube(body, [(dm_x, dy_top, wall + 0.036), (dm_x, self.top - 0.36, wall + 0.036)], 0.014, "iron-mid", sides=8)
 
-        # --- 4. Roadie Flight Case & Wooden Vinyl Crate Against Left Wainscot (well clear of walkable!) ---
-        # Placed at z = wall + 0.06 .. wall + 0.40 (around row 488, well behind walkable row 525 and protagonist!)
-        fx0, fx1 = self.wx(296), self.wx(370)
+        # --- 4. Roadie Flight Case Against Left Wainscot (clear of widened stage pier & walkable!) ---
+        fx0, fx1 = self.wx(262), self.wx(332)
         fz0, fz1 = wall + 0.06, wall + 0.42
         fh = 0.44
         add_box(body, (fx0, 0.0, fz0), (fx1, fh, fz1), "case-blue", bevel=0.014)
@@ -2401,25 +2274,8 @@ class HoldingPen:
         ]
         add_tube(body, coil_pts, 0.011, "cord", sides=6, smooth=True)
 
-        # Slatted wooden milk crate of vinyl records sitting beside the flight case (x=378..416)
-        vx0, vx1 = self.wx(378), self.wx(418)
-        vz0, vz1 = wall + 0.08, wall + 0.40
-        vh = 0.30
-        # 4 corner posts + horizontal wood slats
-        for cx_v in (vx0, vx1 - 0.026):
-            for cz_v in (vz0, vz1 - 0.026):
-                add_box(body, (cx_v, 0.0, cz_v), (cx_v + 0.026, vh, cz_v + 0.026), "wood-dark")
-        for sy_v in (0.02, 0.115, 0.21):
-            add_box(body, (vx0, sy_v, vz1 - 0.018), (vx1, sy_v + 0.062, vz1), "wood-warm", bevel=0.004)
-            add_box(body, (vx0, sy_v, vz0), (vx0 + 0.018, sy_v + 0.062, vz1), "wood-mid")
-            add_box(body, (vx1 - 0.018, sy_v, vz0), (vx1, sy_v + 0.062, vz1), "wood-mid")
-        # Colourful vinyl album sleeves peeking up out of the crate
-        for k, tone in enumerate(("poster-red", "paper", "poster-teal", "poster-violet", "sign-gold")):
-            sz_s = vz0 + 0.045 + k * 0.052
-            add_box(body, (vx0 + 0.025, 0.04, sz_s), (vx1 - 0.025, vh + 0.065 + (k % 2) * 0.018, sz_s + 0.016), tone)
-
-        # --- 5. Mid-Right Bay (Behind & Above Rival at x=900): 'TONIGHT' Chalkboard (clear of right PA!) ---
-        bx0, bx1 = self.wx(890), self.wx(982)
+        # --- 5. Mid-Right Bay (Clear of right pier x=918): 'TONIGHT' Chalkboard ---
+        bx0, bx1 = self.wx(938), self.wx(1010)
         by_bot, by_top = self.y(274), self.y(166)
         add_bevel_rect_z(body, bx0 - 0.026, bx1 + 0.026, by_bot - 0.026, by_top + 0.026, wall - 0.005, wall + 0.036, 0.008, "wood-dark")
         add_box(body, (bx0, by_bot, wall + 0.022), (bx1, by_top, wall + 0.042), "chalkboard")
@@ -2431,7 +2287,7 @@ class HoldingPen:
             "lineup-title",
             "TONIGHT",
             "sign-gold",
-            14.0 * m,
+            12.5 * m,
             (0.5 * (bx0 + bx1), self.y(186), wall + 0.046),
             spacing=1.35,
         )
@@ -2443,7 +2299,7 @@ class HoldingPen:
             bar_w = (bx1 - bx0 - 0.24) * w_frac
             add_box(body, (bx0 + 0.15, ly - 0.012, wall + 0.042), (bx0 + 0.15 + bar_w, ly + 0.012, wall + 0.048), tone)
 
-        # Framed vintage gold 12-inch vinyl record award mounted cleanly to the right of rival (x=946..988, y=296..356)
+        # Framed vintage gold 12-inch vinyl record award mounted cleanly below chalkboard (x=946..988, y=296..356)
         gx0, gx1 = self.wx(946), self.wx(988)
         gy_bot, gy_top = self.y(356), self.y(296)
         add_bevel_rect_z(body, gx0 - 0.016, gx1 + 0.016, gy_bot - 0.016, gy_top + 0.016, wall - 0.004, wall + 0.026, 0.006, "wood-dark")
