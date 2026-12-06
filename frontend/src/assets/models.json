@@ -28,6 +28,15 @@
       }
     },
     {
+      "id": "character/bouncer",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bouncer.glb",
+        "placeholder": false,
+        "height": 1.76
+      }
+    },
+    {
       "id": "character/broody-mars",
       "kind": "character",
       "model3d": {
