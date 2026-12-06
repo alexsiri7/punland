@@ -68,6 +68,20 @@ The story SHALL be able to rank the player among others, such as the charts of m
 - WHEN two entries have the same score
 - THEN the one listed first is placed higher
 
+### Requirement: Ranking boards
+A hotspot SHALL be able to be a board of a ranking (`board`; `size`, ten places unless it says): looking at it SHALL play its own look, if any, then show the chart as things stand, the player's line below the top places when lower. A `showRanking` effect SHALL show a chart, the effects after it waiting until the player closes it. While a chart is open the room SHALL take no other input.
+
+#### Scenario: Reading the charts
+- GIVEN a hotspot that is a board of the charts
+- WHEN the player looks at it
+- THEN its own look plays and the chart shows the places, the player's own line marked
+
+#### Scenario: The charts in a cutscene
+- GIVEN a cutscene with a line, a `showRanking` and another line
+- WHEN it plays
+- THEN the first line is said and the chart shows
+- AND only when the player closes the chart is the last line said
+
 ### Requirement: Acts
 The game SHALL be divided into acts. Acts 1 to 3 SHALL be the same for every player; the last act SHALL be chosen from the player's decisions and stats, leading to different endings.
 

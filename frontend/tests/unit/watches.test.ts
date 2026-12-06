@@ -106,6 +106,18 @@ describe('a watch', () => {
     expect(left.state.flags.known).toBe(true);
   });
 
+  it("waits for a ranking's chart to close", () => {
+    const charts = { id: 'charts', name: 'Charts', entries: [{ id: 'me', name: 'Me', player: true, score: [{ value: 1 }] }] };
+    const c = game([FAMOUS], [{ changeStat: 'fame', by: 3 }, { showRanking: 'charts' }], (json) => {
+      json['content/rankings.json'] = { rankings: [charts] };
+    });
+    const open = look(c, newGame(c)).state;
+    expect(open.board?.ranking).toBe('charts');
+    expect(open.flags.known).toBeUndefined();
+    expect(open.due).toEqual(['famous']);
+    expect(play(c, open, { type: 'closeBoard' }).state.flags.known).toBe(true);
+  });
+
   it('keeps what fired and what is due in the save', () => {
     const c = game([FAMOUS], []);
     const state = { ...newGame(c), watched: ['famous'], due: ['famous'] };
