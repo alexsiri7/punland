@@ -1,5 +1,5 @@
 export type { Command, GameEvent } from './commands';
-export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, gameFacts, type Offer } from './dialogue';
+export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, gameFacts, type Objectives, type Offer } from './dialogue';
 export { type Settled, settled } from './settled';
 export { type BandMember, bandHolds, playsOf } from './band';
 export {
@@ -36,6 +36,7 @@ export {
   type Goal,
   type GoalId,
   firedKey,
+  goalAsk,
   goalTree,
   type Hotspot,
   type HotspotId,

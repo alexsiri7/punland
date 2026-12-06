@@ -170,6 +170,46 @@ describe('walk and tick', () => {
     expect(apply(content, start(), { type: 'activate', hotspot: 'sign', run: true }).state.walk?.run).toBe(true);
   });
 
+  it('fast-exits immediately on double-click (run: true) for an unlocked goTo/goBack exit without walking', () => {
+    // Even if a first click started walking, the double-click transitions immediately.
+    const walking = apply(content, start(), { type: 'activate', hotspot: 'door' }).state;
+    expect(walking.walk).not.toBeNull();
+    const { state, events } = apply(content, walking, { type: 'activate', hotspot: 'door', run: true });
+    expect(state.room).toBe('pub');
+    expect(state.walk).toBeNull();
+    expect(events).toContainEqual({ type: 'roomChanged', room: 'pub', at: content.rooms.pub!.start });
+  });
+
+  it('still run-walks instead of fast-exiting when an exit is blocked, an item is selected, or the hotspot is not a go exit', () => {
+    // Locked exit (goTo condition unmet -> falls back to say): run-walks normally.
+    const lockedDoor = editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'door').interactions = [
+        { verb: 'go', when: [{ flag: 'unlocked' }], effects: [{ goTo: 'pub' }] },
+        { verb: 'go', effects: [{ say: 'Locked.' }] },
+      ];
+    });
+    const locked = apply(lockedDoor, newGame(lockedDoor), { type: 'activate', hotspot: 'door', run: true });
+    expect(locked.state.room).toBe('street');
+    expect(locked.state.walk?.run).toBe(true);
+
+    // Selected inventory item on an unlocked exit: run-walks to use the item instead of fast-exiting.
+    const holding = apply(content, start(), { type: 'select', item: 'guitar' }).state;
+    const withItem = apply(content, holding, { type: 'activate', hotspot: 'door', run: true });
+    expect(withItem.state.room).toBe('street');
+    expect(withItem.state.walk?.run).toBe(true);
+    expect(withItem.state.walk?.then).toEqual({ hotspot: 'door', item: 'guitar' });
+
+    // Non-go interaction that happens to include goTo (e.g. talking to a character): still run-walks.
+    const talkExit = editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions = [
+        { verb: 'talk', effects: [{ say: 'Onward.' }, { goTo: 'pub' }] },
+      ];
+    });
+    const talked = apply(talkExit, newGame(talkExit), { type: 'activate', hotspot: 'sign', run: true });
+    expect(talked.state.room).toBe('street');
+    expect(talked.state.walk?.run).toBe(true);
+  });
+
   it('does nothing when the player is standing still', () => {
     const state = start();
     expect(apply(content, state, tick())).toEqual({ state, events: [] });

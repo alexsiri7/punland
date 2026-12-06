@@ -16,6 +16,11 @@ export const palette = {
   bulb: '#FFE3A0',
   signGold: '#E3C58A',
   lampAmber: '#C99A54',
+  // Accents
+  sprayTeal: '#5FA39A',
+  posterRed: '#C8483B',
+  posterViolet: '#8A7FA8',
+  flyerPaper: '#D9CDB4',
   // Ink & UI
   uiGround: '#1C1D22',
   slot: '#26272E',

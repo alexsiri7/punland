@@ -29,6 +29,7 @@ import { EXPRESSION_MS, setBlink, showFace } from './face';
 import { light } from './look';
 import { type Mirror, makeMirrors } from './mirror';
 import type { Models } from './models';
+import { isPerformanceClip, type PerformanceClip, type PerformanceSource, RoomParticles } from './particles';
 
 /**
  * A mirror shot (Room.mirrorShot), in the player's heights: how far behind their face, to the side
@@ -85,9 +86,9 @@ const HOVER_BRIGHTER = 1.3;
 const HOVER_LIGHTER = 0.06;
 /** How much the lift breathes while hovered, either way of HOVER_BRIGHTER. */
 const HOVER_PULSE = 0.06;
-/** Duration of the floor walk-target pulse ring, in ms (shorter/snappier when running). */
+/** Duration of the floor walk-target pulse ring, in ms (shorter/snappier double-ring when running). */
 export const WALK_RING_MS = 420;
-const RUN_RING_MS = 280;
+export const RUN_RING_MS = 300;
 /** Natural blink cadence and duration, in ms. */
 export const BLINK_MS = 140;
 const BLINK_MIN_MS = 2800;
@@ -201,9 +202,10 @@ export class Room {
     basePos: Vector3;
   } | null = null;
   private ambientTimeS = 0;
-  /** Brief floor ring pulsing where the player clicked/tapped to walk. */
+  /** Brief floor ring pulsing where the player clicked/tapped to walk (with a second outer ring when running). */
   private walkRing: Mesh<RingGeometry, MeshBasicMaterial> | null = null;
-  private walkPulse: { elapsed: number; ms: number } | null = null;
+  private walkRingOuter: Mesh<RingGeometry, MeshBasicMaterial> | null = null;
+  private walkPulse: { elapsed: number; ms: number; run: boolean } | null = null;
   /** The view's way from where it was to where it is going, over CUT_MS. */
   private shot: { from: Pose; elapsed: number } | null = null;
   /** The close-up as it was first framed, which the view sways around by SWAY. */
@@ -239,6 +241,9 @@ export class Room {
   private readonly actors = new Map<string, Actor>();
   /** The hotspots of the placed characters (not props): those a zoom turns to the camera. */
   private readonly characters = new Set<string>();
+  /** Room-themed ambient particles and dynamic musical-note emitter for stage performances. */
+  private readonly particles: RoomParticles;
+  private readonly performerSources: PerformanceSource[] = [];
 
   /** Whether an object of the scene model is part of a hotspot's `hit_<node>`. */
   private inHotspot(object: Object3D): boolean {
@@ -253,6 +258,7 @@ export class Room {
     private readonly units: FloorUnits = 'scene',
     private readonly following?: RoomCamera,
     private readonly walkable: readonly FloorPoint[] = [],
+    roomId = '',
   ) {
     const camera = model?.getObjectByName('cam_main');
     this.camera = camera instanceof PerspectiveCamera ? camera : new PerspectiveCamera();
@@ -280,6 +286,8 @@ export class Room {
     }
     this.scene.updateMatrixWorld(true);
     light(this.scene, this.camera);
+    this.particles = new RoomParticles(roomId, model);
+    this.scene.add(this.particles.group);
   }
 
   /** Loads the view's models and stands them on the floor, the player facing the camera. */
@@ -289,7 +297,7 @@ export class Room {
       models.instance(view.player.model),
       ...view.entities.map((e) => (e.model === undefined ? null : models.instance(e.model))),
     ]);
-    const room = new Room(scene, view.units, view.units === 'metres' ? view.camera : undefined, view.walkable ?? []);
+    const room = new Room(scene, view.units, view.units === 'metres' ? view.camera : undefined, view.walkable ?? [], view.room);
     if (player) {
       room.player = player;
       room.gazeBone = player.getObjectByName('head') ?? null;
@@ -341,11 +349,12 @@ export class Room {
   /**
    * Frees what the room holds on the GPU of its own, once it is no longer drawn: its mirrors'
    * reflections, its key light's shadow map, each placed copy's skeleton (its bone texture), any
-   * hover-cloned or shimmer-cloned materials, and the floor walk-target ring.
+   * hover-cloned or shimmer-cloned materials, ambient particles, and the floor walk-target ring.
    * The models' geometry and materials are shared with Models' loaded copies, which keep them.
    */
   dispose(): void {
     this.setHover(null);
+    this.particles.dispose();
     for (const mat of this.hoverClones) mat.dispose();
     this.hoverClones.clear();
     for (const entry of this.glowShimmers) entry.material.dispose();
@@ -354,6 +363,11 @@ export class Room {
       this.walkRing.geometry.dispose();
       this.walkRing.material.dispose();
       this.walkRing = null;
+    }
+    if (this.walkRingOuter) {
+      this.walkRingOuter.geometry.dispose();
+      this.walkRingOuter.material.dispose();
+      this.walkRingOuter = null;
     }
     for (const mirror of this.mirrors) mirror.reflection.dispose();
     this.mirrors = [];
@@ -444,7 +458,7 @@ export class Room {
     this.trips.set(hotspot, { from: start, to: end, elapsed: 0, ms });
   }
 
-  /** Advances every clip, trip, gaze, blink, ambient prop/light motion, hover pulse, walk ring, and camera move by `dtMs`. */
+  /** Advances every clip, trip, gaze, blink, ambient prop/light/particle motion, hover pulse, walk ring, and camera move by `dtMs`. */
   animate(dtMs: number): void {
     // Undo the previous frame's additive gaze before animation mixers update bones so unkeyed rigs never accumulate.
     if (this.gazeBone && (this.gazeYaw !== 0 || this.gazePitch !== 0)) {
@@ -473,6 +487,32 @@ export class Room {
     this.animateProps(dtMs);
     this.followPlayer(dtMs);
     this.aimView(dtMs);
+    this.updateParticles(dtMs);
+  }
+
+  /** Room ambient particles and performance musical-note emitter (for inspection and tests). */
+  get particleSystem(): RoomParticles {
+    return this.particles;
+  }
+
+  /** Advances room ambient emitters and feeds active stage performers into the musical-note emitter. */
+  private updateParticles(dtMs: number): void {
+    this.performerSources.length = 0;
+    for (const [who, actor] of this.actors) {
+      const clip = actor.clip;
+      if (!isPerformanceClip(clip) || !actor.object.visible) continue;
+      this.performerSources.push({ id: who, clip, origin: this.noteOrigin(actor.object, clip) });
+    }
+    this.particles.update(dtMs, this.performerSources, this.view.quaternion);
+  }
+
+  /** World-space spawn anchor for a performer's musical notes (near head for singing, instrument/head for playing). */
+  private noteOrigin(model: Object3D, clip: PerformanceClip): Vector3 {
+    const head = this.head(model);
+    if (clip === 'sing') return head.add(new Vector3(0, 0.06, 0));
+    const hand = model.getObjectByName('anchor_hand_r');
+    if (hand) return hand.getWorldPosition(new Vector3()).lerp(head, 0.55);
+    return head.add(new Vector3(0, -0.18, 0));
   }
 
   /** Currently hovered hotspot id, if any. */
@@ -654,7 +694,7 @@ export class Room {
     rack.node.position.copy(rack.basePos).sub(rack.pivot).applyQuaternion(q).add(rack.pivot);
   }
 
-  /** Places and pulses a crisp Sign-Gold ring on the floor where the player clicked/tapped to walk. */
+  /** Places and pulses a crisp Sign-Gold ring on the floor where the player clicked/tapped to walk, with a concentric double-ring pulse when running. */
   showWalkTarget(at: FloorPoint, run = false): void {
     const point = this.ground(at);
     if (!point) return;
@@ -674,10 +714,33 @@ export class Room {
       this.scene.add(this.walkRing);
     }
     this.walkRing.position.set(point.x, point.y + 0.015, point.z);
-    this.walkRing.scale.setScalar(0.65);
-    this.walkRing.material.opacity = 0.85;
+    this.walkRing.scale.setScalar(run ? 0.55 : 0.65);
+    this.walkRing.material.opacity = run ? 0.92 : 0.85;
     this.walkRing.visible = true;
-    this.walkPulse = { elapsed: 0, ms: run ? RUN_RING_MS : WALK_RING_MS };
+    if (run) {
+      if (!this.walkRingOuter) {
+        const outerGeo = new RingGeometry(0.145, 0.185, 28);
+        outerGeo.rotateX(-Math.PI / 2);
+        const outerMat = new MeshBasicMaterial({
+          color: palette.bulb,
+          transparent: true,
+          opacity: 0.75,
+          depthWrite: false,
+          side: DoubleSide,
+        });
+        this.walkRingOuter = new Mesh(outerGeo, outerMat);
+        this.walkRingOuter.name = 'walk_target_ring_outer';
+        this.walkRingOuter.renderOrder = 2;
+        this.scene.add(this.walkRingOuter);
+      }
+      this.walkRingOuter.position.set(point.x, point.y + 0.016, point.z);
+      this.walkRingOuter.scale.setScalar(0.85);
+      this.walkRingOuter.material.opacity = 0.75;
+      this.walkRingOuter.visible = true;
+    } else if (this.walkRingOuter) {
+      this.walkRingOuter.visible = false;
+    }
+    this.walkPulse = { elapsed: 0, ms: run ? RUN_RING_MS : WALK_RING_MS, run };
   }
 
   /** Whether the floor walk-target ring is currently animating. */
@@ -685,16 +748,26 @@ export class Room {
     return this.walkPulse !== null;
   }
 
-  /** Expands and fades out the floor walk-target ring. */
+  /** Expands and fades out the floor walk-target ring (and outer ring when running). */
   private pulseWalkRing(dtMs: number): void {
     if (!this.walkPulse || !this.walkRing) return;
     this.walkPulse.elapsed += dtMs;
     const t = Math.min(1, this.walkPulse.elapsed / this.walkPulse.ms);
     const eased = 1 - (1 - t) * (1 - t);
-    this.walkRing.scale.setScalar(0.65 + 0.7 * eased);
-    this.walkRing.material.opacity = 0.85 * (1 - t);
+    if (this.walkPulse.run) {
+      this.walkRing.scale.setScalar(0.55 + 0.8 * eased);
+      this.walkRing.material.opacity = 0.92 * (1 - t);
+      if (this.walkRingOuter) {
+        this.walkRingOuter.scale.setScalar(0.85 + 0.95 * eased);
+        this.walkRingOuter.material.opacity = 0.75 * (1 - t);
+      }
+    } else {
+      this.walkRing.scale.setScalar(0.65 + 0.7 * eased);
+      this.walkRing.material.opacity = 0.85 * (1 - t);
+    }
     if (t >= 1) {
       this.walkRing.visible = false;
+      if (this.walkRingOuter) this.walkRingOuter.visible = false;
       this.walkPulse = null;
     }
   }

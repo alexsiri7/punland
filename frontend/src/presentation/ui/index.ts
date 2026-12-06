@@ -14,6 +14,7 @@ import { createOverlay } from './overlay';
 import { createBoardView } from './board';
 import { createPictureView } from './picture';
 import { createProgress, type Progress } from './progress';
+import { createHotspotReveal } from './reveal';
 import { createSongSheet } from './song';
 import { createSpeech } from './speech';
 import { createTurnPrompt } from './turn';
@@ -86,6 +87,7 @@ export function mountUi(
   );
   const fullscreen = createFullscreenToggle(doc);
   const mute = sound ? createMuteToggle(doc, sound) : null;
+  const reveal = createHotspotReveal(doc, session, renderer);
   const picture = createPictureView(doc, session, picturesOf, on);
   const board = createBoardView(doc, session);
   const song = createSongSheet(doc, session, dialogue);
@@ -97,9 +99,11 @@ export function mountUi(
     progress.stats,
     song.element,
     inventory.element,
+    reveal.element,
     // Under the speech line and the conversation panel, which cover it on a phone.
     fullscreen.element,
     ...(mute ? [mute.element, mute.settings] : []),
+    reveal.button,
     createFade(doc, session),
     speech.element,
     conversation.element,
@@ -131,6 +135,8 @@ export function mountUi(
     inventory.element.toggleAttribute('inert', locked);
     if (locked) inventory.close();
     controls?.lock(locked);
+    reveal.lock(locked);
+    reveal.frame();
     dev?.frame();
   });
 
@@ -244,7 +250,10 @@ function createRoomControls(
     room.hotspots.filter((h) => session.isPresent(h)),
     (h) => renderer.hotspotBounds(h.id),
     renderer.picksHotspots,
-    { hover: (h) => on.hover(h), activate: (h) => session.dispatch({ type: 'activate', hotspot: h.id }) },
+    {
+      hover: (h) => on.hover(h),
+      activate: (h, run) => session.dispatch({ type: 'activate', hotspot: h.id, ...(run ? { run } : {}) }),
+    },
   );
   inventory.before(hotspots.element);
   let switcher: WorldSwitcher | null = null;

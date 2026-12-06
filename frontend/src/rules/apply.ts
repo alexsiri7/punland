@@ -21,6 +21,8 @@ import {
   footprint,
   type GameEvent,
   type GameState,
+  type Goal,
+  goalAsk,
   goalTree,
   type Hotspot,
   type Interaction,
@@ -332,6 +334,10 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const hotspot = presentHotspot(content, state, command.hotspot);
       if (!hotspot) return state;
       const item = state.selected;
+      if (command.run && item === null && isFastExit(content, state, hotspot)) {
+        const cleared = hush(select(state, null, events), events);
+        return interact(content, { ...cleared, walk: null }, hotspot, null, events);
+      }
       const moving = 'entity' in hotspot.target && (hotspot.target.patrol || hotspot.target.visit);
       const to = command.near && moving ? beside(content, state, command.near) : hotspot.walkTo;
       return walkTo(select(state, null, events), to, { hotspot: hotspot.id, item }, events, command.run);
@@ -637,6 +643,16 @@ function walkOn(
 }
 
 /**
+ * Whether activating `hotspot` with no item selected exits the room right away (`go` verb whose
+ * first matching interaction transitions via `goTo` or `goBack`): double-clicking or double-tapping
+ * such an exit transitions immediately instead of walking across the room first.
+ */
+function isFastExit(content: Content, state: GameState, hotspot: Hotspot): boolean {
+  const interaction = hotspot.interactions.find((i) => i.item === undefined && allHold(content, state, i.when));
+  return interaction?.verb === 'go' && interaction.effects.some((e) => 'goTo' in e || 'goBack' in e);
+}
+
+/**
  * Activating a hotspot, once the player has walked to it: its first interaction without an
  * item whose conditions hold, or with `item`, its first `use` of that item whose conditions
  * hold, else the item's refusal.
@@ -724,7 +740,7 @@ export function offers(content: Content, state: GameState, character: string): O
     // An answer is asked for by its question, whether or not an item gives it too.
     if (ownIds.has(t.id) || (t.useItem !== undefined && t.ask === undefined) || asked.some((a) => a.kind === 'ask' && a.trigger === t.id)) return [];
     if (!triggerOf(content, state, character, t.id)) return [];
-    return [{ kind: 'say', trigger: t.id, text: t.ask !== undefined ? `Ask: ${t.ask}` : (t.line ?? t.condition) } as const];
+    return [{ kind: 'say', trigger: t.id, text: t.ask ?? t.line ?? t.condition } as const];
   });
   return [...shown, ...asked, ...said];
 }
@@ -849,20 +865,77 @@ export function canGive(content: Content, character: string, knowledge: Knowledg
 }
 
 /**
+ * The goals the player can ask characters about (docs/CONVERSATIONS.md, "Knowledge and the
+ * player's open questions"; schema 1.31): the current act's goals that are shown and not reached,
+ * at any depth, in the act's order, unless their `ask` is `false`. One closes once it is reached.
+ */
+export function openGoals(content: Content, state: GameState): Goal[] {
+  const act = content.acts.find((a) => a.id === state.act);
+  if (!act) return [];
+  return goalTree(act)
+    .filter((placed) => placed.goal.ask !== false && !state.goals.includes(placed.goal.id) && isGoalShown(state, placed))
+    .map(({ goal }) => goal);
+}
+
+/**
+ * What the player can ask any character about now: the open questions, then the open goals, each
+ * with the words the model is told it was asked by and the player's words for it in an offer.
+ */
+function openTopics(content: Content, state: GameState): { id: string; asked: string; ask: string }[] {
+  return [
+    ...openQuestions(content, state).map((q) => ({ id: q.id, asked: `"${q.text}"`, ask: `Ask: ${q.text}` })),
+    ...openGoals(content, state).map((g) => ({ id: g.id, asked: `about "${g.name}"`, ask: goalAsk(g) })),
+  ];
+}
+
+/**
+ * The open goals the character can help with now (schema 1.31): a trigger of its that may fire now
+ * (an improv node's outcome, or an answer: a knowledge item it can give that answers the goal,
+ * included) reaches, adds or answers the goal or one under it, by its effects or by what the
+ * knowledge it gives answers and does.
+ */
+export function helpsWith(content: Content, state: GameState, character: string): GoalId[] {
+  const open = openGoals(content, state);
+  if (open.length === 0) return [];
+  const triggers = triggersOf(content, state, character).filter((t) => triggerOf(content, state, character, t.id));
+  const reached = new Set<string>();
+  const seen = new Set<string>();
+  const walk = (effects: readonly Effect[]) => {
+    for (const effect of effects) {
+      if ('reachGoal' in effect) reached.add(effect.reachGoal);
+      else if ('addGoal' in effect) reached.add(effect.addGoal);
+      else if ('learn' in effect && !seen.has(effect.learn) && Object.hasOwn(content.knowledge, effect.learn)) {
+        seen.add(effect.learn);
+        const k = content.knowledge[effect.learn]!;
+        // A goal the item answers, the item helps with.
+        for (const answer of k.answers) reached.add(answer);
+        walk(k.effects ?? []);
+      }
+    }
+  };
+  for (const t of triggers) for (const reaction of t.onFire) walk(reaction.effects);
+  const tree = goalTree(actOf(content, state.act));
+  const under = (id: string, goal: Goal) => id === goal.id || (tree.find((p) => p.goal.id === id)?.above.some((g) => g.id === goal.id) ?? false);
+  return open
+    .filter((goal) => [...reached].some((id) => under(id, goal)))
+    .map((goal) => goal.id);
+}
+
+/**
  * The character's answers now, as triggers (`answer-<knowledge>`): one for each item it can give
- * that is not known yet and answers an open question. Firing one gives the item (`learn`). The
- * model is offered them like any trigger; without the AI, the player asks by the question, or uses
+ * that is not known yet and answers an open question or goal. Firing one gives the item (`learn`). The
+ * model is offered them like any trigger; without the AI, the player asks by the question or goal, or uses
  * one of the item's `useItems` (the first carried) on a character with the item in its own `knows`.
  */
 function answers(content: Content, state: GameState, character: string): Trigger[] {
-  const open = openQuestions(content, state);
+  const open = openTopics(content, state);
   if (open.length === 0) return [];
   const known = state.known ?? [];
   return Object.values(content.knowledge).flatMap((k): Trigger[] => {
     if (known.includes(k.id) || !canGive(content, character, k)) return [];
-    const asked = open.filter((q) => k.answers.includes(q.id));
+    const asked = open.filter((topic) => k.answers.includes(topic.id as GoalId));
     if (asked.length === 0) return [];
-    const questions = asked.map((q) => `"${q.text}"`).join(' or ');
+    const questions = asked.map((topic) => topic.asked).join(' or ');
     // Only a character who holds the item in its own `knows` takes it by an item: common knowledge
     // is asked for, or the map handed to anyone would mark the pub.
     const own = Object.hasOwn(content.characters, character) && (content.characters[character]!.knows ?? []).includes(k.id);
@@ -875,7 +948,7 @@ function answers(content: Content, state: GameState, character: string): Trigger
         onFire: [{ effects: [{ learn: k.id }] }],
         line: k.line,
         ...(useItem !== undefined && { useItem }),
-        ask: asked[0]!.text,
+        ask: asked[0]!.ask,
       },
     ];
   });

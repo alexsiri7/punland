@@ -1,5 +1,5 @@
 import { playsOf } from './band';
-import { type Content, goalTree, SKILL_MIN } from './content';
+import { type Content, type Goal, goalTree, SKILL_MIN } from './content';
 import { settled } from './settled';
 import { statValue } from './stats';
 import { type GameState, isGoalShown } from './state';
@@ -92,12 +92,35 @@ export interface GameFacts {
   questions?: string[];
   /** The questions closed for good (answered, or by the story), by id: what a character knows stops being left for the cat. */
   closed?: string[];
+  /**
+   * The goals the player can ask about (rules `openGoals`, schema 1.31), in the act's order: by id,
+   * with the name the goals panel shows and the goal's own `ask` words, if it has any. A
+   * character's knowledge that answers one names it by id.
+   */
+  objectives?: { id: string; name: string; ask?: string }[];
+  /** Of those, the ones the character talked to can help with by its triggers (rules `helpsWith`). */
+  helps?: string[];
   /** Who is in the band, what each plays in it and how well, for the band conditions. */
   band?: { character: string; instrument: string; skill: number }[];
 }
 
-/** What a turn tells the backend about `state` (GameFacts), with the player's open and closed questions by id. */
-export function gameFacts(content: Content, state: GameState, questions: readonly string[] = [], closed: readonly string[] = []): GameFacts {
+/** The player's open goals and those the character can help with, for `gameFacts`. */
+export interface Objectives {
+  open?: readonly Goal[];
+  helps?: readonly string[];
+}
+
+/**
+ * What a turn tells the backend about `state` (GameFacts), with the player's open and closed
+ * questions by id, and his open goals with those the character can help with.
+ */
+export function gameFacts(
+  content: Content,
+  state: GameState,
+  questions: readonly string[] = [],
+  closed: readonly string[] = [],
+  objectives: Objectives = {},
+): GameFacts {
   const act = content.acts.find((a) => a.id === state.act);
   const shown = act ? goalTree(act).filter((placed) => isGoalShown(state, placed)) : [];
   const itemName = (id: string) => (Object.hasOwn(content.items, id) ? content.items[id]!.name : id);
@@ -123,6 +146,12 @@ export function gameFacts(content: Content, state: GameState, questions: readonl
     known: [...(state.known ?? [])],
     questions: [...questions],
     closed: [...closed],
+    objectives: (objectives.open ?? []).map((goal) => ({
+      id: goal.id,
+      name: goal.name,
+      ...(typeof goal.ask === 'string' && { ask: goal.ask }),
+    })),
+    helps: [...(objectives.helps ?? [])],
     band: state.band.map(({ character, instrument }) => ({
       character,
       instrument,

@@ -55,6 +55,23 @@ describe('loading a bundle', () => {
     expect(fetch.asked).toEqual([MANIFEST_URL]);
   });
 
+  it('loads an export of schema 1.31 with goals to ask about and knowledge that answers one (#443)', async () => {
+    const asking = lighthouse((json) => {
+      json['content/acts.json'].acts[0].goals = [
+        { id: 'light', name: 'Light the lamp', ask: 'How do I light the lamp?' },
+        { id: 'arrive', name: 'Arrive', ask: false },
+      ];
+      json['content/knowledge.json'] = {
+        questions: [{ id: 'tide', text: 'When is high tide?' }],
+        knowledge: [{ id: 'oil', answers: ['light', 'tide'], fact: 'The oil is in the shed.', line: 'Oil, in the shed.', common: true }],
+      };
+    }, '1.31');
+    const result = await load(asking).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.acts[0]?.goals.map((g) => g.ask)).toEqual(['How do I light the lamp?', false]);
+    expect(result.game.content.knowledge.oil?.answers).toEqual(['light', 'tide']);
+  });
+
   it('loads an export of schema 1.23 that fades the view (#407)', async () => {
     const fading = lighthouse((json) => {
       json['content/rooms/jetty.json'].hotspots[0].interactions[0].effects = [

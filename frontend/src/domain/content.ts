@@ -150,7 +150,11 @@ export interface Question {
  */
 export interface Knowledge {
   id: KnowledgeId;
-  answers: QuestionId[];
+  /**
+   * The questions it answers, and the goals (schema 1.31): a goal it answers is a topic the
+   * character can help with while the goal is open. No question shares a goal's id.
+   */
+  answers: (QuestionId | GoalId)[];
   /** What the model is told it may say. For the backend, which has it in the character's sheet. */
   fact: string;
   /** What the character says giving it without the model's words. */
@@ -165,7 +169,7 @@ export interface Knowledge {
   useItems?: ItemId[];
 }
 
-/** A character's trigger that gives a knowledge item, while it answers an open question: `answer-<knowledge>`. */
+/** A character's trigger that gives a knowledge item, while it answers an open question or goal: `answer-<knowledge>`. */
 export const ANSWER_PREFIX = 'answer-';
 
 /**
@@ -339,6 +343,17 @@ export interface Goal {
    * `pickUp`, `talk` or `compose`.
    */
   onReach?: Reaction[];
+  /**
+   * How the player asks characters about it while it is shown and not reached (schema 1.31,
+   * docs/CONVERSATIONS.md): left out, "Ask about: <name>"; a string, those words; `false`, never
+   * (a parent goal, or one nobody could help with).
+   */
+  ask?: string | false;
+}
+
+/** The player's words asking a character about an open goal (its `ask`, else "Ask about: <name>"). */
+export function goalAsk(goal: Goal): string {
+  return typeof goal.ask === 'string' ? goal.ask : `Ask about: ${goal.name}`;
 }
 
 /** A goal in its act's tree, with the goals above it, top first. */
@@ -452,7 +467,10 @@ export interface Trigger {
    * character saying `line`, when none of its hotspot's own interactions takes the item.
    */
   useItem?: ItemId;
-  /** For an answer (`answer-<knowledge>`): the question it answers, as the player asks it in an offer. Not in content. */
+  /**
+   * For an answer (`answer-<knowledge>`): the player's words for it in an offer, "Ask: <question>"
+   * for a question, or the goal's `goalAsk` for a goal. Not in content.
+   */
   ask?: string;
 }
 

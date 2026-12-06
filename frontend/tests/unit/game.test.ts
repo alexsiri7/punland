@@ -203,4 +203,12 @@ describe('the game, drawn by a renderer', () => {
     await walk();
     expect(container.dataset.say).toMatch(/\S/);
   });
+
+  it('fast-exits immediately on double-clicking a door hotspot on the canvas', async () => {
+    renderer.pick = () => ({ kind: 'hotspot', hotspot: 'door' });
+    renderer.canvas().dispatchEvent(new MouseEvent('dblclick', { clientX: 400, clientY: 300 }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(game.state.walk).toBeNull();
+    expect(container.dataset.scene).toBe('pub');
+  });
 });

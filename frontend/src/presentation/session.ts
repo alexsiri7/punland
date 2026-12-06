@@ -1,4 +1,4 @@
-import type { Command, Content, GameEvent, GameState, Hotspot, Offer, Question, World } from '../domain';
+import type { Command, Content, GameEvent, GameState, Goal, Hotspot, Offer, Question, World } from '../domain';
 
 /** The game session presentation plays (app/session.ts): it reads the state and sends commands. */
 export interface Session {
@@ -14,4 +14,8 @@ export interface Session {
   openQuestions?(): Question[];
   /** The questions closed for good: answered, or closed by the story (rules `closedQuestions`). */
   closedQuestions?(): Question[];
+  /** The goals the player can ask characters about (rules `openGoals`). */
+  openGoals?(): Goal[];
+  /** The open goals `character` can help with (rules `helpsWith`). */
+  helpsWith?(character: string): string[];
 }
