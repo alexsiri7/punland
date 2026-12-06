@@ -19,7 +19,7 @@ import type { SceneView } from '../../src/presentation/renderer';
 import { Actor } from '../../src/presentation/three3d/actor';
 import { addFace, BLINK_MORPH, setBlink, showFace } from '../../src/presentation/three3d/face';
 import type { Models } from '../../src/presentation/three3d/models';
-import { BLINK_MS, GAZE_MAX_YAW, Room, WALK_RING_MS } from '../../src/presentation/three3d/room';
+import { BLINK_MS, GAZE_MAX_YAW, Room, RUN_RING_MS, WALK_RING_MS } from '../../src/presentation/three3d/room';
 
 function toonMesh(name: string, mat: MeshToonMaterial): Mesh {
   const m = new Mesh(new BoxGeometry(0.4, 0.8, 0.3), mat);
@@ -242,6 +242,30 @@ describe('3D visual feedback: hover highlight, gaze tracking, ambient life, walk
     room.animate(WALK_RING_MS);
     expect(room.walkTargetActive).toBe(false);
     expect(ring.visible).toBe(false);
+
+    // Running renders a crisp concentric double-ring pulse and hides both rings when done.
+    room.showWalkTarget({ x: -1, y: 1 }, true);
+    expect(room.walkTargetActive).toBe(true);
+    const outer = room.scene.getObjectByName('walk_target_ring_outer') as Mesh;
+    expect(outer).toBeDefined();
+    expect(ring.visible).toBe(true);
+    expect(outer.visible).toBe(true);
+    expect(outer.scale.x).toBeGreaterThan(ring.scale.x);
+
+    const outerStart = outer.scale.x;
+    room.animate(RUN_RING_MS / 2);
+    expect(outer.scale.x).toBeGreaterThan(outerStart);
+    expect(room.walkTargetActive).toBe(true);
+
+    room.animate(RUN_RING_MS);
+    expect(room.walkTargetActive).toBe(false);
+    expect(ring.visible).toBe(false);
+    expect(outer.visible).toBe(false);
+
+    // Subsequent normal walk keeps the outer run ring hidden.
+    room.showWalkTarget({ x: 0, y: 0 }, false);
+    expect(ring.visible).toBe(true);
+    expect(outer.visible).toBe(false);
     room.dispose();
   });
 

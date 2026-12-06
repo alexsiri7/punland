@@ -128,6 +128,42 @@ describe('content validation', () => {
     ]);
   });
 
+  // Scenes spec, "Characters face a point" (#452).
+  it("reads where a character looks, and refuses it on an object or as anything but a point or \"camera\"", () => {
+    const stage = (room: Json) => written(room, { x: 640, y: 560 }, { x: -0.5, z: -1.5 });
+    const files = broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.faces = stage(room)));
+    expect(validateContent(files)).toEqual([]);
+    const cop = loadContent(files).rooms['coach-station']!.hotspots.find((h) => h.id === 'cop')!;
+    expect('entity' in cop.target && cop.target.faces).toEqual({ x: -0.5, y: -1.5 });
+    expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.faces = 'camera')))).toEqual([]);
+    expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'coach').target.faces = stage(room))))).toEqual([
+      { file: COACH_STATION, field: expect.stringMatching(/target\.faces$/), message: expect.stringMatching(/only a hotspot that places a character/) },
+    ]);
+    expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.faces = 'stage')))).toEqual([
+      { file: COACH_STATION, field: expect.stringMatching(/target\.faces$/), message: expect.stringMatching(/a floor point or "camera"/) },
+    ]);
+  });
+
+  it('reads the face effect, and refuses it without a character or toward anything else', () => {
+    const effects = (room: Json) => [
+      { face: written(room, { x: 640, y: 560 }, { x: -0.5, z: -1.5 }), by: 'cop' },
+      { face: 'player', by: 'cop' },
+      { face: 'camera', by: 'cop' },
+    ];
+    const files = broken(COACH_STATION, (room) => room.onStart[0].effects.push(...effects(room)));
+    expect(validateContent(files)).toEqual([]);
+    expect(loadContent(files).rooms['coach-station']!.onStart![0]!.effects.slice(-3)).toEqual([
+      { face: { x: -0.5, y: -1.5 }, by: 'cop' },
+      { face: 'player', by: 'cop' },
+      { face: 'camera', by: 'cop' },
+    ]);
+    const fields = (effect: Json) =>
+      validateContent(broken(COACH_STATION, (room) => room.onStart[0].effects.push(effect))).map((issue) => issue.field);
+    expect(fields({ face: 'stage', by: 'cop' })).toEqual([expect.stringMatching(/\.face$/)]);
+    expect(fields({ face: 'player' })).toEqual([expect.stringMatching(/\.by$/)]);
+    expect(fields({ face: 'player', by: 'nobody' })).toEqual([expect.stringMatching(/\.by$/)]);
+  });
+
   it.each<{ problem: string; patrol: (room: Json) => Json; field: string; message: RegExp }>([
     { problem: 'no points', patrol: () => ({ path: [] }), field: 'target.patrol.path', message: /at least one point/ },
     {

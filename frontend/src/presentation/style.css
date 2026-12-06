@@ -277,9 +277,10 @@ body {
   touch-action: none;
 }
 
-/* The full-screen button (ui/fullscreen.ts): at the scene's top right, out of the UI bar's way. */
+/* The full-screen, mute and hotspot-reveal buttons (ui/fullscreen.ts, mute.ts, reveal.ts): at the scene's top right. */
 .fullscreen-toggle,
-.mute-toggle {
+.mute-toggle,
+.reveal-toggle {
   position: absolute;
   top: calc(16px * var(--s));
   right: calc(16px * var(--s));
@@ -306,8 +307,14 @@ body {
   right: calc(60px * var(--s));
 }
 
+/* The hotspot-reveal button (ui/reveal.ts): left of the mute button. */
+.reveal-toggle {
+  right: calc(104px * var(--s));
+}
+
 .fullscreen-toggle svg,
-.mute-toggle svg {
+.mute-toggle svg,
+.reveal-toggle svg {
   width: 100%;
   height: 100%;
   fill: none;
@@ -320,13 +327,17 @@ body {
 .fullscreen-toggle:hover,
 .fullscreen-toggle:focus-visible,
 .mute-toggle:hover,
-.mute-toggle:focus-visible {
+.mute-toggle:focus-visible,
+.reveal-toggle:hover,
+.reveal-toggle:focus-visible,
+.reveal-toggle[aria-pressed='true'] {
   border-color: var(--sign-gold);
   color: var(--sign-gold);
 }
 
 .fullscreen-toggle:focus-visible,
-.mute-toggle:focus-visible {
+.mute-toggle:focus-visible,
+.reveal-toggle:focus-visible {
   outline: 2px dashed var(--sign-gold);
   outline-offset: 2px;
 }
@@ -559,6 +570,41 @@ body {
 .hotspots button:focus-visible {
   outline: 2px dashed var(--sign-gold);
   outline-offset: 2px;
+}
+
+/* Hotspot reveal overlay (ui/reveal.ts): crisp indie-dusk pill badges over every clickable hotspot. */
+.hotspot-reveal {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hotspot-reveal-badge {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: calc(5px * var(--s)) calc(11px * var(--s));
+  border: calc(1.5px * var(--s)) solid var(--sign-gold);
+  border-radius: calc(999px * var(--s));
+  background: rgb(28 29 34 / 0.92);
+  color: var(--sign-gold);
+  font: 600 calc(12px * var(--s)) / 1.2 var(--font-ui);
+  letter-spacing: calc(1.2px * var(--s));
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 calc(3px * var(--s)) calc(10px * var(--s)) rgb(20 18 24 / 0.65);
+  pointer-events: none;
+  animation: hotspot-reveal-in 140ms ease-out;
+}
+
+@keyframes hotspot-reveal-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -44%) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
 }
 
 /*
@@ -1419,7 +1465,8 @@ body {
 }
 
 .ui.phone .fullscreen-toggle,
-.ui.phone .mute-toggle {
+.ui.phone .mute-toggle,
+.ui.phone .reveal-toggle {
   /* The world switcher has the top right: at the right end of the strip over the scene's foot. */
   top: calc(var(--canvas-height) - var(--phone-bar) + 4px);
   right: 8px;
@@ -1433,6 +1480,19 @@ body {
   /* The strip over the scene's foot is full (the bag, the map, what is held): under the worlds. */
   top: 60px;
   right: 8px;
+}
+
+.ui.phone .reveal-toggle {
+  top: 112px;
+  right: 8px;
+}
+
+.ui.phone .hotspot-reveal-badge {
+  padding: 4px 10px;
+  border-width: 1.5px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 1px;
 }
 
 .ui.phone .worlds button {
@@ -1837,7 +1897,7 @@ body {
 .dev-toggle {
   position: absolute;
   top: calc(16px * var(--s));
-  right: calc(104px * var(--s));
+  right: calc(148px * var(--s));
   height: calc(36px * var(--s));
   padding: 0 calc(10px * var(--s));
   border: 1px solid var(--slot-edge);

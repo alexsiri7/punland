@@ -247,6 +247,23 @@ test('The Holding Pen from the street', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 15_000 });
 });
 
+test('The crowd watches the stage', async ({ page }) => {
+  // Requirement: Characters face a point. Which way a character faces has no public mirror on
+  // #game: the turn itself is checked in tests/unit/facing3d.test.ts. Here the Holding Pen, its
+  // crowd placed with `faces`, is drawn with every one of them there to deal with.
+  await seedSave(page, {
+    room: 'holding-pen',
+    act: '2',
+    goals: [],
+    stats: content.newStats,
+    flags: { arrived: true, 'crows-marked': true, 'dog-sang-first': true, 'first-show-played': true },
+    inventory: { items: ['guitar', 'map'], pickedUp: ['map'] },
+  });
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'holding-pen', { timeout: 15_000 });
+  for (const name of [/^sheryl caw$/i, /^bartender$/i]) await expect(hotspot(page, name)).toBeAttached();
+});
+
 test('The map marks the Mayor’s office once the bartender has given the lead', async ({ page }) => {
   // Requirement: The map. The Mayor's office is marked only once the bartender points the cat
   // to her.

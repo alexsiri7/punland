@@ -29,8 +29,9 @@ export interface Manifest {
  * `bandHas` and `bandSize`), 28 sound: a room's `music` and `ambience`, and the `sound` and
  * `music` effects, 29 a patrol's stops: a clip, `hold` and `putAway` at a point, 30 an act's
  * `startWith`, what a game started in it begins with, 31 a goal's `ask`, and knowledge that
- * answers goals, and 34 an act's `start`, the room a game started in it begins in. 33 is Annie's
- * for an item's `model`, which this engine doesn't show yet (#456): an item's model is left unused.
+ * answers goals, 32 a character's `faces` and the `face` effect, and 34 an act's `start`, the room
+ * a game started in it begins in. 33 is Annie's for an item's `model`, which this engine doesn't
+ * show yet (#456): an item's model is left unused.
  */
 export const SUPPORTED_SCHEMA = { major: 1, minor: 34 } as const;
 
