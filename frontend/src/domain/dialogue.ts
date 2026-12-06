@@ -1,4 +1,5 @@
-import { type Content, type Goal, goalTree } from './content';
+import { playsOf } from './band';
+import { type Content, type Goal, goalTree, SKILL_MIN } from './content';
 import { settled } from './settled';
 import { statValue } from './stats';
 import { type GameState, isGoalShown } from './state';
@@ -99,6 +100,8 @@ export interface GameFacts {
   objectives?: { id: string; name: string; ask?: string }[];
   /** Of those, the ones the character talked to can help with by its triggers (rules `helpsWith`). */
   helps?: string[];
+  /** Who is in the band, what each plays in it and how well, for the band conditions. */
+  band?: { character: string; instrument: string; skill: number }[];
 }
 
 /** The player's open goals and those the character can help with, for `gameFacts`. */
@@ -149,5 +152,10 @@ export function gameFacts(
       ...(typeof goal.ask === 'string' && { ask: goal.ask }),
     })),
     helps: [...(objectives.helps ?? [])],
+    band: state.band.map(({ character, instrument }) => ({
+      character,
+      instrument,
+      skill: playsOf(content, character, instrument)?.skill ?? SKILL_MIN,
+    })),
   };
 }

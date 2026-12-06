@@ -34,6 +34,8 @@ import {
   type HotspotId,
   type HotspotTarget,
   type Interaction,
+  type Instrument,
+  type InstrumentId,
   type Item,
   type ItemId,
   insidePolygon,
@@ -48,6 +50,7 @@ import {
   PATROL_CLIPS,
   PLAY_MODES,
   type PlayMode,
+  type Plays,
   POSES,
   type Question,
   type QuestionId,
@@ -58,6 +61,8 @@ import {
   type Room,
   type RoomCamera,
   type RoomId,
+  SKILL_MAX,
+  SKILL_MIN,
   type ScoreRow,
   type Stat,
   type StatId,
@@ -98,6 +103,8 @@ const STATS_FILE = 'content/stats.json';
 const ACTS_FILE = 'content/acts.json';
 /** The player's questions and the knowledge that answers them (docs/CONVERSATIONS.md); a game may have none. */
 const KNOWLEDGE_FILE = 'content/knowledge.json';
+/** The instruments band members can play; a game may have none. */
+const INSTRUMENTS_FILE = 'content/instruments.json';
 /** The rankings (progress spec, "Rankings"); a game may have none. */
 const RANKINGS_FILE = 'content/rankings.json';
 /** A room's id is its file name. */
@@ -132,6 +139,7 @@ export function readContent(files: ContentFiles): ContentResult {
   const statsFile = file(STATS_FILE);
   const actsFile = file(ACTS_FILE);
   const knowledgeFile = new Field(issues, KNOWLEDGE_FILE, '', files[KNOWLEDGE_FILE] ?? { questions: [], knowledge: [] });
+  const instrumentsFile = new Field(issues, INSTRUMENTS_FILE, '', files[INSTRUMENTS_FILE] ?? { instruments: [] });
   const rankingsFile = new Field(issues, RANKINGS_FILE, '', files[RANKINGS_FILE] ?? { rankings: [] });
   const itemsById = itemsFile.get('items').value;
   const ids = (list: Field) => new Set(list.elements.map((entry) => entry.get('id').value).filter(isString));
@@ -148,6 +156,7 @@ export function readContent(files: ContentFiles): ContentResult {
     act: ids(actsFile.get('acts')),
     question: ids(knowledgeFile.get('questions')),
     knowledge: ids(knowledgeFile.get('knowledge')),
+    instrument: ids(instrumentsFile.get('instruments')),
     ranking: ids(rankingsFile.get('rankings')),
     entries: new Map(
       rankingsFile.get('rankings').elements.map((r) => [String(r.get('id').value), ids(r.get('entries'))]),
@@ -160,6 +169,14 @@ export function readContent(files: ContentFiles): ContentResult {
         .elements.map((c) => [
           String(c.get('id').value),
           c.get('triggers').elements.map((t) => t.get('id').value).filter(isString),
+        ]),
+    ),
+    plays: new Map(
+      charactersFile
+        .get('characters')
+        .elements.map((c) => [
+          String(c.get('id').value),
+          new Set(c.get('plays').elements.map((p) => p.get('instrument').value).filter(isString)),
         ]),
     ),
     conversation: new Map(
@@ -180,6 +197,7 @@ export function readContent(files: ContentFiles): ContentResult {
     const knowledgeIds = (field: Field) => field.list((k) => k.id('knowledge', known.knowledge));
     const knows = entry.get('knows').optional(knowledgeIds);
     const doesNotKnow = entry.get('doesNotKnow').optional(knowledgeIds);
+    const plays = entry.get('plays').optional((field) => readPlays(field, known));
     return {
       ...(onGoal !== undefined && { onGoal }),
       ...(playerObjective !== undefined && { playerObjective }),
@@ -187,6 +205,7 @@ export function readContent(files: ContentFiles): ContentResult {
       ...(triggers !== undefined && { triggers }),
       ...(knows !== undefined && { knows }),
       ...(doesNotKnow !== undefined && { doesNotKnow }),
+      ...(plays !== undefined && { plays }),
     };
   });
   const protagonist = { name: known.protagonist, model: protagonistFile.get('model').text() };
@@ -194,6 +213,7 @@ export function readContent(files: ContentFiles): ContentResult {
   const stats = readStats(statsFile);
   const acts = readActs(actsFile, known);
   const { questions, knowledge } = readKnowledge(knowledgeFile, known);
+  const instruments = readInstruments(instrumentsFile);
   const rankings = readRankings(rankingsFile, known);
   const conversations: Record<string, Conversation> = Object.fromEntries(
     conversationFiles.map(({ id, field }) => [id, readConversation(field, id, known)]),
@@ -227,6 +247,7 @@ export function readContent(files: ContentFiles): ContentResult {
       conversations,
       questions,
       knowledge,
+      instruments,
       rankings,
     }),
     issues: [],
@@ -259,6 +280,8 @@ type Known = Record<keyof Ids, ReadonlySet<string>> & {
   units?: FloorUnits;
   /** The conversations, by id, each with its nodes' ids, which a `converse` names. */
   conversation: ReadonlyMap<string, ReadonlySet<string>>;
+  /** The instruments each character plays, by character id, which a `join` must name. */
+  plays: ReadonlyMap<string, ReadonlySet<string>>;
   /** Each character's trigger ids, which an improv node's outcomes must not reuse. */
   triggers: ReadonlyMap<string, readonly string[]>;
   /** The stats that add others up, which no effect changes (schema 1.20). */
@@ -445,6 +468,58 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
     };
   });
   return { questions, knowledge: Object.fromEntries(items.map((k) => [k.id, k])) };
+}
+
+/** content/instruments.json: the instruments band members can play, ids unique. */
+function readInstruments(file: Field): Record<string, Instrument> {
+  const seen = new Set<string>();
+  const instruments = file.get('instruments').list((instrument): Instrument => {
+    const idField = instrument.get('id');
+    const id = idField.text();
+    if (seen.has(id)) idField.problem('is used by another instrument');
+    seen.add(id);
+    return { id: id as InstrumentId, name: instrument.get('name').text() };
+  });
+  return Object.fromEntries(instruments.map((i) => [i.id, i]));
+}
+
+/** What a character plays in the band: known instruments, each listed once, skills in range, raises of known stats. */
+function readPlays(list: Field, known: Known): Plays[] {
+  const seen = new Set<string>();
+  return list.list((plays): Plays => {
+    const instrumentField = plays.get('instrument');
+    const instrument = instrumentField.id('instrument', known.instrument);
+    if (seen.has(instrument)) instrumentField.problem('is listed twice');
+    seen.add(instrument);
+    const raises = plays
+      .get('raises')
+      .optional((field) =>
+        field.list((r) => {
+          const stat = r.get('stat').id('stat', known.stat);
+          if (known.sum.has(stat)) r.get('stat').problem(`"${stat}" is the sum of other stats: raise those instead`);
+          return { stat, by: r.get('by').number() };
+        }),
+      );
+    return { instrument, skill: skill(plays.get('skill')), ...(raises !== undefined && { raises }) };
+  });
+}
+
+/** How well a musician plays an instrument: a whole number from SKILL_MIN to SKILL_MAX. */
+function skill(field: Field): number {
+  const value = field.number();
+  if (typeof field.value === 'number' && !(Number.isInteger(value) && value >= SKILL_MIN && value <= SKILL_MAX)) {
+    field.problem(`must be a whole number from ${SKILL_MIN} to ${SKILL_MAX}`);
+  }
+  return value;
+}
+
+/** A band size's bound: a whole number, 0 or more. */
+function members(field: Field): number {
+  const value = field.number();
+  if (typeof field.value === 'number' && !(Number.isInteger(value) && value >= 0)) {
+    field.problem('must be a whole number, 0 or more');
+  }
+  return value;
 }
 
 /**
@@ -1021,6 +1096,9 @@ const CONDITIONS = kindsOf<Condition>()([
   'visited',
   'world',
   'known',
+  'inBand',
+  'bandHas',
+  'bandSize',
   'rank',
   'not',
 ]);
@@ -1072,6 +1150,23 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
     }
     case 'known':
       return { known: condition.get('known').id('knowledge', known.knowledge) };
+    case 'inBand':
+      return { inBand: condition.get('inBand').id('character', known.character) };
+    case 'bandHas': {
+      const level = condition.get('skill').optional(skill);
+      return { bandHas: condition.get('bandHas').id('instrument', known.instrument), ...(level !== undefined && { skill: level }) };
+    }
+    case 'bandSize': {
+      const size = condition.get('bandSize');
+      if (!size.object()) return { bandSize: {} };
+      const atLeast = size.get('atLeast').optional(members);
+      const atMost = size.get('atMost').optional(members);
+      if (atLeast === undefined && atMost === undefined) size.problem('must give atLeast, atMost or both');
+      else if (atLeast !== undefined && atMost !== undefined && atLeast > atMost) {
+        size.get('atLeast').problem('is more than atMost, so it never holds');
+      }
+      return { bandSize: { ...(atLeast !== undefined && { atLeast }), ...(atMost !== undefined && { atMost }) } };
+    }
     case 'rank': {
       const rank = condition.get('rank').id('ranking', known.ranking);
       const entryField = condition.get('entry');
@@ -1112,6 +1207,8 @@ const EFFECTS = kindsOf<Effect>()([
   'talk',
   'chat',
   'changeStat',
+  'join',
+  'leave',
   'reachGoal',
   'addGoal',
   'move',
@@ -1209,6 +1306,18 @@ function readEffect(effect: Field, known: Known): Effect {
       if (known.sum.has(id)) stat.problem(`"${id}" is the sum of other stats: change those instead`);
       return { changeStat: id, by: effect.get('by').number() };
     }
+    case 'join': {
+      const character = effect.get('join').id('character', known.character);
+      const as = effect.get('as');
+      const instrument = as.id('instrument', known.instrument);
+      const plays = known.plays.get(character);
+      if (plays && known.instrument.has(instrument) && !plays.has(instrument)) {
+        as.problem(`is not an instrument "${character}" plays`);
+      }
+      return { join: character, as: instrument };
+    }
+    case 'leave':
+      return { leave: effect.get('leave').id('character', known.character) };
     case 'reachGoal':
       return { reachGoal: effect.get('reachGoal').id('goal', known.goal) };
     case 'addGoal':
@@ -1413,6 +1522,7 @@ interface Ids {
   stat: StatId;
   question: QuestionId;
   knowledge: KnowledgeId;
+  instrument: InstrumentId;
   ranking: RankingId;
 }
 

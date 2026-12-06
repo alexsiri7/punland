@@ -1,11 +1,11 @@
-import type { Condition, Content, GameState } from '../domain';
-import { goalTree, highestOf, statAmount, statValue } from '../domain';
+import type { BandMember, Condition, Content, GameState } from '../domain';
+import { bandHolds, goalTree, highestOf, playsOf, statAmount, statValue } from '../domain';
 
 /**
  * `state` changed as little as it takes for every condition of `when` to hold, as if the player had
  * played that far: items in the bag, flags set, stats raised, goals reached or shown in their act,
- * rooms visited, knowledge given, and the opposite for each `not`. Conditions that contradict each
- * other leave some unmet, which the caller checks.
+ * rooms visited, knowledge given, musicians in the band, and the opposite for each `not`.
+ * Conditions that contradict each other leave some unmet, which the caller checks.
  */
 export function meeting(content: Content, state: GameState, when: readonly Condition[]): GameState {
   const s: GameState = {
@@ -18,6 +18,7 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
     addedGoals: [...state.addedGoals],
     visited: [...state.visited],
     known: [...(state.known ?? [])],
+    band: [...state.band],
     met: { ...state.met },
   };
   const wanted: { condition: Condition; holds: boolean }[] = [];
@@ -62,6 +63,22 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
     const i = list.indexOf(id);
     if (i >= 0) list.splice(i, 1);
   };
+  // A musician joins as a `join` would, their raises with them.
+  const join = (member: BandMember) => {
+    s.band.push(member);
+    for (const { stat, by } of playsOf(content, member.character, member.instrument)?.raises ?? []) {
+      s.stats[stat] = (s.stats[stat] ?? 0) + by;
+    }
+  };
+  const inBand = (character: string) => s.band.some((m) => m.character === character);
+  // The band starts empty, so a `not inBand` or `not bandHas` holds as long as nobody it rules out joins.
+  const keptOut = wanted.flatMap(({ condition, holds }) =>
+    !holds && ('inBand' in condition || 'bandHas' in condition) ? [condition] : [],
+  );
+  /** Each character on each instrument they play, as content lists them, that may join. */
+  const musicians = Object.values(content.characters)
+    .flatMap((c) => (c.plays ?? []).map((plays): BandMember => ({ character: c.id, instrument: plays.instrument })))
+    .filter((member) => !keptOut.some((condition) => bandHolds(content, [member], condition)));
   const playedAct = content.acts.find((a) => a.id === s.act);
   const placed = (goal: string) => (playedAct ? goalTree(playedAct).find((p) => p.goal.id === goal) : undefined);
 
@@ -120,7 +137,32 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
     } else if ('known' in condition) {
       (holds ? add : drop)(s.known!, condition.known);
     }
-    // `act` is met above; `world` holds only in an item's onUse, never in a cutscene's `when`.
+    // `act` is met above, the band below; `world` holds only in an item's onUse, never in a cutscene's `when`.
+  }
+
+  // The band after the rest, whatever order its conditions are written in: the musicians named first, each on an
+  // instrument another condition asks for if they play one, then those for the instruments, then enough for its size.
+  // It starts empty and nobody joins who isn't needed, so a band too big for an atMost can't be made smaller.
+  const needed = wanted
+    .flatMap(({ condition, holds }) => (holds && ('inBand' in condition || 'bandHas' in condition) ? [condition] : []))
+    .sort((a, b) => Number('bandHas' in a) - Number('bandHas' in b));
+  for (const condition of needed) {
+    if (bandHolds(content, s.band, condition)) continue;
+    const fits = musicians.filter((m) => !inBand(m.character) && bandHolds(content, [m], condition));
+    const unmet = needed.filter((c) => c !== condition && !bandHolds(content, s.band, c));
+    const found = fits.find((m) => unmet.some((c) => bandHolds(content, [m], c))) ?? fits[0];
+    if (found) join(found);
+  }
+  let fewest = 0;
+  for (const { condition, holds } of wanted) {
+    if (!('bandSize' in condition)) continue;
+    const { atLeast = 0, atMost } = condition.bandSize;
+    if (holds) fewest = Math.max(fewest, atLeast);
+    else if (atLeast === 0 && atMost !== undefined) fewest = Math.max(fewest, atMost + 1);
+  }
+  for (const member of musicians) {
+    if (s.band.length >= fewest) break;
+    if (!inBand(member.character)) join(member);
   }
   return s;
 }

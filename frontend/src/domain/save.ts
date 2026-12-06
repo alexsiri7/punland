@@ -1,3 +1,4 @@
+import { type BandMember, playsOf } from './band';
 import { type Act, type Content, type FlagValue, goalTree } from './content';
 import type { FloorPoint, FloorUnits } from './geometry';
 import type { InventoryState } from './inventory';
@@ -57,6 +58,8 @@ export interface SaveGame {
   /** The knowledge items given and the questions an `ask` opened (docs/CONVERSATIONS.md); absent in older saves, and when none: none. */
   known?: string[];
   asked?: string[];
+  /** Who is in the band and what each plays; absent in older saves, and when none are: none. Their raises are in `stats`. */
+  band?: BandMember[];
   /** The game the save was made for; absent in saves from before #143: the game being played. */
   gameId?: string;
   /**
@@ -103,6 +106,9 @@ const ENCOUNTERS: readonly unknown[] = ['seen', 'held', 'talked'] satisfies Enco
 const isMet = (value: unknown): boolean =>
   isRecordOf(value, (v) => isObject(v) && ENCOUNTERS.includes(v.how) && typeof v.room === 'string');
 const isSong = (value: unknown): boolean => isObject(value) && isStrings(value.picks) && isStrings(value.lines);
+const isBand = (value: unknown): boolean =>
+  Array.isArray(value) &&
+  value.every((m) => isObject(m) && typeof m.character === 'string' && typeof m.instrument === 'string');
 
 /** A save this game can resume. Fields it doesn't know (from a newer game) are ignored. */
 export function isSaveGame(value: unknown): value is SaveGame {
@@ -125,6 +131,7 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.fired === undefined || isStrings(value.fired)) &&
     (value.known === undefined || isStrings(value.known)) &&
     (value.asked === undefined || isStrings(value.asked)) &&
+    (value.band === undefined || isBand(value.band)) &&
     (value.gameId === undefined || typeof value.gameId === 'string') &&
     (value.met === undefined || isMet(value.met)) &&
     (value.song === undefined || isSong(value.song))
@@ -176,6 +183,7 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     ...(state.fired.length > 0 && { fired: [...state.fired] }),
     ...((state.known ?? []).length > 0 && { known: [...state.known!] }),
     ...((state.asked ?? []).length > 0 && { asked: [...state.asked!] }),
+    ...(state.band.length > 0 && { band: state.band.map((member) => ({ ...member })) }),
     ...(state.back && { back: place(state.back) }),
     ...(Object.keys(state.met).length > 0 && {
       met: Object.fromEntries(Object.entries(state.met).map(([id, met]) => [id, { ...met }])),
@@ -190,10 +198,11 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
 }
 
 /**
- * The game a save resumes. A save can name items, rooms, acts, goals (nested ones too) and stats
- * the content no longer has (content changed since): they are dropped, an unknown room resumes at
- * the start of a new game, and an unknown act at the first act. A stat the save lacks starts at
- * its start, and a save without visited rooms has visited the room it resumes in.
+ * The game a save resumes. A save can name items, rooms, acts, goals (nested ones too), stats and
+ * band members (a character on an instrument) the content no longer has (content changed since):
+ * they are dropped, an unknown room resumes at the start of a new game, and an unknown act at the
+ * first act. A stat the save lacks starts at its start, and a save without visited rooms has
+ * visited the room it resumes in.
  */
 export function fromSave(save: UnstampedSave, content: Content): GameState {
   const game = newGame(content);
@@ -236,6 +245,9 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
     fired: save.fired ? [...save.fired] : [],
     ...(save.known && { known: [...save.known] }),
     ...(save.asked && { asked: [...save.asked] }),
+    band: (save.band ?? [])
+      .filter(({ character, instrument }) => playsOf(content, character, instrument))
+      .map(({ character, instrument }) => ({ character, instrument })),
     back: save.back && Object.hasOwn(content.rooms, save.back.room) ? place(save.back) : null,
     placed: Object.fromEntries(
       Object.entries(save.placed ?? {}).flatMap(([key, saved]) => {

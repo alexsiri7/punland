@@ -3,11 +3,13 @@ only under conditions (dialogue spec, "What the character knows now").
 
 The conditions are the engine's (frontend/src/rules/apply.ts `holds`), as content writes them:
 has, pickedUp, gathered, flag (with an optional `is`), stat (atLeast a number or another stat plus
-`plus`), highest (among, the first listed winning a tie), act, goal, shown, visited,
-world, known and not. The facts come from the player's browser, so they choose only among the
-lines a sheet already has: a forged request can turn an authored line on or off, never add one.
+`plus`), highest (among, the first listed winning a tie), act, goal, shown, visited, world, known,
+inBand, bandHas (with an optional `skill`), bandSize (atLeast, atMost) and not. The facts come from
+the player's browser, so they choose only among the lines a sheet already has: a forged request can
+turn an authored line on or off, never add one.
 """
 
+import math
 from typing import Annotated
 
 from pydantic import BaseModel, Field, field_validator
@@ -32,6 +34,13 @@ class Objective(BaseModel):
     id: Id
     name: Name
     ask: Name | None = None
+
+
+class BandMember(BaseModel):
+    character: Id
+    instrument: Id
+    # How well they play it, 1 to 5, for `bandHas` with a `skill`.
+    skill: int = Field(ge=1, le=5)
 
 
 class GameFacts(BaseModel):
@@ -72,6 +81,8 @@ class GameFacts(BaseModel):
     # them the character can help with by its triggers. A knowledge item answers one by its id.
     objectives: list[Objective] = Field(default_factory=list, max_length=MANY)
     helps: list[Id] = Field(default_factory=list, max_length=MANY)
+    # Who is in the band, what each plays in it and how well.
+    band: list[BandMember] = Field(default_factory=list, max_length=MANY)
 
     @field_validator("flags", "stats")
     @classmethod
@@ -113,6 +124,20 @@ def holds(facts: GameFacts, condition: object) -> bool:
         return facts.world == condition["world"]
     if "known" in condition:
         return condition["known"] in facts.known
+    if "inBand" in condition:
+        return any(m.character == condition["inBand"] for m in facts.band)
+    if "bandHas" in condition:
+        skill = condition.get("skill", 1)
+        if not isinstance(skill, (int, float)):
+            return False
+        return any(m.instrument == condition["bandHas"] and m.skill >= skill for m in facts.band)
+    if "bandSize" in condition:
+        size = condition["bandSize"]
+        at_least = size.get("atLeast", 0) if isinstance(size, dict) else None
+        at_most = size.get("atMost", math.inf) if isinstance(size, dict) else None
+        if not isinstance(at_least, (int, float)) or not isinstance(at_most, (int, float)):
+            return False
+        return at_least <= len(facts.band) <= at_most
     if "not" in condition:
         return not holds(facts, condition["not"])
     return False
