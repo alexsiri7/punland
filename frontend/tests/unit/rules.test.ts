@@ -67,6 +67,7 @@ describe('newGame', () => {
       addedGoals: [],
       visited: ['street'],
       fired: [],
+      band: [],
       placed: {},
       // The start items, held from the start (worlds spec, "A song from the dream").
       met: { guitar: { how: 'held', room: 'street' } },

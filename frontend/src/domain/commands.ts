@@ -143,6 +143,10 @@ export type GameEvent =
   /** An improv node's fallback played: the character's `line`, for the panel, when it has one. */
   | { type: 'fellBack'; character: string; line?: string }
   | { type: 'statChanged'; stat: string; value: number }
+  /** The character joined the band playing the instrument, or changed to it (a `join`). */
+  | { type: 'joinedBand'; character: string; instrument: string }
+  /** The character left the band (a `leave`). */
+  | { type: 'leftBand'; character: string }
   /** The player's entry in the ranking moved from place `was` to `place` (1 is the top). */
   | { type: 'rankChanged'; ranking: string; place: number; was: number }
   /**
