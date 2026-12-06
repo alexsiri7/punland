@@ -1,4 +1,4 @@
-import type { Patrol } from './content';
+import type { Patrol, PatrolPoint, PatrolStop } from './content';
 import { type FloorPoint, insidePolygon, walkPath } from './geometry';
 
 /**
@@ -17,8 +17,11 @@ export const PATROL_PAUSE_MS = 2500;
 export interface Patroller {
   /** The loop's corners in order, each leg routed round the floor's dents and what stands still. */
   readonly route: readonly FloorPoint[];
-  /** Whether the corner of the same index is a point of the patrol, where it stands a while. */
-  readonly stops: readonly boolean[];
+  /**
+   * Which point of the patrol the corner of the same index is, where it stands a while: 0 for
+   * where it stands (`at`), i for the patrol's `path[i - 1]`; null for a corner on the way.
+   */
+  readonly stops: readonly (number | null)[];
   readonly pauseMs: number;
   /** Where it is now. */
   readonly at: FloorPoint;
@@ -26,12 +29,27 @@ export interface Patroller {
   readonly next: number;
   /** How long it still stands where it is, in ms. */
   readonly pauseLeft: number;
+  /** The point of the patrol it last reached, as in `stops`. */
+  readonly point: number;
 }
 
-/** A step of the rounds: where the character is afterwards, and whether it is walking. */
+/**
+ * A step of the rounds: where the character is afterwards, whether it is walking, and the points
+ * of the patrol it reached on the way, in order (as in `stops`).
+ */
 export interface PatrolStep {
   patroller: Patroller;
   walking: boolean;
+  arrived: readonly number[];
+}
+
+/** A point of a patrol as a stop: a bare floor point is a stop that does nothing of its own. */
+export function patrolStop(point: PatrolPoint): PatrolStop {
+  return isPatrolStop(point) ? point : { at: point };
+}
+
+export function isPatrolStop(point: PatrolPoint): point is PatrolStop {
+  return 'at' in point;
 }
 
 const distance = (a: FloorPoint, b: FloorPoint) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -48,22 +66,23 @@ export function patroller(
   floor: readonly FloorPoint[],
   obstacles: readonly (readonly FloorPoint[])[] = [],
 ): Patroller {
-  const points = [at, ...patrol.path];
+  const points = [at, ...patrol.path.map((point) => patrolStop(point).at)];
   const route: FloorPoint[] = [];
-  const stops: boolean[] = [];
+  const stops: (number | null)[] = [];
   points.forEach((from, i) => {
-    const to = points[(i + 1) % points.length]!;
+    const point = (i + 1) % points.length;
+    const to = points[point]!;
     // On the walkable floor, round its dents; to or from a point off it (behind a counter, where
     // the player can't go), straight there.
     const walkable = floor.length >= 3 && insidePolygon(from, floor) && insidePolygon(to, floor);
     const leg = walkable ? walkPath(from, to, floor, obstacles) : [{ ...to }];
     leg.forEach((corner, j) => {
       route.push(corner);
-      stops.push(j === leg.length - 1);
+      stops.push(j === leg.length - 1 ? point : null);
     });
   });
   const pauseMs = Math.max(0, patrol.pauseMs ?? PATROL_PAUSE_MS);
-  return { route, stops, pauseMs, at: { ...at }, next: 0, pauseLeft: pauseMs };
+  return { route, stops, pauseMs, at: { ...at }, next: 0, pauseLeft: pauseMs, point: 0 };
 }
 
 /** How long the whole loop is: nothing to walk when it is (about) nothing. */
@@ -76,8 +95,9 @@ function loopLength(route: readonly FloorPoint[]): number {
  * of the patrol stands for its pause. A loop with nothing to walk stands still.
  */
 export function patrolStep(p: Patroller, dtMs: number): PatrolStep {
-  if (p.route.length === 0 || loopLength(p.route) < 1e-6) return { patroller: p, walking: false };
-  let { at, next, pauseLeft } = p;
+  if (p.route.length === 0 || loopLength(p.route) < 1e-6) return { patroller: p, walking: false, arrived: [] };
+  let { at, next, pauseLeft, point } = p;
+  const arrived: number[] = [];
   let left = Math.max(0, dtMs);
   // Every corner reached uses up time or ends a pause, so this ends; the bound is a backstop.
   for (let guard = 0; left > 0 && guard < 4 * p.route.length + 8; guard++) {
@@ -98,8 +118,13 @@ export function patrolStep(p: Patroller, dtMs: number): PatrolStep {
     }
     left -= (gap / PATROL_PACE) * 1000;
     at = { ...target };
-    if (p.stops[next]) pauseLeft = p.pauseMs;
+    const stop = p.stops[next] ?? null;
+    if (stop !== null) {
+      pauseLeft = p.pauseMs;
+      point = stop;
+      arrived.push(stop);
+    }
     next = (next + 1) % p.route.length;
   }
-  return { patroller: { ...p, at, next, pauseLeft }, walking: pauseLeft <= 0 };
+  return { patroller: { ...p, at, next, pauseLeft, point }, walking: pauseLeft <= 0, arrived };
 }

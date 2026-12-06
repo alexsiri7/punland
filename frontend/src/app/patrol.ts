@@ -3,10 +3,12 @@ import {
   footprint,
   type GameEvent,
   leave,
+  type ModelId,
   type Patroller,
   type PatrolClip,
   patroller,
   patrolStep,
+  patrolStop,
   speechMs,
   type Visitor,
   visitor,
@@ -17,7 +19,7 @@ import { ONCE_MS } from './animation';
 import type { Renderer } from '../presentation/renderer';
 import type { GameSession } from './session';
 
-/** How often a character on its rounds goes at its clip (its patrol's `clip`) while it stands at a point. */
+/** How often a character on its rounds goes at its clip (its stop's or patrol's `clip`) while it stands at a point. */
 export const BUSY_EVERY_MS = 1400;
 
 /** How long a character stays put after the player stops dealing with it, before it walks on. */
@@ -52,8 +54,15 @@ interface Round {
   walking: boolean;
   /** The clock time it stays put until: the player dealt with it until shortly before. */
   until: number;
-  /** What it busies itself with at each point (its patrol's `clip`), if anything. */
-  clip?: PatrolClip;
+  /**
+   * Each point of its patrol (as in Patroller.stops): what it busies itself with there, if anything,
+   * and what it picks up arriving there: a model to hold, null to put it down.
+   */
+  points: readonly { clip: PatrolClip | undefined; hold: ModelId | null | undefined }[];
+  /** Whether it carries something its rounds gave it, which a stop that puts away puts down. */
+  holding: boolean;
+  /** Whether it holds something a cutscene gave it, which its rounds leave in its hands. */
+  story: boolean;
   /** When it next goes at its clip, standing at a point; 0 to go at once. */
   nextBusy: number;
   /** When its clip is over and it stands idle again; 0 while it is not at it. */
@@ -62,16 +71,19 @@ interface Round {
 
 /**
  * Walks the room's characters round their patrols in the renderer (`moveEntity` one frame at a
- * time, `walk` and `idle` clips, and at each point its patrol's `clip` now and then), in the room's walk space (domain/walkspace.ts), round the floor's
+ * time, `walk` and `idle` clips, and at each point its stop's or patrol's `clip` now and then), in the room's walk space (domain/walkspace.ts), round the floor's
  * dents and the footprints of what stands still. A character stops, turns to the player and plays
  * `idle` while the player points at it, goes to it, talks or chats with it, or a line of its own is
  * up, and for LINGER_MS after; then it walks on from where it stopped. A cutscene's `move` of it
- * ends its rounds for the visit: it stays where the move leaves it, as it is saved. Its rounds
+ * ends its rounds for the visit: it stays where the move leaves it, as it is saved. Arriving at a
+ * stop that holds an object it carries it (`renderer.hold`) until a stop that puts it away, or it
+ * walks out of the room; a cutscene's `hold` or `putAway` of it takes its hands over, and while a
+ * cutscene has it holding something its stops neither take nor put down a prop. Its rounds
  * aren't saved: in a room shown again, it starts from where its hotspot stands it.
  */
 export function patrols(
   session: GameSession,
-  renderer: Pick<Renderer, 'moveEntity' | 'play' | 'face'>,
+  renderer: Pick<Renderer, 'moveEntity' | 'play' | 'face' | 'hold'>,
   random: () => number = () => Math.random(),
 ): Patrols {
   let rounds = new Map<string, Round>();
@@ -108,17 +120,24 @@ export function patrols(
     renderer.play(round.hotspot, 'idle');
   };
 
-  /** At a point, it goes at its clip every BUSY_EVERY_MS, standing idle in between. */
-  const busy = (round: Round) => {
+  /** It puts down what its rounds gave it to carry, if anything. */
+  const putDown = (round: Round) => {
+    if (!round.holding) return;
+    round.holding = false;
+    renderer.hold(round.hotspot, null);
+  };
+
+  /** At a point, it goes at `clip` every BUSY_EVERY_MS, standing idle in between. */
+  const busy = (round: Round, clip: PatrolClip) => {
     if (round.idleAt && clock >= round.idleAt) {
       round.idleAt = 0;
       renderer.play(round.hotspot, 'idle');
     }
-    if (clock >= round.nextBusy && round.clip) {
+    if (clock >= round.nextBusy) {
       // Turned to the back of the room, where the shelves are: a step away from the camera.
       const where = space().from(at(round));
       renderer.moveEntity(round.hotspot, { x: where.x, y: where.y + 0.01 }, where, 0);
-      renderer.play(round.hotspot, round.clip);
+      renderer.play(round.hotspot, clip);
       round.idleAt = clock + ONCE_MS;
       round.nextBusy = clock + BUSY_EVERY_MS;
     }
@@ -139,6 +158,13 @@ export function patrols(
       }
     } else if (event.type === 'hushed') {
       linesEnd = clock;
+    } else if (event.type === 'held') {
+      // A cutscene's: what it carries is the story's now, not its rounds'.
+      const round = rounds.get(event.who);
+      if (round) {
+        round.holding = false;
+        round.story = event.model !== null;
+      }
     }
   });
 
@@ -168,8 +194,9 @@ export function patrols(
         if (!content.characters[h.target.entity]) continue;
         const { patrol, visit } = h.target;
         const spot = walk.to(h.target.at);
+        const stops = (patrol?.path ?? []).map(patrolStop);
         const start = patrol
-          ? patroller(spot, { ...patrol, path: patrol.path.map((p) => walk.to(p)) }, floor, still)
+          ? patroller(spot, { ...patrol, path: stops.map((stop) => walk.to(stop.at)) }, floor, still)
           : null;
         const comes = visit ? visitor(spot, walk.to(visit.from), visit, random(), floor, still) : null;
         if (comes?.phase === 'away') away.push(h.id);
@@ -182,7 +209,15 @@ export function patrols(
           visitor: comes,
           walking: false,
           until: 0,
-          ...(patrol?.clip && { clip: patrol.clip }),
+          points: [
+            { clip: patrol?.clip, hold: undefined },
+            ...stops.map((stop) => ({
+              clip: stop.clip ?? patrol?.clip,
+              hold: stop.putAway ? null : stop.hold !== undefined ? content.objects[stop.hold]?.model : undefined,
+            })),
+          ],
+          holding: false,
+          story: false,
           nextBusy: 0,
           idleAt: 0,
         });
@@ -242,6 +277,8 @@ export function patrols(
               round.nextBusy = 0;
               renderer.play(round.hotspot, 'idle');
             } else if (round.visitor.phase === 'away') {
+              // Out of the room: it comes again from the start of its rounds, empty-handed.
+              putDown(round);
               round.walking = false;
               renderer.play(round.hotspot, 'idle');
               session.dispatch({ type: 'visit', hotspot: round.hotspot, here: false });
@@ -261,7 +298,16 @@ export function patrols(
           round.nextBusy = 0;
           renderer.play(round.hotspot, step.walking ? 'walk' : 'idle');
         }
-        if (!round.walking && round.clip) busy(round);
+        for (const point of step.arrived) {
+          const model = round.points[point]?.hold;
+          if (model === null) putDown(round);
+          else if (model !== undefined && !round.story) {
+            round.holding = true;
+            renderer.hold(round.hotspot, model);
+          }
+        }
+        const clip = round.points[step.patroller.point]?.clip;
+        if (!round.walking && clip) busy(round, clip);
       }
     },
   };

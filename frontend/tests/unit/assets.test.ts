@@ -169,6 +169,15 @@ describe('the model registry', () => {
       field: 'hotspots[id=bartender].target.at',
     },
     {
+      point: "a stop on a character's rounds",
+      edit: (rooms) => {
+        const crow = hotspotIn(rooms, 'pub', 'third-crow').target as { patrol: { path: unknown[] } };
+        crow.patrol.path[1] = { at: off(rooms, 'pub', 1010, 100), clip: 'use' };
+      },
+      file: 'pub',
+      field: 'hotspots[id=third-crow].target.patrol.path[1].at',
+    },
+    {
       point: 'an exit into the room',
       edit: (rooms) =>
         Object.assign(hotspotIn(rooms, 'pub', 'door').interactions[3]!.effects[0]!, { at: off(rooms, 'opening', 705, 150) }),
