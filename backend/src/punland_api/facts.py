@@ -2,10 +2,11 @@
 only under conditions (dialogue spec, "What the character knows now").
 
 The conditions are the engine's (frontend/src/rules/apply.ts `holds`), as content writes them:
-has, pickedUp, gathered, flag (with an optional `is`), stat (atLeast), act, goal, shown, visited,
-world, known, inBand, bandHas (with an optional `skill`), bandSize (atLeast, atMost) and not. The
-facts come from the player's browser, so they choose only among the lines a sheet already has: a
-forged request can turn an authored line on or off, never add one.
+has, pickedUp, gathered, flag (with an optional `is`), stat (atLeast a number or another stat plus
+`plus`), highest (among, the first listed winning a tie), act, goal, shown, visited, world, known,
+inBand, bandHas (with an optional `skill`), bandSize (atLeast, atMost) and not. The facts come from
+the player's browser, so they choose only among the lines a sheet already has: a forged request can
+turn an authored line on or off, never add one.
 """
 
 import math
@@ -91,10 +92,12 @@ def holds(facts: GameFacts, condition: object) -> bool:
         flag = condition["flag"]
         return flag in facts.flags and facts.flags[flag] == condition.get("is", True)
     if "stat" in condition:
-        at_least = condition.get("atLeast")
-        if not isinstance(at_least, (int, float)):
+        at_least = _amount(facts, condition.get("atLeast"))
+        if at_least is None:
             return False
         return facts.stats.get(condition["stat"], 0) >= at_least
+    if "highest" in condition:
+        return _highest(facts, condition.get("among")) == condition["highest"]
     if "act" in condition:
         return facts.act == condition["act"]
     if "goal" in condition:
@@ -124,6 +127,34 @@ def holds(facts: GameFacts, condition: object) -> bool:
     if "not" in condition:
         return not holds(facts, condition["not"])
     return False
+
+
+def _amount(facts: GameFacts, amount: object) -> float | None:
+    """A number, or another stat plus its offset ({stat, plus?}); None for anything else."""
+    if isinstance(amount, bool):
+        return None
+    if isinstance(amount, (int, float)):
+        return amount
+    if isinstance(amount, dict) and isinstance(amount.get("stat"), str):
+        plus = amount.get("plus", 0)
+        if isinstance(plus, bool) or not isinstance(plus, (int, float)):
+            return None
+        return facts.stats.get(amount["stat"], 0) + plus
+    return None
+
+
+def _highest(facts: GameFacts, among: object) -> str | None:
+    """The stat of `among` with the highest value; on a tie the one listed first."""
+    if not isinstance(among, list):
+        return None
+    best: tuple[str, float] | None = None
+    for stat in among:
+        if not isinstance(stat, str):
+            return None
+        value = facts.stats.get(stat, 0)
+        if best is None or value > best[1]:
+            best = (stat, value)
+    return best[0] if best else None
 
 
 def all_hold(facts: GameFacts, conditions: tuple[dict, ...]) -> bool:

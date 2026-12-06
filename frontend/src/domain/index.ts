@@ -74,8 +74,11 @@ export {
   type RoomId,
   SKILL_MAX,
   SKILL_MIN,
+  type ComputedStat,
   type Stat,
   type StatId,
+  type StatOffset,
+  type StoredStat,
   type Trigger,
   type Verb,
   VERBS,
@@ -99,6 +102,7 @@ export {
 } from './geometry';
 export type { InventoryState } from './inventory';
 export type { JourneyState, Place } from './journey';
+export { highestOf, statAmount, statValue, sumsOf } from './stats';
 export { type WalkSpace, walkSpace } from './walkspace';
 export {
   PATROL_PACE,

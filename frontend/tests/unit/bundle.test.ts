@@ -96,6 +96,23 @@ describe('loading a bundle', () => {
     ]);
   });
 
+  it('loads an export of schema 1.22 with hidden, added-up and compared stats (#399 to #402)', async () => {
+    const scored = lighthouse((json) => {
+      json['content/stats.json'].stats = [
+        { id: 'music', name: 'Music', start: 1, hidden: true },
+        { id: 'looks', name: 'Looks', start: 2, hidden: true },
+        { id: 'total', name: 'Score', sumOf: ['music', 'looks'] },
+      ];
+      json['content/rooms/jetty.json'].hotspots[0].interactions[0].when = [
+        { stat: 'total', atLeast: { stat: 'music', plus: 1 } },
+        { highest: 'looks', among: ['music', 'looks'] },
+      ];
+    }, '1.22');
+    const result = await load(scored).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.stats.map((s) => s.id)).toEqual(['music', 'looks', 'total']);
+  });
+
   it('lists a broken file by its file and field', async () => {
     const broken = lighthouse((json) =>
       json['content/rooms/jetty.json'].hotspots[0].interactions.push({
