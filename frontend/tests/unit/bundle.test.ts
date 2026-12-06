@@ -72,6 +72,17 @@ describe('loading a bundle', () => {
     });
   });
 
+  it('loads an export of schema 1.25 with a watch (#406)', async () => {
+    const watched = lighthouse((json) => {
+      json['content/watches.json'] = {
+        watches: [{ id: 'dusk', when: [{ flag: 'lit' }], effects: [{ say: 'The light is on.' }], repeat: false }],
+      };
+    }, '1.25');
+    const result = await load(watched).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.watches.map((w) => w.id)).toEqual(['dusk']);
+  });
+
   it('loads an export of schema 1.27 with a band (#405)', async () => {
     const band = lighthouse((json) => {
       json['content/instruments.json'] = { instruments: [{ id: 'fiddle', name: 'Fiddle' }] };

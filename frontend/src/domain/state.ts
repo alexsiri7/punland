@@ -61,6 +61,13 @@ export interface GameState {
   asked?: string[];
   /** Who is in the band, in the order they joined, and what each plays in it; their raises are in `stats`. */
   band: BandMember[];
+  /** The watches without `repeat` that have fired, which never fire again; none when left out. */
+  watched?: string[];
+  /**
+   * What is waiting to run once nothing is playing: watches' ids, and `quit/<character>` for a
+   * band member's `onQuit`, in the order they came due; none when left out.
+   */
+  due?: string[];
   /** Where `move` effects left placed entities, by `<room>/<hotspot>`; the rest stand where their hotspot puts them. */
   placed: Record<string, FloorPoint>;
   /**

@@ -51,6 +51,7 @@ import {
   PLAY_MODES,
   type PlayMode,
   type Plays,
+  type Watch,
   POSES,
   type Question,
   type QuestionId,
@@ -107,6 +108,8 @@ const KNOWLEDGE_FILE = 'content/knowledge.json';
 const INSTRUMENTS_FILE = 'content/instruments.json';
 /** The rankings (progress spec, "Rankings"); a game may have none. */
 const RANKINGS_FILE = 'content/rankings.json';
+/** What happens by itself (progress spec, "Watches"); a game may have none. */
+const WATCHES_FILE = 'content/watches.json';
 /** A room's id is its file name. */
 const ROOM_FILE = /^content\/rooms\/([^/]+)\.json$/;
 /** So is a conversation's. */
@@ -141,6 +144,7 @@ export function readContent(files: ContentFiles): ContentResult {
   const knowledgeFile = new Field(issues, KNOWLEDGE_FILE, '', files[KNOWLEDGE_FILE] ?? { questions: [], knowledge: [] });
   const instrumentsFile = new Field(issues, INSTRUMENTS_FILE, '', files[INSTRUMENTS_FILE] ?? { instruments: [] });
   const rankingsFile = new Field(issues, RANKINGS_FILE, '', files[RANKINGS_FILE] ?? { rankings: [] });
+  const watchesFile = new Field(issues, WATCHES_FILE, '', files[WATCHES_FILE] ?? { watches: [] });
   const itemsById = itemsFile.get('items').value;
   const ids = (list: Field) => new Set(list.elements.map((entry) => entry.get('id').value).filter(isString));
   const protagonistFile = charactersFile.get('protagonist');
@@ -198,6 +202,8 @@ export function readContent(files: ContentFiles): ContentResult {
     const knows = entry.get('knows').optional(knowledgeIds);
     const doesNotKnow = entry.get('doesNotKnow').optional(knowledgeIds);
     const plays = entry.get('plays').optional((field) => readPlays(field, known));
+    const stays = entry.get('stays').optional((field) => conditions(field, known));
+    const onQuit = entry.get('onQuit').optional((field) => readEffects(field, known));
     return {
       ...(onGoal !== undefined && { onGoal }),
       ...(playerObjective !== undefined && { playerObjective }),
@@ -206,6 +212,8 @@ export function readContent(files: ContentFiles): ContentResult {
       ...(knows !== undefined && { knows }),
       ...(doesNotKnow !== undefined && { doesNotKnow }),
       ...(plays !== undefined && { plays }),
+      ...(stays !== undefined && { stays }),
+      ...(onQuit !== undefined && { onQuit }),
     };
   });
   const protagonist = { name: known.protagonist, model: protagonistFile.get('model').text() };
@@ -215,6 +223,7 @@ export function readContent(files: ContentFiles): ContentResult {
   const { questions, knowledge } = readKnowledge(knowledgeFile, known);
   const instruments = readInstruments(instrumentsFile);
   const rankings = readRankings(rankingsFile, known);
+  const watches = readWatches(watchesFile, known);
   const conversations: Record<string, Conversation> = Object.fromEntries(
     conversationFiles.map(({ id, field }) => [id, readConversation(field, id, known)]),
   );
@@ -249,6 +258,7 @@ export function readContent(files: ContentFiles): ContentResult {
       knowledge,
       instruments,
       rankings,
+      watches,
     }),
     issues: [],
   };
@@ -474,6 +484,25 @@ function readInstruments(file: Field): Record<string, Instrument> {
     return { id: id as InstrumentId, name: instrument.get('name').text() };
   });
   return Object.fromEntries(instruments.map((i) => [i.id, i]));
+}
+
+/** The watches: ids used once, at least one condition each, effects, and `repeat` true or false. */
+function readWatches(file: Field, known: Known): Watch[] {
+  const seen = new Set<string>();
+  return file.get('watches').list((watch): Watch => {
+    const idField = watch.get('id');
+    const id = idField.text();
+    if (seen.has(id)) idField.problem('is used by another watch');
+    seen.add(id);
+    const whenField = watch.get('when');
+    const when = conditions(whenField, known);
+    if (Array.isArray(whenField.value) && whenField.value.length === 0) whenField.problem('must have a condition to wait for');
+    const repeat = watch.get('repeat').optional((field) => {
+      if (typeof field.value !== 'boolean') field.problem('must be true or false');
+      return field.value === true;
+    });
+    return { id, when, effects: readEffects(watch.get('effects'), known), ...(repeat && { repeat }) };
+  });
 }
 
 /** What a character plays in the band: known instruments, each listed once, skills in range, raises of known stats. */
