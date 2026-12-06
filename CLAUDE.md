@@ -66,7 +66,8 @@ frontend/
                         GameState and newGame (state.ts), Command and GameEvent (commands.ts), SaveGame with toSave/fromSave
                         (save.ts), inventory/journey save state, DialogueTurn and the facts a turn sends (dialogue.ts), settled.ts (which characters' triggers are spent or still pending, so a character never asks again for what is done), a song from the dream (song.ts: what the
                         player came across, a `compose`'s candidates and their hotspots, the fallback song), patrol.ts (a character's rounds of a room: its legs round the floor's dents, and
-                        where it is on them), visit.ts (townsfolk who come and go: away, coming, here, going); index.ts exports it all
+                        where it is on them), visit.ts (townsfolk who come and go: away, coming, here, going), modelfile.ts (the asset contract's
+                        location rule, which assets/validate.ts and Annie's export both run); index.ts exports it all
   src/rules/            pure rules: apply(content, state, command) -> {state, events}, running interactions; isPresent;
                         a room in metres is walked in domain/walkspace.ts (the rooms' camera's scene pixels, #233)
   src/content/          content data: rooms/<room>.json, conversations/<id>.json (conversations as graphs, docs/CONVERSATIONS.md), knowledge.json (the player's questions and what characters know, optional), items.json, worlds.json, characters.json (with each
