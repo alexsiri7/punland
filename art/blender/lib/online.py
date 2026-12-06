@@ -6,7 +6,7 @@ trough, pigeon postbox, camera, flame)."""
 import math
 from typing import Any
 
-from .build import Body, Point, limb
+from .build import Body, Point, blender, limb
 from .scene import FRONT, UP, Room, box, ellipse, rect, rounded
 
 #: Shared Online World palette (#352: indie dusk + screen glow).
@@ -79,6 +79,103 @@ def online_content(
 
 def strut(body: Body, a: Point, b: Point, ra: float, rb: float, part: str, sides: int = 6) -> None:
     body.hull(limb(a, b, ra, rb, sides), part)
+
+
+def _paint(body: Body, faces, part: str, smooth: bool) -> None:
+    import bmesh
+
+    if part not in body.slots:
+        body.slots.append(part)
+    slot = body.slots.index(part)
+    valid = [f for f in faces if f.is_valid]
+    for f in valid:
+        f.material_index = slot
+        f.smooth = smooth
+    if valid:
+        bmesh.ops.recalc_face_normals(body.bm, faces=valid)
+
+
+def lathe(
+    body: Body,
+    cx: float,
+    cz: float,
+    prof: list[tuple[float, float]] | tuple[tuple[float, float], ...],
+    part: str,
+    sides: int = 12,
+) -> None:
+    """Smooth revolved solid around vertical axis (cx, *, cz)."""
+    bm = body.bm
+    rings = [
+        [
+            bm.verts.new(blender((cx + r * math.cos(2 * math.pi * i / sides), y, cz + r * math.sin(2 * math.pi * i / sides))))
+            for i in range(sides)
+        ]
+        for y, r in prof
+    ]
+    faces = []
+    for r0, r1 in zip(rings, rings[1:]):
+        for i in range(sides):
+            j = (i + 1) % sides
+            faces.append(bm.faces.new((r0[i], r0[j], r1[j], r1[i])))
+    faces.append(bm.faces.new(list(reversed(rings[0]))))
+    faces.append(bm.faces.new(rings[-1]))
+    _paint(body, faces, part, smooth=True)
+
+
+def ellipsoid(
+    body: Body,
+    c: Point,
+    r: tuple[float, float, float],
+    part: str,
+    segs: int = 10,
+    rings: int = 5,
+) -> None:
+    """Smooth rounded ellipsoid centered at c with radii (rx, ry, rz)."""
+    cx, cy, cz = c
+    rx, ry, rz = r
+    bm = body.bm
+    bot = bm.verts.new(blender((cx, cy - ry, cz)))
+    top = bm.verts.new(blender((cx, cy + ry, cz)))
+    lat = []
+    for ir in range(1, rings):
+        phi = -0.5 * math.pi + math.pi * ir / rings
+        cp, sp = math.cos(phi), math.sin(phi)
+        lat.append([
+            bm.verts.new(blender((cx + rx * cp * math.cos(2 * math.pi * i / segs), cy + ry * sp, cz + rz * cp * math.sin(2 * math.pi * i / segs))))
+            for i in range(segs)
+        ])
+    faces = []
+    for i in range(segs):
+        j = (i + 1) % segs
+        faces.append(bm.faces.new((bot, lat[0][j], lat[0][i])))
+    for r0, r1 in zip(lat[:-1], lat[1:]):
+        for i in range(segs):
+            j = (i + 1) % segs
+            faces.append(bm.faces.new((r0[i], r0[j], r1[j], r1[i])))
+    for i in range(segs):
+        j = (i + 1) % segs
+        faces.append(bm.faces.new((lat[-1][i], lat[-1][j], top)))
+    _paint(body, faces, part, smooth=True)
+
+
+def extrude_xy(
+    body: Body,
+    outline: list[tuple[float, float]],
+    z0: float,
+    z1: float,
+    part: str,
+    smooth: bool = False,
+) -> None:
+    """Extrudes a 2D CCW (x, y) polygon cleanly from z0 to z1 (great for hearts, arrows, ribbons)."""
+    bm = body.bm
+    back = [bm.verts.new(blender((x, y, z0))) for x, y in outline]
+    front = [bm.verts.new(blender((x, y, z1))) for x, y in outline]
+    faces = [bm.faces.new(list(reversed(back))), bm.faces.new(front)]
+    n = len(outline)
+    for i in range(n):
+        j = (i + 1) % n
+        faces.append(bm.faces.new((back[i], back[j], front[j], front[i])))
+    _paint(body, faces, part, smooth=smooth)
 
 
 def build_online_base(
