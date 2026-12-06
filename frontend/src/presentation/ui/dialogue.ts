@@ -1,4 +1,5 @@
 import { type DialogueTurn, type FallbackReason, type GameFacts, gameFacts, type Offer, type SongPick } from '../../domain';
+import { createVoiceBurst, type SoundPlayer } from '../audio';
 import type { Session } from '../session';
 import { PLAYER_COLOUR, speakerColour } from './colours';
 
@@ -72,7 +73,9 @@ export function createDialoguePanel(
   session: Session,
   backend: DialogueBackend,
   on: { left(): void; ended?(): void; turn?(character: string, turn: DialogueTurn): void },
+  sound?: Pick<SoundPlayer, 'blip'>,
 ): DialoguePanel {
+  const voice = createVoiceBurst(sound);
   const panel = doc.createElement('section');
   panel.className = 'dialogue';
   panel.setAttribute('role', 'dialog');
@@ -142,9 +145,12 @@ export function createDialoguePanel(
   // Counts conversations, so an answer to one that has ended is dropped.
   let conversation = 0;
 
+  let fellBackLine = false;
+
   const close = () => {
     conversation += 1;
     scripted = false;
+    voice.stop();
     panel.hidden = true;
   };
 
@@ -184,6 +190,7 @@ export function createDialoguePanel(
     // A trigger the model set off: the rules run it only if it may fire now.
     if (turn.fired) session.dispatch({ type: 'trigger', character, trigger: turn.fired });
     if (turn.goal_reached) session.dispatch({ type: 'dialogueResult', character, goalReached: true });
+    fellBackLine = false;
     if (reason) {
       // The improv node's own fallback, once (docs/CONVERSATIONS.md): its line, and maybe the rest
       // of the conversation, which takes the panel over.
@@ -191,6 +198,7 @@ export function createDialoguePanel(
       session.dispatch({ type: 'fallback', character });
       if (asked !== conversation || session.state.talking !== character) return;
     }
+    if (line.textContent && !fellBackLine) voice.speak(character, line.textContent);
     // Without the AI, what the character still holds for the player stays in reach (dialogue spec,
     // "Never silent while a character holds what you need"): the conversation stays open with it.
     const offered = reason ? (session.offers?.(character) ?? []) : [];
@@ -214,6 +222,7 @@ export function createDialoguePanel(
 
   const reply = async (text: string | null) => {
     const asked = conversation;
+    voice.stop();
     // The item the conversation opened on, shown with the first turn only.
     const shown = text === null ? showing : undefined;
     showing = undefined;
@@ -318,6 +327,9 @@ export function createDialoguePanel(
       (mine ? said : line).textContent = event.line;
       (mine ? said : line).hidden = false;
       if (!mine) said.hidden = true;
+      voice.speak(event.by, event.line);
+    } else if ((event.type === 'hushed' || event.type === 'skipped') && scripted) {
+      voice.stop();
     } else if (event.type === 'choiceOffered' && scripted) {
       // A conversation's choice (docs/CONVERSATIONS.md): numbered options, as replies are.
       options.replaceChildren(
@@ -325,8 +337,11 @@ export function createDialoguePanel(
       );
       options.querySelector('button')?.focus();
     } else if (event.type === 'chosen') options.replaceChildren();
-    else if (event.type === 'fellBack' && !scripted && event.line) line.textContent = event.line;
-    else if (event.type === 'roomChanged') close();
+    else if (event.type === 'fellBack' && !scripted && event.line) {
+      fellBackLine = true;
+      line.textContent = event.line;
+      voice.speak(character, event.line);
+    } else if (event.type === 'roomChanged') close();
     else if (event.type === 'moved' && !scripted && !panel.hidden) {
       // Walking is refused in a conversation; an effect that moves the player still ends it. Not
       // the step that walks up to the character: it comes with the conversation's start, the

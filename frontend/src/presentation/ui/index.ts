@@ -55,23 +55,35 @@ export function mountUi(
   picturesOf: (scene: ModelId, node: string) => readonly string[] = () => [],
   /** Dev mode's store, on the dev site and in local builds; none elsewhere, where there is no dev mode. */
   devStore?: DevStore,
-  /** The game's sound, for the mute button; none, no button. */
-  sound?: Pick<SoundPlayer, 'muted' | 'setMuted'>,
+  /** The game's sound, for the mute button, audio settings and voice blips; none, no controls. */
+  sound?: Pick<SoundPlayer, 'muted' | 'setMuted' | 'volume' | 'setVolume' | 'voicesEnabled' | 'setVoicesEnabled' | 'blip'>,
 ): Ui {
   const doc = container.ownerDocument;
   const overlay = createOverlay(container);
   const bar = createUiBar(doc, session, on);
   const inventory = createInventoryBar(doc, session, { hover: (id) => bar.hoverItem(id) });
   const progress = createProgress(doc, session);
-  const speech = createSpeech(doc, session, renderer, () => ({
-    over: [progress.goals, ...overlay.root.querySelectorAll('.worlds')],
-    strip: bar.element,
-  }));
+  const speech = createSpeech(
+    doc,
+    session,
+    renderer,
+    () => ({
+      over: [progress.goals, ...overlay.root.querySelectorAll('.worlds')],
+      strip: bar.element,
+    }),
+    sound,
+  );
   const dev = devStore ? createDevTools(doc, session, devStore) : null;
-  const conversation = createDialoguePanel(doc, session, dialogue, {
-    ...on,
-    turn: (character, turn) => dev?.turn(character, turn),
-  });
+  const conversation = createDialoguePanel(
+    doc,
+    session,
+    dialogue,
+    {
+      ...on,
+      turn: (character, turn) => dev?.turn(character, turn),
+    },
+    sound,
+  );
   const fullscreen = createFullscreenToggle(doc);
   const mute = sound ? createMuteToggle(doc, sound) : null;
   const picture = createPictureView(doc, session, picturesOf, on);
@@ -87,7 +99,7 @@ export function mountUi(
     inventory.element,
     // Under the speech line and the conversation panel, which cover it on a phone.
     fullscreen.element,
-    ...(mute ? [mute.element] : []),
+    ...(mute ? [mute.element, mute.settings] : []),
     createFade(doc, session),
     speech.element,
     conversation.element,
