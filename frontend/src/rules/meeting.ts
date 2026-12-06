@@ -1,9 +1,10 @@
 import type { BandMember, Condition, Content, GameState } from '../domain';
-import { bandHolds, goalTree, highestOf, playsOf, statAmount, statValue } from '../domain';
+import { bandHolds, goalsBefore, goalTree, highestOf, playsOf, statAmount, statValue } from '../domain';
 
 /**
  * `state` changed as little as it takes for every condition of `when` to hold, as if the player had
- * played that far: items in the bag, flags set, stats raised, goals reached or shown in their act,
+ * played that far: items in the bag, flags set, stats raised, goals reached or shown in their act
+ * (or, for a goal of an act before the one being played, reached in that act: #479),
  * rooms visited, knowledge given, musicians in the band, and the opposite for each `not`.
  * Conditions that contradict each other leave some unmet, which the caller checks.
  */
@@ -30,8 +31,12 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
 
   // The act first: goal conditions name goals of the act being played.
   const actOfGoal = (goal: string) => content.acts.find((a) => goalTree(a).some((p) => p.goal.id === goal));
+  // The goals of the acts that are over: in a new act, every goal of the acts before it on its path.
+  let past = [...(state.pastGoals ?? [])];
   const playing = (act: string) => {
-    if (s.act !== act) Object.assign(s, { act, goals: [], addedGoals: [] });
+    if (s.act === act) return;
+    Object.assign(s, { act, goals: [], addedGoals: [] });
+    past = goalsBefore(content, act);
   };
   for (const { condition, holds } of wanted) {
     if ('act' in condition) {
@@ -45,7 +50,10 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
   const actNamed = wanted.some(({ condition, holds }) => holds && 'act' in condition);
   for (const { condition, holds } of wanted) {
     if (!actNamed && holds && ('goal' in condition || 'shown' in condition)) {
-      const act = actOfGoal('goal' in condition ? condition.goal : condition.shown);
+      const goal = 'goal' in condition ? condition.goal : condition.shown;
+      // A goal of an act before the one being played is met there, without going back to it.
+      if (goalsBefore(content, s.act).includes(goal)) continue;
+      const act = actOfGoal(goal);
       if (act) playing(act.id);
     }
   }
@@ -122,15 +130,19 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
         setStat(rival, value(condition.highest) + (among.indexOf(rival) < at ? 0 : 1));
       }
     } else if ('goal' in condition) {
-      (holds ? add : drop)(s.goals, condition.goal);
+      // A goal of the act being played, or of one that is over.
+      const over = !placed(condition.goal) && goalsBefore(content, s.act).includes(condition.goal);
+      (holds ? add : drop)(over ? past : s.goals, condition.goal);
     } else if ('shown' in condition) {
       const goal = placed(condition.shown);
       if (holds) {
-        // Shown: it and every hidden goal above it added, as an addGoal adds them.
+        // Shown: it and every hidden goal above it added, as an addGoal adds them; one of an act that is over, reached.
         for (const g of goal ? [...goal.above, goal.goal] : []) if (g.hidden) add(s.addedGoals, g.id);
+        if (!goal && goalsBefore(content, s.act).includes(condition.shown)) add(past, condition.shown);
       } else {
         drop(s.goals, condition.shown);
         drop(s.addedGoals, condition.shown);
+        drop(past, condition.shown);
       }
     } else if ('visited' in condition) {
       (holds ? add : drop)(s.visited, condition.visited);
@@ -164,5 +176,7 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
     if (s.band.length >= fewest) break;
     if (!inBand(member.character)) join(member);
   }
+  if (past.length > 0) s.pastGoals = past;
+  else delete s.pastGoals;
   return s;
 }

@@ -23,9 +23,10 @@ export type Command =
   /**
    * Runs the room's cutscene: the first onStart reaction whose conditions hold, or the one
    * `reaction` names; or, with `talk`, opens a conversation with that character instead (a Play
-   * from Annie).
+   * from Annie). With `opening` (a new game), the act's `onStart` plays first (schema 1.35), and
+   * the room's cutscene, chosen as the game begins, after it.
    */
-  | { type: 'begin'; reaction?: number; talk?: CharacterId }
+  | { type: 'begin'; reaction?: number; talk?: CharacterId; opening?: true }
   /**
    * A character that comes and goes (its hotspot's `visit`) leaves the room (`here: false`) or
    * comes into it, from app/patrol.ts's schedule. Only for a hotspot of the room with a visit.

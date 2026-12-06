@@ -39,6 +39,8 @@ export {
   firedKey,
   goalAsk,
   goalTree,
+  actsBefore,
+  goalsBefore,
   type Hotspot,
   type HotspotId,
   type HotspotTarget,

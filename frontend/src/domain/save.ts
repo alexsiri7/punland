@@ -1,5 +1,5 @@
 import { type BandMember, playsOf } from './band';
-import { type Act, type Content, type FlagValue, goalTree } from './content';
+import { type Act, type Content, type FlagValue, goalsBefore, goalTree } from './content';
 import type { FloorPoint, FloorUnits } from './geometry';
 import type { InventoryState } from './inventory';
 import { type Encounter, type Met, memorable, type Song } from './song';
@@ -45,6 +45,11 @@ export interface SaveGame {
   goals?: string[];
   /** The hidden goals of `act` that were added; absent in saves from before #188, and when none were: none. */
   addedGoals?: string[];
+  /**
+   * The goals reached in the acts that are over (#479); absent in older saves: every goal of the
+   * acts before `act` on its path, as a game started in that act has them.
+   */
+  pastGoals?: string[];
   /** Career stats by stat id; absent in saves from before #11: each stat's start. */
   stats?: Record<string, number>;
   /** The rooms the player has been in; absent in saves from before #116: the save's room. */
@@ -127,6 +132,7 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.act === undefined || typeof value.act === 'string') &&
     (value.goals === undefined || isStrings(value.goals)) &&
     (value.addedGoals === undefined || isStrings(value.addedGoals)) &&
+    (value.pastGoals === undefined || isStrings(value.pastGoals)) &&
     (value.stats === undefined || isStats(value.stats)) &&
     (value.visited === undefined || isStrings(value.visited)) &&
     (value.back === undefined || isPlace(value.back)) &&
@@ -183,6 +189,7 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     act: state.act,
     goals: [...state.goals],
     ...(state.addedGoals.length > 0 && { addedGoals: [...state.addedGoals] }),
+    ...((state.pastGoals ?? []).length > 0 && { pastGoals: [...state.pastGoals!] }),
     stats: { ...state.stats },
     visited: [...state.visited],
     ...(state.fired.length > 0 && { fired: [...state.fired] }),
@@ -248,6 +255,7 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
     act: act ? act.id : game.act,
     goals: act ? inAct(act, save.goals) : game.goals,
     addedGoals: act ? inAct(act, save.addedGoals) : game.addedGoals,
+    ...pastOf(save, content, act),
     visited: save.visited ? [...save.visited] : [room ? save.room : game.room],
     fired: save.fired ? [...save.fired] : [],
     ...(save.known && { known: [...save.known] }),
@@ -295,6 +303,19 @@ function metBefore(save: UnstampedSave, content: Content): Record<string, Met> {
     }
   }
   return met;
+}
+
+/**
+ * The goals of finished acts a save resumes with: those it names that the content still has, or,
+ * in a save from before they were kept (#479), every goal of the acts before its act on that act's
+ * path. None in the first act, or an act the content no longer has.
+ */
+function pastOf(save: UnstampedSave, content: Content, act: Act | undefined): Pick<GameState, 'pastGoals'> {
+  if (!act) return {};
+  const past = save.pastGoals
+    ? save.pastGoals.filter((id) => content.acts.some((a) => goalTree(a).some(({ goal }) => goal.id === id)))
+    : goalsBefore(content, act.id);
+  return past.length > 0 ? { pastGoals: past } : {};
 }
 
 /** The goals of `act`'s tree that `goals` names. */

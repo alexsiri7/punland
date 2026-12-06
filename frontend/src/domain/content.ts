@@ -323,6 +323,14 @@ export interface Act {
    * reached in play ignores it.
    */
   start?: { room: RoomId; at?: FloorPoint };
+  /**
+   * What plays the moment the act begins (schema 1.35): reached in play, after the rest of the
+   * effects that began it (the rest of the cutscene that reached the last goal of the act before);
+   * in a new game started in this act, first, before the room's own onStart. Each line is held up
+   * while it is said. As a goal's `onReach`: it may `goTo`, `goBack` or `converse`; no `pickUp`,
+   * `talk` or `compose`.
+   */
+  onStart?: Effect[];
 }
 
 /**
@@ -373,6 +381,43 @@ export function goalTree(act: Act): PlacedGoal[] {
   const walk = (goals: readonly Goal[], above: readonly Goal[]): PlacedGoal[] =>
     goals.flatMap((goal) => [{ goal, above }, ...walk(goal.goals ?? [], [...above, goal])]);
   return walk(act.goals, []);
+}
+
+/**
+ * The acts before `act` on its path (schema 1.35): the way from the first act to it by `next`, the
+ * shortest, an earlier listed `next` first on a tie. Empty for the first act, and for an act no
+ * `next` leads to.
+ */
+export function actsBefore(content: Pick<Content, 'acts'>, act: string): Act[] {
+  const first = content.acts[0];
+  if (!first || first.id === act) return [];
+  const from = new Map<string, Act>();
+  const queue: Act[] = [first];
+  const seen = new Set([first.id]);
+  while (queue.length > 0) {
+    const at = queue.shift()!;
+    for (const { act: id } of at.next ?? []) {
+      const next = content.acts.find((a) => a.id === id);
+      if (!next || seen.has(id)) continue;
+      seen.add(id);
+      from.set(id, at);
+      if (id === act) {
+        const path: Act[] = [];
+        for (let back = from.get(id); back; back = from.get(back.id)) path.unshift(back);
+        return path;
+      }
+      queue.push(next);
+    }
+  }
+  return [];
+}
+
+/**
+ * Every goal of the acts before `act` on its path (actsBefore), nested ones too: what a game
+ * started in `act` has reached already (progress spec, "Goals of finished acts").
+ */
+export function goalsBefore(content: Pick<Content, 'acts'>, act: string): string[] {
+  return actsBefore(content, act).flatMap((a) => goalTree(a).map(({ goal }) => goal.id));
 }
 
 /** Effects that run when something happens, if every condition in `when` holds. */

@@ -68,8 +68,12 @@ async function chooseGame(newGameButton: HTMLButtonElement): Promise<Game | null
   return loaded.game;
 }
 
-/** How a draft's play begins: with the cutscene or in the conversation its start names. */
+/**
+ * How a draft's play begins: with the cutscene or in the conversation its start names; with
+ * neither, as a new game does, the act's onStart first (schema 1.35).
+ */
 function beginOf({ cutscene, talk }: DraftStart): Begin {
+  if (cutscene === undefined && talk === undefined) return { opening: true };
   return { ...(cutscene === undefined ? {} : { reaction: cutscene }), ...(talk === undefined ? {} : { talk: talk as CharacterId }) };
 }
 
@@ -111,7 +115,8 @@ async function offer(game: Game, container: HTMLElement, dialogue: BackendDialog
       container.hidden = false;
       const session = new GameSession(content, save ? fromSave(save, content) : newGame(content), store);
       session.save();
-      await playGame(container, session, await createRenderer(registry), dialogue, {}, devStore());
+      // A new game begins with its act's onStart; a resumed one doesn't play it again.
+      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore());
     },
   });
 }

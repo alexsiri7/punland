@@ -1,5 +1,5 @@
 import type { Content, GameState } from '../domain';
-import { newGame } from '../domain';
+import { goalsBefore, newGame } from '../domain';
 import { allHold, meeting } from '../rules';
 
 /**
@@ -14,7 +14,9 @@ export const DRAFT_KEY = 'draft';
  * Where a draft starts: a new game in `room` (the game's start room when left out), beginning with
  * its onStart reaction `cutscene`, or in a conversation with the character `talk`, when given; in
  * the act `act` when given, with what that act's `startWith` says it begins with (schema 1.30), and
- * in that act's own `start` room when the draft names none (schema 1.34).
+ * in that act's own `start` room when the draft names none (schema 1.34), with every goal of the
+ * acts before it on its path reached (schema 1.35), and its `onStart` first when the draft names
+ * no cutscene or conversation.
  */
 export interface DraftStart {
   room?: string;
@@ -90,12 +92,15 @@ export function startState(content: Content, start: DraftStart): { state: GameSt
   if (start.act !== undefined && !act)
     return { problem: `act: "${start.act}" is not an act of this game` };
   const game = newGame(content);
+  // Every goal of the acts before it on its path is reached already (#479).
+  const past = start.act === undefined ? [] : goalsBefore(content, start.act);
   const state: GameState = {
     ...game,
     room: id,
     at: { ...(actStart?.at ?? room.start) },
     visited: [id],
     ...(start.act !== undefined && { act: start.act }),
+    ...(past.length > 0 && { pastGoals: past }),
   };
   const startWith = act?.startWith ?? [];
   const begun = meeting(content, state, startWith);

@@ -720,6 +720,14 @@ function readActs(file: Field, known: Known): Act[] {
       const at = field.get('at').optional((f) => f.checked((point) => point.point()));
       return { room: field.get('room').id('room', known.room), ...(at !== undefined && { at }) };
     });
+    // What plays as the act begins (schema 1.35): effects as a goal's onReach takes them.
+    const onStart = act.get('onStart').optional((field) =>
+      readEffects(field, known, (f, effect) => {
+        if (HOTSPOT_ONLY.some((kind) => kind in effect && !['goTo', 'goBack', 'converse'].includes(kind))) {
+          f.problem("goes only in a hotspot's interactions");
+        }
+      }),
+    );
     return {
       id: unique(act.get('id'), actIds, 'act') as ActId,
       name: act.get('name').text(),
@@ -727,6 +735,7 @@ function readActs(file: Field, known: Known): Act[] {
       ...(next !== undefined && { next }),
       ...(startWith !== undefined && { startWith }),
       ...(start !== undefined && { start }),
+      ...(onStart !== undefined && { onStart }),
     };
   });
   if (Array.isArray(list.value) && acts.length === 0) list.problem('must list at least one act');

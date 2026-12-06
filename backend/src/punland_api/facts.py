@@ -50,11 +50,11 @@ class GameFacts(BaseModel):
     flags: dict[Id, FlagValue] = Field(default_factory=dict)
     stats: dict[Id, float] = Field(default_factory=dict)
     act: Id | None = None
-    # The reached goals of the current act.
+    # The reached goals: of the current act, and of the acts that are over (the game's pastGoals).
     goals: list[Id] = Field(default_factory=list, max_length=MANY)
     visited: list[Id] = Field(default_factory=list, max_length=MANY)
     world: Id | None = None
-    # The shown goals of the current act, reached or not.
+    # The shown goals of the current act, reached or not, and the goals reached in acts that are over.
     shown: list[Id] = Field(default_factory=list, max_length=MANY)
     # The characters' triggers that have fired, as "<character>/<trigger>".
     fired: list[Annotated[str, Field(max_length=130)]] = Field(
