@@ -54,10 +54,11 @@ interface Round {
   walking: boolean;
   /** The clock time it stays put until: the player dealt with it until shortly before. */
   until: number;
-  /** What it busies itself with at each point of its patrol (as in Patroller.stops), if anything. */
-  clips: readonly (PatrolClip | undefined)[];
-  /** What it picks up arriving at each point of its patrol: a model to hold, null to put it down. */
-  holds: readonly (ModelId | null | undefined)[];
+  /**
+   * Each point of its patrol (as in Patroller.stops): what it busies itself with there, if anything,
+   * and what it picks up arriving there: a model to hold, null to put it down.
+   */
+  points: readonly { clip: PatrolClip | undefined; hold: ModelId | null | undefined }[];
   /** Whether it carries something its rounds gave it, which a stop that puts away puts down. */
   holding: boolean;
   /** When it next goes at its clip, standing at a point; 0 to go at once. */
@@ -202,12 +203,12 @@ export function patrols(
           visitor: comes,
           walking: false,
           until: 0,
-          clips: [patrol?.clip, ...stops.map((stop) => stop.clip ?? patrol?.clip)],
-          holds: [
-            undefined,
-            ...stops.map((stop) =>
-              stop.putAway ? null : stop.hold !== undefined ? content.objects[stop.hold]?.model : undefined,
-            ),
+          points: [
+            { clip: patrol?.clip, hold: undefined },
+            ...stops.map((stop) => ({
+              clip: stop.clip ?? patrol?.clip,
+              hold: stop.putAway ? null : stop.hold !== undefined ? content.objects[stop.hold]?.model : undefined,
+            })),
           ],
           holding: false,
           nextBusy: 0,
@@ -291,14 +292,14 @@ export function patrols(
           renderer.play(round.hotspot, step.walking ? 'walk' : 'idle');
         }
         for (const point of step.arrived) {
-          const model = round.holds[point];
+          const model = round.points[point]?.hold;
           if (model === null) putDown(round);
           else if (model !== undefined) {
             round.holding = true;
             renderer.hold(round.hotspot, model);
           }
         }
-        const clip = round.clips[step.patroller.point];
+        const clip = round.points[step.patroller.point]?.clip;
         if (!round.walking && clip) busy(round, clip);
       }
     },
