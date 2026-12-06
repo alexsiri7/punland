@@ -40,7 +40,7 @@ const MAP = 'M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5V6.5zM9 4v13.5M15 6
 export function createInventoryBar(
   doc: Document,
   session: Session,
-  on: { hover(id: string | null): void },
+  on: { hover(id: string | null): void; click?(): void },
 ): InventoryBar {
   const itemOf = (id: string) => (Object.hasOwn(session.content.items, id) ? session.content.items[id] : undefined);
   const itemName = (id: string) => itemOf(id)?.name ?? id;
@@ -73,7 +73,10 @@ export function createInventoryBar(
   putAway.type = 'button';
   putAway.className = 'inventory-put-away';
   putAway.append(icon(doc, CROSS));
-  putAway.addEventListener('click', () => session.dispatch({ type: 'select', item: null }));
+  putAway.addEventListener('click', () => {
+    on.click?.();
+    session.dispatch({ type: 'select', item: null });
+  });
   held.append(heldIcon, heldName, putAway);
 
   // A click or tap outside the open panel closes it, and goes no further: it neither walks nor activates.
@@ -125,6 +128,7 @@ export function createInventoryBar(
     map.setAttribute('aria-keyshortcuts', 'M');
     map.append(icon(doc, MAP));
     map.addEventListener('click', () => {
+      on.click?.();
       close();
       session.dispatch({ type: 'useItem', item: mapItem });
     });
@@ -167,7 +171,11 @@ export function createInventoryBar(
     show(true);
     (list.querySelector('button') ?? shut).focus();
   };
-  bag.addEventListener('click', () => (isOpen() ? close() : open()));
+  bag.addEventListener('click', () => {
+    on.click?.();
+    if (isOpen()) close();
+    else open();
+  });
   doc.addEventListener(
     'keydown',
     (event) => {
@@ -180,6 +188,7 @@ export function createInventoryBar(
   );
 
   const select = (id: string) => {
+    on.click?.();
     const { selected } = session.state;
     // The held item on this one; else this one on its own (the rules select it, or put it away if
     // it was the one held, when it has no use of its own that holds).
@@ -190,6 +199,7 @@ export function createInventoryBar(
   };
   /** Holds the item, to use on a hotspot or a character: an item with a use of its own's second button. */
   const hold = (id: string) => {
+    on.click?.();
     session.dispatch({ type: 'select', item: id });
     close();
   };

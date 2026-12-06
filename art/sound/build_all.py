@@ -24,6 +24,14 @@ ITEMS: list[tuple[str, str]] = [
     ("music", "song-master-theme"),
     ("music", "stolen-song"),
     ("music", "dream"),
+    ("music", "online-world"),
+    ("music", "co-op"),
+    ("music", "flat"),
+    ("ambience", "kitchen"),
+    ("ambience", "music-shop"),
+    ("ambience", "mayors-office"),
+    ("ambience", "opening"),
+    ("ambience", "bathroom"),
     ("sfx", "crowd-cheer"),
     ("sfx", "crowd-clap"),
     ("sfx", "door"),
@@ -31,6 +39,8 @@ ITEMS: list[tuple[str, str]] = [
     ("sfx", "coins"),
     ("sfx", "string-snap"),
     ("sfx", "pickup"),
+    ("sfx", "footstep"),
+    ("sfx", "ui-click"),
 ]
 
 

@@ -1,6 +1,7 @@
 {
   "world": "street",
   "model": "scene/opening",
+  "ambience": "ambience/opening",
   "label": "PUNLAND · THE THREE CROWS",
   "place": {
     "verb": "Outside",
