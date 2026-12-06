@@ -709,7 +709,7 @@ export type Effect =
    * The effects after this one run once the song is composed from the picks, by the AI or, without
    * it, by the game. Only in a room's file, where a `wait` may go.
    */
-  | { compose: number; essentials: (CharacterId | ObjectId)[]; spots: FloorPoint[] }
+  | { compose: number; essentials: (CharacterId | ObjectId)[]; spots: ComposeSpot[] }
   /**
    * The player sings the song composed by a `compose`, two lines at a time, each held up while it
    * is said; in a game with no song composed (one saved before songs were), they say `sing` instead.
@@ -831,6 +831,9 @@ export interface Visit {
  */
 export const POSES = ['sit'] as const;
 export type Pose = (typeof POSES)[number];
+
+/** A spot where a song candidate turns up during `compose`, optionally resting in a pose (`sit`). */
+export type ComposeSpot = FloorPoint & { pose?: Pose };
 
 /** The clips a character on its rounds may busy itself with at each point. */
 export const PATROL_CLIPS = ['use', 'pickup'] as const;

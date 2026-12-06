@@ -10,6 +10,7 @@ import {
   type Character,
   type CharacterId,
   type ChoiceOption,
+  type ComposeSpot,
   type Condition,
   type Content,
   type Conversation,
@@ -1511,7 +1512,13 @@ function readEffect(effect: Field, known: Known): Effect {
       if (whole && effect.get('essentials').present && essentials.length < picks) {
         effect.get('essentials').problem(`must name at least ${picks}, one for each pick, so a song can always be written`);
       }
-      const spots = effect.get('spots').list((field) => field.checked((f) => f.point(known.units)) ?? NOWHERE);
+      const spots = effect.get('spots').list((field): ComposeSpot => {
+        const at = field.checked((f) => f.point(known.units)) ?? NOWHERE;
+        const poseField = field.get('pose');
+        const pose = poseField.optional((f) => POSES.find((p) => p === f.value));
+        if (poseField.present && pose === undefined) poseField.problem(`must be ${POSES.join(' or ')}`);
+        return pose !== undefined ? { ...at, pose } : at;
+      });
       if (whole && effect.get('spots').present && spots.length < picks) {
         effect.get('spots').problem(`must have at least ${picks}, one for each pick`);
       }

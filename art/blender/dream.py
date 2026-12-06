@@ -83,12 +83,25 @@ COLOURS: dict[str, str] = {
     "lamp-shade": "#2F4A36",
     "lamp-shade-trim": "#3E5E44",
     "lamp-brass": "#C99A54",
+    "lamp-amber": "#E8B566",
     "sign-gold": "#E3C58A",
     "bulb": "#FFE3A0",
     "window-glow": "#E8B566",
     "mic": "#26272E",
     "mic-chrome": "#B4B0BC",
     "mic-grille": "#3A3C46",
+    # Café, piano, turntable & listening lounge
+    "wood-dark": "#4A3128",
+    "wood-warm": "#8A5A34",
+    "velvet": "#6E587A",
+    "velvet-light": "#856E92",
+    "velvet-deep": "#4E3E59",
+    "coffee": "#3B261E",
+    "rug-teal": "#4A7A76",
+    "rug-border": "#C99A54",
+    "vinyl": "#1C1D22",
+    "vinyl-groove": "#2A2B34",
+    "piano-keys-dark": "#222026",
     # Props, staves & rooftops
     "verse": "#C8483B",
     "verse-dark": "#9E372D",
@@ -124,32 +137,38 @@ for _band in range(SKY_BANDS):
     _t = (_band + 0.5) / SKY_BANDS
     COLOURS[f"sky-{_band}"] = _sky_gradient_hex(_t)
 
-#: The pavement slab the cat stands on: pixel rows and columns.
+#: Reference pixel rows for the original slab/stage composition (kept for lens-based backdrop alignment).
 SLAB_BACK, SLAB_BACK_COLUMNS = 526, (140, 1180)
 SLAB_EDGE, SLAB_EDGE_COLUMNS = 628, (80, 1240)
+#: Expanded floating promenade bounds in metres (flat `floor` at y = 0, front edge <= FRONT = 0.015).
+PROMENADE_LEFT, PROMENADE_RIGHT = -7.4, 7.6
+PROMENADE_BACK_Z, PROMENADE_EDGE_Z = -3.85, 0.18
 #: How far the slab hangs down under its pavement.
-SLAB_DROP = 1.95
-#: How far the stage floats behind the back of the slab.
+SLAB_DROP = 2.25
+#: How far the stage floats behind the reference back line (keeps stage back < SHADOW_REACH = 20 m).
 STAGE_BEHIND = 6.0
 #: Stage deck and stone island depths.
 STAGE_DEPTH, STAGE_SLAB_DEPTH = 3.0, 4.0
 #: The stage's two lamps and mic stand pixel columns.
 LAMPS, MIC = (690, 950), 811
 STAVES, STAVE_GAP, STAVE_BEHIND = 5, 14, 20.0
-MOTES = (
-    (260, 430, 2.0, 0.036, "bulb"),
-    (1180, 380, 3.0, 0.034, "bulb"),
-    (480, 300, 5.0, 0.038, "bulb"),
-    (140, 340, 4.0, 0.032, "bulb"),
-    (555, 442, 3.5, 0.028, "window-glow"),
-    (1090, 285, 5.5, 0.030, "bulb"),
-    (370, 488, 1.5, 0.024, "window-glow"),
-    (748, 208, 6.2, 0.026, "bulb"),
-    (894, 224, 6.4, 0.026, "bulb"),
-    (224, 378, 1.0, 0.022, "bulb"),
-    (1134, 342, 2.8, 0.024, "window-glow"),
+# World-space glowing golden motes distributed across the full 15 m dream promenade and chasm.
+MOTES_WORLD = (
+    (-7.2, 1.85, -4.6, 0.036, "bulb"),
+    (-5.8, 2.35, -3.9, 0.032, "window-glow"),
+    (-4.3, 1.55, -5.2, 0.034, "bulb"),
+    (-2.8, 2.55, -6.0, 0.038, "bulb"),
+    (-1.4, 1.95, -5.0, 0.030, "window-glow"),
+    (-0.2, 2.85, -7.2, 0.034, "bulb"),
+    (1.1, 2.45, -7.5, 0.030, "bulb"),
+    (2.3, 1.70, -4.8, 0.028, "window-glow"),
+    (3.6, 2.50, -5.6, 0.036, "bulb"),
+    (4.9, 1.90, -4.4, 0.030, "bulb"),
+    (6.2, 2.30, -4.8, 0.034, "window-glow"),
+    (7.4, 1.75, -3.6, 0.032, "bulb"),
+    (-6.1, 1.35, -1.8, 0.024, "bulb"),
+    (5.8, 1.55, -1.6, 0.026, "bulb"),
 )
-CAN, CAN_BEHIND = (190, 400), 1.0
 
 
 # ---------------------------------------------------------------------------
@@ -730,168 +749,151 @@ class Dream:
     # --- The floating pavement slab --------------------------------------------------------------
 
     def ground(self) -> None:
-        """`floor` (flat at y = 0 covering the walkable area), cohesive bevelled kerbstones,
-        recessed flagstone paving joints, chiseled stratified bedrock underside, and detached
-        floating stone shards."""
-        room, lens, body = self.room, self.lens, self.body
-        front_row = room.front_pixel[1]
-        back_left, back_right = self.slab_side(SLAB_BACK)
-        front_left, front_right = self.slab_side(front_row)
-
+        """`floor` (flat at y = 0 covering the expanded 15 m x 3.85 m walkable promenade),
+        cohesive bevelled kerbstones, recessed flagstone paving joints, chiseled stratified
+        bedrock underside, and detached floating stone shards across the full panoramic span."""
+        room, body = self.room, self.body
+        x_l, x_r = PROMENADE_LEFT, PROMENADE_RIGHT
+        z_back, z_edge = PROMENADE_BACK_Z, PROMENADE_EDGE_Z
+        # Walkable `floor` flat at y = 0 with front edge at FRONT (0.015 <= 0.02 contract tolerance).
         room.floor(
             [
-                (back_left, self.back),
-                (back_right, self.back),
-                (front_right, FRONT),
-                (front_left, FRONT),
+                (x_l, z_back),
+                (x_r, z_back),
+                (x_r, FRONT),
+                (x_l, FRONT),
             ],
             "pavement",
         )
 
-        edge = lens.depth_at(SLAB_EDGE)
-        edge_left, edge_right = self.slab_side(SLAB_EDGE)
+        # Front pavement apron lip extending gently forward to the bevelled kerb edge.
+        edge_l, edge_r = x_l - 0.08, x_r + 0.08
         body.plate(
             [
-                (front_left, 0, FRONT),
-                (front_right, 0, FRONT),
-                (edge_right, 0, edge),
-                (edge_left, 0, edge),
+                (x_l, 0, FRONT),
+                (x_r, 0, FRONT),
+                (edge_r, 0, z_edge),
+                (edge_l, 0, z_edge),
             ],
             "pavement",
             UP,
         )
 
-        cols_px = (140, 300, 520, 740, 960, 1180)
-        cols_bot = (80, 270, 506, 742, 985, 1240)
-        mid_row = (SLAB_BACK + SLAB_EDGE) * 0.48
-        mid_z = lens.depth_at(mid_row)
-        for idx in range(len(cols_px) - 1):
-            for row_i, (r0, r1) in enumerate(
-                ((SLAB_BACK, mid_row), (mid_row, SLAB_EDGE))
-            ):
-                if (idx + row_i) % 2 == 1:
-                    t0 = (r0 - SLAB_BACK) / (SLAB_EDGE - SLAB_BACK)
-                    t1 = (r1 - SLAB_BACK) / (SLAB_EDGE - SLAB_BACK)
-                    lx0 = cols_px[idx] + (cols_bot[idx] - cols_px[idx]) * t0
-                    rx0 = cols_px[idx + 1] + (cols_bot[idx + 1] - cols_px[idx + 1]) * t0
-                    lx1 = cols_px[idx] + (cols_bot[idx] - cols_px[idx]) * t1
-                    rx1 = cols_px[idx + 1] + (cols_bot[idx + 1] - cols_px[idx + 1]) * t1
-                    p00, p10 = lens.floor(lx0, r0), lens.floor(rx0, r0)
-                    p11, p01 = lens.floor(rx1, r1), lens.floor(lx1, r1)
-                    inset = 0.024
+        # Alternating flagstone paving tiles & recessed paving joints across the promenade.
+        n_cols, n_rows = 12, 3
+        dx = (x_r - x_l) / n_cols
+        dz = (z_edge - z_back) / n_rows
+        inset = 0.028
+        for ix in range(n_cols):
+            for iz in range(n_rows):
+                if (ix + iz) % 2 == 1:
+                    tx0 = x_l + ix * dx + inset
+                    tx1 = x_l + (ix + 1) * dx - inset
+                    tz0 = z_back + iz * dz + inset
+                    tz1 = z_back + (iz + 1) * dz - inset
                     body.plate(
                         [
-                            (p00.x + inset, 0.0012, p00.z + inset),
-                            (p10.x - inset, 0.0012, p10.z + inset),
-                            (p11.x - inset, 0.0012, p11.z - inset),
-                            (p01.x + inset, 0.0012, p01.z - inset),
+                            (tx0, 0.0012, tz0),
+                            (tx1, 0.0012, tz0),
+                            (tx1, 0.0012, tz1),
+                            (tx0, 0.0012, tz1),
                         ],
                         "pavement-alt",
                         UP,
                     )
-
-        for top, bottom in ((300, 270), (520, 506), (740, 742), (960, 985)):
-            a, b = lens.floor(top, SLAB_BACK), lens.floor(bottom, SLAB_EDGE)
+        for ix in range(1, n_cols):
+            jx = x_l + ix * dx
             body.plate(
                 [
-                    (a.x - 0.011, 0.0022, a.z),
-                    (a.x + 0.011, 0.0022, a.z),
-                    (b.x + 0.011, 0.0022, b.z),
-                    (b.x - 0.011, 0.0022, b.z),
+                    (jx - 0.011, 0.0020, z_back + 0.04),
+                    (jx + 0.011, 0.0020, z_back + 0.04),
+                    (jx + 0.011, 0.0020, z_edge - 0.02),
+                    (jx - 0.011, 0.0020, z_edge - 0.02),
                 ],
                 "paving-joints",
                 UP,
             )
-        ml, mr = self.slab_side(mid_row)
-        body.plate(
-            [
-                (ml + 0.04, 0.0020, mid_z - 0.009),
-                (mr - 0.04, 0.0020, mid_z - 0.009),
-                (mr - 0.04, 0.0020, mid_z + 0.009),
-                (ml + 0.04, 0.0020, mid_z + 0.009),
-            ],
-            "paving-joints",
-            UP,
-        )
+        for iz in range(1, n_rows):
+            jz = z_back + iz * dz
+            body.plate(
+                [
+                    (x_l + 0.04, 0.0020, jz - 0.010),
+                    (x_r - 0.04, 0.0020, jz - 0.010),
+                    (x_r - 0.04, 0.0020, jz + 0.010),
+                    (x_l + 0.04, 0.0020, jz + 0.010),
+                ],
+                "paving-joints",
+                UP,
+            )
 
-        # Flush cast-iron street drain grate at back-left kerb (outside walkable area)
-        grate_c = lens.floor(175, 532)
+        # Flush cast-iron street drain grate tucked near back-left kerb.
+        gx_c, gz_c = -6.85, z_back + 0.24
         add_box(
             body,
-            (grate_c.x - 0.16, -0.004, grate_c.z - 0.08),
-            (grate_c.x + 0.16, 0.003, grate_c.z + 0.08),
+            (gx_c - 0.16, -0.004, gz_c - 0.08),
+            (gx_c + 0.16, 0.003, gz_c + 0.08),
             "slab-edge",
             bevel=0.004,
         )
         for g in range(5):
-            gx = grate_c.x - 0.11 + g * 0.055
+            gx = gx_c - 0.11 + g * 0.055
             add_box(
                 body,
-                (gx - 0.012, 0.001, grate_c.z - 0.062),
-                (gx + 0.012, 0.006, grate_c.z + 0.062),
+                (gx - 0.012, 0.001, gz_c - 0.062),
+                (gx + 0.012, 0.006, gz_c + 0.062),
                 "kerb",
             )
 
-        # Cohesive bevelled front & back kerbstones
-        kerb_count = 10
+        # Cohesive bevelled front & back kerbstones spanning the full 15 m slab.
+        kerb_count = 16
         for k in range(kerb_count):
             t0, t1 = k / kerb_count, (k + 1) / kerb_count
-            kx0 = edge_left + (edge_right - edge_left) * t0 + (0.012 if k > 0 else 0.0)
+            kx0 = edge_l + (edge_r - edge_l) * t0 + (0.012 if k > 0 else 0.0)
             kx1 = (
-                edge_left
-                + (edge_right - edge_left) * t1
+                edge_l
+                + (edge_r - edge_l) * t1
                 - (0.012 if k < kerb_count - 1 else 0.0)
             )
             add_box(
                 body,
-                (kx0, -0.145, FRONT + 0.005),
-                (kx1, 0.003, edge + 0.025),
+                (kx0, -0.15, FRONT + 0.005),
+                (kx1, 0.003, z_edge + 0.03),
                 "slab-edge" if k % 4 != 2 else "kerb-alt",
                 bevel=0.014,
             )
-            bx0 = back_left + (back_right - back_left) * t0 + (0.011 if k > 0 else 0.0)
-            bx1 = (
-                back_left
-                + (back_right - back_left) * t1
-                - (0.011 if k < kerb_count - 1 else 0.0)
-            )
+            bx0 = x_l + (x_r - x_l) * t0 + (0.012 if k > 0 else 0.0)
+            bx1 = x_l + (x_r - x_l) * t1 - (0.012 if k < kerb_count - 1 else 0.0)
             add_box(
                 body,
-                (bx0, -0.14, self.back - 0.08),
-                (bx1, 0.012, self.back + 0.028),
+                (bx0, -0.145, z_back - 0.09),
+                (bx1, 0.014, z_back + 0.03),
                 "kerb" if k % 3 != 1 else "kerb-top",
                 bevel=0.012,
             )
 
-        # Weathered side kerb coping stones along the left & right fractured flanks
-        for side_i in (0, 1):
-            for seg in range(4):
-                r0 = SLAB_BACK + (SLAB_EDGE - SLAB_BACK) * (seg / 4)
-                r1 = SLAB_BACK + (SLAB_EDGE - SLAB_BACK) * ((seg + 1) / 4)
-                p0 = lens.floor(self.column(side_i, r0), r0)
-                p1 = lens.floor(self.column(side_i, r1), r1)
-                cx = (p0.x + p1.x) / 2 + (-0.04 if side_i == 0 else 0.04)
-                cz = (p0.z + p1.z) / 2
-                seg_len = math.hypot(p1.x - p0.x, p1.z - p0.z) - 0.02
-                yaw = math.degrees(math.atan2(p1.x - p0.x, p1.z - p0.z))
-                add_rot_box(
+        # Weathered side kerb coping stones along the left & right fractured flanks.
+        for side_x, out_dx in ((x_l, -0.05), (x_r, 0.05)):
+            for seg in range(5):
+                sz0 = z_back + (z_edge - z_back) * (seg / 5) + 0.014
+                sz1 = z_back + (z_edge - z_back) * ((seg + 1) / 5) - 0.014
+                add_box(
                     body,
-                    (0.09, 0.13, seg_len),
-                    (cx, -0.06, cz),
-                    (0, yaw, 0),
+                    (side_x + out_dx - 0.048, -0.14, sz0),
+                    (side_x + out_dx + 0.048, 0.012, sz1),
                     "kerb" if seg % 2 == 0 else "kerb-alt",
                     bevel=0.012,
                 )
 
+        # Stratified slab underside rim & sculpted multi-peak bedrock keel.
         rim = [
-            (back_left, self.back),
-            (back_right, self.back),
-            (edge_right, edge),
-            (edge_left, edge),
+            (x_l, z_back),
+            (x_r, z_back),
+            (edge_r, z_edge),
+            (edge_l, z_edge),
         ]
         r_top = [(x, -0.004, z) for x, z in rim]
-        r_mid = [(x * 1.004, -0.135, z) for x, z in rim]
-        r_bot = [(x * 0.985, -0.22, z * 0.96) for x, z in rim]
+        r_mid = [(x * 1.003, -0.14, z) for x, z in rim]
+        r_bot = [(x * 0.985, -0.24, z * 0.96) for x, z in rim]
         add_loft(
             body,
             [r_top, r_mid],
@@ -913,30 +915,30 @@ class Dream:
         add_rock_keel(
             body,
             sub_rim,
-            y_top=-0.22,
+            y_top=-0.24,
             drop=SLAB_DROP,
             part_upper="rock-ledge",
             part_lower="rock-deep",
             seed=7,
-            subdiv_edge=5,
+            subdiv_edge=6,
         )
 
-        # Detached broken stone shards & floating kerb chunks around flanks and below
+        # Detached broken stone shards & floating kerb chunks around far flanks and below the slab.
         flank_shards = (
-            (lens.floor(58, 580), -0.13, 0.25, 0.11, 0.16, "kerb", 11),
-            (lens.floor(34, 610), -0.34, 0.16, 0.15, 0.14, "rock-ledge", 13),
-            (lens.floor(94, 540), -0.20, 0.12, 0.10, 0.12, "rock", 17),
-            (lens.floor(1232, 562), -0.15, 0.23, 0.11, 0.15, "kerb", 19),
-            (lens.floor(1256, 598), -0.32, 0.16, 0.15, 0.14, "rock-ledge", 23),
-            (lens.floor(1206, 534), -0.22, 0.11, 0.09, 0.11, "rock", 29),
-            (lens.floor(230, SLAB_EDGE), -0.60, 0.28, 0.36, 0.24, "rock", 31),
-            (lens.floor(676, SLAB_EDGE), -0.82, 0.36, 0.46, 0.28, "rock-deep", 37),
-            (lens.floor(1070, SLAB_EDGE), -0.66, 0.30, 0.38, 0.24, "rock", 41),
+            ((-7.85, -0.16, -2.55), 0.28, 0.14, 0.19, "kerb", 11),
+            ((-8.28, -0.44, -1.25), 0.22, 0.20, 0.18, "rock-ledge", 13),
+            ((-7.72, -0.26, -3.70), 0.18, 0.14, 0.16, "rock", 17),
+            ((8.05, -0.18, -2.25), 0.27, 0.14, 0.18, "kerb", 19),
+            ((8.48, -0.42, -1.05), 0.21, 0.19, 0.18, "rock-ledge", 23),
+            ((7.92, -0.25, -3.65), 0.17, 0.13, 0.15, "rock", 29),
+            ((-5.80, -0.78, -0.15), 0.34, 0.42, 0.26, "rock", 31),
+            ((-2.85, -0.92, -0.05), 0.38, 0.48, 0.30, "rock-deep", 37),
+            ((0.35, -0.84, 0.05), 0.36, 0.44, 0.28, "rock", 41),
+            ((3.55, -0.90, -0.10), 0.35, 0.45, 0.28, "rock-deep", 43),
+            ((6.10, -0.72, -0.25), 0.30, 0.38, 0.24, "rock", 47),
         )
-        for pos, dy, rx, ry, rz, part, seed in flank_shards:
-            add_faceted_rock(
-                body, (pos.x, dy, pos.z), rx, ry, rz, part, seed=seed, sides=7
-            )
+        for pos, rx, ry, rz, part, seed in flank_shards:
+            add_faceted_rock(body, pos, rx, ry, rz, part, seed=seed, sides=7)
 
     # --- `hit_stage`: the floating dream stage ---------------------------------------------------
 
@@ -1507,38 +1509,1008 @@ class Dream:
             rings_n=6,
         )
 
+    # --- Zone 1 (Left): Dream Café Terrace (`hit_cafe-table`, `hit_turntable`) -------------------
+
+    def _cafe_chair(
+        self, body: Body, cx: float, cz_front: float, *, yaw_deg: float = 0.0
+    ) -> None:
+        """A Parisian/Punland bistro chair with seat top at y = 0.45 m and front edge at
+        `cz_front` when facing `+Z`, so a seated character (`pose: "sit"`) sits cleanly on it."""
+        yaw = math.radians(yaw_deg)
+        cy, sy = math.cos(yaw), math.sin(yaw)
+        seat_y = 0.45
+        seat_d = 0.36
+        # Pivot around seat centre so rotated chairs spin naturally around their middle.
+        scx = cx - seat_d * 0.5 * sy
+        scz = cz_front - seat_d * 0.5 * cy
+
+        def pt(lx: float, ly: float, lz: float) -> Point:
+            return (scx + lx * cy + lz * sy, ly, scz - lx * sy + lz * cy)
+
+        # Four gently splayed tapered dark-wood legs
+        for sx in (-0.16, 0.16):
+            for sz in (-0.15, 0.15):
+                p_bot = pt(sx * 1.12, 0.0, sz * 1.12)
+                p_top = pt(sx, seat_y - 0.03, sz)
+                add_tube(body, [p_bot, p_top], [0.014, 0.019], "wood-dark", sides=6)
+        # Side stretcher rails for crisp silhouette
+        add_tube(
+            body,
+            [pt(-0.16, 0.18, -0.15), pt(0.16, 0.18, -0.15)],
+            0.010,
+            "wood-dark",
+            sides=5,
+        )
+        add_tube(
+            body,
+            [pt(-0.16, 0.18, 0.14), pt(0.16, 0.18, 0.14)],
+            0.010,
+            "wood-dark",
+            sides=5,
+        )
+        # Seat frame & plush indie-dusk cushion
+        add_rot_box(
+            body,
+            (0.40, 0.045, seat_d),
+            (scx, seat_y - 0.025, scz),
+            (0, yaw_deg, 0),
+            "wood-dark",
+            bevel=0.010,
+        )
+        add_rot_box(
+            body,
+            (0.37, 0.042, seat_d - 0.03),
+            (scx, seat_y + 0.004, scz),
+            (0, yaw_deg, 0),
+            "velvet",
+            bevel=0.014,
+        )
+        # Curved bistro backrest posts + arched crest rail & centre splat
+        for sx in (-0.16, 0.16):
+            back_path = [
+                pt(sx, seat_y, -0.15),
+                pt(sx * 1.02, seat_y + 0.22, -0.175),
+                pt(sx * 1.04, seat_y + 0.44, -0.205),
+            ]
+            add_tube(body, back_path, [0.017, 0.015, 0.014], "wood-dark", sides=6)
+        crest = [
+            pt(-0.17, seat_y + 0.42, -0.20),
+            pt(-0.08, seat_y + 0.46, -0.215),
+            pt(0.08, seat_y + 0.46, -0.215),
+            pt(0.17, seat_y + 0.42, -0.20),
+        ]
+        add_tube(body, crest, 0.018, "wood-dark", sides=6)
+        add_tube(
+            body,
+            [pt(-0.15, seat_y + 0.25, -0.18), pt(0.15, seat_y + 0.25, -0.18)],
+            0.012,
+            "lamp-brass",
+            sides=5,
+        )
+
+    def _coffee_cup(
+        self,
+        body: Body,
+        x: float,
+        y: float,
+        z: float,
+        *,
+        cup_part: str = "chalk",
+        saucer_part: str = "paper",
+    ) -> None:
+        """Tiny sculpted ceramic café cup & saucer with dark coffee surface."""
+        add_lathe(
+            body,
+            (x, y, z),
+            [(0.0, 0.0), (0.068, 0.004), (0.078, 0.014), (0.056, 0.012), (0.0, 0.006)],
+            saucer_part,
+            sides=10,
+            smooth=True,
+        )
+        add_lathe(
+            body,
+            (x, y + 0.008, z),
+            [
+                (0.0, 0.0),
+                (0.032, 0.0),
+                (0.042, 0.035),
+                (0.046, 0.072),
+                (0.040, 0.074),
+                (0.036, 0.064),
+            ],
+            cup_part,
+            sides=10,
+            smooth=True,
+        )
+        add_ellipsoid(
+            body, (x, y + 0.068, z), (0.037, 0.006, 0.037), "coffee", sides=8, rings_n=3
+        )
+        add_tube(
+            body,
+            [
+                (x + 0.040, y + 0.060, z),
+                (x + 0.062, y + 0.052, z),
+                (x + 0.058, y + 0.028, z),
+                (x + 0.036, y + 0.024, z),
+            ],
+            0.006,
+            cup_part,
+            sides=5,
+        )
+
+    def _table_lyric_page(
+        self, body: Body, x: float, y: float, z: float, yaw_deg: float = 14.0
+    ) -> None:
+        """A slightly curled handwritten lyric page resting on a café table."""
+        yaw = math.radians(yaw_deg)
+        cy, sy = math.cos(yaw), math.sin(yaw)
+        w, d = 0.17, 0.22
+        grid: list[list[Point]] = []
+        for r in range(3):
+            v = -0.5 + r / 2
+            row: list[Point] = []
+            for c in range(4):
+                u = -0.5 + c / 3
+                lx, lz = u * w, v * d
+                ly = y + 0.006 + 0.012 * max(0.0, u + 0.2) ** 2 + 0.006 * (v + 0.5) ** 2
+                row.append((x + lx * cy + lz * sy, ly, z - lx * sy + lz * cy))
+            grid.append(row)
+        add_curved_sheet(body, grid, 0.004, "paper", smooth=True)
+
+    def cafe_terrace(self) -> None:
+        """Left zone: Dream Café Terrace with overhead string-light arch, glowing café lamp post,
+        two bistro tables with chairs aligned to seated `compose.spots`, coffee cups & lyric pages."""
+        room, body = self.room, self.body
+
+        # 1. Vintage wrought-iron café lamp post (back-left) & matching arch post (center-left)
+        lp_x, lp_z = -6.85, -3.35
+        add_lathe(
+            body,
+            (lp_x, 0.0, lp_z),
+            [(0.0, 0.0), (0.17, 0.0), (0.16, 0.04), (0.11, 0.12), (0.06, 0.24), (0.042, 0.34)],
+            "lamp-post",
+            sides=10,
+            smooth=True,
+        )
+        add_tube(
+            body,
+            [(lp_x, 0.30, lp_z), (lp_x, 2.38, lp_z)],
+            [0.040, 0.026],
+            "lamp-post",
+            sides=8,
+        )
+        add_lathe(
+            body,
+            (lp_x, 2.32, lp_z),
+            [(0.032, 0.0), (0.068, 0.05), (0.095, 0.08), (0.06, 0.10)],
+            "lamp-brass",
+            sides=10,
+            smooth=True,
+        )
+        # Glowing café lantern globe & brass cap
+        add_ellipsoid(
+            body, (lp_x, 2.52, lp_z), (0.155, 0.185, 0.155), "bulb", sides=12, rings_n=6
+        )
+        add_lathe(
+            body,
+            (lp_x, 2.66, lp_z),
+            [(0.17, 0.0), (0.15, 0.035), (0.08, 0.075), (0.03, 0.11), (0.0, 0.16)],
+            "lamp-post",
+            sides=10,
+            smooth=True,
+        )
+        # Decorative lantern cage ribs
+        for k in range(4):
+            ang = k * math.pi / 2
+            rx, rz = 0.162 * math.cos(ang), 0.162 * math.sin(ang)
+            add_tube(
+                body,
+                [(lp_x + rx * 0.65, 2.38, lp_z + rz * 0.65), (lp_x + rx, 2.52, lp_z + rz), (lp_x + rx * 0.72, 2.68, lp_z + rz * 0.72)],
+                0.008,
+                "lamp-brass",
+                sides=4,
+            )
+
+        # Inner terrace arch post (x = -2.35, z = -3.45)
+        ap_x, ap_z = -2.35, -3.45
+        add_lathe(
+            body,
+            (ap_x, 0.0, ap_z),
+            [(0.0, 0.0), (0.13, 0.0), (0.12, 0.04), (0.07, 0.14), (0.036, 0.24)],
+            "lamp-post",
+            sides=10,
+            smooth=True,
+        )
+        add_tube(
+            body,
+            [(ap_x, 0.20, ap_z), (ap_x, 2.26, ap_z)],
+            [0.034, 0.022],
+            "lamp-post",
+            sides=8,
+        )
+        add_ellipsoid(
+            body, (ap_x, 2.30, ap_z), (0.048, 0.056, 0.048), "lamp-brass", sides=8, rings_n=4
+        )
+
+        # Front-left terrace bollard post for secondary string-light sweep
+        fp_x, fp_z = -6.92, -0.45
+        add_tube(
+            body, [(fp_x, 0.0, fp_z), (fp_x, 1.88, fp_z)], [0.036, 0.022], "lamp-post", sides=8
+        )
+        add_ellipsoid(
+            body, (fp_x, 1.92, fp_z), (0.045, 0.05, 0.045), "lamp-brass", sides=8, rings_n=4
+        )
+
+        # Overhead catenary café string-light arch with warm glowing bulbs
+        def string_lights(p0: Point, p1: Point, sag: float, n_bulbs: int) -> None:
+            pts: list[Point] = []
+            steps = n_bulbs * 2 + 2
+            for i in range(steps + 1):
+                t = i / steps
+                sx = p0[0] + (p1[0] - p0[0]) * t
+                sz = p0[2] + (p1[2] - p0[2]) * t
+                sy = p0[1] + (p1[1] - p0[1]) * t - sag * 4.0 * t * (1.0 - t)
+                pts.append((sx, sy, sz))
+            add_tube(body, pts, 0.009, "wire", sides=4)
+            for b in range(n_bulbs):
+                t = (b + 1) / (n_bulbs + 1)
+                bx = p0[0] + (p1[0] - p0[0]) * t
+                bz = p0[2] + (p1[2] - p0[2]) * t
+                by = p0[1] + (p1[1] - p0[1]) * t - sag * 4.0 * t * (1.0 - t)
+                add_tube(body, [(bx, by, bz), (bx, by - 0.05, bz)], 0.011, "lamp-brass", sides=5)
+                add_ellipsoid(
+                    body,
+                    (bx, by - 0.095, bz),
+                    (0.046, 0.056, 0.046),
+                    "bulb" if b % 2 == 0 else "lamp-amber",
+                    sides=8,
+                    rings_n=4,
+                )
+
+        string_lights((lp_x, 2.34, lp_z), (ap_x, 2.24, ap_z), 0.34, 7)
+        string_lights((lp_x, 2.28, lp_z), (fp_x, 1.86, fp_z), 0.22, 4)
+
+        # 2. Clickable `hit_cafe-table`: two bistro tables, four chairs, cups, candle & lyric sheets
+        cafe = room.body()
+
+        # Bistro Table 1 (round cast-iron table at x = -5.15, z = -2.25)
+        t1x, t1z, t1h = -5.15, -2.25, 0.72
+        add_lathe(
+            cafe,
+            (t1x, 0.0, t1z),
+            [
+                (0.0, 0.0),
+                (0.24, 0.0),
+                (0.22, 0.032),
+                (0.11, 0.075),
+                (0.048, 0.14),
+                (0.034, 0.38),
+                (0.044, 0.44),
+                (0.032, 0.64),
+                (0.14, 0.685),
+            ],
+            "lamp-post",
+            sides=12,
+            smooth=True,
+        )
+        add_lathe(
+            cafe,
+            (t1x, t1h - 0.04, t1z),
+            [(0.0, 0.0), (0.405, 0.0), (0.415, 0.018), (0.415, 0.032), (0.395, 0.040), (0.0, 0.040)],
+            "paper",
+            sides=16,
+            smooth=True,
+        )
+        add_lathe(
+            cafe,
+            (t1x, t1h - 0.036, t1z),
+            [(0.416, 0.0), (0.422, 0.016), (0.416, 0.034)],
+            "lamp-brass",
+            sides=16,
+            cap_start=False,
+            cap_end=False,
+            smooth=True,
+        )
+        self._coffee_cup(cafe, t1x - 0.14, t1h, t1z - 0.08, cup_part="teal", saucer_part="chalk")
+        self._coffee_cup(cafe, t1x + 0.16, t1h, t1z + 0.06, cup_part="chalk", saucer_part="paper-shade")
+        self._table_lyric_page(cafe, t1x - 0.04, t1h, t1z + 0.14, yaw_deg=-18.0)
+
+        # Chairs around Table 1 (aligned to compose spots 5 & 8)
+        self._cafe_chair(cafe, -5.15, -2.85, yaw_deg=0.0)
+        self._cafe_chair(cafe, -5.90, -2.15, yaw_deg=0.0)
+
+        # Bistro Table 2 (warm wood square café table at x = -3.35, z = -2.02, visible in start view!)
+        t2x, t2z, t2h = -3.35, -2.02, 0.72
+        add_lathe(
+            cafe,
+            (t2x, 0.0, t2z),
+            [
+                (0.0, 0.0),
+                (0.22, 0.0),
+                (0.20, 0.03),
+                (0.09, 0.07),
+                (0.042, 0.14),
+                (0.034, 0.65),
+                (0.14, 0.68),
+            ],
+            "lamp-post",
+            sides=12,
+            smooth=True,
+        )
+        add_box(
+            cafe,
+            (t2x - 0.35, t2h - 0.042, t2z - 0.29),
+            (t2x + 0.35, t2h, t2z + 0.29),
+            "wood-warm",
+            bevel=0.014,
+        )
+        add_box(
+            cafe,
+            (t2x - 0.36, t2h - 0.032, t2z - 0.30),
+            (t2x + 0.36, t2h - 0.012, t2z + 0.30),
+            "lamp-brass",
+            bevel=0.005,
+        )
+        self._coffee_cup(cafe, t2x - 0.16, t2h, t2z - 0.06, cup_part="chalk", saucer_part="paper")
+        self._table_lyric_page(cafe, t2x + 0.10, t2h, t2z + 0.05, yaw_deg=22.0)
+        # Warm glowing tabletop brass café candle lamp
+        add_lathe(
+            cafe,
+            (t2x + 0.16, t2h, t2z - 0.13),
+            [(0.0, 0.0), (0.048, 0.0), (0.042, 0.018), (0.022, 0.035), (0.042, 0.05)],
+            "lamp-brass",
+            sides=10,
+            smooth=True,
+        )
+        add_ellipsoid(
+            cafe, (t2x + 0.16, t2h + 0.105, t2z - 0.13), (0.044, 0.068, 0.044), "bulb", sides=10, rings_n=5
+        )
+        add_lathe(
+            cafe,
+            (t2x + 0.16, t2h + 0.162, t2z - 0.13),
+            [(0.052, 0.0), (0.040, 0.022), (0.0, 0.036)],
+            "lamp-brass",
+            sides=10,
+            smooth=True,
+        )
+
+        # Chairs around Table 2: Chair 2A matches Spot 0 (-3.35, -2.65); Chair 2B angled beside table
+        self._cafe_chair(cafe, -3.35, -2.65, yaw_deg=0.0)
+        self._cafe_chair(cafe, -2.58, -2.02, yaw_deg=-72.0)
+
+        room.hotspot("cafe-table", cafe.finish("cafe-table"))
+
+    def turntable(self) -> None:
+        """Left zone: Surreal floating mid-century vinyl turntable console (`hit_turntable`)
+        hovering just above a stone shard at x = -6.35, z = -1.15."""
+        room = self.room
+        tt = room.body()
+        cx, cz = -6.35, -1.15
+        # Small hovering bedrock plinth grounding the surreal console visually
+        add_faceted_rock(tt, (cx, 0.09, cz), 0.30, 0.10, 0.26, "rock-ledge", seed=61, sides=7)
+        # Floating walnut console cabinet (y = 0.24..0.82)
+        y0, y1 = 0.26, 0.82
+        add_rot_box(
+            tt, (0.68, y1 - y0, 0.48), (cx, (y0 + y1) / 2, cz), (0, 18, 0), "wood-warm", bevel=0.020
+        )
+        # Dark recessed record cubby & four colourful leaning LP sleeves clearly visible in front
+        yaw_t = math.radians(18.0)
+        cyt, syt = math.cos(yaw_t), math.sin(yaw_t)
+        add_rot_box(
+            tt,
+            (0.56, 0.30, 0.34),
+            (cx - 0.04 * syt, 0.45, cz - 0.04 * cyt),
+            (0, 18, 0),
+            "wood-dark",
+            bevel=0.008,
+        )
+        for i, mat in enumerate(("verse", "teal", "velvet-light", "sign-gold")):
+            off = -0.18 + i * 0.115
+            lz_s = 0.12
+            sx_s = cx + off * cyt + lz_s * syt
+            sz_s = cz - off * syt + lz_s * cyt
+            add_rot_box(
+                tt,
+                (0.036, 0.27, 0.28),
+                (sx_s, 0.45, sz_s),
+                (0, 18, 10 - i * 4),
+                mat,
+                bevel=0.004,
+            )
+        # Brass bezel & spinning black vinyl platter
+        add_lathe(
+            tt,
+            (cx - 0.05, y1, cz),
+            [(0.0, 0.0), (0.205, 0.0), (0.205, 0.024), (0.195, 0.028), (0.0, 0.028)],
+            "lamp-brass",
+            sides=18,
+            smooth=True,
+        )
+        add_lathe(
+            tt,
+            (cx - 0.05, y1 + 0.026, cz),
+            [(0.0, 0.0), (0.186, 0.0), (0.186, 0.012), (0.0, 0.012)],
+            "vinyl",
+            sides=18,
+            smooth=True,
+        )
+        add_lathe(
+            tt,
+            (cx - 0.05, y1 + 0.037, cz),
+            [(0.0, 0.0), (0.064, 0.0), (0.064, 0.005), (0.0, 0.005)],
+            "verse",
+            sides=14,
+            smooth=True,
+        )
+        add_lathe(
+            tt,
+            (cx - 0.05, y1 + 0.041, cz),
+            [(0.0, 0.0), (0.012, 0.0), (0.008, 0.034), (0.0, 0.038)],
+            "sign-gold",
+            sides=8,
+            smooth=True,
+        )
+        # Sculpted chrome S-tonearm & counterweight
+        arm_base = (cx + 0.19, y1 + 0.015, cz - 0.11)
+        add_lathe(
+            tt,
+            arm_base,
+            [(0.0, 0.0), (0.038, 0.0), (0.034, 0.042), (0.022, 0.055)],
+            "mic-chrome",
+            sides=10,
+            smooth=True,
+        )
+        add_tube(
+            tt,
+            [
+                (cx + 0.21, y1 + 0.064, cz - 0.14),
+                (cx + 0.19, y1 + 0.066, cz - 0.11),
+                (cx + 0.15, y1 + 0.062, cz - 0.01),
+                (cx + 0.09, y1 + 0.052, cz + 0.08),
+            ],
+            0.008,
+            "mic-chrome",
+            sides=6,
+        )
+        # Glowing warm amber power indicator light
+        add_ellipsoid(
+            tt, (cx + 0.22, y1 + 0.016, cz + 0.12), (0.022, 0.016, 0.022), "bulb", sides=8, rings_n=4
+        )
+        # Floating golden musical note hovering playfully above the spinning LP
+        add_ellipsoid(
+            tt, (cx - 0.06, y1 + 0.28, cz), (0.045, 0.032, 0.022), "stave-gold", sides=8, rings_n=4, rot_xyz=(0, 0, 20)
+        )
+        add_tube(
+            tt,
+            [(cx - 0.022, y1 + 0.28, cz), (cx - 0.022, y1 + 0.48, cz), (cx + 0.045, y1 + 0.42, cz)],
+            [0.009, 0.008, 0.006],
+            "stave-gold",
+            sides=5,
+        )
+
+        room.hotspot("turntable", tt.finish("turntable"))
+
+    # --- Zone 2 (Center): Dream Upright Piano (`hit_dream-piano`) & Verse Sign -------------------
+
+    def dream_piano(self) -> None:
+        """Center zone: Surreal Victorian dream upright piano with brass sconces, sheet music,
+        floating notes, and a velvet bench aligned to seated compose spot 1 (`x = -0.65, z = -2.72`)."""
+        room = self.room
+        piano = room.body()
+        px, pz = -0.65, -3.44  # piano back at -3.72, keyboard front around -3.14
+        pw = 1.38
+        # Lower base plinth & 3 brass pedals
+        add_box(
+            piano,
+            (px - pw / 2 - 0.03, 0.0, pz - 0.28),
+            (px + pw / 2 + 0.03, 0.09, pz + 0.29),
+            "frame",
+            bevel=0.014,
+        )
+        for pdx in (-0.11, 0.0, 0.11):
+            add_box(
+                piano,
+                (px + pdx - 0.024, 0.06, pz + 0.24),
+                (px + pdx + 0.024, 0.095, pz + 0.34),
+                "lamp-brass",
+                bevel=0.006,
+            )
+        # Main upright cabinet body
+        add_box(
+            piano,
+            (px - pw / 2, 0.08, pz - 0.27),
+            (px + pw / 2, 1.24, pz + 0.14),
+            "stage",
+            bevel=0.020,
+        )
+        # Crown cornice lid & brass trim
+        add_box(
+            piano,
+            (px - pw / 2 - 0.045, 1.22, pz - 0.30),
+            (px + pw / 2 + 0.045, 1.30, pz + 0.18),
+            "wood-dark",
+            bevel=0.016,
+        )
+        # Recessed fielded front panels on upper facade
+        for side_i in (-1, 0, 1):
+            cx_p = px + side_i * 0.40
+            add_box(
+                piano,
+                (cx_p - 0.16, 0.84, pz + 0.12),
+                (cx_p + 0.16, 1.16, pz + 0.165),
+                "stage-panel",
+                bevel=0.010,
+            )
+        # Protruding keyboard shelf + curved front console legs
+        add_box(
+            piano,
+            (px - pw / 2 - 0.02, 0.67, pz + 0.10),
+            (px + pw / 2 + 0.02, 0.74, pz + 0.34),
+            "wood-dark",
+            bevel=0.014,
+        )
+        for sx in (-pw / 2 + 0.06, pw / 2 - 0.06):
+            add_box(
+                piano,
+                (px + sx - 0.055, 0.08, pz + 0.22),
+                (px + sx + 0.055, 0.69, pz + 0.31),
+                "stage",
+                bevel=0.012,
+            )
+            add_box(
+                piano,
+                (px + sx - 0.06, 0.72, pz + 0.12),
+                (px + sx + 0.06, 0.82, pz + 0.34),
+                "wood-dark",
+                bevel=0.010,
+            )
+        # Ivory white keybed & ebony black keys (clean stylized low-poly clusters)
+        add_box(
+            piano,
+            (px - pw / 2 + 0.11, 0.735, pz + 0.15),
+            (px + pw / 2 - 0.11, 0.768, pz + 0.325),
+            "chalk",
+            bevel=0.005,
+        )
+        # 5 stylized octave groups of ebony sharps/flats
+        n_oct = 4
+        kb_l = px - pw / 2 + 0.14
+        kb_span = pw - 0.28
+        for oct_i in range(n_oct):
+            ox = kb_l + oct_i * (kb_span / n_oct)
+            step = (kb_span / n_oct) / 7.0
+            for k_idx in (0.7, 1.7, 3.7, 4.7, 5.7):
+                kx = ox + k_idx * step
+                add_box(
+                    piano,
+                    (kx - step * 0.28, 0.764, pz + 0.155),
+                    (kx + step * 0.28, 0.790, pz + 0.255),
+                    "piano-keys-dark",
+                )
+        # Tilted music desk & open cream sheet music
+        add_rot_box(
+            piano, (0.48, 0.28, 0.016), (px, 0.94, pz + 0.19), (-16, 0, 0), "paper", bevel=0.004
+        )
+        # Twin brass Victorian candle sconces with warm glowing bulbs flanking the sheet music
+        for sx in (-0.42, 0.42):
+            add_tube(
+                piano,
+                [(px + sx, 1.00, pz + 0.14), (px + sx, 0.97, pz + 0.26), (px + sx, 1.02, pz + 0.26)],
+                0.012,
+                "lamp-brass",
+                sides=6,
+            )
+            add_lathe(
+                piano,
+                (px + sx, 1.02, pz + 0.26),
+                [(0.0, 0.0), (0.042, 0.005), (0.022, 0.02), (0.018, 0.09)],
+                "chalk",
+                sides=8,
+                smooth=True,
+            )
+            add_ellipsoid(
+                piano, (px + sx, 1.14, pz + 0.26), (0.022, 0.042, 0.022), "bulb", sides=8, rings_n=4
+            )
+        # Floating golden musical note drifting up from the piano top
+        add_ellipsoid(
+            piano, (px + 0.22, 1.54, pz - 0.02), (0.052, 0.036, 0.024), "stave-gold", sides=8, rings_n=4, rot_xyz=(0, 0, 22)
+        )
+        add_tube(
+            piano,
+            [(px + 0.262, 1.54, pz - 0.02), (px + 0.262, 1.76, pz - 0.02), (px + 0.34, 1.69, pz - 0.02)],
+            [0.010, 0.009, 0.006],
+            "stave-gold",
+            sides=5,
+        )
+
+        # Piano Bench directly in front (seat top y = 0.45 m, front edge at z = -2.72 -> Spot 1!)
+        bz_front = -2.72
+        bz_back = -3.04
+        add_box(
+            piano,
+            (px - 0.36, 0.37, bz_back),
+            (px + 0.36, 0.42, bz_front),
+            "wood-dark",
+            bevel=0.012,
+        )
+        add_box(
+            piano,
+            (px - 0.35, 0.415, bz_back + 0.01),
+            (px + 0.35, 0.460, bz_front - 0.01),
+            "velvet",
+            bevel=0.018,
+        )
+        for lx in (px - 0.31, px + 0.31):
+            for lz in (bz_back + 0.04, bz_front - 0.04):
+                add_tube(piano, [(lx, 0.0, lz), (lx, 0.38, lz)], [0.018, 0.024], "wood-dark", sides=6)
+
+        room.hotspot("dream-piano", piano.finish("dream-piano"))
+
+    # --- Zone 3 (Right): Listening Lounge (`hit_lounge`), Songbook (`hit_songbook`) & Landmark ---
+
+    def lounge(self) -> None:
+        """Right zone: Curved indie-dusk velvet banquette / dream couch, low mid-century coffee
+        table with warm glowing lamp, and a woven teal rug on the slab (seats align to spots 4 & 7)."""
+        room, body = self.room, self.body
+        lx = 4.45
+
+        # 1. Woven indie-dusk lounge rug on the slab (in `body`, so floor clicks walk cleanly on it!)
+        body.plate(
+            [
+                (lx - 1.38, 0.0035, -3.52),
+                (lx + 1.38, 0.0035, -3.52),
+                (lx + 1.38, 0.0035, -1.46),
+                (lx - 1.38, 0.0035, -1.46),
+            ],
+            "rug-border",
+            UP,
+        )
+        body.plate(
+            [
+                (lx - 1.28, 0.0045, -3.42),
+                (lx + 1.28, 0.0045, -3.42),
+                (lx + 1.28, 0.0045, -1.56),
+                (lx - 1.28, 0.0045, -1.56),
+            ],
+            "rug-teal",
+            UP,
+        )
+
+        # 2. Clickable `hit_lounge`: curved 3-bay velvet dream couch + low coffee table + warm lamp
+        lng = room.body()
+        seat_y = 0.45
+
+        def couch_bay(
+            cx: float, cz: float, width: float, yaw_deg: float, *, arm_side: int = 0
+        ) -> None:
+            yaw = math.radians(yaw_deg)
+            cy, sy = math.cos(yaw), math.sin(yaw)
+
+            def bay_pt(lx: float, ly: float, lz: float) -> Point:
+                # Matches add_rot_box(rot_xyz=(0, yaw_deg, 0)) where local +X/+Z rotate by yaw around +Y.
+                return (cx + lx * cy + lz * sy, ly, cz - lx * sy + lz * cy)
+
+            # Base plinth & plush velvet cushion (front edge sits cleanly around z ~ -2.75)
+            add_rot_box(
+                lng, (width, 0.24, 0.66), (cx, 0.22, cz), (0, yaw_deg, 0), "velvet-deep", bevel=0.022
+            )
+            add_rot_box(
+                lng,
+                (width - 0.04, 0.14, 0.60),
+                bay_pt(0.0, seat_y - 0.055, 0.04),
+                (0, yaw_deg, 0),
+                "velvet-light",
+                bevel=0.030,
+            )
+            # High curved backrest with proud button tufts cleanly on the front face
+            add_rot_box(
+                lng,
+                (width - 0.01, 0.62, 0.20),
+                bay_pt(0.0, 0.68, -0.24),
+                (0, yaw_deg, 0),
+                "velvet",
+                bevel=0.032,
+            )
+            for tx in (-width * 0.24, width * 0.24):
+                for ty in (0.63, 0.81):
+                    add_ellipsoid(
+                        lng,
+                        bay_pt(tx, ty, -0.132),
+                        (0.020, 0.020, 0.014),
+                        "velvet-deep",
+                        sides=6,
+                        rings_n=3,
+                    )
+            # Tapered wooden feet
+            for fx in (-width * 0.40, width * 0.40):
+                for fz in (-0.25, 0.25):
+                    p0 = bay_pt(fx, 0.0, fz)
+                    p1 = bay_pt(fx, 0.11, fz)
+                    add_tube(lng, [p0, p1], [0.018, 0.026], "wood-dark", sides=6)
+            # Rolled velvet bolster arm on outer ends with brass studs
+            if arm_side != 0:
+                ax_l = arm_side * (width * 0.5 + 0.07)
+                add_rot_box(
+                    lng,
+                    (0.16, 0.50, 0.70),
+                    bay_pt(ax_l, 0.36, 0.0),
+                    (0, yaw_deg, 0),
+                    "velvet",
+                    bevel=0.042,
+                )
+                for k in range(3):
+                    add_ellipsoid(
+                        lng,
+                        bay_pt(ax_l, 0.24 + k * 0.12, 0.355),
+                        (0.014, 0.014, 0.012),
+                        "lamp-brass",
+                        sides=6,
+                        rings_n=3,
+                    )
+
+        # Curved 3-bay banquette with clean cushion seams and zero overlapping geometry
+        couch_bay(lx - 0.86, -3.05, 0.82, 10.0, arm_side=-1)
+        couch_bay(lx, -3.14, 0.86, 0.0, arm_side=0)
+        couch_bay(lx + 0.86, -3.05, 0.82, -10.0, arm_side=1)
+
+        # Low mid-century coffee table in front of the couch (x = 4.45, z = -1.92)
+        tx, tz, th = lx, -1.92, 0.42
+        add_box(
+            lng,
+            (tx - 0.62, th - 0.052, tz - 0.27),
+            (tx + 0.62, th, tz + 0.27),
+            "wood-warm",
+            bevel=0.018,
+        )
+        add_box(
+            lng,
+            (tx - 0.52, th - 0.12, tz - 0.20),
+            (tx + 0.52, th - 0.048, tz + 0.20),
+            "wood-dark",
+            bevel=0.010,
+        )
+        for sx in (-0.50, 0.50):
+            for sz in (-0.19, 0.19):
+                add_tube(
+                    lng,
+                    [(tx + sx * 1.12, 0.0, tz + sz * 1.12), (tx + sx, th - 0.06, tz + sz)],
+                    [0.015, 0.022],
+                    "wood-dark",
+                    sides=6,
+                )
+        # Vinyl sleeve & teacup on left side of coffee table
+        add_rot_box(lng, (0.28, 0.014, 0.28), (tx - 0.30, th + 0.008, tz + 0.02), (0, 14, 0), "teal", bevel=0.003)
+        add_lathe(
+            lng, (tx - 0.22, th + 0.014, tz - 0.03), [(0.0, 0.0), (0.12, 0.0), (0.12, 0.006), (0.0, 0.006)], "vinyl", sides=14
+        )
+        self._coffee_cup(lng, tx + 0.05, th, tz + 0.08, cup_part="chalk", saucer_part="paper")
+
+        # Warm glowing lounge table lamp on the right end of the coffee table
+        lpx, lpz = tx + 0.40, tz - 0.02
+        add_lathe(
+            lng,
+            (lpx, th, lpz),
+            [
+                (0.0, 0.0),
+                (0.095, 0.0),
+                (0.090, 0.024),
+                (0.058, 0.055),
+                (0.072, 0.115),
+                (0.032, 0.19),
+                (0.020, 0.24),
+            ],
+            "lamp-brass",
+            sides=12,
+            smooth=True,
+        )
+        # Glowing pleated amber shade & bright warm bulb
+        add_lathe(
+            lng,
+            (lpx, th + 0.20, lpz),
+            [(0.175, 0.0), (0.150, 0.11), (0.105, 0.22), (0.095, 0.23)],
+            "lamp-amber",
+            sides=14,
+            cap_start=False,
+            cap_end=True,
+            smooth=True,
+        )
+        add_ellipsoid(
+            lng, (lpx, th + 0.24, lpz), (0.068, 0.068, 0.068), "bulb", sides=10, rings_n=5
+        )
+        add_lathe(
+            lng,
+            (lpx, th + 0.425, lpz),
+            [(0.028, 0.0), (0.020, 0.028), (0.0, 0.052)],
+            "lamp-brass",
+            sides=8,
+            smooth=True,
+        )
+
+        room.hotspot("lounge", lng.finish("lounge"))
+
+    def songbook(self) -> None:
+        """Right zone: Open glowing giant songbook on a tilted pedestal (`hit_songbook`) at
+        x = +6.35, z = -2.20."""
+        room = self.room
+        sb = room.body()
+        cx, cz = 6.35, -2.20
+        yaw_deg = -24.0
+        yaw = math.radians(yaw_deg)
+        cy, sy = math.cos(yaw), math.sin(yaw)
+
+        # Turned dark-timber & brass pedestal (height 0.94 m)
+        add_lathe(
+            sb,
+            (cx, 0.0, cz),
+            [
+                (0.0, 0.0),
+                (0.27, 0.0),
+                (0.25, 0.045),
+                (0.18, 0.095),
+                (0.10, 0.17),
+                (0.072, 0.52),
+                (0.092, 0.60),
+                (0.068, 0.84),
+                (0.15, 0.92),
+            ],
+            "wood-dark",
+            sides=12,
+            smooth=True,
+        )
+        add_lathe(
+            sb,
+            (cx, 0.56, cz),
+            [(0.075, 0.0), (0.102, 0.028), (0.102, 0.052), (0.072, 0.078)],
+            "lamp-brass",
+            sides=12,
+            smooth=True,
+        )
+
+        # Tilted leather lectern & open giant songbook
+        top_y = 0.97
+        tilt = math.radians(24.0)
+        ct, st = math.cos(tilt), math.sin(tilt)
+
+        def book_pt(lx: float, ly: float, lz: float) -> Point:
+            # First tilt around X (front dips toward reader), then yaw around Y
+            ty = ly * ct - lz * st
+            tz = ly * st + lz * ct
+            return (cx + lx * cy + tz * sy, top_y + ty, cz - lx * sy + tz * cy)
+
+        # Hardcover crimson leather boards
+        add_rot_box(
+            sb, (0.76, 0.032, 0.50), (cx, top_y - 0.022, cz), (24, yaw_deg, 0), "verse", bevel=0.008
+        )
+        # Sculpted open curved cream pages (lifted cleanly above boards with zero poke-through)
+        rows, cols = 4, 7
+        grid: list[list[Point]] = []
+        for r in range(rows):
+            v = -0.5 + r / (rows - 1)
+            row_pts: list[Point] = []
+            for c in range(cols):
+                u = -1.0 + 2.0 * c / (cols - 1)  # -1..+1 across open spread
+                arch = 0.062 * math.sin(abs(u) * math.pi * 0.92)
+                row_pts.append(book_pt(u * 0.35, 0.032 + arch, v * 0.43))
+            grid.append(row_pts)
+        add_curved_sheet(sb, grid, 0.022, "paper", smooth=True)
+
+        # Glowing golden stave lines across both open pages
+        for side_s in (-1.0, 1.0):
+            for lv in (-0.28, -0.10, 0.08, 0.26):
+                pts = [
+                    book_pt(
+                        side_s * (0.06 + 0.25 * k / 3),
+                        0.050 + 0.062 * math.sin((0.17 + 0.72 * k / 3) * math.pi * 0.92),
+                        lv * 0.43,
+                    )
+                    for k in range(4)
+                ]
+                add_tube(sb, pts, 0.0055, "sign-gold", sides=4)
+
+        # Warm glowing dream orb & golden ribbon floating softly above the open spine
+        glow_p = book_pt(0.0, 0.26, -0.02)
+        add_ellipsoid(sb, glow_p, (0.062, 0.062, 0.062), "bulb", sides=10, rings_n=5)
+        add_ellipsoid(
+            sb, glow_p, (0.12, 0.022, 0.022), "lamp-amber", sides=6, rings_n=3
+        )
+        add_ellipsoid(
+            sb, glow_p, (0.022, 0.12, 0.022), "lamp-amber", sides=6, rings_n=3
+        )
+
+        room.hotspot("songbook", sb.finish("songbook"))
+
+    def metronome_landmark(self) -> None:
+        """Far-right surreal skyline landmark: tall oversized indie-dusk metronome framed by a
+        hovering vinyl-and-brass halo arch at x = +6.98, z = -3.38."""
+        body = self.body
+        mx, mz = 6.98, -3.38
+
+        # Stepped dark-stone plinth
+        add_box(body, (mx - 0.42, 0.0, mz - 0.34), (mx + 0.42, 0.14, mz + 0.34), "kerb", bevel=0.02)
+        # Tapered mahogany pyramid metronome housing (lofted 4-sided frustum)
+        b_y, t_y = 0.14, 1.66
+        r_bot, r_top = 0.34, 0.11
+        ring_b = [
+            (mx - r_bot, b_y, mz - r_bot * 0.8),
+            (mx + r_bot, b_y, mz - r_bot * 0.8),
+            (mx + r_bot, b_y, mz + r_bot * 0.8),
+            (mx - r_bot, b_y, mz + r_bot * 0.8),
+        ]
+        ring_t = [
+            (mx - r_top, t_y, mz - r_top * 0.8),
+            (mx + r_top, t_y, mz - r_top * 0.8),
+            (mx + r_top, t_y, mz + r_top * 0.8),
+            (mx - r_top, t_y, mz + r_top * 0.8),
+        ]
+        add_loft(body, [ring_b, ring_t], "stage", cap_start=True, cap_end=True, smooth=False)
+        # Recessed brass/cream tempo scale plate & crisp dark tick marks proud on the front face
+        add_rot_box(body, (0.19, 1.18, 0.024), (mx, 0.94, mz + 0.19), (-7.5, 0, 0), "paper", bevel=0.005)
+        for ty in (0.50, 0.68, 0.86, 1.04, 1.22, 1.40):
+            tz_t = mz + 0.205 - (ty - 0.94) * math.tan(math.radians(7.5))
+            add_rot_box(body, (0.125, 0.014, 0.012), (mx, ty, tz_t), (-7.5, 0, 0), "frame")
+        # Swinging brass pendulum arm + sliding diamond tempo weight
+        pivot = (mx, 0.34, mz + 0.24)
+        ang = math.radians(17.0)
+        tip = (mx + 1.24 * math.sin(ang), 0.34 + 1.24 * math.cos(ang), mz + 0.18)
+        add_tube(body, [pivot, tip], 0.014, "lamp-brass", sides=6)
+        w_pos = (mx + 0.76 * math.sin(ang), 0.34 + 0.76 * math.cos(ang), mz + 0.21)
+        add_rot_box(body, (0.11, 0.13, 0.045), w_pos, (0, 0, -17), "sign-gold", bevel=0.012)
+        # Crown brass finial
+        add_lathe(
+            body, (mx, t_y, mz), [(0.11, 0.0), (0.075, 0.04), (0.035, 0.09), (0.0, 0.14)], "lamp-brass", sides=10
+        )
+
+        # Hovering vinyl-and-brass sculptural arch framing the metronome top
+        arch_pts: list[Point] = []
+        arch_brass: list[Point] = []
+        n_seg = 16
+        for i in range(n_seg + 1):
+            a = math.radians(-18.0 + 216.0 * i / n_seg)
+            r_v = 0.74
+            arch_pts.append((mx + r_v * math.cos(a), 1.68 + r_v * math.sin(a), mz - 0.06))
+            arch_brass.append((mx + (r_v - 0.075) * math.cos(a), 1.68 + (r_v - 0.075) * math.sin(a), mz - 0.04))
+        add_tube(body, arch_pts, 0.042, "vinyl", sides=8)
+        add_tube(body, arch_brass, 0.018, "lamp-brass", sides=6)
+        # Three warm glowing tempo pips hovering along the vinyl arch
+        for deg in (40.0, 90.0, 140.0):
+            a = math.radians(deg)
+            add_ellipsoid(
+                body,
+                (mx + 0.74 * math.cos(a), 1.68 + 0.74 * math.sin(a), mz + 0.01),
+                (0.052, 0.052, 0.052),
+                "bulb",
+                sides=8,
+                rings_n=4,
+            )
+
     # --- Hero Storytelling Props on & around the slab --------------------------------------------
 
     def verse(self) -> None:
-        """A cast-iron Punland street bollard on the back-right corner morphing into a song page."""
-        lens, body = self.lens, self.body
-        post = lens.standing(1108, 456, 24, 74, 0.24)
-        xs = [p[0] for p in post]
-        ys = [p[1] for p in post]
-        zs = [p[2] for p in post]
-        x0, x1 = min(xs), max(xs)
-        y0, y1 = min(ys), max(ys)
-        z0, z1 = min(zs), max(zs)
-        cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
-        w, d = x1 - x0, z1 - z0
-        h = y1 - y0
+        """A cast-iron Punland street bollard morphing into a song page (`hit_verse-sign`),
+        standing cleanly on the center-right promenade at x = +2.35, z = -2.55."""
+        bollard = self.room.body()
+        cx, cz = 2.35, -2.55
+        w, d, h = 0.24, 0.24, 0.92
+        x0, x1 = cx - w / 2, cx + w / 2
+        y0, y1 = 0.0, h
+        z0, z1 = cz - d / 2, cz + d / 2
 
         add_box(
-            body,
+            bollard,
             (x0 - 0.042, y0, z0 - 0.038),
             (x1 + 0.042, y0 + 0.042, z1 + 0.038),
             "slab-edge",
             bevel=0.011,
         )
         add_box(
-            body,
+            bollard,
             (x0 - 0.022, y0 + 0.038, z0 - 0.020),
             (x1 + 0.022, y0 + 0.076, z1 + 0.020),
             "verse-dark",
             bevel=0.009,
         )
         add_box(
-            body,
+            bollard,
             (x0, y0 + 0.072, z0),
             (x1, y1 - 0.088, z1),
             "verse",
@@ -1547,21 +2519,21 @@ class Dream:
             smooth=True,
         )
         add_box(
-            body,
+            bollard,
             (x0 - 0.013, y0 + 0.078, z0 - 0.013),
             (x1 + 0.013, y0 + 0.104, z1 + 0.013),
             "lamp-brass",
             bevel=0.005,
         )
         add_box(
-            body,
+            bollard,
             (x0 - 0.018, y1 - 0.118, z0 - 0.018),
             (x1 + 0.018, y1 - 0.084, z1 + 0.018),
             "verse-dark",
             bevel=0.008,
         )
         add_box(
-            body,
+            bollard,
             (x0 - 0.012, y1 - 0.088, z0 - 0.012),
             (x1 + 0.012, y1 - 0.070, z1 + 0.012),
             "lamp-brass",
@@ -1577,7 +2549,7 @@ class Dream:
             (cap_r * 0.34, 0.095),
             (0.0, 0.114),
         ]
-        add_lathe(body, (cx, y1 - 0.074, cz), cap_prof, "verse", sides=14, smooth=True)
+        add_lathe(bollard, (cx, y1 - 0.074, cz), cap_prof, "verse", sides=14, smooth=True)
 
         # Curling cream songbook page peeling playfully off the upper-right flank of the bollard
         page_rows, page_cols = 5, 6
@@ -1587,7 +2559,7 @@ class Dream:
             row_pts: list[Point] = []
             for c in range(page_cols):
                 u = c / (page_cols - 1)
-                px = x1 - 0.015 + u * 0.145
+                px = x1 - 0.015 + u * 0.155
                 py = (
                     (y0 + h * 0.36)
                     + v * (h * 0.43)
@@ -1601,12 +2573,12 @@ class Dream:
                 )
                 row_pts.append((px, py, pz))
             page_grid.append(row_pts)
-        add_curved_sheet(body, page_grid, 0.010, "paper", smooth=True)
+        add_curved_sheet(bollard, page_grid, 0.010, "paper", smooth=True)
         for line_v in (0.28, 0.48, 0.68):
             line_pts: list[Point] = []
             for c in range(1, page_cols):
                 u = c / (page_cols - 1)
-                px = x1 - 0.005 + u * 0.135
+                px = x1 - 0.005 + u * 0.145
                 py = (
                     (y0 + h * 0.36)
                     + line_v * (h * 0.43)
@@ -1620,30 +2592,26 @@ class Dream:
                     + 0.008
                 )
                 line_pts.append((px, py, pz))
-            add_tube(body, line_pts, 0.0038, "frame", sides=4)
+            add_tube(bollard, line_pts, 0.0038, "frame", sides=4)
 
-        centre = lens.at(1120, 492, z1 + 0.006)
         verse_sign = self.room.sign(
             "verse-sign",
             "VERSE",
             "chalk",
-            13.5 * lens.metres(z1),
-            tuple(centre),
+            0.125,
+            (cx, y0 + h * 0.47, z1 + 0.006),
             turn=(0, 0, 90),
             spacing=1.22,
         )
-        self.room.hotspot("verse-sign", verse_sign, strict=False)
+        self.room.hotspot("verse-sign", bollard.finish("verse-bollard"), verse_sign)
 
     def can(self) -> None:
-        """A sculpted kicked tin can from the street, floating on its side by the slab's left end."""
-        lens, body = self.lens, self.body
-        z = self.back - CAN_BEHIND
-        x, y = CAN
-        a = lens.at(x - 19, y + 8, z)
-        b = lens.at(x + 19, y - 8, z)
-        centre = (a + b) * 0.5
-        axis = (b - a).normalized()
-        length = (b - a).length
+        """A sculpted kicked tin can from the street, floating on its side in the dream air
+        over the left-center chasm."""
+        body = self.body
+        centre = Vector((-3.65, 1.48, -5.05))
+        axis = Vector((0.91, 0.41, 0.06)).normalized()
+        length = 0.38
         up_ref = Vector((0, 1, 0))
         side_u = axis.cross(Vector((0, 0, 1))).normalized()
         side_v = axis.cross(side_u).normalized()
@@ -1770,21 +2738,27 @@ class Dream:
             sides=5,
         )
 
-        self._build_note(
-            body, x + 42, y - 38, z + 0.05, 9.2, "stave-note", flagged=True, flag_dir=1
-        )
-        self._build_note(
-            body, x + 70, y - 84, z + 0.10, 7.6, "stave-gold", flagged=True, flag_dir=1
-        )
+        # Tiny floating notes drifting up from the open kicked tin can
+        for dx, dy, rad_n, mat_n in ((0.24, 0.24, 0.044, "stave-note"), (0.42, 0.52, 0.036, "stave-gold")):
+            np = (centre.x + dx, centre.y + dy, centre.z + 0.05)
+            add_ellipsoid(body, np, (rad_n, rad_n * 0.72, rad_n * 0.5), mat_n, sides=8, rings_n=4, rot_xyz=(0, 0, 22))
+            add_tube(
+                body,
+                [
+                    (np[0] + rad_n * 0.8, np[1], np[2]),
+                    (np[0] + rad_n * 0.8, np[1] + rad_n * 4.0, np[2]),
+                    (np[0] + rad_n * 2.1, np[1] + rad_n * 2.8, np[2]),
+                ],
+                [rad_n * 0.19, rad_n * 0.16, rad_n * 0.11],
+                mat_n,
+                sides=5,
+            )
 
     def sheet(self) -> None:
-        """A gently curving torn songbook page drifting in the dusk breeze on the right side."""
-        lens, body = self.lens, self.body
-        z = self.back - 2.6
-        cx, cy = 1152.0, 348.0
-        m = lens.metres(z)
-        centre = lens.at(cx, cy, z)
-        pw, ph = 52 * m, 64 * m
+        """A gently curving torn songbook page drifting in the dusk breeze over the right-center chasm."""
+        body = self.body
+        centre = Vector((3.65, 1.72, -5.25))
+        pw, ph = 0.44, 0.54
         rows, cols = 6, 6
         grid: list[list[Point]] = []
         tilt_z = math.radians(-14.0)
@@ -1819,15 +2793,14 @@ class Dream:
                 body, [sheet_pt(nu + 0.045, nv, 0.013), p_top], 0.0038, "frame", sides=4
             )
 
-        self._build_note(
+        np = (centre.x + 0.12, centre.y + 0.36, centre.z + 0.05)
+        add_ellipsoid(body, np, (0.042, 0.030, 0.022), "stave-gold", sides=8, rings_n=4, rot_xyz=(0, 0, 22))
+        add_tube(
             body,
-            cx + 14,
-            cy - 48,
-            z + 0.05,
-            6.4,
+            [(np[0] + 0.034, np[1], np[2]), (np[0] + 0.034, np[1] + 0.17, np[2]), (np[0] + 0.09, np[1] + 0.12, np[2])],
+            [0.008, 0.007, 0.005],
             "stave-gold",
-            flagged=True,
-            flag_dir=1,
+            sides=5,
         )
 
     def _build_note(
@@ -1988,14 +2961,11 @@ class Dream:
             add_tube(body, [tuple(a), tuple(b)], r * 1.25, "stave-note", sides=5)
 
     def motes(self) -> None:
-        """Glowing golden motes & tiny 4-pointed star-sparks drifting in 3D dream space."""
-        for i, (x, y, behind, rad, part) in enumerate(MOTES):
-            centre = self.lens.at(x, y, self.back - behind)
-            add_ellipsoid(
-                self.body, tuple(centre), (rad, rad, rad), part, sides=8, rings_n=4
-            )
+        """Glowing golden motes & tiny 4-pointed star-sparks drifting across the full 15 m dreamscape."""
+        for i, (mx, my, mz, rad, part) in enumerate(MOTES_WORLD):
+            c = (mx, my, mz)
+            add_ellipsoid(self.body, c, (rad, rad, rad), part, sides=8, rings_n=4)
             if i % 3 == 0:
-                c = tuple(centre)
                 add_ellipsoid(
                     self.body,
                     c,
@@ -2012,45 +2982,6 @@ class Dream:
                     sides=6,
                     rings_n=3,
                 )
-
-    def fore(self) -> None:
-        """Sculpted dark street-cornice corner framing right near `cam_main`."""
-        lens, body = self.lens, self.body
-        z = lens.eye.z - 2.6
-        tl_pts = [
-            lens.at(px, py, z)[:2]
-            for px, py in ((-40, -35), (66, -35), (46, 20), (22, 52), (-40, 84))
-        ]
-        add_extruded_xy(body, tl_pts, z, 0.14, "depth-0")
-        tl_trim = [
-            lens.at(px, py, z + 0.02)[:2]
-            for px, py in ((-40, 74), (24, 44), (48, 14), (42, 8), (18, 38), (-40, 66))
-        ]
-        add_extruded_xy(body, tl_trim, z + 0.02, 0.06, "slab-edge")
-
-        tr_pts = [
-            lens.at(px, py, z)[:2]
-            for px, py in ((1320, -35), (1198, -35), (1224, 30), (1256, 60), (1320, 80))
-        ]
-        add_extruded_xy(body, tr_pts, z, 0.14, "depth-0")
-        tr_trim = [
-            lens.at(px, py, z + 0.02)[:2]
-            for px, py in (
-                (1320, 70),
-                (1258, 52),
-                (1228, 22),
-                (1236, 16),
-                (1264, 44),
-                (1320, 62),
-            )
-        ]
-        add_extruded_xy(body, tr_trim, z + 0.02, 0.06, "slab-edge")
-
-        for x, y in ((42, 118), (1240, 108)):
-            centre = lens.at(x, y, z - 0.35)
-            add_ellipsoid(
-                body, tuple(centre), (0.015, 0.015, 0.015), "bulb", sides=8, rings_n=4
-            )
 
     # --- Upside-down Punland Victorian rooftops --------------------------------------------------
 
@@ -2307,44 +3238,20 @@ class Dream:
                 )
 
     def _dusk_clouds(self, body: Body) -> None:
-        """Delicate, low-contrast flat-bottomed travel-poster dusk cloud ribbons placed snugly in
-        front of the flat dusk sky backdrop (`z = -120`) for clean parallax and zero stray shadows."""
+        """Delicate, low-contrast flat-bottomed travel-poster dusk cloud ribbons spanning the
+        full panoramic sky backdrop (`z = -120`) with zero empty edges when panning left/right."""
         lens = self.lens
         cloud_specs = (
-            (134, -80, 500, -114.0, 12, [(90, 12), (260, 18), (410, 10)], "cloud-high"),
-            (
-                126,
-                780,
-                1360,
-                -114.5,
-                11,
-                [(910, 13), (1100, 18), (1240, 10)],
-                "cloud-high",
-            ),
-            (318, -80, 530, -115.5, 12, [(80, 11), (260, 17), (430, 10)], "cloud-mid"),
-            (334, 970, 1360, -116.0, 11, [(1080, 13), (1230, 16)], "cloud-mid"),
-            (464, -100, 620, -117.0, 12, [(120, 10), (330, 15), (510, 9)], "cloud-low"),
-            (
-                474,
-                860,
-                1380,
-                -117.5,
-                12,
-                [(990, 11), (1180, 16), (1310, 9)],
-                "cloud-low",
-            ),
-            (
-                544,
-                -100,
-                1380,
-                -118.5,
-                13,
-                [(220, 10), (640, 11), (1040, 10)],
-                "cloud-warm",
-            ),
+            (134, -460, 500, -114.0, 12, [(-280, 14), (-90, 11), (90, 12), (260, 18), (410, 10)], "cloud-high"),
+            (126, 780, 1780, -114.5, 11, [(910, 13), (1100, 18), (1340, 14), (1560, 16)], "cloud-high"),
+            (318, -480, 530, -115.5, 12, [(-300, 15), (-110, 12), (80, 11), (260, 17), (430, 10)], "cloud-mid"),
+            (334, 970, 1800, -116.0, 11, [(1080, 13), (1260, 16), (1490, 14), (1660, 12)], "cloud-mid"),
+            (464, -520, 620, -117.0, 12, [(-320, 13), (-90, 12), (120, 10), (330, 15), (510, 9)], "cloud-low"),
+            (474, 860, 1820, -117.5, 12, [(990, 11), (1180, 16), (1420, 13), (1650, 15)], "cloud-low"),
+            (544, -560, 1860, -118.5, 13, [(-240, 11), (220, 10), (640, 11), (1040, 10), (1520, 12)], "cloud-warm"),
         )
         for y_base, x0, x1, cz, base_h, puffs, part in cloud_specs:
-            steps = 28
+            steps = 32
             top_pts: list[tuple[float, float]] = []
             bot_pts: list[tuple[float, float]] = []
             for i in range(steps + 1):
@@ -2353,7 +3260,7 @@ class Dream:
                 env = math.sin(t * math.pi) ** 0.55
                 bump = 0.0
                 for pcx, ph in puffs:
-                    d = (px - pcx) / 105.0
+                    d = (px - pcx) / 115.0
                     bump += ph * math.exp(-d * d)
                 top_y = y_base - (base_h * env + bump)
                 bot_y = y_base + base_h * 0.14 * env
@@ -2367,14 +3274,20 @@ class Dream:
     # --- The sky, staves, and upside-down rooftops -----------------------------------------------
 
     def _stave_y(self, x_px: float, line: int) -> float:
-        """Approximate pixel Y along the drifting stave wave at pixel column `x_px`."""
+        """Approximate pixel Y along the wide drifting panoramic stave wave at `x_px`."""
         dy = STAVE_GAP * line
-        if x_px <= 760:
+        if x_px < -20:
+            t = max(0.0, min(1.0, (x_px + 420) / 400.0))
+            ys = (206 + dy, 174 + dy, 224 + dy, 196 + dy)
+        elif x_px <= 760:
             t = max(0.0, min(1.0, (x_px + 20) / 780.0))
             ys = (196 + dy, 160 + dy, 236 + dy, 200 + dy)
-        else:
+        elif x_px <= 1300:
             t = max(0.0, min(1.0, (x_px - 760) / 540.0))
             ys = (200 + dy, 164 + dy, 170 + dy, 210 + dy)
+        else:
+            t = max(0.0, min(1.0, (x_px - 1300) / 420.0))
+            ys = (210 + dy, 232 + dy, 178 + dy, 198 + dy)
         return (
             (1 - t) ** 3 * ys[0]
             + 3 * (1 - t) ** 2 * t * ys[1]
@@ -2383,14 +3296,51 @@ class Dream:
         )
 
     def sky(self) -> None:
-        """Upside-down Punland rooftops, drifting curved music staves with treble clef and rich
-        melody, subtle travel-poster dusk clouds, and a flat 24-band STYLE.md sky backdrop
-        positioned at z = -135 (uniformly lit by the toon key light AND completely inside
-        overview's clip_end = 400 with zero clip seam!)."""
+        """Panoramic upside-down Punland rooftops, wide drifting curved music staves with treble
+        clef and rich melody, travel-poster dusk clouds, and a wide 24-band STYLE.md dusk sky
+        backdrop at z = -120 so panning from minX to maxX never reveals an empty sky edge."""
         room, lens = self.room, self.lens
         far = room.body()
 
-        # 1. Upside-down Punland Victorian rooftops (flanking the open sky above the stage)
+        # 1. Panoramic upside-down Punland Victorian rooftops (far-left -> center flanks -> far-right)
+        # Far-left panorama extensions (visible when panning left into the Dream Café Terrace)
+        self._upside_down_house(
+            far,
+            -270,
+            78,
+            88,
+            114,
+            40,
+            detailed=True,
+            windows=((-256, 26, False), (-228, 26, True), (-256, 56, True)),
+            chimneys=((0.24, 16, 2),),
+            festoon=True,
+        )
+        self._upside_down_house(
+            far,
+            -145,
+            66,
+            64,
+            88,
+            80,
+            detailed=False,
+            windows=((-128, 30, True), (-106, 30, False)),
+            chimneys=((0.70, 14, 2),),
+        )
+        self._upside_down_house(
+            far,
+            -46,
+            72,
+            96,
+            96,
+            40,
+            detailed=True,
+            windows=((-34, 28, True), (-8, 28, False), (-34, 60, False)),
+            chimneys=((0.74, 16, 2),),
+            bracket_sign=-1,
+        )
+
+        # Original center-left Punland rooftops
         self._upside_down_house(
             far,
             80,
@@ -2433,6 +3383,7 @@ class Dream:
         )
         self._upside_down_radio_tower(far, 424, 68, 92)
 
+        # Original center-right Punland rooftops
         self._upside_down_house(
             far,
             880,
@@ -2474,7 +3425,45 @@ class Dream:
             chimneys=((0.72, 16, 2),),
         )
 
-        # 2. Smooth 3D undulating 5-line music staves drifting across the dusk sky
+        # Far-right panorama extensions (visible when panning right into the Listening Lounge)
+        self._upside_down_house(
+            far,
+            1238,
+            74,
+            96,
+            122,
+            40,
+            detailed=True,
+            windows=((1250, 26, True), (1276, 26, False), (1250, 58, False), (1276, 58, True)),
+            chimneys=((0.26, 18, 2),),
+            spire=True,
+            gable_oculus=True,
+        )
+        self._upside_down_house(
+            far,
+            1362,
+            68,
+            66,
+            92,
+            80,
+            detailed=False,
+            windows=((1378, 32, False), (1402, 32, True)),
+            chimneys=((0.68, 15, 2),),
+        )
+        self._upside_down_house(
+            far,
+            1476,
+            82,
+            86,
+            86,
+            40,
+            detailed=True,
+            windows=((1492, 26, False), (1522, 26, True), (1492, 54, True)),
+            chimneys=((0.25, 16, 2),),
+            festoon=True,
+        )
+
+        # 2. Smooth 3D undulating 5-line music staves spanning the full expanded dusk panorama
         z = self.back - STAVE_BEHIND
 
         def stave_z(x_px: float, line_f: float = 2.0) -> float:
@@ -2483,24 +3472,55 @@ class Dream:
         for line in range(STAVES):
             dy = STAVE_GAP * line
             pts_2d = curve(
-                (-20, 196 + dy), (240, 160 + dy), (480, 236 + dy), (760, 200 + dy), 26
+                (-420, 206 + dy), (-290, 174 + dy), (-150, 224 + dy), (-20, 196 + dy), 16
             )
+            pts_2d += curve(
+                (-20, 196 + dy), (240, 160 + dy), (480, 236 + dy), (760, 200 + dy), 24
+            )[1:]
             pts_2d += curve(
                 (760, 200 + dy),
                 (1040, 164 + dy),
                 (1140, 170 + dy),
                 (1300, 210 + dy),
-                18,
+                16,
+            )[1:]
+            pts_2d += curve(
+                (1300, 210 + dy),
+                (1440, 232 + dy),
+                (1580, 178 + dy),
+                (1720, 198 + dy),
+                14,
             )[1:]
             pts_3d = [tuple(lens.at(px, py, stave_z(px, line))) for px, py in pts_2d]
             add_tube(far, pts_3d, 0.028, "stave", sides=5)
 
-        for bx in (310, 660, 995):
+        for bx in (-180, 310, 660, 995, 1340):
             bz = stave_z(bx, 2.0)
             p_top = lens.at(bx, self._stave_y(bx, 0), bz)
             p_bot = lens.at(bx, self._stave_y(bx, 4), bz)
             add_tube(far, [tuple(p_top), tuple(p_bot)], 0.024, "stave", sides=5)
 
+        # Far-left melody notes (over Café Terrace)
+        self._build_beamed_pair(
+            far,
+            (-310, self._stave_y(-310, 2) + 2),
+            (-270, self._stave_y(-270, 1) + 4),
+            stave_z(-310) + 0.12,
+            stave_z(-270) + 0.12,
+            8.0,
+            "stave-gold",
+        )
+        self._build_note(
+            far,
+            -110,
+            self._stave_y(-110, 3) - 2,
+            stave_z(-110) + 0.12,
+            8.0,
+            "stave-note",
+            flagged=True,
+        )
+
+        # Center treble clef & iconic melody
         clef_x = 84.0
         self._build_treble_clef(
             far, clef_x, self._stave_y(clef_x, 2), stave_z(clef_x) + 0.14
@@ -2564,16 +3584,34 @@ class Dream:
             hollow=True,
         )
 
+        # Far-right melody notes (over Listening Lounge)
+        self._build_beamed_pair(
+            far,
+            (1420, self._stave_y(1420, 3) - 2),
+            (1460, self._stave_y(1460, 2) - 2),
+            stave_z(1420) + 0.12,
+            stave_z(1460) + 0.12,
+            8.0,
+            "stave-gold",
+        )
+        self._build_note(
+            far,
+            1595,
+            self._stave_y(1595, 2) + 2,
+            stave_z(1595) + 0.12,
+            8.2,
+            "stave-note",
+            flagged=True,
+        )
+
         far.finish("far")
 
-        # 3. Flat +Z 24-band STYLE.md dusk sky backdrop at z = -120 + subtle clouds
-        # Every sky face has normal (0, 0, +1) -> 100% uniformly lit under the toon key light,
-        # zero self-shadowing, and stays strictly inside overview's clip_end = 400!
+        # 3. Wide flat +Z 24-band STYLE.md dusk sky backdrop at z = -120 + panoramic clouds
         sky = room.body()
         self._dusk_clouds(sky)
 
         sky_z = -120.0
-        sky_l, sky_r = -355.0, 260.0
+        sky_l, sky_r = -360.0, 360.0
 
         def sky_strip(y_top_px: float, y_bot_px: float, part: str) -> None:
             yt = lens.at(640, y_top_px, sky_z).y
@@ -2598,6 +3636,21 @@ class Dream:
         sky.finish("sky")
 
 
+def _render_pan_previews(room: Room, folder: str) -> None:
+    """Renders left-panned (`left.png`) and right-panned (`right.png`) views matching the
+    following camera's bounds (`minX = -4.6`, `maxX = +4.8`) for visual QA of all three zones."""
+    import bpy
+    from lib.preview import render
+    from lib.scene import SCENE_HEIGHT, SCENE_WIDTH
+
+    cam = bpy.data.objects["cam_main"]
+    home_x = cam.location.x
+    for name, pan_x in (("left.png", -4.6), ("right.png", 4.8)):
+        cam.location.x = pan_x
+        render(os.path.join(folder, name), cam, SCENE_WIDTH, SCENE_HEIGHT)
+    cam.location.x = home_x
+
+
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
@@ -2605,17 +3658,24 @@ def main() -> None:
     dream = Dream(room)
     dream.ground()
     dream.stage()
+    dream.cafe_terrace()
+    dream.turntable()
+    dream.dream_piano()
+    dream.lounge()
+    dream.songbook()
+    dream.metronome_landmark()
     dream.verse()
     dream.can()
     dream.sheet()
     dream.motes()
-    dream.fore()
     dream.body.finish("dream")
     dream.sky()
     room.camera()
     export_glb(os.path.abspath(args.out), cameras=True)
     if args.previews:
-        room.previews(os.path.abspath(args.previews))
+        out_dir = os.path.abspath(args.previews)
+        room.previews(out_dir)
+        _render_pan_previews(room, out_dir)
 
 
 main()

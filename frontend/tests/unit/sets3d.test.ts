@@ -85,3 +85,55 @@ describe('a closed set', () => {
       });
   }
 });
+
+describe('dream compose picking', () => {
+  it('picks every one of the first 4 composing memories unobstructed in the expanded dream', async () => {
+    const dream = rooms['/src/content/rooms/dream.json']! as unknown as {
+      model: ModelId;
+      camera?: { follow: true; bounds?: { minX: number; maxX: number } };
+      start: { x: number; z: number };
+      walkable: { x: number; z: number }[];
+      hotspots: { id: string; target: { node?: string } }[];
+      onStart: { effects: { compose?: number; spots?: { x: number; z: number; pose?: 'sit' }[] }[] }[];
+    };
+    const spots = dream.onStart.flatMap((r) => r.effects).find((e) => e.compose)?.spots ?? [];
+    const cast = ['rival', 'sheryl-caw', 'second-crow', 'third-crow'] as const;
+    const room = await Room.build(
+      {
+        room: 'dream',
+        model: dream.model,
+        units: 'metres',
+        ...(dream.camera && { camera: dream.camera }),
+        walkable: dream.walkable.map((p) => floor(p)),
+        entities: [
+          ...dream.hotspots
+            .filter((h) => h.target.node)
+            .map((h) => ({ hotspot: h.id, node: h.target.node!, visible: true })),
+          ...cast.map((id, i) => ({
+            hotspot: `memory:${id}`,
+            model: modelOf[id]!,
+            at: floor(spots[i]!),
+            visible: true,
+            ...(spots[i]!.pose && { pose: spots[i]!.pose }),
+          })),
+        ],
+        player: { model: 'character/protagonist' as ModelId, at: floor(dream.start), visible: true },
+      },
+      realModels,
+    );
+    room.animate(0);
+    for (const id of cast) {
+      const hs = `memory:${id}`;
+      const b = room.hotspotBounds(hs);
+      expect(b, `${hs} should have visible bounds`).not.toBeNull();
+      const center = { x: b!.x + b!.width / 2, y: b!.y + b!.height / 2 };
+      expect(center.x, `${hs} inside viewport X`).toBeGreaterThan(0);
+      expect(center.x, `${hs} inside viewport X`).toBeLessThan(1280);
+      expect(center.y, `${hs} inside viewport Y`).toBeGreaterThan(0);
+      expect(center.y, `${hs} inside viewport Y`).toBeLessThan(640);
+      expect(room.hotspotAt(center), `${hs} should pick itself at center`).toBe(hs);
+    }
+    room.dispose();
+  });
+});
+

@@ -2,6 +2,7 @@ import {
   type Act,
   type GoalId,
   ANSWER_PREFIX,
+  candidatePoses,
   candidateSpots,
   type CharacterId,
   type Command,
@@ -1316,6 +1317,7 @@ function compose(
   // Nothing to pick (every essential already stands in the room): no song, and the effects go on.
   if (candidates.length === 0) return state;
   const spots = candidateSpots(effect, candidates);
+  const poses = candidatePoses(content, effect, candidates);
   const placed = { ...state.placed };
   for (const id of candidates) {
     const at = spots[id]!;
@@ -1331,6 +1333,7 @@ function compose(
       picks: [],
       effects: [...rest],
       hotspot: hotspot?.id ?? null,
+      ...(Object.keys(poses).length > 0 && { poses }),
     },
   };
 }
