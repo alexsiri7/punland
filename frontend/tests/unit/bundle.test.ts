@@ -72,6 +72,30 @@ describe('loading a bundle', () => {
     });
   });
 
+  it('loads an export of schema 1.27 with a band (#405)', async () => {
+    const band = lighthouse((json) => {
+      json['content/instruments.json'] = { instruments: [{ id: 'fiddle', name: 'Fiddle' }] };
+      json['content/stats.json'].stats = [{ id: 'crowd', name: 'Crowd', start: 0 }];
+      json['content/characters.json'].characters = [
+        {
+          id: 'keeper',
+          name: 'Keeper',
+          model: 'character/protagonist',
+          plays: [{ instrument: 'fiddle', skill: 2, raises: [{ stat: 'crowd', by: 5 }] }],
+        },
+      ];
+      const look = json['content/rooms/jetty.json'].hotspots[0].interactions[0];
+      look.when = [{ not: { inBand: 'keeper' } }, { bandSize: { atMost: 0 } }];
+      look.effects = [{ join: 'keeper', as: 'fiddle' }, { say: 'A tune for the tide.' }];
+    }, '1.27');
+    const result = await load(band).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.instruments).toEqual({ fiddle: { id: 'fiddle', name: 'Fiddle' } });
+    expect(result.game.content.characters['keeper']?.plays).toEqual([
+      { instrument: 'fiddle', skill: 2, raises: [{ stat: 'crowd', by: 5 }] },
+    ]);
+  });
+
   it('lists a broken file by its file and field', async () => {
     const broken = lighthouse((json) =>
       json['content/rooms/jetty.json'].hotspots[0].interactions.push({

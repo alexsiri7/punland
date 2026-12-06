@@ -1242,6 +1242,14 @@ body {
   font-style: italic;
 }
 
+.goals-band {
+  margin-top: calc(6px * var(--s));
+}
+
+.goals-band:empty {
+  display: none;
+}
+
 .goals-notes:empty {
   display: none;
 }

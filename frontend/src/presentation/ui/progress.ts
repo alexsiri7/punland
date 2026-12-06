@@ -90,7 +90,11 @@ export function createProgress(doc: Document, session: Session): Progress {
   const asks = goalList(doc);
   asks.classList.add('goals-asks');
   asks.setAttribute('aria-label', 'Ask around');
-  body.append(actName, list, asks, notes);
+  // Who is in the band and what each plays (progress spec, "The band").
+  const band = goalList(doc);
+  band.classList.add('goals-band');
+  band.setAttribute('aria-label', 'Band');
+  body.append(actName, list, asks, band, notes);
   goals.append(toggle, body);
 
   const kept = remembered(doc, GOALS_OPEN_KEY);
@@ -277,8 +281,21 @@ export function createProgress(doc: Document, session: Session): Progress {
     );
   };
 
+  const renderBand = () => {
+    const name = (record: Readonly<Record<string, { name: string }>>, id: string) =>
+      Object.hasOwn(record, id) ? record[id]!.name : id;
+    band.replaceChildren(
+      ...session.state.band.map(({ character, instrument }) => {
+        const entry = doc.createElement('li');
+        entry.textContent = `Band: ${name(content.characters, character)} on ${name(content.instruments, instrument)}`;
+        return entry;
+      }),
+    );
+  };
+
   render();
   renderAsks();
+  renderBand();
   session.subscribe((event) => {
     // Questions open and close with any change of state, which each ends in a save.
     if (['saved', 'learned', 'questionAsked', 'actStarted'].includes(event.type)) renderAsks();
@@ -286,6 +303,7 @@ export function createProgress(doc: Document, session: Session): Progress {
     if (event.type === 'goalAdded') announce(event.goal, 'New objective');
     else if (event.type === 'goalReached') announce(event.goal, 'Objective complete', event.completedBy);
     if (['statChanged', 'goalAdded', 'goalReached', 'actStarted'].includes(event.type)) render();
+    if (event.type === 'joinedBand' || event.type === 'leftBand') renderBand();
     if (['goalAdded', 'goalReached', 'actStarted'].includes(event.type)) peek();
   });
   /** The news lines up, by text: the same news again starts its line over rather than adding one. */

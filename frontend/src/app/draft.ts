@@ -1,5 +1,5 @@
-import type { Condition, Content, GameState } from '../domain';
-import { goalTree, newGame } from '../domain';
+import type { BandMember, Condition, Content, GameState } from '../domain';
+import { bandHolds, goalTree, newGame, playsOf } from '../domain';
 import { allHold } from '../rules';
 
 /**
@@ -93,8 +93,8 @@ export function startState(content: Content, start: DraftStart): { state: GameSt
 /**
  * `state` changed as little as it takes for every condition of `when` to hold, as if the player had
  * played that far: items in the bag, flags set, stats raised, goals reached or shown in their act,
- * rooms visited, knowledge given, and the opposite for each `not`. Conditions that contradict each
- * other leave some unmet, which the caller checks.
+ * rooms visited, knowledge given, musicians in the band, and the opposite for each `not`.
+ * Conditions that contradict each other leave some unmet, which the caller checks.
  */
 function meeting(content: Content, state: GameState, when: readonly Condition[]): GameState {
   const s: GameState = {
@@ -107,6 +107,7 @@ function meeting(content: Content, state: GameState, when: readonly Condition[])
     addedGoals: [...state.addedGoals],
     visited: [...state.visited],
     known: [...(state.known ?? [])],
+    band: [...state.band],
     met: { ...state.met },
   };
   const wanted: { condition: Condition; holds: boolean }[] = [];
@@ -144,6 +145,36 @@ function meeting(content: Content, state: GameState, when: readonly Condition[])
   const drop = (list: string[], id: string) => {
     const i = list.indexOf(id);
     if (i >= 0) list.splice(i, 1);
+  };
+  // Musicians join and leave as a `join` and a `leave` would, their raises with them.
+  const raise = ({ character, instrument }: BandMember, sign: 1 | -1) => {
+    for (const { stat, by } of playsOf(content, character, instrument)?.raises ?? []) {
+      s.stats[stat] = (s.stats[stat] ?? 0) + sign * by;
+    }
+  };
+  const join = (member: BandMember) => {
+    s.band.push(member);
+    raise(member, 1);
+  };
+  const leave = (member: BandMember) => {
+    s.band.splice(s.band.indexOf(member), 1);
+    raise(member, -1);
+  };
+  const inBand = (character: string) => s.band.some((m) => m.character === character);
+  // The band starts empty, so a `not inBand` or `not bandHas` holds as long as nobody it rules out joins.
+  const keptOut = wanted.flatMap(({ condition, holds }) =>
+    !holds && ('inBand' in condition || 'bandHas' in condition) ? [condition] : [],
+  );
+  /** Each character on each instrument they play, as content lists them, that may join. */
+  const musicians = Object.values(content.characters)
+    .flatMap((c) => (c.plays ?? []).map((plays): BandMember => ({ character: c.id, instrument: plays.instrument })))
+    .filter((member) => !keptOut.some((condition) => bandHolds(content, [member], condition)));
+  const resize = (size: number) => {
+    while (s.band.length > size) leave(s.band.at(-1)!);
+    for (const member of musicians) {
+      if (s.band.length >= size) break;
+      if (!inBand(member.character)) join(member);
+    }
   };
   const playedAct = content.acts.find((a) => a.id === s.act);
   const placed = (goal: string) => (playedAct ? goalTree(playedAct).find((p) => p.goal.id === goal) : undefined);
@@ -189,6 +220,16 @@ function meeting(content: Content, state: GameState, when: readonly Condition[])
       (holds ? add : drop)(s.visited, condition.visited);
     } else if ('known' in condition) {
       (holds ? add : drop)(s.known!, condition.known);
+    } else if ('inBand' in condition || 'bandHas' in condition) {
+      if (holds && !bandHolds(content, s.band, condition)) {
+        const found = musicians.find((m) => !inBand(m.character) && bandHolds(content, [m], condition));
+        if (found) join(found);
+      }
+    } else if ('bandSize' in condition) {
+      const { atLeast = 0, atMost = Infinity } = condition.bandSize;
+      if (holds) resize(Math.min(Math.max(s.band.length, atLeast), atMost));
+      else if (atLeast > 0) resize(Math.min(s.band.length, atLeast - 1));
+      else resize(Math.max(s.band.length, atMost + 1));
     }
     // `act` is met above; `world` holds only in an item's onUse, never in a cutscene's `when`.
   }

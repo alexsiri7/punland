@@ -31,6 +31,24 @@ def test_each_condition_as_the_engine_reads_it() -> None:
     assert not holds(FACTS, {"shown": "anything"}) and not holds(FACTS, {})
 
 
+def test_the_band_conditions_as_the_engine_reads_them() -> None:
+    # Dialogue spec, "What the character knows now": a sheet's `when` can read the band.
+    facts = GameFacts(
+        band=[
+            {"character": "kurt", "instrument": "guitar", "skill": 4},
+            {"character": "ringo", "instrument": "drums", "skill": 2},
+        ]
+    )
+    assert holds(facts, {"inBand": "kurt"}) and not holds(facts, {"inBand": "sheryl-caw"})
+    assert holds(facts, {"bandHas": "drums"}) and holds(facts, {"bandHas": "drums", "skill": 2})
+    assert not holds(facts, {"bandHas": "drums", "skill": 3})
+    assert not holds(facts, {"bandHas": "bass"})
+    assert holds(facts, {"bandSize": {"atLeast": 2}}) and holds(facts, {"bandSize": {"atMost": 2}})
+    assert not holds(facts, {"bandSize": {"atLeast": 3}})
+    assert not holds(facts, {"bandSize": {"atMost": 1}})
+    assert holds(FACTS, {"bandSize": {"atMost": 0}}) and not holds(FACTS, {"inBand": "kurt"})
+
+
 SHERYL = Character(
     id="sheryl-caw",
     name="Sheryl Caw",
