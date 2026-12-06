@@ -128,7 +128,7 @@ test('Continue drops what the content no longer has', async ({ page }) => {
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', content.opening);
   await expect(inventoryItem(page, content.brokenGuitar)).toBeAttached();
-  await expect(inventory(page).getByRole('button', { includeHidden: true })).toHaveCount(1);
+  await expect(inventory(page).getByRole('listitem', { includeHidden: true })).toHaveCount(1);
   await worlds(page).getByRole('button', { name: 'Dream' }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'dream');
 });

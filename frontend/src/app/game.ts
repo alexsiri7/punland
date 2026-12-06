@@ -6,7 +6,7 @@ import { createWebAudio } from '../presentation/audio';
 import type { Renderer, SceneEntity, SceneView } from '../presentation/renderer';
 import { SCENE_WIDTH } from '../presentation/theme';
 import { type DevStore, type DialogueBackend, mountUi } from '../presentation/ui';
-import { animate } from './animation';
+import { animate, ONCE_MS } from './animation';
 import { frameShots } from './framing';
 import { createMirror } from './mirror';
 import { patrols } from './patrol';
@@ -106,16 +106,43 @@ export async function playGame(
     },
     (hotspot, toward) => renderer.face(hotspot, toward),
   );
+  let explicitPlayerHold = false;
+  let transientHoldTimer: ReturnType<typeof setTimeout> | undefined;
+  const clearTransientHold = () => {
+    clearTimeout(transientHoldTimer);
+    transientHoldTimer = undefined;
+  };
+  const showTransientHold = (item: string) => {
+    if (explicitPlayerHold) return;
+    clearTransientHold();
+    const model = session.content.items[item]?.model ?? `object/${item}`;
+    renderer.hold('player', model);
+    transientHoldTimer = setTimeout(() => {
+      transientHoldTimer = undefined;
+      if (!explicitPlayerHold) renderer.hold('player', null);
+    }, ONCE_MS);
+  };
   session.subscribe((event) => {
     if (event.type === 'zoomed') renderer.setZoom(event.hotspot, event.dolly);
     else if (event.type === 'expressed') renderer.setExpression(event.who, event.expression);
     else if (event.type === 'faced') {
       if (event.toward === 'player') renderer.face(event.who, 'player');
       else renderer.setFacing(event.who, event.toward);
+    } else if (event.type === 'held') {
+      if (event.who === 'player') {
+        clearTransientHold();
+        explicitPlayerHold = event.model !== null;
+      }
+      renderer.hold(event.who, event.model);
+    } else if (event.type === 'roomChanged') {
+      clearTransientHold();
+      explicitPlayerHold = false;
+    } else if (event.type === 'pickedUp' || event.type === 'used') {
+      showTransientHold(event.item);
+      if (event.type === 'pickedUp') renderer.setCarried(session.state.inventory.carried);
     }
-    else if (event.type === 'held') renderer.hold(event.who, event.model);
     // What is on the player's back follows the inventory: mending the guitar puts the mended one there.
-    else if (event.type === 'itemAdded' || event.type === 'itemRemoved' || event.type === 'pickedUp') {
+    else if (event.type === 'itemAdded' || event.type === 'itemRemoved') {
       renderer.setCarried(session.state.inventory.carried);
     }
   });

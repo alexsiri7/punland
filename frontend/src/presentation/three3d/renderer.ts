@@ -4,6 +4,7 @@ import type { Expression, FloorPoint, ModelId, Rect } from '../../domain';
 import { holds, PHONE_LANDSCAPE, phoneBand } from '../layout';
 import type { AnimationName, Pick, Renderer, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
+import { type InspectorHandle, mountModelInspector } from './inspector';
 import { Models } from './models';
 import { Room } from './room';
 import { Thumbnails } from './thumbnail';
@@ -53,6 +54,7 @@ export class Three3dRenderer implements Renderer {
   private observer: ResizeObserver | null = null;
   private readonly models: Models;
   private readonly thumbnails: Thumbnails;
+  private readonly inspectors = new Set<InspectorHandle>();
   private view: SceneView | null = null;
   /** The room of `view`, once it is drawn. */
   private room: Room | null = null;
@@ -260,6 +262,18 @@ export class Three3dRenderer implements Renderer {
     return this.thumbnails.render(model, size);
   }
 
+  inspect(container: HTMLElement, model: ModelId): { destroy(): void } {
+    const inner = mountModelInspector(container, this.models, model);
+    const handle: InspectorHandle = {
+      destroy: () => {
+        this.inspectors.delete(handle);
+        inner.destroy();
+      },
+    };
+    this.inspectors.add(handle);
+    return handle;
+  }
+
   /** What is drawn at the point, in a close-up too: a hotspot in the room, else the floor. */
   pick(screen: ScenePoint): Pick {
     if (!this.room || screen.y >= SCENE_HEIGHT) return { kind: 'none' };
@@ -300,6 +314,7 @@ export class Three3dRenderer implements Renderer {
   }
 
   destroy(): void {
+    for (const handle of [...this.inspectors]) handle.destroy();
     this.observer?.disconnect();
     this.gl?.setAnimationLoop(null);
     this.gl?.dispose();

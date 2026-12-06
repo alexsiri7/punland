@@ -619,7 +619,9 @@ describe('the DOM UI', () => {
 
     button('Inventory', 'String').click();
     expect(game.state.selected).toBeNull();
-    const items = [...container.querySelectorAll('[aria-label="Inventory"] button')].map((b) => b.ariaLabel);
+    const items = [
+      ...container.querySelectorAll('[aria-label="Inventory"] button:not(.inventory-use-on):not(.inventory-inspect)'),
+    ].map((b) => b.ariaLabel);
     expect(items).toEqual(['Guitar', 'Flyer']);
   });
 

@@ -143,6 +143,12 @@ export interface Renderer {
    * in the renderer's look, cached by model and size, or null when missing or unavailable.
    */
   thumbnail?(model: ModelId, size: number): Promise<string | null>;
+  /**
+   * Mounts an interactive 3D turntable preview for `model` inside `container` (drag to rotate,
+   * keyboard arrows, gentle auto-spin respecting reduced motion). Returns a handle whose
+   * `destroy()` tears down the WebGL context, loop, and listeners; fails silently without WebGL.
+   */
+  inspect?(container: HTMLElement, model: ModelId): { destroy(): void };
   /** `screen` is in scene pixels. Nothing is picked while no room is drawn; in a
    * close-up, what the close-up draws there, a floor point still as the room's camera sees it. */
   pick(screen: ScenePoint): Pick;

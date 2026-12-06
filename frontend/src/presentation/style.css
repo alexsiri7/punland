@@ -1040,6 +1040,29 @@ body {
   color: var(--ui-text);
 }
 
+/* Secondary Inspect pill under each item slot: opens the 3D turntable inspector overlay. */
+.inventory-items button.inventory-inspect {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: calc(4px * var(--s));
+  min-height: calc(28px * var(--s));
+  padding: 0 calc(6px * var(--s));
+  font: 500 calc(12px * var(--s)) / 1.2 var(--font-ui);
+  color: var(--muted-text);
+}
+
+.inventory-items button.inventory-inspect svg {
+  flex: none;
+  width: calc(12px * var(--s));
+  height: calc(12px * var(--s));
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .inventory-items button {
   display: flex;
   flex-direction: column;
@@ -1882,6 +1905,18 @@ body {
   font-size: 12px;
 }
 
+.ui.phone .inventory-items button.inventory-inspect {
+  min-height: 44px;
+  gap: 3px;
+  padding: 0 4px;
+  font-size: 12px;
+}
+
+.ui.phone .inventory-items button.inventory-inspect svg {
+  width: 12px;
+  height: 12px;
+}
+
 .ui.phone .inventory-items img {
   width: 40px;
   height: 40px;
@@ -2625,6 +2660,182 @@ body {
   min-height: 44px;
   padding: 0 18px;
   font-size: 14px;
+}
+
+/*
+ * 3D inventory item inspector modal (ui/inspector.ts; STYLE.md): indie-dusk dialog card with
+ * Bebas Neue Sign Gold heading, flat dusk turntable viewport, drag hint, and Close button.
+ */
+.item-inspector {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(24px * var(--s));
+  background: rgb(20 18 24 / 0.78);
+  pointer-events: auto;
+}
+
+.item-inspector[hidden] {
+  display: none;
+}
+
+.game.busy .item-inspector,
+.game.busy .item-inspector * {
+  cursor: default !important;
+}
+
+.item-inspector-card {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14px * var(--s));
+  width: min(calc(440px * var(--s)), 92%);
+  max-height: 90%;
+  padding: calc(22px * var(--s)) calc(26px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(12px * var(--s));
+  background: var(--ui-ground);
+  box-shadow: calc(10px * var(--s)) calc(10px * var(--s)) 0 var(--cast-shadow);
+}
+
+.item-inspector-head {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4px * var(--s));
+}
+
+.item-inspector-kicker {
+  margin: 0;
+  font: 500 calc(12px * var(--s)) / 1.2 var(--font-ui);
+  letter-spacing: calc(2px * var(--s));
+  text-transform: uppercase;
+  color: var(--label-text);
+}
+
+.item-inspector-title {
+  margin: 0;
+  font: 400 calc(38px * var(--s)) / 1 var(--font-sign);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--sign-gold);
+}
+
+.item-inspector-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--divider);
+  border-radius: calc(10px * var(--s));
+  background: var(--slot);
+}
+
+.item-inspector-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.item-inspector-canvas.dragging {
+  cursor: grabbing;
+}
+
+.item-inspector-fallback {
+  width: 48%;
+  height: 48%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.item-inspector-fallback.item-inspector-fallback-3d {
+  width: 72%;
+  height: 72%;
+}
+
+.item-inspector-stage:has(canvas) .item-inspector-fallback {
+  display: none;
+}
+
+.item-inspector-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(12px * var(--s));
+}
+
+.item-inspector-hint {
+  margin: 0;
+  font: 400 calc(13px * var(--s)) / 1.3 var(--font-ui);
+  color: var(--label-text);
+}
+
+.item-inspector-close {
+  padding: calc(9px * var(--s)) calc(18px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(8px * var(--s));
+  background: var(--slot);
+  font: 500 calc(15px * var(--s)) / 1.25 var(--font-ui);
+  color: var(--muted-text);
+  cursor: pointer;
+}
+
+.item-inspector-close:hover,
+.item-inspector-close:focus-visible {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+  outline: none;
+}
+
+.item-inspector-close:focus-visible {
+  outline: 2px dashed var(--sign-gold);
+  outline-offset: 2px;
+}
+
+.ui.phone .item-inspector {
+  bottom: auto;
+  height: var(--canvas-height);
+  padding: 12px;
+}
+
+.ui.phone .item-inspector-card {
+  width: min(360px, 92%);
+  max-height: 94%;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  box-shadow: 6px 6px 0 var(--cast-shadow);
+}
+
+.ui.phone .item-inspector-kicker {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+}
+
+.ui.phone .item-inspector-title {
+  font-size: 26px;
+}
+
+.ui.phone .item-inspector-stage {
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+}
+
+.ui.phone .item-inspector-hint {
+  font-size: 12px;
+}
+
+.ui.phone .item-inspector-close {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+  border-radius: 8px;
 }
 
 @media (prefers-reduced-motion: reduce) {

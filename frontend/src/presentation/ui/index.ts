@@ -9,6 +9,7 @@ import { createDialoguePanel, type DialogueBackend } from './dialogue';
 import { createFade } from './fade';
 import { createFullscreenToggle } from './fullscreen';
 import { createHotspotLayer } from './hotspots';
+import { createItemInspector } from './inspector';
 import { createInventoryBar, type InventoryBar } from './inventory';
 import { createMuteToggle } from './mute';
 import { createOverlay } from './overlay';
@@ -52,7 +53,7 @@ export function mountUi(
   session: Session,
   renderer: Pick<
     Renderer,
-    'picksHotspots' | 'canvas' | 'onResize' | 'hotspotBounds' | 'anchor' | 'frame' | 'panned' | 'thumbnail'
+    'picksHotspots' | 'canvas' | 'onResize' | 'hotspotBounds' | 'anchor' | 'frame' | 'panned' | 'thumbnail' | 'inspect'
   >,
   on: { hover(name: string): void; left(): void; ended?(): void; picture?(file: string): void },
   dialogue: DialogueBackend,
@@ -69,7 +70,17 @@ export function mountUi(
   const overlay = createOverlay(container);
   const bar = createUiBar(doc, session, on);
   const thumbnail = renderer.thumbnail ? (model: ModelId, size: number) => renderer.thumbnail!(model, size) : undefined;
-  const inventory = createInventoryBar(doc, session, { hover: (id) => bar.hoverItem(id), click: uiClick }, thumbnail);
+  const inspector = createItemInspector(doc, session, renderer, { click: uiClick });
+  const inventory = createInventoryBar(
+    doc,
+    session,
+    {
+      hover: (id) => bar.hoverItem(id),
+      click: uiClick,
+      inspect: (id) => inspector.show(id, inventory.bag),
+    },
+    thumbnail,
+  );
   const progress = createProgress(doc, session);
   const speech = createSpeech(
     doc,
@@ -119,6 +130,7 @@ export function mountUi(
     // Over everything else: while it is open, nothing behind it takes a click.
     picture.element,
     board.element,
+    inspector.element,
     credits.element,
     ...(dev ? [dev.element] : []),
   );
@@ -138,13 +150,14 @@ export function mountUi(
   });
   // In a conversation, or a cutscene's chat, the room's buttons, the inventory and the worlds
   // can't be reached, by pointer or keyboard: only the conversation panel and Leave are played.
-  // Nor while the picture view, a ranking's chart, or the finale credits overlay is open.
+  // Nor while the picture view, a ranking's chart, the 3D item inspector, or the finale credits overlay is open.
   renderer.frame(() => {
     const locked =
       session.state.talking !== undefined ||
       session.state.chat !== undefined ||
       picture.open() ||
       board.open() ||
+      inspector.open() ||
       credits.open();
     inventory.element.toggleAttribute('inert', locked);
     if (locked) inventory.close();
