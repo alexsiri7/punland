@@ -7,6 +7,8 @@ export interface TitleScreenDeps {
   game: string;
   /** Starts the game; `save` is set when continuing one. */
   start: (save?: SaveGame) => void;
+  /** Called the instant the player leaves the title screen (New game or Continue), before the game mounts. */
+  onLeave?: () => void;
 }
 
 /**
@@ -26,6 +28,7 @@ export async function initTitleScreen(root: ParentNode, deps: TitleScreenDeps): 
   };
 
   newGame.addEventListener('click', async () => {
+    deps.onLeave?.();
     await deps.store.clear();
     hideTitle();
     deps.start();
@@ -44,6 +47,7 @@ export async function initTitleScreen(root: ParentNode, deps: TitleScreenDeps): 
   }
 
   cont.addEventListener('click', () => {
+    deps.onLeave?.();
     hideTitle();
     deps.start(save ?? undefined);
   });
