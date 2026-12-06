@@ -1,15 +1,19 @@
 import {
   Box3,
   Color,
+  DoubleSide,
   Light,
   MathUtils,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
+  MeshToonMaterial,
   type Object3D,
   PerspectiveCamera,
   Plane,
   Quaternion,
   Raycaster,
+  RingGeometry,
   Scene,
   SkinnedMesh,
   Vector2,
@@ -20,7 +24,7 @@ import type { AnimationName, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH } from '../theme';
 import { Actor } from './actor';
 import { type DollyShot, dollyPose, dollyShot, songPose } from './dolly';
-import { EXPRESSION_MS, showFace } from './face';
+import { EXPRESSION_MS, setBlink, showFace } from './face';
 import { light } from './look';
 import { type Mirror, makeMirrors } from './mirror';
 import type { Models } from './models';
@@ -71,6 +75,24 @@ export const FOLLOW_MS = 300;
 export const DEAD_ZONE = 0.4;
 /** How far, in metres, the player's distance ahead of a camera following in depth may stray before it moves. */
 export const DEAD_DEPTH = 1;
+/** Sign-gold emissive tint applied to a hovered interactive prop or character (no outlines, STYLE.md). */
+const HOVER_EMISSIVE = new Color(palette.signGold);
+const HOVER_INTENSITY = 0.24;
+const BLACK = new Color(0x000000);
+/** Duration of the floor walk-target pulse ring, in ms (shorter/snappier when running). */
+export const WALK_RING_MS = 420;
+const RUN_RING_MS = 280;
+/** Natural blink cadence and duration, in ms. */
+export const BLINK_MS = 140;
+const BLINK_MIN_MS = 2800;
+const BLINK_SPAN_MS = 2600;
+
+/** Deterministic 0..1 seed from an id so idle breathing and blink timings stay staggered yet repeatable. */
+function seedOf(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return ((h >>> 0) % 1000) / 1000;
+}
 
 interface Pose {
   position: Vector3;
@@ -122,6 +144,15 @@ export class Room {
   private dolly: { shot: DollyShot; elapsed: number } | null = null;
   /** The expression on each face (by 'player' or hotspot id), how much of it shows, and the one asked for. */
   private readonly faces = new Map<string, { shown: Expression; weight: number; wanted: Expression }>();
+  /** Natural staggered blink timers for 'player' and placed characters. */
+  private readonly blinks = new Map<string, { elapsed: number; waitMs: number; count: number }>();
+  /** Currently hovered hotspot id, materials lit by hover, and lazily cloned materials owned by this room. */
+  private hoveredOn: string | null = null;
+  private hoveredMaterials: MeshToonMaterial[] = [];
+  private readonly hoverClones = new Set<MeshToonMaterial>();
+  /** Brief floor ring pulsing where the player clicked/tapped to walk. */
+  private walkRing: Mesh<RingGeometry, MeshBasicMaterial> | null = null;
+  private walkPulse: { elapsed: number; ms: number } | null = null;
   /** The view's way from where it was to where it is going, over CUT_MS. */
   private shot: { from: Pose; elapsed: number } | null = null;
   /** The close-up as it was first framed, which the view sways around by SWAY. */
@@ -209,6 +240,7 @@ export class Room {
     if (player) {
       room.player = player;
       room.actors.set('player', new Actor(player));
+      room.blinks.set('player', { elapsed: 0, waitMs: BLINK_MIN_MS + seedOf('player') * BLINK_SPAN_MS, count: 0 });
       room.scene.add(player);
       room.stand(player, view.player.at);
       player.visible = view.player.visible;
@@ -233,8 +265,12 @@ export class Room {
       room.stand(object, entity.at);
       object.visible = entity.visible;
       room.entities.set(entity.hotspot, object);
-      room.actors.set(entity.hotspot, new Actor(object, entity.pose));
-      if (entity.model.startsWith('character/')) room.characters.add(entity.hotspot);
+      const seed = seedOf(entity.hotspot);
+      room.actors.set(entity.hotspot, new Actor(object, entity.pose, seed * 1.9));
+      if (entity.model.startsWith('character/')) {
+        room.characters.add(entity.hotspot);
+        room.blinks.set(entity.hotspot, { elapsed: 0, waitMs: BLINK_MIN_MS + seed * BLINK_SPAN_MS, count: 0 });
+      }
       if (entity.pose) room.seated.set(entity.hotspot, object.rotation.y);
       room.hotspots.set(entity.hotspot, object);
       room.scene.add(object);
@@ -250,10 +286,19 @@ export class Room {
 
   /**
    * Frees what the room holds on the GPU of its own, once it is no longer drawn: its mirrors'
-   * reflections, its key light's shadow map, and each placed copy's skeleton (its bone texture).
+   * reflections, its key light's shadow map, each placed copy's skeleton (its bone texture), any
+   * hover-cloned materials and the floor walk-target ring.
    * The models' geometry and materials are shared with Models' loaded copies, which keep them.
    */
   dispose(): void {
+    this.setHover(null);
+    for (const mat of this.hoverClones) mat.dispose();
+    this.hoverClones.clear();
+    if (this.walkRing) {
+      this.walkRing.geometry.dispose();
+      this.walkRing.material.dispose();
+      this.walkRing = null;
+    }
     for (const mirror of this.mirrors) mirror.reflection.dispose();
     this.mirrors = [];
     this.scene.traverse((object) => {
@@ -343,7 +388,7 @@ export class Room {
     this.trips.set(hotspot, { from: start, to: end, elapsed: 0, ms });
   }
 
-  /** Advances every clip and every trip by `dtMs`. */
+  /** Advances every clip, trip, blink, floor pulse ring, and camera move by `dtMs`. */
   animate(dtMs: number): void {
     for (const actor of this.actors.values()) actor.update(dtMs / 1000);
     for (const [hotspot, trip] of this.trips) {
@@ -358,8 +403,126 @@ export class Room {
       }
     }
     this.changeFaces(dtMs);
+    this.blinkFaces(dtMs);
+    this.pulseWalkRing(dtMs);
     this.followPlayer(dtMs);
     this.aimView(dtMs);
+  }
+
+  /** Currently hovered hotspot id, if any. */
+  get hovered(): string | null {
+    return this.hoveredOn;
+  }
+
+  /**
+   * Subtly highlights a hovered interactive prop or character with a Sign-Gold emissive lift
+   * (no outlines, matching STYLE.md). Clones shared MeshToonMaterials lazily once per mesh so
+   * hovering one copy never lights up a sibling instance.
+   */
+  setHover(hotspot: string | null): void {
+    if (hotspot === this.hoveredOn) return;
+    for (const mat of this.hoveredMaterials) {
+      mat.emissive.copy(BLACK);
+      mat.emissiveIntensity = 0;
+    }
+    this.hoveredMaterials = [];
+    this.hoveredOn = hotspot;
+    if (hotspot === null || this.hidden.has(hotspot)) return;
+    const roots = [this.hotspots.get(hotspot), this.areas.get(hotspot)].filter(
+      (o): o is Object3D => o !== undefined,
+    );
+    const seen = new Set<MeshToonMaterial>();
+    for (const root of roots) {
+      root.traverse((object) => {
+        if (!(object instanceof Mesh)) return;
+        for (let o: Object3D | null = object; o && o !== root.parent; o = o.parent) {
+          if (o.name.startsWith(PROXY) || o.name.startsWith('mirror_')) return;
+        }
+        const own = (mat: unknown): unknown => {
+          if (!(mat instanceof MeshToonMaterial)) return mat;
+          const owned = this.hoverClones.has(mat) ? mat : mat.clone();
+          this.hoverClones.add(owned);
+          if (!seen.has(owned)) {
+            seen.add(owned);
+            owned.emissive.copy(HOVER_EMISSIVE);
+            owned.emissiveIntensity = HOVER_INTENSITY;
+            this.hoveredMaterials.push(owned);
+          }
+          return owned;
+        };
+        if (Array.isArray(object.material)) object.material = object.material.map(own) as typeof object.material;
+        else object.material = own(object.material) as typeof object.material;
+      });
+    }
+  }
+
+  /** Places and pulses a crisp Sign-Gold ring on the floor where the player clicked/tapped to walk. */
+  showWalkTarget(at: FloorPoint, run = false): void {
+    const point = this.ground(at);
+    if (!point) return;
+    if (!this.walkRing) {
+      const geo = new RingGeometry(0.1, 0.155, 28);
+      geo.rotateX(-Math.PI / 2);
+      const mat = new MeshBasicMaterial({
+        color: palette.signGold,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+        side: DoubleSide,
+      });
+      this.walkRing = new Mesh(geo, mat);
+      this.walkRing.name = 'walk_target_ring';
+      this.walkRing.renderOrder = 2;
+      this.scene.add(this.walkRing);
+    }
+    this.walkRing.position.set(point.x, point.y + 0.015, point.z);
+    this.walkRing.scale.setScalar(0.65);
+    this.walkRing.material.opacity = 0.85;
+    this.walkRing.visible = true;
+    this.walkPulse = { elapsed: 0, ms: run ? RUN_RING_MS : WALK_RING_MS };
+  }
+
+  /** Whether the floor walk-target ring is currently animating. */
+  get walkTargetActive(): boolean {
+    return this.walkPulse !== null;
+  }
+
+  /** Expands and fades out the floor walk-target ring. */
+  private pulseWalkRing(dtMs: number): void {
+    if (!this.walkPulse || !this.walkRing) return;
+    this.walkPulse.elapsed += dtMs;
+    const t = Math.min(1, this.walkPulse.elapsed / this.walkPulse.ms);
+    const eased = 1 - (1 - t) * (1 - t);
+    this.walkRing.scale.setScalar(0.65 + 0.7 * eased);
+    this.walkRing.material.opacity = 0.85 * (1 - t);
+    if (t >= 1) {
+      this.walkRing.visible = false;
+      this.walkPulse = null;
+    }
+  }
+
+  /** Drives staggered natural eye blinks on neutral characters without interrupting expressions. */
+  private blinkFaces(dtMs: number): void {
+    for (const [who, state] of this.blinks) {
+      const model = who === 'player' ? this.player : this.entities.get(who);
+      if (!model || !model.visible) continue;
+      if (this.expression(who).shown !== 'neutral') {
+        setBlink(model, 0);
+        continue;
+      }
+      state.elapsed += dtMs;
+      if (state.elapsed < state.waitMs) continue;
+      const into = state.elapsed - state.waitMs;
+      if (into < BLINK_MS) {
+        const w = 1 - Math.abs((into / BLINK_MS) * 2 - 1);
+        setBlink(model, w);
+      } else {
+        setBlink(model, 0);
+        state.elapsed = 0;
+        state.count++;
+        state.waitMs = BLINK_MIN_MS + seedOf(`${who}:${state.count}`) * BLINK_SPAN_MS;
+      }
+    }
   }
 
   /** Whether the room's own view moved in the last frame: the camera following the player. */
@@ -863,7 +1026,10 @@ export class Room {
       return;
     }
     if (visible) this.hidden.delete(hotspot);
-    else this.hidden.add(hotspot);
+    else {
+      this.hidden.add(hotspot);
+      if (this.hoveredOn === hotspot) this.setHover(null);
+    }
     const entity = this.entities.get(hotspot);
     if (entity) entity.visible = visible;
     // A part of the scene is drawn only while its hotspot is present, as a placed entity is,
