@@ -285,7 +285,7 @@ export function createProgress(doc: Document, session: Session): Progress {
     follow(event as { type: string; goal?: string; act?: string });
     if (event.type === 'goalAdded') announce(event.goal, 'New objective');
     else if (event.type === 'goalReached') announce(event.goal, 'Objective complete', event.completedBy);
-    if (['statChanged', 'goalAdded', 'goalReached', 'actStarted'].includes(event.type)) render();
+    if (['statChanged', 'goalAdded', 'goalReached', 'goalUnreached', 'actStarted'].includes(event.type)) render();
     if (['goalAdded', 'goalReached', 'actStarted'].includes(event.type)) peek();
   });
   /** The news lines up, by text: the same news again starts its line over rather than adding one. */

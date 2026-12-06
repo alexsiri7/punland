@@ -1,5 +1,6 @@
 import {
   type Act,
+  type GoalId,
   ANSWER_PREFIX,
   candidateSpots,
   type CharacterId,
@@ -56,6 +57,7 @@ import {
   statValue,
   sumsOf,
 } from '../domain';
+import { meeting } from './meeting';
 
 /** Floor px per second. */
 export const WALK_SPEED = 320;
@@ -266,6 +268,10 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return visit(content, state, command.hotspot, command.here, events);
     case 'devItem':
       return devItem(content, state, command.item, command.carried, events);
+    case 'devPlace':
+      return devPlace(content, state, command.room, command.hotspot, command.shown, events);
+    case 'devGoal':
+      return devGoal(content, state, command.goal, command.reached, events);
     case 'skip': {
       events.push({ type: 'skipped' });
       // In a cutscene, the wait that holds a line up ends now, and the cutscene goes on.
@@ -336,6 +342,35 @@ function devItem(content: Content, state: GameState, item: string, carried: bool
   const unselected = !carried && state.selected === item ? select(next, null, events) : next;
   events.push({ type: 'saved' });
   return unselected;
+}
+
+/**
+ * Dev mode: a place on the map is shown, its `presentWhen` met as a draft's start meets a
+ * cutscene's conditions (flags set, rooms visited...), or hidden, the first of them that holds
+ * made not to; a save follows.
+ */
+function devPlace(content: Content, state: GameState, room: string, id: string, shown: boolean, events: GameEvent[]): GameState {
+  const hotspot = Object.hasOwn(content.rooms, room) ? content.rooms[room]!.hotspots.find((h) => h.id === id) : undefined;
+  const when = hotspot?.presentWhen;
+  if (!hotspot || !when || isPresent(content, state, hotspot) === shown) return state;
+  const holding = when.find((c) => allHold(content, state, [c]));
+  const next = shown ? meeting(content, state, when) : holding ? meeting(content, state, [{ not: holding }]) : state;
+  return settle(content, state, next, events, roomOf(content, state.room));
+}
+
+/**
+ * Dev mode: a goal of the act being played is reached, as a `reachGoal` effect reaches it (what it
+ * opens, its `onReach`, the next act), or no longer reached, with the goals above it that it
+ * completed; a save follows.
+ */
+function devGoal(content: Content, state: GameState, goal: string, reached: boolean, events: GameEvent[]): GameState {
+  const placed = placedGoal(content, state, goal);
+  if (!placed || state.goals.includes(goal) === reached) return state;
+  if (reached) return runEffects(content, state, [{ reachGoal: goal as GoalId }], null, events);
+  const undone = new Set([goal, ...placed.above.map((g) => g.id)]);
+  const next = { ...state, goals: state.goals.filter((g) => !undone.has(g)) };
+  events.push({ type: 'goalUnreached', goal });
+  return settle(content, state, next, events, roomOf(content, state.room));
 }
 
 function tick(content: Content, state: GameState, dtMs: number, events: GameEvent[]): GameState {

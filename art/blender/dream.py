@@ -1623,7 +1623,7 @@ class Dream:
             add_tube(body, line_pts, 0.0038, "frame", sides=4)
 
         centre = lens.at(1120, 492, z1 + 0.006)
-        self.room.sign(
+        verse_sign = self.room.sign(
             "verse-sign",
             "VERSE",
             "chalk",
@@ -1632,6 +1632,7 @@ class Dream:
             turn=(0, 0, 90),
             spacing=1.22,
         )
+        self.room.hotspot("verse-sign", verse_sign, strict=False)
 
     def can(self) -> None:
         """A sculpted kicked tin can from the street, floating on its side by the slab's left end."""

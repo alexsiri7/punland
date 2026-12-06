@@ -1,4 +1,4 @@
-import { type DialogueTurn, firedKey, type GameEvent } from '../../domain';
+import { type DialogueTurn, firedKey, type GameEvent, type Goal } from '../../domain';
 import type { Session } from '../session';
 
 /** Whether dev mode is on, kept between visits (app/game.ts gives it the browser's storage). */
@@ -20,7 +20,9 @@ export interface DevTools {
  * Dev mode (scenes spec, "Dev mode"), on the dev site and in local builds only: a Dev button at
  * the scene's top right turns it on and off. On, it shows every item of the game with a checkbox,
  * ticked while the player carries it, and ticking or unticking it carries the item or puts it
- * away (`devItem`); and while the player talks with a character, what the backend says the
+ * away (`devItem`); the places on the map, ticked while shown, and ticking or unticking one meets
+ * its conditions or unmeets one (`devPlace`); the act's objectives as a tree, ticked while reached,
+ * and ticking one reaches it as the game would (`devGoal`); and while the player talks with a character, what the backend says the
  * character was told and holds that turn (its brief, goal, attempts and triggers), with its
  * triggers' state in the game.
  */
@@ -39,7 +41,17 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
   npc.className = 'dev-npc';
   npc.setAttribute('aria-label', 'Dev: character state');
   npc.hidden = true;
-  element.append(toggle, items, npc);
+  const places = doc.createElement('section');
+  places.className = 'dev-places';
+  places.setAttribute('aria-label', 'Dev: places on the map');
+  const goals = doc.createElement('section');
+  goals.className = 'dev-goals';
+  goals.setAttribute('aria-label', 'Dev: objectives');
+  /** The lists, one panel under the button that scrolls. */
+  const lists = doc.createElement('div');
+  lists.className = 'dev-lists';
+  lists.append(items, places, goals);
+  element.append(toggle, lists, npc);
 
   let on = store.on();
   let last: { character: string; turn: DialogueTurn } | null = null;
@@ -50,17 +62,57 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
     const list = doc.createElement('ul');
     const carried = new Set(session.state.inventory.carried);
     for (const [id, item] of Object.entries(session.content.items)) {
-      const entry = doc.createElement('li');
-      const label = doc.createElement('label');
-      const box = doc.createElement('input');
-      box.type = 'checkbox';
-      box.checked = carried.has(id);
-      box.addEventListener('change', () => session.dispatch({ type: 'devItem', item: id, carried: box.checked }));
-      label.append(box, ` ${item.name}`);
-      entry.append(label);
-      list.append(entry);
+      list.append(checkbox(item.name, carried.has(id), (on) => session.dispatch({ type: 'devItem', item: id, carried: on })));
     }
     items.replaceChildren(heading, list);
+  };
+
+  const checkbox = (name: string, checked: boolean, change: (checked: boolean) => void) => {
+    const entry = doc.createElement('li');
+    const label = doc.createElement('label');
+    const box = doc.createElement('input');
+    box.type = 'checkbox';
+    box.checked = checked;
+    box.addEventListener('change', () => change(box.checked));
+    label.append(box, ` ${name}`);
+    entry.append(label);
+    return entry;
+  };
+
+  /** The places on the map: hotspots you go to that are shown only when their conditions hold. */
+  const placeList = () => {
+    const heading = doc.createElement('h3');
+    heading.textContent = 'Map';
+    const list = doc.createElement('ul');
+    for (const [room, { hotspots }] of Object.entries(session.content.rooms)) {
+      for (const hotspot of hotspots) {
+        if (!hotspot.presentWhen || !hotspot.interactions.some((i) => i.verb === 'go')) continue;
+        const shown = session.isPresent(hotspot);
+        list.append(checkbox(hotspot.name, shown, (on) => session.dispatch({ type: 'devPlace', room, hotspot: hotspot.id, shown: on })));
+      }
+    }
+    places.hidden = !on || list.childElementCount === 0;
+    places.replaceChildren(heading, list);
+  };
+
+  /** The act being played's objectives, as a tree, hidden ones too. */
+  const goalList = () => {
+    const act = session.content.acts.find((a) => a.id === session.state.act);
+    const heading = doc.createElement('h3');
+    heading.textContent = act ? `Objectives: ${act.name}` : 'Objectives';
+    const reached = new Set<string>(session.state.goals);
+    const tree = (list: readonly Goal[]): HTMLUListElement => {
+      const ul = doc.createElement('ul');
+      for (const goal of list) {
+        const name = goal.hidden && !session.state.addedGoals.includes(goal.id) ? `${goal.name} (hidden)` : goal.name;
+        const entry = checkbox(name, reached.has(goal.id), (on) => session.dispatch({ type: 'devGoal', goal: goal.id, reached: on }));
+        if (goal.goals) entry.append(tree(goal.goals));
+        ul.append(entry);
+      }
+      return ul;
+    };
+    goals.hidden = !on;
+    goals.replaceChildren(heading, tree(act?.goals ?? []));
   };
 
   const row = (term: string, value: string) => {
@@ -107,7 +159,14 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
     toggle.setAttribute('aria-pressed', String(on));
     toggle.setAttribute('aria-label', on ? 'Dev mode: on' : 'Dev mode: off');
     items.hidden = !on;
-    if (on) itemList();
+    places.hidden = !on;
+    goals.hidden = !on;
+    lists.hidden = !on;
+    if (on) {
+      itemList();
+      placeList();
+      goalList();
+    }
     npcState();
   };
 
@@ -119,6 +178,11 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
   session.subscribe((event: GameEvent) => {
     if (!on) return;
     if (event.type === 'itemAdded' || event.type === 'itemRemoved' || event.type === 'pickedUp' || event.type === 'used') itemList();
+    // Each change of state ends in a save: places and objectives follow it.
+    if (event.type === 'saved' || event.type === 'actStarted') {
+      placeList();
+      goalList();
+    }
     if (event.type === 'triggerFired' || event.type === 'roomChanged') npcState();
   });
   render();

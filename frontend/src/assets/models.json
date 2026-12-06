@@ -28,6 +28,15 @@
       }
     },
     {
+      "id": "character/bouncer",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bouncer.glb",
+        "placeholder": false,
+        "height": 1.76
+      }
+    },
+    {
       "id": "character/broody-mars",
       "kind": "character",
       "model3d": {
@@ -474,6 +483,22 @@
       }
     },
     {
+      "id": "object/mane-string",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/mane-string.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/map",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/map.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/map-pin",
       "kind": "object",
       "model3d": {
@@ -482,10 +507,26 @@
       }
     },
     {
+      "id": "object/master-song",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/master-song.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/microphone",
       "kind": "object",
       "model3d": {
         "file": "models/objects/microphone.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/own-song",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/own-song.glb",
         "placeholder": false
       }
     },
@@ -502,6 +543,14 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/ranking-board.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/repair-ticket",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/repair-ticket.glb",
         "placeholder": false
       }
     },

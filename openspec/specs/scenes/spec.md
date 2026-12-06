@@ -575,6 +575,13 @@ On the dev site, and in local builds, the game SHALL have a Dev button at the sc
 - WHEN the game is played on the production site
 - THEN there is no Dev button, and a conversation's turns carry no internal state
 
+### Requirement: Dev mode sets places and objectives
+With dev mode on, the game SHALL also list the places on the map that show only once something has happened, each ticked while shown, and the objectives of the act being played as a tree, each ticked while reached. Ticking a place SHALL make what it needs hold; unticking it SHALL make one of those things not hold. Ticking an objective SHALL reach it as the game would, opening what it opens; unticking it SHALL take it and the objectives it completed back.
+
+#### Scenario: Opening places on the map and reaching objectives
+- WHEN dev mode is on and the player ticks a place on the map and an objective
+- THEN the place is on the map to go to, and the objective is reached, with the objectives it opens shown
+
 ### Requirement: Dev mode shows a character's state
 With dev mode on, while the player talks with a character, the game SHALL show what the backend says the character was told and holds that turn (its brief, goal, the player's attempts, the triggers offered and spent, whether the model answered), and its triggers' state in the game. The backend SHALL send it to the dev site only.
 

@@ -693,7 +693,7 @@ class MusicShop:
             fn()
         finally:
             self.body = prev
-        part_body.finish(name)
+        return part_body.finish(name)
 
     def px(self, x: float, y: float, z: float | None = None) -> Vector:
         return self.lens.at(x, y, self.wall if z is None else z)
@@ -1403,18 +1403,21 @@ class MusicShop:
     # --- The guitars on the walls. ---------------------------------------------------------------
 
     def guitars(self) -> None:
+        guitar_objs = []
         for idx, (column, shape, part) in enumerate(GUITARS, start=1):
             hook = self.lens.at(column, HOOKS, self.wall + 0.042)
             g_body = self.room.body()
             Guitar(g_body, hook, part).build(shape)
-            g_body.finish(f"guitar-{idx}")
+            guitar_objs.append(g_body.finish(f"guitar-{idx}"))
+        self.room.hotspot("guitars", *guitar_objs, strict=False)
 
     def poster(self) -> None:
         """A styled vintage gig poster (`LIVE` over a sculpted tilted electric guitar silhouette)
         pinned with brass thumbtacks between the guitars and strings rack, plus a companion
         framed Gold Record Award plaque balancing the right side of the strings rack."""
-        self._finish_part("posters", self._build_posters)
-        self._finish_part("gold-record", self._build_gold_record)
+        posters = self._finish_part("posters", self._build_posters)
+        gold_record = self._finish_part("gold-record", self._build_gold_record)
+        self.room.hotspot("posters", posters, gold_record, strict=False)
 
     def _build_posters(self) -> None:
         room, lens, wall, body = self.room, self.lens, self.wall, self.body
@@ -1822,10 +1825,11 @@ class MusicShop:
         """The handcrafted wooden shop counter at row 520, split into tight-AABB meshes for the
         counter carcass, overhanging counter-top, vintage cash register, and left-counter service
         bell & accessories."""
-        self._finish_part("counter", self._build_counter_carcass)
-        self._finish_part("counter-top", self._build_counter_top)
-        self._finish_part("till", self._build_till)
-        self._finish_part("counter-props", self._build_counter_props)
+        counter = self._finish_part("counter", self._build_counter_carcass)
+        top = self._finish_part("counter-top", self._build_counter_top)
+        till = self._finish_part("till", self._build_till)
+        props = self._finish_part("counter-props", self._build_counter_props)
+        self.room.hotspot("counter", counter, top, till, props, strict=False)
 
     def _build_counter_top(self) -> None:
         """Overhanging bevelled mahogany countertop exported as `counter-top` for height tests."""
@@ -2210,8 +2214,9 @@ class MusicShop:
     def amps(self) -> None:
         """A sculpted vintage 4x12 tube half-stack on the right (with draped instrument cable)
         and a boutique retro combo amp on the left, each in its own tight-AABB mesh."""
-        self._finish_part("amp-stack", self._build_amp_stack)
-        self._finish_part("amp-combo", self._build_amp_combo)
+        stack = self._finish_part("amp-stack", self._build_amp_stack)
+        combo = self._finish_part("amp-combo", self._build_amp_combo)
+        self.room.hotspot("amps", stack, combo, strict=False)
 
     def _build_amp_stack(self) -> None:
         stack = self.lens.at(1130, 480, self.wall).x
@@ -2494,7 +2499,7 @@ class MusicShop:
         - warm flat woven vintage shop rug on the floorboards."""
         self._finish_part("stool", self._try_out_stool)
         self._finish_part("floor-guitar", self._floor_guitar_stand)
-        self._finish_part("vinyl-crate", self._vinyl_crate)
+        self.room.hotspot("vinyl", self._finish_part("vinyl-crate", self._vinyl_crate), strict=False)
         self._finish_part("wall-shelf", self._wall_metronome_shelf)
         self._finish_part("hardcase", self._guitar_hardcase)
         self._finish_part("left-pegs", self._left_wall_pegs)

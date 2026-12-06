@@ -442,6 +442,19 @@ export async function clickHotspot(page: Page, name: string | RegExp): Promise<v
   await page.mouse.click(at.x, at.y);
 }
 
+/** Waits until the page has drawn `count` more animation frames. */
+async function frames(page: Page, count: number): Promise<void> {
+  await page.evaluate(
+    (n) =>
+      new Promise<void>((done) => {
+        let left = n;
+        const next = () => (--left <= 0 ? done() : requestAnimationFrame(next));
+        requestAnimationFrame(next);
+      }),
+    count,
+  );
+}
+
 /**
  * Points at a hotspot until the game says it is the one under the pointer. A character on its
  * rounds stops under the pointer (scenes spec, "Characters walk their rounds"), so it is pointed
@@ -461,7 +474,11 @@ export async function pointUntilHovered(page: Page, name: string | RegExp): Prom
     await page.waitForTimeout(150);
     const hovered = (await game(page).getAttribute('data-hover')) ?? '';
     if (wanted.test(hovered)) {
-      // Still where it was pointed at: the view and the character have come to rest.
+      // Still where it was pointed at after a few frames drawn: the view and the character have
+      // come to rest. Timed waits alone aren't enough on CI's software rendering, where a frame
+      // can take longer than the wait: the view, still cutting back from a close-up, then moves
+      // after the check, and the click lands on the character beside it (the crows' test).
+      await frames(page, 3);
       const now = await hotspotCentre(page, name);
       if (Math.hypot(now.x - at.x, now.y - at.y) < 2) return at;
       continue;

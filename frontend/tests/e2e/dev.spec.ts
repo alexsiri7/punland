@@ -1,5 +1,18 @@
 import { expect, test } from './fixtures';
-import { arrive, clickHotspot, content, conversation, enterPub, inventoryItem, openInventory, startOutsidePub, stubDialogue } from './play';
+import {
+  arrive,
+  clickHotspot,
+  content,
+  conversation,
+  enterPub,
+  expectReached,
+  game,
+  inventoryItem,
+  openInventory,
+  openMap,
+  startOutsidePub,
+  stubDialogue,
+} from './play';
 
 // Acceptance tests for the scenes spec's "Dev mode": the e2e build is a local build, which has
 // dev mode, as the dev site does.
@@ -25,6 +38,27 @@ test('Carrying anything', async ({ page }) => {
   await page.reload();
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('button', { name: /^Dev mode/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('Opening places on the map and reaching objectives', async ({ page }) => {
+  // Requirement: Dev mode. With dev mode on, the places on the map are listed, ticked while
+  // shown, and ticking one shows it; the act's objectives are listed as a tree, ticked while
+  // reached, and ticking one reaches it as the game would.
+  await arrive(page);
+  await page.getByRole('button', { name: /^Dev mode/ }).click();
+  await page.getByRole('region', { name: 'Dev: items' }).getByRole('checkbox', { name: content.mapItem }).check();
+  const places = page.getByRole('region', { name: 'Dev: places on the map' });
+  const pub = places.getByRole('checkbox', { name: 'The Three Crows' });
+  await expect(pub).not.toBeChecked();
+  await pub.check();
+  const objectives = page.getByRole('region', { name: 'Dev: objectives' });
+  await objectives.getByRole('checkbox', { name: 'Talk to the Three Crows' }).check();
+  await expectReached(page, 'meet-crows');
+  await expect(objectives.getByRole('checkbox', { name: /Convince Sheryl Caw/ })).toBeVisible();
+  await page.screenshot({ path: 'test-results/dev-mode-places.png' });
+  await openMap(page);
+  await clickHotspot(page, content.places.pub);
+  await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 10_000 });
 });
 
 test('Seeing a character\'s state', async ({ page }) => {
