@@ -1915,3 +1915,100 @@ body {
   font: 400 calc(11px * var(--s)) / 1.4 ui-monospace, monospace;
   color: var(--muted-text);
 }
+
+/*
+ * A ranking's chart (ui/board.ts; progress spec, "Ranking boards"): a gig poster over the scene,
+ * the places in Bebas Neue, the player's own line in sign gold.
+ */
+.board-view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  background: rgb(20 18 24 / 0.72);
+}
+
+.board-view[hidden] {
+  display: none;
+}
+
+.game.busy .board-view,
+.game.busy .board-view * {
+  cursor: default !important;
+}
+
+.board-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14px * var(--s));
+  width: calc(460px * var(--s));
+  max-height: 86%;
+  padding: calc(24px * var(--s)) calc(28px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(10px * var(--s));
+  background: var(--ui-ground);
+  box-shadow: calc(10px * var(--s)) calc(10px * var(--s)) 0 var(--cast-shadow);
+}
+
+.board-title {
+  margin: 0;
+  font: 400 calc(44px * var(--s)) / 1 var(--font-sign);
+  letter-spacing: 0.04em;
+  color: var(--sign-gold);
+}
+
+.board-places {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4px * var(--s));
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.board-place {
+  display: flex;
+  gap: calc(16px * var(--s));
+  align-items: baseline;
+  padding: calc(6px * var(--s)) calc(10px * var(--s));
+  border-bottom: 1px solid var(--divider);
+  font: 400 calc(26px * var(--s)) / 1.1 var(--font-sign);
+  letter-spacing: 0.03em;
+  color: var(--ui-text);
+}
+
+.board-at {
+  min-width: calc(36px * var(--s));
+  text-align: right;
+  color: var(--label-text);
+}
+
+.board-place[aria-current] {
+  background: var(--slot);
+  color: var(--sign-gold);
+}
+
+.board-place[aria-current] .board-at {
+  color: var(--sign-gold);
+}
+
+.board-close {
+  align-self: flex-end;
+  padding: calc(9px * var(--s)) calc(16px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(8px * var(--s));
+  background: var(--slot);
+  font: 500 calc(16px * var(--s)) / 1.25 var(--font-ui);
+  color: var(--muted-text);
+  cursor: pointer;
+}
+
+.board-close:hover,
+.board-close:focus-visible {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+  outline: none;
+}

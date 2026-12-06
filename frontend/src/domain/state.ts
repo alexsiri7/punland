@@ -29,6 +29,13 @@ export function speechMs(line: string): number {
  * The whole game as plain data (docs/ARCHITECTURE.md, section 3). The rules (src/rules) turn
  * one state into the next. `selected`, `walk`, `saying` and `cue` are transient and never saved.
  */
+/** A line of a ranking's chart: its place (1 is the top) and name, and whether it is the player. */
+export interface ChartPlace {
+  place: number;
+  name: string;
+  player?: true;
+}
+
 export interface GameState {
   room: string;
   at: FloorPoint;
@@ -100,6 +107,11 @@ export interface GameState {
    * refused. Not saved.
    */
   choosing?: { conversation: string; node: string; effects: Effect[]; hotspot: string | null; play?: PlayMode };
+  /**
+   * A ranking's chart, open (`showRanking`, a board's look): its places as they were when it opened,
+   * and the effects that wait for it to close. Nothing else takes input meanwhile. Not saved.
+   */
+  board?: { ranking: string; name: string; places: ChartPlace[]; effects: Effect[]; hotspot: string | null };
 }
 
 /** A new game: the start room's start point, carrying the start items, in the first act with the start stats. */

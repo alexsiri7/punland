@@ -637,6 +637,9 @@ function readRoom(room: Field, everywhere: Known): Room {
     if (seen.has(id)) idField.problem('is used by another hotspot in this room');
     seen.add(id);
     const presentWhen = hotspot.get('presentWhen').optional((field) => conditions(field, known));
+    const board = hotspot.get('board').optional((field) => field.id('ranking', known.ranking));
+    const size = hotspot.get('size').optional(boardSize);
+    if (size !== undefined && board === undefined) hotspot.get('size').problem('goes only with board');
     return {
       id: id as HotspotId,
       name: hotspot.get('name').text(),
@@ -645,6 +648,8 @@ function readRoom(room: Field, everywhere: Known): Room {
       walkTo: onFloor(hotspot.get('walkTo')),
       interactions: hotspot.get('interactions').list((interaction) => readInteraction(interaction, known)),
       ...(presentWhen !== undefined && { presentWhen }),
+      ...(board !== undefined && { board }),
+      ...(size !== undefined && { size }),
     };
   });
 
@@ -1101,7 +1106,15 @@ const EFFECTS = kindsOf<Effect>()([
   'learn',
   'sound',
   'music',
+  'showRanking',
 ]);
+
+/** How many places a chart shows: a whole number, 1 or more. */
+function boardSize(field: Field): number {
+  const size = field.number();
+  if (typeof field.value === 'number' && !(Number.isInteger(size) && size >= 1)) field.problem('must be a whole number, 1 or more');
+  return size;
+}
 
 /** A list of effects, each checked by `check` too; one that hides the player shows them again. */
 function readEffects(list: Field, known: Known, check?: (field: Field, effect: Effect) => void): Effect[] {
@@ -1308,6 +1321,13 @@ function readEffect(effect: Field, known: Known): Effect {
     }
     case 'sing':
       return { sing: named(effect.get('sing').text(), known) };
+    case 'showRanking': {
+      for (const key of Object.keys(effect.value as object)) {
+        if (key !== 'showRanking' && key !== 'size') effect.get(key).problem('is not part of a showRanking');
+      }
+      const size = effect.get('size').optional(boardSize);
+      return { showRanking: effect.get('showRanking').id('ranking', known.ranking), ...(size !== undefined && { size }) };
+    }
     case 'sound':
       return { sound: soundId(effect.get('sound')) };
     case 'music': {
