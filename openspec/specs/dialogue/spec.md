@@ -176,7 +176,7 @@ The view SHALL move into and out of a close-up over about a second, and while he
 - THEN the view follows them only a small part of the way
 
 ### Requirement: What the character knows now
-A character's sheet MAY have brief lines and must-say lines that hold only under the engine's conditions (has, pickedUp, gathered, flag, stat, act, goal, shown, visited, world, not). Each turn SHALL carry the player's game state, and the character SHALL be briefed with exactly the lines whose conditions hold, so it speaks to the game as it stands. The state SHALL only choose among the sheet's lines, never add one.
+A character's sheet MAY have brief lines and must-say lines that hold only under the engine's conditions (has, pickedUp, gathered, flag, stat, act, goal, shown, visited, world, inBand, bandHas, bandSize, not). Each turn SHALL carry the player's game state, and the character SHALL be briefed with exactly the lines whose conditions hold, so it speaks to the game as it stands. The state SHALL only choose among the sheet's lines, never add one.
 
 #### Scenario: After the guitar is fixed
 - GIVEN Sheryl's sheet briefs her that the guitar works once the goal "working-guitar" is reached

@@ -7,6 +7,7 @@ import {
   type Command,
   type Compose,
   type Condition,
+  type BandMember,
   type Content,
   type ConversationId,
   DOLLY_MS,
@@ -25,7 +26,9 @@ import {
   type Interaction,
   insideObstacle,
   type Knowledge,
+  bandHolds,
   isGoalShown,
+  playsOf,
   memorable,
   memoryHotspot,
   nearestFree,
@@ -211,6 +214,9 @@ function holds(content: Content, state: GameState, condition: Condition, world: 
   if ('visited' in condition) return state.visited.includes(condition.visited);
   if ('world' in condition) return condition.world === world;
   if ('known' in condition) return (state.known ?? []).includes(condition.known);
+  if ('inBand' in condition || 'bandHas' in condition || 'bandSize' in condition) {
+    return bandHolds(content, state.band, condition);
+  }
   if ('rank' in condition) {
     const ranking = Object.hasOwn(content.rankings, condition.rank) ? content.rankings[condition.rank] : undefined;
     const place = ranking && placeOf(content, state, ranking, (e) => e.id === condition.entry);
@@ -1068,6 +1074,8 @@ function run(
   if ('gather' in effect) return gather(state, effect.gather, events);
   if ('set' in effect) return { ...state, flags: { ...state.flags, [effect.set]: effect.to } };
   if ('changeStat' in effect) return changeStat(content, state, effect.changeStat, effect.by, events);
+  if ('join' in effect) return join(content, state, effect.join, effect.as, events);
+  if ('leave' in effect) return leaveBand(content, state, effect.leave, events);
   if ('reachGoal' in effect) return reachGoal(content, state, effect.reachGoal, events, []);
   if ('addGoal' in effect) return addGoal(content, state, effect.addGoal, events);
   if ('chat' in effect) {
@@ -1326,6 +1334,36 @@ function changeStat(content: Content, state: GameState, stat: string, by: number
   events.push({ type: 'statChanged', stat, value });
   for (const sum of sumsOf(content, stat)) events.push({ type: 'statChanged', stat: sum, value: statValue(content, next, sum) });
   return next;
+}
+
+/**
+ * The character joins the band on the instrument, which the content validators make sure they
+ * play, and what they raise playing it is added to the stats; one in the band on another
+ * instrument leaves first, taking back what that raised.
+ */
+function join(content: Content, state: GameState, character: string, instrument: string, events: GameEvent[]): GameState {
+  const member = state.band.find((m) => m.character === character);
+  if (!playsOf(content, character, instrument) || member?.instrument === instrument) return state;
+  let next = member ? raise(content, state, member, -1, events) : state;
+  next = raise(content, next, { character, instrument }, 1, events);
+  events.push({ type: 'joinedBand', character, instrument });
+  const joined = { character, instrument };
+  return { ...next, band: member ? next.band.map((m) => (m === member ? joined : m)) : [...next.band, joined] };
+}
+
+/** The character leaves the band, if they are in it, and what they raised is taken back. */
+function leaveBand(content: Content, state: GameState, character: string, events: GameEvent[]): GameState {
+  const member = state.band.find((m) => m.character === character);
+  if (!member) return state;
+  const next = raise(content, state, member, -1, events);
+  events.push({ type: 'leftBand', character });
+  return { ...next, band: next.band.filter((m) => m !== member) };
+}
+
+/** What a band member raises playing their instrument, added to the stats (`sign` 1) or taken back (-1). */
+function raise(content: Content, state: GameState, member: BandMember, sign: 1 | -1, events: GameEvent[]): GameState {
+  const raises = playsOf(content, member.character, member.instrument)?.raises ?? [];
+  return raises.reduce((next, { stat, by }) => changeStat(content, next, stat, sign * by, events), state);
 }
 
 /**
