@@ -37,7 +37,8 @@ export interface SceneView {
 export type SceneEntity = { hotspot: string; visible: boolean } & (
   /** `fit`: drawn no taller than the player, as a song's candidate in a dream is, a coach too. */
   /** `pose`: the clip the character rests in instead of `idle`, e.g. `sit`. */
-  | { model: ModelId; at: FloorPoint; fit?: true; pose?: AnimationName }
+  /** `faces`: the floor point a character looks at while idle, in the view's units; the camera when left out. */
+  | { model: ModelId; at: FloorPoint; fit?: true; pose?: AnimationName; faces?: FloorPoint }
   | { model?: undefined; node: string }
 );
 
@@ -99,6 +100,14 @@ export interface Renderer {
    * part of the scene), arrived to deal with it.
    */
   face(hotspot: string, toward: 'player' | string): void;
+  /**
+   * Where the character of `hotspot` looks while it stands idle, as its view's `faces` says (a
+   * `face` effect): a floor point, or the camera ("camera"). It turns there now, unless it is on
+   * its way somewhere, and again each time it stands idle after turning to someone (`face`, a
+   * close-up). With null it keeps whichever way it last turned, as after a `move`. The next room
+   * drawn goes by its view's `faces`.
+   */
+  setFacing(hotspot: string, toward: FloorPoint | 'camera' | null): void;
   /**
    * Moves the camera in on a hotspot or the player ("player") (a `zoom` effect), looking the way the room's camera does,
    * or with null back out; a zoom outranks a close-up. The next room drawn starts zoomed out.

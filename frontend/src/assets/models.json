@@ -298,6 +298,15 @@
       }
     },
     {
+      "id": "character/rabbit-librarian",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/rabbit-librarian.glb",
+        "placeholder": false,
+        "height": 1.68
+      }
+    },
+    {
       "id": "character/rival",
       "kind": "character",
       "model3d": {
@@ -631,6 +640,14 @@
       "kind": "scene",
       "model3d": {
         "file": "models/scenes/bathroom.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/burrow-library",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/burrow-library.glb",
         "placeholder": false
       }
     },

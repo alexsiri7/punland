@@ -326,6 +326,21 @@ A character's placement MAY have a `pose`, `sit`: the character SHALL rest in th
 - WHEN a room's content gives a character a pose other than `sit`, or gives an object a pose
 - THEN the content check names the file and the field
 
+### Requirement: Characters face a point
+A character's placement MAY have `faces`, a point on the room's floor, or `camera` (the default): idle, it SHALL look at that point, also at a stop of its rounds without a clip of its own, in a pose and during a visit. Dealt with by the player, it turns to them, and afterwards back to its point. A `face` effect SHALL turn a character to a point, the player or the camera in a cutscene. A `move` leaves it facing the way it walked.
+
+#### Scenario: The crowd watches the stage
+- WHEN the Holding Pen is shown, its crowd placed with `faces` on the spot where the performer stands
+- THEN each of them stands turned to the stage, not to the camera
+
+#### Scenario: Turning to the player and back
+- WHEN the player talks to a character that faces a point, and leaves
+- THEN it turns to the player for the conversation, and afterwards looks at its point again
+
+#### Scenario: A point that isn't on the floor
+- WHEN a room's content gives an object `faces`, or gives a character a `faces` point off the room's 3D floor
+- THEN the content check names the file and the field
+
 ### Requirement: Hiding the player
 A `hide` effect SHALL take the player out of the scene and a `show` effect SHALL bring them back, at an `at` floor point when given, for a cutscene such as the cat stepping off a coach. While hidden, the player's clicks do nothing. Every `hide` SHALL be followed by a `show` in the same effects.
 

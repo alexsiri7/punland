@@ -43,23 +43,67 @@ body {
     env(safe-area-inset-left, 0px);
 }
 
-/* Title screen: the opening room as a full-bleed poster, the menu on a UI-ground panel. */
+/* Title screen: live 3D dusk opening room behind a dark dusk scrim, with poster/dusk fallback. */
 .title-screen {
   position: relative;
   height: 100%;
   display: flex;
   align-items: stretch;
+  overflow: hidden;
   background: var(--ui-ground) url('/title/poster.jpg') 62% 100% / cover no-repeat;
 }
 
+.title-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.title-backdrop-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 420ms ease-out;
+}
+
+.title-backdrop-ready .title-backdrop-canvas {
+  opacity: 1;
+}
+
+.title-backdrop-grain {
+  inset: 0;
+  z-index: 1;
+}
+
+/* Subtle dusk scrim over the live 3D street so typography and buttons keep strong contrast. */
+.title-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    rgba(20, 18, 24, 0.58) 0%,
+    rgba(20, 18, 24, 0.34) 48%,
+    rgba(20, 18, 24, 0.14) 100%
+  );
+}
+
 .title-panel {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 0;
   width: min(30rem, 100%);
   padding: 3rem 3rem 3rem 4rem;
-  background: rgb(28 29 34 / 0.92);
+  background: rgba(20, 18, 24, 0.58);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   border-right: 1px solid var(--divider);
 }
 
@@ -80,13 +124,15 @@ body {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--sign-gold);
+  text-shadow: 0 2px 14px rgba(20, 18, 24, 0.72);
 }
 
 .tagline {
   margin: 1rem 0 2.5rem;
   font-size: 1.125rem;
   line-height: 1.45;
-  color: var(--muted-text);
+  color: var(--ui-text);
+  text-shadow: 0 1px 10px rgba(20, 18, 24, 0.75);
 }
 
 .menu {
@@ -120,6 +166,8 @@ body {
 
 /* Why the game can't be played, or a save continued: muted UI text under the menu. */
 .title-live {
+  position: relative;
+  z-index: 1;
   margin: 1.5rem 0 0;
   font-size: 0.85rem;
   letter-spacing: 0.12em;
@@ -277,9 +325,10 @@ body {
   touch-action: none;
 }
 
-/* The full-screen button (ui/fullscreen.ts): at the scene's top right, out of the UI bar's way. */
+/* The full-screen, mute and hotspot-reveal buttons (ui/fullscreen.ts, mute.ts, reveal.ts): at the scene's top right. */
 .fullscreen-toggle,
-.mute-toggle {
+.mute-toggle,
+.reveal-toggle {
   position: absolute;
   top: calc(16px * var(--s));
   right: calc(16px * var(--s));
@@ -306,8 +355,14 @@ body {
   right: calc(60px * var(--s));
 }
 
+/* The hotspot-reveal button (ui/reveal.ts): left of the mute button. */
+.reveal-toggle {
+  right: calc(104px * var(--s));
+}
+
 .fullscreen-toggle svg,
-.mute-toggle svg {
+.mute-toggle svg,
+.reveal-toggle svg {
   width: 100%;
   height: 100%;
   fill: none;
@@ -320,13 +375,17 @@ body {
 .fullscreen-toggle:hover,
 .fullscreen-toggle:focus-visible,
 .mute-toggle:hover,
-.mute-toggle:focus-visible {
+.mute-toggle:focus-visible,
+.reveal-toggle:hover,
+.reveal-toggle:focus-visible,
+.reveal-toggle[aria-pressed='true'] {
   border-color: var(--sign-gold);
   color: var(--sign-gold);
 }
 
 .fullscreen-toggle:focus-visible,
-.mute-toggle:focus-visible {
+.mute-toggle:focus-visible,
+.reveal-toggle:focus-visible {
   outline: 2px dashed var(--sign-gold);
   outline-offset: 2px;
 }
@@ -559,6 +618,41 @@ body {
 .hotspots button:focus-visible {
   outline: 2px dashed var(--sign-gold);
   outline-offset: 2px;
+}
+
+/* Hotspot reveal overlay (ui/reveal.ts): crisp indie-dusk pill badges over every clickable hotspot. */
+.hotspot-reveal {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hotspot-reveal-badge {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: calc(5px * var(--s)) calc(11px * var(--s));
+  border: calc(1.5px * var(--s)) solid var(--sign-gold);
+  border-radius: calc(999px * var(--s));
+  background: rgb(28 29 34 / 0.92);
+  color: var(--sign-gold);
+  font: 600 calc(12px * var(--s)) / 1.2 var(--font-ui);
+  letter-spacing: calc(1.2px * var(--s));
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 calc(3px * var(--s)) calc(10px * var(--s)) rgb(20 18 24 / 0.65);
+  pointer-events: none;
+  animation: hotspot-reveal-in 140ms ease-out;
+}
+
+@keyframes hotspot-reveal-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -44%) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
 }
 
 /*
@@ -1431,7 +1525,8 @@ body {
 }
 
 .ui.phone .fullscreen-toggle,
-.ui.phone .mute-toggle {
+.ui.phone .mute-toggle,
+.ui.phone .reveal-toggle {
   /* The world switcher has the top right: at the right end of the strip over the scene's foot. */
   top: calc(var(--canvas-height) - var(--phone-bar) + 4px);
   right: 8px;
@@ -1445,6 +1540,19 @@ body {
   /* The strip over the scene's foot is full (the bag, the map, what is held): under the worlds. */
   top: 60px;
   right: 8px;
+}
+
+.ui.phone .reveal-toggle {
+  top: 112px;
+  right: 8px;
+}
+
+.ui.phone .hotspot-reveal-badge {
+  padding: 4px 10px;
+  border-width: 1.5px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 1px;
 }
 
 .ui.phone .worlds button {
@@ -1859,7 +1967,7 @@ body {
 .dev-toggle {
   position: absolute;
   top: calc(16px * var(--s));
-  right: calc(104px * var(--s));
+  right: calc(148px * var(--s));
   height: calc(36px * var(--s));
   padding: 0 calc(10px * var(--s));
   border: 1px solid var(--slot-edge);
@@ -2056,3 +2164,283 @@ body {
   color: var(--sign-gold);
   outline: none;
 }
+
+/*
+ * Act 4 finale & scrolling credits presentation (ui/credits.ts): indie-dusk modal card with
+ * distinct framing for The Star (4-star) and The Band (4-band), Bebas Neue sign-gold headings,
+ * readable Inter credits roll, and crisp action buttons.
+ */
+.credits-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(28px * var(--s));
+  background: rgba(20, 18, 24, 0.86);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  pointer-events: auto;
+}
+
+.credits-card {
+  width: min(calc(760px * var(--s)), 92%);
+  max-height: 92%;
+  display: flex;
+  flex-direction: column;
+  gap: calc(18px * var(--s));
+  padding: calc(28px * var(--s)) calc(36px * var(--s));
+  background: var(--ui-ground);
+  border: 1px solid var(--slot-edge);
+  border-top: calc(3px * var(--s)) solid var(--sign-gold);
+  border-radius: calc(12px * var(--s));
+  box-shadow: 0 calc(20px * var(--s)) calc(48px * var(--s)) rgba(20, 18, 24, 0.78);
+  color: var(--ui-text);
+}
+
+.credits-overlay[data-ending='4-star'] .credits-card {
+  border-top-color: #e8b566;
+}
+
+.credits-overlay[data-ending='4-band'] .credits-card {
+  border-top-color: #5fa39a;
+}
+
+.credits-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: calc(6px * var(--s));
+}
+
+.credits-kicker {
+  margin: 0;
+  font: 600 calc(12px * var(--s)) / 1.2 var(--font-ui);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--label-text);
+}
+
+.credits-overlay[data-ending='4-star'] .credits-kicker {
+  color: #e8b566;
+}
+
+.credits-overlay[data-ending='4-band'] .credits-kicker {
+  color: #5fa39a;
+}
+
+.credits-headline {
+  margin: 0;
+  font-family: var(--font-sign);
+  font-weight: 400;
+  font-size: calc(54px * var(--s));
+  line-height: 0.96;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--sign-gold);
+}
+
+.credits-subtitle {
+  margin: calc(4px * var(--s)) 0 0;
+  max-width: 52ch;
+  font: 400 calc(15px * var(--s)) / 1.5 var(--font-ui);
+  color: var(--muted-text);
+}
+
+.credits-roll {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: calc(160px * var(--s));
+  max-height: calc(300px * var(--s));
+  overflow-y: auto;
+  padding: calc(20px * var(--s)) calc(24px * var(--s));
+  background: rgba(20, 18, 24, 0.45);
+  border-top: 1px solid var(--divider);
+  border-bottom: 1px solid var(--divider);
+  border-radius: calc(8px * var(--s));
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 92%, transparent 100%);
+}
+
+.credits-roll:focus-visible {
+  outline: 2px dashed var(--sign-gold);
+  outline-offset: 2px;
+}
+
+.credits-track {
+  display: flex;
+  flex-direction: column;
+  gap: calc(22px * var(--s));
+  text-align: center;
+  padding: calc(8px * var(--s)) 0 calc(16px * var(--s));
+}
+
+@keyframes credits-drift {
+  0% {
+    transform: translateY(22%);
+    opacity: 0.35;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+}
+
+.credits-track.credits-rolling {
+  animation: credits-drift 18s ease-out 0.35s 1 both;
+}
+
+.credits-roll:hover .credits-track.credits-rolling,
+.credits-roll:focus-within .credits-track.credits-rolling {
+  animation-play-state: paused;
+}
+
+.credits-group {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8px * var(--s));
+}
+
+.credits-group-heading {
+  margin: 0;
+  font-family: var(--font-sign);
+  font-weight: 400;
+  font-size: calc(24px * var(--s));
+  line-height: 1.05;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sign-gold);
+}
+
+.credits-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: calc(8px * var(--s));
+}
+
+.credits-entry {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2px * var(--s));
+  font: 400 calc(14px * var(--s)) / 1.45 var(--font-ui);
+}
+
+.credits-role {
+  font-size: calc(11px * var(--s));
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--label-text);
+}
+
+.credits-name {
+  color: var(--ui-text);
+  font-weight: 500;
+}
+
+.credits-name-solo {
+  font-weight: 400;
+  color: var(--muted-text);
+}
+
+.credits-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: calc(14px * var(--s));
+}
+
+.credits-btn {
+  font: 500 calc(15px * var(--s)) / 1 var(--font-ui);
+  padding: calc(12px * var(--s)) calc(22px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(10px * var(--s));
+  background: var(--slot);
+  color: var(--ui-text);
+  cursor: pointer;
+}
+
+.credits-btn-primary {
+  border-color: var(--sign-gold);
+}
+
+.credits-btn:hover,
+.credits-btn:focus-visible {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+  outline: none;
+}
+
+.credits-btn:focus-visible {
+  outline: 2px dashed var(--sign-gold);
+  outline-offset: 2px;
+}
+
+/* A phone held sideways: keep the finale dialog readable in CSS pixels. */
+.ui.phone .credits-overlay {
+  bottom: auto;
+  height: var(--canvas-height);
+  padding: 12px;
+}
+
+.ui.phone .credits-card {
+  width: min(640px, 96%);
+  max-height: 96%;
+  gap: 10px;
+  padding: 14px 18px;
+}
+
+.ui.phone .credits-kicker {
+  font-size: 11px;
+}
+
+.ui.phone .credits-headline {
+  font-size: 34px;
+}
+
+.ui.phone .credits-subtitle {
+  font-size: 13px;
+}
+
+.ui.phone .credits-roll {
+  min-height: 96px;
+  max-height: 150px;
+  padding: 12px 14px;
+}
+
+.ui.phone .credits-group-heading {
+  font-size: 20px;
+}
+
+.ui.phone .credits-entry {
+  font-size: 13px;
+}
+
+.ui.phone .credits-role {
+  font-size: 10px;
+}
+
+.ui.phone .credits-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-backdrop-canvas {
+    transition: none;
+  }
+
+  .credits-track.credits-rolling {
+    animation: none;
+  }
+}
+

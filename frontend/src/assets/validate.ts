@@ -26,7 +26,7 @@ export type ModelFiles = Readonly<Record<string, Uint8Array>>;
  * the path its id gives it, and follows the asset contract (contract.ts); a broken rule is
  * reported with the rule in the field. A room's scene file has a `hit_<node>` node for each of
  * its `node` hotspots, and every floor point of the room (its floor, start, walk-to and entity
- * points, and the exits into it) is on the file's `floor`: straight down at it in a room in
+ * points, where its characters look, and the exits into it) is on the file's `floor`: straight down at it in a room in
  * metres, and seen from its `cam_main` in one in scene pixels. A model is
  * named by its id in a field, e.g. `models[id=scene/opening].model3d.file`.
  */
@@ -133,6 +133,10 @@ function floorPoints(id: string, room: Room, content: Content): (FloorPoint & { 
           field: `hotspots[id=${hotspot.id}].target.patrol.path[${i}]${isPatrolStop(point) ? '.at' : ''}`,
         }),
       );
+      const { faces } = hotspot.target;
+      if (faces !== undefined && faces !== 'camera') {
+        points.push({ ...faces, file, field: `hotspots[id=${hotspot.id}].target.faces` });
+      }
       if (hotspot.target.visit) {
         points.push({ ...hotspot.target.visit.from, file, field: `hotspots[id=${hotspot.id}].target.visit.from` });
       }

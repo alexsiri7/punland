@@ -3,6 +3,7 @@ import type { SoundPlayer } from '../audio';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
 import { type Callouts, createCallouts } from './callout';
+import { createCreditsView } from './credits';
 import { createDevTools, type DevStore } from './dev';
 import { createDialoguePanel, type DialogueBackend } from './dialogue';
 import { createFade } from './fade';
@@ -14,6 +15,7 @@ import { createOverlay } from './overlay';
 import { createBoardView } from './board';
 import { createPictureView } from './picture';
 import { createProgress, type Progress } from './progress';
+import { createHotspotReveal } from './reveal';
 import { createSongSheet } from './song';
 import { createSpeech } from './speech';
 import { createTurnPrompt } from './turn';
@@ -78,8 +80,10 @@ export function mountUi(
   });
   const fullscreen = createFullscreenToggle(doc);
   const mute = sound ? createMuteToggle(doc, sound) : null;
+  const reveal = createHotspotReveal(doc, session, renderer);
   const picture = createPictureView(doc, session, picturesOf, on);
   const board = createBoardView(doc, session);
+  const credits = createCreditsView(doc, session);
   const song = createSongSheet(doc, session, dialogue);
   const callouts = createCallouts(doc, () => overlay.root);
   overlay.root.append(
@@ -89,9 +93,11 @@ export function mountUi(
     progress.stats,
     song.element,
     inventory.element,
+    reveal.element,
     // Under the speech line and the conversation panel, which cover it on a phone.
     fullscreen.element,
     ...(mute ? [mute.element] : []),
+    reveal.button,
     createFade(doc, session),
     speech.element,
     conversation.element,
@@ -99,6 +105,7 @@ export function mountUi(
     // Over everything else: while it is open, nothing behind it takes a click.
     picture.element,
     board.element,
+    credits.element,
     ...(dev ? [dev.element] : []),
   );
   followNews(session, progress, inventory, callouts, overlay.root);
@@ -117,12 +124,19 @@ export function mountUi(
   });
   // In a conversation, or a cutscene's chat, the room's buttons, the inventory and the worlds
   // can't be reached, by pointer or keyboard: only the conversation panel and Leave are played.
-  // Nor while the picture view or a ranking's chart is open: only it and its Leave or Close are.
+  // Nor while the picture view, a ranking's chart, or the finale credits overlay is open.
   renderer.frame(() => {
-    const locked = session.state.talking !== undefined || session.state.chat !== undefined || picture.open() || board.open();
+    const locked =
+      session.state.talking !== undefined ||
+      session.state.chat !== undefined ||
+      picture.open() ||
+      board.open() ||
+      credits.open();
     inventory.element.toggleAttribute('inert', locked);
     if (locked) inventory.close();
     controls?.lock(locked);
+    reveal.lock(locked);
+    reveal.frame();
     dev?.frame();
   });
 
@@ -236,7 +250,10 @@ function createRoomControls(
     room.hotspots.filter((h) => session.isPresent(h)),
     (h) => renderer.hotspotBounds(h.id),
     renderer.picksHotspots,
-    { hover: (h) => on.hover(h), activate: (h) => session.dispatch({ type: 'activate', hotspot: h.id }) },
+    {
+      hover: (h) => on.hover(h),
+      activate: (h, run) => session.dispatch({ type: 'activate', hotspot: h.id, ...(run ? { run } : {}) }),
+    },
   );
   inventory.before(hotspots.element);
   let switcher: WorldSwitcher | null = null;
