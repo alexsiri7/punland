@@ -63,6 +63,7 @@ import {
   SKILL_MIN,
   type Stat,
   type StatId,
+  type StatOffset,
   type Trigger,
   VERBS,
   withMemories,
@@ -148,6 +149,7 @@ export function readContent(files: ContentFiles): ContentResult {
     character: ids(charactersFile.get('characters')),
     object: ids(objectsFile.get('objects')),
     stat: ids(statsFile.get('stats')),
+    sum: new Set(statsFile.get('stats').elements.filter((s) => s.get('sumOf').present).map((s) => s.get('id').value).filter(isString)),
     act: ids(actsFile.get('acts')),
     question: ids(knowledgeFile.get('questions')),
     knowledge: ids(knowledgeFile.get('knowledge')),
@@ -279,6 +281,8 @@ type Known = Record<keyof Ids, ReadonlySet<string>> & {
   plays: ReadonlyMap<string, ReadonlySet<string>>;
   /** Each character's trigger ids, which an improv node's outcomes must not reuse. */
   triggers: ReadonlyMap<string, readonly string[]>;
+  /** The stats that add others up, which no effect changes (schema 1.20). */
+  sum: ReadonlySet<string>;
 };
 
 /** The ids of a list of goals and of all their children. */
@@ -496,7 +500,13 @@ function readPlays(list: Field, known: Known): Plays[] {
     seen.add(instrument);
     const raises = plays
       .get('raises')
-      .optional((field) => field.list((r) => ({ stat: r.get('stat').id('stat', known.stat), by: r.get('by').number() })));
+      .optional((field) =>
+        field.list((r) => {
+          const stat = r.get('stat').id('stat', known.stat);
+          if (known.sum.has(stat)) r.get('stat').problem(`"${stat}" is the sum of other stats: raise those instead`);
+          return { stat, by: r.get('by').number() };
+        }),
+      );
     return { instrument, skill: skill(plays.get('skill')), ...(raises !== undefined && { raises }) };
   });
 }
@@ -519,15 +529,43 @@ function members(field: Field): number {
   return value;
 }
 
+/**
+ * The stats: each with a `start` of its own, or the sum of other stats (`sumOf`, schema 1.20) and no
+ * start, never part of its own sum however deep; either may be `hidden` (schema 1.19).
+ */
 function readStats(file: Field): Stat[] {
   const seen = new Set<string>();
-  return file.get('stats').list((stat) => {
+  const known = new Set(file.get('stats').elements.map((s) => s.get('id').value).filter(isString));
+  const stats = file.get('stats').list((stat): Stat => {
     const idField = stat.get('id');
     const id = idField.text();
     if (seen.has(id)) idField.problem('is used by another stat');
     seen.add(id);
-    return { id: id as StatId, name: stat.get('name').text(), start: stat.get('start').number() };
+    const hidden = stat.get('hidden').optional((field) => field.boolean());
+    const base = { id: id as StatId, name: stat.get('name').text(), ...(hidden !== undefined && { hidden }) };
+    const sumOf = stat.get('sumOf');
+    if (!sumOf.present) return { ...base, start: stat.get('start').number() };
+    if (stat.get('start').present) stat.get('start').problem('is left out of a stat that is the sum of other stats');
+    sumOf.list(() => null);
+    const parts = sumOf.elements.map((part, i) => {
+      const partId = part.id('stat', known);
+      if (partId === id) part.problem("is the stat itself: a stat can't be part of its own sum");
+      else if (sumOf.elements.findIndex((other) => other.value === partId) !== i) part.problem(`lists "${partId}" twice`);
+      return partId;
+    });
+    if (Array.isArray(sumOf.value) && sumOf.value.length === 0) sumOf.problem('must list at least one stat');
+    return { ...base, sumOf: parts };
   });
+  // A sum that comes back to itself through another sum never adds up.
+  const byId = new Map(stats.map((s) => [s.id as string, s]));
+  const reaches = (from: string, to: string, path: Set<string>): boolean =>
+    (byId.get(from)?.sumOf ?? []).some((part) => part === to || (!path.has(part) && reaches(part, to, new Set([...path, part]))));
+  stats.forEach((stat, i) => {
+    if (stat.sumOf?.some((part) => part !== stat.id && reaches(part, stat.id, new Set([part])))) {
+      file.get('stats').get(i).get('sumOf').problem(`comes back to "${stat.id}" through another stat's sum`);
+    }
+  });
+  return stats;
 }
 
 function readActs(file: Field, known: Known): Act[] {
@@ -977,6 +1015,7 @@ const CONDITIONS = kindsOf<Condition>()([
   'gathered',
   'flag',
   'stat',
+  'highest',
   'act',
   'goal',
   'shown',
@@ -1001,8 +1040,26 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
       const is = condition.get('is').optional((field) => field.flagValue());
       return { flag: condition.get('flag').text(), ...(is !== undefined && { is }) };
     }
-    case 'stat':
-      return { stat: condition.get('stat').id('stat', known.stat), atLeast: condition.get('atLeast').number() };
+    case 'stat': {
+      const atLeast = condition.get('atLeast');
+      return {
+        stat: condition.get('stat').id('stat', known.stat),
+        atLeast: isObject(atLeast.value) ? readStatOffset(atLeast, known) : atLeast.number(),
+      };
+    }
+    case 'highest': {
+      const highest = condition.get('highest').id('stat', known.stat);
+      const among = condition.get('among');
+      among.list(() => null);
+      const ids = among.elements.map((field, i) => {
+        const id = field.id('stat', known.stat);
+        if (among.elements.findIndex((other) => other.value === id) !== i) field.problem(`lists "${id}" twice`);
+        return id;
+      });
+      if (Array.isArray(among.value) && among.value.length < 2) among.problem('must list at least two stats to compare');
+      if (Array.isArray(among.value) && !ids.includes(highest)) among.problem(`must include "${highest}", the stat it says is highest`);
+      return { highest, among: ids };
+    }
     case 'act':
       return { act: condition.get('act').id('act', known.act) };
     case 'goal':
@@ -1040,6 +1097,13 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
     case undefined:
       return { flag: '' };
   }
+}
+
+/** Another stat plus an offset, `{ stat, plus? }` (schema 1.21). */
+function readStatOffset(field: Field, known: Known): StatOffset {
+  const plus = field.get('plus').optional((f) => f.number());
+  for (const key of Object.keys(field.value as object)) if (key !== 'stat' && key !== 'plus') field.get(key).problem('is not part of a stat offset');
+  return { stat: field.get('stat').id('stat', known.stat), ...(plus !== undefined && { plus }) };
 }
 
 const EFFECTS = kindsOf<Effect>()([
@@ -1148,8 +1212,12 @@ function readEffect(effect: Field, known: Known): Effect {
       return { chat: effect.get('chat').id('character', known.character) };
     case 'talk':
       return { talk: effect.get('talk').id('character', known.character) };
-    case 'changeStat':
-      return { changeStat: effect.get('changeStat').id('stat', known.stat), by: effect.get('by').number() };
+    case 'changeStat': {
+      const stat = effect.get('changeStat');
+      const id = stat.id('stat', known.stat);
+      if (known.sum.has(id)) stat.problem(`"${id}" is the sum of other stats: change those instead`);
+      return { changeStat: id, by: effect.get('by').number() };
+    }
     case 'join': {
       const character = effect.get('join').id('character', known.character);
       const as = effect.get('as');

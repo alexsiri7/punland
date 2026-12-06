@@ -52,6 +52,10 @@ import {
   type Trigger,
   verses,
   type World,
+  highestOf,
+  statAmount,
+  statValue,
+  sumsOf,
 } from '../domain';
 
 /** Floor px per second. */
@@ -234,7 +238,8 @@ function holds(content: Content, state: GameState, condition: Condition, world: 
   if ('pickedUp' in condition) return state.inventory.pickedUp.includes(condition.pickedUp);
   if ('gathered' in condition) return state.journey.gathered.includes(condition.gathered);
   if ('flag' in condition) return state.flags[condition.flag] === (condition.is ?? true);
-  if ('stat' in condition) return (state.stats[condition.stat] ?? 0) >= condition.atLeast;
+  if ('stat' in condition) return statValue(content, state, condition.stat) >= statAmount(content, state, condition.atLeast);
+  if ('highest' in condition) return highestOf(content, state, condition.among) === condition.highest;
   if ('act' in condition) return state.act === condition.act;
   if ('goal' in condition) return state.goals.includes(condition.goal);
   if ('shown' in condition) {
@@ -1065,7 +1070,7 @@ function run(
   if ('take' in effect) return take(state, effect.take, events);
   if ('gather' in effect) return gather(state, effect.gather, events);
   if ('set' in effect) return { ...state, flags: { ...state.flags, [effect.set]: effect.to } };
-  if ('changeStat' in effect) return changeStat(state, effect.changeStat, effect.by, events);
+  if ('changeStat' in effect) return changeStat(content, state, effect.changeStat, effect.by, events);
   if ('join' in effect) return join(content, state, effect.join, effect.as, events);
   if ('leave' in effect) return leaveBand(content, state, effect.leave, events);
   if ('reachGoal' in effect) return reachGoal(content, state, effect.reachGoal, events, []);
@@ -1319,10 +1324,13 @@ function gather(state: GameState, material: string, events: GameEvent[]): GameSt
   return { ...state, journey: { ...state.journey, gathered: [...state.journey.gathered, material] } };
 }
 
-function changeStat(state: GameState, stat: string, by: number, events: GameEvent[]): GameState {
+/** The stat changed by `by`, and a `statChanged` for it and for each stat that adds it up. */
+function changeStat(content: Content, state: GameState, stat: string, by: number, events: GameEvent[]): GameState {
   const value = (state.stats[stat] ?? 0) + by;
+  const next = { ...state, stats: { ...state.stats, [stat]: value } };
   events.push({ type: 'statChanged', stat, value });
-  return { ...state, stats: { ...state.stats, [stat]: value } };
+  for (const sum of sumsOf(content, stat)) events.push({ type: 'statChanged', stat: sum, value: statValue(content, next, sum) });
+  return next;
 }
 
 /**
@@ -1352,7 +1360,7 @@ function leaveBand(content: Content, state: GameState, character: string, events
 /** What a band member raises playing their instrument, added to the stats (`sign` 1) or taken back (-1). */
 function raise(content: Content, state: GameState, member: BandMember, sign: 1 | -1, events: GameEvent[]): GameState {
   const raises = playsOf(content, member.character, member.instrument)?.raises ?? [];
-  return raises.reduce((next, { stat, by }) => changeStat(next, stat, sign * by, events), state);
+  return raises.reduce((next, { stat, by }) => changeStat(content, next, stat, sign * by, events), state);
 }
 
 /**

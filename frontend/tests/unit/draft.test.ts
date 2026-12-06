@@ -110,8 +110,8 @@ describe('a draft played from Annie', () => {
 
     it('a stat kept under a `not`', () => {
       const stat = content.stats[0]!;
-      const state = startIn(withWhen([{ not: { stat: stat.id, atLeast: stat.start } }]));
-      expect(state.stats[stat.id]).toBe(stat.start - 1);
+      const state = startIn(withWhen([{ not: { stat: stat.id, atLeast: stat.start! } }]));
+      expect(state.stats[stat.id]).toBe(stat.start! - 1);
     });
 
     it("conditions that can't all hold are a problem, not a play", () => {

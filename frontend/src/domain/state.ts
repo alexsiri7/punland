@@ -124,7 +124,7 @@ export function newGame(content: Content): GameState {
     inventory: { carried: [...content.start.items], pickedUp: [] },
     journey: { left: {}, gathered: [] },
     flags: {},
-    stats: Object.fromEntries(content.stats.map((stat) => [stat.id, stat.start])),
+    stats: Object.fromEntries(content.stats.flatMap((stat) => (stat.sumOf ? [] : [[stat.id, stat.start]]))),
     act: act.id,
     goals: [],
     addedGoals: [],

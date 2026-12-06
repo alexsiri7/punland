@@ -24,6 +24,38 @@ The game SHALL track career stats, at least followers, musicians, practice and i
 - WHEN a story event changes a stat
 - THEN the new value is shown and saved
 
+### Requirement: Hidden stats
+A stat MAY be hidden (schema 1.19). A hidden stat SHALL change, be saved and be read by conditions like any other, and SHALL never be shown to the player.
+
+#### Scenario: A hidden stat changes
+- WHEN a story event changes a hidden stat
+- THEN the stats panel still leaves it out, and conditions on it see the new value
+
+### Requirement: Stats that add others up
+A stat MAY be the sum of other stats (`sumOf`, schema 1.20) instead of having a start of its own. Its value SHALL always be the sum of its parts' values, however deep; it SHALL not be saved, and no effect SHALL change it. A change to a part SHALL change the total too. A sum that comes back to itself SHALL be refused.
+
+#### Scenario: A total follows its parts
+- WHEN a story event changes a stat that a total adds up
+- THEN the total changes by the same amount, is shown if it is not hidden, and is left out of the save
+
+#### Scenario: A sum that never adds up
+- WHEN a stat is part of its own sum, or two sums add each other up
+- THEN the content is refused, naming the file and field
+
+### Requirement: Comparing stats
+A stat condition SHALL compare a stat with a number, or with another stat plus an offset (`atLeast: { stat, plus? }`, schema 1.21): it holds while the stat is at least the other's value plus the offset.
+
+#### Scenario: Ahead of another
+- WHEN a condition says one stat is at least another plus 1
+- THEN it holds once the first is ahead of the other, and not while they are level
+
+### Requirement: The highest stat
+A condition `{ highest, among }` (schema 1.22) SHALL hold while that stat is at least every other stat of `among`. On a tie, the stat listed first in `among` SHALL count as highest, so exactly one of them is highest at any time.
+
+#### Scenario: A tie
+- WHEN two stats of `among` are level and higher than the rest
+- THEN only the one listed first counts as highest
+
 ### Requirement: Acts
 The game SHALL be divided into acts. Acts 1 to 3 SHALL be the same for every player; the last act SHALL be chosen from the player's decisions and stats, leading to different endings.
 

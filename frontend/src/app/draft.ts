@@ -1,5 +1,5 @@
 import type { BandMember, Condition, Content, GameState } from '../domain';
-import { bandHolds, goalTree, newGame, playsOf } from '../domain';
+import { bandHolds, goalTree, highestOf, newGame, playsOf, statAmount, statValue } from '../domain';
 import { allHold } from '../rules';
 
 /**
@@ -139,6 +139,12 @@ function meeting(content: Content, state: GameState, when: readonly Condition[])
     }
   }
 
+  /** The stat made `to`: a sum of others through its first stat of its own, however deep. */
+  const setStat = (id: string, to: number) => {
+    let own = id;
+    for (let stat = content.stats.find((x) => x.id === own); stat?.sumOf; stat = content.stats.find((x) => x.id === own)) own = stat.sumOf[0]!;
+    s.stats[own] = (s.stats[own] ?? 0) + to - statValue(content, s, id);
+  };
   const add = (list: string[], id: string) => {
     if (!list.includes(id)) list.push(id);
   };
@@ -188,9 +194,22 @@ function meeting(content: Content, state: GameState, when: readonly Condition[])
         else delete s.flags[condition.flag];
       }
     } else if ('stat' in condition) {
-      const now = s.stats[condition.stat] ?? 0;
-      if (holds) s.stats[condition.stat] = Math.max(now, condition.atLeast);
-      else if (now >= condition.atLeast) s.stats[condition.stat] = condition.atLeast - 1;
+      const now = statValue(content, s, condition.stat);
+      const atLeast = statAmount(content, s, condition.atLeast);
+      if (holds && now < atLeast) setStat(condition.stat, atLeast);
+      else if (!holds && now >= atLeast) setStat(condition.stat, atLeast - 1);
+    } else if ('highest' in condition) {
+      // On a tie the stat listed first is highest: one listed before another beats it by drawing level.
+      const { among } = condition;
+      const at = among.indexOf(condition.highest);
+      const value = (id: string) => statValue(content, s, id);
+      if (holds) {
+        const top = Math.max(...among.map((id, i) => (id === condition.highest ? -Infinity : value(id) + (i < at ? 1 : 0))));
+        if (value(condition.highest) < top) setStat(condition.highest, top);
+      } else if (highestOf(content, s, among) === condition.highest) {
+        const rival = among.find((id) => id !== condition.highest)!;
+        setStat(rival, value(condition.highest) + (among.indexOf(rival) < at ? 0 : 1));
+      }
     } else if ('goal' in condition) {
       (holds ? add : drop)(s.goals, condition.goal);
     } else if ('shown' in condition) {
