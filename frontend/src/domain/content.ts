@@ -205,12 +205,35 @@ export interface ChoiceOption {
   next: NodeNext;
 }
 
-/** A career stat (progress spec, "Career stats"), e.g. followers. */
-export interface Stat {
+/**
+ * A career stat (progress spec, "Career stats"), e.g. followers: a number of its own, which effects
+ * change, or the sum of other stats (`sumOf`, schema 1.20), which follows them and is never saved.
+ */
+export type Stat = StoredStat | ComputedStat;
+
+interface StatBase {
   id: StatId;
   name: string;
+  /** Works as any other stat, but the player never sees it (schema 1.19). */
+  hidden?: boolean;
+}
+
+export interface StoredStat extends StatBase {
   /** Its value in a new game. */
   start: number;
+  sumOf?: undefined;
+}
+
+export interface ComputedStat extends StatBase {
+  start?: undefined;
+  /** The stats it adds up, now: never itself, directly or through another. */
+  sumOf: readonly StatId[];
+}
+
+/** Another stat's value plus an offset: `{ stat: 'dog', plus: 1 }` is one more than the dog's (schema 1.21). */
+export interface StatOffset {
+  stat: StatId;
+  plus?: number;
 }
 
 /** A part of the story (progress spec, "Acts"): it ends when all its top-level goals are reached. */
@@ -413,8 +436,13 @@ export type Condition =
   | { gathered: string }
   /** The flag is `is`, true when left out. */
   | { flag: string; is?: FlagValue }
-  /** The stat is at least `atLeast`. */
-  | { stat: StatId; atLeast: number }
+  /** The stat is at least `atLeast`: a number, or another stat plus an offset (schema 1.21). */
+  | { stat: StatId; atLeast: number | StatOffset }
+  /**
+   * The stat is at least each other stat of `among` (schema 1.22). On a tie the one listed first in
+   * `among` is the highest, so exactly one of them is at any time.
+   */
+  | { highest: StatId; among: readonly StatId[] }
   /** The act is being played. */
   | { act: ActId }
   /** The goal of the current act is reached. */
@@ -602,18 +630,34 @@ export type HotspotTarget =
  */
 export interface Patrol {
   /**
-   * Floor points in the room's units, each on the room's 3D floor. Between points on the walkable
-   * floor it walks round the dents; to and from one off it (behind a counter) it goes straight.
+   * Floor points in the room's units, each on the room's 3D floor, or stops: a point where it does
+   * something of its own. Between points on the walkable floor it walks round the dents; to and
+   * from one off it (behind a counter) it goes straight.
    */
-  path: FloorPoint[];
+  path: PatrolPoint[];
   pauseMs?: number;
   /**
    * What it does at each point while it stands there, as a clip of the asset contract that plays
    * once (PATROL_CLIPS): `use` to tidy a shelf, say, `pickup` to pick something up, turned to the
-   * back of the room (where shelves and counters are). It stands idle between goes; it only stands
-   * idle, as it arrived, when left out.
+   * back of the room (where shelves and counters are), at each point that gives none of its own.
+   * It stands idle between goes; it only stands idle, as it arrived, when left out.
    */
   clip?: PatrolClip;
+}
+
+/** A point of a character's rounds: a bare floor point, or a stop. */
+export type PatrolPoint = FloorPoint | PatrolStop;
+
+/**
+ * A point of a character's rounds where it does something of its own: plays its own `clip` there
+ * instead of the patrol's, and on arriving picks up an object to carry (`hold`, a plate at the
+ * kitchen hatch, say) or puts down what its rounds gave it (`putAway`), not both.
+ */
+export interface PatrolStop {
+  at: FloorPoint;
+  clip?: PatrolClip;
+  hold?: ObjectId;
+  putAway?: true;
 }
 
 /**

@@ -58,6 +58,8 @@ export {
   type Pose,
   POSES,
   type PatrolClip,
+  type PatrolPoint,
+  type PatrolStop,
   type PlacedGoal,
   type Prop,
   type Question,
@@ -66,8 +68,11 @@ export {
   type Room,
   type RoomCamera,
   type RoomId,
+  type ComputedStat,
   type Stat,
   type StatId,
+  type StatOffset,
+  type StoredStat,
   type Trigger,
   type Verb,
   VERBS,
@@ -91,8 +96,18 @@ export {
 } from './geometry';
 export type { InventoryState } from './inventory';
 export type { JourneyState, Place } from './journey';
+export { highestOf, statAmount, statValue, sumsOf } from './stats';
 export { type WalkSpace, walkSpace } from './walkspace';
-export { PATROL_PACE, PATROL_PAUSE_MS, type Patroller, patroller, type PatrolStep, patrolStep } from './patrol';
+export {
+  PATROL_PACE,
+  PATROL_PAUSE_MS,
+  type Patroller,
+  patroller,
+  type PatrolStep,
+  patrolStep,
+  isPatrolStop,
+  patrolStop,
+} from './patrol';
 export { leave, VISIT_AWAY_MS, VISIT_STAY_MS, type VisitPhase, type Visitor, visitor, visitStep } from './visit';
 export { type ModelFileEntry, type ModelFileKind, modelFileFor, modelFileProblem, standInFor } from './modelfile';
 export { fromSave, isSaveFor, isSaveGame, type SaveGame, type SavedPoint, toSave, type UnstampedSave } from './save';
