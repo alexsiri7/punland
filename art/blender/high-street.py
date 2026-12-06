@@ -89,7 +89,7 @@ COLOURS = {
     "silhouette": "#7A4C2C",
     "green-door": "#2F4A36",
     # The Co-op supermarket doorway (#346, taking the removed Mayor's blue door spot #364)
-    "coop-fascia": "#2F5246",
+    "coop-fascia": "#1E352B",
     "coop-cream": "#E8E4DC",
     "door-panel": "#23382F",
     "lintel": "#A89F8E",

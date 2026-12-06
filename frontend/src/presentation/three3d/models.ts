@@ -3,6 +3,7 @@ import {
   type Material,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   MeshToonMaterial,
   type Object3D,
@@ -13,7 +14,7 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { model3dFile, type Registry } from '../../assets/registry';
 import type { ModelId } from '../../domain';
 import { addFace } from './face';
-import { toonMaterial } from './look';
+import { glowMaterial, isGlowMaterial, toonMaterial } from './look';
 
 /**
  * A registry's glb files (model3d.file), each loaded once and drawn with the toon look: every
@@ -147,9 +148,11 @@ export function instanced(model: Object3D): void {
   }
 }
 
-/** The asset contract gives each part its base colour only; the toon ramp makes the shade. */
-function toon(material: Material): MeshToonMaterial {
-  const toonish = toonMaterial(material instanceof MeshStandardMaterial ? material.color : undefined);
+/** The asset contract gives each part its base colour only; the toon ramp makes the shade,
+ * while self-lit light-source materials (bulbs, glowing windows, screens) stay unlit. */
+function toon(material: Material): MeshToonMaterial | MeshBasicMaterial {
+  const base = material instanceof MeshStandardMaterial ? material.color : undefined;
+  const toonish = isGlowMaterial(material.name) ? glowMaterial(base) : toonMaterial(base);
   toonish.name = material.name;
   material.dispose();
   return toonish;

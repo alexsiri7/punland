@@ -370,6 +370,14 @@
       }
     },
     {
+      "id": "object/bass-guitar",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/bass-guitar.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/broken-guitar",
       "kind": "object",
       "model3d": {
@@ -382,6 +390,14 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/coach.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/drum-kit",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/drum-kit.glb",
         "placeholder": false
       }
     },
@@ -402,6 +418,38 @@
       }
     },
     {
+      "id": "object/followers-10",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/followers-10.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/followers-100",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/followers-100.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/followers-1000",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/followers-1000.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/glass-of-milk",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/glass-of-milk.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/guitar",
       "kind": "object",
       "model3d": {
@@ -410,10 +458,66 @@
       }
     },
     {
+      "id": "object/guitar-stand",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/guitar-stand.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/keyboard-stand",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/keyboard-stand.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/map-pin",
       "kind": "object",
       "model3d": {
         "file": "models/objects/map-pin.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/microphone",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/microphone.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/plate",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/plate.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/ranking-board",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/ranking-board.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/tray",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/tray.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/ukulele",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/ukulele.glb",
         "placeholder": false
       }
     },
