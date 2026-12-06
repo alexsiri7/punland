@@ -23,12 +23,12 @@ export interface Manifest {
  * 17 conversations played in the room or as a cutscene (`play`), 18 townsfolk who come and go
  * (`visit`), 19 a stat's `hidden`, 20 a stat that adds others up (`sumOf`), 21 a stat compared
  * with another (`atLeast: { stat, plus? }`), 22 the highest stat (`highest`, `among`), 23 `fade`,
- * 27 the band roster (content/instruments.json, a character's `plays`, `join`, `leave`, `inBand`,
- * `bandHas` and `bandSize`), 28 sound: a room's `music` and `ambience`, and the `sound` and
- * `music` effects, and 29 a patrol's stops: a clip, `hold` and `putAway` at a point. The rest of
- * 19 to 27 are Annie's for features this engine doesn't play yet (#403, #404, #406): rankings
- * (24), watches (25) and ranking boards (26). validate.ts refuses a bundle that uses one of their
- * conditions, effects or files.
+ * 25 watches (content/watches.json, a character's `stays` and `onQuit`), 27 the band roster
+ * (content/instruments.json, a character's `plays`, `join`, `leave`, `inBand`, `bandHas` and
+ * `bandSize`), 28 sound: a room's `music` and `ambience`, and the `sound` and `music` effects, and
+ * 29 a patrol's stops: a clip, `hold` and `putAway` at a point. The rest of 19 to 27 are Annie's
+ * for features this engine doesn't play yet (#403, #404): rankings (24) and ranking boards (26).
+ * validate.ts refuses a bundle that uses one of their conditions, effects or files.
  */
 export const SUPPORTED_SCHEMA = { major: 1, minor: 29 } as const;
 
