@@ -56,7 +56,9 @@ PUNS = (
 ANSWER_FORMAT = (
     "Answer only with JSON: "
     '{"line": "<what you say>", "options": ["<reply>", "<reply>", "<reply>"], '
-    '"goal_reached": false}. The options are three short replies the cat could say next.'
+    '"goal_reached": false}. The options are three short replies the cat could say next. '
+    "Write the line and the options as plain spoken words, as said out loud: no markdown, no "
+    'asterisks, no actions or stage directions, no lists. The options go only in "options".'
 )
 # The player speaks first (dialogue spec, "The player speaks first"): the turn that opens a
 # conversation has no line of the character's, only three ways for the cat to begin.
@@ -676,11 +678,37 @@ def parse_answer(text: str, opening: bool = False) -> Answer | None:
     first, second, third = options[:3]
     if not all(isinstance(o, str) and o.strip() for o in (first, second, third)):
         return None
+    replies = tuple(plain(o) for o in (first, second, third))
+    if not all(replies):
+        return None
     return Answer(
-        line=trim_line(line.strip()),
-        options=(first.strip(), second.strip(), third.strip()),
+        line=trim_line(plain(line)),
+        options=(replies[0], replies[1], replies[2]),
         goal_reached=data.get("goal_reached") is True,
     )
+
+
+# What the speech line can't show (dialogue spec, "Lines are plain speech"): a list the model
+# starts in its line (the cat's replies, again), an action in asterisks, markdown's marks.
+LIST_START = re.compile(r"(?:^|\n)\s*(?:\d+[.)]|[-*\u2022])\s")
+ACTION = re.compile(
+    r"(?<![\w*])\*(?!\*)([^*\n]*?(?:\s[^*\n]*?|[.!?…,]))\*(?![\w*])"
+    r"|(?<!\w)_([^_\n]*?(?:\s[^_\n]*?|[.!?…,]))_(?!\w)"
+)
+MARKS = re.compile(r"\*{1,3}|`+|^#+\s*", re.MULTILINE)
+
+
+def plain(text: str) -> str:
+    """`text` as plain speech: up to a list it starts, without actions in asterisks or markdown.
+
+    A phrase, or anything ending in punctuation, in single asterisks or underscores is an action
+    ("*Leans in.*", "*Shrugs.*") and goes; a bare word in them, or anything in double ones, is
+    emphasis and stays, unmarked.
+    """
+    head = LIST_START.split(text, maxsplit=1)[0]
+    head = ACTION.sub("", head)
+    head = MARKS.sub("", head)
+    return " ".join(head.split())
 
 
 SENTENCE_END = re.compile(r"[.!?…][\"'”’)\]]*(?=\s|$)")
