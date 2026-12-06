@@ -8,25 +8,32 @@
     "name": "The stage"
   },
   "hint": "Things from the street turn up here as songs.",
+  "camera": {
+    "follow": true,
+    "bounds": {
+      "minX": -4.6,
+      "maxX": 4.8
+    }
+  },
   "start": {
     "x": -2.16,
     "z": -0.68
   },
   "walkable": [
     {
-      "x": -3.43,
-      "z": -1.74
+      "x": -7.1,
+      "z": -3.55
     },
     {
-      "x": 3.47,
-      "z": -1.74
+      "x": 7.3,
+      "z": -3.55
     },
     {
-      "x": 3.09,
+      "x": 7.3,
       "z": 0
     },
     {
-      "x": -3.09,
+      "x": -7.1,
       "z": 0
     }
   ],
@@ -48,6 +55,138 @@
           "effects": [
             {
               "say": "An empty stage, and the lights already on. All it needs is a song."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verse-sign",
+      "name": "Verse sign",
+      "verb": "Look at",
+      "target": {
+        "node": "verse-sign"
+      },
+      "walkTo": {
+        "x": 2.05,
+        "z": -1.75
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A street bollard turning into a page of lyrics. In Punland, even the pavement wants a songwriting credit."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cafe-table",
+      "name": "Dream café tables",
+      "verb": "Look at",
+      "target": {
+        "node": "cafe-table"
+      },
+      "walkTo": {
+        "x": -3.55,
+        "z": -1.05
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Tiny tables, warm coffee, and zero bill. Best gig rider I've ever had — pity it's only in my head."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "turntable",
+      "name": "Floating turntable",
+      "verb": "Look at",
+      "target": {
+        "node": "turntable"
+      },
+      "walkTo": {
+        "x": -5.45,
+        "z": -0.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Spinning a record nobody's pressed yet. Funny thing is, I already know the chorus."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dream-piano",
+      "name": "Dream upright piano",
+      "verb": "Look at",
+      "target": {
+        "node": "dream-piano"
+      },
+      "walkTo": {
+        "x": -0.65,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "An upright piano hanging over a bottomless sky, and somehow still in tune. Don't tell Mr P. Ano — he'd bill me for delivery."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lounge",
+      "name": "Listening lounge",
+      "verb": "Look at",
+      "target": {
+        "node": "lounge"
+      },
+      "walkTo": {
+        "x": 4.35,
+        "z": -1.05
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Velvet cushions and a warm lamp suspended in dusk. Very green room, minus the walls."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "songbook",
+      "name": "Giant songbook",
+      "verb": "Look at",
+      "target": {
+        "node": "songbook"
+      },
+      "walkTo": {
+        "x": 5.55,
+        "z": -1.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Blank staves waiting for a tune. Turns out the hard part isn't finding pages — it's having something worth writing on them."
             }
           ]
         }
@@ -201,36 +340,58 @@
           ],
           "spots": [
             {
-              "x": -1.3,
-              "z": -1.45
-            },
-            {
-              "x": 0,
-              "z": -1.45
-            },
-            {
-              "x": 1.3,
-              "z": -1.45
-            },
-            {
-              "x": 2.6,
-              "z": -1.45
+              "x": -3.35,
+              "z": -2.65,
+              "pose": "sit"
             },
             {
               "x": -0.65,
-              "z": -0.45
+              "z": -2.72,
+              "pose": "sit"
             },
             {
-              "x": 0.65,
-              "z": -0.45
+              "x": 1.35,
+              "z": -2.35
             },
             {
-              "x": 1.95,
-              "z": -0.45
+              "x": -1.45,
+              "z": -1.35
             },
             {
-              "x": 2.95,
-              "z": -0.45
+              "x": 3.85,
+              "z": -2.75,
+              "pose": "sit"
+            },
+            {
+              "x": -5.15,
+              "z": -2.85,
+              "pose": "sit"
+            },
+            {
+              "x": 2.45,
+              "z": -1.35
+            },
+            {
+              "x": 5.05,
+              "z": -2.75,
+              "pose": "sit"
+            },
+            {
+              "x": -5.9,
+              "z": -2.15,
+              "pose": "sit"
+            },
+            {
+              "x": 5.65,
+              "z": -1.75
+            },
+            {
+              "x": -5.35,
+              "z": -0.95
+            },
+            {
+              "x": 0.45,
+              "z": -0.95
             }
           ]
         },

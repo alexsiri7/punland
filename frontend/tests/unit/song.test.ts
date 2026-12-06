@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent, validateContent } from '../../src/content';
 import {
+  candidatePoses,
   type Content,
   fallbackSong,
   fromSave,
@@ -17,6 +18,8 @@ import {
   toSave,
   verses,
 } from '../../src/domain';
+import { sceneView } from '../../src/app/game';
+import { GameSession } from '../../src/app/session';
 import { apply, type Command, type GameEvent, isPresent } from '../../src/rules';
 import { edited, files } from './fixtures/content';
 
@@ -352,5 +355,62 @@ describe('the content', () => {
     const content = songContent();
     const hotspot = content.rooms.dream!.hotspots.find((h) => h.id === memoryHotspot('busker'));
     expect(hotspot).toMatchObject({ name: 'Busker', target: { entity: 'busker' }, memory: 'busker' });
+  });
+
+  it('accepts optional pose on compose spots and rejects unknown poses', () => {
+    expect(
+      dream([
+        {
+          compose: 2,
+          essentials: ['busker', 'flyer'],
+          spots: [
+            { x: 300, y: 540, pose: 'sit' },
+            { x: 500, y: 540 },
+          ],
+        },
+      ]),
+    ).toEqual([]);
+    expect(
+      dream([
+        {
+          compose: 2,
+          essentials: ['busker', 'flyer'],
+          spots: [
+            { x: 300, y: 540, pose: 'dance' },
+            { x: 500, y: 540 },
+          ],
+        },
+      ]),
+    ).toContainEqual(expect.objectContaining({ file: 'content/rooms/dream.json', field: 'onStart[0].effects[0].spots[0].pose' }));
+  });
+
+  it('gives seated compose spots a sit pose for characters only, never for objects', () => {
+    const posedSpots = [
+      { x: 300, y: 540, pose: 'sit' },
+      { x: 500, y: 540, pose: 'sit' },
+      { x: 700, y: 540 },
+    ];
+    const content = songContent({ essentials: ['busker', 'flyer'], spots: posedSpots });
+    const composeEffect = content.rooms.dream!.onStart![0]!.effects[1]!;
+    if (!('compose' in composeEffect)) throw new Error('expected compose effect');
+    expect(candidatePoses(content, composeEffect, ['busker', 'flyer', 'bartender'])).toEqual({ busker: 'sit' });
+
+    const { state } = intoTheDream(content);
+    // bartender (spot 0, sit) and busker (spot 1, sit) are characters -> both sit.
+    expect(state.composing?.poses).toEqual({ bartender: 'sit', busker: 'sit' });
+    // Even if an object lands on a seated spot, sceneView leaves its pose undefined.
+    const session = new GameSession(
+      content,
+      {
+        ...state,
+        composing: { ...state.composing!, candidates: ['bartender', 'flyer'], poses: { bartender: 'sit' } },
+      },
+      { save: async () => {} },
+    );
+    const view = sceneView(session);
+    const bartender = view.entities.find((e) => e.hotspot === memoryHotspot('bartender'));
+    const flyer = view.entities.find((e) => e.hotspot === memoryHotspot('flyer'));
+    expect(bartender).toMatchObject({ pose: 'sit' });
+    expect(flyer).not.toHaveProperty('pose');
   });
 });

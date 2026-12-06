@@ -13,6 +13,7 @@ export {
   type Watch,
   type CharacterId,
   type ChoiceOption,
+  type ComposeSpot,
   type Condition,
   type Content,
   type Conversation,
@@ -124,6 +125,7 @@ export { leave, VISIT_AWAY_MS, VISIT_STAY_MS, type VisitPhase, type Visitor, vis
 export { type ModelFileEntry, type ModelFileKind, modelFileFor, modelFileProblem, standInFor } from './modelfile';
 export { fromSave, isSaveFor, isSaveGame, type SaveGame, type SavedPoint, toSave, type UnstampedSave } from './save';
 export {
+  candidatePoses,
   candidateSpots,
   type Compose,
   type Composing,

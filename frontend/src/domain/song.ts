@@ -1,4 +1,4 @@
-import type { CharacterId, Content, Effect, Hotspot, HotspotId, ObjectId } from './content';
+import type { CharacterId, Content, Effect, Hotspot, HotspotId, ObjectId, Pose } from './content';
 import type { FloorPoint } from './geometry';
 
 /**
@@ -38,7 +38,8 @@ export type Compose = Extract<Effect, { compose: number }>;
 
 /**
  * A song being written: the candidates shown, the ones picked so far, and the effects after the
- * `compose` that wait for the song. `asked` once the picks are in and the song is being composed.
+ * `compose` that wait for the song. `poses` gives the rest pose (`sit`) for character candidates
+ * placed on posed spots. `asked` once the picks are in and the song is being composed.
  */
 export interface Composing {
   need: number;
@@ -46,6 +47,7 @@ export interface Composing {
   picks: string[];
   effects: Effect[];
   hotspot: string | null;
+  poses?: Readonly<Record<string, Pose>>;
   asked?: true;
 }
 
@@ -126,6 +128,7 @@ export function withMemories(content: Content): Content {
       if (composes.length === 0) return [id, room];
       const entities = new Set([...dreamable(content), ...composes.flatMap((c) => c.essentials)]);
       const spot = composes[0]!.spots[0]!;
+      const at: FloorPoint = { x: spot.x, y: spot.y };
       const taken = new Set(room.hotspots.map((h) => h.id));
       const memories = [...entities]
         .filter((entity) => !taken.has(memoryHotspot(entity)))
@@ -135,8 +138,8 @@ export function withMemories(content: Content): Content {
             id: memoryHotspot(entity),
             name,
             verb: 'Remember',
-            target: { entity: entity as CharacterId | ObjectId, at: { ...spot } },
-            walkTo: { ...spot },
+            target: { entity: entity as CharacterId | ObjectId, at: { ...at } },
+            walkTo: { ...at },
             interactions: [],
             memory: entity as CharacterId | ObjectId,
           };
@@ -189,7 +192,30 @@ export function songCandidates(
 
 /** Where the candidates stand: the compose's spots, in order. */
 export function candidateSpots(compose: Compose, candidates: readonly string[]): Record<string, FloorPoint> {
-  return Object.fromEntries(candidates.map((id, i) => [id, { ...compose.spots[i % compose.spots.length]! }]));
+  return Object.fromEntries(
+    candidates.map((id, i) => {
+      const { x, y } = compose.spots[i % compose.spots.length]!;
+      return [id, { x, y }];
+    }),
+  );
+}
+
+/**
+ * The rest pose for each candidate from `compose`'s spots, for characters only: objects
+ * (such as a coach or guitar) always stay standing upright even if placed on a seated spot.
+ */
+export function candidatePoses(
+  content: Content,
+  compose: Compose,
+  candidates: readonly string[],
+): Record<string, Pose> {
+  const poses: Record<string, Pose> = {};
+  candidates.forEach((id, i) => {
+    if (!Object.hasOwn(content.characters, id)) return;
+    const pose = compose.spots[i % compose.spots.length]?.pose;
+    if (pose !== undefined) poses[id] = pose;
+  });
+  return poses;
 }
 
 /** A room's place name, for a note: "The Three Crows" from its UI bar's place. */
