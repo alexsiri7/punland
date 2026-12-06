@@ -135,4 +135,4 @@ export {
   verses,
   withMemories,
 } from './song';
-export { type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';
+export { type ChartPlace, type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';

@@ -89,6 +89,9 @@ export function apply(
   return { state: noticing(content, next, command, events), events };
 }
 
+/** How many places a ranking's chart shows, unless it says (progress spec, "Ranking boards"). */
+export const BOARD_SIZE = 10;
+
 /** An entry of a ranking, placed: 1 is the top. */
 export interface Placed {
   entry: RankingEntry;
@@ -230,6 +233,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
     const hotspot = presentHotspot(content, state, command.hotspot);
     return hotspot?.memory === undefined ? state : pick(content, state, hotspot, events);
   }
+  // While a ranking's chart is open, only closing it does anything.
+  if (state.board && INPUT.has(command.type)) return state;
   // In a conversation, only its panel is played: the rest waits until the player leaves it.
   if ((state.talking !== undefined || state.chat !== undefined) && INPUT.has(command.type)) return state;
   switch (command.type) {
@@ -308,6 +313,13 @@ function step(content: Content, state: GameState, command: Command, events: Game
     }
     case 'songComposed':
       return composed(content, state, command.lines, events);
+    case 'closeBoard': {
+      if (!state.board) return state;
+      const { board, ...rest } = state;
+      events.push({ type: 'boardClosed', ranking: board.ranking });
+      const on = board.hotspot === null ? null : (roomOf(content, state.room).hotspots.find((h) => h.id === board.hotspot) ?? null);
+      return runEffects(content, rest, board.effects, on, events);
+    }
     default:
       return command satisfies never;
   }
@@ -576,6 +588,11 @@ function interact(
       events.push({ type: 'used', item, hotspot: hotspot.id });
       return runEffects(content, { ...state, showing: item }, exchange(talk.effects), hotspot, events);
     }
+  }
+  if (item === null && hotspot.board !== undefined) {
+    // A ranking board: its own look, if it has one, then its chart.
+    const chart: Effect = { showRanking: hotspot.board, ...(hotspot.size !== undefined && { size: hotspot.size }) };
+    return runEffects(content, state, [...(interaction ? exchange(interaction.effects) : []), chart], hotspot, events);
   }
   if (!interaction) {
     const noUse = item === null ? undefined : content.items[item]?.noUse;
@@ -931,6 +948,23 @@ function runEffects(
       }
       return runEffects(content, settle(content, state, next, events, room), rest, hotspot, events, entered, walked);
     }
+    if ('showRanking' in effect) {
+      // The chart opens, placed as things stand now, and the rest waits until it closes.
+      const ranking = Object.hasOwn(content.rankings, effect.showRanking) ? content.rankings[effect.showRanking]! : undefined;
+      if (!ranking) continue;
+      // The top of it, and the player's own line below that wherever they are.
+      const all = rankOf(content, next, ranking);
+      const top = all.slice(0, effect.size ?? BOARD_SIZE);
+      const own = all.find(({ entry }) => entry.player);
+      const places = [...top, ...(own && !top.includes(own) ? [own] : [])].map(({ entry, place }) => ({
+        place,
+        name: entry.name,
+        ...(entry.player && { player: true as const }),
+      }));
+      const board = { ranking: ranking.id, name: ranking.name, places, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
+      events.push({ type: 'boardShown', ranking: ranking.id });
+      return settle(content, state, { ...next, board }, events, room);
+    }
     if ('converse' in effect) {
       // A conversation's node: what it does goes before the rest of these effects, until a choice
       // waits for the player.
@@ -1074,6 +1108,8 @@ function run(
     events.push({ type: 'chatStarted', character: effect.chat });
     return { ...state, chat: effect.chat };
   }
+  // A chart only opens from runEffects, which waits on it.
+  if ('showRanking' in effect) return state;
   const { showing, ...talking } = endChat(state, events);
   events.push({ type: 'conversationStarted', character: effect.talk, ...(showing !== undefined && { item: showing }) });
   return { ...talking, talking: effect.talk };
