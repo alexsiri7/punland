@@ -55,6 +55,23 @@ describe('loading a bundle', () => {
     expect(fetch.asked).toEqual([MANIFEST_URL]);
   });
 
+  it('loads an export of schema 1.23 that fades the view (#407)', async () => {
+    const fading = lighthouse((json) => {
+      json['content/rooms/jetty.json'].hotspots[0].interactions[0].effects = [
+        { fade: 'out', colour: 'white', ms: 600 },
+        { say: 'High tide at nine.' },
+        { fade: 'in' },
+      ];
+    }, '1.23');
+    const result = await load(fading).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.rooms['jetty' as RoomId]?.hotspots[0]?.interactions[0]?.effects[0]).toEqual({
+      fade: 'out',
+      colour: 'white',
+      ms: 600,
+    });
+  });
+
   it('lists a broken file by its file and field', async () => {
     const broken = lighthouse((json) =>
       json['content/rooms/jetty.json'].hotspots[0].interactions.push({

@@ -9,6 +9,7 @@ import {
   type Content,
   type ConversationId,
   DOLLY_MS,
+  FADE_MS,
   MUSIC_FADE_MS,
   type Effect,
   type Encounter,
@@ -247,7 +248,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
       // What waited for the conversation's improvisation runs once the player leaves it.
       const after = state.improv?.after ?? [];
       const left = endTalk(state);
-      return after.length > 0 ? runEffects(content, left, after, null, events) : left;
+      return after.length > 0 ? runEffects(content, left, after, null, events) : fadeIn(left, events);
     }
     case 'songComposed':
       return composed(content, state, command.lines, events);
@@ -790,6 +791,11 @@ function runEffects(
       next = { ...next, cue: { ms: effect.wait, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null, ...line } };
       break;
     }
+    if ('fade' in effect) {
+      next = fade(next, effect, events);
+      next = { ...next, cue: { ms: effect.ms ?? FADE_MS, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null } };
+      break;
+    }
     if ('compose' in effect) {
       // The effects after it wait for the song, unless there is nothing to pick.
       next = compose(content, next, effect, effects.slice(i + 1), hotspot, events);
@@ -868,8 +874,8 @@ function runEffects(
     }
     next = run(content, next, effect, hotspot, events);
   }
-  // The chat ends with the cutscene.
-  if (next.cue === null) next = endChat(next, events);
+  // The chat ends with the cutscene, and a view it left faded fades back in.
+  if (next.cue === null) next = fadeIn(endChat(next, events), events);
   return settle(content, state, next, events, room);
 }
 
@@ -895,7 +901,7 @@ function settle(content: Content, state: GameState, next: GameState, events: Gam
 function run(
   content: Content,
   state: GameState,
-  effect: Exclude<Effect, { wait: number } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string }>,
+  effect: Exclude<Effect, { wait: number } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string }>,
   hotspot: Hotspot | null,
   events: GameEvent[],
 ): GameState {
@@ -1096,6 +1102,24 @@ function endTalk(state: GameState): GameState {
   if (state.talking === undefined && state.improv === undefined) return state;
   const { talking: _, improv: __, ...rest } = state;
   return rest;
+}
+
+/** A `fade`: the view fades out to its colour, kept until it fades in, or fades back in from it. */
+function fade(state: GameState, effect: Extract<Effect, { fade: string }>, events: GameEvent[]): GameState {
+  const ms = effect.ms ?? FADE_MS;
+  if (effect.fade === 'out') {
+    const colour = effect.colour ?? 'black';
+    events.push({ type: 'faded', fade: 'out', colour, ms });
+    return { ...state, fade: colour };
+  }
+  const { fade: colour = effect.colour ?? 'black', ...rest } = state;
+  events.push({ type: 'faded', fade: 'in', colour, ms });
+  return rest;
+}
+
+/** A view left faded fades back in, as the cutscene that faded it ends. */
+function fadeIn(state: GameState, events: GameEvent[]): GameState {
+  return state.fade === undefined ? state : fade(state, { fade: 'in' }, events);
 }
 
 /** A cutscene's chat is over. */

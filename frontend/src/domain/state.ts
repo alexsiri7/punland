@@ -1,4 +1,4 @@
-import type { Content, Effect, FlagValue, PlacedGoal, PlayMode } from './content';
+import type { Content, Effect, FadeColour, FlagValue, PlacedGoal, PlayMode } from './content';
 import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
 import type { Composing, Met, Song } from './song';
@@ -67,6 +67,8 @@ export interface GameState {
    * the player enters a room. Not saved.
    */
   away?: string[];
+  /** The colour the view is faded to, from a `fade out` until a `fade in` or the cutscene's end; not saved. */
+  fade?: FadeColour;
   /** The player is out of the scene, between a cutscene's `hide` and `show`; not saved. */
   hidden: boolean;
   /** Where a `goBack` effect returns to: where the player last left a room by `goTo` or `goBack`. */

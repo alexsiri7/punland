@@ -21,6 +21,10 @@ import {
   type Outcome,
   type Expression,
   type Entity,
+  type Fade,
+  FADE_COLOURS,
+  type FadeColour,
+  FADES,
   type FlagValue,
   type FloorPoint,
   type FloorUnits,
@@ -911,6 +915,7 @@ const EFFECTS = kindsOf<Effect>()([
   'zoom',
   'zoomOut',
   'dollyZoom',
+  'fade',
   'announce',
   'expression',
   'hold',
@@ -1063,6 +1068,24 @@ function readEffect(effect: Field, known: Known): Effect {
       if (id === 'player') return { dollyZoom: 'player', ...timed };
       if (known.hotspot && id && !known.hotspot.has(id)) on.problem(`is not a hotspot of this room or "player"`);
       return { dollyZoom: id as HotspotId, ...timed };
+    }
+    case 'fade': {
+      const way = effect.get('fade');
+      const fade = way.text() as Fade;
+      if (typeof way.value === 'string' && !FADES.includes(fade)) way.problem(`must be ${FADES.map((f) => `"${f}"`).join(' or ')}`);
+      const ms = effect.get('ms').optional((f) => {
+        const value = f.number();
+        if (typeof f.value === 'number' && !(value >= 0)) f.problem('must be 0 or more');
+        return value;
+      });
+      const colour = effect.get('colour').optional((f) => {
+        const value = f.text() as FadeColour;
+        if (typeof f.value === 'string' && !FADE_COLOURS.includes(value)) {
+          f.problem(`must be ${FADE_COLOURS.map((c) => `"${c}"`).join(' or ')}`);
+        }
+        return value;
+      });
+      return { fade, ...(ms !== undefined && { ms }), ...(colour !== undefined && { colour }) };
     }
     case 'expression': {
       const field = effect.get('expression');

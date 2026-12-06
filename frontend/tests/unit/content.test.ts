@@ -315,6 +315,28 @@ describe('content validation', () => {
       field: 'hotspots[0].interactions[0].effects[0].ms',
       message: /must be more than 0/,
     },
+    // scenes spec, "Fading the view": Scenario: A fade the engine can't play
+    {
+      problem: 'a fade neither out nor in',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ fade: 'up' }),
+      field: 'hotspots[0].interactions[0].effects[0].fade',
+      message: /must be "out" or "in"/,
+    },
+    {
+      problem: 'a fade to a colour it has not',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ fade: 'out', colour: 'red' }),
+      field: 'hotspots[0].interactions[0].effects[0].colour',
+      message: /must be "black" or "white"/,
+    },
+    {
+      problem: 'a fade that takes less than no time',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ fade: 'in', ms: -1 }),
+      field: 'hotspots[0].interactions[0].effects[0].ms',
+      message: /must be 0 or more/,
+    },
     {
       problem: 'a call-out on a button there is not',
       file: PUB,

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type CharacterId,
   type Content,
+  FADE_MS,
   type FloorPoint,
   footprint,
   type GameState,
@@ -642,6 +643,55 @@ describe('cutscenes', () => {
       { type: 'hotspotHidden', hotspot: 'flyer' },
       { type: 'saved' },
     ]);
+  });
+});
+
+// scenes spec, "Fading the view"
+describe('fade', () => {
+  const fading = (effects: object[]) =>
+    editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'flyer').interactions[0].effects = effects;
+    });
+
+  // Scenario: A smooth room change
+  it('holds the effects after a fade out until it is done, and those after a fade in until that is', () => {
+    const c = fading([{ fade: 'out', ms: 400 }, { goTo: 'pub' }, { fade: 'in', ms: 300 }, { set: 'arrived', to: true }]);
+    const out = play(newGame(c), [activate('flyer')], c);
+    expect(out.events).toContainEqual({ type: 'faded', fade: 'out', colour: 'black', ms: 400 });
+    expect(out.state.fade).toBe('black');
+    expect(out.state.cue).toMatchObject({ ms: 400, effects: [{ goTo: 'pub' }, { fade: 'in', ms: 300 }, { set: 'arrived', to: true }] });
+    expect(apply(c, out.state, tick(399)).state.room).toBe('street');
+
+    const moved = apply(c, out.state, tick(400));
+    expect(moved.state.room).toBe('pub');
+    expect(moved.events).toContainEqual({ type: 'faded', fade: 'in', colour: 'black', ms: 300 });
+    expect(moved.state.fade).toBeUndefined();
+    expect(moved.state.cue).toMatchObject({ ms: 300, effects: [{ set: 'arrived', to: true }] });
+    expect(apply(c, moved.state, tick(299)).state.flags.arrived).toBeUndefined();
+    expect(apply(c, moved.state, tick(300)).state.flags.arrived).toBe(true);
+  });
+
+  it('takes FADE_MS to black when the effect gives neither', () => {
+    const c = fading([{ fade: 'out' }, { fade: 'in' }]);
+    const { events, state } = play(newGame(c), [activate('flyer')], c);
+    expect(events).toContainEqual({ type: 'faded', fade: 'out', colour: 'black', ms: FADE_MS });
+    expect(state.cue?.ms).toBe(FADE_MS);
+  });
+
+  // Scenario: Never left faded
+  it('fades back in from its colour as the cutscene ends faded', () => {
+    const c = fading([{ fade: 'out', colour: 'white', ms: 200 }, { pickUp: 'flyer' }]);
+    const out = play(newGame(c), [activate('flyer')], c).state;
+    const { state, events } = apply(c, out, tick(200));
+    expect(events).toContainEqual({ type: 'faded', fade: 'in', colour: 'white', ms: FADE_MS });
+    expect(state.fade).toBeUndefined();
+  });
+
+  it('fades back in as the player leaves the conversation the faded cutscene opened', () => {
+    const talking: GameState = { ...newGame(content), talking: 'bartender', fade: 'black' };
+    const { state, events } = apply(content, talking, { type: 'leave' });
+    expect(events).toContainEqual({ type: 'faded', fade: 'in', colour: 'black', ms: FADE_MS });
+    expect(state.fade).toBeUndefined();
   });
 });
 

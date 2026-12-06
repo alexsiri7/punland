@@ -368,6 +368,21 @@ A `dollyZoom` effect SHALL cut to the face of the player (`"player"`) or of what
 - WHEN a room's content dolly-zooms with no `zoomOut` after it, on something that is neither a hotspot of the room nor the player, or with an `ms` of 0 or less
 - THEN the content check names the file and the field, and the game does not start
 
+### Requirement: Fading the view
+A `fade` effect SHALL fade the whole view to its `colour` (`black`, the default, or `white`) and hold it there (`"out"`), or fade it back (`"in"`), over its `ms` (default 1000); the effects after it SHALL wait until it is done, as after a `wait`. A view still faded when the cutscene ends, or when the player leaves the conversation it opened, SHALL fade back in. With reduced motion asked for, the fade SHALL be a short cut instead.
+
+#### Scenario: A smooth room change
+- WHEN a cutscene fades out, goes to another room and fades in
+- THEN the view goes dark before the room changes, the new room shows from under it as it fades in, and the effects after each fade wait for it
+
+#### Scenario: Never left faded
+- WHEN a cutscene fades out and ends without fading in
+- THEN the view fades back in as it ends
+
+#### Scenario: A fade the engine can't play
+- WHEN a room's content fades a way other than `out` or `in`, to a colour other than `black` or `white`, or with an `ms` below 0
+- THEN the content check names the file and the field, and the game does not start
+
 ### Requirement: Faces
 An `expression` effect SHALL put an expression on the face of the player, or of the character `by` in the room, over a moment, until another one for them or the room changes. `surprised` SHALL open the eyes wide with smaller pupils, raise the lids and brows and open the mouth; `neutral` SHALL be the model's own face. A model without the face's materials (asset contract) SHALL keep its face.
 
