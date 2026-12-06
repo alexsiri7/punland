@@ -264,19 +264,23 @@ export function createCreditsView(doc: Document, session: Session, options: Cred
     previousFocus = null;
   };
 
+  const busy = () =>
+    session.state.talking != null || session.state.chat != null || session.state.cue != null;
+
   const checkFinale = () => {
     const completed = completedFinalAct(session);
     if (!completed || shownActs.has(completed.id)) return;
+    if (busy()) return;
     shownActs.add(completed.id);
     show(completed);
   };
 
   const unsubscribe = session.subscribe((event) => {
-    if (event.type === 'goalReached') {
-      checkFinale();
-    } else if (event.type === 'goalUnreached') {
+    if (event.type === 'goalUnreached') {
       if (!completedFinalAct(session)) shownActs.delete(session.state.act);
+      return;
     }
+    checkFinale();
   });
 
   keepExploring.addEventListener('click', (event) => {
