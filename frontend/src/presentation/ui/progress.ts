@@ -1,4 +1,4 @@
-import { type Goal, type GameState, goalTree, isGoalShown } from '../../domain';
+import { type Goal, type GameState, goalTree, isGoalShown, statValue } from '../../domain';
 import { holds, TOUCH_FIRST } from '../layout';
 import type { Session } from '../session';
 import { remember, remembered } from './remember';
@@ -162,13 +162,13 @@ export function createProgress(doc: Document, session: Session): Progress {
   const render = () => {
     const { state } = session;
     stats.replaceChildren(
-      ...content.stats.map((stat) => {
+      ...content.stats.filter((stat) => !stat.hidden).map((stat) => {
         const name = doc.createElement('span');
         name.className = 'stats-name';
         name.textContent = stat.name;
         const value = doc.createElement('span');
         value.className = 'stats-value';
-        value.textContent = String(state.stats[stat.id] ?? stat.start);
+        value.textContent = String(statValue(content, state, stat.id));
         const entry = doc.createElement('li');
         entry.append(name, ' ', value);
         return entry;

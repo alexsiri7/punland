@@ -227,7 +227,8 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
         }
       : game.journey,
     flags: { ...save.flags },
-    stats: Object.fromEntries(content.stats.map(({ id, start }) => [id, saved(id) ?? start])),
+    // A stat that adds others up is never saved: it follows its parts.
+    stats: Object.fromEntries(content.stats.flatMap((stat) => (stat.sumOf ? [] : [[stat.id, saved(stat.id) ?? stat.start]]))),
     act: act ? act.id : game.act,
     goals: act ? inAct(act, save.goals) : game.goals,
     addedGoals: act ? inAct(act, save.addedGoals) : game.addedGoals,

@@ -65,7 +65,7 @@ frontend/
   src/domain/           pure model: floor geometry (FloorPoint in a room's FloorUnits, metres or scene pixels, #233; walking round a floor's dents), content types (content.ts),
                         GameState and newGame (state.ts), Command and GameEvent (commands.ts), SaveGame with toSave/fromSave
                         (save.ts), inventory/journey save state, DialogueTurn and the facts a turn sends (dialogue.ts), settled.ts (which characters' triggers are spent or still pending, so a character never asks again for what is done), a song from the dream (song.ts: what the
-                        player came across, a `compose`'s candidates and their hotspots, the fallback song), patrol.ts (a character's rounds of a room: its legs round the floor's dents, and
+                        player came across, a `compose`'s candidates and their hotspots, the fallback song), stats.ts (a stat's value now: its own, or the sum of its parts; the highest of several), patrol.ts (a character's rounds of a room: its legs round the floor's dents, and
                         where it is on them), visit.ts (townsfolk who come and go: away, coming, here, going), modelfile.ts (the asset contract's
                         location rule, which assets/validate.ts and Annie's export both run); index.ts exports it all
   src/rules/            pure rules: apply(content, state, command) -> {state, events}, running interactions; isPresent;
