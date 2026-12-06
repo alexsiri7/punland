@@ -11,13 +11,15 @@ import { allHold } from '../rules';
 export const DRAFT_KEY = 'draft';
 
 /**
- * Where a draft starts: a new game in `room`, beginning with its onStart reaction `cutscene`, or
- * in a conversation with the character `talk`, when given.
+ * Where a draft starts: a new game in `room` (the game's start room when left out), beginning with
+ * its onStart reaction `cutscene`, or in a conversation with the character `talk`, when given; in
+ * the act `act` when given, though nothing an earlier act gives is set.
  */
 export interface DraftStart {
-  room: string;
+  room?: string;
   cutscene?: number;
   talk?: string;
+  act?: string;
 }
 
 export interface Draft {
@@ -74,19 +76,28 @@ function readDraftJson(json: unknown): DraftResult {
  * conditions contradict each other is a problem.
  */
 export function startState(content: Content, start: DraftStart): { state: GameState } | { problem: string } {
-  const room = content.rooms[start.room];
-  if (!room) return { problem: `draft start.room: "${start.room}" is not a room of this game` };
+  const id = start.room ?? content.start.room;
+  const room = Object.hasOwn(content.rooms, id) ? content.rooms[id] : undefined;
+  if (!room) return { problem: `draft start.room: "${id}" is not a room of this game` };
   if (start.cutscene !== undefined && room.onStart?.[start.cutscene] === undefined)
-    return { problem: `draft start.cutscene: ${start.room} has no cutscene ${start.cutscene}` };
+    return { problem: `draft start.cutscene: ${id} has no cutscene ${start.cutscene}` };
   if (start.talk !== undefined && content.characters[start.talk] === undefined)
     return { problem: `draft start.talk: "${start.talk}" is not a character of this game` };
+  if (start.act !== undefined && !content.acts.some((a) => a.id === start.act))
+    return { problem: `act: "${start.act}" is not an act of this game` };
   const game = newGame(content);
-  const state: GameState = { ...game, room: start.room, at: { ...room.start }, visited: [start.room] };
+  const state: GameState = {
+    ...game,
+    room: id,
+    at: { ...room.start },
+    visited: [id],
+    ...(start.act !== undefined && { act: start.act }),
+  };
   if (start.cutscene === undefined) return { state };
   const when = room.onStart![start.cutscene]!.when;
   const met = meeting(content, state, when ?? []);
   if (!allHold(content, met, when))
-    return { problem: `draft start.cutscene: the conditions of ${start.room}'s cutscene ${start.cutscene} can't all hold at once` };
+    return { problem: `draft start.cutscene: the conditions of ${id}'s cutscene ${start.cutscene} can't all hold at once` };
   return { state: met };
 }
 
