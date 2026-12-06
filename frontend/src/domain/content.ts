@@ -531,6 +531,12 @@ export type Effect =
   | { ask: QuestionId }
   /** The knowledge item is known: the questions it answers close, and its effects run now. */
   | { learn: KnowledgeId }
+  /**
+   * The ranking's chart opens (progress spec, "Ranking boards", schema 1.26): its top `size` places
+   * (10 when left out) by name, the player's highlighted. The effects after it wait until it closes.
+   * Content writes only `showRanking`; a board hotspot's look gives its `size`.
+   */
+  | { showRanking: RankingId; size?: number }
   /** Adds `by` to the stat; `by` may be negative. */
   | { changeStat: StatId; by: number }
   /**
@@ -722,6 +728,10 @@ export interface Hotspot {
   interactions: Interaction[];
   /** The hotspot is in its room only while all of these hold; always, when left out. */
   presentWhen?: Condition[];
+  /** Looking at it opens this ranking's chart, after its own look (schema 1.26). */
+  board?: RankingId;
+  /** How many places its chart shows: 10 when left out. */
+  size?: number;
   /**
    * Made by the game, never written in content: the hotspot stands for this character or object
    * as a candidate for a song (`compose`), there only while it is one.
