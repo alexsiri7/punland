@@ -139,6 +139,10 @@
           "by": "song-master"
         },
         {
+          "music": "music/song-master-theme",
+          "ms": 400
+        },
+        {
           "say": "\"I came to the city / to find my dream / my guitar is broken / my clothes ain't clean.\"",
           "by": "song-master"
         },
@@ -273,6 +277,10 @@
         {
           "say": "Now listen. Here's one I found in my dream, years ago.",
           "by": "song-master"
+        },
+        {
+          "music": "music/song-master-theme",
+          "ms": 400
         },
         {
           "say": "\"I came to the city / to find my dream / my guitar is broken / my clothes ain't clean.\"",

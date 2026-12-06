@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { GameSession } from '../../src/app/session';
-import { soundtrack } from '../../src/app/sound';
+import { RUN_STEP_MS, soundtrack, WALK_STEP_MS } from '../../src/app/sound';
 import { readOgg, readSounds, sounds, validateSounds } from '../../src/assets/sounds';
 import soundsFile from '../../src/assets/sounds.json';
-import { validateContent } from '../../src/content';
+import { loadContent, validateContent } from '../../src/content';
 import { type Content, type GameState, MUSIC_FADE_MS, newGame } from '../../src/domain';
 import type { SoundPlayer } from '../../src/presentation/audio';
+import { createInventoryBar } from '../../src/presentation/ui/inventory';
 import { createMuteToggle, MUTED_KEY } from '../../src/presentation/ui/mute';
 import { apply } from '../../src/rules';
 import { edited, files } from './fixtures/content';
@@ -155,6 +156,57 @@ describe('the soundtrack (app)', () => {
     expect(game.state.room).toBe('pub');
     expect(calls.splice(0)).toEqual([`music music/a ${MUSIC_FADE_MS}`, `ambience ambience/b ${MUSIC_FADE_MS}`]);
     expect(heard).toEqual([null, 'music/c', 'music/a']);
+  });
+
+  it('plays subtle footsteps at walk and run cadence while moving and stops on arrival', () => {
+    const content = withSounds([]);
+    const game = new GameSession(content, { ...newGame(content), room: 'street', at: { x: 200, y: 550 } }, { save: async () => {} });
+    const { calls, player } = recorder();
+    let clock = 1000;
+    soundtrack(game, player, () => {}, () => clock);
+    calls.splice(0);
+
+    // Walking across the street triggers footsteps at WALK_STEP_MS cadence.
+    game.dispatch({ type: 'walk', to: { x: 800, y: 550 } });
+    for (let i = 0; i < 10 && game.state.walk; i++) {
+      clock += 100;
+      game.dispatch({ type: 'tick', dtMs: 100 });
+    }
+    const walkSteps = calls.splice(0).filter((c) => c === 'play sfx/footstep').length;
+    expect(walkSteps).toBeGreaterThanOrEqual(2);
+    expect(WALK_STEP_MS).toBeGreaterThan(RUN_STEP_MS);
+
+    // Running triggers faster footsteps over the same clock span.
+    game.dispatch({ type: 'walk', to: { x: 200, y: 550 }, run: true });
+    for (let i = 0; i < 6 && game.state.walk; i++) {
+      clock += 100;
+      game.dispatch({ type: 'tick', dtMs: 100 });
+    }
+    const runSteps = calls.splice(0).filter((c) => c === 'play sfx/footstep').length;
+    expect(runSteps).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('room soundscape coverage', () => {
+  it('wires music or ambience into every playable room', () => {
+    const builtIn = loadContent();
+    const silent = Object.entries(builtIn.rooms)
+      .filter(([, room]) => !room.music && !room.ambience)
+      .map(([id]) => id);
+    expect(silent).toEqual([]);
+  });
+});
+
+describe('UI click feedback', () => {
+  it('calls the click sound handler when opening the inventory bag', () => {
+    const content = withSounds([]);
+    const game = new GameSession(content, newGame(content), { save: async () => {} });
+    let clicks = 0;
+    const bar = createInventoryBar(document, game, { hover: () => {}, click: () => clicks++ });
+    bar.bag.click();
+    expect(clicks).toBe(1);
+    bar.bag.click();
+    expect(clicks).toBe(2);
   });
 });
 

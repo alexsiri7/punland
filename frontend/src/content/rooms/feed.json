@@ -1,6 +1,7 @@
 {
   "world": "online",
   "model": "scene/feed",
+  "music": "music/online-world",
   "label": "TUNE STORY · THE BAND'S PAGE",
   "place": {
     "verb": "Scrolling",
