@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
   workflow_dispatch:
@@ -11,13 +12,73 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    # Decides which suites a PR needs. Push to main, merge_group, workflow_dispatch
+    # and changes to this workflow itself always run every suite.
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      frontend: ${{ steps.detect.outputs.frontend }}
+      backend: ${{ steps.detect.outputs.backend }}
+      unsafe_change: ${{ steps.detect.outputs.unsafe_change }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: detect
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ] || ! git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+            echo "Running full CI (event=${{ github.event_name }})"
+            {
+              echo "frontend=true"
+              echo "backend=true"
+              echo "unsafe_change=true"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          echo "Changed files:"
+          echo "$changed"
+
+          frontend=false
+          backend=false
+          unsafe_change=false
+
+          if echo "$changed" | grep -qE '^\.github/workflows/ci\.yml$'; then
+            frontend=true
+            backend=true
+            unsafe_change=true
+          fi
+          if echo "$changed" | grep -qE '^frontend/'; then
+            frontend=true
+          fi
+          if echo "$changed" | grep -qE '^backend/'; then
+            backend=true
+          fi
+          if echo "$changed" | grep -qE '^\.github/unsafe-change'; then
+            unsafe_change=true
+          fi
+
+          echo "Selected suites: frontend=$frontend backend=$backend unsafe_change=$unsafe_change"
+          {
+            echo "frontend=$frontend"
+            echo "backend=$backend"
+            echo "unsafe_change=$unsafe_change"
+          } >> "$GITHUB_OUTPUT"
+
   frontend:
-    # Typecheck, unit tests (vitest) and the production build. The end-to-end
-    # tests run in the e2e job, in shards.
+    # Typecheck, unit tests (vitest) and the production build. The built dist/
+    # is uploaded once and reused by every e2e shard.
     name: frontend
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -36,19 +97,28 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: frontend-dist
+          path: frontend/dist/
+          include-hidden-files: true
+          retention-days: 1
 
   e2e:
     # End-to-end tests (Playwright, headless Chromium) against dist/ served with
     # the production _headers: fails on page errors, console errors or CSP
-    # violations. Split in four shards, each on its own runner (one worker
-    # each: software WebGL starves parallel tests), to fit the time limit.
-    name: e2e (${{ matrix.shard }}/4)
+    # violations. Split into 9 time-balanced shards (scripts/e2e-shard.mjs),
+    # each on its own runner (one worker each: software WebGL starves parallel
+    # tests), reusing the dist/ artifact built by the frontend job.
+    name: e2e (${{ matrix.shard }}/9)
+    needs: [changes, frontend]
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     defaults:
       run:
         working-directory: frontend
@@ -61,18 +131,35 @@ jobs:
           node-version: lts/*
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - uses: actions/download-artifact@95815c38cf2ff2164869cbab79da8d1f422bc89e # v4.2.1
+        with:
+          name: frontend-dist
+          path: frontend/dist
       - run: npm ci
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - name: Install Mesa's lavapipe (software Vulkan) for WebGL
-        # playwright.config.ts draws WebGL through it when PLAYWRIGHT_LAVAPIPE is set:
-        # several times faster than SwiftShader on the runner's cores.
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+      - name: Install Chromium, OS deps and Mesa lavapipe (software Vulkan)
+        # playwright.config.ts draws WebGL through lavapipe when PLAYWRIGHT_LAVAPIPE
+        # is set: several times faster than SwiftShader on the runner's cores.
         run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install chromium
+          fi
+          npx playwright install-deps chromium
           sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
           icd=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -n 1)
           test -n "$icd"
           echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
-      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
+      - name: Run E2E shard ${{ matrix.shard }}/9
+        run: |
+          args=$(node scripts/e2e-shard.mjs ${{ matrix.shard }})
+          echo "Shard ${{ matrix.shard }}/9 args: $args"
+          # shellcheck disable=SC2086
+          npm run test:e2e -- $args
         env:
           PLAYWRIGHT_LAVAPIPE: "1"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -83,9 +170,12 @@ jobs:
             frontend/playwright-report/
             frontend/test-results/
           if-no-files-found: ignore
+          retention-days: 7
 
   backend:
     name: backend
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -95,9 +185,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@8d9ed9ac5c53483de85588cdf95a591a75ab9f55 # v5.5.0
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: ruff format --check .
@@ -107,6 +199,8 @@ jobs:
     # Builds the Railway image and checks /health answers, so a broken
     # Dockerfile is caught before Railway tries to deploy it.
     name: backend image
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -128,10 +222,48 @@ jobs:
     # The unsafe-change check itself runs from the base branch
     # (pull_request_target), so a PR changing it is only tested here.
     name: unsafe-change checker tests
+    needs: changes
+    if: needs.changes.outputs.unsafe_change == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
       - name: Unit tests (system python3 + PyYAML, as the check uses)
         run: python3 -m unittest discover -s .github/unsafe-change
+
+  ci:
+    # Single required status check for branch protection and merge queue.
+    # Succeeds when `changes` succeeds and every downstream suite either
+    # succeeded or was skipped by path filtering.
+    name: ci
+    needs: [changes, frontend, e2e, backend, backend-image, unsafe-change-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify required CI jobs
+        run: |
+          results=(
+            "changes:${{ needs.changes.result }}"
+            "frontend:${{ needs.frontend.result }}"
+            "e2e:${{ needs.e2e.result }}"
+            "backend:${{ needs.backend.result }}"
+            "backend-image:${{ needs.backend-image.result }}"
+            "unsafe-change-tests:${{ needs.unsafe-change-tests.result }}"
+          )
+          failed=0
+          for entry in "${results[@]}"; do
+            job="${entry%%:*}"
+            res="${entry##*:}"
+            echo "$job: $res"
+            if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then
+              failed=1
+            fi
+          done
+          if [ "${{ needs.changes.result }}" != "success" ]; then
+            echo "changes job must succeed"
+            exit 1
+          fi
+          exit "$failed"

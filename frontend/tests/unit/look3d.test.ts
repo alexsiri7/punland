@@ -2,12 +2,11 @@ import {
   BoxGeometry,
   DirectionalLight,
   FrontSide,
+  Matrix4,
   Mesh,
   PerspectiveCamera,
   PlaneGeometry,
-  Raycaster,
   Scene,
-  Vector2,
   Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -60,12 +59,17 @@ function keyLight(scene: Scene): DirectionalLight {
   return key;
 }
 
-/** Where `point` falls in the key light's shadow camera: x and y across its map, and its depth. */
-function inShadowCamera(key: DirectionalLight, point: Vector3): { x: number; y: number; depth: number } {
+function prepareShadowCamera(key: DirectionalLight) {
   const camera = key.shadow.camera;
   camera.position.copy(key.position);
   camera.lookAt(key.target.position);
   camera.updateMatrixWorld();
+  return camera;
+}
+
+/** Where `point` falls in the key light's shadow camera: x and y across its map, and its depth. */
+function inShadowCamera(key: DirectionalLight, point: Vector3): { x: number; y: number; depth: number } {
+  const camera = prepareShadowCamera(key);
   const at = point.clone().applyMatrix4(camera.matrixWorldInverse);
   return { x: at.x, y: at.y, depth: -at.z };
 }
@@ -79,6 +83,144 @@ function expectInShadowMap(key: DirectionalLight, point: Vector3): void {
   expect(at.y).toBeLessThanOrEqual(top);
   expect(at.depth).toBeGreaterThanOrEqual(near);
   expect(at.depth).toBeLessThanOrEqual(far);
+}
+
+/**
+ * Casts an `across × down` grid of front-face camera rays against every visible mesh in `scene`,
+ * returning the nearest hit distance and mesh per ray (up to `maxDist`). Binning each triangle by
+ * its projected NDC bounds gives the exact same nearest hits as Three's Raycaster while avoiding
+ * testing every triangle against every ray.
+ */
+function castCameraGrid(
+  scene: Scene,
+  view: PerspectiveCamera,
+  across: number,
+  down: number,
+  maxDist: number,
+): { origin: Vector3; dirs: Float64Array; dists: Float64Array; meshes: (Mesh | null)[] } {
+  const origin = new Vector3().setFromMatrixPosition(view.matrixWorld);
+  const count = across * down;
+  const dirs = new Float64Array(count * 3);
+  const dists = new Float64Array(count);
+  dists.fill(maxDist);
+  const meshes = new Array<Mesh | null>(count).fill(null);
+
+  const probe = new Vector3();
+  for (let i = 0; i < across; i++) {
+    const ndcX = (2 * i) / (across - 1) - 1;
+    for (let j = 0; j < down; j++) {
+      const ndcY = (2 * j) / (down - 1) - 1;
+      probe.set(ndcX, ndcY, 0.5).unproject(view).sub(origin).normalize();
+      const base = (i * down + j) * 3;
+      dirs[base] = probe.x;
+      dirs[base + 1] = probe.y;
+      dirs[base + 2] = probe.z;
+    }
+  }
+
+  const vp = new Matrix4().multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse);
+  const invView = view.matrixWorldInverse;
+  const va = new Vector3();
+  const vb = new Vector3();
+  const vc = new Vector3();
+  const pa = new Vector3();
+  const pb = new Vector3();
+  const pc = new Vector3();
+  const halfI = (across - 1) / 2;
+  const halfJ = (down - 1) / 2;
+
+  scene.traverseVisible((object) => {
+    if (!(object instanceof Mesh)) return;
+    const pos = object.geometry.getAttribute('position');
+    if (!pos) return;
+    const index = object.geometry.getIndex();
+    const triCount = index ? Math.floor(index.count / 3) : Math.floor(pos.count / 3);
+    const mw = object.matrixWorld;
+    const flip = mw.determinant() < 0;
+
+    for (let t = 0; t < triCount; t++) {
+      const i0 = index ? index.getX(t * 3) : t * 3;
+      const i1 = index ? index.getX(t * 3 + (flip ? 2 : 1)) : t * 3 + (flip ? 2 : 1);
+      const i2 = index ? index.getX(t * 3 + (flip ? 1 : 2)) : t * 3 + (flip ? 1 : 2);
+      va.fromBufferAttribute(pos, i0).applyMatrix4(mw);
+      vb.fromBufferAttribute(pos, i1).applyMatrix4(mw);
+      vc.fromBufferAttribute(pos, i2).applyMatrix4(mw);
+
+      const e1x = vb.x - va.x;
+      const e1y = vb.y - va.y;
+      const e1z = vb.z - va.z;
+      const e2x = vc.x - va.x;
+      const e2y = vc.y - va.y;
+      const e2z = vc.z - va.z;
+      const sx = origin.x - va.x;
+      const sy = origin.y - va.y;
+      const sz = origin.z - va.z;
+
+      // q = s × e1; tNum = e2 · q. Front-facing hit with t > 0 requires tNum > 0.
+      const qx = sy * e1z - sz * e1y;
+      const qy = sz * e1x - sx * e1z;
+      const qz = sx * e1y - sy * e1x;
+      const tNum = e2x * qx + e2y * qy + e2z * qz;
+      if (tNum <= 0) continue;
+
+      // View-space Z determines whether NDC projection is valid for bounding-box binning.
+      const za = pa.copy(va).applyMatrix4(invView).z;
+      const zb = pb.copy(vb).applyMatrix4(invView).z;
+      const zc = pc.copy(vc).applyMatrix4(invView).z;
+      if (za >= 0 && zb >= 0 && zc >= 0) continue;
+
+      let minI = 0;
+      let maxI = across - 1;
+      let minJ = 0;
+      let maxJ = down - 1;
+      if (za < -1e-4 && zb < -1e-4 && zc < -1e-4) {
+        pa.copy(va).applyMatrix4(vp);
+        pb.copy(vb).applyMatrix4(vp);
+        pc.copy(vc).applyMatrix4(vp);
+        const minX = Math.min(pa.x, pb.x, pc.x);
+        const maxX = Math.max(pa.x, pb.x, pc.x);
+        const minY = Math.min(pa.y, pb.y, pc.y);
+        const maxY = Math.max(pa.y, pb.y, pc.y);
+        if (maxX < -1 || minX > 1 || maxY < -1 || minY > 1) continue;
+        minI = Math.max(0, Math.floor((minX + 1) * halfI) - 1);
+        maxI = Math.min(across - 1, Math.ceil((maxX + 1) * halfI) + 1);
+        minJ = Math.max(0, Math.floor((minY + 1) * halfJ) - 1);
+        maxJ = Math.min(down - 1, Math.ceil((maxY + 1) * halfJ) + 1);
+      }
+
+      // det = d · (e2 × e1), uNum = d · (e2 × s), vNum = d · q.
+      const nx = e2y * e1z - e2z * e1y;
+      const ny = e2z * e1x - e2x * e1z;
+      const nz = e2x * e1y - e2y * e1x;
+      const ux = e2y * sz - e2z * sy;
+      const uy = e2z * sx - e2x * sz;
+      const uz = e2x * sy - e2y * sx;
+
+      for (let i = minI; i <= maxI; i++) {
+        const row = i * down;
+        for (let j = minJ; j <= maxJ; j++) {
+          const idx = row + j;
+          const base = idx * 3;
+          const dx = dirs[base]!;
+          const dy = dirs[base + 1]!;
+          const dz = dirs[base + 2]!;
+          const det = dx * nx + dy * ny + dz * nz;
+          if (det <= 1e-12) continue;
+          const invDet = 1 / det;
+          const dist = tNum * invDet;
+          if (dist <= 0 || dist >= dists[idx]!) continue;
+          const u = (dx * ux + dy * uy + dz * uz) * invDet;
+          if (u < 0 || u > 1) continue;
+          const v = (dx * qx + dy * qy + dz * qz) * invDet;
+          if (v < 0 || u + v > 1) continue;
+          dists[idx] = dist;
+          meshes[idx] = object;
+        }
+      }
+    }
+  });
+
+  return { origin, dirs, dists, meshes };
 }
 
 describe('the 3D look, the key light', () => {
@@ -128,36 +270,50 @@ describe('the 3D look, the key light', () => {
     const { scene, view } = await sceneModel(id);
     light(scene, view);
     const key = keyLight(scene);
-    const raycaster = new Raycaster();
-    raycaster.far = SHADOW_REACH;
-    const across = 161;
-    const down = 81;
-    for (let i = 0; i < across; i++) {
-      for (let j = 0; j < down; j++) {
-        raycaster.setFromCamera(new Vector2((2 * i) / (across - 1) - 1, (2 * j) / (down - 1) - 1), view);
-        const hit = raycaster.intersectObject(scene)[0];
-        if (hit) expectInShadowMap(key, hit.point);
-      }
+    const shadowCamera = prepareShadowCamera(key);
+    const { left, right, top, bottom, near, far } = shadowCamera;
+    const { origin, dirs, dists, meshes } = castCameraGrid(scene, view, 161, 81, SHADOW_REACH);
+    const point = new Vector3();
+    for (let idx = 0; idx < meshes.length; idx++) {
+      if (!meshes[idx]) continue;
+      const dist = dists[idx]!;
+      const base = idx * 3;
+      point
+        .set(origin.x + dirs[base]! * dist, origin.y + dirs[base + 1]! * dist, origin.z + dirs[base + 2]! * dist)
+        .applyMatrix4(shadowCamera.matrixWorldInverse);
+      expect(point.x).toBeGreaterThanOrEqual(left);
+      expect(point.x).toBeLessThanOrEqual(right);
+      expect(point.y).toBeGreaterThanOrEqual(bottom);
+      expect(point.y).toBeLessThanOrEqual(top);
+      expect(-point.z).toBeGreaterThanOrEqual(near);
+      expect(-point.z).toBeLessThanOrEqual(far);
     }
-    // 13,000 rays through a whole room: several seconds on a CI runner.
   }, 30_000);
 
   it("reaches the back of the dream's stage", async () => {
     const { scene, view } = await sceneModel('dream');
     light(scene, view);
     const key = keyLight(scene);
+    const shadowCamera = prepareShadowCamera(key);
+    const { left, right, top, bottom, near, far } = shadowCamera;
     const stage = scene.getObjectByName('stage')!;
-    const raycaster = new Raycaster();
+    const { origin, dirs, dists, meshes } = castCameraGrid(scene, view, 161, 81, Infinity);
+    const point = new Vector3();
     let seen = 0;
-    for (let i = 0; i < 161; i++) {
-      for (let j = 0; j < 81; j++) {
-        raycaster.setFromCamera(new Vector2(i / 80 - 1, j / 40 - 1), view);
-        const hit = raycaster.intersectObject(scene)[0];
-        if (hit && hit.object.parent === stage) {
-          seen++;
-          expectInShadowMap(key, hit.point);
-        }
-      }
+    for (let idx = 0; idx < meshes.length; idx++) {
+      if (meshes[idx]?.parent !== stage) continue;
+      seen++;
+      const dist = dists[idx]!;
+      const base = idx * 3;
+      point
+        .set(origin.x + dirs[base]! * dist, origin.y + dirs[base + 1]! * dist, origin.z + dirs[base + 2]! * dist)
+        .applyMatrix4(shadowCamera.matrixWorldInverse);
+      expect(point.x).toBeGreaterThanOrEqual(left);
+      expect(point.x).toBeLessThanOrEqual(right);
+      expect(point.y).toBeGreaterThanOrEqual(bottom);
+      expect(point.y).toBeLessThanOrEqual(top);
+      expect(-point.z).toBeGreaterThanOrEqual(near);
+      expect(-point.z).toBeLessThanOrEqual(far);
     }
     expect(seen).toBeGreaterThan(0);
   }, 30_000);

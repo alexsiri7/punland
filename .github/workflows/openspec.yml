@@ -2,6 +2,7 @@ name: OpenSpec
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
 
@@ -10,7 +11,7 @@ permissions:
 
 concurrency:
   group: openspec-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
