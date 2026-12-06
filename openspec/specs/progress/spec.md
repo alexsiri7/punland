@@ -55,6 +55,18 @@ A condition `{ highest, among }` (schema 1.22) SHALL hold while that stat is at 
 #### Scenario: A tie
 - WHEN two stats of `among` are level and higher than the rest
 - THEN only the one listed first counts as highest
+### Requirement: Rankings
+The story SHALL be able to rank the player among others, such as the charts of musicians, as content data (`content/rankings.json`). An entry's score SHALL be the first of its score rows whose conditions hold: a fixed number, or a stat plus an amount; while none holds, the entry is off the chart. Entries SHALL be placed by score, highest first, a tie going to the entry listed first. A `rank` condition SHALL hold while an entry is placed at a given place or better.
+
+#### Scenario: Overtaking on the charts
+- GIVEN a rival whose score is the player's stat plus 50 until a flag is set
+- WHEN the player's stat rises
+- THEN the rival stays ahead of the player
+- AND WHEN the flag is set, the player overtakes the rival and a condition on the player's place holds
+
+#### Scenario: A tie on the charts
+- WHEN two entries have the same score
+- THEN the one listed first is placed higher
 
 ### Requirement: Acts
 The game SHALL be divided into acts. Acts 1 to 3 SHALL be the same for every player; the last act SHALL be chosen from the player's decisions and stats, leading to different endings.

@@ -51,10 +51,14 @@ import {
   POSES,
   type Question,
   type QuestionId,
+  type Ranking,
+  type RankingEntry,
+  type RankingId,
   type Reaction,
   type Room,
   type RoomCamera,
   type RoomId,
+  type ScoreRow,
   type Stat,
   type StatId,
   type StatOffset,
@@ -68,9 +72,9 @@ import { PROTAGONIST } from './protagonist';
 
 /**
  * Content checked as it loads (architecture spec, "Validated content"): the shapes of
- * worlds.json, items.json, characters.json, objects.json, stats.json, acts.json and
- * rooms/<room>.json, and that they hold together. `{protagonist}` in a line or a hint reads as
- * the protagonist's name.
+ * worlds.json, items.json, characters.json, objects.json, stats.json, acts.json,
+ * rooms/<room>.json and the files a game may leave out, and that they hold together.
+ * `{protagonist}` in a line or a hint reads as the protagonist's name.
  */
 
 /** A problem in a content file: the file by its path under src/, and the field's JSON path in it. */
@@ -94,6 +98,8 @@ const STATS_FILE = 'content/stats.json';
 const ACTS_FILE = 'content/acts.json';
 /** The player's questions and the knowledge that answers them (docs/CONVERSATIONS.md); a game may have none. */
 const KNOWLEDGE_FILE = 'content/knowledge.json';
+/** The rankings (progress spec, "Rankings"); a game may have none. */
+const RANKINGS_FILE = 'content/rankings.json';
 /** A room's id is its file name. */
 const ROOM_FILE = /^content\/rooms\/([^/]+)\.json$/;
 /** So is a conversation's. */
@@ -126,6 +132,7 @@ export function readContent(files: ContentFiles): ContentResult {
   const statsFile = file(STATS_FILE);
   const actsFile = file(ACTS_FILE);
   const knowledgeFile = new Field(issues, KNOWLEDGE_FILE, '', files[KNOWLEDGE_FILE] ?? { questions: [], knowledge: [] });
+  const rankingsFile = new Field(issues, RANKINGS_FILE, '', files[RANKINGS_FILE] ?? { rankings: [] });
   const itemsById = itemsFile.get('items').value;
   const ids = (list: Field) => new Set(list.elements.map((entry) => entry.get('id').value).filter(isString));
   const protagonistFile = charactersFile.get('protagonist');
@@ -141,6 +148,10 @@ export function readContent(files: ContentFiles): ContentResult {
     act: ids(actsFile.get('acts')),
     question: ids(knowledgeFile.get('questions')),
     knowledge: ids(knowledgeFile.get('knowledge')),
+    ranking: ids(rankingsFile.get('rankings')),
+    entries: new Map(
+      rankingsFile.get('rankings').elements.map((r) => [String(r.get('id').value), ids(r.get('entries'))]),
+    ),
     goal: new Set(actsFile.get('acts').elements.flatMap((act) => goalTreeIds(act.get('goals')))),
     mover: new Set(['player', ...roomFiles.flatMap(({ field }) => placing(field))]),
     triggers: new Map(
@@ -183,6 +194,7 @@ export function readContent(files: ContentFiles): ContentResult {
   const stats = readStats(statsFile);
   const acts = readActs(actsFile, known);
   const { questions, knowledge } = readKnowledge(knowledgeFile, known);
+  const rankings = readRankings(rankingsFile, known);
   const conversations: Record<string, Conversation> = Object.fromEntries(
     conversationFiles.map(({ id, field }) => [id, readConversation(field, id, known)]),
   );
@@ -215,6 +227,7 @@ export function readContent(files: ContentFiles): ContentResult {
       conversations,
       questions,
       knowledge,
+      rankings,
     }),
     issues: [],
   };
@@ -250,6 +263,8 @@ type Known = Record<keyof Ids, ReadonlySet<string>> & {
   triggers: ReadonlyMap<string, readonly string[]>;
   /** The stats that add others up, which no effect changes (schema 1.20). */
   sum: ReadonlySet<string>;
+  /** Each ranking's entry ids, which a `rank` condition names. */
+  entries: ReadonlyMap<string, ReadonlySet<string>>;
 };
 
 /** The ids of a list of goals and of all their children. */
@@ -470,6 +485,63 @@ function readStats(file: Field): Stat[] {
   });
   return stats;
 }
+
+function readRankings(file: Field, known: Known): Record<string, Ranking> {
+  const rankingIds = new Set<string>();
+  const rankings = file.get('rankings').list((ranking): Ranking => {
+    const idField = ranking.get('id');
+    const id = idField.text();
+    if (rankingIds.has(id)) idField.problem('is used by another ranking');
+    rankingIds.add(id);
+    const entryIds = new Set<string>();
+    const list = ranking.get('entries');
+    const entries = list.list((entry): RankingEntry => {
+      const entryId = entry.get('id');
+      const eid = entryId.text();
+      if (entryIds.has(eid)) entryId.problem('is used by another entry of the ranking');
+      entryIds.add(eid);
+      const character = entry.get('character').optional((field) => field.id('character', known.character));
+      const player = entry.get('player').optional((field) => field.boolean());
+      if (player === true && character !== undefined) entry.get('character').problem('is left out of the player\'s entry: an entry is the player or a character, not both');
+      return {
+        id: eid,
+        name: entry.get('name').text(),
+        ...(character !== undefined && { character }),
+        ...(player === true && { player }),
+        score: readScore(entry.get('score'), known),
+      };
+    });
+    if (Array.isArray(list.value) && entries.length === 0) list.problem('must list at least one entry');
+    if (entries.filter((entry) => entry.player).length > 1) list.problem('may have only one player entry');
+    return { id: id as RankingId, name: ranking.get('name').text(), entries };
+  });
+  return Object.fromEntries(rankings.map((ranking) => [ranking.id, ranking]));
+}
+
+/** An entry's score rows, none of which reads a ranking. */
+function readScore(rows: Field, known: Known): ScoreRow[] {
+  const score = rows.list((row): ScoreRow => {
+    const when = row.get('when').optional((field) => conditions(field, known));
+    // A score that read a ranking could read its own.
+    if (when?.some(readsRank)) row.get('when').problem("can't have a rank condition");
+    return { ...(when !== undefined && { when }), value: readScoreValue(row.get('value'), known) };
+  });
+  if (Array.isArray(rows.value) && score.length === 0) rows.problem('must list at least one score');
+  return score;
+}
+
+function readScoreValue(field: Field, known: Known): ScoreRow['value'] {
+  if (isObject(field.value)) {
+    const plus = field.get('plus').optional((f) => f.number());
+    return { stat: field.get('stat').id('stat', known.stat), ...(plus !== undefined && { plus }) };
+  }
+  if (typeof field.value === 'number' && Number.isFinite(field.value)) return field.value;
+  field.problem(field.present ? 'must be a number or { stat, plus }' : 'is missing');
+  return 0;
+}
+
+const readsRank = (condition: Condition): boolean =>
+  'rank' in condition || ('not' in condition && readsRank(condition.not));
 
 function readActs(file: Field, known: Known): Act[] {
   const actIds = new Set<string>();
@@ -949,6 +1021,7 @@ const CONDITIONS = kindsOf<Condition>()([
   'visited',
   'world',
   'known',
+  'rank',
   'not',
 ]);
 
@@ -999,6 +1072,19 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
     }
     case 'known':
       return { known: condition.get('known').id('knowledge', known.knowledge) };
+    case 'rank': {
+      const rank = condition.get('rank').id('ranking', known.ranking);
+      const entryField = condition.get('entry');
+      const entry = entryField.text();
+      const entries = known.entries.get(rank);
+      if (entries && isString(entryField.value) && !entries.has(entry))
+        entryField.problem(`"${entry}" is not an entry of the ranking "${rank}"`);
+      const atMostField = condition.get('atMost');
+      const atMost = atMostField.number();
+      if (typeof atMostField.value === 'number' && !(Number.isInteger(atMost) && atMost >= 1))
+        atMostField.problem('must be a place: a whole number from 1');
+      return { rank, entry, atMost };
+    }
     case 'not':
       return { not: readCondition(condition.get('not'), known, inWorld) };
     case undefined:
@@ -1327,6 +1413,7 @@ interface Ids {
   stat: StatId;
   question: QuestionId;
   knowledge: KnowledgeId;
+  ranking: RankingId;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -1431,7 +1518,7 @@ class Field {
     return Object.fromEntries(Object.keys(this.value).map((key) => [key, read(this.get(key))]));
   }
 
-  /** The id of a room, item, world, character, object, act, goal or stat that is in the content. */
+  /** The id of a thing of that kind that is in the content. */
   id<K extends keyof Ids>(kind: K, known: ReadonlySet<string>): Ids[K] {
     const id = this.string();
     if (isString(this.value) && !known.has(id)) this.problem(`"${id}" is not a known ${kind}`);
