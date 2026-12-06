@@ -2404,6 +2404,21 @@ class HoldingPen:
         # Behind the dog's way to the stage.
         (1.05, -2.02, 5), (1.42, -2.0, 2),
     )
+    #: The fans nearest the camera, between it and the front of the floor, sunk so that only their
+    #: heads and ears rise over the foot of the frame: the room looks packed right up to the
+    #: viewer, while the floor behind them stays open to walk on. Where each stands (metres), which
+    #: kind it is (none with an arm up, which would rise into the room), and the height its
+    #: head's middle is lowered to.
+    FRONT_ROW = (
+        (-2.25, 3.45, 3, 1.04), (-1.72, 3.3, 0, 1.02), (-1.2, 3.5, 2, 0.98), (-0.68, 3.35, 5, 1.04),
+        (-0.15, 3.45, 0, 1.01), (0.38, 3.3, 3, 1.03), (0.9, 3.5, 5, 0.99), (1.42, 3.35, 2, 1.05),
+        (1.95, 3.45, 0, 0.97), (2.45, 3.3, 3, 1.03),
+    )
+
+    #: The middle of a fan's head over its feet, before its kind's size.
+    HEAD = 1.3
+    #: Each kind's size: about 1.2 to 1.35 m tall, shorter than the crows at the front.
+    SIZES = (0.9, 0.86, 0.92, 0.84, 0.88, 0.95)
 
     def crowd(self) -> None:
         """The packed basement on show night (`hit_crowd`): low-poly fans of Punland, cats, dogs,
@@ -2421,6 +2436,13 @@ class HoldingPen:
             obj.location = blender((x, 0.0, z))
             obj.rotation_euler = (0.0, 0.0, math.pi + turn)
             fans.append(obj)
+        for n, (x, z, kind, head) in enumerate(self.FRONT_ROW):
+            obj = bpy.data.objects.new(f"fan-front-{n:02d}", kinds[kind])
+            bpy.context.scene.collection.objects.link(obj)
+            turn = math.radians(((n * 53) % 50) - 25)
+            obj.location = blender((x, head - self.HEAD * self.SIZES[kind], z))
+            obj.rotation_euler = (0.0, 0.0, math.pi + turn)
+            fans.append(obj)
         self.room.hotspot("crowd", *fans)
 
     def _fan(self, index: int, coat: str, fur: str, ears: str, cheering: bool) -> bpy.types.Mesh:
@@ -2435,7 +2457,7 @@ class HoldingPen:
             hand = (0.3 * side, 1.62, 0.02) if up else (0.29 * side, 0.6, 0.06)
             body.hull(limb((0.25 * side, 1.0, 0.0), hand, 0.065, 0.055, sides=5), coat)
             body.hull(limb(hand, (hand[0], hand[1] + (0.08 if up else -0.08), hand[2]), 0.05, 0.045, sides=5), fur)
-        head = 1.3
+        head = self.HEAD
         body.hull(ring((0, head - 0.14, 0), 0.12, 0.11) + ring((0, head, 0.01), 0.15, 0.14) + ring((0, head + 0.12, 0), 0.11, 0.1), fur)
         if ears == "cat":
             for side in (-1, 1):
@@ -2453,8 +2475,7 @@ class HoldingPen:
         elif ears == "bird":
             body.hull([(-0.05, head, 0.13), (0.05, head, 0.13), (0, head + 0.04, 0.13), (0, head - 0.01, 0.27)], "crowd-beak")
             body.hull([(0, head + 0.1, 0.06), (0, head + 0.1, -0.08), (0, head + 0.25, -0.04)] + [(0.02, head + 0.1, 0), (-0.02, head + 0.1, 0)], fur)
-        # Each kind its own height, about 1.2 to 1.35 m: shorter than the crows at the front.
-        size = (0.9, 0.86, 0.92, 0.84, 0.88, 0.95)[index % 6]
+        size = self.SIZES[index % 6]
         bmesh.ops.scale(body.bm, vec=(size, size, size), verts=list(body.bm.verts))
         obj = body.finish(f"fan-kind-{index}")
         mesh = obj.data
