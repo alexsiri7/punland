@@ -128,6 +128,9 @@
           "verb": "go",
           "effects": [
             {
+              "sound": "sfx/door"
+            },
+            {
               "goTo": "bathroom"
             }
           ]
@@ -221,8 +224,14 @@
               "sing": "\"I didn't come to find a dream, / I brought my own from home. / My guitar's strung with a lucky mane, / and this song is mine alone.\""
             },
             {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
               "say": "WOOOO! *whistles* Encore! ENCORE!",
               "by": "crowd"
+            },
+            {
+              "sound": "sfx/crowd-clap"
             },
             {
               "zoomOut": true
@@ -305,6 +314,10 @@
         "at": {
           "x": -1.25,
           "z": -1.2
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
         }
       },
       "walkTo": {
@@ -331,6 +344,10 @@
         "at": {
           "x": -0.72,
           "z": -1.3
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
         }
       },
       "walkTo": {
@@ -357,6 +374,10 @@
         "at": {
           "x": 1.3,
           "z": -1.3
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
         }
       },
       "walkTo": {
@@ -383,6 +404,10 @@
         "at": {
           "x": 3.05,
           "z": -0.45
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
         }
       },
       "walkTo": {

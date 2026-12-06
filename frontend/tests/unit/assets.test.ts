@@ -178,6 +178,12 @@ describe('the model registry', () => {
       field: 'hotspots[id=third-crow].target.patrol.path[1].at',
     },
     {
+      point: 'where a character looks (#452)',
+      edit: (rooms) => Object.assign(hotspotIn(rooms, 'holding-pen', 'bartender').target, { faces: off(rooms, 'holding-pen', 640, 100) }),
+      file: 'holding-pen',
+      field: 'hotspots[id=bartender].target.faces',
+    },
+    {
       point: 'an exit into the room',
       edit: (rooms) =>
         Object.assign(hotspotIn(rooms, 'pub', 'door').interactions[3]!.effects[0]!, { at: off(rooms, 'opening', 705, 150) }),

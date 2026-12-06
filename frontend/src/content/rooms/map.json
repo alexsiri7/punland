@@ -1,6 +1,7 @@
 {
   "world": "street",
   "model": "scene/map",
+  "ambience": "ambience/opening",
   "label": "PUNLAND · MAP",
   "place": {
     "verb": "Looking at",

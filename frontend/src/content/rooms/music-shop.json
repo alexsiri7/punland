@@ -1,6 +1,7 @@
 {
   "world": "street",
   "model": "scene/music-shop",
+  "ambience": "ambience/music-shop",
   "label": "PUNLAND · THE MUSIC SHOP",
   "place": {
     "verb": "Inside",
@@ -45,6 +46,9 @@
         {
           "verb": "go",
           "effects": [
+            {
+              "sound": "sfx/shop-bell"
+            },
             {
               "goTo": "high-street",
               "at": {
@@ -159,6 +163,9 @@
           ],
           "effects": [
             {
+              "sound": "sfx/string-snap"
+            },
+            {
               "say": "The Mayor's hair is the string he's missing. I should give him that."
             }
           ]
@@ -267,6 +274,9 @@
             },
             {
               "pickUp": "lesson-flyer"
+            },
+            {
+              "sound": "sfx/pickup"
             }
           ]
         }
@@ -402,6 +412,9 @@
           "by": "rival"
         },
         {
+          "sound": "sfx/coins"
+        },
+        {
           "move": "rival",
           "to": {
             "x": -1.88,
@@ -418,6 +431,9 @@
             "x": -3.56,
             "z": -1.39
           }
+        },
+        {
+          "sound": "sfx/shop-bell"
         },
         {
           "set": "dog-left",

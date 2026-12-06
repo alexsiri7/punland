@@ -105,6 +105,18 @@ export function validateSounds(json: unknown, content: Content, files: SoundFile
       effectSounds(reaction.effects, `onStart[${r}].effects`, (id, kind, field) => named(id, kind, at, field)),
     );
   }
+  for (const [id, item] of Object.entries(content.items)) {
+    item.uses?.forEach((use, u) =>
+      effectSounds(use.effects, `items.${id}.uses[${u}].effects`, (soundId, kind, field) =>
+        named(soundId, kind, 'content/items.json', field),
+      ),
+    );
+    item.onUse?.forEach((reaction, r) =>
+      effectSounds(reaction.effects, `items.${id}.onUse[${r}].effects`, (soundId, kind, field) =>
+        named(soundId, kind, 'content/items.json', field),
+      ),
+    );
+  }
   for (const sound of Object.values(registry)) issues.push(...soundFileIssues(sound, files));
   return issues;
 }

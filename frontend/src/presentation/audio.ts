@@ -23,8 +23,8 @@ export interface SoundPlayer {
   setMusic(id: SoundId | null, ms: number): void;
   /** The room's ambience, under the music, the same way. */
   setAmbience(id: SoundId | null, ms: number): void;
-  /** A one-shot, over the rest. */
-  play(id: SoundId): void;
+  /** A one-shot, over the rest; `volume` (default 1) scales the SFX level for subtle sounds. */
+  play(id: SoundId, volume?: number): void;
   muted(): boolean;
   setMuted(muted: boolean): void;
   /** Per-channel volume in [0, 1] (default 1). */
@@ -269,13 +269,13 @@ export function createWebAudio(doc: Document, registry: SoundRegistry, base = '/
   return {
     setMusic: (id, ms) => music.set(id, ms),
     setAmbience: (id, ms) => ambience.set(id, ms),
-    play(id) {
+    play(id, volume = 1) {
       void load(id).then((buffer) => {
         if (!buffer || !ctx || !buses) return;
         const source = ctx.createBufferSource();
         source.buffer = buffer;
         const gain = ctx.createGain();
-        gain.gain.value = LEVEL.sfx;
+        gain.gain.value = LEVEL.sfx * volume;
         source.connect(gain).connect(buses.sfx);
         source.start();
       });

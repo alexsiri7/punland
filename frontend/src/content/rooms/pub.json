@@ -284,6 +284,9 @@
               "by": "sheryl-caw"
             },
             {
+              "sound": "sfx/crowd-clap"
+            },
+            {
               "reachGoal": "working-guitar"
             }
           ]
@@ -406,6 +409,9 @@
             {
               "say": "Now that's a song of your own. I agree.",
               "by": "second-crow"
+            },
+            {
+              "sound": "sfx/crowd-clap"
             },
             {
               "reachGoal": "own-song"
@@ -572,6 +578,9 @@
         {
           "verb": "go",
           "effects": [
+            {
+              "sound": "sfx/door"
+            },
             {
               "goTo": "kitchen",
               "at": {

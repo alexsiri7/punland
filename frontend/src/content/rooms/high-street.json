@@ -47,6 +47,9 @@
           "verb": "go",
           "effects": [
             {
+              "sound": "sfx/shop-bell"
+            },
+            {
               "goTo": "music-shop"
             }
           ]
@@ -147,6 +150,9 @@
             }
           ],
           "effects": [
+            {
+              "sound": "sfx/door"
+            },
             {
               "goTo": "flat"
             }

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640">
+  <!-- Layout reference for The Burrow Library (#455 Part 6), Bunny Holly's subterranean dome library. -->
+  <rect width="1280" height="640" fill="#2A201D"/>
+  <!-- Curved earthen subterranean dome wall -->
+  <path d="M0 160 Q640 -20 1280 160 V480 H0 Z" fill="#46352C"/>
+  <!-- Compacted earthen burrow floor & cozy oval library rug -->
+  <polygon points="0,480 1280,480 1280,640 0,640" fill="#3E322B"/>
+  <ellipse cx="600" cy="555" rx="220" ry="52" fill="#8E3A34" stroke="#D4A85A" stroke-width="5"/>
+  <!-- Gnarled tree roots lacing across the ceiling dome -->
+  <path d="M0 140 Q340 40 640 52 T1280 150" fill="none" stroke="#332219" stroke-width="24" stroke-linecap="round"/>
+  <path d="M120 90 Q460 110 780 38 T1180 120" fill="none" stroke="#4E3424" stroke-width="16" stroke-linecap="round"/>
+  <!-- Left root-framed dirt-arch rabbit-hole exit & descending stairs -->
+  <path d="M55 460 V250 A100 130 0 0 1 255 250 V460 Z" fill="#2E3A52" stroke="#332219" stroke-width="20"/>
+  <rect x="70" y="340" width="170" height="120" fill="#C98A6C"/>
+  <rect x="65" y="425" width="210" height="26" fill="#6A4730"/>
+  <rect x="85" y="452" width="215" height="28" fill="#5A4438"/>
+  <!-- Curved earthen bookshelves across back wall & overhead sign -->
+  <rect x="330" y="185" width="175" height="295" fill="#2C1F1A" stroke="#5C3C28" stroke-width="8"/>
+  <rect x="525" y="150" width="230" height="330" fill="#2C1F1A" stroke="#5C3C28" stroke-width="8"/>
+  <rect x="775" y="185" width="175" height="295" fill="#2C1F1A" stroke="#5C3C28" stroke-width="8"/>
+  <rect x="515" y="96" width="250" height="40" rx="4" fill="#332219" stroke="#E3C58A" stroke-width="3"/>
+  <text x="640" y="123" fill="#E3C58A" font-family="sans-serif" font-size="20" text-anchor="middle">BURROW LIBRARY</text>
+  <!-- Hanging amber glass lanterns -->
+  <circle cx="380" cy="145" r="18" fill="#F2BD6B"/>
+  <circle cx="640" cy="110" r="18" fill="#F2BD6B"/>
+  <circle cx="900" cy="145" r="18" fill="#F2BD6B"/>
+  <!-- Right card-catalogue cabinet & carved tree-stump librarian desk with green banker's lamp -->
+  <rect x="1045" y="235" width="140" height="225" fill="#69452D" stroke="#332219" stroke-width="6"/>
+  <rect x="915" y="355" width="230" height="145" rx="18" fill="#4E3424" stroke="#332219" stroke-width="8"/>
+  <rect x="945" y="305" width="52" height="24" rx="6" fill="#2E6F52"/>
+</svg>

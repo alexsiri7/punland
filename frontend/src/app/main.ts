@@ -1,3 +1,4 @@
+import type { Registry } from '../assets/registry';
 import '../presentation/fonts';
 import '../presentation/style.css';
 import { type CharacterId, fromSave, newGame } from '../domain';
@@ -14,6 +15,33 @@ import { GameSession } from './session';
 import { signInGate } from './signin';
 import { initTitleScreen, refuseGame } from './title';
 import { devStore } from './dev';
+
+/** Live 3D dusk title backdrop, disposed before the main game renderer mounts. */
+let titleBackdrop: { destroy(): void; registry: Registry } | null = null;
+let titleBackdropToken = 0;
+
+function destroyTitleBackdrop(): void {
+  titleBackdropToken += 1;
+  titleBackdrop?.destroy();
+  titleBackdrop = null;
+}
+
+function showTitleBackdrop(registry: Registry): void {
+  const titleScreen = document.querySelector<HTMLElement>('#title-screen');
+  if (!titleScreen || titleScreen.hidden) return;
+  if (titleBackdrop?.registry === registry) return;
+  destroyTitleBackdrop();
+  const token = titleBackdropToken;
+  void import('../presentation/three3d/title-backdrop')
+    .then(({ mountTitleBackdrop }) => {
+      if (token !== titleBackdropToken || titleScreen.hidden) return;
+      const mounted = mountTitleBackdrop(titleScreen, registry);
+      titleBackdrop = { destroy: mounted.destroy, registry };
+    })
+    .catch(() => {
+      // Clean fallback to the dusk background if the 3D backdrop chunk fails to load.
+    });
+}
 
 /**
  * The game this page plays: the bundle `?bundle=<manifest path>` names, or with no bundle the
@@ -53,6 +81,7 @@ const NO_SAVES: SaveStore = { load: async () => null, save: async () => {}, clea
  * refuses it when the start is not in the game.
  */
 async function playFrom(game: Game, start: DraftStart, container: HTMLElement, dialogue: BackendDialogue): Promise<void> {
+  destroyTitleBackdrop();
   const state = startState(game.content, start);
   if ('problem' in state) return refuseGame(document, [state.problem]);
   document.title = `${game.name} (draft)`;
@@ -72,10 +101,13 @@ async function offer(game: Game, container: HTMLElement, dialogue: BackendDialog
   // This browser's copy is the account's own, so a shared browser never shows one player's game to another.
   const store = savesFor(game.id, new BackendSaveStore(new LocalSaveStore(undefined, accountSaveKey(player.account))));
   preloadRenderer(window);
+  showTitleBackdrop(registry);
   await initTitleScreen(document, {
     store,
     game: game.id,
+    onLeave: destroyTitleBackdrop,
     start: async (save) => {
+      destroyTitleBackdrop();
       container.hidden = false;
       const session = new GameSession(content, save ? fromSave(save, content) : newGame(content), store);
       session.save();
@@ -90,6 +122,7 @@ async function offer(game: Game, container: HTMLElement, dialogue: BackendDialog
  * problems, as a bundle is.
  */
 async function playDraft(read: DraftResult, container: HTMLElement): Promise<void> {
+  destroyTitleBackdrop();
   if ('problems' in read) return refuseGame(document, read.problems);
   const loaded = await gameFromFiles(read.draft.files, new URL(location.href));
   if ('problems' in loaded) return refuseGame(document, loaded.problems);
@@ -176,8 +209,9 @@ function safeStorage(): Storage | null {
 }
 
 async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): Promise<void> {
+  const searchParams = new URLSearchParams(location.search);
   // ?model=<id>: one of the built-in game's models on its own, for the snapshot job (model-view.ts).
-  const model = new URLSearchParams(location.search).get('model');
+  const model = searchParams.get('model');
   if (model) {
     newGameButton.hidden = true;
     // Its own chunk, with the engine: the title screen loads no Three.js (renderers.ts).
@@ -186,6 +220,15 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
   }
   // An Annie link's token leaves the address before anything else, sign-in's trip to Google included.
   keepAnnieToken();
+  // Skip mounting the title backdrop on direct-play links (?room=, #draft=, or #annie= with start).
+  const annieFromHash = readAnnieLink(location.hash);
+  const skipsTitle =
+    searchParams.has('room') ||
+    (__DRAFTS__ && new URLSearchParams(location.hash.replace(/^#/, '')).has('draft')) ||
+    (annieFromHash !== null && !('problem' in annieFromHash) && annieFromHash.start !== null);
+  if (!skipsTitle && !searchParams.has('bundle')) {
+    showTitleBackdrop(builtInGame().registry);
+  }
   // Nothing is played before sign-in (accounts spec).
   player = await signInGate(document);
   if (!player) {

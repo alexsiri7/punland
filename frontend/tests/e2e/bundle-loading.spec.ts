@@ -31,7 +31,8 @@ type Json = Record<string, any>;
 const offeredNewGame = (page: Page) => page.getByRole('button', { name: 'New game', disabled: false });
 
 test('The bundles the scenarios serve hold together', async ({ page }) => {
-  await page.goto('/');
+  // Same-origin page for relative fetches without booting the live 3D title backdrop.
+  await page.goto('/models/index.json');
   for (const [name, bundle] of [
     ['tune-story', tuneStoryBundle()],
     ['lighthouse', lighthouse()],

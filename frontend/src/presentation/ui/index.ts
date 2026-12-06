@@ -3,6 +3,7 @@ import type { SoundPlayer } from '../audio';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
 import { type Callouts, createCallouts } from './callout';
+import { createCreditsView } from './credits';
 import { createDevTools, type DevStore } from './dev';
 import { createDialoguePanel, type DialogueBackend } from './dialogue';
 import { createFade } from './fade';
@@ -56,13 +57,15 @@ export function mountUi(
   picturesOf: (scene: ModelId, node: string) => readonly string[] = () => [],
   /** Dev mode's store, on the dev site and in local builds; none elsewhere, where there is no dev mode. */
   devStore?: DevStore,
-  /** The game's sound, for the mute button, audio settings and voice blips; none, no controls. */
-  sound?: Pick<SoundPlayer, 'muted' | 'setMuted' | 'volume' | 'setVolume' | 'voicesEnabled' | 'setVoicesEnabled' | 'blip'>,
+  /** The game's sound, for the mute button, audio settings, UI clicks and voice blips; none, no controls. */
+  sound?: Pick<SoundPlayer, 'muted' | 'setMuted' | 'volume' | 'setVolume' | 'voicesEnabled' | 'setVoicesEnabled' | 'blip'> &
+    Partial<Pick<SoundPlayer, 'play'>>,
 ): Ui {
   const doc = container.ownerDocument;
+  const uiClick = () => sound?.play?.('sfx/ui-click', 0.45);
   const overlay = createOverlay(container);
   const bar = createUiBar(doc, session, on);
-  const inventory = createInventoryBar(doc, session, { hover: (id) => bar.hoverItem(id) });
+  const inventory = createInventoryBar(doc, session, { hover: (id) => bar.hoverItem(id), click: uiClick });
   const progress = createProgress(doc, session);
   const speech = createSpeech(
     doc,
@@ -90,6 +93,7 @@ export function mountUi(
   const reveal = createHotspotReveal(doc, session, renderer);
   const picture = createPictureView(doc, session, picturesOf, on);
   const board = createBoardView(doc, session);
+  const credits = createCreditsView(doc, session);
   const song = createSongSheet(doc, session, dialogue);
   const callouts = createCallouts(doc, () => overlay.root);
   overlay.root.append(
@@ -111,6 +115,7 @@ export function mountUi(
     // Over everything else: while it is open, nothing behind it takes a click.
     picture.element,
     board.element,
+    credits.element,
     ...(dev ? [dev.element] : []),
   );
   followNews(session, progress, inventory, callouts, overlay.root);
@@ -129,9 +134,14 @@ export function mountUi(
   });
   // In a conversation, or a cutscene's chat, the room's buttons, the inventory and the worlds
   // can't be reached, by pointer or keyboard: only the conversation panel and Leave are played.
-  // Nor while the picture view or a ranking's chart is open: only it and its Leave or Close are.
+  // Nor while the picture view, a ranking's chart, or the finale credits overlay is open.
   renderer.frame(() => {
-    const locked = session.state.talking !== undefined || session.state.chat !== undefined || picture.open() || board.open();
+    const locked =
+      session.state.talking !== undefined ||
+      session.state.chat !== undefined ||
+      picture.open() ||
+      board.open() ||
+      credits.open();
     inventory.element.toggleAttribute('inert', locked);
     if (locked) inventory.close();
     controls?.lock(locked);
@@ -147,7 +157,7 @@ export function mountUi(
       overlay.follow(renderer);
       speech.shown();
       bar.show(current);
-      controls = createRoomControls(doc, session, renderer, current, inventory.element, bar);
+      controls = createRoomControls(doc, session, renderer, current, inventory.element, { hover: (h) => bar.hover(h), click: uiClick });
     },
     walked() {
       pointedAt = null;
@@ -243,7 +253,7 @@ function createRoomControls(
   renderer: Pick<Renderer, 'hotspotBounds' | 'picksHotspots' | 'frame' | 'panned'>,
   room: Room,
   inventory: HTMLElement,
-  on: { hover(h: Hotspot | null): void },
+  on: { hover(h: Hotspot | null): void; click?(): void },
 ): RoomControls {
   const hotspots = createHotspotLayer(
     doc,
@@ -260,7 +270,10 @@ function createRoomControls(
   const showWorlds = () => {
     switcher?.destroy();
     switcher = createWorldSwitcher(doc, session.content.worlds, room.world, (w) => session.isUnlocked(w), {
-      enter: (w) => session.dispatch({ type: 'enterWorld', world: w.id }),
+      enter: (w) => {
+        on.click?.();
+        session.dispatch({ type: 'enterWorld', world: w.id });
+      },
     });
     inventory.after(switcher.element);
   };

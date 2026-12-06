@@ -1,6 +1,7 @@
 {
   "world": "street",
   "model": "scene/flat",
+  "music": "music/flat",
   "label": "PUNLAND · THE SONG MASTER'S FLAT",
   "place": {
     "verb": "In",
@@ -45,6 +46,9 @@
         {
           "verb": "go",
           "effects": [
+            {
+              "sound": "sfx/door"
+            },
             {
               "goTo": "high-street",
               "at": {
@@ -269,6 +273,9 @@
             "x": -3.27,
             "z": -1.52
           }
+        },
+        {
+          "sound": "sfx/door"
         },
         {
           "goTo": "high-street",

@@ -12,6 +12,9 @@
           "effects": [
             {
               "say": "I'd only make a knot of it. The music shop could mend the guitar, with her hair for the string."
+            },
+            {
+              "sound": "sfx/string-snap"
             }
           ]
         }

@@ -192,6 +192,11 @@ export class Three3dRenderer implements Renderer {
     this.room?.face(hotspot, toward);
   }
 
+  setFacing(hotspot: string, toward: FloorPoint | 'camera' | null): void {
+    this.changed();
+    this.room?.setFacing(hotspot, toward);
+  }
+
   setCloseUp(hotspot: string | null): void {
     this.closeUp = hotspot;
     this.changed();

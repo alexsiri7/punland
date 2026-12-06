@@ -1,6 +1,7 @@
 {
   "world": "street",
   "model": "scene/bathroom",
+  "ambience": "ambience/bathroom",
   "label": "PUNLAND · THE HOLDING PEN BATHROOM",
   "place": {
     "verb": "In",
@@ -45,6 +46,9 @@
         {
           "verb": "go",
           "effects": [
+            {
+              "sound": "sfx/door"
+            },
             {
               "goTo": "holding-pen",
               "at": {
