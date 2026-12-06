@@ -42,6 +42,8 @@ import {
   isSimplePolygon,
   type ObjectId,
   type Patrol,
+  type PatrolClip,
+  type PatrolStop,
   type Visit,
   PATROL_CLIPS,
   PLAY_MODES,
@@ -877,27 +879,55 @@ function readVisit(field: Field, known: Known): Visit | undefined {
   return { from, ...times };
 }
 
-/** A character's rounds: at least one point, in the room's units, a pause of no less than 0 ms, and a clip it may play there. */
+/**
+ * A character's rounds: at least one point or stop, in the room's units, a pause of no less than
+ * 0 ms, and a clip it may play there.
+ */
 function readPatrol(field: Field, known: Known): Patrol | undefined {
   if (!field.object()) return undefined;
   const pathField = field.get('path');
   const path =
     pathField.checked((list) =>
-      list.list((point) => {
-        // Anywhere on the room's 3D floor, as `at` is (the asset validators check that): behind a
-        // counter too, where the player can't walk.
-        return point.checked((f) => f.point(known.units)) ?? NOWHERE;
-      }),
+      list.list((point) =>
+        isObject(point.value) && Object.hasOwn(point.value, 'at')
+          ? readPatrolStop(point, known)
+          : // Anywhere on the room's 3D floor, as `at` is (the asset validators check that): behind a
+            // counter too, where the player can't walk.
+            (point.checked((f) => f.point(known.units)) ?? NOWHERE),
+      ),
     ) ?? [];
   if (pathField.present && Array.isArray(pathField.value) && pathField.value.length === 0) {
     pathField.problem('must have at least one point to walk to');
   }
   const pauseMs = field.get('pauseMs').optional((f) => f.number());
   if (pauseMs !== undefined && pauseMs < 0) field.get('pauseMs').problem('must not be less than 0');
-  const clipField = field.get('clip');
-  const clip = clipField.optional((f) => PATROL_CLIPS.find((c) => c === f.value));
-  if (clipField.present && clip === undefined) clipField.problem(`must be ${PATROL_CLIPS.join(' or ')}`);
+  const clip = readPatrolClip(field.get('clip'));
   return { path, ...(pauseMs !== undefined && { pauseMs }), ...(clip !== undefined && { clip }) };
+}
+
+/** A stop of a character's rounds: its point, its own clip, and an object it picks up or puts down there. */
+function readPatrolStop(field: Field, known: Known): PatrolStop {
+  const at = field.get('at').checked((f) => f.point(known.units)) ?? NOWHERE;
+  const clip = readPatrolClip(field.get('clip'));
+  const hold = field.get('hold').optional((f) => f.id('object', known.object));
+  const putAwayField = field.get('putAway');
+  if (putAwayField.present && putAwayField.value !== true) putAwayField.problem('must be true');
+  else if (putAwayField.present && hold !== undefined) {
+    putAwayField.problem('puts away what it holds, so not at a stop that holds something');
+  }
+  return {
+    at,
+    ...(clip !== undefined && { clip }),
+    ...(hold !== undefined && { hold }),
+    ...(putAwayField.value === true && { putAway: true as const }),
+  };
+}
+
+/** A clip a character on its rounds plays at a point, when it gives one. */
+function readPatrolClip(field: Field): PatrolClip | undefined {
+  const clip = field.optional((f) => PATROL_CLIPS.find((c) => c === f.value));
+  if (field.present && clip === undefined) field.problem(`must be ${PATROL_CLIPS.join(' or ')}`);
+  return clip;
 }
 
 function readInteraction(interaction: Field, known: Known): Interaction {

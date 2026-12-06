@@ -265,15 +265,26 @@ A character's placement in a room MAY have a `patrol`: points on the room's 3D f
 
 #### Scenario: Busy at each point
 - WHEN a character's patrol has a clip, such as `use` for a shopkeeper tidying the shelves
-- THEN at each point it turns to the back of the room and plays that clip now and then, idle in between, until it walks on or the player comes to it
+- THEN at each point that gives no clip of its own it turns to the back of the room and plays that clip now and then, idle in between, until it walks on or the player comes to it
 
 #### Scenario: Behind the counter
 - WHEN a patrol point is off the walkable floor but on the room's 3D floor, such as behind a counter
 - THEN the character walks straight to and from it
 
 #### Scenario: Rounds off the floor
-- WHEN a room's content gives a character a patrol point off the room's 3D floor, a patrol with no points, a clip other than `use` or `pickup`, or a patrol on an object
+- WHEN a room's content gives a character a patrol point off the room's 3D floor, a patrol with no points, a clip other than `use` or `pickup` (the patrol's or a stop's), a stop that holds what is not an object, a stop that both holds and puts away, or a patrol on an object
 - THEN the content or asset check names the file and the field
+
+### Requirement: Stops on the rounds
+A point of a character's patrol MAY be a stop with its own clip, and an object the character picks up there (`hold`) or puts down (`putAway`). At a stop with a clip the character SHALL play it instead of the patrol's. It SHALL carry what it picks up on its rounds until a stop that puts it down, and put it down when it walks out of the room.
+
+#### Scenario: A clip for each stop
+- WHEN a point of a character's patrol gives its own clip, such as `pickup` at a kitchen hatch
+- THEN at that point it plays that clip now and then instead of the patrol's
+
+#### Scenario: Carrying something on the rounds
+- WHEN a stop of a character's patrol holds an object, such as a plate at the kitchen hatch, and a later stop puts it away
+- THEN from the first stop it carries the object in front of it, walking with it, until it reaches the later stop and puts it down; walking out of the room, it puts it down too
 
 ### Requirement: Townsfolk come and go
 A character's placement MAY have a `visit`: a point on the room's 3D floor it comes in from and goes out to, and how long it stays and is away. Such a character SHALL be in the room or away by chance as the room is shown, walk in from its point, stay (on its rounds if it has a patrol), walk back out and be away a while, and again. While it is away its hotspot is not in the room. It is for townsfolk, never a character the story needs; who is away is not saved.

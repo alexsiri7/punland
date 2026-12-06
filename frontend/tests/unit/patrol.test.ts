@@ -12,6 +12,7 @@ import {
   PATROL_PAUSE_MS,
   patroller,
   patrolStep,
+  patrolStop,
 } from '../../src/domain';
 import { apply } from '../../src/rules';
 import { FakeRenderer } from './fakes/renderer';
@@ -88,7 +89,25 @@ describe('a patrol (domain)', () => {
 
   it('stands still when its points are where it stands', () => {
     const start = patroller({ x: 100, y: 550 }, { path: [{ x: 100, y: 550 }], pauseMs: 0 }, dented);
-    expect(patrolStep(start, 10_000)).toEqual({ patroller: start, walking: false });
+    expect(patrolStep(start, 10_000)).toEqual({ patroller: start, walking: false, arrived: [] });
+  });
+
+  it('reports the points it reaches, in order, and the point it stands at', () => {
+    const start = patroller(
+      { x: 100, y: 550 },
+      { path: [{ at: { x: 300, y: 550 }, clip: 'pickup' }, { x: 500, y: 550 }], pauseMs: 0 },
+      dented,
+    );
+    expect(start.point).toBe(0);
+    // Out to x 500 and back is 800 px: once round and on to its first point again.
+    const step = patrolStep(start, ((800 + 200) / PATROL_PACE) * 1000 + 10);
+    expect(step.arrived).toEqual([1, 2, 0, 1]);
+    expect(step.patroller.point).toBe(1);
+  });
+
+  it('takes a bare point as a stop that does nothing of its own', () => {
+    expect(patrolStop({ x: 1, y: 2 })).toEqual({ at: { x: 1, y: 2 } });
+    expect(patrolStop({ at: { x: 1, y: 2 }, putAway: true })).toEqual({ at: { x: 1, y: 2 }, putAway: true });
   });
 });
 
@@ -129,6 +148,7 @@ describe('a patrol (app)', () => {
   afterEach(() => {
     container.remove();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   async function start(content: Content = walking) {
@@ -211,6 +231,97 @@ describe('a patrol (app)', () => {
     game.dispatch({ type: 'activate', hotspot: 'busker' });
     await frames(100);
     expect(clips().slice(0, 4)).toEqual(['use', 'idle', 'use', 'idle']);
+  });
+
+  // Scenes spec, "Stops on the rounds", scenario "A clip for each stop".
+  it('A clip for each stop: plays the stop\'s own clip there instead of the patrol\'s', async () => {
+    await start(editedRoom('pub', (room) => {
+      const busker = room.hotspots.find((h: { id: string }) => h.id === 'busker');
+      busker.target.patrol = { path: [{ at: { x: 800, y: 520 }, clip: 'pickup' }], pauseMs: 3000, clip: 'use' };
+    }));
+    await frames(100);
+    expect(clips()).toEqual(['use']);
+    while (moves().at(-1)?.to.x !== 800) await frames(100);
+    await frames(100);
+    expect(clips().slice(-2)).toEqual(['idle', 'pickup']);
+    expect(clips().filter((c) => c === 'pickup')).toHaveLength(1);
+    // Back home, the patrol's clip again.
+    while (moves().at(-1)?.to.x !== 400) await frames(100);
+    await frames(100);
+    expect(clips().at(-1)).toBe('use');
+  });
+
+  const holds = () =>
+    renderer.calls.flatMap((c) => (c.method === 'hold' && c.who === 'busker' ? [c.model] : []));
+  const carrying = editedRoom('pub', (room) => {
+    const busker = room.hotspots.find((h: { id: string }) => h.id === 'busker');
+    busker.target.patrol = {
+      path: [{ at: { x: 800, y: 520 }, hold: 'flyer' }, { at: { x: 600, y: 540 }, putAway: true }],
+      pauseMs: 1000,
+    };
+  });
+
+  // Scenes spec, "Stops on the rounds", scenario "Carrying something on the rounds".
+  it('Carrying something on the rounds: picks it up at one stop and puts it down at a later one', async () => {
+    await start(carrying);
+    await frames(2000);
+    expect(holds()).toEqual([]);
+    while (moves().at(-1)?.to.x !== 800) await frames(100);
+    expect(holds()).toEqual(['object/flyer']);
+    while (moves().at(-1)?.to.x !== 600) await frames(100);
+    expect(holds()).toEqual(['object/flyer', null]);
+    // Home again puts nothing away; the next lap picks it up again.
+    while (moves().at(-1)?.to.x !== 400) await frames(100);
+    expect(holds()).toEqual(['object/flyer', null]);
+    while (moves().at(-1)?.to.x !== 800) await frames(100);
+    expect(holds()).toEqual(['object/flyer', null, 'object/flyer']);
+  });
+
+  it('leaves what a cutscene took from its hands to the story: its rounds put nothing away', async () => {
+    await start(editedRoom('pub', (room) => {
+      const busker = room.hotspots.find((h: { id: string }) => h.id === 'busker');
+      busker.target.patrol = {
+        path: [{ at: { x: 800, y: 520 }, hold: 'flyer' }, { at: { x: 600, y: 540 }, putAway: true }],
+        pauseMs: 1000,
+      };
+      const bar = room.hotspots.find((h: { id: string }) => h.id === 'bar');
+      bar.interactions.unshift({ verb: 'look', effects: [{ putAway: true, by: 'busker' }] });
+    }));
+    while (moves().at(-1)?.to.x !== 800) await frames(100);
+    game.dispatch({ type: 'activate', hotspot: 'bar' });
+    while (game.state.walk) await frames(100);
+    expect(holds()).toEqual(['object/flyer', null]);
+    while (moves().at(-1)?.to.x !== 600) await frames(100);
+    await frames(100);
+    expect(holds()).toEqual(['object/flyer', null]);
+  });
+
+  it('leaves a prop a cutscene put in its hands: its rounds take nothing over it', async () => {
+    await start(editedRoom('pub', (room) => {
+      const busker = room.hotspots.find((h: { id: string }) => h.id === 'busker');
+      busker.target.patrol = { path: [{ at: { x: 800, y: 520 } }, { at: { x: 600, y: 540 }, hold: 'flyer' }], pauseMs: 1000 };
+      const bar = room.hotspots.find((h: { id: string }) => h.id === 'bar');
+      bar.interactions.unshift({ verb: 'look', effects: [{ hold: 'flyer', by: 'busker' }] });
+    }));
+    game.dispatch({ type: 'activate', hotspot: 'bar' });
+    while (game.state.walk) await frames(100);
+    expect(holds()).toEqual(['object/flyer']);
+    while (moves().at(-1)?.to.x !== 600) await frames(100);
+    await frames(100);
+    expect(holds()).toEqual(['object/flyer']);
+  });
+
+  it('puts down what it carries when it walks out of the room', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    await start(editedRoom('pub', (room) => {
+      const busker = room.hotspots.find((h: { id: string }) => h.id === 'busker');
+      busker.target.patrol = { path: [{ at: { x: 600, y: 520 }, hold: 'flyer' }], pauseMs: 500 };
+      busker.target.visit = { from: { x: 100, y: 520 }, stayMs: 5000, awayMs: 100_000 };
+    }));
+    while (holds().length === 0) await frames(100);
+    expect(holds()).toEqual(['object/flyer']);
+    while (!game.state.away?.includes('busker')) await frames(100);
+    expect(holds()).toEqual(['object/flyer', null]);
   });
 
   it('gives the hotspot to activate where its character is now', async () => {
