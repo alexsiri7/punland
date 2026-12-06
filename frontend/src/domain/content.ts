@@ -280,6 +280,13 @@ export interface Act {
    * entry has none, so one always does. A final act leaves it out.
    */
   next?: { act: ActId; when?: Condition[] }[];
+  /**
+   * What a game started in this act begins with (schema 1.30): a stand-in for having played the
+   * acts before it, met as a draft's start meets a cutscene's conditions. Only a new game started
+   * in this act uses it (Annie's "Play from this act"); an act reached in play ignores it. No goal,
+   * shown, act or world conditions.
+   */
+  startWith?: Condition[];
 }
 
 /**

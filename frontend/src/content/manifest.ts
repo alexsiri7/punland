@@ -24,12 +24,13 @@ export interface Manifest {
  * (`visit`), 19 a stat's `hidden`, 20 a stat that adds others up (`sumOf`), 21 a stat compared
  * with another (`atLeast: { stat, plus? }`), 22 the highest stat (`highest`, `among`), 23 `fade`,
  * 24 rankings (content/rankings.json, `rank`), 28 sound: a room's `music` and `ambience`, and the
- * `sound` and `music` effects, and 29 a patrol's stops: a clip, `hold` and `putAway` at a point.
- * The rest of 19 to 27 are Annie's for features this engine doesn't play yet (#404 to #406):
- * watches (25), ranking boards (26) and the band roster (27). validate.ts refuses a bundle that
- * uses one of their conditions, effects or files.
+ * `sound` and `music` effects, 29 a patrol's stops: a clip, `hold` and `putAway` at a point, and
+ * 30 an act's `startWith`, what a game started in it begins with. The rest of 19 to 27 are Annie's
+ * for features this engine doesn't play yet (#404 to #406): watches (25), ranking boards (26) and
+ * the band roster (27). validate.ts refuses a bundle that uses one of their conditions, effects or
+ * files.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 29 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 30 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

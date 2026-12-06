@@ -1682,7 +1682,8 @@ class HoldingPen:
                 UP,
             )
 
-        # --- 5. Vintage Twin-Stack Tube Guitar Amp on Stage Right (x=858, angled -12 deg) ---
+        # --- 5. Vintage Twin-Stack Tube Guitar Amp on Stage Right (`hit_amps`, x=858, angled -12 deg) ---
+        amps = self.room.body()
         ax0, az0 = lens.at(858, 474, front).x, z_back + 0.56
         ang = math.radians(-12.0)
         ca, sa = math.cos(ang), math.sin(ang)
@@ -1706,18 +1707,18 @@ class HoldingPen:
                         amp_pt(x0l + bi, y1l - bi - ci, zl),
                         amp_pt(x0l + bi, y0l + bi + ci, zl),
                     ]
-                add_loft(stage, [ring_l(z0l, b * 0.8), ring_l(z0l + b, 0.0), ring_l(z1l - b, 0.0), ring_l(z1l, b * 0.8)], part, smooth=False)
+                add_loft(amps, [ring_l(z0l, b * 0.8), ring_l(z0l + b, 0.0), ring_l(z1l - b, 0.0), ring_l(z1l, b * 0.8)], part, smooth=False)
             else:
                 r0 = [amp_pt(x0l, y0l, z0l), amp_pt(x1l, y0l, z0l), amp_pt(x1l, y1l, z0l), amp_pt(x0l, y1l, z0l)]
                 r1 = [amp_pt(x0l, y0l, z1l), amp_pt(x1l, y0l, z1l), amp_pt(x1l, y1l, z1l), amp_pt(x0l, y1l, z1l)]
-                add_loft(stage, [r0, r1], part, smooth=False)
+                add_loft(amps, [r0, r1], part, smooth=False)
 
         # Lower 4x12 speaker cabinet
         cw, ch, cd = 0.29, 0.56, 0.17
         for fx_l in (-cw + 0.045, cw - 0.045):
             for fz_l in (-cd + 0.04, cd - 0.04):
                 p = amp_pt(fx_l, 0.0, fz_l)
-                add_lathe(stage, p[0], p[2], [(deck, 0.022), (deck + 0.024, 0.026)], "cord", sides=8)
+                add_lathe(amps, p[0], p[2], [(deck, 0.022), (deck + 0.024, 0.026)], "cord", sides=8)
         amp_box(-cw, cw, 0.022, ch, -cd, cd, "amp", bevel=0.020)
         for cx_l in (-cw, cw - 0.048):
             for cy_l in (0.022, ch - 0.048):
@@ -1729,9 +1730,9 @@ class HoldingPen:
         for sx_l in (-gw * 0.46, gw * 0.46):
             for sy_l in (gy0 + (gy1 - gy0) * 0.27, gy0 + (gy1 - gy0) * 0.73):
                 sp = amp_pt(sx_l, sy_l, cd + 0.013)
-                add_ellipsoid(stage, sp, (0.086, 0.086, 0.004), "iron-mid", u_segs=14, v_segs=4, rot_xyz=(0, 12, 0))
+                add_ellipsoid(amps, sp, (0.086, 0.086, 0.004), "iron-mid", u_segs=14, v_segs=4, rot_xyz=(0, 12, 0))
                 sp2 = amp_pt(sx_l, sy_l, cd + 0.0155)
-                add_ellipsoid(stage, sp2, (0.028, 0.028, 0.005), "iron", u_segs=10, v_segs=4, rot_xyz=(0, 12, 0))
+                add_ellipsoid(amps, sp2, (0.028, 0.028, 0.005), "iron", u_segs=10, v_segs=4, rot_xyz=(0, 12, 0))
         for k in range(6):
             ry = gy0 + (gy1 - gy0) * (k + 0.5) / 6
             amp_box(-gw + 0.008, gw - 0.008, ry - 0.003, ry + 0.003, cd + 0.014, cd + 0.018, "amp-grille")
@@ -1747,15 +1748,15 @@ class HoldingPen:
         for k in range(6):
             kx = -hw + 0.056 + k * ((2 * hw - 0.195) / 5)
             kp = amp_pt(kx, hy0 + 0.070, hd + 0.019)
-            add_ellipsoid(stage, kp, (0.014, 0.014, 0.013), "amp-piping", u_segs=8, v_segs=5)
+            add_ellipsoid(amps, kp, (0.014, 0.014, 0.013), "amp-piping", u_segs=8, v_segs=5)
             kp2 = amp_pt(kx, hy0 + 0.070, hd + 0.026)
-            add_ellipsoid(stage, kp2, (0.008, 0.008, 0.007), "iron", u_segs=8, v_segs=4)
+            add_ellipsoid(amps, kp2, (0.008, 0.008, 0.007), "iron", u_segs=8, v_segs=4)
         for sw_x_l in (hw - 0.095, hw - 0.072):
-            add_ellipsoid(stage, amp_pt(sw_x_l, hy0 + 0.070, hd + 0.016), (0.008, 0.012, 0.014), "chrome", u_segs=6, v_segs=4)
-        add_ellipsoid(stage, amp_pt(hw - 0.044, hy0 + 0.070, hd + 0.018), (0.013, 0.013, 0.012), "red-accent", u_segs=8, v_segs=5)
+            add_ellipsoid(amps, amp_pt(sw_x_l, hy0 + 0.070, hd + 0.016), (0.008, 0.012, 0.014), "chrome", u_segs=6, v_segs=4)
+        add_ellipsoid(amps, amp_pt(hw - 0.044, hy0 + 0.070, hd + 0.018), (0.013, 0.013, 0.012), "red-accent", u_segs=8, v_segs=5)
         # Leather top carry handle
         add_tube(
-            stage,
+            amps,
             [amp_pt(-0.10, hy1 - 0.004, 0.0), amp_pt(-0.08, hy1 + 0.032, 0.0), amp_pt(0.0, hy1 + 0.042, 0.0), amp_pt(0.08, hy1 + 0.032, 0.0), amp_pt(0.10, hy1 - 0.004, 0.0)],
             0.013,
             "wood-dark",
@@ -1764,7 +1765,7 @@ class HoldingPen:
         )
         # Coiled instrument cable looping neatly on deck
         add_tube(
-            stage,
+            amps,
             [
                 amp_pt(-hw + 0.035, hy0 + 0.070, hd + 0.022),
                 amp_pt(-hw - 0.03, hy0 - 0.10, hd + 0.08),
@@ -1782,6 +1783,7 @@ class HoldingPen:
         # Open stage-left & upstage-centre deck left clear for separately placed band gear
         # (object/drum-kit, object/keyboard-stand, object/guitar-stand) as musicians join the band.
         self.room.hotspot("stage", stage.finish("stage"))
+        self.room.hotspot("amps", amps.finish("amps"), strict=False)
 
     # --- Overhead Marquee Sign, Stage Lighting Truss & Hanging PA Speakers -----------------------
 

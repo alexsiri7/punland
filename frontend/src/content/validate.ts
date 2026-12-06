@@ -589,11 +589,17 @@ function readActs(file: Field, known: Known): Act[] {
       }
       return entries;
     });
+    const startWith = act.get('startWith').optional((field) => {
+      const list = conditions(field, known);
+      field.elements.forEach((entry) => startable(entry));
+      return list;
+    });
     return {
       id: unique(act.get('id'), actIds, 'act') as ActId,
       name: act.get('name').text(),
       goals,
       ...(next !== undefined && { next }),
+      ...(startWith !== undefined && { startWith }),
     };
   });
   if (Array.isArray(list.value) && acts.length === 0) list.problem('must list at least one act');
@@ -970,6 +976,17 @@ function kindOf<K extends string>(field: Field, kinds: readonly K[]): K | undefi
   if (found.length === 1) return found[0];
   field.problem(`must have exactly one of ${kinds.join(', ')}`);
   return undefined;
+}
+
+/**
+ * An act's `startWith` condition is one a new game can begin with: never a goal, shown, act or
+ * world condition, which would move the game onto another act or need an item's use.
+ */
+function startable(condition: Field): void {
+  if (!isObject(condition.value)) return;
+  if ('not' in condition.value) return startable(condition.get('not'));
+  for (const kind of ['goal', 'shown', 'act', 'world'])
+    if (kind in condition.value) condition.get(kind).problem("can't be in an act's startWith: a game starts in this act with nothing of an act's goals");
 }
 
 /** `inWorld`: `world` conditions are allowed, as only an item's `onUse` knows the world it is used in. */

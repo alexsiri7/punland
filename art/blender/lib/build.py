@@ -277,9 +277,15 @@ class Rig:
             for bone_name, parts in pose.items()
             if "move" in parts
         }
+        prev_q = {}
         for frame, pose in sorted(keys.items()):
             self.pose(pose)
             for bone in self.object.pose.bones:
+                q = bone.rotation_quaternion.copy()
+                if bone.name in prev_q:
+                    q.make_compatible(prev_q[bone.name])
+                    bone.rotation_quaternion = q
+                prev_q[bone.name] = q.copy()
                 bone.keyframe_insert("rotation_quaternion", frame=frame)
                 if bone.name in moved_bones:
                     bone.keyframe_insert("location", frame=frame)
