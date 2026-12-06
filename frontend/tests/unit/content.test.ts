@@ -747,6 +747,20 @@ describe('content validation', () => {
       message: /can't be in an act's startWith/,
     },
     {
+      problem: 'an act that starts in a room the game hasn\'t',
+      file: ACTS,
+      edit: (file) => (file.acts[1].start = { room: 'nowhere' }),
+      field: 'acts[1].start.room',
+      message: /"nowhere" is not a known room/,
+    },
+    {
+      problem: 'an act that starts at no point',
+      file: ACTS,
+      edit: (file) => (file.acts[1].start = { room: 'pub', at: 'the bar' }),
+      field: 'acts[1].start.at',
+      message: /./,
+    },
+    {
       problem: 'a goal id in two acts',
       file: ACTS,
       edit: (file) => (file.acts[6].goals[0].id = 'working-guitar'),

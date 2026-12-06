@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateAssets } from '../../src/assets/validate';
 import { loadContent } from '../../src/content';
+import type { RoomId } from '../../src/domain';
 import registryFile from '../../src/assets/models.json';
 import { modelFiles } from './support/files';
 
@@ -198,5 +199,16 @@ describe('the model registry', () => {
     expect(validateAssets(registryFile, given, modelFiles)).toEqual([
       { file: `content/rooms/${file}.json`, field, message: expect.stringMatching(misses) },
     ]);
+  });
+
+  it("reports where an act starts that misses the floor of its room's scene file (schema 1.34)", () => {
+    const given = structuredClone(content) as Content;
+    const act = given.acts[1]!;
+    act.start = { room: 'opening' as RoomId, at: off(given.rooms, 'opening', 705, 150) };
+    expect(validateAssets(registryFile, given, modelFiles)).toEqual([
+      { file: 'content/acts.json', field: `acts[id=${act.id}].start.at`, message: expect.stringMatching(/the "floor" of public\/models\/scenes\/opening/) },
+    ]);
+    act.start = { room: 'opening' as RoomId };
+    expect(validateAssets(registryFile, given, modelFiles)).toEqual([]);
   });
 });

@@ -713,12 +713,17 @@ function readActs(file: Field, known: Known): Act[] {
       field.elements.forEach((entry) => startable(entry));
       return list;
     });
+    const start = act.get('start').optional((field) => {
+      const at = field.get('at').optional((f) => f.checked((point) => point.point()));
+      return { room: field.get('room').id('room', known.room), ...(at !== undefined && { at }) };
+    });
     return {
       id: unique(act.get('id'), actIds, 'act') as ActId,
       name: act.get('name').text(),
       goals,
       ...(next !== undefined && { next }),
       ...(startWith !== undefined && { startWith }),
+      ...(start !== undefined && { start }),
     };
   });
   if (Array.isArray(list.value) && acts.length === 0) list.problem('must list at least one act');
