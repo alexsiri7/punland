@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="The photo booth: painted Punland skyline backdrop, giant ring light hoop of bulbs, tall coloured glass filter panes on stands plus a coffee filter on a shelf, vintage box camera on tripod, literal selfie stick with a face drawn on it, and a house tab exit to The band's page">
+<rect width="1280" height="640" fill="#222129"/>
+<rect x="0" y="485" width="1280" height="155" fill="#26272E"/>
+<rect x="420" y="574" width="260" height="24" rx="12" fill="#5FA39A"/>
+<rect x="340" y="120" width="600" height="340" fill="#4A4A5E" stroke="#E3C58A" stroke-width="6"/>
+<circle cx="640" cy="270" r="105" fill="none" stroke="#FFE3A0" stroke-width="18"/>
+<g opacity="0.85"><rect x="130" y="230" width="55" height="230" fill="#5FA39A"/><rect x="195" y="230" width="55" height="230" fill="#8A7FA8"/><rect x="260" y="230" width="55" height="230" fill="#B86B4B"/></g>
+<rect x="970" y="300" width="110" height="90" fill="#1C1D22"/>
+<line x1="1150" y1="240" x2="1120" y2="470" stroke="#8A5A34" stroke-width="16"/>
+</svg>

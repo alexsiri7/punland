@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="The inbox: a sorting-office wall of wooden pigeonholes with roosting pigeons, overhead letter delivery line, a heap of Spam tins, a red gold-edged 0 unread pub sign, a Seen sign with eyes, a frozen typing... pigeon, and a house tab exit to The band's page">
+<rect width="1280" height="640" fill="#222129"/>
+<rect x="0" y="485" width="1280" height="155" fill="#26272E"/>
+<rect x="420" y="574" width="260" height="24" rx="12" fill="#5FA39A"/>
+<rect x="360" y="150" width="560" height="320" fill="#6E4628"/>
+<circle cx="990" cy="210" r="56" fill="#C8483B" stroke="#E3C58A" stroke-width="6"/>
+<text x="990" y="226" font-family="sans-serif" font-size="48" fill="#E8E4DC" text-anchor="middle">0</text>
+<rect x="140" y="380" width="180" height="100" fill="#36547A"/>
+<rect x="970" y="310" width="150" height="75" fill="#1C1D22" stroke="#5FA39A" stroke-width="4"/>
+<circle cx="240" cy="240" r="36" fill="#7C828E"/>
+</svg>
