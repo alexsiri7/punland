@@ -99,4 +99,38 @@ describe('title screen', () => {
       '<b>not markup</b>',
     ]);
   });
+
+  it('calls onLeave immediately on New game and Continue before starting gameplay', async () => {
+    const order: string[] = [];
+    const store = new MemoryStore({ version: 1, room: 'opening', savedAt: 'x' });
+    await initTitleScreen(document, {
+      store,
+      game: 'tune-story',
+      onLeave: () => order.push('leave'),
+      start: () => order.push('start'),
+    });
+    btn('continue').click();
+    await flush();
+    expect(order).toEqual(['leave', 'start']);
+
+    markup();
+    const newOrder: string[] = [];
+    await initTitleScreen(document, {
+      store: new MemoryStore(),
+      game: 'tune-story',
+      onLeave: () => newOrder.push('leave'),
+      start: () => newOrder.push('start'),
+    });
+    btn('new-game').click();
+    await flush();
+    expect(newOrder).toEqual(['leave', 'start']);
+  });
+
+  it('mountTitleBackdrop fails gracefully without WebGL2 (jsdom fallback)', async () => {
+    const { mountTitleBackdrop } = await import('../../src/presentation/three3d/title-backdrop');
+    const title = document.querySelector<HTMLElement>('#title-screen')!;
+    const backdrop = mountTitleBackdrop(title, {});
+    expect(title.querySelector('.title-backdrop')).toBeNull();
+    expect(() => backdrop.destroy()).not.toThrow();
+  });
 });
