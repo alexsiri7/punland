@@ -29,6 +29,7 @@ import { EXPRESSION_MS, setBlink, showFace } from './face';
 import { light } from './look';
 import { type Mirror, makeMirrors } from './mirror';
 import type { Models } from './models';
+import { isPerformanceClip, type PerformanceClip, type PerformanceSource, RoomParticles } from './particles';
 
 /**
  * A mirror shot (Room.mirrorShot), in the player's heights: how far behind their face, to the side
@@ -239,6 +240,9 @@ export class Room {
   private readonly actors = new Map<string, Actor>();
   /** The hotspots of the placed characters (not props): those a zoom turns to the camera. */
   private readonly characters = new Set<string>();
+  /** Room-themed ambient particles and dynamic musical-note emitter for stage performances. */
+  private readonly particles: RoomParticles;
+  private readonly performerSources: PerformanceSource[] = [];
 
   /** Whether an object of the scene model is part of a hotspot's `hit_<node>`. */
   private inHotspot(object: Object3D): boolean {
@@ -253,6 +257,7 @@ export class Room {
     private readonly units: FloorUnits = 'scene',
     private readonly following?: RoomCamera,
     private readonly walkable: readonly FloorPoint[] = [],
+    roomId = '',
   ) {
     const camera = model?.getObjectByName('cam_main');
     this.camera = camera instanceof PerspectiveCamera ? camera : new PerspectiveCamera();
@@ -280,6 +285,8 @@ export class Room {
     }
     this.scene.updateMatrixWorld(true);
     light(this.scene, this.camera);
+    this.particles = new RoomParticles(roomId, model);
+    this.scene.add(this.particles.group);
   }
 
   /** Loads the view's models and stands them on the floor, the player facing the camera. */
@@ -289,7 +296,7 @@ export class Room {
       models.instance(view.player.model),
       ...view.entities.map((e) => (e.model === undefined ? null : models.instance(e.model))),
     ]);
-    const room = new Room(scene, view.units, view.units === 'metres' ? view.camera : undefined, view.walkable ?? []);
+    const room = new Room(scene, view.units, view.units === 'metres' ? view.camera : undefined, view.walkable ?? [], view.room);
     if (player) {
       room.player = player;
       room.gazeBone = player.getObjectByName('head') ?? null;
@@ -341,11 +348,12 @@ export class Room {
   /**
    * Frees what the room holds on the GPU of its own, once it is no longer drawn: its mirrors'
    * reflections, its key light's shadow map, each placed copy's skeleton (its bone texture), any
-   * hover-cloned or shimmer-cloned materials, and the floor walk-target ring.
+   * hover-cloned or shimmer-cloned materials, ambient particles, and the floor walk-target ring.
    * The models' geometry and materials are shared with Models' loaded copies, which keep them.
    */
   dispose(): void {
     this.setHover(null);
+    this.particles.dispose();
     for (const mat of this.hoverClones) mat.dispose();
     this.hoverClones.clear();
     for (const entry of this.glowShimmers) entry.material.dispose();
@@ -444,7 +452,7 @@ export class Room {
     this.trips.set(hotspot, { from: start, to: end, elapsed: 0, ms });
   }
 
-  /** Advances every clip, trip, gaze, blink, ambient prop/light motion, hover pulse, walk ring, and camera move by `dtMs`. */
+  /** Advances every clip, trip, gaze, blink, ambient prop/light/particle motion, hover pulse, walk ring, and camera move by `dtMs`. */
   animate(dtMs: number): void {
     // Undo the previous frame's additive gaze before animation mixers update bones so unkeyed rigs never accumulate.
     if (this.gazeBone && (this.gazeYaw !== 0 || this.gazePitch !== 0)) {
@@ -473,6 +481,32 @@ export class Room {
     this.animateProps(dtMs);
     this.followPlayer(dtMs);
     this.aimView(dtMs);
+    this.updateParticles(dtMs);
+  }
+
+  /** Room ambient particles and performance musical-note emitter (for inspection and tests). */
+  get particleSystem(): RoomParticles {
+    return this.particles;
+  }
+
+  /** Advances room ambient emitters and feeds active stage performers into the musical-note emitter. */
+  private updateParticles(dtMs: number): void {
+    this.performerSources.length = 0;
+    for (const [who, actor] of this.actors) {
+      const clip = actor.clip;
+      if (!isPerformanceClip(clip) || !actor.object.visible) continue;
+      this.performerSources.push({ id: who, clip, origin: this.noteOrigin(actor.object, clip) });
+    }
+    this.particles.update(dtMs, this.performerSources, this.view.quaternion);
+  }
+
+  /** World-space spawn anchor for a performer's musical notes (near head for singing, instrument/head for playing). */
+  private noteOrigin(model: Object3D, clip: PerformanceClip): Vector3 {
+    const head = this.head(model);
+    if (clip === 'sing') return head.add(new Vector3(0, 0.06, 0));
+    const hand = model.getObjectByName('anchor_hand_r');
+    if (hand) return hand.getWorldPosition(new Vector3()).lerp(head, 0.55);
+    return head.add(new Vector3(0, -0.18, 0));
   }
 
   /** Currently hovered hotspot id, if any. */
