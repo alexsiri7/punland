@@ -76,11 +76,15 @@ export const FOLLOW_MS = 300;
 export const DEAD_ZONE = 0.4;
 /** How far, in metres, the player's distance ahead of a camera following in depth may stray before it moves. */
 export const DEAD_DEPTH = 1;
-/** Sign-gold emissive tint applied to a hovered interactive prop or character (no outlines, STYLE.md). */
-const HOVER_EMISSIVE = new Color(palette.signGold);
-const HOVER_INTENSITY = 0.24;
+/**
+ * How a hovered thing's own colours lift: brighter by a factor, and a little lighter still so a
+ * near-black one shows too, each keeping its hue (a navy hat stays navy). Its colours, not an
+ * emissive glow, so its two tones and its own glow (a lit sign) stay as they are.
+ */
+const HOVER_BRIGHTER = 1.3;
+const HOVER_LIGHTER = 0.06;
+/** How much the lift breathes while hovered, either way of HOVER_BRIGHTER. */
 const HOVER_PULSE = 0.06;
-const BLACK = new Color(0x000000);
 /** Duration of the floor walk-target pulse ring, in ms (shorter/snappier when running). */
 export const WALK_RING_MS = 420;
 const RUN_RING_MS = 280;
@@ -135,6 +139,11 @@ const pose = (camera: PerspectiveCamera): Pose => ({
  * through those scene pixels meet the floor (docs/ARCHITECTURE.md, section 7), which the asset
  * validator checks for every room. A room whose scene model fails to load is the empty dusk sky.
  */
+/** A hovered material's colour: its own, brighter by a factor and a touch lighter, hue kept. */
+function lift(material: MeshToonMaterial, color: Color, brighter: number): void {
+  material.color.copy(color).multiplyScalar(brighter).offsetHSL(0, 0, HOVER_LIGHTER);
+}
+
 export class Room {
   readonly scene = new Scene();
   readonly sky = new Color(palette.duskBlue);
@@ -172,7 +181,7 @@ export class Room {
   /** Currently hovered hotspot id, materials lit by hover, and lazily cloned materials owned by this room. */
   private hoveredOn: string | null = null;
   private hoverElapsed = 0;
-  private hoveredMaterials: MeshToonMaterial[] = [];
+  private hoveredMaterials: { material: MeshToonMaterial; color: Color }[] = [];
   private readonly hoverClones = new Set<MeshToonMaterial>();
   /** Protagonist head-tracking state: smoothly glances toward hovered interactive props and characters. */
   private gazeBone: Object3D | null = null;
@@ -477,16 +486,13 @@ export class Room {
   }
 
   /**
-   * Subtly highlights a hovered interactive prop or character with a Sign-Gold emissive lift
-   * (no outlines, matching STYLE.md). Clones shared MeshToonMaterials lazily once per mesh so
+   * Subtly highlights a hovered interactive prop or character by lifting its own colours, keeping
+   * their hue (no outlines, matching STYLE.md), back as they were on leave. Clones shared MeshToonMaterials lazily once per mesh so
    * hovering one copy never lights up a sibling instance.
    */
   setHover(hotspot: string | null): void {
     if (hotspot === this.hoveredOn) return;
-    for (const mat of this.hoveredMaterials) {
-      mat.emissive.copy(BLACK);
-      mat.emissiveIntensity = 0;
-    }
+    for (const { material, color } of this.hoveredMaterials) material.color.copy(color);
     this.hoveredMaterials = [];
     this.hoverElapsed = 0;
     this.hoveredOn = hotspot;
@@ -507,9 +513,8 @@ export class Room {
           this.hoverClones.add(owned);
           if (!seen.has(owned)) {
             seen.add(owned);
-            owned.emissive.copy(HOVER_EMISSIVE);
-            owned.emissiveIntensity = HOVER_INTENSITY;
-            this.hoveredMaterials.push(owned);
+            this.hoveredMaterials.push({ material: owned, color: owned.color.clone() });
+            lift(owned, owned.color.clone(), HOVER_BRIGHTER);
           }
           return owned;
         };
@@ -519,12 +524,12 @@ export class Room {
     }
   }
 
-  /** Softly breathes the hovered Sign-Gold highlight so pointed props feel responsive and alive. */
+  /** Softly breathes the hovered lift so pointed props feel responsive and alive. */
   private pulseHover(dtMs: number): void {
     if (this.hoveredMaterials.length === 0 || dtMs <= 0) return;
     this.hoverElapsed += dtMs / 1000;
-    const intensity = HOVER_INTENSITY + HOVER_PULSE * Math.sin(this.hoverElapsed * 4.5);
-    for (const mat of this.hoveredMaterials) mat.emissiveIntensity = intensity;
+    const brighter = HOVER_BRIGHTER + HOVER_PULSE * Math.sin(this.hoverElapsed * 4.5);
+    for (const { material, color } of this.hoveredMaterials) lift(material, color, brighter);
   }
 
   /**

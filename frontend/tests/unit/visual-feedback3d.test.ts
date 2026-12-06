@@ -105,27 +105,30 @@ async function buildTestRoom(): Promise<{
 }
 
 describe('3D visual feedback: hover highlight, gaze tracking, ambient life, walk ring, blinking, staggered idle', () => {
-  it('highlights a hovered clickable prop with Sign-Gold emissive, pulses gently, and clears on leave', async () => {
+  it("lifts a hovered clickable prop's colours a touch, breathes gently, keeps its own glow, and puts them back on leave", async () => {
     const { room } = await buildTestRoom();
     const poster = room.scene.getObjectByName('hit_poster') as Mesh;
-    expect((poster.material as MeshToonMaterial).emissive.getHex()).toBe(0x000000);
+    const before = (poster.material as MeshToonMaterial).color.clone();
+    (poster.material as MeshToonMaterial).emissive.setHex(0x221100);
 
     room.setHover('poster');
     expect(room.hovered).toBe('poster');
-    const initial = (poster.material as MeshToonMaterial).emissiveIntensity;
-    expect((poster.material as MeshToonMaterial).emissive.getHex()).not.toBe(0x000000);
-    expect(initial).toBeGreaterThan(0);
+    const lit = poster.material as MeshToonMaterial;
+    expect(lit.color.getHex()).not.toBe(before.getHex());
+    // A lift, not a wash: no channel moves by more than a fifth.
+    for (const c of ['r', 'g', 'b'] as const) expect(Math.abs(lit.color[c] - before[c])).toBeLessThan(0.2);
+    expect(lit.emissive.getHex()).toBe(0x221100);
 
-    // Advancing time breathes the hover glow cleanly.
+    // Advancing time breathes the lift, still a lift.
+    const initial = lit.color.getHex();
     room.animate(350);
-    const pulsed = (poster.material as MeshToonMaterial).emissiveIntensity;
-    expect(pulsed).not.toBeCloseTo(initial, 3);
-    expect(pulsed).toBeGreaterThan(0.15);
+    expect(lit.color.getHex()).not.toBe(initial);
+    for (const c of ['r', 'g', 'b'] as const) expect(lit.color[c]).toBeGreaterThanOrEqual(before[c]);
 
     room.setHover(null);
     expect(room.hovered).toBeNull();
-    expect((poster.material as MeshToonMaterial).emissive.getHex()).toBe(0x000000);
-    expect((poster.material as MeshToonMaterial).emissiveIntensity).toBe(0);
+    expect((poster.material as MeshToonMaterial).color.getHex()).toBe(before.getHex());
+    expect((poster.material as MeshToonMaterial).emissive.getHex()).toBe(0x221100);
     room.dispose();
   });
 
@@ -136,14 +139,15 @@ describe('3D visual feedback: hover highlight, gaze tracking, ambient life, walk
     const torsoA = () => crowA.getObjectByName('torso') as Mesh;
     const torsoB = () => crowB.getObjectByName('torso') as Mesh;
 
+    const plain = (torsoB().material as MeshToonMaterial).color.getHex();
     room.setHover('crow-a');
-    expect((torsoA().material as MeshToonMaterial).emissive.getHex()).not.toBe(0x000000);
-    expect((torsoB().material as MeshToonMaterial).emissive.getHex()).toBe(0x000000);
+    expect((torsoA().material as MeshToonMaterial).color.getHex()).not.toBe(plain);
+    expect((torsoB().material as MeshToonMaterial).color.getHex()).toBe(plain);
 
     // Hiding the hovered hotspot clears the highlight cleanly.
     room.setVisible('crow-a', false);
     expect(room.hovered).toBeNull();
-    expect((torsoA().material as MeshToonMaterial).emissive.getHex()).toBe(0x000000);
+    expect((torsoA().material as MeshToonMaterial).color.getHex()).toBe(plain);
     room.dispose();
   });
 
