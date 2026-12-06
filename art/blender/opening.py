@@ -755,9 +755,9 @@ class Street:
             ("terrace", self.terrace_body),
             ("across", self.across_body),
             ("alley-festoons", self.alley_festoons),
-            ("lamp-post", self.lamp_body),
         ):
             body.finish(name)
+        self.room.hotspot("lamp-post", self.lamp_body.finish("lamp-post"), strict=False)
         # The steps down to The Holding Pen, their railings and plaque: the content's "Stairs down".
         self.room.hotspot(
             "holding-pen", self.pen_body.finish("holding-pen"), *self.pen_signs, self.pen_proxy.finish("proxy_stairs")
@@ -1662,7 +1662,10 @@ class Street:
             crow(pub, at, 0.088, 1 if i < 2 else -1, "sign-gold", flat_z=0.55, detail=False)
 
         sign_pos = self.lean_pt(rotated_point((0, -0.408, 0.034), tilt, hang))
-        self.room.sign("pub-sign", "THE THREE CROWS", "sign-gold", 0.036, sign_pos, turn=(0, 0, tilt), spacing=1.3)
+        sign_obj = self.room.sign(
+            "pub-sign", "THE THREE CROWS", "sign-gold", 0.036, sign_pos, turn=(0, 0, tilt), spacing=1.3
+        )
+        self.room.hotspot("sign", sign_obj, strict=False)
 
     # --- The side street. ----------------------------------------------------------------------
 

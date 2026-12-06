@@ -1130,8 +1130,9 @@ class CoachStation:
 
         self._begin()
         self._station_clock(650, 128)
-        self._finish("station-clock")
+        self.room.hotspot("clock", self.building.finish("station-clock"), strict=False)
 
+        poster_objs = []
         for pi, p_args in enumerate((
             (108, 250, 100, 130, "poster-red", "LIVE MUSIC", "THE THREE CROWS", "crows"),
             (300, 270, 84, 110, "poster-violet", "PUNLAND", "DREAM BIG", "skyline"),
@@ -1139,11 +1140,12 @@ class CoachStation:
         )):
             self._begin()
             self.poster(*p_args[:7], motif=p_args[7])
-            self._finish(f"poster-case-{pi}")
+            poster_objs.append(self.building.finish(f"poster-case-{pi}"))
+        self.room.hotspot("posters", *poster_objs, strict=False)
 
         self._begin()
         self._bench()
-        self._finish("waiting-bench")
+        self.room.hotspot("bench", self.building.finish("waiting-bench"), strict=False)
 
         self._begin()
         self._litter_bin(812)

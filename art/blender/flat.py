@@ -462,13 +462,16 @@ class Flat:
         self.door_r = self.lens.at(220, 480, self.wall + self.door_front_d).x
         self.body = room.body()
 
-    def _part_mesh(self, name: str, builder) -> None:
+    def _part_mesh(self, name: str, builder, *, hotspot: bool = False):
         """Runs `builder` into a fresh spatially bounded mesh named `name`."""
         prev = self.body
         self.body = self.room.body()
         builder()
-        self.body.finish(name)
+        obj = self.body.finish(name)
+        if hotspot:
+            self.room.hotspot(name, obj, strict=False)
         self.body = prev
+        return obj
 
     def build_all(self) -> None:
         """Builds the room shell and each spatially localized prop mesh."""
@@ -478,20 +481,21 @@ class Flat:
         self._part_mesh("rug", self._rug)
         self.outside()
         self.door()
-        self._part_mesh("window", self.window)
+        self._part_mesh("window", self.window, hotspot=True)
         self._part_mesh("curtain-rod", self._curtain_rod)
         self._part_mesh("curtain-left", lambda: self._curtain_side(-1))
         self._part_mesh("curtain-right", lambda: self._curtain_side(1))
         self._part_mesh("radiator", self.radiator)
-        self._part_mesh("score", self.score)
-        self._part_mesh("gold-record", self.gold_record)
+        self._part_mesh("score", self.score, hotspot=True)
+        self._part_mesh("gold-record", self.gold_record, hotspot=True)
         self._part_mesh("right-poster", self.right_poster)
         self._part_mesh("piano-shelf", self.piano_shelf)
         self._part_mesh("cabinet", self.cabinet)
-        self._part_mesh("piano", self.piano)
-        self._part_mesh("piano-stool", self.piano_stool)
+        piano = self._part_mesh("piano", self.piano)
+        stool = self._part_mesh("piano-stool", self.piano_stool)
+        self.room.hotspot("piano", piano, stool, strict=False)
         self._part_mesh("corner-plant", self.corner_plant)
-        self._part_mesh("chair", self.chair)
+        self._part_mesh("chair", self.chair, hotspot=True)
         self._part_mesh("lamp", self.lamp)
 
     # --- The floor, floorboards, doormat and woven area rug. -------------------------------------
