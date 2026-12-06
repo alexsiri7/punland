@@ -335,6 +335,10 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const hotspot = presentHotspot(content, state, command.hotspot);
       if (!hotspot) return state;
       const item = state.selected;
+      if (command.run && item === null && isFastExit(content, state, hotspot)) {
+        const cleared = hush(select(state, null, events), events);
+        return interact(content, { ...cleared, walk: null }, hotspot, null, events);
+      }
       const moving = 'entity' in hotspot.target && (hotspot.target.patrol || hotspot.target.visit);
       const to = command.near && moving ? beside(content, state, command.near) : hotspot.walkTo;
       return walkTo(select(state, null, events), to, { hotspot: hotspot.id, item }, events, command.run);
@@ -637,6 +641,16 @@ function walkOn(
   if (!hotspot) return arrived;
   events.push({ type: 'turned', hotspot: hotspot.id });
   return interact(content, arrived, hotspot, walk.then.item, events);
+}
+
+/**
+ * Whether activating `hotspot` with no item selected exits the room right away (`go` verb whose
+ * first matching interaction transitions via `goTo` or `goBack`): double-clicking or double-tapping
+ * such an exit transitions immediately instead of walking across the room first.
+ */
+function isFastExit(content: Content, state: GameState, hotspot: Hotspot): boolean {
+  const interaction = hotspot.interactions.find((i) => i.item === undefined && allHold(content, state, i.when));
+  return interaction?.verb === 'go' && interaction.effects.some((e) => 'goTo' in e || 'goBack' in e);
 }
 
 /**
@@ -1199,6 +1213,11 @@ function run(
   if ('expression' in effect) {
     const who = holder(content, state, effect.by);
     if (who !== null) events.push({ type: 'expressed', who, expression: effect.expression });
+    return state;
+  }
+  if ('face' in effect) {
+    const who = holder(content, state, effect.by);
+    if (who !== null) events.push({ type: 'faced', who, toward: effect.face });
     return state;
   }
   if ('hold' in effect || 'putAway' in effect) {

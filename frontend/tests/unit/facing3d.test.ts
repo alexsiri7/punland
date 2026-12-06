@@ -78,3 +78,61 @@ describe('the 3D renderer, the player facing what he deals with', () => {
     expect(playerOf(r).rotation.y).toBeCloseTo(-Math.PI / 2, 2);
   });
 });
+
+// Scenes spec, "Characters face a point" (#452): a character placed with `faces` looks at that
+// point while idle, turns to the player when dealt with, and back after.
+
+const copOf = (r: Room) => r.scene.children.filter((o) => o.getObjectByName('anchor_head'))[1]!;
+
+function watching(faces?: { x: number; y: number }): Promise<Room> {
+  return Room.build(
+    {
+      room: 'station',
+      model: 'scene/station',
+      units: 'metres',
+      entities: [{ hotspot: 'cop', model: 'character/cop', at: { x: -2, y: 0 }, visible: true, ...(faces && { faces }) }],
+      // The player stands 2 m in front of the cop (+z, toward the camera).
+      player: { model: 'character/protagonist', at: { x: -2, y: 2 }, visible: true },
+    } as unknown as SceneView,
+    fakeModels({ 'scene/station': sceneModel, 'character/protagonist': character, 'character/cop': character }),
+  );
+}
+
+describe('the 3D renderer, a character facing a point', () => {
+  it('stands a character with `faces` turned to the point, and one without it to the camera', async () => {
+    // The stage is 2 m to the cop's right (+x).
+    expect(copOf(await watching({ x: 0, y: 0 })).rotation.y).toBeCloseTo(Math.PI / 2, 2);
+    expect(copOf(await watching()).rotation.y).toBeCloseTo(0, 5);
+  });
+
+  it('turns it to the player to be dealt with, and back to the point once it stands idle again', async () => {
+    const r = await watching({ x: 0, y: 0 });
+    r.face('cop', 'player');
+    expect(copOf(r).rotation.y).toBeCloseTo(0, 2);
+    r.play('cop', 'idle');
+    expect(copOf(r).rotation.y).toBeCloseTo(Math.PI / 2, 2);
+  });
+
+  it('keeps it turned to the player through a close-up, idle or not, and turns it back after', async () => {
+    const r = await watching({ x: 0, y: 0 });
+    r.setCloseUp('cop');
+    expect(copOf(r).rotation.y).toBeCloseTo(0, 2);
+    r.play('cop', 'idle');
+    expect(copOf(r).rotation.y).toBeCloseTo(0, 2);
+    r.setCloseUp(null);
+    expect(copOf(r).rotation.y).toBeCloseTo(Math.PI / 2, 2);
+  });
+
+  it('turns it to a new point or the camera (a `face` effect), and lets it be with null (after a `move`)', async () => {
+    const r = await watching({ x: 0, y: 0 });
+    r.setFacing('cop', { x: -4, y: 0 });
+    expect(copOf(r).rotation.y).toBeCloseTo(-Math.PI / 2, 2);
+    r.setFacing('cop', 'camera');
+    expect(copOf(r).rotation.y).toBeCloseTo(0, 5);
+    r.setFacing('cop', { x: 0, y: 0 });
+    r.setFacing('cop', null);
+    r.face('cop', 'player');
+    r.play('cop', 'idle');
+    expect(copOf(r).rotation.y).toBeCloseTo(0, 2);
+  });
+});

@@ -16,6 +16,7 @@ export type RendererCall =
   | { method: 'moveEntity'; hotspot: string; from: FloorPoint; to: FloorPoint; ms: number }
   | { method: 'setCloseUp'; hotspot: string | null }
   | { method: 'face'; hotspot: string; toward: string }
+  | { method: 'setFacing'; hotspot: string; toward: FloorPoint | 'camera' | null }
   | { method: 'setZoom'; hotspot: string | null; dolly?: number }
   | { method: 'setExpression'; who: string; expression: string }
   | { method: 'hold'; who: string; model: string | null }
@@ -82,6 +83,10 @@ export class FakeRenderer implements Renderer {
 
   setCarried(items: readonly string[]): void {
     this.calls.push({ method: 'setCarried', items: [...items] });
+  }
+
+  setFacing(hotspot: string, toward: FloorPoint | 'camera' | null): void {
+    this.calls.push({ method: 'setFacing', hotspot, toward });
   }
 
   face(hotspot: string, toward: string): void {

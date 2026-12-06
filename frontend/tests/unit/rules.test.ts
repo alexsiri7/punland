@@ -155,6 +155,27 @@ describe('walk and tick', () => {
     ]);
   });
 
+  it("turns a placed character to a point, the player or the camera, as events for the renderer (#452)", () => {
+    // Requirement: Characters face a point (scenes spec).
+    const given = editedRoom('pub', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'bar').interactions.unshift({
+        verb: 'look',
+        effects: [
+          { face: { x: 300, y: 500 }, by: 'busker' },
+          { face: 'player', by: 'busker' },
+          { face: 'camera', by: 'busker' },
+          { say: 'Done.' },
+        ],
+      });
+    });
+    const step = walkOn(apply(given, { ...newGame(given), room: 'pub' }, activate('bar')), given);
+    expect(step.events.filter((e) => e.type === 'faced')).toEqual([
+      { type: 'faced', who: 'busker', toward: { x: 300, y: 500 } },
+      { type: 'faced', who: 'busker', toward: 'player' },
+      { type: 'faced', who: 'busker', toward: 'camera' },
+    ]);
+  });
+
   it('holds nothing for a character the room does not place', () => {
     const given = editedRoom('street', (room) => {
       room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions.unshift({ verb: 'look', effects: [{ hold: 'flyer', by: 'busker' }, { say: 'Hm.' }] });
@@ -168,6 +189,46 @@ describe('walk and tick', () => {
     expect(state.walk).toEqual({ target: { x: 740, y: 550 }, then: null, run: true });
     expect(apply(content, state, tick(500)).state.at).toEqual({ x: 100 + RUN_SPEED / 2, y: 550 });
     expect(apply(content, start(), { type: 'activate', hotspot: 'sign', run: true }).state.walk?.run).toBe(true);
+  });
+
+  it('fast-exits immediately on double-click (run: true) for an unlocked goTo/goBack exit without walking', () => {
+    // Even if a first click started walking, the double-click transitions immediately.
+    const walking = apply(content, start(), { type: 'activate', hotspot: 'door' }).state;
+    expect(walking.walk).not.toBeNull();
+    const { state, events } = apply(content, walking, { type: 'activate', hotspot: 'door', run: true });
+    expect(state.room).toBe('pub');
+    expect(state.walk).toBeNull();
+    expect(events).toContainEqual({ type: 'roomChanged', room: 'pub', at: content.rooms.pub!.start });
+  });
+
+  it('still run-walks instead of fast-exiting when an exit is blocked, an item is selected, or the hotspot is not a go exit', () => {
+    // Locked exit (goTo condition unmet -> falls back to say): run-walks normally.
+    const lockedDoor = editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'door').interactions = [
+        { verb: 'go', when: [{ flag: 'unlocked' }], effects: [{ goTo: 'pub' }] },
+        { verb: 'go', effects: [{ say: 'Locked.' }] },
+      ];
+    });
+    const locked = apply(lockedDoor, newGame(lockedDoor), { type: 'activate', hotspot: 'door', run: true });
+    expect(locked.state.room).toBe('street');
+    expect(locked.state.walk?.run).toBe(true);
+
+    // Selected inventory item on an unlocked exit: run-walks to use the item instead of fast-exiting.
+    const holding = apply(content, start(), { type: 'select', item: 'guitar' }).state;
+    const withItem = apply(content, holding, { type: 'activate', hotspot: 'door', run: true });
+    expect(withItem.state.room).toBe('street');
+    expect(withItem.state.walk?.run).toBe(true);
+    expect(withItem.state.walk?.then).toEqual({ hotspot: 'door', item: 'guitar' });
+
+    // Non-go interaction that happens to include goTo (e.g. talking to a character): still run-walks.
+    const talkExit = editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions = [
+        { verb: 'talk', effects: [{ say: 'Onward.' }, { goTo: 'pub' }] },
+      ];
+    });
+    const talked = apply(talkExit, newGame(talkExit), { type: 'activate', hotspot: 'sign', run: true });
+    expect(talked.state.room).toBe('street');
+    expect(talked.state.walk?.run).toBe(true);
   });
 
   it('does nothing when the player is standing still', () => {

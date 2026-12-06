@@ -88,7 +88,7 @@ describe('a closed set', () => {
 
 describe('dream compose picking', () => {
   it('picks every one of the first 4 composing memories unobstructed in the expanded dream', async () => {
-    const dream = rooms['/src/content/rooms/dream.json']! as {
+    const dream = rooms['/src/content/rooms/dream.json']! as unknown as {
       model: ModelId;
       camera?: { follow: true; bounds?: { minX: number; maxX: number } };
       start: { x: number; z: number };
