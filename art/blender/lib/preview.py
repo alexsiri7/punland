@@ -145,8 +145,10 @@ def stage() -> None:
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
     scene.eevee.taa_render_samples = 16
-    scene.eevee.shadow_cube_size = "2048"
-    scene.eevee.shadow_cascade_size = "2048"
+    # Blender 4.2+ (EEVEE Next) dropped the shadow map sizes.
+    for setting in ("shadow_cube_size", "shadow_cascade_size"):
+        if hasattr(scene.eevee, setting):
+            setattr(scene.eevee, setting, "2048")
     scene.view_settings.view_transform = "Standard"
     scene.render.film_transparent = False
     world = bpy.data.worlds.new("backdrop")
