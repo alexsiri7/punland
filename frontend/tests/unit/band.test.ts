@@ -3,7 +3,7 @@ import { startState } from '../../src/app/draft';
 import { GameSession } from '../../src/app/session';
 import { loadContent, validateContent } from '../../src/content';
 import { type Content, fromSave, gameFacts, type GameState, isSaveGame, newGame, toSave } from '../../src/domain';
-import { createProgress } from '../../src/presentation/ui/progress';
+import { createProgress, GOALS_OPEN_KEY } from '../../src/presentation/ui/progress';
 import { allHold, apply, type Command, type GameEvent } from '../../src/rules';
 import { files } from './fixtures/content';
 
@@ -151,7 +151,20 @@ describe('the band', () => {
     expect(band()).toEqual([]);
     game.dispatch({ type: 'activate', hotspot: 'sign' });
     while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
-    expect(band()).toEqual(['Band: Busker on Guitar']);
+    expect(band()).toEqual(['Band: Busker on Guitar (4/5)']);
+  });
+
+  // Requirement: Goals seen while folded (a musician joining)
+  it('a musician joining opens the folded goals panel for a moment', () => {
+    localStorage.setItem(GOALS_OPEN_KEY, 'folded');
+    const c = onSign([{ join: 'busker', as: 'guitar' }]);
+    const game = new GameSession(c, newGame(c), { save: async () => {} });
+    const header = createProgress(document, game).goals.querySelector('.goals-toggle')!;
+    expect(header.getAttribute('aria-expanded')).toBe('false');
+    game.dispatch({ type: 'activate', hotspot: 'sign' });
+    while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+    expect(header.getAttribute('aria-expanded')).toBe('true');
+    localStorage.removeItem(GOALS_OPEN_KEY);
   });
 
   it("a draft's cutscene start puts the band its conditions ask for together", () => {
@@ -177,6 +190,24 @@ describe('the band', () => {
     expect(startWith([{ bandSize: { atLeast: 1 } }, { not: { inBand: 'bartender' } }]).band).toEqual([
       { character: 'busker', instrument: 'guitar' },
     ]);
+  });
+
+  it.each([
+    ['a size before who is in it', [{ bandSize: { atLeast: 1, atMost: 1 } }, { inBand: 'busker' }], [{ character: 'busker', instrument: 'guitar' }]],
+    ['who is in it before a size', [{ inBand: 'busker' }, { bandSize: { atLeast: 1, atMost: 1 } }], [{ character: 'busker', instrument: 'guitar' }]],
+    ['an instrument before the musician who can play it', [{ bandHas: 'drums' }, { inBand: 'busker' }, { bandSize: { atMost: 1 } }], [{ character: 'busker', instrument: 'drums' }]],
+    ['fewer than a negated atLeast', [{ not: { bandSize: { atLeast: 2 } } }, { inBand: 'busker' }], [{ character: 'busker', instrument: 'guitar' }]],
+    ['more than a negated atMost', [{ not: { bandSize: { atMost: 1 } } }], [{ character: 'bartender', instrument: 'drums' }, { character: 'busker', instrument: 'guitar' }]],
+  ])("a draft's cutscene start meets the band's conditions with %s", (_, when, band) => {
+    const c = loadContent(
+      bandFiles((json) => {
+        json['content/rooms/street.json'].onStart = [{ when, effects: [{ say: 'Here we go.' }] }];
+      }),
+    );
+    const start = startState(c, { room: 'street', cutscene: 0 });
+    if (!('state' in start)) throw new Error(start.problem);
+    expect(allHold(c, start.state, when as never)).toBe(true);
+    expect(start.state.band).toEqual(band);
   });
 });
 

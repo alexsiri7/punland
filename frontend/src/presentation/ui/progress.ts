@@ -1,4 +1,4 @@
-import { type Goal, type GameState, goalTree, isGoalShown } from '../../domain';
+import { type Goal, type GameState, goalTree, isGoalShown, playsOf, SKILL_MAX } from '../../domain';
 import { holds, TOUCH_FIRST } from '../layout';
 import type { Session } from '../session';
 import { remember, remembered } from './remember';
@@ -287,7 +287,9 @@ export function createProgress(doc: Document, session: Session): Progress {
     band.replaceChildren(
       ...session.state.band.map(({ character, instrument }) => {
         const entry = doc.createElement('li');
-        entry.textContent = `Band: ${name(content.characters, character)} on ${name(content.instruments, instrument)}`;
+        const skill = playsOf(content, character, instrument)?.skill;
+        const at = skill === undefined ? '' : ` (${skill}/${SKILL_MAX})`;
+        entry.textContent = `Band: ${name(content.characters, character)} on ${name(content.instruments, instrument)}${at}`;
         return entry;
       }),
     );
@@ -304,7 +306,7 @@ export function createProgress(doc: Document, session: Session): Progress {
     else if (event.type === 'goalReached') announce(event.goal, 'Objective complete', event.completedBy);
     if (['statChanged', 'goalAdded', 'goalReached', 'actStarted'].includes(event.type)) render();
     if (event.type === 'joinedBand' || event.type === 'leftBand') renderBand();
-    if (['goalAdded', 'goalReached', 'actStarted'].includes(event.type)) peek();
+    if (['goalAdded', 'goalReached', 'actStarted', 'joinedBand', 'leftBand'].includes(event.type)) peek();
   });
   /** The news lines up, by text: the same news again starts its line over rather than adding one. */
   const noted = new Map<string, { entry: HTMLElement; timer: ReturnType<typeof setTimeout> }>();
