@@ -431,7 +431,7 @@ A line of a character that no present hotspot of the room places SHALL show low 
 - THEN its lines show low in the middle of the scene in the crowd's colour, not over the cat
 
 ### Requirement: Playing a draft
-The dev site SHALL play an author's draft from Annie carried in its link's fragment (`#draft=`), with no server between them: the bundle's files, checked as a bundle is and drawn with this site's models, and where to start. It SHALL start a new game in the start's room, past the title screen, and begin with the room cutscene the start names, whatever its conditions, or with the conversation it names open and no cutscene. A draft SHALL never write the player's save.
+The dev site SHALL play an author's draft from Annie carried in its link's fragment (`#draft=`), with no server between them: the bundle's files, checked as a bundle is and drawn with this site's models, and where to start. It SHALL start a new game in the start's room, past the title screen, and begin with the room cutscene the start names, or with the conversation it names open and no cutscene. A draft SHALL never write the player's save.
 
 #### Scenario: Playing a cutscene from Annie
 - WHEN a link carries a draft whose start names a room and one of its cutscenes
@@ -452,6 +452,17 @@ The dev site SHALL play an author's draft from Annie carried in its link's fragm
 #### Scenario: A draft that does not hold together
 - WHEN a link's draft fails the content checks, is damaged, or starts at a room, cutscene or character the draft does not have
 - THEN the game is refused on the title screen with the problems, file and field named, as a bundle is
+
+### Requirement: A draft's cutscene meets its conditions
+When a draft starts with a room cutscene, its new game SHALL be changed as little as it takes for every condition of that cutscene to hold, as if the player had played that far: items in the bag or picked up, flags, stats, the act and its goals reached or shown, rooms visited, material gathered and knowledge given, and the opposite of each under a `not`. A cutscene whose conditions can't all hold at once SHALL be refused.
+
+#### Scenario: A cutscene's conditions are met
+- WHEN a link's start names a cutscene whose conditions are a flag and an item in the bag
+- THEN that cutscene plays with the flag set and the item in the bag
+
+#### Scenario: A cutscene whose conditions can't all hold
+- WHEN a link's start names a cutscene whose conditions contradict each other, such as having an item and not having it
+- THEN the game is refused on the title screen, saying the cutscene's conditions can't all hold
 
 ### Requirement: The coach station
 The coach station SHALL be where every new game starts: a street room with the beetroot cop, a map stand with free maps, a departures board, and the way out, which opens the map.

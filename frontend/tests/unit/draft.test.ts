@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { draftFragment, readDraft, startState } from '../../src/app/draft';
 import { loadContent } from '../../src/content';
+import type { Condition, Content } from '../../src/domain';
+import { allHold } from '../../src/rules';
 
 describe('a draft played from Annie', () => {
   it('reads back what Annie packs into the fragment', async () => {
@@ -31,5 +33,97 @@ describe('a draft played from Annie', () => {
     expect(startState(content, { room: 'pub', talk: 'nobody' })).toEqual({ problem: 'draft start.talk: "nobody" is not a character of this game' });
     expect(startState(content, { room: 'pub', talk: 'bartender' })).toMatchObject({ state: { room: 'pub' } });
     expect(startState(content, { room: 'nowhere' })).toEqual({ problem: 'draft start.room: "nowhere" is not a room of this game' });
+  });
+  describe("a cutscene's start meets its conditions", () => {
+    const content = loadContent();
+    /** The built-in game with the dream's first cutscene's `when` replaced (plain ids, unbranded). */
+    const withWhen = (when: unknown[]): Content => {
+      const dream = content.rooms.dream!;
+      return { ...content, rooms: { ...content.rooms, dream: { ...dream, onStart: [{ ...dream.onStart![0]!, when: when as Condition[] }] } } };
+    };
+    const startIn = (game: Content) => {
+      const start = startState(game, { room: 'dream', cutscene: 0 });
+      if (!('state' in start)) throw new Error(start.problem);
+      return start.state;
+    };
+
+    it.each(
+      Object.entries(content.rooms).flatMap(([room, r]) => (r.onStart ?? []).map((_, cutscene) => [room, cutscene] as const)),
+    )('in the built-in game: %s cutscene %i', (room, cutscene) => {
+      const start = startState(content, { room, cutscene });
+      expect(start).toHaveProperty('state');
+      if ('state' in start) {
+        expect(start.state.room).toBe(room);
+        expect(allHold(content, start.state, content.rooms[room]!.onStart![cutscene]!.when)).toBe(true);
+      }
+    });
+
+    it('the dream with the guitar: the flag set and the guitar in the bag', () => {
+      const start = startState(content, { room: 'dream', cutscene: 2 });
+      expect(start).toMatchObject({
+        state: { flags: { 'lesson-dreaming': true }, inventory: { carried: expect.arrayContaining(['guitar']), pickedUp: expect.arrayContaining(['guitar']) } },
+      });
+    });
+
+    it('an item, a flag value, a stat, a room, material and knowledge', () => {
+      const state = startIn(
+        withWhen([
+          { pickedUp: 'map' },
+          { flag: 'mood', is: 'blue' },
+          { stat: content.stats[0]!.id, atLeast: 7 },
+          { visited: 'pub' },
+          { gathered: 'same-song' },
+          { known: 'mayor-office' },
+        ]),
+      );
+      expect(state.inventory.pickedUp).toContain('map');
+      expect(state.inventory.carried).not.toContain('map');
+      expect(state.flags.mood).toBe('blue');
+      expect(state.stats[content.stats[0]!.id]).toBe(7);
+      expect(state.visited).toEqual(expect.arrayContaining(['dream', 'pub']));
+      expect(state.journey.gathered).toContain('same-song');
+      expect(state.known).toContain('mayor-office');
+    });
+
+    it("a goal of a later act: that act played, the goal reached", () => {
+      const later = content.acts[1]!;
+      const goal = later.goals[0]!.id;
+      const state = startIn(withWhen([{ goal }]));
+      expect(state.act).toBe(later.id);
+      expect(state.goals).toEqual([goal]);
+    });
+
+    it('a hidden goal shown: it and the hidden goals above it added', () => {
+      const acts = content.acts.map((a, i) =>
+        i === 0 ? { ...a, goals: [{ id: 'outer', name: 'Outer', hidden: true, goals: [{ id: 'inner', name: 'Inner', hidden: true }] }, ...a.goals] } : a,
+      );
+      const state = startIn({ ...withWhen([{ shown: 'inner' }]), acts: acts as Content['acts'] });
+      expect(state.addedGoals).toEqual(['outer', 'inner']);
+    });
+
+    it("a `not` undoes what a new game starts with, and leaves the rest", () => {
+      const game = { ...withWhen([{ not: { has: 'guitar' } }, { not: { flag: 'arrived', is: false } }, { not: { not: { flag: 'x' } } }]), start: { ...content.start, items: ['guitar', 'map'] as never } };
+      const state = startIn(game);
+      expect(state.inventory.carried).toEqual(['map']);
+      expect(state.flags).toEqual({ x: true });
+    });
+
+    it('a stat kept under a `not`', () => {
+      const stat = content.stats[0]!;
+      const state = startIn(withWhen([{ not: { stat: stat.id, atLeast: stat.start } }]));
+      expect(state.stats[stat.id]).toBe(stat.start - 1);
+    });
+
+    it("conditions that can't all hold are a problem, not a play", () => {
+      const game = withWhen([{ has: 'guitar' }, { not: { has: 'guitar' } }]);
+      expect(startState(game, { room: 'dream', cutscene: 0 })).toEqual({
+        problem: "draft start.cutscene: the conditions of dream's cutscene 0 can't all hold at once",
+      });
+    });
+
+    it('a conversation start is a plain new game', () => {
+      const start = startState(content, { room: 'pub', talk: 'bartender' });
+      expect(start).toMatchObject({ state: { flags: {}, goals: [] } });
+    });
   });
 });
