@@ -10,6 +10,7 @@ export {
   type AnnounceTarget,
   type Brief,
   type Character,
+  type Watch,
   type CharacterId,
   type ChoiceOption,
   type Condition,
@@ -142,4 +143,4 @@ export {
   verses,
   withMemories,
 } from './song';
-export { type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';
+export { type ChartPlace, type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';

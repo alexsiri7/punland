@@ -89,10 +89,13 @@ export function apply(
   command: Command,
 ): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
-  const next = step(content, state, command, events);
+  const next = watching(content, state, step(content, state, command, events), events);
   if (next !== state) placesMoved(content, state, next, events);
   return { state: noticing(content, next, command, events), events };
 }
+
+/** How many places a ranking's chart shows, unless it says (progress spec, "Ranking boards"). */
+export const BOARD_SIZE = 10;
 
 /** An entry of a ranking, placed: 1 is the top. */
 export interface Placed {
@@ -127,6 +130,82 @@ function placesMoved(content: Content, before: GameState, after: GameState, even
     if (was !== undefined && place !== undefined && place !== was)
       events.push({ type: 'rankChanged', ranking: ranking.id, place, was });
   }
+}
+
+/** How many times in one command watches' effects may run and set off more; the rest wait for the next. */
+export const MAX_WATCH_ROUNDS = 8;
+/** A band member's `onQuit` waiting to run, among the due watches. */
+const QUIT = 'quit/';
+
+/**
+ * Watches and band members' terms (progress spec, "Watches"), after a command changed `state` to
+ * `next`: a band member whose `stays` no longer holds leaves the band, and each watch whose `when`
+ * has just come to hold, once a game unless `repeat`, comes due. What is due runs once nothing is
+ * playing (a cutscene, a conversation, a song being written, a walk, a ranking's chart open), and what it changes
+ * is watched in turn, up to MAX_WATCH_ROUNDS times.
+ */
+function watching(content: Content, state: GameState, next: GameState, events: GameEvent[]): GameState {
+  if (content.watches.length === 0 && next.due === undefined && !next.band.some((m) => content.characters[m.character]?.stays)) {
+    return next;
+  }
+  let before = state;
+  let now = next;
+  for (let round = 0; round < MAX_WATCH_ROUNDS; round++) {
+    if (now !== before) now = comeDue(content, before, now, events);
+    if (playing(now) || !now.due?.length) return now;
+    const { due, ...idle } = now;
+    const effects = due.flatMap((id) => dueEffects(content, id));
+    // A line still up is held up first, if these have lines of their own that would cover it.
+    const hold = idle.saying !== null && effects.some((e) => 'say' in e) ? [{ wait: speechMs(idle.saying.line) }] : [];
+    effects.unshift(...hold);
+    before = idle;
+    now = runEffects(content, idle, effects, null, events);
+  }
+  // What the last round set off waits for the next command.
+  return now === before ? now : comeDue(content, before, now, events);
+}
+
+/** Whether something is playing that a watch's effects wait for. */
+function playing(state: GameState): boolean {
+  return (
+    state.cue !== null ||
+    state.walk !== null ||
+    state.talking !== undefined ||
+    state.chat !== undefined ||
+    state.composing !== undefined ||
+    state.board !== undefined
+  );
+}
+
+/** The effects a due id runs: a watch's, or a band member's `onQuit`; none for one the content no longer has. */
+function dueEffects(content: Content, id: string): readonly Effect[] {
+  if (id.startsWith(QUIT)) {
+    const character = id.slice(QUIT.length);
+    return Object.hasOwn(content.characters, character) ? (content.characters[character]!.onQuit ?? []) : [];
+  }
+  return content.watches.find((w) => w.id === id)?.effects ?? [];
+}
+
+/** `next` with the band members out of terms gone, and the watches that came to hold since `before` due. */
+function comeDue(content: Content, before: GameState, next: GameState, events: GameEvent[]): GameState {
+  let now = next;
+  const due = [...(next.due ?? [])];
+  for (const { character } of next.band) {
+    const terms = Object.hasOwn(content.characters, character) ? content.characters[character]!.stays : undefined;
+    if (!terms || allHold(content, now, terms)) continue;
+    now = leaveBand(content, now, character, events);
+    if (content.characters[character]!.onQuit?.length) due.push(QUIT + character);
+  }
+  if (now !== next) now = settle(content, next, now, events, roomOf(content, now.room));
+  const watched = [...(now.watched ?? [])];
+  for (const watch of content.watches) {
+    if (!watch.repeat && watched.includes(watch.id)) continue;
+    if (allHold(content, before, watch.when) || !allHold(content, now, watch.when)) continue;
+    due.push(watch.id);
+    if (!watch.repeat) watched.push(watch.id);
+  }
+  if (due.length === (now.due?.length ?? 0) && watched.length === (now.watched?.length ?? 0)) return now;
+  return { ...now, ...(due.length > 0 && { due }), ...(watched.length > 0 && { watched }) };
 }
 
 /**
@@ -238,6 +317,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
     const hotspot = presentHotspot(content, state, command.hotspot);
     return hotspot?.memory === undefined ? state : pick(content, state, hotspot, events);
   }
+  // While a ranking's chart is open, only closing it does anything.
+  if (state.board && INPUT.has(command.type)) return state;
   // In a conversation, only its panel is played: the rest waits until the player leaves it.
   if ((state.talking !== undefined || state.chat !== undefined) && INPUT.has(command.type)) return state;
   switch (command.type) {
@@ -316,6 +397,13 @@ function step(content: Content, state: GameState, command: Command, events: Game
     }
     case 'songComposed':
       return composed(content, state, command.lines, events);
+    case 'closeBoard': {
+      if (!state.board) return state;
+      const { board, ...rest } = state;
+      events.push({ type: 'boardClosed', ranking: board.ranking });
+      const on = board.hotspot === null ? null : (roomOf(content, state.room).hotspots.find((h) => h.id === board.hotspot) ?? null);
+      return runEffects(content, rest, board.effects, on, events);
+    }
     default:
       return command satisfies never;
   }
@@ -584,6 +672,11 @@ function interact(
       events.push({ type: 'used', item, hotspot: hotspot.id });
       return runEffects(content, { ...state, showing: item }, exchange(talk.effects), hotspot, events);
     }
+  }
+  if (item === null && hotspot.board !== undefined) {
+    // A ranking board: its own look, if it has one, then its chart.
+    const chart: Effect = { showRanking: hotspot.board, ...(hotspot.size !== undefined && { size: hotspot.size }) };
+    return runEffects(content, state, [...(interaction ? exchange(interaction.effects) : []), chart], hotspot, events);
   }
   if (!interaction) {
     const noUse = item === null ? undefined : content.items[item]?.noUse;
@@ -996,6 +1089,23 @@ function runEffects(
       }
       return runEffects(content, settle(content, state, next, events, room), rest, hotspot, events, entered, walked);
     }
+    if ('showRanking' in effect) {
+      // The chart opens, placed as things stand now, and the rest waits until it closes.
+      const ranking = Object.hasOwn(content.rankings, effect.showRanking) ? content.rankings[effect.showRanking]! : undefined;
+      if (!ranking) continue;
+      // The top of it, and the player's own line below that wherever they are.
+      const all = rankOf(content, next, ranking);
+      const top = all.slice(0, effect.size ?? BOARD_SIZE);
+      const own = all.find(({ entry }) => entry.player);
+      const places = [...top, ...(own && !top.includes(own) ? [own] : [])].map(({ entry, place }) => ({
+        place,
+        name: entry.name,
+        ...(entry.player && { player: true as const }),
+      }));
+      const board = { ranking: ranking.id, name: ranking.name, places, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
+      events.push({ type: 'boardShown', ranking: ranking.id });
+      return settle(content, state, { ...next, board }, events, room);
+    }
     if ('converse' in effect) {
       // A conversation's node: what it does goes before the rest of these effects, until a choice
       // waits for the player.
@@ -1141,6 +1251,8 @@ function run(
     events.push({ type: 'chatStarted', character: effect.chat });
     return { ...state, chat: effect.chat };
   }
+  // A chart only opens from runEffects, which waits on it.
+  if ('showRanking' in effect) return state;
   const { showing, ...talking } = endChat(state, events);
   events.push({ type: 'conversationStarted', character: effect.talk, ...(showing !== undefined && { item: showing }) });
   return { ...talking, talking: effect.talk };
