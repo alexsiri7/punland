@@ -64,14 +64,18 @@ COLOURS = {
     "copper-dark": "#8C5438",
     "brass": "#C9A86A",
     "brass-warm": "#C99A54",
+    "brass-dark": "#8F703E",
     # Fire, light and the window
     "flame": "#E8B566",
     "flame-hot": "#FFE3A0",
     "window-glow": "#E8B566",
+    "lamp-inner": "#E8D8B8",
     "bulb": "#FFE3A0",
     "night": "#2E3A52",
     "haze": "#6E6478",
     "horizon": "#C98A6C",
+    "rooftop": "#232533",
+    "chalkboard": "#1E2424",
     # Porcelain, plates and food
     "porcelain": "#E4DDD0",
     "porcelain-shade": "#CFC6B6",
@@ -631,11 +635,37 @@ class Kitchen:
         trim = {key: parts[key] for key in ("wainscot", "rail", "skirting")}
         room.dress(body, self.left, wall, 1.0, trim, 1.0, 0.12)
         room.dress(body, self.right, wall, -1.0, parts, 1.0, 0.12, pictures=(1.2,), poster=2.6)
+        # Matching green wainscot, wooden dado rail, skirting and framed prints on the front wall behind cam_main
+        fz = room.front
+        add_box(body, (self.left, 0.0, fz - 0.03), (self.right, 0.12, fz), "skirting")
+        add_box(body, (self.left, 0.12, fz - 0.02), (self.right, 1.0, fz), "wainscot")
+        add_box(body, (self.left, 0.98, fz - 0.05), (self.right, 1.06, fz), "rail", bevel=0.008)
+        for px in (-2.2, 0.0, 2.2):
+            add_box(body, (px - 0.42, 1.48, fz - 0.045), (px + 0.42, 2.18, fz), "frame", bevel=0.008)
+            add_box(body, (px - 0.34, 1.56, fz - 0.052), (px + 0.34, 2.10, fz - 0.038), "photo")
 
     def ceiling(self) -> None:
-        """Three dark beams across the room under the ceiling."""
+        """Dark ceiling joists with moulded wall cornice and stepped timber corbels."""
+        body, wall = self.body, self.wall
+        # Stepped cornice along the top of the back wall
+        add_box(body, (self.left, CEILING - 0.14, wall), (self.right, CEILING, wall + 0.08), "wood-dark", bevel=0.008)
+        add_box(body, (self.left, CEILING - 0.18, wall), (self.right, CEILING - 0.12, wall + 0.05), "wood-mid", bevel=0.006)
         for z in (self.wall + 0.6, self.wall + 2.4, self.wall + 4.2):
-            add_box(self.body, (self.left, CEILING - 0.22, z), (self.right, CEILING, z + 0.24), "beam", bevel=0.01)
+            add_box(body, (self.left, CEILING - 0.22, z), (self.right, CEILING, z + 0.24), "beam", bevel=0.01)
+        # Timber corbel brackets supporting the front-to-back joists along the back wall
+        for bx in (-4.4, -2.0, 0.2, 2.8, 4.7):
+            add_extrude_x(
+                body,
+                bx - 0.09,
+                bx + 0.09,
+                [(CEILING - 0.08, wall), (CEILING - 0.08, wall + 0.26), (CEILING - 0.28, wall + 0.18), (CEILING - 0.40, wall)],
+                "beam",
+            )
+        # Exposed hot & cold copper plumbing pipes with brass wall brackets high across the plaster
+        for py, pcol in ((2.94, "copper"), (3.03, "copper-dark")):
+            add_tube(body, [(self.left + 0.2, py, wall + 0.045), (self.right - 0.2, py, wall + 0.045)], 0.016, pcol, sides=8)
+        for cx in (-4.6, -3.1, -1.9, 0.15, 1.55, 2.85, 4.45):
+            add_box(body, (cx - 0.02, 2.90, wall), (cx + 0.02, 3.07, wall + 0.068), "brass-dark", bevel=0.003)
 
     # --- The dressing. ---------------------------------------------------------------------------
 
@@ -646,285 +676,670 @@ class Kitchen:
         x0, x1, d = -3.0, -2.05, 0.42
         for px in (x0, x1 - 0.05):
             add_box(body, (px, 0.0, wall + 0.02), (px + 0.05, 2.05, wall + d), "wood-dark", bevel=0.006)
+        # Moulded crown rail atop the shelf unit
+        add_box(body, (x0 - 0.03, 2.04, wall + 0.01), (x1 + 0.03, 2.09, wall + d + 0.03), "wood-dark", bevel=0.008)
         for sy in (0.12, 0.85, 1.45, 2.0):
             add_box(body, (x0, sy, wall + 0.02), (x1, sy + 0.04, wall + d), "shelf", bevel=0.006)
-        # Two flour sacks on the bottom shelf.
+            add_box(body, (x0 + 0.05, sy - 0.025, wall + d - 0.03), (x1 - 0.05, sy, wall + d), "wood-dark")
+        # Two flour sacks on the bottom shelf, tied with warm twine.
         for cx in (-2.78, -2.3):
-            add_ellipsoid(body, (cx, 0.4, wall + 0.24), (0.2, 0.26, 0.15), "sack", u_segs=10, v_segs=6)
-            add_lathe(body, cx, wall + 0.24, [(0.62, 0.05), (0.7, 0.03), (0.74, 0.06)], "sack", sides=8)
-            add_box(body, (cx - 0.08, 0.36, wall + 0.37), (cx + 0.08, 0.46, wall + 0.395), "sack-mark")
-        # Stacked steel and copper pots on the middle shelf.
+            add_ellipsoid(body, (cx, 0.4, wall + 0.24), (0.2, 0.26, 0.15), "sack", u_segs=12, v_segs=6)
+            add_lathe(body, cx, wall + 0.24, [(0.62, 0.05), (0.68, 0.032), (0.74, 0.065)], "sack", sides=10)
+            add_lathe(body, cx, wall + 0.24, [(0.66, 0.042), (0.685, 0.042)], "wood-mid", sides=10)
+            add_box(body, (cx - 0.08, 0.36, wall + 0.37), (cx + 0.08, 0.46, wall + 0.395), "sack-mark", bevel=0.003)
+        # Stacked steel and copper pots on the middle shelf, with curved brass handles.
         for cx, r, h, part in ((-2.75, 0.17, 0.22, "steel"), (-2.32, 0.14, 0.2, "copper")):
-            add_lathe(body, cx, wall + 0.22, [(0.89, r * 0.95), (0.89 + h, r), (0.89 + h + 0.015, r * 1.04)], part, sides=14)
-            add_lathe(body, cx, wall + 0.22, [(0.89 + h + 0.015, r * 0.9), (0.89 + h + 0.05, r * 0.5), (0.89 + h + 0.08, 0.025)], part, sides=14)
-        # Jars on the top shelf.
+            add_lathe(body, cx, wall + 0.22, [(0.89, r * 0.95), (0.89 + h, r), (0.89 + h + 0.015, r * 1.05)], part, sides=16)
+            add_lathe(
+                body,
+                cx,
+                wall + 0.22,
+                [(0.89 + h + 0.015, r * 0.92), (0.89 + h + 0.055, r * 0.48), (0.89 + h + 0.08, 0.025)],
+                part,
+                sides=16,
+            )
+            add_ellipsoid(body, (cx, 0.89 + h + 0.095, wall + 0.22), (0.028, 0.02, 0.028), "brass", u_segs=8, v_segs=4)
+        # Jars with brass/wood lids and cream labels on the top shelf.
         for k, cx in enumerate((-2.85, -2.65, -2.45, -2.25)):
             hh = 0.24 if k % 2 else 0.18
-            add_lathe(body, cx, wall + 0.2, [(1.49, 0.07), (1.49 + hh, 0.075)], "porcelain-shade" if k % 2 else "onion", sides=10)
-            add_lathe(body, cx, wall + 0.2, [(1.49 + hh, 0.06), (1.49 + hh + 0.04, 0.06)], "wood-mid", sides=10)
+            add_lathe(
+                body,
+                cx,
+                wall + 0.2,
+                [(1.49, 0.065), (1.51, 0.074), (1.49 + hh - 0.02, 0.075), (1.49 + hh, 0.062)],
+                "porcelain-shade" if k % 2 else "onion",
+                sides=12,
+            )
+            add_lathe(
+                body,
+                cx,
+                wall + 0.2,
+                [(1.49 + hh, 0.062), (1.49 + hh + 0.038, 0.064)],
+                "brass" if k % 2 else "wood-mid",
+                sides=12,
+            )
+            add_box(body, (cx - 0.04, 1.55, wall + 0.268), (cx + 0.04, 1.61, wall + 0.278), "cream")
 
     def prep_counter(self) -> None:
-        """The butcher-block prep counter: cupboards under it, a board of carrots and onions, a
-        knife and a mixing bowl on it, a shelf of jars over it and a rack of hanging pans."""
+        """The butcher-block prep counter: fielded Victorian cupboards with brass cup-pulls,
+        a grooved board of carrots and onions, a chef's knife, salt/pepper mills, mixing bowl,
+        shelf of jars and a hanging rack of riveted copper & steel pans."""
         body, wall = self.body, self.wall
         x0, x1, d = -0.05, 1.45, 0.66
-        add_box(body, (x0, 0.0, wall + 0.02), (x1, TOP - 0.06, wall + d - 0.03), "wood-dark", bevel=0.01)
+        # Recessed dark toe-kick plinth and brass kickstrip
+        add_box(body, (x0 + 0.02, 0.0, wall + 0.02), (x1 - 0.02, 0.10, wall + d - 0.06), "skirting")
+        add_box(body, (x0, 0.10, wall + 0.02), (x1, TOP - 0.06, wall + d - 0.03), "wood-dark", bevel=0.01)
+        # Top drawer apron strip with twin brass cup-pulls
         for k in range(2):
-            cx0 = x0 + 0.06 + k * (x1 - x0) / 2
-            cx1 = cx0 + (x1 - x0) / 2 - 0.1
-            add_bevel_rect_z(body, cx0, cx1, 0.14, TOP - 0.14, wall + d - 0.03, wall + d - 0.005, 0.01, "wood-mid")
-            add_box(body, (cx1 - 0.1, 0.6, wall + d - 0.01), (cx1 - 0.06, 0.7, wall + d + 0.02), "brass")
-        add_box(body, (x0 - 0.03, TOP - 0.06, wall + 0.01), (x1 + 0.03, TOP, wall + d + 0.02), "butcher-block", bevel=0.01)
-        for k in range(1, 8):
-            sx = x0 + k * (x1 - x0) / 8
-            add_box(body, (sx - 0.004, TOP - 0.059, wall + d + 0.018), (sx + 0.004, TOP - 0.001, wall + d + 0.022), "butcher-seam")
-        # A chopping board with carrots, an onion and a knife.
-        add_box(body, (0.12, TOP, wall + 0.25), (0.72, TOP + 0.03, wall + 0.55), "wood-warm", bevel=0.008)
-        for k, (cx, cz) in enumerate(((0.22, 0.36), (0.3, 0.44), (0.42, 0.34))):
-            tip = (cx + 0.24, TOP + 0.05, wall + cz + 0.02 * k)
-            add_tube(body, [(cx, TOP + 0.055, wall + cz), tip], [0.03, 0.006], "carrot", sides=8)
-            add_tube(body, [(cx, TOP + 0.055, wall + cz), (cx - 0.09, TOP + 0.09, wall + cz + 0.02)], [0.012, 0.004], "leaf", sides=5)
-        add_ellipsoid(body, (0.6, TOP + 0.08, wall + 0.42), (0.055, 0.05, 0.055), "onion", u_segs=10, v_segs=6)
-        add_box(body, (0.32, TOP + 0.03, wall + 0.5), (0.56, TOP + 0.036, wall + 0.53), "steel-light")
-        add_box(body, (0.56, TOP + 0.025, wall + 0.5), (0.68, TOP + 0.045, wall + 0.53), "wood-dark", bevel=0.005)
-        # A cream mixing bowl.
-        add_lathe(body, 1.12, wall + 0.38, [(TOP, 0.07), (TOP + 0.06, 0.15), (TOP + 0.13, 0.19), (TOP + 0.135, 0.2)], "cream", sides=16)
-        # The shelf over it: brackets, a plank and jars.
+            cx0 = x0 + 0.05 + k * (x1 - x0 - 0.04) / 2
+            cx1 = cx0 + (x1 - x0 - 0.04) / 2 - 0.06
+            mid_x = 0.5 * (cx0 + cx1)
+            add_bevel_rect_z(body, cx0, cx1, TOP - 0.22, TOP - 0.08, wall + d - 0.03, wall + d - 0.004, 0.008, "wood-mid")
+            add_box(body, (mid_x - 0.055, TOP - 0.165, wall + d - 0.006), (mid_x + 0.055, TOP - 0.135, wall + d + 0.016), "brass", bevel=0.004)
+            # Fielded cupboard door beneath drawer
+            add_fielded_panel(
+                body,
+                cx0,
+                cx1,
+                0.13,
+                TOP - 0.25,
+                wall + d - 0.03,
+                frame_w=0.048,
+                recess_d=0.018,
+                field_out=0.010,
+                field_bevel=0.012,
+                part_recess="wood-dark",
+                part_field="wood-mid",
+                part_trim="wood-warm",
+            )
+            # Turned brass knob on inner stile
+            kx = cx1 - 0.08 if k == 0 else cx0 + 0.08
+            add_ellipsoid(body, (kx, 0.56, wall + d + 0.018), (0.022, 0.022, 0.018), "brass", u_segs=8, v_segs=4)
+        # Thick laminated butcher-block top
+        add_box(body, (x0 - 0.03, TOP - 0.06, wall + 0.01), (x1 + 0.03, TOP, wall + d + 0.025), "butcher-block", bevel=0.01)
+        for k in range(1, 10):
+            sx = x0 + k * (x1 - x0) / 10
+            add_box(body, (sx - 0.004, TOP - 0.059, wall + d + 0.022), (sx + 0.004, TOP - 0.001, wall + d + 0.027), "butcher-seam")
+        # A grooved chopping board with carrots, an onion, garlic and a chef's knife.
+        add_box(body, (0.10, TOP, wall + 0.24), (0.74, TOP + 0.034, wall + 0.56), "wood-warm", bevel=0.008)
+        for k, (cx, cz) in enumerate(((0.20, 0.35), (0.28, 0.44), (0.40, 0.33))):
+            tip = (cx + 0.24, TOP + 0.052, wall + cz + 0.02 * k)
+            add_tube(body, [(cx, TOP + 0.058, wall + cz), tip], [0.03, 0.006], "carrot", sides=8)
+            add_tube(body, [(cx, TOP + 0.058, wall + cz), (cx - 0.09, TOP + 0.095, wall + cz + 0.02)], [0.012, 0.004], "leaf", sides=5)
+        add_ellipsoid(body, (0.60, TOP + 0.082, wall + 0.41), (0.055, 0.05, 0.055), "onion", u_segs=10, v_segs=6)
+        add_ellipsoid(body, (0.66, TOP + 0.058, wall + 0.32), (0.032, 0.028, 0.032), "cream", u_segs=8, v_segs=4)
+        add_box(body, (0.30, TOP + 0.034, wall + 0.49), (0.56, TOP + 0.040, wall + 0.535), "steel-light")
+        add_box(body, (0.56, TOP + 0.028, wall + 0.495), (0.69, TOP + 0.048, wall + 0.53), "wood-dark", bevel=0.005)
+        # Turned salt & pepper mills beside the chopping board
+        for mx, mcol in ((0.82, "wood-dark"), (0.90, "wood-warm")):
+            add_lathe(
+                body,
+                mx,
+                wall + 0.22,
+                [(TOP, 0.028), (TOP + 0.05, 0.022), (TOP + 0.13, 0.020), (TOP + 0.155, 0.028), (TOP + 0.185, 0.024)],
+                mcol,
+                sides=10,
+            )
+            add_ellipsoid(body, (mx, TOP + 0.194, wall + 0.22), (0.010, 0.010, 0.010), "brass", u_segs=6, v_segs=4)
+        # A ribbed cream mixing bowl with a wooden spoon resting inside.
+        add_lathe(
+            body,
+            1.14,
+            wall + 0.38,
+            [(TOP, 0.075), (TOP + 0.055, 0.155), (TOP + 0.13, 0.195), (TOP + 0.145, 0.205), (TOP + 0.145, 0.185), (TOP + 0.05, 0.135)],
+            "cream",
+            sides=18,
+        )
+        add_tube(body, [(1.10, TOP + 0.08, wall + 0.38), (1.30, TOP + 0.28, wall + 0.42)], 0.012, "wood-warm", sides=6)
+        # The shelf over it: curved timber corbel brackets, plank, brass guard rail and jars.
         sy = 1.78
         for bx in (x0 + 0.1, x1 - 0.14):
-            add_extrude_x(body, bx, bx + 0.04, [(sy, wall), (sy, wall + 0.28), (sy - 0.2, wall)], "wood-dark")
-        add_box(body, (x0, sy, wall), (x1, sy + 0.04, wall + 0.3), "shelf", bevel=0.006)
+            add_extrude_x(body, bx, bx + 0.045, [(sy, wall), (sy, wall + 0.28), (sy - 0.08, wall + 0.24), (sy - 0.22, wall)], "wood-dark")
+        add_box(body, (x0, sy, wall), (x1, sy + 0.042, wall + 0.31), "shelf", bevel=0.006)
+        add_tube(body, [(x0 + 0.03, sy + 0.09, wall + 0.29), (x1 - 0.03, sy + 0.09, wall + 0.29)], 0.008, "brass", sides=6)
+        for sx in (x0 + 0.04, 0.70, x1 - 0.04):
+            add_tube(body, [(sx, sy + 0.04, wall + 0.29), (sx, sy + 0.09, wall + 0.29)], 0.007, "brass-dark", sides=6)
         for k, cx in enumerate((0.1, 0.3, 0.5, 0.85, 1.05, 1.25)):
             hh = (0.2, 0.15, 0.24, 0.17, 0.21, 0.14)[k]
             tone = ("onion", "porcelain-shade", "carrot", "porcelain", "leaf", "onion")[k]
-            add_lathe(body, cx, wall + 0.15, [(sy + 0.04, 0.065), (sy + 0.04 + hh, 0.068)], tone, sides=10)
-            add_lathe(body, cx, wall + 0.15, [(sy + 0.04 + hh, 0.055), (sy + 0.08 + hh, 0.055)], "wood-mid" if k % 2 else "brass", sides=10)
-        # The pan rack: an iron bar on two chains from the ceiling, three pans hung on hooks.
+            add_lathe(body, cx, wall + 0.15, [(sy + 0.042, 0.065), (sy + 0.042 + hh, 0.068)], tone, sides=12)
+            add_lathe(
+                body,
+                cx,
+                wall + 0.15,
+                [(sy + 0.042 + hh, 0.056), (sy + 0.082 + hh, 0.056)],
+                "wood-mid" if k % 2 else "brass",
+                sides=12,
+            )
+        # The pan rack: iron frame with brass finials on twin chains, three copper/steel pans hung on S-hooks.
         ry, rz = 2.48, wall + 0.75
-        add_tube(body, [(x0 + 0.05, ry, rz), (x1 - 0.05, ry, rz)], 0.018, "iron", sides=8)
-        for cx in (x0 + 0.1, x1 - 0.1):
-            add_tube(body, [(cx, ry, rz), (cx, CEILING - 0.2, rz)], 0.008, "iron-mid", sides=5)
-        for k, (cx, r, part) in enumerate(((0.2, 0.15, "copper"), (0.7, 0.19, "copper-dark"), (1.18, 0.14, "steel"))):
+        add_tube(body, [(x0 + 0.02, ry, rz), (x1 - 0.02, ry, rz)], 0.018, "iron", sides=8)
+        for fx in (x0 + 0.02, x1 - 0.02):
+            add_ellipsoid(body, (fx, ry, rz), (0.028, 0.028, 0.028), "brass", u_segs=8, v_segs=4)
+        for cx in (x0 + 0.12, x1 - 0.12):
+            add_tube(body, [(cx, ry, rz), (cx, CEILING - 0.2, rz)], 0.009, "iron-mid", sides=6)
+        for cx, r, part in ((0.2, 0.15, "copper"), (0.7, 0.19, "copper-dark"), (1.18, 0.14, "steel")):
             top = ry - 0.05 - 0.22
-            add_tube(body, [(cx, ry + 0.01, rz), (cx, ry - 0.04, rz + 0.02), (cx, top, rz)], 0.008, "iron-mid", sides=5)
-            add_box(body, (cx - 0.018, top - 0.02, rz - 0.01), (cx + 0.018, ry - 0.06, rz + 0.01), "wood-dark")
+            add_tube(body, [(cx, ry + 0.018, rz), (cx, ry - 0.04, rz + 0.022), (cx, top, rz)], 0.008, "brass", sides=6)
+            add_box(body, (cx - 0.018, top - 0.02, rz - 0.01), (cx + 0.018, ry - 0.06, rz + 0.01), "wood-dark", bevel=0.004)
             cy = top - 0.02 - r
-            add_extrude_z(body, rz - 0.03, rz, circle(cx, cy, r), part)
-            add_extrude_z(body, rz, rz + 0.008, circle(cx, cy, r * 0.8), "copper" if part != "copper" else "copper-dark")
+            add_extrude_z(body, rz - 0.036, rz, circle(cx, cy, r), part)
+            add_extrude_z(body, rz, rz + 0.010, circle(cx, cy, r * 0.84), "copper" if part != "copper" else "copper-dark")
+            add_extrude_z(body, rz + 0.008, rz + 0.015, circle(cx, cy, r * 0.32), "brass-dark")
 
     def sink_counter(self) -> None:
-        """The counter the sink stands in, from the prep counter to past the frame: cupboards,
-        a steel top, and a red tea towel on a rail."""
+        """The counter the sink stands in: fielded Victorian cupboards (including twin under-sink
+        doors), stainless top with upstand splash lip, and a red striped tea towel on a brass rail."""
         body, wall = self.body, self.wall
         x0, x1, d = 1.45, self.frame_right + 1.0, 0.66
-        add_box(body, (x0, 0.0, wall + 0.02), (x1, TOP - 0.05, wall + d - 0.03), "wood-dark", bevel=0.01)
-        doors = [(1.52, 1.62), (2.82, 3.62), (3.66, 4.46), (4.5, 5.3)]
-        for cx0, cx1 in doors:
-            add_bevel_rect_z(body, cx0, cx1, 0.14, TOP - 0.14, wall + d - 0.03, wall + d - 0.005, 0.01, "wood-mid")
-        add_box(body, (x0, TOP - 0.05, wall + 0.01), (x1, TOP, wall + d + 0.02), "steel", bevel=0.008)
-        # Tea towel rail with a red towel, on the cupboards right of the sink.
-        add_tube(body, [(2.9, 0.78, wall + d + 0.03), (3.5, 0.78, wall + d + 0.03)], 0.012, "brass", sides=6)
-        add_box(body, (3.0, 0.42, wall + d + 0.02), (3.32, 0.8, wall + d + 0.05), "towel-red", bevel=0.01)
-        add_box(body, (3.0, 0.5, wall + d + 0.05), (3.32, 0.53, wall + d + 0.055), "cream")
+        add_box(body, (x0, 0.0, wall + 0.02), (x1, 0.10, wall + d - 0.06), "skirting")
+        add_box(body, (x0, 0.10, wall + 0.02), (x1, TOP - 0.05, wall + d - 0.03), "wood-dark", bevel=0.01)
+        # Twin under-sink cupboard doors (y = 0.13 .. 0.54) so the sink never floats over an empty void
+        for k, (ux0, ux1) in enumerate(((1.74, 2.18), (2.22, 2.66))):
+            add_fielded_panel(
+                body,
+                ux0,
+                ux1,
+                0.13,
+                0.54,
+                wall + d - 0.03,
+                frame_w=0.04,
+                recess_d=0.016,
+                field_out=0.009,
+                field_bevel=0.010,
+                part_recess="wood-dark",
+                part_field="wood-mid",
+                part_trim="wood-warm",
+            )
+            kx = ux1 - 0.06 if k == 0 else ux0 + 0.06
+            add_ellipsoid(body, (kx, 0.45, wall + d + 0.015), (0.018, 0.018, 0.016), "brass", u_segs=8, v_segs=4)
+        # Main fielded cupboard doors to the right of the sink
+        doors = [(2.82, 3.60), (3.66, 4.44), (4.50, 5.28)]
+        for k, (cx0, cx1) in enumerate(doors):
+            add_fielded_panel(
+                body,
+                cx0,
+                cx1,
+                0.13,
+                TOP - 0.14,
+                wall + d - 0.03,
+                frame_w=0.048,
+                recess_d=0.018,
+                field_out=0.010,
+                field_bevel=0.012,
+                part_recess="wood-dark",
+                part_field="wood-mid",
+                part_trim="wood-warm",
+            )
+            kx = cx1 - 0.08 if k % 2 == 0 else cx0 + 0.08
+            add_ellipsoid(body, (kx, 0.62, wall + d + 0.018), (0.020, 0.020, 0.016), "brass", u_segs=8, v_segs=4)
+        # Brushed steel counter top + back upstand lip
+        add_box(body, (x0, TOP - 0.05, wall + 0.01), (x1, TOP, wall + d + 0.025), "steel", bevel=0.008)
+        add_box(body, (x0, TOP, wall + 0.01), (x1, TOP + 0.08, wall + 0.045), "steel-light", bevel=0.005)
+        # Brass tea towel rail with brackets and folded red-and-cream pub towel
+        add_tube(body, [(2.90, 0.78, wall + d + 0.04), (3.50, 0.78, wall + d + 0.04)], 0.012, "brass", sides=8)
+        for bx in (2.92, 3.48):
+            add_tube(body, [(bx, 0.78, wall + d - 0.01), (bx, 0.78, wall + d + 0.04)], 0.010, "brass-dark", sides=6)
+        add_box(body, (3.00, 0.42, wall + d + 0.022), (3.32, 0.80, wall + d + 0.055), "towel-red", bevel=0.012)
+        for sy in (0.48, 0.54):
+            add_box(body, (3.00, sy, wall + d + 0.052), (3.32, sy + 0.024, wall + d + 0.058), "cream")
 
     def window(self) -> None:
-        """A small four-pane window over the sink, onto the dusk."""
+        """A deep-framed four-pane window over the sink onto the pub alley dusk, with glowing
+        neighbour windows, brass sash latch, corbelled sill and a full terracotta herb pot."""
         body, wall = self.body, self.wall
         x0, x1, y0, y1 = 1.75, 2.65, 1.62, 2.55
-        add_bevel_rect_z(body, x0 - 0.09, x1 + 0.09, y0 - 0.09, y1 + 0.09, wall - 0.005, wall + 0.06, 0.01, "wood-dark")
-        bands = ((y0, y0 + 0.2, "horizon"), (y0 + 0.2, y0 + 0.45, "haze"), (y0 + 0.45, y1, "night"))
+        # Stepped Victorian outer frame + moulded lintel cap
+        add_bevel_rect_z(body, x0 - 0.10, x1 + 0.10, y0 - 0.09, y1 + 0.10, wall - 0.005, wall + 0.065, 0.012, "wood-dark")
+        add_bevel_rect_z(body, x0 - 0.14, x1 + 0.14, y1 + 0.08, y1 + 0.15, wall - 0.005, wall + 0.095, 0.010, "wood-mid")
+        # Dusk sky gradient bands
+        bands = ((y0, y0 + 0.22, "horizon"), (y0 + 0.22, y0 + 0.48, "haze"), (y0 + 0.48, y1, "night"))
         for b0, b1, part in bands:
-            add_box(body, (x0, b0, wall + 0.06), (x1, b1, wall + 0.07), part)
-        add_box(body, (0.5 * (x0 + x1) - 0.025, y0, wall + 0.07), (0.5 * (x0 + x1) + 0.025, y1, wall + 0.09), "wood-dark")
-        add_box(body, (x0, 0.5 * (y0 + y1) - 0.025, wall + 0.07), (x1, 0.5 * (y0 + y1) + 0.025, wall + 0.09), "wood-dark")
-        add_box(body, (x0 - 0.14, y0 - 0.12, wall), (x1 + 0.14, y0 - 0.07, wall + 0.16), "wood-mid", bevel=0.008)
-        # A pot of herbs on the sill.
-        add_lathe(body, 2.42, wall + 0.09, [(y0 - 0.07, 0.05), (y0 + 0.05, 0.065)], "carrot", sides=10)
-        for k in range(5):
-            a = math.pi * (0.2 + 0.15 * k)
-            add_tube(body, [(2.42, y0 + 0.04, wall + 0.09), (2.42 + 0.1 * math.cos(a), y0 + 0.14, wall + 0.1)], [0.012, 0.004], "leaf", sides=5)
+            add_box(body, (x0, b0, wall + 0.06), (x1, b1, wall + 0.068), part)
+        # Alley rooftop silhouettes & warm glowing neighbour windows outside
+        for rx0, rx1, rh in ((x0, x0 + 0.28, y0 + 0.52), (x0 + 0.26, x0 + 0.62, y0 + 0.40), (x0 + 0.60, x1, y0 + 0.58)):
+            add_box(body, (rx0, y0, wall + 0.068), (rx1, rh, wall + 0.072), "rooftop")
+        for wx, wy in ((x0 + 0.10, y0 + 0.28), (x0 + 0.10, y0 + 0.12), (x0 + 0.40, y0 + 0.22), (x0 + 0.72, y0 + 0.34), (x0 + 0.72, y0 + 0.18)):
+            add_box(body, (wx, wy, wall + 0.072), (wx + 0.07, wy + 0.09, wall + 0.076), "window-glow")
+        # Mullions + brass sash lock in center
+        mx, my = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
+        add_box(body, (mx - 0.026, y0, wall + 0.074), (mx + 0.026, y1, wall + 0.096), "wood-dark", bevel=0.005)
+        add_box(body, (x0, my - 0.026, wall + 0.074), (x1, my + 0.026, wall + 0.096), "wood-dark", bevel=0.005)
+        add_box(body, (mx - 0.022, my + 0.015, wall + 0.094), (mx + 0.022, my + 0.048, wall + 0.112), "brass", bevel=0.004)
+        # Corbelled wooden sill
+        add_box(body, (x0 - 0.15, y0 - 0.12, wall), (x1 + 0.15, y0 - 0.065, wall + 0.17), "wood-mid", bevel=0.008)
+        for bx in (x0 - 0.08, x1 + 0.02):
+            add_extrude_x(body, bx, bx + 0.06, [(y0 - 0.12, wall), (y0 - 0.12, wall + 0.13), (y0 - 0.22, wall)], "wood-dark")
+        # Sculpted terracotta herb pot with flared rim and lush herb sprigs
+        add_lathe(
+            body,
+            2.42,
+            wall + 0.09,
+            [(y0 - 0.065, 0.048), (y0 + 0.038, 0.062), (y0 + 0.042, 0.070), (y0 + 0.065, 0.070)],
+            "carrot",
+            sides=12,
+        )
+        for k in range(7):
+            a = math.pi * (0.12 + 0.125 * k)
+            dz = 0.02 * ((k % 3) - 1)
+            add_tube(
+                body,
+                [(2.42, y0 + 0.05, wall + 0.09), (2.42 + 0.12 * math.cos(a), y0 + 0.15 + 0.03 * (k % 2), wall + 0.10 + dz)],
+                [0.013, 0.004],
+                "leaf",
+                sides=5,
+            )
 
     def lamps(self) -> None:
-        """Two enamel pendant lamps, over the range and the sink."""
+        """Two sculpted vintage enamel pendant lamps (matching pub.py) with turned brass caps,
+        warm self-lit inner liners and rounded glowing bulbs."""
         body, wall = self.body, self.wall
         for cx in (-1.0, 2.2):
             cz = wall + 0.95
-            add_tube(body, [(cx, CEILING - 0.22, cz), (cx, 2.72, cz)], 0.008, "iron", sides=5)
-            add_lathe(body, cx, cz, [(2.55, 0.24), (2.62, 0.2), (2.7, 0.08), (2.74, 0.03)], "tile-cap", sides=16)
-            add_ellipsoid(body, (cx, 2.55, cz), (0.07, 0.06, 0.07), "bulb", u_segs=10, v_segs=5)
+            add_tube(body, [(cx, CEILING - 0.22, cz), (cx, 2.79, cz)], 0.009, "iron", sides=6)
+            # Turned brass canopy collar & socket cap
+            add_lathe(body, cx, cz, [(2.71, 0.055), (2.75, 0.042), (2.79, 0.032), (2.81, 0.016)], "brass", sides=14)
+            # Flared dark-green enamel bell shade with rolled rim
+            add_lathe(
+                body,
+                cx,
+                cz,
+                [(2.54, 0.265), (2.555, 0.255), (2.63, 0.195), (2.695, 0.095), (2.72, 0.052)],
+                "tile-cap",
+                sides=20,
+                cap_bottom=False,
+            )
+            # Warm self-lit underside reflector liner + glowing bulb
+            add_lathe(
+                body,
+                cx,
+                cz,
+                [(2.545, 0.245), (2.62, 0.175), (2.68, 0.075)],
+                "lamp-inner",
+                sides=18,
+                cap_bottom=False,
+            )
+            add_ellipsoid(body, (cx, 2.545, cz), (0.068, 0.056, 0.068), "bulb", u_segs=12, v_segs=6)
 
     def wall_props(self) -> None:
-        """A wall clock over the shelves, and a rail of ladles and spoons over the dish rack."""
+        """A brass-rimmed wall clock over the shelves, a framed pub-kitchen chalkboard menu with
+        a brass order-ticket rail & paper slips on the upper-right wall, and a utensil rail."""
         body, wall = self.body, self.wall
+        # Wall clock with stepped dark wood casing + inner brass bezel + hands
         cx, cy = -2.52, 2.55
-        add_extrude_z(body, wall, wall + 0.05, circle(cx, cy, 0.24), "wood-dark")
-        add_extrude_z(body, wall + 0.05, wall + 0.06, circle(cx, cy, 0.2), "cream")
+        add_extrude_z(body, wall, wall + 0.055, circle(cx, cy, 0.255), "wood-dark")
+        add_extrude_z(body, wall + 0.052, wall + 0.066, circle(cx, cy, 0.225), "brass")
+        add_extrude_z(body, wall + 0.062, wall + 0.072, circle(cx, cy, 0.20), "cream")
         for a, length in ((math.radians(60), 0.11), (math.radians(-20), 0.16)):
-            add_box(body, (cx, cy - 0.008, wall + 0.06), (cx + length, cy + 0.008, wall + 0.066), "iron", rot_xyz=(0, 0, math.degrees(a)), pivot=(cx, cy, wall + 0.063))
+            add_box(
+                body,
+                (cx, cy - 0.009, wall + 0.072),
+                (cx + length, cy + 0.009, wall + 0.080),
+                "iron",
+                rot_xyz=(0, 0, math.degrees(a)),
+                pivot=(cx, cy, wall + 0.076),
+            )
+        add_ellipsoid(body, (cx, cy, wall + 0.082), (0.018, 0.018, 0.012), "brass", u_segs=8, v_segs=4)
         for k in range(12):
             t = 2 * math.pi * k / 12
-            add_box(body, (cx + 0.17 * math.cos(t) - 0.008, cy + 0.17 * math.sin(t) - 0.008, wall + 0.06), (cx + 0.17 * math.cos(t) + 0.008, cy + 0.17 * math.sin(t) + 0.008, wall + 0.065), "iron")
-        ry = 2.05
-        add_tube(body, [(3.05, ry, wall + 0.06), (4.3, ry, wall + 0.06)], 0.014, "brass", sides=6)
+            sz = 0.012 if k % 3 == 0 else 0.007
+            add_box(
+                body,
+                (cx + 0.168 * math.cos(t) - sz, cy + 0.168 * math.sin(t) - sz, wall + 0.072),
+                (cx + 0.168 * math.cos(t) + sz, cy + 0.168 * math.sin(t) + sz, wall + 0.078),
+                "iron",
+            )
+        # Framed pub-kitchen chalkboard & brass order-ticket rail on the upper-right wall
+        bx0, bx1, by0, by1 = 3.08, 4.24, 2.26, 2.86
+        add_bevel_rect_z(body, bx0, bx1, by0, by1, wall, wall + 0.042, 0.010, "wood-dark")
+        add_bevel_rect_z(body, bx0 + 0.05, bx1 - 0.05, by0 + 0.05, by1 - 0.05, wall + 0.036, wall + 0.048, 0.004, "chalkboard")
+        # Chalk menu header bar and handwritten-style chalk lines
+        add_box(body, (bx0 + 0.22, by1 - 0.13, wall + 0.048), (bx1 - 0.22, by1 - 0.10, wall + 0.053), "sign-gold")
+        for idx, (lw, col) in enumerate(((0.72, "cream"), (0.58, "cream"), (0.68, "plate-rim"), (0.50, "cream"))):
+            ly = by1 - 0.22 - idx * 0.085
+            add_box(body, (bx0 + 0.14, ly, wall + 0.048), (bx0 + 0.14 + lw, ly + 0.022, wall + 0.052), col)
+        # Small wooden chalk tray at the base of the board
+        add_box(body, (bx0 + 0.04, by0 - 0.015, wall + 0.03), (bx1 - 0.04, by0 + 0.025, wall + 0.085), "wood-mid", bevel=0.004)
+        add_box(body, (bx0 + 0.20, by0 + 0.025, wall + 0.05), (bx0 + 0.29, by0 + 0.042, wall + 0.068), "cream")
+        # Brass order-ticket clip rail just below the chalkboard with 4 cream kitchen order slips
+        ty = 2.15
+        add_box(body, (3.08, ty, wall + 0.02), (4.24, ty + 0.045, wall + 0.055), "brass", bevel=0.004)
+        for k, sx in enumerate((3.18, 3.44, 3.74, 4.02)):
+            sh = 0.16 + 0.035 * (k % 2)
+            add_box(body, (sx - 0.065, ty - sh, wall + 0.036), (sx + 0.065, ty + 0.005, wall + 0.044), "cream")
+            add_box(body, (sx - 0.042, ty - 0.055, wall + 0.044), (sx + 0.035, ty - 0.042, wall + 0.047), "towel-red" if k == 1 else "iron-mid")
+            add_box(body, (sx - 0.042, ty - 0.095, wall + 0.044), (sx + 0.042, ty - 0.084, wall + 0.047), "iron-mid")
+        # Brass utensil rail with end bosses and hanging ladles/spoons
+        ry = 1.90
+        add_tube(body, [(3.05, ry, wall + 0.065), (4.30, ry, wall + 0.065)], 0.014, "brass", sides=8)
+        for ex in (3.05, 4.30):
+            add_tube(body, [(ex, ry, wall), (ex, ry, wall + 0.065)], 0.012, "brass-dark", sides=6)
+            add_ellipsoid(body, (ex, ry, wall + 0.068), (0.022, 0.022, 0.018), "brass", u_segs=8, v_segs=4)
         for k in range(6):
             ux = 3.15 + k * 0.21
-            length = 0.34 + 0.06 * (k % 3)
-            add_tube(body, [(ux, ry, wall + 0.07), (ux, ry - length, wall + 0.07)], 0.01, "steel" if k % 2 else "wood-mid", sides=5)
+            length = 0.30 + 0.055 * (k % 3)
+            add_tube(body, [(ux, ry, wall + 0.072), (ux, ry - length, wall + 0.072)], 0.010, "steel" if k % 2 else "wood-mid", sides=6)
             if k % 2:
-                add_ellipsoid(body, (ux, ry - length - 0.04, wall + 0.08), (0.05, 0.045, 0.03), "steel", u_segs=8, v_segs=4)
+                add_ellipsoid(body, (ux, ry - length - 0.04, wall + 0.082), (0.052, 0.046, 0.032), "steel-light", u_segs=10, v_segs=5)
             else:
-                add_box(body, (ux - 0.035, ry - length - 0.09, wall + 0.065), (ux + 0.035, ry - length, wall + 0.08), "wood-mid", bevel=0.006)
+                add_box(body, (ux - 0.036, ry - length - 0.09, wall + 0.065), (ux + 0.036, ry - length, wall + 0.082), "wood-warm", bevel=0.006)
 
     def hood(self) -> None:
-        """The copper hood over the range, and its flue up to the ceiling."""
+        """The riveted copper canopy hood over the range, with vertical seam straps, brass rivets,
+        stepped cornice collar, front brass pot-rail, recessed baffle vent and warm hood work-light."""
         s, wall = self.body, self.wall
         x0, x1 = -1.8, -0.2
-        lo, hi = 1.85, 2.5
+        lo, hi = 1.85, 2.52
         cx = 0.5 * (x0 + x1)
         rings = [
             [(x0 - 0.06, lo, wall), (x1 + 0.06, lo, wall), (x1 + 0.06, lo, wall + 0.8), (x0 - 0.06, lo, wall + 0.8)],
-            [(x0 - 0.06, lo + 0.08, wall), (x1 + 0.06, lo + 0.08, wall), (x1 + 0.06, lo + 0.08, wall + 0.8), (x0 - 0.06, lo + 0.08, wall + 0.8)],
-            [(cx - 0.32, hi, wall), (cx + 0.32, hi, wall), (cx + 0.32, hi, wall + 0.36), (cx - 0.32, hi, wall + 0.36)],
+            [(x0 - 0.06, lo + 0.09, wall), (x1 + 0.06, lo + 0.09, wall), (x1 + 0.06, lo + 0.09, wall + 0.8), (x0 - 0.06, lo + 0.09, wall + 0.8)],
+            [(cx - 0.34, hi, wall), (cx + 0.34, hi, wall), (cx + 0.34, hi, wall + 0.38), (cx - 0.34, hi, wall + 0.38)],
         ]
         add_loft(s, rings, "copper", smooth=False)
-        add_box(s, (x0 - 0.08, lo - 0.02, wall + 0.78), (x1 + 0.08, lo + 0.03, wall + 0.83), "brass", bevel=0.008)
-        add_box(s, (cx - 0.28, hi, wall), (cx + 0.28, CEILING, wall + 0.32), "copper-dark")
+        # Four vertical riveted seam straps running up the sloped front face of the canopy
+        for frac in (-0.88, -0.30, 0.30, 0.88):
+            bx_lo = cx + frac * 0.84
+            bx_hi = cx + frac * 0.32
+            add_tube(s, [(bx_lo, lo + 0.09, wall + 0.805), (bx_hi, hi, wall + 0.385)], 0.016, "copper-dark", sides=6)
+            for step in (0.18, 0.50, 0.82):
+                rx = bx_lo + (bx_hi - bx_lo) * step
+                ry = (lo + 0.09) + (hi - (lo + 0.09)) * step
+                rz = (wall + 0.818) + (wall + 0.398 - (wall + 0.818)) * step
+                add_ellipsoid(s, (rx, ry, rz), (0.014, 0.014, 0.010), "brass", u_segs=6, v_segs=4)
+        # Stepped brass fascia skirt & proud pot-rail across the bottom lip
+        add_box(s, (x0 - 0.08, lo - 0.02, wall + 0.77), (x1 + 0.08, lo + 0.04, wall + 0.835), "brass", bevel=0.008)
+        for k in range(9):
+            rvx = (x0 - 0.02) + k * (x1 - x0 + 0.04) / 8
+            add_ellipsoid(s, (rvx, lo + 0.01, wall + 0.838), (0.013, 0.013, 0.009), "brass-dark", u_segs=6, v_segs=4)
+        add_tube(s, [(x0 - 0.03, lo + 0.01, wall + 0.88), (x1 + 0.03, lo + 0.01, wall + 0.88)], 0.011, "brass-warm", sides=8)
+        for bx in (x0, cx, x1):
+            add_tube(s, [(bx, lo + 0.01, wall + 0.82), (bx, lo + 0.01, wall + 0.88)], 0.009, "brass-dark", sides=6)
+        # Recessed underside extractor baffle & warm recessed work-light illuminating the stove
+        add_box(s, (x0 + 0.06, lo - 0.005, wall + 0.08), (x1 - 0.06, lo + 0.02, wall + 0.70), "iron-mid")
+        add_box(s, (cx - 0.48, lo - 0.012, wall + 0.50), (cx + 0.48, lo + 0.002, wall + 0.62), "bulb", bevel=0.004)
+        # Stepped cornice collar & banded copper flue to ceiling
+        add_box(s, (cx - 0.37, hi - 0.02, wall), (cx + 0.37, hi + 0.05, wall + 0.41), "brass-dark", bevel=0.008)
+        add_box(s, (cx - 0.30, hi + 0.04, wall), (cx + 0.30, CEILING, wall + 0.34), "copper-dark")
         for k in range(3):
-            add_box(s, (cx - 0.3, hi + 0.15 + k * 0.2, wall), (cx + 0.3, hi + 0.18 + k * 0.2, wall + 0.34), "copper")
+            by = hi + 0.18 + k * 0.22
+            add_box(s, (cx - 0.325, by, wall), (cx + 0.325, by + 0.036, wall + 0.365), "copper", bevel=0.006)
 
     # --- The hotspots. ---------------------------------------------------------------------------
 
     def door(self) -> None:
-        """The swing door back to the bar (`hit_door`), the twin of the pub's kitchen door: cream,
-        a porthole with the bar's warm light in it, brass push and kick plates."""
+        """The swing door back to the bar (`hit_door`), the twin of the pub's kitchen door: fielded
+        cream panels, riveted brass porthole with warm bar glow, hinges, push/kick plates and lit BAR sign."""
         room, wall = self.room, self.wall
         door = room.body()
         x0 = -4.3
         x1, high = x0 + 1.0, 2.15
-        for a, b, y0, y1 in ((x0 - 0.1, x0, 0.0, high + 0.1), (x1, x1 + 0.1, 0.0, high + 0.1), (x0 - 0.1, x1 + 0.1, high, high + 0.1)):
-            add_bevel_rect_z(door, a, b, y0, y1, wall - 0.01, wall + 0.09, 0.012, "door-frame")
+        for a, b, y0, y1 in ((x0 - 0.11, x0, 0.0, high + 0.11), (x1, x1 + 0.11, 0.0, high + 0.11), (x0 - 0.11, x1 + 0.11, high, high + 0.11)):
+            add_bevel_rect_z(door, a, b, y0, y1, wall - 0.01, wall + 0.095, 0.012, "door-frame")
         add_box(door, (x0, 0.0, wall - 0.005), (x1, high, wall + 0.03), "window-glow")
         add_bevel_rect_z(door, x0 + 0.02, x1 - 0.02, 0.02, high - 0.02, wall + 0.03, wall + 0.07, 0.008, "kitchen-door")
-        add_bevel_rect_z(door, x0 + 0.14, x1 - 0.14, 0.22, 1.05, wall + 0.07, wall + 0.085, 0.008, "kitchen-door-panel")
-        add_bevel_rect_z(door, x0 + 0.14, x1 - 0.14, 1.88, high - 0.12, wall + 0.07, wall + 0.085, 0.008, "kitchen-door-panel")
+        # Fielded lower & upper door panels
+        add_fielded_panel(
+            door,
+            x0 + 0.13,
+            x1 - 0.13,
+            0.24,
+            1.02,
+            wall + 0.07,
+            frame_w=0.042,
+            recess_d=0.014,
+            field_out=0.008,
+            field_bevel=0.010,
+            part_recess="kitchen-door-panel",
+            part_field="kitchen-door",
+            part_trim="kitchen-door-panel",
+        )
+        add_bevel_rect_z(door, x0 + 0.14, x1 - 0.14, 1.88, high - 0.12, wall + 0.07, wall + 0.088, 0.008, "kitchen-door-panel")
+        # Brass butt hinges along the left jamb
+        for hy in (0.38, 1.15, 1.88):
+            add_tube(door, [(x0 + 0.015, hy - 0.05, wall + 0.078), (x0 + 0.015, hy + 0.05, wall + 0.078)], 0.014, "brass-dark", sides=8)
+        # Riveted brass porthole with warm bar glow
         cx, cy = 0.5 * (x0 + x1), 1.48
-        add_extrude_z(door, wall + 0.07, wall + 0.095, circle(cx, cy, 0.2), "brass-warm")
-        add_extrude_z(door, wall + 0.07, wall + 0.1, circle(cx, cy, 0.165), "window-glow")
+        add_extrude_z(door, wall + 0.07, wall + 0.098, circle(cx, cy, 0.21), "brass-warm")
+        add_extrude_z(door, wall + 0.07, wall + 0.103, circle(cx, cy, 0.168), "window-glow")
+        for k in range(8):
+            a = 2 * math.pi * k / 8
+            add_ellipsoid(door, (cx + 0.19 * math.cos(a), cy + 0.19 * math.sin(a), wall + 0.100), (0.011, 0.011, 0.007), "brass", u_segs=6, v_segs=4)
         add_extrude_z(
             door,
-            wall + 0.1,
             wall + 0.103,
+            wall + 0.106,
             [(cx - 0.11, cy + 0.02), (cx - 0.07, cy + 0.02), (cx + 0.02, cy + 0.12), (cx - 0.02, cy + 0.12)],
             "cream",
         )
-        add_bevel_rect_z(door, x1 - 0.24, x1 - 0.12, 1.0, 1.32, wall + 0.07, wall + 0.082, 0.004, "brass")
-        add_bevel_rect_z(door, x0 + 0.06, x1 - 0.06, 0.03, 0.2, wall + 0.07, wall + 0.08, 0.004, "brass-warm")
-        # A plaque over it: the way back to the bar.
+        # Double-bevelled brass push plate & kick plate
+        add_bevel_rect_z(door, x1 - 0.25, x1 - 0.11, 0.98, 1.34, wall + 0.07, wall + 0.086, 0.005, "brass")
+        add_bevel_rect_z(door, x0 + 0.05, x1 - 0.05, 0.03, 0.21, wall + 0.07, wall + 0.084, 0.004, "brass-warm")
+        # BAR plaque with warm brass gallery picture lamp above it
         py0, py1 = high + 0.16, high + 0.44
-        add_bevel_rect_z(door, cx - 0.3, cx + 0.3, py0, py1, wall - 0.005, wall + 0.04, 0.01, "wood-dark")
-        add_bevel_rect_z(door, cx - 0.26, cx + 0.26, py0 + 0.04, py1 - 0.04, wall + 0.03, wall + 0.05, 0.006, "fascia")
-        plaque = room.sign("bar-sign", "BAR", "sign-gold", 0.15, (cx, 0.5 * (py0 + py1), wall + 0.052), spacing=1.2)
+        add_bevel_rect_z(door, cx - 0.32, cx + 0.32, py0, py1, wall - 0.005, wall + 0.044, 0.010, "wood-dark")
+        add_bevel_rect_z(door, cx - 0.27, cx + 0.27, py0 + 0.04, py1 - 0.04, wall + 0.032, wall + 0.052, 0.006, "fascia")
+        add_tube(door, [(cx, py1 + 0.04, wall), (cx, py1 + 0.07, wall + 0.10)], 0.008, "brass-dark", sides=6)
+        add_tube(door, [(cx - 0.14, py1 + 0.065, wall + 0.10), (cx + 0.14, py1 + 0.065, wall + 0.10)], 0.016, "brass", sides=8)
+        add_box(door, (cx - 0.11, py1 + 0.046, wall + 0.092), (cx + 0.11, py1 + 0.058, wall + 0.108), "bulb")
+        plaque = room.sign("bar-sign", "BAR", "sign-gold", 0.15, (cx, 0.5 * (py0 + py1), wall + 0.055), spacing=1.2)
         room.hotspot("door", door.finish("door"), plaque)
 
     def stove(self) -> None:
-        """The black iron range (`hit_stove`): two oven doors with brass rails and knobs, six
-        burners, a stockpot simmering at the back with its steam, a saucepan, a frying pan and a
-        kettle. The copper hood over it is set dressing (hood()), so the hotspot's middle is on the
-        range."""
+        """The black iron range (`hit_stove`): heavy stepped plinth, twin recessed oven doors with
+        glowing fire windows, brass rails & hinges, bevelled control knobs, iron splashback with
+        warming rail, six spider burner grates over glowing flames, simmering stockpot, copper
+        saucepan, skillet and curved kettle."""
         room, wall = self.room, self.wall
         s = room.body()
         x0, x1, d = -1.8, -0.2, 0.7
-        add_box(s, (x0, 0.06, wall + 0.02), (x1, TOP - 0.06, wall + d), "iron", bevel=0.012)
-        add_box(s, (x0 + 0.04, 0.0, wall + 0.06), (x1 - 0.04, 0.08, wall + d - 0.06), "iron-mid")
-        add_box(s, (x0 - 0.02, TOP - 0.06, wall + 0.02), (x1 + 0.02, TOP, wall + d + 0.02), "iron-mid", bevel=0.01)
-        add_box(s, (x0, TOP, wall + 0.02), (x1, TOP + 0.26, wall + 0.08), "iron-mid", bevel=0.01)
-        # Oven doors, each with a little window on the fire, a brass rail and its knobs.
+        # Heavy cast-iron range carcass, corner feet & rolled hob lip
+        add_box(s, (x0, 0.07, wall + 0.02), (x1, TOP - 0.06, wall + d), "iron", bevel=0.014)
+        for fx in (x0 + 0.04, x1 - 0.14):
+            for fz in (wall + 0.06, wall + d - 0.14):
+                add_box(s, (fx, 0.0, fz), (fx + 0.10, 0.08, fz + 0.10), "iron-mid", bevel=0.008)
+        add_box(s, (x0 - 0.025, TOP - 0.06, wall + 0.02), (x1 + 0.025, TOP, wall + d + 0.028), "iron-mid", bevel=0.012)
+        # Cast-iron splashback with brass warming rail
+        add_box(s, (x0, TOP, wall + 0.02), (x1, TOP + 0.30, wall + 0.085), "iron-mid", bevel=0.010)
+        add_box(s, (x0 - 0.01, TOP + 0.27, wall + 0.02), (x1 + 0.01, TOP + 0.315, wall + 0.11), "iron", bevel=0.008)
+        add_tube(s, [(x0 + 0.08, TOP + 0.22, wall + 0.13), (x1 - 0.08, TOP + 0.22, wall + 0.13)], 0.010, "brass", sides=8)
+        for sx in (x0 + 0.10, x1 - 0.10):
+            add_tube(s, [(sx, TOP + 0.22, wall + 0.08), (sx, TOP + 0.22, wall + 0.13)], 0.009, "brass-dark", sides=6)
+        # Twin recessed oven doors with brass window frames, glowing inner fire, hinge straps and rails
         for k in range(2):
             dx0 = x0 + 0.08 + k * 0.76
             dx1 = dx0 + 0.68
-            add_bevel_rect_z(s, dx0, dx1, 0.14, 0.66, wall + d, wall + d + 0.03, 0.012, "iron-light")
-            add_bevel_rect_z(s, dx0 + 0.16, dx1 - 0.16, 0.34, 0.54, wall + d + 0.02, wall + d + 0.035, 0.008, "flame")
-            add_tube(s, [(dx0 + 0.08, 0.6, wall + d + 0.08), (dx1 - 0.08, 0.6, wall + d + 0.08)], 0.014, "brass", sides=8)
-            for hx in (dx0 + 0.08, dx1 - 0.08):
-                add_tube(s, [(hx, 0.6, wall + d + 0.02), (hx, 0.6, wall + d + 0.08)], 0.01, "brass", sides=6)
+            add_bevel_rect_z(s, dx0, dx1, 0.13, 0.66, wall + d, wall + d + 0.032, 0.012, "iron-light")
+            # Brass window bezel around glowing oven fire
+            add_bevel_rect_z(s, dx0 + 0.13, dx1 - 0.13, 0.31, 0.55, wall + d + 0.024, wall + d + 0.040, 0.006, "brass-dark")
+            add_bevel_rect_z(s, dx0 + 0.16, dx1 - 0.16, 0.34, 0.52, wall + d + 0.030, wall + d + 0.044, 0.005, "flame")
+            add_box(s, (dx0 + 0.22, 0.36, wall + d + 0.042), (dx1 - 0.22, 0.44, wall + d + 0.048), "flame-hot")
+            # Brass towel rail with collared mounts
+            add_tube(s, [(dx0 + 0.07, 0.60, wall + d + 0.085), (dx1 - 0.07, 0.60, wall + d + 0.085)], 0.015, "brass", sides=10)
+            for hx in (dx0 + 0.07, dx1 - 0.07):
+                add_tube(s, [(hx, 0.60, wall + d + 0.02), (hx, 0.60, wall + d + 0.085)], 0.011, "brass-warm", sides=6)
+                add_ellipsoid(s, (hx, 0.60, wall + d + 0.088), (0.022, 0.022, 0.016), "brass", u_segs=8, v_segs=4)
+            # Corner hinge straps
+            for hy in (0.19, 0.56):
+                hx = dx0 + 0.02 if k == 0 else dx1 - 0.08
+                add_box(s, (hx, hy, wall + d + 0.028), (hx + 0.06, hy + 0.028, wall + d + 0.042), "brass-dark", bevel=0.003)
+        # Sculpted brass control fascia strip & six conical control dials
+        add_box(s, (x0 + 0.06, 0.70, wall + d), (x1 - 0.06, 0.84, wall + d + 0.018), "iron-mid", bevel=0.006)
         for k in range(6):
             kx = x0 + 0.17 + k * (x1 - x0 - 0.34) / 5
-            add_lathe(s, kx, wall + d + 0.02, [(0.73, 0.035), (0.81, 0.035)], "brass-warm", sides=8, scale_z=0.6)
-            add_ellipsoid(s, (kx, 0.77, wall + d + 0.045), (0.032, 0.032, 0.02), "brass", u_segs=8, v_segs=4)
-        # Six burners: iron grates with a ring of flame under the pans.
+            add_extrude_z(s, wall + d + 0.015, wall + d + 0.032, circle(kx, 0.77, 0.042, 12), "brass-dark")
+            add_extrude_z(s, wall + d + 0.028, wall + d + 0.056, circle(kx, 0.77, 0.028, 12), "brass")
+            add_box(s, (kx - 0.008, 0.745, wall + d + 0.052), (kx + 0.008, 0.798, wall + d + 0.068), "brass-warm", bevel=0.003)
+        # Six burners: iron spider grates with glowing flame rings & hot cores
         burners = [(x0 + 0.3 + c * 0.5, wall + 0.24 + r * 0.3) for r in range(2) for c in range(3)]
         for bx, bz in burners:
-            add_lathe(s, bx, bz, [(TOP, 0.12), (TOP + 0.02, 0.12)], "iron", sides=12)
-            add_lathe(s, bx, bz, [(TOP + 0.02, 0.07), (TOP + 0.035, 0.05)], "flame", sides=12)
-        # The stockpot at the back left, its lid ajar, and steam.
+            add_lathe(s, bx, bz, [(TOP, 0.135), (TOP + 0.024, 0.132)], "iron", sides=14)
+            # Crossed spider grate bars
+            add_box(s, (bx - 0.145, TOP + 0.012, bz - 0.010), (bx + 0.145, TOP + 0.034, bz + 0.010), "iron-light", bevel=0.003)
+            add_box(s, (bx - 0.010, TOP + 0.012, bz - 0.145), (bx + 0.010, TOP + 0.034, bz + 0.145), "iron-light", bevel=0.003)
+            add_lathe(s, bx, bz, [(TOP + 0.020, 0.075), (TOP + 0.038, 0.052)], "flame", sides=12)
+            add_lathe(s, bx, bz, [(TOP + 0.024, 0.045), (TOP + 0.042, 0.028)], "flame-hot", sides=10)
+        # Tall simmering stockpot at back left with brass loop handles, domed lid & lush rising steam
         bx, bz = burners[0]
-        add_lathe(s, bx, bz, [(TOP + 0.035, 0.17), (TOP + 0.36, 0.18), (TOP + 0.38, 0.19)], "steel", sides=18)
-        add_lathe(s, bx, bz, [(TOP + 0.38, 0.17), (TOP + 0.41, 0.12), (TOP + 0.43, 0.03), (TOP + 0.46, 0.03)], "steel-light", sides=18)
-        for hx in (bx - 0.2, bx + 0.2):
-            add_box(s, (hx - 0.03, TOP + 0.28, bz - 0.02), (hx + 0.03, TOP + 0.31, bz + 0.02), "iron-mid")
-        for k, (ox, oy, r) in enumerate(((0.05, 0.56, 0.07), (-0.04, 0.7, 0.06), (0.06, 0.83, 0.05))):
-            add_ellipsoid(s, (bx + ox, TOP + oy, bz), (r * 1.3, r, r), "steam", u_segs=8, v_segs=5)
-        # A saucepan at the back right, a frying pan at the front, a kettle at the front left.
+        add_lathe(s, bx, bz, [(TOP + 0.036, 0.165), (TOP + 0.055, 0.175), (TOP + 0.36, 0.182), (TOP + 0.382, 0.196)], "steel", sides=20)
+        add_lathe(
+            s,
+            bx,
+            bz,
+            [(TOP + 0.382, 0.180), (TOP + 0.415, 0.125), (TOP + 0.435, 0.035), (TOP + 0.465, 0.026)],
+            "steel-light",
+            sides=20,
+        )
+        add_tube(s, [(bx - 0.05, TOP + 0.445, bz), (bx, TOP + 0.485, bz), (bx + 0.05, TOP + 0.445, bz)], 0.010, "brass", sides=6)
+        for side in (-1.0, 1.0):
+            add_tube(
+                s,
+                [
+                    (bx + side * 0.175, TOP + 0.31, bz - 0.03),
+                    (bx + side * 0.235, TOP + 0.32, bz),
+                    (bx + side * 0.175, TOP + 0.31, bz + 0.03),
+                ],
+                0.011,
+                "brass",
+                sides=6,
+            )
+        for ox, oy, oz, rx, ry_s in (
+            (0.04, 0.55, 0.0, 0.082, 0.064),
+            (-0.04, 0.68, 0.02, 0.072, 0.056),
+            (0.05, 0.80, -0.01, 0.062, 0.048),
+            (-0.02, 0.91, 0.01, 0.048, 0.040),
+        ):
+            add_ellipsoid(s, (bx + ox, TOP + oy, bz + oz), (rx, ry_s, rx * 0.82), "steam", u_segs=10, v_segs=6)
+        # Riveted copper saucepan at back right with brass collar & turned wood handle
         bx, bz = burners[2]
-        add_lathe(s, bx, bz, [(TOP + 0.035, 0.13), (TOP + 0.18, 0.13)], "copper", sides=16)
-        add_tube(s, [(bx + 0.13, TOP + 0.16, bz), (bx + 0.36, TOP + 0.18, bz + 0.05)], 0.016, "wood-dark", sides=6)
+        add_lathe(s, bx, bz, [(TOP + 0.036, 0.125), (TOP + 0.18, 0.135), (TOP + 0.195, 0.144)], "copper", sides=18)
+        add_lathe(s, bx, bz, [(TOP + 0.195, 0.132), (TOP + 0.225, 0.085), (TOP + 0.24, 0.02)], "copper-dark", sides=18)
+        add_ellipsoid(s, (bx, TOP + 0.252, bz), (0.022, 0.018, 0.022), "brass", u_segs=8, v_segs=4)
+        add_tube(s, [(bx + 0.13, TOP + 0.165, bz), (bx + 0.38, TOP + 0.195, bz + 0.05)], [0.014, 0.019], "wood-dark", sides=8)
+        # Cast-iron frying pan at front center with sizzling onion rings & herbs
         bx, bz = burners[4]
-        add_lathe(s, bx, bz, [(TOP + 0.035, 0.14), (TOP + 0.075, 0.16), (TOP + 0.08, 0.16)], "iron-light", sides=16)
-        add_lathe(s, bx, bz, [(TOP + 0.06, 0.13), (TOP + 0.062, 0.13)], "onion", sides=16)
-        add_tube(s, [(bx + 0.15, TOP + 0.07, bz + 0.05), (bx + 0.42, TOP + 0.12, bz + 0.2)], 0.015, "iron-mid", sides=6)
+        add_lathe(s, bx, bz, [(TOP + 0.036, 0.135), (TOP + 0.080, 0.165), (TOP + 0.088, 0.168)], "iron-light", sides=18)
+        add_lathe(s, bx, bz, [(TOP + 0.062, 0.135), (TOP + 0.066, 0.135)], "onion", sides=16)
+        for ox, oz in ((-0.05, -0.03), (0.04, 0.04), (-0.01, 0.05)):
+            add_ellipsoid(s, (bx + ox, TOP + 0.072, bz + oz), (0.022, 0.012, 0.022), "leaf", u_segs=6, v_segs=4)
+        add_tube(s, [(bx + 0.155, TOP + 0.075, bz + 0.05), (bx + 0.43, TOP + 0.125, bz + 0.20)], 0.015, "iron-mid", sides=8)
+        # Enamel kettle at front left with graceful curved spout, brass lid knob & wooden grip
         bx, bz = burners[3]
-        add_lathe(s, bx, bz, [(TOP + 0.035, 0.09), (TOP + 0.12, 0.12), (TOP + 0.2, 0.1), (TOP + 0.24, 0.04), (TOP + 0.27, 0.02)], "tile-cap", sides=14)
-        add_tube(s, [(bx + 0.09, TOP + 0.12, bz), (bx + 0.17, TOP + 0.2, bz)], [0.02, 0.012], "tile-cap", sides=6)
-        add_tube(s, [(bx - 0.08, TOP + 0.2, bz), (bx, TOP + 0.31, bz), (bx + 0.08, TOP + 0.2, bz)], 0.01, "iron", sides=6)
+        add_lathe(
+            s,
+            bx,
+            bz,
+            [(TOP + 0.036, 0.095), (TOP + 0.11, 0.128), (TOP + 0.20, 0.102), (TOP + 0.24, 0.045), (TOP + 0.265, 0.032)],
+            "tile-cap",
+            sides=16,
+        )
+        add_ellipsoid(s, (bx, TOP + 0.278, bz), (0.020, 0.016, 0.020), "brass", u_segs=8, v_segs=4)
+        add_tube(s, [(bx + 0.095, TOP + 0.10, bz), (bx + 0.145, TOP + 0.15, bz), (bx + 0.18, TOP + 0.215, bz)], [0.022, 0.016, 0.011], "tile-cap", sides=8)
+        add_tube(s, [(bx - 0.085, TOP + 0.20, bz), (bx - 0.06, TOP + 0.30, bz), (bx + 0.06, TOP + 0.30, bz), (bx + 0.085, TOP + 0.20, bz)], 0.009, "iron", sides=6)
+        add_tube(s, [(bx - 0.048, TOP + 0.30, bz), (bx + 0.048, TOP + 0.30, bz)], 0.016, "wood-dark", sides=8)
         room.hotspot("stove", s.finish("stove"))
 
     def sink(self) -> None:
-        """The deep farmhouse sink (`hit_sink`), its apron front proud of the cupboards, water in
-        it, and a brass gooseneck tap with two handles."""
+        """The deep fluted farmhouse butler sink (`hit_sink`), proud moulded porcelain apron,
+        graceful brass swan-neck tap with ceramic-capped crosshead handles, bubbly suds,
+        soaking rimmed plates and sponge."""
         room, wall = self.room, self.wall
         s = room.body()
         x0, x1 = 1.72, 2.68
-        add_box(s, (x0, 0.58, wall + 0.06), (x1, TOP + 0.01, wall + 0.71), "porcelain", bevel=0.02)
-        add_box(s, (x0 + 0.05, TOP - 0.02, wall + 0.11), (x1 - 0.05, TOP + 0.012, wall + 0.66), "porcelain-shade")
-        add_box(s, (x0 + 0.07, TOP - 0.05, wall + 0.13), (x1 - 0.07, TOP + 0.015, wall + 0.64), "water")
-        add_box(s, (x0 + 0.06, 0.62, wall + 0.705), (x1 - 0.06, 0.64, wall + 0.715), "porcelain-shade")
+        # Deep porcelain apron body + rolled top rim lip
+        add_box(s, (x0, 0.56, wall + 0.06), (x1, TOP - 0.01, wall + 0.71), "porcelain", bevel=0.022)
+        add_box(s, (x0 - 0.015, TOP - 0.025, wall + 0.05), (x1 + 0.015, TOP + 0.018, wall + 0.73), "porcelain", bevel=0.012)
+        # Subtle fluted vertical relief ribs along the farmhouse apron front
+        for k in range(11):
+            fx = x0 + 0.09 + k * (x1 - x0 - 0.18) / 10
+            add_box(s, (fx - 0.014, 0.61, wall + 0.706), (fx + 0.014, TOP - 0.05, wall + 0.722), "porcelain-shade", bevel=0.005)
+        add_box(s, (x0 + 0.05, TOP - 0.02, wall + 0.11), (x1 - 0.05, TOP + 0.014, wall + 0.66), "porcelain-shade")
+        add_box(s, (x0 + 0.07, TOP - 0.05, wall + 0.13), (x1 - 0.07, TOP + 0.017, wall + 0.64), "water")
+        # Graceful multi-segment brass swan-neck tap with escutcheon collar & aerator nozzle
         cx = 0.5 * (x0 + x1)
         tz = wall + 0.08
-        add_lathe(s, cx, tz, [(TOP, 0.04), (TOP + 0.06, 0.03)], "brass-warm", sides=10)
-        add_tube(s, [(cx, TOP + 0.04, tz), (cx, TOP + 0.36, tz), (cx, TOP + 0.42, tz + 0.08), (cx, TOP + 0.36, tz + 0.2), (cx, TOP + 0.28, tz + 0.22)], 0.018, "brass", sides=8)
+        add_lathe(s, cx, tz, [(TOP + 0.01, 0.044), (TOP + 0.035, 0.038), (TOP + 0.08, 0.028)], "brass-warm", sides=12)
+        add_tube(
+            s,
+            [
+                (cx, TOP + 0.06, tz),
+                (cx, TOP + 0.34, tz),
+                (cx, TOP + 0.42, tz + 0.04),
+                (cx, TOP + 0.44, tz + 0.11),
+                (cx, TOP + 0.40, tz + 0.18),
+                (cx, TOP + 0.30, tz + 0.21),
+            ],
+            0.018,
+            "brass",
+            sides=10,
+        )
+        add_lathe(s, cx, tz + 0.21, [(TOP + 0.275, 0.024), (TOP + 0.305, 0.020)], "brass-warm", sides=10)
+        # Crosshead H/C brass taps with cream porcelain center caps
         for hx in (cx - 0.16, cx + 0.16):
-            add_lathe(s, hx, tz, [(TOP, 0.025), (TOP + 0.08, 0.02)], "brass-warm", sides=8)
-            add_box(s, (hx - 0.05, TOP + 0.08, tz - 0.012), (hx + 0.05, TOP + 0.1, tz + 0.012), "brass")
-        # Two plates soaking, and a sponge on the rim.
-        for ox, r in ((-0.15, 0.13), (0.12, 0.11)):
-            add_extrude_z(s, wall + 0.35, wall + 0.37, circle(cx + ox, TOP - 0.01, r), "cream")
-        add_box(s, (x1 - 0.2, TOP + 0.012, wall + 0.62), (x1 - 0.08, TOP + 0.05, wall + 0.69), "onion", bevel=0.008)
+            add_lathe(s, hx, tz, [(TOP + 0.01, 0.030), (TOP + 0.09, 0.020)], "brass-warm", sides=10)
+            add_box(s, (hx - 0.055, TOP + 0.085, tz - 0.011), (hx + 0.055, TOP + 0.105, tz + 0.011), "brass", bevel=0.004)
+            add_box(s, (hx - 0.011, TOP + 0.085, tz - 0.045), (hx + 0.011, TOP + 0.105, tz + 0.045), "brass", bevel=0.004)
+            add_ellipsoid(s, (hx, TOP + 0.112, tz), (0.015, 0.010, 0.015), "cream", u_segs=8, v_segs=4)
+        # Soaking rimmed plates & clusters of soapy cream bubbles
+        for ox, r in ((-0.16, 0.135), (0.12, 0.115)):
+            add_extrude_z(s, wall + 0.34, wall + 0.362, circle(cx + ox, TOP - 0.005, r), "cream")
+            add_extrude_z(s, wall + 0.362, wall + 0.368, circle(cx + ox, TOP - 0.005, r * 0.85), "plate-rim")
+        for bx, bz, br in (
+            (cx - 0.28, wall + 0.26, 0.042),
+            (cx - 0.22, wall + 0.30, 0.032),
+            (cx + 0.02, wall + 0.48, 0.038),
+            (cx + 0.08, wall + 0.52, 0.028),
+            (cx + 0.26, wall + 0.28, 0.035),
+        ):
+            add_ellipsoid(s, (bx, TOP + 0.022, bz), (br, br * 0.65, br), "cream", u_segs=8, v_segs=5)
+        # Sponge & washing-up bottle on the right rim
+        add_box(s, (x1 - 0.20, TOP + 0.016, wall + 0.61), (x1 - 0.07, TOP + 0.055, wall + 0.69), "onion", bevel=0.008)
+        add_lathe(s, x0 + 0.12, wall + 0.12, [(TOP + 0.016, 0.035), (TOP + 0.14, 0.038), (TOP + 0.17, 0.016), (TOP + 0.19, 0.014)], "plate-rim", sides=10)
         room.hotspot("sink", s.finish("sink"))
 
     def dish_rack(self) -> None:
-        """The dish rack (`hit_dish-rack`) on the counter right of the sink: a steel wire rack,
-        saucers and plates standing in it, two cups upside down."""
+        """The dish rack (`hit_dish-rack`) on the counter right of the sink: ribbed stainless drain
+        tray, arched steel wire hoops, rimmed plates & saucers standing neatly, and two ceramic
+        mugs with curved handles."""
         room, wall = self.room, self.wall
         r = room.body()
         x0, x1 = 2.98, 3.95
-        z0, z1 = wall + 0.2, wall + 0.58
-        add_box(r, (x0, TOP, z0), (x1, TOP + 0.03, z1), "steel-light", bevel=0.006)
+        z0, z1 = wall + 0.20, wall + 0.58
+        # Bevelled drainboard tray with raised drainage ribs
+        add_box(r, (x0, TOP, z0), (x1, TOP + 0.032, z1), "steel-light", bevel=0.008)
+        for k in range(6):
+            rz = z0 + 0.05 + k * (z1 - z0 - 0.10) / 5
+            add_box(r, (x0 + 0.04, TOP + 0.030, rz - 0.006), (x1 - 0.04, TOP + 0.040, rz + 0.006), "steel")
+        # Arched wire dividers & side rails
         for k in range(9):
-            wx = x0 + 0.04 + k * (x1 - x0 - 0.08) / 8
-            for wz in (z0 + 0.04, z1 - 0.04):
-                add_tube(r, [(wx, TOP + 0.03, wz), (wx, TOP + 0.2, wz)], 0.006, "steel", sides=4)
+            wx = x0 + 0.05 + k * (x1 - x0 - 0.10) / 8
+            add_tube(
+                r,
+                [(wx, TOP + 0.032, z0 + 0.04), (wx, TOP + 0.21, z0 + 0.04), (wx, TOP + 0.23, 0.5 * (z0 + z1)), (wx, TOP + 0.21, z1 - 0.04), (wx, TOP + 0.032, z1 - 0.04)],
+                0.006,
+                "steel",
+                sides=5,
+            )
         for wz in (z0 + 0.04, z1 - 0.04):
-            add_tube(r, [(x0 + 0.04, TOP + 0.2, wz), (x1 - 0.04, TOP + 0.2, wz)], 0.006, "steel", sides=4)
-        # Saucers and plates, front to back, each a disc with a coloured rim.
-        plates = ((3.12, 0.11), (3.3, 0.13), (3.5, 0.15), (3.7, 0.12))
+            add_tube(r, [(x0 + 0.04, TOP + 0.21, wz), (x1 - 0.04, TOP + 0.21, wz)], 0.007, "steel-light", sides=6)
+        # Saucers and plates with bevelled turquoise rims & cream centers
+        plates = ((3.10, 0.115), (3.24, 0.13), (3.40, 0.15), (3.56, 0.145), (3.72, 0.12))
         for k, (px, pr) in enumerate(plates):
-            pz = z0 + 0.12 + 0.07 * (k % 2)
-            add_extrude_z(r, pz, pz + 0.018, circle(px, TOP + 0.03 + pr, pr), "porcelain-shade")
-            add_extrude_z(r, pz + 0.018, pz + 0.024, circle(px, TOP + 0.03 + pr, pr * 0.86), "plate-rim")
-            add_extrude_z(r, pz + 0.024, pz + 0.028, circle(px, TOP + 0.03 + pr, pr * 0.78), "cream")
-        # Two cups upside down at the right end.
-        for cx in (3.84, 4.1):
-            add_lathe(r, cx, wall + 0.38, [(TOP + 0.03 if cx < 3.95 else TOP, 0.06), (TOP + 0.13, 0.045)], "cream", sides=12)
+            pz = z0 + 0.11 + 0.065 * (k % 2)
+            add_extrude_z(r, pz, pz + 0.018, circle(px, TOP + 0.034 + pr, pr), "porcelain-shade")
+            add_extrude_z(r, pz + 0.018, pz + 0.025, circle(px, TOP + 0.034 + pr, pr * 0.88), "plate-rim")
+            add_extrude_z(r, pz + 0.025, pz + 0.030, circle(px, TOP + 0.034 + pr, pr * 0.76), "cream")
+        # Two ceramic mugs with curved C-handles beside/at the end of the rack
+        for cx, col in ((3.86, "cream"), (4.08, "porcelain")):
+            base_y = TOP + 0.032 if cx < 3.95 else TOP
+            add_lathe(r, cx, wall + 0.39, [(base_y, 0.056), (base_y + 0.115, 0.048)], col, sides=14)
+            add_tube(
+                r,
+                [(cx + 0.048, base_y + 0.025, wall + 0.39), (cx + 0.088, base_y + 0.06, wall + 0.39), (cx + 0.046, base_y + 0.095, wall + 0.39)],
+                0.009,
+                col,
+                sides=6,
+            )
         room.hotspot("dish-rack", r.finish("dish-rack"))
 
 

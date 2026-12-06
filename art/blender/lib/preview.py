@@ -31,9 +31,12 @@ GLOW_MATERIALS = {
     "window-glow",
     "door-glass",
     "lamp-inner",
+    "lamp-liner",
     "lamp-glow",
     "stair-glow",
     "screen-glow",
+    "flame",
+    "flame-hot",
     "neon",
 }
 
