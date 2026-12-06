@@ -76,9 +76,13 @@ export const DEAD_ZONE = 0.4;
 /** How far, in metres, the player's distance ahead of a camera following in depth may stray before it moves. */
 export const DEAD_DEPTH = 1;
 /** Sign-gold emissive tint applied to a hovered interactive prop or character (no outlines, STYLE.md). */
-const HOVER_EMISSIVE = new Color(palette.signGold);
-const HOVER_INTENSITY = 0.24;
-const BLACK = new Color(0x000000);
+const HOVER_TINT = new Color(palette.signGold);
+/**
+ * How far a hovered thing's own colours lift: a touch lighter and a touch toward sign gold. Its
+ * colours, not an emissive glow, so its two tones and its own glow (a lit sign) stay as they are.
+ */
+const HOVER_LIGHTER = 1.12;
+const HOVER_GOLD = 0.06;
 /** Duration of the floor walk-target pulse ring, in ms (shorter/snappier when running). */
 export const WALK_RING_MS = 420;
 const RUN_RING_MS = 280;
@@ -148,7 +152,7 @@ export class Room {
   private readonly blinks = new Map<string, { elapsed: number; waitMs: number; count: number }>();
   /** Currently hovered hotspot id, materials lit by hover, and lazily cloned materials owned by this room. */
   private hoveredOn: string | null = null;
-  private hoveredMaterials: MeshToonMaterial[] = [];
+  private hoveredMaterials: { material: MeshToonMaterial; color: Color }[] = [];
   private readonly hoverClones = new Set<MeshToonMaterial>();
   /** Brief floor ring pulsing where the player clicked/tapped to walk. */
   private walkRing: Mesh<RingGeometry, MeshBasicMaterial> | null = null;
@@ -415,16 +419,13 @@ export class Room {
   }
 
   /**
-   * Subtly highlights a hovered interactive prop or character with a Sign-Gold emissive lift
-   * (no outlines, matching STYLE.md). Clones shared MeshToonMaterials lazily once per mesh so
+   * Subtly highlights a hovered interactive prop or character by lifting its own colours a touch
+   * lighter and toward Sign Gold (no outlines, matching STYLE.md), back as they were on leave. Clones shared MeshToonMaterials lazily once per mesh so
    * hovering one copy never lights up a sibling instance.
    */
   setHover(hotspot: string | null): void {
     if (hotspot === this.hoveredOn) return;
-    for (const mat of this.hoveredMaterials) {
-      mat.emissive.copy(BLACK);
-      mat.emissiveIntensity = 0;
-    }
+    for (const { material, color } of this.hoveredMaterials) material.color.copy(color);
     this.hoveredMaterials = [];
     this.hoveredOn = hotspot;
     if (hotspot === null || this.hidden.has(hotspot)) return;
@@ -444,9 +445,8 @@ export class Room {
           this.hoverClones.add(owned);
           if (!seen.has(owned)) {
             seen.add(owned);
-            owned.emissive.copy(HOVER_EMISSIVE);
-            owned.emissiveIntensity = HOVER_INTENSITY;
-            this.hoveredMaterials.push(owned);
+            this.hoveredMaterials.push({ material: owned, color: owned.color.clone() });
+            owned.color.multiplyScalar(HOVER_LIGHTER).lerp(HOVER_TINT, HOVER_GOLD);
           }
           return owned;
         };
