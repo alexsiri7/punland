@@ -159,7 +159,8 @@ test('Talking to the beetroot cop', async ({ page }) => {
         carrying: ['broken-guitar'],
         flags: { arrived: true, coach: 'gone' },
         gathered: [],
-        goals: ['arrival'],
+        // The goals of the acts before Act 1 on its path count as reached (#479).
+        goals: ['arrive-punland', 'ask-around', 'reach-crows', 'arrival'],
         picked_up: [],
         stats: { followers: 0, instruments: 1, musicians: 0, practice: 0 },
         visited: ['coach-station'],
@@ -176,7 +177,8 @@ test('Talking to the beetroot cop', async ({ page }) => {
         carrying: ['broken-guitar', 'map'],
         flags: { arrived: true, coach: 'gone' },
         gathered: [],
-        goals: ['arrival'],
+        // The goals of the acts before Act 1 on its path count as reached (#479).
+        goals: ['arrive-punland', 'ask-around', 'reach-crows', 'arrival'],
         picked_up: ['map'],
         stats: { followers: 0, instruments: 1, musicians: 0, practice: 0 },
         visited: ['coach-station'],
