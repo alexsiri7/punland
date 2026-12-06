@@ -60,6 +60,9 @@ export interface SaveGame {
   asked?: string[];
   /** Who is in the band and what each plays; absent in older saves, and when none are: none. Their raises are in `stats`. */
   band?: BandMember[];
+  /** The watches that fired once, and what waits to run once nothing is playing (progress spec, "Watches"); none when absent. */
+  watched?: string[];
+  due?: string[];
   /** The game the save was made for; absent in saves from before #143: the game being played. */
   gameId?: string;
   /**
@@ -132,6 +135,8 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.known === undefined || isStrings(value.known)) &&
     (value.asked === undefined || isStrings(value.asked)) &&
     (value.band === undefined || isBand(value.band)) &&
+    (value.watched === undefined || isStrings(value.watched)) &&
+    (value.due === undefined || isStrings(value.due)) &&
     (value.gameId === undefined || typeof value.gameId === 'string') &&
     (value.met === undefined || isMet(value.met)) &&
     (value.song === undefined || isSong(value.song))
@@ -184,6 +189,8 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     ...((state.known ?? []).length > 0 && { known: [...state.known!] }),
     ...((state.asked ?? []).length > 0 && { asked: [...state.asked!] }),
     ...(state.band.length > 0 && { band: state.band.map((member) => ({ ...member })) }),
+    ...((state.watched ?? []).length > 0 && { watched: [...state.watched!] }),
+    ...((state.due ?? []).length > 0 && { due: [...state.due!] }),
     ...(state.back && { back: place(state.back) }),
     ...(Object.keys(state.met).length > 0 && {
       met: Object.fromEntries(Object.entries(state.met).map(([id, met]) => [id, { ...met }])),
@@ -247,6 +254,8 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
     band: (save.band ?? [])
       .filter(({ character, instrument }) => playsOf(content, character, instrument))
       .map(({ character, instrument }) => ({ character, instrument })),
+    ...(save.watched && { watched: [...save.watched] }),
+    ...(save.due && { due: [...save.due] }),
     back: save.back && Object.hasOwn(content.rooms, save.back.room) ? place(save.back) : null,
     placed: Object.fromEntries(
       Object.entries(save.placed ?? {}).flatMap(([key, saved]) => {

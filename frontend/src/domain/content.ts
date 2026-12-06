@@ -55,6 +55,8 @@ export interface Content {
   items: Readonly<Record<string, Item>>;
   /** By character id. */
   characters: Readonly<Record<string, Character>>;
+  /** The watches, in the file's order (content/watches.json; none without one). */
+  watches: readonly Watch[];
   /** By object id. */
   objects: Readonly<Record<string, Prop>>;
   /** The protagonist's display data; the name is characters.json's, or else content/protagonist.ts's. */
@@ -341,6 +343,21 @@ export interface Character extends Entity {
   doesNotKnow?: KnowledgeId[];
   /** The instruments the character can play in the band, each listed once. */
   plays?: Plays[];
+  /** A band member's terms: while in the band, once these stop holding they leave it (progress spec, "Watches"). */
+  stays?: Condition[];
+  /** What happens when they leave over their terms, after anything playing ends. */
+  onQuit?: Effect[];
+}
+
+/**
+ * Something that happens by itself (progress spec, "Watches"): once its conditions come to hold
+ * after a change, its effects run, after anything playing ends; once a game unless `repeat`.
+ */
+export interface Watch {
+  id: string;
+  when: Condition[];
+  effects: Effect[];
+  repeat?: boolean;
 }
 
 /** An improv instruction a character is given while every condition in `when` holds. */

@@ -163,6 +163,24 @@ The game SHALL keep a band with no fixed line-up: content lists the instruments,
 - WHEN a game with a band is saved and resumed
 - THEN the same members play the same instruments, and the stats are as they were
 
+### Requirement: Watches
+The story SHALL be able to make things happen by themselves, as content data (`content/watches.json`): once a watch's conditions come to hold after a change, its effects SHALL run after whatever is playing ends, once a game unless it repeats. A band member SHALL be able to have terms (`stays`): once they stop holding, the member leaves the band and their `onQuit` runs. Loading a game SHALL set nothing off.
+
+#### Scenario: Something happens by itself
+- GIVEN a watch for the player's fame reaching 3
+- WHEN a look raises the fame to 3
+- THEN the look's line is said, and then the watch's
+
+#### Scenario: A band member quits
+- GIVEN a band member who stays while the player's fame is 2 or more
+- WHEN the fame drops below 2
+- THEN the member leaves the band and their `onQuit` line is said
+
+#### Scenario: A loaded game sets nothing off
+- GIVEN a save in which a watch's conditions already hold
+- WHEN the game is loaded and played on
+- THEN the watch does not run
+
 ### Requirement: Band conditions
 The `inBand`, `bandHas` (someone on the instrument, at a skill or better when one is given) and `bandSize` (at least, at most, or both; the protagonist not counted) conditions SHALL read the band.
 
