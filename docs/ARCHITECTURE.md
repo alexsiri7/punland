@@ -424,7 +424,19 @@ blender -b --factory-startup --python art/blender/coach.py -- \
 
 A scene's floor points (its walkable area, start, walk-to points, where entities stand and where exits land) are metres on its ground plane, so the camera can move freely. In a room still in scene pixels they are pixels seen through `cam_main`: keep the placeholder's camera, or expect step 3 to list the points that need moving in the room's content.
 
-## 9. Tests
+## 9. Sound asset contract (for the sound maker)
+
+Every sound the game plays is in the sound registry, `src/assets/sounds.json`: an `id` (`<kind>/<lowercase-kebab-case>`), its `kind`, its `file` and whether it `loop`s. Content names sounds only by id: a room's `music` and `ambience`, and the effects `{ "sound": "<sfx id>" }` (a one-shot) and `{ "music": "<music id>" | null, "ms"?: <fade> }` (the music until the room changes; `null` stops it; the fade defaults to `MUSIC_FADE_MS`). The art/sound/ scripts make the files.
+
+| Kind | Use | File | Format | Budget |
+| --- | --- | --- | --- | --- |
+| `music` | A room's music, a cutscene's song | `public/sounds/music/<name>.ogg` | Ogg Vorbis, 44.1 kHz, stereo | 1.5 MB |
+| `ambience` | A room's background (a crowd, a station) | `public/sounds/ambience/<name>.ogg` | Ogg Vorbis, 44.1 kHz, stereo | 600 KB |
+| `sfx` | A one-shot (a cheer, a door) | `public/sounds/sfx/<name>.ogg` | Ogg Vorbis, 44.1 kHz, mono | 60 KB |
+
+A sound that loops loops seamlessly and lasts at least 20 s; a one-shot never loops. `validateSounds` (`assets/sounds.ts`) checks all of it, the content's ids included, in `npm test` and in the build's gate (`tests/unit/shippable.test.ts`). In the browser, `presentation/audio.ts` plays them through Web Audio: nothing until the player's first click or key press (the browsers' autoplay rule), the room's music and ambience cross-faded, the same music carried on across rooms, and a file that won't load is silence. `app/sound.ts` tells it what the session sounds like, and writes the music that should play on `#game[data-music]`. The mute button (`ui/mute.ts`) is kept in localStorage. A bundle's sound ids play from the built-in registry.
+
+## 10. Tests
 
 | What | Where | Notes |
 | --- | --- | --- |

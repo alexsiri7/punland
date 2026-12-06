@@ -20,10 +20,10 @@ export interface Manifest {
  * character's `pose` (sitting), 13 a goal's `onReach`, what reaching it does, 14 `announce`, a
  * call-out on a button, 15 conversations as graphs (content/conversations/, `converse`), 16 the
  * player's questions and characters' knowledge (content/knowledge.json, `knows`, `ask`, `learn`),
- * 17 conversations played in the room or as a cutscene (`play`), and 18 townsfolk who come and go
- * (`visit`).
+ * 17 conversations played in the room or as a cutscene (`play`), 18 townsfolk who come and go
+ * (`visit`), and 19 sound: a room's `music` and `ambience`, and the `sound` and `music` effects.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 18 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 19 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

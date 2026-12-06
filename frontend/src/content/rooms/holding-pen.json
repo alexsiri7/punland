@@ -1,6 +1,7 @@
 {
   "world": "street",
   "model": "scene/holding-pen",
+  "ambience": "ambience/holding-pen-crowd",
   "label": "PUNLAND · THE HOLDING PEN",
   "place": {
     "verb": "In",
@@ -456,12 +457,18 @@
           "zoom": "rival"
         },
         {
+          "music": "music/stolen-song"
+        },
+        {
           "say": "This one's mine. Wrote it myself.",
           "by": "rival"
         },
         {
           "say": "\"I came to the city / to find my dream / my guitar is broken / my clothes ain't clean.\"",
           "by": "rival"
+        },
+        {
+          "sound": "sfx/crowd-cheer"
         },
         {
           "say": "WOOOO! Encore! ENCORE!",
@@ -479,6 +486,10 @@
         },
         {
           "say": "If I play it now, they'll think I copied him. I need a minute."
+        },
+        {
+          "music": null,
+          "ms": 2000
         },
         {
           "zoomOut": true

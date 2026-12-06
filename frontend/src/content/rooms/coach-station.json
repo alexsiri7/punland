@@ -1,6 +1,7 @@
 {
   "world": "street",
   "model": "scene/coach-station",
+  "ambience": "ambience/coach-station",
   "label": "PUNLAND · COACH STATION",
   "place": {
     "verb": "At",

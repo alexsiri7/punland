@@ -1,0 +1,88 @@
+{
+  "sounds": [
+    {
+      "id": "music/pub-jukebox",
+      "kind": "music",
+      "file": "sounds/music/pub-jukebox.ogg",
+      "loop": true
+    },
+    {
+      "id": "music/high-street-busker",
+      "kind": "music",
+      "file": "sounds/music/high-street-busker.ogg",
+      "loop": true
+    },
+    {
+      "id": "music/song-master-theme",
+      "kind": "music",
+      "file": "sounds/music/song-master-theme.ogg",
+      "loop": false
+    },
+    {
+      "id": "music/stolen-song",
+      "kind": "music",
+      "file": "sounds/music/stolen-song.ogg",
+      "loop": false
+    },
+    {
+      "id": "music/dream",
+      "kind": "music",
+      "file": "sounds/music/dream.ogg",
+      "loop": true
+    },
+    {
+      "id": "ambience/holding-pen-crowd",
+      "kind": "ambience",
+      "file": "sounds/ambience/holding-pen-crowd.ogg",
+      "loop": true
+    },
+    {
+      "id": "ambience/coach-station",
+      "kind": "ambience",
+      "file": "sounds/ambience/coach-station.ogg",
+      "loop": true
+    },
+    {
+      "id": "sfx/crowd-cheer",
+      "kind": "sfx",
+      "file": "sounds/sfx/crowd-cheer.ogg",
+      "loop": false
+    },
+    {
+      "id": "sfx/crowd-clap",
+      "kind": "sfx",
+      "file": "sounds/sfx/crowd-clap.ogg",
+      "loop": false
+    },
+    {
+      "id": "sfx/door",
+      "kind": "sfx",
+      "file": "sounds/sfx/door.ogg",
+      "loop": false
+    },
+    {
+      "id": "sfx/shop-bell",
+      "kind": "sfx",
+      "file": "sounds/sfx/shop-bell.ogg",
+      "loop": false
+    },
+    {
+      "id": "sfx/coins",
+      "kind": "sfx",
+      "file": "sounds/sfx/coins.ogg",
+      "loop": false
+    },
+    {
+      "id": "sfx/string-snap",
+      "kind": "sfx",
+      "file": "sounds/sfx/string-snap.ogg",
+      "loop": false
+    },
+    {
+      "id": "sfx/pickup",
+      "kind": "sfx",
+      "file": "sounds/sfx/pickup.ogg",
+      "loop": false
+    }
+  ]
+}

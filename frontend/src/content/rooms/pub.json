@@ -1,6 +1,7 @@
 {
   "world": "street",
   "model": "scene/pub",
+  "music": "music/pub-jukebox",
   "label": "PUNLAND · THE THREE CROWS",
   "place": {
     "verb": "Inside",

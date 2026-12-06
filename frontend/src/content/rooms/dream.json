@@ -1,6 +1,7 @@
 {
   "world": "dream",
   "model": "scene/dream",
+  "music": "music/dream",
   "label": "TUNE STORY · THE DREAM",
   "place": {
     "verb": "Dreaming of",

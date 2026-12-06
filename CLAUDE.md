@@ -87,6 +87,8 @@ frontend/
                         on a scene's floor, straight down in metres or raycast from cam_main in scene pixels; groundSeen
                         and seenAt: cam_main's ground through a pixel, and a point back to pixels), metres.ts
                         (roomsToMetres: rooms' floor points from scene pixels to metres through cam_main, #233),
+                        sounds.json + sounds.ts (the sound registry: music, ambience and one-shots by id, their
+                        .ogg files under public/sounds/ checked against the sound contract, ARCHITECTURE.md §9),
                         pictures.json + pictures.ts (the picture registry: a scene node's full-screen pictures, e.g.
                         the Wall of Fame's band photos in public/pictures/pub/, which a zoom on it opens),
                         validate.ts (validateAssets: the registry against the
@@ -97,6 +99,7 @@ frontend/
                         (BackendDialogue: POST /dialogue/turn), player.ts (the game from before sign-in, and importing it),
                         storage.ts, bundle.ts (fetches a bundle's files)
   src/presentation/     renderer.ts (the Renderer interface: SceneView, Pick, AnimationName; no engine imports),
+                        audio.ts (the SoundPlayer: Web Audio, silent until the first click or key, cross-fades),
                         theme.ts (design tokens from docs/design/STYLE.md), fonts.ts (self-hosted fonts), style.css,
                         layout.ts (the phone layouts' media queries, which the renderer and style.css's .ui.phone share),
                         fullscreen.ts (full screen and the sideways lock: on the first tap on a touch screen, and ui/fullscreen.ts's button),
@@ -107,6 +110,7 @@ frontend/
                         the AI asked for the song), progress.ts (career stats, the act's goals),
                         dev.ts (dev mode, dev site and local builds only: every item to carry or not, and the
                         state of the character being talked to, from the backend's dev-only `debug`),
+                        mute.ts (the mute button, kept in localStorage),
                         turn.ts (the turn-your-phone-sideways prompt over the game on a phone held upright), picture.ts
                         (the picture view: a zoom on a node with pictures opens them full screen, one per line, panning
                         slowly; a click, Escape or Leave closes it, and nothing behind it takes input meanwhile)
@@ -129,6 +133,7 @@ frontend/
                         collaborators-only page; the offer to import the game from before sign-in),
                         animation.ts (animate: session events -> the clip each character plays, for renderer.play and the mirror),
                         session.ts (GameSession: the state, dispatch/subscribe, autosave on `saved`),
+                        sound.ts (soundtrack: the room's music and ambience, the `music` and `sound` effects, to the SoundPlayer),
                         dev.ts (dev mode's store, where there is a dev mode: `__DRAFTS__`),
                         patrol.ts (patrols: walks the room's characters round their `patrol` in the renderer, and stops
                         each one the player points at, goes to or talks with, turned to the player),
@@ -148,6 +153,7 @@ frontend/
                         with a report; content is authored in Annie, so converted rooms go back through Annie (#233)
   public/models/<kind>s/<id>.glb  3D models (placeholders, except those built in Blender, which the registry marks
                         "placeholder": false), drawn by three3d: the asset contract, ARCHITECTURE.md §8
+  public/sounds/<kind>/<name>.ogg  music, ambience and one-shots, made by art/sound/ (the sound contract, ARCHITECTURE.md §9)
   public/textures/grain.svg  the 3D renderer's grain overlay
   public/title/poster.jpg  the title screen's backdrop (style.css)
   public/_headers       production CSP and security headers (Cloudflare Pages)
