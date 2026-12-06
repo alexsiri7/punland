@@ -1,3 +1,4 @@
+import type { BandMember } from './band';
 import type { Content, Effect, FadeColour, FlagValue, PlacedGoal, PlayMode } from './content';
 import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
@@ -58,6 +59,8 @@ export interface GameState {
   known?: string[];
   /** The questions an `ask` opened; none when left out. */
   asked?: string[];
+  /** Who is in the band, in the order they joined, and what each plays in it; their raises are in `stats`. */
+  band: BandMember[];
   /** Where `move` effects left placed entities, by `<room>/<hotspot>`; the rest stand where their hotspot puts them. */
   placed: Record<string, FloorPoint>;
   /**
@@ -132,6 +135,7 @@ export function newGame(content: Content): GameState {
     addedGoals: [],
     visited: [content.start.room],
     fired: [],
+    band: [],
     placed: {},
     met: Object.fromEntries(content.start.items.map((item) => [item, { how: 'held', room: content.start.room }])),
     song: null,

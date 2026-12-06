@@ -1,6 +1,7 @@
 export type { Command, GameEvent } from './commands';
 export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, gameFacts, type Offer } from './dialogue';
 export { type Settled, settled } from './settled';
+export { type BandMember, bandHolds, playsOf } from './band';
 export {
   type Act,
   type ActId,
@@ -42,6 +43,8 @@ export {
   type Item,
   type ItemId,
   type ItemUse,
+  type Instrument,
+  type InstrumentId,
   type Knowledge,
   type KnowledgeId,
   type ModelId,
@@ -61,6 +64,7 @@ export {
   type PatrolPoint,
   type PatrolStop,
   type PlacedGoal,
+  type Plays,
   type Prop,
   type Question,
   type QuestionId,
@@ -71,6 +75,8 @@ export {
   type Room,
   type RoomCamera,
   type RoomId,
+  SKILL_MAX,
+  SKILL_MIN,
   type ComputedStat,
   type ScoreRow,
   type Stat,

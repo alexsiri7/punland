@@ -179,7 +179,7 @@ The goals panel SHALL fold into its header, which shows a flag, the goal to work
 - THEN the panel folds to its header, and it is still folded after reloading the page
 
 ### Requirement: Goals seen while folded
-While the goals panel is folded, a goal added or reached SHALL open it by itself long enough for a reached goal's tick and fade to be seen, and then fold it again, without changing the choice kept.
+While the goals panel is folded, a goal added or reached, or a musician joining or leaving the band, SHALL open it by itself long enough for a reached goal's tick and fade to be seen, and then fold it again, without changing the choice kept.
 
 #### Scenario: A goal reached while folded
 - GIVEN the goals panel folded
@@ -200,6 +200,33 @@ An `announce` effect SHALL call out a button with its text for a few seconds: th
 #### Scenario: The dream opens
 - WHEN the cat steadies himself in the bathroom and the dream unlocks
 - THEN the Dream button flashes with the call-out "Now you can dream!"
+
+### Requirement: The band
+The game SHALL keep a band with no fixed line-up: content lists the instruments, and what each character plays, with a skill from 1 to 5 and the stats it raises. A `join` effect SHALL put a character in the band on an instrument they play, and a `leave` SHALL take them out; what a member raises SHALL count in the stats only while they are in it. The band SHALL be saved, and the goals panel SHALL list who plays what, at what skill.
+
+#### Scenario: A musician joins
+- WHEN a musician joins the band on an instrument they play
+- THEN they are in the band on it, and the stats it raises go up by its amounts
+- AND the goals panel lists them on that instrument, at their skill on it
+
+#### Scenario: A member leaves
+- WHEN a member leaves the band
+- THEN they are no longer in it, and what they raised is taken back off the stats
+
+#### Scenario: A join on an instrument the character doesn't play
+- WHEN content has a character join on an instrument they don't play
+- THEN the content check names the field and refuses it
+
+#### Scenario: The band is saved
+- WHEN a game with a band is saved and resumed
+- THEN the same members play the same instruments, and the stats are as they were
+
+### Requirement: Band conditions
+The `inBand`, `bandHas` (someone on the instrument, at a skill or better when one is given) and `bandSize` (at least, at most, or both; the protagonist not counted) conditions SHALL read the band.
+
+#### Scenario: Conditions read the band
+- WHEN the band has two members, one on drums at skill 3
+- THEN a size of at least 2 holds, and drums at skill 3 holds, but drums at skill 4 does not
 
 ### Requirement: Act 1: the first show
 Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree to let the cat perform, each for its own condition. Its goals SHALL be a tree that grows as the cat learns what he has to do.

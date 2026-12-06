@@ -1,4 +1,5 @@
-import { type Content, goalTree } from './content';
+import { playsOf } from './band';
+import { type Content, goalTree, SKILL_MIN } from './content';
 import { settled } from './settled';
 import { statValue } from './stats';
 import { type GameState, isGoalShown } from './state';
@@ -91,6 +92,8 @@ export interface GameFacts {
   questions?: string[];
   /** The questions closed for good (answered, or by the story), by id: what a character knows stops being left for the cat. */
   closed?: string[];
+  /** Who is in the band, what each plays in it and how well, for the band conditions. */
+  band?: { character: string; instrument: string; skill: number }[];
 }
 
 /** What a turn tells the backend about `state` (GameFacts), with the player's open and closed questions by id. */
@@ -120,5 +123,10 @@ export function gameFacts(content: Content, state: GameState, questions: readonl
     known: [...(state.known ?? [])],
     questions: [...questions],
     closed: [...closed],
+    band: state.band.map(({ character, instrument }) => ({
+      character,
+      instrument,
+      skill: playsOf(content, character, instrument)?.skill ?? SKILL_MIN,
+    })),
   };
 }

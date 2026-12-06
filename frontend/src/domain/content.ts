@@ -22,6 +22,8 @@ export type ConversationId = string & { readonly __brand: 'ConversationId' };
 export type QuestionId = string & { readonly __brand: 'QuestionId' };
 /** A knowledge item: an answer a character can give (content/knowledge.json). */
 export type KnowledgeId = string & { readonly __brand: 'KnowledgeId' };
+/** An instrument a band member can play (content/instruments.json). */
+export type InstrumentId = string & { readonly __brand: 'InstrumentId' };
 /** A ranking (content/rankings.json), e.g. the charts. */
 export type RankingId = string & { readonly __brand: 'RankingId' };
 /**
@@ -71,8 +73,30 @@ export interface Content {
   questions: readonly Question[];
   /** The knowledge items, by id, in the file's order. */
   knowledge: Readonly<Record<string, Knowledge>>;
+  /** The instruments band members can play, by id, in the file's order (content/instruments.json; none without one). */
+  instruments: Readonly<Record<string, Instrument>>;
   /** By ranking id (content/rankings.json; none without one). */
   rankings: Readonly<Record<string, Ranking>>;
+}
+
+/** An instrument a band member can play. */
+export interface Instrument {
+  id: InstrumentId;
+  name: string;
+}
+
+/** The skills a musician can have on an instrument: 1 can just about keep a beat, 5 is brilliant. */
+export const SKILL_MIN = 1;
+export const SKILL_MAX = 5;
+
+/**
+ * An instrument a character can play in the band, how well (SKILL_MIN to SKILL_MAX), and what each
+ * stat gains by `by` while they are in the band playing it, taken back when they leave.
+ */
+export interface Plays {
+  instrument: InstrumentId;
+  skill: number;
+  raises?: { stat: StatId; by: number }[];
 }
 
 /**
@@ -377,6 +401,8 @@ export interface Character extends Entity {
   knows?: KnowledgeId[];
   /** Common knowledge items the character can't give, e.g. a dog who knows nothing of Punland. */
   doesNotKnow?: KnowledgeId[];
+  /** The instruments the character can play in the band, each listed once. */
+  plays?: Plays[];
 }
 
 /** An improv instruction a character is given while every condition in `when` holds. */
@@ -494,6 +520,12 @@ export type Condition =
   | { world: WorldId }
   /** The knowledge item is known: a character gave it. */
   | { known: KnowledgeId }
+  /** The character is in the band. */
+  | { inBand: CharacterId }
+  /** Someone in the band plays the instrument, at `skill` or better when given. */
+  | { bandHas: InstrumentId; skill?: number }
+  /** The band has at least `atLeast` and at most `atMost` members, the protagonist not counted; one or both given. */
+  | { bandSize: { atLeast?: number; atMost?: number } }
   /** The ranking's entry is placed `atMost` or better: 1 is the top. */
   | { rank: RankingId; entry: string; atMost: number }
   | { not: Condition };
@@ -546,6 +578,13 @@ export type Effect =
   | { showRanking: RankingId; size?: number }
   /** Adds `by` to the stat; `by` may be negative. */
   | { changeStat: StatId; by: number }
+  /**
+   * The character joins the band playing `as`, an instrument they play, and what it raises is
+   * added to the stats; one in the band already changes instrument.
+   */
+  | { join: CharacterId; as: InstrumentId }
+  /** The character leaves the band, and what they raised is taken back. */
+  | { leave: CharacterId }
   /**
    * The goal is reached, if it is the current act's, and added first if it was hidden. A parent
    * whose children are now all reached is reached too, and so on up. Reaching the act's last
