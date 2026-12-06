@@ -23,6 +23,8 @@ import { toonMaterial } from './look';
 
 /** The morph target each expression other than neutral is drawn with, by its name. */
 export const FACE_MORPHS: readonly Exclude<Expression, 'neutral'>[] = ['surprised'];
+/** The morph target name for natural eye blinking (stored alongside expressions). */
+export const BLINK_MORPH = 'blink';
 /** The open mouth's node, on the head bone. */
 export const OPEN_MOUTH = 'face_mouth_open';
 /** How long a face takes to change from one expression to the next, in ms. */
@@ -32,14 +34,16 @@ export const EXPRESSION_MS = 220;
 const WIDE = 1.18;
 const PUPIL = 0.72;
 
-/** Each surprised part's offset from its neutral place, for one vertex at `p` (mesh space, metres). */
+/** Each part's offset from its neutral place, for one vertex at `p` (mesh space, metres). */
 type Morph = (p: Vector3, eye: Vector3, size: number) => Vector3;
 
 const scaleAbout = (p: Vector3, centre: Vector3, by: number) => p.clone().sub(centre).multiplyScalar(by).add(centre);
+const squashY = (p: Vector3, centre: Vector3, by: number) =>
+  new Vector3(p.x, centre.y + (p.y - centre.y) * by, p.z);
 
 /**
- * Adds the expressions to a loaded character model (the template its copies are cloned from):
- * morph targets on its face's parts and the open mouth. True when it has a face to change.
+ * Adds the expressions and natural blink to a loaded character model (the template its copies are
+ * cloned from): morph targets on its face's parts and the open mouth. True when it has a face to change.
  */
 export function addFace(model: Object3D): boolean {
   model.updateMatrixWorld(true);
@@ -57,7 +61,7 @@ export function addFace(model: Object3D): boolean {
   const eyeOf = (p: Vector3) => (p.x < 0 ? sides.left : sides.right);
   const size = sides.size;
   const smile = parts.get('mouth') ? smileOf(parts.get('mouth')!.geometry, sides) : null;
-  const morphs: Record<string, Morph> = {
+  const surprisedMorphs: Record<string, Morph> = {
     eyes: (p, eye) => scaleAbout(p, eye, WIDE),
     'eye-shine': (p, eye) => scaleAbout(p, eye, WIDE),
     // Smaller about their own centre, which moves out with the wider eye.
@@ -70,6 +74,14 @@ export function addFace(model: Object3D): boolean {
     // The smile closes up to its middle, under the open mouth.
     mouth: (p) => (smile && smile.has(p) ? scaleAbout(p, smile.centre, 0.35) : p.clone()),
   };
+  const blinkMorphs: Record<string, Morph> = {
+    eyes: (p, eye) => squashY(p, eye, 0.08),
+    pupils: (p, eye) => squashY(p, eye, 0.08),
+    'eye-shine': (p, eye) => squashY(p, eye, 0.08),
+    eyelids: (p, _eye, s) => p.clone().add(new Vector3(0, -0.42 * s, 0.02 * s)),
+    brows: (p, _eye, s) => p.clone().add(new Vector3(0, -0.08 * s, 0)),
+    mouth: (p) => p.clone(),
+  };
   const pupils = parts.get('pupils');
   const pupilCentres = new Map<string, Vector3>();
   if (pupils) {
@@ -79,21 +91,27 @@ export function addFace(model: Object3D): boolean {
       pupilCentres.set('right', c.right);
     }
   }
-  for (const [name, mesh] of parts) {
-    const geometry = mesh.geometry;
-    if (geometry.morphAttributes.position?.length) continue;
-    const position = geometry.getAttribute('position');
+  const deltaBuffer = (position: BufferAttribute, morph: Morph) => {
     const deltas = new Float32Array(position.count * 3);
     const p = new Vector3();
     for (let i = 0; i < position.count; i++) {
       p.fromBufferAttribute(position, i);
-      const moved = morphs[name]!(p, eyeOf(p), size);
+      const moved = morph(p, eyeOf(p), size);
       deltas.set([moved.x - p.x, moved.y - p.y, moved.z - p.z], i * 3);
     }
-    geometry.morphAttributes.position = [new BufferAttribute(deltas, 3)];
+    return new BufferAttribute(deltas, 3);
+  };
+  for (const [name, mesh] of parts) {
+    const geometry = mesh.geometry;
+    if (geometry.morphAttributes.position?.length) continue;
+    const position = geometry.getAttribute('position') as BufferAttribute;
+    geometry.morphAttributes.position = [
+      deltaBuffer(position, surprisedMorphs[name]!),
+      deltaBuffer(position, blinkMorphs[name]!),
+    ];
     geometry.morphTargetsRelative = true;
     mesh.updateMorphTargets();
-    mesh.morphTargetDictionary = { surprised: 0 };
+    mesh.morphTargetDictionary = { surprised: 0, [BLINK_MORPH]: 1 };
   }
   if (smile) openMouth(model, parts.get('mouth')!, smile, size);
   return true;
@@ -175,6 +193,16 @@ export function showFace(model: Object3D, expression: Expression, weight: number
       object.userData.weight = w;
       const base = (object.userData.base ??= object.scale.clone()) as Vector3;
       object.scale.copy(base).multiplyScalar(Math.max(w, 1e-3));
+    }
+  });
+}
+
+/** Drives a character's blink morph (0 = open, 1 = closed) without disturbing expressions. */
+export function setBlink(model: Object3D, weight: number): void {
+  model.traverse((object) => {
+    if (object instanceof Mesh && object.morphTargetInfluences && object.morphTargetDictionary) {
+      const i = object.morphTargetDictionary[BLINK_MORPH];
+      if (i !== undefined) object.morphTargetInfluences[i] = weight;
     }
   });
 }

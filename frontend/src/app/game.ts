@@ -205,9 +205,14 @@ export async function playGame(
     const picked = pick(event);
     if (picked.kind === 'hotspot') {
       // A touch screen has no hover: the tapped hotspot is named while the cat goes to it.
-      if (touched) ui.pointed(picked.hotspot);
+      if (touched) {
+        ui.pointed(picked.hotspot);
+        renderer.setHover?.(picked.hotspot);
+      }
       session.dispatch({ type: 'activate', hotspot: picked.hotspot, ...(run ? { run } : {}) });
     } else if (picked.kind === 'floor') {
+      renderer.setHover?.(null);
+      renderer.showWalkTarget?.(picked.at, run);
       session.dispatch({ type: 'walk', to: picked.at, ...(run ? { run } : {}) });
       ui.walked();
     }
@@ -217,7 +222,10 @@ export async function playGame(
     if (touched || talking()) return;
     const picked = pick(event);
     if (picked.kind === 'hotspot') session.dispatch({ type: 'activate', hotspot: picked.hotspot, run: true });
-    else if (picked.kind === 'floor') session.dispatch({ type: 'walk', to: picked.at, run: true });
+    else if (picked.kind === 'floor') {
+      renderer.showWalkTarget?.(picked.at, true);
+      session.dispatch({ type: 'walk', to: picked.at, run: true });
+    }
   });
   // "." skips the line up, unless the player is typing.
   canvas.ownerDocument.addEventListener('keydown', (event) => {
@@ -230,14 +238,17 @@ export async function playGame(
   canvas.addEventListener('pointermove', (event) => {
     if (event.pointerType === 'touch') return;
     const picked = talking() ? ({ kind: 'none' } as const) : pick(event);
-    ui.pointed(picked.kind === 'hotspot' ? picked.hotspot : null);
+    const hovered = picked.kind === 'hotspot' ? picked.hotspot : null;
+    ui.pointed(hovered);
+    renderer.setHover?.(hovered);
     // A character on its rounds stops under the pointer, to be clicked.
-    rounds.hovered(picked.kind === 'hotspot' ? picked.hotspot : null);
-    canvas.style.cursor = picked.kind === 'hotspot' ? 'pointer' : '';
+    rounds.hovered(hovered);
+    canvas.style.cursor = hovered !== null ? 'pointer' : '';
   });
   canvas.addEventListener('pointerleave', (event) => {
     if (event.pointerType !== 'touch') {
       ui.pointed(null);
+      renderer.setHover?.(null);
       rounds.hovered(null);
     }
   });
