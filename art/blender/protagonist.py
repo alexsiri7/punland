@@ -22,7 +22,7 @@ import bmesh
 from mathutils import Vector
 
 from lib.build import Body, Point, Skin, blend, blender, gltf
-from lib.clips import clips
+from lib.clips import clips, sit_clip
 from lib.export import arguments, empty_scene, export_glb
 from lib.palette import material
 from lib.rig import SIDES, Biped, anchors, armature, mirror
@@ -1930,6 +1930,7 @@ def main() -> None:
     mended.finish("carried_guitar", rig.object).hide_render = True
     anchors(rig, BIPED)
     clips(rig, BIPED)
+    sit_clip(rig, BIPED)
     export_glb(os.path.abspath(args.out))
     if args.previews:
         from lib.preview import previews

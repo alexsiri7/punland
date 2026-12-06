@@ -59,7 +59,12 @@ export type AnimationName =
   | 'smug'
   | 'panicked'
   /** Sitting, a loop: a placement's `pose`, played wherever `idle` would be. */
-  | 'sit';
+  | 'sit'
+  /** Stage performance loops for band members and solo shows. */
+  | 'strum'
+  | 'sing'
+  | 'drum'
+  | 'keys';
 
 /**
  * Draws the game (docs/ARCHITECTURE.md, section 5) and decides nothing: the app tells it what to
