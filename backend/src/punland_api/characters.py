@@ -45,6 +45,14 @@ class Brief:
 
 
 @dataclass(frozen=True)
+class Says:
+    """A game-wide fact of the world told to every character while `when` holds."""
+
+    text: str
+    when: tuple[dict, ...] = ()
+
+
+@dataclass(frozen=True)
 class Trigger:
     id: str
     condition: str
@@ -222,6 +230,25 @@ def character_from(data: dict, character_id: str, source: str) -> Character:
         knowledge=_knowledge(data, source),
         questions=_questions(data, source),
     )
+
+
+def says_from(data: object, source: str) -> tuple[Says, ...]:
+    """The game-wide `says` lines from content/says.json; ValueError if malformed."""
+    if not isinstance(data, dict):
+        raise ValueError(f"{source}: must be a JSON object")
+    entries = data.get("says")
+    if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+        raise ValueError(f"{source}: 'says' must be a list of objects")
+    return tuple(Says(text=_text(e, "text", source), when=_when(e, source)) for e in entries)
+
+
+def load_says() -> tuple[Says, ...]:
+    """Tune Story's game-wide `says` lines, packaged with the backend if present."""
+    entry = files("punland_api") / "content" / "says.json"
+    if not entry.is_file():
+        return ()
+    data = json.loads(entry.read_text(encoding="utf-8"))
+    return says_from(data, "says.json")
 
 
 def load_characters() -> dict[str, Character]:

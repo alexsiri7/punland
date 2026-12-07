@@ -59,6 +59,8 @@ export interface Content {
   characters: Readonly<Record<string, Character>>;
   /** The watches, in the file's order (content/watches.json; none without one). */
   watches: readonly Watch[];
+  /** Game-wide facts told to every character when their conditions hold (content/says.json; none without one). */
+  says: readonly Says[];
   /** By object id. */
   objects: Readonly<Record<string, Prop>>;
   /** The protagonist's display data; the name is characters.json's, or else content/protagonist.ts's. */
@@ -509,6 +511,16 @@ export interface Watch {
 
 /** An improv instruction a character is given while every condition in `when` holds. */
 export interface Brief {
+  when?: Condition[];
+  text: string;
+}
+
+/**
+ * A game-wide fact of the world told to every character while every condition in `when` holds
+ * (content/says.json, dialogue spec "The game in words", schema 1.44): `when` may read hidden
+ * stats; `text` should hold no numbers.
+ */
+export interface Says {
   when?: Condition[];
   text: string;
 }

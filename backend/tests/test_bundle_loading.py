@@ -240,6 +240,48 @@ def test_a_character_too_long_to_remember_is_left_out() -> None:
     assert "Short enough." in system_prompt(model)
 
 
+def test_a_bundle_loads_game_wide_says_lines() -> None:
+    # Requirement: The game in words (#530, schema 1.44). A bundle's content/says.json is loaded
+    # alongside its character sheets and told to every character when its `when` holds.
+    humming = "Folk on Gull Rock are humming the cat's tune."
+    files = {
+        "lighthouse/manifest.json": {
+            "game": "lighthouse",
+            "name": "The Lighthouse",
+            "schemaVersion": "1.44",
+            "files": [
+                "content/worlds.json",
+                "content/says.json",
+                "characters/keeper.json",
+                "characters/bartender.json",
+            ],
+        },
+        "lighthouse/content/says.json": {
+            "says": [{"when": [{"stat": "score", "atLeast": 600}], "text": humming}]
+        },
+        "lighthouse/characters/keeper.json": sheet("Keeper", KEEPER_SHEET),
+        "lighthouse/characters/bartender.json": sheet("Bartender", BARTENDER_SHEET),
+    }
+    model = FakeModel()
+    client = bundle_client(model, Site(files))
+    assert (
+        post(
+            client, {"game": "lighthouse", "character": "keeper", "state": {"stats": {"score": 50}}}
+        ).status_code
+        == 200
+    )
+    assert humming not in system_prompt(model)
+    for character in ("keeper", "bartender"):
+        assert (
+            post(
+                client,
+                {"game": "lighthouse", "character": character, "state": {"stats": {"score": 600}}},
+            ).status_code
+            == 200
+        )
+        assert f"- {humming}" in system_prompt(model)
+
+
 def test_the_frontend_refuses_the_game_ids_the_backend_refuses() -> None:
     # The frontend refuses a bundle whose game id this backend would not answer turns for, with
     # its own copy of the rule; a drift would load a bundle whose characters never speak.

@@ -190,7 +190,7 @@ def test_the_prompt_gives_the_objective_and_the_game_in_words() -> None:
     assert "- The cat is working on: Convince Sheryl Caw." in system
     assert "- The cat has already done: Talk to the Three Crows." in system
     assert "- The cat carries: Broken guitar." in system
-    assert "crows-explained = true" in system
+    assert "crows-explained" not in system
     assert (
         "Already happened between you and the cat:\n  - the cat has shown you a guitar that plays"
         in system

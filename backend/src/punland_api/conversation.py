@@ -30,7 +30,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from . import config
-from .characters import Character, Knowledge, Trigger
+from .characters import Character, Knowledge, Says, Trigger
 from .facts import GameFacts, Objective, all_hold
 from .model import Reply, ToolCall
 
@@ -230,6 +230,7 @@ def prepare(
     carrying: frozenset[str] = frozenset(),
     facts: GameFacts | None = None,
     showing: str | None = None,
+    says: tuple[Says, ...] = (),
 ) -> Prompt:
     goal_open = character.goal is not None and not conv.goal_reached
     reply = reply.strip() if reply is not None else None
@@ -250,7 +251,18 @@ def prepare(
         attempts=attempts,
         reaching=n,
         messages=build_messages(
-            character, conv, reply, goal_open, n, conceding, carrying, facts, offered, done, showing
+            character,
+            conv,
+            reply,
+            goal_open,
+            n,
+            conceding,
+            carrying,
+            facts,
+            offered,
+            done,
+            showing,
+            says,
         ),
         offered=offered,
         settled=settled,
@@ -451,6 +463,7 @@ def build_messages(
     offered: tuple[Trigger, ...] = (),
     done: bool = False,
     showing: str | None = None,
+    says: tuple[Says, ...] = (),
 ) -> list[dict[str, Any]]:
     # The game's facts, or, from a game that sends only what the cat carries, just that.
     facts = facts or GameFacts(carrying=sorted(carrying))
@@ -459,7 +472,7 @@ def build_messages(
         system.append(OBJECTIVE_DONE)
     elif character.player_objective:
         system.append(f"What the cat is trying to do: {character.player_objective}.")
-    system.append(game_state(character, facts))
+    system.append(game_state(character, facts, says))
     system.extend(
         f"Right now: {brief.line}" for brief in character.brief if all_hold(facts, brief.when)
     )
@@ -514,7 +527,7 @@ def build_messages(
 
 
 # What the browser says about the game goes into every model call, so it is kept short whatever
-# a request sends: at most STATE_ITEMS names from each list or flags, and STATE_MAX_CHARS in all.
+# a request sends: at most STATE_ITEMS names from each list, and STATE_MAX_CHARS in all.
 STATE_ITEMS = 40
 STATE_MAX_CHARS = 4000
 
@@ -593,8 +606,13 @@ def objectives_prompt(
     return lines
 
 
-def game_state(character: Character, facts: GameFacts) -> str:
-    """The game as it stands, in words, so the model never has to guess it."""
+def game_state(character: Character, facts: GameFacts, says: tuple[Says, ...] = ()) -> str:
+    """The game as it stands, in words, so the model never has to guess it.
+
+    Raw flag names and stat numbers are never sent to the model (dialogue spec, "The game in
+    words"): story flags and stats reach characters only through authored `says` lines and sheet
+    conditions whose `when` holds.
+    """
     story = facts.story
     carrying = story.carrying if story is not None else facts.carrying
     told = []
@@ -608,14 +626,11 @@ def game_state(character: Character, facts: GameFacts) -> str:
     wearing = story.wearing if story is not None else facts.wearing
     if wearing:
         told.append(f"- The cat is wearing: {_listed(wearing)}.")
-    if facts.flags:
-        flags = ", ".join(
-            f"{name} = {json.dumps(value)}"
-            for name, value in sorted(facts.flags.items())[:STATE_ITEMS]
-        )
-        told.append(f"- Story flags: {flags}.")
     lines = ["The game right now (this is the truth; never guess beyond it):"]
     lines.append(_capped("\n".join(told), STATE_MAX_CHARS))
+    for line in says:
+        if all_hold(facts, line.when):
+            lines.append(f"- {line.text}")
     happened = [t for t in character.triggers if f"{character.id}/{t.id}" in facts.fired]
     if happened:
         lines.append("- Already happened between you and the cat:")

@@ -18,8 +18,8 @@ from dataclasses import dataclass
 
 import httpx
 
-from .bundles import KEY_MAX, MAX_SHEETS, SHEET_FILE
-from .characters import Character, character_from
+from .bundles import KEY_MAX, MAX_SHEETS, SAYS_FILE, SHEET_FILE
+from .characters import Character, Says, character_from, says_from
 
 ANNIE_ORIGIN = "https://annie.interstellarai.net"
 # Annie's project ids (cuid) and personal tokens (annie_pat_ + 32 random bytes in base64url).
@@ -43,11 +43,12 @@ def conversation_key(character: str) -> str:
 @dataclass
 class _Entry:
     sheets: dict[str, Character]
+    says: tuple[Says, ...]
     read_at: float
 
 
 class AnnieSheets:
-    """A project's sheets from its Annie export, per project and token, cached for TTL."""
+    """A project's sheets and `says` lines from Annie, per project and token, cached for TTL."""
 
     def __init__(
         self,
@@ -63,22 +64,28 @@ class AnnieSheets:
         self._cache: dict[tuple[str, str], _Entry] = {}
         self._locks: dict[tuple[str, str], asyncio.Lock] = {}
 
-    async def characters(self, project: str, token: str) -> dict[str, Character]:
+    async def load(self, project: str, token: str) -> tuple[dict[str, Character], tuple[Says, ...]]:
         key = (project, hashlib.sha256(token.encode()).hexdigest())
         async with self._locks.setdefault(key, asyncio.Lock()):
             entry = self._cache.get(key)
             if entry is not None and self._clock() - entry.read_at < self._ttl:
-                return entry.sheets
-            sheets = await self._read(project, token)
+                return entry.sheets, entry.says
+            sheets, says = await self._read(project, token)
             self._cache.pop(key, None)
             while len(self._cache) >= MAX_ENTRIES:
                 oldest = next(iter(self._cache))
                 del self._cache[oldest]
                 self._locks.pop(oldest, None)
-            self._cache[key] = _Entry(sheets, self._clock())
-            return sheets
+            self._cache[key] = _Entry(sheets, says, self._clock())
+            return sheets, says
 
-    async def _read(self, project: str, token: str) -> dict[str, Character]:
+    async def characters(self, project: str, token: str) -> dict[str, Character]:
+        sheets, _ = await self.load(project, token)
+        return sheets
+
+    async def _read(
+        self, project: str, token: str
+    ) -> tuple[dict[str, Character], tuple[Says, ...]]:
         url = f"{self._origin}/api/projects/{project}/game/export"
         try:
             async with httpx.AsyncClient(transport=self._transport, timeout=10) as client:
@@ -86,31 +93,38 @@ class AnnieSheets:
                 async with client.stream("GET", url, headers=headers) as res:
                     if res.status_code != 200:
                         log.warning("annie %s: export answered %s", project, res.status_code)
-                        return {}
+                        return {}, ()
                     body = bytearray()
                     async for chunk in res.aiter_bytes():
                         body += chunk
                         if len(body) > MAX_BYTES:
                             log.warning("annie %s: export too large", project)
-                            return {}
+                            return {}, ()
         except httpx.HTTPError as exc:
             log.warning("annie %s unavailable: %s", project, type(exc).__name__)
-            return {}
+            return {}, ()
         try:
             export = json.loads(body)
         except ValueError:
             log.warning("annie %s: export is not JSON", project)
-            return {}
+            return {}, ()
         files = export.get("files") if isinstance(export, dict) else None
         if not isinstance(files, list):
-            return {}
+            return {}, ()
         sheets: dict[str, Character] = {}
+        says: tuple[Says, ...] = ()
         for file in files:
-            if len(sheets) >= MAX_SHEETS:
-                break
             if not isinstance(file, dict) or not isinstance(file.get("content"), str):
                 continue
             path = file.get("path")
+            if path == SAYS_FILE:
+                try:
+                    says = says_from(json.loads(file["content"]), path)
+                except ValueError as exc:
+                    log.warning("annie %s: %s skipped: %s", project, path, exc)
+                continue
+            if len(sheets) >= MAX_SHEETS:
+                continue
             match = SHEET_FILE.fullmatch(path) if isinstance(path, str) else None
             if match is None:
                 continue
@@ -124,4 +138,4 @@ class AnnieSheets:
                 )
             except ValueError as exc:
                 log.warning("annie %s: %s skipped: %s", project, path, exc)
-        return sheets
+        return sheets, says

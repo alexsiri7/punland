@@ -220,12 +220,24 @@ A character's sheet MAY gate brief, must-say, goal and trigger lines on the engi
 - THEN loading fails with a clear error naming the condition
 
 ### Requirement: The game in words
-Each turn SHALL tell the character the game as it stands in words: the goals the player is working on and has reached, what the player carries and wears, the story's flags, and what has already happened between them (its fired triggers), so the model never has to guess it.
+Each turn SHALL tell the character the game in words: active and reached goals, carried and worn items, and fired triggers. The model SHALL NOT be told flag names or values. Each game-wide `says` line whose conditions hold SHALL be told to every character as the world's truth, in its own words; stats and hidden scores reach the model only through such lines, never as numbers.
 
 #### Scenario: Coming back after being turned down
 - GIVEN Sheryl Caw has turned the broken guitar down
 - WHEN the player talks to her again
 - THEN she is told that this already happened
+
+#### Scenario: Flags stay out of the prompt
+- GIVEN the game state holds story flags
+- WHEN a dialogue turn builds the prompt for a character
+- THEN no flag name or value appears in the prompt
+
+#### Scenario: Game-wide `says` lines
+- GIVEN a game-wide `says` line in `content/says.json` gated on a stat
+- WHEN the stat is below its threshold
+- THEN the line does not appear in a character's prompt
+- AND WHEN the stat reaches the threshold
+- THEN the line appears in every character's prompt as the world's truth, without the stat's number
 
 ### Requirement: Objectives and triggers
 A character MAY be told the player's objective and MAY have triggers: each an id, a condition in plain words it judges in the conversation, engine conditions, the effects it sets off, and optionally a line and an item. In a conversation the character SHALL be offered exactly its triggers whose conditions hold and that have not fired, and MAY set one off when it judges its condition met.

@@ -34,8 +34,9 @@ function run(given: typeof content, state: GameState, command: Command): Step {
 }
 
 describe('schema 1.43', () => {
-  it('bumps SUPPORTED_SCHEMA to 1.43', () => {
-    expect(SUPPORTED_SCHEMA).toEqual({ major: 1, minor: 43 });
+  it('supports schema 1.43 or newer', () => {
+    expect(SUPPORTED_SCHEMA.major).toBe(1);
+    expect(SUPPORTED_SCHEMA.minor).toBeGreaterThanOrEqual(43);
   });
 });
 

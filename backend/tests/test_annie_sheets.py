@@ -25,8 +25,9 @@ def sheet(text: str) -> str:
 
 
 class Annie:
-    def __init__(self) -> None:
+    def __init__(self, says: list[dict] | None = None) -> None:
         self.text = "You pour drinks at The Three Crows. Draft one."
+        self.says = says
         self.requests: list[httpx.Request] = []
 
     def handler(self, request: httpx.Request) -> httpx.Response:
@@ -37,6 +38,14 @@ class Annie:
             {"path": "manifest.json", "encoding": "utf8", "content": "{}"},
             {"path": "characters/bartender.json", "encoding": "utf8", "content": sheet(self.text)},
         ]
+        if self.says is not None:
+            files.append(
+                {
+                    "path": "content/says.json",
+                    "encoding": "utf8",
+                    "content": json.dumps({"says": self.says}),
+                }
+            )
         return httpx.Response(200, json={"files": files, "warnings": []})
 
 
@@ -120,3 +129,21 @@ def test_only_the_dev_site_plays_games_from_annie() -> None:
         )
     assert talk.status_code == song.status_code == 403
     assert annie.requests == []
+
+
+def test_annie_export_loads_game_wide_says_lines() -> None:
+    humming = "Folk on the High Street are humming the cat's tune."
+    model = FakeModel()
+    annie = Annie(says=[{"when": [{"stat": "score", "atLeast": 600}], "text": humming}])
+    c = client(model, annie, Clock())
+    res = c.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={
+            "character": "bartender",
+            "annie": {"project": "p1", "token": TOKEN},
+            "state": {"stats": {"score": 600}},
+        },
+    )
+    assert res.status_code == 200
+    assert f"- {humming}" in model.calls[-1][0]["content"]

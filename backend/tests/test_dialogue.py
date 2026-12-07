@@ -12,13 +12,14 @@ the app is given it as create_app(settings, model=<async callable: messages -> s
 
 import json
 
+import pytest
 from accounts import settings, signed_in
 from fastapi.testclient import TestClient
 
 from punland_api.app import create_app
-from punland_api.characters import load_characters
-from punland_api.conversation import Conversation, prepare
-from punland_api.facts import GameFacts
+from punland_api.characters import Says, load_characters, says_from
+from punland_api.conversation import Conversation, build_messages, prepare
+from punland_api.facts import GameFacts, Story
 
 PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
 NEVER_REACHES = ["I like your hat.", "Nice night for it.", "Is that a new door?"]
@@ -265,3 +266,104 @@ def test_the_dev_site_sees_a_characters_internal_state() -> None:
     assert debug["attempts"] == 0
     assert isinstance(debug["offered"], list)
     assert "debug" not in turn(client, "bouncer")
+
+
+def test_built_prompt_never_contains_flag_names_or_values() -> None:
+    # Requirement: The game in words (#530, schema 1.44). Scenario: Flags stay out of the prompt.
+    # Raw flag names and values must never appear in a built prompt (even when flags exist and
+    # gate a condition).
+    bartender = load_characters()["bartender"]
+    secret_flags = {
+        "act3-secret-saboteur": "manager-clue",
+        "hidden-deal-signed": True,
+        "mystery-stage-count": 7,
+    }
+    facts = GameFacts(
+        carrying=["broken-guitar"],
+        flags=secret_flags,
+        stats={"score": 450},
+        story=Story(active=["Play the pub"], reached=["Arrive"], carrying=["Broken guitar"]),
+    )
+    says = (
+        Says(
+            text="A rumour is going round about a strange contract.",
+            when=({"flag": "hidden-deal-signed"},),
+        ),
+    )
+    messages = build_messages(
+        bartender,
+        Conversation(),
+        reply="Evening!",
+        goal_open=False,
+        n=0,
+        conceding=False,
+        facts=facts,
+        says=says,
+    )
+    prompt = "\n".join(str(m.get("content", "")) for m in messages)
+    # Snapshot-level check of the game-state section: goals, items and the matching `says` line
+    # appear, while no flag name, flag value, stat name or stat number leaks.
+    assert "The game right now (this is the truth; never guess beyond it):" in prompt
+    assert "- The cat is working on: Play the pub." in prompt
+    assert "- The cat has already done: Arrive." in prompt
+    assert "- The cat carries: Broken guitar." in prompt
+    assert "- A rumour is going round about a strange contract." in prompt
+    for forbidden in (
+        "Story flags",
+        "act3-secret-saboteur",
+        "manager-clue",
+        "hidden-deal-signed",
+        "mystery-stage-count",
+        "450",
+    ):
+        assert forbidden not in prompt
+
+
+def test_game_wide_says_line_in_and_out_by_stat() -> None:
+    # Requirement: The game in words (#530, schema 1.44). Scenario: Game-wide `says` lines.
+    # A `says` line appears in every character's prompt exactly when its `when` holds, without
+    # sending the underlying stat number.
+    humming = "Folk on the High Street have started humming the cat's songs."
+    says = says_from(
+        {"says": [{"when": [{"stat": "score", "atLeast": 600}], "text": humming}]},
+        "content/says.json",
+    )
+    model = FakeModel()
+    client = TestClient(create_app(settings(), model=model, rules=[], says=says))
+
+    below = {"stats": {"score": 599}, "flags": {"act3-secret": True}}
+    at_threshold = {"stats": {"score": 600}, "flags": {"act3-secret": True}}
+
+    for character in ("cop", "bartender"):
+        res = client.post(
+            "/dialogue/turn",
+            headers=PLAYER,
+            json={"character": character, "reply": None, "state": below},
+        )
+        assert res.status_code == 200
+        prompt = system_prompt(model)
+        assert humming not in prompt
+        assert "599" not in prompt
+        assert "act3-secret" not in prompt
+
+        res = client.post(
+            "/dialogue/turn",
+            headers=PLAYER,
+            json={"character": character, "reply": None, "state": at_threshold},
+        )
+        assert res.status_code == 200
+        prompt = system_prompt(model)
+        assert f"- {humming}" in prompt
+        assert "600" not in prompt
+        assert "act3-secret" not in prompt
+
+
+def test_says_from_refuses_malformed_data_and_unknown_conditions() -> None:
+    with pytest.raises(ValueError, match="JSON object"):
+        says_from([], "says.json")
+    with pytest.raises(ValueError, match="'says' must be a list"):
+        says_from({}, "says.json")
+    with pytest.raises(ValueError, match="'text' must be a non-empty string"):
+        says_from({"says": [{"when": [], "text": "  "}]}, "says.json")
+    with pytest.raises(ValueError, match="unknown condition"):
+        says_from({"says": [{"when": [{"bogus": True}], "text": "Hi."}]}, "says.json")

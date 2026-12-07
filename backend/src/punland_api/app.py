@@ -13,7 +13,7 @@ from starlette.concurrency import run_in_threadpool
 from . import __version__, auth, dialogue, dialogue_store, limits, saves, song, usage
 from .annie import AnnieSheets
 from .bundles import BundleSheets
-from .characters import load_characters
+from .characters import Says, load_characters, load_says
 from .collaborators import Collaborators
 from .config import Settings
 from .model import Model, model_from_settings
@@ -74,6 +74,7 @@ def create_app(
     keys: auth.GoogleKeys | None = None,
     collaborators: Collaborators | None = None,
     exchange: auth.Exchange | None = None,
+    says: tuple[Says, ...] | None = None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
     quota = saves.StorageQuota(settings.max_saves, settings.max_storage_bytes)
@@ -189,13 +190,16 @@ def create_app(
         per_account=account_calls,
     )
     characters = load_characters()
+    world_says = load_says() if says is None else says
     store = dialogue_store.DialogueStore(
         lambda: getattr(app.state, "saves_engine", None), quota=quota
     )
     turns = allowance or dialogue_store.TurnAllowance(per_day=settings.account_turns_per_day)
     bundles = bundles or BundleSheets()
     annie = annie or AnnieSheets()
-    app.include_router(dialogue.router(budgeted, characters, store, turns, bundles, annie))
+    app.include_router(
+        dialogue.router(budgeted, characters, store, turns, bundles, annie, world_says)
+    )
     app.include_router(song.router(budgeted, characters, store, turns, bundles, annie))
     return app
 

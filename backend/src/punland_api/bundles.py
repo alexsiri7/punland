@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 import httpx
 
-from .characters import TUNE_STORY, Character, character_from
+from .characters import TUNE_STORY, Character, Says, character_from, says_from
 from .saves import conversations
 
 BUNDLE_SITE = "https://punland.interstellarai.net"
@@ -26,6 +26,7 @@ BUNDLE_SITE = "https://punland.interstellarai.net"
 GAME_ID = r"^[a-z0-9][a-z0-9-]*$"
 GAME_ID_MAX = 40
 SHEET_FILE = re.compile(r"^characters/([a-z0-9][a-z0-9-]*)\.json$")
+SAYS_FILE = "content/says.json"
 # A published bundle may change without the backend redeploying, so its sheets are re-read.
 TTL = 300.0
 MAX_GAMES = 100
@@ -48,11 +49,12 @@ class Unavailable(Exception):
 @dataclass
 class _Entry:
     sheets: dict[str, Character]
+    says: tuple[Says, ...]
     read_at: float
 
 
 class BundleSheets:
-    """Each game's sheets, fetched once per TTL; {} for a bundle that can't be had."""
+    """Each game's sheets and `says` lines, fetched once per TTL; empty when unavailable."""
 
     def __init__(
         self,
@@ -68,23 +70,27 @@ class BundleSheets:
         self._cache: dict[str, _Entry] = {}
         self._locks: dict[str, asyncio.Lock] = {}
 
-    async def characters(self, game: str) -> dict[str, Character]:
+    async def load(self, game: str) -> tuple[dict[str, Character], tuple[Says, ...]]:
         if not re.fullmatch(GAME_ID, game):
-            return {}
+            return {}, ()
         async with self._locks.setdefault(game, asyncio.Lock()):
             entry = self._cache.get(game)
             if entry is not None and self._clock() - entry.read_at < self._ttl:
-                return entry.sheets
-            sheets = await self._read(game)
+                return entry.sheets, entry.says
+            sheets, says = await self._read(game)
             self._cache.pop(game, None)
             while len(self._cache) >= MAX_GAMES:
                 oldest = next(iter(self._cache))
                 del self._cache[oldest]
                 self._locks.pop(oldest, None)
-            self._cache[game] = _Entry(sheets, self._clock())
-            return sheets
+            self._cache[game] = _Entry(sheets, says, self._clock())
+            return sheets, says
 
-    async def _read(self, game: str) -> dict[str, Character]:
+    async def characters(self, game: str) -> dict[str, Character]:
+        sheets, _ = await self.load(game)
+        return sheets
+
+    async def _read(self, game: str) -> tuple[dict[str, Character], tuple[Says, ...]]:
         base = f"{self._site}/bundles/{game}/"
         try:
             async with httpx.AsyncClient(transport=self._transport, timeout=5) as client:
@@ -106,10 +112,17 @@ class BundleSheets:
                         sheets[character_id] = character_from(data, character_id, match[0])
                     except (Unavailable, ValueError, httpx.HTTPError) as exc:
                         log.warning("bundle %s: %s skipped: %s", game, match[0], exc)
-                return sheets
+                says: tuple[Says, ...] = ()
+                if SAYS_FILE in files:
+                    try:
+                        data = await _json(client, base + SAYS_FILE)
+                        says = says_from(data, SAYS_FILE)
+                    except (Unavailable, ValueError, httpx.HTTPError) as exc:
+                        log.warning("bundle %s: %s skipped: %s", game, SAYS_FILE, exc)
+                return sheets, says
         except (Unavailable, httpx.HTTPError) as exc:
             log.warning("bundle %s unavailable: %s", game, type(exc).__name__)
-            return {}
+            return {}, ()
 
 
 async def _json(client: httpx.AsyncClient, url: str) -> object:

@@ -55,6 +55,19 @@ describe('loading a bundle', () => {
     expect(fetch.asked).toEqual([MANIFEST_URL]);
   });
 
+  it('loads an export of schema 1.44 with game-wide says lines (#530)', async () => {
+    const withSays = lighthouse((json) => {
+      json['content/says.json'] = {
+        says: [{ when: [{ flag: 'lit' }], text: 'Folk on the jetty are talking about the beacon.' }],
+      };
+    }, '1.44');
+    const result = await load(withSays).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.says).toEqual([
+      { when: [{ flag: 'lit' }], text: 'Folk on the jetty are talking about the beacon.' },
+    ]);
+  });
+
   it('loads an export of schema 1.42 with a line said with a gesture and a mood (#499)', async () => {
     const said = lighthouse((json) => {
       json['content/rooms/jetty.json'].hotspots[0].interactions[0].effects = [
