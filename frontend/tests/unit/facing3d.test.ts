@@ -1,9 +1,11 @@
 import { BoxGeometry, Group, Mesh, Object3D, PerspectiveCamera, PlaneGeometry } from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import type { ModelId } from '../../src/domain';
 import type { SceneView } from '../../src/presentation/renderer';
 import type { Models } from '../../src/presentation/three3d/models';
 import { Room } from '../../src/presentation/three3d/room';
+import { modelFiles } from './support/files';
 
 // The player faces what he came to deal with (a `turned` event): walked up to the map stand from
 // its far side, he picks the map up facing the stand, not the way he walked.
@@ -216,5 +218,47 @@ describe('the 3D renderer, turning', () => {
     // From just short of a half turn one way to just past it: a few degrees, not a whole turn.
     expect(Math.abs(turnToward(3.1, -3.1, 1000 / 60) - 3.1)).toBeLessThan(0.1);
     expect(turnToward(3.1, -3.1, 1000)).toBe(-3.1);
+  });
+});
+
+// Scenes spec "Sitting and poses", #496: spoken to, a seated character stays in its seat and turns
+// its chest and head to the player, and turns them back once the player is done with it.
+describe('the 3D renderer, a seated character turning to the player', () => {
+  it('twists its chest and head, not its seat, and back again', async () => {
+    const gltf = await new GLTFLoader().parseAsync(modelFiles['models/characters/edgar-caw.glb']!.slice().buffer, '');
+    gltf.scene.animations = gltf.animations;
+    const r = await Room.build(
+      {
+        room: 'pub',
+        model: 'scene/station',
+        units: 'metres',
+        entities: [{ hotspot: 'edgar', model: 'character/edgar-caw', at: { x: -2, y: 0 }, pose: 'sit', visible: true }],
+        player: { model: 'character/protagonist', at: { x: 0, y: 0 }, visible: true },
+      } as unknown as SceneView,
+      fakeModels({ 'scene/station': sceneModel, 'character/protagonist': character, 'character/edgar-caw': () => gltf.scene }),
+    );
+    r.animate(1000);
+    const edgar = gltf.scene;
+    const seat = edgar.rotation.y;
+    const chest = edgar.getObjectByName('chest')!;
+    const head = edgar.getObjectByName('head')!;
+    const pose = () => [chest.quaternion.clone(), head.quaternion.clone()] as const;
+    r.animate(0);
+    const [chestBefore, headBefore] = pose();
+    r.play('edgar', 'talk');
+    r.face('edgar', 'player');
+    r.animate(1000);
+    r.animate(0);
+    // The player is to his right (+x): he twists, his seat stays as placed.
+    expect(edgar.rotation.y).toBeCloseTo(seat, 5);
+    const [chestTurned, headTurned] = pose();
+    expect(chestTurned.angleTo(chestBefore)).toBeGreaterThan(0.2);
+    expect(headTurned.angleTo(headBefore)).toBeGreaterThan(0.3);
+    r.play('edgar', 'idle');
+    r.animate(2000);
+    r.animate(0);
+    const [chestBack] = pose();
+    // Back as it sat (the sit loop breathes a little meanwhile).
+    expect(chestBack.angleTo(chestBefore)).toBeLessThan(chestTurned.angleTo(chestBefore) / 3);
   });
 });
