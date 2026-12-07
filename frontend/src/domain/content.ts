@@ -642,6 +642,8 @@ export type Condition =
   | { world: WorldId }
   /** The knowledge item is known: a character gave it. */
   | { known: KnowledgeId }
+  /** The player has talked with the character (a conversation, a cutscene's chat, a trigger fired by them, schema 1.43). */
+  | { talked: CharacterId }
   /** The character is in the band. */
   | { inBand: CharacterId }
   /** Someone in the band plays the instrument, at `skill` or better when given. */
@@ -650,6 +652,8 @@ export type Condition =
   | { bandSize: { atLeast?: number; atMost?: number } }
   /** The ranking's entry is placed `atMost` or better: 1 is the top. */
   | { rank: RankingId; entry: string; atMost: number }
+  /** At least one of the conditions holds (OR, schema 1.43). */
+  | { any: readonly Condition[] }
   | { not: Condition };
 
 /** The buttons an `announce` can call out besides the worlds' (a world's id calls out its button). */

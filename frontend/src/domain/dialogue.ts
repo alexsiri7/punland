@@ -98,6 +98,8 @@ export interface GameFacts {
   story: { active: string[]; reached: string[]; carrying: string[]; wearing?: string[] };
   /** The knowledge items the player was given, for `known` conditions and what the character already told him. */
   known?: string[];
+  /** The characters the player has talked with (from `state.met`, schema 1.43), for `talked` conditions. */
+  talked?: string[];
   /** The player's open questions (rules `openQuestions`), by id, in priority order: the character's sheet has their words. */
   questions?: string[];
   /** The questions closed for good (answered, or by the story), by id: what a character knows stops being left for the cat. */
@@ -160,6 +162,9 @@ export function gameFacts(
       wearing: (state.worn ?? []).map(itemName),
     },
     known: [...(state.known ?? [])],
+    talked: Object.entries(state.met)
+      .filter(([, m]) => m.how === 'talked')
+      .map(([id]) => id),
     questions: [...questions],
     closed: [...closed],
     objectives: (objectives.open ?? []).map((goal) => ({

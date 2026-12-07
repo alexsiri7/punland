@@ -112,12 +112,51 @@ def test_sheet_with_rank_condition() -> None:
     assert [t.id for t in offered_triggers(sheet, second)] == ["book-headline"]
 
 
+def test_sheet_with_talked_and_any_conditions() -> None:
+    # Requirement: Conditions (progress spec, schema 1.43).
+    sheet = character_from(
+        {
+            "name": "Bartender",
+            "sheet": "You are the bartender.",
+            "canned": "Busy.",
+            "brief": [
+                {
+                    "line": "The cat already spoke with Russell.",
+                    "when": [{"talked": "third-crow"}],
+                }
+            ],
+            "triggers": [
+                {
+                    "id": "saw-mayor-proof",
+                    "condition": "the cat shows proof from the Mayor",
+                    "when": [{"any": [{"has": "mayors-approval"}, {"has": "mayors-rosette"}]}],
+                }
+            ],
+        },
+        "bartender",
+        "bartender.json",
+    )
+    unmet = GameFacts(carrying=["guitar"], talked=[])
+    unmet_prompt = prepare(sheet, Conversation(), "Hi.", facts=unmet).messages[0]["content"]
+    assert "already spoke with Russell" not in unmet_prompt
+    assert [t.id for t in offered_triggers(sheet, unmet)] == []
+    with_approval = GameFacts(carrying=["mayors-approval"], talked=["third-crow"])
+    approval_prompt = prepare(sheet, Conversation(), "Hi.", facts=with_approval).messages[0][
+        "content"
+    ]
+    assert "already spoke with Russell" in approval_prompt
+    assert [t.id for t in offered_triggers(sheet, with_approval)] == ["saw-mayor-proof"]
+    with_rosette = GameFacts(carrying=["mayors-rosette"])
+    assert [t.id for t in offered_triggers(sheet, with_rosette)] == ["saw-mayor-proof"]
+
+
 # Requirement: What the character knows now. Scenario: A sheet with an unknown condition
 @pytest.mark.parametrize(
     ("section", "entry"),
     [
         ("brief", {"line": "Hi.", "when": [{"foo": 1}]}),
         ("brief", {"line": "Hi.", "when": [{"not": {"foo": 1}}]}),
+        ("brief", {"line": "Hi.", "when": [{"any": [{"has": "guitar"}, {"foo": 1}]}]}),
         ("must_say", {"line": "Hi.", "when": [{"foo": 1}]}),
         ("triggers", {"id": "t", "condition": "c", "when": [{"foo": 1}]}),
         ("goals", {"line": "Win.", "when": [{"foo": 1}]}),
@@ -137,6 +176,10 @@ def test_sheet_with_malformed_conditions_is_refused_on_load() -> None:
         {"rank": "charts", "entry": "paws"},
         {"stat": "fame", "atLeast": True},
         {"bandSize": {"atLeast": "two"}},
+        {"talked": 123},
+        {"any": []},
+        {"any": "not-a-list"},
+        {"any": [{"has": "guitar"}], "extra": 1},
     ):
         data = {"name": "N", "sheet": "S", "canned": "C", "brief": [{"line": "Hi.", "when": [bad]}]}
         with pytest.raises(ValueError, match=r"bad\.json: invalid condition in 'when'"):
@@ -148,3 +191,5 @@ def test_holds_refuses_unknown_condition() -> None:
         holds(GameFacts(), {"foo": 1})
     with pytest.raises(ValueError, match="unknown condition"):
         holds(GameFacts(), {})
+    with pytest.raises(ValueError, match="invalid 'any' condition"):
+        holds(GameFacts(), {"any": []})

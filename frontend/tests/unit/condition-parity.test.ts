@@ -40,6 +40,7 @@ interface FixtureFacts {
   visited?: string[];
   world?: string | null;
   known?: string[];
+  talked?: string[];
   band?: { character: string; instrument: string; skill: number }[];
   rankings?: Record<string, string[]>;
 }
@@ -151,7 +152,7 @@ function fromFacts(facts: FixtureFacts): { content: Content; state: GameState; w
     known: [...(facts.known ?? [])],
     band: band.map(({ character, instrument }) => ({ character, instrument })),
     placed: {},
-    met: {},
+    met: Object.fromEntries((facts.talked ?? []).map((id) => [id, { how: 'talked' as const, room: roomId }])),
     song: null,
     hidden: false,
     back: null,
@@ -163,13 +164,18 @@ function fromFacts(facts: FixtureFacts): { content: Content; state: GameState; w
   return { content, state, world };
 }
 
-/** Collect every condition kind present in `condition`, descending into `not`. */
+/** Collect every condition kind present in `condition`, descending into `not` and `any`. */
 function kindsIn(condition: Record<string, unknown>, out: Set<string>): void {
   for (const kind of CONDITIONS) {
     if (Object.hasOwn(condition, kind)) out.add(kind);
   }
   if (typeof condition.not === 'object' && condition.not !== null) {
     kindsIn(condition.not as Record<string, unknown>, out);
+  }
+  if (Array.isArray(condition.any)) {
+    for (const item of condition.any) {
+      if (typeof item === 'object' && item !== null) kindsIn(item as Record<string, unknown>, out);
+    }
   }
 }
 
@@ -193,6 +199,10 @@ describe('TS <-> Python condition parity fixture', () => {
       if (c.facts.rankings !== undefined) {
         const sent = gameFacts(content, state, [], [], {}, rankingsOf(content, state));
         expect(sent.rankings).toEqual(c.facts.rankings);
+      }
+      if (c.facts.talked !== undefined) {
+        const sent = gameFacts(content, state, [], [], {}, rankingsOf(content, state));
+        expect(sent.talked).toEqual(c.facts.talked);
       }
     },
   );

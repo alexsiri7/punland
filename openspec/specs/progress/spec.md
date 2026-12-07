@@ -283,6 +283,32 @@ The `inBand`, `bandHas` (someone on the instrument, at a skill or better when on
 - WHEN the band has two members, one on drums at skill 3
 - THEN a size of at least 2 holds, and drums at skill 3 holds, but drums at skill 4 does not
 
+### Requirement: Conditions
+A `talked` condition SHALL hold once the player has talked with the character (a conversation, a cutscene's chat, a trigger fired by them). An `any` condition SHALL hold when at least one of its conditions holds; an empty `any` is refused. Both SHALL hold the same in the game and in the backend.
+
+#### Scenario: Gated on talking to a character
+- GIVEN a hotspot gated on `talked` for a character
+- WHEN the player has only seen the character in the room
+- THEN the hotspot does not open
+- AND WHEN the player talks with the character
+- THEN the condition holds and the hotspot opens
+
+#### Scenario: Matching any of several conditions
+- GIVEN a trigger gated on `any` of two item conditions
+- WHEN the player holds either item
+- THEN the condition holds and the trigger can fire
+- AND WHEN the player holds neither item
+- THEN the condition does not hold
+
+#### Scenario: An empty any is refused
+- WHEN content writes an `any` condition with an empty list
+- THEN the content check refuses it
+
+#### Scenario: Starting an act having talked to a character
+- GIVEN an act whose `startWith` includes a `talked` condition
+- WHEN a game starts in that act
+- THEN the character counts as talked to and the condition holds
+
 ### Requirement: Act 1: the first show
 Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree to let the cat perform, each for its own condition. Its goals SHALL be a tree that grows as the cat learns what he has to do.
 

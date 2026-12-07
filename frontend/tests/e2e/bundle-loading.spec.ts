@@ -181,6 +181,7 @@ test("A bundle's characters talk from its sheets", async ({ page }) => {
         story: { active: ['Light the lamp'], reached: [], carrying: [], wearing: [] },
         // The player's open questions and what he knows (docs/CONVERSATIONS.md): none in this bundle.
         known: [],
+        talked: ['keeper'],
         questions: [],
         closed: [],
         // The goals he can ask about (#443), and those the keeper's triggers help with: none.
