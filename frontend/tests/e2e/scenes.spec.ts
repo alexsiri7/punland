@@ -314,24 +314,27 @@ test('Walking at a ground pace', async ({ page }) => {
         const game = document.querySelector<HTMLElement>('#game')!;
         const read = () => (game.dataset.player ?? '').split(',').map(Number) as [number, number];
         const samples: { t: number; at: [number, number]; stride: number }[] = [];
-        const frame = () => {
+        // Timed by the frames' own clock, which the game's walk is stepped by too.
+        const frame = (t: number) => {
           if (game.dataset.playerAnimation === 'walk') {
-            samples.push({ t: performance.now(), at: read(), stride: Number(game.dataset.playerStride) });
+            samples.push({ t, at: read(), stride: Number(game.dataset.playerStride) });
             if (samples.length < 600) return requestAnimationFrame(frame);
           } else if (samples.length === 0) {
             return requestAnimationFrame(frame);
           }
-          const first = samples[0]!;
-          const last = samples.at(-1)!;
+          // Leaving out the frames as it sets off and arrives.
+          const walking = samples.slice(2, -2);
+          const first = walking[0] ?? samples[0]!;
+          const last = walking.at(-1) ?? samples.at(-1)!;
           const ms = last.t - first.t;
-          const strides = samples.slice(Math.floor(samples.length / 3)).map((s) => s.stride).sort((a, b) => a - b);
+          const strides = walking.slice(Math.floor(walking.length / 3)).map((s) => s.stride).sort((a, b) => a - b);
           resolve({
             mps: Math.hypot(last.at[0] - first.at[0], last.at[1] - first.at[1]) / (ms / 1000),
             stride: strides[Math.floor(strides.length / 2)] ?? 0,
             ms,
           });
         };
-        frame();
+        requestAnimationFrame(frame);
       }),
   );
   await clickScene(page, scenePoint(content.coachStation, { x: x!, z: -2.3 }));
@@ -667,7 +670,8 @@ test('Going into the kitchen', async ({ page }) => {
     await expect(game(page)).toHaveAttribute('data-say', line);
   }
   await clickHotspot(page, /back to the bar/i);
-  await expect(game(page)).toHaveAttribute('data-scene', 'pub');
+  // Across the kitchen to its door at a walking pace of 1.5 m/s (#492), then the fade: several seconds.
+  await expect(game(page)).toHaveAttribute('data-scene', 'pub', { timeout: 15_000 });
 });
 
 /** The Lighthouse with its keeper walking rounds of the jetty, from where he stands to its far left. */
