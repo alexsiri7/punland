@@ -197,3 +197,19 @@ def test_band_name_validation_matches_frontend_pattern() -> None:
     ):
         with pytest.raises(ValidationError):
             GameFacts(band_name=bad)
+
+
+def test_missing_day_and_week_fields_default_to_zero_or_false() -> None:
+    facts = GameFacts.model_validate({"stamps": {"flags": {"started": {"step": 1}}}})
+    assert facts.day == 0
+    assert facts.dayOver is False
+    assert facts.weekActionsLeft is None
+    assert facts.stamps.flags["started"].day == 0
+
+    assert holds(facts, {"day": {"atMost": 0}})
+    assert not holds(facts, {"day": {"atLeast": 1}})
+    assert holds(facts, {"not": {"day": {"atLeast": 1}}})
+    assert holds(facts, {"ago": {"flag": "started"}, "steps": 0, "of": "day"})
+    assert not holds(facts, {"ago": {"flag": "started"}, "steps": 1, "of": "day"})
+    assert not holds(facts, {"dayOver": True})
+    assert not holds(facts, {"showNight": True})

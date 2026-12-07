@@ -93,7 +93,7 @@ export function cloneStamp(stamp: Stamp): Stamp {
   return {
     step: stamp.step,
     ...(stamp.week !== undefined && { week: stamp.week }),
-    ...(stamp.day !== undefined && { day: stamp.day }),
+    ...(stamp.day !== undefined && stamp.day > 0 && { day: stamp.day }),
     ...(stamp.stats !== undefined && { stats: { ...stamp.stats } }),
   };
 }

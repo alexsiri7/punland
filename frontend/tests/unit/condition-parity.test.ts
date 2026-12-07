@@ -253,13 +253,19 @@ describe('TS <-> Python condition parity fixture', () => {
           else expect('songs' in sent).toBe(false);
         }
       }
+      if (c.facts.day !== undefined) {
+        const sent = gameFacts(content, state, [], [], {}, rankingsOf(content, state));
+        if (c.facts.day > 0) expect(sent.day).toBe(c.facts.day);
+        else expect('day' in sent).toBe(false);
+      }
       if (c.facts.weekActionsLeft !== undefined) {
         const sent = gameFacts(content, state, [], [], {}, rankingsOf(content, state));
         expect(sent.weekActionsLeft).toBe(c.facts.weekActionsLeft);
       }
       if (c.facts.dayOver !== undefined) {
         const sent = gameFacts(content, state, [], [], {}, rankingsOf(content, state));
-        expect(Boolean(sent.dayOver)).toBe(c.facts.dayOver);
+        if (c.facts.dayOver) expect(sent.dayOver).toBe(true);
+        else expect('dayOver' in sent).toBe(false);
       }
     },
   );

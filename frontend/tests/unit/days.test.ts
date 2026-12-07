@@ -933,6 +933,33 @@ describe('day conditions, ago of: day, meeting, and save/load (#604)', () => {
     expect(facts.day).toBe(3);
     expect(facts.stamps?.flags?.marked?.day).toBe(1);
 
+    // gameFacts omits day, dayOver, and stamp.day when 0/default (and weekActionsLeft when weeks are inactive).
+    const initial = newGame(flaggedContent, 1);
+    const initialFacts = gameFacts(flaggedContent, initial);
+    expect('day' in initialFacts).toBe(false);
+    expect('dayOver' in initialFacts).toBe(false);
+    expect(initialFacts.day).toBeUndefined();
+    expect(initialFacts.dayOver).toBeUndefined();
+
+    const zeroDayFacts = gameFacts(flaggedContent, {
+      ...initial,
+      day: 0,
+      stamps: { flags: { zero: { step: 1, day: 0 } } },
+    });
+    expect('day' in zeroDayFacts).toBe(false);
+    expect('dayOver' in zeroDayFacts).toBe(false);
+    expect('day' in (zeroDayFacts.stamps?.flags?.zero ?? {})).toBe(false);
+
+    const noWeeksContent = loadContent(
+      dayFiles((j) => {
+        delete j['content/weeks.json'];
+      }),
+    );
+    const noWeeksFacts = gameFacts(noWeeksContent, newGame(noWeeksContent));
+    expect('day' in noWeeksFacts).toBe(false);
+    expect('dayOver' in noWeeksFacts).toBe(false);
+    expect('weekActionsLeft' in noWeeksFacts).toBe(false);
+
     // meeting() satisfies day, ago of: day, showNight, and dayOver conditions.
     const met = meeting(flaggedContent, newGame(flaggedContent, 1), [
       { day: { atLeast: 4 } },
