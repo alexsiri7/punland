@@ -145,6 +145,60 @@
       }
     },
     {
+      "id": "character/extra-badger",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-badger.glb",
+        "placeholder": false,
+        "height": 1.56
+      }
+    },
+    {
+      "id": "character/extra-fox",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-fox.glb",
+        "placeholder": false,
+        "height": 1.54
+      }
+    },
+    {
+      "id": "character/extra-goat",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-goat.glb",
+        "placeholder": false,
+        "height": 1.52
+      }
+    },
+    {
+      "id": "character/extra-leek",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-leek.glb",
+        "placeholder": false,
+        "height": 1.62
+      }
+    },
+    {
+      "id": "character/extra-onion",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-onion.glb",
+        "placeholder": false,
+        "height": 1.38
+      }
+    },
+    {
+      "id": "character/extra-radish",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-radish.glb",
+        "placeholder": false,
+        "height": 1.28
+      }
+    },
+    {
       "id": "character/frank-sinatrout",
       "kind": "character",
       "model3d": {
@@ -396,6 +450,14 @@
       }
     },
     {
+      "id": "object/basket",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/basket.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/bass-guitar",
       "kind": "object",
       "model3d": {
@@ -420,6 +482,14 @@
       }
     },
     {
+      "id": "object/champagne-flute",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/champagne-flute.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/coach",
       "kind": "object",
       "model3d": {
@@ -432,6 +502,22 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/comic-rack.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/coop-apples",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/coop-apples.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/coop-goods",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/coop-goods.glb",
         "placeholder": false
       }
     },
@@ -652,10 +738,34 @@
       }
     },
     {
+      "id": "object/pint",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/pint.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/plate",
       "kind": "object",
       "model3d": {
         "file": "models/objects/plate.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/plate-of-chips",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/plate-of-chips.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/plate-of-stew",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/plate-of-stew.glb",
         "placeholder": false
       }
     },
@@ -736,6 +846,22 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/ukulele.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/wine-bottle",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/wine-bottle.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/wine-glass",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/wine-glass.glb",
         "placeholder": false
       }
     },

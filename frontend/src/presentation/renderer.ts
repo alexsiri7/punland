@@ -98,7 +98,13 @@ export type AnimationName =
   | 'turn_r'
   /** Into `sit` from standing at the seat's front edge, and out of it to `idle`. */
   | 'sit_down'
-  | 'stand_up';
+  | 'stand_up'
+  /** Living places (#584): seated upper-body loops and walking with a raised serving tray. */
+  | 'eat'
+  | 'drink'
+  | 'carry_tray'
+  | 'laugh'
+  | 'chat';
 
 /**
  * Draws the game (docs/ARCHITECTURE.md, section 5) and decides nothing: the app tells it what to

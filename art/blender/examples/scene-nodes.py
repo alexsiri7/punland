@@ -35,11 +35,11 @@ def flat() -> None:
             bsdf.inputs["Emission Strength"].default_value = 1.0
 
 
-def marker() -> bpy.types.Material:
-    mat = bpy.data.materials.new("seat-marker")
+def marker(name: str = "seat-marker", colour: tuple[float, float, float, float] = (1.0, 0.0, 0.0, 1.0)) -> bpy.types.Material:
+    mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes["Principled BSDF"]
-    bsdf.inputs["Emission Color"].default_value = (1.0, 0.0, 0.0, 1.0)
+    bsdf.inputs["Emission Color"].default_value = colour
     bsdf.inputs["Emission Strength"].default_value = 4.0
     return mat
 
@@ -94,8 +94,9 @@ def main() -> None:
             leaf.rotation_quaternion = leaf.rotation_quaternion @ Quaternion((0, 0, 1), -math.pi / 2)
 
     seats = [o for o in bpy.data.objects if o.name.startswith("seat_")]
+    seat_cones = []
     if seats:
-        red = marker()
+        red = marker("seat-marker", (1.0, 0.0, 0.0, 1.0))
         for seat in seats:
             bpy.ops.mesh.primitive_cone_add(radius1=0.06, depth=0.25, location=seat.matrix_world.translation)
             cone = bpy.context.object
@@ -103,7 +104,20 @@ def main() -> None:
             facing = seat.matrix_world.to_3x3() @ Vector((0.0, -1.0, 0.0))
             cone.rotation_euler = facing.to_track_quat("Z", "Y").to_euler()
             cone.data.materials.append(red)
+            seat_cones.append(cone)
         render(os.path.join(out, "seats.png"))
+
+    places = [o for o in bpy.data.objects if o.name.startswith("place_")]
+    if places:
+        for cone in seat_cones:
+            cone.hide_render = True
+        teal = marker("place-marker", (0.15, 0.95, 0.80, 1.0))
+        for place in places:
+            loc = place.matrix_world.translation + Vector((0.0, 0.0, 0.06))
+            bpy.ops.mesh.primitive_cylinder_add(radius=0.07, depth=0.12, location=loc)
+            puck = bpy.context.object
+            puck.data.materials.append(teal)
+        render(os.path.join(out, "places.png"))
 
 
 if __name__ == "__main__":

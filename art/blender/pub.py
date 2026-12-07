@@ -1393,28 +1393,32 @@ class Pub:
     def furniture(self) -> None:
         """The pub's seating, where the stage stood: two green leather Chesterfield banquettes
         against the back wall, under the window and under the Wall of Fame, each with a round
-        cast-iron pub table and its pints in front, and a third table with two stools out on the
-        boards at the front left, which the content's walkable floor dents round. Everything but
-        that front table stands behind the walk line (the floor's back edge, z = -1.92)."""
+        cast-iron pub table in front (live drinks are placed on its `place_*` nodes), and a
+        third table with two stools out on the boards at the front left, which the content's
+        walkable floor dents round. Everything but that front table stands behind the walk line
+        (the floor's back edge, z = -1.92)."""
         wall = self.wall
         seats = self.room.body()
         # The banquettes: under the window and clock, and under the Wall of Fame.
         places = 0
         for x0, x1 in ((self.wx(262), self.wx(476)), (self.wx(500), self.wx(694))):
             self._banquette(seats, x0, x1, wall + 0.04)
-            self._table(seats, (x0 + x1) / 2, wall + 1.0, 0.34, 0.56, pints=((-0.12, 0.05), (0.14, -0.06)))
-            # A place on each cushion, at the front edge of its top.
-            for u in (0.27, 0.73):
+            tx, tz = (x0 + x1) / 2, wall + 1.0
+            self._table(seats, tx, tz, 0.34, 0.56)
+            # A place on each cushion, at the front edge of its top, and a table place in front of it.
+            for u, dx in ((0.27, -0.16), (0.73, 0.16)):
                 places += 1
                 self.room.seat(f"banquette-{places}", (x0 + u * (x1 - x0), 0.46, wall + 0.04 + 0.695), kind="banquette")
+                self.room.place_node(f"banquette-{places}", (tx + dx, 0.56, tz - 0.15), facing=0)
         # Out on the boards, in front of the walk line's left: a table and two stools.
         cx, cz = FRONT_TABLE
-        self._table(seats, cx, cz, 0.34, 0.74, pints=((0.1, 0.02),))
-        for n, dx in enumerate((-0.52, 0.52), start=1):
+        self._table(seats, cx, cz, 0.34, 0.74)
+        for n, dx, pdx, pdz in ((1, -0.52, -0.17, 0.04), (2, 0.52, 0.17, -0.11)):
             self._stool(seats, cx + dx, cz + 0.04)
             # Facing the table: the stool's edge toward it, at the top of its cushion.
             side = -1 if dx > 0 else 1
             self.room.seat(f"stool-{n}", (cx + dx + side * 0.12, 0.5, cz + 0.04), facing=90 * side, kind="stool")
+            self.room.place_node(f"stool-{n}", (cx + pdx, 0.74, cz + pdz), facing=90 * side)
         # Two more stools at each banquette's table, on the room's side of it, turned to it
         # (stool-3 to stool-6), all behind the walk line.
         n = 2
@@ -1428,6 +1432,9 @@ class Pub:
                 # Facing the table's middle: the cushion's edge toward it.
                 self.room.seat(
                     f"stool-{n}", (sx - 0.12 * math.sin(a), 0.5, sz - 0.12 * math.cos(a)), facing=turn + 180, kind="stool"
+                )
+                self.room.place_node(
+                    f"stool-{n}", (tx + 0.21 * math.sin(a), 0.56, tz + 0.21 * math.cos(a)), facing=turn + 180
                 )
         self.room.hotspot("banquette", seats.finish("furniture"), strict=False)
 
@@ -1488,7 +1495,9 @@ class Pub:
             for k in range(5):
                 add_ellipsoid(body, (ax + side * 0.0, 0.16 + k * 0.09, front + 0.022), (0.009, 0.009, 0.006), "brass", u_segs=6, v_segs=3)
 
-    def _table(self, body: Body, cx: float, cz: float, radius: float, height: float, pints: Sequence[tuple[float, float]]) -> None:
+    def _table(
+        self, body: Body, cx: float, cz: float, radius: float, height: float, pints: Sequence[tuple[float, float]] = ()
+    ) -> None:
         """A round pub table at (`cx`, `cz`): a cast-iron foot and pillar, a dark-edged oak top,
         a beer mat and pints on it at `pints` (offsets from the centre)."""
         add_lathe(
@@ -2283,9 +2292,9 @@ class Pub:
         add_lathe(body, hx_gl, hz_gl, [(top + 0.020, 0.034), (top + 0.085, 0.038)], "brass-warm", sides=12, smooth=True)
         add_lathe(body, hx_gl, hz_gl, [(top + 0.085, 0.0385), (top + 0.112, 0.040)], "parchment", sides=12, smooth=True)
 
-        # Neat folded cream-and-crimson striped pub bar cloth near right bar edge (x=1254)
-        rx_cl = lens.at(1254, 356, front).x
-        rz_cl = front - 0.22
+        # Neat folded cream-and-crimson striped pub bar cloth near right bar edge (x=1280)
+        rx_cl = lens.at(1280, 356, front).x
+        rz_cl = front - 0.24
         add_box(body, (rx_cl - 0.095, top, rz_cl - 0.075), (rx_cl + 0.095, top + 0.022, rz_cl + 0.075), "cream", bevel=0.008)
         for dy_s in (-0.032, 0.032):
             add_box(body, (rx_cl - 0.096, top + 0.016, rz_cl + dy_s - 0.010), (rx_cl + 0.096, top + 0.024, rz_cl + dy_s + 0.010), "poster-red")
@@ -2294,6 +2303,20 @@ class Pub:
             cx_c = lens.at(cx_p, 356, front).x
             add_lathe(body, cx_c, front - 0.10, [(top, 0.056), (top + 0.006, 0.056)], "photo", sides=12)
             add_lathe(body, cx_c, front - 0.10, [(top + 0.005, 0.040), (top + 0.008, 0.040)], "bottle-green", sides=10)
+
+        # Bar prop places (`place_bar-stool-1..5`), one on the counter in front of each bar stool
+        # (clear of the drip tray and decorative bar props), plus `place_kitchen-hatch` on the
+        # kitchen pass end of the bar in front of the kitchen door and beside the service bell (#584).
+        bar_places = (
+            ("bar-stool-1", 0.90, front - 0.07, 180),
+            ("bar-stool-2", 1.62, front - 0.10, 180),
+            ("bar-stool-3", 2.16, front - 0.10, 180),
+            ("bar-stool-4", 3.30, front - 0.10, 180),
+            ("bar-stool-5", 3.92, front - 0.06, 180),
+            ("kitchen-hatch", 4.46, front - 0.16, 0),
+        )
+        for pid, px, pz, facing in bar_places:
+            self.room.place_node(pid, (px, top, pz), facing=facing)
 
     # --- The lamps & wall dressing. --------------------------------------------------------------
 
