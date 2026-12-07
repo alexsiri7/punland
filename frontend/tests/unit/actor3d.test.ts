@@ -229,6 +229,38 @@ describe('the 3D renderer, animating the upper body over the base', () => {
     expect(holding).toBeLessThan(free / 3);
   });
 
+  it('plays carry while standing idle holding something, raising the hands, and lowers them when put away', async () => {
+    const scene = await load('protagonist');
+    const actor = new Actor(scene);
+    const handY = () => {
+      scene.updateMatrixWorld(true);
+      return scene.getObjectByName('anchor_hand_r')!.getWorldPosition(new Vector3()).y;
+    };
+    actor.update(0.5);
+    const idleY = handY();
+    expect(actor.clip).toBe('idle');
+    expect(actor.upper).toBe('idle');
+
+    actor.hold(true);
+    expect(actor.clip).toBe('idle');
+    expect(actor.upper).toBe('carry');
+    actor.update(0.5);
+    expect(handY() - idleY).toBeGreaterThan(0.15);
+
+    actor.play('walk');
+    expect(actor.clip).toBe('walk');
+    expect(actor.upper).toBe('carry');
+
+    actor.play('idle');
+    expect(actor.clip).toBe('idle');
+    expect(actor.upper).toBe('carry');
+
+    actor.hold(false);
+    expect(actor.upper).toBe('idle');
+    actor.update(0.5);
+    expect(handY()).toBeCloseTo(idleY, 1);
+  });
+
   it('plays an instrument with its upper body over standing idle', async () => {
     const actor = new Actor(await load('rival'), 'strum');
     expect(actor.clip).toBe('idle');

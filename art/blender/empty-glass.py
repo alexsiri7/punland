@@ -3,8 +3,8 @@ closing-up at The Three Crows. A nonic pint (the straight British pub pint with 
 the rim), drunk dry: a last finger of ale in the bottom and rings of foam lacing left down the
 inside, which read through the glass as pale bands. Open at the top, so a look from above sees
 the dregs. Built from scratch every run, <= 2,000 tris each, origin at the middle of the resting
-base (y = 0), glTF axes, with `anchor_grip`. The tray is the waitress's round pub tray
-(art/blender/tray.py) stacked with three empties.
+base (y = 0), glTF axes, with `anchor_grip` (and `anchor_grip_front` on the tray, carried in both
+hands). The tray is the waitress's round pub tray (art/blender/tray.py) stacked with three empties.
 
     blender -b --factory-startup --python art/blender/empty-glass.py -- \\
         --out frontend/public/models/objects/empty-glass.glb \\
@@ -235,15 +235,17 @@ def main() -> None:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     args = parser.parse_args(argv)
 
-    for name, make, out, grip, size in (
-        ("empty-glass", glass, args.out, (0.0, 0.075, 0.0), 0.2),
-        ("glass-tray", tray, args.tray, (0.0, 0.010, 0.0), 0.42),
+    for name, make, out, grip_name, grip, size in (
+        ("empty-glass", glass, args.out, "anchor_grip", (0.0, 0.075, 0.0), 0.2),
+        # Held in front in both hands (carry): grip sits below and behind the tray so its base
+        # rests on the holder's raised hands clear of the chest.
+        ("glass-tray", tray, args.tray, "anchor_grip_front", (0.0, -0.19, -0.15), 0.42),
     ):
         if out is None:
             continue
         empty_scene()
         obj = make()
-        anchor("anchor_grip", grip)
+        anchor(grip_name, grip)
         export_glb(os.path.abspath(out))
         if args.previews:
             from lib.preview import camera, ground, render, stage, turnaround
