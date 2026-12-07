@@ -1,4 +1,4 @@
-import { type BandMember, playsOf } from './band';
+import { type BandMember, isValidBandName, playsOf } from './band';
 import { cloneStamp, type Stamp, type Stamps } from './clock';
 import { type Act, type Content, type Effect, type FlagValue, goalsBefore, goalTree } from './content';
 import type { FloorPoint, FloorUnits } from './geometry';
@@ -71,6 +71,8 @@ export interface SaveGame {
   asked?: string[];
   /** Who is in the band and what each plays; absent in older saves, and when none are: none. Their raises are in `stats`. */
   band?: BandMember[];
+  /** The player's chosen name for the band (schema 1.50, #602); absent while unnamed. */
+  bandName?: string;
   /** The watches that fired once, and what waits to run once nothing is playing (progress spec, "Watches"); none when absent. */
   watched?: string[];
   due?: string[];
@@ -99,6 +101,8 @@ export interface SaveGame {
   weekClosing?: SavedWeekClosing;
   /** Every song composed in this game, oldest first (schema 1.48); absent in older saves and when empty. */
   songs?: Song[];
+  /** Number of songs actually written in this game (schema 1.50, #602); absent in older saves or when 0. */
+  songsWritten?: number;
 }
 
 /** A save without its timestamp, which the rules can't read: whoever writes the save stamps it. */
@@ -235,6 +239,7 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.known === undefined || isStrings(value.known)) &&
     (value.asked === undefined || isStrings(value.asked)) &&
     (value.band === undefined || isBand(value.band)) &&
+    (value.bandName === undefined || typeof value.bandName === 'string') &&
     (value.watched === undefined || isStrings(value.watched)) &&
     (value.due === undefined || isStrings(value.due)) &&
     (value.gameId === undefined || typeof value.gameId === 'string') &&
@@ -247,7 +252,8 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.weekSeed === undefined || isNonNegInt(value.weekSeed)) &&
     (value.weekResults === undefined || (Array.isArray(value.weekResults) && value.weekResults.every(isWeekResult))) &&
     (value.weekClosing === undefined || isSavedWeekClosing(value.weekClosing)) &&
-    (value.songs === undefined || (Array.isArray(value.songs) && value.songs.every(isSong)))
+    (value.songs === undefined || (Array.isArray(value.songs) && value.songs.every(isSong))) &&
+    (value.songsWritten === undefined || isNonNegInt(value.songsWritten))
   );
 }
 
@@ -300,6 +306,7 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     ...((state.known ?? []).length > 0 && { known: [...state.known!] }),
     ...((state.asked ?? []).length > 0 && { asked: [...state.asked!] }),
     ...(state.band.length > 0 && { band: state.band.map((member) => ({ ...member })) }),
+    ...(state.bandName !== undefined && { bandName: state.bandName }),
     ...((state.watched ?? []).length > 0 && { watched: [...state.watched!] }),
     ...((state.due ?? []).length > 0 && { due: [...state.due!] }),
     ...(state.back && { back: place(state.back) }),
@@ -308,6 +315,7 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     }),
     ...(state.song && { song: cloneSong(state.song) }),
     ...((state.songs ?? []).length > 0 && { songs: state.songs!.map(cloneSong) }),
+    ...(state.songsWritten > 0 && { songsWritten: state.songsWritten }),
     ...(state.steps > 0 && { steps: state.steps }),
     ...(cloneStamps(state.stamps) && { stamps: cloneStamps(state.stamps)! }),
     ...(state.week !== undefined && state.week > 0 && { week: state.week }),
@@ -388,6 +396,7 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
     band: (save.band ?? [])
       .filter(({ character, instrument }) => playsOf(content, character, instrument))
       .map(({ character, instrument }) => ({ character, instrument })),
+    ...(save.bandName !== undefined && isValidBandName(save.bandName) && { bandName: save.bandName.trim() }),
     ...(save.watched && { watched: [...save.watched] }),
     ...(save.due && { due: [...save.due] }),
     back: save.back && Object.hasOwn(content.rooms, save.back.room) ? place(save.back) : null,
@@ -404,6 +413,7 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
       : metBefore(save, content),
     song: save.song ? cloneSong(save.song) : (save.songs?.at(-1) ? cloneSong(save.songs.at(-1)!) : null),
     ...((save.songs ?? []).length > 0 && { songs: save.songs!.map(cloneSong) }),
+    songsWritten: save.songsWritten ?? (save.songs ? save.songs.length : save.song ? 1 : 0),
     steps: save.steps ?? 0,
     ...(cloneStamps(save.stamps)
       ? { stamps: cloneStamps(save.stamps)! }

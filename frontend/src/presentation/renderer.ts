@@ -30,6 +30,8 @@ export interface SceneView {
    * are, and left out, none is.
    */
   player: { model: ModelId; at: FloorPoint; visible: boolean; carries?: readonly string[]; wears?: readonly string[] };
+  /** The player's chosen band name when set, drawn on the feed's `band-name` sign (schema 1.50). */
+  bandName?: string;
 }
 
 /**
@@ -46,7 +48,11 @@ export type SceneEntity = { hotspot: string; visible: boolean } & (
 );
 
 /** What is under a point of the canvas. */
-export type Pick = { kind: 'hotspot'; hotspot: string } | { kind: 'floor'; at: FloorPoint } | { kind: 'none' };
+export type Pick =
+  | { kind: 'hotspot'; hotspot: string }
+  | { kind: 'bandName' }
+  | { kind: 'floor'; at: FloorPoint }
+  | { kind: 'none' };
 
 /** Context for `Renderer.pick` when multiple hotspots overlap under the pointer. */
 export interface PickOptions {
@@ -290,6 +296,16 @@ export interface Renderer {
   /** `screen` is in scene pixels. Nothing is picked while no room is drawn; in a
    * close-up, what the close-up draws there, a floor point still as the room's camera sees it. */
   pick(screen: ScenePoint, options?: PickOptions): Pick;
+  /**
+   * Updates the feed scene's `band-name` sign to show `name`, or restores the default
+   * `[BAND NAME]` sign when null (schema 1.50, #602).
+   */
+  setBandName?(name: string | null): void;
+  /**
+   * Projected bounds of the feed scene's `band-name` banner in scene pixels, or null when the
+   * current room has no `band-name` sign (schema 1.50, #602).
+   */
+  bandNameBounds?(): Rect | null;
   /** In scene pixels, for the DOM hotspot buttons. */
   hotspotBounds(hotspot: string): Rect | null;
   /**

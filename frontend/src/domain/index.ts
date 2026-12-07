@@ -55,7 +55,21 @@ export {
   type WeeksConfig,
 } from './weeks';
 export { type Settled, settled } from './settled';
-export { type BandMember, bandHolds, playsOf, stageClip } from './band';
+export {
+  BAND_BANNER_DEFAULT,
+  BAND_NAME_FALLBACK,
+  BAND_NAME_MAX,
+  BAND_NAME_MIN,
+  BAND_NAME_PATTERN,
+  type BandMember,
+  type BandNameCheck,
+  bandHolds,
+  isValidBandName,
+  playsOf,
+  stageClip,
+  validateBandName,
+  withBandName,
+} from './band';
 export {
   type Act,
   type ActId,

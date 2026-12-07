@@ -1,0 +1,115 @@
+import { expect, test } from './fixtures';
+import {
+  bundleUrl,
+  clickHotspot,
+  continueGame,
+  game,
+  lighthouse,
+  seedSave,
+  serveBundle,
+} from './play';
+
+// Acceptance tests for openspec/specs/progress/spec.md ("Naming the band", "Band name substitution
+// and context") and openspec/specs/worlds/spec.md ("Songs written count and onWritten") — schema 1.50 (#602).
+
+test('Naming and renaming the band on the feed banner persists across reload', async ({ page }) => {
+  // Requirement: Naming the band & Band name substitution and context.
+  test.slow();
+  await seedSave(page, {
+    room: 'feed',
+    act: 'act-2',
+    goals: [],
+    stats: { followers: 0, musicians: 0, practice: 0, instruments: 0 },
+  });
+  await page.goto('/');
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'feed');
+  await expect(page.locator('.ui-bar-hint')).toContainText('Click the banner to name the band.');
+  const banner = page.locator('[data-band-banner]');
+  await expect(banner).toHaveAttribute('data-banner-text', '[BAND NAME]');
+
+  // Click directly on the 3D `[BAND NAME]` banner on the feed canvas (pointer-through hits canvas).
+  const box = await banner.boundingBox();
+  expect(box).not.toBeNull();
+  const clickBanner = () => page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await clickBanner();
+
+  const dialog = page.getByRole('dialog', { name: 'Name your band' });
+  await expect(dialog).toBeVisible();
+
+  // Reject empty / whitespace-only name.
+  const input = dialog.getByRole('textbox', { name: 'Band name' });
+  await input.fill('   ');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Enter a band name');
+  await expect(dialog).toBeVisible();
+
+  // Save a valid trimmed band name.
+  await input.fill('  The Alley Cats  ');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(game(page)).toHaveAttribute('data-band-name', 'The Alley Cats');
+  await expect(page.locator('.ui-bar-hint')).toContainText('Click the banner to rename The Alley Cats.');
+  await expect(banner).toHaveAttribute('data-banner-text', 'The Alley Cats');
+
+  // Looking at the Band page fence now uses the `{bandNamed: true}` branch and `{band}` substitution.
+  const pageHotspot = page.locator('[data-hotspot="page"]');
+  const pageBox = await pageHotspot.boundingBox();
+  expect(pageBox).not.toBeNull();
+  await page.mouse.click(pageBox!.x + pageBox!.width * 0.5, pageBox!.y + pageBox!.height * 0.75);
+  await expect(game(page)).toHaveAttribute('data-say', /The Alley Cats's page/, { timeout: 15_000 });
+
+  // Reload and Continue -> band name persists.
+  await page.goto('/');
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'feed');
+  await expect(game(page)).toHaveAttribute('data-band-name', 'The Alley Cats');
+  await expect(page.locator('.ui-bar-hint')).toContainText('Click the banner to rename The Alley Cats.');
+
+  // Renaming later is allowed.
+  const boxAfter = await banner.boundingBox();
+  expect(boxAfter).not.toBeNull();
+  await page.mouse.click(boxAfter!.x + boxAfter!.width / 2, boxAfter!.y + boxAfter!.height / 2);
+  const renameDialog = page.getByRole('dialog', { name: 'Rename your band' });
+  await expect(renameDialog).toBeVisible();
+  const renameInput = renameDialog.getByRole('textbox', { name: 'Band name' });
+  await expect(renameInput).toHaveValue('The Alley Cats');
+  await renameInput.fill('Purr Fighters');
+  await renameDialog.getByRole('button', { name: 'Save' }).click();
+  await expect(renameDialog).toBeHidden();
+  await expect(game(page)).toHaveAttribute('data-band-name', 'Purr Fighters');
+});
+
+test('nameBand content effect opens the same band-name prompt and runs trailing effects', async ({ page }) => {
+  // Requirement: Naming the band (content effect `nameBand`).
+  test.slow();
+  const namedBundle = lighthouse((json) => {
+    json['content/rooms/jetty.json'].hotspots[0] = {
+      ...json['content/rooms/jetty.json'].hotspots[0],
+      name: 'Signpost',
+      verb: 'Name',
+      interactions: [
+        {
+          verb: 'look',
+          effects: [{ nameBand: true }, { say: 'All hail {band}!' }],
+        },
+      ],
+    };
+  });
+
+  await serveBundle(page, 'lighthouse', namedBundle);
+  await page.goto(bundleUrl('lighthouse'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+
+  await clickHotspot(page, /signpost/i);
+  const dialog = page.getByRole('dialog', { name: 'Name your band' });
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
+
+  await dialog.getByRole('textbox', { name: 'Band name' }).fill('Harbour Cats');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(game(page)).toHaveAttribute('data-band-name', 'Harbour Cats');
+  await expect(game(page)).toHaveAttribute('data-say', 'All hail Harbour Cats!');
+});

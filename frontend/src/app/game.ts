@@ -84,6 +84,7 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       carries: [...state.inventory.carried],
       wears: [...(state.worn ?? [])],
     },
+    ...(state.bandName !== undefined && { bandName: state.bandName }),
   };
 }
 
@@ -194,6 +195,10 @@ export async function playGame(
     // What the player wears: a disguise's `worn_<item>` nodes.
     else if (event.type === 'wore' || event.type === 'tookOff') {
       renderer.setWorn(event.worn);
+    }
+    // The feed scene's `band-name` banner shows the player's band name (schema 1.50).
+    else if (event.type === 'bandNamed') {
+      renderer.setBandName?.(event.name);
     }
   });
   // The room's music and ambience, and the effects' sounds; a bundle's ids play from the built-in registry.
@@ -323,8 +328,9 @@ export async function playGame(
       options,
     );
   };
-  /** In a conversation, or a cutscene's chat, the room takes no clicks: only the panel and Leave do. */
-  const talking = () => session.state.talking !== undefined || session.state.chat !== undefined;
+  /** In a conversation, cutscene chat, or band-name prompt, the room takes no canvas clicks. */
+  const talking = () =>
+    session.state.talking !== undefined || session.state.chat !== undefined || session.state.namingBand !== undefined;
   /** The last tap on a touch screen that walked or activated, for a double tap to run. */
   let lastTap: { time: number; x: number; y: number } | null = null;
   /** Whether the last pointer down came from a touch: the browser's dblclick after it is not the player's. */
@@ -349,7 +355,11 @@ export async function playGame(
     }
     if (talking()) return;
     const picked = pick(event, touched ? null : hoveredHotspot);
-    if (picked.kind === 'hotspot') {
+    if (picked.kind === 'bandName') {
+      if (touched) ui.pointedBandName?.();
+      renderer.setHover?.(null);
+      session.dispatch({ type: 'openBandName' });
+    } else if (picked.kind === 'hotspot') {
       // A touch screen has no hover: the tapped hotspot is named while the cat goes to it.
       if (touched) {
         ui.pointed(picked.hotspot);
@@ -367,7 +377,8 @@ export async function playGame(
   canvas.addEventListener('dblclick', (event) => {
     if (touched || talking()) return;
     const picked = pick(event, hoveredHotspot);
-    if (picked.kind === 'hotspot') session.dispatch({ type: 'activate', hotspot: picked.hotspot, run: true });
+    if (picked.kind === 'bandName') session.dispatch({ type: 'openBandName' });
+    else if (picked.kind === 'hotspot') session.dispatch({ type: 'activate', hotspot: picked.hotspot, run: true });
     else if (picked.kind === 'floor') {
       renderer.showWalkTarget?.(picked.at, true);
       session.dispatch({ type: 'walk', to: picked.at, run: true });
@@ -384,6 +395,14 @@ export async function playGame(
   canvas.addEventListener('pointermove', (event) => {
     if (event.pointerType === 'touch') return;
     const picked = talking() ? ({ kind: 'none' } as const) : pick(event);
+    if (picked.kind === 'bandName') {
+      hoveredHotspot = null;
+      ui.pointedBandName?.();
+      renderer.setHover?.(null);
+      rounds.hovered(null);
+      canvas.style.cursor = 'pointer';
+      return;
+    }
     hoveredHotspot = picked.kind === 'hotspot' ? picked.hotspot : null;
     ui.pointed(hoveredHotspot);
     renderer.setHover?.(hoveredHotspot);

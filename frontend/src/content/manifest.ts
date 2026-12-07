@@ -53,9 +53,11 @@ export interface Manifest {
  * Add to the song), `needMore` line and `quality` stat raised by coherence score (1–5, AI rubric
  * or tag affinity fallback), `songs[]`, and the `write` verb; and 49 the story-step clock, weeks
  * and week director (#538, #570, #571): `ago` and `week` conditions, `closeWeek` effect,
- * `personality` on characters, and `content/weeks.json`.
+ * `personality` on characters, and `content/weeks.json`; and 50 band name and songs written (#602):
+ * `bandName` in state/save, `{band}` text substitution, `nameBand` effect, `bandNamed` condition,
+ * `songsWritten` count in state/save, `songs` (`atLeast`/`atMost`) condition, and `compose.onWritten`.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 49 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 50 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

@@ -1,9 +1,11 @@
 import {
   Box3,
+  CanvasTexture,
   Color,
   DoubleSide,
   Euler,
   Light,
+  LinearFilter,
   MathUtils,
   Matrix4,
   Mesh,
@@ -12,9 +14,11 @@ import {
   type Object3D,
   PerspectiveCamera,
   Plane,
+  PlaneGeometry,
   Quaternion,
   Raycaster,
   RingGeometry,
+  SRGBColorSpace,
   Scene,
   SkinnedMesh,
   Vector2,
@@ -394,6 +398,20 @@ export class Room {
   private carries: ReadonlySet<string> | null = null;
   /** The items the player wears: only their `worn_<item>` nodes are drawn. */
   private wears: ReadonlySet<string> = new Set();
+  /** Dynamic band-name sign on the feed's `band-name` node (schema 1.50, #602). */
+  private bandSign: {
+    node: Object3D;
+    center: Vector3;
+    planeWidth: number;
+    planeHeight: number;
+    z: number;
+    hitBox: Box3;
+    mesh: Mesh<PlaneGeometry, MeshBasicMaterial> | null;
+    texture: CanvasTexture | null;
+  } | null = null;
+  private bandName: string | null = null;
+  private disposed = false;
+
   /** What each hotspot is drawn as: the model it places, or its scene model's `hit_<node>`. */
   private readonly hotspots = new Map<string, Object3D>();
   /** The models of the hotspots that place an entity, by hotspot id. */
@@ -453,6 +471,7 @@ export class Room {
       this.mirrors = makeMirrors(model, this.scene);
       this.initGlowShimmers(model);
       this.initAmbientProps(model);
+      this.initBandSign(model);
     }
     this.scene.updateMatrixWorld(true);
     light(this.scene, this.camera);
@@ -546,6 +565,8 @@ export class Room {
    * The models' geometry and materials are shared with Models' loaded copies, which keep them.
    */
   dispose(): void {
+    this.disposed = true;
+    this.disposeBandSignMesh();
     this.setHover(null);
     this.particles.dispose();
     for (const mat of this.hoverClones) mat.dispose();
@@ -2250,13 +2271,147 @@ export class Room {
     return this.hotspotNear(screen, reach, settled, options);
   }
 
+  /** Finds the feed scene's `band-name` sign node (`art/blender/feed.py`) for dynamic naming. */
+  private initBandSign(model: Object3D): void {
+    const node = model.getObjectByName('band-name');
+    if (!node) return;
+    model.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(node);
+    if (box.isEmpty()) return;
+    const center = box.getCenter(new Vector3());
+    const size = box.getSize(new Vector3());
+    const planeWidth = Math.max(size.x * 1.44, 3.46);
+    const planeHeight = Math.max(size.y * 1.2, 0.44);
+    const hitWidth = Math.max(planeWidth, 3.6);
+    const hitHeight = Math.max(planeHeight, 0.54);
+    const hitBox = new Box3(
+      new Vector3(center.x - hitWidth / 2, center.y - hitHeight / 2, box.min.z - 0.08),
+      new Vector3(center.x + hitWidth / 2, center.y + hitHeight / 2, box.max.z + 0.08),
+    );
+    this.bandSign = {
+      node,
+      center,
+      planeWidth,
+      planeHeight,
+      z: box.max.z + 0.006,
+      hitBox,
+      mesh: null,
+      texture: null,
+    };
+  }
+
+  private disposeBandSignMesh(): void {
+    if (!this.bandSign?.mesh) return;
+    this.bandSign.mesh.removeFromParent();
+    this.bandSign.mesh.geometry.dispose();
+    this.bandSign.mesh.material.dispose();
+    this.bandSign.texture?.dispose();
+    this.bandSign.mesh = null;
+    this.bandSign.texture = null;
+  }
+
+  /**
+   * Draws `name` on the feed scene's `band-name` banner (hiding the static `[BAND NAME]` mesh),
+   * or restores `[BAND NAME]` when `name` is null or empty (schema 1.50, #602).
+   */
+  setBandName(name: string | null): void {
+    const clean = name?.trim() || null;
+    this.bandName = clean;
+    const sign = this.bandSign;
+    if (!sign) return;
+    if (!clean) {
+      this.disposeBandSignMesh();
+      sign.node.visible = true;
+      return;
+    }
+    sign.node.visible = false;
+    const label = clean.toUpperCase();
+    const renderCanvas = (): HTMLCanvasElement | null => {
+      if (typeof document === 'undefined') return null;
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 160;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const maxWidth = canvas.width - 48;
+      let fontSize = 116;
+      const fontFor = (px: number) => `400 ${px}px "Bebas Neue", sans-serif`;
+      ctx.font = fontFor(fontSize);
+      const measured = ctx.measureText(label).width;
+      if (measured > maxWidth && measured > 0) {
+        fontSize = Math.max(36, Math.floor((fontSize * maxWidth) / measured));
+        ctx.font = fontFor(fontSize);
+      }
+      ctx.fillStyle = palette.signGold;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, canvas.width / 2, canvas.height / 2 + 4);
+      return canvas;
+    };
+
+    const applyTexture = (canvas: HTMLCanvasElement) => {
+      if (this.disposed || this.bandName !== clean || !this.bandSign) return;
+      this.disposeBandSignMesh();
+      const texture = new CanvasTexture(canvas);
+      texture.colorSpace = SRGBColorSpace;
+      texture.minFilter = LinearFilter;
+      texture.magFilter = LinearFilter;
+      texture.needsUpdate = true;
+      const geometry = new PlaneGeometry(sign.planeWidth, sign.planeHeight);
+      const material = new MeshBasicMaterial({ map: texture, transparent: true, toneMapped: false });
+      const mesh = new Mesh(geometry, material);
+      mesh.name = 'band-name-text';
+      const parent = sign.node.parent ?? this.scene;
+      parent.updateMatrixWorld(true);
+      const worldPos = new Vector3(sign.center.x, sign.center.y, sign.z);
+      mesh.position.copy(parent.worldToLocal(worldPos));
+      parent.add(mesh);
+      sign.mesh = mesh;
+      sign.texture = texture;
+    };
+
+    const canvas = renderCanvas();
+    if (canvas) {
+      applyTexture(canvas);
+      // Redraw once self-hosted Bebas Neue finishes loading, if it wasn't ready yet.
+      if (typeof document !== 'undefined' && document.fonts?.ready) {
+        void document.fonts.ready.then(() => {
+          if (this.disposed || this.bandName !== clean) return;
+          const refreshed = renderCanvas();
+          if (refreshed) applyTexture(refreshed);
+        });
+      }
+    }
+  }
+
+  /** Whether a ray through `screen` hits the feed's `band-name` banner (schema 1.50, #602). */
+  hitsBandName(screen: ScenePoint, view: PerspectiveCamera = this.view): boolean {
+    const sign = this.bandSign;
+    if (!sign) return false;
+    if (sign.node.parent && !sign.node.parent.visible) return false;
+    this.aim(screen, view);
+    return this.raycaster.ray.intersectsBox(sign.hitBox);
+  }
+
+  /** Projected scene-pixel bounds of the feed's `band-name` banner, or null if this room has none. */
+  bandNameBounds(view: PerspectiveCamera = this.view): Rect | null {
+    const sign = this.bandSign;
+    if (!sign) return null;
+    if (sign.node.parent && !sign.node.parent.visible) return null;
+    return this.projectBox(sign.hitBox, view);
+  }
+
   /** The projected bounds of what a hotspot is drawn as, or null if the room draws it as nothing. */
   hotspotBounds(hotspot: string, view: PerspectiveCamera = this.view): Rect | null {
     const object = this.hotspots.get(hotspot);
     if (!object) return null;
     object.updateMatrixWorld(true);
     const box = new Box3().setFromObject(object);
-    if (box.isEmpty()) return null;
+    return box.isEmpty() ? null : this.projectBox(box, view);
+  }
+
+  private projectBox(box: Box3, view: PerspectiveCamera = this.view): Rect {
     const xs: number[] = [];
     const ys: number[] = [];
     for (const x of [box.min.x, box.max.x]) {

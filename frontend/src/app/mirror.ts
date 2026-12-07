@@ -67,7 +67,12 @@ export function createMirror(container: HTMLElement, session: GameSession): View
     if (event.type === 'goalReached' || event.type === 'actStarted') data.goals = session.state.goals.join(' ');
     else if (event.type === 'entityMoved') moved();
     if (event.type === 'entityMoved' || event.type === 'songPicked' || event.type === 'songRequested') song();
-    else if (event.type === 'songComposed') data.song = 'sung';
+    else if (event.type === 'songComposed') {
+      data.song = 'sung';
+      data.songs = String(session.state.songsWritten);
+    } else if (event.type === 'bandNamed') {
+      data.bandName = event.name;
+    }
     if (
       event.type === 'saved' ||
       event.type === 'actStarted' ||
@@ -113,6 +118,10 @@ export function createMirror(container: HTMLElement, session: GameSession): View
       moved();
       song();
       weeks();
+      if (session.state.bandName !== undefined) data.bandName = session.state.bandName;
+      else delete data.bandName;
+      if (session.state.songsWritten > 0) data.songs = String(session.state.songsWritten);
+      else delete data.songs;
       lines.hush();
     },
     hover(name) {

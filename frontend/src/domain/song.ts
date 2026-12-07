@@ -82,6 +82,8 @@ export interface Composing {
   focused?: string;
   /** Career stat raised by `score * SONG_QUALITY_FACTOR` unless the same 3 memories were used before. */
   quality?: StatId;
+  /** Effects that run only when the song is actually written (schema 1.50, #602). */
+  onWritten?: Effect[];
 }
 
 /** One pick as the song is asked for: what it is, and what happened with it in this game, in words. */

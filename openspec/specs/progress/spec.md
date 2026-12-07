@@ -283,6 +283,38 @@ The `inBand`, `bandHas` (someone on the instrument, at a skill or better when on
 - WHEN the band has two members, one on drums at skill 3
 - THEN a size of at least 2 holds, and drums at skill 3 holds, but drums at skill 4 does not
 
+### Requirement: Naming the band
+The player SHALL be able to name and rename the band by clicking the `[BAND NAME]` banner on the feed or via a `nameBand` effect (schema 1.50). Input SHALL be trimmed, 1 to 24 characters of letters, digits, spaces and basic punctuation, rejecting empty values, and SHALL be saved in `bandName`. A `{ "bandNamed": true }` condition (and its `not`) SHALL test whether the band is named.
+
+#### Scenario: Naming and renaming on the feed
+- GIVEN the player is on the band's online feed with no band name set
+- WHEN the player clicks the `[BAND NAME]` banner and enters a valid name
+- THEN `bandName` is saved, `{ "bandNamed": true }` holds, and the player may rename the band later
+
+#### Scenario: Rejecting invalid band names
+- GIVEN the band-name prompt is open
+- WHEN the player submits empty text, whitespace only, more than 24 characters, or disallowed symbols
+- THEN the prompt rejects the input and leaves `bandName` unchanged
+
+#### Scenario: Band name survives a reload
+- WHEN a game with `bandName` set is saved and resumed
+- THEN `bandName` is kept and `{ "bandNamed": true }` holds
+
+### Requirement: Band name substitution and context
+`{band}` in spoken lines, notices, news and feed text SHALL be replaced with `bandName`, falling back to "the band" while unnamed. The feed's `band-name` banner SHALL show the band name once set and `[BAND NAME]` until then. When set, `bandName` SHALL be included in AI chat prompts.
+
+#### Scenario: Substituting {band} before and after naming
+- GIVEN content text containing `{band}`
+- WHEN the band is unnamed
+- THEN `{band}` reads as "the band" and the feed banner shows `[BAND NAME]`
+- AND WHEN the player names the band
+- THEN `{band}` reads as the chosen name and the feed banner shows it
+
+#### Scenario: AI chat context receives the band name
+- GIVEN the player has named the band
+- WHEN a character chat prompt is built on the backend
+- THEN the prompt includes the band's name and substitutes `{band}` in sheet lines
+
 ### Requirement: Conditions
 A `talked` condition SHALL hold once the player has talked with the character (a conversation, a cutscene's chat, a trigger fired by them). An `any` condition SHALL hold when at least one of its conditions holds; an empty `any` is refused. Both SHALL hold the same in the game and in the backend.
 

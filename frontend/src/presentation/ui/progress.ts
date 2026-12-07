@@ -1,4 +1,4 @@
-import { type Goal, type GameState, goalTree, isGoalShown, playsOf, SKILL_MAX, statValue, weekActionsLeft } from '../../domain';
+import { type Goal, type GameState, goalTree, isGoalShown, playsOf, SKILL_MAX, statValue, weekActionsLeft, withBandName } from '../../domain';
 import { holds, TOUCH_FIRST } from '../layout';
 import type { Session } from '../session';
 import { remember, remembered } from './remember';
@@ -155,7 +155,7 @@ export function createProgress(doc: Document, session: Session): Progress {
       box.disabled = true;
       box.checked = reached;
       const label = doc.createElement('label');
-      label.append(box, ` ${goal.name}`);
+      label.append(box, ` ${withBandName(goal.name, session.state.bandName)}`);
       const entry = doc.createElement('li');
       entry.classList.toggle('goals-reached', reached);
       // Its fade goes on where it was: the panel is drawn afresh as things change.
@@ -189,7 +189,7 @@ export function createProgress(doc: Document, session: Session): Progress {
       ? goalTree(act).filter((placed) => isGoalShown(shown, placed) && !shown.goals.includes(placed.goal.id))
       : [];
     const current = act ? workingOn(shown, act.goals, []) : undefined;
-    now.textContent = current?.name ?? act?.name ?? '';
+    now.textContent = withBandName(current?.name ?? act?.name ?? '', session.state.bandName);
     count.textContent = String(toGo.length);
     count.hidden = toGo.length === 0;
     toggle.setAttribute('aria-label', `Goals, ${toGo.length} to go: ${now.textContent}`);
@@ -250,7 +250,7 @@ export function createProgress(doc: Document, session: Session): Progress {
    */
   const announced = new Set<string>();
   const announce = (goal: string, text: string, completedBy?: string) => {
-    const message = `${text}: ${names.get(goal) ?? goal}`;
+    const message = `${text}: ${withBandName(names.get(goal) ?? goal, session.state.bandName)}`;
     if (announced.has(message)) return;
     announced.add(message);
     const taken = completedBy === undefined ? undefined : toasts.get(completedBy);
@@ -278,7 +278,7 @@ export function createProgress(doc: Document, session: Session): Progress {
     asks.replaceChildren(
       ...open.map((q) => {
         const entry = doc.createElement('li');
-        entry.textContent = `Ask around: ${q.text}`;
+        entry.textContent = `Ask around: ${withBandName(q.text, session.state.bandName)}`;
         return entry;
       }),
     );
@@ -332,13 +332,18 @@ export function createProgress(doc: Document, session: Session): Progress {
     if (event.type === 'goalAdded') announce(event.goal, 'New objective');
     else if (event.type === 'goalReached') announce(event.goal, 'Objective complete', event.completedBy);
     if (event.type === 'weekShowDue') note(event.nudge);
-    if (['statChanged', 'goalAdded', 'goalReached', 'goalUnreached', 'actStarted'].includes(event.type)) render();
+    if (['statChanged', 'goalAdded', 'goalReached', 'goalUnreached', 'actStarted', 'bandNamed'].includes(event.type)) render();
+    if (event.type === 'bandNamed') {
+      asked = '';
+      renderAsks();
+    }
     if (event.type === 'joinedBand' || event.type === 'leftBand') renderBand();
     if (['goalAdded', 'goalReached', 'actStarted', 'joinedBand', 'leftBand'].includes(event.type)) peek();
   });
   /** The news lines up, by text: the same news again starts its line over rather than adding one. */
   const noted = new Map<string, { entry: HTMLElement; timer: ReturnType<typeof setTimeout> }>();
-  const note = (text: string) => {
+  const note = (rawText: string) => {
+    const text = withBandName(rawText, session.state.bandName);
     const old = noted.get(text);
     if (old) {
       clearTimeout(old.timer);

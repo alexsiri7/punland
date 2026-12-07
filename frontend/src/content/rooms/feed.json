@@ -7,7 +7,17 @@
     "verb": "Scrolling",
     "name": "The band's page"
   },
-  "hint": "No name, no posts, no followers. Yet.",
+  "hint": "Click the banner to name the band. No posts, no followers. Yet.",
+  "hints": [
+    {
+      "when": [
+        {
+          "bandNamed": true
+        }
+      ],
+      "text": "Click the banner to rename {band}. No posts, no followers. Yet."
+    }
+  ],
   "start": {
     "x": -2.05,
     "z": -0.42
@@ -43,6 +53,19 @@
         "z": -0.42
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "bandNamed": true
+            }
+          ],
+          "effects": [
+            {
+              "say": "{band}'s page. Now we just need the followers."
+            }
+          ]
+        },
         {
           "verb": "look",
           "effects": [

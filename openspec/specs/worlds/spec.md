@@ -81,6 +81,23 @@ A memories song SHALL be scored 1 to 5 for how well its three memories hang toge
 - WHEN the player composes another song from the exact same three memories (in any order)
 - THEN nothing is added to the quality stat
 
+### Requirement: Songs written count and onWritten
+The game SHALL track the count of songs actually written (`songsWritten`), saved with the game and incremented only when a `compose` succeeds, never when too few memories are known. A `{ "songs": { "atLeast": N } }` condition SHALL test the count in both the engine and backend. A `compose` MAY specify `onWritten` effects that run only on success; trailing effects keep their existing behaviour.
+
+#### Scenario: Too few memories does not increment songs or run onWritten
+- GIVEN a `compose` with `memories: true` and `onWritten` effects, and fewer than three known memories
+- WHEN the `compose` runs
+- THEN `songsWritten` stays unchanged, `onWritten` does not run, and trailing effects still run as before
+
+#### Scenario: Writing a song increments songs and runs onWritten
+- GIVEN a `compose` with `onWritten` effects
+- WHEN the player finishes composing a song
+- THEN `songsWritten` increases by 1, `{ "songs": { "atLeast": 1 } }` holds, and `onWritten` runs before trailing effects
+
+#### Scenario: Songs count survives a reload
+- WHEN a game with written songs is saved and resumed
+- THEN `songsWritten` is preserved and `{ "songs": { "atLeast": N } }` holds
+
 ### Requirement: Placeholder worlds
 In the skeleton, the online and dream worlds SHALL each have at least one placeholder room.
 

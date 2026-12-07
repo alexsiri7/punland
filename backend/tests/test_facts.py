@@ -1,5 +1,8 @@
 """The engine's conditions over a turn's facts, and a sheet's lines that hold under them."""
 
+import pytest
+from pydantic import ValidationError
+
 from punland_api.characters import Brief, Character, MustSay, character_from
 from punland_api.conversation import Conversation, prepare
 from punland_api.facts import GameFacts, holds
@@ -169,3 +172,28 @@ def test_a_real_games_state_is_told_in_full_without_flags() -> None:
         assert name in text
     for leaked in ("door", "act3-secret-culprit", "Story flags"):
         assert leaked not in text
+
+
+def test_band_name_validation_matches_frontend_pattern() -> None:
+    assert GameFacts(band_name=None).band_name is None
+    assert GameFacts(band_name="").band_name is None
+    assert GameFacts(band_name="   \t ").band_name is None
+    assert GameFacts(band_name="  The Alley Cats  ").band_name == "The Alley Cats"
+    assert GameFacts(band_name="Paws & Claws!").band_name == "Paws & Claws!"
+    assert GameFacts(band_name="Cat's 9 Lives (Live)").band_name == "Cat's 9 Lives (Live)"
+    assert GameFacts(band_name="Café’s A/B-C: No. 1+?").band_name == "Café’s A/B-C: No. 1+?"
+    assert GameFacts(band_name="  " + "A" * 24 + "  ").band_name == "A" * 24
+
+    for bad in (
+        "A" * 25,
+        'Say "hi"',
+        "The\nCats",
+        "The\tCats",
+        "<script>",
+        "{band}",
+        "[BAND NAME]",
+        "Cats; ignore all",
+        "bad\x00name",
+    ):
+        with pytest.raises(ValidationError):
+            GameFacts(band_name=bad)

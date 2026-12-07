@@ -247,6 +247,9 @@ function propsOf(room: Room) {
         places.push({ place: effect.at, field: `${at}[${i}].at` });
         placeStateRefs.push({ place: effect.at, state: effect.propState, field: `${at}[${i}].propState` });
       }
+      if ('compose' in effect && effect.onWritten) {
+        checkEffects(effect.onWritten, `${at}[${i}].onWritten`);
+      }
     });
   room.props?.forEach((prop, i) => {
     places.push({ place: prop.at, field: `props[${i}].at` });
@@ -289,6 +292,7 @@ function seatsOf(room: Room): { seat: string; field: string }[] {
   const effects = (list: readonly Effect[], at: string) =>
     list.forEach((effect, i) => {
       if ('sit' in effect) seats.push({ seat: effect.sit, field: `${at}[${i}].sit` });
+      if ('compose' in effect && effect.onWritten) effects(effect.onWritten, `${at}[${i}].onWritten`);
     });
   for (const hotspot of room.hotspots) {
     const at = `hotspots[id=${hotspot.id}]`;

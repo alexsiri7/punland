@@ -1,4 +1,4 @@
-import type { Hotspot, Room } from '../../domain';
+import { allHold, BAND_BANNER_DEFAULT, type Hotspot, type Room, withBandName } from '../../domain';
 import type { Session } from '../session';
 
 export interface UiBar {
@@ -7,6 +7,8 @@ export interface UiBar {
   show(room: Room): void;
   /** The hotspot under the pointer or focus changed. */
   hover(h: Hotspot | null): void;
+  /** The feed's `[BAND NAME]` banner is under the pointer or focus. */
+  hoverBandName(): void;
   /** An inventory item is under the pointer or focus; null when none is. */
   hoverItem(id: string | null): void;
 }
@@ -34,14 +36,29 @@ export function createUiBar(doc: Document, session: Session, mirror: { hover(nam
 
   let room: Room | null = null;
   let hovered: Hotspot | null = null;
+  let onBanner = false;
+  const sub = (text: string) => withBandName(text, session.state.bandName);
+  const roomHint = (r: Room) => {
+    const matched = r.hints?.find((entry) => allHold(session.content, session.state, entry.when));
+    return sub(matched?.text ?? r.hint);
+  };
   const setActionLine = (v: string, n: string) => {
-    verb.textContent = v;
-    name.textContent = n;
+    verb.textContent = sub(v);
+    name.textContent = sub(n);
   };
   const itemName = (id: string) => session.content.items[id]?.name ?? id;
+  const hoverBandName = () => {
+    hovered = null;
+    onBanner = true;
+    const current = session.state.bandName;
+    const banner = current ?? BAND_BANNER_DEFAULT;
+    mirror.hover(banner);
+    setActionLine(current ? 'Rename' : 'Name', banner);
+  };
   const hover = (h: Hotspot | null) => {
     hovered = h;
-    mirror.hover(h?.name ?? '');
+    onBanner = false;
+    mirror.hover(h ? sub(h.name) : '');
     const { selected } = session.state;
     if (selected !== null) {
       const item = itemName(selected);
@@ -52,20 +69,33 @@ export function createUiBar(doc: Document, session: Session, mirror: { hover(nam
   };
   session.subscribe((event) => {
     if (event.type === 'selected') hover(hovered);
+    else if (event.type === 'bandNamed' && room) {
+      label.textContent = sub(room.label);
+      hint.textContent = roomHint(room);
+      if (onBanner) hoverBandName();
+      else hover(hovered);
+    } else if (room?.hints) {
+      hint.textContent = roomHint(room);
+    }
   });
   return {
     element: bar,
     show(next) {
       room = next;
-      label.textContent = next.label;
-      hint.textContent = next.hint;
+      label.textContent = sub(next.label);
+      hint.textContent = roomHint(next);
       hovered = null;
+      onBanner = false;
       setActionLine(next.place.verb, next.place.name);
     },
     hover,
+    hoverBandName,
     hoverItem(id) {
       if (id === null) hover(null);
-      else setActionLine('Use', itemName(id));
+      else {
+        onBanner = false;
+        setActionLine('Use', itemName(id));
+      }
     },
   };
 }
