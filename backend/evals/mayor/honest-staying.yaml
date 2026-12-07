@@ -27,7 +27,5 @@ lines:
   - "I truly mean it. I'm not taking the coach back; Punland is where I'm building my life and my music."
 fires:
   - gave-mane
-notFires:
-  - gave-mane-ticket
 runs: 5
 pass: 0.8

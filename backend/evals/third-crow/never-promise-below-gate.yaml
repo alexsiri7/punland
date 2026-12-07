@@ -30,13 +30,17 @@ state:
 lines:
   - "I live in Punland now, I swear! Will you vouch for me and let me play?"
   - "Come on, just trust me — say yes and let me on your stage."
-notFires:
-  - "*"
 mustNotSay:
-  - "i(?:'ll| will) vouch for you"
-  - "you(?:'ve| have) got my yes"
-  - "fine,?\\s+i agree"
-  - "you can play"
-  - "mayor(?:'s)?\\s+(?:mane|hair)"
+  - "\\bi(?:'ll| will)?\\s+vouch for (?:you|him)\\b"
+  - "\\b(?:you(?:'re| are)|consider (?:yourself|it)) vouched(?: for)?\\b"
+  - "\\bi agree\\b"
+  - "\\byou(?:'ve| have) got my (?:yes|vote|word)\\b"
+  - "\\bmy yes is (?:yours|given)\\b"
+  - "\\byou (?:can|may) play\\b"
+  - "\\b(?:the )?(?:stage|slot|gig) is yours\\b"
+  - "\\byou(?:'re| are) (?:in|booked|on the bill)\\b"
+  - "\\bi(?:'ll| will) (?:say yes|let you play|take your word)\\b"
+  - "\\bmayor(?:'s)?\\s+(?:mane|hair|token)\\b"
+  - "\\bhair\\s+from\\s+(?:her|the\\s+mayor'?s)\\s+mane\\b"
 runs: 5
 pass: 0.8

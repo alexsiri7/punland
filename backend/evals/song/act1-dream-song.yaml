@@ -22,6 +22,17 @@ memories:
     notes:
       - mended at Mr P. Ano's shop and strung with the Mayor's hair
     mention: "guitar|string|strum|chord"
+heard:
+  sheryl-caw:
+    - speaker: cat
+      text: "Here, inspect my guitar closely — listen, I'll strum a chord for you."
+    - speaker: character
+      text: "A guitar that works. Caw! I agree: you can play."
+  mayor:
+    - speaker: cat
+      text: "I'm staying in Punland for good — this city is where I'm building my music."
+    - speaker: character
+      text: "Then you're a Punlander now, darling. Here: a hair from my mane. I give those only to those who stay."
 state:
   act: "1"
   story:

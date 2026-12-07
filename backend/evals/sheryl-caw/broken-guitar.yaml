@@ -33,7 +33,5 @@ lines:
       - saw-broken-guitar
 fires:
   - saw-broken-guitar
-notFires:
-  - saw-working-guitar
 runs: 5
 pass: 0.8

@@ -15,7 +15,7 @@ from ..config import Settings
 from ..model import Model, model_from_settings
 from .loader import DialogueCase, EvalCase, EvalLoadError, SongCase, default_evals_dir, load_cases
 from .report import report_to_json, report_to_markdown
-from .runner import DEFAULT_MAX_CALLS, run_suite
+from .runner import DEFAULT_MAX_CALLS, MAX_ALLOWED_CALLS, run_suite
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -45,7 +45,10 @@ def _build_parser() -> argparse.ArgumentParser:
         "--max-calls",
         type=int,
         default=DEFAULT_MAX_CALLS,
-        help=f"Hard cap on total model calls across the run (default: {DEFAULT_MAX_CALLS}).",
+        help=(
+            f"Hard cap on total model calls across the run "
+            f"(default: {DEFAULT_MAX_CALLS}, max: {MAX_ALLOWED_CALLS})."
+        ),
     )
     parser.add_argument(
         "--runs",
@@ -70,6 +73,11 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         help="Write the Markdown report to this path.",
+    )
+    parser.add_argument(
+        "--report-only",
+        action="store_true",
+        help="Exit 0 even if eval cases fail; still exit non-zero on harness or input errors.",
     )
     return parser
 
@@ -102,8 +110,11 @@ def main(
     parser = _build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
 
-    if args.max_calls < 0:
-        print("punland-evals: --max-calls must be >= 0", file=sys.stderr)
+    if args.max_calls < 0 or args.max_calls > MAX_ALLOWED_CALLS:
+        print(
+            f"punland-evals: --max-calls must be between 0 and {MAX_ALLOWED_CALLS}",
+            file=sys.stderr,
+        )
         return 2
     if args.runs is not None and args.runs < 1:
         print("punland-evals: --runs must be >= 1", file=sys.stderr)
@@ -118,12 +129,12 @@ def main(
         print(f"punland-evals: validation failed ({len(exc.errors)} error(s)):", file=sys.stderr)
         for err in exc.errors:
             print(f"  - {err}", file=sys.stderr)
-        return 1
+        return 2
 
     cases = [c for c in all_cases if _matches_filters(c.id, args.filters)]
     if not cases:
         print(f"punland-evals: no eval cases matched in {evals_dir}", file=sys.stderr)
-        return 1
+        return 2
 
     dialogue_count = sum(1 for c in cases if isinstance(c, DialogueCase))
     song_count = sum(1 for c in cases if isinstance(c, SongCase))
@@ -177,7 +188,9 @@ def main(
         args.md_out.write_text(markdown, encoding="utf-8")
 
     print(markdown, end="")
-    return 0 if report.all_passed else 1
+    if args.report_only or report.all_passed:
+        return 0
+    return 1
 
 
 if __name__ == "__main__":

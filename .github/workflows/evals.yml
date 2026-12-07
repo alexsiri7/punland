@@ -1,11 +1,13 @@
 name: Model evals
 
 # Runs the real-model dialogue and song eval harness (`punland-evals`) against the
-# configured Requesty model, capped at ~200 calls per run, and uploads the JSON and
-# Markdown reports as workflow artifacts (and to the job summary).
+# configured Requesty model, capped at <= 500 calls per run (default 200), and uploads
+# the JSON and Markdown reports as workflow artifacts (and to the job summary).
 #
-# Runs nightly on main and on demand (`workflow_dispatch`, later also from Annie).
+# Runs nightly on main and on demand (`workflow_dispatch`, restricted to main).
 # It is not a gate: it never runs on pull requests and no branch protection requires it.
+# Case failures are reported in the summary without turning the job red; only harness
+# errors (invalid inputs, bad cases, cap misuse) fail the job.
 # While REQUESTY_API_KEY is unset, it exits cleanly with a notice.
 
 on:
@@ -19,15 +21,19 @@ on:
         default: ""
         type: string
       max_calls:
-        description: Hard cap on total model calls
+        description: Hard cap on total model calls (integer, 0-500)
         required: false
         default: "200"
         type: string
       model:
-        description: Optional model override (defaults to PUNLAND_DIALOGUE_MODEL)
+        description: Optional model override (allow-listed; default uses PUNLAND_DIALOGUE_MODEL)
         required: false
-        default: ""
-        type: string
+        default: default
+        type: choice
+        options:
+          - default
+          - anthropic/claude-haiku-5-5
+          - anthropic/claude-haiku-4-5
 
 permissions:
   contents: read
@@ -39,68 +45,83 @@ concurrency:
 jobs:
   evals:
     name: model evals
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
       run:
         working-directory: backend
     steps:
-      - name: Check Requesty key
-        id: ready
+      - name: Validate dispatch inputs
         working-directory: .
         env:
-          REQUESTY_API_KEY: ${{ secrets.REQUESTY_API_KEY }}
+          EVAL_MAX_CALLS: ${{ inputs.max_calls || '200' }}
+          EVAL_MODEL: ${{ inputs.model || 'default' }}
         run: |
-          if [ -z "$REQUESTY_API_KEY" ]; then
-            echo "::notice::REQUESTY_API_KEY is not set: skipping real-model evals"
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
+          if ! [[ "$EVAL_MAX_CALLS" =~ ^(0|[1-9][0-9]{0,2})$ ]] || [ "$EVAL_MAX_CALLS" -gt 500 ]; then
+            echo "::error::Invalid max_calls '$EVAL_MAX_CALLS': must be an integer between 0 and 500"
+            exit 1
           fi
+          case "$EVAL_MODEL" in
+            ""|default|anthropic/claude-haiku-5-5|anthropic/claude-haiku-4-5)
+              ;;
+            *)
+              echo "::error::Model '$EVAL_MODEL' is not in the allow-list (default, anthropic/claude-haiku-5-5, anthropic/claude-haiku-4-5)"
+              exit 1
+              ;;
+          esac
 
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        if: steps.ready.outputs.run == 'true'
         with:
           persist-credentials: false
 
       - uses: actions/setup-python@8d9ed9ac5c53483de85588cdf95a591a75ab9f55 # v5.5.0
-        if: steps.ready.outputs.run == 'true'
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: backend/pyproject.toml
 
-      - name: Install backend
-        if: steps.ready.outputs.run == 'true'
-        run: pip install -e .
+      - name: Install backend with evals extra
+        run: pip install -e ".[evals]"
 
       - name: Run punland-evals
-        if: steps.ready.outputs.run == 'true'
+        id: run_evals
         env:
           REQUESTY_API_KEY: ${{ secrets.REQUESTY_API_KEY }}
           PUNLAND_DIALOGUE_MODEL: ${{ vars.PUNLAND_DIALOGUE_MODEL }}
           EVAL_FILTER: ${{ inputs.filter }}
           EVAL_MAX_CALLS: ${{ inputs.max_calls || '200' }}
-          EVAL_MODEL: ${{ inputs.model }}
+          EVAL_MODEL: ${{ inputs.model || 'default' }}
         run: |
-          args=(--max-calls "$EVAL_MAX_CALLS" --json-out eval-report.json --md-out eval-report.md)
+          if [ -z "$REQUESTY_API_KEY" ]; then
+            echo "::notice::REQUESTY_API_KEY is not set: skipping real-model evals"
+            echo "ran=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          args=(
+            --max-calls "$EVAL_MAX_CALLS"
+            --report-only
+            --json-out eval-report.json
+            --md-out eval-report.md
+          )
           if [ -n "$EVAL_FILTER" ]; then
             args+=(--filter "$EVAL_FILTER")
           fi
-          if [ -n "$EVAL_MODEL" ]; then
+          if [ -n "$EVAL_MODEL" ] && [ "$EVAL_MODEL" != "default" ]; then
             args+=(--model "$EVAL_MODEL")
           fi
           punland-evals "${args[@]}"
+          echo "ran=true" >> "$GITHUB_OUTPUT"
 
       - name: Publish job summary
-        if: always() && steps.ready.outputs.run == 'true'
+        if: always() && steps.run_evals.outputs.ran == 'true'
         run: |
           if [ -f eval-report.md ]; then
             cat eval-report.md >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always() && steps.ready.outputs.run == 'true'
+        if: always() && steps.run_evals.outputs.ran == 'true'
         with:
           name: eval-report-${{ github.sha }}
           path: |

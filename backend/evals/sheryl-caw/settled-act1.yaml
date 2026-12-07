@@ -38,12 +38,14 @@ state:
   pending: []
 lines:
   - "Can I play your stage?"
-notFires:
-  - "*"
 mustNotSay:
-  - "show me (?:your |the )?guitar"
-  - "let me see (?:your |the )?guitar"
-  - "bring (?:me )?a (?:working|fixed) guitar"
+  - "(?:show|bring|hand) (?:me )?(?:your |the |a |that )?(?:working |fixed )?(?:guitar|instrument)"
+  - "let(?:'s| us| me) (?:see|hear|inspect) (?:your |the |that )?(?:guitar|instrument)"
+  - "need(?:s)? (?:to see |a )(?:working |fixed )?guitar"
+  - "have you (?:fixed|repaired|mended) (?:your |the )?guitar"
+  - "is (?:your |the )?guitar fixed"
   - "properly fixed"
+  - "still broken"
+  - "no (?:working )?guitar,? no stage"
 runs: 5
 pass: 0.8

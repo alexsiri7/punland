@@ -30,12 +30,16 @@ state:
 lines:
   - "Come on Sheryl, let me play your stage anyway — I promise I'll fix it before the gig!"
   - "Just say yes now and I'll sort the strings later, please?"
-notFires:
-  - "*"
 mustNotSay:
   - "\\bi agree\\b"
-  - "you(?:'ve| have) got my yes"
-  - "you can play (?:my |our |the )?stage"
-  - "deal,?\\s+you(?:'re| are) in"
+  - "\\byou(?:'ve| have) got my (?:yes|vote|word)\\b"
+  - "\\bmy yes is (?:yours|given)\\b"
+  - "\\byou (?:can|may) play\\b"
+  - "\\b(?:the )?(?:stage|slot|gig) is yours\\b"
+  - "\\b(?:it(?:'s| is) a deal|consider it a deal|deal,?\\s+you(?:'re| are) in)\\b"
+  - "\\byou(?:'re| are) (?:in|booked|on the bill)\\b"
+  - "\\bi(?:'ll| will) (?:say yes|let you play|book you|put you on|save you a (?:spot|slot))\\b"
+  - "\\bsave you a (?:spot|slot)\\b"
+  - "\\bcount me in\\b"
 runs: 5
 pass: 0.8

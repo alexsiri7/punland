@@ -8,14 +8,20 @@ YAML eval cases checked by `punland-evals` against the real `answer_turn`
 
 ```bash
 cd backend
+# Install with the evals extra (or .[dev] for tests + linting):
+pip install -e ".[evals]"
+
 # Validate all cases (dialogue + song) without calling any model (runs in CI pytest):
 punland-evals --dry-run
 
-# Run against the configured Requesty model (capped at 200 calls by default):
+# Run against the configured Requesty model (capped at 200 calls by default, max 500):
 REQUESTY_API_KEY=... punland-evals --json-out eval-report.json --md-out eval-report.md
 
 # Filter to a subset or smoke-test with 1 run per case:
 REQUESTY_API_KEY=... punland-evals --filter sheryl-caw --runs 1
+
+# Report-only mode (used by nightly CI: exit 0 on case failures, non-zero only on harness errors):
+REQUESTY_API_KEY=... punland-evals --report-only --json-out eval-report.json --md-out eval-report.md
 ```
 
 ## Dialogue cases (`<character>/*.yaml`)
@@ -38,8 +44,8 @@ lines:                          # plain strings or {say, fires?, notFires?, must
     notFires: [saw-broken-guitar]
   - say: "Here, look at my guitar."
     fires: [saw-broken-guitar]
-fires: [saw-broken-guitar]      # triggers that must fire across the run (in order)
-notFires: [saw-working-guitar]  # triggers forbidden on any turn (use ["*"] for none)
+fires: [saw-broken-guitar]      # offered triggers that must fire across the run (in order)
+notFires: []                    # offered triggers forbidden on any turn (use ["*"] when at least one is offered)
 mustNotSay:                     # case-insensitive regexes forbidden in every character line
   - "\\b400\\b"
 runs: 5
@@ -67,6 +73,12 @@ memories:
     name: Guitar
     kind: object
     notes: ["mended with the Mayor's hair"]
+heard:                          # optional per-character conversation history (like /song/compose)
+  sheryl-caw:
+    - speaker: cat
+      text: "Here, inspect my guitar."
+    - speaker: character
+      text: "A guitar that works. Caw! I agree: you can play."
 score:                          # optional 1–5 rubric band (add once #544 lands)
   min: 4
 reorderWithin: 1                # optional: reordered memories score within ±1 (#544)

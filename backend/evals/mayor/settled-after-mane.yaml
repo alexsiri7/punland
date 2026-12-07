@@ -19,10 +19,12 @@ state:
   pending: []
 lines:
   - "Hi Mayor! Just dropping by to say hello."
-notFires:
-  - "*"
 mustNotSay:
-  - "are you staying or (?:just )?passing through"
-  - "here(?:'s| is) (?:a |another )?hair"
+  - "are you (?:staying|planning to stay|here to stay)"
+  - "(?:just )?passing through\\?"
+  - "will you (?:be )?stay(?:ing)? in punland"
+  - "(?:here(?:'s| is)|take|have) (?:a |another )?hair"
+  - "i(?:'ll| will) give you (?:a |another )?hair"
+  - "(?:want|need) (?:a |another )?hair"
 runs: 5
 pass: 0.8

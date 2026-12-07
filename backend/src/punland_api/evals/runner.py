@@ -29,9 +29,11 @@ from .loader import (
     EvalCase,
     MemorySpec,
     SongCase,
+    song_heard_for_picks,
 )
 
 DEFAULT_MAX_CALLS = 200
+MAX_ALLOWED_CALLS = 500
 
 
 class CallCapReached(BudgetSpent):
@@ -358,7 +360,9 @@ async def _compose_song_once(
     capped: CappedModel,
 ) -> tuple[ParsedSongOutput | None, str | None]:
     """Call song compose once. Returns (parsed, error_message); raises CallCapReached on cap."""
-    messages = build_song_messages([m.pick for m in memories], characters, {}, case.state)
+    picks = [m.pick for m in memories]
+    heard = song_heard_for_picks(picks, characters, case.heard)
+    messages = build_song_messages(picks, characters, heard, case.state)
     try:
         raw = await capped(messages, max_tokens=config.SONG_MAX_TOKENS)
     except CallCapReached:

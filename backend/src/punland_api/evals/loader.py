@@ -7,8 +7,10 @@ Cases live under `backend/evals/`:
 
 from __future__ import annotations
 
+import json
 import re
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +20,7 @@ from pydantic import ValidationError
 from ..characters import Character
 from ..conversation import ANSWER_PREFIX, Conversation, prepare
 from ..facts import GameFacts
-from ..song import Pick
+from ..song import HEARD_LINES, Pick
 from ..song import build_messages as build_song_messages
 
 SONG_DIR = "song"
@@ -52,6 +54,7 @@ _SONG_KEYS = frozenset(
         "id",
         "description",
         "memories",
+        "heard",
         "state",
         "score",
         "requireScore",
@@ -134,11 +137,29 @@ class ScoreBand:
 
 
 @dataclass(frozen=True)
+class EvalContent:
+    """Tune Story item, goal and act catalogs from `frontend/src/content/`."""
+
+    items_by_id: dict[str, str]
+    goal_ids: frozenset[str]
+    act_ids: frozenset[str]
+
+    @property
+    def item_ids(self) -> frozenset[str]:
+        return frozenset(self.items_by_id)
+
+    @property
+    def item_names(self) -> frozenset[str]:
+        return frozenset(self.items_by_id.values())
+
+
+@dataclass(frozen=True)
 class SongCase:
     id: str
     path: Path
     description: str
     memories: tuple[MemorySpec, ...]
+    heard: dict[str, tuple[dict[str, str], ...]] = field(default_factory=dict)
     state: GameFacts | None = None
     score: ScoreBand | None = None
     require_score: bool = False
@@ -158,6 +179,72 @@ def default_evals_dir() -> Path:
         if candidate.is_dir():
             return candidate
     return Path(__file__).resolve().parents[3] / "evals"
+
+
+def default_content_dir() -> Path:
+    """Locate `frontend/src/content` whether invoked from `backend/`, repo root, or an install."""
+    cwd = Path.cwd()
+    for candidate in (
+        cwd / "frontend" / "src" / "content",
+        cwd.parent / "frontend" / "src" / "content",
+    ):
+        if candidate.is_dir():
+            return candidate
+    return Path(__file__).resolve().parents[4] / "frontend" / "src" / "content"
+
+
+def _collect_goal_ids(nodes: list[dict[str, Any]]) -> set[str]:
+    ids: set[str] = set()
+    for node in nodes:
+        gid = node.get("id")
+        if isinstance(gid, str) and gid:
+            ids.add(gid)
+        children = node.get("goals")
+        if isinstance(children, list):
+            ids.update(_collect_goal_ids(children))
+    return ids
+
+
+def load_content(content_dir: Path | None = None) -> EvalContent:
+    """Load Tune Story's item, goal and act ids from `frontend/src/content/`."""
+    base = content_dir if content_dir is not None else default_content_dir()
+    items_path = base / "items.json"
+    acts_path = base / "acts.json"
+    try:
+        items_data = json.loads(items_path.read_text(encoding="utf-8"))
+        acts_data = json.loads(acts_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise EvalLoadError([f"{base}: failed to load game content catalog: {exc}"]) from exc
+
+    raw_items = items_data.get("items")
+    if not isinstance(raw_items, dict):
+        raise EvalLoadError([f"{items_path}: expected top-level 'items' object"])
+    items_by_id: dict[str, str] = {}
+    for item_id, entry in raw_items.items():
+        if isinstance(item_id, str) and isinstance(entry, dict):
+            name = entry.get("name")
+            items_by_id[item_id] = name if isinstance(name, str) and name.strip() else item_id
+
+    raw_acts = acts_data.get("acts")
+    if not isinstance(raw_acts, list):
+        raise EvalLoadError([f"{acts_path}: expected top-level 'acts' list"])
+    act_ids: set[str] = set()
+    goal_ids: set[str] = set()
+    for act in raw_acts:
+        if not isinstance(act, dict):
+            continue
+        act_id = act.get("id")
+        if isinstance(act_id, str) and act_id:
+            act_ids.add(act_id)
+        goals = act.get("goals")
+        if isinstance(goals, list):
+            goal_ids.update(_collect_goal_ids(goals))
+
+    return EvalContent(
+        items_by_id=items_by_id,
+        goal_ids=frozenset(goal_ids),
+        act_ids=frozenset(act_ids),
+    )
 
 
 def _is_int(value: Any) -> bool:
@@ -243,16 +330,103 @@ def _check_trigger_conflict(fires: tuple[str, ...], not_fires: tuple[str, ...], 
         raise ValueError(f"{ctx}: trigger(s) in both 'fires' and 'notFires': {', '.join(overlap)}")
 
 
-def _parse_game_facts(value: Any, ctx: str) -> GameFacts:
+def _check_offered_triggers(
+    fires: tuple[str, ...],
+    not_fires: tuple[str, ...],
+    offered_ids: frozenset[str],
+    ctx: str,
+) -> None:
+    offered_desc = ", ".join(sorted(offered_ids)) or "(none)"
+    for trigger_id in fires:
+        if trigger_id not in offered_ids:
+            raise ValueError(
+                f"{ctx}: trigger {trigger_id!r} in 'fires' is not offered in this case's state; "
+                f"offered: {offered_desc}"
+            )
+    for trigger_id in not_fires:
+        if trigger_id == ANY_TRIGGER:
+            if not offered_ids:
+                raise ValueError(
+                    f"{ctx}: notFires '*' has no effect when no triggers are offered in this "
+                    f"case's state"
+                )
+            continue
+        if trigger_id not in offered_ids:
+            raise ValueError(
+                f"{ctx}: trigger {trigger_id!r} in 'notFires' is not offered in this case's "
+                f"state; offered: {offered_desc}"
+            )
+
+
+def _parse_game_facts(
+    value: Any,
+    characters: dict[str, Character],
+    content: EvalContent,
+    ctx: str,
+) -> GameFacts:
     if not isinstance(value, dict):
         raise ValueError(f"{ctx}: 'state' must be a mapping of GameFacts fields")
     unknown = sorted(set(value) - _GAME_FACTS_FIELDS)
     if unknown:
         raise ValueError(f"{ctx}: unknown GameFacts field(s) in 'state': {', '.join(unknown)}")
     try:
-        return GameFacts.model_validate(value)
+        facts = GameFacts.model_validate(value)
     except ValidationError as exc:
         raise ValueError(f"{ctx}: invalid 'state': {exc}") from exc
+    _validate_game_facts_content(facts, characters, content, ctx)
+    return facts
+
+
+def _validate_game_facts_content(
+    facts: GameFacts,
+    characters: dict[str, Character],
+    content: EvalContent,
+    ctx: str,
+) -> None:
+    known_items = ", ".join(sorted(content.item_ids)) or "(none)"
+    for field_name, item_ids in (
+        ("carrying", facts.carrying),
+        ("wearing", facts.wearing),
+        ("picked_up", facts.picked_up),
+    ):
+        for item_id in item_ids:
+            if item_id not in content.item_ids:
+                raise ValueError(
+                    f"{ctx}: unknown item id {item_id!r} in 'state.{field_name}'; "
+                    f"valid items: {known_items}"
+                )
+
+    known_goals = ", ".join(sorted(content.goal_ids)) or "(none)"
+    for field_name, goal_ids in (
+        ("goals", facts.goals),
+        ("shown", facts.shown),
+        ("helps", facts.helps),
+        ("objectives", [o.id for o in facts.objectives]),
+    ):
+        for goal_id in goal_ids:
+            if goal_id not in content.goal_ids:
+                raise ValueError(
+                    f"{ctx}: unknown goal id {goal_id!r} in 'state.{field_name}'; "
+                    f"valid goals: {known_goals}"
+                )
+
+    if facts.act is not None and facts.act not in content.act_ids:
+        known_acts = ", ".join(sorted(content.act_ids)) or "(none)"
+        raise ValueError(
+            f"{ctx}: unknown act id {facts.act!r} in 'state.act'; valid acts: {known_acts}"
+        )
+
+    valid_trigger_keys = {
+        f"{cid}/{t.id}" for cid, char in characters.items() for t in char.triggers
+    }
+    for field_name, trigger_keys in (
+        ("fired", facts.fired),
+        ("spent", facts.spent or ()),
+        ("pending", facts.pending or ()),
+    ):
+        for key in trigger_keys:
+            if key not in valid_trigger_keys:
+                raise ValueError(f"{ctx}: unknown trigger key {key!r} in 'state.{field_name}'")
 
 
 def _parse_history(value: Any, ctx: str) -> tuple[dict[str, str], ...]:
@@ -276,12 +450,30 @@ def _parse_history(value: Any, ctx: str) -> tuple[dict[str, str], ...]:
     return tuple(entries)
 
 
-def _parse_settled(value: Any, ctx: str) -> tuple[str, ...] | None:
+def _parse_settled(value: Any, character: Character, ctx: str) -> tuple[str, ...] | None:
     if value is None:
         return None
     if not isinstance(value, list) or not all(isinstance(s, str) and s.strip() for s in value):
         raise ValueError(f"{ctx}: 'settled' must be a list of trigger ids")
+    own_triggers = frozenset(t.id for t in character.triggers)
+    known = ", ".join(sorted(own_triggers)) or "(none)"
+    for trigger_id in value:
+        if trigger_id not in own_triggers:
+            raise ValueError(
+                f"{ctx}: unknown trigger {trigger_id!r} in 'settled'; valid triggers: {known}"
+            )
     return tuple(value)
+
+
+def _validate_showing(showing: str | None, content: EvalContent, ctx: str) -> str | None:
+    if showing is None:
+        return None
+    if showing in content.items_by_id:
+        return content.items_by_id[showing]
+    if showing in content.item_names:
+        return showing
+    known = ", ".join(sorted(content.item_ids)) or "(none)"
+    raise ValueError(f"{ctx}: unknown item {showing!r} in 'showing'; valid item ids: {known}")
 
 
 def _valid_triggers_for(character: Character) -> frozenset[str]:
@@ -330,6 +522,7 @@ def _load_dialogue_case(
     data: dict[str, Any],
     dir_character: str,
     characters: dict[str, Character],
+    content: EvalContent,
 ) -> DialogueCase:
     ctx = str(path)
     _check_unknown_keys(data, _DIALOGUE_KEYS, ctx)
@@ -346,10 +539,10 @@ def _load_dialogue_case(
 
     case_id = _optional_str(data, "id", ctx) or f"{char_id}/{path.stem}"
     description = _optional_str(data, "description", ctx) or ""
-    state = _parse_game_facts(data.get("state", {}), ctx)
-    showing = _optional_str(data, "showing", ctx)
+    state = _parse_game_facts(data.get("state", {}), characters, content, ctx)
+    showing = _validate_showing(_optional_str(data, "showing", ctx), content, ctx)
     history = _parse_history(data.get("history"), ctx)
-    settled = _parse_settled(data.get("settled"), ctx)
+    settled = _parse_settled(data.get("settled"), character, ctx)
 
     valid_triggers = _valid_triggers_for(character)
     raw_lines = data.get("lines")
@@ -368,9 +561,10 @@ def _load_dialogue_case(
     must_say = _parse_regex_list(data.get("mustSay"), "mustSay", ctx)
     runs, pass_rate = _parse_runs_and_pass(data, ctx)
 
-    # Dry-run prompt check: prove the sheet + facts assemble a valid prompt.
+    # Dry-run prompt check: prove the sheet + facts assemble a valid prompt and
+    # compute offered triggers with the exact same `prepare` path a real turn uses.
     conv = Conversation(history=history, settled=settled)
-    prepare(
+    prompt = prepare(
         character,
         conv,
         lines[0].say,
@@ -378,6 +572,10 @@ def _load_dialogue_case(
         state,
         showing=showing,
     )
+    offered_ids = frozenset(t.id for t in prompt.offered)
+    for idx, turn in enumerate(lines, start=1):
+        _check_offered_triggers(turn.fires, turn.not_fires, offered_ids, f"{ctx}: lines[{idx}]")
+    _check_offered_triggers(fires, not_fires, offered_ids, ctx)
 
     return DialogueCase(
         id=case_id,
@@ -460,10 +658,54 @@ def _parse_score_band(raw: Any, ctx: str) -> ScoreBand | None:
     return ScoreBand(min_score=min_score, max_score=max_score)
 
 
+def _parse_heard(
+    value: Any,
+    characters: dict[str, Character],
+    memories: tuple[MemorySpec, ...],
+    ctx: str,
+) -> dict[str, tuple[dict[str, str], ...]]:
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ValueError(f"{ctx}: 'heard' must be a mapping of character id to history entries")
+    pick_char_ids = {m.pick.id for m in memories if m.pick.kind == "character"}
+    known_chars = ", ".join(sorted(characters)) or "(none)"
+    out: dict[str, tuple[dict[str, str], ...]] = {}
+    for char_id, raw_entries in value.items():
+        if not isinstance(char_id, str) or char_id not in characters:
+            raise ValueError(
+                f"{ctx}: unknown character {char_id!r} in 'heard'; known: {known_chars}"
+            )
+        if char_id not in pick_char_ids:
+            raise ValueError(
+                f"{ctx}: 'heard' entry {char_id!r} does not match any character memory in "
+                f"'memories'"
+            )
+        out[char_id] = _parse_history(raw_entries, f"{ctx}: heard.{char_id}")
+    return out
+
+
+def song_heard_for_picks(
+    picks: Sequence[Pick],
+    characters: dict[str, Character],
+    heard: Mapping[str, Sequence[dict[str, str]]],
+) -> dict[str, list[dict[str, str]]]:
+    """Build the `heard` map matching `/song/compose` (character picks only, last HEARD_LINES)."""
+    out: dict[str, list[dict[str, str]]] = {}
+    for pick in picks:
+        if pick.kind != "character" or pick.id not in characters:
+            continue
+        entries = heard.get(pick.id)
+        if entries:
+            out[pick.id] = [dict(e) for e in entries[-HEARD_LINES:]]
+    return out
+
+
 def _load_song_case(
     path: Path,
     data: dict[str, Any],
     characters: dict[str, Character],
+    content: EvalContent,
 ) -> SongCase:
     ctx = str(path)
     _check_unknown_keys(data, _SONG_KEYS, ctx)
@@ -473,7 +715,12 @@ def _load_song_case(
     if not isinstance(raw_memories, list) or not (1 <= len(raw_memories) <= 8):
         raise ValueError(f"{ctx}: 'memories' must be a list of 1 to 8 memory entries")
     memories = tuple(_parse_memory(item, i, ctx) for i, item in enumerate(raw_memories, 1))
-    state = _parse_game_facts(data["state"], ctx) if data.get("state") is not None else None
+    heard = _parse_heard(data.get("heard"), characters, memories, ctx)
+    state = (
+        _parse_game_facts(data["state"], characters, content, ctx)
+        if data.get("state") is not None
+        else None
+    )
     score = _parse_score_band(data.get("score"), ctx)
 
     reorder_within = data.get("reorderWithin")
@@ -491,14 +738,16 @@ def _load_song_case(
     must_not_say = _parse_regex_list(data.get("mustNotSay"), "mustNotSay", ctx)
     runs, pass_rate = _parse_runs_and_pass(data, ctx)
 
-    # Dry-run prompt check: prove song prompt builds cleanly with the loaded sheets.
-    build_song_messages([m.pick for m in memories], characters, {}, state)
+    # Dry-run prompt check: prove song prompt builds cleanly with the loaded sheets and heard.
+    picks = [m.pick for m in memories]
+    build_song_messages(picks, characters, song_heard_for_picks(picks, characters, heard), state)
 
     return SongCase(
         id=case_id,
         path=path,
         description=description,
         memories=memories,
+        heard=heard,
         state=state,
         score=score,
         require_score=require_score,
@@ -519,13 +768,20 @@ def _read_yaml(path: Path) -> dict[str, Any]:
     return parsed
 
 
-def load_cases(evals_dir: Path, characters: dict[str, Character]) -> list[EvalCase]:
+def load_cases(
+    evals_dir: Path,
+    characters: dict[str, Character],
+    *,
+    content: EvalContent | None = None,
+) -> list[EvalCase]:
     """Load and validate every eval case under `evals_dir`.
 
     Raises `EvalLoadError` listing all validation problems found.
     """
     if not evals_dir.is_dir():
         raise EvalLoadError([f"{evals_dir}: evals directory does not exist"])
+
+    catalog = content if content is not None else load_content()
 
     cases: list[EvalCase] = []
     errors: list[str] = []
@@ -546,9 +802,9 @@ def load_cases(evals_dir: Path, characters: dict[str, Character]) -> list[EvalCa
             try:
                 data = _read_yaml(path)
                 if entry.name == SONG_DIR:
-                    case: EvalCase = _load_song_case(path, data, characters)
+                    case: EvalCase = _load_song_case(path, data, characters, catalog)
                 else:
-                    case = _load_dialogue_case(path, data, entry.name, characters)
+                    case = _load_dialogue_case(path, data, entry.name, characters, catalog)
             except ValueError as exc:
                 errors.append(str(exc))
                 continue
