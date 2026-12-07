@@ -1,7 +1,7 @@
-import { AnimationClip, AnimationMixer, Bone, Group, NumberKeyframeTrack, Quaternion } from 'three';
+import { AnimationClip, AnimationMixer, Bone, Group, NumberKeyframeTrack, type Object3D, PropertyBinding, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
-import { Actor } from '../../src/presentation/three3d/actor';
+import { Actor, splitClip, upperBones } from '../../src/presentation/three3d/actor';
 import { modelFiles } from './support/files';
 
 // Character animation in 3D: each placed model plays its clips with a mixer of its own, and a
@@ -36,7 +36,7 @@ describe('the 3D renderer, animating a model', () => {
   });
 
   // Scenes spec, "Sitting and poses": a placement's pose is played wherever idle would be.
-  it('rests in its pose instead of idle, and talks standing', () => {
+  it('rests in its pose instead of idle, and a model played whole talks standing', () => {
     const actor = new Actor(character('idle', 'walk', 'talk', 'sit'), 'sit');
     expect(actor.clip).toBe('sit');
     actor.play('talk');
@@ -141,5 +141,100 @@ describe('the 3D renderer, pacing a walk', () => {
     expect(actor.timeScale).toBeLessThanOrEqual(2.5);
     actor.play('idle');
     expect(actor.timeScale).toBe(1);
+  });
+});
+
+// Scenes spec "Sitting and poses", #496: a biped plays in two layers, its legs and hips (the base)
+// and its upper body from the spine up, each the matching half of a clip.
+describe('the 3D renderer, animating the upper body over the base', () => {
+  const loader = new GLTFLoader();
+  const load = async (id: string) => {
+    const gltf = await loader.parseAsync(modelFiles[`models/characters/${id}.glb`]!.slice().buffer, '');
+    gltf.scene.animations = gltf.animations;
+    return gltf.scene;
+  };
+  const bones = (clip: AnimationClip) => new Set(clip.tracks.map((t) => PropertyBinding.parseTrackName(t.name).nodeName));
+
+  it('splits every clip into halves with no bone in both and no track lost', async () => {
+    for (const id of ['protagonist', 'rival', 'edgar-caw']) {
+      const scene = await load(id);
+      const upper = upperBones(scene)!;
+      expect(upper.has('spine') && upper.has('hand_r') && upper.has('head')).toBe(true);
+      expect(upper.has('hips') || upper.has('thigh_l')).toBe(false);
+      for (const clip of scene.animations) {
+        const half = splitClip(clip, upper);
+        const lower = bones(half.lower);
+        for (const bone of bones(half.upper)) expect(lower.has(bone)).toBe(false);
+        expect(half.lower.tracks.length + half.upper.tracks.length).toBe(clip.tracks.length);
+      }
+    }
+  });
+
+  const hipsY = (scene: Object3D) => scene.getObjectByName('hips')!.getWorldPosition(new Vector3()).y;
+
+  it('talks seated: the hips stay at the seat while the upper body talks', async () => {
+    const sitting = await load('edgar-caw');
+    const talking = await load('edgar-caw');
+    const still = new Actor(sitting, 'sit');
+    const actor = new Actor(talking, 'sit');
+    actor.play('talk');
+    expect(actor.clip).toBe('sit');
+    expect(actor.upper).toBe('talk');
+    expect(actor.sits).toBe(true);
+    for (let i = 0; i < 30; i++) {
+      still.update(1 / 30);
+      actor.update(1 / 30);
+      sitting.updateMatrixWorld(true);
+      talking.updateMatrixWorld(true);
+      expect(hipsY(talking)).toBeCloseTo(hipsY(sitting), 4);
+    }
+    // Standing, the hips would be well above the seat.
+    const standing = await load('edgar-caw');
+    const stood = new Actor(standing);
+    stood.play('talk');
+    stood.update(1);
+    standing.updateMatrixWorld(true);
+    expect(hipsY(standing) - hipsY(sitting)).toBeGreaterThan(0.05);
+    actor.play('idle');
+    expect(actor.clip).toBe('sit');
+    expect(actor.upper).toBe('sit');
+  });
+
+  it('walks holding something with its arms still, not swinging through it', async () => {
+    const swing = async (holding: boolean) => {
+      const scene = await load('rival');
+      const actor = new Actor(scene);
+      actor.hold(holding);
+      actor.play('walk');
+      expect(actor.upper).toBe(holding ? 'idle' : 'walk');
+      actor.update(0.5);
+      const arm = scene.getObjectByName('upper_arm_r')!;
+      const first = arm.quaternion.clone();
+      let most = 0;
+      for (let i = 0; i < 30; i++) {
+        actor.update(1 / 30);
+        most = Math.max(most, arm.quaternion.angleTo(first));
+      }
+      return most;
+    };
+    const free = await swing(false);
+    const holding = await swing(true);
+    expect(free).toBeGreaterThan(0.2);
+    expect(holding).toBeLessThan(free / 3);
+  });
+
+  it('plays an instrument with its upper body over standing idle', async () => {
+    const actor = new Actor(await load('rival'), 'strum');
+    expect(actor.clip).toBe('idle');
+    expect(actor.upper).toBe('strum');
+  });
+
+  it('gestures once with the upper body, then goes back to the base clip', async () => {
+    const actor = new Actor(await load('rival'));
+    actor.gesture('use');
+    expect(actor.clip).toBe('idle');
+    expect(actor.upper).toBe('use');
+    for (let i = 0; i < 120; i++) actor.update(1 / 30);
+    expect(actor.upper).toBe('idle');
   });
 });

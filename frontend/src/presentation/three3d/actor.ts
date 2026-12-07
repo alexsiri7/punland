@@ -1,8 +1,17 @@
-import { type AnimationAction, AnimationClip, AnimationMixer, Box3, LoopOnce, type Object3D, Vector3 } from 'three';
+import { type AnimationAction, AnimationClip, AnimationMixer, Box3, LoopOnce, type Object3D, PropertyBinding, Vector3 } from 'three';
 import type { AnimationName } from '../renderer';
 
 /** Seconds one clip takes to cross-fade into the next. */
 const FADE_S = 0.2;
+/** Seconds a once-clip takes to fade back into the loop after it, and walking into or out of idle (#496). */
+const FADE_BACK_S = 0.3;
+const FADE_WALK_S = 0.25;
+/** The bone the upper body hangs from (art/blender/lib/rig.py): it and all under it are the upper layer, the rest (root, hips, legs, tail) the base. */
+const UPPER_ROOT = 'spine';
+/** Rests whose upper half plays over the base clip `idle` (an instrument's stage loop that is all arms), #496. */
+const UPPER_RESTS: ReadonlySet<string> = new Set<AnimationName>(['strum', 'keys']);
+/** Rests the character stays in while it talks, talking with its upper half (#496). */
+const SEATED: ReadonlySet<string> = new Set<AnimationName>(['sit']);
 /** How much faster `walk` plays for a model with no `run` clip. */
 const RUN_PACE = 1.8;
 /**
@@ -20,10 +29,73 @@ const RATE = { min: 0.3, max: 2.5 } as const;
 /** The asset contract's clips that play once; the rest loop. */
 const ONCE: ReadonlySet<string> = new Set<AnimationName>(['pickup', 'use']);
 
-/** A placed model playing its clips (asset contract), with an AnimationMixer of its own. */
+/** A clip's tracks split in two by the bones they move: the upper body's (`upper`) and the rest (`lower`). */
+export interface SplitClip {
+  lower: AnimationClip;
+  upper: AnimationClip;
+}
+
+/** The names of the upper body's bones: `spine` and every node under it; null for a model without one. */
+export function upperBones(object: Object3D): ReadonlySet<string> | null {
+  const spine = object.getObjectByName(UPPER_ROOT);
+  if (!spine) return null;
+  const names = new Set<string>();
+  spine.traverse((node) => {
+    if (node.name) names.add(node.name);
+  });
+  return names;
+}
+
+/** The clip split in two layers by the bones its tracks move (#496): every track is in exactly one. */
+export function splitClip(clip: AnimationClip, upper: ReadonlySet<string>): SplitClip {
+  const isUpper = (name: string) => upper.has(PropertyBinding.parseTrackName(name).nodeName);
+  const part = (side: string, keep: boolean) => {
+    const out = new AnimationClip(`${clip.name}:${side}`, clip.duration, clip.tracks.filter((track) => isUpper(track.name) === keep));
+    out.userData = clip.userData;
+    return out;
+  };
+  return { lower: part('lower', false), upper: part('upper', true) };
+}
+
+/** Split clips, built once per clip and bone set and shared by the actors of a model. */
+const splits = new WeakMap<AnimationClip, Map<ReadonlySet<string>, SplitClip>>();
+
+/** One layer of an actor's body, playing one action at a time and cross-fading to the next. */
+class Layer {
+  current: AnimationAction | null = null;
+  /** Fades to `action` over `fadeS`; true if it changed. `syncTo`: an action whose time it starts at, so the two halves of one clip keep step. */
+  to(action: AnimationAction, fadeS: number, syncTo?: AnimationAction | null): boolean {
+    if (action === this.current) return false;
+    action.reset();
+    if (syncTo && syncTo.getClip().duration === action.getClip().duration) action.time = syncTo.time;
+    action.play();
+    if (this.current) action.crossFadeFrom(this.current, fadeS, false);
+    this.current = action;
+    return true;
+  }
+}
+
+/**
+ * A placed model playing its clips (asset contract), with an AnimationMixer of its own. A biped's
+ * body plays in two layers (#496): the base (hips and legs) and the upper body (`spine` up), each
+ * the matching half of a clip, so a seated character can talk without standing, or a walker carry
+ * something without swinging its arms through it. Without a `spine` the whole body is one layer.
+ */
 export class Actor {
   private readonly mixer: AnimationMixer;
-  private current: AnimationAction | null = null;
+  /** The base layer (the whole body for a model with no `spine`). */
+  private readonly base = new Layer();
+  /** The upper layer; null for a model with no `spine`. */
+  private readonly top: Layer | null;
+  private readonly upperNames: ReadonlySet<string> | null;
+  /** The base clip playing now, by name, and the clip its upper half plays (the base's own unless something else is asked for). */
+  private baseClip: AnimationClip | null = null;
+  private upperClip: AnimationClip | null = null;
+  /** What the upper half plays over the base instead of its own (`playUpper`), and a once-gesture playing over it. */
+  private upperAsked: AnimationName | null = null;
+  private gesturing: AnimationClip | null = null;
+  /** Whether it holds something (`hold`): walking, its upper half carries instead of swinging. */
+  private holding = false;
   /** How fast it goes over the ground now, in m/s; null while it isn't being moved (walk and run play at their own rate). */
   private pace: number | null = null;
   /** Its hip height in metres, its walk's stride, measured as it is built (0 if it has no `hips` bone). */
@@ -48,30 +120,131 @@ export class Actor {
     this.hips = hips ? Math.max(0, hips.getWorldPosition(new Vector3()).y - base) : 0;
     const box = new Box3().setFromObject(object);
     this.height = box.isEmpty() ? 0 : box.max.y - box.min.y;
+    this.upperNames = upperBones(object);
+    this.top = this.upperNames ? new Layer() : null;
+    this.mixer.addEventListener('finished', (event) => {
+      if (this.gesturing && (event as unknown as { action: AnimationAction }).action.getClip() === this.split(this.gesturing)?.upper) {
+        this.gesturing = null;
+        this.layUpper(FADE_BACK_S);
+      }
+    });
     this.play('idle');
-    if (phaseS > 0 && this.current) this.mixer.update(phaseS);
+    if (phaseS > 0 && this.base.current) this.mixer.update(phaseS);
+  }
+
+  private find(name: string): AnimationClip | null {
+    return AnimationClip.findByName(this.object.animations, name);
+  }
+
+  /** The clip's two halves for this model's bones; null for a model played whole. */
+  private split(clip: AnimationClip): SplitClip | null {
+    const upper = this.upperNames;
+    if (!upper) return null;
+    let byBones = splits.get(clip);
+    if (!byBones) splits.set(clip, (byBones = new Map()));
+    // Models of one kind share a clip but not their bone set objects: key by the names.
+    const key = [...byBones.keys()].find((names) => names.size === upper.size && [...names].every((n) => upper.has(n))) ?? upper;
+    let split = byBones.get(key);
+    if (!split) byBones.set(key, (split = splitClip(clip, upper)));
+    return split;
+  }
+
+  /** The action of a clip (or its half) on this model, set to play once for a once-clip. */
+  private action(clip: AnimationClip, of: AnimationClip): AnimationAction {
+    const action = this.mixer.clipAction(clip);
+    if (ONCE.has(of.name)) {
+      action.setLoop(LoopOnce, 1);
+      action.clampWhenFinished = true;
+    }
+    return action;
+  }
+
+  /** How long the fade from the clip playing now to `next` takes. */
+  private fade(next: AnimationClip): number {
+    const was = this.baseClip?.name;
+    if (was && ONCE.has(was)) return FADE_BACK_S;
+    const moving = (name: string | undefined) => name === 'walk' || name === 'run';
+    if (moving(was) !== moving(next.name)) return FADE_WALK_S;
+    return FADE_S;
+  }
+
+  /** The clip the upper half plays now: a gesture, else what was asked for, else carrying while it walks holding something, else the base's own. */
+  private upperFor(base: AnimationClip): AnimationClip {
+    if (this.gesturing) return this.gesturing;
+    const asked = this.upperAsked ? this.find(this.upperAsked) : null;
+    if (asked) return asked;
+    if (this.holding && (base.name === 'walk' || base.name === 'run')) return this.find('carry') ?? this.find('idle') ?? base;
+    return base;
+  }
+
+  /** Lays the upper half for the base clip playing now. */
+  private layUpper(fadeS: number): void {
+    const base = this.baseClip;
+    if (!this.top || !base) return;
+    const clip = this.upperFor(base);
+    const half = this.split(clip);
+    if (!half) return;
+    const action = this.action(half.upper, clip);
+    action.timeScale = clip === base ? (this.base.current?.timeScale ?? 1) : 1;
+    // The base's own upper half keeps step with its legs.
+    this.top.to(action, fadeS, clip === base ? this.base.current : null);
+    this.upperClip = clip;
   }
 
   /**
    * Cross-fades to the clip, or to `idle` when the model lacks it (only `idle` and `walk` are
-   * required); a model with neither stays as it is.
+   * required); a model with neither stays as it is. Its rest plays for `idle`; a seated rest stays
+   * while it talks, the talk in its upper half (#496), and a rest that is all arms (`strum`, `keys`)
+   * plays over a standing `idle`.
    */
   play(name: AnimationName): void {
-    const find = (clip: string) => AnimationClip.findByName(this.object.animations, clip);
-    if (name === 'idle' && this.rest && find(this.rest)) name = this.rest;
-    const clip = find(name) ?? (name === 'run' ? find('walk') : null) ?? find('idle');
-    if (!clip) return;
-    const action = this.mixer.clipAction(clip);
-    action.timeScale = this.rate(clip, name);
-    if (action === this.current) return;
-    action.reset();
-    if (ONCE.has(clip.name)) {
-      action.setLoop(LoopOnce, 1);
-      action.clampWhenFinished = true;
+    let upper: AnimationName | null = null;
+    if (name === 'idle' && this.rest && this.find(this.rest)) name = this.rest;
+    if (this.top && UPPER_RESTS.has(name) && this.find(name) && this.find('idle')) {
+      upper = name;
+      name = 'idle';
     }
-    action.play();
-    if (this.current) action.crossFadeFrom(this.current, FADE_S, false);
-    this.current = action;
+    if (this.top && name === 'talk' && this.rest && SEATED.has(this.rest) && this.find(this.rest) && this.find('talk')) {
+      upper = 'talk';
+      name = this.rest;
+    }
+    const clip = this.find(name) ?? (name === 'run' ? this.find('walk') : null) ?? this.find('idle');
+    if (!clip) return;
+    const fadeS = this.fade(clip);
+    const half = this.split(clip);
+    const action = this.action(half ? half.lower : clip, clip);
+    action.timeScale = this.rate(clip, name);
+    this.baseClip = clip;
+    this.base.to(action, fadeS);
+    this.upperAsked = upper;
+    this.layUpper(fadeS);
+  }
+
+  /** Plays `name` over the upper half of whatever the base plays (null: the base's own again), #496. */
+  playUpper(name: AnimationName | null): void {
+    this.upperAsked = name;
+    this.layUpper(FADE_S);
+  }
+
+  /** Plays `name` once with the upper half, then goes back to what it played (#496). */
+  gesture(name: AnimationName): void {
+    const clip = this.find(name);
+    if (!clip || !this.top) return;
+    this.gesturing = clip;
+    const half = this.split(clip);
+    if (!half) return;
+    const action = this.mixer.clipAction(half.upper);
+    action.setLoop(LoopOnce, 1);
+    action.clampWhenFinished = false;
+    this.top.to(action, FADE_S);
+    this.upperClip = clip;
+  }
+
+  /** Whether it holds something (a `hold`): while it walks its upper half carries it (`carry`, else `idle`) rather than swinging its arms. */
+  hold(holding: boolean): void {
+    if (holding === this.holding) return;
+    this.holding = holding;
+    this.layUpper(FADE_S);
   }
 
   /**
@@ -95,10 +268,13 @@ export class Actor {
    */
   setPace(mps: number | null): void {
     this.pace = mps !== null && Number.isFinite(mps) && mps >= 0 ? mps : null;
-    const current = this.current;
-    if (!current) return;
-    const clip = current.getClip();
-    if (clip.name === 'walk' || clip.name === 'run') current.timeScale = this.rate(clip, this.running ? 'run' : clip.name);
+    const current = this.base.current;
+    const clip = this.baseClip;
+    if (!current || !clip) return;
+    if (clip.name === 'walk' || clip.name === 'run') {
+      current.timeScale = this.rate(clip, this.running ? 'run' : clip.name);
+      if (this.upperClip === clip && this.top?.current) this.top.current.timeScale = current.timeScale;
+    }
   }
 
   /** Whether `run` was asked for and is played as a fast walk. */
@@ -115,19 +291,29 @@ export class Actor {
 
   /** The ground speed its feet keep to now, in m/s: its walk or run's rate times the clip's own speed; 0 for any other clip. */
   get stride(): number {
-    const clip = this.current?.getClip();
+    const clip = this.baseClip;
     if (!clip || (clip.name !== 'walk' && clip.name !== 'run')) return 0;
     return (this.clipSpeed(clip.name) ?? 0) * this.timeScale;
   }
 
   /** The rate the clip playing now plays at (1 its own). */
   get timeScale(): number {
-    return this.current?.timeScale ?? 1;
+    return this.base.current?.timeScale ?? 1;
   }
 
-  /** The clip playing now, by name, if any. */
+  /** The clip playing now, by name, if any: the base's, the whole body's for a model played whole. */
   get clip(): string | null {
-    return this.current?.getClip().name ?? null;
+    return this.baseClip?.name ?? null;
+  }
+
+  /** Whether it rests seated and talks so, its upper half over its seat (#496): it turns its chest and head, not itself. */
+  get sits(): boolean {
+    return this.top !== null && this.rest !== undefined && SEATED.has(this.rest) && this.find(this.rest) !== null;
+  }
+
+  /** The clip its upper half plays now, by name (the base's own unless something plays over it); null for a model played whole. */
+  get upper(): string | null {
+    return this.top ? (this.upperClip?.name ?? null) : null;
   }
 
   update(dtS: number): void {

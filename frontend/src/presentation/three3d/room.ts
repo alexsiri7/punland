@@ -171,6 +171,14 @@ const TURNED = (60 * Math.PI) / 180;
 const CATCH_UP_MPS = 2.2;
 /** Further than this in one step, in metres, a walker is put somewhere, not walked: it is there at once. */
 const JUMP_M = 1;
+/**
+ * A seated character turns its chest and head to whom it talks with, not its seat (#496): the
+ * most it twists either way, the chest's share of it (the head takes the rest), and how fast it
+ * eases there (ms to close most of the way).
+ */
+const TWIST_MAX = (70 * Math.PI) / 180;
+const TWIST_CHEST = 0.4;
+const TWIST_MS = 220;
 
 /** An entity on its way somewhere (a `move`): the points of its way, how far along it each is, and its time on it. */
 interface Trip {
@@ -481,6 +489,52 @@ export class Room {
     else this.headings.set(object, yaw);
   }
 
+  /** Seated characters' twists towards whom they talk with (#496), by hotspot: where it twists to, how far now, and the turn applied to each bone this frame. */
+  private readonly twists = new Map<string, { target: number; now: number; applied: [Object3D, Quaternion][] }>();
+
+  /**
+   * Turns the character of `hotspot` to face `yaw`; a seated one twists its chest and head that
+   * way instead, as far as TWIST_MAX, and stays in its seat (#496).
+   */
+  private turnCharacter(hotspot: string, object: Object3D, yaw: number): void {
+    if (!this.actors.get(hotspot)?.sits) {
+      this.turn(object, yaw);
+      return;
+    }
+    const target = MathUtils.clamp(turnBetween(object.rotation.y, yaw), -TWIST_MAX, TWIST_MAX);
+    const twist = this.twists.get(hotspot);
+    if (twist) twist.target = target;
+    else this.twists.set(hotspot, { target, now: 0, applied: [] });
+  }
+
+  /** Takes off the twists applied last frame, before the clips pose the bones afresh. */
+  private untwist(): void {
+    for (const twist of this.twists.values()) {
+      for (const [bone, turn] of twist.applied) bone.quaternion.multiply(turn.invert());
+      twist.applied = [];
+    }
+  }
+
+  /** Eases each seated character's twist towards where it twists to, and turns its chest and head by it. */
+  private twistAll(dtMs: number): void {
+    const k = dtMs > 0 ? 1 - Math.exp(-dtMs / TWIST_MS) : 0;
+    for (const [hotspot, twist] of this.twists) {
+      twist.now = MathUtils.lerp(twist.now, twist.target, k);
+      if (twist.target === 0 && Math.abs(twist.now) < 1e-4) {
+        this.twists.delete(hotspot);
+        continue;
+      }
+      const object = this.entities.get(hotspot);
+      for (const [name, share] of [['chest', TWIST_CHEST], ['head', 1 - TWIST_CHEST]] as const) {
+        const bone = object?.getObjectByName(name);
+        if (!bone) continue;
+        const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), twist.now * share);
+        bone.quaternion.multiply(turn);
+        twist.applied.push([bone, turn]);
+      }
+    }
+  }
+
   /** Turns `object` to face along `step` (ground plane), if it goes anywhere. */
   private turnAlong(object: Object3D, step: Vector3, now = false): void {
     if (step.x * step.x + step.z * step.z > 1e-8) this.turn(object, Math.atan2(step.x, step.z), now);
@@ -600,7 +654,10 @@ export class Room {
   private rest(hotspot: string): void {
     const toward = this.rests.get(hotspot);
     const object = this.entities.get(hotspot);
-    if (toward === undefined || !object || this.trips.has(hotspot) || hotspot === this.closeUpOn) return;
+    if (!object || this.trips.has(hotspot) || hotspot === this.closeUpOn) return;
+    const twist = this.twists.get(hotspot);
+    if (twist) twist.target = 0;
+    if (toward === undefined) return;
     if (toward === 'camera') {
       this.turn(object, 0);
       return;
@@ -644,7 +701,8 @@ export class Room {
     const object = this.entities.get(hotspot);
     const other = toward === 'player' ? this.player : this.entities.get(toward);
     if (!object || !other || this.trips.has(hotspot)) return;
-    this.turnAlong(object, other.position.clone().sub(object.position));
+    const step = other.position.clone().sub(object.position);
+    if (step.x * step.x + step.z * step.z > 1e-8) this.turnCharacter(hotspot, object, Math.atan2(step.x, step.z));
   }
 
   /** The scene's own parts that are hotspots (`hit_<node>`), by hotspot id. */
@@ -690,7 +748,9 @@ export class Room {
       this.gazeBone.quaternion.multiply(this.gazeTmpQuat.copy(this.gazeApplied).invert());
       this.gazeApplied.identity();
     }
+    this.untwist();
     for (const actor of this.actors.values()) actor.update(dtMs / 1000);
+    this.twistAll(dtMs);
     for (const [hotspot, trip] of this.trips) {
       const object = this.entities.get(hotspot);
       trip.elapsed += dtMs;
@@ -1280,6 +1340,8 @@ export class Room {
       this.holding.delete(who);
       if (was.carried) was.carried.visible = this.carriedShown(who, was.carried);
     }
+    // Walking, a holder carries what it holds rather than swinging its arms through it (#496).
+    this.actors.get(who)?.hold(Boolean(holder && object));
     if (!holder || !object) return;
     holder.updateMatrixWorld(true);
     const shortName = model?.split('/').pop() ?? null;
@@ -1506,9 +1568,9 @@ export class Room {
     // To the side of the line between them that the room's own camera is on.
     const side = new Vector3(toward.z, 0, -toward.x);
     if (side.dot(this.roomPose().position.sub(near)) < 0) side.negate();
-    if (this.band < 1) return this.bandShot(player, other, near, far, toward, side, apart, tall);
+    if (this.band < 1) return this.bandShot(hotspot, player, other, near, far, toward, side, apart, tall);
     this.turn(player, Math.atan2(toward.x, toward.z));
-    this.turn(other, Math.atan2(-toward.x, -toward.z));
+    this.turnCharacter(hotspot, other, Math.atan2(-toward.x, -toward.z));
     const position = near
       .clone()
       .addScaledVector(toward, -(0.35 * apart + 0.6 * tall))
@@ -1531,6 +1593,7 @@ export class Room {
    * the whole frame needs for that band, aimed down so the band's middle is on them.
    */
   private bandShot(
+    hotspot: string,
     player: Object3D,
     other: Object3D,
     near: Vector3,
@@ -1545,7 +1608,7 @@ export class Room {
     const mine = facing(toward);
     const theirs = facing(toward.clone().negate());
     this.turn(player, Math.atan2(mine.x, mine.z));
-    this.turn(other, Math.atan2(theirs.x, theirs.z));
+    this.turnCharacter(hotspot, other, Math.atan2(theirs.x, theirs.z));
     const band = this.band;
     // From over the taller head down to under the lower face (`shows` of each one's height), or
     // wide enough for both: how tall the band is where they stand, and its middle between them.

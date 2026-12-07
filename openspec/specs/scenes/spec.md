@@ -335,15 +335,19 @@ A visit SHALL only be on a character, with its point on the room's 3D floor and 
 - THEN the content or asset check names the file and the field
 
 ### Requirement: Sitting and poses
-A character's placement MAY have a `pose`, `sit` or `play`: the character SHALL rest in that pose wherever it would stand idle; `sit` on the seat behind where it is placed (`play`: "Playing on stage"). It stays clickable; spoken to, it stands to talk and turns to the player, and afterwards goes back to its pose, facing as it was placed. A model without the pose's clip stands idle.
+A character's placement MAY have a `pose`, `sit` or `play`: the character SHALL rest in that pose wherever it would stand idle; `sit` on the seat behind where it is placed (`play`: "Playing on stage"). It stays clickable; spoken to, a seated character stays in its seat, its hips at the seat, and talks with its upper body, turning its chest and head to the player, and afterwards turns them back as it was placed. A model without the pose's clip stands idle.
 
 #### Scenario: A crow on the banquette
 - WHEN the pub is shown with a crow placed at a banquette's front edge with `pose: sit`
 - THEN the crow sits on the banquette, and clicking it starts the conversation
 
-#### Scenario: Standing to talk
+#### Scenario: Talking seated
 - WHEN the player talks to a seated character
-- THEN it stands and talks, and once the player leaves it sits again, facing as it was placed
+- THEN it stays seated and talks with its upper body, its chest and head turned to the player, and once the player leaves it turns them back as it was placed
+
+#### Scenario: Carrying while walking
+- WHEN a character or the player walks holding something
+- THEN its legs walk and its arms keep still, not swinging through what it holds
 
 #### Scenario: A pose that isn't known
 - WHEN a room's content gives a character a pose other than `sit` or `play`, or gives an object a pose

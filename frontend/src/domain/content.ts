@@ -896,8 +896,9 @@ export interface Visit {
  * How a character may rest instead of standing idle (scenes spec, "Sitting and poses"), a looping
  * clip of its model: `sit`, on a seat about as high as its hips' bottom, its front edge at the
  * character's `at`; `play` (schema 1.37), on stage, the `clip` of the instrument it plays in the
- * band, standing idle while it is not in the band or its instrument has none. It stands to talk
- * (its `talk` clip) and goes back to it after; a model without the clip stands idle.
+ * band, standing idle while it is not in the band or its instrument has none. Seated, it talks
+ * in its seat (`talk` over its upper body, #496); on stage it stands to talk. It goes back to its
+ * pose after; a model without the clip stands idle.
  */
 export const POSES = ['sit', 'play'] as const;
 export type Pose = (typeof POSES)[number];
