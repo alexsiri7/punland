@@ -1123,7 +1123,9 @@ class Kitchen:
         add_tube(door, [(cx - 0.14, py1 + 0.065, wall + 0.10), (cx + 0.14, py1 + 0.065, wall + 0.10)], 0.016, "brass", sides=8)
         add_box(door, (cx - 0.11, py1 + 0.046, wall + 0.092), (cx + 0.11, py1 + 0.058, wall + 0.108), "bulb")
         plaque = room.sign("bar-sign", "BAR", "sign-gold", 0.15, (cx, 0.5 * (py0 + py1), wall + 0.055), spacing=1.2)
-        room.hotspot("door", door.finish("door"), plaque)
+        leaf = door.finish("door")
+        room.hotspot("door", leaf, plaque)
+        room.leaf(leaf, ["kitchen-door"], beyond="window-glow")
 
     def stove(self) -> None:
         """The black iron range (`hit_stove`): heavy stepped plinth, twin recessed oven doors with

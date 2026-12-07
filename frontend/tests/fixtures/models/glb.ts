@@ -22,8 +22,8 @@ interface Box {
 
 export interface Model {
   boxes: Box[];
-  /** Empty nodes: anchors, and the scene's spawn points. */
-  empties?: { name: string; at: Vec3 }[];
+  /** Empty nodes: anchors, the scene's spawn points and seats, a door's leaf under its `parent`. */
+  empties?: { name: string; at: Vec3; parent?: string }[];
   camera?: { name: string; at: Vec3; type?: 'perspective' | 'orthographic' };
   clips?: string[];
   version?: string;
@@ -230,10 +230,20 @@ export function glb(model: Model): Uint8Array {
     channels: [{ sampler: 0, target: { node: 0, path: 'translation' } }],
   }));
 
+  // An empty with a parent hangs under that node, not at the root.
+  const children = new Set<number>();
+  for (const empty of model.empties ?? []) {
+    if (!empty.parent) continue;
+    const child = nodes.findIndex((node) => (node as { name: string }).name === empty.name);
+    const parent = nodes.find((node) => (node as { name: string }).name === empty.parent) as { children?: number[] };
+    (parent.children ??= []).push(child);
+    children.add(child);
+  }
+
   const gltf: Record<string, unknown> = {
     asset: { version: model.version ?? '2.0', generator: 'punland acceptance-test fixtures' },
     scene: 0,
-    scenes: [{ nodes: nodes.map((_, i) => i) }],
+    scenes: [{ nodes: nodes.map((_, i) => i).filter((i) => !children.has(i)) }],
     nodes,
     meshes,
     materials,

@@ -1695,6 +1695,11 @@ class CoachStation:
         # Charming storytelling detail: a belted vintage leather travel valise resting on the right
         # end of the bench seat (strictly x > 0.45 and z <= -2.47, 100% clear of coach & walkable!)
         self._bench_suitcase(x_right - 0.25, seat_y + 0.024, (z_front + z_back) * 0.5 + 0.01)
+        # Two places along the slats' front lip, left of the suitcase: room for no third sitter.
+        free = (x_left + 0.08, x_right - 0.42)
+        for n in range(2):
+            x = free[0] + (n + 0.5) * (free[1] - free[0]) / 2
+            self.room.seat(f"bench-{n + 1}", (x, seat_y + 0.028, z_front + 0.015), kind="bench")
 
     def _bench_suitcase(self, cx: float, base_y: float, cz: float) -> None:
         """A chunky sculpted vintage leather travel suitcase with rounded corners, stitched

@@ -1398,7 +1398,9 @@ class MusicShop:
             v_segs=4,
         )
 
-        self.room.hotspot("door", door.finish("door"))
+        leaf = door.finish("door")
+        self.room.hotspot("door", leaf)
+        self.room.leaf(leaf, ["green-door"])
 
     # --- The guitars on the walls. ---------------------------------------------------------------
 
@@ -2512,6 +2514,8 @@ class MusicShop:
         z_c = self.wall + 0.34
         cx = lens.at(316, 480, self.wall).x
         seat_y = 0.56
+        # Facing the room, for trying a guitar out.
+        self.room.seat("stool", (cx, seat_y + 0.06, z_c + 0.15), kind="stool")
         # Rounded wooden stool seat cushion (bevelled turned oak disc)
         add_lathe(
             body,

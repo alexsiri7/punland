@@ -1485,7 +1485,9 @@ class Street:
             )
 
         add_box(door, (cx - 0.012, 0.038, leaf_z1 - 0.002), (cx + 0.012, dy_transom - 0.022, leaf_z1 + 0.014), "door-surround")
-        self.room.hotspot("door", door.finish("door"))
+        leaf = door.finish("door")
+        self.room.hotspot("door", leaf)
+        self.room.leaf(leaf, ["door"])
 
         # Two-tier worn beveled granite doorstep + charming Victorian cast-iron boot scraper
         step_x0, step_x1 = lens.at(622, 518, wall).x, lens.at(788, 518, wall).x

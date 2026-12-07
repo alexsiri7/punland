@@ -321,7 +321,9 @@ class CoOp:
         add_box(door, (x0 + 0.16, 2.48, z + 0.02), (x1 - 0.16, 2.75, z + 0.12), "coop-green")
         add_box(door, (x0 + 0.14, 2.73, z + 0.02), (x1 - 0.14, 2.77, z + 0.14), "sign-gold")
         sign = self.room.sign("exit-sign", "HIGH STREET", "sign-gold", 0.13, (0.5 * (x0 + x1), 2.61, z + 0.13))
-        self.room.hotspot("door", door.finish("door"), sign, strict=False)
+        leaf = door.finish("door")
+        self.room.hotspot("door", leaf, sign, strict=False)
+        self.room.leaf(leaf, ["coop-green"], top=2.28)
 
     def overhead_banner(self) -> None:
         """Hand-painted Co-op banner (`hit_banner`): 'OWNED BY OUR MEMBERS. LAID BY OUR STAFF.'"""
