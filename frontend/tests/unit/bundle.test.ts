@@ -55,6 +55,43 @@ describe('loading a bundle', () => {
     expect(fetch.asked).toEqual([MANIFEST_URL]);
   });
 
+  it('loads an export of schema 1.46 with trigger notYet gate awareness (#531)', async () => {
+    const withNotYet = lighthouse((json) => {
+      json['content/characters.json'].characters.push({
+        id: 'keeper',
+        name: 'Keeper',
+        model: 'character/protagonist',
+        triggers: [
+          {
+            id: 'light-beacon',
+            condition: 'you to light the beacon',
+            when: [{ flag: 'oil-ready' }],
+            notYet: [{ text: 'The lamp still needs good oil before it will burn.' }],
+            onFire: [{ effects: [{ set: 'lit', to: true }] }],
+          },
+        ],
+      });
+      json['characters/keeper.json'] = {
+        name: 'Keeper',
+        sheet: 'You keep the lighthouse.',
+        canned: 'Not yet.',
+        triggers: [
+          {
+            id: 'light-beacon',
+            condition: 'you to light the beacon',
+            when: [{ flag: 'oil-ready' }],
+            notYet: [{ text: 'The lamp still needs good oil before it will burn.' }],
+          },
+        ],
+      };
+    }, '1.46');
+    const result = await load(withNotYet).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.characters.keeper?.triggers?.[0]?.notYet).toEqual([
+      { text: 'The lamp still needs good oil before it will burn.' },
+    ]);
+  });
+
   it('loads an export of schema 1.45 with props on places and prop states (#581)', async () => {
     const withProps = lighthouse((json) => {
       json['content/objects.json'].objects = [{ id: 'plate', name: 'Plate', model: 'object/plate' }];

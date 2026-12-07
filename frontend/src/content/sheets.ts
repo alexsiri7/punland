@@ -1,4 +1,4 @@
-import type { Character, CharacterId, Condition, GoalId, ItemId, KnowledgeId, QuestionId } from '../domain';
+import type { Brief, Character, CharacterId, Condition, GoalId, ItemId, KnowledgeId, QuestionId } from '../domain';
 import type { Field, Known } from './validate';
 
 /**
@@ -7,7 +7,7 @@ import type { Field, Known } from './validate';
  *
  * A sheet is a projection derived from validated content, not a separate source of truth for game
  * rules: every `when` is parsed as a real `Condition[]` against the game's ids, and every trigger
- * matches `content/characters.json` (ids, `condition` text and `when` conditions).
+ * matches `content/characters.json` (ids, `condition` text, `when` conditions and `notYet` entries).
  */
 
 /** A character sheet's path in a bundle, or passed to `readContent`; its id is its file name. */
@@ -31,6 +31,7 @@ export interface SheetTrigger {
   id: string;
   condition: string;
   when?: Condition[];
+  notYet?: Brief[];
   line?: string;
 }
 
@@ -118,12 +119,14 @@ export function readSheet(
   );
 
   const triggerWhenValid: boolean[] = [];
+  const triggerNotYetValid: boolean[] = [];
   const triggersField = file.get('triggers');
   const triggers = triggersField.optional((list) => {
     const seen = new Set<string>();
     return list.list((entry): SheetTrigger => {
       if (!entry.object()) {
         triggerWhenValid.push(false);
+        triggerNotYetValid.push(false);
         return { id: '', condition: '' };
       }
       const idField = entry.get('id');
@@ -145,11 +148,33 @@ export function readSheet(
         return parsed;
       });
       triggerWhenValid.push(whenOk);
+      let notYetOk = true;
+      const notYet = entry.get('notYet').optional((f) => {
+        const parsed = f.checked((notYetList) =>
+          notYetList.list((ny): Brief => {
+            if (!ny.object()) return { text: '' };
+            const nyWhen = ny.get('when').optional((w) => readConditions(w, known, false));
+            const textField = ny.get('text');
+            const text = textField.text();
+            if (typeof textField.value === 'string' && /\d/.test(text)) {
+              textField.warn('contains digits; describe what is needed in words, never as numbers');
+            }
+            return { ...(nyWhen !== undefined && { when: nyWhen }), text };
+          }),
+        );
+        if (parsed === undefined) {
+          notYetOk = false;
+          return [];
+        }
+        return parsed;
+      });
+      triggerNotYetValid.push(notYetOk);
       const line = entry.get('line').optional((f) => f.text());
       return {
         id: triggerId,
         condition,
         ...(when !== undefined && { when }),
+        ...(notYet !== undefined && { notYet }),
         ...(line !== undefined && { line }),
       };
     });
@@ -203,7 +228,7 @@ export function readSheet(
   });
 
   if (character && (!triggersField.present || Array.isArray(triggersField.value))) {
-    checkTriggersMatch(file, id, triggers ?? [], triggerWhenValid, character);
+    checkTriggersMatch(file, id, triggers ?? [], triggerWhenValid, triggerNotYetValid, character);
   }
 
   return {
@@ -224,13 +249,14 @@ export function readSheet(
 
 /**
  * Checks that a sheet's triggers match `content/characters.json`: same trigger ids, same `when`
- * conditions and same `condition` wording.
+ * conditions, same `notYet` entries and same `condition` wording.
  */
 function checkTriggersMatch(
   file: Field,
   characterId: string,
   sheetTriggers: readonly SheetTrigger[],
   triggerWhenValid: readonly boolean[],
+  triggerNotYetValid: readonly boolean[],
   character: Character,
 ): void {
   const charTriggers = character.triggers ?? [];
@@ -250,6 +276,9 @@ function checkTriggersMatch(
     if (triggerWhenValid[i] && !sameConditions(trigger.when, expected.when)) {
       file.get('triggers').get(i).get('when').problem(`does not match trigger "${trigger.id}" in content/characters.json`);
     }
+    if (triggerNotYetValid[i] && !sameNotYet(trigger.notYet, expected.notYet)) {
+      file.get('triggers').get(i).get('notYet').problem(`does not match trigger "${trigger.id}" in content/characters.json`);
+    }
   }
 
   for (const expected of charTriggers) {
@@ -257,6 +286,16 @@ function checkTriggersMatch(
       file.get('triggers').problem(`is missing trigger "${expected.id}" from content/characters.json`);
     }
   }
+}
+
+/** Structural equality for `notYet` lists, treating omitted `notYet` and `[]` as equal. */
+function sameNotYet(a: readonly Brief[] | undefined, b: readonly Brief[] | undefined): boolean {
+  const left = a ?? [];
+  const right = b ?? [];
+  return (
+    left.length === right.length &&
+    left.every((item, i) => item.text === right[i]!.text && sameConditions(item.when, right[i]!.when))
+  );
 }
 
 /** Structural equality for condition lists, treating omitted `when` and `[]` as equal. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type ContentFiles, loadContent, validateContent } from '../../src/content';
+import { type ContentFiles, loadContent, readContent, validateContent } from '../../src/content';
 import { sameConditions } from '../../src/content/sheets';
 
 // Character sheet validation (#524): every packaged backend sheet's `when`s are parsed by
@@ -253,5 +253,63 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
         message: '"unknown-question" is not a known question',
       },
     ]);
+  });
+
+  it('validates trigger notYet on sheets and checks consistency with characters.json', () => {
+    const copy = structuredClone(allFiles) as Record<string, Json>;
+    const notYet = [
+      { when: [{ has: 'broken-guitar' }], text: 'He has not brought a guitar that plays yet.' },
+      { text: 'He is not ready for the stage yet.' },
+    ];
+    const sherylChar = copy['content/characters.json']!.characters.find((c: Json) => c.id === 'sheryl-caw');
+    sherylChar.triggers[1].notYet = structuredClone(notYet);
+    copy['characters/sheryl-caw.json']!.triggers[1].notYet = structuredClone(notYet);
+    expect(validateContent(copy)).toEqual([]);
+
+    // Text mismatch between sheet and characters.json is refused.
+    const drifted = structuredClone(copy);
+    drifted['characters/sheryl-caw.json']!.triggers[1].notYet[0].text = 'Different text.';
+    expect(validateContent(drifted)).toEqual([
+      {
+        file: 'characters/sheryl-caw.json',
+        field: 'triggers[1].notYet',
+        message: 'does not match trigger "saw-working-guitar" in content/characters.json',
+      },
+    ]);
+
+    // Missing notYet in sheet when characters.json has it is refused.
+    const missing = structuredClone(copy);
+    delete missing['characters/sheryl-caw.json']!.triggers[1].notYet;
+    expect(validateContent(missing)).toEqual([
+      {
+        file: 'characters/sheryl-caw.json',
+        field: 'triggers[1].notYet',
+        message: 'does not match trigger "saw-working-guitar" in content/characters.json',
+      },
+    ]);
+
+    // Malformed when inside sheet notYet is refused with the condition error (no duplicate mismatch).
+    const badWhen = structuredClone(copy);
+    badWhen['characters/sheryl-caw.json']!.triggers[1].notYet[0].when = [{ has: 'kazoo' }];
+    expect(validateContent(badWhen)).toEqual([
+      {
+        file: 'characters/sheryl-caw.json',
+        field: 'triggers[1].notYet[0].when[0].has',
+        message: '"kazoo" is not a known item',
+      },
+    ]);
+
+    // Digits in sheet notYet text emit a non-blocking warning.
+    const withDigits = structuredClone(copy);
+    withDigits['content/characters.json']!.characters.find((c: Json) => c.id === 'sheryl-caw').triggers[1].notYet[1].text =
+      'Wait until 400 fans know him.';
+    withDigits['characters/sheryl-caw.json']!.triggers[1].notYet[1].text = 'Wait until 400 fans know him.';
+    const res = readContent(withDigits);
+    expect(res.issues).toEqual([]);
+    expect(res.warnings).toContainEqual({
+      file: 'characters/sheryl-caw.json',
+      field: 'triggers[1].notYet[1].text',
+      message: 'contains digits; describe what is needed in words, never as numbers',
+    });
   });
 });

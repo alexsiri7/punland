@@ -429,6 +429,18 @@ function readBrief(brief: Field, known: Known): Brief {
   return { ...(when !== undefined && { when }), text: brief.get('text').text() };
 }
 
+/** A trigger's gate-awareness line (dialogue spec, "Objectives and triggers", schema 1.46). */
+function readNotYet(entry: Field, known: Known): Brief {
+  if (!entry.object()) return { text: '' };
+  const when = entry.get('when').optional((field) => conditions(field, known));
+  const textField = entry.get('text');
+  const text = textField.text();
+  if (typeof textField.value === 'string' && /\d/.test(text)) {
+    textField.warn('contains digits; describe what is needed in words, never as numbers');
+  }
+  return { ...(when !== undefined && { when }), text };
+}
+
 /** A character's triggers (dialogue spec, "Objectives and triggers"): ids unique among them. */
 function readTriggers(list: Field, known: Known): Trigger[] {
   const seen = new Set<string>();
@@ -438,6 +450,7 @@ function readTriggers(list: Field, known: Known): Trigger[] {
     if (seen.has(id)) idField.problem("is used by another of the character's triggers");
     seen.add(id);
     const when = trigger.get('when').optional((field) => conditions(field, known));
+    const notYet = trigger.get('notYet').optional((field) => field.list((entry) => readNotYet(entry, known)));
     const onFire = trigger.get('onFire').list((reaction) => readReaction(reaction, known));
     const line = trigger.get('line').optional((field) => field.text());
     const useItem = trigger.get('useItem').optional((field) => field.id('item', known.item));
@@ -445,6 +458,7 @@ function readTriggers(list: Field, known: Known): Trigger[] {
       id,
       condition: trigger.get('condition').text(),
       ...(when !== undefined && { when }),
+      ...(notYet !== undefined && { notYet }),
       onFire,
       ...(line !== undefined && { line }),
       ...(useItem !== undefined && { useItem }),

@@ -280,3 +280,267 @@ def test_the_mayor_is_offered_her_trigger_until_she_has_given_a_hair() -> None:
     assert [t.id for t in offered_triggers(mayor, at_shop)] == ["gave-mane-ticket"]
     given = GameFacts(carrying=["map", "mane-string"], flags={"mane-given": True}, act="1")
     assert offered_triggers(mayor, given) == ()
+
+
+def _elvis(extra_trigger: bool = False):
+    triggers: list[dict[str, Any]] = [
+        {
+            "id": "join-band",
+            "condition": "you to join his band",
+            "when": [{"stat": "score", "atLeast": 400}],
+            "notYet": [
+                {
+                    "when": [{"not": {"talked": "bartender"}}],
+                    "text": "You haven't heard anyone at the pub vouch for him yet",
+                },
+                {
+                    "text": (
+                        "He hasn't built enough buzz around town yet for you to put your name "
+                        "on his bill."
+                    ),
+                },
+            ],
+            "line": "You've got the whole town talking, kid. Count me in.",
+        }
+    ]
+    if extra_trigger:
+        triggers.append(
+            {
+                "id": "share-gossip",
+                "condition": "gossip about the local scene",
+                "when": [],
+                "line": "Word on the street is everyone's tuning up.",
+            }
+        )
+    return character_from(
+        {
+            "name": "Elvis Parsley",
+            "sheet": "You are Elvis Parsley, a cool herbivore crooner.",
+            "canned": "Come back when the town's humming your name, kid.",
+            "triggers": triggers,
+        },
+        "elvis-parsley",
+        "elvis-parsley.json",
+    )
+
+
+def test_not_yet_prompt_when_gate_fails_and_when_gate_holds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Dialogue spec, "Objectives and triggers" (#531, schema 1.46):
+    # Scenario: A trigger whose conditions do not hold yet.
+    # With score below 400, Elvis's prompt carries the first holding `notYet` text and no
+    # `fire_trigger` enum entry for joining; at 400+, joining is offered and `notYet` is gone.
+    elvis = _elvis(extra_trigger=True)
+    monkeypatch.setattr(app_module, "load_characters", lambda: {"elvis-parsley": elvis})
+    model = ToolModel(LINE, LINE, LINE, LINE)
+    client = TestClient(create_app(settings(), model=model))
+
+    def ask_elvis(reply: str | None, state: dict[str, Any]) -> dict[str, Any]:
+        res = client.post(
+            "/dialogue/turn",
+            headers=PLAYER,
+            json={"character": "elvis-parsley", "reply": reply, "state": state},
+        )
+        assert res.status_code == 200
+        return res.json()
+
+    # Opening turn below gate, hasn't talked to bartender -> first notYet entry holds.
+    ask_elvis(None, {"stats": {"score": 200}, "talked": []})
+    opening_system = model.calls[0]["messages"][0]["content"]
+    assert (
+        "If he asks for you to join his band: not yet. "
+        "You haven't heard anyone at the pub vouch for him yet. "
+        "Refuse kindly, in your own words; never promise it."
+    ) in opening_system
+    assert "buzz around town" not in opening_system
+    assert "tools" not in model.calls[0]
+
+    # Reply turn below gate, still hasn't talked to bartender -> first notYet, no join-band enum.
+    ask_elvis("Will you join my band?", {"stats": {"score": 200}, "talked": []})
+    below_first = model.calls[1]
+    assert (
+        "If he asks for you to join his band: not yet. "
+        "You haven't heard anyone at the pub vouch for him yet. "
+        "Refuse kindly, in your own words; never promise it."
+    ) in below_first["messages"][0]["content"]
+    assert "buzz around town" not in below_first["messages"][0]["content"]
+    enum = below_first["tools"][0]["function"]["parameters"]["properties"]["trigger"]["enum"]
+    assert enum == ["share-gossip"]
+    assert "join-band" not in enum
+
+    # Reply turn below gate, talked to bartender -> falls through to second notYet entry,
+    # and trailing period in text does not produce a double period.
+    ask_elvis("How about now?", {"stats": {"score": 399}, "talked": ["bartender"]})
+    below_second = model.calls[2]
+    prompt_second = below_second["messages"][0]["content"]
+    assert (
+        "If he asks for you to join his band: not yet. "
+        "He hasn't built enough buzz around town yet for you to put your name on his bill. "
+        "Refuse kindly, in your own words; never promise it."
+    ) in prompt_second
+    assert ".." not in prompt_second
+    assert "vouch for him" not in prompt_second
+    assert "399" not in prompt_second and "400" not in prompt_second
+    enum2 = below_second["tools"][0]["function"]["parameters"]["properties"]["trigger"]["enum"]
+    assert enum2 == ["share-gossip"]
+
+    # Reply turn at score 400 -> gate holds, join-band is offered, notYet is omitted.
+    ask_elvis("Join my band!", {"stats": {"score": 400}, "talked": ["bartender"]})
+    at_gate = model.calls[3]
+    prompt_gate = at_gate["messages"][0]["content"]
+    assert "not yet." not in prompt_gate
+    assert "Refuse kindly" not in prompt_gate
+    assert "buzz around town" not in prompt_gate
+    enum3 = at_gate["tools"][0]["function"]["parameters"]["properties"]["trigger"]["enum"]
+    assert enum3 == ["join-band", "share-gossip"]
+
+
+def test_not_yet_with_only_gated_trigger_sends_no_tools(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    elvis = _elvis(extra_trigger=False)
+    monkeypatch.setattr(app_module, "load_characters", lambda: {"elvis-parsley": elvis})
+    model = ToolModel(LINE, LINE)
+    client = TestClient(create_app(settings(), model=model))
+
+    for reply in (None, "Join my band?"):
+        res = client.post(
+            "/dialogue/turn",
+            headers=PLAYER,
+            json={
+                "character": "elvis-parsley",
+                "reply": reply,
+                "state": {"stats": {"score": 150}, "talked": ["bartender"]},
+            },
+        )
+        assert res.status_code == 200
+    assert "tools" not in model.calls[1]
+    assert "buzz around town" in model.calls[1]["messages"][0]["content"]
+
+
+def test_a_game_sending_no_facts_gets_every_gated_triggers_not_yet(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A game that sends no `state` (`facts=None`) falls back to an empty `GameFacts`, so every
+    # gated trigger's `when` fails and its first holding `notYet` is told (with no tools offered).
+    character = character_from(
+        {
+            "name": "Elvis Parsley",
+            "sheet": "You are Elvis Parsley, a cool herbivore crooner.",
+            "canned": "Come back later, kid.",
+            "triggers": [
+                {
+                    "id": "join-band",
+                    "condition": "you to join his band",
+                    "when": [{"stat": "score", "atLeast": 400}],
+                    "notYet": [
+                        {
+                            "when": [{"not": {"talked": "bartender"}}],
+                            "text": "You haven't heard anyone at the pub vouch for him yet",
+                        },
+                        {"text": "He needs more buzz around town first."},
+                    ],
+                },
+                {
+                    "id": "lend-amp",
+                    "condition": "to borrow your spare amp",
+                    "when": [{"flag": "soundcheck-done"}],
+                    "notYet": [{"text": "You only lend gear to acts who have done a soundcheck."}],
+                },
+            ],
+        },
+        "elvis-parsley",
+        "elvis-parsley.json",
+    )
+    monkeypatch.setattr(app_module, "load_characters", lambda: {"elvis-parsley": character})
+    model = ToolModel(LINE, LINE)
+    client = TestClient(create_app(settings(), model=model))
+
+    for reply in (None, "Join my band and lend me your amp?"):
+        res = client.post(
+            "/dialogue/turn",
+            headers=PLAYER,
+            json={"character": "elvis-parsley", "reply": reply},
+        )
+        assert res.status_code == 200
+
+    for call in model.calls:
+        assert "tools" not in call
+        system = call["messages"][0]["content"]
+        assert (
+            "If he asks for you to join his band: not yet. "
+            "You haven't heard anyone at the pub vouch for him yet. "
+            "Refuse kindly, in your own words; never promise it."
+        ) in system
+        assert (
+            "If he asks for to borrow your spare amp: not yet. "
+            "You only lend gear to acts who have done a soundcheck. "
+            "Refuse kindly, in your own words; never promise it."
+        ) in system
+
+
+def test_not_yet_is_omitted_when_spent_or_no_entry_holds_and_keeps_objective_open() -> None:
+    from punland_api.conversation import OBJECTIVE_DONE, objective_done
+
+    elvis = _elvis(extra_trigger=False)
+    below = GameFacts(stats={"score": 100}, talked=["bartender"], spent=[], pending=[])
+    # While notYet holds, Elvis is not done: his prompt must not claim everything is settled.
+    assert not objective_done(elvis, below)
+    below_prompt = prepare(elvis, Conversation(), "Join?", facts=below)
+    assert OBJECTIVE_DONE not in below_prompt.messages[0]["content"]
+    assert "buzz around town" in below_prompt.messages[0]["content"]
+    assert below_prompt.offered == ()
+
+    # Once spent (even if score drops below 400), notYet is omitted and objective is done.
+    spent = GameFacts(
+        stats={"score": 100},
+        talked=["bartender"],
+        fired=["elvis-parsley/join-band"],
+        spent=["elvis-parsley/join-band"],
+        pending=[],
+    )
+    assert objective_done(elvis, spent)
+    spent_prompt = prepare(elvis, Conversation(), "Hi!", facts=spent)
+    assert "not yet." not in spent_prompt.messages[0]["content"]
+    assert "buzz around town" not in spent_prompt.messages[0]["content"]
+
+    # When no notYet entry's `when` holds, nothing is emitted.
+    picky = character_from(
+        {
+            "name": "Picky",
+            "sheet": "Picky.",
+            "canned": "No.",
+            "triggers": [
+                {
+                    "id": "deal",
+                    "condition": "a deal",
+                    "when": [{"stat": "score", "atLeast": 400}],
+                    "notYet": [{"when": [{"flag": "met-once"}], "text": "Not ready yet"}],
+                }
+            ],
+        },
+        "picky",
+        "picky.json",
+    )
+    prompt = prepare(picky, Conversation(), "Deal?", facts=GameFacts(stats={"score": 100}))
+    assert "not yet." not in prompt.messages[0]["content"]
+
+
+def test_character_from_refuses_malformed_not_yet() -> None:
+    base = {
+        "name": "Elvis",
+        "sheet": "Cool.",
+        "canned": "Not now.",
+        "triggers": [{"id": "join", "condition": "joining", "when": []}],
+    }
+    for bad in (
+        "not-a-list",
+        ["not-an-object"],
+        [{"text": "  "}],
+        [{"text": "Wait.", "when": [{"bogus": True}]}],
+    ):
+        data = json.loads(json.dumps(base))
+        data["triggers"][0]["notYet"] = bad
+        with pytest.raises(ValueError):
+            character_from(data, "elvis", "elvis.json")

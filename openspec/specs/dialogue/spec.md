@@ -264,6 +264,16 @@ A character MAY be told the player's objective and MAY have triggers: each an id
 - AND WHEN the cat later hands him the Mayor's hair
 - THEN he strings the guitar with it and hands it back, mended, and "Fix the guitar" is reached
 
+### Requirement: Not yet
+While an unspent trigger's engine conditions do not hold, its first `notYet` text whose conditions hold SHALL be told to the character, so it refuses in character and never promises what the game won't do; the text describes what is needed, never the solution item or a number, and while it holds the character's objective remains open.
+
+#### Scenario: A trigger whose conditions do not hold yet
+- GIVEN a character has a trigger gated on a score threshold with a `notYet` entry describing what is needed
+- WHEN the player talks to the character while the score is below the threshold
+- THEN the trigger is not offered in `fire_trigger` and the prompt carries the `notYet` text instructing the character to refuse kindly and never promise it
+- AND WHEN the score reaches the threshold
+- THEN the trigger is offered in `fire_trigger` and the `notYet` text is omitted
+
 ### Requirement: What is settled stays settled
 A character's trigger SHALL be spent once it has fired, once every goal its reactions reach is reached (even another way, such as the item used on the character), or once the act it is gated to is over. Each turn SHALL say which triggers are spent and which are pending (not spent, reaching a goal still to reach). A spent trigger SHALL NOT be offered again, and the character SHALL be told it is done and never to ask for it again.
 
@@ -278,7 +288,7 @@ A character's trigger SHALL be spent once it has fired, once every goal its reac
 - THEN her yes is still spent, and she is briefed about the show, not about seeing the guitar
 
 ### Requirement: After a character's objective
-Once none of a character's triggers is left (each spent, or neither able to fire now nor pending), it SHALL NOT be told the player's objective but to chat as a friend, and its canned line SHALL NOT ask for anything. When what is spent for it changes, the talk before SHALL be kept as past, not sent as turns. Each improvised character SHALL have a brief for each state after its objective, and none of its earlier asking briefs SHALL hold then.
+Once none of a character's triggers is left (each spent, or neither able to fire now, pending, nor holding a `notYet` entry), it SHALL NOT be told the player's objective but to chat as a friend, and its canned line SHALL NOT ask for anything. When what is spent for it changes, the talk before SHALL be kept as past, not sent as turns. Each improvised character SHALL have a brief for each state after its objective, and none of its earlier asking briefs SHALL hold then.
 
 #### Scenario: Talk from before the yes
 - GIVEN the player talked to Sheryl Caw before her yes
