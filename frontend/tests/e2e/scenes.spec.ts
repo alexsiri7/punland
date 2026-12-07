@@ -348,6 +348,56 @@ test('Walking at a ground pace', async ({ page }) => {
   expect(walked.stride).toBeLessThan(2.0);
 });
 
+test('Turning round', async ({ page }) => {
+  // Requirement: Turning. Walking back the way he came, the player turns on the spot over a few
+  // frames (about a third of a second for half a turn, #493), never in one, then walks.
+  await arrive(page);
+  const [x] = (await game(page).getAttribute('data-player'))!.split(',').map(Number);
+  await clickScene(page, scenePoint(content.coachStation, { x: x!, z: -2 }));
+  await expect
+    .poll(async () => Number((await game(page).getAttribute('data-player'))!.split(',')[1]), { timeout: 15_000 })
+    .toBeLessThan(-1.5);
+  await expect(game(page)).toHaveAttribute('data-player-animation', 'idle', { timeout: 15_000 });
+  // Facing into the room, away from the camera; now back towards it, read each frame.
+  const turning = page.evaluate(
+    () =>
+      new Promise<{ ms: number; fastest: number; steps: number }>((resolve) => {
+        const game = document.querySelector<HTMLElement>('#game')!;
+        const yaw = () => Number(game.dataset.playerYaw);
+        const start = yaw();
+        let last = { t: 0, yaw: start };
+        let began = 0;
+        let fastest = 0;
+        let steps = 0;
+        const frame = (t: number) => {
+          const now = yaw();
+          const turned = Math.abs(((now - last.yaw + 540) % 360) - 180);
+          if (turned > 0) {
+            if (!began) began = last.t || t;
+            else fastest = Math.max(fastest, turned / ((t - last.t) / 1000));
+            steps++;
+          }
+          last = { t, yaw: now };
+          // Turned to the camera (0°), give or take.
+          if (Math.abs(now) <= 5 && began) return resolve({ ms: t - began, fastest, steps });
+          if (t - (began || t) > 3000) return resolve({ ms: Infinity, fastest, steps });
+          requestAnimationFrame(frame);
+        };
+        requestAnimationFrame((t) => {
+          last = { t, yaw: start };
+          requestAnimationFrame(frame);
+        });
+      }),
+  );
+  await clickScene(page, scenePoint(content.coachStation, { x: x!, z: -0.3 }));
+  const turn = await turning;
+  expect(turn.steps, 'turned over several frames').toBeGreaterThan(1);
+  expect(turn.ms).toBeGreaterThanOrEqual(250);
+  expect(turn.ms).toBeLessThan(1500);
+  // At most about 9 radians (516°) a second, however long the frames are.
+  expect(turn.fastest).toBeLessThan(600);
+});
+
 test('Hovering a hotspot', async ({ page }) => {
   // Requirement: Hotspots. Hotspots show their name on hover.
   test.slow(); // the walk up to the pub, as the other tests that start outside it

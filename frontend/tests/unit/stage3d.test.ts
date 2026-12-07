@@ -194,6 +194,7 @@ describe('a show on a stage, in 3D', () => {
     // Their back to the crowd, as after walking up onto the stage.
     player.rotation.y = Math.PI;
     r.setZoom('player');
+    r.animate(1000); // they turn round over a few frames (#493)
     const camera = r.scene.getObjectByName('cam_main')?.position ?? new Vector3(0, 2.5, 8);
     const toward = camera.clone().sub(player.position).setY(0).normalize();
     const ahead = new Vector3(Math.sin(player.rotation.y), 0, Math.cos(player.rotation.y));

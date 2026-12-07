@@ -86,7 +86,7 @@ interface Round {
  */
 export function patrols(
   session: GameSession,
-  renderer: Pick<Renderer, 'moveEntity' | 'play' | 'face' | 'hold'>,
+  renderer: Pick<Renderer, 'moveEntity' | 'play' | 'face' | 'hold' | 'turn'>,
   random: () => number = () => Math.random(),
 ): Patrols {
   let rounds = new Map<string, Round>();
@@ -132,9 +132,8 @@ export function patrols(
 
   /** At a point, it goes at `clip` every BUSY_EVERY_MS, standing idle in between. */
   const busy = (round: Round, clip: PatrolClip) => {
-    // Turned to the back of the room, where the shelves are: a step away from the camera.
-    const where = space().from(at(round));
-    const back = () => renderer.moveEntity(round.hotspot, { x: where.x, y: where.y + 0.01 }, where, 0);
+    // Turned to the back of the room, where the shelves are: away from the camera (#493: it turns there).
+    const back = () => renderer.turn?.(round.hotspot, Math.PI);
     if (round.idleAt && clock >= round.idleAt) {
       round.idleAt = 0;
       renderer.play(round.hotspot, 'idle');

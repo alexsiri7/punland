@@ -203,6 +203,11 @@ export class Three3dRenderer implements Renderer {
     return this.room?.motion(who) ?? null;
   }
 
+  turn(hotspot: string, yaw: number): void {
+    this.changed();
+    this.room?.turnTo(hotspot, yaw);
+  }
+
   face(hotspot: string, toward: string): void {
     this.changed();
     this.room?.face(hotspot, toward);

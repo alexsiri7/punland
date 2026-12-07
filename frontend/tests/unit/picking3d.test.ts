@@ -118,6 +118,7 @@ describe('the 3D renderer, picking', () => {
     );
     const player = (r as unknown as { player: Group }).player;
     r.placePlayer({ x: 300, y: 600 });
+    r.animate(1000); // turning the way he went takes a few frames (#493)
     expect(player.rotation.y).not.toBe(0);
     r.setVisible('player', true);
     expect(player.visible).toBe(true);
