@@ -5,9 +5,11 @@ import {
   GESTURES,
   footprint,
   type GameEvent,
+  isMoving,
   leave,
   paceIn,
   type ModelId,
+  type Neighbor,
   type Patroller,
   type PatrolClip,
   SEATED_FOOTPRINT,
@@ -45,6 +47,11 @@ export const LINGER_MS = 1500;
 export interface Patrols {
   /** Where the character of `hotspot` is now on its rounds, in the room's units; null if it is on none. */
   where(hotspot: string): FloorPoint | null;
+  /**
+   * Moving characters currently in the room (positions in room units, ground velocities in m/s),
+   * for the player's local avoidance (#521); omits `except` (the hotspot the player walks up to).
+   */
+  walkers(except?: string): Neighbor[];
   /** The hotspot under the pointer or focus: its character stops for the player. */
   hovered(hotspot: string | null): void;
   /**
@@ -119,24 +126,39 @@ export function patrols(
   let hovered: string | null = null;
   /** When the lines up now are over, as lines are up one after another. */
   let linesEnd = 0;
+  /** The player's previous position (ground metres) and velocity (m/s), for predictive steering. */
+  let lastPlayerM: FloorPoint | null = null;
+  let playerVel: FloorPoint = { x: 0, y: 0 };
 
   const space = () => walkSpace(session.content.rooms[session.state.room]!.units);
+  const ground = () => walkSpace('metres');
   /** Where it is now, in the walk space: coming or going, on its rounds, or where it stands. */
   const at = (round: Round): FloorPoint => {
     const phase = round.visitor?.phase;
     if (phase === 'coming' || phase === 'going') return round.visitor!.at;
     return round.patroller?.at ?? round.spot;
   };
+  /** Its current ground velocity (m/s), or zero when stopped, paused or waiting. */
+  const velocityOf = (round: Round): FloorPoint => {
+    if (!round.walking || clock < round.until || round.waiting) return { x: 0, y: 0 };
+    const phase = round.visitor?.phase;
+    if (phase === 'coming' || phase === 'going') return round.visitor!.velocity ?? { x: 0, y: 0 };
+    return round.patroller?.velocity ?? { x: 0, y: 0 };
+  };
   /**
-   * Where the others a walker gives way to stand (#495), in the walk space: the player, unless
-   * hidden, and every other character in the room on its rounds or coming and going.
+   * Where the others a walker steers clear of stand (#495, #521), in the walk space with ground
+   * velocities (m/s): the player, unless hidden, and every other character in the room on its
+   * rounds or coming and going.
    */
-  const othersThan = (round: Round): FloorPoint[] => {
-    const others: FloorPoint[] = [];
-    if (!session.state.hidden) others.push(space().to(session.state.at));
+  const othersThan = (round: Round): Neighbor[] => {
+    const others: Neighbor[] = [];
+    if (!session.state.hidden) {
+      const velocity = session.state.walk ? (session.state.walk.velocity ?? playerVel) : { x: 0, y: 0 };
+      others.push({ at: space().to(session.state.at), velocity });
+    }
     for (const other of rounds.values()) {
-      if (other === round || other.visitor?.phase === 'away') continue;
-      if (other.patroller || other.visitor) others.push(at(other));
+      if (other === round || other.visitor?.phase === 'away' || other.throughUntil !== undefined) continue;
+      if (other.patroller || other.visitor) others.push({ at: at(other), velocity: velocityOf(other) });
     }
     return others;
   };
@@ -205,6 +227,8 @@ export function patrols(
   session.subscribe((event: GameEvent) => {
     if (event.type === 'roomChanged') {
       rounds = new Map();
+      lastPlayerM = null;
+      playerVel = { x: 0, y: 0 };
     } else if (event.type === 'entityMoved') {
       // A cutscene moves it: where it goes is the story's, not its rounds'.
       rounds.delete(event.hotspot);
@@ -231,6 +255,18 @@ export function patrols(
     where(hotspot) {
       const round = rounds.get(hotspot);
       return round && (round.patroller || round.visitor) ? space().from(at(round)) : null;
+    },
+    walkers(except) {
+      const walk = space();
+      const out: Neighbor[] = [];
+      for (const round of rounds.values()) {
+        if (round.hotspot === except || round.visitor?.phase === 'away' || round.throughUntil !== undefined) continue;
+        if (round.patroller || round.visitor) {
+          const velocity = velocityOf(round);
+          if (isMoving(velocity)) out.push({ at: walk.from(at(round)), velocity });
+        }
+      }
+      return out;
     },
     hovered(hotspot) {
       hovered = hotspot;
@@ -302,6 +338,14 @@ export function patrols(
       clock += dtMs;
       if (rounds.size === 0) return;
       const walk = space();
+      const nowPlayerM = ground().from(walk.to(session.state.at));
+      if (lastPlayerM && dtMs > 0) {
+        const dt = dtMs / 1000;
+        playerVel = { x: (nowPlayerM.x - lastPlayerM.x) / dt, y: (nowPlayerM.y - lastPlayerM.y) / dt };
+      } else {
+        playerVel = { x: 0, y: 0 };
+      }
+      lastPlayerM = nowPlayerM;
       for (const round of [...rounds.values()]) {
         if (round.visitor?.phase === 'away') {
           round.visitor = visitStep(round.visitor, dtMs);

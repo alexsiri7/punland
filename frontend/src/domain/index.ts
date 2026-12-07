@@ -120,6 +120,7 @@ export {
   nearestWalkable,
   pathLength,
   type Rect,
+  segmentFree,
   smoothPath,
   SCENE,
   walkPath,
@@ -179,4 +180,25 @@ export {
   withMemories,
 } from './song';
 export { type ChartPlace, type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';
-export { clearance, GIVE_WAY_MS, inTheWay, KEEP_APART_M, LOOK_AHEAD_M } from './giveway';
+export {
+  checkSteerProgress,
+  clearance,
+  clearanceFrom,
+  GIVE_WAY_MS,
+  inTheWay,
+  isMoving,
+  KEEP_APART_M,
+  LOOK_AHEAD_M,
+  MAX_STEER_MS,
+  MOVING_EPS,
+  type Neighbor,
+  otherAt,
+  otherVelocity,
+  type OtherWalker,
+  type ProgressCheck,
+  someonePassing,
+  type SteerOptions,
+  type SteerProgress,
+  type SteerResult,
+  steerStep,
+} from './giveway';

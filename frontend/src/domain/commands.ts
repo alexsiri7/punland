@@ -1,5 +1,6 @@
 import type { CharacterId, Expression, Fade, FadeColour, Gesture, InteractClip, Mood, Performance, Verb } from './content';
 import type { FloorPoint } from './geometry';
+import type { OtherWalker } from './giveway';
 import type { SongPick } from './song';
 import type { Speaker } from './state';
 
@@ -41,8 +42,12 @@ export type Command =
   | { type: 'devPlace'; room: string; hotspot: string; shown: boolean }
   /** Dev mode: a goal of the act being played reached (as a reachGoal would) or not yet. */
   | { type: 'devGoal'; goal: string; reached: boolean }
-  /** Advances walking and a `wait`: runs what the walk was for on arrival, and what the wait held back once it is over. */
-  | { type: 'tick'; dtMs: number }
+  /**
+   * Advances walking and a `wait`: runs what the walk was for on arrival, and what the wait held
+   * back once it is over. `others`: moving characters in the room (positions in room units,
+   * optional ground velocities in m/s) that the player smoothly steers clear of (#521).
+   */
+  | { type: 'tick'; dtMs: number; others?: readonly OtherWalker[] }
   /** From the dialogue panel, when a reply reaches the conversation's goal. */
   | { type: 'dialogueResult'; character: string; goalReached: boolean }
   /**

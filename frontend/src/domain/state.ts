@@ -113,6 +113,16 @@ export interface GameState {
     run?: true;
     /** How fast the player is going now, in a room in metres (m/s): walks ease in and out (#494). */
     speed?: number;
+    /** Ground velocity (m/s) from the previous step, for smooth local avoidance (#521). */
+    velocity?: FloorPoint;
+    /** How long the player has waited while blocked or making no net progress, in ms (#521). */
+    waited?: number;
+    /** Shortest remaining route length (m) reached on this walk, to detect pinch-point ping-pong. */
+    bestDist?: number;
+    /** Re-planned bypass corners (walk space) after waiting GIVE_WAY_MS in a blocked corridor (#521). */
+    detour?: readonly FloorPoint[];
+    /** Whether no way round existed after waiting GIVE_WAY_MS, so the player walks on without deadlocking (#521). */
+    yielded?: true;
   } | null;
   saying: { line: string; by: Speaker } | null;
   /** A `wait` effect counting down: then the rest of its effects run, as an interaction with `hotspot` if it is set. */

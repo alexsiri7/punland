@@ -1,8 +1,17 @@
 import type { Visit } from './content';
-import { clearance, GIVE_WAY_MS, inTheWay } from './giveway';
-import { type FloorPoint, insideObstacle, insidePolygon, smoothPath, walkPath } from './geometry';
+import {
+  checkSteerProgress,
+  clearanceFrom,
+  GIVE_WAY_MS,
+  MAX_STEER_MS,
+  otherAt,
+  type OtherWalker,
+  someonePassing,
+  steerStep,
+} from './giveway';
+import { type FloorPoint, insideObstacle, insidePolygon, segmentFree, smoothPath, walkPath } from './geometry';
 import { easedSpeed, groundLength, ROUND_RADIUS, stepToward } from './pace';
-import { type Gait, SCENE_GAIT } from './patrol';
+import { type Gait, groundSpaceOf, SCENE_GAIT } from './patrol';
 
 /** How long a character that comes and goes stays in the room, when its visit doesn't say. */
 export const VISIT_STAY_MS = 45_000;
@@ -38,9 +47,20 @@ export interface Visitor {
   readonly gait: Gait;
   /** Coming or going: how fast it is going now, easing in and out (its gait's `ease`). */
   readonly speed?: number;
-  /** Coming or going: how long it has waited for someone in its way, in ms (#495). */
+  /** Ground velocity (m/s) from the previous step, for smooth local avoidance (#521). */
+  readonly velocity?: FloorPoint;
+  /** Coming or going: how long it has waited while blocked or making no net progress, in ms (#495, #521). */
   readonly waited?: number;
+  /** Shortest remaining route length (m) reached on this trip, to detect pinch-point ping-pong. */
+  readonly bestDist?: number;
+  /** Whether this trip has already re-planned round someone after waiting GIVE_WAY_MS. */
+  readonly replanned?: boolean;
+  /** Whether this trip found no way round after waiting GIVE_WAY_MS, so it yields and walks on without deadlocking. */
+  readonly yielded?: boolean;
 }
+
+const ZERO: FloorPoint = { x: 0, y: 0 };
+const distance = (a: FloorPoint, b: FloorPoint) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** The way from one point to another: round the floor's dents when both are on it, else straight. */
 function way(v: Pick<Visitor, 'floor' | 'obstacles' | 'gait'>, from: FloorPoint, to: FloorPoint): FloorPoint[] {
@@ -86,62 +106,201 @@ export function visitor(
 
 /** It sets off out from `at`, where it is now, whatever is left of its stay. */
 export function leave(v: Visitor, at: FloorPoint): Visitor {
-  return { ...v, phase: 'going', left: 0, at: { ...at }, route: way(v, at, v.door), speed: 0, waited: 0 };
+  return {
+    ...v,
+    phase: 'going',
+    left: 0,
+    at: { ...at },
+    route: way(v, at, v.door),
+    speed: 0,
+    velocity: ZERO,
+    waited: 0,
+    bestDist: Infinity,
+    replanned: false,
+    yielded: false,
+  };
 }
 
 /**
  * Its visits `dtMs` later: away, it comes in from its door once its time away is over; coming, it
  * walks in at its gait's pace to its spot and is here; here, it sets off out once its stay is over
  * (from its spot: one on its rounds is set off from where it is by `leave`); going, it walks out
- * to its door and is away.
+ * to its door and is away. While coming or going, it smoothly steers clear of `others` (#521),
+ * falling back to waiting up to GIVE_WAY_MS and re-planning only when steering cannot find a way.
  */
-export function visitStep(v: Visitor, dtMs: number, others: readonly FloorPoint[] = []): Visitor {
+export function visitStep(v: Visitor, dtMs: number, others: readonly OtherWalker[] = []): Visitor {
   const dt = Math.max(0, dtMs);
   switch (v.phase) {
     case 'away':
       if (v.left > dt) return { ...v, left: v.left - dt };
-      return { ...v, phase: 'coming', left: 0, at: { ...v.door }, route: way(v, v.door, v.spot), speed: 0, waited: 0 };
+      return {
+        ...v,
+        phase: 'coming',
+        left: 0,
+        at: { ...v.door },
+        route: way(v, v.door, v.spot),
+        speed: 0,
+        velocity: ZERO,
+        waited: 0,
+        bestDist: Infinity,
+        replanned: false,
+        yielded: false,
+      };
     case 'here':
       if (v.left > dt) return { ...v, left: v.left - dt };
       return leave(v, v.spot);
     case 'coming':
     case 'going': {
-      // Someone in its way (#495), in a room in metres: it waits for them, up to GIVE_WAY_MS, then
-      // finds a way round them; with none on the floor it walks on.
-      if (v.gait.ease && others.length > 0 && (v.waited ?? 0) < GIVE_WAY_MS && inTheWay(v.at, v.route, others, v.gait.space)) {
-        const waited = (v.waited ?? 0) + dt;
-        if (waited < GIVE_WAY_MS) return { ...v, waited, speed: 0 };
-        const end = v.route.at(-1)!;
-        const round = others.map(clearance).filter((zone) => !insideObstacle(v.at, zone));
-        const walkable = v.floor.length >= 3 && insidePolygon(v.at, v.floor) && insidePolygon(end, v.floor);
-        // Round them once: it gives way no more until it is in or out, so it never waits on and on.
-        return walkable ? { ...v, route: way({ ...v, obstacles: [...v.obstacles, ...round] }, v.at, end), waited, speed: 0 } : { ...v, waited };
+      const ground = groundSpaceOf(v.gait);
+      let at = v.at;
+      let route = [...v.route];
+      let speed = v.speed ?? 0;
+      let velocity = v.velocity ?? ZERO;
+      let waited = v.waited ?? 0;
+      let bestDist = v.bestDist ?? Infinity;
+      let replanned = v.replanned ?? false;
+      let yielded = v.yielded ?? false;
+
+      let remainMs = dt;
+      if (others.length > 0 && !yielded && route.length > 0) {
+        let left = dt;
+        const maxGuards = Math.max(4 * route.length + 8, Math.ceil(left / MAX_STEER_MS) * 4 + 16);
+        for (let guard = 0; left > 1e-6 && route.length > 0 && guard < maxGuards; guard++) {
+          const chunk = Math.min(left, MAX_STEER_MS);
+          // Standing still at a door or spot, wait briefly rather than stepping out right in front
+          // of a moving walker who is already passing by.
+          if (speed === 0 && waited < GIVE_WAY_MS && someonePassing(at, others, ground)) {
+            waited += chunk;
+            return { ...v, at, route, speed: 0, velocity: ZERO, waited, bestDist, replanned, yielded };
+          }
+          const end = route.at(-1)!;
+          const onFloor = v.floor.length >= 3 && insidePolygon(at, v.floor);
+          const blocking = v.obstacles.filter((o) => !insideObstacle(at, o) && !insideObstacle(end, o));
+
+          if (onFloor) {
+            while (route.length > 1) {
+              if (!segmentFree(at, route[1]!, v.floor, blocking)) break;
+              const dHere = distance(at, route[0]!);
+              const dAfter = distance(at, route[1]!);
+              const dSeg = distance(route[0]!, route[1]!);
+              if (dAfter < dSeg || dHere < 15) route.shift();
+              else break;
+            }
+            if (!segmentFree(at, route[0]!, v.floor, blocking) && insidePolygon(end, v.floor)) {
+              route = way(v, at, end);
+            }
+          }
+          while (route.length > 1 && distance(at, route[0]!) < 1e-6) route.shift();
+
+          const pace = v.gait.ease ? easedSpeed(speed, v.gait.pace, groundLength(at, route, v.gait.space), chunk) : v.gait.pace;
+          const res = steerStep({
+            at,
+            target: route[0]!,
+            goal: end,
+            speed: pace,
+            dtMs: chunk,
+            velocity,
+            others,
+            floor: v.floor,
+            obstacles: v.obstacles,
+            space: v.gait.space,
+            ground,
+          });
+
+          const check = checkSteerProgress(at, route, res, chunk, { waited, bestDist }, ground);
+          waited = check.waited;
+          bestDist = check.bestDist;
+
+          if (check.action === 'wait') {
+            return { ...v, at, route, speed: 0, velocity: ZERO, waited, bestDist, replanned, yielded };
+          }
+          if (check.action === 'giveUp') {
+            if (!replanned) {
+              const walkable = v.floor.length >= 3 && insidePolygon(at, v.floor) && insidePolygon(end, v.floor);
+              if (walkable) {
+                const round = others.map((o) => clearanceFrom(at, otherAt(o))).filter((z): z is FloorPoint[] => z !== null);
+                if (round.length > 0) {
+                  const detour = way({ ...v, obstacles: [...v.obstacles, ...round] }, at, end);
+                  const detourEnd = detour.at(-1);
+                  if (detourEnd && distance(detourEnd, end) <= 1e-3) {
+                    return { ...v, at, route: detour, speed: 0, velocity: ZERO, waited: 0, bestDist: Infinity, replanned: true, yielded: false };
+                  }
+                }
+              }
+            }
+            yielded = true;
+            waited = GIVE_WAY_MS;
+            break;
+          }
+
+          at = res.at;
+          velocity = res.velocity;
+          speed = pace;
+          if (!res.there) {
+            left -= chunk;
+            continue;
+          }
+          left -= pace > 0 ? Math.min(chunk, (res.used / pace) * 1000) : chunk;
+          route.shift();
+        }
+        if (route.length === 0) {
+          return v.phase === 'coming'
+            ? { ...v, phase: 'here', left: v.stayMs, at, route, speed: 0, velocity: ZERO, waited: 0, bestDist: Infinity, replanned: false, yielded: false }
+            : { ...v, phase: 'away', left: v.awayMs, at, route, speed: 0, velocity: ZERO, waited: 0, bestDist: Infinity, replanned: false, yielded: false };
+        }
+        if (!yielded) return { ...v, at, route, speed, velocity, waited, bestDist, replanned, yielded };
+        remainMs = left;
       }
-      const speed = v.gait.ease ? easedSpeed(v.speed ?? 0, v.gait.pace, groundLength(v.at, v.route, v.gait.space), dt) : v.gait.pace;
-      const { at, route } = walkAlong(v.at, v.route, (speed * dt) / 1000, v.gait);
-      if (route.length > 0) return { ...v, at, route, speed, waited: (v.waited ?? 0) >= GIVE_WAY_MS ? GIVE_WAY_MS : 0 };
+
+      const nextSpeed = v.gait.ease ? easedSpeed(speed, v.gait.pace, groundLength(at, route, v.gait.space), remainMs) : v.gait.pace;
+      const walked = walkAlong(at, route, (nextSpeed * remainMs) / 1000, v.gait, ground, remainMs);
+      if (walked.route.length > 0) {
+        return {
+          ...v,
+          at: walked.at,
+          route: walked.route,
+          speed: nextSpeed,
+          velocity: walked.velocity,
+          waited,
+          replanned,
+          yielded,
+        };
+      }
       return v.phase === 'coming'
-        ? { ...v, phase: 'here', left: v.stayMs, at, route }
-        : { ...v, phase: 'away', left: v.awayMs, at, route };
+        ? { ...v, phase: 'here', left: v.stayMs, at: walked.at, route: walked.route, speed: 0, velocity: ZERO, waited: 0, replanned: false, yielded: false }
+        : { ...v, phase: 'away', left: v.awayMs, at: walked.at, route: walked.route, speed: 0, velocity: ZERO, waited: 0, replanned: false, yielded: false };
     }
   }
 }
 
-/** Walks `reach` (the room's floor units) along the corners of `route` from `at`: where it is, and the corners still ahead. */
+/** Walks `reach` (the room's floor units) along the corners of `route` from `at`: where it is, the corners still ahead, and its ground velocity. */
 function walkAlong(
   at: FloorPoint,
   route: readonly FloorPoint[],
   reach: number,
   gait: Gait,
-): { at: FloorPoint; route: FloorPoint[] } {
+  ground: ReturnType<typeof groundSpaceOf>,
+  dtMs: number,
+): { at: FloorPoint; route: FloorPoint[]; velocity: FloorPoint } {
   let here = at;
+  let prev = at;
   const ahead = [...route];
   while (ahead.length > 0) {
     const step = stepToward(here, ahead[0]!, reach, gait.space);
+    prev = here;
     here = step.at;
-    if (!step.there) return { at: here, route: ahead };
+    if (!step.there) {
+      const dt = dtMs / 1000;
+      const a = ground.from(prev);
+      const b = ground.from(here);
+      return {
+        at: here,
+        route: ahead,
+        velocity: dt > 1e-9 ? { x: (b.x - a.x) / dt, y: (b.y - a.y) / dt } : ZERO,
+      };
+    }
     reach -= step.used;
     ahead.shift();
   }
-  return { at: here, route: ahead };
+  return { at: here, route: ahead, velocity: ZERO };
 }

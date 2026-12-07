@@ -4,7 +4,6 @@ import {
   type FloorPoint,
   footprint,
   fromSave,
-  GIVE_WAY_MS,
   KEEP_APART_M,
   type GameEvent,
   insideObstacle,
@@ -369,22 +368,19 @@ describe('walkers giving way, in a room in metres', () => {
     expect(metres(b.at, space.to({ x: 0, y: -4.4 }))).toBeLessThan(0.05);
   });
 
-  it('waits for the player standing in its way, then walks round him', () => {
+  it('steers smoothly round the player standing in its way in open space without stopping', () => {
     const player = space.to({ x: 0, y: -2.5 });
     let p = patroller(space.to({ x: -3, y: -2.5 }), { path: [space.to({ x: 3, y: -2.5 })], pauseMs: 60_000 }, floor, [], gait);
     p = { ...p, pauseLeft: 0 };
-    let waitedFrom: number | null = null;
-    let walkedOn: number | null = null;
+    let waited = false;
     let nearest = Infinity;
     for (let t = 0; t < 15_000; t += 33) {
       const step = patrolStep(p, 33, [player]);
-      if (step.waiting && waitedFrom === null) waitedFrom = t;
-      if (waitedFrom !== null && walkedOn === null && !step.waiting && step.walking) walkedOn = t;
+      if (step.waiting) waited = true;
       p = step.patroller;
       nearest = Math.min(nearest, metres(p.at, player));
     }
-    expect(waitedFrom).not.toBeNull();
-    expect(walkedOn! - waitedFrom!).toBeGreaterThanOrEqual(GIVE_WAY_MS - 33);
+    expect(waited).toBe(false);
     expect(nearest).toBeGreaterThanOrEqual(KEEP_APART_M);
     expect(metres(p.at, space.to({ x: 3, y: -2.5 }))).toBeLessThan(0.05);
   });
