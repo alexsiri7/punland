@@ -3,6 +3,8 @@ high-tops, with his broken acoustic guitar slung across his back. docs/design/ST
 (docs/design/canvas/Character.dc.html) are the reference: about 5.5 heads and 1.5 m tall with the
 ears, narrow shoulders, long arms (hands past the hem), a slight forward slouch, hood down around
 the collar, tabby markings, vinyl pin badge, and snapped taped guitar with dangling headstock.
+His disguise, a flat cap pulled low and thick round glasses, is the node `worn_cap-and-glasses`,
+drawn only while he wears object/cap-and-glasses (#484); its previews are in `<previews>/disguise`.
 
     blender -b --factory-startup --python art/blender/protagonist.py -- \\
         --out frontend/public/models/characters/protagonist.glb \\
@@ -1547,6 +1549,71 @@ def tail(body: Body) -> None:
     )
 
 
+#: The disguise's colours (#484), those of object/cap-and-glasses: a dusk slate-blue cap with a
+#: darker peak and a sign-gold button, and thick black frames.
+DISGUISE = {"cap": "#3E5876", "cap-peak": "#2B3D52", "cap-button": "#E3C58A", "frames": "#18191F"}
+
+
+def disguise(body: Body) -> None:
+    """The disguise, `worn_cap-and-glasses` (#484): a flat newsboy cap pulled low over the brow,
+    the ears poking up through it, and thick round glasses over the eyes, all on the head bone so
+    they follow every clip. Cheap, and it fools everyone."""
+    ox, oy, oz = HEAD_ORIGIN
+    # The cap's crown: its band round the head, low at the front, a puffed rim leaning forward and
+    # a flat top, one hull.
+    band = []
+    for k in range(14):
+        a = 2 * math.pi * k / 14
+        dy = 0.150 - 0.026 * (1 - math.cos(a)) / 2
+        band.append(head_surface_point(dy, a, offset=0.010))
+
+    def oval(y: float, rx: float, rz: float, cz: float, n: int = 14) -> list[Point]:
+        return [(rx * math.sin(2 * math.pi * k / n), y, cz + rz * math.cos(2 * math.pi * k / n)) for k in range(n)]
+
+    crown = band + oval(oy + 0.212, 0.150, 0.148, oz + 0.040) + oval(oy + 0.236, 0.122, 0.120, oz + 0.034)
+    body.hull(crown, "cap", skin="head")
+    # The peak, short and stiff, out over the eyes and dipping a little.
+    front = head_surface_point(0.150, 0.0, offset=0.010)
+    peak = []
+    for k in range(9):
+        t = math.pi * k / 8
+        x, dz = 0.100 * math.cos(t), 0.085 * math.sin(t)
+        y = front[1] + 0.004 - 0.016 * math.sin(t)
+        peak += [(x, y, front[2] - 0.012 + dz), (x, y - 0.008, front[2] - 0.012 + dz)]
+    body.hull(peak, "cap-peak", skin="head")
+    body.hull(
+        [(x, oy + 0.234 + h, oz + 0.034 + z) for x in (-0.012, 0.012) for z in (-0.012, 0.012) for h in (0.0, 0.010)],
+        "cap-button",
+        skin="head",
+    )
+    # The glasses: a thick round rim over each eye, the bridge between and the arms back along
+    # the head to the ears.
+    ey, ez = oy + 0.116, oz + 0.118
+    outer, inner, depth = 0.037, 0.027, 0.010
+    for side in (-1, 1):
+        cx, yaw = side * 0.049, math.radians(side * 12)
+
+        def rim(u: float, v: float, w: float) -> Point:
+            # (u across, v up, w out of the face) turned by the eye's yaw.
+            return (cx + u * math.cos(yaw) + w * math.sin(yaw), ey + v, ez - u * math.sin(yaw) + w * math.cos(yaw))
+
+        n = 12
+        for k in range(n):
+            a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+            body.hull(
+                [rim(r * math.cos(a), r * math.sin(a), w) for a in (a0, a1) for r in (inner, outer) for w in (0.0, depth)],
+                "frames",
+                skin="head",
+            )
+        hinge = rim(side * outer, 0.006, depth * 0.5)
+        temple = head_surface_point(0.120, side * math.radians(84), offset=0.006)
+        back = head_surface_point(0.112, side * math.radians(118), offset=0.004)
+        for a, b in ((hinge, temple), (temple, back)):
+            body.hull([(p[0], p[1] + dy, p[2] + dz) for p in (a, b) for dy in (-0.004, 0.004) for dz in (-0.003, 0.003)], "frames", skin="head")
+    bridge = [(x, ey + 0.010 + dy, ez + 0.004 + dz) for x in (-0.024, 0.024) for dy in (-0.004, 0.004) for dz in (0.0, depth)]
+    body.hull(bridge, "frames", skin="head")
+
+
 def on_his_back(p: Point) -> Point:
     """A point of the guitar's own frame (the soundboard facing +Z, the neck up +Y) slung across
     his back. Positive tilt (+24 deg) sends the neck (+ly) toward +X (his LEFT shoulder, matching
@@ -1928,6 +1995,12 @@ def main() -> None:
     broken_guitar(mended, whole=True)
     # Left out of the previews, which show him as he starts, with the broken one.
     mended.finish("carried_guitar", rig.object).hide_render = True
+    # The disguise (#484), drawn only while he wears object/cap-and-glasses (the engine's
+    # `worn_<item>` nodes), so hidden in the previews but those of it.
+    worn = Body({part: material(part, hex_colour) for part, hex_colour in DISGUISE.items()})
+    disguise(worn)
+    worn = worn.finish("worn_cap-and-glasses", rig.object)
+    worn.hide_render = True
     anchors(rig, BIPED)
     clips(rig, BIPED)
     sit_clip(rig, BIPED)
@@ -1941,6 +2014,18 @@ def main() -> None:
             HEIGHT,
             clips=("idle", "talk", "walk"),
         )
+        # In disguise: the cap and glasses shown, the guitar on his back as he would carry it.
+        import bpy
+
+        from lib.preview import frames, turnaround
+
+        worn.hide_render = False
+        folder = os.path.join(os.path.abspath(args.previews), "disguise")
+        os.makedirs(folder, exist_ok=True)
+        rig.play(bpy.data.actions["idle"], 0)
+        turnaround(rig.object, folder, HEIGHT)
+        for clip in ("idle", "talk", "walk"):
+            frames(rig, folder, HEIGHT, clip)
 
 
 if __name__ == "__main__":
