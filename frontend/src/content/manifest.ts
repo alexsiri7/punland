@@ -45,9 +45,9 @@ export interface Manifest {
  * `any` conditions (#529); and 44 game-wide `says` lines (content/says.json) with flags kept out
  * of the dialogue prompt (#530); and 45 props on places and prop states (#581): a room's `props`,
  * a patrol stop's `putDown`, `pickUp` and `propState`, the `propState` effect, and timed
- * `becomes`/`afterMs` state changes.
+ * `becomes`/`afterMs` state changes; and 46 gate awareness: `notYet` on triggers (#531).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 45 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 46 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

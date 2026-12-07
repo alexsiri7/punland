@@ -240,7 +240,14 @@ Each turn SHALL tell the character the game in words: active and reached goals, 
 - THEN the line appears in every character's prompt as the world's truth, without the stat's number
 
 ### Requirement: Objectives and triggers
-A character MAY be told the player's objective and MAY have triggers: each an id, a condition in plain words it judges in the conversation, engine conditions, the effects it sets off, and optionally a line and an item. In a conversation the character SHALL be offered exactly its triggers whose conditions hold and that have not fired, and MAY set one off when it judges its condition met.
+A character MAY be told the player's objective and MAY have triggers: each an id, a condition in plain words it judges in the conversation, engine conditions, the effects it sets off, and optionally a line and an item. In a conversation the character SHALL be offered exactly its triggers whose conditions hold and that have not fired, and MAY set one off when it judges its condition met. While an unspent trigger's engine conditions do not hold, its first `notYet` text whose conditions hold SHALL be told to the character, so it refuses in character and never promises what the game won't do; the text describes what is needed, never the solution item or a number, and while it holds the character's objective remains open.
+
+#### Scenario: A trigger whose conditions do not hold yet
+- GIVEN a character has a trigger gated on a score threshold with a `notYet` entry describing what is needed
+- WHEN the player talks to the character while the score is below the threshold
+- THEN the trigger is not offered in `fire_trigger` and the prompt carries the `notYet` text instructing the character to refuse kindly and never promise it
+- AND WHEN the score reaches the threshold
+- THEN the trigger is offered in `fire_trigger` and the `notYet` text is omitted
 
 #### Scenario: Sheryl turns the broken guitar down
 - GIVEN the player has asked Sheryl Caw to play, and she has asked to see the guitar
@@ -278,7 +285,7 @@ A character's trigger SHALL be spent once it has fired, once every goal its reac
 - THEN her yes is still spent, and she is briefed about the show, not about seeing the guitar
 
 ### Requirement: After a character's objective
-Once none of a character's triggers is left (each spent, or neither able to fire now nor pending), it SHALL NOT be told the player's objective but to chat as a friend, and its canned line SHALL NOT ask for anything. When what is spent for it changes, the talk before SHALL be kept as past, not sent as turns. Each improvised character SHALL have a brief for each state after its objective, and none of its earlier asking briefs SHALL hold then.
+Once none of a character's triggers is left (each spent, or neither able to fire now, pending, nor holding a `notYet` entry), it SHALL NOT be told the player's objective but to chat as a friend, and its canned line SHALL NOT ask for anything. When what is spent for it changes, the talk before SHALL be kept as past, not sent as turns. Each improvised character SHALL have a brief for each state after its objective, and none of its earlier asking briefs SHALL hold then.
 
 #### Scenario: Talk from before the yes
 - GIVEN the player talked to Sheryl Caw before her yes

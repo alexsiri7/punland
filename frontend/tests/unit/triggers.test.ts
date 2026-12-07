@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { readContent } from '../../src/content/validate';
+import { readContent, SUPPORTED_SCHEMA } from '../../src/content';
 import { type Content, fromSave, type GameState, gameFacts, newGame, toSave } from '../../src/domain';
 import { apply, type Command, type GameEvent } from '../../src/rules';
 import { edited, files } from './fixtures/content';
@@ -186,5 +186,77 @@ describe('fired triggers in saves and in what a turn tells the backend', () => {
     expect(facts.fired).toEqual(['busker/heard-guitar']);
     expect(facts.story).toEqual({ active: ['Fix the guitar', 'Get a job'], reached: [], carrying: ['Guitar'], wearing: [] });
     expect(facts.flags).toEqual({ heard: true });
+  });
+});
+
+describe('trigger gate awareness: notYet (schema 1.46)', () => {
+  it('supports schema 1.46', () => {
+    expect(SUPPORTED_SCHEMA.major).toBe(1);
+    expect(SUPPORTED_SCHEMA.minor).toBeGreaterThanOrEqual(46);
+  });
+
+  it('reads notYet entries with optional conditions (including hidden stats) and warns on digits', () => {
+    const copy = structuredClone(files) as Record<string, any>;
+    copy['content/stats.json'].stats.push({ id: 'score', name: 'Score', start: 0, hidden: true });
+    copy['content/characters.json'].characters[1].triggers = [
+      {
+        id: 'join-band',
+        condition: 'you to join his band',
+        when: [{ stat: 'score', atLeast: 400 }],
+        notYet: [
+          { when: [{ not: { talked: 'bartender' } }], text: 'Nobody at the pub has vouched for him yet.' },
+          { text: 'He needs more buzz around town first.' },
+        ],
+        onFire: [{ effects: [{ set: 'joined', to: true }] }],
+      },
+    ];
+    const ok = readContent(copy);
+    expect(ok.issues).toEqual([]);
+    expect(ok.warnings).toEqual([]);
+    expect(ok.content?.characters.busker?.triggers?.[0]?.notYet).toEqual([
+      { when: [{ not: { talked: 'bartender' } }], text: 'Nobody at the pub has vouched for him yet.' },
+      { text: 'He needs more buzz around town first.' },
+    ]);
+
+    copy['content/characters.json'].characters[1].triggers[0].notYet.push({
+      text: 'Come back with a score of 400.',
+    });
+    const warned = readContent(copy);
+    expect(warned.issues).toEqual([]);
+    expect(warned.content).not.toBeNull();
+    expect(warned.warnings).toEqual([
+      {
+        file: 'content/characters.json',
+        field: 'characters[1].triggers[0].notYet[2].text',
+        message: 'contains digits; describe what is needed in words, never as numbers',
+      },
+    ]);
+  });
+
+  it('refuses malformed notYet lists, entries, empty text and invalid conditions', () => {
+    const copy = structuredClone(files) as Record<string, any>;
+    copy['content/characters.json'].characters[1].triggers = [
+      {
+        id: 'a',
+        condition: 'a',
+        notYet: 'nope',
+        onFire: [{ effects: [{ set: 'a', to: true }] }],
+      },
+      {
+        id: 'b',
+        condition: 'b',
+        notYet: ['not-an-object', { text: '  ', when: [{ stat: 'no-stat', atLeast: 10 }] }],
+        onFire: [{ effects: [{ set: 'b', to: true }] }],
+      },
+    ];
+    const problems = readContent(copy).issues.map((i) => `${i.field}: ${i.message}`);
+    expect(problems).toEqual(
+      expect.arrayContaining([
+        'characters[1].triggers[0].notYet: must be a list',
+        'characters[1].triggers[1].notYet[0]: must be an object',
+        'characters[1].triggers[1].notYet[1].text: is empty',
+        'characters[1].triggers[1].notYet[1].when[0].stat: "no-stat" is not a known stat',
+      ]),
+    );
   });
 });

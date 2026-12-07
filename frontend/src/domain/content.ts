@@ -538,6 +538,12 @@ export interface Trigger {
   /** The engine's own conditions: the trigger is offered, and may fire, only while they all hold. */
   when?: Condition[];
   /**
+   * While `when` doesn't hold, the first entry whose own `when` holds is told to the character so
+   * it refuses in character and never promises what the game won't do (dialogue spec, "Objectives
+   * and triggers", schema 1.46). For the backend.
+   */
+  notYet?: Brief[];
+  /**
    * When it fires, the effects of the first reaction whose conditions hold run. No `goTo`,
    * `goBack`, `pickUp` or `talk`, as in `onGoal`.
    */

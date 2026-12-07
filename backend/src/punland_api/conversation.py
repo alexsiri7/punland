@@ -30,7 +30,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from . import config
-from .characters import Character, Knowledge, Says, Trigger
+from .characters import Character, Knowledge, NotYet, Says, Trigger
 from .facts import GameFacts, Objective, all_hold
 from .model import Reply, ToolCall
 
@@ -363,11 +363,13 @@ def objective_done(character: Character, facts: GameFacts | None) -> bool:
     """Whether nothing the character holds is left for the cat: none of its triggers, and none of
     its knowledge.
 
-    A trigger is left while it is not spent and either may fire now or still reaches a goal
-    (`pending`); its own knowledge while the cat doesn't know it and one of its questions isn't
-    closed (`closed`: answered, or closed by the story) or one of its goals is an open objective,
-    and common knowledge while it answers one of his open questions or objectives. Only a game
-    that says what is spent (`spent`) can tell; any other keeps the objective, as before.
+    A trigger is left while it is not spent and either may fire now, still reaches a goal
+    (`pending`), or has a holding `notYet` entry (a gated trigger the character must still refuse
+    in character keeps the objective open); its own knowledge while the cat doesn't know it and one
+    of its questions isn't closed (`closed`: answered, or closed by the story) or one of its goals
+    is an open objective, and common knowledge while it answers one of his open questions or
+    objectives. Only a game that says what is spent (`spent`) can tell; any other keeps the
+    objective, as before.
     """
     if facts is None or facts.spent is None:
         return False
@@ -384,7 +386,9 @@ def objective_done(character: Character, facts: GameFacts | None) -> bool:
     pending = frozenset(facts.pending or ())
     for t in character.triggers:
         key = f"{character.id}/{t.id}"
-        if key not in spent and (key in pending or all_hold(facts, t.when)):
+        if key not in spent and (
+            key in pending or all_hold(facts, t.when) or not_yet_for(t, facts) is not None
+        ):
             return False
     return True
 
@@ -500,6 +504,9 @@ def build_messages(
             )
     if offered:
         system.append(triggers_brief(offered))
+    not_yet = not_yet_brief(character, facts)
+    if not_yet:
+        system.append(not_yet)
     system.append(ANSWER_FORMAT)
     if reply is None:
         system.append(OPENING_FORMAT)
@@ -679,6 +686,37 @@ PAST_TALK = (
 )
 
 FIRE_TRIGGER = "fire_trigger"
+
+
+def not_yet_for(trigger: Trigger, facts: GameFacts) -> NotYet | None:
+    """The first `notYet` entry of `trigger` whose conditions hold, if any."""
+    return next((entry for entry in trigger.not_yet if all_hold(facts, entry.when)), None)
+
+
+def not_yet_triggers(character: Character, facts: GameFacts) -> tuple[tuple[Trigger, NotYet], ...]:
+    """Unspent triggers whose own `when` fails, paired with their first holding `notYet` entry."""
+    spent = spent_keys(facts)
+    out: list[tuple[Trigger, NotYet]] = []
+    for t in character.triggers:
+        if f"{character.id}/{t.id}" in spent or all_hold(facts, t.when):
+            continue
+        entry = not_yet_for(t, facts)
+        if entry is not None:
+            out.append((t, entry))
+    return tuple(out)
+
+
+def not_yet_brief(character: Character, facts: GameFacts) -> str:
+    """Gate-awareness lines for triggers whose conditions don't hold yet."""
+    lines = []
+    for trigger, entry in not_yet_triggers(character, facts):
+        text = entry.text.strip()
+        sentence = text if text[-1] in ".!?" else f"{text}."
+        lines.append(
+            f"If he asks for {trigger.condition}: not yet. {sentence} "
+            "Refuse kindly, in your own words; never promise it."
+        )
+    return "\n".join(lines)
 
 
 def triggers_brief(offered: tuple[Trigger, ...]) -> str:

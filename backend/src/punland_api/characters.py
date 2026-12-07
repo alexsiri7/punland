@@ -7,8 +7,10 @@ all hold. Its optional `brief` lists what it knows only while their `when` holds
 the cat's guitar works now. Its optional `player_objective` is what the cat is trying to do, and
 its optional `triggers` are what it may set off in a conversation (dialogue spec, "Objectives and
 triggers"): each an `id`, a `condition` in plain words the model judges, the engine conditions
-(`when`) that must hold for it to be offered, and the `line` it says as it fires. The game runs a
-fired trigger's effects itself, after checking it again.
+(`when`) that must hold for it to be offered, optional `notYet` entries (`{when?, text}`) told
+while `when` fails so the character refuses in character instead of promising what the game won't
+do, and the `line` it says as it fires. The game runs a fired trigger's effects itself, after
+checking it again.
 
 The NPC model (docs/CONVERSATIONS.md, "The NPC model"): its optional `goals` are what the
 character wants for itself, each while its `when` holds; its optional `knowledge` lists the
@@ -53,11 +55,20 @@ class Says:
 
 
 @dataclass(frozen=True)
+class NotYet:
+    """Why a trigger can't fire yet, told to the character while its own `when` holds."""
+
+    text: str
+    when: tuple[dict, ...] = ()
+
+
+@dataclass(frozen=True)
 class Trigger:
     id: str
     condition: str
     when: tuple[dict, ...] = ()
     line: str | None = None
+    not_yet: tuple[NotYet, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -142,6 +153,13 @@ def _must_say(data: dict, source: str) -> tuple[MustSay, ...]:
 TRIGGER_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
+def _not_yet(entry: dict, source: str) -> tuple[NotYet, ...]:
+    entries = entry.get("notYet", [])
+    if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+        raise ValueError(f"{source}: 'notYet' must be a list of objects")
+    return tuple(NotYet(text=_text(e, "text", source), when=_when(e, source)) for e in entries)
+
+
 def _triggers(data: dict, source: str) -> tuple[Trigger, ...]:
     entries = data.get("triggers", [])
     if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
@@ -159,6 +177,7 @@ def _triggers(data: dict, source: str) -> tuple[Trigger, ...]:
                 condition=_text(entry, "condition", source),
                 when=_when(entry, source),
                 line=_text(entry, "line", source) if "line" in entry else None,
+                not_yet=_not_yet(entry, source),
             )
         )
     return tuple(triggers)
