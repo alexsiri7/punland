@@ -151,6 +151,16 @@ function placeOf(content: Content, state: GameState, ranking: Ranking, entry: (e
   return rankOf(content, state, ranking).find((placed) => entry(placed.entry))?.place;
 }
 
+/** Each ranking's placed entry ids in order (1st first), for the backend's `rank` conditions. */
+export function rankingsOf(content: Content, state: GameState): Record<string, string[]> {
+  return Object.fromEntries(
+    Object.values(content.rankings).map((ranking) => [
+      ranking.id,
+      rankOf(content, state, ranking).map(({ entry }) => entry.id),
+    ]),
+  );
+}
+
 /** A `rankChanged` for each ranking whose player entry's place moved from `before` to `after`. */
 function placesMoved(content: Content, before: GameState, after: GameState, events: GameEvent[]): void {
   for (const ranking of Object.values(content.rankings)) {
@@ -308,7 +318,7 @@ export function isUnlocked(content: Content, state: GameState, world: World): bo
  * `world` is the world the player is in, for `world` conditions; the content validators keep
  * those in items' `onUse`, the one place that passes it.
  */
-function holds(content: Content, state: GameState, condition: Condition, world: string | null): boolean {
+export function holds(content: Content, state: GameState, condition: Condition, world: string | null = null): boolean {
   if ('has' in condition) return state.inventory.carried.includes(condition.has);
   if ('pickedUp' in condition) return state.inventory.pickedUp.includes(condition.pickedUp);
   if ('wearing' in condition) return (state.worn ?? []).includes(condition.wearing);
@@ -1188,7 +1198,7 @@ export function helpsWith(content: Content, state: GameState, character: string)
  * model is offered them like any trigger; without the AI, the player asks by the question or goal, or uses
  * one of the item's `useItems` (the first carried) on a character with the item in its own `knows`.
  */
-function answers(content: Content, state: GameState, character: string): Trigger[] {
+export function answers(content: Content, state: GameState, character: string): Trigger[] {
   const open = openTopics(content, state);
   if (open.length === 0) return [];
   const known = state.known ?? [];

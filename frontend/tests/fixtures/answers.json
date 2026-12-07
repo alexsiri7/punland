@@ -1,0 +1,93 @@
+[
+  {
+    "questions": [{ "id": "where-string", "text": "Where do I get a string?" }],
+    "objectives": [],
+    "known": [],
+    "knowledge": {
+      "id": "shop-strings",
+      "answers": ["where-string"],
+      "fact": "The music shop on the High Street sells strings.",
+      "line": "Try the music shop on the High Street."
+    },
+    "expected": {
+      "id": "answer-shop-strings",
+      "condition": "the cat has asked you \"Where do I get a string?\", or as good as, and you have told him: The music shop on the High Street sells strings.",
+      "line": "Try the music shop on the High Street."
+    }
+  },
+  {
+    "questions": [],
+    "objectives": [{ "id": "get-job", "name": "Get a job in Punland" }],
+    "known": [],
+    "knowledge": {
+      "id": "kitchen-work",
+      "answers": ["get-job"],
+      "fact": "The kitchen needs a pot-washer.",
+      "line": "Kitchen's hiring, kid."
+    },
+    "expected": {
+      "id": "answer-kitchen-work",
+      "condition": "the cat has asked you about \"Get a job in Punland\", or as good as, and you have told him: The kitchen needs a pot-washer.",
+      "line": "Kitchen's hiring, kid."
+    }
+  },
+  {
+    "questions": [{ "id": "where-string", "text": "Where do I get a string?" }],
+    "objectives": [{ "id": "fix-guitar", "name": "Fix the guitar" }],
+    "known": [],
+    "knowledge": {
+      "id": "shop-help",
+      "answers": ["where-string", "fix-guitar"],
+      "fact": "Mr P. Ano fixes guitars and sells strings.",
+      "line": "See Mr P. Ano on the High Street."
+    },
+    "expected": {
+      "id": "answer-shop-help",
+      "condition": "the cat has asked you \"Where do I get a string?\" or about \"Fix the guitar\", or as good as, and you have told him: Mr P. Ano fixes guitars and sells strings.",
+      "line": "See Mr P. Ano on the High Street."
+    }
+  },
+  {
+    "questions": [
+      { "id": "where-crows", "text": "Where are the musicians?" },
+      { "id": "where-pub", "text": "Where is The Three Crows?" }
+    ],
+    "objectives": [],
+    "known": [],
+    "knowledge": {
+      "id": "pub-location",
+      "answers": ["where-crows", "where-pub"],
+      "fact": "The Three Crows is up the road.",
+      "line": "Up the road, son."
+    },
+    "expected": {
+      "id": "answer-pub-location",
+      "condition": "the cat has asked you \"Where are the musicians?\" or \"Where is The Three Crows?\", or as good as, and you have told him: The Three Crows is up the road.",
+      "line": "Up the road, son."
+    }
+  },
+  {
+    "questions": [{ "id": "where-string", "text": "Where do I get a string?" }],
+    "objectives": [],
+    "known": ["shop-strings"],
+    "knowledge": {
+      "id": "shop-strings",
+      "answers": ["where-string"],
+      "fact": "The music shop on the High Street sells strings.",
+      "line": "Try the music shop on the High Street."
+    },
+    "expected": null
+  },
+  {
+    "questions": [],
+    "objectives": [],
+    "known": [],
+    "knowledge": {
+      "id": "shop-strings",
+      "answers": ["where-string"],
+      "fact": "The music shop on the High Street sells strings.",
+      "line": "Try the music shop on the High Street."
+    },
+    "expected": null
+  }
+]

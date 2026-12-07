@@ -1,0 +1,249 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { CONDITIONS } from '../../src/content';
+import {
+  type ActId,
+  type CharacterId,
+  type Condition,
+  type Content,
+  type FlagValue,
+  type GameState,
+  gameFacts,
+  type GoalId,
+  type InstrumentId,
+  type KnowledgeId,
+  type QuestionId,
+  type RankingId,
+  type RoomId,
+  type StatId,
+  type WorldId,
+} from '../../src/domain';
+import { answers, holds, rankingsOf } from '../../src/rules';
+import answerCases from '../fixtures/answers.json';
+import conditionCases from '../fixtures/conditions.json';
+
+// TS <-> Python parity over shared fixtures (dialogue spec, "What the character knows now"; #523):
+// vitest runs frontend/tests/fixtures/conditions.json through `holds`, and pytest runs the same
+// file through `punland_api.facts.holds`; answers.json keeps `answer-<knowledge>` trigger synthesis
+// in step between `rules/apply.ts` and `punland_api/conversation.py`.
+
+interface FixtureFacts {
+  carrying?: string[];
+  wearing?: string[];
+  picked_up?: string[];
+  gathered?: string[];
+  flags?: Record<string, FlagValue>;
+  stats?: Record<string, number>;
+  act?: string;
+  goals?: string[];
+  shown?: string[];
+  visited?: string[];
+  world?: string | null;
+  known?: string[];
+  band?: { character: string; instrument: string; skill: number }[];
+  rankings?: Record<string, string[]>;
+}
+
+interface ConditionCase {
+  facts: FixtureFacts;
+  condition: Record<string, unknown>;
+  expected: boolean;
+}
+
+interface AnswerCase {
+  questions: { id: string; text: string }[];
+  objectives: { id: string; name: string }[];
+  known: string[];
+  knowledge: { id: string; answers: string[]; fact: string; line: string };
+  expected: { id: string; condition: string; line: string } | null;
+}
+
+/** Build the minimal Content, GameState and world matching a fixture's `facts`. */
+function fromFacts(facts: FixtureFacts): { content: Content; state: GameState; world: string | null } {
+  const actId = (facts.act ?? '1') as ActId;
+  const world = facts.world ?? null;
+  const goalIds = [...new Set([...(facts.goals ?? []), ...(facts.shown ?? [])])];
+  const statIds = Object.keys(facts.stats ?? {});
+  const band = facts.band ?? [];
+  const characters: Content['characters'] = Object.fromEntries(
+    band.map((m) => [
+      m.character,
+      {
+        id: m.character as CharacterId,
+        name: m.character,
+        model: `character/${m.character}`,
+        plays: [{ instrument: m.instrument as InstrumentId, skill: m.skill }],
+      },
+    ]),
+  );
+  const instruments: Content['instruments'] = Object.fromEntries(
+    band.map((m) => [m.instrument, { id: m.instrument as InstrumentId, name: m.instrument }]),
+  );
+  const rankings: Content['rankings'] = Object.fromEntries(
+    Object.entries(facts.rankings ?? {}).map(([id, entries]) => [
+      id,
+      {
+        id: id as RankingId,
+        name: id,
+        entries: entries.map((entry, i) => ({
+          id: entry,
+          name: entry,
+          score: [{ value: entries.length - i }],
+        })),
+      },
+    ]),
+  );
+  const roomId = 'room' as RoomId;
+  const worldId = (world ?? 'w') as WorldId;
+  const content: Content = {
+    worlds: [{ id: worldId, name: worldId, start: roomId }],
+    rooms: {
+      [roomId]: {
+        world: worldId,
+        model: 'scene/room',
+        label: 'ROOM',
+        place: { verb: 'Look', name: 'room' },
+        hint: '',
+        units: 'scene',
+        walkable: [
+          { x: 0, y: 0 },
+          { x: 1, y: 0 },
+          { x: 1, y: 1 },
+          { x: 0, y: 1 },
+        ],
+        start: { x: 0, y: 0 },
+        hotspots: [],
+      },
+    },
+    items: {},
+    characters,
+    watches: [],
+    objects: {},
+    protagonist: { name: 'Paws', model: 'character/protagonist' },
+    start: { room: roomId, items: [] },
+    stats: statIds.map((id) => ({ id: id as StatId, name: id, start: 0 })),
+    acts: [
+      {
+        id: actId,
+        name: `Act ${actId}`,
+        goals: goalIds.map((id) => ({ id: id as GoalId, name: id, hidden: true })),
+      },
+    ],
+    conversations: {},
+    questions: [],
+    knowledge: {},
+    instruments,
+    rankings,
+  };
+  const state: GameState = {
+    room: roomId,
+    at: { x: 0, y: 0 },
+    inventory: { carried: [...(facts.carrying ?? [])], pickedUp: [...(facts.picked_up ?? [])] },
+    worn: [...(facts.wearing ?? [])],
+    journey: { left: {}, gathered: [...(facts.gathered ?? [])] },
+    flags: { ...(facts.flags ?? {}) },
+    stats: { ...(facts.stats ?? {}) },
+    act: actId,
+    goals: [...(facts.goals ?? [])],
+    addedGoals: [...(facts.shown ?? [])],
+    visited: [...(facts.visited ?? [])],
+    fired: [],
+    known: [...(facts.known ?? [])],
+    band: band.map(({ character, instrument }) => ({ character, instrument })),
+    placed: {},
+    met: {},
+    song: null,
+    hidden: false,
+    back: null,
+    selected: null,
+    walk: null,
+    saying: null,
+    cue: null,
+  };
+  return { content, state, world };
+}
+
+/** Collect every condition kind present in `condition`, descending into `not`. */
+function kindsIn(condition: Record<string, unknown>, out: Set<string>): void {
+  for (const kind of CONDITIONS) {
+    if (Object.hasOwn(condition, kind)) out.add(kind);
+  }
+  if (typeof condition.not === 'object' && condition.not !== null) {
+    kindsIn(condition.not as Record<string, unknown>, out);
+  }
+}
+
+describe('TS <-> Python condition parity fixture', () => {
+  const cases = conditionCases as ConditionCase[];
+
+  // Requirement: What the character knows now. Every Condition kind in the validator's reader
+  // table must be covered by the shared fixture so TS and Python cannot drift silently.
+  it('covers every Condition kind in the validator reader table', () => {
+    const covered = new Set<string>();
+    for (const c of cases) kindsIn(c.condition, covered);
+    const missing = CONDITIONS.filter((kind) => !covered.has(kind));
+    expect(missing).toEqual([]);
+  });
+
+  it.each(cases.map((c, i) => [i, JSON.stringify(c.condition), c.expected, c] as const))(
+    'case %i: %s -> %s',
+    (_i, _label, expected, c) => {
+      const { content, state, world } = fromFacts(c.facts);
+      expect(holds(content, state, c.condition as unknown as Condition, world)).toBe(expected);
+      if (c.facts.rankings !== undefined) {
+        const sent = gameFacts(content, state, [], [], {}, rankingsOf(content, state));
+        expect(sent.rankings).toEqual(c.facts.rankings);
+      }
+    },
+  );
+});
+
+describe('TS <-> Python answer-<knowledge> parity fixture', () => {
+  const cases = answerCases as AnswerCase[];
+
+  it.each(cases.map((c, i) => [i, c.knowledge.id, c.expected?.id ?? 'none', c] as const))(
+    'case %i: %s -> %s',
+    (_i, _id, _expectedId, c) => {
+      const { content, state } = fromFacts({ known: c.known });
+      const knowledgeId = c.knowledge.id as KnowledgeId;
+      const withKnowledge: Content = {
+        ...content,
+        characters: {
+          npc: {
+            id: 'npc' as CharacterId,
+            name: 'NPC',
+            model: 'character/npc',
+            knows: [knowledgeId],
+          },
+        },
+        questions: c.questions.map((q) => ({ id: q.id as QuestionId, text: q.text })),
+        acts: [
+          {
+            id: '1' as ActId,
+            name: 'Act 1',
+            goals: c.objectives.map((o) => ({ id: o.id as GoalId, name: o.name })),
+          },
+        ],
+        knowledge: {
+          [knowledgeId]: {
+            id: knowledgeId,
+            answers: c.knowledge.answers as (QuestionId | GoalId)[],
+            fact: c.knowledge.fact,
+            line: c.knowledge.line,
+          },
+        },
+      };
+      const withAsked: GameState = {
+        ...state,
+        asked: c.questions.map((q) => q.id),
+      };
+      const got = answers(withKnowledge, withAsked, 'npc');
+      if (c.expected === null) {
+        expect(got).toEqual([]);
+      } else {
+        expect(got).toHaveLength(1);
+        expect({ id: got[0]!.id, condition: got[0]!.condition, line: got[0]!.line }).toEqual(c.expected);
+      }
+    },
+  );
+});

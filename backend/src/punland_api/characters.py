@@ -23,6 +23,8 @@ import re
 from dataclasses import dataclass
 from importlib.resources import files
 
+from .facts import check_condition
+
 # The game whose sheets are packaged in content/characters/.
 TUNE_STORY = "tune-story"
 
@@ -96,8 +98,13 @@ def _text(data: dict, key: str, source: str) -> str:
 
 def _when(entry: dict, source: str) -> tuple[dict, ...]:
     when = entry.get("when", [])
-    if not isinstance(when, list) or not all(isinstance(c, dict) and len(c) > 0 for c in when):
+    if not isinstance(when, list):
         raise ValueError(f"{source}: 'when' must be a list of conditions")
+    for condition in when:
+        try:
+            check_condition(condition)
+        except ValueError as exc:
+            raise ValueError(f"{source}: invalid condition in 'when': {exc}") from exc
     return tuple(when)
 
 

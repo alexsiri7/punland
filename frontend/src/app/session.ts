@@ -11,7 +11,7 @@ import {
   toSave,
   type World,
 } from '../domain';
-import { apply, closedQuestions, helpsWith, isPresent, isUnlocked, offers, openGoals, openQuestions } from '../rules';
+import { apply, closedQuestions, helpsWith, isPresent, isUnlocked, offers, openGoals, openQuestions, rankingsOf } from '../rules';
 import type { SaveStore } from '../services/save';
 
 export type Listener = (event: GameEvent) => void;
@@ -80,6 +80,10 @@ export class GameSession {
 
   helpsWith(character: string): string[] {
     return helpsWith(this.content, this.current, character);
+  }
+
+  rankings(): Record<string, string[]> {
+    return rankingsOf(this.content, this.current);
   }
 
   isPresent(hotspot: Hotspot): boolean {

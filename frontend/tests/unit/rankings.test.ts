@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { loadContent, validateContent } from '../../src/content';
-import { type Condition, type Content, type GameEvent, type GameState, newGame } from '../../src/domain';
-import { allHold, apply, type Command, rankOf } from '../../src/rules';
+import { type Condition, type Content, type GameEvent, type GameState, gameFacts, newGame } from '../../src/domain';
+import { allHold, apply, type Command, rankOf, rankingsOf } from '../../src/rules';
 import { files } from './fixtures/content';
 
 // Rankings (progress spec, "Rankings"; issue #403): entries placed by their scores, highest first,
@@ -92,6 +92,14 @@ describe('the rank condition', () => {
     expect(allHold(charts, state, top('dog', 1))).toBe(true);
     expect(allHold(charts, at({ stats: { fame: 80, skill: 1 }, flags: { fed: true } }), top('paws', 2))).toBe(true);
     expect(allHold(charts, state, [{ not: top('paws', 2)[0]! }])).toBe(true);
+  });
+
+  it("tells the backend each ranking's placed entries in order", () => {
+    const state = at({ stats: { fame: 80, skill: 1 } });
+    expect(rankingsOf(charts, state)).toEqual({ charts: ['dog', 'crows', 'paws', 'hum'] });
+    expect(gameFacts(charts, state, [], [], {}, rankingsOf(charts, state)).rankings).toEqual({
+      charts: ['dog', 'crows', 'paws', 'hum'],
+    });
   });
 });
 

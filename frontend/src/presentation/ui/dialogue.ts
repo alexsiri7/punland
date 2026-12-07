@@ -239,7 +239,14 @@ export function createDialoguePanel(
     const { state } = session;
     const ids = (questions: { id: string }[] | undefined) => questions?.map((q) => q.id) ?? [];
     const objectives = { open: session.openGoals?.() ?? [], helps: session.helpsWith?.(character) ?? [] };
-    const facts = gameFacts(session.content, state, ids(session.openQuestions?.()), ids(session.closedQuestions?.()), objectives);
+    const facts = gameFacts(
+      session.content,
+      state,
+      ids(session.openQuestions?.()),
+      ids(session.closedQuestions?.()),
+      objectives,
+      session.rankings?.(),
+    );
     const turn = await backend.turn(character, text, state.inventory.carried, facts, shownName);
     if (asked !== conversation) return;
     answered(turn);
