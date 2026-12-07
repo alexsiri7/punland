@@ -12,6 +12,7 @@ import {
   type BandMember,
   type Content,
   type ConversationId,
+  DEFAULT_SCORE_BANDS,
   DEFAULT_WEEK_NUDGE,
   directorBounds,
   directorEffects,
@@ -357,18 +358,52 @@ function talkedTo(content: Content, state: GameState, character: string): GameSt
   return { ...state, met, stamps };
 }
 
-/** Advance the story-step counter by 1 for a handled player action (#538). */
+/** Advance the story-step counter by 1 for a handled week action (#538, #570). */
 function advanceStep(state: GameState): GameState {
   return { ...state, steps: state.steps + 1 };
 }
 
-/** Whether an effect list only moves the player between rooms/places (travel does not burn a story step). */
-function isTravelOnly(effects: readonly Effect[]): boolean {
-  return (
-    effects.length > 0 &&
-    effects.some((e) => 'goTo' in e || 'goBack' in e) &&
-    effects.every((e) => 'goTo' in e || 'goBack' in e || 'fade' in e || 'wait' in e || 'sound' in e || 'music' in e)
+/**
+ * Effects that count as a substantive week action / story step (#538, #570):
+ * talking (starting a conversation), show/give (`give`/`take`), a deal (`set`/`join`/`leave`/
+ * `reachGoal`/`learn`), a gig, busking, or posting online (`changeStat`/`set`/`compose`/`closeWeek`).
+ * Scenery looks (`say`, `zoom`, `showRanking`), walking, travelling (`goTo`/`goBack`), sitting,
+ * and floor pickups (`pickUp`) do not count.
+ */
+export function hasActionEffect(effects: readonly Effect[]): boolean {
+  return effects.some(
+    (e) =>
+      'talk' in e ||
+      'converse' in e ||
+      'chat' in e ||
+      'give' in e ||
+      'take' in e ||
+      'changeStat' in e ||
+      'set' in e ||
+      'join' in e ||
+      'leave' in e ||
+      'reachGoal' in e ||
+      'learn' in e ||
+      'compose' in e ||
+      'closeWeek' in e,
   );
+}
+
+/**
+ * Whether a matched hotspot interaction counts as a week action / story step (#538, #570):
+ * - Playing the weekly show (`isShowSpot` or `closeWeek`): counts.
+ * - Show/give (using an item on a hotspot/character, `item !== null`): counts.
+ * - Talking (starting a conversation, `verb === 'talk'`): counts.
+ * - Travelling (`verb === 'go'`), sitting (`verb === 'sit'`), floor pickups (`verb === 'pickup'`): do not count.
+ * - Other hotspot interactions (a deal, a gig, busking, posting online): count only when they run
+ *   an action effect (`hasActionEffect`); looking at scenery does not.
+ */
+export function countsAsAction(interaction: Interaction, item: string | null, isShowSpot = false): boolean {
+  if (isShowSpot || interaction.effects.some((e) => 'closeWeek' in e)) return true;
+  if (item !== null) return true;
+  if (interaction.verb === 'talk') return true;
+  if (interaction.verb === 'go' || interaction.verb === 'sit' || interaction.verb === 'pickup') return false;
+  return hasActionEffect(interaction.effects);
 }
 
 /** Start week 1 when weeks become active, and emit `weekShowDue` when actions left hits 0 (#570). */
@@ -533,14 +568,14 @@ function step(content: Content, state: GameState, command: Command, events: Game
         ? content.characters[command.character]
         : undefined;
       const reaction = character?.onGoal?.find(({ when }) => allHold(content, state, when));
-      return reaction ? runEffects(content, advanceStep(state), exchange(reaction.effects), null, events, 0, 0, state) : state;
+      return reaction ? runEffects(content, state, exchange(reaction.effects), null, events, 0, 0, state) : state;
     }
     case 'trigger': {
       // Only the character being talked to, with a trigger of its own that may fire now: the model is never taken on trust.
       // Not while a cutscene's wait runs, such as a goal's `onReach` a trigger set off: it may yet take the player away.
       if (state.talking !== command.character || state.cue) return state;
       const trigger = triggerOf(content, state, command.character, command.trigger);
-      return trigger ? fire(content, advanceStep(state), command.character, trigger, false, events, [], state) : state;
+      return trigger ? fire(content, state, command.character, trigger, false, events, [], state) : state;
     }
     case 'show':
       return show(content, state, command.character, command.item, events);
@@ -776,7 +811,7 @@ function choose(content: Content, state: GameState, option: number, events: Game
     ...(picked.next === null ? [] : [{ converse: conversation.id, at: picked.next, ...(choosing.play !== undefined && { play: choosing.play }) }]),
     ...choosing.effects,
   ];
-  return runEffects(content, advanceStep(rest), after, on, events, 0, 0, state);
+  return runEffects(content, rest, after, on, events, 0, 0, state);
 }
 
 /** A `wait` counting down; once it is over, the rest of its effects run. */
@@ -1086,10 +1121,9 @@ function interact(
     }
   }
   if (item === null && hotspot.board !== undefined) {
-    // A ranking board: its own look, if it has one, then its chart.
+    // A ranking board: its own look, if it has one, then its chart. Looking at charts does not count as a week action.
     const chart: Effect = { showRanking: hotspot.board, ...(hotspot.size !== undefined && { size: hotspot.size }) };
-    const next = interaction && !isTravelOnly(interaction.effects) ? advanceStep(state) : state;
-    return runEffects(content, next, [...(interaction ? exchange(interaction.effects) : []), chart], hotspot, events, 0, 0, state);
+    return runEffects(content, state, [...(interaction ? exchange(interaction.effects) : []), chart], hotspot, events, 0, 0, state);
   }
   if (!interaction) {
     const noUse = item === null ? undefined : content.items[item]?.noUse;
@@ -1097,12 +1131,12 @@ function interact(
   }
   events.push({ type: 'interacted', hotspot: hotspot.id, verb: interaction.verb, ...(interaction.clip !== undefined && { clip: interaction.clip }) });
   if (item !== null) events.push({ type: 'used', item, hotspot: hotspot.id });
-  const next = isTravelOnly(interaction.effects) ? state : advanceStep(state);
   const isShowSpot =
-    weeksActive(content, next) &&
+    weeksActive(content, state) &&
     content.weeks !== undefined &&
-    content.weeks.show.room === next.room &&
+    content.weeks.show.room === state.room &&
     content.weeks.show.hotspot === hotspot.id;
+  const next = countsAsAction(interaction, item, isShowSpot) ? advanceStep(state) : state;
   const hasClose = interaction.effects.some((e) => 'closeWeek' in e);
   const effects = isShowSpot && !hasClose ? [...exchange(interaction.effects), { closeWeek: true as const }] : exchange(interaction.effects);
   return runEffects(content, next, effects, hotspot, events, 0, 0, state);
@@ -1206,7 +1240,7 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
   const after = endTalk(state);
   if (picked.kind === 'ask' || picked.kind === 'say') {
     const trigger = triggerOf(content, state, command.character, picked.trigger);
-    return trigger ? fire(content, advanceStep(after), command.character, trigger, true, events, tail, state) : after;
+    return trigger ? fire(content, after, command.character, trigger, true, events, tail, state) : after;
   }
   const hotspot = roomOf(content, state.room).hotspots.find(
     (h) => 'entity' in h.target && h.target.entity === command.character && isPresent(content, state, h),
@@ -1433,7 +1467,7 @@ function useItem(content: Content, state: GameState, item: string, events: GameE
   const reaction = onUse?.find(({ when }) => allHold(content, state, when, world));
   if (!reaction) return select(state, state.selected === item ? null : item, events);
   const next = hush(select(state, null, events), events);
-  const stepped = isTravelOnly(reaction.effects) ? next : advanceStep(next);
+  const stepped = hasActionEffect(reaction.effects) ? advanceStep(next) : next;
   return runEffects(content, stepped, exchange(reaction.effects), null, events, 0, 0, state);
 }
 
@@ -1447,7 +1481,9 @@ function combine(content: Content, state: GameState, item: string, on: string, e
       ? [...usesOf(on, item), ...usesOf(item, on)].find(({ when }) => allHold(content, state, when))
       : undefined;
   if (!use) return select(state, on, events);
-  return runEffects(content, advanceStep(hush(select(state, null, events), events)), exchange(use.effects), null, events, 0, 0, state);
+  const cleared = hush(select(state, null, events), events);
+  const stepped = hasActionEffect(use.effects) ? advanceStep(cleared) : cleared;
+  return runEffects(content, stepped, exchange(use.effects), null, events, 0, 0, state);
 }
 
 /** Whether every condition holds, for `world` conditions in `world`. */
@@ -2373,9 +2409,10 @@ export function gatherDirectorInput(content: Content, state: GameState, week: nu
       neglected,
     };
   });
+  const bands = director?.scoreBands ?? DEFAULT_SCORE_BANDS;
   const scores: DirectorScoreFact[] = (director?.scores ?? []).map((id) => {
     const stat = content.stats.find((s) => s.id === id);
-    return { stat: id, name: stat?.name ?? id, band: scoreBand(statValue(content, state, id)) };
+    return { stat: id, name: stat?.name ?? id, band: scoreBand(statValue(content, state, id), bands) };
   });
   const canDepart = bounds.maxLeaves > 0 && state.band.length > bounds.minBand;
   const leave = canDepart ? state.band.map((m) => m.character) : [];

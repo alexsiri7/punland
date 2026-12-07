@@ -307,8 +307,6 @@ interface StatBase {
 export interface StoredStat extends StatBase {
   /** Its value in a new game. */
   start: number;
-  /** Marks a counter stat (e.g. `gigs`, `asks`) measured by `ago` conditions (`of: <stat>`, schema 1.49, #538). */
-  counter?: boolean;
   sumOf?: undefined;
 }
 

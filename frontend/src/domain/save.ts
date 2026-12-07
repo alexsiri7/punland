@@ -1,11 +1,11 @@
 import { type BandMember, playsOf } from './band';
 import { cloneStamp, type Stamp, type Stamps } from './clock';
-import { type Act, type Content, type FlagValue, goalsBefore, goalTree } from './content';
+import { type Act, type Content, type Effect, type FlagValue, goalsBefore, goalTree } from './content';
 import type { FloorPoint, FloorUnits } from './geometry';
 import type { InventoryState } from './inventory';
 import { type Encounter, type Met, memorable, type Song } from './song';
 import { newGame, type GameState } from './state';
-import type { DirectorMove, WeekResult } from './weeks';
+import type { DirectorMove, SavedWeekClosing, WeekDirectorInput, WeekResult } from './weeks';
 
 /**
  * A floor point as a save writes it: as its room's content does, `{x, z}` in a room in metres and
@@ -93,6 +93,8 @@ export interface SaveGame {
   weekSeed?: number;
   /** Saved results of closed weeks (#570, #571). */
   weekResults?: WeekResult[];
+  /** Pending week-close state (asking director or trailing `after` effects) so reloads resume cleanly (#570, #571). */
+  weekClosing?: SavedWeekClosing;
 }
 
 /** A save without its timestamp, which the rules can't read: whoever writes the save stamps it. */
@@ -158,6 +160,28 @@ const isWeekResult = (v: unknown): v is WeekResult =>
   isStrings(v.news) &&
   (v.source === 'ai' || v.source === 'fallback' || v.source === 'content') &&
   (v.seen === undefined || typeof v.seen === 'boolean');
+const isEffectArray = (v: unknown): v is Effect[] =>
+  Array.isArray(v) && v.every((e) => isObject(e) && !Array.isArray(e));
+const isWeekDirectorInput = (v: unknown): v is WeekDirectorInput =>
+  isObject(v) &&
+  !Array.isArray(v) &&
+  isNonNegInt(v.week) &&
+  isNonNegInt(v.bandSize) &&
+  Array.isArray(v.members) &&
+  typeof v.rivalStanding === 'string' &&
+  Array.isArray(v.scores) &&
+  isObject(v.legalMoves) &&
+  !Array.isArray(v.legalMoves) &&
+  isObject(v.bounds) &&
+  !Array.isArray(v.bounds) &&
+  isNonNegInt(v.seed);
+const isSavedWeekClosing = (v: unknown): v is SavedWeekClosing => {
+  if (!isObject(v) || Array.isArray(v) || !isNonNegInt(v.week)) return false;
+  if (v.after !== undefined && !isEffectArray(v.after)) return false;
+  if (v.status === 'showing') return true;
+  if (v.status === 'asking') return isWeekDirectorInput(v.input);
+  return false;
+};
 const isMet = (value: unknown): boolean =>
   isRecordOf(value, (v) => isObject(v) && ENCOUNTERS.includes(v.how) && typeof v.room === 'string');
 const isSong = (value: unknown): boolean => isObject(value) && isStrings(value.picks) && isStrings(value.lines);
@@ -199,7 +223,8 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.week === undefined || isNonNegInt(value.week)) &&
     (value.weekStartStep === undefined || isNonNegInt(value.weekStartStep)) &&
     (value.weekSeed === undefined || isNonNegInt(value.weekSeed)) &&
-    (value.weekResults === undefined || (Array.isArray(value.weekResults) && value.weekResults.every(isWeekResult)))
+    (value.weekResults === undefined || (Array.isArray(value.weekResults) && value.weekResults.every(isWeekResult))) &&
+    (value.weekClosing === undefined || isSavedWeekClosing(value.weekClosing))
   );
 }
 
@@ -272,6 +297,7 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
         ...(r.seen !== undefined && { seen: r.seen }),
       })),
     }),
+    ...(savedWeekClosing(state.weekClosing) && { weekClosing: savedWeekClosing(state.weekClosing)! }),
     ...(Object.keys(state.placed).length > 0 && {
       placed: Object.fromEntries(
         Object.entries(state.placed).map(([key, at]) => [key, written(at, unitsIn(content, key.split('/')[0] ?? ''))]),
@@ -368,7 +394,7 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
       : game.weekSeed !== undefined
         ? { weekSeed: game.weekSeed }
         : {}),
-    ...restoredWeeks(save.weekResults),
+    ...restoredWeeks(save.weekResults, save.weekClosing),
   };
 }
 
@@ -386,15 +412,33 @@ function cloneStamps(stamps: Stamps | undefined): Stamps | undefined {
   return { ...(flags && { flags }), ...(talked && { talked }), ...(shown && { shown }), ...(stats && { stats }) };
 }
 
+function savedWeekClosing(closing: GameState['weekClosing']): SavedWeekClosing | undefined {
+  if (!closing) return undefined;
+  const after = closing.after.length > 0 ? structuredClone(closing.after) : undefined;
+  if (closing.status === 'asking') {
+    return {
+      week: closing.week,
+      status: 'asking',
+      input: structuredClone(closing.input),
+      ...(after && { after }),
+    };
+  }
+  return after ? { week: closing.week, status: 'showing', after } : undefined;
+}
+
 /**
- * Restore saved week results; if the latest closed week's news was not dismissed yet (`seen === false`),
- * reopen the results screen from the saved result without re-running effects or calling the director.
+ * Restore saved week results and pending week-close state:
+ * - if the latest closed week's news was not dismissed yet (`seen === false`), reopen the results
+ *   screen from the saved result along with any saved trailing `after` effects, without re-running
+ *   show or week-close effects;
+ * - if the game saved while waiting on the week director (`status === 'asking'`) and that week has
+ *   not closed yet, restore the asking state so reload resumes the director/fallback cleanly.
  */
 function restoredWeeks(
   saved: readonly WeekResult[] | undefined,
+  closing: SavedWeekClosing | undefined,
 ): Pick<GameState, 'weekResults' | 'weekClosing'> {
-  if (!saved || saved.length === 0) return {};
-  const weekResults: WeekResult[] = saved.map((r) => ({
+  const weekResults: WeekResult[] = (saved ?? []).map((r) => ({
     week: r.week,
     moves: r.moves.map((m) => ({ ...m })),
     news: [...r.news],
@@ -402,11 +446,24 @@ function restoredWeeks(
     ...(r.seen !== undefined && { seen: r.seen }),
   }));
   const latest = weekResults.at(-1);
+  let weekClosing: GameState['weekClosing'];
+  if (latest && latest.seen === false) {
+    const after =
+      closing?.status === 'showing' && closing.week === latest.week && closing.after
+        ? structuredClone(closing.after)
+        : [];
+    weekClosing = { week: latest.week, status: 'showing', result: latest, after };
+  } else if (closing?.status === 'asking' && !weekResults.some((r) => r.week === closing.week)) {
+    weekClosing = {
+      week: closing.week,
+      status: 'asking',
+      input: structuredClone(closing.input),
+      after: closing.after ? structuredClone(closing.after) : [],
+    };
+  }
   return {
-    weekResults,
-    ...(latest && latest.seen === false
-      ? { weekClosing: { week: latest.week, status: 'showing' as const, result: latest, after: [] } }
-      : {}),
+    ...(weekResults.length > 0 && { weekResults }),
+    ...(weekClosing !== undefined && { weekClosing }),
   };
 }
 

@@ -4,7 +4,7 @@ import type { Content, Effect, FadeColour, FlagValue, PlacedGoal, PlayMode } fro
 import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
 import type { Composing, Met, Song } from './song';
-import { type WeekClosing, type WeekResult, weeksActive } from './weeks';
+import { randomWeekSeed, type WeekClosing, type WeekResult, weeksActive } from './weeks';
 
 /** Who says a line: the protagonist, or a character by id. */
 export type Speaker = 'player' | string;
@@ -164,12 +164,12 @@ export interface GameState {
   weekSeed?: number;
   /** Results of closed weeks, saved before being shown so reloads never rerun effects (#570, #571). */
   weekResults?: WeekResult[];
-  /** Transient (not saved): waiting on the week director or displaying the week's news screen (#570, #571). */
+  /** Pending week close: waiting on the week director or displaying the week's news screen (#570, #571). Saved while pending. */
   weekClosing?: WeekClosing;
 }
 
 /** A new game: the start room's start point, carrying the start items, in the first act with the start stats. */
-export function newGame(content: Content): GameState {
+export function newGame(content: Content, weekSeed?: number): GameState {
   const room = content.rooms[content.start.room];
   if (!room) throw new Error(`start room "${content.start.room}" is not in the content`);
   const act = content.acts[0];
@@ -177,6 +177,7 @@ export function newGame(content: Content): GameState {
   const stats = Object.fromEntries(content.stats.flatMap((stat) => (stat.sumOf ? [] : [[stat.id, stat.start]])));
   const flags: Record<string, FlagValue> = {};
   const active = weeksActive(content, { act: act.id, flags });
+  const seed = content.weeks ? (weekSeed ?? randomWeekSeed()) : undefined;
   return {
     room: content.start.room,
     at: { ...room.start },
@@ -200,6 +201,7 @@ export function newGame(content: Content): GameState {
     saying: null,
     cue: null,
     steps: 0,
-    ...(active && { week: 1, weekStartStep: 0, weekSeed: 1 }),
+    ...(seed !== undefined && { weekSeed: seed }),
+    ...(active && { week: 1, weekStartStep: 0 }),
   };
 }

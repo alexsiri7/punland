@@ -435,6 +435,31 @@
     "expected": false
   },
   {
+    "facts": { "steps": 5, "shown": ["find-band"], "stamps": {} },
+    "condition": { "ago": { "shown": "find-band" }, "steps": 5 },
+    "expected": true
+  },
+  {
+    "facts": { "steps": 4, "shown": ["find-band"], "stamps": {} },
+    "condition": { "ago": { "shown": "find-band" }, "steps": 5 },
+    "expected": false
+  },
+  {
+    "facts": { "steps": 10, "shown": [], "stamps": {} },
+    "condition": { "ago": { "shown": "find-band" }, "steps": 0 },
+    "expected": false
+  },
+  {
+    "facts": { "steps": 10, "week": 2, "shown": ["find-band"], "stamps": {} },
+    "condition": { "ago": { "shown": "find-band" }, "steps": 2, "of": "week" },
+    "expected": true
+  },
+  {
+    "facts": { "steps": 10, "week": 1, "shown": ["find-band"], "stamps": {} },
+    "condition": { "ago": { "shown": "find-band" }, "steps": 2, "of": "week" },
+    "expected": false
+  },
+  {
     "facts": {
       "steps": 50,
       "stats": { "gigs": 4 },

@@ -88,8 +88,10 @@ import {
   type StatOffset,
   type Trigger,
   VERBS,
+  DEFAULT_SCORE_BANDS,
   type DirectorNewsTemplates,
   type RecruitableMusician,
+  type ScoreBands,
   type WeekDirectorConfig,
   type WeekGate,
   type WeeksConfig,
@@ -666,6 +668,26 @@ function readWeekGate(field: Field, known: Known): WeekGate {
   return { flag: kind === 'flag' ? field.get('flag').text() : '' };
 }
 
+function conditionAlwaysHoldsInWeek(c: Condition, from: WeekGate, until?: WeekGate): boolean {
+  if ('act' in c) return 'act' in from && c.act === from.act;
+  if ('flag' in c) return 'flag' in from && c.flag === from.flag && (c.is === undefined || c.is === true);
+  if ('week' in c) return (c.week.atLeast ?? 0) <= 1 && c.week.atMost === undefined;
+  if ('not' in c) {
+    if (!until) return false;
+    if ('act' in until && 'act' in c.not) return c.not.act === until.act;
+    if ('flag' in until && 'flag' in c.not) {
+      return c.not.flag === until.flag && (c.not.is === undefined || c.not.is === true);
+    }
+    return false;
+  }
+  if ('any' in c) return c.any.some((item) => conditionAlwaysHoldsInWeek(item, from, until));
+  return false;
+}
+
+function alwaysHoldsDuringWeek(when: Condition[] | undefined, from: WeekGate, until?: WeekGate): boolean {
+  return !when || when.length === 0 || when.every((c) => conditionAlwaysHoldsInWeek(c, from, until));
+}
+
 /**
  * content/weeks.json (progress spec, "Weeks" and "The week director", schema 1.49, #570, #571):
  * action count per week, show room + hotspot (both must exist), `from` gate, optional `until`,
@@ -681,18 +703,26 @@ function readWeeks(file: Field, known: Known, rooms: Readonly<Record<string, Roo
   const showField = file.get('show');
   let showRoom = '' as RoomId;
   let showHotspot = '' as HotspotId;
+  let hotspotField: Field | undefined;
+  let showSpot: Hotspot | undefined;
   if (showField.object()) {
     showRoom = showField.get('room').id('room', known.room);
-    const hotspotField = showField.get('hotspot');
+    hotspotField = showField.get('hotspot');
     const hotspotId = hotspotField.text();
     const room = Object.hasOwn(rooms, showRoom) ? rooms[showRoom] : undefined;
-    if (room && isString(hotspotField.value) && !room.hotspots.some((h) => h.id === hotspotId)) {
+    showSpot = room?.hotspots.find((h) => h.id === hotspotId);
+    if (room && isString(hotspotField.value) && !showSpot) {
       hotspotField.problem(`"${hotspotId}" is not a hotspot of room "${showRoom}"`);
     }
     showHotspot = hotspotId as HotspotId;
   }
   const from = readWeekGate(file.get('from'), known);
   const until = file.get('until').optional((f) => readWeekGate(f, known));
+  if (showSpot && hotspotField && !showSpot.interactions.some((i) => i.item === undefined && alwaysHoldsDuringWeek(i.when, from, until))) {
+    hotspotField.warn(
+      'has no interaction whose "when" can always hold during a week; the week could get stuck unable to close',
+    );
+  }
   const nudge = file.get('nudge').optional((f) => named(f.text(), known));
   const onClose = file
     .get('onClose')
@@ -749,6 +779,19 @@ function readWeekDirector(field: Field, known: Known): WeekDirectorConfig | unde
   const maxMoves = intIn('maxMoves', 1);
   const minBand = intIn('minBand', 0);
   const ignoreSteps = intIn('ignoreSteps', 1);
+  const scoreBands = field.get('scoreBands').optional((f): ScoreBands | undefined => {
+    if (!f.object()) return undefined;
+    const risingField = f.get('rising');
+    const strongField = f.get('strong');
+    const hugeField = f.get('huge');
+    const rising = risingField.optional((n) => n.number()) ?? DEFAULT_SCORE_BANDS.rising;
+    const strong = strongField.optional((n) => n.number()) ?? DEFAULT_SCORE_BANDS.strong;
+    const huge = hugeField.optional((n) => n.number()) ?? DEFAULT_SCORE_BANDS.huge;
+    if (typeof risingField.value === 'number' && rising <= 0) risingField.problem('must be greater than 0');
+    if (strong <= rising) strongField.problem('must be greater than rising');
+    if (huge <= strong) hugeField.problem('must be greater than strong');
+    return { rising, strong, huge };
+  });
   const recruitable = field.get('recruitable').optional((list) =>
     list.list((entry): RecruitableMusician => {
       if (!entry.object()) return { character: '' as CharacterId, instrument: '' as InstrumentId };
@@ -800,6 +843,7 @@ function readWeekDirector(field: Field, known: Known): WeekDirectorConfig | unde
     ...(maxMoves !== undefined && { maxMoves }),
     ...(minBand !== undefined && { minBand }),
     ...(ignoreSteps !== undefined && { ignoreSteps }),
+    ...(scoreBands !== undefined && { scoreBands }),
     ...(recruitable !== undefined && { recruitable }),
     ...(news !== undefined && { news }),
   };
@@ -830,10 +874,8 @@ function readStats(file: Field): Stat[] {
     const base = { id: id as StatId, name: stat.get('name').text(), ...(hidden !== undefined && { hidden }) };
     const sumOf = stat.get('sumOf');
     if (!sumOf.present) {
-      const counter = stat.get('counter').optional((field) => field.boolean());
-      return { ...base, start: stat.get('start').number(), ...(counter !== undefined && { counter }) };
+      return { ...base, start: stat.get('start').number() };
     }
-    if (stat.get('counter').present) stat.get('counter').problem('is left out of a stat that is the sum of other stats');
     if (stat.get('start').present) stat.get('start').problem('is left out of a stat that is the sum of other stats');
     sumOf.list(() => null);
     const parts = sumOf.elements.map((part, i) => {

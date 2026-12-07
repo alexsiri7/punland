@@ -1,4 +1,4 @@
-import { gameFacts } from '../../domain';
+import { gameFacts, type WeekDirectorInput } from '../../domain';
 import type { Session } from '../session';
 import type { DialogueBackend } from './dialogue';
 
@@ -101,18 +101,21 @@ export function createWeekResultsView(
     if (opening || !close.hidden) close.focus();
   };
 
+  const requestDirector = (week: number, input: WeekDirectorInput) => {
+    const facts = gameFacts(session.content, session.state);
+    void (backend.directWeek?.(input, facts) ?? Promise.resolve(null))
+      .catch(() => null)
+      .then((proposal) => {
+        if (session.state.weekClosing?.status === 'asking' && session.state.weekClosing.week === week) {
+          session.dispatch({ type: 'weekDirected', week, proposal });
+        }
+      });
+  };
+
   session.subscribe((event) => {
     if (event.type === 'weekDirectorRequested') {
       render();
-      const facts = gameFacts(session.content, session.state);
-      const week = event.week;
-      void (backend.directWeek?.(event.input, facts) ?? Promise.resolve(null))
-        .catch(() => null)
-        .then((proposal) => {
-          if (session.state.weekClosing?.status === 'asking' && session.state.weekClosing.week === week) {
-            session.dispatch({ type: 'weekDirected', week, proposal });
-          }
-        });
+      requestDirector(event.week, event.input);
       return;
     }
     if (event.type === 'weekClosed' || event.type === 'weekResultsDismissed') {
@@ -120,6 +123,10 @@ export function createWeekResultsView(
     }
   });
   render();
+  // Resumed from a save made while waiting on the director: retry the director (or fall back offline).
+  if (session.state.weekClosing?.status === 'asking') {
+    requestDirector(session.state.weekClosing.week, session.state.weekClosing.input);
+  }
 
   return { element, open: () => !element.hidden };
 }

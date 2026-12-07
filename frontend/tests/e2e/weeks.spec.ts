@@ -22,9 +22,15 @@ test('One week closed offline, with results saved across reload', async ({ page 
   const weekly = lighthouse((json) => {
     json['content/stats.json'] = {
       stats: [
-        { id: 'shows', name: 'Shows', start: 0, counter: true },
+        { id: 'shows', name: 'Shows', start: 0 },
         { id: 'music', name: 'Music', start: 50 },
       ],
+    };
+    json['content/rooms/jetty.json'].hotspots[0] = {
+      ...json['content/rooms/jetty.json'].hotspots[0],
+      name: 'Busk on the jetty',
+      verb: 'Busk',
+      interactions: [{ verb: 'look', effects: [{ say: 'A tune by the sea.' }, { changeStat: 'music', by: 1 }] }],
     };
     json['content/rooms/jetty.json'].hotspots[1] = {
       ...json['content/rooms/jetty.json'].hotspots[1],
@@ -57,9 +63,9 @@ test('One week closed offline, with results saved across reload', async ({ page 
   await expect(game(page)).toHaveAttribute('data-week-actions-left', '6');
   await expect.poll(() => playerPosition(page)).not.toBeNull();
 
-  // Take 6 actions on the tide table -> show becomes due.
+  // Take 6 busking actions -> show becomes due.
   for (let remaining = 5; remaining >= 0; remaining--) {
-    await clickHotspot(page, /tide table/i);
+    await clickHotspot(page, /busk on the jetty/i);
     await expect(game(page)).toHaveAttribute('data-week-actions-left', String(remaining), { timeout: 15_000 });
   }
   await expect(page.locator('.goals-week')).toHaveText('Week 1 · Show due!');

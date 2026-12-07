@@ -58,6 +58,8 @@ export interface WeekDirectorConfig {
   minBand?: number;
   /** Story steps without talking before a band member counts as neglected (default `weeks.actions`). */
   ignoreSteps?: number;
+  /** Minimum score for each qualitative band (`rising`, `strong`, `huge`; default 200/500/900). */
+  scoreBands?: ScoreBands;
   /** Musicians the director may have join the band when their conditions hold. */
   recruitable?: RecruitableMusician[];
   /** Optional canned news templates for the offline fallback (no digits). */
@@ -87,7 +89,16 @@ export const DEFAULT_MAX_SWING = 15;
 export const DEFAULT_MAX_LEAVES = 1;
 export const DEFAULT_MAX_JOINS = 1;
 export const DEFAULT_MAX_MOVES = 3;
-export const DEFAULT_MIN_BAND = 0;
+export const DEFAULT_MIN_BAND = 1;
+
+/** Minimum score for each qualitative band above `"low"` (default `{ rising: 200, strong: 500, huge: 900 }`). */
+export interface ScoreBands {
+  rising: number;
+  strong: number;
+  huge: number;
+}
+
+export const DEFAULT_SCORE_BANDS: ScoreBands = { rising: 200, strong: 500, huge: 900 };
 
 export type MemberMood = 'happy' | 'uneasy' | 'unhappy';
 export type ScoreBand = 'unknown' | 'low' | 'rising' | 'strong' | 'huge';
@@ -166,17 +177,22 @@ export interface WeekResult {
   seen?: boolean;
 }
 
-/** Transient state while a week is closing (asking the director, or showing the saved news screen). */
+/** State while a week is closing (asking the director, or showing the saved news screen). Saved while pending so reloads resume cleanly. */
 export type WeekClosing =
   | { week: number; status: 'asking'; input: WeekDirectorInput; after: Effect[] }
   | { week: number; status: 'showing'; result: WeekResult; after: Effect[] };
 
+/** Pending week-close state written into `SaveGame` so a reload resumes without re-running show effects. */
+export type SavedWeekClosing =
+  | { week: number; status: 'asking'; input: WeekDirectorInput; after?: Effect[] }
+  | { week: number; status: 'showing'; after?: Effect[] };
+
 /** Qualitative band for a score stat (no digits). */
-export function scoreBand(value: number): ScoreBand {
+export function scoreBand(value: number, bands: ScoreBands = DEFAULT_SCORE_BANDS): ScoreBand {
   if (value <= 0) return 'unknown';
-  if (value < 200) return 'low';
-  if (value < 500) return 'rising';
-  if (value < 900) return 'strong';
+  if (value < bands.rising) return 'low';
+  if (value < bands.strong) return 'rising';
+  if (value < bands.huge) return 'strong';
   return 'huge';
 }
 
@@ -228,6 +244,16 @@ export function mulberry32(seed: number): () => number {
 /** Deterministic seed for `week` from the game's `weekSeed`. */
 export function seedForWeek(weekSeed: number, week: number): number {
   return ((weekSeed >>> 0) + Math.imul(week >>> 0, 2654435761)) >>> 0;
+}
+
+/** Generate a fresh non-zero unsigned 32-bit per-game seed at `newGame` (#571). */
+export function randomWeekSeed(): number {
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    const buf = new Uint32Array(1);
+    globalThis.crypto.getRandomValues(buf);
+    return buf[0]! || 1;
+  }
+  return (Math.floor(Math.random() * 0xffffffff) + 1) >>> 0;
 }
 
 const DEFAULT_NEWS: Required<DirectorNewsTemplates> = {

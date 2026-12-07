@@ -18,7 +18,7 @@ function setup(edit?: (json: Json) => void): Json {
     model: 'character/bartender',
     plays: [{ instrument: 'drums', skill: 3 }],
   });
-  json['content/stats.json'].stats.push({ id: 'gigs', name: 'Gigs', start: 0, counter: true });
+  json['content/stats.json'].stats.push({ id: 'gigs', name: 'Gigs', start: 0 });
   json['content/rooms/street.json'].hotspots.push(
     {
       id: 'elvis',
@@ -36,8 +36,16 @@ function setup(edit?: (json: Json) => void): Json {
       walkTo: { x: 500, y: 520 },
       interactions: [{ verb: 'look', effects: [{ changeStat: 'gigs', by: 1 }] }],
     },
+    {
+      id: 'busk',
+      name: 'Busk corner',
+      verb: 'Busk',
+      target: { node: 'busk' },
+      walkTo: { x: 320, y: 520 },
+      interactions: [{ verb: 'look', effects: [{ say: 'You play a quick tune.' }, { changeStat: 'fame', by: 1 }] }],
+    },
   );
-  // Make the sign hotspot a simple look action and add an exit hotspot for travel-only testing.
+  // Sign is pure scenery look (must NOT count as a story step / week action).
   const sign = json['content/rooms/street.json'].hotspots.find((h: Json) => h.id === 'sign');
   sign.interactions = [{ verb: 'look', effects: [{ say: 'A weathered street sign.' }] }];
   edit?.(json);
@@ -80,9 +88,9 @@ describe('story-step clock and ago condition (#538)', () => {
     expect(s.steps).toBe(1);
     expect(s.band).toEqual([{ character: 'elvis', instrument: 'drums' }]);
 
-    // 9 other actions: still in band on action 9 (steps = 10, diff = 9 < 10).
+    // 9 other actions (busking): still in band on action 9 (steps = 10, diff = 9 < 10).
     for (let i = 0; i < 9; i++) {
-      s = play(c, s, { type: 'activate', hotspot: 'sign' }).state;
+      s = play(c, s, { type: 'activate', hotspot: 'busk' }).state;
     }
     expect(s.steps).toBe(10);
     expect(s.flags['elvis-left']).toBeUndefined();
@@ -95,13 +103,13 @@ describe('story-step clock and ago condition (#538)', () => {
 
     // 9 more actions -> still not fired (steps = 20, diff = 9 < 10).
     for (let i = 0; i < 9; i++) {
-      s = play(c, s, { type: 'activate', hotspot: 'sign' }).state;
+      s = play(c, s, { type: 'activate', hotspot: 'busk' }).state;
     }
     expect(s.steps).toBe(20);
     expect(s.flags['elvis-left']).toBeUndefined();
 
     // 10th action after last talking -> watch fires!
-    s = play(c, s, { type: 'activate', hotspot: 'sign' }).state;
+    s = play(c, s, { type: 'activate', hotspot: 'busk' }).state;
     expect(s.steps).toBe(21);
     expect(s.flags['elvis-left']).toBe(true);
     expect(s.band).toEqual([]);
@@ -131,9 +139,9 @@ describe('story-step clock and ago condition (#538)', () => {
     let s = play(c, newGame(c), { type: 'activate', hotspot: 'elvis' }).state;
     expect(s.stamps?.flags?.['gig-elvis']?.stats?.gigs).toBe(0);
 
-    // Do 12 non-gig actions -> watch must NOT fire.
+    // Do 12 non-gig actions (busking) -> watch must NOT fire.
     for (let i = 0; i < 12; i++) {
-      s = play(c, s, { type: 'activate', hotspot: 'sign' }).state;
+      s = play(c, s, { type: 'activate', hotspot: 'busk' }).state;
     }
     expect(s.flags.overdue).toBeUndefined();
 
@@ -149,18 +157,98 @@ describe('story-step clock and ago condition (#538)', () => {
     expect(s.flags.overdue).toBe(true);
   });
 
-  it('does not count walking, selecting, or pure room travel as story steps', () => {
-    const c = loadContent(setup());
+  it('explicitly counts talking, show/give, deals, gigs, busking, posting online — and NOT scenery, walking, travel, or dialogue choices', () => {
+    const c = loadContent(
+      setup((json) => {
+        // Scripted conversation with a choice inside it.
+        json['content/conversations/chat-elvis.json'] = {
+          character: 'elvis',
+          entry: 'ask',
+          nodes: [
+            {
+              id: 'ask',
+              type: 'choice',
+              options: [
+                { text: 'How are the drums?', next: 'reply' },
+                { text: 'See you around.', next: null },
+              ],
+            },
+            { id: 'reply', type: 'line', speaker: 'elvis', text: 'Tight as ever.', next: null },
+          ],
+        };
+        const elvis = json['content/rooms/street.json'].hotspots.find((h: Json) => h.id === 'elvis');
+        elvis.interactions = [
+          { verb: 'talk', effects: [{ converse: 'chat-elvis' }] },
+          { verb: 'use', item: 'guitar', effects: [{ say: 'Nice axe!', by: 'elvis' }] },
+        ];
+        json['content/rooms/street.json'].hotspots.push(
+          {
+            id: 'post',
+            name: 'Post online',
+            verb: 'Post',
+            target: { node: 'post' },
+            walkTo: { x: 340, y: 520 },
+            interactions: [{ verb: 'look', effects: [{ set: 'posted-clip', to: true }, { changeStat: 'fame', by: 2 }] }],
+          },
+          {
+            id: 'deal',
+            name: 'Deal desk',
+            verb: 'Sign',
+            target: { node: 'deal' },
+            walkTo: { x: 360, y: 520 },
+            interactions: [{ verb: 'look', effects: [{ set: 'signed-deal', to: true }] }],
+          },
+        );
+      }),
+    );
     let s = newGame(c);
     expect(s.steps).toBe(0);
+
+    // Non-actions: walking, selecting, looking at scenery, picking up floor flyer, room travel.
     s = play(c, s, { type: 'walk', to: { x: 250, y: 520 } }).state;
     expect(s.steps).toBe(0);
     s = play(c, s, { type: 'select', item: null }).state;
     expect(s.steps).toBe(0);
-    // Door in street goes to pub (pure travel).
+    s = play(c, s, { type: 'activate', hotspot: 'sign' }).state;
+    expect(s.steps).toBe(0);
+    s = play(c, s, { type: 'activate', hotspot: 'flyer' }).state;
+    expect(s.steps).toBe(0);
     s = play(c, s, { type: 'activate', hotspot: 'door' }).state;
     expect(s.room).toBe('pub');
     expect(s.steps).toBe(0);
+    // Travel back to street: still 0.
+    s = play(c, s, { type: 'activate', hotspot: 'door' }).state;
+    expect(s.room).toBe('street');
+    expect(s.steps).toBe(0);
+
+    // Talking (conversation started) -> 1; choosing an option inside the scripted conversation -> still 1!
+    s = play(c, s, { type: 'activate', hotspot: 'elvis' }).state;
+    expect(s.choosing).toBeDefined();
+    expect(s.steps).toBe(1);
+    s = play(c, s, { type: 'choose', option: 0 }).state;
+    expect(s.choosing).toBeUndefined();
+    expect(s.steps).toBe(1);
+
+    // Show/give item to character -> 2.
+    s = play(c, s, { type: 'select', item: 'guitar' }).state;
+    s = play(c, s, { type: 'activate', hotspot: 'elvis' }).state;
+    expect(s.steps).toBe(2);
+
+    // Busking -> 3.
+    s = play(c, s, { type: 'activate', hotspot: 'busk' }).state;
+    expect(s.steps).toBe(3);
+
+    // Gig -> 4.
+    s = play(c, s, { type: 'activate', hotspot: 'gig' }).state;
+    expect(s.steps).toBe(4);
+
+    // Posting online -> 5.
+    s = play(c, s, { type: 'activate', hotspot: 'post' }).state;
+    expect(s.steps).toBe(5);
+
+    // Deal -> 6.
+    s = play(c, s, { type: 'activate', hotspot: 'deal' }).state;
+    expect(s.steps).toBe(6);
   });
 
   it('tracks `ago: { shown }` from when a goal became shown', () => {
@@ -169,8 +257,8 @@ describe('story-step clock and ago condition (#538)', () => {
     const firstGoal = c.acts[0]!.goals[0]!.id;
     expect(holds(c, s, { ago: { shown: firstGoal }, steps: 0 })).toBe(true);
     expect(holds(c, s, { ago: { shown: firstGoal }, steps: 2 })).toBe(false);
-    s = play(c, s, { type: 'activate', hotspot: 'sign' }).state;
-    s = play(c, s, { type: 'activate', hotspot: 'sign' }).state;
+    s = play(c, s, { type: 'activate', hotspot: 'busk' }).state;
+    s = play(c, s, { type: 'activate', hotspot: 'busk' }).state;
     expect(holds(c, s, { ago: { shown: firstGoal }, steps: 2 })).toBe(true);
   });
 
@@ -183,8 +271,8 @@ describe('story-step clock and ago condition (#538)', () => {
       }),
     );
     let s = play(c, newGame(c), { type: 'activate', hotspot: 'elvis' }).state;
-    s = play(c, s, { type: 'activate', hotspot: 'sign' }).state;
-    s = play(c, s, { type: 'activate', hotspot: 'sign' }).state;
+    s = play(c, s, { type: 'activate', hotspot: 'busk' }).state;
+    s = play(c, s, { type: 'activate', hotspot: 'busk' }).state;
     expect(s.steps).toBe(3);
 
     const saved = { ...toSave(s, c), savedAt: '2026-12-07T00:00:00.000Z' };
@@ -202,7 +290,7 @@ describe('story-step clock and ago condition (#538)', () => {
     expect(facts.stamps?.talked?.elvis?.step).toBe(1);
   });
 
-  it('validates ago conditions and counter stats', () => {
+  it('validates ago conditions', () => {
     const badAgo = setup((json) => {
       json['content/watches.json'] = {
         watches: [

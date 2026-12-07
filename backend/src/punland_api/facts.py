@@ -416,7 +416,14 @@ def _stamp_of(facts: GameFacts, target: dict) -> Stamp | None:
     if "talked" in target and isinstance(target["talked"], str):
         return facts.stamps.talked.get(target["talked"])
     if "shown" in target and isinstance(target["shown"], str):
-        return facts.stamps.shown.get(target["shown"])
+        goal = target["shown"]
+        stamp = facts.stamps.shown.get(goal)
+        if stamp is not None:
+            return stamp
+        # A goal already shown from the start of the game has no explicit stamp: treat as step 0.
+        if goal in facts.shown:
+            return Stamp(step=0, week=0)
+        return None
     return None
 
 

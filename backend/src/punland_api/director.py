@@ -19,9 +19,9 @@ import re
 from typing import Annotated, Literal
 
 from fastapi import APIRouter
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
-from . import config, limits
+from . import limits
 from .auth import SignedIn
 from .bundles import GAME_ID, GAME_ID_MAX
 from .characters import Says
@@ -34,18 +34,6 @@ log = logging.getLogger(__name__)
 
 # Token cap for one week-director call (short JSON with bounded moves + 1-4 news headlines).
 DIRECTOR_MAX_TOKENS = 2048
-
-# Strict model allow-list for optional per-request model selection on /week/direct (#571).
-ALLOWED_DIRECTOR_MODELS: frozenset[str] = frozenset(
-    {
-        config.DEFAULT_DIALOGUE_MODEL,
-        "anthropic/claude-haiku-5-5",
-        "anthropic/claude-haiku-4-5",
-        "anthropic/claude-sonnet-4-5",
-        "openai/gpt-4o-mini",
-        "google/gemini-2.5-flash",
-    }
-)
 
 MAX_NEWS_LINES = 6
 MAX_NEWS_CHARS = 240
@@ -112,15 +100,6 @@ class DirectorRequest(BaseModel):
     bounds: DirectorBounds
     state: GameFacts | None = None
     annie: AnnieRef | None = None
-    # Optional override model id, restricted to ALLOWED_DIRECTOR_MODELS.
-    model: str | None = Field(default=None, max_length=120)
-
-    @field_validator("model")
-    @classmethod
-    def _model_allowed(cls, value: str | None) -> str | None:
-        if value is not None and value not in ALLOWED_DIRECTOR_MODELS:
-            raise ValueError(f"model {value!r} is not in the week director allow-list")
-        return value
 
 
 class DirectorAnswer(BaseModel):
@@ -316,12 +295,9 @@ def router(
         if not allowance.take(account.id):
             return DirectorAnswer(moves=None, news=None)
         messages = build_messages(body, world_says)
-        kwargs: dict[str, object] = {"max_tokens": DIRECTOR_MAX_TOKENS}
-        if body.model is not None:
-            kwargs["model"] = body.model
         try:
             with limits.charging(account.id):
-                answer = await model(messages, **kwargs)
+                answer = await model(messages, max_tokens=DIRECTOR_MAX_TOKENS)
         except Exception as exc:
             log.warning("week director model failed: %s", type(exc).__name__)
             return DirectorAnswer(moves=None, news=None)

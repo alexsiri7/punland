@@ -1,14 +1,19 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { loadContent, SUPPORTED_SCHEMA, validateContent } from '../../src/content';
+import { loadContent, readContent, SUPPORTED_SCHEMA, validateContent } from '../../src/content';
 import {
   type Content,
+  DEFAULT_MIN_BAND,
+  DEFAULT_SCORE_BANDS,
+  directorBounds,
   fallbackDirector,
   fromSave,
   type GameState,
   gameFacts,
   isSaveGame,
   newGame,
+  scoreBand,
+  seedForWeek,
   toSave,
   validateDirectorProposal,
   weekActionsLeft,
@@ -67,8 +72,16 @@ function weekFiles(edit?: (json: Json) => void): Json {
     ],
   };
   const sign = json['content/rooms/street.json'].hotspots.find((h: Json) => h.id === 'sign');
-  sign.interactions = [{ verb: 'look', effects: [{ say: 'Another action.' }] }];
+  sign.interactions = [{ verb: 'look', effects: [{ say: 'A weathered street sign.' }] }];
   json['content/rooms/street.json'].hotspots.push(
+    {
+      id: 'busk',
+      name: 'Busk corner',
+      verb: 'Busk',
+      target: { node: 'busk' },
+      walkTo: { x: 450, y: 520 },
+      interactions: [{ verb: 'look', effects: [{ say: 'Busked a song.' }, { changeStat: 'fame', by: 1 }] }],
+    },
     {
       id: 'stage',
       name: 'Show Stage',
@@ -151,6 +164,53 @@ describe('schema 1.49 and weeks validation (#570, #571)', () => {
     expect(issues.some((i) => i.field === 'director.recruitable[0].instrument')).toBe(true);
     expect(issues.some((i) => i.field === 'director.maxSwing')).toBe(true);
   });
+
+  it('warns when the show hotspot has no interaction whose when can always hold during a week', () => {
+    const gatedOnly = weekFiles((j) => {
+      const stage = j['content/rooms/street.json'].hotspots.find((h: Json) => h.id === 'stage');
+      stage.interactions = [{ verb: 'look', when: [{ flag: 'rare-flag' }], effects: [{ say: 'Showtime!' }] }];
+    });
+    const warned = readContent(gatedOnly);
+    expect(warned.issues).toEqual([]);
+    expect(warned.warnings.some((w) => w.file === 'content/weeks.json' && w.field === 'show.hotspot')).toBe(true);
+
+    // Gated on the week's own `from` act always holds during a week -> no warning.
+    const actGated = weekFiles((j) => {
+      const stage = j['content/rooms/street.json'].hotspots.find((h: Json) => h.id === 'stage');
+      stage.interactions = [
+        { verb: 'look', when: [{ act: j['content/acts.json'].acts[0].id }], effects: [{ say: 'Showtime!' }] },
+      ];
+    });
+    const ok = readContent(actGated);
+    expect(ok.issues).toEqual([]);
+    expect(ok.warnings.some((w) => w.file === 'content/weeks.json' && w.field === 'show.hotspot')).toBe(false);
+  });
+
+  it('reads and validates configurable director.scoreBands with 200/500/900 defaults', () => {
+    expect(DEFAULT_SCORE_BANDS).toEqual({ rising: 200, strong: 500, huge: 900 });
+    expect(scoreBand(0)).toBe('unknown');
+    expect(scoreBand(199)).toBe('low');
+    expect(scoreBand(200)).toBe('rising');
+    expect(scoreBand(500)).toBe('strong');
+    expect(scoreBand(900)).toBe('huge');
+
+    const custom = loadContent(
+      weekFiles((j) => {
+        j['content/weeks.json'].director.scoreBands = { rising: 40, strong: 100, huge: 200 };
+      }),
+    );
+    const input = gatherDirectorInput(custom, newGame(custom), 1);
+    // music starts at 50 -> rising (>= 40); looks starts at 40 -> rising (>= 40)
+    expect(input.scores.find((sc) => sc.stat === 'music')?.band).toBe('rising');
+    expect(input.scores.find((sc) => sc.stat === 'looks')?.band).toBe('rising');
+
+    const badBands = weekFiles((j) => {
+      j['content/weeks.json'].director.scoreBands = { rising: 0, strong: 100, huge: 100 };
+    });
+    const issues = validateContent(badBands);
+    expect(issues.some((i) => i.field === 'director.scoreBands.rising')).toBe(true);
+    expect(issues.some((i) => i.field === 'director.scoreBands.huge')).toBe(true);
+  });
 });
 
 describe('weeks lifecycle (#570)', () => {
@@ -164,16 +224,20 @@ describe('weeks lifecycle (#570)', () => {
     expect(holds(c, s, { week: { atLeast: 1 } })).toBe(true);
     expect(holds(c, s, { week: { atLeast: 2 } })).toBe(false);
 
-    // 5 actions: still 1 left, no nudge yet.
+    // Looking at scenery (sign) does NOT consume a week action.
+    s = play(c, s, { type: 'activate', hotspot: 'sign' }).state;
+    expect(weekActionsLeft(c, s)).toBe(6);
+
+    // 5 actions (busking): still 1 left, no nudge yet.
     for (let i = 0; i < 5; i++) {
-      const res = play(c, s, { type: 'activate', hotspot: 'sign' });
+      const res = play(c, s, { type: 'activate', hotspot: 'busk' });
       s = res.state;
       expect(res.events.some((e) => e.type === 'weekShowDue')).toBe(false);
     }
     expect(weekActionsLeft(c, s)).toBe(1);
 
     // 6th action: show is due and nudge fires.
-    const sixth = play(c, s, { type: 'activate', hotspot: 'sign' });
+    const sixth = play(c, s, { type: 'activate', hotspot: 'busk' });
     s = sixth.state;
     expect(weekActionsLeft(c, s)).toBe(0);
     expect(sixth.events).toContainEqual({ type: 'weekShowDue', week: 1, nudge: 'Time to play the show!' });
@@ -224,7 +288,7 @@ describe('weeks lifecycle (#570)', () => {
   it('closes the week when the show is played early', () => {
     const c = loadContent(weekFiles((j) => delete j['content/weeks.json'].director));
     let s = newGame(c);
-    s = play(c, s, { type: 'activate', hotspot: 'sign' }).state;
+    s = play(c, s, { type: 'activate', hotspot: 'busk' }).state;
     expect(weekActionsLeft(c, s)).toBe(5);
 
     // Play the show with 5 actions left -> closes immediately (no director configured).
@@ -258,9 +322,99 @@ describe('weeks lifecycle (#570)', () => {
     }).state;
     expect(s.week).toBe(3);
   });
+
+  it('saves asking state so reloading while waiting for the director resumes without re-applying show effects', () => {
+    const c = loadContent(
+      weekFiles((j) => {
+        const stage = j['content/rooms/street.json'].hotspots.find((h: Json) => h.id === 'stage');
+        stage.interactions = [
+          {
+            verb: 'look',
+            effects: [
+              { say: 'Showtime!' },
+              { changeStat: 'fame', by: 5 },
+              { closeWeek: true },
+              { set: 'after-show', to: true },
+            ],
+          },
+        ];
+      }),
+    );
+    const start = newGame(c, 777);
+    const fameBefore = start.stats.fame!;
+
+    // Play the show -> fame rises by 5 once, enters asking state with trailing after effects.
+    const asking = play(c, start, { type: 'activate', hotspot: 'stage' });
+    expect(asking.state.weekClosing?.status).toBe('asking');
+    expect(asking.state.stats.fame).toBe(fameBefore + 5);
+    expect(asking.state.flags['after-show']).toBeUndefined();
+
+    // Reload in the middle while waiting on the director.
+    const saved = { ...toSave(asking.state, c), savedAt: '2026-12-07T00:00:00.000Z' };
+    expect(isSaveGame(saved)).toBe(true);
+    const reloaded = fromSave(saved, c);
+    expect(reloaded.weekClosing?.status).toBe('asking');
+    expect(reloaded.stats.fame).toBe(fameBefore + 5);
+    if (reloaded.weekClosing?.status === 'asking') {
+      expect(reloaded.weekClosing.week).toBe(1);
+      expect(reloaded.weekClosing.after).toEqual([{ set: 'after-show', to: true }]);
+    }
+
+    // Resume (e.g. director returns null -> deterministic fallback) -> show effects are NOT re-applied!
+    const directed = apply(c, reloaded, { type: 'weekDirected', week: 1, proposal: null });
+    expect(directed.state.week).toBe(2);
+    expect(directed.state.stats.fame).toBe(fameBefore + 5);
+    expect(directed.state.weekClosing?.status).toBe('showing');
+    expect(directed.state.flags['after-show']).toBeUndefined();
+
+    // Reload AGAIN while viewing results -> trailing `after` effects survive reload and run on dismiss!
+    const savedShowing = { ...toSave(directed.state, c), savedAt: '2026-12-07T00:00:00.000Z' };
+    expect(isSaveGame(savedShowing)).toBe(true);
+    const reloadedShowing = fromSave(savedShowing, c);
+    expect(reloadedShowing.weekClosing?.status).toBe('showing');
+    const dismissed = apply(c, reloadedShowing, { type: 'dismissWeekResults' });
+    expect(dismissed.state.weekClosing).toBeUndefined();
+    expect(dismissed.state.flags['after-show']).toBe(true);
+  });
+
+  it('derives week seeds from a per-game seed made at newGame and kept across save/load', () => {
+    const c = loadContent(
+      weekFiles((j) => {
+        // Start weeks in Act 2 so Act 1 starts with weeks inactive, yet still creates a per-game seed.
+        j['content/weeks.json'].from = { act: 'two' };
+      }),
+    );
+    const g1 = newGame(c);
+    const g2 = newGame(c);
+    expect(typeof g1.weekSeed).toBe('number');
+    expect(g1.weekSeed).toBeGreaterThan(0);
+    expect(g1.weekSeed).not.toBe(g2.weekSeed);
+    expect(seedForWeek(g1.weekSeed!, 1)).not.toBe(seedForWeek(g1.weekSeed!, 2));
+
+    // Seed survives save/load so fallback results stay reproducible for a given save.
+    const saved = { ...toSave(g1, c), savedAt: '2026-12-07T00:00:00.000Z' };
+    expect(isSaveGame(saved)).toBe(true);
+    expect(fromSave(saved, c).weekSeed).toBe(g1.weekSeed);
+  });
 });
 
 describe('the week director (#571)', () => {
+  it('defaults minBand to 1 so the band is always recoverable', () => {
+    expect(DEFAULT_MIN_BAND).toBe(1);
+    expect(directorBounds().minBand).toBe(1);
+    const c = loadContent(weekFiles((j) => delete j['content/weeks.json'].director.minBand));
+    const s: GameState = {
+      ...newGame(c, 123),
+      steps: 10,
+      band: [{ character: 'elvis', instrument: 'drums' }],
+      met: { elvis: { how: 'talked', room: 'street' } },
+      stamps: { talked: { elvis: { step: 0, week: 1 } } },
+    };
+    const input = gatherDirectorInput(c, s, 1);
+    expect(input.bounds.minBand).toBe(1);
+    expect(input.legalMoves.leave).toEqual([]);
+    expect(input.legalMoves.poach).toEqual([]);
+  });
   // Scenario: Illegal moves are dropped and legal ones applied
   it('drops illegal moves (poaching happy member, non-recruitable join, swing over bound) and applies legal ones', () => {
     const c = loadContent(weekFiles());

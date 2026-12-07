@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from punland_api.app import create_app
 from punland_api.characters import Says
 from punland_api.dialogue_store import TurnAllowance
-from punland_api.director import ALLOWED_DIRECTOR_MODELS, DIRECTOR_MAX_TOKENS
+from punland_api.director import DIRECTOR_MAX_TOKENS
 
 PLAYER = signed_in("3c9a2e1f-4b5d-4c6e-8f7a-9b0c1d2e3f4a")
 
@@ -188,18 +188,13 @@ def test_director_returns_nulls_on_failure_malformed_or_exhausted_budget() -> No
     assert model.calls == []
 
 
-def test_director_model_allow_list_and_auth() -> None:
-    # Requirement: Model allow-list enforced; signed-in account required.
+def test_director_requires_auth_and_uses_configured_model() -> None:
+    # Requirement: Signed-in account required; the client cannot override the configured model.
     model = FakeDirector(json.dumps({"moves": [], "news": ["All calm in Punland."]}))
-    allowed = sorted(ALLOWED_DIRECTOR_MODELS)[0]
     with client(model) as c:
         # Unauthenticated -> 401
         assert direct(c, headers={}).status_code == 401
-        # Disallowed model -> 422 before calling the model
-        res_bad = direct(c, {**BASE_BODY, "model": "evil/unlisted-model"})
-        assert res_bad.status_code == 422
-        assert model.calls == []
-        # Allow-listed model -> 200 and forwarded
-        res_ok = direct(c, {**BASE_BODY, "model": allowed})
-        assert res_ok.status_code == 200
-        assert model.calls[0][1]["model"] == allowed
+        # Any client-supplied model field is ignored; the configured dialogue model is always used.
+        res = direct(c, {**BASE_BODY, "model": "evil/unlisted-model"})
+        assert res.status_code == 200
+        assert model.calls[0][1] == {"max_tokens": DIRECTOR_MAX_TOKENS}

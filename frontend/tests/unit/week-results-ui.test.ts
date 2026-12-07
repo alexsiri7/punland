@@ -13,15 +13,25 @@ function makeContent() {
   const json: Json = structuredClone(files);
   json['content/stats.json'].stats.push({ id: 'music', name: 'Music', start: 50 });
   const sign = json['content/rooms/street.json'].hotspots.find((h: Json) => h.id === 'sign');
-  sign.interactions = [{ verb: 'look', effects: [{ say: 'Action.' }] }];
-  json['content/rooms/street.json'].hotspots.push({
-    id: 'stage',
-    name: 'Show Stage',
-    verb: 'Play',
-    target: { node: 'stage' },
-    walkTo: { x: 200, y: 520 },
-    interactions: [{ verb: 'look', effects: [{ say: 'Show!' }] }],
-  });
+  sign.interactions = [{ verb: 'look', effects: [{ say: 'Just scenery.' }] }];
+  json['content/rooms/street.json'].hotspots.push(
+    {
+      id: 'busk',
+      name: 'Busk corner',
+      verb: 'Busk',
+      target: { node: 'busk' },
+      walkTo: { x: 180, y: 520 },
+      interactions: [{ verb: 'look', effects: [{ say: 'Busked!' }, { changeStat: 'fame', by: 1 }] }],
+    },
+    {
+      id: 'stage',
+      name: 'Show Stage',
+      verb: 'Play',
+      target: { node: 'stage' },
+      walkTo: { x: 200, y: 520 },
+      interactions: [{ verb: 'look', effects: [{ say: 'Show!' }, { changeStat: 'fame', by: 5 }] }],
+    },
+  );
   json['content/weeks.json'] = {
     actions: 2,
     show: { room: 'street', hotspot: 'stage' },
@@ -66,12 +76,17 @@ describe('week results UI and goals week status (#570, #571)', () => {
     expect(weekEl.textContent).toBe('Week 1 · 2 actions left');
     expect(view.open()).toBe(false);
 
-    // 2 actions -> show due
+    // Looking at scenery does not burn an action.
     session.dispatch({ type: 'activate', hotspot: 'sign' });
+    arrive(session);
+    expect(weekEl.textContent).toBe('Week 1 · 2 actions left');
+
+    // 2 busking actions -> show due
+    session.dispatch({ type: 'activate', hotspot: 'busk' });
     arrive(session);
     expect(weekEl.textContent).toBe('Week 1 · 1 action left');
 
-    session.dispatch({ type: 'activate', hotspot: 'sign' });
+    session.dispatch({ type: 'activate', hotspot: 'busk' });
     arrive(session);
     expect(weekEl.textContent).toBe('Week 1 · Show due!');
     expect(weekEl.classList.contains('goals-week-due')).toBe(true);
@@ -101,5 +116,38 @@ describe('week results UI and goals week status (#570, #571)', () => {
     view.element.querySelector<HTMLButtonElement>('.week-results-close')!.click();
     expect(view.open()).toBe(false);
     expect(weekEl.textContent).toBe('Week 2 · 2 actions left');
+  });
+
+  it('resumes asking the director on reload without re-running show effects', async () => {
+    const content = makeContent();
+    const pending = new Promise<null>(() => {}); // never resolves before "reload"
+    const session = new GameSession(content, newGame(content, 42), { save: async () => {} });
+    const view = createWeekResultsView(document, session, { turn: async () => null, directWeek: () => pending });
+    document.body.append(view.element);
+
+    // Play the show -> fame +5, enters asking state.
+    session.dispatch({ type: 'activate', hotspot: 'stage' });
+    arrive(session);
+    expect(session.state.weekClosing?.status).toBe('asking');
+    expect(session.state.stats.fame).toBe(5);
+    expect(view.open()).toBe(true);
+
+    // Reload mid-flight: new session from saved asking state, mounted with a working backend.
+    const snapshot = { ...toSave(session.state, content), savedAt: '2026-12-07T00:00:00.000Z' };
+    const reloaded = new GameSession(content, fromSave(snapshot, content), { save: async () => {} });
+    const retryDirector = vi.fn().mockResolvedValue({
+      moves: [{ kind: 'swing', stat: 'music', by: 6 }],
+      news: ['Recovered smoothly after reload.'],
+    });
+    const view2 = createWeekResultsView(document, reloaded, { turn: async () => null, directWeek: retryDirector });
+    document.body.append(view2.element);
+
+    await vi.waitFor(() =>
+      expect(view2.element.querySelector('.week-results-item')?.textContent).toBe('Recovered smoothly after reload.'),
+    );
+    expect(retryDirector).toHaveBeenCalledTimes(1);
+    expect(reloaded.state.week).toBe(2);
+    expect(reloaded.state.stats.fame).toBe(5); // show's +5 fame was NOT applied a second time
+    expect(reloaded.state.stats.music).toBe(56);
   });
 });
