@@ -126,7 +126,7 @@ export interface GameFacts {
   band?: { character: string; instrument: string; skill: number }[];
   /** The band's name when the player has named it (schema 1.50, #602); omitted while unnamed. */
   band_name?: string;
-  /** Number of songs actually written in this game (schema 1.50, #602), for `songs` conditions. */
+  /** Number of songs actually written in this game (schema 1.50, #602), for `songs` conditions; omitted when 0. */
   songs?: number;
   /** Each ranking's placed entry ids in order (1st first), for `rank` conditions. */
   rankings?: Record<string, string[]>;
@@ -208,7 +208,7 @@ export function gameFacts(
       skill: playsOf(content, character, instrument)?.skill ?? SKILL_MIN,
     })),
     ...(state.bandName !== undefined && { band_name: state.bandName }),
-    songs: state.songsWritten,
+    ...(state.songsWritten > 0 && { songs: state.songsWritten }),
     rankings: Object.fromEntries(Object.entries(rankings).map(([id, entries]) => [id, [...entries]])),
     steps: state.steps,
     week: state.week ?? 0,

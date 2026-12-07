@@ -553,6 +553,16 @@
     "expected": false
   },
   {
+    "facts": {},
+    "condition": { "songs": { "atLeast": 1 } },
+    "expected": false
+  },
+  {
+    "facts": {},
+    "condition": { "songs": { "atMost": 0 } },
+    "expected": true
+  },
+  {
     "facts": { "songs": 0 },
     "condition": { "songs": { "atLeast": 1 } },
     "expected": false

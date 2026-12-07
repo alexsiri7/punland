@@ -229,7 +229,10 @@ describe('TS <-> Python condition parity fixture', () => {
       if (c.facts.band_name !== undefined || c.facts.songs !== undefined) {
         const sent = gameFacts(content, state, [], [], {}, rankingsOf(content, state));
         if (c.facts.band_name !== undefined) expect(sent.band_name).toBe(c.facts.band_name);
-        if (c.facts.songs !== undefined) expect(sent.songs).toBe(c.facts.songs);
+        if (c.facts.songs !== undefined) {
+          if (c.facts.songs > 0) expect(sent.songs).toBe(c.facts.songs);
+          else expect('songs' in sent).toBe(false);
+        }
       }
     },
   );

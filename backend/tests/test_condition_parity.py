@@ -246,7 +246,8 @@ def test_band_name_and_songs_in_chat_context_and_sheets() -> None:
         "bartender",
         "bartender.json",
     )
-    unnamed = GameFacts(songs=0)
+    unnamed = GameFacts.model_validate({})
+    assert unnamed.songs == 0
     unnamed_prompt = prepare(sheet, Conversation(), "Hi.", facts=unnamed).messages[0]["content"]
     assert "watch the band climb." in unnamed_prompt
     assert "Ask what the band is going to be called." in unnamed_prompt

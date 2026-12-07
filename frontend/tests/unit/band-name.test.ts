@@ -309,7 +309,9 @@ describe('songsWritten count and compose.onWritten (#602)', () => {
     expect(afterCue.state.flags.wrote_act2_song).toBeUndefined();
     expect(afterCue.state.songsWritten).toBe(0);
     expect(holds(content, afterCue.state, { songs: { atLeast: 1 } })).toBe(false);
-    expect(gameFacts(content, afterCue.state).songs).toBe(0);
+    const factsBeforeSong = gameFacts(content, afterCue.state);
+    expect('songs' in factsBeforeSong).toBe(false);
+    expect(factsBeforeSong.songs).toBeUndefined();
   });
 
   it('increments songsWritten and runs onWritten before trailing effects when a song is actually written', () => {
