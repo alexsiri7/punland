@@ -59,14 +59,16 @@ describe('character animation', () => {
     expect(container.dataset.playerAnimation).toBe('idle');
   });
 
-  it('talks for as long as the line is up, then idles', async () => {
+  it('looks once at what it looks at, then talks for as long as the line is up, then idles', async () => {
     game.dispatch({ type: 'activate', hotspot: 'sign' });
     await walk();
+    expect(container.dataset.playerAnimation).toBe('look');
+    await vi.advanceTimersByTimeAsync(ONCE_MS);
     expect(container.dataset.playerAnimation).toBe('talk');
-    await vi.advanceTimersByTimeAsync(speechMs(game.state.saying!.line) - 1);
+    await vi.advanceTimersByTimeAsync(speechMs(game.state.saying!.line) - ONCE_MS - 1);
     expect(container.dataset.playerAnimation).toBe('talk');
     await vi.advanceTimersByTimeAsync(1);
-    expect(played()).toEqual(['walk', 'talk', 'idle']);
+    expect(played()).toEqual(['walk', 'look', 'talk', 'idle']);
   });
 
   it('plays pickup once on picking something up, then talks while its line is up, then idles', async () => {
@@ -97,12 +99,14 @@ describe('character animation', () => {
     game.dispatch({ type: 'activate', hotspot: 'busker' });
     await walk();
     expect(played('busker')).toEqual(['talk']);
+    expect(container.dataset.playerAnimation).toBe('look');
+    await vi.advanceTimersByTimeAsync(ONCE_MS);
     expect(container.dataset.playerAnimation).toBe('idle');
-    await vi.advanceTimersByTimeAsync(speechMs('Evening.') + speechMs('Any requests?'));
+    await vi.advanceTimersByTimeAsync(speechMs('Evening.') + speechMs('Any requests?') - ONCE_MS);
     expect(played('busker')).toEqual(['talk', 'idle']);
     expect(container.dataset.playerAnimation).toBe('talk');
     await vi.advanceTimersByTimeAsync(speechMs('Not tonight.'));
-    expect(played()).toEqual(['walk', 'idle', 'talk', 'idle']);
+    expect(played()).toEqual(['walk', 'look', 'idle', 'talk', 'idle']);
   });
 
   it('plays no use when the item is refused', async () => {

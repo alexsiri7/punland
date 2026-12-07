@@ -232,6 +232,14 @@ export class Three3dRenderer implements Renderer {
     return this.room?.drawn() ?? { clips: {}, notes: 0, doors: [] };
   }
 
+  clipTiming(who: string, clip: AnimationName): { ms: number; contactMs: number | null } | null {
+    return this.room?.clipTiming(who, clip) ?? null;
+  }
+
+  reach(hotspot: string): 'pickup' | 'reach_mid' | 'reach_high' | null {
+    return this.room?.reach(hotspot) ?? null;
+  }
+
   through(who: string, door: string, way: 'in' | 'out', path: readonly FloorPoint[], doorMs: number): void {
     this.changed(doorMs + 4000);
     this.room?.through(who, door, way, path, doorMs);

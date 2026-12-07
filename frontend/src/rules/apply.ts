@@ -725,6 +725,7 @@ function interact(
     const noUse = item === null ? undefined : content.items[item]?.noUse;
     return noUse === undefined ? state : say(state, noUse, 'player', events);
   }
+  events.push({ type: 'interacted', hotspot: hotspot.id, verb: interaction.verb, ...(interaction.clip !== undefined && { clip: interaction.clip }) });
   if (item !== null) events.push({ type: 'used', item, hotspot: hotspot.id });
   return runEffects(content, state, exchange(interaction.effects), hotspot, events);
 }

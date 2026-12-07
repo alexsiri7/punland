@@ -80,3 +80,35 @@ Characters SHALL play the animation that matches what they are doing: walking wh
 #### Scenario: A walk at the walker's pace
 - WHEN a character walks or runs over the floor
 - THEN its walk or run clip plays at its pace over the ground divided by the ground speed the clip steps at (the clip's glTF `extras.speed`, or else reckoned from its hip height), so its feet don't slide
+
+### Requirement: Interactions fit what they reach
+The player SHALL act an interaction out once as it runs (#500): a look with `look`; a pickup or a use with `pickup`, `reach_mid` or `reach_high` by the top of what the hotspot draws against their height (below 0.35 of it, below 0.8, above), or a model's `pickup` or `use` without the reach; or the interaction's own `clip` (schema 1.41). Each plays as long as the model's clip.
+
+#### Scenario: The map on its stand
+- WHEN the player picks up the coach station's map
+- THEN they play `reach_mid`, and `data-player-animation` reads it
+
+#### Scenario: Looking
+- WHEN the player looks at something
+- THEN they play `look` once, then talk while their line is up
+
+### Requirement: Props in hand on contact
+What the player picks up SHALL show in their hand from the moment their clip's hand meets it (its glTF `extras.contact`) until the clip ends; what they use, from the start.
+
+#### Scenario: Taking the map
+- WHEN the player picks the map up with a clip whose contact is 0.4 s in
+- THEN the map shows in their hand 0.4 s in, and not before
+
+### Requirement: Hand-overs
+In a conversation, an item handed to the player (`give`) SHALL be given by the character (its upper body's `give`) as the player plays `take`; an item taken from the player, the other way round.
+
+#### Scenario: Handed something
+- WHEN a character gives the player an item while they talk
+- THEN it plays `give` and the player `take`
+
+### Requirement: Interaction clips, checked
+The content check SHALL name the file and field of an interaction `clip` that is not one of `knock`, `open_door`, `give`, `take`, `reach_high`, `reach_mid`, `pickup`, `use`, `point` or `look`.
+
+#### Scenario: A dance
+- WHEN an interaction has `clip: dance`
+- THEN the content check names the file and the field

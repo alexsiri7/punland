@@ -1,4 +1,4 @@
-import type { CharacterId, Expression, Fade, FadeColour, Gesture, Performance } from './content';
+import type { CharacterId, Expression, Fade, FadeColour, Gesture, InteractClip, Performance, Verb } from './content';
 import type { FloorPoint } from './geometry';
 import type { SongPick } from './song';
 import type { Speaker } from './state';
@@ -97,6 +97,11 @@ export type GameEvent =
    * it before what it does plays: walking up from the far side, he would face away.
    */
   | { type: 'turned'; hotspot: string }
+  /**
+   * An interaction with the hotspot runs (its verb, and its `clip`, schema 1.41): the player acts
+   * it out, the clip it names or the one the engine picks for the verb.
+   */
+  | { type: 'interacted'; hotspot: string; verb: Verb; clip?: InteractClip }
   | { type: 'said'; line: string; by: Speaker }
   | { type: 'hushed' }
   /** The line up was skipped: show the next one now. */

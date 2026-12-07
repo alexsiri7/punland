@@ -147,7 +147,8 @@
             {
               "say": "Locked. The lesson's over, and nobody's answering."
             }
-          ]
+          ],
+          "clip": "knock"
         },
         {
           "verb": "go",

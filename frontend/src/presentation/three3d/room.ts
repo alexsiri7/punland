@@ -1011,9 +1011,32 @@ export class Room {
       const ms = (groundLength(way.slice(0, -1)) / FROM_DOOR_MPS) * 1000 + doorMs;
       this.openDoor(door, ms);
       this.startTrip(who, object, way, ms, 'out');
+      // Pushing the door open as it goes (#500), with its arms over its walk.
+      this.actors.get(who)?.gesture('open_door');
     };
     if (this.trips.has(who)) this.afterTrip.set(who, go);
     else go();
+  }
+
+  /** How long the clip of the player's or a character's model plays once, and when its hand meets what it reaches (Renderer.clipTiming). */
+  clipTiming(who: string, clip: AnimationName): { ms: number; contactMs: number | null } | null {
+    return this.actors.get(who)?.clipTiming(clip) ?? null;
+  }
+
+  /**
+   * The clip the player reaches for the hotspot with (Renderer.reach, #500): the top of what draws
+   * it (its `hit_<node>`, or its placed model), where what is on it is, as hit areas stand on the
+   * floor, against the player's height above the floor under them: `pickup` below 0.35 of it,
+   * `reach_mid` below 0.8, else `reach_high`.
+   */
+  reach(hotspot: string): 'pickup' | 'reach_mid' | 'reach_high' | null {
+    const object = this.nodes.get(hotspot) ?? this.entities.get(hotspot);
+    const tall = this.actors.get('player')?.tall ?? 0;
+    if (!object || !this.player || !(tall > 0)) return null;
+    const box = new Box3().setFromObject(object);
+    if (box.isEmpty()) return null;
+    const share = (box.max.y - this.player.position.y) / tall;
+    return share < 0.35 ? 'pickup' : share < 0.8 ? 'reach_mid' : 'reach_high';
   }
 
   /** Someone gone out through a door: a character is out of sight (the player stays, the room changing). */

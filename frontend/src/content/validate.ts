@@ -52,6 +52,8 @@ import {
   PATROL_CLIPS,
   PERFORMANCES,
   GESTURES,
+  INTERACT_CLIPS,
+  type InteractClip,
   type Gesture,
   type Performance,
   PLAY_MODES,
@@ -1171,10 +1173,18 @@ function readInteraction(interaction: Field, known: Known): Interaction {
   if (item !== undefined && verb !== 'use') interaction.get('item').problem('goes only with the use verb');
   if (item === undefined && verb === 'use') interaction.get('item').problem('is missing');
   const when = interaction.get('when').optional((field) => conditions(field, known));
+  const clip = interaction.get('clip').optional((field) => {
+    const name = field.text() as InteractClip;
+    if (typeof field.value === 'string' && !INTERACT_CLIPS.includes(name)) {
+      field.problem(`must be one of ${INTERACT_CLIPS.map((c) => `"${c}"`).join(', ')}`);
+    }
+    return name;
+  });
   return {
     verb: verb ?? 'look',
     ...(item !== undefined && { item }),
     ...(when !== undefined && { when }),
+    ...(clip !== undefined && { clip }),
     effects: readEffects(interaction.get('effects'), known),
   };
 }

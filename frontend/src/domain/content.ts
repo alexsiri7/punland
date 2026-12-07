@@ -580,12 +580,22 @@ export const VERBS = ['look', 'use', 'talk', 'pickup', 'go', 'sit'] as const;
 export type Verb = (typeof VERBS)[number];
 
 /** What a hotspot does for one verb: if every condition in `when` holds, its effects run in order. */
+/**
+ * The clips an interaction may have the player play as it runs (schema 1.41), in place of the one
+ * the engine picks (`look` for a look; for a pickup or a use, `pickup`, `reach_mid` or
+ * `reach_high` by how high the hotspot is): a knock on a door, a hand-over, a point.
+ */
+export const INTERACT_CLIPS = ['knock', 'open_door', 'give', 'take', 'reach_high', 'reach_mid', 'pickup', 'use', 'point', 'look'] as const;
+export type InteractClip = (typeof INTERACT_CLIPS)[number];
+
 export interface Interaction {
   verb: Verb;
   /** The item used on the hotspot; only with the `use` verb. */
   item?: ItemId;
   when?: Condition[];
   effects: Effect[];
+  /** The clip the player plays once as it runs (schema 1.41), in place of the one the engine picks. */
+  clip?: InteractClip;
 }
 
 /** A flag's value in `GameState.flags`. */

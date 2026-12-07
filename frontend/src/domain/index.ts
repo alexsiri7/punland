@@ -24,6 +24,8 @@ export {
   type Entity,
   EXPRESSIONS,
   GESTURES,
+  INTERACT_CLIPS,
+  type InteractClip,
   PERFORMANCES,
   type Fade,
   FADE_COLOURS,
