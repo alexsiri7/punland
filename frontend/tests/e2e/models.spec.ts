@@ -2,15 +2,19 @@ import { fixtures } from '../fixtures/models/glb';
 import { expect, test } from './fixtures';
 import {
   arrive,
+  bundleUrl,
   clickHotspot,
   clickScene,
   content,
   conversation,
   game,
   hotspot,
+  lighthouse,
   playerModel,
   playerPosition,
   pointAtHotspot,
+  scenePoint,
+  serveBundle,
   startOutsidePub,
   startSceneModel,
   stubDialogue,
@@ -108,4 +112,39 @@ test('Walking animation', async ({ page }) => {
   await clickScene(page, content.pavement);
   await expect(game(page)).toHaveAttribute('data-player-animation', 'walk');
   await expect(game(page)).toHaveAttribute('data-player-animation', 'idle');
+});
+
+test('Holding a tray in both hands, standing and walking', async ({ page }) => {
+  // Requirement: Two-handed props (#542). `object/glass-tray` declares `anchor_grip_front` so it
+  // rides across the holder's front in both hands, with `carry` playing while standing and walking.
+  const bundle = lighthouse((json) => {
+    json['content/objects.json'].objects.push({ id: 'glass-tray', name: 'Tray of glasses', model: 'object/glass-tray' });
+    json['assets/models.json'].models.push({
+      id: 'object/glass-tray',
+      kind: 'object',
+      model3d: { file: 'models/objects/glass-tray.glb', placeholder: false },
+    });
+    json['content/rooms/jetty.json'].start = { x: -1.0, z: -0.4 };
+    json['content/rooms/jetty.json'].onStart = [{ effects: [{ hold: 'glass-tray' }] }];
+  });
+  bundle.models['models/objects/glass-tray.glb'] = 'models/objects/glass-tray.glb';
+
+  const trayLoaded = page.waitForResponse((r) => r.url().endsWith('/models/objects/glass-tray.glb') && r.ok());
+  await serveBundle(page, 'lighthouse', bundle);
+  await page.goto(bundleUrl('lighthouse'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+  await trayLoaded;
+  await expect(game(page)).toHaveAttribute('data-player-animation', 'idle');
+  // Let the carry upper-body cross-fade settle while standing.
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: test.info().outputPath('tray-standing.png') });
+
+  // Walk across the foreground holding the tray in both hands.
+  await clickScene(page, scenePoint('coach-station', { x: 1.6, z: -0.4 }));
+  await expect(game(page)).toHaveAttribute('data-player-animation', 'walk');
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: test.info().outputPath('tray-walking.png') });
+
+  await expect(game(page)).toHaveAttribute('data-player-animation', 'idle', { timeout: 10_000 });
 });

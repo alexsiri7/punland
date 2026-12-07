@@ -82,7 +82,9 @@ def main() -> None:
     args = arguments("Build the pub serving tray prop (object/tray).")
     empty_scene()
     obj = build().finish("tray")
-    anchor("anchor_grip", (0.0, 0.0, 0.0))
+    # Held in front in both hands (carry): grip sits below and behind the tray so its base
+    # rests on the holder's raised hands clear of the chest.
+    anchor("anchor_grip_front", (0.0, -0.19, -0.15))
     export_glb(os.path.abspath(args.out))
     if args.previews:
         os.makedirs(args.previews, exist_ok=True)

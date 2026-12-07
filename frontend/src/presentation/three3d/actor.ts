@@ -112,7 +112,7 @@ export class Actor {
   /** What the upper half plays over the base instead of its own (`playUpper`), and a once-gesture playing over it. */
   private upperAsked: AnimationName | null = null;
   private gesturing: AnimationClip | null = null;
-  /** Whether it holds something (`hold`): walking, its upper half carries instead of swinging. */
+  /** Whether it holds something (`hold`): standing or walking, its upper half carries it with arms up. */
   private holding = false;
   /** How fast it goes over the ground now, in m/s; null while it isn't being moved (walk and run play at their own rate). */
   private pace: number | null = null;
@@ -268,12 +268,14 @@ export class Actor {
     return FADE_S;
   }
 
-  /** The clip the upper half plays now: a gesture, else what was asked for, else carrying while it walks holding something, else the base's own. */
+  /** The clip the upper half plays now: a gesture, else what was asked for, else carrying while standing or walking holding something, else the base's own. */
   private upperFor(base: AnimationClip): AnimationClip {
     if (this.gesturing) return this.gesturing;
     const asked = this.upperAsked ? this.find(this.upperAsked) : null;
     if (asked) return asked;
-    if (this.holding && (base.name === 'walk' || base.name === 'run')) return this.find('carry') ?? this.find('idle') ?? base;
+    if (this.holding && (base.name === 'idle' || base.name === 'walk' || base.name === 'run')) {
+      return this.find('carry') ?? this.find('idle') ?? base;
+    }
     return base;
   }
 
@@ -350,7 +352,7 @@ export class Actor {
     this.upperClip = clip;
   }
 
-  /** Whether it holds something (a `hold`): while it walks its upper half carries it (`carry`, else `idle`) rather than swinging its arms. */
+  /** Whether it holds something (a `hold`): standing or walking, its upper half carries it (`carry`, else `idle`) with arms up rather than hanging or swinging. */
   hold(holding: boolean): void {
     if (holding === this.holding) return;
     this.holding = holding;

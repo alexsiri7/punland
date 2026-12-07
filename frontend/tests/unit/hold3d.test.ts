@@ -1,11 +1,13 @@
 import { BoxGeometry, Group, Mesh, Object3D, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import type { Registry } from '../../src/assets/registry';
 import type { ModelId } from '../../src/domain';
 import type { SceneView } from '../../src/presentation/renderer';
 import type { Models } from '../../src/presentation/three3d/models';
 import { Three3dRenderer } from '../../src/presentation/three3d/renderer';
-import { HOLD_DROP, Room } from '../../src/presentation/three3d/room';
+import { HOLD_DROP, isFrontHeld, Room } from '../../src/presentation/three3d/room';
+import { modelFiles } from './support/files';
 
 // Carrying something on the rounds (scenes spec, "Stops on the rounds"): a stop that puts a prop
 // away, or holds another, wins over an earlier hold whose model is still loading.
@@ -156,5 +158,98 @@ describe('the 3D renderer, holding', () => {
     // Putting away removes the prop cleanly.
     room.hold('player', null, null);
     expect(guitar.parent).toBeNull();
+  });
+
+  it('carries content-only props in both hands when they declare anchor_grip_front or two_handed', async () => {
+    const builders: Record<string, () => Group> = {
+      'scene/test': sceneModel,
+      'character/protagonist': riggedCharacter,
+    };
+    const models = { instance: async (id: ModelId) => builders[id]?.() ?? null } as unknown as Models;
+    const view: SceneView = {
+      room: 'test',
+      model: 'scene/test' as ModelId,
+      units: 'metres',
+      entities: [],
+      player: { model: 'character/protagonist' as ModelId, at: { x: 0.5, y: -1 }, visible: true },
+    };
+    const room = await Room.build(view, models);
+    const player = room.scene.children.find((o) => o.getObjectByName('anchor_hand_r'))!;
+    const chest = player.getObjectByName('chest')!;
+    const forearm = player.getObjectByName('forearm_r')!;
+
+    // 1. A content-only prop with `anchor_grip_front` (model name not in FRONT_HELD).
+    const crate = new Group();
+    crate.add(new Mesh(new BoxGeometry(0.3, 0.2, 0.3)));
+    const frontGrip = new Object3D();
+    frontGrip.name = 'anchor_grip_front';
+    frontGrip.position.set(0, -0.15, -0.12);
+    crate.add(frontGrip);
+
+    expect(isFrontHeld(crate, 'object/crate-of-records')).toBe(true);
+    room.hold('player', crate, 'object/crate-of-records');
+    room.scene.updateMatrixWorld(true);
+    expect(crate.parent).toBe(chest);
+    const frontGripWorld = frontGrip.getWorldPosition(new Vector3());
+    expect(frontGripWorld.x).toBeCloseTo(player.position.x, 4);
+    expect(frontGripWorld.y).toBeCloseTo(0.9 - HOLD_DROP, 4);
+    expect(frontGripWorld.z).toBeCloseTo(player.position.z + 0.18, 4);
+
+    // 2. A content-only prop with `two_handed` custom property (glTF extras) on `anchor_grip`.
+    const box = propWithGrip(0.1);
+    box.getObjectByName('anchor_grip')!.userData = { two_handed: true };
+    expect(isFrontHeld(box, 'object/amp-box')).toBe(true);
+    room.hold('player', box, 'object/amp-box');
+    room.scene.updateMatrixWorld(true);
+    expect(box.parent).toBe(chest);
+
+    // 3. A content-only prop with `two_handed` custom property on its mesh/root node.
+    const tub = propWithGrip(0.1);
+    tub.children[0]!.userData = { two_handed: true };
+    expect(isFrontHeld(tub, 'object/wash-tub')).toBe(true);
+    room.hold('player', tub, 'object/wash-tub');
+    room.scene.updateMatrixWorld(true);
+    expect(tub.parent).toBe(chest);
+
+    // 4. Without either declaration (and not a legacy instrument), it stays in the right hand.
+    const cup = propWithGrip(0.08);
+    expect(isFrontHeld(cup, 'object/tin-cup')).toBe(false);
+    room.hold('player', cup, 'object/tin-cup');
+    room.scene.updateMatrixWorld(true);
+    expect(cup.parent).toBe(forearm);
+  });
+
+  it('holds the exported glass-tray and tray models in front with both hands via anchor_grip_front', async () => {
+    const loader = new GLTFLoader();
+    const loadGlb = async (path: string) => {
+      const gltf = await loader.parseAsync(modelFiles[path]!.slice().buffer, '');
+      gltf.scene.animations = gltf.animations;
+      return gltf.scene;
+    };
+    const protagonist = await loadGlb('models/characters/protagonist.glb');
+    const builders: Record<string, () => Object3D> = {
+      'scene/test': sceneModel,
+      'character/protagonist': () => protagonist,
+    };
+    const models = { instance: async (id: ModelId) => builders[id]?.() ?? null } as unknown as Models;
+    const view: SceneView = {
+      room: 'test',
+      model: 'scene/test' as ModelId,
+      units: 'metres',
+      entities: [],
+      player: { model: 'character/protagonist' as ModelId, at: { x: 0, y: -1 }, visible: true },
+    };
+    const room = await Room.build(view, models);
+    const chest = protagonist.getObjectByName('chest')!;
+
+    for (const name of ['glass-tray', 'tray'] as const) {
+      const prop = await loadGlb(`models/objects/${name}.glb`);
+      expect(prop.getObjectByName('anchor_grip_front')).not.toBeNull();
+      // Detected purely from the glb without relying on a hardcoded model name.
+      expect(isFrontHeld(prop, 'object/unknown-prop')).toBe(true);
+      room.hold('player', prop, `object/${name}`);
+      room.scene.updateMatrixWorld(true);
+      expect(prop.parent).toBe(chest);
+    }
   });
 });

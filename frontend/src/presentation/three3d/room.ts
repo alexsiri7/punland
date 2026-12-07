@@ -66,7 +66,11 @@ export const SWAY = 0.2;
 export const DRIFT_MS = 1500;
 /** How far below a holder's `anchor_back` what they hold sits, in metres: at the belly, not the chest. */
 export const HOLD_DROP = 0.18;
-/** Two-handed instruments carried across the holder's front (aligned via `anchor_back`) rather than in one hand (`anchor_hand_r`). */
+/**
+ * Legacy two-handed instruments carried across the holder's front (aligned via `anchor_back`)
+ * rather than in one hand (`anchor_hand_r`). New two-handed props declare this in their glb
+ * with an `anchor_grip_front` node or a `two_handed` custom property (`extras`), needing no code.
+ */
 const FRONT_HELD = new Set([
   'guitar',
   'broken-guitar',
@@ -76,6 +80,23 @@ const FRONT_HELD = new Set([
   'double-bass',
   'hand-drums',
 ]);
+
+function hasTwoHanded(node: Object3D | null | undefined): boolean {
+  return Boolean((node?.userData as { two_handed?: unknown } | undefined)?.two_handed);
+}
+
+/**
+ * Whether `object` is carried in front with both hands rather than in the right hand: by an
+ * `anchor_grip_front` node, a `two_handed` custom property (glTF `extras`) on its grip or root
+ * nodes, or the legacy instrument set.
+ */
+export function isFrontHeld(object: Object3D, model?: string | null): boolean {
+  if (object.getObjectByName('anchor_grip_front')) return true;
+  const grip = object.getObjectByName('anchor_grip');
+  if (hasTwoHanded(grip) || hasTwoHanded(object) || object.children.some(hasTwoHanded)) return true;
+  const shortName = model?.split('/').pop() ?? null;
+  return shortName !== null && FRONT_HELD.has(shortName);
+}
 /** The name of a character's node for a thing they carry: `carried_<name>`, for item and object/<name>. */
 const CARRIED = 'carried_';
 /** The name of the player's node for an item they wear: `worn_<item>`, drawn only while it is worn. */
@@ -1515,7 +1536,7 @@ export class Room {
     }
   }
 
-  /** Whether the room's own view moved in the last frame: the camera following the player. */
+  /** Whether the view moved in the last frame: a following camera, or a close-up, zoom, dolly or cut. */
   get panned(): boolean {
     return this.moved;
   }
@@ -1720,10 +1741,11 @@ export class Room {
    * The player ("player") or the entity of `hotspot` holds `object`, or with null puts away what
    * they hold. Handheld props align `anchor_grip` to the holder's `anchor_hand_r` (with the grip's
    * axes aligned to the holder's facing frame, riding the right-hand bone so it swings naturally).
-   * Two-handed instruments (or rigs without `anchor_hand_r`) place `anchor_grip` on the holder's
-   * front, HOLD_DROP below `anchor_back` and as far in front as that is behind, riding the chest
-   * bone. The holder's `carried_<name>` node for the object's model (`object/<name>`) is hidden
-   * meanwhile.
+   * Two-handed props (declared by an `anchor_grip_front` node, a `two_handed` glTF custom
+   * property, or the legacy instrument set — and rigs without `anchor_hand_r`) place their grip on
+   * the holder's front, HOLD_DROP below `anchor_back` and as far in front as that is behind,
+   * riding the chest bone. The holder's `carried_<name>` node for the object's model
+   * (`object/<name>`) is hidden meanwhile.
    */
   hold(who: string, object: Object3D | null, model: string | null, state?: string): void {
     const holder = who === 'player' ? this.player : this.entities.get(who);
@@ -1733,20 +1755,21 @@ export class Room {
       this.holding.delete(who);
       if (was.carried) was.carried.visible = this.carriedShown(who, was.carried);
     }
-    // Walking, a holder carries what it holds rather than swinging its arms through it (#496).
+    // Standing or walking, a holder carries what it holds with its arms up (#496, #542).
     this.actors.get(who)?.hold(Boolean(holder && object));
     if (!holder || !object) return;
     applyPropState(object, state) ?? (state !== undefined ? applyPropState(object) : null);
     holder.updateMatrixWorld(true);
     const shortName = model?.split('/').pop() ?? null;
-    const hand = shortName !== null && FRONT_HELD.has(shortName) ? null : (holder.getObjectByName('anchor_hand_r') ?? null);
+    const frontHeld = isFrontHeld(object, model);
+    const hand = frontHeld ? null : (holder.getObjectByName('anchor_hand_r') ?? null);
     const back = holder.getObjectByName('anchor_back');
     const bone = (hand ? hand.parent : back?.parent) ?? holder;
     object.position.set(0, 0, 0);
     object.quaternion.identity();
     object.scale.set(1, 1, 1);
     object.updateMatrixWorld(true);
-    const grip = object.getObjectByName('anchor_grip');
+    const grip = object.getObjectByName('anchor_grip_front') ?? object.getObjectByName('anchor_grip');
     const gripMatrix = grip ? grip.matrixWorld.clone() : new Matrix4();
     let target: Matrix4;
     if (hand) {
@@ -1855,6 +1878,10 @@ export class Room {
    * and after a held shot's moving target (a close-up's or a zoom's) slowly, over DRIFT_MS.
    */
   private aimView(dtMs: number): void {
+    const prevPos = this.view.position.clone();
+    const prevQuat = this.view.quaternion.clone();
+    const prevFov = this.view.fov;
+    const cutting = this.shot !== null || this.dolly !== null;
     if (this.zoomOn !== null) this.zoomAge += dtMs;
     if (this.dolly) {
       // Its own path: the lens comes from the distance every frame, never eased on its own.
@@ -1865,6 +1892,7 @@ export class Room {
       this.view.fov = at.fov;
       this.view.updateProjectionMatrix();
       this.view.updateMatrixWorld(true);
+      this.moved = true;
       return;
     }
     const own = this.zoomOn === null && this.closeUpOn === null;
@@ -1887,6 +1915,14 @@ export class Room {
     this.view.fov = MathUtils.lerp(from.fov, target.fov, t);
     this.view.updateProjectionMatrix();
     this.view.updateMatrixWorld(true);
+    if (
+      (cutting && dtMs > 0) ||
+      this.view.position.distanceToSquared(prevPos) > 1e-10 ||
+      Math.abs(this.view.quaternion.dot(prevQuat)) < 1 - 1e-10 ||
+      Math.abs(this.view.fov - prevFov) > 1e-6
+    ) {
+      this.moved = true;
+    }
   }
 
   /**
