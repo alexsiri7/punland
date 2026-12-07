@@ -376,6 +376,15 @@ test('Doors open as the cat and the dog go through them', async ({ page }) => {
   expect(log.slice(gig).some((entry) => /^music-shop\|door\|/.test(entry))).toBe(true);
 });
 
+test('The cat reaches for the map on its stand at mid height', async ({ page }) => {
+  // Requirement: Interactions fit what they reach (#500). The coach station's map is on a stand
+  // about waist high: picking it up, the cat plays `reach_mid`, not a pickup from the floor.
+  await arrive(page);
+  await clickHotspot(page, content.mapStand);
+  await expect(game(page)).toHaveAttribute('data-player-animation', 'reach_mid', { timeout: 20_000 });
+  await expect(inventoryItem(page, content.mapItem)).toBeAttached();
+});
+
 test('Walking at a ground pace', async ({ page }) => {
   // Requirement: Click to walk. In a room in metres the player walks at a real ground pace (1.5 m/s,
   // #492), and the walk clip steps at that pace (data-player-stride), so the feet don't slide.

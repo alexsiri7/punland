@@ -165,6 +165,17 @@ export interface Renderer {
    */
   through?(who: 'player' | string, door: string, way: 'in' | 'out', path: readonly FloorPoint[], doorMs: number): void;
   /**
+   * How long the player's or a character's clip plays once, in ms, and when in it its hand meets
+   * what it reaches for (glTF `extras.contact`), in ms or null; null when its model hasn't the clip.
+   */
+  clipTiming?(who: 'player' | string, clip: AnimationName): { ms: number; contactMs: number | null } | null;
+  /**
+   * The clip the player reaches for the hotspot with, by how high its top is against their
+   * height (#500): `pickup` below 0.35 of it, `reach_mid` below 0.8, else `reach_high`; null when
+   * it can't tell.
+   */
+  reach?(hotspot: string): 'pickup' | 'reach_mid' | 'reach_high' | null;
+  /**
    * The player ("player") or the character of `hotspot` sits on a seat of the scene (its
    * `seat_<id>` node, schema 1.39): it steps to the seat's front edge, turns the way the seat
    * faces, sits down (`sit_down`, when its model has it) and rests in `sit`, its hips at the seat's

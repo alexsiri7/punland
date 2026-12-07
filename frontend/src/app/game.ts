@@ -107,10 +107,18 @@ export async function playGame(
   // Before the animation's subscription: a character on its rounds stops before it is told to talk.
   const rounds = patrols(session, renderer);
   session.locate = (hotspot) => rounds.where(hotspot);
-  const animation = animate(session, (who, clip) => {
-    renderer.play(who, clip);
-    if (who === 'player') mirror.playerAnimation(clip);
-  });
+  const animation = animate(
+    session,
+    (who, clip) => {
+      renderer.play(who, clip);
+      if (who === 'player') mirror.playerAnimation(clip);
+    },
+    {
+      ...(renderer.clipTiming && { timing: (who: string, clip: AnimationName) => renderer.clipTiming!(who, clip) }),
+      ...(renderer.reach && { reach: (hotspot: string) => renderer.reach!(hotspot) }),
+      ...(renderer.gesture && { gesture: (who: string, clip: AnimationName) => renderer.gesture!(who, clip) }),
+    },
+  );
   const shots = frameShots(
     session,
     (hotspot) => {
@@ -126,15 +134,31 @@ export async function playGame(
     clearTimeout(transientHoldTimer);
     transientHoldTimer = undefined;
   };
-  const showTransientHold = (item: string) => {
+  // What the player picks up shows in their hand once it meets it (the clip's contact, #500), what
+  // they use from the start, and both until the clip is done.
+  const showTransientHold = (item: string, picked: boolean) => {
     if (explicitPlayerHold) return;
     clearTransientHold();
     const model = session.content.items[item]?.model ?? `object/${item}`;
-    renderer.hold('player', model);
+    const once = animation.once();
+    const contactMs = picked ? (once?.contactMs ?? 0) : 0;
+    const endMs = Math.max(once?.ms ?? ONCE_MS, contactMs + 1);
+    const hide = () => {
+      transientHoldTimer = setTimeout(() => {
+        transientHoldTimer = undefined;
+        if (!explicitPlayerHold) renderer.hold('player', null);
+      }, endMs - contactMs);
+    };
+    if (contactMs <= 0) {
+      renderer.hold('player', model);
+      hide();
+      return;
+    }
     transientHoldTimer = setTimeout(() => {
-      transientHoldTimer = undefined;
-      if (!explicitPlayerHold) renderer.hold('player', null);
-    }, ONCE_MS);
+      if (explicitPlayerHold) return;
+      renderer.hold('player', model);
+      hide();
+    }, contactMs);
   };
   session.subscribe((event) => {
     if (event.type === 'zoomed') renderer.setZoom(event.hotspot, event.dolly);
@@ -157,7 +181,7 @@ export async function playGame(
       clearTransientHold();
       explicitPlayerHold = false;
     } else if (event.type === 'pickedUp' || event.type === 'used') {
-      showTransientHold(event.item);
+      showTransientHold(event.item, event.type === 'pickedUp');
       if (event.type === 'pickedUp') renderer.setCarried(session.state.inventory.carried);
     }
     // What is on the player's back follows the inventory: mending the guitar puts the mended one there.

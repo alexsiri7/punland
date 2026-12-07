@@ -350,9 +350,10 @@ describe('activate', () => {
     const { state, events } = walkOn(first);
     expect(state.at).toEqual({ x: 420, y: 550 });
     expect(state.saying).toEqual({ line: 'A sign.', by: 'player' });
-    expect(events.slice(-4)).toEqual([
+    expect(events.slice(-5)).toEqual([
       { type: 'arrived' },
       { type: 'turned', hotspot: 'sign' },
+      { type: 'interacted', hotspot: 'sign', verb: 'look' },
       { type: 'said', line: 'A sign.', by: 'player' },
       { type: 'saved' },
     ]);

@@ -65,10 +65,10 @@ describe('seats in content', () => {
   });
 });
 
-/** The fixture's bar sits the player on a seat when looked at. */
+/** The fixture's bar sits the player on a seat when clicked. */
 const barDoes = (effects: unknown[]) =>
   edited({
-    'rooms/pub': (room) => room.hotspots.find((h: { id: string }) => h.id === 'bar').interactions.unshift({ verb: 'look', effects }),
+    'rooms/pub': (room) => room.hotspots.find((h: { id: string }) => h.id === 'bar').interactions.unshift({ verb: 'sit', effects }),
   });
 const inPub = (given = fixture): GameState => ({ ...newGame(given), room: 'pub', at: { x: 800, y: 550 } });
 function run(given: Content, state: GameState, command: Command): { state: GameState; events: GameEvent[] } {

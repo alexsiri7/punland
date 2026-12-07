@@ -27,7 +27,21 @@ const WALK_PER_HEIGHT = 1.3 / 1.5;
 const RATE = { min: 0.3, max: 2.5 } as const;
 
 /** The asset contract's clips that play once; the rest loop. */
-const ONCE: ReadonlySet<string> = new Set<AnimationName>(['pickup', 'use', 'sit_down', 'stand_up']);
+const ONCE: ReadonlySet<string> = new Set<AnimationName>([
+  'pickup',
+  'use',
+  'sit_down',
+  'stand_up',
+  // An interaction's (#500): a look, a reach, a hand-over, a knock, a door, a point.
+  'look',
+  'reach_mid',
+  'reach_high',
+  'give',
+  'take',
+  'knock',
+  'open_door',
+  'point',
+]);
 /** Seconds sitting down or standing up takes for a model without the clip: a slow cross-fade instead. */
 const FADE_SEAT_S = 0.45;
 
@@ -392,6 +406,23 @@ export class Actor {
   /** The rate the clip playing now plays at (1 its own). */
   get timeScale(): number {
     return this.base.current?.timeScale ?? 1;
+  }
+
+  /**
+   * How long its clip `name` plays once, in ms, and when in it the hand meets what it reaches for
+   * (glTF `extras.contact`, A1 #497), in ms; null for a clip its model hasn't.
+   */
+  clipTiming(name: AnimationName): { ms: number; contactMs: number | null } | null {
+    const clip = this.find(name);
+    if (!clip || !(clip.duration > 0)) return null;
+    const contact = (clip.userData as { contact?: unknown } | undefined)?.contact;
+    const contactMs = typeof contact === 'number' && Number.isFinite(contact) && contact >= 0 ? Math.min(contact, clip.duration) * 1000 : null;
+    return { ms: clip.duration * 1000, contactMs };
+  }
+
+  /** Its height in metres as it was built (0 when it couldn't tell). */
+  get tall(): number {
+    return this.height;
   }
 
   /** The clip playing now, by name, if any: the base's, the whole body's for a model played whole. */

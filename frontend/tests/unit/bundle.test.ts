@@ -55,6 +55,15 @@ describe('loading a bundle', () => {
     expect(fetch.asked).toEqual([MANIFEST_URL]);
   });
 
+  it('loads an export of schema 1.41 with an interaction clip (#500)', async () => {
+    const clip = lighthouse((json) => {
+      json['content/rooms/jetty.json'].hotspots[0].interactions[0].clip = 'point';
+    }, '1.41');
+    const result = await load(clip).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.rooms.jetty?.hotspots[0]?.interactions[0]?.clip).toBe('point');
+  });
+
   it('reads an export of schema 1.40 with doors, and checks its scene has their leaves (#503)', async () => {
     const doors = lighthouse((json) => {
       json['content/rooms/jetty.json'].hotspots[0].door = true;
