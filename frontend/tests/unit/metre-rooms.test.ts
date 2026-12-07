@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readContent } from '../../src/content';
-import { fromSave, newGame, toSave, walkSpace } from '../../src/domain';
-import { apply, WALK_SPEED } from '../../src/rules';
+import { fromSave, newGame, NPC_PACE, patroller, patrolStep, RUN_SCALE, toSave, visitor, visitStep, WALK_PACE, walkSpace } from '../../src/domain';
+import { apply } from '../../src/rules';
 import { files } from './fixtures/content';
 
 // Floor points in metres (issue #233; architecture spec, "Floor points in metres"): a room's file
@@ -110,14 +110,22 @@ describe('the walk space of a room in metres', () => {
 describe('the rules in a room in metres', () => {
   const content = withRooms(['street', 'pub']).content!;
 
-  it('walks at the pace it would in scene pixels, as the camera sees the floor', () => {
-    const space = walkSpace('metres');
-    let { state } = apply(content, newGame(content), { type: 'walk', to: { x: 0.1, y: -0.5 } });
-    const from = space.to(state.at);
+  // Scenes spec, "Click to walk": the player walks at a real ground pace (#492), whichever way.
+  it('walks at WALK_PACE metres a second on the floor, across, into the depth and on the slant', () => {
+    // The fixture's floor is 10 m across and 1 m deep.
+    for (const to of [{ x: 6, y: -0.1 }, { x: 1, y: -0.95 }, { x: 1.6, y: -0.95 }]) {
+      const at = { x: 1, y: -0.1 };
+      let { state } = apply(content, { ...newGame(content), at }, { type: 'walk', to });
+      state = apply(content, state, { type: 'tick', dtMs: 250 }).state;
+      expect(Math.hypot(state.at.x - at.x, state.at.y - at.y)).toBeCloseTo(WALK_PACE / 4, 3);
+    }
+  });
+
+  it('runs RUN_SCALE times as fast on a double click', () => {
+    const at = { x: 1, y: -0.5 };
+    let { state } = apply(content, { ...newGame(content), at }, { type: 'walk', to: { x: 6, y: -0.5 }, run: true });
     state = apply(content, state, { type: 'tick', dtMs: 250 }).state;
-    const to = space.to(state.at);
-    expect(Math.hypot(to.x - from.x, to.y - from.y)).toBeCloseTo(WALK_SPEED / 4);
-    expect(state.at.y).toBeCloseTo(-0.5);
+    expect(Math.hypot(state.at.x - at.x, state.at.y - at.y)).toBeCloseTo((WALK_PACE * RUN_SCALE) / 4, 3);
   });
 
   it('walks round what stands on the floor, its footprint as it is drawn', () => {
@@ -162,5 +170,33 @@ describe('a save in a room in metres', () => {
     expect(resumed.placed).toEqual({});
     expect(resumed.back).toEqual({ room: 'pub' });
     expect(resumed.journey.left).toEqual({ street: { room: 'street' } });
+  });
+});
+
+describe('characters walking a room in metres', () => {
+  const space = walkSpace('metres');
+  const gait = { space, pace: NPC_PACE };
+  const floor = [{ x: -4, y: 0 }, { x: 4, y: 0 }, { x: 4, y: -5 }, { x: -4, y: -5 }].map((p) => space.to(p));
+
+  // Scenes spec, "Characters walk their rounds": at NPC_PACE on the floor, whichever way (#492).
+  it('walk their rounds at NPC_PACE metres a second, into the depth as across', () => {
+    for (const to of [{ x: 3, y: -1 }, { x: 0, y: -4.5 }]) {
+      const from = { x: 0, y: -1 };
+      const start = patroller(space.to(from), { path: [space.to(to)], pauseMs: 0 }, floor, [], gait);
+      const step = patrolStep(start, 1000);
+      const at = space.from(step.patroller.at);
+      expect(Math.hypot(at.x - from.x, at.y - from.y)).toBeCloseTo(NPC_PACE, 3);
+    }
+  });
+
+  it('come and go at NPC_PACE metres a second', () => {
+    const spot = { x: 0, y: -4 };
+    let v = visitor(space.to(spot), space.to({ x: 0, y: -0.5 }), { from: { x: 0, y: -0.5 }, stayMs: 10, awayMs: 10 }, 0, floor, [], gait);
+    v = visitStep(v, 20);
+    expect(v.phase).toBe('going');
+    const before = space.from(v.at);
+    v = visitStep(v, 1000);
+    const after = space.from(v.at);
+    expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeCloseTo(NPC_PACE, 3);
   });
 });

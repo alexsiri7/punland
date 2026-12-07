@@ -287,12 +287,65 @@ test('Walking', async ({ page }) => {
   // Requirement: Click to walk. The player character walks to the point clicked on the floor.
   await arrive(page);
   await clickScene(page, content.pavement);
+  // At a walking pace of 1.5 m/s (#492) the way there takes a few seconds, not one.
   await expect
-    .poll(async () => {
-      const at = await playerPosition(page);
-      return at && Math.hypot(at.x - content.pavement.x, at.y - content.pavement.y);
-    })
+    .poll(
+      async () => {
+        const at = await playerPosition(page);
+        return at && Math.hypot(at.x - content.pavement.x, at.y - content.pavement.y);
+      },
+      { timeout: 15_000 },
+    )
     .toBeLessThan(24);
+});
+
+test('Walking at a ground pace', async ({ page }) => {
+  // Requirement: Click to walk. In a room in metres the player walks at a real ground pace (1.5 m/s,
+  // #492), and the walk clip steps at that pace (data-player-stride), so the feet don't slide.
+  await arrive(page);
+  const from = await game(page).getAttribute('data-player');
+  // Across and into the depth of the room, where a pace on screen was several times too fast on the floor.
+  const [x] = from!.split(',').map(Number);
+  // Readings each frame from when the walk starts until it ends, by the page's own clock: the pace
+  // from the first to the last.
+  const walking = page.evaluate(
+    () =>
+      new Promise<{ mps: number; stride: number; ms: number }>((resolve) => {
+        const game = document.querySelector<HTMLElement>('#game')!;
+        const read = () => (game.dataset.player ?? '').split(',').map(Number) as [number, number];
+        const samples: { t: number; at: [number, number]; stride: number }[] = [];
+        // Timed by the frames' own clock, which the game's walk is stepped by too.
+        const frame = (t: number) => {
+          if (game.dataset.playerAnimation === 'walk') {
+            samples.push({ t, at: read(), stride: Number(game.dataset.playerStride) });
+            if (samples.length < 600) return requestAnimationFrame(frame);
+          } else if (samples.length === 0) {
+            return requestAnimationFrame(frame);
+          }
+          // A long walk, so a frame either end is little of it (CI's software renderer draws slowly).
+          const walking = samples;
+          const first = walking[0]!;
+          const last = walking.at(-1)!;
+          const ms = last.t - first.t;
+          const strides = walking.slice(Math.floor(walking.length / 3)).map((s) => s.stride).sort((a, b) => a - b);
+          resolve({
+            mps: Math.hypot(last.at[0] - first.at[0], last.at[1] - first.at[1]) / (ms / 1000),
+            stride: strides[Math.floor(strides.length / 2)] ?? 0,
+            ms,
+          });
+        };
+        requestAnimationFrame(frame);
+      }),
+  );
+  await clickScene(page, scenePoint(content.coachStation, { x: x! + 4, z: -2.2 }));
+  const walked = await walking;
+  expect(from).not.toBeNull();
+  expect(walked.ms, 'walked a while').toBeGreaterThan(1500);
+  // The pace in metres a second (frames on a software renderer come unevenly, so roughly).
+  expect(walked.mps).toBeGreaterThan(1.1);
+  expect(walked.mps).toBeLessThan(2.1);
+  expect(walked.stride).toBeGreaterThan(1.0);
+  expect(walked.stride).toBeLessThan(2.0);
 });
 
 test('Hovering a hotspot', async ({ page }) => {
@@ -617,7 +670,8 @@ test('Going into the kitchen', async ({ page }) => {
     await expect(game(page)).toHaveAttribute('data-say', line);
   }
   await clickHotspot(page, /back to the bar/i);
-  await expect(game(page)).toHaveAttribute('data-scene', 'pub');
+  // Across the kitchen to its door at a walking pace of 1.5 m/s (#492), then the fade: several seconds.
+  await expect(game(page)).toHaveAttribute('data-scene', 'pub', { timeout: 15_000 });
 });
 
 /** The Lighthouse with its keeper walking rounds of the jetty, from where he stands to its far left. */

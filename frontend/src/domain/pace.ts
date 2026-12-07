@@ -1,0 +1,65 @@
+import type { FloorPoint, FloorUnits } from './geometry';
+import type { WalkSpace } from './walkspace';
+
+/**
+ * How fast the player walks, in metres a second on the floor (#492): a brisk teen. The walk clip
+ * is played at the rate its feet keep to it (three3d/actor.ts), so they don't skate.
+ */
+export const WALK_PACE = 1.5;
+
+/** How fast the room's characters walk (their rounds, their comings and goings, a cutscene's `move`), in m/s. */
+export const NPC_PACE = 1.1;
+
+/** How much faster a run (a double click) is than a walk. */
+export const RUN_SCALE = 2;
+
+/**
+ * The paces of a room in scene pixels (none ship now), as they always were: across the walk space's
+ * pixels a second, the player's 320 and an amble of 110 for the characters.
+ */
+const SCENE_PACE = { player: 320, npc: 110 } as const;
+
+/**
+ * How fast `who` walks a room in `units`, in those units a second: `mps` (its own pace in m/s, or
+ * the default) in a room in metres; in scene pixels, the old pace, scaled as `mps` is to the default.
+ */
+export function paceIn(units: FloorUnits, who: 'player' | 'npc', mps?: number): number {
+  const base = who === 'player' ? WALK_PACE : NPC_PACE;
+  const own = mps !== undefined && Number.isFinite(mps) && mps > 0 ? mps : base;
+  return units === 'metres' ? own : SCENE_PACE[who] * (own / base);
+}
+
+/** The same point both ways: the walk space of a room in scene pixels. */
+export const SAME_SPACE: WalkSpace = { to: (p) => ({ ...p }), from: (p) => ({ ...p }) };
+
+/**
+ * A step from `at` towards `target` (both in the walk space), `reach` long as measured on the
+ * room's floor (its units, through `space`): where it gets to, still in the walk space, how much of
+ * `reach` the step used, and whether it got there. The walk space is a projective map of the
+ * floor, so the point stays on the straight line between the two.
+ */
+export function stepToward(
+  at: FloorPoint,
+  target: FloorPoint,
+  reach: number,
+  space: WalkSpace = SAME_SPACE,
+): { at: FloorPoint; used: number; there: boolean } {
+  const a = space.from(at);
+  const b = space.from(target);
+  const gap = Math.hypot(b.x - a.x, b.y - a.y);
+  if (gap <= reach) return { at: { ...target }, used: gap, there: true };
+  const t = reach / gap;
+  return { at: space.to({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }), used: reach, there: false };
+}
+
+/** How long the way through `path`'s corners from `from` (walk space) is on the room's floor, in its units. */
+export function groundLength(from: FloorPoint, path: readonly FloorPoint[], space: WalkSpace = SAME_SPACE): number {
+  let sum = 0;
+  let prev = space.from(from);
+  for (const corner of path) {
+    const next = space.from(corner);
+    sum += Math.hypot(next.x - prev.x, next.y - prev.y);
+    prev = next;
+  }
+  return sum;
+}

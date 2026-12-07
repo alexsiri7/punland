@@ -312,6 +312,7 @@ export async function playGame(
     if (!ui.paused()) rounds.frame(dtMs);
     shots.frame();
     mirror.cue(session.state.cue !== null);
+    mirror.motion(renderer.motion?.('player') ?? null);
     // While a cutscene holds the player's input, the pointer is an hourglass over the whole game.
     container.classList.toggle('busy', session.state.cue !== null || session.state.hidden);
   });

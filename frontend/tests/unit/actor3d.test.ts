@@ -101,3 +101,45 @@ describe('the 3D renderer, animating a model', () => {
     }
   });
 });
+
+// Scenes spec, "Click to walk": a walker's feet keep to the floor (#492).
+describe('the 3D renderer, pacing a walk', () => {
+  function biped(hipHeight: number, speed?: number): Group {
+    const model = character('idle', 'walk', 'run');
+    const hips = new Bone();
+    hips.name = 'hips';
+    hips.position.y = hipHeight;
+    model.add(hips);
+    if (speed !== undefined) model.animations.find((c) => c.name === 'walk')!.userData = { speed };
+    return model;
+  }
+
+  it("plays walk at the pace over the ground divided by the clip's own speed (its extras.speed)", () => {
+    const actor = new Actor(biped(0.62, 1.25));
+    actor.play('walk');
+    actor.setPace(1.5);
+    expect(actor.timeScale).toBeCloseTo(1.5 / 1.25);
+    actor.setPace(0.625);
+    expect(actor.timeScale).toBeCloseTo(0.5);
+  });
+
+  it("reckons a clip's own speed from the hip height when the clip doesn't say", () => {
+    const actor = new Actor(biped(0.62));
+    expect(actor.clipSpeed('walk')).toBeCloseTo(2.1 * 0.62);
+    actor.setPace(1.5);
+    actor.play('walk');
+    expect(actor.timeScale).toBeCloseTo(1.5 / (2.1 * 0.62));
+    actor.play('run');
+    expect(actor.timeScale).toBeCloseTo(1.5 / (4.9 * 0.62));
+  });
+
+  it('plays its own rate with no pace, and never a jump as a walk', () => {
+    const actor = new Actor(biped(0.62, 1.25));
+    actor.play('walk');
+    expect(actor.timeScale).toBe(1);
+    actor.setPace(100);
+    expect(actor.timeScale).toBeLessThanOrEqual(2.5);
+    actor.play('idle');
+    expect(actor.timeScale).toBe(1);
+  });
+});

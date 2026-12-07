@@ -9,7 +9,9 @@ import type { GameSession } from './session';
  * pixels, or in a room in metres "x,z" to the centimetre),
  * data-hover (the hotspot under the pointer), data-say (the line being said, by anyone, each
  * in turn as the speech line shows them; empty when silent), data-act (the act being played),
- * data-player-animation (the clip the player plays) and data-cue (on while a cutscene holds the
+ * data-player-animation (the clip the player plays), data-player-yaw (the way the player faces as
+ * drawn, in degrees, 0 to the camera) and data-player-stride (the ground speed in m/s the player's
+ * walk or run clip steps at as drawn, 0 standing: #492, #493), and data-cue (on while a cutscene holds the
  * player's input, off otherwise; first written once the room's cutscene, if any, has begun), and
  * data-moved (each placed entity a `move` sent somewhere, "hotspot:x,y" joined by spaces, where it
  * is going), data-goals (the current act's reached goals, by id, joined by spaces: the panel
@@ -31,6 +33,8 @@ export interface ViewMirror {
   cue(on: boolean): void;
   /** Whether a line is up now, as data-say shows it. */
   saying(): boolean;
+  /** How the player moves as drawn (Renderer.motion): data-player-yaw (degrees) and data-player-stride (m/s). */
+  motion(motion: { yaw: number; stride: number } | null): void;
 }
 
 export function createMirror(container: HTMLElement, session: GameSession): ViewMirror {
@@ -96,6 +100,13 @@ export function createMirror(container: HTMLElement, session: GameSession): View
     },
     saying() {
       return (data.say ?? '') !== '';
+    },
+    motion(motion) {
+      if (!motion) return;
+      const yaw = String(Math.round((motion.yaw * 180) / Math.PI));
+      const stride = motion.stride.toFixed(2);
+      if (data.playerYaw !== yaw) data.playerYaw = yaw;
+      if (data.playerStride !== stride) data.playerStride = stride;
     },
   };
 }

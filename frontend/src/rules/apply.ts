@@ -36,11 +36,16 @@ import {
   memoryHotspot,
   nearestFree,
   nearestWalkable,
-  pathLength,
   placedAt,
   walkPath,
   type WalkSpace,
   walkSpace,
+  type FloorUnits,
+  NPC_PACE,
+  groundLength,
+  paceIn,
+  RUN_SCALE,
+  stepToward,
   type Place,
   type PlacedGoal,
   type PlayMode,
@@ -65,9 +70,12 @@ import {
 } from '../domain';
 import { meeting } from './meeting';
 
-/** Floor px per second. */
+/**
+ * How fast the player walks a room in scene pixels, in px a second (none ship now). A room in
+ * metres is walked at WALK_PACE m/s on its floor (domain/pace.ts, #492).
+ */
 export const WALK_SPEED = 320;
-/** How fast the player runs, on a double click, in scene px per second. */
+/** How fast the player runs, on a double click, in a room in scene pixels, in px a second: RUN_SCALE times the walk. */
 export const RUN_SPEED = 640;
 
 /** How fast a moved object (not a character, which walks) glides, in px per second. */
@@ -620,24 +628,22 @@ function walkOn(
 ): GameState {
   // Round the floor's dents and what stands on it: straight to each corner of the way in turn, as
   // far as this tick goes. The way is found afresh each tick, round where things stand now.
-  // In the room's walk space, at the pace the player sees on screen.
-  const { floor, space } = walkingIn(content, state.room);
+  // The way is found in the room's walk space; how far a tick goes is measured on its floor, at the
+  // player's pace there (m/s in a room in metres, #492).
+  const { floor, space, units } = walkingIn(content, state.room);
   const target = space.to(walk.target);
   let at = space.to(state.at);
-  let step = ((walk.run ? RUN_SPEED : WALK_SPEED) * dtMs) / 1000;
+  let step = (paceIn(units, 'player') * (walk.run ? RUN_SCALE : 1) * dtMs) / 1000;
   const path = walkPath(at, target, floor, obstacles(content, state));
   for (const corner of path) {
-    const dx = corner.x - at.x;
-    const dy = corner.y - at.y;
-    const left = Math.hypot(dx, dy);
-    if (left > step) {
-      at = { x: at.x + (dx * step) / left, y: at.y + (dy * step) / left };
-      const moved = space.from(at);
+    const toward = stepToward(at, corner, step, space);
+    if (!toward.there) {
+      const moved = space.from(toward.at);
       events.push({ type: 'moved', at: moved });
       return { ...state, at: moved };
     }
     at = corner;
-    step -= left;
+    step -= toward.used;
   }
   // Where the way ends: the target, or as near as the player can get to it.
   const end = path.at(-1);
@@ -1444,7 +1450,7 @@ function move(
   events: GameEvent[],
 ): { state: GameState; ms: number } {
   if (effect.move === 'player') {
-    const { floor, space } = walkingIn(content, state.room);
+    const { floor, space, units } = walkingIn(content, state.room);
     let next = state;
     if (effect.from) {
       const at = space.from(nearestWalkable(space.to(effect.from), floor));
@@ -1453,7 +1459,7 @@ function move(
     }
     const target = nearestWalkable(space.to(effect.to), floor);
     const way = walkPath(space.to(next.at), target, floor, obstacles(content, next));
-    const ms = (pathLength(space.to(next.at), way) / WALK_SPEED) * 1000;
+    const ms = (groundLength(space.to(next.at), way, space) / paceIn(units, 'player')) * 1000;
     return { state: { ...next, walk: { target: space.from(target), then: null } }, ms };
   }
   const room = roomOf(content, state.room);
@@ -1462,10 +1468,13 @@ function move(
   const key = `${state.room}/${hotspot.id}`;
   const from = effect.from ?? state.placed[key] ?? hotspot.target.at;
   const walks = Object.hasOwn(content.characters, hotspot.target.entity);
-  // As far as it goes on screen, in the room's walk space.
+  // A character walks it at its pace, measured on the floor (#492); an object glides as far as it
+  // goes on screen, in the room's walk space.
   const space = walkSpace(room.units);
   const [a, b] = [space.to(from), space.to(effect.to)];
-  const ms = (Math.hypot(b.x - a.x, b.y - a.y) / (walks ? WALK_SPEED : GLIDE_SPEED)) * 1000;
+  const ms = walks
+    ? (Math.hypot(effect.to.x - from.x, effect.to.y - from.y) / (room.units === 'metres' ? NPC_PACE : WALK_SPEED)) * 1000
+    : (Math.hypot(b.x - a.x, b.y - a.y) / GLIDE_SPEED) * 1000;
   events.push({ type: 'entityMoved', hotspot: hotspot.id, from: { ...from }, to: { ...effect.to }, ms });
   return { state: { ...state, placed: { ...state.placed, [key]: { ...effect.to } } }, ms };
 }
@@ -1700,10 +1709,10 @@ function beside(content: Content, state: GameState, near: FloorPoint): FloorPoin
 }
 
 /** A room's floor where the rules walk it, and that walk space (domain/walkspace.ts, #233). */
-function walkingIn(content: Content, room: string): { floor: FloorPoint[]; space: WalkSpace } {
+function walkingIn(content: Content, room: string): { floor: FloorPoint[]; space: WalkSpace; units: FloorUnits } {
   const { walkable, units } = roomOf(content, room);
   const space = walkSpace(units);
-  return { floor: walkable.map((p) => space.to(p)), space };
+  return { floor: walkable.map((p) => space.to(p)), space, units };
 }
 
 function walkTo(
