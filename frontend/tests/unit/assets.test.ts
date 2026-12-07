@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readGlb } from '../../src/assets/glb';
 import { validateAssets } from '../../src/assets/validate';
 import { loadContent } from '../../src/content';
 import type { RoomId } from '../../src/domain';
@@ -30,6 +31,30 @@ function broken(id: string, edit: (model: Json) => void): Json {
 describe('the model registry', () => {
   it('passes today’s models, content and model files', () => {
     expect(validateAssets(registryFile, content, modelFiles)).toEqual([]);
+  });
+
+  it('exports state_full first on every object model that has a full state', () => {
+    const objectFiles = Object.entries(modelFiles).filter(([file]) => file.startsWith('models/objects/'));
+    let checkedWithFull = 0;
+    for (const [file, bytes] of objectFiles) {
+      const glb = readGlb(bytes);
+      const states: string[] = [];
+      const walk = (index: number) => {
+        const node = glb.nodes[index];
+        if (!node) return;
+        if (node.name.startsWith('state_') && node.name.length > 'state_'.length) {
+          states.push(node.name);
+          return;
+        }
+        for (const child of node.children) walk(child);
+      };
+      for (const root of glb.roots) walk(root);
+      if (states.includes('state_full')) {
+        checkedWithFull++;
+        expect(states[0], `${file}: state_* nodes are [${states.join(', ')}]`).toBe('state_full');
+      }
+    }
+    expect(checkedWithFull).toBeGreaterThan(0);
   });
 
   it.each<{

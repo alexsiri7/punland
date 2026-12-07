@@ -1393,9 +1393,10 @@ class Pub:
     def furniture(self) -> None:
         """The pub's seating, where the stage stood: two green leather Chesterfield banquettes
         against the back wall, under the window and under the Wall of Fame, each with a round
-        cast-iron pub table and its pints in front, and a third table with two stools out on the
-        boards at the front left, which the content's walkable floor dents round. Everything but
-        that front table stands behind the walk line (the floor's back edge, z = -1.92)."""
+        cast-iron pub table in front (live drinks are placed on its `place_*` nodes), and a
+        third table with two stools out on the boards at the front left, which the content's
+        walkable floor dents round. Everything but that front table stands behind the walk line
+        (the floor's back edge, z = -1.92)."""
         wall = self.wall
         seats = self.room.body()
         # The banquettes: under the window and clock, and under the Wall of Fame.
@@ -1403,7 +1404,7 @@ class Pub:
         for x0, x1 in ((self.wx(262), self.wx(476)), (self.wx(500), self.wx(694))):
             self._banquette(seats, x0, x1, wall + 0.04)
             tx, tz = (x0 + x1) / 2, wall + 1.0
-            self._table(seats, tx, tz, 0.34, 0.56, pints=((-0.12, 0.05), (0.14, -0.06)))
+            self._table(seats, tx, tz, 0.34, 0.56)
             # A place on each cushion, at the front edge of its top, and a table place in front of it.
             for u, dx in ((0.27, -0.16), (0.73, 0.16)):
                 places += 1
@@ -1411,7 +1412,7 @@ class Pub:
                 self.room.place_node(f"banquette-{places}", (tx + dx, 0.56, tz - 0.15), facing=0)
         # Out on the boards, in front of the walk line's left: a table and two stools.
         cx, cz = FRONT_TABLE
-        self._table(seats, cx, cz, 0.34, 0.74, pints=((0.1, 0.02),))
+        self._table(seats, cx, cz, 0.34, 0.74)
         for n, dx, pdx, pdz in ((1, -0.52, -0.17, 0.04), (2, 0.52, 0.17, -0.11)):
             self._stool(seats, cx + dx, cz + 0.04)
             # Facing the table: the stool's edge toward it, at the top of its cushion.
@@ -1494,7 +1495,9 @@ class Pub:
             for k in range(5):
                 add_ellipsoid(body, (ax + side * 0.0, 0.16 + k * 0.09, front + 0.022), (0.009, 0.009, 0.006), "brass", u_segs=6, v_segs=3)
 
-    def _table(self, body: Body, cx: float, cz: float, radius: float, height: float, pints: Sequence[tuple[float, float]]) -> None:
+    def _table(
+        self, body: Body, cx: float, cz: float, radius: float, height: float, pints: Sequence[tuple[float, float]] = ()
+    ) -> None:
         """A round pub table at (`cx`, `cz`): a cast-iron foot and pillar, a dark-edged oak top,
         a beer mat and pints on it at `pints` (offsets from the centre)."""
         add_lathe(
@@ -2305,15 +2308,15 @@ class Pub:
         # (clear of the drip tray and decorative bar props), plus `place_kitchen-hatch` on the
         # kitchen pass end of the bar in front of the kitchen door and beside the service bell (#584).
         bar_places = (
-            ("bar-stool-1", 0.90, front - 0.07),
-            ("bar-stool-2", 1.62, front - 0.10),
-            ("bar-stool-3", 2.16, front - 0.10),
-            ("bar-stool-4", 3.30, front - 0.10),
-            ("bar-stool-5", 3.92, front - 0.06),
-            ("kitchen-hatch", 4.46, front - 0.16),
+            ("bar-stool-1", 0.90, front - 0.07, 180),
+            ("bar-stool-2", 1.62, front - 0.10, 180),
+            ("bar-stool-3", 2.16, front - 0.10, 180),
+            ("bar-stool-4", 3.30, front - 0.10, 180),
+            ("bar-stool-5", 3.92, front - 0.06, 180),
+            ("kitchen-hatch", 4.46, front - 0.16, 0),
         )
-        for pid, px, pz in bar_places:
-            self.room.place_node(pid, (px, top, pz), facing=0)
+        for pid, px, pz, facing in bar_places:
+            self.room.place_node(pid, (px, top, pz), facing=facing)
 
     # --- The lamps & wall dressing. --------------------------------------------------------------
 

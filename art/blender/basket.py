@@ -292,13 +292,13 @@ def build_state_full(mats: dict[str, bpy.types.Material], parent: bpy.types.Obje
 
 
 def main() -> None:
-    args = arguments("Build the Co-op shopping basket prop with empty/some/full states (object/basket).")
+    args = arguments("Build the Co-op shopping basket prop with full/some/empty states (object/basket).")
     empty_scene()
     mats = {k: material(k, v) for k, v in COLOURS.items()}
     root = build_base(mats)
-    build_state_empty(mats, root)
-    build_state_some(mats, root)
     build_state_full(mats, root)
+    build_state_some(mats, root)
+    build_state_empty(mats, root)
     anchor("anchor_grip", (0.0, 0.305, 0.0))
     export_glb(os.path.abspath(args.out))
 
