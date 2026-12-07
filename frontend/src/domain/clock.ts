@@ -1,3 +1,4 @@
+import type { BandMember } from './band';
 import type { AgoTarget, Content } from './content';
 import { statValue } from './stats';
 
@@ -32,12 +33,13 @@ export interface ClockState {
   week?: number;
   day?: number;
   stats: Record<string, number>;
+  band?: readonly BandMember[];
   stamps?: Stamps;
   met: Record<string, { how: string; room: string }>;
 }
 
 /** Take a snapshot of the current story step, week, day, and every stat value. */
-export function stampNow(content: Content, state: Pick<ClockState, 'steps' | 'week' | 'day' | 'stats'>): Stamp {
+export function stampNow(content: Content, state: Pick<ClockState, 'steps' | 'week' | 'day' | 'stats' | 'band'>): Stamp {
   const stats: Record<string, number> = {};
   for (const stat of content.stats) {
     stats[stat.id] = statValue(content, state, stat.id);

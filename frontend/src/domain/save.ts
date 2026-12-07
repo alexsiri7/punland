@@ -1,5 +1,6 @@
 import { type BandMember, isValidBandName, playsOf } from './band';
 import { cloneStamp, type Stamp, type Stamps } from './clock';
+import { MUSICIANS_STAT } from './stats';
 import { type Act, type Content, type Effect, type FlagValue, goalsBefore, goalTree } from './content';
 import type { FloorPoint, FloorUnits } from './geometry';
 import type { InventoryState } from './inventory';
@@ -378,6 +379,9 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
     : game.inventory;
   // Only what is still carried stays on.
   const worn = (save.worn ?? []).filter((id) => inventory.carried.includes(id));
+  const band = (save.band ?? [])
+    .filter(({ character, instrument }) => playsOf(content, character, instrument))
+    .map(({ character, instrument }) => ({ character, instrument }));
   return {
     ...game,
     room: room ? save.room : game.room,
@@ -395,8 +399,12 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
         }
       : game.journey,
     flags: { ...save.flags },
-    // A stat that adds others up is never saved: it follows its parts.
-    stats: Object.fromEntries(content.stats.flatMap((stat) => (stat.sumOf ? [] : [[stat.id, saved(stat.id) ?? stat.start]]))),
+    // A stat that adds others up is never saved: it follows its parts. `musicians` always equals band size (#606).
+    stats: Object.fromEntries(
+      content.stats.flatMap((stat) =>
+        stat.sumOf ? [] : [[stat.id, stat.id === MUSICIANS_STAT ? band.length : (saved(stat.id) ?? stat.start)]],
+      ),
+    ),
     act: act ? act.id : game.act,
     goals: act ? inAct(act, save.goals) : game.goals,
     addedGoals: act ? inAct(act, save.addedGoals) : game.addedGoals,
@@ -406,9 +414,7 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
     ...(save.stated && { stated: [...save.stated] }),
     ...(save.known && { known: [...save.known] }),
     ...(save.asked && { asked: [...save.asked] }),
-    band: (save.band ?? [])
-      .filter(({ character, instrument }) => playsOf(content, character, instrument))
-      .map(({ character, instrument }) => ({ character, instrument })),
+    band,
     ...(save.bandName !== undefined && isValidBandName(save.bandName) && { bandName: save.bandName.trim() }),
     ...(save.watched && { watched: [...save.watched] }),
     ...(save.due && { due: [...save.due] }),

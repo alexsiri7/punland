@@ -214,6 +214,8 @@ export function createDialoguePanel(
   let conversation = 0;
 
   let fellBackLine = false;
+  // Last non-player line spoken in the current interaction before `conversationStarted` (#606).
+  let lastSpoken: { character: string; line: string } | null = null;
 
   const closeTray = () => {
     if (showTray.hidden) return;
@@ -287,15 +289,30 @@ export function createDialoguePanel(
     on.ended?.();
   };
 
-  const answered = (answer: DialogueTurn | null, alreadyEnded = false, showFiredLine = false) => {
+  const answered = (
+    answer: DialogueTurn | null,
+    alreadyEnded = false,
+    showFiredLine = false,
+    openingLine?: string,
+    showingItem = false,
+  ) => {
     // No turn at all is the backend out of reach.
     const turn: DialogueTurn = answer ?? { line: '', options: [], goal_reached: false, ended: true, reason: 'offline' };
     const reason = turn.reason ?? undefined;
     on.turn?.(character, turn);
     const who = name.textContent ?? '';
     const sub = (text: string) => withBandName(text, session.state.bandName);
+    // Keep a scripted line the character just spoke leading into this talk when the AI didn't answer
+    // or sent no opening line, rather than replacing it with "lost in thought" (#606).
+    const keptScripted = openingLine !== undefined && !showFiredLine && (reason !== undefined || !turn.line);
     // A character is never silent: with no line from the backend, it is lost in thought, in so many words.
-    line.textContent = turn.line ? sub(turn.line) : reason ? `${who} seems lost in thought for a moment.` : '';
+    line.textContent = keptScripted
+      ? sub(openingLine)
+      : turn.line
+        ? sub(turn.line)
+        : reason
+          ? `${who} seems lost in thought for a moment.`
+          : '';
     // The player speaks first: the opening turn is only the ways to begin.
     line.hidden = line.textContent === '';
     // Triggers/deals the model set off (up to 3, in order, #536): the rules re-check each against the previous state.
@@ -313,7 +330,7 @@ export function createDialoguePanel(
       session.dispatch({ type: 'fallback', character });
       if (asked !== conversation || session.state.talking !== character) return;
     }
-    if (reason && !fellBackLine && !showFiredLine) {
+    if (reason && !fellBackLine && !showFiredLine && !keptScripted) {
       // While a deal is stated and not ready yet, show its holding `notYet` text rather than only the canned line.
       const notYet = characterDealNotYet(session.content, session.state, character);
       if (notYet !== undefined) {
@@ -321,13 +338,16 @@ export function createDialoguePanel(
         line.hidden = false;
       }
     }
-    if (line.textContent && !fellBackLine) voice.speak(character, line.textContent);
+    if (line.textContent && !fellBackLine && !keptScripted) voice.speak(character, line.textContent);
     // Without the AI, what the character still holds for the player stays in reach (dialogue spec,
     // "Never silent while a character holds what you need"): the conversation stays open with it.
     const offered = !alreadyEnded && reason ? (session.offers?.(character) ?? []) : [];
     const over = alreadyEnded || (turn.ended && offered.length === 0);
     isOver = over;
-    const notes = [reason ? FALLBACK_NOTES[reason] : '', offered.length > 0 ? OFFERS_NOTE : '', over ? OVER_NOTE : ''];
+    const scriptedOver = keptScripted && !fellBackLine && !showingItem && over;
+    const notes = scriptedOver
+      ? []
+      : [reason ? FALLBACK_NOTES[reason] : '', offered.length > 0 ? OFFERS_NOTE : '', over ? OVER_NOTE : ''];
     note.textContent = notes.filter(Boolean).join(' ');
     note.hidden = note.textContent === '';
     panel.classList.toggle('over', over);
@@ -346,14 +366,14 @@ export function createDialoguePanel(
     if (!session.state.namingBand) (options.querySelector('button') ?? (own.hidden ? leave : field)).focus();
   };
 
-  const reply = async (text: string | null, show?: ShowReaction, alreadyEnded = false) => {
+  const reply = async (text: string | null, show?: ShowReaction, alreadyEnded = false, openingLine?: string) => {
     const asked = conversation;
     closeTray();
     voice.stop();
     const shownName = show === undefined ? undefined : itemName(show.item);
     said.textContent = text ?? (shownName ? `(Shows: ${shownName})` : '');
     said.hidden = said.textContent === '';
-    line.textContent = '…';
+    line.textContent = openingLine ? withBandName(openingLine, session.state.bandName) : '…';
     line.hidden = false;
     note.hidden = true;
     panel.classList.remove('over');
@@ -381,7 +401,7 @@ export function createDialoguePanel(
       offline && show?.line
         ? { ...(turn ?? { line: '', options: [], goal_reached: false, ended: true, reason: 'offline' as const }), line: show.line }
         : turn;
-    answered(effective, alreadyEnded, show?.line !== undefined);
+    answered(effective, alreadyEnded, show?.line !== undefined, openingLine, show !== undefined);
     // Without the AI and with nothing fired, the cat still says why the item does nothing here.
     const noUse = show === undefined || show.fired.length > 0 ? undefined : session.content.items[show.item]?.noUse;
     if (noUse && offline) {
@@ -475,7 +495,7 @@ export function createDialoguePanel(
     }
   });
 
-  const open = (id: string, item?: string) => {
+  const open = (id: string, item?: string, openingLine?: string) => {
     close();
     character = id;
     const title = session.content.characters[id]?.name ?? id;
@@ -490,7 +510,7 @@ export function createDialoguePanel(
     own.hidden = false;
     leave.hidden = false;
     updateShowButton();
-    void reply(null, item !== undefined ? { item, fired: [] } : undefined);
+    void reply(null, item !== undefined ? { item, fired: [] } : undefined, false, openingLine);
   };
   const script = (id: string) => {
     close();
@@ -515,8 +535,17 @@ export function createDialoguePanel(
     panel.hidden = false;
   };
   session.subscribe((event) => {
-    if (event.type === 'conversationStarted') open(event.character, event.item);
-    else if (event.type === 'itemAdded' || event.type === 'itemRemoved' || event.type === 'pickedUp') {
+    if (event.type === 'interacted') lastSpoken = null;
+    else if (event.type === 'conversationStarted') {
+      const opening =
+        lastSpoken?.character === event.character
+          ? lastSpoken.line
+          : session.state.saying?.by === event.character
+            ? session.state.saying.line
+            : undefined;
+      lastSpoken = null;
+      open(event.character, event.item, opening);
+    } else if (event.type === 'itemAdded' || event.type === 'itemRemoved' || event.type === 'pickedUp') {
       if (!panel.hidden && !scripted) {
         updateShowButton();
         if (!showTray.hidden) renderTray();
@@ -524,14 +553,20 @@ export function createDialoguePanel(
     } else if (event.type === 'chatStarted') script(event.character);
     else if (event.type === 'chatEnded') {
       if (scripted) close();
-    } else if (event.type === 'said' && scripted) {
-      // The character's line, and the player's above it, as in a conversation.
-      const mine = event.by === 'player';
-      (mine ? said : line).textContent = event.line;
-      (mine ? said : line).hidden = false;
-      if (!mine) said.hidden = true;
-      voice.speak(event.by, event.line);
-    } else if ((event.type === 'hushed' || event.type === 'skipped') && scripted) {
+    } else if (event.type === 'said') {
+      if (event.by !== 'player') lastSpoken = { character: event.by, line: event.line };
+      if (scripted) {
+        // The character's line, and the player's above it, as in a conversation.
+        const mine = event.by === 'player';
+        (mine ? said : line).textContent = event.line;
+        (mine ? said : line).hidden = false;
+        if (!mine) said.hidden = true;
+        voice.speak(event.by, event.line);
+      }
+    } else if (event.type === 'hushed') {
+      lastSpoken = null;
+      if (scripted) voice.stop();
+    } else if (event.type === 'skipped' && scripted) {
       voice.stop();
     } else if (event.type === 'choiceOffered' && scripted) {
       // A conversation's choice (docs/CONVERSATIONS.md): numbered options, as replies are.
@@ -544,8 +579,10 @@ export function createDialoguePanel(
       fellBackLine = true;
       line.textContent = event.line;
       voice.speak(character, event.line);
-    } else if (event.type === 'roomChanged') close();
-    else if (event.type === 'moved' && !scripted && !panel.hidden) {
+    } else if (event.type === 'roomChanged') {
+      lastSpoken = null;
+      close();
+    } else if (event.type === 'moved' && !scripted && !panel.hidden) {
       // Walking is refused in a conversation; an effect that moves the player still ends it. Not
       // the step that walks up to the character: it comes with the conversation's start, the
       // panel not open yet, and leaving then would end the conversation the rules just began.

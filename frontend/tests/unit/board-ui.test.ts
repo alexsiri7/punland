@@ -77,4 +77,32 @@ describe('the chart', () => {
     expect(dispatched).toHaveLength(2);
     expect(view.open()).toBe(false);
   });
+
+  // Issue #606: `{band}` substitutes on the rendered board using the band name or fallback.
+  it('substitutes {band} in rendered chart title and entry names', () => {
+    const s1 = fakeSession();
+    s1.session.state.board = {
+      ranking: 'charts',
+      name: 'Charts for {band}',
+      places: [{ place: 1, name: '{band}', player: true }],
+      effects: [],
+      hotspot: null,
+    };
+    const v1 = createBoardView(document, s1.session);
+    expect(v1.element.querySelector('h2')?.textContent).toBe('Charts for the band');
+    expect(v1.element.querySelector('.board-name')?.textContent).toBe('the band');
+
+    const s2 = fakeSession();
+    s2.session.state.bandName = 'Purr Fighters';
+    s2.session.state.board = {
+      ranking: 'charts',
+      name: 'Charts for {band}',
+      places: [{ place: 1, name: '{band}', player: true }],
+      effects: [],
+      hotspot: null,
+    };
+    const v2 = createBoardView(document, s2.session);
+    expect(v2.element.querySelector('h2')?.textContent).toBe('Charts for Purr Fighters');
+    expect(v2.element.querySelector('.board-name')?.textContent).toBe('Purr Fighters');
+  });
 });

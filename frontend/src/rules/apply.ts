@@ -129,6 +129,8 @@ import {
   weeksActive,
   withStamp,
   type World,
+  hasMusiciansStat,
+  MUSICIANS_STAT,
   statValue,
   sumsOf,
 } from '../domain';
@@ -1774,10 +1776,16 @@ function runEffects(
       const own = all.find(({ entry }) => entry.player);
       const places = [...top, ...(own && !top.includes(own) ? [own] : [])].map(({ entry, place }) => ({
         place,
-        name: entry.name,
+        name: withBandName(entry.name, next.bandName),
         ...(entry.player && { player: true as const }),
       }));
-      const board = { ranking: ranking.id, name: ranking.name, places, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
+      const board = {
+        ranking: ranking.id,
+        name: withBandName(ranking.name, next.bandName),
+        places,
+        effects: effects.slice(i + 1),
+        hotspot: hotspot?.id ?? null,
+      };
       events.push({ type: 'boardShown', ranking: ranking.id });
       return settle(content, before, { ...next, board }, events, room);
     }
@@ -2482,8 +2490,29 @@ function gather(state: GameState, material: string, events: GameEvent[]): GameSt
   return { ...state, journey: { ...state.journey, gathered: [...state.journey.gathered, material] } };
 }
 
+/** Keeps the `musicians` stat equal to band size and emits `statChanged` when it moves (#606). */
+function syncMusicians(content: Content, state: GameState, events: GameEvent[]): GameState {
+  if (!hasMusiciansStat(content)) return state;
+  const value = state.band.length;
+  const prev = state.stats[MUSICIANS_STAT] ?? 0;
+  if (prev === value) return state;
+  let next: GameState = { ...state, stats: { ...state.stats, [MUSICIANS_STAT]: value } };
+  events.push({ type: 'statChanged', stat: MUSICIANS_STAT, value });
+  const sums = sumsOf(content, MUSICIANS_STAT);
+  for (const sum of sums) events.push({ type: 'statChanged', stat: sum, value: statValue(content, next, sum) });
+  if (value > prev) {
+    const at = stampNow(content, next);
+    let stamps = withStamp(next.stamps, 'stats', MUSICIANS_STAT, at);
+    for (const sum of sums) stamps = withStamp(stamps, 'stats', sum, at);
+    next = { ...next, stamps };
+  }
+  return next;
+}
+
 /** The stat changed by `by`, and a `statChanged` for it and for each stat that adds it up. */
 function changeStat(content: Content, state: GameState, stat: string, by: number, events: GameEvent[]): GameState {
+  // `musicians` is derived from band size (#606): manual changeStat effects cannot drift it.
+  if (stat === MUSICIANS_STAT && hasMusiciansStat(content)) return syncMusicians(content, state, events);
   const value = (state.stats[stat] ?? 0) + by;
   let next: GameState = { ...state, stats: { ...state.stats, [stat]: value } };
   events.push({ type: 'statChanged', stat, value });
@@ -2506,20 +2535,22 @@ function changeStat(content: Content, state: GameState, stat: string, by: number
 function join(content: Content, state: GameState, character: string, instrument: string, events: GameEvent[]): GameState {
   const member = state.band.find((m) => m.character === character);
   if (!playsOf(content, character, instrument) || member?.instrument === instrument) return state;
-  let next = member ? raise(content, state, member, -1, events) : state;
-  next = raise(content, next, { character, instrument }, 1, events);
-  events.push({ type: 'joinedBand', character, instrument });
   const joined = { character, instrument };
-  return { ...next, band: member ? next.band.map((m) => (m === member ? joined : m)) : [...next.band, joined] };
+  let next = member ? raise(content, state, member, -1, events) : state;
+  next = raise(content, next, joined, 1, events);
+  events.push({ type: 'joinedBand', character, instrument });
+  next = { ...next, band: member ? next.band.map((m) => (m === member ? joined : m)) : [...next.band, joined] };
+  return syncMusicians(content, next, events);
 }
 
 /** The character leaves the band, if they are in it, and what they raised is taken back. */
 function leaveBand(content: Content, state: GameState, character: string, events: GameEvent[]): GameState {
   const member = state.band.find((m) => m.character === character);
   if (!member) return state;
-  const next = raise(content, state, member, -1, events);
+  let next = raise(content, state, member, -1, events);
   events.push({ type: 'leftBand', character });
-  return { ...next, band: next.band.filter((m) => m !== member) };
+  next = { ...next, band: next.band.filter((m) => m !== member) };
+  return syncMusicians(content, next, events);
 }
 
 /** What a band member raises playing their instrument, added to the stats (`sign` 1) or taken back (-1). */

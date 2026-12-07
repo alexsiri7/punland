@@ -1,5 +1,5 @@
 import type { BandMember, Condition, Content, GameState } from '../domain';
-import { bandHolds, goalsBefore, goalTree, highestOf, isShowNight, playsOf, statAmount, statValue, withStamp } from '../domain';
+import { bandHolds, goalsBefore, goalTree, hasMusiciansStat, highestOf, isShowNight, MUSICIANS_STAT, playsOf, statAmount, statValue, withStamp } from '../domain';
 
 /**
  * `state` changed as little as it takes for every condition of `when` to hold, as if the player had
@@ -81,7 +81,9 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
   // A musician joins as a `join` would, their raises with them.
   const join = (member: BandMember) => {
     s.band.push(member);
+    if (hasMusiciansStat(content)) s.stats[MUSICIANS_STAT] = s.band.length;
     for (const { stat, by } of playsOf(content, member.character, member.instrument)?.raises ?? []) {
+      if (stat === MUSICIANS_STAT && hasMusiciansStat(content)) continue;
       s.stats[stat] = (s.stats[stat] ?? 0) + by;
     }
   };

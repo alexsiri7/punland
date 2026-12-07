@@ -221,7 +221,7 @@ export {
 } from './geometry';
 export type { InventoryState } from './inventory';
 export type { JourneyState, Place } from './journey';
-export { highestOf, statAmount, statValue, sumsOf } from './stats';
+export { hasMusiciansStat, highestOf, MUSICIANS_STAT, statAmount, statValue, sumsOf } from './stats';
 export { type WalkSpace, walkSpace } from './walkspace';
 export {
   EASE_IN_S,

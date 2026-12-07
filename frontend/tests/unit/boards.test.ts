@@ -77,6 +77,43 @@ describe('a board hotspot', () => {
   it('shows ten places unless it says', () => {
     expect(BOARD_SIZE).toBe(10);
   });
+
+  // Issue #606: `{protagonist}` and `{band}` substitute in ranking title and entry names.
+  it('substitutes {protagonist} and {band} in chart title and entry names', () => {
+    const c = given((copy) => {
+      copy['content/characters.json'].protagonist.name = 'Paws Anka';
+      copy['content/rankings.json'] = {
+        rankings: [
+          {
+            id: 'charts',
+            name: "{protagonist}'s Charts ({band})",
+            entries: [
+              { id: 'crows', name: 'The Crows', score: [{ value: 120 }] },
+              { id: 'paws', name: '{protagonist}', player: true, score: [{ value: 90 }] },
+              { id: 'band-entry', name: '{band}', score: [{ value: 60 }] },
+            ],
+          },
+        ],
+      };
+      Object.assign(sign(copy), { board: 'charts' });
+    });
+
+    const unnamed = play(c, start(c), { type: 'activate', hotspot: 'sign' });
+    expect(unnamed.state.board?.name).toBe("Paws Anka's Charts (the band)");
+    expect(unnamed.state.board?.places).toEqual([
+      { place: 1, name: 'The Crows' },
+      { place: 2, name: 'Paws Anka', player: true },
+      { place: 3, name: 'the band' },
+    ]);
+
+    const named = play(c, { ...start(c), bandName: 'The Alley Cats' }, { type: 'activate', hotspot: 'sign' });
+    expect(named.state.board?.name).toBe("Paws Anka's Charts (The Alley Cats)");
+    expect(named.state.board?.places).toEqual([
+      { place: 1, name: 'The Crows' },
+      { place: 2, name: 'Paws Anka', player: true },
+      { place: 3, name: 'The Alley Cats' },
+    ]);
+  });
 });
 
 describe('showRanking', () => {
