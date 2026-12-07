@@ -396,6 +396,14 @@
       }
     },
     {
+      "id": "object/basket",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/basket.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/bass-guitar",
       "kind": "object",
       "model3d": {
@@ -420,6 +428,14 @@
       }
     },
     {
+      "id": "object/champagne-flute",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/champagne-flute.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/coach",
       "kind": "object",
       "model3d": {
@@ -432,6 +448,22 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/comic-rack.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/coop-apples",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/coop-apples.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/coop-goods",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/coop-goods.glb",
         "placeholder": false
       }
     },
@@ -652,10 +684,34 @@
       }
     },
     {
+      "id": "object/pint",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/pint.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/plate",
       "kind": "object",
       "model3d": {
         "file": "models/objects/plate.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/plate-of-chips",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/plate-of-chips.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/plate-of-stew",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/plate-of-stew.glb",
         "placeholder": false
       }
     },
@@ -736,6 +792,22 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/ukulele.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/wine-bottle",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/wine-bottle.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/wine-glass",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/wine-glass.glb",
         "placeholder": false
       }
     },
