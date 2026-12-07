@@ -120,6 +120,9 @@ PORTRAIT = (560, 90, 160, 200)
 CHARTER = (337, 168, 120, 112)
 #: Desk geometry constants (front row keeps walkable floor clear).
 DESK, DESK_ROW, DESK_DEPTH, DESK_HEIGHT = (420, 860), 518, 0.72, 0.80
+#: The visitor's chair in front of the desk, facing it (x, z of its middle on the floor): left of
+#: the nameplate, at the back of the walkable floor, clear of the ways to the door and the Mayor.
+VISITOR = (-0.6, -1.8)
 #: Flagpole column and offset from back wall.
 POLE, POLE_OUT, FLAG = 1094, 0.30, (1000, 120, 90, 140)
 #: Pilaster world-X positions framing the architectural bays symmetrically around x = 0.
@@ -650,6 +653,7 @@ def main() -> None:
     office.charter()
     office.desk()
     office.chair()
+    office.visitor_chair()
     office.flag()
     office.console()
     office.bookcase()
@@ -2477,6 +2481,47 @@ class MayorsOffice:
                 sides=12,
             )
         body.finish("chair")
+
+    def visitor_chair(self) -> None:
+        """A visitor's chair on the rug in front of the desk (`seat_visitor-chair`), facing the
+        Mayor across it: a smaller cousin of hers, turned mahogany legs, a crimson velvet seat and
+        a velvet back on a mahogany frame with a gilt finial each side, its back to the room."""
+        body = self._begin()
+        cx, cz = VISITOR
+        seat, half, depth = 0.46, 0.25, 0.44
+        front, back = cz - depth / 2, cz + depth / 2
+        # The seat's front edge, toward the desk (-Z).
+        self.room.seat("visitor-chair", (cx, seat + 0.06, front), facing=180, kind="chair")
+        # Turned legs, the back two rising into the back's uprights.
+        for sx in (-1, 1):
+            add_lathe(
+                body,
+                cx + sx * (half - 0.04),
+                front + 0.04,
+                [(0.0, 0.016), (0.02, 0.022), (0.16, 0.017), (0.26, 0.024), (seat - 0.05, 0.02)],
+                "chair",
+                sides=10,
+            )
+            add_lathe(body, cx + sx * (half - 0.04), front + 0.04, [(0.0, 0.019), (0.012, 0.019)], "brass", sides=10)
+            add_lathe(
+                body,
+                cx + sx * (half - 0.03),
+                back - 0.03,
+                [(0.0, 0.016), (0.02, 0.022), (0.2, 0.018), (seat, 0.022), (0.95, 0.02), (0.96, 0.0)],
+                "chair",
+                sides=10,
+            )
+            add_ellipsoid(body, (cx + sx * (half - 0.03), 0.985, back - 0.03), (0.03, 0.035, 0.03), "gilt", u_segs=8, v_segs=4)
+        # The seat rail and its plump velvet cushion.
+        add_bevel_box(body, (cx - half, seat - 0.08, front), (cx + half, seat - 0.01, back), "chair", bevel=0.01)
+        add_bevel_box(
+            body, (cx - half + 0.02, seat - 0.01, front + 0.01), (cx + half - 0.02, seat + 0.06, back - 0.02), "velvet", bevel=0.022, smooth=True
+        )
+        # The back: a mahogany frame toward the room, its velvet pad toward the desk, a shaped top rail.
+        add_bevel_box(body, (cx - half + 0.03, seat + 0.1, back - 0.045), (cx + half - 0.03, 0.9, back - 0.015), "chair", bevel=0.01)
+        add_bevel_box(body, (cx - half + 0.05, seat + 0.13, back - 0.065), (cx + half - 0.05, 0.86, back - 0.04), "velvet", bevel=0.015, smooth=True)
+        add_bevel_box(body, (cx - half + 0.01, 0.88, back - 0.05), (cx + half - 0.01, 0.94, back - 0.01), "chair", bevel=0.015)
+        body.finish("visitor-chair")
 
     # --- Ceremonial Punland Flag on Turned Brass-and-Ebony Pole. -------------------------------
 

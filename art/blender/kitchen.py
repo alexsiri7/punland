@@ -106,6 +106,10 @@ WALL_Z = -2.85
 CEILING = 3.3
 #: The counters' working height.
 TOP = 0.92
+#: The staff's two tall stools, in front of the prep counter (x -0.05..1.45) with their backs to
+#: it, between the stove's and the sink's walk-to points (x -1 and 2.2): their middles' x, their
+#: z, and the seat's height.
+STOOLS, STOOL_Z, STOOL_SEAT = (0.3, 1.1), -1.98, 0.62
 
 
 # ---------------------------------------------------------------------------
@@ -577,6 +581,7 @@ class Kitchen:
         self.stove()
         self.sink()
         self.dish_rack()
+        self.stools()
 
     # --- The shell. ------------------------------------------------------------------------------
 
@@ -1126,6 +1131,25 @@ class Kitchen:
         leaf = door.finish("door")
         room.hotspot("door", leaf, plaque)
         room.leaf(leaf, ["kitchen-door"], beyond="window-glow")
+
+    def stools(self) -> None:
+        """Two tall wooden staff stools (`seat_stool-1`, `seat_stool-2`) in front of the prep
+        counter, where the cooks take the weight off: four splayed legs, a rung ring and a round
+        seat, sitters facing the room."""
+        body = self.room.body()
+        seat = STOOL_SEAT
+        for n, cx in enumerate(STOOLS, start=1):
+            cz = STOOL_Z
+            for k in range(4):
+                a = math.pi / 4 + k * math.pi / 2
+                top = (cx + 0.1 * math.cos(a), seat - 0.04, cz + 0.1 * math.sin(a))
+                foot = (cx + 0.15 * math.cos(a), 0.0, cz + 0.15 * math.sin(a))
+                add_tube(body, [foot, top], 0.016, "wood-mid", sides=6, smooth=False)
+            add_lathe(body, cx, cz, [(0.24, 0.13), (0.26, 0.13)], "wood-dark", sides=14, cap_bottom=False, cap_top=False)
+            add_lathe(body, cx, cz, [(seat - 0.04, 0.12), (seat - 0.02, 0.16), (seat + 0.02, 0.16), (seat + 0.03, 0.15)], "butcher-block", sides=16)
+            # The seat's front edge, toward the room (+Z).
+            self.room.seat(f"stool-{n}", (cx, seat + 0.03, cz + 0.15), kind="stool")
+        body.finish("stools")
 
     def stove(self) -> None:
         """The black iron range (`hit_stove`): heavy stepped plinth, twin recessed oven doors with

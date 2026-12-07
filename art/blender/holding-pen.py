@@ -573,6 +573,7 @@ def main() -> None:
     pen.stage_rig_and_marquee()
     pen.bathroom_door()
     pen.venue_props()
+    pen.crates()
     pen.body.finish("holding-pen")
     pen.crowd()
     room.camera()
@@ -2383,6 +2384,42 @@ class HoldingPen:
             add_bevel_rect_z(body, sw_x - 0.040, sw_x + 0.040, sw_y - 0.052, sw_y + 0.052, wall - 0.004, wall + 0.024, 0.008, "wood-dark")
             add_ellipsoid(body, (sw_x, sw_y, wall + 0.028), (0.026, 0.026, 0.012), "brass", u_segs=10, v_segs=4)
             add_ellipsoid(body, (sw_x, sw_y + 0.008, wall + 0.041), (0.009, 0.015, 0.012), "brass-warm", u_segs=6, v_segs=3)
+
+    #: Two upturned beer crates by the right wall where the evening's acts wait their turn, each
+    #: (x, z) of its middle on the floor: at the walkable floor's right edge, in front of the
+    #: bathroom door's way into the room and right of its walk-to (2.95, -1.15) and the
+    #: bartender's spot (3.05, -0.45). Sitters face the stage's mic (-0.1, -2.8).
+    CRATES = ((3.55, -0.85), (3.7, -1.42))
+    CRATE_HALF, CRATE_HEIGHT = 0.2, 0.4
+    MIC = (-0.1, -2.8)
+
+    def crates(self) -> None:
+        """Two upturned slatted beer crates (`seat_crate-1`, `seat_crate-2`), the waiting acts'
+        seats: corner posts, open side slats and a boarded top, in the cellar crate's woods."""
+        body = self.room.body()
+        h, t = self.CRATE_HALF, self.CRATE_HEIGHT
+        for n, (cx, cz) in enumerate(self.CRATES, start=1):
+            x0, x1, z0, z1 = cx - h, cx + h, cz - h, cz + h
+            for px in (x0, x1 - 0.03):
+                for pz in (z0, z1 - 0.03):
+                    add_box(body, (px, 0.0, pz), (px + 0.03, t - 0.02, pz + 0.03), "wood-dark")
+            for sy in (0.03, 0.15, 0.27):
+                add_box(body, (x0, sy, z1 - 0.02), (x1, sy + 0.07, z1), "wood-mid", bevel=0.004)
+                add_box(body, (x0, sy, z0), (x1, sy + 0.07, z0 + 0.02), "wood-mid", bevel=0.004)
+                add_box(body, (x0, sy, z0), (x0 + 0.02, sy + 0.07, z1), "wood-warm", bevel=0.004)
+                add_box(body, (x1 - 0.02, sy, z0), (x1, sy + 0.07, z1), "wood-warm", bevel=0.004)
+            for k in range(4):
+                bz = z0 + k * (2 * h) / 4
+                add_box(body, (x0, t - 0.025, bz + 0.005), (x1, t, bz + 2 * h / 4 - 0.005), "wood-warm", bevel=0.004)
+            # Facing the mic: the top's edge on that side.
+            dx, dz = self.MIC[0] - cx, self.MIC[1] - cz
+            length = math.hypot(dx, dz)
+            facing = math.degrees(math.atan2(dx, dz))
+            edge = h / max(abs(dx), abs(dz)) * length
+            self.room.seat(
+                f"crate-{n}", (cx + dx / length * edge, t, cz + dz / length * edge), facing=facing, kind="stool"
+            )
+        body.finish("crates")
 
     # --- The Crowd (`hit_crowd`) -------------------------------------------------------------
 
