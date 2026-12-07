@@ -4,9 +4,9 @@ only under conditions (dialogue spec, "What the character knows now").
 The conditions are the engine's (frontend/src/rules/apply.ts `holds`), as content writes them:
 has, wearing, pickedUp, gathered, flag (with an optional `is`), stat (atLeast a number or another
 stat plus `plus`), highest (among, the first listed winning a tie), act, goal, shown, visited,
-world, known, talked, inBand, bandHas (with an optional `skill`), bandSize (atLeast, atMost), rank
-(ranking, entry, atMost), ago (flag/talked/shown, steps, optional `of`), week (atLeast, atMost),
-any and not. The shared parity fixture
+world, known, talked, inBand, bandHas (with an optional `skill`), bandSize (atLeast, atMost),
+bandNamed (true), songs (atLeast, atMost), rank (ranking, entry, atMost), ago (flag/talked/shown,
+steps, optional `of`), week (atLeast, atMost), any and not. The shared parity fixture
 (frontend/tests/fixtures/conditions.json) keeps this evaluator in step with the engine; unknown
 conditions are refused when a sheet loads. The facts come from the player's browser, so they choose
 only among the lines a sheet already has: a forged request can turn an authored line on or off,
@@ -133,6 +133,10 @@ class GameFacts(BaseModel):
     helps: list[Id] = Field(default_factory=list, max_length=MANY)
     # Who is in the band, what each plays in it and how well.
     band: list[BandMember] = Field(default_factory=list, max_length=MANY)
+    # The player's chosen band name (schema 1.50, #602); None while unnamed.
+    band_name: Annotated[str, Field(max_length=24)] | None = None
+    # Number of songs actually written in this game (schema 1.50, #602), for `songs` conditions.
+    songs: int = Field(default=0, ge=0)
     # Each ranking's placed entry ids in order (1st first), for `rank` conditions.
     rankings: dict[Id, Annotated[list[Id], Field(max_length=MANY)]] = Field(default_factory=dict)
     # Story-step clock (#538) and week tracking (#570).
@@ -142,6 +146,20 @@ class GameFacts(BaseModel):
     stamps: Stamps = Field(default_factory=Stamps)
     # Engine-derived deal states per character id (schema 1.47); empty when no character has deals.
     deals: dict[Id, Annotated[list[DealFact], Field(max_length=MANY)]] = Field(default_factory=dict)
+
+    @field_validator("band_name", mode="before")
+    @classmethod
+    def _clean_band_name(cls, value: object) -> object:
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            return value
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        if any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
+            raise ValueError("band_name must not contain control characters")
+        return cleaned
 
     @field_validator("flags", "stats", "rankings", "deals")
     @classmethod
@@ -168,7 +186,20 @@ _STRING_KINDS = frozenset(
     }
 )
 CONDITION_KINDS = _STRING_KINDS | frozenset(
-    {"flag", "stat", "highest", "bandHas", "bandSize", "rank", "ago", "week", "any", "not"}
+    {
+        "flag",
+        "stat",
+        "highest",
+        "bandHas",
+        "bandSize",
+        "bandNamed",
+        "songs",
+        "rank",
+        "ago",
+        "week",
+        "any",
+        "not",
+    }
 )
 _AGO_TARGETS = frozenset({"flag", "talked", "shown"})
 
@@ -247,6 +278,23 @@ def check_condition(condition: object) -> None:
         for bound in ("atLeast", "atMost"):
             if bound in size and not _is_number(size[bound]):
                 raise ValueError(f"'bandSize' {bound!r} must be a number")
+    elif kind == "bandNamed":
+        _check_keys(condition, {"bandNamed"})
+        if condition["bandNamed"] is not True:
+            raise ValueError("'bandNamed' condition must be true")
+    elif kind == "songs":
+        _check_keys(condition, {"songs"})
+        songs = condition["songs"]
+        if not isinstance(songs, dict):
+            raise ValueError("'songs' condition must be an object")
+        _check_keys(songs, {"atLeast", "atMost"})
+        if "atLeast" not in songs and "atMost" not in songs:
+            raise ValueError("'songs' condition must give atLeast, atMost or both")
+        for bound in ("atLeast", "atMost"):
+            if bound in songs and not _is_nonneg_int(songs[bound]):
+                raise ValueError(f"'songs' {bound!r} must be a non-negative integer")
+        if "atLeast" in songs and "atMost" in songs and songs["atLeast"] > songs["atMost"]:
+            raise ValueError("'songs' atLeast must not be more than atMost")
     elif kind == "rank":
         _check_keys(condition, {"rank", "entry", "atMost"})
         if (
@@ -350,6 +398,19 @@ def holds(facts: GameFacts, condition: object) -> bool:
         if not _is_number(at_least) or not _is_number(at_most):
             return False
         return at_least <= len(facts.band) <= at_most
+    if "bandNamed" in condition:
+        if condition["bandNamed"] is not True:
+            return False
+        return bool(facts.band_name and facts.band_name.strip())
+    if "songs" in condition:
+        songs = condition["songs"]
+        if not isinstance(songs, dict):
+            return False
+        at_least = songs.get("atLeast", 0)
+        at_most = songs.get("atMost", math.inf)
+        if not _is_number(at_least) or not _is_number(at_most):
+            return False
+        return at_least <= facts.songs <= at_most
     if "rank" in condition:
         ranking = facts.rankings.get(condition["rank"])
         entry = condition.get("entry")

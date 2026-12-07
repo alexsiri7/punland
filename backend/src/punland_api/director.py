@@ -25,6 +25,7 @@ from . import limits
 from .auth import SignedIn
 from .bundles import GAME_ID, GAME_ID_MAX
 from .characters import Says
+from .conversation import with_band_name
 from .dialogue import AnnieRef, annie_on_dev_only
 from .dialogue_store import TurnAllowance
 from .facts import GameFacts, all_hold
@@ -135,8 +136,13 @@ def build_messages(
     body: DirectorRequest, world_says: tuple[Says, ...] = ()
 ) -> list[dict[str, str]]:
     """Build the system + data messages for the week director."""
+    band_name = body.state.band_name if body.state is not None else None
     world_lines = (
-        [line.text for line in world_says if all_hold(body.state, line.when)]
+        [
+            with_band_name(line.text, band_name)
+            for line in world_says
+            if all_hold(body.state, line.when)
+        ]
         if body.state is not None
         else []
     )
@@ -148,6 +154,8 @@ def build_messages(
         "legal_moves": body.legal_moves.model_dump(),
         "bounds": body.bounds.model_dump(),
     }
+    if band_name:
+        data["band_name"] = band_name
     if world_lines:
         data["world_notes"] = world_lines
     return [

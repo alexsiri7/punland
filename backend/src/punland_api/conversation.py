@@ -131,6 +131,18 @@ class Conversation:
         )
 
 
+# Fallback for `{band}` text substitution when the player hasn't named the band yet (#602).
+BAND_FALLBACK = "the band"
+
+
+def with_band_name(text: str, band_name: str | None) -> str:
+    """Replace `{band}` with the player's band name, or 'the band' while unnamed."""
+    if "{band}" not in text:
+        return text
+    name = band_name.strip() if band_name else ""
+    return text.replace("{band}", name or BAND_FALLBACK)
+
+
 @dataclass(frozen=True)
 class Prompt:
     reply: str | None
@@ -154,6 +166,8 @@ class Prompt:
     # First holding `notYet` text of a deal in state `stated`, shown on the no-AI path instead of
     # only the canned line.
     not_yet_line: str | None = None
+    # The player's chosen band name when set (schema 1.50, #602), for `{band}` substitution.
+    band_name: str | None = None
 
     @property
     def opening(self) -> bool:
@@ -195,15 +209,20 @@ class Outcome:
     gesture: str | None = None
 
 
-def canned(character: Character, done: bool = False, not_yet: str | None = None) -> Outcome:
+def canned(
+    character: Character,
+    done: bool = False,
+    not_yet: str | None = None,
+    band_name: str | None = None,
+) -> Outcome:
     """The character's fallback line, which ends the conversation (dialogue spec).
 
     Its canned line asks for what the cat has to win from it, so once that is settled the
     character says a plain one instead. While a deal is stated and not ready yet, its holding
     `notYet` line is shown rather than only the canned line.
     """
-    line = settled_canned(character) if done else (not_yet or character.canned)
-    return Outcome(line=line, options=(), goal_reached=False, ended=True)
+    raw = settled_canned(character) if done else (not_yet or character.canned)
+    return Outcome(line=with_band_name(raw, band_name), options=(), goal_reached=False, ended=True)
 
 
 def settled_canned(character: Character) -> str:
@@ -244,10 +263,11 @@ def scripted(
     conv = with_past(conv, prompt.settled)
     cat_entry = _cat_history_entry(prompt)
     if prompt.just_fired is not None and prompt.just_fired.line:
+        fired_line = with_band_name(prompt.just_fired.line, prompt.band_name)
         history = list(conv.history)
         if cat_entry is not None:
             history.append(cat_entry)
-        history.append({"speaker": "character", "text": prompt.just_fired.line})
+        history.append({"speaker": "character", "text": fired_line})
         offered = (Option(text=SCRIPTED_REPLY, reaches_goal=True),) if prompt.goal_open else ()
         keep_open = prompt.goal_open or prompt.triggers_left
         after = replace(
@@ -257,13 +277,13 @@ def scripted(
             offered=offered,
         )
         return after, Outcome(
-            line=prompt.just_fired.line,
+            line=fired_line,
             options=offered,
             goal_reached=False,
             ended=not keep_open,
         )
     if not prompt.goal_open:
-        return conv, canned(character, prompt.done, prompt.not_yet_line)
+        return conv, canned(character, prompt.done, prompt.not_yet_line, prompt.band_name)
     history = list(conv.history)
     if cat_entry is not None:
         history.append(cat_entry)
@@ -274,12 +294,13 @@ def scripted(
             conv, history=tuple(history[-HISTORY_LIMIT:]), goal_reached=True, offered=()
         )
         return after, Outcome(line=line, options=(), goal_reached=True, ended=True)
-    history.append({"speaker": "character", "text": character.canned})
+    canned_line = with_band_name(character.canned, prompt.band_name)
+    history.append({"speaker": "character", "text": canned_line})
     offered = (Option(text=SCRIPTED_REPLY, reaches_goal=True),)
     after = replace(
         conv, history=tuple(history[-HISTORY_LIMIT:]), attempts=prompt.attempts, offered=offered
     )
-    return after, Outcome(line=character.canned, options=offered, goal_reached=False, ended=False)
+    return after, Outcome(line=canned_line, options=offered, goal_reached=False, ended=False)
 
 
 def goal_options(attempts: int) -> int:
@@ -450,6 +471,7 @@ def prepare(
         just_fired=just_fired,
         triggers_left=triggers_left,
         not_yet_line=not_yet_line,
+        band_name=facts.band_name if facts is not None else None,
     )
 
 
@@ -719,26 +741,34 @@ def build_messages(
 ) -> list[dict[str, Any]]:
     # The game's facts, or, from a game that sends only what the cat carries, just that.
     facts = facts or GameFacts(carrying=sorted(carrying))
-    system = [character.sheet, THE_CAT, "Stay in character; say one or two short sentences.", PUNS]
+    band = facts.band_name
+    sub = lambda text: with_band_name(text, band)  # noqa: E731
+    system = [
+        sub(character.sheet),
+        THE_CAT,
+        "Stay in character; say one or two short sentences.",
+        PUNS,
+    ]
     if done:
         system.append(OBJECTIVE_DONE)
     elif character.player_objective:
-        system.append(f"What the cat is trying to do: {character.player_objective}.")
+        system.append(f"What the cat is trying to do: {sub(character.player_objective)}.")
     system.append(game_state(character, facts, says, just_fired=just_fired))
     system.extend(
-        f"Right now: {brief.line}" for brief in character.brief if all_hold(facts, brief.when)
+        f"Right now: {sub(brief.line)}" for brief in character.brief if all_hold(facts, brief.when)
     )
     system.extend(
-        f"You must say this, in your own words: {must.line}"
+        f"You must say this, in your own words: {sub(must.line)}"
         for must in character.must_say
         if must.unless_carrying not in facts.carrying and all_hold(facts, must.when)
     )
     system.extend(deals_brief(character, facts, just_fired=just_fired))
     system.extend(npc_model(character, conv, facts))
     if goal_open:
-        system.append(f"The cat wants you to {character.goal}.")
+        system.append(f"The cat wants you to {sub(character.goal or '')}.")
         if conceding:
-            system.append(f"The cat's reply wins you over: agree to {character.goal} now.")
+            goal = sub(character.goal or "")
+            system.append(f"The cat's reply wins you over: agree to {goal} now.")
         elif n:
             system.append(
                 f"Exactly the last {n} of your 3 suggested replies would make you agree; "
@@ -752,13 +782,13 @@ def build_messages(
                 "make you agree."
             )
     if just_fired is not None:
-        said = f' Say this, in your own words: "{just_fired.line}"' if just_fired.line else ""
+        said = f' Say this, in your own words: "{sub(just_fired.line)}"' if just_fired.line else ""
         system.append(
-            f"Just now, this happened: {just_fired.condition}.{said} "
+            f"Just now, this happened: {sub(just_fired.condition)}.{said} "
             "Voice your reaction in character now."
         )
     if offered:
-        system.append(triggers_brief(offered))
+        system.append(triggers_brief(offered, band))
     not_yet = not_yet_brief(character, facts, just_fired=just_fired)
     if not_yet:
         system.append(not_yet)
@@ -880,24 +910,25 @@ def deals_brief(
     for deal, fact in deal_states(character, facts):
         if skip == f"{DEAL_GIVE_PREFIX}{deal.id}":
             continue
+        asks = with_band_name(deal.asks, facts.band_name)
         if fact.state == "unrevealed":
             lines.append(
                 f"Deal (not stated yet): Don't volunteer what you want; if asked, tell the cat "
-                f"you want: {deal.asks}, and call {FIRE_TRIGGER} with "
+                f"you want: {asks}, and call {FIRE_TRIGGER} with "
                 f"{DEAL_REVEAL_PREFIX}{deal.id}."
             )
         elif fact.state == "stated":
             entry = not_yet_for(deal, facts)
             if entry is not None:
-                text = entry.text.strip()
+                text = with_band_name(entry.text.strip(), facts.band_name)
                 sentence = text if text[-1] in ".!?" else f"{text}."
                 lines.append(
-                    f"Deal (not ready yet): You asked for {deal.asks}. Not yet: "
+                    f"Deal (not ready yet): You asked for {asks}. Not yet: "
                     f"{sentence} Refuse kindly, in your own words; never promise it."
                 )
             else:
                 lines.append(
-                    f"Deal (not ready yet): You asked for {deal.asks}. The cat hasn't met that "
+                    f"Deal (not ready yet): You asked for {asks}. The cat hasn't met that "
                     "yet; talk alone doesn't count."
                 )
         elif fact.state == "ready":
@@ -905,18 +936,18 @@ def deals_brief(
                 if deal.choices:
                     choice_list = ", ".join(deal.choices)
                     lines.append(
-                        f"Deal (ready): You asked for {deal.asks}. If the cat asks and you agree, "
+                        f"Deal (ready): You asked for {asks}. If the cat asks and you agree, "
                         f"call {FIRE_TRIGGER} with {DEAL_GIVE_PREFIX}{deal.id} and the chosen "
                         f"instrument ({choice_list})."
                     )
                 else:
                     lines.append(
-                        f"Deal (ready): You asked for {deal.asks}. If the cat persuades you, "
+                        f"Deal (ready): You asked for {asks}. If the cat persuades you, "
                         f"agree and call {FIRE_TRIGGER} with {DEAL_GIVE_PREFIX}{deal.id}."
                     )
             else:
                 lines.append(
-                    f"Deal (ready on show): You asked for {deal.asks}. Wait until the cat "
+                    f"Deal (ready on show): You asked for {asks}. Wait until the cat "
                     "actually shows it to you; never agree from words alone."
                 )
     return lines
@@ -947,13 +978,15 @@ def game_state(
     wearing = story.wearing if story is not None else facts.wearing
     if wearing:
         told.append(f"- The cat is wearing: {_listed(wearing)}.")
+    if facts.band_name:
+        told.append(f"- The cat's band is called: {facts.band_name}.")
     if facts.week > 0 and facts.weekActionsLeft == 0:
         told.append("- The cat's week of preparations is up: the show is due now.")
     lines = ["The game right now (this is the truth; never guess beyond it):"]
     lines.append(_capped("\n".join(told), STATE_MAX_CHARS))
     for line in says:
         if all_hold(facts, line.when):
-            lines.append(f"- {line.text}")
+            lines.append(f"- {with_band_name(line.text, facts.band_name)}")
     skip = just_fired.id if just_fired is not None else None
     happened = [
         t for t in character.triggers if t.id != skip and f"{character.id}/{t.id}" in facts.fired
@@ -1052,16 +1085,16 @@ def not_yet_brief(character: Character, facts: GameFacts, just_fired: Trigger | 
     """Gate-awareness lines for triggers whose conditions don't hold yet."""
     lines = []
     for trigger, entry in not_yet_triggers(character, facts, just_fired=just_fired):
-        text = entry.text.strip()
+        text = with_band_name(entry.text.strip(), facts.band_name)
         sentence = text if text[-1] in ".!?" else f"{text}."
         lines.append(
-            f"If he asks for {trigger.condition}: not yet. {sentence} "
-            "Refuse kindly, in your own words; never promise it."
+            f"If he asks for {with_band_name(trigger.condition, facts.band_name)}: not yet. "
+            f"{sentence} Refuse kindly, in your own words; never promise it."
         )
     return "\n".join(lines)
 
 
-def triggers_brief(offered: tuple[Trigger, ...]) -> str:
+def triggers_brief(offered: tuple[Trigger, ...], band_name: str | None = None) -> str:
     lines = [
         f"You can set things off in the story with the {FIRE_TRIGGER} tool. Call it only when a "
         "trigger's condition has clearly and fully happened in this conversation: not before, "
@@ -1071,8 +1104,9 @@ def triggers_brief(offered: tuple[Trigger, ...]) -> str:
         "Triggers:"
     ]
     for t in offered:
-        said = f' When you set it off, say: "{t.line}"' if t.line else ""
-        lines.append(f"- {t.id}: {t.condition}.{said}")
+        line = with_band_name(t.line, band_name) if t.line else ""
+        said = f' When you set it off, say: "{line}"' if line else ""
+        lines.append(f"- {t.id}: {with_band_name(t.condition, band_name)}.{said}")
     return "\n".join(lines)
 
 

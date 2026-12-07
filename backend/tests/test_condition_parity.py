@@ -189,6 +189,13 @@ def test_sheet_with_malformed_conditions_is_refused_on_load() -> None:
         {"week": {"atLeast": -1}},
         {"week": {"atLeast": 3, "atMost": 1}},
         {"week": {"atLeast": True}},
+        {"bandNamed": False},
+        {"bandNamed": "yes"},
+        {"bandNamed": True, "extra": 1},
+        {"songs": {}},
+        {"songs": {"atLeast": -1}},
+        {"songs": {"atLeast": 3, "atMost": 1}},
+        {"songs": {"atLeast": True}},
     ):
         data = {"name": "N", "sheet": "S", "canned": "C", "brief": [{"line": "Hi.", "when": [bad]}]}
         with pytest.raises(ValueError, match=r"bad\.json: invalid condition in 'when'"):
@@ -202,3 +209,49 @@ def test_holds_refuses_unknown_condition() -> None:
         holds(GameFacts(), {})
     with pytest.raises(ValueError, match="invalid 'any' condition"):
         holds(GameFacts(), {"any": []})
+
+
+def test_band_name_and_songs_in_chat_context_and_sheets() -> None:
+    # Requirement: Band name substitution and context / Songs written count (schema 1.50, #602).
+    sheet = character_from(
+        {
+            "name": "Bartender",
+            "sheet": "You run The Three Crows and watch {band} climb.",
+            "canned": "Come back once {band} is ready.",
+            "brief": [
+                {
+                    "line": "Ask what {band} is going to be called.",
+                    "when": [{"not": {"bandNamed": True}}],
+                },
+                {
+                    "line": "{band} already has a name and a fresh song!",
+                    "when": [{"bandNamed": True}, {"songs": {"atLeast": 1}}],
+                },
+            ],
+            "triggers": [
+                {
+                    "id": "next-task",
+                    "condition": "the cat asks what {band} should do next",
+                    "when": [{"bandNamed": True}, {"songs": {"atLeast": 1}}],
+                }
+            ],
+        },
+        "bartender",
+        "bartender.json",
+    )
+    unnamed = GameFacts(songs=0)
+    unnamed_prompt = prepare(sheet, Conversation(), "Hi.", facts=unnamed).messages[0]["content"]
+    assert "watch the band climb." in unnamed_prompt
+    assert "Ask what the band is going to be called." in unnamed_prompt
+    assert "The cat's band is called:" not in unnamed_prompt
+    assert [t.id for t in offered_triggers(sheet, unnamed)] == []
+
+    named_with_song = GameFacts(band_name="The Alley Cats", songs=1)
+    named_prompt = prepare(sheet, Conversation(), "Hi.", facts=named_with_song).messages[0][
+        "content"
+    ]
+    assert "- The cat's band is called: The Alley Cats." in named_prompt
+    assert "watch The Alley Cats climb." in named_prompt
+    assert "The Alley Cats already has a name and a fresh song!" in named_prompt
+    assert "the cat asks what The Alley Cats should do next" in named_prompt
+    assert [t.id for t in offered_triggers(sheet, named_with_song)] == ["next-task"]

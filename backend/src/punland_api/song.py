@@ -201,6 +201,8 @@ def build_messages(
             entry["said"] = heard[pick.id]
         described.append(entry)
     data: dict[str, object] = {"picks": described}
+    if facts is not None and facts.band_name:
+        data["band_name"] = facts.band_name
     if facts is not None and facts.story is not None:
         data["story_so_far"] = {
             "done": facts.story.reached[:STORY_ITEMS],
@@ -220,6 +222,8 @@ def build_memory_messages(
     data: dict[str, object] = {
         "memories": [{"name": m.name, "fact": m.fact, "reminisce": m.reminisce} for m in memories]
     }
+    if facts is not None and facts.band_name:
+        data["band_name"] = facts.band_name
     if facts is not None and facts.story is not None:
         data["story_so_far"] = {
             "done": facts.story.reached[:STORY_ITEMS],
