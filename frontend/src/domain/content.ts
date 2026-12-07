@@ -809,6 +809,10 @@ export type Condition =
   | { week: { atLeast?: number; atMost?: number } }
   /** The cumulative day counter is at least `atLeast` and/or at most `atMost` (schema 1.51, #604). */
   | { day: { atLeast?: number; atMost?: number } }
+  /** True when the week's actions/days are used up and the show is due, until the show closes the week (schema 1.51, #604). */
+  | { showNight: true }
+  /** True while a day end is pending (the day's action has been taken; schema 1.51, #604). */
+  | { dayOver: true }
   /** At least one of the conditions holds (OR, schema 1.43). */
   | { any: readonly Condition[] }
   | { not: Condition };

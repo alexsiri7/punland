@@ -1983,6 +1983,8 @@ export const CONDITIONS = kindsOf<Condition>()([
   'ago',
   'week',
   'day',
+  'showNight',
+  'dayOver',
   'any',
   'not',
 ]);
@@ -2130,6 +2132,16 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
         day.get('atLeast').problem('is more than atMost, so it never holds');
       }
       return { day: { ...(atLeast !== undefined && { atLeast }), ...(atMost !== undefined && { atMost }) } };
+    }
+    case 'showNight': {
+      const showNight = condition.get('showNight');
+      if (showNight.value !== true) showNight.problem('must be true');
+      return { showNight: true };
+    }
+    case 'dayOver': {
+      const dayOver = condition.get('dayOver');
+      if (dayOver.value !== true) dayOver.problem('must be true');
+      return { dayOver: true };
     }
     case 'any': {
       const any = condition.get('any');

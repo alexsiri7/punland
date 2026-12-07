@@ -58,7 +58,7 @@ export interface Manifest {
  * `songsWritten` count in state/save, `songs` (`atLeast`/`atMost`) condition, and `compose.onWritten`;
  * and 51 days in a week (#604): `weeks.unit` (`"days"` | `"steps"`), `weeks.day` (`endLine`, `sleep`,
  * `morningLine`, `fadeMs`, `onEnd`, `onMorning`, `startWith`), `startDay` and `endDay` effects,
- * `day` condition, and `ago` with `of: "day"`.
+ * `day`, `showNight` and `dayOver` conditions, and `ago` with `of: "day"`.
  */
 export const SUPPORTED_SCHEMA = { major: 1, minor: 51 } as const;
 

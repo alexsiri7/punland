@@ -1,5 +1,5 @@
 import type { BandMember, Condition, Content, GameState } from '../domain';
-import { bandHolds, goalsBefore, goalTree, highestOf, playsOf, statAmount, statValue, withStamp } from '../domain';
+import { bandHolds, goalsBefore, goalTree, highestOf, isShowNight, playsOf, statAmount, statValue, withStamp } from '../domain';
 
 /**
  * `state` changed as little as it takes for every condition of `when` to hold, as if the player had
@@ -217,6 +217,33 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
       } else if (atMost !== undefined && (s.day ?? 0) <= atMost) {
         s.day = atMost + 1;
       }
+    } else if ('showNight' in condition) {
+      const weeks = content.weeks;
+      if (weeks) {
+        if (holds) {
+          if ('act' in weeks.from) playing(weeks.from.act);
+          else s.flags[weeks.from.flag] = true;
+          if (weeks.until && 'flag' in weeks.until && s.flags[weeks.until.flag] === true) {
+            s.flags[weeks.until.flag] = false;
+          }
+          if ((s.week ?? 0) <= 0) s.week = 1;
+          if (weeks.unit === 'days') {
+            const start = s.weekStartDay ?? (s.day ?? 1);
+            s.weekStartDay = start;
+            s.day = Math.max(s.day ?? 0, start + weeks.actions);
+          } else {
+            const start = s.weekStartStep ?? s.steps;
+            s.weekStartStep = start;
+            s.steps = Math.max(s.steps, start + weeks.actions);
+          }
+        } else if (isShowNight(content, s)) {
+          if (weeks.unit === 'days') s.weekStartDay = s.day ?? 0;
+          else s.weekStartStep = s.steps;
+        }
+      }
+    } else if ('dayOver' in condition) {
+      if (holds) s.dayPending = 'end';
+      else if (s.dayPending === 'end') delete s.dayPending;
     } else if ('ago' in condition) {
       const { ago, steps, of } = condition;
       if (holds) {

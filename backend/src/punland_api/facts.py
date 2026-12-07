@@ -6,7 +6,8 @@ has, wearing, pickedUp, gathered, flag (with an optional `is`), stat (atLeast a 
 stat plus `plus`), highest (among, the first listed winning a tie), act, goal, shown, visited,
 world, known, talked, inBand, bandHas (with an optional `skill`), bandSize (atLeast, atMost),
 bandNamed (true), songs (atLeast, atMost), rank (ranking, entry, atMost), ago (flag/talked/shown,
-steps, optional `of`), week (atLeast, atMost), day (atLeast, atMost), any and not. The shared parity fixture
+steps, optional `of`), week (atLeast, atMost), day (atLeast, atMost), showNight, dayOver, any and
+not. The shared parity fixture
 (frontend/tests/fixtures/conditions.json) keeps this evaluator in step with the engine; unknown
 conditions are refused when a sheet loads. The facts come from the player's browser, so they choose
 only among the lines a sheet already has: a forged request can turn an authored line on or off,
@@ -153,6 +154,7 @@ class GameFacts(BaseModel):
     week: int = Field(default=0, ge=0)
     day: int = Field(default=0, ge=0)
     weekActionsLeft: int | None = Field(default=None, ge=0)
+    dayOver: bool = False
     stamps: Stamps = Field(default_factory=Stamps)
     # Engine-derived deal states per character id (schema 1.47); empty when no character has deals.
     deals: dict[Id, Annotated[list[DealFact], Field(max_length=MANY)]] = Field(default_factory=dict)
@@ -210,6 +212,8 @@ CONDITION_KINDS = _STRING_KINDS | frozenset(
         "ago",
         "week",
         "day",
+        "showNight",
+        "dayOver",
         "any",
         "not",
     }
@@ -356,6 +360,14 @@ def check_condition(condition: object) -> None:
                 raise ValueError(f"'day' {bound!r} must be a non-negative integer")
         if "atLeast" in day and "atMost" in day and day["atLeast"] > day["atMost"]:
             raise ValueError("'day' atLeast must not be more than atMost")
+    elif kind == "showNight":
+        _check_keys(condition, {"showNight"})
+        if condition["showNight"] is not True:
+            raise ValueError("'showNight' condition must be true")
+    elif kind == "dayOver":
+        _check_keys(condition, {"dayOver"})
+        if condition["dayOver"] is not True:
+            raise ValueError("'dayOver' condition must be true")
     elif kind == "any":
         _check_keys(condition, {"any"})
         items = condition["any"]
@@ -483,6 +495,14 @@ def holds(facts: GameFacts, condition: object) -> bool:
         if not _is_number(at_least) or not _is_number(at_most):
             return False
         return at_least <= facts.day <= at_most
+    if "showNight" in condition:
+        if condition["showNight"] is not True:
+            return False
+        return facts.weekActionsLeft == 0
+    if "dayOver" in condition:
+        if condition["dayOver"] is not True:
+            return False
+        return facts.dayOver
     if "any" in condition:
         items = condition["any"]
         if not isinstance(items, list) or len(items) == 0:

@@ -647,5 +647,55 @@
     },
     "condition": { "ago": { "talked": "elvis" }, "steps": 2, "of": "day" },
     "expected": true
+  },
+  {
+    "facts": { "week": 1, "day": 7, "weekActionsLeft": 0 },
+    "condition": { "showNight": true },
+    "expected": true
+  },
+  {
+    "facts": { "week": 1, "day": 3, "weekActionsLeft": 4 },
+    "condition": { "showNight": true },
+    "expected": false
+  },
+  {
+    "facts": {},
+    "condition": { "showNight": true },
+    "expected": false
+  },
+  {
+    "facts": { "week": 1, "day": 3, "weekActionsLeft": 4 },
+    "condition": { "not": { "showNight": true } },
+    "expected": true
+  },
+  {
+    "facts": { "week": 1, "day": 7, "weekActionsLeft": 0 },
+    "condition": { "not": { "showNight": true } },
+    "expected": false
+  },
+  {
+    "facts": { "dayOver": true },
+    "condition": { "dayOver": true },
+    "expected": true
+  },
+  {
+    "facts": { "dayOver": false },
+    "condition": { "dayOver": true },
+    "expected": false
+  },
+  {
+    "facts": {},
+    "condition": { "dayOver": true },
+    "expected": false
+  },
+  {
+    "facts": { "dayOver": false },
+    "condition": { "not": { "dayOver": true } },
+    "expected": true
+  },
+  {
+    "facts": { "dayOver": true },
+    "condition": { "not": { "dayOver": true } },
+    "expected": false
   }
 ]

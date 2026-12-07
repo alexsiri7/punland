@@ -10,6 +10,7 @@ import {
   type GameState,
   gameFacts,
   type GoalId,
+  type HotspotId,
   type InstrumentId,
   type KnowledgeId,
   type QuestionId,
@@ -49,6 +50,8 @@ interface FixtureFacts {
   steps?: number;
   week?: number;
   day?: number;
+  weekActionsLeft?: number;
+  dayOver?: boolean;
   stamps?: {
     flags?: Record<string, Stamp>;
     talked?: Record<string, Stamp>;
@@ -107,6 +110,10 @@ function fromFacts(facts: FixtureFacts): { content: Content; state: GameState; w
   );
   const roomId = 'room' as RoomId;
   const worldId = (world ?? 'w') as WorldId;
+  const hasWeeks = facts.weekActionsLeft !== undefined;
+  const weekActions = hasWeeks ? Math.max(1, facts.weekActionsLeft! + 1) : 6;
+  const day = facts.day ?? (hasWeeks ? weekActions : undefined);
+  const weekStartDay = hasWeeks ? day! - (weekActions - facts.weekActionsLeft!) : undefined;
   const content: Content = {
     worlds: [{ id: worldId, name: worldId, start: roomId }],
     rooms: {
@@ -147,6 +154,14 @@ function fromFacts(facts: FixtureFacts): { content: Content; state: GameState; w
     knowledge: {},
     instruments,
     rankings,
+    ...(hasWeeks && {
+      weeks: {
+        actions: weekActions,
+        unit: 'days',
+        show: { room: roomId, hotspot: 'show' as HotspotId },
+        from: { act: actId },
+      },
+    }),
   };
   const state: GameState = {
     room: roomId,
@@ -175,8 +190,10 @@ function fromFacts(facts: FixtureFacts): { content: Content; state: GameState; w
     saying: null,
     cue: null,
     steps: facts.steps ?? 0,
-    ...(facts.week !== undefined && { week: facts.week }),
-    ...(facts.day !== undefined && { day: facts.day }),
+    ...(facts.week !== undefined ? { week: facts.week } : hasWeeks ? { week: 1 } : {}),
+    ...(day !== undefined && { day }),
+    ...(weekStartDay !== undefined && { weekStartDay }),
+    ...(facts.dayOver === true && { dayPending: 'end' as const }),
     ...(facts.stamps && {
       stamps: {
         ...(facts.stamps.flags && { flags: facts.stamps.flags }),
@@ -235,6 +252,14 @@ describe('TS <-> Python condition parity fixture', () => {
           if (c.facts.songs > 0) expect(sent.songs).toBe(c.facts.songs);
           else expect('songs' in sent).toBe(false);
         }
+      }
+      if (c.facts.weekActionsLeft !== undefined) {
+        const sent = gameFacts(content, state, [], [], {}, rankingsOf(content, state));
+        expect(sent.weekActionsLeft).toBe(c.facts.weekActionsLeft);
+      }
+      if (c.facts.dayOver !== undefined) {
+        const sent = gameFacts(content, state, [], [], {}, rankingsOf(content, state));
+        expect(Boolean(sent.dayOver)).toBe(c.facts.dayOver);
       }
     },
   );

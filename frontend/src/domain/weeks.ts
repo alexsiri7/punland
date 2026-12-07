@@ -267,6 +267,7 @@ export interface WeekCounterState {
   weekStartStep?: number;
   day?: number;
   weekStartDay?: number;
+  dayPending?: 'start' | 'end';
 }
 
 /** Actions (or days, when `weeks.unit === "days"`) remaining in the current week (0 when the show is due; undefined when weeks are not active). */
@@ -280,6 +281,38 @@ export function weekActionsLeft(
       ? Math.max(0, (state.day ?? 0) - (state.weekStartDay ?? 0))
       : Math.max(0, state.steps - (state.weekStartStep ?? 0));
   return Math.max(0, content.weeks.actions - used);
+}
+
+/** Whether the week's actions/days are used up and the show is due, until the show closes the week (schema 1.51, #604). */
+export function isShowNight(content: Pick<Content, 'weeks'>, state: WeekCounterState): boolean {
+  return weekActionsLeft(content, state) === 0;
+}
+
+/** Whether a day end is pending (the day's big action has been taken; schema 1.51, #604). */
+export function isDayOver(state: Pick<WeekCounterState, 'dayPending'>): boolean {
+  return state.dayPending === 'end';
+}
+
+/** Whether big day actions (effects including `endDay`) are unavailable right now: day end pending or show night (#604). */
+export function dayActionBlocked(content: Pick<Content, 'weeks'>, state: WeekCounterState): boolean {
+  return isDayOver(state) || isShowNight(content, state);
+}
+
+/** Whether `effects` includes `endDay` (directly, or through `learn` knowledge effects). */
+export function hasEndDay(content: Pick<Content, 'knowledge'>, effects: readonly Effect[] | undefined): boolean {
+  if (!effects?.length) return false;
+  const seen = new Set<string>();
+  const check = (list: readonly Effect[]): boolean => {
+    for (const e of list) {
+      if ('endDay' in e) return true;
+      if ('learn' in e && !seen.has(e.learn) && Object.hasOwn(content.knowledge, e.learn)) {
+        seen.add(e.learn);
+        if (check(content.knowledge[e.learn]!.effects ?? [])) return true;
+      }
+    }
+    return false;
+  };
+  return check(effects);
 }
 
 /** Current 1-based day number within the current week (1..weeks.actions) when `weeks.unit === "days"` and weeks are active. */

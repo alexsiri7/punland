@@ -138,6 +138,8 @@ export interface GameFacts {
   day?: number;
   /** Actions left before the week's show is due (#570); omitted when weeks are not active. */
   weekActionsLeft?: number;
+  /** Whether a day end is pending (the day's action has been taken; #604), for `dayOver` conditions. */
+  dayOver?: boolean;
   /** Clock stamps when flags were set, characters talked to, and goals shown (#538), for `ago` conditions. */
   stamps?: {
     flags?: Record<string, Stamp>;
@@ -216,6 +218,7 @@ export function gameFacts(
     week: state.week ?? 0,
     day: state.day ?? 0,
     ...(weekActionsLeft(content, state) !== undefined && { weekActionsLeft: weekActionsLeft(content, state)! }),
+    ...(state.dayPending === 'end' && { dayOver: true }),
     stamps: {
       flags: Object.fromEntries(
         Object.entries(state.stamps?.flags ?? {}).map(([k, s]) => [k, cloneStamp(s)]),

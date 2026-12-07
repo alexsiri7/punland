@@ -398,7 +398,7 @@ When `content/weeks.json` sets `unit` to `"days"` (schema 1.51; default `"steps"
 - THEN the day counter does not advance and no sleep sequence plays
 
 ### Requirement: Day-end sequence and first sleep
-An `endDay` effect SHALL run after its reaction (and any open conversation) finishes, increment `day`, and play `weeks.day` (`endLine`, `onEnd`, fade out, move to `sleep`, fade in, `morningLine`, `onMorning`). A `startDay` effect SHALL run `startWith` and the sleep transition to begin day 1 without counting toward the week. No `dayActionDone` condition is needed because `endDay` ends the day right after its reaction.
+An `endDay` effect SHALL run after its reaction (or open conversation) finishes, increment `day`, and play `weeks.day`. A `startDay` effect SHALL run `startWith` and sleep to begin day 1 without counting toward the week. Only one day action SHALL run per day: while a day end is pending (`dayOver`) or the show is due (`showNight`), triggers, deals and interactions with `endDay` SHALL be unavailable and `endDay` SHALL do nothing.
 
 #### Scenario: First sleep begins day 1
 - GIVEN Act 2 weeks configured with `weeks.day`
@@ -410,8 +410,25 @@ An `endDay` effect SHALL run after its reaction (and any open conversation) fini
 - WHEN the player triggers it
 - THEN the reaction's own effects finish first, `day` increments, and `endLine`, `onEnd`, fade out, sleep move, fade in and morning reactions play
 
+#### Scenario: Only one day action runs per day and none on show night
+- GIVEN two deals or triggers whose effects include `endDay`
+- WHEN the first fires in a conversation so a day end is pending
+- THEN `{ dayOver: true }` holds and the second is refused without applying its effects
+- AND WHEN the week's days are used up so the show is due
+- THEN `endDay` actions are unavailable and `endDay` does nothing until the show closes the week
+
+### Requirement: Show night
+A `{ showNight: true }` condition (schema 1.51) SHALL hold in both engine and backend once the week's actions or days are used up and the show is due (`weekActionsLeft === 0`), until the show closes the week. Characters gated on `showNight` SHALL be absent on ordinary days and placed on show night, while the show hotspot remains usable.
+
+#### Scenario: Holding Pen crowd appears only on show night
+- GIVEN a Holding Pen character with `presentWhen: [{ showNight: true }]` and a show hotspot
+- WHEN it is an ordinary day with days remaining in the week
+- THEN the character is not placed in the room
+- AND WHEN the week's days are used up so the show is due
+- THEN `{ showNight: true }` holds, the character is placed, and the show hotspot stays usable until it closes the week
+
 ### Requirement: Day conditions and HUD
-A `day` condition (`atLeast`, `atMost`, or both) and `ago` with `of: "day"` SHALL read the cumulative day counter the same way in the engine and backend. Day state (`day`, `weekStartDay`, pending day transitions and stamps) SHALL survive save and load. When `weeks.unit` is `"days"`, the HUD SHALL show the current day of the week alongside remaining days, or show due.
+A `day` condition (`atLeast`, `atMost`, or both), `dayOver`, and `ago` with `of: "day"` SHALL evaluate the same way in engine and backend. Day state (`day`, `weekStartDay`, pending day transitions and stamps) SHALL survive save and load. When `weeks.unit` is `"days"`, the HUD SHALL show the current day of the week alongside remaining days, or show due.
 
 #### Scenario: Day conditions and ago of day
 - GIVEN a flag set on day 1

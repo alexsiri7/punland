@@ -15,6 +15,7 @@ export {
 export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, gameFacts, type Objectives, type Offer } from './dialogue';
 export {
   buildCannedNews,
+  dayActionBlocked,
   DEFAULT_MAX_JOINS,
   DEFAULT_MAX_LEAVES,
   DEFAULT_MAX_MOVES,
@@ -31,6 +32,9 @@ export {
   type DirectorNewsTemplates,
   type DirectorScoreFact,
   fallbackDirector,
+  hasEndDay,
+  isDayOver,
+  isShowNight,
   MAX_NEWS_CHARS,
   MAX_NEWS_LINES,
   type MemberMood,

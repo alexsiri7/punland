@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { sceneView } from '../../src/app/game';
 import { createMirror } from '../../src/app/mirror';
 import { GameSession } from '../../src/app/session';
 import { loadContent, SUPPORTED_SCHEMA, validateContent } from '../../src/content';
 import {
   type Content,
+  dealState,
   fromSave,
   type GameState,
   gameFacts,
@@ -14,7 +16,8 @@ import {
   weekDayInWeek,
 } from '../../src/domain';
 import { createProgress } from '../../src/presentation/ui/progress';
-import { apply, type Command, type GameEvent, holds } from '../../src/rules';
+import { apply, type Command, type GameEvent, holds, isPresent, offers } from '../../src/rules';
+import { triggerOf } from '../../src/rules/apply';
 import { meeting } from '../../src/rules/meeting';
 import { files } from './fixtures/content';
 
@@ -296,18 +299,30 @@ describe('schema 1.51 and days validation (#604)', () => {
     expect(validateContent(json)).toEqual([]);
   });
 
-  it('refuses invalid day conditions and non-true startDay/endDay effects', () => {
+  it('refuses invalid day, showNight, and dayOver conditions and non-true startDay/endDay effects', () => {
     const badDayCond = dayFiles((j) => {
       j['content/watches.json'] = {
         watches: [
           { id: 'w1', when: [{ day: {} }], effects: [{ set: 'a', to: true }] },
           { id: 'w2', when: [{ day: { atLeast: 5, atMost: 2 } }], effects: [{ set: 'b', to: true }] },
           { id: 'w3', when: [{ day: { atLeast: -1 } }], effects: [{ set: 'c', to: true }] },
+          { id: 'w4', when: [{ showNight: false }], effects: [{ set: 'd', to: true }] },
+          { id: 'w5', when: [{ dayOver: 1 }], effects: [{ set: 'e', to: true }] },
         ],
       };
     });
     const issues = validateContent(badDayCond);
-    expect(issues.filter((i) => i.file === 'content/watches.json')).toHaveLength(3);
+    expect(issues.filter((i) => i.file === 'content/watches.json')).toHaveLength(5);
+
+    const goodCond = dayFiles((j) => {
+      j['content/watches.json'] = {
+        watches: [
+          { id: 'w-sn', when: [{ showNight: true }], effects: [{ set: 'a', to: true }] },
+          { id: 'w-do', when: [{ dayOver: true }], effects: [{ set: 'b', to: true }] },
+        ],
+      };
+    });
+    expect(validateContent(goodCond)).toEqual([]);
 
     const badEffects = dayFiles((j) => {
       const spot = j['content/rooms/street.json'].hotspots.find((h: Json) => h.id === 'practice');
@@ -469,31 +484,297 @@ describe('startDay, endDay, day-end sequence, and unit: days (#604)', () => {
     expect(weekDayInWeek(content, dismissed.state)).toBe(1);
   });
 
-  it('endDay in a deal outcome waits until conversation ends, and duplicate endDay in one chat only ends one day', () => {
+  it('only one day action per day: dayOver holds while dayPending is end and refuses a second endDay deal/trigger/interaction', () => {
     const content = loadContent(
       dayFiles((j) => {
         j['content/weeks.json'].day.sleep = { room: 'street', at: { x: 240, y: 520 } };
+        const kurt = j['content/characters.json'].characters.find((c: Json) => c.id === 'kurt');
+        kurt.triggers = [
+          {
+            id: 'big-rehearse',
+            condition: 'the cat books a big rehearsal with Kurt',
+            onFire: [{ effects: [{ set: 'rehearsed-with-kurt', to: true }, { endDay: true }] }],
+          },
+          {
+            id: 'small-tip',
+            condition: 'the cat asks Kurt for a quick tip',
+            onFire: [{ effects: [{ set: 'got-kurt-tip', to: true }] }],
+          },
+        ];
       }),
     );
     let state: GameState = { ...newGame(content, 7), day: 1, weekStartDay: 1 };
+    expect(holds(content, state, { dayOver: true })).toBe(false);
+    expect(gameFacts(content, state).dayOver).toBeUndefined();
+
     state = play(content, state, { type: 'activate', hotspot: 'kurt' }).state;
     expect(state.talking).toBe('kurt');
 
-    // Trigger two deals that both carry endDay inside the same open conversation.
+    const jamDeal = content.characters.kurt!.deals!.find((d) => d.id === 'jam-kurt')!;
+    expect(dealState(content, state, 'kurt', jamDeal)).toBe('ready');
+    expect(triggerOf(content, state, 'kurt', 'big-rehearse')).toBeDefined();
+
+    // First day action succeeds and sets dayPending: 'end' (dayOver).
     const d1 = apply(content, state, { type: 'trigger', character: 'kurt', trigger: 'give:recruit-kurt' });
     expect(d1.state.band).toEqual([{ character: 'kurt', instrument: 'bass' }]);
     expect(d1.state.dayPending).toBe('end');
     expect(d1.state.day).toBe(1);
+    expect(holds(content, d1.state, { dayOver: true })).toBe(true);
+    expect(gameFacts(content, d1.state).dayOver).toBe(true);
 
+    // Second endDay deal in the same chat is unavailable and refused: its effects do NOT apply!
+    expect(dealState(content, d1.state, 'kurt', jamDeal)).toBe('stated');
+    expect(offers(content, d1.state, 'kurt').some((o) => o.kind === 'deal' && o.deal === 'jam-kurt')).toBe(false);
     const d2 = apply(content, d1.state, { type: 'trigger', character: 'kurt', trigger: 'give:jam-kurt' });
-    expect(d2.state.dayPending).toBe('end');
-    expect(d2.state.day).toBe(1);
+    expect(d2.state).toBe(d1.state);
+    expect(d2.events).toEqual([]);
+    expect(d2.state.stats.music).toBe(50);
+    expect(d2.state.fired).not.toContain('kurt/jam-kurt');
 
-    // Leaving the conversation ends exactly ONE day.
-    const left = play(content, d2.state, { type: 'leave' });
+    // An endDay trigger in the same chat is also unavailable and refused without applying its effects.
+    expect(triggerOf(content, d1.state, 'kurt', 'big-rehearse')).toBeUndefined();
+    const tBig = apply(content, d1.state, { type: 'trigger', character: 'kurt', trigger: 'big-rehearse' });
+    expect(tBig.state).toBe(d1.state);
+    expect(tBig.state.flags['rehearsed-with-kurt']).toBeUndefined();
+
+    // A small (non-endDay) trigger in the same chat still works.
+    expect(triggerOf(content, d1.state, 'kurt', 'small-tip')).toBeDefined();
+    const tSmall = apply(content, d1.state, { type: 'trigger', character: 'kurt', trigger: 'small-tip' });
+    expect(tSmall.state.flags['got-kurt-tip']).toBe(true);
+    expect(tSmall.state.dayPending).toBe('end');
+
+    // A hotspot interaction with endDay is also refused while dayPending is 'end' (its effects do not run).
+    const pendingInRoom: GameState = { ...newGame(content, 7), day: 1, weekStartDay: 1, dayPending: 'end' };
+    const practiceHotspot = content.rooms.street!.hotspots.find((h) => h.id === 'practice')!;
+    const blockedInteract = play(content, { ...pendingInRoom, at: { ...practiceHotspot.walkTo } }, {
+      type: 'activate',
+      hotspot: 'practice',
+    });
+    expect(blockedInteract.state.stats.music).toBe(50);
+    expect(blockedInteract.events.some((e) => e.type === 'interacted' && e.hotspot === 'practice')).toBe(false);
+    // Only the already-pending day ends (once).
+    expect(blockedInteract.state.day).toBe(2);
+
+    // Leaving the conversation ends exactly ONE day, clears dayOver, and makes jam-kurt ready on day 2.
+    const left = play(content, tSmall.state, { type: 'leave' });
     expect(left.state.day).toBe(2);
     expect(left.state.dayPending).toBeUndefined();
+    expect(holds(content, left.state, { dayOver: true })).toBe(false);
     expect(weekActionsLeft(content, left.state)).toBe(5);
+    expect(dealState(content, left.state, 'kurt', jamDeal)).toBe('ready');
+
+    const day2Chat = play(content, left.state, { type: 'activate', hotspot: 'kurt' }).state;
+    const d2NextDay = apply(content, day2Chat, { type: 'trigger', character: 'kurt', trigger: 'give:jam-kurt' });
+    expect(d2NextDay.state.stats.music).toBe(52);
+    expect(d2NextDay.state.dayPending).toBe('end');
+  });
+
+  it('showNight holds when weekActionsLeft === 0: Holding Pen character only appears on show night and show hotspot stays usable', () => {
+    const content = loadContent(
+      dayFiles((j) => {
+        j['content/weeks.json'].actions = 2;
+        j['content/weeks.json'].show = { room: 'holding-pen', hotspot: 'stage' };
+        j['content/weeks.json'].day.sleep = { room: 'street', at: { x: 240, y: 520 } };
+        j['content/characters.json'].characters.push({
+          id: 'crowd-fan',
+          name: 'Show Crowd',
+          model: 'character/bartender',
+        });
+        j['content/rooms/holding-pen.json'] = {
+          world: j['content/worlds.json'].worlds[0].id,
+          model: 'scene/street',
+          label: 'THE HOLDING PEN',
+          place: { verb: 'Look', name: 'the Holding Pen' },
+          hint: 'Check the charts or play the show.',
+          start: { x: 260, y: 520 },
+          walkable: [
+            { x: 100, y: 460 },
+            { x: 900, y: 460 },
+            { x: 900, y: 600 },
+            { x: 100, y: 600 },
+          ],
+          hotspots: [
+            {
+              id: 'crowd',
+              name: 'Show Crowd',
+              verb: 'Talk to',
+              target: { entity: 'crowd-fan', at: { x: 420, y: 520 } },
+              walkTo: { x: 380, y: 520 },
+              presentWhen: [{ showNight: true }],
+              interactions: [{ verb: 'talk', effects: [{ say: 'What a crowd tonight!', by: 'crowd-fan' }] }],
+            },
+            {
+              id: 'charts-board',
+              name: 'Charts',
+              verb: 'Look at',
+              target: { node: 'charts-board' },
+              walkTo: { x: 220, y: 520 },
+              interactions: [{ verb: 'look', effects: [{ say: 'You check the chart positions.' }] }],
+            },
+            {
+              id: 'stage',
+              name: 'Show Stage',
+              verb: 'Play',
+              target: { node: 'stage' },
+              walkTo: { x: 520, y: 520 },
+              interactions: [{ verb: 'look', effects: [{ say: 'Showtime!' }, { changeStat: 'fame', by: 5 }] }],
+            },
+            {
+              id: 'exit-street',
+              name: 'Back to street',
+              verb: 'Go',
+              target: { node: 'exit-street' },
+              walkTo: { x: 160, y: 520 },
+              interactions: [{ verb: 'go', effects: [{ goTo: 'street', at: { x: 220, y: 520 } }] }],
+            },
+          ],
+        };
+        j['content/rooms/street.json'].hotspots.push({
+          id: 'to-holding-pen',
+          name: 'Holding Pen',
+          verb: 'Go to',
+          target: { node: 'to-holding-pen' },
+          walkTo: { x: 600, y: 520 },
+          interactions: [{ verb: 'go', effects: [{ goTo: 'holding-pen' }] }],
+        });
+      }),
+    );
+
+    const crowdHotspot = content.rooms['holding-pen']!.hotspots.find((h) => h.id === 'crowd')!;
+    let state: GameState = { ...newGame(content, 7), day: 1, weekStartDay: 1 };
+
+    // Ordinary day (2 days left): visit Holding Pen -> empty (crowd not placed), charts usable.
+    state = play(content, state, { type: 'activate', hotspot: 'to-holding-pen' }).state;
+    expect(state.room).toBe('holding-pen');
+    expect(holds(content, state, { showNight: true })).toBe(false);
+    expect(isPresent(content, state, crowdHotspot)).toBe(false);
+    const ordinarySession = new GameSession(content, state, { save: async () => {} });
+    expect(sceneView(ordinarySession).entities.find((e) => e.hotspot === 'crowd')?.visible).toBe(false);
+    const chartLook = play(content, state, { type: 'activate', hotspot: 'charts-board' });
+    expect(chartLook.events.some((e) => e.type === 'said' && e.line === 'You check the chart positions.')).toBe(true);
+
+    // Go back to street and spend the 2 day actions -> show night!
+    state = play(content, chartLook.state, { type: 'activate', hotspot: 'exit-street' }).state;
+    state = play(content, state, { type: 'activate', hotspot: 'practice' }).state;
+    expect(holds(content, state, { showNight: true })).toBe(false);
+    state = play(content, state, { type: 'activate', hotspot: 'practice' }).state;
+    expect(weekActionsLeft(content, state)).toBe(0);
+    expect(holds(content, state, { showNight: true })).toBe(true);
+    expect(gameFacts(content, state).weekActionsLeft).toBe(0);
+
+    // Visit Holding Pen on show night -> crowd IS placed and show hotspot stays usable.
+    state = play(content, state, { type: 'activate', hotspot: 'to-holding-pen' }).state;
+    expect(isPresent(content, state, crowdHotspot)).toBe(true);
+    const showNightSession = new GameSession(content, state, { save: async () => {} });
+    expect(sceneView(showNightSession).entities.find((e) => e.hotspot === 'crowd')?.visible).toBe(true);
+
+    const show = play(content, state, { type: 'activate', hotspot: 'stage' });
+    expect(show.events.some((e) => e.type === 'weekDirectorRequested' && e.week === 1)).toBe(true);
+    const directed = apply(content, show.state, { type: 'weekDirected', week: 1, proposal: null });
+    // Closing the week ends show night and hides the show-night-only crowd.
+    expect(holds(content, directed.state, { showNight: true })).toBe(false);
+    expect(isPresent(content, directed.state, crowdHotspot)).toBe(false);
+    expect(directed.events.some((e) => e.type === 'hotspotHidden' && e.hotspot === 'crowd')).toBe(true);
+  });
+
+  it('on show night (weekActionsLeft === 0), endDay does nothing and big endDay actions are unavailable until the show closes the week', () => {
+    const content = loadContent(
+      dayFiles((j) => {
+        j['content/weeks.json'].actions = 2;
+        j['content/weeks.json'].day.sleep = { room: 'street', at: { x: 240, y: 520 } };
+        const kurt = j['content/characters.json'].characters.find((c: Json) => c.id === 'kurt');
+        kurt.triggers = [
+          {
+            id: 'big-rehearse',
+            condition: 'the cat books a big rehearsal with Kurt',
+            onFire: [{ effects: [{ set: 'rehearsed-on-show-night', to: true }, { endDay: true }] }],
+          },
+          {
+            id: 'small-chat',
+            condition: 'the cat chats with Kurt',
+            onFire: [{ effects: [{ set: 'chatted-on-show-night', to: true }] }],
+          },
+        ];
+        j['content/watches.json'] = {
+          watches: [
+            {
+              id: 'forced-end-day',
+              when: [{ flag: 'force-end' }],
+              effects: [{ endDay: true }],
+            },
+          ],
+        };
+        j['content/rooms/street.json'].hotspots.push({
+          id: 'trigger-watch',
+          name: 'Trigger watch',
+          verb: 'Use',
+          target: { node: 'trigger-watch' },
+          walkTo: { x: 250, y: 520 },
+          interactions: [{ verb: 'look', effects: [{ set: 'force-end', to: true }] }],
+        });
+      }),
+    );
+
+    let state: GameState = { ...newGame(content, 7), day: 1, weekStartDay: 1 };
+    state = play(content, state, { type: 'activate', hotspot: 'practice' }).state;
+    state = play(content, state, { type: 'activate', hotspot: 'practice' }).state;
+    expect(state.day).toBe(3);
+    expect(state.stats.music).toBe(54);
+    expect(weekActionsLeft(content, state)).toBe(0);
+    expect(holds(content, state, { showNight: true })).toBe(true);
+
+    // 1. Hotspot interaction with endDay (`practice`) is refused on show night: no stat change, day does NOT rise.
+    const triedPractice = play(content, state, { type: 'activate', hotspot: 'practice' });
+    expect(triedPractice.state.day).toBe(3);
+    expect(triedPractice.state.stats.music).toBe(54);
+    expect(triedPractice.events.some((e) => e.type === 'dayEnded')).toBe(false);
+    expect(triedPractice.events.some((e) => e.type === 'interacted' && e.hotspot === 'practice')).toBe(false);
+
+    // 2. Deals and triggers with endDay are unavailable and refused in conversation on show night.
+    const inChat = play(content, triedPractice.state, { type: 'activate', hotspot: 'kurt' }).state;
+    const jamDeal = content.characters.kurt!.deals!.find((d) => d.id === 'jam-kurt')!;
+    expect(dealState(content, inChat, 'kurt', jamDeal)).toBe('stated');
+    expect(offers(content, inChat, 'kurt').some((o) => o.kind === 'deal' && o.deal === 'jam-kurt')).toBe(false);
+    const triedDeal = apply(content, inChat, { type: 'trigger', character: 'kurt', trigger: 'give:jam-kurt' });
+    expect(triedDeal.state).toBe(inChat);
+    expect(triedDeal.state.stats.music).toBe(54);
+    expect(triedDeal.state.day).toBe(3);
+
+    expect(triggerOf(content, inChat, 'kurt', 'big-rehearse')).toBeUndefined();
+    const triedTrigger = apply(content, inChat, { type: 'trigger', character: 'kurt', trigger: 'big-rehearse' });
+    expect(triedTrigger.state).toBe(inChat);
+    expect(triedTrigger.state.flags['rehearsed-on-show-night']).toBeUndefined();
+
+    // Small non-endDay trigger still works on show night.
+    const smallChat = apply(content, inChat, { type: 'trigger', character: 'kurt', trigger: 'small-chat' });
+    expect(smallChat.state.flags['chatted-on-show-night']).toBe(true);
+    state = apply(content, smallChat.state, { type: 'leave' }).state;
+
+    // 3. Direct endDay effect (e.g. from a watch or stale dayPending: 'end') does nothing on show night.
+    const forced = play(content, state, { type: 'activate', hotspot: 'trigger-watch' });
+    expect(forced.state.day).toBe(3);
+    expect(forced.state.dayPending).toBeUndefined();
+    expect(forced.events.some((e) => e.type === 'dayEnded')).toBe(false);
+
+    const stalePending = apply(content, { ...forced.state, dayPending: 'end' }, { type: 'tick', dtMs: 50 });
+    expect(stalePending.state.day).toBe(3);
+    expect(stalePending.state.dayPending).toBeUndefined();
+    expect(stalePending.events.some((e) => e.type === 'dayEnded')).toBe(false);
+
+    // 4. Playing the show closes week 1 -> week 2 starts with 2 days left and big actions work again!
+    const show = play(content, stalePending.state, { type: 'activate', hotspot: 'stage' });
+    const directed = apply(content, show.state, { type: 'weekDirected', week: 1, proposal: null });
+    const dismissed = apply(content, directed.state, { type: 'dismissWeekResults' });
+    expect(dismissed.state.week).toBe(2);
+    expect(dismissed.state.day).toBe(3);
+    expect(weekActionsLeft(content, dismissed.state)).toBe(2);
+    expect(holds(content, dismissed.state, { showNight: true })).toBe(false);
+
+    const musicBeforeWeek2Practice = dismissed.state.stats.music!;
+    const week2Practice = play(content, dismissed.state, { type: 'activate', hotspot: 'practice' });
+    expect(week2Practice.state.day).toBe(4);
+    expect(week2Practice.state.stats.music).toBe(musicBeforeWeek2Practice + 2);
+    expect(weekActionsLeft(content, week2Practice.state)).toBe(1);
   });
 
   it('endDay runs after compose finishes', () => {
@@ -652,13 +933,20 @@ describe('day conditions, ago of: day, meeting, and save/load (#604)', () => {
     expect(facts.day).toBe(3);
     expect(facts.stamps?.flags?.marked?.day).toBe(1);
 
-    // meeting() satisfies day and ago of: day conditions.
+    // meeting() satisfies day, ago of: day, showNight, and dayOver conditions.
     const met = meeting(flaggedContent, newGame(flaggedContent, 1), [
       { day: { atLeast: 4 } },
       { ago: { flag: 'marked' }, steps: 3, of: 'day' },
+      { showNight: true },
+      { dayOver: true },
     ]);
     expect(holds(flaggedContent, met, { day: { atLeast: 4 } })).toBe(true);
     expect(holds(flaggedContent, met, { ago: { flag: 'marked' }, steps: 3, of: 'day' })).toBe(true);
+    expect(holds(flaggedContent, met, { showNight: true })).toBe(true);
+    expect(holds(flaggedContent, met, { dayOver: true })).toBe(true);
+    const unmet = meeting(flaggedContent, met, [{ not: { showNight: true } }, { not: { dayOver: true } }]);
+    expect(holds(flaggedContent, unmet, { showNight: true })).toBe(false);
+    expect(holds(flaggedContent, unmet, { dayOver: true })).toBe(false);
   });
 
   it('round-trips day, weekStartDay, dayPending, and day stamps through save/load', () => {
