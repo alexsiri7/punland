@@ -29,6 +29,8 @@ export function stronger(a: Encounter | undefined, b: Encounter): Encounter {
 
 /** How many memories make a memory-based song (#543, #544): always exactly three, all counting equally. */
 export const MEMORIES_PER_SONG = 3;
+/** Default line spoken when a `memories: true` compose runs with fewer than three known memories. */
+export const DEFAULT_NEED_MORE = 'I need three memories to write a song.';
 /** Fixed coherence rubric range for a memory-based song (#544). */
 export const SONG_SCORE_MIN = 1;
 export const SONG_SCORE_MAX = 5;
@@ -264,8 +266,8 @@ export function songCandidates(
 }
 
 /**
- * The memory candidates for a `memories: true` compose in `room`: every known knowledge item that
- * has a `memory` definition, in the order learned, up to the room's `compose.spots.length`.
+ * The memory candidates for a `memories: true` compose in `room`: the most recently learned known
+ * knowledge items that have a `memory` definition, in the order learned, up to `compose.spots.length`.
  */
 export function memoryCandidates(
   content: Content,
@@ -283,9 +285,8 @@ export function memoryCandidates(
     if (content.knowledge[id]!.memory === undefined || !has(id)) continue;
     seen.add(id);
     out.push(id);
-    if (out.length >= compose.spots.length) break;
   }
-  return out;
+  return compose.spots.length === 0 ? [] : out.slice(-compose.spots.length);
 }
 
 /** Where the candidates stand: the compose's spots, in order. */

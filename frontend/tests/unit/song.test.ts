@@ -5,11 +5,13 @@ import { validateAssets } from '../../src/assets/validate';
 import {
   candidatePoses,
   type Content,
+  DEFAULT_NEED_MORE,
   fallbackMemorySong,
   fallbackSong,
   fromSave,
   type GameState,
   isSaveGame,
+  memoryCandidates,
   memoryHotspot,
   memoryTagScore,
   newGame,
@@ -711,13 +713,66 @@ describe('memories and song quality (schema 1.48)', () => {
     expect(after3.events.flatMap((e) => (e.type === 'said' ? [e.line] : []))).toContain('"Song three A / Song three B"');
   });
 
-  it('does not compose or run post-compose effects when fewer than 3 memories are known', () => {
-    const content = memorySongContent();
+  it('offers the most recent memories when more are known than spots', () => {
+    const threeSpots = memorySpots.slice(0, 3);
+    const content = memorySongContent({ spots: threeSpots });
+    const composeEffect = content.rooms.dream!.onStart![0]!.effects[0]!;
+    if (!('compose' in composeEffect)) throw new Error('expected compose effect');
+    // 4 known memories, only 3 spots -> drops the oldest (mem-coach) so the newest (mem-milk) appears.
+    expect(
+      memoryCandidates(content, { known: ['mem-coach', 'mem-crows', 'mem-string', 'mem-milk'] }, 'dream', composeEffect),
+    ).toEqual(['mem-crows', 'mem-string', 'mem-milk']);
+
+    const start: GameState = { ...newGame(content), known: ['mem-coach', 'mem-crows', 'mem-string', 'mem-milk'] };
+    const { state: dreaming } = play(content, start, [{ type: 'enterWorld', world: 'dream' }]);
+    expect(dreaming.composing?.candidates).toEqual(['mem-crows', 'mem-string', 'mem-milk']);
+    expect(isPresent(content, dreaming, content.rooms.dream!.hotspots.find((h) => h.id === memoryHotspot('mem-milk'))!)).toBe(true);
+    expect(isPresent(content, dreaming, content.rooms.dream!.hotspots.find((h) => h.id === memoryHotspot('mem-coach'))!)).toBe(false);
+  });
+
+  it('says needMore, skips compose, and runs remaining effects so a write interaction with 2 memories does not strand the player', () => {
+    const copy = structuredClone(files);
+    copy['content/worlds.json'].worlds = copy['content/worlds.json'].worlds.map((w: Record<string, unknown>) =>
+      w.id === 'dream' ? { ...w, locked: 'Not yet.' } : w,
+    );
+    copy['content/stats.json'].stats.push({ id: 'lyrics', name: 'Lyrics', start: 0, hidden: true });
+    copy['content/knowledge.json'] = structuredClone(MEMORIES_KNOWLEDGE);
+    copy['content/rooms/street.json'].hotspots.push({
+      id: 'notebook',
+      name: 'Notebook',
+      verb: 'Write in',
+      target: { node: 'notebook' },
+      walkTo: { x: 350, y: 550 },
+      interactions: [{ verb: 'write', effects: [{ goTo: 'dream' }] }],
+    });
+    copy['content/rooms/dream.json'].onStart = [
+      {
+        effects: [
+          { compose: 3, memories: true, quality: 'lyrics', spots: memorySpots },
+          { sing: 'Should not sing.' },
+          { goBack: true },
+        ],
+      },
+    ];
+    const content = loadContent(copy);
+    const start: GameState = { ...newGame(content), known: ['mem-coach', 'mem-crows'] };
+    const { state, events } = play(content, start, [activate('notebook')]);
+    expect(state.composing).toBeUndefined();
+    expect(state.song).toBeNull();
+    // Returned out of the dream via goBack, not stranded inside it.
+    expect(state.room).toBe('street');
+    expect(events).toContainEqual({ type: 'said', line: DEFAULT_NEED_MORE, by: 'player' });
+    expect(events.flatMap((e) => (e.type === 'said' ? [e.line] : []))).not.toContain('Should not sing.');
+  });
+
+  it('uses an authored needMore line on compose when fewer than 3 memories are known', () => {
+    const content = memorySongContent({ needMore: 'Need a few more stories first.' });
     const start: GameState = { ...newGame(content), known: ['mem-coach', 'mem-crows'] };
     const { state, events } = play(content, start, [{ type: 'enterWorld', world: 'dream' }]);
     expect(state.composing).toBeUndefined();
-    expect(state.flags['wrote-memory-song']).toBeUndefined();
-    expect(events).toContainEqual({ type: 'said', line: 'I need three memories to write a song.', by: 'player' });
+    expect(state.flags['wrote-memory-song']).toBe(true);
+    expect(events).toContainEqual({ type: 'said', line: 'Need a few more stories first.', by: 'player' });
+    expect(events.flatMap((e) => (e.type === 'said' ? [e.line] : []))).not.toContain('Fallback line.');
   });
 
   it('saves and resumes songs[] with score, memories and source', () => {
@@ -744,7 +799,7 @@ describe('memories and song quality (schema 1.48)', () => {
         'content/rooms/dream.json': { ...files['content/rooms/dream.json'], onStart: [{ effects: [composeEffect] }] },
       });
 
-    expect(withDream({ compose: 3, memories: true, quality: 'lyrics', spots: memorySpots })).toEqual([]);
+    expect(withDream({ compose: 3, memories: true, quality: 'lyrics', needMore: 'Not enough yet.', spots: memorySpots })).toEqual([]);
     // compose must be 3 when memories: true
     expect(withDream({ compose: 2, memories: true, spots: memorySpots })).toContainEqual(
       expect.objectContaining({ file: 'content/rooms/dream.json', field: 'onStart[0].effects[0].compose' }),
@@ -758,6 +813,33 @@ describe('memories and song quality (schema 1.48)', () => {
     );
     expect(withDream({ compose: 2, essentials: ['busker', 'flyer'], quality: 'lyrics', spots: memorySpots })).toContainEqual(
       expect.objectContaining({ file: 'content/rooms/dream.json', field: 'onStart[0].effects[0].quality' }),
+    );
+    // needMore goes only with memories: true and must be non-empty text
+    expect(withDream({ compose: 2, essentials: ['busker', 'flyer'], needMore: 'More!', spots: memorySpots })).toContainEqual(
+      expect.objectContaining({ file: 'content/rooms/dream.json', field: 'onStart[0].effects[0].needMore' }),
+    );
+    expect(withDream({ compose: 3, memories: true, needMore: '   ', spots: memorySpots })).toContainEqual(
+      expect.objectContaining({ file: 'content/rooms/dream.json', field: 'onStart[0].effects[0].needMore' }),
+    );
+    // Cross-world goTo exemption for write interactions is limited to the dream world
+    const streetWithExit = (verb: string, goTo: string) => {
+      const copy = structuredClone(files);
+      copy['content/rooms/street.json'].hotspots.push({
+        id: 'desk',
+        name: 'Desk',
+        verb: 'Write at',
+        target: { node: 'desk' },
+        walkTo: { x: 350, y: 550 },
+        interactions: [{ verb, effects: [{ goTo }] }],
+      });
+      return validateContent(copy);
+    };
+    expect(streetWithExit('write', 'dream')).toEqual([]);
+    expect(streetWithExit('write', 'feed')).toContainEqual(
+      expect.objectContaining({ file: 'content/rooms/street.json', field: expect.stringContaining('.goTo') }),
+    );
+    expect(streetWithExit('use', 'dream')).toContainEqual(
+      expect.objectContaining({ file: 'content/rooms/street.json', field: expect.stringContaining('.goTo') }),
     );
     // Asset validator checks Knowledge.memory.model exists and is a character or object (not a scene)
     const content = loadContent();

@@ -2374,12 +2374,17 @@ function readEffect(effect: Field, known: Known): Effect {
       if (quality !== undefined && !memories) {
         effect.get('quality').problem('goes only with memories: true');
       }
+      const needMore = effect.get('needMore').optional((field) => named(field.text(), known));
+      if (needMore !== undefined && !memories) {
+        effect.get('needMore').problem('goes only with memories: true');
+      }
       return {
         compose: picks,
         ...(essentials !== undefined && { essentials }),
         spots,
         ...(memories && { memories: true as const }),
         ...(quality !== undefined && { quality }),
+        ...(needMore !== undefined && { needMore }),
       };
     }
     case 'sing':
@@ -2475,7 +2480,8 @@ function checkExits(field: Field, room: Room, rooms: Readonly<Record<string, Roo
         const to = Object.hasOwn(rooms, effect.goTo) ? rooms[effect.goTo] : undefined;
         if (!to) continue;
         const at = field.get('hotspots').get(i).get('interactions').get(j).get('effects').get(k);
-        if (verb !== 'write' && known.world.has(room.world) && known.world.has(to.world) && to.world !== room.world) {
+        const toDream = verb === 'write' && to.world === 'dream';
+        if (!toDream && known.world.has(room.world) && known.world.has(to.world) && to.world !== room.world) {
           at.get('goTo').problem('is a room in another world; worlds are entered from the switcher');
         }
         const written = effect.at && unitsOf(effect.at);

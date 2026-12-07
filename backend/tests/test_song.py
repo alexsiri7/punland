@@ -16,7 +16,7 @@ from punland_api import config
 from punland_api.app import create_app
 from punland_api.dialogue_store import TurnAllowance
 from punland_api.model import RequestyModel
-from punland_api.song import ALLOWED_SONG_MODELS, parse_scored_song, parse_song
+from punland_api.song import parse_scored_song, parse_song
 
 PLAYER = signed_in("0b6c4d2e-8a1f-4e3b-9c7d-5f2a1e0d3c4b")
 LINES = [
@@ -302,9 +302,7 @@ def test_parse_scored_song_rejects_bool_and_accepts_bounds() -> None:
     ) == (SCORED_LINES, 5, "All one thread.")
 
 
-def test_memories_request_requires_exactly_three_distinct_memories_and_checks_model_allowlist() -> (
-    None
-):
+def test_memories_request_requires_exactly_three_distinct_memories() -> None:
     model = Songwriter(SCORED_SONG)
     with client(model) as c:
         assert compose_memories(c, memories=MEMORIES[:2]).status_code == 422
@@ -322,17 +320,14 @@ def test_memories_request_requires_exactly_three_distinct_memories_and_checks_mo
             ).status_code
             == 422
         )
-        # Disallowed model is rejected with 422 without calling the model.
-        assert compose_memories(c, model="evil/unapproved-model").status_code == 422
     assert model.calls == []
 
-    # Allowed model passes and forwards to the model call.
-    allowed = next(iter(ALLOWED_SONG_MODELS))
+    # A client-supplied model field is ignored; the song always uses the server's configured model.
     with client(model) as c:
-        res = compose_memories(c, model=allowed)
+        res = compose_memories(c, model="openai/gpt-4o-mini")
     assert res.status_code == 200
     assert res.json() == {"lines": SCORED_LINES, "score": 4}
-    assert model.calls[0][1] == {"max_tokens": config.SONG_MAX_TOKENS, "model": allowed}
+    assert model.calls[0][1] == {"max_tokens": config.SONG_MAX_TOKENS}
 
 
 def test_turn_allowance_and_budget_hold_for_memory_songs() -> None:

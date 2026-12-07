@@ -12,6 +12,7 @@ import {
   type BandMember,
   type Content,
   type ConversationId,
+  DEFAULT_NEED_MORE,
   DEFAULT_SCORE_BANDS,
   DEFAULT_WEEK_NUDGE,
   directorBounds,
@@ -1959,10 +1960,29 @@ function compose(
         return songCandidates(content, state, state.room, effect, standing);
       })();
   if (effect.memories && candidates.length < effect.compose) {
-    const line = 'I need three memories to write a song.';
+    const line = effect.needMore ?? DEFAULT_NEED_MORE;
     const hushed = hush(state, events);
     events.push({ type: 'said', line, by: 'player' });
-    return { state: { ...hushed, saying: { line, by: 'player' } }, stop: true };
+    const said: GameState = { ...hushed, saying: { line, by: 'player' } };
+    // Skip any `sing` belonging to this skipped compose (up to a later compose), and hold the line
+    // up before remaining effects run so a trailing `goBack` or `goTo` never hushes it unseen.
+    const after: Effect[] = [];
+    let another = false;
+    for (const next of rest) {
+      if ('compose' in next) another = true;
+      if (!another && 'sing' in next) continue;
+      after.push(next);
+    }
+    if (after.length > 0) {
+      return {
+        state: {
+          ...said,
+          cue: { ms: speechMs(line), effects: after, hotspot: hotspot?.id ?? null, line: true },
+        },
+        stop: true,
+      };
+    }
+    return { state: said, stop: false };
   }
   // Nothing to pick (every essential already stands in the room): no song, and the effects go on.
   if (candidates.length === 0) return { state, stop: false };

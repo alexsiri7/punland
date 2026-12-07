@@ -245,6 +245,7 @@ export {
   candidateSpots,
   type Compose,
   type Composing,
+  DEFAULT_NEED_MORE,
   type Encounter,
   fallbackMemorySong,
   fallbackSong,

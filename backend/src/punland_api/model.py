@@ -59,12 +59,11 @@ class RequestyModel:
         tools: list[dict[str, Any]] | None = None,
         tool_choice: str = "auto",
         max_tokens: int | None = None,
-        model: str | None = None,
     ) -> str | Reply:
         # A caller's own cap (a song's), else the dialogue's, larger when it offers triggers.
         cap = max_tokens or (config.TRIGGER_MAX_TOKENS if tools else config.MAX_TOKENS)
         body: dict[str, Any] = {
-            "model": model or self._model,
+            "model": self._model,
             "messages": messages,
             "response_format": {"type": "json_object"},
             "max_tokens": cap,

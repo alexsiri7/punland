@@ -982,6 +982,8 @@ export type Effect =
       spots: ComposeSpot[];
       memories?: true;
       quality?: StatId;
+      /** What the player says if fewer than `compose` memories are known (`memories: true`). */
+      needMore?: string;
     }
   /**
    * The player sings the song composed by a `compose`, two lines at a time, each held up while it

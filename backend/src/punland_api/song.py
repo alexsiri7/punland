@@ -44,16 +44,6 @@ MEMORY_SONG_LINES = 6
 SCORE_MIN = 1
 SCORE_MAX = 5
 REASON_MAX = 200
-# Model allow-list for optional per-request model overrides; normal play omits `model` and uses
-# the server's configured dialogue_model.
-ALLOWED_SONG_MODELS: frozenset[str] = frozenset(
-    {
-        config.DEFAULT_DIALOGUE_MODEL,
-        "anthropic/claude-haiku-4-5",
-        "anthropic/claude-sonnet-4-5",
-        "openai/gpt-4o-mini",
-    }
-)
 # The most a pick's sheet tells the model, in characters, and the most of the player's
 # conversation with a character it is told, in lines.
 SHEET_MAX = 400
@@ -125,8 +115,6 @@ class SongRequest(BaseModel):
     )
     state: GameFacts | None = None
     annie: AnnieRef | None = None
-    # Optional model override, restricted to ALLOWED_SONG_MODELS.
-    model: str | None = None
 
     @model_validator(mode="after")
     def _validate_request(self) -> "SongRequest":
@@ -134,8 +122,6 @@ class SongRequest(BaseModel):
             raise ValueError("provide either picks or memories, not both or neither")
         if self.memories is not None and len({m.id for m in self.memories}) != MEMORIES_COUNT:
             raise ValueError("memories must be three distinct items")
-        if self.model is not None and self.model not in ALLOWED_SONG_MODELS:
-            raise ValueError("model is not in the allow-list")
         return self
 
 
@@ -274,15 +260,12 @@ def router(
         # One of the account's turns for the day, as a dialogue turn is; none left, no model.
         if not allowance.take(account.id):
             return SongAnswer(lines=None)
-        call_kwargs: dict[str, object] = {"max_tokens": config.SONG_MAX_TOKENS}
-        if body.model is not None:
-            call_kwargs["model"] = body.model
 
         if body.memories is not None:
             messages = build_memory_messages(body.memories, body.state)
             try:
                 with limits.charging(account.id):
-                    answer = await model(messages, **call_kwargs)
+                    answer = await model(messages, max_tokens=config.SONG_MAX_TOKENS)
             except Exception as exc:
                 log.warning("song model failed: %s", type(exc).__name__)
                 return SongAnswer(lines=None)
@@ -313,7 +296,7 @@ def router(
         messages = build_messages(picks, sheets, heard, body.state)
         try:
             with limits.charging(account.id):
-                answer = await model(messages, **call_kwargs)
+                answer = await model(messages, max_tokens=config.SONG_MAX_TOKENS)
         except Exception as exc:
             log.warning("song model failed: %s", type(exc).__name__)
             return SongAnswer(lines=None)

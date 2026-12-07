@@ -50,10 +50,10 @@ export interface Manifest {
  * `show`, `say`, `gives`, `done`, `when`, `choose`, `repeat`) and `$choice` in a `choose` deal's
  * `join`; and 48 memories and scored songs (#543, #544): `Knowledge.memory` (`model`, `reminisce`,
  * `line`, `tags`, optional `name`), `compose`'s `memories: true` (exactly 3 memories, reminisce vs
- * Add to the song) and `quality` stat raised by coherence score (1–5, AI rubric or tag affinity
- * fallback), `songs[]`, and the `write` verb; and 49 the story-step clock, weeks and week director
- * (#538, #570, #571): `ago` and `week` conditions, `closeWeek` effect, `personality` on characters,
- * and `content/weeks.json`.
+ * Add to the song), `needMore` line and `quality` stat raised by coherence score (1–5, AI rubric
+ * or tag affinity fallback), `songs[]`, and the `write` verb; and 49 the story-step clock, weeks
+ * and week director (#538, #570, #571): `ago` and `week` conditions, `closeWeek` effect,
+ * `personality` on characters, and `content/weeks.json`.
  */
 export const SUPPORTED_SCHEMA = { major: 1, minor: 49 } as const;
 
