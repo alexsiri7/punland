@@ -78,6 +78,8 @@ Containers only; their scenes are all `draft` and are in canon.
 - **How audience groups (lyrics, online, style, practice) multiply and lead to
   different end states.** The principle is in canon; the mechanics are an open question.
 - **What exactly the rival does at the end of Act 2.** "Details still hard to pinpoint."
+  The fight with the Song Master and his disappearance are now settled (canon); whether
+  the rival is behind the disappearance is not.
 
 ## Acts 3 and 4
 
@@ -85,7 +87,9 @@ Containers only; their scenes are all `draft` and are in canon.
   link is "possible" and the Act 3 plotline is spitballing.
 - **The rival frames the cat; Act 3 is an investigation with a real detective element
   while the cat plays the underground scene.** Act 3 plotline marked "Idea
-  (spitballing)". What he is framed for is an open question.
+  (spitballing)". What the cat is suspected of is now settled: the Song Master's
+  disappearance (missing, not dead; see canon). That the rival set it up, and how, is
+  still open.
 - **Act 4: the cat presents the evidence and has a song-off with the rival.** Marked
   "Idea (spitballing)"; how it fits the branching endings is an open question.
 - **Example endings: solo social-media influencer, restaurant player, international

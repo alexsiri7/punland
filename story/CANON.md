@@ -90,7 +90,10 @@ reached by the map.
   is a cutscene: the same lesson ("a dream, a problem, and a rhyme") and the same basic
   rhyming song for everyone: "I came to the city / to find my dream / my guitar is
   broken / my clothes ain't clean". After the lesson, the Song Master stops answering
-  the doorbell.
+  the doorbell. At the end of Act 2, right before the prime slot, the cat goes up to his
+  flat and they have a real row over the dog singing the song first; the cat storms out
+  and leaves him alive in his flat. That night he goes **missing** (never dead, never
+  murdered: a later reveal that he is alive depends on it).
 - **The bouncer** (minor). Guards the venue. A character you talk your way past with
   improvised dialogue. Not placed in any room yet.
 - **Influencers** (supporting). Online-world characters you can chat with; they can
@@ -832,12 +835,31 @@ Settled so far:
   These lead to different end states.
 - By the end of Act 2 the cat is beating the rival. The rival then does something that
   sends the cat down a different path, which is Act 3.
+- **The end of Act 2** (decided by the owner, 2026-12-07). The bartender gives the cat
+  the prime slot once he tops the Punland Charts. Before the show he goes to see the
+  Song Master (goal "See the Song Master before the show"; "Go on stage for the prime
+  slot" opens only after it). In the flat he confronts him about the dog singing the
+  song first: did he give it to the dog? The Song Master shrugs that he gives the same
+  song to whoever rings the bell, and calls the cat a thief for passing it off as his
+  own; it becomes a shouting match, a neighbour thumps on the wall, and the cat storms
+  out, leaving the Song Master alive in his flat (flag `fought-song-master`).
+- **The prime slot.** On the Holding Pen stage, before he can play, the news breaks
+  online: the Song Master is **missing**, his flat wrecked, and the neighbours heard him
+  rowing with a young cat from out of town that night. The bartender warns him the beet
+  cop is coming down the stairs for him, gives him a cap and glasses and tells him to
+  run. Act 3 starts.
 
 Game placeholder goals until Annie settles the act: "Find a band", "Play a full set".
 
 ### Act 3
 
-Not settled in Annie (ideas only). Game placeholder goals: "Name the band", "Get a
+Mostly not settled in Annie (ideas only). Settled: the cat is on the run, in a cap and
+glasses, suspected of the Song Master's **disappearance**. The Song Master is missing,
+never dead or murdered; his flat is wrecked (the flat scene has the wreck props, built in #485,
+for when it is visited) and locked with a police notice ("MISSING. HAVE YOU SEEN THIS RAT?"); the
+neighbours heard him rowing with the cat; the beet cop hunts the cat for it, and
+Starchy and Husk want the case. Who wrecked the flat, and whether the rival is behind
+it, is open. Game goals: "Find someone to help clear my name", "Name the band", "Get a
 festival slot".
 
 ### Act 4: endings
