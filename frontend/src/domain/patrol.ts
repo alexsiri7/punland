@@ -1,11 +1,26 @@
 import type { Patrol, PatrolPoint, PatrolStop } from './content';
 import { type FloorPoint, insidePolygon, walkPath } from './geometry';
+import { SAME_SPACE, stepToward } from './pace';
+import type { WalkSpace } from './walkspace';
 
 /**
- * How fast a character walks its rounds, in the walk space's scene pixels a second
- * (domain/walkspace.ts): an amble, well under the player's 320.
+ * How fast a character walks its rounds in a room in scene pixels, in pixels a second: an amble,
+ * well under the player's 320. A room in metres is walked at a pace in m/s on its floor
+ * (domain/pace.ts NPC_PACE, #492).
  */
 export const PATROL_PACE = 110;
+
+/**
+ * How a character's rounds are measured: the room's walk space, mapped to its floor's own units
+ * (where paces are), and its pace in those units a second. By default a room in scene pixels at
+ * PATROL_PACE.
+ */
+export interface Gait {
+  readonly space: WalkSpace;
+  readonly pace: number;
+}
+
+export const SCENE_GAIT: Gait = { space: SAME_SPACE, pace: PATROL_PACE };
 
 /** How long a character on its rounds stands at each point, when its patrol doesn't say. */
 export const PATROL_PAUSE_MS = 2500;
@@ -31,6 +46,8 @@ export interface Patroller {
   readonly pauseLeft: number;
   /** The point of the patrol it last reached, as in `stops`. */
   readonly point: number;
+  /** How it walks: its pace, measured on the room's floor. */
+  readonly gait: Gait;
 }
 
 /**
@@ -65,6 +82,7 @@ export function patroller(
   patrol: Patrol,
   floor: readonly FloorPoint[],
   obstacles: readonly (readonly FloorPoint[])[] = [],
+  gait: Gait = SCENE_GAIT,
 ): Patroller {
   const points = [at, ...patrol.path.map((point) => patrolStop(point).at)];
   const route: FloorPoint[] = [];
@@ -82,7 +100,7 @@ export function patroller(
     });
   });
   const pauseMs = Math.max(0, patrol.pauseMs ?? PATROL_PAUSE_MS);
-  return { route, stops, pauseMs, at: { ...at }, next: 0, pauseLeft: pauseMs, point: 0 };
+  return { route, stops, pauseMs, at: { ...at }, next: 0, pauseLeft: pauseMs, point: 0, gait };
 }
 
 /** How long the whole loop is: nothing to walk when it is (about) nothing. */
@@ -91,7 +109,7 @@ function loopLength(route: readonly FloorPoint[]): number {
 }
 
 /**
- * The rounds `dtMs` later: it walks on at PATROL_PACE towards its next corner, and at each point
+ * The rounds `dtMs` later: it walks on at its gait's pace, measured on the room's floor, towards its next corner, and at each point
  * of the patrol stands for its pause. A loop with nothing to walk stands still.
  */
 export function patrolStep(p: Patroller, dtMs: number): PatrolStep {
@@ -108,16 +126,13 @@ export function patrolStep(p: Patroller, dtMs: number): PatrolStep {
       continue;
     }
     const target = p.route[next]!;
-    const gap = distance(at, target);
-    const reach = (PATROL_PACE * left) / 1000;
-    if (gap > reach) {
-      const t = reach / gap;
-      at = { x: at.x + (target.x - at.x) * t, y: at.y + (target.y - at.y) * t };
+    const step = stepToward(at, target, (p.gait.pace * left) / 1000, p.gait.space);
+    at = step.at;
+    if (!step.there) {
       left = 0;
       break;
     }
-    left -= (gap / PATROL_PACE) * 1000;
-    at = { ...target };
+    left -= (step.used / p.gait.pace) * 1000;
     const stop = p.stops[next] ?? null;
     if (stop !== null) {
       pauseLeft = p.pauseMs;

@@ -287,12 +287,62 @@ test('Walking', async ({ page }) => {
   // Requirement: Click to walk. The player character walks to the point clicked on the floor.
   await arrive(page);
   await clickScene(page, content.pavement);
+  // At a walking pace of 1.5 m/s (#492) the way there takes a few seconds, not one.
   await expect
-    .poll(async () => {
-      const at = await playerPosition(page);
-      return at && Math.hypot(at.x - content.pavement.x, at.y - content.pavement.y);
-    })
+    .poll(
+      async () => {
+        const at = await playerPosition(page);
+        return at && Math.hypot(at.x - content.pavement.x, at.y - content.pavement.y);
+      },
+      { timeout: 15_000 },
+    )
     .toBeLessThan(24);
+});
+
+test('Walking at a ground pace', async ({ page }) => {
+  // Requirement: Click to walk. In a room in metres the player walks at a real ground pace (1.5 m/s,
+  // #492), and the walk clip steps at that pace (data-player-stride), so the feet don't slide.
+  await arrive(page);
+  const from = await game(page).getAttribute('data-player');
+  // Straight into the depth of the room, where a pace on screen was 4 times too fast on the floor.
+  const [x, z] = from!.split(',').map(Number);
+  // Readings each frame from when the walk starts until it ends, by the page's own clock: the pace
+  // from the first to the last.
+  const walking = page.evaluate(
+    () =>
+      new Promise<{ mps: number; stride: number; ms: number }>((resolve) => {
+        const game = document.querySelector<HTMLElement>('#game')!;
+        const read = () => (game.dataset.player ?? '').split(',').map(Number) as [number, number];
+        const samples: { t: number; at: [number, number]; stride: number }[] = [];
+        const frame = () => {
+          if (game.dataset.playerAnimation === 'walk') {
+            samples.push({ t: performance.now(), at: read(), stride: Number(game.dataset.playerStride) });
+            if (samples.length < 600) return requestAnimationFrame(frame);
+          } else if (samples.length === 0) {
+            return requestAnimationFrame(frame);
+          }
+          const first = samples[0]!;
+          const last = samples.at(-1)!;
+          const ms = last.t - first.t;
+          const strides = samples.slice(Math.floor(samples.length / 3)).map((s) => s.stride).sort((a, b) => a - b);
+          resolve({
+            mps: Math.hypot(last.at[0] - first.at[0], last.at[1] - first.at[1]) / (ms / 1000),
+            stride: strides[Math.floor(strides.length / 2)] ?? 0,
+            ms,
+          });
+        };
+        frame();
+      }),
+  );
+  await clickScene(page, scenePoint(content.coachStation, { x: x!, z: -2.3 }));
+  const walked = await walking;
+  expect(from).not.toBeNull();
+  expect(walked.ms, 'walked a while').toBeGreaterThan(300);
+  // The pace in metres a second (frames on a software renderer come unevenly, so roughly).
+  expect(walked.mps).toBeGreaterThan(1.1);
+  expect(walked.mps).toBeLessThan(2.1);
+  expect(walked.stride).toBeGreaterThan(1.0);
+  expect(walked.stride).toBeLessThan(2.0);
 });
 
 test('Hovering a hotspot', async ({ page }) => {

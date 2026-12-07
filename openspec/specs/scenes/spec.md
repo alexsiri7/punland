@@ -28,11 +28,15 @@ A room in metres MAY be bigger than one view: its camera SHALL follow the player
 - THEN the view stops at the room's bounds, and the player walks on to the edge of the floor
 
 ### Requirement: Click to walk
-The player character MUST walk to the point the player clicks on the floor of the room.
+The player character MUST walk to the point the player clicks on the floor of the room. In a room in metres the player SHALL walk at a real ground pace, measured on the floor whichever way they go (1.5 m/s; the room's characters 1.1 m/s), and a walker's walk clip SHALL play at the rate its feet keep to that pace, so the feet don't slide.
 
 #### Scenario: Walking
 - WHEN the player clicks a walkable spot
 - THEN the character walks there
+
+#### Scenario: Walking at a ground pace
+- WHEN the player walks across a room in metres, into its depth or on the slant
+- THEN they cover the floor at the same pace in metres a second each way, and their feet step at that pace (`data-player-stride` on `#game`)
 
 #### Scenario: Walking round a dent in the floor
 - WHEN the player clicks a spot the character can't reach in a straight line on the floor
@@ -40,7 +44,7 @@ The player character MUST walk to the point the player clicks on the floor of th
 
 #### Scenario: Running
 - WHEN the player double-clicks a walkable spot or a hotspot
-- THEN the character runs there, twice as fast as walking
+- THEN the character runs there, twice as fast as walking, its run clip keeping pace
 
 #### Scenario: Running on a touch screen
 - WHEN the player taps the same walkable spot or hotspot twice within 300 ms
@@ -257,7 +261,7 @@ A character's placement in a room MAY have a `patrol`: points on the room's 3D f
 
 #### Scenario: Walking the rounds
 - WHEN a room is shown with a character whose placement has a patrol
-- THEN after a pause the character walks to the patrol's points and back, and its hotspot follows it
+- THEN after a pause the character walks to the patrol's points and back, at the characters' pace over the floor, and its hotspot follows it
 
 #### Scenario: Stopping to talk
 - WHEN the player points at a character on its rounds and clicks it

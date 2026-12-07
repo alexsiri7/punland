@@ -199,6 +199,10 @@ export class Three3dRenderer implements Renderer {
     this.room?.play(who, clip);
   }
 
+  motion(who: string): { yaw: number; stride: number } | null {
+    return this.room?.motion(who) ?? null;
+  }
+
   face(hotspot: string, toward: string): void {
     this.changed();
     this.room?.face(hotspot, toward);

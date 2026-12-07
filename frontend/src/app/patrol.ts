@@ -3,6 +3,7 @@ import {
   footprint,
   type GameEvent,
   leave,
+  paceIn,
   type ModelId,
   type Patroller,
   type PatrolClip,
@@ -188,6 +189,8 @@ export function patrols(
       if (!room) return;
       const walk = walkSpace(room.units);
       const floor = room.walkable.map((p) => walk.to(p));
+      // Their pace measured on the floor: m/s in a room in metres (#492).
+      const gait = { space: walk, pace: paceIn(room.units, 'npc') };
       const placed = (id: string) => Object.hasOwn(state.placed, `${state.room}/${id}`);
       // What stands still, where it stands: the characters on their rounds, and those coming and going, walk round it.
       const still = room.hotspots
@@ -201,9 +204,9 @@ export function patrols(
         const spot = walk.to(h.target.at);
         const stops = (patrol?.path ?? []).map(patrolStop);
         const start = patrol
-          ? patroller(spot, { ...patrol, path: stops.map((stop) => walk.to(stop.at)) }, floor, still)
+          ? patroller(spot, { ...patrol, path: stops.map((stop) => walk.to(stop.at)) }, floor, still, gait)
           : null;
-        const comes = visit ? visitor(spot, walk.to(visit.from), visit, random(), floor, still) : null;
+        const comes = visit ? visitor(spot, walk.to(visit.from), visit, random(), floor, still, gait) : null;
         if (comes?.phase === 'away') away.push(h.id);
         rounds.set(h.id, {
           hotspot: h.id,

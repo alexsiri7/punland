@@ -76,3 +76,7 @@ Characters SHALL play the animation that matches what they are doing: walking wh
 #### Scenario: Walking animation
 - WHEN the player character walks
 - THEN its walk animation plays, and its idle animation once it stops
+
+#### Scenario: A walk at the walker's pace
+- WHEN a character walks or runs over the floor
+- THEN its walk or run clip plays at its pace over the ground divided by the ground speed the clip steps at (the clip's glTF `extras.speed`, or else reckoned from its hip height), so its feet don't slide

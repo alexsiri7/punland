@@ -149,6 +149,11 @@ function lift(material: MeshToonMaterial, color: Color, brighter: number): void 
   material.color.copy(color).multiplyScalar(brighter).offsetHSL(0, 0, HOVER_LIGHTER);
 }
 
+/** Faster than this over the ground, in m/s, an actor was put somewhere, not walked there. */
+const MAX_PACE = 8;
+/** How long a change in an actor's pace takes to show in its walk's rate, in ms (frames' paces vary). */
+const PACE_SMOOTH_MS = 120;
+
 export class Room {
   readonly scene = new Scene();
   readonly sky = new Color(palette.duskBlue);
@@ -524,6 +529,7 @@ export class Room {
         this.arriving.delete(hotspot);
       }
     }
+    this.pace(dtMs);
     this.changeFaces(dtMs);
     this.blinkFaces(dtMs);
     this.updateGaze(dtMs);
@@ -535,6 +541,43 @@ export class Room {
     this.followPlayer(dtMs);
     this.aimView(dtMs);
     this.updateParticles(dtMs);
+  }
+
+  /** Where each actor stood when last drawn, and how fast it has been going over the ground since, in m/s (smoothed). */
+  private readonly strides = new Map<string, { at: Vector3; mps: number }>();
+
+  /**
+   * Each actor's walk and run keep their feet to the floor (#492): its pace over the ground, as it
+   * was moved since it was last drawn (by the rules' walk, its rounds or a cutscene's move), sets
+   * how fast its clip plays. A jump (put somewhere, a room shown) is not a pace.
+   */
+  private pace(dtMs: number): void {
+    if (dtMs <= 0) return;
+    for (const [who, actor] of this.actors) {
+      const at = actor.object.position;
+      const last = this.strides.get(who);
+      if (!last) {
+        this.strides.set(who, { at: at.clone(), mps: 0 });
+        continue;
+      }
+      const mps = Math.hypot(at.x - last.at.x, at.z - last.at.z) / (dtMs / 1000);
+      last.at.copy(at);
+      if (mps > MAX_PACE) continue;
+      last.mps += (mps - last.mps) * Math.min(1, dtMs / PACE_SMOOTH_MS);
+      actor.setPace(last.mps);
+    }
+  }
+
+  /** How fast this actor has been going over the ground lately, in m/s (for tests). */
+  groundSpeed(who: string): number {
+    return this.strides.get(who)?.mps ?? 0;
+  }
+
+  /** The way the player or an entity faces, and the ground speed its feet keep to (Renderer.motion). */
+  motion(who: string): { yaw: number; stride: number } | null {
+    const actor = this.actors.get(who);
+    if (!actor) return null;
+    return { yaw: actor.object.rotation.y, stride: actor.stride };
   }
 
   /** Room ambient particles and performance musical-note emitter (for inspection and tests). */

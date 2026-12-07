@@ -114,9 +114,12 @@ export type { InventoryState } from './inventory';
 export type { JourneyState, Place } from './journey';
 export { highestOf, statAmount, statValue, sumsOf } from './stats';
 export { type WalkSpace, walkSpace } from './walkspace';
+export { groundLength, NPC_PACE, paceIn, RUN_SCALE, SAME_SPACE, stepToward, WALK_PACE } from './pace';
 export {
+  type Gait,
   PATROL_PACE,
   PATROL_PAUSE_MS,
+  SCENE_GAIT,
   type Patroller,
   patroller,
   type PatrolStep,

@@ -87,6 +87,13 @@ export interface Renderer {
   setPlayer(at: FloorPoint, facing: 'left' | 'right'): void;
   setVisible(hotspot: string, visible: boolean): void;
   play(who: 'player' | string, clip: AnimationName): void;
+  /**
+   * How the player or the character of `hotspot` moves as drawn now, for the #game mirror: the
+   * way it faces (`yaw`, radians about the up axis, 0 facing the camera) and the ground speed its
+   * feet keep to (`stride`, m/s: its walk or run clip's rate times the speed the clip steps at,
+   * 0 for any other clip). Null when it isn't drawn.
+   */
+  motion?(who: 'player' | string): { yaw: number; stride: number } | null;
   /** A placed entity goes from `from` to `to` over `ms` (a `move` effect); points may be off-screen. */
   moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number): void;
   /**

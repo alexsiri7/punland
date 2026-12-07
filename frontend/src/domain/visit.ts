@@ -1,6 +1,7 @@
 import type { Visit } from './content';
 import { type FloorPoint, insidePolygon, walkPath } from './geometry';
-import { PATROL_PACE } from './patrol';
+import { stepToward } from './pace';
+import { type Gait, SCENE_GAIT } from './patrol';
 
 /** How long a character that comes and goes stays in the room, when its visit doesn't say. */
 export const VISIT_STAY_MS = 45_000;
@@ -32,6 +33,8 @@ export interface Visitor {
   /** The room's walkable floor, and the footprints of what stands still: its way in and out goes round them. */
   readonly floor: readonly FloorPoint[];
   readonly obstacles: readonly (readonly FloorPoint[])[];
+  /** How it walks: its pace, measured on the room's floor. */
+  readonly gait: Gait;
 }
 
 /** The way from one point to another: round the floor's dents when both are on it, else straight. */
@@ -52,6 +55,7 @@ export function visitor(
   roll: number,
   floor: readonly FloorPoint[] = [],
   obstacles: readonly (readonly FloorPoint[])[] = [],
+  gait: Gait = SCENE_GAIT,
 ): Visitor {
   const stayMs = Math.max(0, visit.stayMs ?? VISIT_STAY_MS);
   const awayMs = Math.max(0, visit.awayMs ?? VISIT_AWAY_MS);
@@ -68,6 +72,7 @@ export function visitor(
     awayMs,
     floor,
     obstacles,
+    gait,
   };
 }
 
@@ -78,7 +83,7 @@ export function leave(v: Visitor, at: FloorPoint): Visitor {
 
 /**
  * Its visits `dtMs` later: away, it comes in from its door once its time away is over; coming, it
- * walks in at PATROL_PACE to its spot and is here; here, it sets off out once its stay is over
+ * walks in at its gait's pace to its spot and is here; here, it sets off out once its stay is over
  * (from its spot: one on its rounds is set off from where it is by `leave`); going, it walks out
  * to its door and is away.
  */
@@ -93,7 +98,7 @@ export function visitStep(v: Visitor, dtMs: number): Visitor {
       return leave(v, v.spot);
     case 'coming':
     case 'going': {
-      const { at, route } = walkAlong(v.at, v.route, dt);
+      const { at, route } = walkAlong(v.at, v.route, (v.gait.pace * dt) / 1000, v.gait);
       if (route.length > 0) return { ...v, at, route };
       return v.phase === 'coming'
         ? { ...v, phase: 'here', left: v.stayMs, at, route }
@@ -102,20 +107,20 @@ export function visitStep(v: Visitor, dtMs: number): Visitor {
   }
 }
 
-/** Walks `dtMs` along the corners of `route` from `at`, at PATROL_PACE: where it is, and the corners still ahead. */
-function walkAlong(at: FloorPoint, route: readonly FloorPoint[], dtMs: number): { at: FloorPoint; route: FloorPoint[] } {
-  let reach = (PATROL_PACE * dtMs) / 1000;
+/** Walks `reach` (the room's floor units) along the corners of `route` from `at`: where it is, and the corners still ahead. */
+function walkAlong(
+  at: FloorPoint,
+  route: readonly FloorPoint[],
+  reach: number,
+  gait: Gait,
+): { at: FloorPoint; route: FloorPoint[] } {
   let here = at;
   const ahead = [...route];
   while (ahead.length > 0) {
-    const target = ahead[0]!;
-    const gap = Math.hypot(target.x - here.x, target.y - here.y);
-    if (gap > reach) {
-      const t = reach / gap;
-      return { at: { x: here.x + (target.x - here.x) * t, y: here.y + (target.y - here.y) * t }, route: ahead };
-    }
-    reach -= gap;
-    here = { ...target };
+    const step = stepToward(here, ahead[0]!, reach, gait.space);
+    here = step.at;
+    if (!step.there) return { at: here, route: ahead };
+    reach -= step.used;
     ahead.shift();
   }
   return { at: here, route: ahead };
