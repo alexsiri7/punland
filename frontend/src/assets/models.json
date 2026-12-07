@@ -145,6 +145,60 @@
       }
     },
     {
+      "id": "character/extra-badger",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-badger.glb",
+        "placeholder": false,
+        "height": 1.56
+      }
+    },
+    {
+      "id": "character/extra-fox",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-fox.glb",
+        "placeholder": false,
+        "height": 1.54
+      }
+    },
+    {
+      "id": "character/extra-goat",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-goat.glb",
+        "placeholder": false,
+        "height": 1.52
+      }
+    },
+    {
+      "id": "character/extra-leek",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-leek.glb",
+        "placeholder": false,
+        "height": 1.62
+      }
+    },
+    {
+      "id": "character/extra-onion",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-onion.glb",
+        "placeholder": false,
+        "height": 1.38
+      }
+    },
+    {
+      "id": "character/extra-radish",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-radish.glb",
+        "placeholder": false,
+        "height": 1.28
+      }
+    },
+    {
       "id": "character/frank-sinatrout",
       "kind": "character",
       "model3d": {
