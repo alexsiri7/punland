@@ -153,9 +153,10 @@ def plate(
         face.smooth = False
 
 
-def rest(obj) -> None:
+def rest(obj) -> Vector:
     """Moves `obj`'s mesh so it rests on y = 0 with its footprint centred on the origin (the
-    contract's origin for an object: the middle of its resting base)."""
+    contract's origin for an object: the middle of its resting base); gives the move, in
+    Blender's axes, for anchors placed before it."""
     mesh = obj.data
     xs = [v.co.x for v in mesh.vertices]
     ys = [v.co.y for v in mesh.vertices]
@@ -163,3 +164,4 @@ def rest(obj) -> None:
     shift = Vector((-(min(xs) + max(xs)) / 2, -(min(ys) + max(ys)) / 2, -min(zs)))
     for v in mesh.vertices:
         v.co += shift
+    return shift

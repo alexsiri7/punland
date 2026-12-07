@@ -436,6 +436,14 @@
       }
     },
     {
+      "id": "object/double-bass",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/double-bass.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/drum-kit",
       "kind": "object",
       "model3d": {
@@ -528,6 +536,14 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/guitar-stand.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/hand-drums",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/hand-drums.glb",
         "placeholder": false
       }
     },
@@ -684,6 +700,14 @@
       }
     },
     {
+      "id": "object/tambourine",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/tambourine.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/toppled-music-stand",
       "kind": "object",
       "model3d": {
@@ -696,6 +720,14 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/tray.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/trumpet",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/trumpet.glb",
         "placeholder": false
       }
     },

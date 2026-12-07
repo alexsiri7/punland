@@ -67,7 +67,15 @@ export const DRIFT_MS = 1500;
 /** How far below a holder's `anchor_back` what they hold sits, in metres: at the belly, not the chest. */
 export const HOLD_DROP = 0.18;
 /** Two-handed instruments carried across the holder's front (aligned via `anchor_back`) rather than in one hand (`anchor_hand_r`). */
-const FRONT_HELD = new Set(['guitar', 'broken-guitar', 'electric-guitar', 'bass-guitar', 'ukulele']);
+const FRONT_HELD = new Set([
+  'guitar',
+  'broken-guitar',
+  'electric-guitar',
+  'bass-guitar',
+  'ukulele',
+  'double-bass',
+  'hand-drums',
+]);
 /** The name of a character's node for a thing they carry: `carried_<name>`, for item and object/<name>. */
 const CARRIED = 'carried_';
 /** The name of the player's node for an item they wear: `worn_<item>`, drawn only while it is worn. */

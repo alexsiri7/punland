@@ -81,10 +81,19 @@ export interface Content {
   rankings: Readonly<Record<string, Ranking>>;
 }
 
+/**
+ * The stage loops a character model may have (asset contract, "Animations"): what a band member
+ * plays an instrument with, an instrument's `clip`.
+ */
+export const STAGE_CLIPS = ['strum', 'sing', 'drum', 'keys', 'trumpet', 'bass', 'tambourine', 'bongos'] as const;
+export type StageClip = (typeof STAGE_CLIPS)[number];
+
 /** An instrument a band member can play. */
 export interface Instrument {
   id: InstrumentId;
   name: string;
+  /** The stage loop a band member on it plays in the pose `play` (schema 1.37); none: they stand idle. */
+  clip?: StageClip;
 }
 
 /** The skills a musician can have on an instrument: 1 can just about keep a beat, 5 is brilliant. */
@@ -886,10 +895,11 @@ export interface Visit {
 /**
  * How a character may rest instead of standing idle (scenes spec, "Sitting and poses"), a looping
  * clip of its model: `sit`, on a seat about as high as its hips' bottom, its front edge at the
- * character's `at`. It stands to talk (its `talk` clip) and sits again after; a model without the
- * clip stands idle.
+ * character's `at`; `play` (schema 1.37), on stage, the `clip` of the instrument it plays in the
+ * band, standing idle while it is not in the band or its instrument has none. It stands to talk
+ * (its `talk` clip) and goes back to it after; a model without the clip stands idle.
  */
-export const POSES = ['sit'] as const;
+export const POSES = ['sit', 'play'] as const;
 export type Pose = (typeof POSES)[number];
 
 /** A spot where a song candidate turns up during `compose`, optionally resting in a pose (`sit`). */

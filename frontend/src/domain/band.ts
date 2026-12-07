@@ -1,4 +1,4 @@
-import type { Condition, Content, Plays } from './content';
+import type { Condition, Content, Plays, StageClip } from './content';
 
 /** A character in the band and the instrument they play in it. */
 export interface BandMember {
@@ -27,4 +27,13 @@ export function bandHolds(
   }
   const { atLeast = 0, atMost = Infinity } = condition.bandSize;
   return band.length >= atLeast && band.length <= atMost;
+}
+
+/**
+ * The stage loop `character` plays in the pose `play`: the `clip` of the instrument they play in
+ * `band`, if they are in it and it has one.
+ */
+export function stageClip(content: Content, band: readonly BandMember[], character: string): StageClip | undefined {
+  const member = band.find((m) => m.character === character);
+  return member && Object.hasOwn(content.instruments, member.instrument) ? content.instruments[member.instrument]!.clip : undefined;
 }
