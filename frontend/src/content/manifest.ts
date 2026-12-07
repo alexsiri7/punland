@@ -48,9 +48,12 @@ export interface Manifest {
  * `becomes`/`afterMs` state changes; and 46 gate awareness: `notYet` on triggers (#531); and 47
  * deals (#545, #546, #552): a character's `deals` (with `reveal`, `requires`, `notYet`, `judge`,
  * `show`, `say`, `gives`, `done`, `when`, `choose`, `repeat`) and `$choice` in a `choose` deal's
- * `join`; (48 reserved for parallel track: memories+songs); and 49 the story-step clock, weeks and
- * week director (#538, #570, #571): `ago` and `week` conditions, `closeWeek` effect, `personality`
- * on characters, and `content/weeks.json`.
+ * `join`; and 48 memories and scored songs (#543, #544): `Knowledge.memory` (`model`, `reminisce`,
+ * `line`, `tags`, optional `name`), `compose`'s `memories: true` (exactly 3 memories, reminisce vs
+ * Add to the song) and `quality` stat raised by coherence score (1–5, AI rubric or tag affinity
+ * fallback), `songs[]`, and the `write` verb; and 49 the story-step clock, weeks and week director
+ * (#538, #570, #571): `ago` and `week` conditions, `closeWeek` effect, `personality` on characters,
+ * and `content/weeks.json`.
  */
 export const SUPPORTED_SCHEMA = { major: 1, minor: 49 } as const;
 

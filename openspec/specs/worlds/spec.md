@@ -32,7 +32,7 @@ Items and facts from one world SHALL be usable in the others where the story all
 - THEN that thing appears there and can be used in a song
 
 ### Requirement: A song from the dream
-A `compose` effect SHALL show, in its room, the characters and things the player came across (talked to, held, or saw in a room they were in), strongest encounter first, one per spot, filled up from its essentials when fewer were met. The player SHALL pick as many as it asks for, and the effects after it SHALL wait for a song composed from the picks, which a `sing` effect sings later.
+A `compose` effect SHALL show met characters and objects (or, with `memories: true` in schema 1.48, learned memory knowledge items) at its spots. With memories, clicking one SHALL make the player reminisce and a separate "Add to the song" action SHALL add or remove it; the song is composed once three are added, and memories MAY be reused freely. A `write` verb MAY open the dream to write a new song; `sing` sings the latest song.
 
 #### Scenario: The song is composed from the picks
 - GIVEN the player is in a room whose cutscene composes a song
@@ -48,6 +48,38 @@ A `compose` effect SHALL show, in its room, the characters and things the player
 - GIVEN the player composed a song in the dream
 - WHEN a `sing` effect runs, as on the stage at the first show
 - THEN the player sings that song, two lines at a time
+
+#### Scenario: Writing a song from memories
+- GIVEN the player has learned three or more memory knowledge items
+- WHEN a `compose` effect with `memories: true` runs in the dream
+- THEN each known memory stands at a spot in the dream
+- AND WHEN the player clicks a memory
+- THEN the player says its reminisce line without adding it to the song
+- AND WHEN the player uses "Add to the song" on three memories
+- THEN the song is composed and the effects after `compose` run
+
+#### Scenario: Reusing memories in a later song
+- GIVEN the player composed a song from three memories
+- WHEN the player opens the dream again (such as via a `write` action at their place to stay)
+- THEN every known memory is available to add again, and `sing` sings the latest song
+
+### Requirement: Song quality from memory coherence
+A memories song SHALL be scored 1 to 5 for how well its three memories hang together by the model on a fixed rubric, or, when the model fails or answers out of shape, deterministically from their affinity tags with lyrics from their authored lines. The score times a tunable factor SHALL be added to `compose.quality` and never shown as a number; repeating the same three memories SHALL add nothing.
+
+#### Scenario: The AI scores memory coherence into a stat
+- GIVEN a `compose` with `memories: true` and `quality` naming a stat
+- WHEN the model returns valid lyrics and an integer score from 1 to 5
+- THEN the score times the quality factor is added to the quality stat, and the song keeps its score, memories and source
+
+#### Scenario: Offline coherence score and authored lines
+- GIVEN the AI is unavailable, fails, or returns an out-of-range or malformed score
+- WHEN three memories are added to the song
+- THEN the game builds the lyrics from the three memories' authored lines, scores them from 1 to 5 by their affinity tags, adds the score times the quality factor to the quality stat, and carries on
+
+#### Scenario: Repeat memories add nothing
+- GIVEN the player already composed a song from a set of three memories
+- WHEN the player composes another song from the exact same three memories (in any order)
+- THEN nothing is added to the quality stat
 
 ### Requirement: Placeholder worlds
 In the skeleton, the online and dream worlds SHALL each have at least one placeholder room.

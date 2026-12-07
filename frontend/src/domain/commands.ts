@@ -13,7 +13,7 @@ import type {
 } from './content';
 import type { FloorPoint } from './geometry';
 import type { OtherWalker } from './giveway';
-import type { SongPick } from './song';
+import type { MemorySongPick, SongPick, SongSource } from './song';
 import type { Speaker } from './state';
 import type { WeekDirectorInput, WeekDirectorProposal, WeekResult } from './weeks';
 
@@ -116,10 +116,16 @@ export type Command =
   /** From the dialogue panel: the player leaves the conversation (Leave or Escape), or the character ended it. */
   | { type: 'leave' }
   /**
-   * The song asked for (`songRequested`) is composed: its lines, or null when the AI couldn't
-   * compose it, and the game composes one from the picks itself.
+   * During a memories `compose` (schema 1.48): adds `memory` to the song, or removes it before
+   * the third memory is added. Clicking the memory object in the dream reminisces instead.
    */
-  | { type: 'songComposed'; lines: string[] | null }
+  | { type: 'songPick'; memory: string }
+  /**
+   * The song asked for (`songRequested`) is composed: its lines (and optional 1–5 coherence
+   * `score` for a memories song), or null when the AI couldn't compose it, and the game composes
+   * one from the picks itself.
+   */
+  | { type: 'songComposed'; lines: string[] | null; score?: number | null }
   /**
    * Skips the line up ("."): the line's own time in a cutscene is cut short, and every queue
    * showing lines moves on to the next (`skipped`).
@@ -254,9 +260,9 @@ export type GameEvent =
   /** A candidate for the song was picked, or picked again to put it back (`picked` false). */
   | { type: 'songPicked'; hotspot: string; entity: string; picked: boolean }
   /** The picks are in: the song is to be composed from them, then sent back with `songComposed`. */
-  | { type: 'songRequested'; picks: SongPick[] }
-  /** The song is composed: these are its lines. */
-  | { type: 'songComposed'; lines: string[] }
+  | { type: 'songRequested'; picks: SongPick[]; memories?: MemorySongPick[] }
+  /** The song is composed: these are its lines (plus coherence score and source for memories songs). */
+  | { type: 'songComposed'; lines: string[]; score?: number; source?: SongSource }
   /** A character's trigger fired: its reactions ran. */
   | { type: 'triggerFired'; character: string; trigger: string }
   /**
