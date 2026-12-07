@@ -190,6 +190,20 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
       } else if (atMost !== undefined && (s.week ?? 0) <= atMost) {
         s.week = atMost + 1;
       }
+    } else if ('bandNamed' in condition) {
+      if (holds) s.bandName ??= 'The Alley Cats';
+      else delete s.bandName;
+    } else if ('songs' in condition) {
+      const { atLeast = 0, atMost } = condition.songs;
+      if (holds) {
+        let next = Math.max(s.songsWritten, atLeast);
+        if (atMost !== undefined && next > atMost) next = atMost;
+        s.songsWritten = next;
+      } else if (atLeast > 0 && s.songsWritten >= atLeast) {
+        s.songsWritten = atLeast - 1;
+      } else if (atMost !== undefined && s.songsWritten <= atMost) {
+        s.songsWritten = atMost + 1;
+      }
     } else if ('ago' in condition) {
       const { ago, steps, of } = condition;
       if (holds) {

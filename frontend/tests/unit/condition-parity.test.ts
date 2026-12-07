@@ -43,6 +43,8 @@ interface FixtureFacts {
   known?: string[];
   talked?: string[];
   band?: { character: string; instrument: string; skill: number }[];
+  band_name?: string;
+  songs?: number;
   rankings?: Record<string, string[]>;
   steps?: number;
   week?: number;
@@ -160,9 +162,11 @@ function fromFacts(facts: FixtureFacts): { content: Content; state: GameState; w
     fired: [],
     known: [...(facts.known ?? [])],
     band: band.map(({ character, instrument }) => ({ character, instrument })),
+    ...(facts.band_name !== undefined && { bandName: facts.band_name }),
     placed: {},
     met: Object.fromEntries((facts.talked ?? []).map((id) => [id, { how: 'talked' as const, room: roomId }])),
     song: null,
+    songsWritten: facts.songs ?? 0,
     hidden: false,
     back: null,
     selected: null,
@@ -221,6 +225,11 @@ describe('TS <-> Python condition parity fixture', () => {
       if (c.facts.talked !== undefined) {
         const sent = gameFacts(content, state, [], [], {}, rankingsOf(content, state));
         expect(sent.talked).toEqual(c.facts.talked);
+      }
+      if (c.facts.band_name !== undefined || c.facts.songs !== undefined) {
+        const sent = gameFacts(content, state, [], [], {}, rankingsOf(content, state));
+        if (c.facts.band_name !== undefined) expect(sent.band_name).toBe(c.facts.band_name);
+        if (c.facts.songs !== undefined) expect(sent.songs).toBe(c.facts.songs);
       }
     },
   );

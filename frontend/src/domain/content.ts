@@ -794,6 +794,10 @@ export type Condition =
   | { bandHas: InstrumentId; skill?: number }
   /** The band has at least `atLeast` and at most `atMost` members, the protagonist not counted; one or both given. */
   | { bandSize: { atLeast?: number; atMost?: number } }
+  /** The player has named the band (schema 1.50, #602). */
+  | { bandNamed: true }
+  /** At least `atLeast` and/or at most `atMost` songs have been written (schema 1.50, #602). */
+  | { songs: { atLeast?: number; atMost?: number } }
   /** The ranking's entry is placed `atMost` or better: 1 is the top. */
   | { rank: RankingId; entry: string; atMost: number }
   /**
@@ -984,6 +988,8 @@ export type Effect =
       quality?: StatId;
       /** What the player says if fewer than `compose` memories are known (`memories: true`). */
       needMore?: string;
+      /** Effects that run only when a song is actually written (schema 1.50, #602). */
+      onWritten?: Effect[];
     }
   /**
    * The player sings the song composed by a `compose`, two lines at a time, each held up while it
@@ -1031,7 +1037,12 @@ export type Effect =
    * (content `onClose` reactions and week director), saves them, shows the week's news, and
    * advances to the next week.
    */
-  | { closeWeek: true };
+  | { closeWeek: true }
+  /**
+   * Opens the band-name prompt (schema 1.50, #602): effects after it wait until the player saves
+   * a valid band name or cancels.
+   */
+  | { nameBand: true };
 
 /**
  * A seat of a room's scene model: the `<id>` of its `seat_<id>` node (asset contract), an empty at

@@ -75,6 +75,13 @@ export interface GameState {
   asked?: string[];
   /** Who is in the band, in the order they joined, and what each plays in it; their raises are in `stats`. */
   band: BandMember[];
+  /** The player's chosen name for the band (schema 1.50, #602); absent while unnamed. Saved. */
+  bandName?: string;
+  /**
+   * The band-name prompt is open (`nameBand` effect or clicking the feed banner, schema 1.50):
+   * effects after it wait until the player saves or cancels. Not saved.
+   */
+  namingBand?: { effects: Effect[]; hotspot: string | null };
   /** The watches without `repeat` that have fired, which never fire again; none when left out. */
   watched?: string[];
   /**
@@ -93,6 +100,8 @@ export interface GameState {
   song: Song | null;
   /** Every song composed in this game, oldest first (schema 1.48, #544); `sing` sings the latest. */
   songs?: Song[];
+  /** Number of songs actually written in this game (schema 1.50, #602). Saved. */
+  songsWritten: number;
   /** A song being written: a `compose` waiting for its picks and then for the song. Not saved. */
   composing?: Composing;
   /**
@@ -198,6 +207,7 @@ export function newGame(content: Content, weekSeed?: number): GameState {
     placed: {},
     met: Object.fromEntries(content.start.items.map((item) => [item, { how: 'held', room: content.start.room }])),
     song: null,
+    songsWritten: 0,
     hidden: false,
     back: null,
     selected: null,

@@ -531,5 +531,50 @@
     "facts": { "week": 0 },
     "condition": { "not": { "week": { "atLeast": 1 } } },
     "expected": true
+  },
+  {
+    "facts": {},
+    "condition": { "bandNamed": true },
+    "expected": false
+  },
+  {
+    "facts": { "band_name": "The Alley Cats" },
+    "condition": { "bandNamed": true },
+    "expected": true
+  },
+  {
+    "facts": {},
+    "condition": { "not": { "bandNamed": true } },
+    "expected": true
+  },
+  {
+    "facts": { "band_name": "The Alley Cats" },
+    "condition": { "not": { "bandNamed": true } },
+    "expected": false
+  },
+  {
+    "facts": { "songs": 0 },
+    "condition": { "songs": { "atLeast": 1 } },
+    "expected": false
+  },
+  {
+    "facts": { "songs": 1 },
+    "condition": { "songs": { "atLeast": 1 } },
+    "expected": true
+  },
+  {
+    "facts": { "songs": 2 },
+    "condition": { "songs": { "atLeast": 1, "atMost": 2 } },
+    "expected": true
+  },
+  {
+    "facts": { "songs": 3 },
+    "condition": { "songs": { "atMost": 2 } },
+    "expected": false
+  },
+  {
+    "facts": { "songs": 0 },
+    "condition": { "not": { "songs": { "atLeast": 1 } } },
+    "expected": true
   }
 ]

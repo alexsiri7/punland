@@ -64,6 +64,8 @@ import {
   type Song,
   SONG_QUALITY_FACTOR,
   type SongSource,
+  validateBandName,
+  withBandName,
   nearestFree,
   nearestWalkable,
   placedAt,
@@ -219,6 +221,7 @@ function playing(state: GameState): boolean {
     state.chat !== undefined ||
     state.composing !== undefined ||
     state.board !== undefined ||
+    state.namingBand !== undefined ||
     state.weekClosing !== undefined
   );
 }
@@ -417,13 +420,13 @@ function syncWeeks(content: Content, before: GameState, next: GameState, events:
     current.weekClosing === undefined &&
     !events.some((e) => e.type === 'weekShowDue')
   ) {
-    events.push({ type: 'weekShowDue', week: current.week!, nudge: weeks.nudge ?? DEFAULT_WEEK_NUDGE });
+    events.push({ type: 'weekShowDue', week: current.week!, nudge: withBandName(weeks.nudge ?? DEFAULT_WEEK_NUDGE, current.bandName) });
   }
   return current;
 }
 
 /** What the player does, which waits while a cutscene's `wait` counts down. */
-const INPUT = new Set<Command['type']>(['walk', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'begin']);
+const INPUT = new Set<Command['type']>(['walk', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'begin', 'openBandName']);
 
 function step(content: Content, state: GameState, command: Command, events: GameEvent[]): GameState {
   if ((state.cue || state.hidden) && INPUT.has(command.type)) return state;
@@ -436,6 +439,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
   }
   // While a ranking's chart is open, only closing it does anything.
   if (state.board && INPUT.has(command.type)) return state;
+  // While the band-name prompt is open, only saving or cancelling it does anything.
+  if (state.namingBand && INPUT.has(command.type)) return state;
   // While a week is closing (asking the director or showing the week's news), only closing it does anything.
   if (state.weekClosing && INPUT.has(command.type)) return state;
   // In a conversation, only its panel is played: the rest waits until the player leaves it.
@@ -503,7 +508,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
     case 'trigger': {
       // Only the character being talked to, with a trigger or deal of its own that may fire now: the model is never taken on trust.
       // Not while a cutscene's wait runs, such as a goal's `onReach` a trigger set off: it may yet take the player away.
-      if (state.talking !== command.character || state.cue) return state;
+      if (state.talking !== command.character || state.cue || state.namingBand) return state;
       if (command.trigger.startsWith(DEAL_REVEAL_PREFIX)) {
         const dealId = command.trigger.slice(DEAL_REVEAL_PREFIX.length);
         const deal = dealsOf(content, command.character).find((d) => d.id === dealId);
@@ -562,6 +567,36 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const next: GameState = { ...rest, weekResults };
       events.push({ type: 'weekResultsDismissed', week }, { type: 'saved' });
       return after.length > 0 ? runEffects(content, next, after, null, events) : next;
+    }
+    case 'openBandName': {
+      events.push({ type: 'bandNamePrompted' });
+      return { ...state, walk: null, namingBand: { effects: [], hotspot: null } };
+    }
+    case 'setBandName': {
+      if (!state.namingBand) return state;
+      const check = validateBandName(command.name);
+      if (!check.ok) return state;
+      const { namingBand, ...rest } = state;
+      const named: GameState = { ...rest, bandName: check.name };
+      events.push({ type: 'bandNamed', name: check.name });
+      const on =
+        namingBand.hotspot === null
+          ? null
+          : (roomOf(content, state.room).hotspots.find((h) => h.id === namingBand.hotspot) ?? null);
+      if (namingBand.effects.length > 0) {
+        return runEffects(content, named, namingBand.effects, on, events, 0, 0, state);
+      }
+      return settle(content, state, named, events, roomOf(content, state.room));
+    }
+    case 'cancelBandName': {
+      if (!state.namingBand) return state;
+      const { namingBand, ...rest } = state;
+      events.push({ type: 'bandNameCancelled' });
+      const on =
+        namingBand.hotspot === null
+          ? null
+          : (roomOf(content, state.room).hotspots.find((h) => h.id === namingBand.hotspot) ?? null);
+      return namingBand.effects.length > 0 ? runEffects(content, rest, namingBand.effects, on, events) : rest;
     }
     default:
       return command satisfies never;
@@ -729,7 +764,11 @@ function converse(
     case 'choice': {
       const options = node.options.filter(({ when }) => allHold(content, next, when));
       if (options.length === 0) return { state: next, effects: [] };
-      events.push({ type: 'choiceOffered', character: conversation.character, options: options.map((o) => o.text) });
+      events.push({
+        type: 'choiceOffered',
+        character: conversation.character,
+        options: options.map((o) => withBandName(o.text, state.bandName)),
+      });
       return { state: next, choice: node.id, play: mode };
     }
     default:
@@ -1213,7 +1252,7 @@ function show(content: Content, state: GameState, character: string, item: strin
     }
   }
   if (!stepped) next = advanceStep(next);
-  const line = lines.length > 0 ? lines.join(' ') : undefined;
+  const line = lines.length > 0 ? withBandName(lines.join(' '), next.bandName) : undefined;
   events.push({
     type: 'itemShown',
     character,
@@ -1294,7 +1333,11 @@ function fallBack(content: Content, state: GameState, character: string, events:
   const node = Object.hasOwn(content.conversations, at.conversation) ? content.conversations[at.conversation]?.nodes[at.node] : undefined;
   const fallback = node?.type === 'improv' ? node.fallback : undefined;
   if (!fallback) return state;
-  events.push({ type: 'fellBack', character, ...(fallback.line !== undefined && { line: fallback.line }) });
+  events.push({
+    type: 'fellBack',
+    character,
+    ...(fallback.line !== undefined && { line: withBandName(fallback.line, state.bandName) }),
+  });
   const said: Effect[] = fallback.line !== undefined ? [{ say: fallback.line, by: character as CharacterId }] : [];
   const effects = [...said, ...(fallback.effects ?? [])];
   if (fallback.next === undefined || fallback.next === null) {
@@ -1749,6 +1792,11 @@ function runEffects(
       }
       return finalizeWeekClose(content, { ...next, week: closingWeek }, closingWeek, null, after, events);
     }
+    if ('nameBand' in effect) {
+      const namingBand = { effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
+      events.push({ type: 'bandNamePrompted' });
+      return settle(content, before, { ...next, namingBand }, events, room);
+    }
     next = run(content, next, effect, hotspot, events);
   }
   // The chat ends with the cutscene, and a view it left faded fades back in.
@@ -1780,7 +1828,7 @@ function run(
   state: GameState,
   effect: Exclude<
     Effect,
-    { wait: number } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true }
+    { wait: number } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true }
   >,
   hotspot: Hotspot | null,
   events: GameEvent[],
@@ -1798,7 +1846,7 @@ function run(
     return state;
   }
   if ('announce' in effect) {
-    events.push({ type: 'announced', text: effect.announce, at: effect.at });
+    events.push({ type: 'announced', text: withBandName(effect.announce, state.bandName), at: effect.at });
     return state;
   }
   if ('sound' in effect) {
@@ -1960,7 +2008,7 @@ function compose(
         return songCandidates(content, state, state.room, effect, standing);
       })();
   if (effect.memories && candidates.length < effect.compose) {
-    const line = effect.needMore ?? DEFAULT_NEED_MORE;
+    const line = withBandName(effect.needMore ?? DEFAULT_NEED_MORE, state.bandName);
     const hushed = hush(state, events);
     events.push({ type: 'said', line, by: 'player' });
     const said: GameState = { ...hushed, saying: { line, by: 'player' } };
@@ -2006,6 +2054,7 @@ function compose(
         hotspot: hotspot?.id ?? null,
         ...(effect.memories && { memories: true as const }),
         ...(effect.quality !== undefined && { quality: effect.quality }),
+        ...(effect.onWritten !== undefined && { onWritten: [...effect.onWritten] }),
         ...(Object.keys(poses).length > 0 && { poses }),
       },
     },
@@ -2020,7 +2069,7 @@ function reminisce(content: Content, state: GameState, hotspot: Hotspot, events:
   const k = Object.hasOwn(content.knowledge, id) ? content.knowledge[id] : undefined;
   if (!k?.memory) return state;
   const hushed = hush(state, events);
-  const line = k.memory.reminisce;
+  const line = withBandName(k.memory.reminisce, state.bandName);
   events.push({ type: 'said', line, by: 'player' });
   return {
     ...hushed,
@@ -2084,6 +2133,15 @@ function composed(
   // gone through `countsAsAction` yet; a hotspot interaction with `compose` already stepped.
   const base = composing.hotspot === null ? advanceStep(rest) : rest;
 
+  const onWritten = composing.onWritten ?? [];
+  const written =
+    onWritten.length === 0
+      ? []
+      : composing.effects.length > 0 || composing.hotspot === null
+        ? paced(onWritten)
+        : exchange(onWritten);
+  const follow = [...written, ...composing.effects];
+
   if (composing.memories) {
     const modelOk = given.length > 0 && isValidSongScore(score);
     const pickedMemories = composing.picks.flatMap((id) =>
@@ -2102,11 +2160,11 @@ function composed(
       source,
     };
     events.push({ type: 'songComposed', lines: finalLines, score: finalScore, source });
-    let next: GameState = { ...base, song, songs: [...previous, song] };
+    let next: GameState = { ...base, song, songs: [...previous, song], songsWritten: state.songsWritten + 1 };
     if (composing.quality !== undefined && !repeat) {
       next = changeStat(content, next, composing.quality, finalScore * SONG_QUALITY_FACTOR, events);
     }
-    return runEffects(content, next, composing.effects, on, events);
+    return runEffects(content, next, follow, on, events);
   }
 
   const song = given.length > 0 ? given : fallbackSong(songPicks(content, state, composing.picks));
@@ -2116,8 +2174,9 @@ function composed(
     ...base,
     song: entry,
     ...(state.songs !== undefined && { songs: [...state.songs, entry] }),
+    songsWritten: state.songsWritten + 1,
   };
-  return runEffects(content, next, composing.effects, on, events);
+  return runEffects(content, next, follow, on, events);
 }
 
 /** Who holds or puts away: "player", or the present hotspot of the room that places the character `by`; null for one not there. */
@@ -2671,7 +2730,13 @@ function finalizeWeekClose(
       source = 'fallback';
     }
   }
-  const result: WeekResult = { week, moves, news, source, seen: false };
+  const result: WeekResult = {
+    week,
+    moves,
+    news: news.map((line) => withBandName(line, state.bandName)),
+    source,
+    seen: false,
+  };
 
   // Collect ordered results-hook effects: content `onClose` reactions whose `when` holds, then director moves.
   const onCloseEffects: Effect[] = (content.weeks?.onClose ?? [])
@@ -2832,14 +2897,15 @@ function select(state: GameState, item: string | null, events: GameEvent[]): Gam
 }
 
 function say(state: GameState, line: string, by: Speaker, events: GameEvent[], body: { gesture?: Gesture; mood?: Mood } = {}): GameState {
+  const text = withBandName(line, state.bandName);
   events.push({
     type: 'said',
-    line,
+    line: text,
     by,
     ...(body.gesture !== undefined && { gesture: body.gesture }),
     ...(body.mood !== undefined && { mood: body.mood }),
   });
-  return { ...state, saying: { line, by } };
+  return { ...state, saying: { line: text, by } };
 }
 
 function hush(state: GameState, events: GameEvent[]): GameState {

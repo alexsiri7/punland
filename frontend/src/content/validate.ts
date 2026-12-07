@@ -734,11 +734,15 @@ function readReaction(
   inWorld = false,
 ): Reaction {
   const when = reaction.get('when').optional((field) => conditions(field, known, inWorld));
-  const effects = readEffects(reaction.get('effects'), known, (field, effect) => {
+  const check = (field: Field, effect: Effect): void => {
     if (HOTSPOT_ONLY.some((kind) => kind in effect && !allowed.includes(kind))) {
       field.problem("goes only in a hotspot's interactions");
     }
-  });
+    if ('compose' in effect && effect.onWritten) {
+      effect.onWritten.forEach((child, i) => check(field.get('onWritten').get(i), child));
+    }
+  };
+  const effects = readEffects(reaction.get('effects'), known, check);
   return { ...(when !== undefined && { when }), effects };
 }
 
@@ -1892,6 +1896,8 @@ export const CONDITIONS = kindsOf<Condition>()([
   'inBand',
   'bandHas',
   'bandSize',
+  'bandNamed',
+  'songs',
   'rank',
   'ago',
   'week',
@@ -1968,6 +1974,22 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
         size.get('atLeast').problem('is more than atMost, so it never holds');
       }
       return { bandSize: { ...(atLeast !== undefined && { atLeast }), ...(atMost !== undefined && { atMost }) } };
+    }
+    case 'bandNamed': {
+      const field = condition.get('bandNamed');
+      if (field.value !== true) field.problem('must be true: use { "not": { "bandNamed": true } } for unnamed');
+      return { bandNamed: true };
+    }
+    case 'songs': {
+      const songs = condition.get('songs');
+      if (!songs.object()) return { songs: {} };
+      const atLeast = songs.get('atLeast').optional(members);
+      const atMost = songs.get('atMost').optional(members);
+      if (atLeast === undefined && atMost === undefined) songs.problem('must give atLeast, atMost or both');
+      else if (atLeast !== undefined && atMost !== undefined && atLeast > atMost) {
+        songs.get('atLeast').problem('is more than atMost, so it never holds');
+      }
+      return { songs: { ...(atLeast !== undefined && { atLeast }), ...(atMost !== undefined && { atMost }) } };
     }
     case 'rank': {
       const rank = condition.get('rank').id('ranking', known.ranking);
@@ -2082,6 +2104,7 @@ const EFFECTS = kindsOf<Effect>()([
   'stand',
   'propState',
   'closeWeek',
+  'nameBand',
 ]);
 
 /** How many places a chart shows: a whole number, 1 or more. */
@@ -2378,6 +2401,12 @@ function readEffect(effect: Field, known: Known): Effect {
       if (needMore !== undefined && !memories) {
         effect.get('needMore').problem('goes only with memories: true');
       }
+      const onWritten = effect.get('onWritten').optional((field) =>
+        readEffects(field, known, (f, e) => {
+          if ('compose' in e) f.problem('cannot nest a compose inside onWritten');
+          if ('pickUp' in e) f.problem("goes only in a hotspot's interactions");
+        }),
+      );
       return {
         compose: picks,
         ...(essentials !== undefined && { essentials }),
@@ -2385,6 +2414,7 @@ function readEffect(effect: Field, known: Known): Effect {
         ...(memories && { memories: true as const }),
         ...(quality !== undefined && { quality }),
         ...(needMore !== undefined && { needMore }),
+        ...(onWritten !== undefined && { onWritten }),
       };
     }
     case 'sing':
@@ -2455,6 +2485,11 @@ function readEffect(effect: Field, known: Known): Effect {
       const closeWeek = effect.get('closeWeek');
       if (closeWeek.value !== true) closeWeek.problem('must be true');
       return { closeWeek: true };
+    }
+    case 'nameBand': {
+      const nameBand = effect.get('nameBand');
+      if (nameBand.value !== true) nameBand.problem('must be true');
+      return { nameBand: true };
     }
     case 'ask':
       return { ask: effect.get('ask').id('question', known.question) };

@@ -13,6 +13,7 @@ import {
   type SongPick,
   type WeekDirectorInput,
   type WeekDirectorProposal,
+  withBandName,
 } from '../../domain';
 import { createVoiceBurst, type SoundPlayer } from '../audio';
 import type { Session } from '../session';
@@ -292,8 +293,9 @@ export function createDialoguePanel(
     const reason = turn.reason ?? undefined;
     on.turn?.(character, turn);
     const who = name.textContent ?? '';
+    const sub = (text: string) => withBandName(text, session.state.bandName);
     // A character is never silent: with no line from the backend, it is lost in thought, in so many words.
-    line.textContent = turn.line || (reason ? `${who} seems lost in thought for a moment.` : '');
+    line.textContent = turn.line ? sub(turn.line) : reason ? `${who} seems lost in thought for a moment.` : '';
     // The player speaks first: the opening turn is only the ways to begin.
     line.hidden = line.textContent === '';
     // Triggers/deals the model set off (up to 3, in order, #536): the rules re-check each against the previous state.
@@ -315,7 +317,7 @@ export function createDialoguePanel(
       // While a deal is stated and not ready yet, show its holding `notYet` text rather than only the canned line.
       const notYet = characterDealNotYet(session.content, session.state, character);
       if (notYet !== undefined) {
-        line.textContent = notYet;
+        line.textContent = sub(notYet);
         line.hidden = false;
       }
     }
@@ -335,13 +337,13 @@ export function createDialoguePanel(
       if (session.state.talking === character) session.dispatch({ type: 'leave' });
       on.ended?.();
     }
-    const replies = over ? [] : turn.options.map((option) => [option.text, () => void reply(option.text)] as const);
-    const shows = offered.map((offer) => [offerText(offer), () => pick(offer)] as const);
+    const replies = over ? [] : turn.options.map((option) => [sub(option.text), () => void reply(option.text)] as const);
+    const shows = offered.map((offer) => [sub(offerText(offer)), () => pick(offer)] as const);
     options.replaceChildren(...[...replies, ...shows].map(([text, onClick], i) => button(text, onClick, i)));
     field.disabled = false;
     send.disabled = false;
     showButton.disabled = false;
-    (options.querySelector('button') ?? (own.hidden ? leave : field)).focus();
+    if (!session.state.namingBand) (options.querySelector('button') ?? (own.hidden ? leave : field)).focus();
   };
 
   const reply = async (text: string | null, show?: ShowReaction, alreadyEnded = false) => {

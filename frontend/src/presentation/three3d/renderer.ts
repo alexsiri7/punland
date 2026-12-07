@@ -63,6 +63,8 @@ export class Three3dRenderer implements Renderer {
   private carries: readonly string[] | null = null;
   /** The items the player wears, for their `worn_<item>` nodes. */
   private wears: readonly string[] = [];
+  /** The player's chosen band name when set, drawn on the feed's `band-name` sign (schema 1.50). */
+  private bandName: string | null = null;
   /** Each holder's latest `hold`: a model still loading for an older one is not put in its hands. */
   private readonly holdAsked = new Map<string, object>();
   /** Each place's latest `placeProp`: keeps the newest request and any state updates while loading. */
@@ -160,6 +162,7 @@ export class Three3dRenderer implements Renderer {
     this.at = view.player.at;
     this.carries = view.player.carries ?? null;
     this.wears = view.player.wears ?? [];
+    this.bandName = view.bandName ?? null;
     this.room?.dispose();
     this.room = null;
     this.placeAsked.clear();
@@ -174,6 +177,7 @@ export class Three3dRenderer implements Renderer {
     room.play('player', this.playerClip);
     room.setBand(this.band);
     room.setCloseUp(this.closeUp);
+    room.setBandName(this.bandName);
     this.room = room;
     this.undrawnMs = 0;
     this.changed();
@@ -332,6 +336,16 @@ export class Three3dRenderer implements Renderer {
     this.room?.setWorn(items);
   }
 
+  setBandName(name: string | null): void {
+    this.bandName = name;
+    this.changed();
+    this.room?.setBandName(name);
+  }
+
+  bandNameBounds(): Rect | null {
+    return this.room?.bandNameBounds() ?? null;
+  }
+
   setHover(hotspot: string | null): void {
     if (!this.room || this.room.hovered === hotspot) return;
     this.room.setHover(hotspot);
@@ -363,6 +377,7 @@ export class Three3dRenderer implements Renderer {
   /** What is drawn at the point, in a close-up too: a hotspot in the room, else the floor. */
   pick(screen: ScenePoint, options?: PickOptions): Pick {
     if (!this.room || screen.y >= SCENE_HEIGHT) return { kind: 'none' };
+    if (this.room.hitsBandName(screen)) return { kind: 'bandName' };
     // A small hotspot is a finger's width (TARGET CSS pixels) wide, whatever scale the scene is drawn at.
     const reach = this.size.width > 0 ? ((TARGET / 2) * SCENE_WIDTH) / this.size.width : 0;
     // Cutting back to the room from a close-up, a click where a hotspot will stand still picks it.

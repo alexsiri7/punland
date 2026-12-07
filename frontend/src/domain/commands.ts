@@ -137,7 +137,13 @@ export type Command =
    */
   | { type: 'weekDirected'; week: number; proposal: WeekDirectorProposal | null }
   /** The player dismisses the week's news screen; any effects waiting after the show continue (#570). */
-  | { type: 'dismissWeekResults' };
+  | { type: 'dismissWeekResults' }
+  /** Opens the band-name prompt (e.g. clicking the `[BAND NAME]` banner on the feed, schema 1.50). */
+  | { type: 'openBandName' }
+  /** Submits a candidate name in the band-name prompt; invalid names are ignored (schema 1.50). */
+  | { type: 'setBandName'; name: string }
+  /** Cancels the band-name prompt without changing `bandName`; any waiting effects continue (schema 1.50). */
+  | { type: 'cancelBandName' };
 
 /** What changed, for the renderer, the UI and autosave. */
 export type GameEvent =
@@ -293,5 +299,11 @@ export type GameEvent =
   | { type: 'weekClosed'; week: number; result: WeekResult }
   /** The player dismissed the week's results screen (#570). */
   | { type: 'weekResultsDismissed'; week: number }
+  /** The band-name prompt opened (`nameBand` effect or clicking the feed banner, schema 1.50). */
+  | { type: 'bandNamePrompted' }
+  /** The player named (or renamed) the band (schema 1.50). */
+  | { type: 'bandNamed'; name: string }
+  /** The player closed the band-name prompt without saving (schema 1.50). */
+  | { type: 'bandNameCancelled' }
   /** State worth persisting changed. */
   | { type: 'saved' };

@@ -1,7 +1,9 @@
-import { type DialogueTurn, DOOR_MS, type Hotspot, type ModelId, type Room } from '../../domain';
+import { BAND_BANNER_DEFAULT, type DialogueTurn, DOOR_MS, type Hotspot, type ModelId, type Room } from '../../domain';
 import type { SoundPlayer } from '../audio';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
+import { SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
+import { createBandNamePrompt } from './bandName';
 import { type Callouts, createCallouts } from './callout';
 import { createCreditsView } from './credits';
 import { createDevTools, type DevStore } from './dev';
@@ -34,6 +36,8 @@ export interface Ui {
   walked(): void;
   /** The pointer is over a hotspot the renderer picked on its canvas, or over none; on a touch screen, the hotspot tapped. */
   pointed(hotspot: string | null): void;
+  /** The pointer is over the feed's `[BAND NAME]` banner on the canvas. */
+  pointedBandName?(): void;
   /** Whether the game waits for the player now: a phone held upright, asked to be turned sideways. */
   paused(): boolean;
 }
@@ -54,7 +58,7 @@ export function mountUi(
   session: Session,
   renderer: Pick<
     Renderer,
-    'picksHotspots' | 'canvas' | 'onResize' | 'hotspotBounds' | 'anchor' | 'frame' | 'panned' | 'thumbnail' | 'inspect'
+    'picksHotspots' | 'canvas' | 'onResize' | 'hotspotBounds' | 'bandNameBounds' | 'anchor' | 'frame' | 'panned' | 'thumbnail' | 'inspect'
   >,
   on: { hover(name: string): void; left(): void; ended?(): void; picture?(file: string): void; turn?(character: string, turn: DialogueTurn): void },
   dialogue: DialogueBackend,
@@ -113,6 +117,7 @@ export function mountUi(
   const picture = createPictureView(doc, session, picturesOf, on);
   const board = createBoardView(doc, session);
   const weekResults = createWeekResultsView(doc, session, dialogue);
+  const bandName = createBandNamePrompt(doc, session);
   const credits = createCreditsView(doc, session);
   const song = createSongSheet(doc, session, dialogue);
   const callouts = createCallouts(doc, () => overlay.root);
@@ -136,6 +141,7 @@ export function mountUi(
     picture.element,
     board.element,
     weekResults.element,
+    bandName.element,
     inspector.element,
     credits.element,
     ...(dev ? [dev.element] : []),
@@ -158,14 +164,17 @@ export function mountUi(
   // can't be reached, by pointer or keyboard: only the conversation panel and Leave are played.
   // Nor while the picture view, a ranking's chart, the 3D item inspector, or the finale credits overlay is open.
   renderer.frame(() => {
+    const naming = bandName.open();
     const locked =
       session.state.talking !== undefined ||
       session.state.chat !== undefined ||
       picture.open() ||
       board.open() ||
       weekResults.open() ||
+      naming ||
       inspector.open() ||
       credits.open();
+    conversation.element.toggleAttribute('inert', naming);
     inventory.element.toggleAttribute('inert', locked);
     if (locked) inventory.close();
     controls?.lock(locked);
@@ -181,7 +190,11 @@ export function mountUi(
       overlay.follow(renderer);
       speech.shown();
       bar.show(current);
-      controls = createRoomControls(doc, session, renderer, current, inventory.element, { hover: (h) => bar.hover(h), click: uiClick });
+      controls = createRoomControls(doc, session, renderer, current, inventory.element, {
+        hover: (h) => bar.hover(h),
+        hoverBandName: () => bar.hoverBandName(),
+        click: uiClick,
+      });
     },
     walked() {
       pointedAt = null;
@@ -192,6 +205,11 @@ export function mountUi(
       pointedAt = hotspot;
       const current = session.content.rooms[session.state.room];
       bar.hover(current?.hotspots.find((h) => h.id === hotspot) ?? null);
+    },
+    pointedBandName() {
+      if (!controls || pointedAt === '__band_name__') return;
+      pointedAt = '__band_name__';
+      bar.hoverBandName();
     },
     paused: () => turn.showing(),
   };
@@ -274,10 +292,10 @@ interface RoomControls {
 function createRoomControls(
   doc: Document,
   session: Session,
-  renderer: Pick<Renderer, 'hotspotBounds' | 'picksHotspots' | 'frame' | 'panned'>,
+  renderer: Pick<Renderer, 'hotspotBounds' | 'bandNameBounds' | 'picksHotspots' | 'frame' | 'panned'>,
   room: Room,
   inventory: HTMLElement,
-  on: { hover(h: Hotspot | null): void; click?(): void },
+  on: { hover(h: Hotspot | null): void; hoverBandName?(): void; click?(): void },
 ): RoomControls {
   const hotspots = createHotspotLayer(
     doc,
@@ -289,6 +307,43 @@ function createRoomControls(
       activate: (h, run) => session.dispatch({ type: 'activate', hotspot: h.id, ...(run ? { run } : {}) }),
     },
   );
+  // Accessible button over the feed's `[BAND NAME]` sign when present in the scene (schema 1.50).
+  const bannerHeight = SCENE_HEIGHT + UI_BAR_HEIGHT;
+  let bannerButton: HTMLButtonElement | null = null;
+  const syncBannerLabel = () => {
+    if (!bannerButton) return;
+    const current = session.state.bandName;
+    bannerButton.setAttribute('aria-label', current ? `Rename band: ${current}` : 'Name band');
+    bannerButton.dataset.bannerText = current ?? BAND_BANNER_DEFAULT;
+  };
+  const placeBanner = () => {
+    const rect = renderer.bandNameBounds?.() ?? null;
+    if (!rect) {
+      bannerButton?.remove();
+      bannerButton = null;
+      return;
+    }
+    if (!bannerButton) {
+      bannerButton = doc.createElement('button');
+      bannerButton.type = 'button';
+      bannerButton.dataset.bandBanner = 'true';
+      bannerButton.addEventListener('pointerenter', () => on.hoverBandName?.());
+      bannerButton.addEventListener('focus', () => on.hoverBandName?.());
+      bannerButton.addEventListener('pointerleave', () => on.hover(null));
+      bannerButton.addEventListener('blur', () => on.hover(null));
+      bannerButton.addEventListener('click', () => {
+        on.click?.();
+        session.dispatch({ type: 'openBandName' });
+      });
+      hotspots.element.append(bannerButton);
+      syncBannerLabel();
+    }
+    bannerButton.style.left = `${(100 * rect.x) / SCENE_WIDTH}%`;
+    bannerButton.style.top = `${(100 * rect.y) / bannerHeight}%`;
+    bannerButton.style.width = `${(100 * rect.width) / SCENE_WIDTH}%`;
+    bannerButton.style.height = `${(100 * rect.height) / bannerHeight}%`;
+  };
+  placeBanner();
   inventory.before(hotspots.element);
   let switcher: WorldSwitcher | null = null;
   const showWorlds = () => {
@@ -324,6 +379,7 @@ function createRoomControls(
     if (renderer.panned() || placeAfterEnter) {
       placeAfterEnter = false;
       hotspots.placeAll();
+      placeBanner();
     } else {
       if (hotspots.hasPending()) hotspots.placePending();
       for (const hotspot of rounds) hotspots.place(hotspot);
@@ -361,6 +417,8 @@ function createRoomControls(
       hotspots.press(event.hotspot, event.picked);
     } else if (event.type === 'worldUnlocked') {
       showWorlds();
+    } else if (event.type === 'bandNamed') {
+      syncBannerLabel();
     }
   });
   return {

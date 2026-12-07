@@ -72,6 +72,7 @@ describe('newGame', () => {
       // The start items, held from the start (worlds spec, "A song from the dream").
       met: { guitar: { how: 'held', room: 'street' } },
       song: null,
+      songsWritten: 0,
       hidden: false,
       back: null,
       selected: null,

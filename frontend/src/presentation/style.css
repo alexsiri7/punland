@@ -2653,6 +2653,156 @@ body {
   outline-offset: 2px;
 }
 
+/*
+ * Band name prompt dialog (ui/bandName.ts; progress spec, "Naming the band", schema 1.50):
+ * indie-dusk poster sheet over the scene/chat where the player names or renames their band.
+ */
+.band-name-view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  background: rgb(20 18 24 / 0.72);
+}
+
+.band-name-view[hidden] {
+  display: none;
+}
+
+.game.busy .band-name-view,
+.game.busy .band-name-view * {
+  cursor: default !important;
+}
+
+.band-name-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: calc(12px * var(--s));
+  width: calc(460px * var(--s));
+  max-width: 90%;
+  padding: calc(24px * var(--s)) calc(28px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(10px * var(--s));
+  background: var(--ui-ground);
+  box-shadow: calc(10px * var(--s)) calc(10px * var(--s)) 0 var(--cast-shadow);
+}
+
+.band-name-title {
+  margin: 0;
+  font: 400 calc(40px * var(--s)) / 1 var(--font-sign);
+  letter-spacing: 0.04em;
+  color: var(--sign-gold);
+}
+
+.band-name-hint {
+  margin: 0;
+  font: 400 calc(14px * var(--s)) / 1.35 var(--font-ui);
+  color: var(--muted-text);
+}
+
+.band-name-form {
+  display: flex;
+  flex-direction: column;
+  gap: calc(12px * var(--s));
+}
+
+.band-name-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: calc(10px * var(--s)) calc(14px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(8px * var(--s));
+  background: var(--slot);
+  font: 600 calc(18px * var(--s)) / 1.3 var(--font-ui);
+  color: var(--ui-text);
+}
+
+.band-name-input:focus-visible {
+  border-color: var(--sign-gold);
+  outline: 2px dashed var(--sign-gold);
+  outline-offset: 2px;
+}
+
+.band-name-error {
+  margin: 0;
+  font: 500 calc(14px * var(--s)) / 1.35 var(--font-ui);
+  color: var(--sign-gold);
+}
+
+.band-name-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(10px * var(--s));
+}
+
+.band-name-save,
+.band-name-cancel {
+  padding: calc(10px * var(--s)) calc(18px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(8px * var(--s));
+  background: var(--slot);
+  font: 600 calc(15px * var(--s)) / 1.2 var(--font-ui);
+  cursor: pointer;
+}
+
+.band-name-save {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+}
+
+.band-name-cancel {
+  color: var(--muted-text);
+}
+
+.band-name-save:hover,
+.band-name-save:focus-visible,
+.band-name-cancel:hover,
+.band-name-cancel:focus-visible {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+  outline: none;
+}
+
+.band-name-save:focus-visible,
+.band-name-cancel:focus-visible {
+  outline: 2px dashed var(--sign-gold);
+  outline-offset: 2px;
+}
+
+.ui.phone .band-name-sheet {
+  width: min(380px, 92%);
+  gap: 10px;
+  padding: 16px 20px;
+  border-radius: 10px;
+  box-shadow: 6px 6px 0 var(--cast-shadow);
+}
+
+.ui.phone .band-name-title {
+  font-size: 30px;
+}
+
+.ui.phone .band-name-hint,
+.ui.phone .band-name-error {
+  font-size: 13px;
+}
+
+.ui.phone .band-name-input {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 16px;
+  border-radius: 8px;
+}
+
+.ui.phone .band-name-save,
+.ui.phone .band-name-cancel {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+  border-radius: 8px;
+}
+
 .board-close {
   align-self: flex-end;
   padding: calc(9px * var(--s)) calc(16px * var(--s));

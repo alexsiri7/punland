@@ -1,4 +1,4 @@
-import { gameFacts, type WeekDirectorInput } from '../../domain';
+import { gameFacts, type WeekDirectorInput, withBandName } from '../../domain';
 import type { Session } from '../session';
 import type { DialogueBackend } from './dialogue';
 
@@ -94,7 +94,7 @@ export function createWeekResultsView(
       ...closing.result.news.map((line) => {
         const item = doc.createElement('li');
         item.className = 'week-results-item';
-        item.textContent = line;
+        item.textContent = withBandName(line, session.state.bandName);
         return item;
       }),
     );

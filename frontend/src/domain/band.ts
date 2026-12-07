@@ -1,5 +1,45 @@
 import type { Condition, Content, Plays, StageClip } from './content';
 
+/** Minimum and maximum length of a band name after trimming (schema 1.50, #602). */
+export const BAND_NAME_MIN = 1;
+export const BAND_NAME_MAX = 24;
+/** Text substituted for `{band}` while the band has not been named yet. */
+export const BAND_NAME_FALLBACK = 'the band';
+/** Placeholder label shown on the feed banner while the band is unnamed. */
+export const BAND_BANNER_DEFAULT = '[BAND NAME]';
+/** Allowed characters in a band name: letters, digits, spaces and basic punctuation. */
+export const BAND_NAME_PATTERN = /^[\p{L}\p{N} .,'’&!?():/+_-]+$/u;
+
+export type BandNameCheck = { ok: true; name: string } | { ok: false; error: string };
+
+/**
+ * Validates and trims a candidate band name (schema 1.50, #602):
+ * 1–24 characters after trimming, letters/digits/spaces/basic punctuation, non-empty.
+ */
+export function validateBandName(raw: string): BandNameCheck {
+  const name = raw.trim();
+  if (name.length < BAND_NAME_MIN) return { ok: false, error: 'Enter a band name.' };
+  if (name.length > BAND_NAME_MAX) {
+    return { ok: false, error: `Band name must be at most ${BAND_NAME_MAX} characters.` };
+  }
+  if (!BAND_NAME_PATTERN.test(name)) {
+    return { ok: false, error: 'Use letters, numbers, spaces and basic punctuation only.' };
+  }
+  return { ok: true, name };
+}
+
+/** Whether `value` is a valid band name string (for save validation). */
+export function isValidBandName(value: unknown): value is string {
+  return typeof value === 'string' && validateBandName(value).ok;
+}
+
+/** Replaces `{band}` with the band's name, or `"the band"` while unnamed. */
+export function withBandName(text: string, bandName: string | undefined): string {
+  if (!text.includes('{band}')) return text;
+  const trimmed = bandName?.trim();
+  return text.replaceAll('{band}', trimmed && trimmed.length > 0 ? trimmed : BAND_NAME_FALLBACK);
+}
+
 /** A character in the band and the instrument they play in it. */
 export interface BandMember {
   character: string;

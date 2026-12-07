@@ -79,6 +79,14 @@ export function holds(content: Content, state: GameState, condition: Condition, 
   if ('inBand' in condition || 'bandHas' in condition || 'bandSize' in condition) {
     return bandHolds(content, state.band, condition);
   }
+  if ('bandNamed' in condition) {
+    return typeof state.bandName === 'string' && state.bandName.trim().length > 0;
+  }
+  if ('songs' in condition) {
+    const n = state.songsWritten;
+    const { atLeast = 0, atMost = Infinity } = condition.songs;
+    return n >= atLeast && n <= atMost;
+  }
   if ('rank' in condition) {
     const ranking = Object.hasOwn(content.rankings, condition.rank) ? content.rankings[condition.rank] : undefined;
     const place = ranking && placeOf(content, state, ranking, (e) => e.id === condition.entry);
