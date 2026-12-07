@@ -239,7 +239,7 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.known === undefined || isStrings(value.known)) &&
     (value.asked === undefined || isStrings(value.asked)) &&
     (value.band === undefined || isBand(value.band)) &&
-    (value.bandName === undefined || isValidBandName(value.bandName)) &&
+    (value.bandName === undefined || typeof value.bandName === 'string') &&
     (value.watched === undefined || isStrings(value.watched)) &&
     (value.due === undefined || isStrings(value.due)) &&
     (value.gameId === undefined || typeof value.gameId === 'string') &&

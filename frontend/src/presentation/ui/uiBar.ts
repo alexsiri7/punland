@@ -1,4 +1,4 @@
-import { BAND_BANNER_DEFAULT, type Hotspot, type Room, withBandName } from '../../domain';
+import { allHold, BAND_BANNER_DEFAULT, type Hotspot, type Room, withBandName } from '../../domain';
 import type { Session } from '../session';
 
 export interface UiBar {
@@ -38,6 +38,10 @@ export function createUiBar(doc: Document, session: Session, mirror: { hover(nam
   let hovered: Hotspot | null = null;
   let onBanner = false;
   const sub = (text: string) => withBandName(text, session.state.bandName);
+  const roomHint = (r: Room) => {
+    const matched = r.hints?.find((entry) => allHold(session.content, session.state, entry.when));
+    return sub(matched?.text ?? r.hint);
+  };
   const setActionLine = (v: string, n: string) => {
     verb.textContent = sub(v);
     name.textContent = sub(n);
@@ -67,9 +71,11 @@ export function createUiBar(doc: Document, session: Session, mirror: { hover(nam
     if (event.type === 'selected') hover(hovered);
     else if (event.type === 'bandNamed' && room) {
       label.textContent = sub(room.label);
-      hint.textContent = sub(room.hint);
+      hint.textContent = roomHint(room);
       if (onBanner) hoverBandName();
       else hover(hovered);
+    } else if (room?.hints) {
+      hint.textContent = roomHint(room);
     }
   });
   return {
@@ -77,7 +83,7 @@ export function createUiBar(doc: Document, session: Session, mirror: { hover(nam
     show(next) {
       room = next;
       label.textContent = sub(next.label);
-      hint.textContent = sub(next.hint);
+      hint.textContent = roomHint(next);
       hovered = null;
       onBanner = false;
       setActionLine(next.place.verb, next.place.name);

@@ -14,6 +14,7 @@ never add one.
 """
 
 import math
+import unicodedata
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -23,6 +24,13 @@ Id = Annotated[str, Field(max_length=64)]
 Name = Annotated[str, Field(max_length=120)]
 FlagValue = bool | int | float | Annotated[str, Field(max_length=64)]
 MANY = 200
+# Band name rules (mirrored from frontend/src/domain/band.ts BAND_NAME_PATTERN / BAND_NAME_MAX).
+BAND_NAME_MAX = 24
+_BAND_NAME_PUNCT = frozenset(" .,'’&!?():/+_-")
+
+
+def _allowed_band_char(ch: str) -> bool:
+    return ch in _BAND_NAME_PUNCT or unicodedata.category(ch)[0] in ("L", "N")
 
 
 class Story(BaseModel):
@@ -134,7 +142,7 @@ class GameFacts(BaseModel):
     # Who is in the band, what each plays in it and how well.
     band: list[BandMember] = Field(default_factory=list, max_length=MANY)
     # The player's chosen band name (schema 1.50, #602); None while unnamed.
-    band_name: Annotated[str, Field(max_length=24)] | None = None
+    band_name: Annotated[str, Field(max_length=BAND_NAME_MAX)] | None = None
     # Number of songs actually written in this game (schema 1.50, #602), for `songs` conditions.
     songs: int = Field(default=0, ge=0)
     # Each ranking's placed entry ids in order (1st first), for `rank` conditions.
@@ -157,8 +165,10 @@ class GameFacts(BaseModel):
         cleaned = value.strip()
         if not cleaned:
             return None
-        if any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
-            raise ValueError("band_name must not contain control characters")
+        if len(cleaned) > BAND_NAME_MAX:
+            raise ValueError(f"band_name must be at most {BAND_NAME_MAX} characters")
+        if not all(_allowed_band_char(ch) for ch in cleaned):
+            raise ValueError("band_name contains disallowed characters")
         return cleaned
 
     @field_validator("flags", "stats", "rankings", "deals")

@@ -406,7 +406,7 @@ describe('save/load round-trip for bandName and songsWritten', () => {
     expect(holds(content, resumed, { songs: { atLeast: 2 } })).toBe(true);
   });
 
-  it('derives songsWritten from older saves with song/songs and rejects invalid bandName/songsWritten', () => {
+  it('derives songsWritten from older saves, drops bad bandName without rejecting the save, and rejects invalid songsWritten', () => {
     const content = loadContent(files);
     const base = { ...toSave(newGame(content), content), savedAt: '2026-12-07T00:00:00Z' };
     expect(base.bandName).toBeUndefined();
@@ -424,8 +424,15 @@ describe('save/load round-trip for bandName and songsWritten', () => {
     };
     expect(fromSave(oldWithTwoSongs, content).songsWritten).toBe(2);
 
-    expect(isSaveGame({ ...base, bandName: '' })).toBe(false);
-    expect(isSaveGame({ ...base, bandName: '<bad>' })).toBe(false);
+    // Invalid bandName strings must not reject the whole save: load it and drop the bad name.
+    for (const bad of ['', '   ', '<bad>', 'A'.repeat(BAND_NAME_MAX + 1)]) {
+      const saveWithBadName = { ...base, bandName: bad, songsWritten: 2 };
+      expect(isSaveGame(saveWithBadName)).toBe(true);
+      const resumed = fromSave(saveWithBadName, content);
+      expect(resumed.bandName).toBeUndefined();
+      expect(resumed.songsWritten).toBe(2);
+    }
+    expect(isSaveGame({ ...base, bandName: 123 })).toBe(false);
     expect(isSaveGame({ ...base, songsWritten: -1 })).toBe(false);
     expect(isSaveGame({ ...base, songsWritten: 1.5 })).toBe(false);
   });
@@ -435,7 +442,10 @@ describe('BandNamePrompt and UI {band} substitution', () => {
   it('validates input, saves, renames, cancels on Escape, and updates UI bar / progress / week news', () => {
     const copy = cloneFiles();
     copy['content/rooms/feed.json'].label = 'PAGE · {band}';
-    copy['content/rooms/feed.json'].hint = 'Banner for {band}.';
+    copy['content/rooms/feed.json'].hint = 'Click the banner to name the band.';
+    copy['content/rooms/feed.json'].hints = [
+      { when: [{ bandNamed: true }], text: 'Click the banner to rename {band}.' },
+    ];
     copy['content/acts.json'].acts[0].goals[0].name = 'Promote {band}';
     const content = loadContent(copy);
     const session = new GameSession(content, { ...newGame(content), room: 'feed' }, { save: async () => {} });
@@ -450,7 +460,7 @@ describe('BandNamePrompt and UI {band} substitution', () => {
     // Before naming: `{band}` falls back to "the band", banner hover shows [BAND NAME]
     uiBar.show(content.rooms.feed!);
     expect(uiBar.element.querySelector('.ui-bar-label')?.textContent).toBe('PAGE · the band');
-    expect(uiBar.element.querySelector('.ui-bar-hint')?.textContent).toBe('Banner for the band.');
+    expect(uiBar.element.querySelector('.ui-bar-hint')?.textContent).toBe('Click the banner to name the band.');
     expect(progress.goals.textContent).toContain('Promote the band');
     uiBar.hoverBandName();
     expect(uiBar.element.querySelector('.ui-bar-verb')?.textContent).toBe('Name');
@@ -476,7 +486,7 @@ describe('BandNamePrompt and UI {band} substitution', () => {
     expect(prompt.open()).toBe(false);
     expect(session.state.bandName).toBe('The Alley Cats');
     expect(uiBar.element.querySelector('.ui-bar-label')?.textContent).toBe('PAGE · The Alley Cats');
-    expect(uiBar.element.querySelector('.ui-bar-hint')?.textContent).toBe('Banner for The Alley Cats.');
+    expect(uiBar.element.querySelector('.ui-bar-hint')?.textContent).toBe('Click the banner to rename The Alley Cats.');
     expect(uiBar.element.querySelector('.ui-bar-verb')?.textContent).toBe('Rename');
     expect(uiBar.element.querySelector('.ui-bar-name')?.textContent).toBe('The Alley Cats');
     expect(progress.goals.textContent).toContain('Promote The Alley Cats');

@@ -1380,6 +1380,13 @@ function readRoom(room: Field, everywhere: Known): Room {
     });
   });
 
+  const hints = room.get('hints').optional((field) =>
+    field.list((entry) => {
+      const brief = readBrief(entry, known);
+      return { ...brief, text: named(brief.text, everywhere) };
+    }),
+  );
+
   // A cutscene may end by leaving the room, as an item's use may.
   const onStart = room
     .get('onStart')
@@ -1390,6 +1397,7 @@ function readRoom(room: Field, everywhere: Known): Room {
     label,
     place: { verb, name },
     hint,
+    ...(hints !== undefined && { hints }),
     units,
     ...(camera !== undefined && { camera }),
     ...(music !== undefined && { music }),

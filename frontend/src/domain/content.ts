@@ -1349,6 +1349,8 @@ export interface Room {
   /** UI bar action line when nothing is hovered. */
   place: { verb: string; name: string };
   hint: string;
+  /** Conditional hints; the first whose `when` holds overrides `hint`. */
+  hints?: Brief[];
   /**
    * What the room's floor points are in, by how its file writes them: `{x, z}` in metres on the
    * scene's ground plane, or `{x, y}` in the scene pixels of its `cam_main` (read while content

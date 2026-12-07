@@ -24,7 +24,7 @@ test('Naming and renaming the band on the feed banner persists across reload', a
   await page.goto('/');
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'feed');
-  await expect(page.locator('.ui-bar-hint')).toContainText('the band');
+  await expect(page.locator('.ui-bar-hint')).toContainText('Click the banner to name the band.');
   const banner = page.locator('[data-band-banner]');
   await expect(banner).toHaveAttribute('data-banner-text', '[BAND NAME]');
 
@@ -50,11 +50,8 @@ test('Naming and renaming the band on the feed banner persists across reload', a
   await expect(dialog).toBeHidden();
 
   await expect(game(page)).toHaveAttribute('data-band-name', 'The Alley Cats');
-  await expect(page.locator('.ui-bar-hint')).toContainText('The Alley Cats');
+  await expect(page.locator('.ui-bar-hint')).toContainText('Click the banner to rename The Alley Cats.');
   await expect(banner).toHaveAttribute('data-banner-text', 'The Alley Cats');
-
-  // Visual inspection screenshot of the 3D feed banner showing the band name.
-  await page.screenshot({ path: '/tmp/punland-feed-named.png' });
 
   // Looking at the Band page fence now uses the `{bandNamed: true}` branch and `{band}` substitution.
   const pageHotspot = page.locator('[data-hotspot="page"]');
@@ -68,7 +65,7 @@ test('Naming and renaming the band on the feed banner persists across reload', a
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'feed');
   await expect(game(page)).toHaveAttribute('data-band-name', 'The Alley Cats');
-  await expect(page.locator('.ui-bar-hint')).toContainText('The Alley Cats');
+  await expect(page.locator('.ui-bar-hint')).toContainText('Click the banner to rename The Alley Cats.');
 
   // Renaming later is allowed.
   const boxAfter = await banner.boundingBox();
@@ -109,8 +106,6 @@ test('nameBand content effect opens the same band-name prompt and runs trailing 
   await clickHotspot(page, /signpost/i);
   const dialog = page.getByRole('dialog', { name: 'Name your band' });
   await expect(dialog).toBeVisible({ timeout: 15_000 });
-
-  await page.screenshot({ path: '/tmp/punland-band-prompt.png' });
 
   await dialog.getByRole('textbox', { name: 'Band name' }).fill('Harbour Cats');
   await dialog.getByRole('button', { name: 'Save' }).click();
