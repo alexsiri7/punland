@@ -25,6 +25,7 @@ import {
   scenePixel,
   scenePoint,
   seedSave,
+  skipLines,
   continueGame,
   serveBundle,
   startOutsidePub,
@@ -1162,4 +1163,140 @@ test('Serving, emptying and clearing a prop', async ({ page }) => {
       { timeout: 30_000 },
     )
     .toBe(true);
+});
+
+test('Hotspot shown by onStart has a button over its model', async ({ page }) => {
+  // Requirement: Hotspots (#596). A hotspot shown during a room's onStart (such as empty glasses
+  // appearing after a closing-time close-up) SHALL have its DOM button laid out over its 3D model
+  // once the room finishes entering, not stuck at stale off-screen or close-up bounds.
+  test.slow();
+  const bundle = lighthouse((json) => {
+    json['content/objects.json'].objects.push({ id: 'empty-glass', name: 'Empty glass', model: 'object/empty-glass' });
+    json['assets/models.json'].models.push({
+      id: 'object/empty-glass',
+      kind: 'object',
+      model3d: { file: 'models/objects/empty-glass.glb', placeholder: false },
+    });
+    const room = json['content/rooms/jetty.json'];
+    room.hotspots.push({
+      id: 'empty-glass',
+      name: 'Empty glass',
+      verb: 'Pick up',
+      target: { entity: 'empty-glass', at: { x: 0.4, z: -1.5 } },
+      walkTo: { x: 0.4, z: -1.0 },
+      presentWhen: [{ flag: 'closing-started' }],
+      interactions: [{ verb: 'pickup', effects: [{ say: 'Got the empty glass.' }] }],
+    });
+    room.onStart = [
+      {
+        when: [{ not: { flag: 'closing-started' } }],
+        effects: [
+          { say: 'Closing time already.' },
+          { say: 'Grab that empty glass.', by: 'keeper' },
+          { set: 'closing-started', to: true },
+        ],
+      },
+    ];
+  });
+  bundle.models['models/objects/empty-glass.glb'] = 'models/objects/empty-glass.glb';
+  await serveBundle(page, 'lighthouse', bundle);
+  await page.goto(bundleUrl('lighthouse'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+  // Wait for the onStart exchange to begin (triggering a close-up on the keeper), then finish it.
+  await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 15_000 });
+  await skipLines(page);
+  await expect(game(page)).toHaveAttribute('data-close-up', '', { timeout: 15_000 });
+
+  // The newly shown hotspot's button must be visible inside the canvas and placed over its 3D model.
+  const glassButton = hotspot(page, /empty glass/i);
+  await expect(glassButton).toBeVisible({ timeout: 15_000 });
+  const canvasBox = (await page.locator('#game canvas').boundingBox())!;
+  const box = (await glassButton.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(canvasBox.x);
+  expect(box.y).toBeGreaterThanOrEqual(canvasBox.y);
+  expect(box.x + box.width).toBeLessThanOrEqual(canvasBox.x + canvasBox.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(canvasBox.y + canvasBox.height);
+
+  // Moving the pointer to the button's centre must hover the 3D model itself, and clicking activates it.
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(game(page)).toHaveAttribute('data-hover', /empty glass/i, { timeout: 10_000 });
+  await clickHotspot(page, /empty glass/i);
+  await expect(game(page)).toHaveAttribute('data-say', 'Got the empty glass.', { timeout: 15_000 });
+});
+
+test('Clicks on a static target win over a passing patroller', async ({ page }) => {
+  // Requirement: Hotspots (#596). When a patrolling character walks past a static target, clicking
+  // the static target SHALL pick it instead of the passing patroller; clicking the patroller on its
+  // own body away from the static target SHALL still pick the patroller.
+  test.slow();
+  const bundle = lighthouse((json) => {
+    json['content/characters.json'].characters.push({ id: 'singer', name: 'Singer', model: 'character/singer' });
+    json['assets/models.json'].models.push({
+      id: 'character/singer',
+      kind: 'character',
+      model3d: { file: 'models/characters/singer.glb', placeholder: false },
+    });
+    const room = json['content/rooms/jetty.json'];
+    room.hotspots = [
+      {
+        id: 'singer',
+        name: 'Singer',
+        verb: 'Talk to',
+        target: { entity: 'singer', at: { x: 0.6, z: -2.1 } },
+        walkTo: { x: 0.6, z: -1.4 },
+        interactions: [{ verb: 'talk', effects: [{ say: 'You clicked the singer.' }] }],
+      },
+      {
+        id: 'keeper',
+        name: 'Keeper',
+        verb: 'Talk to',
+        target: {
+          entity: 'keeper',
+          at: { x: -0.6, z: -0.9 },
+          patrol: { path: [{ x: 1.8, z: -0.9 }], pauseMs: 200 },
+        },
+        walkTo: { x: -0.6, z: -0.5 },
+        interactions: [{ verb: 'talk', effects: [{ say: 'You clicked the patroller.' }] }],
+      },
+    ];
+  });
+  bundle.models['models/characters/singer.glb'] = 'models/characters/bartender.glb';
+  await serveBundle(page, 'lighthouse', bundle);
+  await page.goto(bundleUrl('lighthouse'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+
+  await expect.poll(() => hotspot(page, /singer/i).boundingBox(), { timeout: 20_000 }).not.toBeNull();
+  const singerBox = (await hotspot(page, /singer/i).boundingBox())!;
+  const singerCentre = { x: singerBox.x + singerBox.width / 2, y: singerBox.y + singerBox.height / 2 };
+
+  // Wait until the patrolling keeper walks directly in front of the singer.
+  await expect
+    .poll(
+      async () => {
+        const k = await hotspot(page, /keeper/i).boundingBox();
+        return k !== null && k.x <= singerCentre.x && singerCentre.x <= k.x + k.width;
+      },
+      { timeout: 20_000, intervals: [50] },
+    )
+    .toBe(true);
+
+  // Clicking the singer while the keeper walks past in front must pick the singer, not the keeper.
+  await page.mouse.click(singerCentre.x, singerCentre.y);
+  await expect(game(page)).toHaveAttribute('data-say', 'You clicked the singer.', { timeout: 15_000 });
+
+  // Wait until the keeper walks clear of the singer, then clicking the keeper's own body picks it.
+  await skipLines(page);
+  await expect
+    .poll(
+      async () => {
+        const k = await hotspot(page, /keeper/i).boundingBox();
+        return k !== null && (k.x + k.width < singerBox.x - 10 || k.x > singerBox.x + singerBox.width + 10);
+      },
+      { timeout: 20_000, intervals: [100] },
+    )
+    .toBe(true);
+  await clickHotspot(page, /keeper/i);
+  await expect(game(page)).toHaveAttribute('data-say', 'You clicked the patroller.', { timeout: 15_000 });
 });

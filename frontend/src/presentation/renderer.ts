@@ -48,6 +48,14 @@ export type SceneEntity = { hotspot: string; visible: boolean } & (
 /** What is under a point of the canvas. */
 export type Pick = { kind: 'hotspot'; hotspot: string } | { kind: 'floor'; at: FloorPoint } | { kind: 'none' };
 
+/** Context for `Renderer.pick` when multiple hotspots overlap under the pointer. */
+export interface PickOptions {
+  /** Hotspots currently walking past on their rounds: a static target hit behind one wins. */
+  moving?: ReadonlySet<string>;
+  /** Hotspot already under the pointer / targeted: preferred when hit too. */
+  prefer?: string | null;
+}
+
 /** The character clips of the asset contract (docs/ARCHITECTURE.md, section 8). */
 export type AnimationName =
   | 'idle'
@@ -281,7 +289,7 @@ export interface Renderer {
   inspect?(container: HTMLElement, model: ModelId): { destroy(): void };
   /** `screen` is in scene pixels. Nothing is picked while no room is drawn; in a
    * close-up, what the close-up draws there, a floor point still as the room's camera sees it. */
-  pick(screen: ScenePoint): Pick;
+  pick(screen: ScenePoint, options?: PickOptions): Pick;
   /** In scene pixels, for the DOM hotspot buttons. */
   hotspotBounds(hotspot: string): Rect | null;
   /**

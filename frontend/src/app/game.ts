@@ -233,8 +233,18 @@ export async function playGame(
   let arriving: { door: string; path: FloorPoint[] } | null = null;
   const show = async (beforeBegin = false) => {
     const showing = ++latest;
-    await renderer.show(sceneView(session, beforeBegin, begin));
+    const view = sceneView(session, beforeBegin, begin);
+    await renderer.show(view);
     if (showing !== latest) return;
+    // Sync any hotspot whose presence changed while the room was loading.
+    const current = session.content.rooms[session.state.room];
+    if (current) {
+      const initial = new Map(view.entities.map((e) => [e.hotspot, e.visible]));
+      for (const h of current.hotspots) {
+        const now = session.isPresent(h);
+        if (initial.get(h.id) !== now) renderer.setVisible(h.id, now);
+      }
+    }
     if (arriving) renderer.through?.('player', arriving.door, 'in', arriving.path, DOOR_MS);
     arriving = null;
     rounds.shown();
@@ -284,14 +294,27 @@ export async function playGame(
   });
 
   const canvas = renderer.canvas();
+  /** The hotspot currently hovered under the pointer on the canvas, preferred on ambiguous clicks. */
+  let hoveredHotspot: string | null = null;
+  session.subscribe((event) => {
+    if (event.type === 'roomChanged') hoveredHotspot = null;
+  });
   // The canvas is drawn at one scale across and down, and on a phone it can be shorter than the
   // whole 1280 x 800 frame (presentation/layout.ts), so both go by its width.
-  const pick = (event: MouseEvent) => {
+  const pick = (event: MouseEvent, prefer?: string | null) => {
     const box = canvas.getBoundingClientRect();
-    return renderer.pick({
-      x: ((event.clientX - box.left) * SCENE_WIDTH) / box.width,
-      y: ((event.clientY - box.top) * SCENE_WIDTH) / box.width,
-    });
+    const moving = rounds.moving();
+    const options =
+      moving.size > 0 || prefer
+        ? { ...(moving.size > 0 && { moving }), ...(prefer && { prefer }) }
+        : undefined;
+    return renderer.pick(
+      {
+        x: ((event.clientX - box.left) * SCENE_WIDTH) / box.width,
+        y: ((event.clientY - box.top) * SCENE_WIDTH) / box.width,
+      },
+      options,
+    );
   };
   /** In a conversation, or a cutscene's chat, the room takes no clicks: only the panel and Leave do. */
   const talking = () => session.state.talking !== undefined || session.state.chat !== undefined;
@@ -318,7 +341,7 @@ export async function playGame(
       lastTap = run ? null : tap;
     }
     if (talking()) return;
-    const picked = pick(event);
+    const picked = pick(event, touched ? null : hoveredHotspot);
     if (picked.kind === 'hotspot') {
       // A touch screen has no hover: the tapped hotspot is named while the cat goes to it.
       if (touched) {
@@ -336,7 +359,7 @@ export async function playGame(
   // A double click runs there: the first click already walks, the double click picks again, running.
   canvas.addEventListener('dblclick', (event) => {
     if (touched || talking()) return;
-    const picked = pick(event);
+    const picked = pick(event, hoveredHotspot);
     if (picked.kind === 'hotspot') session.dispatch({ type: 'activate', hotspot: picked.hotspot, run: true });
     else if (picked.kind === 'floor') {
       renderer.showWalkTarget?.(picked.at, true);
@@ -354,15 +377,16 @@ export async function playGame(
   canvas.addEventListener('pointermove', (event) => {
     if (event.pointerType === 'touch') return;
     const picked = talking() ? ({ kind: 'none' } as const) : pick(event);
-    const hovered = picked.kind === 'hotspot' ? picked.hotspot : null;
-    ui.pointed(hovered);
-    renderer.setHover?.(hovered);
+    hoveredHotspot = picked.kind === 'hotspot' ? picked.hotspot : null;
+    ui.pointed(hoveredHotspot);
+    renderer.setHover?.(hoveredHotspot);
     // A character on its rounds stops under the pointer, to be clicked.
-    rounds.hovered(hovered);
-    canvas.style.cursor = hovered !== null ? 'pointer' : '';
+    rounds.hovered(hoveredHotspot);
+    canvas.style.cursor = hoveredHotspot !== null ? 'pointer' : '';
   });
   canvas.addEventListener('pointerleave', (event) => {
     if (event.pointerType !== 'touch') {
+      hoveredHotspot = null;
       ui.pointed(null);
       renderer.setHover?.(null);
       rounds.hovered(null);

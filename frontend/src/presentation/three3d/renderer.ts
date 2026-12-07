@@ -2,7 +2,7 @@ import { BasicShadowMap, Color, Matrix4, WebGLRenderer } from 'three';
 import type { Registry } from '../../assets/registry';
 import type { Expression, FloorPoint, ModelId, PlaceId, PropState, Rect } from '../../domain';
 import { holds, PHONE_LANDSCAPE, phoneBand } from '../layout';
-import type { AnimationName, Pick, Renderer, ScenePoint, SceneView } from '../renderer';
+import type { AnimationName, Pick, PickOptions, Renderer, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
 import { type InspectorHandle, mountModelInspector } from './inspector';
 import { Models } from './models';
@@ -361,12 +361,13 @@ export class Three3dRenderer implements Renderer {
   }
 
   /** What is drawn at the point, in a close-up too: a hotspot in the room, else the floor. */
-  pick(screen: ScenePoint): Pick {
+  pick(screen: ScenePoint, options?: PickOptions): Pick {
     if (!this.room || screen.y >= SCENE_HEIGHT) return { kind: 'none' };
     // A small hotspot is a finger's width (TARGET CSS pixels) wide, whatever scale the scene is drawn at.
     const reach = this.size.width > 0 ? ((TARGET / 2) * SCENE_WIDTH) / this.size.width : 0;
     // Cutting back to the room from a close-up, a click where a hotspot will stand still picks it.
-    const hotspot = this.room.hotspotNear(screen, reach) ?? this.room.settledHotspotNear(screen, reach);
+    const hotspot =
+      this.room.hotspotNear(screen, reach, undefined, options) ?? this.room.settledHotspotNear(screen, reach, options);
     if (hotspot !== null) return { kind: 'hotspot', hotspot };
     const at = this.room.floorAt(screen);
     return at ? { kind: 'floor', at } : { kind: 'none' };

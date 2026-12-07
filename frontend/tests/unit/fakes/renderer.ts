@@ -1,5 +1,5 @@
 import type { FloorPoint, Rect } from '../../../src/domain';
-import type { AnimationName, Pick, Renderer, ScenePoint, SceneView } from '../../../src/presentation/renderer';
+import type { AnimationName, Pick, PickOptions, Renderer, ScenePoint, SceneView } from '../../../src/presentation/renderer';
 import { SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../../../src/presentation/theme';
 import { bounds as fixtureBounds } from '../fixtures/content';
 
@@ -156,7 +156,7 @@ export class FakeRenderer implements Renderer {
     this.calls.push({ method: 'setCloseUp', hotspot });
   }
 
-  pick(screen: ScenePoint): Pick {
+  pick(screen: ScenePoint, _options?: PickOptions): Pick {
     if (!this.view || screen.y >= SCENE_HEIGHT) return { kind: 'none' };
     return { kind: 'floor', at: { x: screen.x, y: screen.y } };
   }

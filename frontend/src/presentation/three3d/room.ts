@@ -21,7 +21,7 @@ import {
   Vector3,
 } from 'three';
 import type { Expression, FloorPoint, FloorUnits, Rect, RoomCamera } from '../../domain';
-import type { AnimationName, ScenePoint, SceneView } from '../renderer';
+import type { AnimationName, PickOptions, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH } from '../theme';
 import { Actor } from './actor';
 import { type DollyShot, dollyPose, dollyShot, songPose } from './dolly';
@@ -2174,16 +2174,21 @@ export class Room {
     return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
   }
 
-  /** The hotspot in the room whose hit area is drawn nearest at a point of the scene, if any. */
-  hotspotAt(screen: ScenePoint, view: PerspectiveCamera = this.view): string | null {
+  /**
+   * The hotspot in the room whose hit area is drawn nearest at a point of the scene, if any.
+   * When `options.moving` is given, static targets beat moving patrollers hit on the same ray so a
+   * passing character never steals clicks meant for what stands behind it; `options.prefer` wins
+   * ties within the winning tier when hit too.
+   */
+  hotspotAt(screen: ScenePoint, view: PerspectiveCamera = this.view, options?: PickOptions): string | null {
     this.aim(screen, view);
-    let nearest: { hotspot: string; distance: number } | null = null;
+    const hits: { hotspot: string; distance: number }[] = [];
     for (const [hotspot, object] of this.hotspots) {
       if (this.hidden.has(hotspot)) continue;
       const hit = this.raycaster.intersectObjects(this.hitArea(hotspot, object), true)[0];
-      if (hit && (!nearest || hit.distance < nearest.distance)) nearest = { hotspot, distance: hit.distance };
+      if (hit) hits.push({ hotspot, distance: hit.distance });
     }
-    return nearest?.hotspot ?? null;
+    return chooseHit(hits, options);
   }
 
   /**
@@ -2193,26 +2198,36 @@ export class Room {
    * (44 CSS pixels), over the map's streets behind it. Else the hotspot drawn there, if any; a
    * click just beside a character or a wide part of the scene still walks there.
    */
-  hotspotNear(screen: ScenePoint, reach: number, view: PerspectiveCamera = this.view): string | null {
-    const exact = this.hotspotAt(screen, view);
+  hotspotNear(
+    screen: ScenePoint,
+    reach: number,
+    view: PerspectiveCamera = this.view,
+    options?: PickOptions,
+  ): string | null {
+    const exact = this.hotspotAt(screen, view, options);
     if (!(reach > 0)) return exact;
+    const moving = options?.moving;
+    const exactIsStill = exact !== null && !moving?.has(exact);
     const small = [...this.hotspots].filter(([hotspot]) => {
       if (this.hidden.has(hotspot)) return false;
+      // Never let a small moving patroller off to the side steal a direct hit on a static target.
+      if (exactIsStill && moving?.has(hotspot)) return false;
       const rect = this.hotspotBounds(hotspot, view);
       return rect !== null && Math.min(rect.width, rect.height) < 2 * reach;
     });
     if (exact !== null && small.some(([hotspot]) => hotspot === exact)) return exact;
     for (const ring of [reach / 3, (2 * reach) / 3, reach]) {
-      let nearest: { hotspot: string; distance: number } | null = null;
+      const ringHits: { hotspot: string; distance: number }[] = [];
       for (let k = 0; k < RAYS; k++) {
         const angle = (2 * Math.PI * k) / RAYS;
         this.aim({ x: screen.x + ring * Math.cos(angle), y: screen.y + ring * Math.sin(angle) }, view);
         for (const [hotspot, object] of small) {
           const hit = this.raycaster.intersectObjects(this.hitArea(hotspot, object), true)[0];
-          if (hit && (!nearest || hit.distance < nearest.distance)) nearest = { hotspot, distance: hit.distance };
+          if (hit) ringHits.push({ hotspot, distance: hit.distance });
         }
       }
-      if (nearest) return nearest.hotspot;
+      const picked = chooseHit(ringHits, options);
+      if (picked !== null) return picked;
     }
     return exact;
   }
@@ -2223,7 +2238,7 @@ export class Room {
    * stood before the close-up, made as the camera is still on its way back (QA 2026-12-04, item 13).
    * Null when the view is not cutting back to the room's own view.
    */
-  settledHotspotNear(screen: ScenePoint, reach: number): string | null {
+  settledHotspotNear(screen: ScenePoint, reach: number, options?: PickOptions): string | null {
     if (!this.shot || this.dolly || this.zoomOn !== null || this.closeUpOn !== null) return null;
     const settled = this.view.clone();
     const { position, quaternion, fov } = this.roomPose();
@@ -2232,7 +2247,7 @@ export class Room {
     settled.fov = fov;
     settled.updateProjectionMatrix();
     settled.updateMatrixWorld(true);
-    return this.hotspotNear(screen, reach, settled);
+    return this.hotspotNear(screen, reach, settled, options);
   }
 
   /** The projected bounds of what a hotspot is drawn as, or null if the room draws it as nothing. */
@@ -2372,6 +2387,28 @@ export class Room {
     const ndc = world.project(view);
     return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
   }
+}
+
+/**
+ * Picks the winning hotspot from raycast hits: static targets (not in `options.moving`) win over
+ * moving patrollers so a character walking past only wins when clicked on its own body and not over
+ * a static target; within the winning tier, `options.prefer` wins when hit, else the nearest hit.
+ */
+function chooseHit(
+  hits: readonly { hotspot: string; distance: number }[],
+  options?: PickOptions,
+): string | null {
+  if (hits.length === 0) return null;
+  const moving = options?.moving;
+  const still = moving && moving.size > 0 ? hits.filter((h) => !moving.has(h.hotspot)) : hits;
+  const pool = still.length > 0 ? still : hits;
+  const prefer = options?.prefer;
+  if (prefer && pool.some((h) => h.hotspot === prefer)) return prefer;
+  let nearest = pool[0]!;
+  for (let i = 1; i < pool.length; i++) {
+    if (pool[i]!.distance < nearest.distance) nearest = pool[i]!;
+  }
+  return nearest.hotspot;
 }
 
 /** Scales `object` down, if it is taller than `than`, to its height. */
