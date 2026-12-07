@@ -186,6 +186,8 @@ test("A bundle's characters talk from its sheets", async ({ page }) => {
         // The goals he can ask about (#443), and those the keeper's triggers help with: none.
         objectives: [{ id: 'light', name: 'Light the lamp' }],
         helps: [],
+        // The charts the conditions read (#523): this bundle has none.
+        rankings: {},
       },
     },
   ]);
