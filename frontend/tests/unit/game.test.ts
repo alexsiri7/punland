@@ -232,4 +232,43 @@ describe('the game, drawn by a renderer', () => {
     expect(game.state.walk).toBeNull();
     expect(container.dataset.scene).toBe('pub');
   });
+
+  it('passes moving patrollers and the hovered hotspot preference when picking canvas clicks (#596)', async () => {
+    const given = editedRoom('street', (room) => {
+      room.hotspots.push({
+        id: 'busker',
+        name: 'Busker',
+        verb: 'Talk to',
+        target: { entity: 'bartender', at: { x: 400, y: 520 }, patrol: { path: [{ x: 600, y: 520 }], pauseMs: 100 } },
+        walkTo: { x: 350, y: 550 },
+        interactions: [{ verb: 'talk', effects: [{ say: 'Hey!' }] }],
+      });
+    });
+    container.remove();
+    container = document.createElement('div');
+    document.body.append(container);
+    renderer = new FakeRenderer();
+    game = new GameSession(given, newGame(given), { save: async () => {} });
+    await playGame(container, game, renderer, { turn: async () => null });
+
+    // Advance past pauseMs so the patroller is walking its leg.
+    for (let i = 0; i < 6; i++) renderer.step(50);
+
+    const seen: Array<{ moving?: string[]; prefer?: string | null }> = [];
+    renderer.pick = (_screen, options) => {
+      seen.push({
+        ...(options?.moving && { moving: [...options.moving] }),
+        ...(options?.prefer !== undefined && { prefer: options.prefer }),
+      });
+      return { kind: 'hotspot', hotspot: 'sign' };
+    };
+
+    const canvas = renderer.canvas();
+    canvas.dispatchEvent(new MouseEvent('pointermove', { clientX: 50, clientY: 400 }));
+    canvas.dispatchEvent(new MouseEvent('pointerdown', { clientX: 50, clientY: 400 }));
+    expect(seen).toEqual([
+      { moving: ['busker'] },
+      { moving: ['busker'], prefer: 'sign' },
+    ]);
+  });
 });

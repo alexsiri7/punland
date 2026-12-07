@@ -1,4 +1,4 @@
-import type { DialogueTurn, Hotspot, ModelId, Room } from '../../domain';
+import { type DialogueTurn, DOOR_MS, type Hotspot, type ModelId, type Room } from '../../domain';
 import type { SoundPlayer } from '../audio';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
@@ -301,13 +301,35 @@ function createRoomControls(
 
   /** The hotspots a `move` is taking somewhere, and how much longer it takes, in ms. */
   const moving = new Map<string, number>();
+  /** Newly shown hotspots waiting for their bounds to be known and settled on the next frame. */
+  const settling = new Map<string, number>();
   /** The hotspots of characters on their rounds or coming and going, which may be anywhere on them any frame. */
   const rounds = room.hotspots.filter((h) => 'entity' in h.target && (h.target.patrol || h.target.visit)).map((h) => h.id);
+  /** Re-place all buttons once the room has drawn its first frame or finished an entering cutscene / talk. */
+  let placeAfterEnter = true;
+  let wasInCue = session.state.cue !== null;
+  let wasTalking = session.state.talking !== undefined || session.state.chat !== undefined;
   // A move a frame's tick starts counts that frame here, not in the renderer: one more frame catches up.
   const unframe = renderer.frame((dtMs) => {
-    // A camera following the player moves every button with the room.
-    if (renderer.panned()) hotspots.placeAll();
-    else for (const hotspot of rounds) hotspots.place(hotspot);
+    const inCue = session.state.cue !== null;
+    const inTalk = session.state.talking !== undefined || session.state.chat !== undefined;
+    if ((wasInCue && !inCue) || (wasTalking && !inTalk)) placeAfterEnter = true;
+    wasInCue = inCue;
+    wasTalking = inTalk;
+    // A camera following the player, cutting back, or a room finishing entry moves every button with the room.
+    if (renderer.panned() || placeAfterEnter) {
+      placeAfterEnter = false;
+      hotspots.placeAll();
+    } else {
+      if (hotspots.hasPending()) hotspots.placePending();
+      for (const hotspot of rounds) hotspots.place(hotspot);
+    }
+    for (const [hotspot, left] of settling) {
+      if (hotspots.place(hotspot)) {
+        if (left <= 1) settling.delete(hotspot);
+        else settling.set(hotspot, left - 1);
+      }
+    }
     for (const [hotspot, left] of moving) {
       hotspots.place(hotspot);
       if (left <= 0) moving.delete(hotspot);
@@ -319,8 +341,17 @@ function createRoomControls(
       moving.set(event.hotspot, event.ms);
     } else if (event.type === 'hotspotShown') {
       const shown = room.hotspots.find((h) => h.id === event.hotspot);
-      if (shown) hotspots.add(shown);
+      if (shown) {
+        const placed = hotspots.add(shown);
+        // Place again once its model/node bounds are known and on the next frame.
+        settling.set(event.hotspot, placed ? 1 : 2);
+        if ('entity' in shown.target && shown.target.via !== undefined) {
+          moving.set(event.hotspot, Math.max(moving.get(event.hotspot) ?? 0, DOOR_MS + 4000));
+        }
+      }
     } else if (event.type === 'hotspotHidden') {
+      settling.delete(event.hotspot);
+      moving.delete(event.hotspot);
       hotspots.remove(event.hotspot);
     } else if (event.type === 'songPicked') {
       hotspots.press(event.hotspot, event.picked);

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playGame } from '../../src/app/game';
 import { ONCE_MS } from '../../src/app/animation';
-import { BUSY_EVERY_MS, GESTURE_EVERY_MS, LINGER_MS } from '../../src/app/patrol';
+import { BUSY_EVERY_MS, GESTURE_EVERY_MS, LINGER_MS, patrols } from '../../src/app/patrol';
 import { GameSession } from '../../src/app/session';
 import {
   type Content,
@@ -362,5 +362,30 @@ describe('a patrol (app)', () => {
     expect(game.locate('bartender')).toBeNull();
     await frames(2000);
     expect(game.locate('busker')!.x).toBeGreaterThan(400);
+  });
+
+  it('reports moving patrollers while walking a leg and excludes them while paused or hovered (#596)', async () => {
+    const given = editedRoom('street', (room) => {
+      room.hotspots.push({
+        id: 'busker',
+        name: 'Busker',
+        verb: 'Talk to',
+        target: { entity: 'bartender', at: { x: 400, y: 520 }, patrol: { path: [{ x: 600, y: 520 }], pauseMs: 1000 } },
+        walkTo: { x: 350, y: 550 },
+        interactions: [{ verb: 'talk', effects: [{ talk: 'bartender' }] }],
+      });
+    });
+    const session = new GameSession(given, newGame(given), { save: async () => {} });
+    const fake = new FakeRenderer();
+    const p = patrols(session, fake);
+    p.shown();
+    // Initially paused at the starting stop.
+    expect(p.moving().has('busker')).toBe(false);
+    // Once the pause expires, busker walks a leg and is reported as moving.
+    p.frame(1500);
+    expect(p.moving().has('busker')).toBe(true);
+    // Hovering busker on its own body stops it for the player.
+    p.hovered('busker');
+    expect(p.moving().has('busker')).toBe(false);
   });
 });

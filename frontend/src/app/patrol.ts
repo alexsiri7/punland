@@ -63,6 +63,11 @@ export interface Patrols {
    * for the player's local avoidance (#521); omits `except` (the hotspot the player walks up to).
    */
   walkers(except?: string): Neighbor[];
+  /**
+   * Hotspot ids of characters currently walking past on their rounds or visits (not stopped for
+   * the player or resting at a pause), so picking can prefer static targets behind them.
+   */
+  moving(): ReadonlySet<string>;
   /** The hotspot under the pointer or focus: its character stops for the player. */
   hovered(hotspot: string | null): void;
   /**
@@ -303,6 +308,21 @@ export function patrols(
           const velocity = velocityOf(round);
           if (isMoving(velocity)) out.push({ at: walk.from(at(round)), velocity });
         }
+      }
+      return out;
+    },
+    moving() {
+      const out = new Set<string>();
+      for (const round of rounds.values()) {
+        if (round.visitor?.phase === 'away') continue;
+        if (dealtWith(round) || clock < round.until) continue;
+        const onLeg =
+          round.walking ||
+          round.throughUntil !== undefined ||
+          round.visitor?.phase === 'coming' ||
+          round.visitor?.phase === 'going' ||
+          (round.patroller !== null && round.patroller.pauseLeft <= 0);
+        if (onLeg) out.add(round.hotspot);
       }
       return out;
     },

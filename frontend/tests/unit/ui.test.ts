@@ -614,6 +614,69 @@ describe('the DOM UI', () => {
     expect(flyer.hidden).toBe(true);
   });
 
+  it("places a hotspot shown during onStart once its bounds are known and after the room finishes entering (#596)", () => {
+    const given = editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'flyer').presentWhen = [{ flag: 'closing' }];
+      room.onStart = [{ effects: [{ wait: 100 }, { set: 'closing', to: true }] }];
+    });
+    // Initially off-screen / unknown while the room is entering, then settled at its real spot.
+    let flyerAt: { x: number; y: number; width: number; height: number } | null = null;
+    const { game, frame, button } = mount({
+      given,
+      boundsOf: (id) => (id === 'flyer' ? flyerAt : null),
+    });
+    expect(button('Hotspots', 'Flyer')).toBeNull();
+    game.dispatch({ type: 'begin' });
+    frame();
+    // onStart finishes its wait and sets `closing`, emitting hotspotShown while bounds are still null.
+    game.dispatch({ type: 'tick', dtMs: 100 });
+    expect(button('Hotspots', 'Flyer')).toBeNull();
+
+    // Bounds become known (first at a stale/off-screen spot, then settled on the next frame).
+    flyerAt = { x: -300, y: 900, width: 40, height: 40 };
+    frame();
+    const flyer = button('Hotspots', 'Flyer');
+    expect(flyer).not.toBeNull();
+    expect(flyer.hidden).toBe(true);
+
+    flyerAt = { x: 640, y: 400, width: 64, height: 80 };
+    frame();
+    expect(flyer.hidden).toBe(false);
+    expect([flyer.style.left, flyer.style.top, flyer.style.width, flyer.style.height]).toEqual([
+      '50%',
+      '50%',
+      '5%',
+      '10%',
+    ]);
+  });
+
+  it("re-places a newly shown hotspot on the next frame and when an onStart cutscene ends (#596)", () => {
+    const given = editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'flyer').presentWhen = [{ flag: 'closing' }];
+      room.onStart = [{ effects: [{ set: 'closing', to: true }, { wait: 200 }] }];
+    });
+    // Stale off-screen bounds at the moment hotspotShown fires during onStart.
+    let flyerAt = { x: -300, y: 900, width: 40, height: 40 };
+    const { game, frame, button } = mount({
+      given,
+      boundsOf: (id) => (id === 'flyer' ? flyerAt : null),
+    });
+    game.dispatch({ type: 'begin' });
+    const flyer = button('Hotspots', 'Flyer');
+    expect(flyer).not.toBeNull();
+    expect(flyer.hidden).toBe(true);
+    // Still during onStart (cue active), bounds remain stale on the first frame.
+    frame();
+    expect(flyer.hidden).toBe(true);
+
+    // When onStart finishes (cue ends), the real bounds are placed even without a camera pan.
+    flyerAt = { x: 320, y: 200, width: 64, height: 80 };
+    game.dispatch({ type: 'tick', dtMs: 200 });
+    frame();
+    expect(flyer.hidden).toBe(false);
+    expect([flyer.style.left, flyer.style.top]).toEqual(['25%', '25%']);
+  });
+
   it('uses a selected item on another inventory item, or selects that one when it does nothing to it', () => {
     const { game, button } = mount({
       state: { ...newGame(content), inventory: { carried: ['guitar', 'flyer', 'string'], pickedUp: [] } },

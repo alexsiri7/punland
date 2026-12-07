@@ -241,6 +241,36 @@ describe('the 3D renderer, picking', () => {
       expect(r.hotspotNear(at, REACH)).toBe('pin');
     });
   });
+
+  // Issue #596: passing patrollers must not steal clicks aimed at static targets behind them.
+  describe('passing patrollers and ambiguous picks (#596)', () => {
+    it('picks the static target behind a moving patroller, and picks the patroller only on its own body', async () => {
+      const r = await room();
+      // `flyer` stands in front of `door` (closer to the camera); treat `flyer` as a moving patroller.
+      const overlap = centre(r.hotspotBounds('flyer')!);
+      const moving = new Set(['flyer']);
+      expect(r.hotspotAt(overlap)).toBe('flyer');
+      expect(r.hotspotAt(overlap, undefined, { moving })).toBe('door');
+      expect(r.hotspotNear(overlap, 20, undefined, { moving })).toBe('door');
+
+      // When no static target lies behind the moving patroller, clicking its own body picks it.
+      r.setVisible('door', false);
+      expect(r.hotspotAt(overlap, undefined, { moving })).toBe('flyer');
+      expect(r.hotspotNear(overlap, 20, undefined, { moving })).toBe('flyer');
+    });
+
+    it('prefers the intended hotspot when two static targets overlap under the pointer', async () => {
+      const r = await room();
+      const overlap = centre(r.hotspotBounds('flyer')!);
+      // Without prefer, the nearer static hotspot (`flyer`) wins.
+      expect(r.hotspotAt(overlap)).toBe('flyer');
+      // With prefer naming the target behind it (`door`), `door` wins because the ray still hits it.
+      expect(r.hotspotAt(overlap, undefined, { prefer: 'door' })).toBe('door');
+      // If prefer is NOT hit at the clicked point, it does not hijack the click.
+      const doorOnly = { x: r.hotspotBounds('door')!.x + 4, y: r.hotspotBounds('door')!.y + 4 };
+      expect(r.hotspotAt(doorOnly, undefined, { prefer: 'flyer' })).toBe('door');
+    });
+  });
 });
 
 /** Where a point of the world is drawn in the room's view, in scene pixels. */
