@@ -284,6 +284,29 @@ describe('weeks lifecycle (#570)', () => {
     expect(afterSave.stats.skill).toBe(skillBefore + 1);
   });
 
+  it('counts Show in chat as a week action and emits weekShowDue when actions run out', () => {
+    const c = loadContent(
+      weekFiles((j) => {
+        j['content/weeks.json'].actions = 2;
+        const spot = j['content/rooms/street.json'].hotspots.find((h: Json) => h.id === 'elvis');
+        spot.interactions = [{ verb: 'talk', effects: [{ talk: 'elvis' }] }];
+      }),
+    );
+    let s = newGame(c);
+    expect(weekActionsLeft(c, s)).toBe(2);
+
+    // Talking to Elvis takes action 1 -> 1 action left.
+    s = play(c, s, { type: 'activate', hotspot: 'elvis' }).state;
+    expect(s.talking).toBe('elvis');
+    expect(weekActionsLeft(c, s)).toBe(1);
+
+    // Showing an item in chat takes action 2 -> 0 actions left and emits weekShowDue.
+    const shown = apply(c, s, { type: 'show', character: 'elvis', item: 'guitar' });
+    expect(weekActionsLeft(c, shown.state)).toBe(0);
+    expect(shown.events).toContainEqual({ type: 'itemShown', character: 'elvis', item: 'guitar', fired: [] });
+    expect(shown.events).toContainEqual({ type: 'weekShowDue', week: 1, nudge: 'Time to play the show!' });
+  });
+
   // Scenario: Playing a show early
   it('closes the week when the show is played early', () => {
     const c = loadContent(weekFiles((j) => delete j['content/weeks.json'].director));

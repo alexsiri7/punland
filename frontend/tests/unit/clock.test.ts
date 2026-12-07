@@ -251,6 +251,55 @@ describe('story-step clock and ago condition (#538)', () => {
     expect(s.steps).toBe(6);
   });
 
+  it('counts Show in chat as a story step / week action (once per show, whether triggers fire or not)', () => {
+    const c = loadContent(
+      setup((json) => {
+        const elvis = json['content/characters.json'].characters.find((ch: Json) => ch.id === 'elvis');
+        elvis.triggers = [
+          {
+            id: 'saw-guitar-1',
+            condition: 'cat showed guitar',
+            useItem: 'guitar',
+            onFire: [{ effects: [{ set: 'saw-1', to: true }] }],
+            line: 'Nice guitar.',
+          },
+          {
+            id: 'saw-guitar-2',
+            condition: 'cat showed guitar again',
+            when: [{ flag: 'saw-1' }],
+            useItem: 'guitar',
+            onFire: [{ effects: [{ set: 'saw-2', to: true }] }],
+            line: 'Really nice.',
+          },
+        ];
+        const spot = json['content/rooms/street.json'].hotspots.find((h: Json) => h.id === 'elvis');
+        spot.interactions = [{ verb: 'talk', effects: [{ talk: 'elvis' }] }];
+      }),
+    );
+
+    let s = newGame(c);
+    // Refused show (not talking) does not advance steps.
+    s = apply(c, s, { type: 'show', character: 'elvis', item: 'guitar' }).state;
+    expect(s.steps).toBe(0);
+
+    // Start talking -> step 1.
+    s = play(c, s, { type: 'activate', hotspot: 'elvis' }).state;
+    expect(s.talking).toBe('elvis');
+    expect(s.steps).toBe(1);
+
+    // Show guitar firing two matching triggers -> counts as 1 action (step 2), stamps flags at step 2.
+    s = apply(c, s, { type: 'show', character: 'elvis', item: 'guitar' }).state;
+    expect(s.steps).toBe(2);
+    expect(s.flags['saw-1']).toBe(true);
+    expect(s.flags['saw-2']).toBe(true);
+    expect(s.stamps?.flags?.['saw-1']?.step).toBe(2);
+
+    // Show guitar again (triggers already spent, fired: []) -> still counts as a Show action (step 3).
+    const again = apply(c, s, { type: 'show', character: 'elvis', item: 'guitar' });
+    expect(again.state.steps).toBe(3);
+    expect(again.events).toEqual([{ type: 'itemShown', character: 'elvis', item: 'guitar', fired: [] }]);
+  });
+
   it('tracks `ago: { shown }` from when a goal became shown', () => {
     const c = loadContent(setup());
     let s = newGame(c);

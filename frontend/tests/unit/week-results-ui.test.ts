@@ -150,4 +150,46 @@ describe('week results UI and goals week status (#570, #571)', () => {
     expect(reloaded.state.stats.fame).toBe(5); // show's +5 fame was NOT applied a second time
     expect(reloaded.state.stats.music).toBe(56);
   });
+
+  it('updates the week action counter when showing an item in chat', () => {
+    const json: Json = structuredClone(files);
+    json['content/rooms/street.json'].hotspots.push(
+      {
+        id: 'busker-spot',
+        name: 'Busker',
+        verb: 'Talk to',
+        target: { entity: 'busker', at: { x: 180, y: 520 } },
+        walkTo: { x: 160, y: 520 },
+        interactions: [{ verb: 'talk', effects: [{ talk: 'busker' }] }],
+      },
+      {
+        id: 'stage',
+        name: 'Show Stage',
+        verb: 'Play',
+        target: { node: 'stage' },
+        walkTo: { x: 200, y: 520 },
+        interactions: [{ verb: 'look', effects: [{ say: 'Show!' }] }],
+      },
+    );
+    json['content/weeks.json'] = {
+      actions: 3,
+      show: { room: 'street', hotspot: 'stage' },
+      from: { act: json['content/acts.json'].acts[0].id },
+      nudge: 'Showtime!',
+    };
+    const content = loadContent(json);
+    const session = new GameSession(content, newGame(content), { save: async () => {} });
+    const progress = createProgress(document, session);
+    document.body.append(progress.goals);
+
+    const weekEl = progress.goals.querySelector('.goals-week')!;
+    expect(weekEl.textContent).toBe('Week 1 · 3 actions left');
+
+    session.dispatch({ type: 'activate', hotspot: 'busker-spot' });
+    arrive(session);
+    expect(weekEl.textContent).toBe('Week 1 · 2 actions left');
+
+    session.dispatch({ type: 'show', character: 'busker', item: 'guitar' });
+    expect(weekEl.textContent).toBe('Week 1 · 1 action left');
+  });
 });

@@ -324,7 +324,7 @@ export function createProgress(doc: Document, session: Session): Progress {
   session.subscribe((event) => {
     // Questions open and close with any change of state, which each ends in a save.
     if (['saved', 'learned', 'questionAsked', 'actStarted'].includes(event.type)) renderAsks();
-    if (['saved', 'actStarted', 'weekClosed', 'weekShowDue', 'weekResultsDismissed'].includes(event.type)) {
+    if (['saved', 'itemShown', 'actStarted', 'weekClosed', 'weekShowDue', 'weekResultsDismissed'].includes(event.type)) {
       renderWeek();
       if (content.weeks) renderBand();
     }
