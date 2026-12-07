@@ -239,14 +239,14 @@ describe('band content', () => {
     ['a band size with no bound', (j: Json) => (sign(j).when = [{ bandSize: {} }]), 'hotspots[2].interactions[0].when[0].bandSize', /atLeast, atMost or both/],
     ['a band size that never holds', (j: Json) => (sign(j).when = [{ bandSize: { atLeast: 3, atMost: 1 } }]), 'hotspots[2].interactions[0].when[0].bandSize.atLeast', /more than atMost/],
     ['a band size below none', (j: Json) => (sign(j).when = [{ bandSize: { atMost: -1 } }]), 'hotspots[2].interactions[0].when[0].bandSize.atMost', /0 or more/],
-    // Requirement: The band. Scenario: An instrument's stage loop that isn't known
+    // Requirement: An instrument's stage loop. Scenario: An instrument's stage loop that isn't known
     ['an instrument played with an unknown stage loop', (j: Json) => (j['content/instruments.json'].instruments[0].clip = 'kazoo'), 'instruments[0].clip', /must be strum or .* or bongos/],
   ])('refuses %s', (_, edit, field, message) => {
     expect(problems(edit)).toContainEqual({ file: expect.any(String), field, message: expect.stringMatching(message) });
   });
 });
 
-// Scenes spec, "Sitting and poses" (#486): a band member placed in the pose `play` plays the
+// Scenes spec, "Playing on stage" (#486): a band member placed in the pose `play` plays the
 // stage loop of the instrument they play in the band, and stands idle otherwise.
 describe('playing on stage', () => {
   /** The band game, its instruments played with stage loops, the pub's busker and bartender placed playing. */
@@ -270,7 +270,7 @@ describe('playing on stage', () => {
     expect(onStage.instruments.drums).toEqual({ id: 'drums', name: 'Drums' });
   });
 
-  // Requirement: Sitting and poses. Scenario: A band member plays on stage
+  // Requirement: Playing on stage. Scenario: A band member plays on stage
   it("a band member placed playing plays their instrument's loop; out of the band, or on one without a loop, they stand idle", () => {
     expect(poses([])).toEqual({ busker: undefined, bartender: undefined });
     expect(
