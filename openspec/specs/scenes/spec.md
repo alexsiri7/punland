@@ -339,6 +339,41 @@ A character's placement MAY have a `visit`: a point on the room's 3D floor it co
 - WHEN a character with a visit has stayed its time
 - THEN it walks out to its visit's point and is gone from the room
 
+### Requirement: Doors
+A hotspot of a part of the scene MAY be a `door` (schema 1.40), its scene having a `leaf_<node>` and a `spawn_<node>` behind it. Whenever the player or a character goes through it, its leaf SHALL swing open (0.35 s) and shut a second after (0.5 s); the #game mirror's `data-doors` lists the doors open.
+
+#### Scenario: Leaving by a door
+- WHEN the player goes out by a door hotspot's own `goTo`, having walked to it
+- THEN the door opens and the player walks through it (DOOR_MS) before the room changes
+
+### Requirement: Coming in by a door
+A `goTo` MAY have a `via`, a door hotspot of the room arrived in: the player SHALL come in from behind it as it opens and walk to `at`, or to the door's `walkTo` with no `at`. A click on the floor meanwhile walks them there from where they are.
+
+#### Scenario: Into the music shop
+- WHEN the player goes into the music shop from the High Street
+- THEN the High Street's shop door opens as they go through it, and the shop's door as they come in
+
+### Requirement: Characters by a door
+The effect `{exit, via}` SHALL walk a placed character to the door's `walkTo` and out through it, away for the rest of the visit, and `{enter, via, to?}` SHALL bring one whose `presentWhen` holds in from behind the door to `to` (where it is placed when left out); the effects after wait for it. A placement's `via` SHALL bring its character in and out by that door as its `presentWhen` changes while the room is shown.
+
+#### Scenario: The dog leaves the shop
+- WHEN the music shop's cutscene has the dog `exit` by the door
+- THEN he walks to the door, it opens, and he goes through it and is gone
+
+### Requirement: Townsfolk by a door
+A visit MAY have a `via`, a door hotspot of the room, in place of `from`: its character SHALL come in from behind the door as it opens, by its `walkTo`, and go out the same way.
+
+#### Scenario: A visitor through the shop door
+- WHEN a visitor by a door comes in
+- THEN it is first seen behind the door as it opens, never on the floor before
+
+### Requirement: Doors, checked
+The content check SHALL name the file and field of a `door` on a hotspot that places something, a `via` (a `goTo`'s, an `enter`'s, an `exit`'s, a visit's or a placement's) that is not a door hotspot of its room, and an `enter` or `exit` of the player; the asset check, a door whose scene has no `leaf_<node>` or `spawn_<node>`.
+
+#### Scenario: A door with no leaf
+- WHEN a room makes a hotspot a door and its scene has no leaf for it
+- THEN the asset check names the scene file and the missing node
+
 ### Requirement: Townsfolk stay for the player
 A character with a visit SHALL never leave while the player points at it, goes to it or talks with it; its stay waits meanwhile.
 

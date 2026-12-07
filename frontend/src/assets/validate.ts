@@ -105,6 +105,15 @@ function sceneIssues(id: string, room: Room, content: Content, glb: Glb, file: s
       issues.push({ file, field: `nodes: ${node}`, message });
     }
   }
+  // Doors (schema 1.40): the leaf that swings open, and the point behind it.
+  for (const hotspot of room.hotspots) {
+    if (!hotspot.door || !('node' in hotspot.target)) continue;
+    for (const part of [`leaf_${hotspot.target.node}`, `spawn_${hotspot.target.node}`]) {
+      if (nodes.has(part)) continue;
+      const message = `has no node "${part}" for the door "${hotspot.id}" of content/rooms/${id}.json`;
+      issues.push({ file, field: `nodes: ${part}`, message });
+    }
+  }
   // Seats (schema 1.39): a placement's, a stop's, and those its interactions and cutscenes sit on.
   for (const { seat, field } of seatsOf(room)) {
     if (nodes.has(`seat_${seat}`)) continue;
@@ -165,7 +174,7 @@ function floorPoints(id: string, room: Room, content: Content): (FloorPoint & { 
       if (faces !== undefined && faces !== 'camera') {
         points.push({ ...faces, file, field: `hotspots[id=${hotspot.id}].target.faces` });
       }
-      if (hotspot.target.visit) {
+      if (hotspot.target.visit?.from) {
         points.push({ ...hotspot.target.visit.from, file, field: `hotspots[id=${hotspot.id}].target.visit.from` });
       }
     }

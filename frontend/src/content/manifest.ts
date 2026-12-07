@@ -38,9 +38,11 @@ export interface Manifest {
  * stage loop it is played with, and the pose `play`, a band member playing it on stage (#486);
  * 38 clips from content (#498): the `gesture` and `perform` effects, the poses `lean` and the
  * stage loops, a patrol's gestures and `lean`, and a patrol stop's `faces`; and 39 seats (#502):
- * a placement's and a patrol stop's `seat`, the `sit` and `stand` effects, and the verb `sit`.
+ * a placement's and a patrol stop's `seat`, the `sit` and `stand` effects, and the verb `sit`;
+ * and 40 doors (#503): a hotspot's `door`, a `goTo`'s `via`, a visit's and a placement's `via`
+ * (a visit's `from` then optional), and the `enter` and `exit` effects.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 39 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 40 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

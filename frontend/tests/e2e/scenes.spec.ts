@@ -340,6 +340,42 @@ test('The player sits on the bench, and stands to walk off', async ({ page }) =>
     .toBeGreaterThan(24);
 });
 
+test('Doors open as the cat and the dog go through them', async ({ page }) => {
+  // Requirement: Doors (#503). Going into the music shop, the High Street's shop door opens as the
+  // cat goes through it, before the room changes (data-doors), and the shop's own as he comes in;
+  // in the shop's cutscene the dog leaves through it (`exit`), and it opens again.
+  test.setTimeout(120_000);
+  await seedSave(page, {
+    room: content.highStreet,
+    act: '1',
+    goals: [],
+    stats: content.newStats,
+    flags: { 'crows-marked': true },
+    inventory: { items: ['broken-guitar', 'map'], pickedUp: ['map'] },
+    visited: ['coach-station', 'opening', 'high-street'],
+  });
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
+  // What #game says as it changes: the room, the doors open and the line up, in turn.
+  await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>('#game')!;
+    const log: string[] = [];
+    (window as unknown as { doorLog: string[] }).doorLog = log;
+    const note = () => log.push(`${el.dataset.scene}|${el.dataset.doors ?? ''}|${el.dataset.say ?? ''}`);
+    new MutationObserver(note).observe(el, { attributes: true, attributeFilter: ['data-scene', 'data-doors', 'data-say'] });
+  });
+  await clickHotspot(page, content.musicShop);
+  await expect(game(page)).toHaveAttribute('data-scene', 'music-shop', { timeout: 20_000 });
+  await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 60_000 });
+  const log = await page.evaluate(() => (window as unknown as { doorLog: string[] }).doorLog);
+  const inShop = log.findIndex((entry) => entry.startsWith('music-shop|'));
+  expect(log.slice(0, inShop).some((entry) => /^high-street\|shop\|/.test(entry))).toBe(true);
+  const gig = log.findIndex((entry) => /gig tonight/i.test(entry));
+  expect(gig).toBeGreaterThan(inShop);
+  expect(log.slice(inShop, gig).some((entry) => /^music-shop\|door\|/.test(entry))).toBe(true);
+  expect(log.slice(gig).some((entry) => /^music-shop\|door\|/.test(entry))).toBe(true);
+});
+
 test('Walking at a ground pace', async ({ page }) => {
   // Requirement: Click to walk. In a room in metres the player walks at a real ground pace (1.5 m/s,
   // #492), and the walk clip steps at that pace (data-player-stride), so the feet don't slide.

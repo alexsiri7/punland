@@ -174,6 +174,7 @@ export function readContent(files: ContentFiles): ContentResult {
     ),
     goal: new Set(actsFile.get('acts').elements.flatMap((act) => goalTreeIds(act.get('goals')))),
     mover: new Set(['player', ...roomFiles.flatMap(({ field }) => placing(field))]),
+    door: new Set(roomFiles.flatMap(({ field }) => doorsOf(field))),
     triggers: new Map(
       charactersFile
         .get('characters')
@@ -289,6 +290,8 @@ type Known = Record<keyof Ids, ReadonlySet<string>> & {
   protagonist: string;
   /** What a `move` can move: "player", or a hotspot that places a character or object (of the room, in a room's file). */
   mover: ReadonlySet<string>;
+  /** The door hotspots (`door: true`) an `enter` or `exit` goes by: the room's, in a room's file, else any room's. */
+  door: ReadonlySet<string>;
   /** In a room's file, its hotspots, which a `zoom` names. */
   hotspot?: ReadonlySet<string>;
   /** In a room's file, its floor, which the player's `move` points must be on. */
@@ -313,6 +316,15 @@ function goalTreeIds(goals: Field): string[] {
 }
 
 /** The ids of a room file's hotspots that place a character or object. */
+/** The ids of a room's door hotspots (`door: true`, schema 1.40). */
+function doorsOf(room: Field): string[] {
+  return room
+    .get('hotspots')
+    .elements.filter((h) => h.get('door').value === true)
+    .map((h) => h.get('id').value)
+    .filter(isString);
+}
+
 function placing(room: Field): string[] {
   return room
     .get('hotspots')
@@ -776,6 +788,7 @@ function readRoom(room: Field, everywhere: Known): Room {
   const known: Known = {
     ...everywhere,
     mover: new Set(['player', ...placing(room)]),
+    door: new Set(doorsOf(room)),
     hotspot: new Set(room.get('hotspots').elements.map((entry) => entry.get('id').value).filter(isString)),
     ...(walkable && { floor: walkable }),
     units,
@@ -791,6 +804,14 @@ function readRoom(room: Field, everywhere: Known): Room {
     const board = hotspot.get('board').optional((field) => field.id('ranking', known.ranking));
     const size = hotspot.get('size').optional(boardSize);
     if (size !== undefined && board === undefined) hotspot.get('size').problem('goes only with board');
+    const door = hotspot.get('door').optional((field) => {
+      if (field.value !== true) field.problem('must be true');
+      return true as const;
+    });
+    const targetValue = hotspot.get('target').value;
+    if (door && !(isObject(targetValue) && 'node' in targetValue)) {
+      hotspot.get('door').problem('is a part of the scene that opens: only a hotspot of a part of the scene (node) has one');
+    }
     return {
       id: id as HotspotId,
       name: hotspot.get('name').text(),
@@ -801,6 +822,7 @@ function readRoom(room: Field, everywhere: Known): Room {
       ...(presentWhen !== undefined && { presentWhen }),
       ...(board !== undefined && { board }),
       ...(size !== undefined && { size }),
+      ...(door !== undefined && { door }),
     };
   });
 
@@ -1019,6 +1041,10 @@ function readTarget(target: Field, known: Known): HotspotTarget {
   if (visit !== undefined && known.object.has(id) && !known.character.has(id)) {
     target.get('visit').problem("is a character's coming and going: only a hotspot that places a character has one");
   }
+  const via = target.get('via').optional((field) => readDoor(field, known));
+  if (via !== undefined && known.object.has(id) && !known.character.has(id)) {
+    target.get('via').problem('is the door a character comes and goes by: only a hotspot that places a character has one');
+  }
   // Anywhere on the room's 3D floor, as `at` is (the asset validators check that): a stage too.
   const facesField = target.get('faces');
   const faces = facesField.optional((f): Facing =>
@@ -1037,21 +1063,31 @@ function readTarget(target: Field, known: Known): HotspotTarget {
     ...(seat !== undefined && { seat }),
     ...(pose !== undefined && { pose }),
     ...(visit !== undefined && { visit }),
+    ...(via !== undefined && { via }),
     ...(faces !== undefined && { faces }),
   };
+}
+
+/** A door hotspot of the room (`door: true`, schema 1.40), by its id. */
+function readDoor(field: Field, known: Known): HotspotId {
+  const door = field.text();
+  if (typeof field.value === 'string' && !known.door.has(door)) field.problem(`"${door}" is not a door hotspot (door: true) of the room`);
+  return door as HotspotId;
 }
 
 /** A character's coming and going: where it comes in from, in the room's units, and times of no less than 0 ms. */
 function readVisit(field: Field, known: Known): Visit | undefined {
   if (!field.object()) return undefined;
-  const from = field.get('from').checked((f) => f.point(known.units)) ?? NOWHERE;
+  // Where it comes in: a floor point, or a door of the room (schema 1.40).
+  const via = field.get('via').optional((f) => readDoor(f, known));
+  const from = via !== undefined ? field.get('from').optional((f) => f.checked((p) => p.point(known.units)) ?? NOWHERE) : (field.get('from').checked((f) => f.point(known.units)) ?? NOWHERE);
   const times: { stayMs?: number; awayMs?: number } = {};
   for (const key of ['stayMs', 'awayMs'] as const) {
     const ms = field.get(key).optional((f) => f.number());
     if (ms !== undefined && ms < 0) field.get(key).problem('must not be less than 0');
     if (ms !== undefined) times[key] = ms;
   }
-  return { from, ...times };
+  return { ...(from !== undefined && { from }), ...(via !== undefined && { via }), ...times };
 }
 
 /**
@@ -1303,6 +1339,8 @@ const EFFECTS = kindsOf<Effect>()([
   'say',
   'goTo',
   'goBack',
+  'enter',
+  'exit',
   'wait',
   'pickUp',
   'give',
@@ -1393,7 +1431,22 @@ function readEffect(effect: Field, known: Known): Effect {
     }
     case 'goTo': {
       const at = effect.get('at').optional((field) => field.checked((f) => f.point()));
-      return { goTo: effect.get('goTo').id('room', known.room), ...(at !== undefined && { at }) };
+      // A door of the room arrived in (schema 1.40), which checkExits checks.
+      const via = effect.get('via').optional((field) => field.text() as HotspotId);
+      return { goTo: effect.get('goTo').id('room', known.room), ...(at !== undefined && { at }), ...(via !== undefined && { via }) };
+    }
+    case 'enter':
+    case 'exit': {
+      const kind = 'enter' in (effect.value as object) ? 'enter' : 'exit';
+      const who = effect.get(kind);
+      const id = who.text();
+      if (typeof who.value === 'string' && (id === 'player' || !known.mover.has(id))) {
+        who.problem('must be a hotspot that places a character');
+      }
+      const via = readDoor(effect.get('via'), known);
+      if (kind === 'exit') return { exit: id as HotspotId, via };
+      const to = effect.get('to').optional((field) => field.checked((f) => f.point(known.units)) ?? NOWHERE);
+      return { enter: id as HotspotId, via, ...(to !== undefined && { to }) };
     }
     case 'goBack': {
       const goBack = effect.get('goBack');
@@ -1680,6 +1733,9 @@ function checkExits(field: Field, room: Room, rooms: Readonly<Record<string, Roo
           at.get('at').problem(`is ${WRITTEN[written]}, and the floor of "${effect.goTo}" is ${WRITTEN[to.units]}`);
         } else if (effect.at && isSimplePolygon(to.walkable) && !insidePolygon(effect.at, to.walkable)) {
           at.get('at').problem(`is not on the floor of "${effect.goTo}"`);
+        }
+        if (effect.via !== undefined && !to.hotspots.some((h) => h.id === effect.via && h.door)) {
+          at.get('via').problem(`"${effect.via}" is not a door hotspot (door: true) of "${effect.goTo}"`);
         }
       }
     }

@@ -115,6 +115,12 @@ export type GameEvent =
   | { type: 'tookOff'; item: string; worn: string[] }
   | { type: 'selected'; item: string | null }
   | { type: 'roomChanged'; room: string; at: FloorPoint }
+  /**
+   * The player or a placed character goes through the door hotspot `door` (schema 1.40), as it
+   * opens: `in` from behind it to `front` (its `walkTo`), `out` from `front` to behind it. It takes
+   * DOOR_MS; a character gone out is out of sight.
+   */
+  | { type: 'wentThrough'; who: string; door: string; way: 'in' | 'out'; front: FloorPoint }
   | { type: 'worldChanged'; world: string }
   /** The world's unlock conditions came to hold: it can be entered now. */
   | { type: 'worldUnlocked'; world: string }

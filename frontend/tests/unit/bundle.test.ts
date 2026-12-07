@@ -55,6 +55,19 @@ describe('loading a bundle', () => {
     expect(fetch.asked).toEqual([MANIFEST_URL]);
   });
 
+  it('reads an export of schema 1.40 with doors, and checks its scene has their leaves (#503)', async () => {
+    const doors = lighthouse((json) => {
+      json['content/rooms/jetty.json'].hotspots[0].door = true;
+      json['content/rooms/jetty.json'].hotspots[0].interactions[0].effects = [{ goTo: 'jetty', via: 'board' }];
+    }, '1.40');
+    const result = await load(doors).loaded;
+    // The schema is read: what stops it is only that the scene (the coach station's) has no leaf for the board.
+    expect('problems' in result && result.problems).toEqual([
+      'public/models/scenes/jetty.glb nodes: leaf_board: has no node "leaf_board" for the door "board" of content/rooms/jetty.json',
+      'public/models/scenes/jetty.glb nodes: spawn_board: has no node "spawn_board" for the door "board" of content/rooms/jetty.json',
+    ]);
+  });
+
   it('loads an export of schema 1.39 that sits and stands (#502)', async () => {
     const seats = lighthouse((json) => {
       json['content/items.json'].items.lamp.onUse = [{ effects: [{ sit: 'bench-1' }, { stand: true }] }];

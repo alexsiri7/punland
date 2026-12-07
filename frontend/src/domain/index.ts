@@ -27,6 +27,7 @@ export {
   PERFORMANCES,
   type Fade,
   FADE_COLOURS,
+  DOOR_MS,
   FADE_MS,
   type FadeColour,
   FADES,

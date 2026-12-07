@@ -12,6 +12,7 @@ import {
   type Content,
   type ConversationId,
   DOLLY_MS,
+  DOOR_MS,
   FADE_MS,
   MUSIC_FADE_MS,
   type Effect,
@@ -1059,6 +1060,22 @@ function runEffects(
   let next = state;
   effects = singing(effects, state);
   for (const [i, effect] of effects.entries()) {
+    if ('goTo' in effect && hotspot?.door && Math.hypot(next.at.x - hotspot.walkTo.x, next.at.y - hotspot.walkTo.y) < 1e-3) {
+      // Out by a door (schema 1.40): the player, at it, opens it and walks through first (not on a
+      // double-click's way out at once).
+      events.push({ type: 'wentThrough', who: 'player', door: hotspot.id, way: 'out', front: { ...hotspot.walkTo } });
+      next = { ...next, cue: { ms: DOOR_MS, effects: effects.slice(i), hotspot: null } };
+      return settle(content, state, next, events, room);
+    }
+    if ('enter' in effect || 'exit' in effect) {
+      const through = byDoor(content, next, effect, events);
+      next = through.state;
+      if (through.ms > 0) {
+        next = { ...next, cue: { ms: through.ms, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null } };
+        break;
+      }
+      continue;
+    }
     if (('goTo' in effect || 'goBack' in effect) && entered < MAX_ENTERED) {
       // Entering a room plays its cutscene, after the rest of these effects.
       const gone = run(content, next, effect, hotspot, events);
@@ -1208,7 +1225,10 @@ function settle(content: Content, state: GameState, next: GameState, events: Gam
 function run(
   content: Content,
   state: GameState,
-  effect: Exclude<Effect, { wait: number } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string }>,
+  effect: Exclude<
+    Effect,
+    { wait: number } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string }
+  >,
   hotspot: Hotspot | null,
   events: GameEvent[],
 ): GameState {
@@ -1296,7 +1316,12 @@ function run(
   }
   if ('say' in effect) return say(state, effect.say, effect.by ?? 'player', events);
   if ('goTo' in effect) {
-    return go(content, state, effect.at ? { room: effect.goTo, at: effect.at } : { room: effect.goTo }, events);
+    // In through a door of the room arrived in (schema 1.40): to `at`, or the door's `walkTo`.
+    const door = effect.via !== undefined ? content.rooms[effect.goTo]?.hotspots.find((h) => h.id === effect.via && h.door) : undefined;
+    const at = effect.at ?? door?.walkTo;
+    const gone = go(content, state, at ? { room: effect.goTo, at } : { room: effect.goTo }, events);
+    if (door && gone.room === effect.goTo) events.push({ type: 'wentThrough', who: 'player', door: door.id, way: 'in', front: { ...door.walkTo } });
+    return gone;
   }
   if ('goBack' in effect) {
     return go(content, state, state.back ?? { room: worldOf(content, state.room).start }, events);
@@ -1527,6 +1552,43 @@ function move(
     ...(via.length > 0 ? { via } : {}),
   });
   return { state: { ...state, placed: { ...state.placed, [key]: { ...effect.to } } }, ms };
+}
+
+/**
+ * An `enter` or `exit` (schema 1.40): a character of the room walks in through a door, from
+ * behind it to its `walkTo` (DOOR_MS) and on to where it goes, or walks to the door's `walkTo` and
+ * out through it (DOOR_MS), away for the rest of the visit. How long it takes; 0 for one that
+ * isn't there to come or go (its `presentWhen` not holding), or a door that isn't one.
+ */
+function byDoor(
+  content: Content,
+  state: GameState,
+  effect: Extract<Effect, { enter: string } | { exit: string }>,
+  events: GameEvent[],
+): { state: GameState; ms: number } {
+  const room = roomOf(content, state.room);
+  const id = 'enter' in effect ? effect.enter : effect.exit;
+  const hotspot = room.hotspots.find((h) => h.id === id);
+  const door = room.hotspots.find((h) => h.id === effect.via && h.door);
+  if (!hotspot || !('entity' in hotspot.target) || !door) return { state, ms: 0 };
+  const key = `${state.room}/${hotspot.id}`;
+  const away = state.away ?? [];
+  const front = { ...door.walkTo };
+  if ('enter' in effect) {
+    const rest = away.filter((h) => h !== id);
+    const { away: _, ...without } = state;
+    const here: GameState = rest.length > 0 ? { ...without, away: rest } : without;
+    if (!isPresent(content, here, hotspot)) return { state, ms: 0 };
+    events.push({ type: 'wentThrough', who: id, door: door.id, way: 'in', front });
+    const moved = move(content, here, { move: id, to: effect.to ?? hotspot.target.at, from: front }, events);
+    return { state: moved.state, ms: DOOR_MS + moved.ms };
+  }
+  if (!isPresent(content, state, hotspot)) return { state, ms: 0 };
+  const moved = move(content, state, { move: id, to: front }, events);
+  events.push({ type: 'wentThrough', who: id, door: door.id, way: 'out', front });
+  // Away for the visit; back where it is placed next time.
+  const { [key]: _, ...placed } = moved.state.placed;
+  return { state: { ...moved.state, placed, away: [...away, id] }, ms: DOOR_MS + moved.ms };
 }
 
 /**

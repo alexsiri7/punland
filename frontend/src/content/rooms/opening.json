@@ -42,12 +42,18 @@
         "x": -0.61,
         "z": -1.05
       },
+      "door": true,
       "interactions": [
         {
           "verb": "go",
           "effects": [
             {
-              "goTo": "pub"
+              "goTo": "pub",
+              "at": {
+                "x": -2.35,
+                "z": -0.59
+              },
+              "via": "door"
             }
           ]
         }

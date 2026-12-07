@@ -1,6 +1,6 @@
 import { picturesOf } from '../assets/pictures';
 import { sounds } from '../assets/sounds';
-import { type CharacterId, type FloorPoint, type Pose, placedAt, stageClip } from '../domain';
+import { type CharacterId, DOOR_MS, type FloorPoint, type Pose, placedAt, stageClip } from '../domain';
 import { hiddenOnBegin } from '../rules';
 import { createWebAudio } from '../presentation/audio';
 import type { AnimationName, Renderer, SceneEntity, SceneView } from '../presentation/renderer';
@@ -202,10 +202,14 @@ export async function playGame(
 
   // Only the latest room drawn takes input: one asked for since replaces it.
   let latest = 0;
+  // Into a room through a door (schema 1.40): drawn coming in through it once the room is shown.
+  let arriving: { door: string; path: FloorPoint[] } | null = null;
   const show = async (beforeBegin = false) => {
     const showing = ++latest;
     await renderer.show(sceneView(session, beforeBegin, begin));
     if (showing !== latest) return;
+    if (arriving) renderer.through?.('player', arriving.door, 'in', arriving.path, DOOR_MS);
+    arriving = null;
     rounds.shown();
     ui.shown();
     mirror.shown();
@@ -217,7 +221,11 @@ export async function playGame(
       last = event.at;
     } else if (event.type === 'roomChanged') {
       last = session.state.at;
+      arriving = null;
       void show();
+    } else if (event.type === 'wentThrough') {
+      if (event.who === 'player' && event.way === 'in') arriving = { door: event.door, path: [event.front, session.state.at] };
+      else renderer.through?.(event.who, event.door, event.way, event.way === 'in' ? [event.front] : [], DOOR_MS);
     } else if (event.type === 'turned') {
       // Arrived at what he came to deal with, the cat faces it before he picks it up, looks, uses or talks.
       renderer.face('player', event.hotspot);
@@ -228,6 +236,16 @@ export async function playGame(
     } else if (event.type === 'hotspotShown' || event.type === 'hotspotHidden') {
       renderer.setVisible(event.hotspot, event.type === 'hotspotShown');
       const hotspot = session.content.rooms[session.state.room]?.hotspots.find((h) => h.id === event.hotspot);
+      // A character placed with a door (schema 1.40) comes in and goes out through it as its
+      // `presentWhen` changes (not one coming in or out already: the renderer keeps to that).
+      const door = hotspot && 'entity' in hotspot.target && hotspot.target.via !== undefined
+        ? session.content.rooms[session.state.room]?.hotspots.find((h) => h.id === (hotspot.target as { via: string }).via && h.door)
+        : undefined;
+      if (hotspot && 'entity' in hotspot.target && door) {
+        const at = session.state.placed[`${session.state.room}/${hotspot.id}`] ?? hotspot.target.at;
+        if (event.type === 'hotspotShown') renderer.through?.(hotspot.id, door.id, 'in', [door.walkTo, at], DOOR_MS);
+        else renderer.through?.(hotspot.id, door.id, 'out', [door.walkTo], DOOR_MS);
+      }
       if (hotspot?.memory !== undefined && Object.hasOwn(session.content.characters, hotspot.memory)) {
         const pose =
           event.type === 'hotspotShown' ? restClip(session, hotspot.memory, session.state.composing?.poses?.[hotspot.memory]) : undefined;

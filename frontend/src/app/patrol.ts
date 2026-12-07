@@ -1,4 +1,5 @@
 import {
+  DOOR_MS,
   type Facing,
   type FloorPoint,
   GESTURES,
@@ -68,6 +69,10 @@ interface Round {
   spot: FloorPoint;
   /** Its comings and goings, if it has a visit. */
   visitor: Visitor | null;
+  /** The door hotspot it comes and goes by (schema 1.40), if its visit has one. */
+  door?: string;
+  /** Coming in through its door: the clock time it is through (DOOR_MS). */
+  throughUntil?: number | undefined;
   walking: boolean;
   /** The clock time it stays put until: the player dealt with it until shortly before. */
   until: number;
@@ -106,7 +111,7 @@ interface Round {
  */
 export function patrols(
   session: GameSession,
-  renderer: Pick<Renderer, 'moveEntity' | 'play' | 'face' | 'hold' | 'turn' | 'turnToward' | 'gesture' | 'sit'>,
+  renderer: Pick<Renderer, 'moveEntity' | 'play' | 'face' | 'hold' | 'turn' | 'turnToward' | 'gesture' | 'sit' | 'through'>,
   random: () => number = () => Math.random(),
 ): Patrols {
   let rounds = new Map<string, Round>();
@@ -259,7 +264,10 @@ export function patrols(
         const start = patrol
           ? patroller(spot, { ...patrol, path: stops.map((stop) => walk.to(stop.at)) }, floor, still, gait)
           : null;
-        const comes = visit ? visitor(spot, walk.to(visit.from), visit, random(), floor, still, gait) : null;
+        // In and out by a door of the room (schema 1.40), from its front; else by its `from`.
+        const door = visit?.via !== undefined ? room.hotspots.find((d) => d.id === visit.via && d.door) : undefined;
+        const from = door?.walkTo ?? visit?.from;
+        const comes = visit && from ? visitor(spot, walk.to(from), visit, random(), floor, still, gait) : null;
         if (comes?.phase === 'away') away.push(h.id);
         rounds.set(h.id, {
           hotspot: h.id,
@@ -268,6 +276,7 @@ export function patrols(
           start,
           spot,
           visitor: comes,
+          ...(door !== undefined && { door: door.id }),
           walking: false,
           until: 0,
           points: [
@@ -297,13 +306,21 @@ export function patrols(
         if (round.visitor?.phase === 'away') {
           round.visitor = visitStep(round.visitor, dtMs);
           if (round.visitor.phase !== 'coming') continue;
-          // In at its door, walking to where it stands.
+          // In at its door, walking to where it stands: through a door of the scene first, as it opens.
           const door = walk.from(round.visitor.door);
-          renderer.moveEntity(round.hotspot, door, door, 0);
+          if (round.door !== undefined && renderer.through) {
+            renderer.through(round.hotspot, round.door, 'in', [door], DOOR_MS);
+            round.throughUntil = clock + DOOR_MS;
+          } else renderer.moveEntity(round.hotspot, door, door, 0);
           session.dispatch({ type: 'visit', hotspot: round.hotspot, here: true });
           round.walking = true;
           renderer.play(round.hotspot, 'walk');
           continue;
+        }
+        // Coming through its door, it walks on once it is through.
+        if (round.throughUntil !== undefined) {
+          if (clock < round.throughUntil) continue;
+          round.throughUntil = undefined;
         }
         if (dealtWith(round)) round.until = Math.max(round.until, clock + LINGER_MS);
         if (clock < round.until) {
@@ -358,10 +375,12 @@ export function patrols(
               round.nextBusy = 0;
               renderer.play(round.hotspot, 'idle');
             } else if (round.visitor.phase === 'away') {
-              // Out of the room: it comes again from the start of its rounds, empty-handed.
+              // Out of the room: it comes again from the start of its rounds, empty-handed; out
+              // through a door of the scene, as it opens, it is out of sight once through.
               putDown(round);
               round.walking = false;
               renderer.play(round.hotspot, 'idle');
+              if (round.door !== undefined) renderer.through?.(round.hotspot, round.door, 'out', [], DOOR_MS);
               session.dispatch({ type: 'visit', hotspot: round.hotspot, here: false });
             }
             continue;
