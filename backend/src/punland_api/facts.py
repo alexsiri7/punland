@@ -2,11 +2,11 @@
 only under conditions (dialogue spec, "What the character knows now").
 
 The conditions are the engine's (frontend/src/rules/apply.ts `holds`), as content writes them:
-has, pickedUp, gathered, flag (with an optional `is`), stat (atLeast a number or another stat plus
-`plus`), highest (among, the first listed winning a tie), act, goal, shown, visited, world, known,
-inBand, bandHas (with an optional `skill`), bandSize (atLeast, atMost) and not. The facts come from
-the player's browser, so they choose only among the lines a sheet already has: a forged request can
-turn an authored line on or off, never add one.
+has, wearing, pickedUp, gathered, flag (with an optional `is`), stat (atLeast a number or another
+stat plus `plus`), highest (among, the first listed winning a tie), act, goal, shown, visited,
+world, known, inBand, bandHas (with an optional `skill`), bandSize (atLeast, atMost) and not. The
+facts come from the player's browser, so they choose only among the lines a sheet already has: a
+forged request can turn an authored line on or off, never add one.
 """
 
 import math
@@ -25,6 +25,8 @@ class Story(BaseModel):
     active: list[Name] = Field(default_factory=list, max_length=MANY)
     reached: list[Name] = Field(default_factory=list, max_length=MANY)
     carrying: list[Name] = Field(default_factory=list, max_length=MANY)
+    # What of it the cat wears (a disguise, schema 1.36).
+    wearing: list[Name] = Field(default_factory=list, max_length=MANY)
 
 
 class Objective(BaseModel):
@@ -45,6 +47,8 @@ class BandMember(BaseModel):
 
 class GameFacts(BaseModel):
     carrying: list[Id] = Field(default_factory=list, max_length=MANY)
+    # The carried items the cat wears (the game's `worn`, schema 1.36), for `wearing` conditions.
+    wearing: list[Id] = Field(default_factory=list, max_length=MANY)
     picked_up: list[Id] = Field(default_factory=list, max_length=MANY)
     gathered: list[Id] = Field(default_factory=list, max_length=MANY)
     flags: dict[Id, FlagValue] = Field(default_factory=dict)
@@ -68,7 +72,8 @@ class GameFacts(BaseModel):
     pending: list[Annotated[str, Field(max_length=130)]] | None = Field(
         default=None, max_length=MANY
     )
-    # The story so far in words: shown goals not yet reached, reached ones, what the cat carries.
+    # The story so far in words: shown goals not yet reached, reached ones, what the cat carries
+    # and wears.
     story: Story | None = None
     # The knowledge items the cat was given, and his open questions by id in priority order
     # (docs/CONVERSATIONS.md): their words come from the character's sheet, never the browser.
@@ -98,6 +103,8 @@ def holds(facts: GameFacts, condition: object) -> bool:
         return False
     if "has" in condition:
         return condition["has"] in facts.carrying
+    if "wearing" in condition:
+        return condition["wearing"] in facts.wearing
     if "pickedUp" in condition:
         return condition["pickedUp"] in facts.picked_up
     if "gathered" in condition:

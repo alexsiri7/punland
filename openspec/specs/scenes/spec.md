@@ -457,6 +457,17 @@ Of the player's `carried_<name>` nodes, only those for an item `<name>` the play
 - WHEN the cat mends his broken guitar, holds it on the stage and puts it away
 - THEN the guitar on his back is the mended one from then on, not the broken one, there and in every room after
 
+### Requirement: What the player wears
+Of the player's `worn_<item>` nodes, only those for an item the player wears (a `wear` effect) SHALL be drawn: in every room, until it is taken off. A worn item with no such node SHALL draw nothing, and break nothing.
+
+#### Scenario: Paws in disguise
+- WHEN the cat puts on the cap and glasses, then takes them off
+- THEN his `worn_cap-and-glasses` nodes are drawn on him while they are on, in every room, and not after
+
+#### Scenario: A disguise with no art yet
+- WHEN the cat puts on an item his model has no `worn_<item>` node for
+- THEN nothing more is drawn on him, and the game goes on
+
 ### Requirement: Raised floors
 A scene MAY have raised floors over its `floor`: `floor_<name>` nodes, such as a stage and the steps up to it. In a room in metres, the player and each placed entity SHALL stand on the topmost floor under them, and a click on a raised floor SHALL walk to the point it shows.
 

@@ -184,7 +184,7 @@ describe('fired triggers in saves and in what a turn tells the backend', () => {
     const facts = gameFacts(content, state);
     expect(facts.shown).toEqual(['guitar', 'job']);
     expect(facts.fired).toEqual(['busker/heard-guitar']);
-    expect(facts.story).toEqual({ active: ['Fix the guitar', 'Get a job'], reached: [], carrying: ['Guitar'] });
+    expect(facts.story).toEqual({ active: ['Fix the guitar', 'Get a job'], reached: [], carrying: ['Guitar'], wearing: [] });
     expect(facts.flags).toEqual({ heard: true });
   });
 });

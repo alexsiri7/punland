@@ -1149,6 +1149,7 @@ function conditions(list: Field, known: Known, inWorld = false): Condition[] {
 
 const CONDITIONS = kindsOf<Condition>()([
   'has',
+  'wearing',
   'pickedUp',
   'gathered',
   'flag',
@@ -1171,6 +1172,8 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
   switch (kindOf(condition, CONDITIONS)) {
     case 'has':
       return { has: condition.get('has').id('item', known.item) };
+    case 'wearing':
+      return { wearing: condition.get('wearing').id('item', known.item) };
     case 'pickedUp':
       return { pickedUp: condition.get('pickedUp').id('item', known.item) };
     case 'gathered':
@@ -1266,6 +1269,8 @@ const EFFECTS = kindsOf<Effect>()([
   'pickUp',
   'give',
   'take',
+  'wear',
+  'takeOff',
   'gather',
   'set',
   'talk',
@@ -1365,6 +1370,10 @@ function readEffect(effect: Field, known: Known): Effect {
       return { give: effect.get('give').id('item', known.item) };
     case 'take':
       return { take: effect.get('take').id('item', known.item) };
+    case 'wear':
+      return { wear: effect.get('wear').id('item', known.item) };
+    case 'takeOff':
+      return { takeOff: effect.get('takeOff').id('item', known.item) };
     case 'gather':
       return { gather: effect.get('gather').text() };
     case 'set':

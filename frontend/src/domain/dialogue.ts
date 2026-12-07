@@ -66,6 +66,8 @@ export type Offer =
  */
 export interface GameFacts {
   carrying: string[];
+  /** The carried items the player wears (schema 1.36), for `wearing` conditions: a disguise characters react to. */
+  wearing?: string[];
   picked_up: string[];
   gathered: string[];
   flags: Record<string, boolean | number | string>;
@@ -84,9 +86,10 @@ export interface GameFacts {
   pending: string[];
   /**
    * The story so far in words, for the character's picture of the game (dialogue spec, "What the
-   * character knows now"): the shown goals not reached yet, the reached ones, and what the cat carries, by name.
+   * character knows now"): the shown goals not reached yet, the reached ones, what the cat carries
+   * and what of it he wears, by name.
    */
-  story: { active: string[]; reached: string[]; carrying: string[] };
+  story: { active: string[]; reached: string[]; carrying: string[]; wearing?: string[] };
   /** The knowledge items the player was given, for `known` conditions and what the character already told him. */
   known?: string[];
   /** The player's open questions (rules `openQuestions`), by id, in priority order: the character's sheet has their words. */
@@ -127,6 +130,7 @@ export function gameFacts(
   const itemName = (id: string) => (Object.hasOwn(content.items, id) ? content.items[id]!.name : id);
   return {
     carrying: [...state.inventory.carried],
+    wearing: [...(state.worn ?? [])],
     picked_up: [...state.inventory.pickedUp],
     gathered: [...state.journey.gathered],
     flags: { ...state.flags },
@@ -144,6 +148,7 @@ export function gameFacts(
       active: shown.filter(({ goal }) => !state.goals.includes(goal.id)).map(({ goal }) => goal.name),
       reached: shown.filter(({ goal }) => state.goals.includes(goal.id)).map(({ goal }) => goal.name),
       carrying: state.inventory.carried.map(itemName),
+      wearing: (state.worn ?? []).map(itemName),
     },
     known: [...(state.known ?? [])],
     questions: [...questions],

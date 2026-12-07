@@ -591,6 +591,9 @@ def game_state(character: Character, facts: GameFacts) -> str:
         f"- The cat carries: {_listed(carrying)}. You know about an item only once the cat "
         "mentions it or shows it to you in this conversation."
     )
+    wearing = story.wearing if story is not None else facts.wearing
+    if wearing:
+        told.append(f"- The cat is wearing: {_listed(wearing)}.")
     if facts.flags:
         flags = ", ".join(
             f"{name} = {json.dumps(value)}"

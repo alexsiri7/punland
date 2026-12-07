@@ -31,10 +31,12 @@ export interface Manifest {
  * `startWith`, what a game started in it begins with, 31 a goal's `ask`, and knowledge that
  * answers goals, 32 a character's `faces` and the `face` effect, 33 an item's `model`, its 3D
  * object model in the bag (#456), 34 an act's `start`, the room a game started in it begins in,
- * and 35 an act's `onStart`, what plays as it begins (#481); an engine of 1.35 also keeps the goals
- * of finished acts, so `goal` and `shown` conditions on them hold for the rest of the game (#479).
+ * 35 an act's `onStart`, what plays as it begins (#481); an engine of 1.35 also keeps the goals
+ * of finished acts, so `goal` and `shown` conditions on them hold for the rest of the game (#479);
+ * and 36 wearing an item: the `wear` and `takeOff` effects, the `wearing` condition, and the
+ * player's `worn_<item>` nodes drawn while it is worn (#483).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 35 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 36 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

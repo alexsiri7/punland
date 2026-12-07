@@ -31,6 +31,25 @@ def test_each_condition_as_the_engine_reads_it() -> None:
     assert not holds(FACTS, {"shown": "anything"}) and not holds(FACTS, {})
 
 
+def test_what_the_cat_wears_as_the_engine_reads_it() -> None:
+    # Inventory spec, "Wearing an item" (#483): a sheet's `when` can read the disguise.
+    disguised = GameFacts(carrying=["cap-and-glasses"], wearing=["cap-and-glasses"])
+    assert holds(disguised, {"wearing": "cap-and-glasses"})
+    assert not holds(FACTS, {"wearing": "cap-and-glasses"})
+    assert holds(FACTS, {"not": {"wearing": "cap-and-glasses"}})
+
+
+def test_the_cat_is_told_wearing_his_disguise() -> None:
+    from punland_api.characters import load_characters
+    from punland_api.conversation import game_state
+
+    character = load_characters()["bartender"]
+    story = {"active": [], "reached": [], "carrying": ["Cap and glasses"]}
+    worn = GameFacts(story={**story, "wearing": ["Cap and glasses"]})
+    assert "- The cat is wearing: Cap and glasses." in game_state(character, worn)
+    assert "wearing" not in game_state(character, GameFacts(story=story))
+
+
 def test_the_band_conditions_as_the_engine_reads_them() -> None:
     # Dialogue spec, "What the character knows now": a sheet's `when` can read the band.
     facts = GameFacts(

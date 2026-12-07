@@ -61,6 +61,8 @@ export class Three3dRenderer implements Renderer {
   private at: FloorPoint = { x: 0, y: 0 };
   /** The items the player carries, for their `carried_<item>` nodes; null: the view gave none. */
   private carries: readonly string[] | null = null;
+  /** The items the player wears, for their `worn_<item>` nodes. */
+  private wears: readonly string[] = [];
   /** Each holder's latest `hold`: a model still loading for an older one is not put in its hands. */
   private readonly holdAsked = new Map<string, object>();
   /** The hotspot of the character the view is in a close-up with, if any. */
@@ -155,6 +157,7 @@ export class Three3dRenderer implements Renderer {
     this.view = view;
     this.at = view.player.at;
     this.carries = view.player.carries ?? null;
+    this.wears = view.player.wears ?? [];
     this.room?.dispose();
     this.room = null;
     this.changed();
@@ -164,6 +167,7 @@ export class Three3dRenderer implements Renderer {
     room.placePlayer(this.at);
     // What the player carries now: it may have changed while the room was loading.
     if (this.carries) room.setCarried(this.carries);
+    room.setWorn(this.wears);
     room.play('player', this.playerClip);
     room.setBand(this.band);
     room.setCloseUp(this.closeUp);
@@ -244,6 +248,12 @@ export class Three3dRenderer implements Renderer {
     this.carries = items;
     this.changed();
     this.room?.setCarried(items);
+  }
+
+  setWorn(items: readonly string[]): void {
+    this.wears = items;
+    this.changed();
+    this.room?.setWorn(items);
   }
 
   setHover(hotspot: string | null): void {

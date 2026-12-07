@@ -50,6 +50,8 @@ export interface SaveGame {
    * acts before `act` on its path, as a game started in that act has them.
    */
   pastGoals?: string[];
+  /** The carried items the player wears (schema 1.36); absent in older saves, and when none are: none. */
+  worn?: string[];
   /** Career stats by stat id; absent in saves from before #11: each stat's start. */
   stats?: Record<string, number>;
   /** The rooms the player has been in; absent in saves from before #116: the save's room. */
@@ -133,6 +135,7 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.goals === undefined || isStrings(value.goals)) &&
     (value.addedGoals === undefined || isStrings(value.addedGoals)) &&
     (value.pastGoals === undefined || isStrings(value.pastGoals)) &&
+    (value.worn === undefined || isStrings(value.worn)) &&
     (value.stats === undefined || isStats(value.stats)) &&
     (value.visited === undefined || isStrings(value.visited)) &&
     (value.back === undefined || isPlace(value.back)) &&
@@ -181,6 +184,7 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     room: state.room,
     at: written(state.at, unitsIn(content, state.room)),
     inventory: { items: [...state.inventory.carried], pickedUp: [...state.inventory.pickedUp] },
+    ...((state.worn ?? []).length > 0 && { worn: [...state.worn!] }),
     journey: {
       left: Object.fromEntries(Object.entries(state.journey.left).map(([world, left]) => [world, place(left)])),
       gathered: [...state.journey.gathered],
@@ -229,16 +233,20 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
   };
   const act = content.acts.find((a) => a.id === save.act);
   const saved = (stat: string) => (save.stats && Object.hasOwn(save.stats, stat) ? save.stats[stat] : undefined);
+  const inventory = save.inventory
+    ? {
+        carried: save.inventory.items.filter((id) => Object.hasOwn(content.items, id)),
+        pickedUp: [...save.inventory.pickedUp],
+      }
+    : game.inventory;
+  // Only what is still carried stays on.
+  const worn = (save.worn ?? []).filter((id) => inventory.carried.includes(id));
   return {
     ...game,
     room: room ? save.room : game.room,
     at: { ...at },
-    inventory: save.inventory
-      ? {
-          carried: save.inventory.items.filter((id) => Object.hasOwn(content.items, id)),
-          pickedUp: [...save.inventory.pickedUp],
-        }
-      : game.inventory,
+    inventory,
+    ...(worn.length > 0 && { worn }),
     journey: save.journey
       ? {
           left: Object.fromEntries(

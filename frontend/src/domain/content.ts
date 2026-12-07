@@ -588,6 +588,8 @@ export type Condition =
   | { has: ItemId }
   /** The item was picked up at some point, even if it has gone since. */
   | { pickedUp: ItemId }
+  /** The player wears the item (a `wear` effect put it on, schema 1.36): a disguise others react to. */
+  | { wearing: ItemId }
   /** The dream has this material (worlds spec, "Things cross worlds"). */
   | { gathered: string }
   /** The flag is `is`, true when left out. */
@@ -642,8 +644,16 @@ export type Effect =
   | { pickUp: ItemId }
   /** The item goes into the inventory. */
   | { give: ItemId }
-  /** The item goes out of the inventory. */
+  /** The item goes out of the inventory, and comes off if the player wore it. */
   | { take: ItemId }
+  /**
+   * The player puts on the item, which they must carry (schema 1.36): their model's `worn_<item>`
+   * nodes are drawn from now on, and `wearing` holds, until a `takeOff`, or the item leaving the
+   * inventory. Nothing happens if they don't carry it.
+   */
+  | { wear: ItemId }
+  /** The player takes off the item they wear; nothing happens if they don't wear it. */
+  | { takeOff: ItemId }
   /** The dream gets this material. */
   | { gather: string }
   | { set: string; to: FlagValue }
