@@ -70,8 +70,10 @@ class TurnRequest(BaseModel):
     # What the game says about the player's game, for lines that hold only under conditions;
     # a game that sends none has only `carrying`.
     state: GameFacts | None = None
-    # The name of the item the cat opened the conversation by showing the character.
+    # The name of the item the cat shows the character on this turn (opening or mid-chat).
     showing: str | None = Field(default=None, max_length=80)
+    # Trigger id the engine already fired deterministically on this turn (e.g. from Show).
+    fired: str | None = Field(default=None, max_length=64)
     # A game played straight from Annie: its sheets come from that project's export.
     annie: AnnieRef | None = None
 
@@ -266,6 +268,7 @@ def router(
                 body.state,
                 body.showing,
                 world_says,
+                fired=body.fired,
             )
             answer: Answer | None = None
             fired: str | None = None
@@ -273,7 +276,7 @@ def router(
             if allowed:
                 with limits.charging(account.id):
                     answer, fired, reason = await answer_turn(
-                        model, prompt, opening=body.reply is None, character=character.id
+                        model, prompt, opening=prompt.opening, character=character.id
                     )
             if answer is None:
                 conv, outcome = scripted(character, conv, prompt)

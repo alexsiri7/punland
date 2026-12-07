@@ -16,6 +16,7 @@ export interface DialogueBackend {
     carrying: readonly string[],
     facts?: GameFacts,
     showing?: string,
+    fired?: string,
   ): Promise<DialogueTurn | null>;
   /**
    * A song composed by the AI from the picks (worlds spec, "A song from the dream"): its lines, or
@@ -116,11 +117,32 @@ export function createDialoguePanel(
   send.type = 'submit';
   send.textContent = 'Say';
   own.append(field, count, send);
+  const actions = doc.createElement('div');
+  actions.className = 'dialogue-actions';
   const leave = doc.createElement('button');
   leave.type = 'button';
   leave.className = 'dialogue-leave';
   leave.textContent = 'Leave';
-  panel.append(name, said, line, note, options, own, leave);
+  const showButton = doc.createElement('button');
+  showButton.type = 'button';
+  showButton.className = 'dialogue-show';
+  showButton.textContent = 'Show';
+  showButton.setAttribute('aria-controls', 'dialogue-show-tray');
+  showButton.setAttribute('aria-expanded', 'false');
+  showButton.hidden = true;
+  actions.append(leave, showButton);
+  const showTray = doc.createElement('div');
+  showTray.className = 'dialogue-show-tray';
+  showTray.id = 'dialogue-show-tray';
+  showTray.setAttribute('role', 'group');
+  showTray.setAttribute('aria-label', 'Show an item');
+  showTray.hidden = true;
+  const showList = doc.createElement('ul');
+  showList.className = 'dialogue-show-items';
+  showList.setAttribute('role', 'list');
+  showList.setAttribute('aria-label', 'Items to show');
+  showTray.append(showList);
+  panel.append(name, said, line, note, options, own, actions, showTray);
   // On a phone, the reply box stays in sight over the on-screen keyboard: a keyboard that lies
   // over the page (iOS) lifts the panel by its height (style.css, .ui.phone), and the panel
   // scrolls the box into view as the screen shrinks.
@@ -138,18 +160,61 @@ export function createDialoguePanel(
   field.addEventListener('focus', keepInSight);
 
   let character = '';
-  // The item the conversation opens on, until its first turn is asked.
-  let showing: string | undefined;
   // A cutscene's chat: its lines show here, with no replies to pick, until it ends.
   let scripted = false;
+  // Whether the conversation has ended (only Leave remains).
+  let isOver = false;
   // Counts conversations, so an answer to one that has ended is dropped.
   let conversation = 0;
 
   let fellBackLine = false;
+  // Captured synchronously from the `itemShown` event during `dispatch({ type: 'show', ... })`.
+  let pendingShow: { fired?: string; line?: string } | null = null;
+  const takePendingShow = (): { fired?: string; line?: string } | null => {
+    const taken = pendingShow;
+    pendingShow = null;
+    return taken;
+  };
+
+  const closeTray = () => {
+    if (showTray.hidden) return;
+    showTray.hidden = true;
+    showButton.setAttribute('aria-expanded', 'false');
+  };
+
+  const updateShowButton = () => {
+    const canShow = !scripted && !isOver && session.state.inventory.carried.length > 0;
+    showButton.hidden = !canShow;
+    if (!canShow) closeTray();
+  };
+
+  const itemName = (id: string) => (Object.hasOwn(session.content.items, id) ? session.content.items[id]!.name : id);
+
+  const renderTray = () => {
+    showList.replaceChildren(
+      ...session.state.inventory.carried.map((id) => {
+        const b = doc.createElement('button');
+        b.type = 'button';
+        const img = doc.createElement('img');
+        img.alt = '';
+        img.src = `items/${id}.svg`;
+        const label = doc.createElement('span');
+        label.textContent = itemName(id);
+        b.append(img, label);
+        b.addEventListener('click', () => showItem(id));
+        const li = doc.createElement('li');
+        li.append(b);
+        return li;
+      }),
+    );
+  };
 
   const close = () => {
     conversation += 1;
     scripted = false;
+    isOver = false;
+    pendingShow = null;
+    closeTray();
     voice.stop();
     panel.hidden = true;
   };
@@ -203,11 +268,13 @@ export function createDialoguePanel(
     // "Never silent while a character holds what you need"): the conversation stays open with it.
     const offered = reason ? (session.offers?.(character) ?? []) : [];
     const over = turn.ended && offered.length === 0;
+    isOver = over;
     const notes = [reason ? FALLBACK_NOTES[reason] : '', offered.length > 0 ? OFFERS_NOTE : '', over ? OVER_NOTE : ''];
     note.textContent = notes.filter(Boolean).join(' ');
     note.hidden = note.textContent === '';
     panel.classList.toggle('over', over);
     own.hidden = over || (reason !== undefined && !PASSING.includes(reason));
+    updateShowButton();
     if (over) {
       session.dispatch({ type: 'leave' });
       on.ended?.();
@@ -217,16 +284,17 @@ export function createDialoguePanel(
     options.replaceChildren(...[...replies, ...shows].map(([text, onClick], i) => button(text, onClick, i)));
     field.disabled = false;
     send.disabled = false;
+    showButton.disabled = false;
     (options.querySelector('button') ?? (own.hidden ? leave : field)).focus();
   };
 
-  const reply = async (text: string | null) => {
+  type ShowContext = { item: string; fired?: string; line?: string };
+
+  const reply = async (text: string | null, show?: ShowContext) => {
     const asked = conversation;
+    closeTray();
     voice.stop();
-    // The item the conversation opened on, shown with the first turn only.
-    const shown = text === null ? showing : undefined;
-    showing = undefined;
-    const shownName = shown === undefined ? undefined : (session.content.items[shown]?.name ?? shown);
+    const shownName = show === undefined ? undefined : itemName(show.item);
     said.textContent = text ?? (shownName ? `(Shows: ${shownName})` : '');
     said.hidden = said.textContent === '';
     line.textContent = '…';
@@ -236,6 +304,7 @@ export function createDialoguePanel(
     options.replaceChildren();
     field.disabled = true;
     send.disabled = true;
+    showButton.disabled = true;
     const { state } = session;
     const ids = (questions: { id: string }[] | undefined) => questions?.map((q) => q.id) ?? [];
     const objectives = { open: session.openGoals?.() ?? [], helps: session.helpsWith?.(character) ?? [] };
@@ -247,16 +316,60 @@ export function createDialoguePanel(
       objectives,
       session.rankings?.(),
     );
-    const turn = await backend.turn(character, text, state.inventory.carried, facts, shownName);
+    const turn = await backend.turn(character, text, state.inventory.carried, facts, shownName, show?.fired);
     if (asked !== conversation) return;
-    answered(turn);
-    // Without the AI, the cat still says why the item does nothing here.
-    const noUse = shown === undefined ? undefined : session.content.items[shown]?.noUse;
-    if (noUse && (!turn || turn.reason)) {
+    const offline = !turn || turn.reason !== undefined;
+    // Offline with a fired trigger: play the trigger's own line in the character's voice.
+    const effective =
+      offline && show?.line
+        ? { ...(turn ?? { line: '', options: [], goal_reached: false, ended: true, reason: 'offline' as const }), line: show.line }
+        : turn;
+    answered(effective);
+    // Without the AI and with no trigger fired, the cat still says why the item does nothing here.
+    const noUse = show === undefined || show.fired !== undefined ? undefined : session.content.items[show.item]?.noUse;
+    if (noUse && offline) {
       said.textContent = noUse;
       said.hidden = false;
     }
   };
+
+  const showItem = (itemId: string) => {
+    if (scripted || isOver || showButton.disabled) return;
+    closeTray();
+    const asked = conversation;
+    pendingShow = null;
+    session.dispatch({ type: 'show', character, item: itemId });
+    // A trigger's effects may have ended the conversation (e.g. a cutscene or room change).
+    if (asked !== conversation || session.state.talking !== character) {
+      pendingShow = null;
+      return;
+    }
+    const result = takePendingShow();
+    void reply(null, {
+      item: itemId,
+      ...(result?.fired !== undefined && { fired: result.fired }),
+      ...(result?.line !== undefined && { line: result.line }),
+    });
+  };
+
+  showButton.addEventListener('click', () => {
+    if (showButton.disabled || showButton.hidden) return;
+    if (!showTray.hidden) {
+      closeTray();
+      return;
+    }
+    renderTray();
+    showTray.hidden = false;
+    showButton.setAttribute('aria-expanded', 'true');
+    showList.querySelector('button')?.focus();
+  });
+
+  panel.addEventListener('pointerdown', (event) => {
+    if (showTray.hidden) return;
+    const target = event.target as Node | null;
+    if (target && (showTray.contains(target) || showButton.contains(target))) return;
+    closeTray();
+  });
 
   // Enter says the reply, as it would in a one-line field; Shift+Enter starts a new line.
   field.addEventListener('keydown', (event) => {
@@ -280,8 +393,15 @@ export function createDialoguePanel(
   };
   leave.addEventListener('click', leaveConversation);
   panel.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') leaveConversation();
-    else if (event.target !== field && /^[1-9]$/.test(event.key)) {
+    if (event.key === 'Escape') {
+      if (!showTray.hidden) {
+        event.preventDefault();
+        closeTray();
+        showButton.focus();
+      } else {
+        leaveConversation();
+      }
+    } else if (event.target !== field && showTray.hidden && /^[1-9]$/.test(event.key)) {
       options.querySelectorAll('button')[Number(event.key) - 1]?.click();
     }
   });
@@ -289,7 +409,6 @@ export function createDialoguePanel(
   const open = (id: string, item?: string) => {
     close();
     character = id;
-    showing = item;
     const title = session.content.characters[id]?.name ?? id;
     name.textContent = title;
     panel.setAttribute('aria-label', title);
@@ -301,7 +420,8 @@ export function createDialoguePanel(
     panel.hidden = false;
     own.hidden = false;
     leave.hidden = false;
-    void reply(null);
+    updateShowButton();
+    void reply(null, item !== undefined ? { item } : undefined);
   };
   const script = (id: string) => {
     close();
@@ -322,11 +442,22 @@ export function createDialoguePanel(
     options.replaceChildren();
     own.hidden = true;
     leave.hidden = true;
+    showButton.hidden = true;
     panel.hidden = false;
   };
   session.subscribe((event) => {
     if (event.type === 'conversationStarted') open(event.character, event.item);
-    else if (event.type === 'chatStarted') script(event.character);
+    else if (event.type === 'itemShown' && event.character === character) {
+      pendingShow = {
+        ...(event.fired !== undefined && { fired: event.fired }),
+        ...(event.line !== undefined && { line: event.line }),
+      };
+    } else if (event.type === 'itemAdded' || event.type === 'itemRemoved' || event.type === 'pickedUp') {
+      if (!panel.hidden && !scripted) {
+        updateShowButton();
+        if (!showTray.hidden) renderTray();
+      }
+    } else if (event.type === 'chatStarted') script(event.character);
     else if (event.type === 'chatEnded') {
       if (scripted) close();
     } else if (event.type === 'said' && scripted) {

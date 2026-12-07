@@ -69,6 +69,12 @@ export type Command =
    */
   | { type: 'trigger'; character: string; trigger: string }
   /**
+   * From the dialogue panel (dialogue spec, "Showing a character an item"): the player shows the
+   * character they are talking to a carried `item` on any turn. If a trigger of the character
+   * takes `item` and may fire now, it fires deterministically without the AI's judgement.
+   */
+  | { type: 'show'; character: string; item: string }
+  /**
    * From the dialogue panel, when the AI can't answer (dialogue spec, "Never silent while a
    * character holds what you need"): the player shows the character a carried `item`, as if
    * using it on the character, or asks for what the character's `trigger` gives. The rules end
@@ -221,6 +227,12 @@ export type GameEvent =
   | { type: 'songComposed'; lines: string[] }
   /** A character's trigger fired: its reactions ran. */
   | { type: 'triggerFired'; character: string; trigger: string }
+  /**
+   * The player showed a carried item to the character they are talking to (dialogue spec,
+   * "Showing a character an item"). `fired` names the trigger that fired deterministically, if
+   * any, with its `line` for when the AI is unavailable.
+   */
+  | { type: 'itemShown'; character: string; item: string; fired?: string; line?: string }
   /** A knowledge item became known (docs/CONVERSATIONS.md): the open questions it closed. */
   | { type: 'learned'; knowledge: string; questions: string[] }
   /** A ranking's chart opened (`state.board`), or closed. */

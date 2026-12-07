@@ -30,7 +30,17 @@ An improvising character SHALL be told its own goals that hold, the cat's open q
 - THEN the character is told it was told already, and it is not offered again
 
 ### Requirement: Showing a character an item
-Using an item on a character that no interaction or trigger of the character takes SHALL open the character's conversation, as talking to it would, with the item shown (docs/CONVERSATIONS.md): the character SHALL be told what the cat shows it, and without the AI the cat SHALL still say the item's refusal line.
+In a conversation the player SHALL be able to show any carried item at any turn. Showing is a fact of the game: a trigger or deal that takes the item fires at once without the AI's judgement, and the character voices its reaction (its line without the AI). Using an item on a character in the room that no interaction or trigger of the character takes SHALL open the character's conversation with the item shown.
+
+#### Scenario: Showing an item mid-chat fires a matching trigger
+- GIVEN the cat is in a conversation with Sheryl Caw carrying a working guitar
+- WHEN the player chooses Show and picks the guitar
+- THEN `saw-working-guitar` fires at once without the AI's judgement, and the character voices her reaction (or says her trigger line without the AI)
+
+#### Scenario: Showing an unrelated item mid-chat
+- GIVEN the cat is in a conversation with a character carrying an item none of its triggers takes
+- WHEN the player chooses Show and picks the item
+- THEN no trigger fires, and the character reacts in character (or the cat says the item's refusal line without the AI)
 
 #### Scenario: An item nothing takes
 - GIVEN a character the cat can talk to, and an item none of its interactions or triggers takes
@@ -38,8 +48,8 @@ Using an item on a character that no interaction or trigger of the character tak
 - THEN the character's conversation opens, and its first turn tells it what the cat shows it
 
 #### Scenario: Without the AI
-- WHEN the character's first turn is not answered by the AI
-- THEN the cat says the item's refusal line in the panel, and the panel offers what it always does
+- WHEN a turn showing an item is not answered by the AI
+- THEN the character says the fired trigger's line, or with no match the cat says the item's refusal line in the panel, and the panel offers what it always does
 
 ### Requirement: Conversations as graphs
 A conversation SHALL be content: a graph of lines, choices, actions, branches and an improv turn with one character (docs/CONVERSATIONS.md), started by a `converse` effect and played in the conversation panel. Lines SHALL be held up while they are said, a choice SHALL offer only the options whose conditions hold, numbered, and the effects after the `converse` SHALL wait until the conversation ends.

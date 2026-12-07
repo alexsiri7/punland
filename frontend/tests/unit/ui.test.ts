@@ -17,11 +17,17 @@ import { readBytes } from './support/files';
 describe('the DOM UI', () => {
   let container: HTMLElement;
   let hovered: string[];
-  let asked: { character: string; reply: string | null; carrying: readonly string[]; showing?: string }[];
+  let asked: { character: string; reply: string | null; carrying: readonly string[]; showing?: string; fired?: string }[];
   let answers: ((turn: DialogueTurn | null) => void)[];
   const dialogue: DialogueBackend = {
-    turn: (character, reply, carrying, _facts, showing) => {
-      asked.push({ character, reply, carrying, ...(showing !== undefined && { showing }) });
+    turn: (character, reply, carrying, _facts, showing, fired) => {
+      asked.push({
+        character,
+        reply,
+        carrying,
+        ...(showing !== undefined && { showing }),
+        ...(fired !== undefined && { fired }),
+      });
       return new Promise((resolve) => answers.push(resolve));
     },
   };
@@ -1007,6 +1013,73 @@ describe('the DOM UI', () => {
       game.dispatch({ type: 'tick', dtMs: 100 });
       expect(panel.hidden).toBe(false);
       expect(game.state.talking).toBe('bartender');
+    });
+
+    it('lets the player show a carried item mid-chat via Show, firing its trigger deterministically and playing its line offline', async () => {
+      const given = edited({
+        characters: (file) => {
+          const bartender = file.characters.find((c: { id: string }) => c.id === 'bartender');
+          bartender.triggers = [
+            {
+              id: 'saw-guitar',
+              condition: 'the cat showed you his guitar',
+              when: [{ has: 'guitar' }],
+              onFire: [{ effects: [{ set: 'saw-it', to: true }] }],
+              line: 'Nice axe, kid.',
+              useItem: 'guitar',
+            },
+          ];
+        },
+      });
+      const { game, ui } = mount({
+        given,
+        state: { ...newGame(given), room: 'pub', inventory: { carried: ['guitar', 'flyer'], pickedUp: ['flyer'] } },
+      });
+      ui.shown();
+      game.dispatch({ type: 'activate', hotspot: 'bartender' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      const panel = container.querySelector<HTMLElement>('[role="dialog"]')!;
+      await answer(turn('Evening.'));
+
+      const showBtn = panel.querySelector<HTMLButtonElement>('.dialogue-show')!;
+      const tray = panel.querySelector<HTMLElement>('.dialogue-show-tray')!;
+      expect(showBtn.hidden).toBe(false);
+      expect(tray.hidden).toBe(true);
+
+      // Opening and closing with Escape keeps the conversation open.
+      showBtn.click();
+      expect(tray.hidden).toBe(false);
+      panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(tray.hidden).toBe(true);
+      expect(panel.hidden).toBe(false);
+
+      // Showing an unrelated item does not fire any trigger, and tells the backend.
+      showBtn.click();
+      const itemButtons = () => [...tray.querySelectorAll<HTMLButtonElement>('button')];
+      expect(itemButtons().map((b) => b.textContent)).toEqual(['Guitar', 'Flyer']);
+      itemButtons()[1]!.click();
+      expect(tray.hidden).toBe(true);
+      expect(game.state.flags['saw-it']).toBeUndefined();
+      expect(asked.at(-1)).toEqual({ character: 'bartender', reply: null, carrying: ['guitar', 'flyer'], showing: 'Flyer' });
+      await answer(turn('Not my kind of flyer.'));
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Not my kind of flyer.');
+
+      // Showing a matching item fires deterministically even with the backend offline, playing the trigger's line.
+      showBtn.click();
+      itemButtons()[0]!.click();
+      expect(game.state.flags['saw-it']).toBe(true);
+      expect(game.state.fired).toEqual(['bartender/saw-guitar']);
+      expect(asked.at(-1)).toEqual({
+        character: 'bartender',
+        reply: null,
+        carrying: ['guitar', 'flyer'],
+        showing: 'Guitar',
+        fired: 'saw-guitar',
+      });
+      await answer(null);
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Nice axe, kid.');
+      expect(panel.querySelector('.dialogue-said')?.textContent).toBe('(Shows: Guitar)');
+      expect(showBtn.hidden).toBe(true);
     });
   });
 });

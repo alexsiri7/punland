@@ -42,6 +42,14 @@ describe('BackendDialogue', () => {
     const facts = { carrying: ['guitar'], picked_up: [], gathered: [], flags: { met: true }, stats: {}, act: '1', goals: ['working-guitar'], visited: ['pub'], world: 'street', shown: ['working-guitar'], fired: [], spent: [], pending: [], story: { active: [], reached: ['Bring the guitar'], carrying: ['Guitar'] } };
     await dialogue.turn('sheryl-caw', null, ['guitar'], facts);
     expect(JSON.parse(body)).toMatchObject({ character: 'sheryl-caw', carrying: ['guitar'], state: facts });
+
+    await dialogue.turn('sheryl-caw', null, ['guitar'], facts, 'Guitar', 'saw-working-guitar');
+    expect(JSON.parse(body)).toMatchObject({
+      character: 'sheryl-caw',
+      reply: null,
+      showing: 'Guitar',
+      fired: 'saw-working-guitar',
+    });
   });
 
   it('answers an ended turn with no line and the reason when the backend is down, refuses or answers something else', async () => {

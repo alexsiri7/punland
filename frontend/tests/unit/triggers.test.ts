@@ -1,6 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+<<<<<<< HEAD
 import { readContent, SUPPORTED_SCHEMA } from '../../src/content';
+=======
+import { loadContent } from '../../src/content';
+import { readContent } from '../../src/content/validate';
+>>>>>>> 6f13f1b (Add Show button in chat: showing is an engine fact (#535))
 import { type Content, fromSave, type GameState, gameFacts, newGame, toSave } from '../../src/domain';
 import { apply, type Command, type GameEvent } from '../../src/rules';
 import { edited, files } from './fixtures/content';
@@ -258,5 +263,71 @@ describe('trigger gate awareness: notYet (schema 1.46)', () => {
         'characters[1].triggers[1].notYet[1].when[0].stat: "no-stat" is not a known stat',
       ]),
     );
+  });
+});
+
+describe('showing an item in a conversation (show command)', () => {
+  it('fires a matching useItem trigger deterministically without emitting said, and keeps talking', () => {
+    const content = withTrigger();
+    const { state, events } = apply(content, talking(content), { type: 'show', character: 'busker', item: 'guitar' });
+    expect(events).toContainEqual({
+      type: 'itemShown',
+      character: 'busker',
+      item: 'guitar',
+      fired: 'heard-guitar',
+      line: 'That guitar is out of tune! Come back when it plays.',
+    });
+    expect(fired(events)).toEqual([{ type: 'triggerFired', character: 'busker', trigger: 'heard-guitar' }]);
+    expect(state.fired).toEqual(['busker/heard-guitar']);
+    expect(state.flags).toEqual({ heard: true });
+    expect(state.addedGoals).toEqual(['guitar']);
+    expect(events.some((e) => e.type === 'said')).toBe(false);
+    expect(state.talking).toBe('busker');
+
+    // Showing the same item again does not fire the spent trigger again.
+    const again = apply(content, state, { type: 'show', character: 'busker', item: 'guitar' });
+    expect(again.events).toEqual([{ type: 'itemShown', character: 'busker', item: 'guitar' }]);
+    expect(fired(again.events)).toEqual([]);
+  });
+
+  it('emits itemShown with no fire for an unrelated carried item', () => {
+    const content = withTrigger();
+    const start = talking(content, { inventory: { carried: ['guitar', 'flyer'], pickedUp: ['flyer'] } });
+    const { state, events } = apply(content, start, { type: 'show', character: 'busker', item: 'flyer' });
+    expect(events).toEqual([{ type: 'itemShown', character: 'busker', item: 'flyer' }]);
+    expect(fired(events)).toEqual([]);
+    expect(state.fired).toEqual([]);
+  });
+
+  it('refuses when not talking to the character, not carrying the item, or while a cue waits', () => {
+    const content = withTrigger();
+    const idle = newGame(content);
+    expect(apply(content, idle, { type: 'show', character: 'busker', item: 'guitar' }).events).toEqual([]);
+    const chat = talking(content);
+    expect(apply(content, chat, { type: 'show', character: 'bartender', item: 'guitar' }).events).toEqual([]);
+    expect(apply(content, chat, { type: 'show', character: 'busker', item: 'flyer' }).events).toEqual([]);
+    const cued = { ...chat, cue: { ms: 500, effects: [], hotspot: null } };
+    expect(apply(content, cued, { type: 'show', character: 'busker', item: 'guitar' }).events).toEqual([]);
+  });
+
+  it('fires Sheryl Caw saw-working-guitar deterministically in Tune Story content', () => {
+    const story = loadContent();
+    const start: GameState = {
+      ...newGame(story),
+      room: 'pub',
+      act: '1',
+      talking: 'sheryl-caw',
+      inventory: { carried: ['guitar', 'map'], pickedUp: ['map'] },
+    };
+    const { state, events } = apply(story, start, { type: 'show', character: 'sheryl-caw', item: 'guitar' });
+    expect(events).toContainEqual({
+      type: 'itemShown',
+      character: 'sheryl-caw',
+      item: 'guitar',
+      fired: 'saw-working-guitar',
+      line: 'A guitar that works. Caw! I agree: you can play.',
+    });
+    expect(fired(events)).toEqual([{ type: 'triggerFired', character: 'sheryl-caw', trigger: 'saw-working-guitar' }]);
+    expect(state.goals).toContain('working-guitar');
   });
 });

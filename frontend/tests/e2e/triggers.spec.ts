@@ -548,3 +548,57 @@ test('Milk without the AI', async ({ page }) => {
   await expect(conversation(page)).toContainText('The conversation is over.');
   await expect(conversation(page).getByRole('button', { name: /Ask for/ })).toHaveCount(0);
 });
+
+test('Show mid-chat fires Sheryl saw-working-guitar without the AI judging it', async ({ page }) => {
+  // Requirement: Showing a character an item. In the middle of a chat with Sheryl, Show -> Map
+  // gets an in-character reaction and no fire; Show -> Guitar fires saw-working-guitar even with
+  // the model stubbed never to fire, and Sheryl voices her reaction.
+  test.setTimeout(120_000);
+  const asked: { reply: string | null; showing?: string; fired?: string }[] = [];
+  await stubDialogue(page, (body) => {
+    asked.push({
+      reply: body.reply,
+      ...(body.showing !== undefined && { showing: body.showing }),
+      ...(body.fired !== undefined && { fired: body.fired }),
+    });
+    if (body.reply === null && !body.showing) return { line: '', options: OPTIONS, goal_reached: false, ended: false };
+    if (body.showing === 'Map') return { line: "A lovely map, darling, but I'm not a travel agent.", options: OPTIONS, goal_reached: false, ended: false };
+    if (body.showing === 'Guitar') return { line: 'Oh, now that gleams! You have my yes, darling.', options: OPTIONS, goal_reached: false, ended: false };
+    return { line: 'Show me the guitar, honey.', options: OPTIONS, goal_reached: false, ended: false };
+  });
+  await inThePub(page, ['guitar', 'map']);
+  await clickHotspot(page, content.sherylCaw);
+  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
+  await say(page, 'I fixed my guitar!');
+  await expect(conversation(page)).toContainText('Show me the guitar, honey.');
+
+  // Show an unrelated item: in-character reaction, no fire.
+  await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
+  await page.screenshot({ path: test.info().outputPath('show-tray.png') });
+  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Map' }).click();
+  await expect(conversation(page)).toContainText('not a travel agent');
+  await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )working-guitar( |$)/);
+  expect(asked.at(-1)).toEqual({ reply: null, showing: 'Map' });
+
+  // Show the working guitar: fires saw-working-guitar deterministically even though the stub never returns `fired`.
+  await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
+  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Guitar' }).click();
+  await expect(conversation(page)).toContainText('You have my yes, darling.');
+  await expectReached(page, 'working-guitar');
+  expect(asked.at(-1)).toEqual({ reply: null, showing: 'Guitar', fired: 'saw-working-guitar' });
+});
+
+test('Show mid-chat works with the AI off', async ({ page }) => {
+  // Requirement: Showing a character an item. With the AI unavailable, Show -> Guitar still fires
+  // saw-working-guitar and plays Sheryl's trigger line in the panel.
+  test.setTimeout(120_000);
+  await stubDialogue(page, withoutTheModel('Sheryl Caw flicks a feather: show me what you have got.', 'turns'));
+  await inThePub(page, ['guitar', 'map']);
+  await clickHotspot(page, content.sherylCaw);
+  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
+  await expect(conversation(page)).toContainText('show me what you have got');
+  await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
+  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Guitar' }).click();
+  await expect(conversation(page)).toContainText('A guitar that works. Caw! I agree: you can play.');
+  await expectReached(page, 'working-guitar');
+});

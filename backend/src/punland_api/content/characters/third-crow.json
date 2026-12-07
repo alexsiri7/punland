@@ -119,7 +119,7 @@
     },
     {
       "id": "saw-mayors-hair",
-      "condition": "the cat has actually shown you his guitar (not just talked about it), you have seen the Mayor's hair strung on it, and you agree to vouch for him",
+      "condition": "the cat showed you his guitar, you have seen the Mayor's hair strung on it, and you agree to vouch for him",
       "when": [
         {
           "act": "1"

@@ -544,3 +544,17 @@ def test_character_from_refuses_malformed_not_yet() -> None:
         data["triggers"][0]["notYet"] = bad
         with pytest.raises(ValueError):
             character_from(data, "elvis", "elvis.json")
+
+
+def test_triggers_brief_never_asks_model_to_judge_a_show() -> None:
+    # Requirement: Showing a character an item. Showing is an engine fact; trigger guidance tells
+    # the model not to judge shows from typed words, and sheets omit "has actually shown you".
+    from punland_api.characters import load_characters
+    from punland_api.conversation import triggers_brief
+
+    for character in load_characters().values():
+        for trigger in character.triggers:
+            assert "has actually shown you" not in trigger.condition.lower()
+    brief = triggers_brief(SHERYL.triggers)
+    assert "has actually shown you" not in brief.lower()
+    assert "holds an item up" in brief

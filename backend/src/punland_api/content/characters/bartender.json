@@ -132,7 +132,7 @@
   "triggers": [
     {
       "id": "saw-mayors-hair",
-      "condition": "the cat has actually shown you his guitar (not just talked about it), you have seen the Mayor's hair strung on it, and you have offered him a job in your kitchen and promised to have a word with Russell",
+      "condition": "the cat showed you his guitar, you have seen the Mayor's hair strung on it, and you have offered him a job in your kitchen and promised to have a word with Russell",
       "when": [
         {
           "act": "1"

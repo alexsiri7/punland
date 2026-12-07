@@ -639,7 +639,14 @@ export type { DialogueTurn };
  */
 export async function stubDialogue(
   page: Page,
-  turn: (body: { game: string | null; character: string; reply: string | null; carrying: string[] }) => DialogueTurn,
+  turn: (body: {
+    game: string | null;
+    character: string;
+    reply: string | null;
+    carrying: string[];
+    showing?: string;
+    fired?: string;
+  }) => DialogueTurn,
 ): Promise<void> {
   await page.route(apiPath('/dialogue/'), (route: Route) =>
     route.fulfill({

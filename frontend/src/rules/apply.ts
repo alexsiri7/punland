@@ -441,6 +441,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const trigger = triggerOf(content, state, command.character, command.trigger);
       return trigger ? fire(content, state, command.character, trigger, false, events) : state;
     }
+    case 'show':
+      return show(content, state, command.character, command.item, events);
     case 'offer':
       return offer(content, state, command, events);
     case 'choose':
@@ -1025,6 +1027,27 @@ export function offers(content: Content, state: GameState, character: string): O
     return [{ kind: 'say', trigger: t.id, text: t.ask ?? t.line ?? t.condition } as const];
   });
   return [...shown, ...asked, ...said];
+}
+
+/**
+ * The player shows a carried item to the character they are talking to (dialogue spec, "Showing a
+ * character an item"): a matching `useItem` trigger of the character that may fire now fires
+ * deterministically without waiting for the AI's judgement (later, deal `show` hooks in here too).
+ * The character's line is not said in the room (`say: false`): the AI voices the reaction, or the
+ * dialogue panel shows `itemShown.line` offline.
+ */
+function show(content: Content, state: GameState, character: string, item: string, events: GameEvent[]): GameState {
+  if (state.talking !== character || state.cue || !state.inventory.carried.includes(item)) return state;
+  const trigger = triggersOf(content, state, character).find(
+    (t) => t.useItem === item && triggerOf(content, state, character, t.id),
+  );
+  events.push({
+    type: 'itemShown',
+    character,
+    item,
+    ...(trigger && { fired: trigger.id, ...(trigger.line !== undefined && { line: trigger.line }) }),
+  });
+  return trigger ? fire(content, state, character, trigger, false, events) : state;
 }
 
 /**

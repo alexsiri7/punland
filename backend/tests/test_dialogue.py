@@ -120,6 +120,77 @@ def test_showing_an_item_opens_the_conversation_on_it() -> None:
         "role": "user",
         "content": "(The cat walks up to you and shows you: Glass of milk.)",
     }
+    assert res.json()["line"] == "Hm."
+
+
+def test_showing_an_item_on_a_non_first_turn() -> None:
+    # Requirement: Showing a character an item. Mid-chat showing works on any turn: with no
+    # trigger matching, the character hears the cat holds up the item (this really happened) and
+    # reacts in character; with a trigger already fired deterministically, the model voices it.
+    model = FakeModel()
+    client = dialogue_client(model)
+    turn(client, "sheryl-caw")
+    turn(client, "sheryl-caw", "I fixed my guitar.")
+    model.calls.clear()
+
+    unrelated = client.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={"character": "sheryl-caw", "reply": None, "showing": "Map"},
+    )
+    assert unrelated.status_code == 200
+    assert unrelated.json()["line"] == "Hm."
+    assert model.calls[0][-1] == {
+        "role": "user",
+        "content": "(The cat holds up Map (this really happened).)",
+    }
+    assert 'make "line" empty' not in model.calls[0][0]["content"]
+
+    model.calls.clear()
+    fired_res = client.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={
+            "character": "sheryl-caw",
+            "reply": None,
+            "showing": "Guitar",
+            "fired": "saw-working-guitar",
+            "state": {
+                "act": "1",
+                "carrying": ["guitar", "map"],
+                "goals": ["working-guitar"],
+                "fired": ["sheryl-caw/saw-working-guitar"],
+                "spent": ["sheryl-caw/saw-working-guitar"],
+                "pending": [],
+            },
+        },
+    )
+    assert fired_res.status_code == 200
+    assert fired_res.json()["line"] == "Hm."
+    assert model.calls[0][-1] == {
+        "role": "user",
+        "content": "(The cat holds up Guitar (this really happened).)",
+    }
+    system = model.calls[0][0]["content"]
+    assert "Just now, this happened:" in system
+    assert "A guitar that works. Caw! I agree: you can play." in system
+    assert "Already happened between you and the cat" not in system
+
+    # Offline with a fired trigger: returns the trigger's own line instead of canned.
+    offline_client = dialogue_client(UnreachableModel())
+    offline_res = offline_client.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={
+            "character": "sheryl-caw",
+            "reply": None,
+            "showing": "Guitar",
+            "fired": "saw-working-guitar",
+        },
+    )
+    assert offline_res.status_code == 200
+    assert offline_res.json()["line"] == "A guitar that works. Caw! I agree: you can play."
+    assert offline_res.json()["reason"] == "unavailable"
 
 
 def test_ai_unavailable() -> None:
