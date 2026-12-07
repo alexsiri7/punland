@@ -157,6 +157,35 @@ function lift(material: MeshToonMaterial, color: Color, brighter: number): void 
   material.color.copy(color).multiplyScalar(brighter).offsetHSL(0, 0, HOVER_LIGHTER);
 }
 
+/**
+ * How fast a character turns, at most, in radians a second (#493): half a turn in about 0.35 s.
+ * Nearer the way it turns to it slows, easing out (TURN_EASE: the rate per radian still to turn).
+ */
+const TURN_RAD_S = 9;
+const TURN_EASE = 14;
+/** A walker that sets off more than this far from the way it faces turns on the spot first (#493). */
+const TURN_IN_PLACE = (100 * Math.PI) / 180;
+/** ... until it is within this of the way it goes, then sets off. */
+const TURNED = (60 * Math.PI) / 180;
+/** How fast a walker that turned on the spot catches up with where it is walked to, in m/s. */
+const CATCH_UP_MPS = 2.2;
+/** Further than this in one step, in metres, a walker is put somewhere, not walked: it is there at once. */
+const JUMP_M = 1;
+
+/** The shortest turn from yaw `from` to yaw `to`, in radians, in (-π, π]. */
+export function turnBetween(from: number, to: number): number {
+  const d = (to - from) % (2 * Math.PI);
+  return d > Math.PI ? d - 2 * Math.PI : d <= -Math.PI ? d + 2 * Math.PI : d;
+}
+
+/** The way a character faces `dtMs` later, turning towards `target` (TURN_RAD_S at most, easing out). */
+export function turnToward(yaw: number, target: number, dtMs: number): number {
+  const left = turnBetween(yaw, target);
+  const rate = Math.min(TURN_RAD_S, Math.abs(left) * TURN_EASE + 0.5);
+  const step = (rate * dtMs) / 1000;
+  return Math.abs(left) <= step ? target : yaw + Math.sign(left) * step;
+}
+
 /** Faster than this over the ground, in m/s, an actor was put somewhere, not walked there. */
 const MAX_PACE = 8;
 /** How long a change in an actor's pace takes to show in its walk's rate, in ms (frames' paces vary). */
@@ -355,6 +384,8 @@ export class Room {
       }
       // Turned to where it looks (its `faces`) first, so a pose rests that way too.
       if (entity.faces && room.characters.has(entity.hotspot)) room.setFacing(entity.hotspot, entity.faces);
+      // Placed turned already, not turning there as the room is first seen.
+      room.turnAll(Infinity);
       if (entity.pose) room.seated.set(entity.hotspot, object.rotation.y);
       room.hotspots.set(entity.hotspot, object);
       room.scene.add(object);
@@ -402,10 +433,98 @@ export class Room {
   /** Stands the player at a floor point, turned the way they moved to get there. */
   placePlayer(at: FloorPoint): void {
     if (!this.player) return;
-    const from = this.player.position.clone();
-    if (!this.stand(this.player, at)) return;
-    const step = this.player.position.clone().sub(from);
-    if (step.lengthSq() > 1e-8) this.player.rotation.y = Math.atan2(step.x, step.z);
+    const goal = this.ground(at);
+    if (goal) this.walkTo(this.player, goal);
+  }
+
+  /** The way each character is turning to (#493), by its object: it turns there a little each frame. */
+  private readonly headings = new Map<Object3D, number>();
+
+  /**
+   * Turns `object` to face `yaw` (radians about the up axis): over the next frames along the
+   * shortest way round (turnToward), or at once with `now`.
+   */
+  private turn(object: Object3D, yaw: number, now = false): void {
+    if (now) {
+      object.rotation.y = yaw;
+      this.headings.delete(object);
+      return;
+    }
+    if (Math.abs(turnBetween(object.rotation.y, yaw)) < 1e-6) this.headings.delete(object);
+    else this.headings.set(object, yaw);
+  }
+
+  /** Turns `object` to face along `step` (ground plane), if it goes anywhere. */
+  private turnAlong(object: Object3D, step: Vector3, now = false): void {
+    if (step.x * step.x + step.z * step.z > 1e-8) this.turn(object, Math.atan2(step.x, step.z), now);
+  }
+
+  /**
+   * Walkers turning on the spot before they set off (#493), by object: where they are walked to
+   * meanwhile, and whether they are still turning (else catching up, at CATCH_UP_MPS).
+   */
+  private readonly lags = new Map<Object3D, { goal: Vector3; turning: boolean }>();
+
+  /**
+   * A walker's next point, from the rules' walk or its rounds, a step at a time: it faces the way
+   * it goes, and setting off more than TURN_IN_PLACE from the way it faces, it turns on the spot
+   * first and then catches up. A step longer than JUMP_M puts it there at once.
+   */
+  private walkTo(object: Object3D, goal: Vector3): void {
+    const lag = this.lags.get(object);
+    const from = lag?.goal ?? object.position;
+    const step = goal.clone().sub(from).setY(0);
+    if (step.length() > JUMP_M) {
+      this.lags.delete(object);
+      object.position.copy(goal);
+      this.turnAlong(object, step);
+      return;
+    }
+    if (step.lengthSq() <= 1e-10) {
+      if (lag) lag.goal.copy(goal);
+      else object.position.copy(goal);
+      return;
+    }
+    const yaw = Math.atan2(step.x, step.z);
+    if (lag) lag.goal.copy(goal);
+    else if (Math.abs(turnBetween(object.rotation.y, yaw)) > TURN_IN_PLACE) this.lags.set(object, { goal: goal.clone(), turning: true });
+    else object.position.copy(goal);
+    this.turn(object, yaw);
+  }
+
+  /** Turns each character a little towards where it is turning, and moves on those that turned on the spot. */
+  private turnAll(dtMs: number): void {
+    for (const [object, yaw] of this.headings) {
+      object.rotation.y = turnToward(object.rotation.y, yaw, dtMs);
+      if (object.rotation.y === yaw) this.headings.delete(object);
+    }
+    for (const [object, lag] of this.lags) {
+      if (lag.turning) {
+        const yaw = this.headings.get(object) ?? object.rotation.y;
+        if (Math.abs(turnBetween(object.rotation.y, yaw)) > TURNED) continue;
+        lag.turning = false;
+      }
+      const gap = lag.goal.clone().sub(object.position);
+      const reach = (CATCH_UP_MPS * dtMs) / 1000;
+      if (gap.length() <= reach) {
+        object.position.copy(lag.goal);
+        this.lags.delete(object);
+      } else {
+        object.position.addScaledVector(gap, reach / gap.length());
+      }
+    }
+  }
+
+  /** Turns the character of `hotspot` to face `yaw` (Renderer.turn); not one on its way somewhere. */
+  turnTo(hotspot: string, yaw: number): void {
+    const object = this.entities.get(hotspot);
+    if (object && !this.trips.has(hotspot)) this.turn(object, yaw);
+  }
+
+  /** Whether the player or an entity is turning on the spot now, before it sets off (for tests). */
+  turningOnTheSpot(who: string): boolean {
+    const object = who === 'player' ? this.player : this.entities.get(who);
+    return !!object && this.lags.get(object)?.turning === true;
   }
 
   /**
@@ -444,17 +563,16 @@ export class Room {
     const object = this.entities.get(hotspot);
     if (toward === undefined || !object || this.trips.has(hotspot) || hotspot === this.closeUpOn) return;
     if (toward === 'camera') {
-      object.rotation.y = 0;
+      this.turn(object, 0);
       return;
     }
-    const step = toward.clone().sub(object.position).setY(0);
-    if (step.lengthSq() > 1e-8) object.rotation.y = Math.atan2(step.x, step.z);
+    this.turnAlong(object, toward.clone().sub(object.position));
   }
 
   play(who: string, clip: AnimationName): void {
     const facing = this.seated.get(who);
     const object = this.entities.get(who);
-    if (clip === 'idle' && facing !== undefined && object && !this.trips.has(who)) object.rotation.y = facing;
+    if (clip === 'idle' && facing !== undefined && object && !this.trips.has(who)) this.turn(object, facing);
     if (clip === 'idle') this.rest(who);
     // An entity on its way somewhere keeps walking; the clip asked for plays once it arrives.
     if (this.trips.has(who)) {
@@ -479,8 +597,7 @@ export class Room {
       const at = this.entities.has(toward)
         ? target.getWorldPosition(new Vector3())
         : new Box3().setFromObject(target).getCenter(new Vector3());
-      const step = at.sub(this.player.position).setY(0);
-      if (step.lengthSq() > 1e-8) this.player.rotation.y = Math.atan2(step.x, step.z);
+      this.turnAlong(this.player, at.sub(this.lags.get(this.player)?.goal ?? this.player.position));
       return;
     }
     // In a phone's close-up the two stand cheated out to the camera (bandShot), which keeps them so.
@@ -488,8 +605,7 @@ export class Room {
     const object = this.entities.get(hotspot);
     const other = toward === 'player' ? this.player : this.entities.get(toward);
     if (!object || !other || this.trips.has(hotspot)) return;
-    const step = other.position.clone().sub(object.position).setY(0);
-    if (step.lengthSq() > 1e-8) object.rotation.y = Math.atan2(step.x, step.z);
+    this.turnAlong(object, other.position.clone().sub(object.position));
   }
 
   /** The scene's own parts that are hotspots (`hit_<node>`), by hotspot id. */
@@ -507,13 +623,18 @@ export class Room {
     const start = this.ground(from);
     const end = this.ground(to);
     if (!object || !start || !end) return;
-    object.position.copy(start);
-    const step = end.clone().sub(start);
-    if (step.lengthSq() > 1e-8) object.rotation.y = Math.atan2(step.x, step.z);
     if (ms <= 0) {
-      object.position.copy(end);
+      // A step of its rounds, or put somewhere: as the player's walk.
+      if (start.distanceTo(this.lags.get(object)?.goal ?? object.position) > 1e-6) {
+        this.lags.delete(object);
+        object.position.copy(start);
+      }
+      this.walkTo(object, end);
       return;
     }
+    this.lags.delete(object);
+    object.position.copy(start);
+    this.turnAlong(object, end.clone().sub(start));
     this.actors.get(hotspot)?.play('walk');
     this.trips.set(hotspot, { from: start, to: end, elapsed: 0, ms });
   }
@@ -537,6 +658,7 @@ export class Room {
         this.arriving.delete(hotspot);
       }
     }
+    this.turnAll(dtMs);
     this.pace(dtMs);
     this.changeFaces(dtMs);
     this.blinkFaces(dtMs);
@@ -572,7 +694,9 @@ export class Room {
       last.at.copy(at);
       if (mps > MAX_PACE) continue;
       last.mps += (mps - last.mps) * Math.min(1, dtMs / PACE_SMOOTH_MS);
-      actor.setPace(last.mps);
+      // Turning on the spot (#493), it steps round at half its walk's own rate.
+      if (this.lags.get(actor.object)?.turning) actor.setPace((actor.clipSpeed('walk') ?? 0) * 0.5);
+      else actor.setPace(last.mps);
     }
   }
 
@@ -1019,7 +1143,8 @@ export class Room {
     const performer = on === 'player' ? this.player : on !== null ? this.entities.get(on) : undefined;
     if (performer && target && !this.trips.has(on!) && (on === 'player' || this.characters.has(on!))) {
       const toward = this.roomPose().position.clone().sub(performer.position).setY(0);
-      if (toward.lengthSq() > 1e-8) performer.rotation.y = Math.atan2(toward.x, toward.z);
+      // A dolly zoom cuts straight to the face: turned already. A song's slow push turns them as it goes.
+      this.turnAlong(performer, toward, dolly !== undefined);
     }
     if (target && dolly !== undefined) {
       // A dolly zoom cuts straight to the face, so the face is the same size from its first frame.
@@ -1326,8 +1451,9 @@ export class Room {
     const player = this.player;
     const other = this.entities.get(hotspot);
     if (!player || !other) return null;
-    const near = this.head(player);
-    const far = this.head(other);
+    // Where their heads will be once they have turned to each other, so the shot is held as they will stand.
+    const near = this.turnedHead(player);
+    const far = this.turnedHead(other);
     const toward = far.clone().sub(near).setY(0);
     const apart = toward.length();
     if (apart < 1e-6) return null;
@@ -1337,8 +1463,8 @@ export class Room {
     const side = new Vector3(toward.z, 0, -toward.x);
     if (side.dot(this.roomPose().position.sub(near)) < 0) side.negate();
     if (this.band < 1) return this.bandShot(player, other, near, far, toward, side, apart, tall);
-    player.rotation.y = Math.atan2(toward.x, toward.z);
-    other.rotation.y = Math.atan2(-toward.x, -toward.z);
+    this.turn(player, Math.atan2(toward.x, toward.z));
+    this.turn(other, Math.atan2(-toward.x, -toward.z));
     const position = near
       .clone()
       .addScaledVector(toward, -(0.35 * apart + 0.6 * tall))
@@ -1374,8 +1500,8 @@ export class Room {
     const facing = (ahead: Vector3) => ahead.clone().multiplyScalar(Math.cos(cheat)).addScaledVector(side, Math.sin(cheat));
     const mine = facing(toward);
     const theirs = facing(toward.clone().negate());
-    player.rotation.y = Math.atan2(mine.x, mine.z);
-    other.rotation.y = Math.atan2(theirs.x, theirs.z);
+    this.turn(player, Math.atan2(mine.x, mine.z));
+    this.turn(other, Math.atan2(theirs.x, theirs.z));
     const band = this.band;
     // From over the taller head down to under the lower face (`shows` of each one's height), or
     // wide enough for both: how tall the band is where they stand, and its middle between them.
@@ -1403,6 +1529,15 @@ export class Room {
   }
 
   /** A model's `anchor_head`, else the top middle of its bounds. */
+  /** Where `model`'s head will be once it has turned the way it is turning (#493). */
+  private turnedHead(model: Object3D): Vector3 {
+    const head = this.head(model);
+    const yaw = this.headings.get(model);
+    if (yaw === undefined) return head;
+    const offset = head.clone().sub(model.position);
+    return offset.applyAxisAngle(new Vector3(0, 1, 0), turnBetween(model.rotation.y, yaw)).add(model.position);
+  }
+
   private head(model: Object3D): Vector3 {
     model.updateMatrixWorld(true);
     const anchor = model.getObjectByName('anchor_head');
@@ -1417,7 +1552,10 @@ export class Room {
     if (hotspot === 'player') {
       if (!this.player) return;
       // Someone who appears (a `show`) stands facing the camera, whichever way they were put there.
-      if (visible && !this.player.visible) this.player.rotation.y = 0;
+      if (visible && !this.player.visible) {
+        this.lags.delete(this.player);
+        this.turn(this.player, 0, true);
+      }
       this.player.visible = visible;
       return;
     }

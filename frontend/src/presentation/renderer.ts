@@ -99,6 +99,11 @@ export interface Renderer {
    * 0 for any other clip). Null when it isn't drawn.
    */
   motion?(who: 'player' | string): { yaw: number; stride: number } | null;
+  /**
+   * Turns the character of `hotspot` to face `yaw` (radians about the up axis, 0 to the camera, π
+   * to the back of the room), over a few frames as characters turn (#493).
+   */
+  turn?(hotspot: string, yaw: number): void;
   /** A placed entity goes from `from` to `to` over `ms` (a `move` effect); points may be off-screen. */
   moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number): void;
   /**

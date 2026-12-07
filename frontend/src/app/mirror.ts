@@ -103,7 +103,8 @@ export function createMirror(container: HTMLElement, session: GameSession): View
     },
     motion(motion) {
       if (!motion) return;
-      const yaw = String(Math.round((motion.yaw * 180) / Math.PI));
+      const degrees = Math.round((motion.yaw * 180) / Math.PI);
+      const yaw = String(((((degrees + 180) % 360) + 360) % 360) - 180);
       const stride = motion.stride.toFixed(2);
       if (data.playerYaw !== yaw) data.playerYaw = yaw;
       if (data.playerStride !== stride) data.playerStride = stride;

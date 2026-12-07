@@ -50,6 +50,17 @@ The player character MUST walk to the point the player clicks on the floor of th
 - WHEN the player taps the same walkable spot or hotspot twice within 300 ms
 - THEN the character runs there, as on a double click
 
+### Requirement: Turning
+A character or the player SHALL turn to a new way to face over a few frames, the shortest way round, never in one: about a third of a second for half a turn, easing out (#493). A walker setting off more than 100° from the way it faces SHALL turn on the spot first, then walk. Turning is drawing only; the rules are not held up by it. The way the player faces as drawn SHALL be mirrored on `#game` as `data-player-yaw`, in degrees.
+
+#### Scenario: Turning round
+- WHEN the player walks back the way he came
+- THEN he turns on the spot over at least a quarter of a second, no more than 40° a frame, then walks
+
+#### Scenario: Turning to what he deals with
+- WHEN the player arrives at a hotspot facing away from it
+- THEN he turns round to it over a few frames, not in one
+
 ### Requirement: Walking round characters and props
 The player character SHALL NOT walk through a character or prop that a present hotspot places in the room: each stands on a footprint of floor, where it stands now, that the player walks round the shortest way, also in a cutscene's move of the player. Characters and objects moved by a cutscene need not keep clear of each other. Furniture is a dent in the room's floor.
 

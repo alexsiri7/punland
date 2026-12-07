@@ -57,15 +57,21 @@ function room(): Promise<Room> {
 
 const playerOf = (r: Room) => r.scene.children.filter((o) => o.getObjectByName('anchor_head'))[0]!;
 
+/** The way `of` faces once it has had time to turn (#493: characters turn over a few frames). */
+function settled(r: Room, of: (r: Room) => Object3D): number {
+  r.animate(1000);
+  return of(r).rotation.y;
+}
+
 describe('the 3D renderer, the player facing what he deals with', () => {
   it('turns the player to a part of the scene he walked past, to pick it up', async () => {
     const r = await room();
     // Walking right to left, from x = 3 to x = 0: he faces left (-x), away from the stand.
     r.placePlayer({ x: 0, y: 0 });
-    expect(playerOf(r).rotation.y).toBeCloseTo(-Math.PI / 2, 2);
+    expect(settled(r, playerOf)).toBeCloseTo(-Math.PI / 2, 2);
     r.face('player', 'map-stand');
     // The stand is to his right (+x).
-    expect(playerOf(r).rotation.y).toBeCloseTo(Math.PI / 2, 2);
+    expect(settled(r, playerOf)).toBeCloseTo(Math.PI / 2, 2);
   });
 
   it('turns the player to a placed character, and leaves him be for a hotspot the room has not', async () => {
@@ -73,9 +79,9 @@ describe('the 3D renderer, the player facing what he deals with', () => {
     r.placePlayer({ x: 0, y: 0 });
     r.face('player', 'map-stand');
     r.face('player', 'cop');
-    expect(playerOf(r).rotation.y).toBeCloseTo(-Math.PI / 2, 2);
+    expect(settled(r, playerOf)).toBeCloseTo(-Math.PI / 2, 2);
     r.face('player', 'nowhere');
-    expect(playerOf(r).rotation.y).toBeCloseTo(-Math.PI / 2, 2);
+    expect(settled(r, playerOf)).toBeCloseTo(-Math.PI / 2, 2);
   });
 });
 
@@ -108,31 +114,107 @@ describe('the 3D renderer, a character facing a point', () => {
   it('turns it to the player to be dealt with, and back to the point once it stands idle again', async () => {
     const r = await watching({ x: 0, y: 0 });
     r.face('cop', 'player');
-    expect(copOf(r).rotation.y).toBeCloseTo(0, 2);
+    expect(settled(r, copOf)).toBeCloseTo(0, 2);
     r.play('cop', 'idle');
-    expect(copOf(r).rotation.y).toBeCloseTo(Math.PI / 2, 2);
+    expect(settled(r, copOf)).toBeCloseTo(Math.PI / 2, 2);
   });
 
   it('keeps it turned to the player through a close-up, idle or not, and turns it back after', async () => {
     const r = await watching({ x: 0, y: 0 });
     r.setCloseUp('cop');
-    expect(copOf(r).rotation.y).toBeCloseTo(0, 2);
+    expect(settled(r, copOf)).toBeCloseTo(0, 2);
     r.play('cop', 'idle');
-    expect(copOf(r).rotation.y).toBeCloseTo(0, 2);
+    expect(settled(r, copOf)).toBeCloseTo(0, 2);
     r.setCloseUp(null);
-    expect(copOf(r).rotation.y).toBeCloseTo(Math.PI / 2, 2);
+    expect(settled(r, copOf)).toBeCloseTo(Math.PI / 2, 2);
   });
 
   it('turns it to a new point or the camera (a `face` effect), and lets it be with null (after a `move`)', async () => {
     const r = await watching({ x: 0, y: 0 });
     r.setFacing('cop', { x: -4, y: 0 });
-    expect(copOf(r).rotation.y).toBeCloseTo(-Math.PI / 2, 2);
+    expect(settled(r, copOf)).toBeCloseTo(-Math.PI / 2, 2);
     r.setFacing('cop', 'camera');
-    expect(copOf(r).rotation.y).toBeCloseTo(0, 5);
+    expect(settled(r, copOf)).toBeCloseTo(0, 5);
     r.setFacing('cop', { x: 0, y: 0 });
     r.setFacing('cop', null);
     r.face('cop', 'player');
     r.play('cop', 'idle');
-    expect(copOf(r).rotation.y).toBeCloseTo(0, 2);
+    expect(settled(r, copOf)).toBeCloseTo(0, 2);
+  });
+});
+
+// Scenes spec, "Turning" (#493): characters turn over a few frames, the shortest way round, and a
+// walker setting off back the way it came turns on the spot before it walks.
+describe('the 3D renderer, turning', () => {
+  it('turns a reversal over at least a quarter second, never more than 40° a frame', async () => {
+    const r = await room();
+    r.placePlayer({ x: 0, y: 0 });
+    r.animate(1000);
+    expect(playerOf(r).rotation.y).toBeCloseTo(-Math.PI / 2, 2);
+    // Back the way he came, a step at a time at 1.5 m/s, 60 frames a second.
+    let at = 0;
+    let ms = 0;
+    let last = playerOf(r).rotation.y;
+    let biggest = 0;
+    while (Math.abs(playerOf(r).rotation.y - Math.PI / 2) > 0.02 && ms < 2000) {
+      at += 1.5 / 60;
+      r.placePlayer({ x: at, y: 0 });
+      r.animate(1000 / 60);
+      ms += 1000 / 60;
+      const yaw = playerOf(r).rotation.y;
+      biggest = Math.max(biggest, Math.abs(yaw - last));
+      last = yaw;
+    }
+    expect(ms).toBeGreaterThanOrEqual(250);
+    expect(ms).toBeLessThan(700);
+    expect((biggest * 180) / Math.PI).toBeLessThanOrEqual(40);
+  });
+
+  it('turns on the spot before walking back the way it came, then catches up', async () => {
+    const r = await room();
+    r.placePlayer({ x: 0, y: 0 });
+    r.animate(1000);
+    r.placePlayer({ x: 0.025, y: 0 });
+    expect(r.turningOnTheSpot('player')).toBe(true);
+    r.animate(1000 / 60);
+    expect(playerOf(r).position.x).toBeCloseTo(0, 5);
+    let at = 0.025;
+    for (let i = 0; i < 120; i++) {
+      at = Math.min(1, at + 1.5 / 60);
+      r.placePlayer({ x: at, y: 0 });
+      r.animate(1000 / 60);
+    }
+    expect(r.turningOnTheSpot('player')).toBe(false);
+    expect(playerOf(r).position.x).toBeCloseTo(1, 5);
+  });
+
+  it('walks round a bend without stopping: a turn under 100° is made on the way', async () => {
+    const r = await room();
+    r.placePlayer({ x: 0, y: 0 });
+    r.animate(1000);
+    r.placePlayer({ x: -0.02, y: -0.02 });
+    expect(r.turningOnTheSpot('player')).toBe(false);
+    expect(playerOf(r).position.x).toBeCloseTo(-0.02, 5);
+  });
+
+  // Scenes spec, "Turning", scenario "Turning to what he deals with".
+  it('Turning to what he deals with: turns round to it over a few frames, not in one', async () => {
+    const r = await room();
+    r.placePlayer({ x: 0, y: 0 });
+    r.animate(1000);
+    r.face('player', 'map-stand');
+    r.animate(1000 / 60);
+    const yaw = playerOf(r).rotation.y;
+    expect(yaw).toBeGreaterThan(-Math.PI / 2);
+    expect(yaw).toBeLessThan(Math.PI / 2 - 0.5);
+    r.animate(1000);
+    expect(playerOf(r).rotation.y).toBeCloseTo(Math.PI / 2, 2);
+  });
+
+  it('turns the shortest way round', async () => {
+    const { turnToward } = await import('../../src/presentation/three3d/room');
+    // From just short of a half turn one way to just past it: a few degrees, not a whole turn.
+    expect(Math.abs(turnToward(3.1, -3.1, 1000 / 60) - 3.1)).toBeLessThan(0.1);
+    expect(turnToward(3.1, -3.1, 1000)).toBe(-3.1);
   });
 });
