@@ -23,7 +23,6 @@ from .bundles import GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
 from .characters import TUNE_STORY, Character, Says
 from .conversation import (
     Answer,
-    Option,
     Outcome,
     Prompt,
     after_firing,
@@ -96,9 +95,19 @@ class TurnDebug(BaseModel):
     by_model: bool
 
 
+class TurnOption(BaseModel):
+    text: str
+    # Compatibility shim for clients loaded before #580 (old `isOption` requires boolean
+    # `reaches_goal`); remove one release after #580 ships.
+    reaches_goal: bool = False
+
+
 class TurnAnswer(BaseModel):
     line: str
-    options: list[Option]
+    options: list[TurnOption]
+    # Compatibility shim for clients loaded before #580 (old `isDialogueTurn` requires boolean
+    # `goal_reached`); remove one release after #580 ships.
+    goal_reached: bool = False
     ended: bool
     # The character's trigger the model set off this turn; the game checks it before running it.
     fired: str | None = None
@@ -116,7 +125,7 @@ class TurnAnswer(BaseModel):
     def of(cls, outcome: Outcome, reason: Fallback | None = None) -> "TurnAnswer":
         return cls(
             line=outcome.line,
-            options=list(outcome.options),
+            options=[TurnOption(text=o.text) for o in outcome.options],
             ended=outcome.ended,
             fired=outcome.fired,
             reason=reason,

@@ -43,7 +43,7 @@ Each node has an `id` that is unique in its conversation. `next` names a node of
 | `choice` | `options: [{ text, when?, next }]` | Offers the options whose conditions hold, numbered, as the panel does today. With none, it goes to the first option without `when`, or ends. |
 | `action` | `effects`, `next` | Runs the effects through `runEffects`: every effect of today, `reachGoal` with its `onReach` included. A `goTo` ends the conversation, as it does now. |
 | `branch` | `if: Condition[]`, `then`, `else` | Goes on to `then` when every condition holds, otherwise to `else`. |
-| `improv` | `persona`, `knows`, `mustNotReveal`, `brief: [{ text, when? }]`, `mustSay`, `goal`, `escalation`, `outcomes`, `fallback`, `canned`, `turnLimit` | AI turns with the character (below). |
+| `improv` | `persona`, `knows`, `mustNotReveal`, `brief: [{ text, when? }]`, `mustSay`, `outcomes`, `fallback`, `canned`, `turnLimit` | AI turns with the character (below). |
 
 ### Improv nodes and their outcomes
 

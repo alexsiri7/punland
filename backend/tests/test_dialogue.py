@@ -3,7 +3,8 @@
 The game talks to POST /dialogue/turn as the signed-in account (Authorization) and
 {"character": <id>, "reply": <text, or null to start>, "carrying": [<item id>, ...]}; the
 answer is
-{"line", "options": [{"text"}], "ended"}.
+{"line", "options": [{"text", "reaches_goal"}], "goal_reached", "ended"} (with `goal_reached`
+and `reaches_goal` always false for one-release client compatibility).
 
 The model is replaced by a fake that records the chat messages it is sent and answers in
 the JSON the dialogue prompt asks for, {"line", "options": [three strings]};
@@ -187,7 +188,8 @@ def test_talking_to_a_crow() -> None:
         first = turn(dialogue_client(model), crow)
         assert condition in system_prompt(model)
         assert len(first["options"]) == 3
-        assert "goal_reached" not in first
+        assert first["goal_reached"] is False
+        assert all(o["reaches_goal"] is False for o in first["options"])
     model = FakeModel()
     turn(dialogue_client(model), "sheryl-caw")
     assert "Sheryl Caw" in system_prompt(model)
@@ -244,7 +246,7 @@ def test_the_dev_site_sees_a_characters_internal_state() -> None:
     res = client.post("/dialogue/turn", headers=dev, json={"character": "cop", "reply": None})
     assert res.status_code == 200
     body = res.json()
-    assert "goal_reached" not in body
+    assert body["goal_reached"] is False
     debug = body["debug"]
     assert "Hm." not in debug["brief"] and len(debug["brief"]) > 40
     assert debug["by_model"] is True

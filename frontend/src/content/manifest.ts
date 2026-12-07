@@ -43,7 +43,8 @@ export interface Manifest {
  * (a visit's `from` then optional), and the `enter` and `exit` effects; and 41 an interaction's
  * `clip` (#500); and 42 a say's and a line's `gesture` and `mood` (#499); and 43 the `talked` and
  * `any` conditions (#529); and 44 game-wide `says` lines (content/says.json) with flags kept out
- * of the dialogue prompt (#530).
+ * of the dialogue prompt (#530). Legacy `onGoal` on characters and `goal` on character sheets are
+ * now ignored with a warning (#533), so Annie should stop exporting them.
  */
 export const SUPPORTED_SCHEMA = { major: 1, minor: 44 } as const;
 

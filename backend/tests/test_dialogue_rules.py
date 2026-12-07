@@ -143,10 +143,14 @@ def test_must_say_items_are_frontend_items() -> None:
 
 def test_answer_matches_the_frontend_wire_shape() -> None:
     # frontend/tests/e2e/play.ts declares the same answer as DialogueTurn; keep them in step.
+    # `goal_reached` and `reaches_goal` stay false on the wire for one release after #580 so
+    # already-loaded clients don't treat turns as offline.
     client = TestClient(create_app(settings(), model=ScriptedModel(answer())))
     result = turn(client, "cop")
-    assert result.keys() == {"line", "options", "ended"}
-    assert [o.keys() for o in result["options"]] == [{"text"}] * 3
+    assert result.keys() == {"line", "options", "goal_reached", "ended"}
+    assert result["goal_reached"] is False
+    assert [o.keys() for o in result["options"]] == [{"text", "reaches_goal"}] * 3
+    assert all(o["reaches_goal"] is False for o in result["options"])
 
 
 def test_players_have_their_own_conversations() -> None:
@@ -188,6 +192,7 @@ def test_limit_spans_characters() -> None:
     assert limited == {
         "line": bartender.canned,
         "options": [],
+        "goal_reached": False,
         "ended": True,
         "reason": "turns",
     }

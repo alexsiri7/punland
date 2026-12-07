@@ -859,13 +859,9 @@ The real endings are not settled in Annie.
 - **Improvised dialogue.** Talking to a character shows an AI-written line in character,
   using the character's brief (what they know, what they want, what they must say,
   sometimes under a condition) and what has happened so far. Each turn offers three
-  suggested replies and a field to type your own. A conversation may have a goal (for
-  example getting past the bouncer); the options escalate
-  toward it: at first none of the three reaches it, later one does, eventually all three
-  do. A clever typed reply may reach the goal at any time. Reaching the goal triggers its
-  `ON GOAL` effects. A character may also have triggers: things that, once they come up
-  in the chat, run effects (the bartender's leads, the crows' yeses). Characters
-  remember earlier conversations in the same game. The
+  suggested replies and a field to type your own. A character may have triggers: things
+  that, once they come up in the chat, run effects (the bartender's leads, the crows'
+  yeses). Characters remember earlier conversations in the same game. The
   player can leave at any time. If the AI is unavailable, or the player's turn limit is
   reached, the character gives its `IF UNAVAILABLE` line and the conversation ends
   without breaking the game.
