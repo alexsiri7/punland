@@ -97,11 +97,12 @@ def armature(name: str, biped: Biped) -> Rig:
 
 
 def anchors(rig: Rig, biped: Biped) -> None:
-    """`anchor_head` a little over the top of the head (or ears), `anchor_hand_r` in the right
-    hand, `anchor_back` on the back. Call it after the body is skinned to `rig`."""
+    """`anchor_head` a little over the top of the head (or ears), `anchor_hand_r` and
+    `anchor_hand_l` in the hands, `anchor_back` on the back. Call it after the body is skinned to `rig`."""
     hand = biped.hand or tuple((a + b) / 2 for a, b in zip(biped.arm[2], biped.arm[3], strict=True))
     rig.anchor("anchor_head", (0, biped.height + 0.08, biped.spine[4][2]), "head")
     rig.anchor("anchor_hand_r", mirror(hand, -1), "hand_r")
+    rig.anchor("anchor_hand_l", hand, "hand_l")
     rig.anchor("anchor_back", biped.back, "chest")
 
 

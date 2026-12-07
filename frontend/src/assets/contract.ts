@@ -77,6 +77,11 @@ export function checkModel(bytes: Uint8Array, kind: ModelKind, file: string, hei
   for (const clip of CLIPS[kind].filter((name) => !clips.has(name))) {
     breach(`animations: ${clip}`, `has no "${clip}" animation, which every ${kind} needs`);
   }
+  if (clips.has('sit_down')) {
+    for (const clip of ['stand_up', 'sit'].filter((name) => !clips.has(name))) {
+      breach(`animations: ${clip}`, `has "sit_down" but no "${clip}" animation; a model that sits down gets up again`);
+    }
+  }
   for (const clip of glb.animations.filter((name) => name === '' || name !== name.toLowerCase())) {
     breach('animations: names', `has an animation named "${clip}"; names are exact and lowercase`);
   }

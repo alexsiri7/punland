@@ -1,4 +1,4 @@
-import { AnimationClip, AnimationMixer, Bone, Group, NumberKeyframeTrack, type Object3D, PropertyBinding, Quaternion, Vector3 } from 'three';
+import { AnimationClip, AnimationMixer, Bone, Group, LoopOnce, NumberKeyframeTrack, type Object3D, PropertyBinding, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { Actor, splitClip, upperBones } from '../../src/presentation/three3d/actor';
@@ -70,7 +70,13 @@ describe('the 3D renderer, animating a model', () => {
       const gltf = await loader.parseAsync(bytes.slice().buffer, '');
       for (const clip of gltf.animations) {
         const mixer = new AnimationMixer(gltf.scene);
-        mixer.clipAction(clip).play();
+        const action = mixer.clipAction(clip);
+        // A transition ends where the clip after it starts, not where it began: it plays once.
+        if (clip.name === 'sit_down' || clip.name === 'stand_up') {
+          action.setLoop(LoopOnce, 1);
+          action.clampWhenFinished = true;
+        }
+        action.play();
         const prev = new Map<string, Quaternion>();
         const steps = Math.max(20, Math.round(clip.duration * 24));
         for (let i = 0; i <= steps; i++) {
