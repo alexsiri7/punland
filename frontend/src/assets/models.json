@@ -460,6 +460,14 @@
       }
     },
     {
+      "id": "object/fallen-frame",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/fallen-frame.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/flyer",
       "kind": "object",
       "model3d": {
@@ -604,6 +612,14 @@
       }
     },
     {
+      "id": "object/overturned-chair",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/overturned-chair.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/own-song",
       "kind": "object",
       "model3d": {
@@ -644,10 +660,34 @@
       }
     },
     {
+      "id": "object/scattered-sheet-music",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/scattered-sheet-music.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/smashed-lamp",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/smashed-lamp.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/supermeow",
       "kind": "object",
       "model3d": {
         "file": "models/objects/supermeow.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/toppled-music-stand",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/toppled-music-stand.glb",
         "placeholder": false
       }
     },

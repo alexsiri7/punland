@@ -316,3 +316,30 @@ def object_previews(
     turnaround(obj, folder, size)
     floor.hide_render = True
     in_scene(obj, folder, room, entity)
+
+
+def in_room(
+    targets: list[tuple[bpy.types.Object, tuple[float, float], float]],
+    path: str,
+    room: str,
+) -> None:
+    """`targets`, each (object, (x, z) in metres on the room's ground, turn in degrees about +Y),
+    seen from the room's `cam_main` as the game sees it: for props content will place."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(
+        filepath=os.path.join(REPO, "frontend/public/models/scenes", f"{room}.glb")
+    )
+    imported = set(bpy.data.objects) - before
+    for mat in bpy.data.materials:
+        if mat.node_tree and any(node.type == "BSDF_PRINCIPLED" for node in mat.node_tree.nodes):
+            toon(mat)
+    cam = next(obj for obj in imported if obj.type == "CAMERA")
+    for obj, (x, z), turn in targets:
+        obj.location = Vector((x, -z, 0))
+        obj.rotation_euler = (0, 0, math.radians(turn))
+    render(path, cam, 2 * SIZE, SIZE)
+    for obj, _, _ in targets:
+        obj.location = (0, 0, 0)
+        obj.rotation_euler = (0, 0, 0)
+    for obj in imported:
+        obj.hide_render = True
