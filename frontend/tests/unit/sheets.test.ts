@@ -1,0 +1,257 @@
+import { describe, expect, it } from 'vitest';
+import { type ContentFiles, loadContent, validateContent } from '../../src/content';
+import { sameConditions } from '../../src/content/sheets';
+
+// Character sheet validation (#524): every packaged backend sheet's `when`s are parsed by
+// validate.ts's own condition reader, and every trigger (ids, `condition` wording and `when`
+// conditions) matches frontend/src/content/characters.json.
+
+const contentFiles: ContentFiles = Object.fromEntries(
+  Object.entries(import.meta.glob('/src/content/**/*.json', { eager: true, import: 'default' })).map(
+    ([path, data]) => [path.replace(/^\/src\//, ''), data],
+  ),
+);
+
+const packagedSheets: Record<string, unknown> = Object.fromEntries(
+  Object.entries(
+    import.meta.glob('../../../backend/src/punland_api/content/characters/*.json', { eager: true, import: 'default' }),
+  ).map(([path, data]) => [`characters/${path.replace(/^.*\/(.+\.json)$/, '$1')}`, data]),
+);
+
+const allFiles: ContentFiles = { ...contentFiles, ...packagedSheets };
+
+type Json = Record<string, any>;
+
+function withEdit(path: string, edit: (file: Json) => void): ContentFiles {
+  const copy = structuredClone(allFiles) as Record<string, Json>;
+  edit(copy[path]!);
+  return copy;
+}
+
+describe('packaged character sheets', () => {
+  it('all parse cleanly with the TS condition reader and match characters.json', () => {
+    expect(Object.keys(packagedSheets).length).toBeGreaterThan(0);
+    expect(validateContent(allFiles)).toEqual([]);
+  });
+
+  it('cover every character that has triggers in characters.json', () => {
+    const content = loadContent(contentFiles);
+    const sheetIds = new Set(Object.keys(packagedSheets).map((p) => p.replace(/^characters\/(.+)\.json$/, '$1')));
+    const withTriggers = Object.values(content.characters)
+      .filter((c) => (c.triggers?.length ?? 0) > 0)
+      .map((c) => c.id);
+    expect(withTriggers.length).toBeGreaterThan(0);
+    for (const id of withTriggers) {
+      expect(sheetIds.has(id), `${id} has triggers in characters.json but no packaged sheet`).toBe(true);
+    }
+  });
+
+  it("have trigger ids, conditions and whens equal to characters.json's", () => {
+    const content = loadContent(contentFiles);
+    for (const [path, raw] of Object.entries(packagedSheets)) {
+      const id = path.replace(/^characters\/(.+)\.json$/, '$1');
+      const character = content.characters[id];
+      expect(character, `${path} has no matching character in characters.json`).toBeDefined();
+      const sheet = raw as Json;
+      const sheetTriggers = (sheet.triggers ?? []) as { id: string; condition: string; when?: any[] }[];
+      const charTriggers = character!.triggers ?? [];
+      expect(
+        sheetTriggers.map((t) => t.id),
+        `${id} trigger ids`,
+      ).toEqual(charTriggers.map((t) => t.id));
+      for (const [i, charTrigger] of charTriggers.entries()) {
+        const sheetTrigger = sheetTriggers[i]!;
+        expect(sheetTrigger.condition, `${id} trigger ${charTrigger.id} condition`).toBe(charTrigger.condition);
+        expect(
+          sameConditions(sheetTrigger.when, charTrigger.when),
+          `${id} trigger ${charTrigger.id} when`,
+        ).toBe(true);
+      }
+    }
+  });
+});
+
+describe('sheet ↔ characters.json consistency and broken fixtures', () => {
+  it('fails when a sheet trigger is missing from characters.json', () => {
+    const broken = withEdit('characters/bartender.json', (sheet) => {
+      sheet.triggers.push({
+        id: 'extra-sheet-trigger',
+        condition: 'the cat said a secret word',
+        when: [{ flag: 'secret' }],
+        line: 'Shh.',
+      });
+    });
+    expect(validateContent(broken)).toEqual([
+      {
+        file: 'characters/bartender.json',
+        field: 'triggers[4].id',
+        message: '"extra-sheet-trigger" is not a trigger of "bartender" in content/characters.json',
+      },
+    ]);
+  });
+
+  it('fails when a characters.json trigger is missing from the sheet', () => {
+    const broken = withEdit('characters/bartender.json', (sheet) => {
+      sheet.triggers.pop();
+    });
+    expect(validateContent(broken)).toEqual([
+      {
+        file: 'characters/bartender.json',
+        field: 'triggers',
+        message: 'is missing trigger "serve-milk" from content/characters.json',
+      },
+    ]);
+  });
+
+  it('fails when a character has triggers in characters.json and the sheet omits triggers altogether', () => {
+    const broken = withEdit('characters/mayor.json', (sheet) => {
+      delete sheet.triggers;
+    });
+    expect(validateContent(broken)).toEqual([
+      {
+        file: 'characters/mayor.json',
+        field: 'triggers',
+        message: 'is missing trigger "gave-mane" from content/characters.json',
+      },
+      {
+        file: 'characters/mayor.json',
+        field: 'triggers',
+        message: 'is missing trigger "gave-mane-ticket" from content/characters.json',
+      },
+    ]);
+  });
+
+  it("fails when a sheet trigger's when differs from characters.json", () => {
+    const broken = withEdit('characters/sheryl-caw.json', (sheet) => {
+      sheet.triggers[0].when = [{ has: 'guitar' }];
+    });
+    expect(validateContent(broken)).toEqual([
+      {
+        file: 'characters/sheryl-caw.json',
+        field: 'triggers[0].when',
+        message: 'does not match trigger "saw-broken-guitar" in content/characters.json',
+      },
+    ]);
+  });
+
+  it("fails when a sheet trigger's condition wording differs from characters.json", () => {
+    const broken = withEdit('characters/sheryl-caw.json', (sheet) => {
+      sheet.triggers[0].condition = 'something completely different';
+    });
+    expect(validateContent(broken)).toEqual([
+      {
+        file: 'characters/sheryl-caw.json',
+        field: 'triggers[0].condition',
+        message: 'does not match trigger "saw-broken-guitar" in content/characters.json',
+      },
+    ]);
+  });
+
+  it('fails on malformed when conditions in brief, must_say, triggers and goals', () => {
+    const badBrief = withEdit('characters/cop.json', (sheet) => {
+      sheet.brief[0].when.push({ bogus: 'x' });
+    });
+    expect(validateContent(badBrief)).toEqual([
+      {
+        file: 'characters/cop.json',
+        field: 'brief[0].when[2]',
+        message: expect.stringMatching(/must have exactly one of/),
+      },
+    ]);
+
+    const badMustSay = withEdit('characters/cop.json', (sheet) => {
+      sheet.must_say[0].when = [{ has: 'no-such-item' }];
+    });
+    expect(validateContent(badMustSay)).toEqual([
+      {
+        file: 'characters/cop.json',
+        field: 'must_say[0].when[0].has',
+        message: '"no-such-item" is not a known item',
+      },
+    ]);
+
+    const badTrigger = withEdit('characters/mayor.json', (sheet) => {
+      sheet.triggers[0].when = [{ act: '99' }];
+    });
+    expect(validateContent(badTrigger)).toEqual([
+      {
+        file: 'characters/mayor.json',
+        field: 'triggers[0].when[0].act',
+        message: '"99" is not a known act',
+      },
+    ]);
+
+    const badGoal = withEdit('characters/cop.json', (sheet) => {
+      sheet.goals[0].when = 'not-a-list';
+    });
+    expect(validateContent(badGoal)).toEqual([
+      {
+        file: 'characters/cop.json',
+        field: 'goals[0].when',
+        message: 'must be a list',
+      },
+    ]);
+  });
+
+  it('allows world conditions in brief and must_say while rejecting unknown world ids', () => {
+    const ok = withEdit('characters/cop.json', (sheet) => {
+      sheet.brief[0].when.push({ world: 'street' });
+    });
+    expect(validateContent(ok)).toEqual([]);
+
+    const bad = withEdit('characters/cop.json', (sheet) => {
+      sheet.brief[0].when.push({ world: 'mars' });
+    });
+    expect(validateContent(bad)).toEqual([
+      {
+        file: 'characters/cop.json',
+        field: 'brief[0].when[2].world',
+        message: '"mars" is not a known world',
+      },
+    ]);
+  });
+
+  it('rejects unknown character sheet files, unknown unless_carrying items and bad knowledge/question ids', () => {
+    const unknownChar: ContentFiles = {
+      ...allFiles,
+      'characters/ghost.json': { name: 'Ghost', sheet: 'Boo.', canned: 'Boo.' },
+    };
+    expect(validateContent(unknownChar)).toEqual([
+      { file: 'characters/ghost.json', field: '', message: '"ghost" is not a known character' },
+    ]);
+
+    const badItem = withEdit('characters/cop.json', (sheet) => {
+      sheet.must_say[1].unless_carrying = 'compass';
+    });
+    expect(validateContent(badItem)).toEqual([
+      {
+        file: 'characters/cop.json',
+        field: 'must_say[1].unless_carrying',
+        message: '"compass" is not a known item',
+      },
+    ]);
+
+    const badKnowledge = withEdit('characters/cop.json', (sheet) => {
+      sheet.knowledge[0].id = 'unknown-fact';
+      sheet.knowledge[0].answers = ['unknown-question'];
+      sheet.questions[0].id = 'unknown-question';
+    });
+    expect(validateContent(badKnowledge)).toEqual([
+      {
+        file: 'characters/cop.json',
+        field: 'knowledge[0].id',
+        message: '"unknown-fact" is not a known knowledge',
+      },
+      {
+        file: 'characters/cop.json',
+        field: 'knowledge[0].answers[0]',
+        message: '"unknown-question" is not a known question or goal',
+      },
+      {
+        file: 'characters/cop.json',
+        field: 'questions[0].id',
+        message: '"unknown-question" is not a known question',
+      },
+    ]);
+  });
+});

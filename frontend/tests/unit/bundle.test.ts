@@ -368,6 +368,74 @@ describe('loading a bundle', () => {
     expect(result.game.content.protagonist.name).toBe('Gull');
     expect(result.game.content.rooms['jetty' as RoomId]?.hint).toBe("Gull's jetty.");
   });
+
+  it('loads a bundle with valid character sheets listed in its manifest (#524)', async () => {
+    const withSheet = lighthouse((json) => {
+      json['content/characters.json'].characters = [
+        {
+          id: 'keeper',
+          name: 'Keeper',
+          model: 'character/protagonist',
+          triggers: [
+            {
+              id: 'lit-lamp',
+              condition: 'the visitor asked to light the lamp',
+              when: [{ has: 'lamp' }],
+              onFire: [{ effects: [{ reachGoal: 'light' }] }],
+              line: 'Light it then.',
+            },
+          ],
+        },
+      ];
+      json['characters/keeper.json'] = {
+        name: 'Keeper',
+        sheet: 'You keep the lighthouse.',
+        canned: 'Mind the fog.',
+        brief: [{ line: 'The lamp is out.', when: [{ not: { goal: 'light' } }] }],
+        triggers: [
+          {
+            id: 'lit-lamp',
+            condition: 'the visitor asked to light the lamp',
+            when: [{ has: 'lamp' }],
+            line: 'Light it then.',
+          },
+        ],
+      };
+    });
+    const result = await load(withSheet).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.id).toBe('lighthouse');
+  });
+
+  it('refuses a bundle whose character sheet has a malformed when (#524)', async () => {
+    const broken = lighthouse((json) => {
+      json['content/characters.json'].characters = [{ id: 'keeper', name: 'Keeper', model: 'character/protagonist' }];
+      json['characters/keeper.json'] = {
+        name: 'Keeper',
+        sheet: 'You keep the lighthouse.',
+        canned: 'Mind the fog.',
+        brief: [{ line: 'The lamp is out.', when: [{ has: 'no-such-item' }] }],
+      };
+    });
+    expect(await load(broken).loaded).toEqual({
+      problems: ['characters/keeper.json brief[0].when[0].has: "no-such-item" is not a known item'],
+    });
+  });
+
+  it('refuses a bundle whose character sheet triggers drift from characters.json (#524)', async () => {
+    const broken = lighthouse((json) => {
+      json['content/characters.json'].characters = [{ id: 'keeper', name: 'Keeper', model: 'character/protagonist' }];
+      json['characters/keeper.json'] = {
+        name: 'Keeper',
+        sheet: 'You keep the lighthouse.',
+        canned: 'Mind the fog.',
+        triggers: [{ id: 'ghost-trigger', condition: 'something happens', when: [{ has: 'lamp' }] }],
+      };
+    });
+    expect(await load(broken).loaded).toEqual({
+      problems: ['characters/keeper.json triggers[0].id: "ghost-trigger" is not a trigger of "keeper" in content/characters.json'],
+    });
+  });
 });
 
 describe('the built-in game', () => {

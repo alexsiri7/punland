@@ -4,6 +4,16 @@ import { type ContentFiles, readContent } from './validate';
 export type { ContentFiles, ContentIssue } from './validate';
 export { readContent, validateContent } from './validate';
 export { MANIFEST_FILE, type Manifest, readManifest, SUPPORTED_SCHEMA } from './manifest';
+export {
+  type CharacterSheet,
+  SHEET_FILE,
+  type SheetBrief,
+  type SheetGoal,
+  type SheetKnowledge,
+  type SheetMustSay,
+  type SheetQuestion,
+  type SheetTrigger,
+} from './sheets';
 
 /**
  * The content files here (worlds.json, items.json, characters.json, objects.json, stats.json,
