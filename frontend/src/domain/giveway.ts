@@ -7,7 +7,7 @@ import {
   nearestWalkable,
   segmentFree,
 } from './geometry';
-import { stepToward } from './pace';
+import { groundLength, stepToward } from './pace';
 import type { WalkSpace } from './walkspace';
 
 /**
@@ -119,8 +119,64 @@ const WALL_PENALTY = 0.6;
 const WALL_PROBE_S = 0.25;
 /** Slight right-hand-rule tie-breaker (penalises steering left) to break head-on symmetry cleanly. */
 const LEFT_BIAS = 0.05;
-/** Minimum speed (m/s) for a neighbor to be considered moving (for reciprocal VO blending). */
-const MOVING_EPS = 0.05;
+/** Minimum speed (m/s) for a neighbor to be considered moving (for reciprocal VO blending and player avoidance). */
+export const MOVING_EPS = 0.05;
+
+/** Whether a ground velocity (m/s) represents a moving walker. */
+export function isMoving(velocity: FloorPoint): boolean {
+  return Math.hypot(velocity.x, velocity.y) > MOVING_EPS;
+}
+
+/** Progress state for local-avoidance stuck detection (#521). */
+export interface SteerProgress {
+  /** How long the walker has waited while blocked or making no net route progress, in ms. */
+  readonly waited: number;
+  /** Shortest remaining route length (m) reached on this leg/walk so far. */
+  readonly bestDist: number;
+}
+
+/** Outcome of evaluating one `steerStep` against remaining route progress (#521). */
+export interface ProgressCheck {
+  /** Whether to apply `res.at` (`move`), stand still while under `GIVE_WAY_MS` (`wait`), or re-plan / yield (`giveUp`). */
+  readonly action: 'move' | 'wait' | 'giveUp';
+  readonly waited: number;
+  readonly bestDist: number;
+}
+
+/**
+ * Evaluates whether a `steerStep` made net progress along the remaining corners `ahead` (measured
+ * as total path length in ground metres, so curving legitimately round a long obstacle or floor
+ * dent still counts as progress), updating the wait timer and deciding whether to move, wait, or
+ * re-plan / yield after `GIVE_WAY_MS` (#521).
+ */
+export function checkSteerProgress(
+  at: FloorPoint,
+  ahead: readonly FloorPoint[],
+  res: SteerResult,
+  dtMs: number,
+  progress: SteerProgress,
+  ground: WalkSpace,
+): ProgressCheck {
+  const beforeM = groundLength(at, ahead, ground);
+  const bestDist = Number.isFinite(progress.bestDist) ? progress.bestDist : beforeM;
+
+  if (res.blocked) {
+    const waited = progress.waited + dtMs;
+    return { action: waited < GIVE_WAY_MS ? 'wait' : 'giveUp', waited, bestDist };
+  }
+
+  const afterM = groundLength(res.at, ahead, ground);
+  if (afterM < bestDist - 0.005) {
+    return { action: 'move', waited: 0, bestDist: afterM };
+  }
+
+  if (res.stalled || res.steered || afterM > bestDist + 0.005) {
+    const waited = progress.waited + dtMs;
+    return { action: waited >= GIVE_WAY_MS ? 'giveUp' : 'move', waited, bestDist };
+  }
+
+  return { action: 'move', waited: 0, bestDist: Math.min(bestDist, afterM) };
+}
 
 /** Precomputed unit-circle rotations for candidate steering angles (radians), right-hand first. */
 const SAMPLE_ANGLES = [0, -10, 10, -20, 20, -30, 30, -45, 45, -60, 60, -75, 75, -90, 90, -115, 115, -145, 145, 180].map(
@@ -236,7 +292,7 @@ export function steerStep(opts: SteerOptions): SteerResult {
     const dist = Math.hypot(relX, relY);
     if (dist > LOOK_FAR_M) continue;
     const v = otherVelocity(o);
-    const moving = Math.hypot(v.x, v.y) > MOVING_EPS;
+    const moving = isMoving(v);
     nearby.push({ p: q, v, relX, relY, dist, moving });
     if (dist < minDist) minDist = dist;
   }
@@ -265,6 +321,20 @@ export function steerStep(opts: SteerOptions): SteerResult {
     // Right-hand-rule tie-breaker: slightly prefer steering right (cross < 0) over left (cross > 0).
     const side = prefDir.x * v.y - prefDir.y * v.x;
     if (side > 1e-6) cost += LEFT_BIAS;
+
+    // If `v` aims straight at `goalM`, the walker will stop on arrival at `tGoal`, so a stationary
+    // neighbor beyond the goal is not a future collision.
+    const vSq = v.x * v.x + v.y * v.y;
+    let tStop = HORIZON_S;
+    if (vSq > 1e-12) {
+      const toGoalX = goalM.x - p.x;
+      const toGoalY = goalM.y - p.y;
+      const tProj = (toGoalX * v.x + toGoalY * v.y) / vSq;
+      if (tProj > 0 && tProj < HORIZON_S) {
+        const miss = Math.hypot(toGoalX - v.x * tProj, toGoalY - v.y * tProj);
+        if (miss < 0.05) tStop = tProj;
+      }
+    }
 
     const pNextX = p.x + v.x * dt;
     const pNextY = p.y + v.y * dt;
@@ -306,7 +376,8 @@ export function steerStep(opts: SteerOptions): SteerResult {
       } else {
         const ttcRvo = timeToCollision(n.relX, n.relY, rvoVx, rvoVy, steerR);
         const ttcDirect = useRvo ? timeToCollision(n.relX, n.relY, directVx, directVy, steerR) : ttcRvo;
-        const ttc = Math.min(ttcRvo, ttcDirect < 0.4 ? ttcDirect : Infinity);
+        let ttc = Math.min(ttcRvo, ttcDirect < 0.4 ? ttcDirect : Infinity);
+        if (!n.moving && ttc > tStop) ttc = Infinity;
         if (ttc < minTtc) minTtc = ttc;
       }
     }
@@ -387,8 +458,10 @@ export function steerStep(opts: SteerOptions): SteerResult {
         bestIsPref = cand.isPref;
       }
     } else if (onFloor && floor.length >= 3 && !insidePolygon(rawNext, floor)) {
-      // Wall-sliding projection: clamp onto the floor edge and re-score the resulting slide velocity.
-      const slid = nearestWalkable(rawNext, floor);
+      // Wall-sliding projection: clamp onto the floor edge and pull a hair toward `at` so
+      // projective round-trips stay strictly inside the floor (never 1e-12 past the edge).
+      const edge = nearestWalkable(rawNext, floor);
+      const slid: FloorPoint = { x: edge.x + (at.x - edge.x) * 1e-4, y: edge.y + (at.y - edge.y) * 1e-4 };
       if (segmentFree(at, slid, floor, blocking)) {
         const slidM = ground.from(slid);
         const slideV: FloorPoint = { x: (slidM.x - p.x) / dt, y: (slidM.y - p.y) / dt };

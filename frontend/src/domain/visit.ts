@@ -1,5 +1,6 @@
 import type { Visit } from './content';
 import {
+  checkSteerProgress,
   clearanceFrom,
   GIVE_WAY_MS,
   MAX_STEER_MS,
@@ -49,7 +50,7 @@ export interface Visitor {
   readonly velocity?: FloorPoint;
   /** Coming or going: how long it has waited while blocked or making no net progress, in ms (#495, #521). */
   readonly waited?: number;
-  /** Closest ground distance (m) reached to the trip's destination, to detect pinch-point ping-pong. */
+  /** Shortest remaining route length (m) reached on this trip, to detect pinch-point ping-pong. */
   readonly bestDist?: number;
   /** Whether this trip has already re-planned round someone after waiting GIVE_WAY_MS. */
   readonly replanned?: boolean;
@@ -159,6 +160,7 @@ export function visitStep(v: Visitor, dtMs: number, others: readonly OtherWalker
       let replanned = v.replanned ?? false;
       let yielded = v.yielded ?? false;
 
+      let remainMs = dt;
       if (others.length > 0 && !yielded && route.length > 0) {
         let left = dt;
         const maxGuards = Math.max(4 * route.length + 8, Math.ceil(left / MAX_STEER_MS) * 4 + 16);
@@ -198,23 +200,24 @@ export function visitStep(v: Visitor, dtMs: number, others: readonly OtherWalker
             ground,
           });
 
-          const goalM = ground.from(end);
-          const beforeGoalM = Math.hypot(ground.from(at).x - goalM.x, ground.from(at).y - goalM.y);
-          if (beforeGoalM < bestDist) bestDist = beforeGoalM;
+          const check = checkSteerProgress(at, route, res, chunk, { waited, bestDist }, ground);
+          waited = check.waited;
+          bestDist = check.bestDist;
 
-          if (res.blocked || ((res.stalled || (res.steered && beforeGoalM >= bestDist - 1e-3)) && waited + chunk >= GIVE_WAY_MS)) {
-            waited += chunk;
-            if (waited < GIVE_WAY_MS) {
-              return { ...v, at, route, speed: 0, velocity: ZERO, waited, bestDist, replanned, yielded };
-            }
+          if (check.action === 'wait') {
+            return { ...v, at, route, speed: 0, velocity: ZERO, waited, bestDist, replanned, yielded };
+          }
+          if (check.action === 'giveUp') {
             if (!replanned) {
               const walkable = v.floor.length >= 3 && insidePolygon(at, v.floor) && insidePolygon(end, v.floor);
               if (walkable) {
                 const round = others.map((o) => clearanceFrom(at, otherAt(o))).filter((z): z is FloorPoint[] => z !== null);
-                const detour = way({ ...v, obstacles: [...v.obstacles, ...round] }, at, end);
-                const detourEnd = detour.at(-1);
-                if (detourEnd && distance(detourEnd, end) <= 1e-3) {
-                  return { ...v, at, route: detour, speed: 0, velocity: ZERO, waited: 0, bestDist: Infinity, replanned: true, yielded: false };
+                if (round.length > 0) {
+                  const detour = way({ ...v, obstacles: [...v.obstacles, ...round] }, at, end);
+                  const detourEnd = detour.at(-1);
+                  if (detourEnd && distance(detourEnd, end) <= 1e-3) {
+                    return { ...v, at, route: detour, speed: 0, velocity: ZERO, waited: 0, bestDist: Infinity, replanned: true, yielded: false };
+                  }
                 }
               }
             }
@@ -226,15 +229,6 @@ export function visitStep(v: Visitor, dtMs: number, others: readonly OtherWalker
           at = res.at;
           velocity = res.velocity;
           speed = pace;
-          const afterGoalM = Math.hypot(ground.from(at).x - goalM.x, ground.from(at).y - goalM.y);
-          if (afterGoalM < bestDist - 0.005) {
-            bestDist = afterGoalM;
-            waited = 0;
-          } else if (res.stalled || res.steered) {
-            waited += chunk;
-          } else {
-            waited = 0;
-          }
           if (!res.there) {
             left -= chunk;
             continue;
@@ -248,10 +242,11 @@ export function visitStep(v: Visitor, dtMs: number, others: readonly OtherWalker
             : { ...v, phase: 'away', left: v.awayMs, at, route, speed: 0, velocity: ZERO, waited: 0, bestDist: Infinity, replanned: false, yielded: false };
         }
         if (!yielded) return { ...v, at, route, speed, velocity, waited, bestDist, replanned, yielded };
+        remainMs = left;
       }
 
-      const nextSpeed = v.gait.ease ? easedSpeed(speed, v.gait.pace, groundLength(at, route, v.gait.space), dt) : v.gait.pace;
-      const walked = walkAlong(at, route, (nextSpeed * dt) / 1000, v.gait, ground, dt);
+      const nextSpeed = v.gait.ease ? easedSpeed(speed, v.gait.pace, groundLength(at, route, v.gait.space), remainMs) : v.gait.pace;
+      const walked = walkAlong(at, route, (nextSpeed * remainMs) / 1000, v.gait, ground, remainMs);
       if (walked.route.length > 0) {
         return {
           ...v,

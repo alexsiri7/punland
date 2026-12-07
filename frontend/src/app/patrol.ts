@@ -5,6 +5,7 @@ import {
   GESTURES,
   footprint,
   type GameEvent,
+  isMoving,
   leave,
   paceIn,
   type ModelId,
@@ -152,7 +153,7 @@ export function patrols(
   const othersThan = (round: Round): Neighbor[] => {
     const others: Neighbor[] = [];
     if (!session.state.hidden) {
-      const velocity = session.state.walk?.velocity ?? playerVel;
+      const velocity = session.state.walk ? (session.state.walk.velocity ?? playerVel) : { x: 0, y: 0 };
       others.push({ at: space().to(session.state.at), velocity });
     }
     for (const other of rounds.values()) {
@@ -260,7 +261,10 @@ export function patrols(
       const out: Neighbor[] = [];
       for (const round of rounds.values()) {
         if (round.hotspot === except || round.visitor?.phase === 'away' || round.throughUntil !== undefined) continue;
-        if (round.patroller || round.visitor) out.push({ at: walk.from(at(round)), velocity: velocityOf(round) });
+        if (round.patroller || round.visitor) {
+          const velocity = velocityOf(round);
+          if (isMoving(velocity)) out.push({ at: walk.from(at(round)), velocity });
+        }
       }
       return out;
     },

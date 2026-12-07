@@ -51,8 +51,10 @@ import {
   easedMs,
   easedSpeed,
   ROUND_RADIUS,
+  checkSteerProgress,
   clearanceFrom,
   GIVE_WAY_MS,
+  isMoving,
   MAX_STEER_MS,
   type Neighbor,
   otherAt,
@@ -690,13 +692,13 @@ function walkOn(
   const pace = paceIn(units, 'player') * (walk.run ? RUN_SCALE : 1);
   const around = obstacles(content, state);
   const eased = units === 'metres';
-  const moving: Neighbor[] = (others ?? []).map((o) => ({
-    at: space.to(otherAt(o)),
-    velocity: otherVelocity(o),
-  }));
+  const moving: Neighbor[] = (others ?? [])
+    .map((o) => ({ at: space.to(otherAt(o)), velocity: otherVelocity(o) }))
+    .filter((o) => isMoving(o.velocity));
+  let remainMs = Math.max(0, dtMs);
 
   if (moving.length > 0 && !walk.yielded) {
-    let left = Math.max(0, dtMs);
+    let left = remainMs;
     let curSpeed = walk.speed ?? 0;
     let velocity: FloorPoint = walk.velocity ?? { x: 0, y: 0 };
     let waited = walk.waited ?? 0;
@@ -754,54 +756,53 @@ function walkOn(
         ground,
       });
 
-      const goalM = ground.from(goal);
-      const beforeGoalM = Math.hypot(ground.from(at).x - goalM.x, ground.from(at).y - goalM.y);
-      if (beforeGoalM < bestDist) bestDist = beforeGoalM;
+      const check = checkSteerProgress(at, path, res, chunk, { waited, bestDist }, ground);
+      waited = check.waited;
+      bestDist = check.bestDist;
 
-      if (res.blocked || ((res.stalled || (res.steered && beforeGoalM >= bestDist - 1e-3)) && waited + chunk >= GIVE_WAY_MS)) {
-        waited += chunk;
-        if (waited < GIVE_WAY_MS) {
-          const moved = space.from(at);
-          if (at.x !== startAt.x || at.y !== startAt.y) events.push({ type: 'moved', at: moved });
-          return {
-            ...state,
-            at: moved,
-            walk: {
-              target: walk.target,
-              then: walk.then,
-              ...(walk.run ? { run: true as const } : {}),
-              ...(eased ? { speed: 0 } : {}),
-              velocity: { x: 0, y: 0 },
-              waited,
-              bestDist,
-              ...(detour && detour.length > 0 ? { detour } : {}),
-            },
-          };
-        }
+      if (check.action === 'wait') {
+        const moved = space.from(at);
+        if (at.x !== startAt.x || at.y !== startAt.y) events.push({ type: 'moved', at: moved });
+        return {
+          ...state,
+          at: moved,
+          walk: {
+            target: walk.target,
+            then: walk.then,
+            ...(walk.run ? { run: true as const } : {}),
+            ...(eased ? { speed: 0 } : {}),
+            velocity: { x: 0, y: 0 },
+            waited,
+            bestDist,
+            ...(detour && detour.length > 0 ? { detour } : {}),
+          },
+        };
+      }
+      if (check.action === 'giveUp') {
         if (!detour) {
           const round = moving.map((m) => clearanceFrom(at, m.at)).filter((z): z is FloorPoint[] => z !== null);
-          const detourCorners = walkPath(at, target, floor, [...around, ...round]);
-          const detourEnd = detourCorners.at(-1);
-          if (detourEnd && Math.hypot(detourEnd.x - target.x, detourEnd.y - target.y) <= 1e-3) {
-            detour = eased
-              ? smoothPath(at, detourCorners, floor, [...around, ...round], ROUND_RADIUS, space)
-              : detourCorners;
-            waited = 0;
-            bestDist = Infinity;
-            const moved = space.from(at);
-            if (at.x !== startAt.x || at.y !== startAt.y) events.push({ type: 'moved', at: moved });
-            return {
-              ...state,
-              at: moved,
-              walk: {
-                target: walk.target,
-                then: walk.then,
-                ...(walk.run ? { run: true as const } : {}),
-                ...(eased ? { speed: 0 } : {}),
-                velocity: { x: 0, y: 0 },
-                detour,
-              },
-            };
+          if (round.length > 0) {
+            const detourCorners = walkPath(at, target, floor, [...around, ...round]);
+            const detourEnd = detourCorners.at(-1);
+            if (detourEnd && Math.hypot(detourEnd.x - target.x, detourEnd.y - target.y) <= 1e-3) {
+              detour = eased
+                ? smoothPath(at, detourCorners, floor, [...around, ...round], ROUND_RADIUS, space)
+                : detourCorners;
+              const moved = space.from(at);
+              if (at.x !== startAt.x || at.y !== startAt.y) events.push({ type: 'moved', at: moved });
+              return {
+                ...state,
+                at: moved,
+                walk: {
+                  target: walk.target,
+                  then: walk.then,
+                  ...(walk.run ? { run: true as const } : {}),
+                  ...(eased ? { speed: 0 } : {}),
+                  velocity: { x: 0, y: 0 },
+                  detour,
+                },
+              };
+            }
           }
         }
         // No way round on the floor after waiting GIVE_WAY_MS: yield so the walk never cancels or deadlocks.
@@ -814,15 +815,6 @@ function walkOn(
       at = res.at;
       velocity = res.velocity;
       curSpeed = paceNow;
-      const afterGoalM = Math.hypot(ground.from(at).x - goalM.x, ground.from(at).y - goalM.y);
-      if (afterGoalM < bestDist - 0.005) {
-        bestDist = afterGoalM;
-        waited = 0;
-      } else if (res.stalled || res.steered) {
-        waited += chunk;
-      } else {
-        waited = 0;
-      }
       if (res.there) {
         if (detour) detour.shift();
         if (path.length === 1) {
@@ -853,24 +845,52 @@ function walkOn(
         },
       };
     }
-    walk = { ...walk, yielded: true as const, waited: GIVE_WAY_MS };
+    remainMs = left;
+    walk = {
+      target: walk.target,
+      then: walk.then,
+      ...(walk.run ? { run: true as const } : {}),
+      ...(eased ? { speed: curSpeed } : {}),
+      yielded: true as const,
+    };
   }
 
   const corners = walkPath(at, target, floor, around);
   // In a room in metres the way's bends are rounded, and the walk eases in and out (#494); a room
   // in scene pixels walks as it always did.
   const path = eased ? smoothPath(at, corners, floor, around, ROUND_RADIUS, space) : corners;
-  const speed = eased ? easedSpeed(walk.speed ?? 0, pace, groundLength(at, path, space), dtMs) : pace;
-  let step = (speed * dtMs) / 1000;
+  const speed = eased ? easedSpeed(walk.speed ?? 0, pace, groundLength(at, path, space), remainMs) : pace;
+  let step = (speed * remainMs) / 1000;
   for (const corner of path) {
     const toward = stepToward(at, corner, step, space);
     if (!toward.there) {
       const moved = space.from(toward.at);
       events.push({ type: 'moved', at: moved });
+      const stepMs = speed > 0 ? (toward.used / speed) * 1000 : remainMs;
+      const dtS = stepMs / 1000;
+      const aM = ground.from(at);
+      const bM = ground.from(toward.at);
+      const velocity: FloorPoint = dtS > 1e-9 ? { x: (bM.x - aM.x) / dtS, y: (bM.y - aM.y) / dtS } : { x: 0, y: 0 };
+      const nextWalk =
+        eased ||
+        walk.velocity !== undefined ||
+        walk.yielded ||
+        walk.waited !== undefined ||
+        walk.bestDist !== undefined ||
+        walk.detour !== undefined
+          ? {
+              target: walk.target,
+              then: walk.then,
+              ...(walk.run ? { run: true as const } : {}),
+              ...(eased ? { speed } : {}),
+              ...(walk.yielded ? { yielded: true as const } : {}),
+              velocity,
+            }
+          : walk;
       return {
         ...state,
         at: moved,
-        ...(eased ? { walk: { ...walk, speed } } : {}),
+        ...(nextWalk !== walk ? { walk: nextWalk } : {}),
       };
     }
     at = corner;

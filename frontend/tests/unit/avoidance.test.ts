@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playGame } from '../../src/app/game';
+import { LINGER_MS, patrols } from '../../src/app/patrol';
 import { GameSession } from '../../src/app/session';
 import { loadContent } from '../../src/content';
 import {
+  checkSteerProgress,
   type FloorPoint,
   footprint,
+  GIVE_WAY_MS,
   insideObstacle,
   insidePolygon,
   KEEP_APART_M,
@@ -16,6 +19,8 @@ import {
   patrolStep,
   SCENE_GAIT,
   steerStep,
+  visitor,
+  visitStep,
   walkSpace,
 } from '../../src/domain';
 import { apply } from '../../src/rules';
@@ -143,6 +148,68 @@ describe('steerStep (pure domain)', () => {
     });
     expect(onFloor(res.at, openFloor)).toBe(true);
     expect(insideObstacle(res.at, post)).toBe(false);
+  });
+
+  it('checkSteerProgress tracks remaining route length so bending away from the goal still counts as progress', () => {
+    // Route bends east (+x) around a long obstacle before turning south and west to (-2, -4).
+    const ahead = [
+      space.to({ x: 2, y: -1 }),
+      space.to({ x: 2, y: -4 }),
+      space.to({ x: -2, y: -4 }),
+    ];
+    let at = space.to({ x: -2, y: -1 });
+    let progress = { waited: 0, bestDist: Infinity };
+    for (let i = 0; i < 60; i++) {
+      // Stepping east while steered: straight-line distance to (-2, -4) increases every step!
+      const nextAt = space.to({ x: space.from(at).x + 0.04, y: -1 });
+      const check = checkSteerProgress(
+        at,
+        ahead,
+        { at: nextAt, velocity: { x: 1.2, y: 0 }, used: 0.04, there: false, steered: true, blocked: false, stalled: false },
+        33,
+        progress,
+        space,
+      );
+      expect(check.action).toBe('move');
+      expect(check.waited).toBe(0);
+      progress = { waited: check.waited, bestDist: check.bestDist };
+      at = nextAt;
+    }
+    expect(space.from(at).x).toBeGreaterThan(0);
+  });
+
+  it('checkSteerProgress accumulates small sub-threshold steps across frames without falsely giving up', () => {
+    const ahead = [space.to({ x: 3, y: -2.5 })];
+    let at = space.to({ x: -2, y: -2.5 });
+    let progress = { waited: 0, bestDist: Infinity };
+    // 8 ms frames moving 0.003 m (< 0.005 m per step) for 2 seconds while steered.
+    for (let t = 0; t < 2000; t += 8) {
+      const nextAt = space.to({ x: space.from(at).x + 0.003, y: -2.5 });
+      const check = checkSteerProgress(
+        at,
+        ahead,
+        { at: nextAt, velocity: { x: 0.375, y: 0 }, used: 0.003, there: false, steered: true, blocked: false, stalled: false },
+        8,
+        progress,
+        space,
+      );
+      expect(check.action).toBe('move');
+      expect(check.waited).toBeLessThan(100);
+      progress = { waited: check.waited, bestDist: check.bestDist };
+      at = nextAt;
+    }
+  });
+
+  it('checkSteerProgress returns wait while blocked under GIVE_WAY_MS and giveUp at GIVE_WAY_MS', () => {
+    const at = space.to({ x: 0, y: -2.5 });
+    const ahead = [space.to({ x: 3, y: -2.5 })];
+    const blockedRes = { at, velocity: { x: 0, y: 0 }, used: 0, there: false, steered: true, blocked: true, stalled: true };
+    const first = checkSteerProgress(at, ahead, blockedRes, 500, { waited: 0, bestDist: Infinity }, space);
+    expect(first.action).toBe('wait');
+    expect(first.waited).toBe(500);
+    const expired = checkSteerProgress(at, ahead, blockedRes, GIVE_WAY_MS - 500, first, space);
+    expect(expired.action).toBe('giveUp');
+    expect(expired.waited).toBe(GIVE_WAY_MS);
   });
 });
 
@@ -340,6 +407,74 @@ describe('local avoidance scenarios (domain)', () => {
     expect(Math.hypot(a.at.x - 800, a.at.y - 550)).toBeLessThan(2);
     expect(Math.hypot(b.at.x - 200, b.at.y - 550)).toBeLessThan(2);
   });
+
+  it('walker steering round a long floor dent with a neighbour does not yield even when moving away from the goal for > 1.5 s', () => {
+    // Deep U-shaped dent: a 4.5 m horizontal wall cuts across y = -2.0..-3.0 from x = -3 to x = 1.5,
+    // so walking from (-2.5, -1.2) to (-2.5, -3.8) must travel ~4 m east (away from the goal in
+    // straight-line distance for > 3 s) before rounding the end and heading back west.
+    const uDentFloor = [
+      { x: -3, y: -0.2 },
+      { x: 3, y: -0.2 },
+      { x: 3, y: -4.8 },
+      { x: -3, y: -4.8 },
+      { x: -3, y: -3.0 },
+      { x: 1.5, y: -3.0 },
+      { x: 1.5, y: -2.0 },
+      { x: -3, y: -2.0 },
+    ].map((p) => space.to(p));
+    let walker = makePatroller({ x: -2.5, y: -1.2 }, { x: -2.5, y: -3.8 }, uDentFloor);
+    // Neighbour walking slowly in the upper corridor forces sustained steering while moving away from goal.
+    let neighbour = makePatroller({ x: -1.2, y: -1.0 }, { x: 2.4, y: -1.0 }, uDentFloor);
+    let everYielded = false;
+    let everReplanned = false;
+    let nearest = Infinity;
+    let maxStraightDist = 0;
+    const goalPt = space.to({ x: -2.5, y: -3.8 });
+    const startStraightDist = distM(walker.at, goalPt);
+
+    for (let t = 0; t < 25_000; t += 33) {
+      const nW: Neighbor = { at: walker.at, ...(walker.velocity ? { velocity: walker.velocity } : {}) };
+      const nN: Neighbor = { at: neighbour.at, ...(neighbour.velocity ? { velocity: neighbour.velocity } : {}) };
+      walker = patrolStep(walker, 33, [nN]).patroller;
+      neighbour = patrolStep(neighbour, 33, [nW]).patroller;
+      if (walker.yielded) everYielded = true;
+      if (walker.replanned) everReplanned = true;
+      expect(onFloor(walker.at, uDentFloor)).toBe(true);
+      nearest = Math.min(nearest, distM(walker.at, neighbour.at));
+      maxStraightDist = Math.max(maxStraightDist, distM(walker.at, goalPt));
+    }
+    // Sanity check: the route genuinely bent well away from the goal in straight-line distance.
+    expect(maxStraightDist).toBeGreaterThan(startStraightDist + 1.5);
+    expect(everYielded).toBe(false);
+    expect(everReplanned).toBe(false);
+    expect(nearest).toBeGreaterThanOrEqual(KEEP_APART_M);
+    expect(distM(walker.at, goalPt)).toBeLessThan(0.05);
+
+    // Same invariant holds for a visitor using the shared checkSteerProgress helper.
+    let vis = visitor(
+      space.to({ x: -2.5, y: -3.8 }),
+      space.to({ x: -2.5, y: -1.2 }),
+      { from: { x: -2.5, y: -1.2 }, stayMs: 60_000, awayMs: 10 },
+      0.9999,
+      uDentFloor,
+      [],
+      gait,
+    );
+    vis = visitStep(vis, 20);
+    expect(vis.phase).toBe('coming');
+    let visYielded = false;
+    const stillNeighbour = space.to({ x: 0, y: -1.2 });
+    let visNearest = Infinity;
+    for (let t = 0; t < 25_000 && vis.phase === 'coming'; t += 33) {
+      vis = visitStep(vis, 33, [stillNeighbour]);
+      if (vis.yielded) visYielded = true;
+      expect(onFloor(vis.at, uDentFloor)).toBe(true);
+      visNearest = Math.min(visNearest, distM(vis.at, stillNeighbour));
+    }
+    expect(visYielded).toBe(false);
+    expect(visNearest).toBeGreaterThanOrEqual(KEEP_APART_M);
+    expect(vis.phase).toBe('here');
+  });
 });
 
 describe('player crossing a patroller loop (rules + domain)', () => {
@@ -455,6 +590,97 @@ describe('player crossing a patroller loop (rules + domain)', () => {
     expect(distM(npc.at, space.to({ x: -3, y: -2.5 }))).toBeLessThan(0.05);
     expect(nearest).toBeGreaterThanOrEqual(KEEP_APART_M);
   });
+
+  it('player walk to a target beside a still character arrives in unobstructed time with no waiting', () => {
+    const walkTime = (others: Neighbor[]) => {
+      let state = { ...newGame(content), room: 'street', at: { x: -3, y: -2.5 } };
+      state = apply(content, state, { type: 'walk', to: { x: 3, y: -2.5 } }).state;
+      let elapsed = 0;
+      let everWaited = false;
+      let everYielded = false;
+      for (let t = 0; t < 15_000 && state.walk; t += 33) {
+        state = apply(content, state, { type: 'tick', dtMs: 33, others }).state;
+        elapsed += 33;
+        if ((state.walk?.waited ?? 0) > 0) everWaited = true;
+        if (state.walk?.yielded) everYielded = true;
+      }
+      return { state, elapsed, everWaited, everYielded };
+    };
+
+    const baseline = walkTime([]);
+    expect(baseline.state.walk).toBeNull();
+
+    for (const stillAt of [
+      { x: 2.7, y: -2.5 }, // 0.3 m in front of target
+      { x: 3.3, y: -2.5 }, // 0.3 m beyond target
+      { x: 2.1, y: -2.5 }, // 0.9 m in front of target
+      { x: 3.9, y: -2.5 }, // 0.9 m beyond target
+    ]) {
+      const res = walkTime([{ at: stillAt, velocity: { x: 0, y: 0 } }]);
+      expect(res.state.walk).toBeNull();
+      expect(Math.hypot(res.state.at.x - 3, res.state.at.y - -2.5)).toBeLessThan(0.01);
+      expect(res.everWaited).toBe(false);
+      expect(res.everYielded).toBe(false);
+      expect(res.elapsed).toBeLessThanOrEqual(baseline.elapsed + 100);
+    }
+  });
+
+  it('refreshes walk.velocity after other characters leave and after the walk yields', () => {
+    // 1. After other moving characters leave, walk.velocity reflects the real current heading, not the stale side-step.
+    let state = { ...newGame(content), room: 'street', at: { x: -3, y: -2.5 } };
+    state = apply(content, state, { type: 'walk', to: { x: 3, y: -2.5 } }).state;
+    // Steer round an oncoming moving NPC so walk.velocity picks up a lateral y component.
+    let npcX = 0.5;
+    for (let t = 0; t < 3000 && state.walk; t += 33) {
+      state = apply(content, state, {
+        type: 'tick',
+        dtMs: 33,
+        others: [{ at: { x: npcX, y: -2.5 }, velocity: { x: -1.1, y: 0 } }],
+      }).state;
+      npcX -= 1.1 * 0.033;
+      if (state.walk?.velocity && Math.abs(state.walk.velocity.y) > 0.2) break;
+    }
+    expect(Math.abs(state.walk?.velocity?.y ?? 0)).toBeGreaterThan(0.2);
+
+    // Other character leaves and player clicks north: walk.velocity must immediately reflect heading north.
+    state = apply(content, state, { type: 'walk', to: { x: state.at.x, y: -4.5 } }).state;
+    const beforeLeave = state.at;
+    state = apply(content, state, { type: 'tick', dtMs: 33 }).state;
+    expect(state.walk?.velocity).toBeDefined();
+    expect(state.walk!.velocity!.y).toBeCloseTo((state.at.y - beforeLeave.y) / 0.033, 3);
+    expect(Math.abs(state.walk!.velocity!.x)).toBeLessThan(0.05);
+
+    // 2. After yielding in an impassable narrow corridor, walk.velocity reflects real motion (not stuck at zero).
+    const narrowRoom = metresRoomContent((room) => {
+      room.walkable = [
+        { x: -4, z: -2.2 },
+        { x: 4, z: -2.2 },
+        { x: 4, z: -2.8 },
+        { x: -4, z: -2.8 },
+      ];
+      room.start = { x: -3, z: -2.5 };
+      room.hotspots[0].walkTo = { x: 3, z: -2.5 };
+    });
+    let s = { ...newGame(narrowRoom), room: 'street', at: { x: -3, y: -2.5 } };
+    s = apply(narrowRoom, s, { type: 'walk', to: { x: 3, y: -2.5 } }).state;
+    for (let t = 0; t < 10_000 && s.walk && !s.walk.yielded; t += 33) {
+      s = apply(narrowRoom, s, {
+        type: 'tick',
+        dtMs: 33,
+        others: [{ at: { x: s.at.x + 0.5, y: -2.5 }, velocity: { x: -1.1, y: 0 } }],
+      }).state;
+    }
+    expect(s.walk?.yielded).toBe(true);
+    const beforeYieldTick = s.at;
+    s = apply(narrowRoom, s, {
+      type: 'tick',
+      dtMs: 33,
+      others: [{ at: { x: s.at.x + 0.5, y: -2.5 }, velocity: { x: -1.1, y: 0 } }],
+    }).state;
+    expect(s.walk?.velocity).toBeDefined();
+    expect(s.walk!.velocity!.x).toBeGreaterThan(0.1);
+    expect(s.walk!.velocity!.x).toBeCloseTo((s.at.x - beforeYieldTick.x) / 0.033, 3);
+  });
 });
 
 describe('player avoids patroller (app integration)', () => {
@@ -503,5 +729,95 @@ describe('player avoids patroller (app integration)', () => {
     expect(Math.hypot(session.state.at.x - 3, session.state.at.y - -2.5)).toBeLessThan(0.05);
     expect(bent).toBeGreaterThan(0.05);
     expect(nearest).toBeGreaterThanOrEqual(KEEP_APART_M);
+  });
+
+  it('does not stall or wait when walking to a target beside a paused patrolling character', async () => {
+    vi.useFakeTimers();
+    const runWalk = async (withPausedBusker: boolean) => {
+      const content = metresRoomContent((room) => {
+        if (withPausedBusker) {
+          room.hotspots.push({
+            id: 'busker',
+            name: 'Busker',
+            verb: 'Talk to',
+            target: {
+              entity: 'busker',
+              at: { x: 2.7, z: -2.5 }, // 0.3 m from the player's target (3, -2.5)
+              patrol: { path: [{ x: 2.7, z: -4.5 }], pauseMs: 60_000 },
+            },
+            walkTo: { x: 2.0, z: -2.5 },
+            interactions: [{ verb: 'talk', effects: [{ talk: 'busker' }] }],
+          });
+        }
+      });
+      container?.remove();
+      container = document.createElement('div');
+      document.body.append(container);
+      const renderer = new FakeRenderer();
+      const session = new GameSession(content, { ...newGame(content), room: 'street', at: { x: -3, y: -2.5 } }, { save: async () => {} });
+      await playGame(container, session, renderer, { turn: () => new Promise(() => {}) });
+      session.dispatch({ type: 'walk', to: { x: 3, y: -2.5 } });
+
+      let elapsed = 0;
+      let everWaited = false;
+      for (let t = 0; t < 15_000 && session.state.walk; t += 33) {
+        renderer.step(33);
+        await vi.advanceTimersByTimeAsync(0);
+        elapsed += 33;
+        if ((session.state.walk?.waited ?? 0) > 0) everWaited = true;
+      }
+      return { session, elapsed, everWaited };
+    };
+
+    const unobstructed = await runWalk(false);
+    const besideStill = await runWalk(true);
+    expect(besideStill.session.state.walk).toBeNull();
+    expect(Math.hypot(besideStill.session.state.at.x - 3, besideStill.session.state.at.y - -2.5)).toBeLessThan(0.05);
+    expect(besideStill.everWaited).toBe(false);
+    expect(besideStill.elapsed).toBeLessThanOrEqual(unobstructed.elapsed + 100);
+  });
+
+  it('walkers() omits paused, hovered, and lingering rounds characters and includes them once walking', () => {
+    const content = metresRoomContent((room) => {
+      room.hotspots.push({
+        id: 'busker',
+        name: 'Busker',
+        verb: 'Talk to',
+        target: {
+          entity: 'busker',
+          at: { x: 0, z: -0.5 },
+          patrol: { path: [{ x: 0, z: -4.5 }], pauseMs: 1000 },
+        },
+        walkTo: { x: 0, z: -1 },
+        interactions: [{ verb: 'talk', effects: [{ talk: 'busker' }] }],
+      });
+    });
+    const renderer = new FakeRenderer();
+    const session = new GameSession(content, { ...newGame(content), room: 'street', at: { x: -3, y: -2.5 } }, { save: async () => {} });
+    const rounds = patrols(session, renderer);
+    rounds.shown();
+
+    // Paused at stop -> omitted.
+    rounds.frame(500);
+    expect(rounds.walkers()).toEqual([]);
+
+    // Walking -> included with non-zero velocity.
+    rounds.frame(600);
+    expect(rounds.walkers()).toHaveLength(1);
+    expect(Math.hypot(rounds.walkers()[0]!.velocity!.x, rounds.walkers()[0]!.velocity!.y)).toBeGreaterThan(0.05);
+
+    // Held by hover -> omitted.
+    rounds.hovered('busker');
+    rounds.frame(33);
+    expect(rounds.walkers()).toEqual([]);
+
+    // Unhovered, still lingering -> omitted until LINGER_MS passes.
+    rounds.hovered(null);
+    rounds.frame(LINGER_MS - 100);
+    expect(rounds.walkers()).toEqual([]);
+
+    // Past linger -> walking again -> included.
+    rounds.frame(200);
+    expect(rounds.walkers()).toHaveLength(1);
   });
 });

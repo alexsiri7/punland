@@ -117,7 +117,7 @@ export interface GameState {
     velocity?: FloorPoint;
     /** How long the player has waited while blocked or making no net progress, in ms (#521). */
     waited?: number;
-    /** Closest ground distance (m) reached to the walk target, to detect pinch-point ping-pong. */
+    /** Shortest remaining route length (m) reached on this walk, to detect pinch-point ping-pong. */
     bestDist?: number;
     /** Re-planned bypass corners (walk space) after waiting GIVE_WAY_MS in a blocked corridor (#521). */
     detour?: readonly FloorPoint[];
