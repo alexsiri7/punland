@@ -264,6 +264,26 @@ test('The crowd watches the stage', async ({ page }) => {
   for (const name of [/^sheryl caw$/i, /^bartender$/i]) await expect(hotspot(page, name)).toBeAttached();
 });
 
+test('The rival plays his song on stage', async ({ page }) => {
+  // Requirement: Gestures and performances (#498). The Holding Pen's cutscene has the rival
+  // `perform: strum` through his song: the #game mirror shows him strumming as drawn (data-clips)
+  // and the notes rising from him (data-notes), and he stops once the crowd calls for an encore.
+  await seedSave(page, {
+    room: 'holding-pen',
+    act: '1',
+    goals: [],
+    stats: content.newStats,
+    flags: { arrived: true, 'crows-marked': true },
+    inventory: { items: ['guitar', 'map'], pickedUp: ['map'] },
+  });
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'holding-pen', { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', /wrote it myself/i, { timeout: 30_000 });
+  await expect(game(page)).toHaveAttribute('data-clips', /(^| )rival:[^ ]*strum/, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-notes', 'on', { timeout: 15_000 });
+  await expect(game(page)).not.toHaveAttribute('data-clips', /(^| )rival:[^ ]*strum/, { timeout: 60_000 });
+});
+
 test('The map marks the Mayor’s office once the bartender has given the lead', async ({ page }) => {
   // Requirement: The map. The Mayor's office is marked only once the bartender points the cat
   // to her.

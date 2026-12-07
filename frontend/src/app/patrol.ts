@@ -1,5 +1,7 @@
 import {
+  type Facing,
   type FloorPoint,
+  GESTURES,
   footprint,
   type GameEvent,
   leave,
@@ -23,6 +25,14 @@ import type { GameSession } from './session';
 
 /** How often a character on its rounds goes at its clip (its stop's or patrol's `clip`) while it stands at a point. */
 export const BUSY_EVERY_MS = 1400;
+
+/** How often a character on its rounds plays a gesture at a point (the gestures run up to 2.5 s). */
+export const GESTURE_EVERY_MS = 3200;
+
+/** The clips of a patrol that loop: played the whole time it stands at the point. */
+const LOOPS: ReadonlySet<PatrolClip> = new Set<PatrolClip>(['lean']);
+/** The clips of a patrol played with the upper body only, once (Renderer.gesture). */
+const GESTURE_CLIPS: ReadonlySet<PatrolClip> = new Set<PatrolClip>(GESTURES);
 
 /** How long a character stays put after the player stops dealing with it, before it walks on. */
 export const LINGER_MS = 1500;
@@ -62,7 +72,7 @@ interface Round {
    * Each point of its patrol (as in Patroller.stops): what it busies itself with there, if anything,
    * and what it picks up arriving there: a model to hold, null to put it down.
    */
-  points: readonly { clip: PatrolClip | undefined; hold: ModelId | null | undefined }[];
+  points: readonly { clip: PatrolClip | undefined; hold: ModelId | null | undefined; faces?: Facing }[];
   /** Whether it carries something its rounds gave it, which a stop that puts away puts down. */
   holding: boolean;
   /** Whether it holds something a cutscene gave it, which its rounds leave in its hands. */
@@ -89,7 +99,7 @@ interface Round {
  */
 export function patrols(
   session: GameSession,
-  renderer: Pick<Renderer, 'moveEntity' | 'play' | 'face' | 'hold' | 'turn'>,
+  renderer: Pick<Renderer, 'moveEntity' | 'play' | 'face' | 'hold' | 'turn' | 'turnToward' | 'gesture'>,
   random: () => number = () => Math.random(),
 ): Patrols {
   let rounds = new Map<string, Round>();
@@ -146,10 +156,17 @@ export function patrols(
     renderer.hold(round.hotspot, null);
   };
 
-  /** At a point, it goes at `clip` every BUSY_EVERY_MS, standing idle in between. */
-  const busy = (round: Round, clip: PatrolClip) => {
-    // Turned to the back of the room, where the shelves are: away from the camera (#493: it turns there).
-    const back = () => renderer.turn?.(round.hotspot, Math.PI);
+  /**
+   * At a point, it goes at `clip`: a once-clip every BUSY_EVERY_MS, standing idle in between; a
+   * gesture every GESTURE_EVERY_MS with its upper body; a loop (`lean`) once, kept until it walks on.
+   */
+  const busy = (round: Round, clip: PatrolClip, faces: Facing | undefined) => {
+    // Turned where the stop faces, or else to the back of the room, where the shelves are: away
+    // from the camera (#493: it turns there).
+    const back = () => {
+      if (faces !== undefined && renderer.turnToward) renderer.turnToward(round.hotspot, faces);
+      else renderer.turn?.(round.hotspot, Math.PI);
+    };
     if (round.idleAt && clock >= round.idleAt) {
       round.idleAt = 0;
       renderer.play(round.hotspot, 'idle');
@@ -158,9 +175,18 @@ export function patrols(
     }
     if (clock >= round.nextBusy) {
       back();
-      renderer.play(round.hotspot, clip);
-      round.idleAt = clock + ONCE_MS;
-      round.nextBusy = clock + BUSY_EVERY_MS;
+      if (LOOPS.has(clip)) {
+        // A loop: on at it while it stands here; walking on plays `walk` over it.
+        renderer.play(round.hotspot, clip);
+        round.nextBusy = Infinity;
+      } else if (GESTURE_CLIPS.has(clip)) {
+        renderer.gesture?.(round.hotspot, clip);
+        round.nextBusy = clock + GESTURE_EVERY_MS;
+      } else {
+        renderer.play(round.hotspot, clip);
+        round.idleAt = clock + ONCE_MS;
+        round.nextBusy = clock + BUSY_EVERY_MS;
+      }
     }
   };
 
@@ -242,6 +268,7 @@ export function patrols(
             ...stops.map((stop) => ({
               clip: stop.clip ?? patrol?.clip,
               hold: stop.putAway ? null : stop.hold !== undefined ? content.objects[stop.hold]?.model : undefined,
+              ...(stop.faces !== undefined && { faces: stop.faces }),
             })),
           ],
           holding: false,
@@ -348,8 +375,8 @@ export function patrols(
             renderer.hold(round.hotspot, model);
           }
         }
-        const clip = round.points[step.patroller.point]?.clip;
-        if (!round.walking && !step.waiting && clip) busy(round, clip);
+        const point = round.points[step.patroller.point];
+        if (!round.walking && !step.waiting && point?.clip) busy(round, point.clip, point.faces);
       }
     },
   };

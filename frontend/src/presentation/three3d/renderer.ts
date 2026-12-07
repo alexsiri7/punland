@@ -208,6 +208,25 @@ export class Three3dRenderer implements Renderer {
     this.room?.turnTo(hotspot, yaw);
   }
 
+  turnToward(hotspot: string, toward: FloorPoint | 'camera'): void {
+    this.changed();
+    this.room?.turnToward(hotspot, toward);
+  }
+
+  gesture(who: string, clip: AnimationName): void {
+    this.changed();
+    this.room?.gesture(who, clip);
+  }
+
+  perform(hotspot: string, clip: AnimationName | null): void {
+    this.changed();
+    this.room?.perform(hotspot, clip);
+  }
+
+  drawn(): { clips: Record<string, string>; notes: number } {
+    return this.room?.drawn() ?? { clips: {}, notes: 0 };
+  }
+
   face(hotspot: string, toward: string): void {
     this.changed();
     this.room?.face(hotspot, toward);

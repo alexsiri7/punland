@@ -1,4 +1,4 @@
-import type { CharacterId, Expression, Fade, FadeColour } from './content';
+import type { CharacterId, Expression, Fade, FadeColour, Gesture, Performance } from './content';
 import type { FloorPoint } from './geometry';
 import type { SongPick } from './song';
 import type { Speaker } from './state';
@@ -136,6 +136,10 @@ export type GameEvent =
   | { type: 'faded'; fade: Fade; colour: FadeColour; ms: number }
   /** The face of the player ("player") or of the character placed by the hotspot `who` shows an expression. */
   | { type: 'expressed'; who: string; expression: Expression }
+  /** The player ("player") or the character placed by the hotspot `who` plays a gesture once with its upper body (schema 1.38). */
+  | { type: 'gestured'; who: string; gesture: Gesture }
+  /** The player ("player") or the character placed by the hotspot `who` performs a stage loop, or with null stops (schema 1.38). */
+  | { type: 'performed'; who: string; perform: Performance | null }
   /**
    * The character placed by the hotspot `who` turns to look at a floor point, the player or the
    * camera (a `face` effect).

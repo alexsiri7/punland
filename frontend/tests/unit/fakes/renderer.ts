@@ -17,6 +17,9 @@ export type RendererCall =
   | { method: 'setCloseUp'; hotspot: string | null }
   | { method: 'face'; hotspot: string; toward: string }
   | { method: 'turn'; hotspot: string; yaw: number }
+  | { method: 'turnToward'; hotspot: string; toward: FloorPoint | 'camera' }
+  | { method: 'gesture'; who: string; clip: AnimationName }
+  | { method: 'perform'; hotspot: string; clip: AnimationName | null }
   | { method: 'setFacing'; hotspot: string; toward: FloorPoint | 'camera' | null }
   | { method: 'setZoom'; hotspot: string | null; dolly?: number }
   | { method: 'setExpression'; who: string; expression: string }
@@ -69,6 +72,18 @@ export class FakeRenderer implements Renderer {
 
   turn(hotspot: string, yaw: number): void {
     this.calls.push({ method: 'turn', hotspot, yaw });
+  }
+
+  turnToward(hotspot: string, toward: FloorPoint | 'camera'): void {
+    this.calls.push({ method: 'turnToward', hotspot, toward });
+  }
+
+  gesture(who: string, clip: AnimationName): void {
+    this.calls.push({ method: 'gesture', who, clip });
+  }
+
+  perform(hotspot: string, clip: AnimationName | null): void {
+    this.calls.push({ method: 'perform', hotspot, clip });
   }
 
   moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number): void {

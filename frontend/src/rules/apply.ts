@@ -1247,6 +1247,16 @@ function run(
     if (who !== null) events.push({ type: 'expressed', who, expression: effect.expression });
     return state;
   }
+  if ('gesture' in effect) {
+    const who = holder(content, state, effect.by);
+    if (who !== null) events.push({ type: 'gestured', who, gesture: effect.gesture });
+    return state;
+  }
+  if ('perform' in effect) {
+    const who = holder(content, state, effect.by);
+    if (who !== null) events.push({ type: 'performed', who, perform: effect.perform });
+    return state;
+  }
   if ('face' in effect) {
     const who = holder(content, state, effect.by);
     if (who !== null) events.push({ type: 'faced', who, toward: effect.face });
@@ -1323,7 +1333,8 @@ function singing(effects: readonly Effect[], state: GameState): readonly Effect[
     composing ||= 'compose' in effect;
     if (!('sing' in effect) || composing) return [effect];
     const lines = state.song ? verses(state.song.lines) : [effect.sing];
-    return lines.flatMap((line): Effect[] => [{ say: line }, { wait: speechMs(line) }]);
+    // Sung, not said: the player performs `sing` through the lines (schema 1.38).
+    return [{ perform: 'sing' }, ...lines.flatMap((line): Effect[] => [{ say: line }, { wait: speechMs(line) }]), { perform: null }];
   });
 }
 

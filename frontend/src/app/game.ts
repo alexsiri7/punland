@@ -137,6 +137,9 @@ export async function playGame(
   session.subscribe((event) => {
     if (event.type === 'zoomed') renderer.setZoom(event.hotspot, event.dolly);
     else if (event.type === 'expressed') renderer.setExpression(event.who, event.expression);
+    else if (event.type === 'gestured') renderer.gesture?.(event.who, event.gesture);
+    // The player's performing is the animator's (app/animation.ts), which plays it.
+    else if (event.type === 'performed' && event.who !== 'player') renderer.perform?.(event.who, event.perform);
     else if (event.type === 'faced') {
       if (event.toward === 'player') renderer.face(event.who, 'player');
       else renderer.setFacing(event.who, event.toward);
@@ -323,6 +326,7 @@ export async function playGame(
     shots.frame();
     mirror.cue(session.state.cue !== null);
     mirror.motion(renderer.motion?.('player') ?? null);
+    mirror.drawn(renderer.drawn?.() ?? null);
     // While a cutscene holds the player's input, the pointer is an hourglass over the whole game.
     container.classList.toggle('busy', session.state.cue !== null || session.state.hidden);
   });

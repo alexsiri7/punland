@@ -11,7 +11,10 @@ import type { GameSession } from './session';
  * in turn as the speech line shows them; empty when silent), data-act (the act being played),
  * data-player-animation (the clip the player plays), data-player-yaw (the way the player faces as
  * drawn, in degrees, 0 to the camera) and data-player-stride (the ground speed in m/s the player's
- * walk or run clip steps at as drawn, 0 standing: #492, #493), and data-cue (on while a cutscene holds the
+ * walk or run clip steps at as drawn, 0 standing: #492, #493), data-clips (the clip each
+ * character and the player play as drawn, "who:clip" joined by spaces, who a hotspot or "player",
+ * the clip "base+upper" when the upper body plays another, as a `perform` or `gesture` does) and
+ * data-notes ("on" while musical notes rise from a performer, else "off"), and data-cue (on while a cutscene holds the
  * player's input, off otherwise; first written once the room's cutscene, if any, has begun), and
  * data-moved (each placed entity a `move` sent somewhere, "hotspot:x,y" joined by spaces, where it
  * is going), data-goals (the current act's reached goals, by id, joined by spaces: the panel
@@ -35,6 +38,8 @@ export interface ViewMirror {
   saying(): boolean;
   /** How the player moves as drawn (Renderer.motion): data-player-yaw (degrees) and data-player-stride (m/s). */
   motion(motion: { yaw: number; stride: number } | null): void;
+  /** What is drawn (Renderer.drawn): data-clips and data-notes. */
+  drawn(drawn: { clips: Record<string, string>; notes: number } | null): void;
 }
 
 export function createMirror(container: HTMLElement, session: GameSession): ViewMirror {
@@ -108,6 +113,16 @@ export function createMirror(container: HTMLElement, session: GameSession): View
       const stride = motion.stride.toFixed(2);
       if (data.playerYaw !== yaw) data.playerYaw = yaw;
       if (data.playerStride !== stride) data.playerStride = stride;
+    },
+    drawn(drawn) {
+      if (!drawn) return;
+      const clips = Object.entries(drawn.clips)
+        .map(([who, clip]) => `${who}:${clip}`)
+        .sort()
+        .join(' ');
+      const notes = drawn.notes > 0 ? 'on' : 'off';
+      if (data.clips !== clips) data.clips = clips;
+      if (data.notes !== notes) data.notes = notes;
     },
   };
 }

@@ -50,6 +50,10 @@ import {
   type PatrolStop,
   type Visit,
   PATROL_CLIPS,
+  PERFORMANCES,
+  GESTURES,
+  type Gesture,
+  type Performance,
   PLAY_MODES,
   type PlayMode,
   type Plays,
@@ -1073,6 +1077,12 @@ function readPatrol(field: Field, known: Known): Patrol | undefined {
 function readPatrolStop(field: Field, known: Known): PatrolStop {
   const at = field.get('at').checked((f) => f.point(known.units)) ?? NOWHERE;
   const clip = readPatrolClip(field.get('clip'));
+  // Anywhere on the room's 3D floor, as a placement's `faces` (the asset validators check that).
+  const facesField = field.get('faces');
+  const faces = facesField.optional((f): Facing =>
+    f.value === 'camera' ? 'camera' : typeof f.value === 'string' ? NOWHERE : (f.checked((p) => p.point(known.units)) ?? NOWHERE),
+  );
+  if (typeof facesField.value === 'string' && facesField.value !== 'camera') facesField.problem('must be a floor point or "camera"');
   const hold = field.get('hold').optional((f) => f.id('object', known.object));
   const putAwayField = field.get('putAway');
   if (putAwayField.present && putAwayField.value !== true) putAwayField.problem('must be true');
@@ -1082,6 +1092,7 @@ function readPatrolStop(field: Field, known: Known): PatrolStop {
   return {
     at,
     ...(clip !== undefined && { clip }),
+    ...(faces !== undefined && { faces }),
     ...(hold !== undefined && { hold }),
     ...(putAwayField.value === true && { putAway: true as const }),
   };
@@ -1305,6 +1316,8 @@ const EFFECTS = kindsOf<Effect>()([
   'sound',
   'music',
   'showRanking',
+  'gesture',
+  'perform',
 ]);
 
 /** How many places a chart shows: a whole number, 1 or more. */
@@ -1582,6 +1595,27 @@ function readEffect(effect: Field, known: Known): Effect {
       });
       const play = readPlay(effect);
       return { converse: id as ConversationId, ...(at !== undefined && { at }), ...(play !== undefined && { play }) };
+    }
+    case 'gesture': {
+      const field = effect.get('gesture');
+      const gesture = field.text() as Gesture;
+      if (typeof field.value === 'string' && !GESTURES.includes(gesture)) {
+        field.problem(`must be one of ${GESTURES.map((g) => `"${g}"`).join(', ')}`);
+      }
+      const by = effect.get('by').optional((f) => f.id('character', known.character));
+      return { gesture, ...(by !== undefined && { by }) };
+    }
+    case 'perform': {
+      const field = effect.get('perform');
+      let perform: Performance | null = null;
+      if (field.value !== null) {
+        perform = field.text() as Performance;
+        if (typeof field.value === 'string' && !PERFORMANCES.includes(perform)) {
+          field.problem(`must be null or one of ${PERFORMANCES.map((p) => `"${p}"`).join(', ')}`);
+        }
+      }
+      const by = effect.get('by').optional((f) => f.id('character', known.character));
+      return { perform, ...(by !== undefined && { by }) };
     }
     case 'ask':
       return { ask: effect.get('ask').id('question', known.question) };

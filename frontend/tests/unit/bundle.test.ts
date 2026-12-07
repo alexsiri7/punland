@@ -55,6 +55,15 @@ describe('loading a bundle', () => {
     expect(fetch.asked).toEqual([MANIFEST_URL]);
   });
 
+  it('loads an export of schema 1.38 that gestures and performs (#498)', async () => {
+    const clips = lighthouse((json) => {
+      json['content/items.json'].items.lamp.onUse = [{ effects: [{ gesture: 'shrug' }, { perform: 'sing' }, { perform: null }] }];
+    }, '1.38');
+    const result = await load(clips).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.items.lamp?.onUse?.[0]?.effects).toEqual([{ gesture: 'shrug' }, { perform: 'sing' }, { perform: null }]);
+  });
+
   it('loads an export of schema 1.37 with an instrument played with a stage loop (#486)', async () => {
     const band = lighthouse((json) => {
       json['content/instruments.json'] = { instruments: [{ id: 'horn', name: 'Trumpet', clip: 'trumpet' }] };

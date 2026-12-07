@@ -126,13 +126,13 @@ function floorPoints(id: string, room: Room, content: Content): (FloorPoint & { 
     points.push({ ...hotspot.walkTo, file, field: `hotspots[id=${hotspot.id}].walkTo` });
     if ('entity' in hotspot.target) {
       points.push({ ...hotspot.target.at, file, field: `hotspots[id=${hotspot.id}].target.at` });
-      hotspot.target.patrol?.path.forEach((point, i) =>
-        points.push({
-          ...patrolStop(point).at,
-          file,
-          field: `hotspots[id=${hotspot.id}].target.patrol.path[${i}]${isPatrolStop(point) ? '.at' : ''}`,
-        }),
-      );
+      hotspot.target.patrol?.path.forEach((point, i) => {
+        const path = `hotspots[id=${hotspot.id}].target.patrol.path[${i}]`;
+        points.push({ ...patrolStop(point).at, file, field: `${path}${isPatrolStop(point) ? '.at' : ''}` });
+        // Where a stop faces (schema 1.38), as a placement's `faces`: anywhere on the 3D floor.
+        const faces = patrolStop(point).faces;
+        if (faces !== undefined && faces !== 'camera') points.push({ ...faces, file, field: `${path}.faces` });
+      });
       const { faces } = hotspot.target;
       if (faces !== undefined && faces !== 'camera') {
         points.push({ ...faces, file, field: `hotspots[id=${hotspot.id}].target.faces` });

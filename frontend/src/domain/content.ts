@@ -790,7 +790,46 @@ export type Effect =
    * The music changes to `music` (a `music/…` sound), fading over `ms` (MUSIC_FADE_MS when left
    * out), until the player leaves the room; null fades it out. Not looped when its file isn't.
    */
-  | { music: SoundId | null; ms?: number };
+  | { music: SoundId | null; ms?: number }
+  /**
+   * The player, or the character `by` (placed by a hotspot of the current room), plays a gesture
+   * once (GESTURES, schema 1.38) with the upper body, over whatever its legs do (standing, walking
+   * or seated), then goes back to what it played: a nod, a shrug, a clap. A model without the clip
+   * does nothing. The effects after it don't wait for it.
+   */
+  | { gesture: Gesture; by?: CharacterId }
+  /**
+   * The player, or the character `by`, performs (PERFORMANCES, schema 1.38): the loop plays
+   * wherever it would stand idle or talk, holding what it holds (an instrument in its hands), until
+   * a `perform` of null for it, a `move` of it, or the room changes. A model without the clip
+   * stands idle.
+   */
+  | { perform: Performance | null; by?: CharacterId };
+
+/**
+ * The gestures a `gesture` effect plays once with the upper body (schema 1.38): clips of the asset
+ * contract that a model may have.
+ */
+export const GESTURES = [
+  'nod',
+  'headshake',
+  'shrug',
+  'point',
+  'wave',
+  'clap',
+  'look',
+  'bored',
+  'curious',
+  'smug',
+  'panicked',
+  'give',
+  'take',
+] as const;
+export type Gesture = (typeof GESTURES)[number];
+
+/** The loops a `perform` effect plays (schema 1.38): the stage loops of the asset contract. */
+export const PERFORMANCES = ['strum', 'sing', 'drum', 'keys', 'trumpet', 'bass', 'tambourine', 'bongos'] as const;
+export type Performance = (typeof PERFORMANCES)[number];
 
 /** How long music takes to fade from one piece to the next, unless a `music` effect says. */
 export const MUSIC_FADE_MS = 1000;
@@ -850,10 +889,12 @@ export interface Patrol {
   path: PatrolPoint[];
   pauseMs?: number;
   /**
-   * What it does at each point while it stands there, as a clip of the asset contract that plays
-   * once (PATROL_CLIPS): `use` to tidy a shelf, say, `pickup` to pick something up, turned to the
-   * back of the room (where shelves and counters are), at each point that gives none of its own.
-   * It stands idle between goes; it only stands idle, as it arrived, when left out.
+   * What it does at each point while it stands there, as a clip of the asset contract
+   * (PATROL_CLIPS), at each point that gives none of its own: `use` to tidy a shelf, say, `pickup`
+   * to pick something up, or a gesture (GESTURES, with its upper body), now and then, standing
+   * idle between goes; or a loop (`lean`, on a counter) the whole time it stands there. It turns to
+   * the back of the room (where shelves and counters are) for it, or where its stop `faces`. It only
+   * stands idle, as it arrived, when left out.
    */
   clip?: PatrolClip;
 }
@@ -869,12 +910,15 @@ export type PatrolPoint = FloorPoint | PatrolStop;
 
 /**
  * A point of a character's rounds where it does something of its own: plays its own `clip` there
- * instead of the patrol's, and on arriving picks up an object to carry (`hold`, a plate at the
- * kitchen hatch, say) or puts down what its rounds gave it (`putAway`), not both.
+ * instead of the patrol's, turned to where it `faces` (schema 1.38: a floor point anywhere on the
+ * room's 3D floor, or the camera; the back of the room when left out), and on arriving picks up an
+ * object to carry (`hold`, a plate at the kitchen hatch, say) or puts down what its rounds gave it
+ * (`putAway`), not both.
  */
 export interface PatrolStop {
   at: FloorPoint;
   clip?: PatrolClip;
+  faces?: Facing;
   hold?: ObjectId;
   putAway?: true;
 }
@@ -896,18 +940,23 @@ export interface Visit {
  * How a character may rest instead of standing idle (scenes spec, "Sitting and poses"), a looping
  * clip of its model: `sit`, on a seat about as high as its hips' bottom, its front edge at the
  * character's `at`; `play` (schema 1.37), on stage, the `clip` of the instrument it plays in the
- * band, standing idle while it is not in the band or its instrument has none. Seated, it talks
- * in its seat (`talk` over its upper body, #496); on stage it stands to talk. It goes back to its
+ * band, standing idle while it is not in the band or its instrument has none; `lean` (schema
+ * 1.38), its forearms on a counter about 1 m high in front of it (the bar); or one of the stage
+ * loops (PERFORMANCES, schema 1.38), playing whether or not it is in the band. Seated, it talks
+ * in its seat (`talk` over its upper body, #496); otherwise it stands to talk. It goes back to its
  * pose after; a model without the clip stands idle.
  */
-export const POSES = ['sit', 'play'] as const;
+export const POSES = ['sit', 'play', 'lean', ...PERFORMANCES] as const;
 export type Pose = (typeof POSES)[number];
 
 /** A spot where a song candidate turns up during `compose`, optionally resting in a pose (`sit`). */
 export type ComposeSpot = FloorPoint & { pose?: Pose };
 
-/** The clips a character on its rounds may busy itself with at each point. */
-export const PATROL_CLIPS = ['use', 'pickup'] as const;
+/**
+ * The clips a character on its rounds may busy itself with at each point: once-clips (`use`,
+ * `pickup`), the gestures (schema 1.38), and `lean`, a loop it keeps while it stands there.
+ */
+export const PATROL_CLIPS = ['use', 'pickup', 'lean', ...GESTURES] as const;
 export type PatrolClip = (typeof PATROL_CLIPS)[number];
 
 export interface Hotspot {

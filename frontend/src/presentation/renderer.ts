@@ -130,6 +130,31 @@ export interface Renderer {
    */
   turn?(hotspot: string, yaw: number): void;
   /**
+   * Turns the character of `hotspot` once toward a floor point (in the view's units) or the camera,
+   * as it turns (#493), without changing where it looks while idle (its `faces`): a stop of its
+   * rounds that `faces` somewhere.
+   */
+  turnToward?(hotspot: string, toward: FloorPoint | 'camera'): void;
+  /**
+   * The player ("player") or the character of `hotspot` plays the clip once with its upper body,
+   * over whatever its legs play (standing, walking or seated), then goes back to what it played:
+   * a `gesture` effect, or a gesture on its rounds. A model without the clip, or without an upper
+   * body (asset contract `spine`), does nothing.
+   */
+  gesture?(who: 'player' | string, clip: AnimationName): void;
+  /**
+   * The character of `hotspot` performs `clip` (a `perform` effect), a loop played wherever it
+   * would stand idle or talk, until a null, a `moveEntity` of it over time, or the next room drawn.
+   * The player's performing is the app's (`play`).
+   */
+  perform?(hotspot: string, clip: AnimationName | null): void;
+  /**
+   * What is drawn now, for the #game mirror: the clip each character and the player play, by
+   * 'player' or hotspot (the base clip, then "+" and the upper body's when it plays another), and
+   * how many musical notes are in flight.
+   */
+  drawn?(): { clips: Record<string, string>; notes: number };
+  /**
    * A placed entity goes from `from` to `to` over `ms` (a `move` effect); points may be off-screen.
    * A character walks through `via` on the way (#494), easing in and out; an object glides straight.
    */

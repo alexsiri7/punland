@@ -670,6 +670,9 @@ export class Room {
     const object = this.entities.get(who);
     if (clip === 'idle' && facing !== undefined && object && !this.trips.has(who)) this.turn(object, facing);
     if (clip === 'idle') this.rest(who);
+    // Performing (a `perform` effect), it keeps at it where it would stand idle or talk.
+    const performing = this.performing.get(who);
+    if (performing !== undefined && (clip === 'idle' || clip === 'talk')) clip = performing;
     // An entity on its way somewhere keeps walking; the clip asked for plays once it arrives.
     if (this.trips.has(who)) {
       this.arriving.set(who, clip);
@@ -680,6 +683,56 @@ export class Room {
 
   /** The clip each walking entity plays once it arrives, if one was asked for meanwhile. */
   private readonly arriving = new Map<string, AnimationName>();
+
+  /** What each character performs (a `perform` effect), by hotspot: played wherever it would stand idle or talk. */
+  private readonly performing = new Map<string, AnimationName>();
+
+  /**
+   * The character of `hotspot` performs `clip` (Renderer.perform) wherever it would stand idle or
+   * talk, or with null stands idle again; a `move` of it stops it.
+   */
+  perform(hotspot: string, clip: AnimationName | null): void {
+    if (!this.actors.has(hotspot) || hotspot === 'player') return;
+    if (clip === null) this.performing.delete(hotspot);
+    else this.performing.set(hotspot, clip);
+    if (this.trips.has(hotspot)) return;
+    this.play(hotspot, 'idle');
+  }
+
+  /** The player or the character of `hotspot` plays `clip` once with its upper body (Renderer.gesture). */
+  gesture(who: string, clip: AnimationName): void {
+    this.actors.get(who)?.gesture(clip);
+  }
+
+  /**
+   * Turns the character of `hotspot` once toward a floor point or the camera (Renderer.turnToward),
+   * keeping where it looks while idle; not one on its way somewhere.
+   */
+  turnToward(hotspot: string, toward: FloorPoint | 'camera'): void {
+    const object = this.entities.get(hotspot);
+    if (!object || this.trips.has(hotspot)) return;
+    if (toward === 'camera') {
+      this.turn(object, 0);
+      return;
+    }
+    const point = this.ground(toward);
+    if (point) this.turnAlong(object, point.sub(this.lags.get(object)?.goal ?? object.position));
+  }
+
+  /**
+   * The clips each actor plays now, by 'player' or hotspot: its base clip, then "+" and its upper
+   * body's when that plays something else (Renderer.drawn); and how many musical notes are in flight.
+   */
+  drawn(): { clips: Record<string, string>; notes: number } {
+    const clips: Record<string, string> = {};
+    for (const [who, actor] of this.actors) {
+      const base = actor.clip;
+      if (base === null) continue;
+      const upper = actor.upper;
+      clips[who] = upper !== null && upper !== base ? `${base}+${upper}` : base;
+    }
+    return { clips, notes: this.particles.activeNoteCount };
+  }
 
   /**
    * Turns the character of `hotspot` to face the character of `toward`, or the player ("player").
@@ -731,6 +784,8 @@ export class Room {
     }
     this.lags.delete(object);
     object.position.copy(start);
+    // Sent somewhere by the story, it stops performing.
+    this.performing.delete(hotspot);
     // A character's way through its corners and bends (#494), eased in and out; an object glides straight.
     const corners = via.map((p) => this.ground(p)).filter((p): p is Vector3 => p !== null);
     const points = [start, ...corners, end];
@@ -825,7 +880,8 @@ export class Room {
   private updateParticles(dtMs: number): void {
     this.performerSources.length = 0;
     for (const [who, actor] of this.actors) {
-      const clip = actor.clip;
+      // A stage loop that is all arms (`strum`, `keys`) plays over a standing idle, in the upper body (#496).
+      const clip = isPerformanceClip(actor.clip) ? actor.clip : actor.upper;
       if (!isPerformanceClip(clip) || !actor.object.visible) continue;
       this.performerSources.push({ id: who, clip, origin: this.noteOrigin(actor.object, clip) });
     }
