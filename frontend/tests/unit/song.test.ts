@@ -1,17 +1,22 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { loadContent, validateContent } from '../../src/content';
+import { loadContent, SUPPORTED_SCHEMA, validateContent } from '../../src/content';
+import { validateAssets } from '../../src/assets/validate';
 import {
   candidatePoses,
   type Content,
+  fallbackMemorySong,
   fallbackSong,
   fromSave,
   type GameState,
   isSaveGame,
   memoryHotspot,
+  memoryTagScore,
   newGame,
+  sameMemories,
   SONG_NOTE_MAX_CHARS,
   SONG_NOTES,
+  SONG_QUALITY_FACTOR,
   type SongPick,
   songPicks,
   speechMs,
@@ -22,6 +27,8 @@ import { sceneView } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
 import { apply, type Command, type GameEvent, isPresent } from '../../src/rules';
 import { edited, files } from './fixtures/content';
+import registryFile from '../../src/assets/models.json';
+import { modelFiles } from './support/files';
 
 // Rules tests for openspec/specs/worlds/spec.md, "A song from the dream": what the player came
 // across turns up in the dream, they pick some of it, and a song is composed from the picks.
@@ -412,5 +419,370 @@ describe('the content', () => {
     const flyer = view.entities.find((e) => e.hotspot === memoryHotspot('flyer'));
     expect(bartender).toMatchObject({ pose: 'sit' });
     expect(flyer).not.toHaveProperty('pose');
+  });
+});
+
+// Memories and scored songs (schema 1.48, #543, #544).
+describe('memories and song quality (schema 1.48)', () => {
+  const memorySpots = [
+    { x: 250, y: 540 },
+    { x: 450, y: 540 },
+    { x: 650, y: 540 },
+    { x: 850, y: 540 },
+  ];
+
+  const MEMORIES_KNOWLEDGE = {
+    questions: [],
+    knowledge: [
+      {
+        id: 'mem-coach',
+        fact: 'Paws arrived in Punland on a rattling night coach.',
+        memory: {
+          name: 'The night coach',
+          model: 'object/coach',
+          reminisce: 'That rattling coach from Literal Village felt like the start of everything.',
+          line: 'Got off the night coach with a suitcase and a tune.',
+          tags: ['arrival', 'home'],
+        },
+      },
+      {
+        id: 'mem-crows',
+        fact: 'The three crows turned Paws away at the pub.',
+        memory: {
+          name: 'The three crows',
+          model: 'character/sheryl-caw',
+          reminisce: 'Three pairs of sharp eyes telling me to earn my spot.',
+          line: 'Three crows on the stage said a stray cat has to wait.',
+          tags: ['crows', 'arrival'],
+        },
+      },
+      {
+        id: 'mem-string',
+        fact: 'A guitar string snapped before the audition.',
+        memory: {
+          name: 'Snapped string',
+          model: 'object/broken-guitar',
+          reminisce: 'One sharp twang and my best chord went silent.',
+          line: 'Five strings left on a guitar bent out of shape.',
+          tags: ['arrival', 'guitar'],
+        },
+      },
+      {
+        id: 'mem-milk',
+        fact: 'The bartender poured a quiet glass of milk after closing.',
+        memory: {
+          name: 'Glass of milk',
+          model: 'object/glass-of-milk',
+          reminisce: 'Warm milk at a quiet bar after the crowd cleared out.',
+          line: 'A quiet glass of milk when the pub lights dim down low.',
+          tags: ['quiet'],
+        },
+      },
+    ],
+  };
+
+  function memorySongContent(extraCompose: Record<string, unknown> = {}): Content {
+    const copy = structuredClone(files);
+    copy['content/stats.json'].stats.push({ id: 'lyrics', name: 'Lyrics', start: 0, hidden: true });
+    copy['content/knowledge.json'] = structuredClone(MEMORIES_KNOWLEDGE);
+    // A "write" action at Paws's place to stay (street fixture) opens the dream.
+    copy['content/rooms/street.json'].hotspots.push({
+      id: 'notebook',
+      name: 'Notebook',
+      verb: 'Write in',
+      target: { node: 'notebook' },
+      walkTo: { x: 350, y: 550 },
+      interactions: [{ verb: 'write', effects: [{ goTo: 'dream' }] }],
+    });
+    copy['content/rooms/dream.json'].onStart = [
+      {
+        effects: [
+          { compose: 3, memories: true, quality: 'lyrics', spots: memorySpots, ...extraCompose },
+          { sing: 'Fallback line.' },
+          { set: 'wrote-memory-song', to: true },
+        ],
+      },
+    ];
+    return loadContent(copy);
+  }
+
+  it('exposes schema 1.48 in SUPPORTED_SCHEMA', () => {
+    expect(SUPPORTED_SCHEMA).toEqual({ major: 1, minor: 48 });
+  });
+
+  it('scores three memories deterministically from affinity tags (1 to 5)', () => {
+    // All three share 'arrival' -> 1 + 3 pairs + 1 triple = 5.
+    expect(
+      memoryTagScore([
+        { tags: ['arrival', 'home'] },
+        { tags: ['crows', 'arrival'] },
+        { tags: ['guitar', 'arrival'] },
+      ]),
+    ).toBe(5);
+    // Pairwise ring (a-b, b-c, c-a), no single tag in all three -> 1 + 3 + 0 = 4.
+    expect(memoryTagScore([{ tags: ['a', 'b'] }, { tags: ['b', 'c'] }, { tags: ['c', 'a'] }])).toBe(4);
+    // Two pairs share tags -> 1 + 2 = 3.
+    expect(memoryTagScore([{ tags: ['a', 'b'] }, { tags: ['a'] }, { tags: ['b'] }])).toBe(3);
+    // One pair shares a tag -> 1 + 1 = 2.
+    expect(memoryTagScore([{ tags: ['a'] }, { tags: ['a'] }, { tags: ['b'] }])).toBe(2);
+    // No shared tags -> 1.
+    expect(memoryTagScore([{ tags: ['a'] }, { tags: ['b'] }, { tags: ['c'] }])).toBe(1);
+    // Order-independent and case-insensitive.
+    const a = memoryTagScore([{ tags: ['Crows'] }, { tags: ['crows', 'home'] }, { tags: ['Home'] }]);
+    const b = memoryTagScore([{ tags: ['home'] }, { tags: ['CROWS'] }, { tags: ['HOME', 'crows'] }]);
+    expect(a).toBe(3);
+    expect(b).toBe(a);
+  });
+
+  it('compares memory sets regardless of order', () => {
+    expect(sameMemories(['a', 'b', 'c'], ['c', 'a', 'b'])).toBe(true);
+    expect(sameMemories(['a', 'b', 'c'], ['a', 'b', 'd'])).toBe(false);
+  });
+
+  it('shows learned memories in the dream, reminisces on click, and composes after Add to the song x3', () => {
+    const content = memorySongContent();
+    const start: GameState = { ...newGame(content), known: ['mem-coach', 'mem-crows', 'mem-string'] };
+    const { state: dreaming, events: entered } = play(content, start, [{ type: 'enterWorld', world: 'dream' }]);
+
+    expect(dreaming.composing).toMatchObject({
+      need: 3,
+      memories: true,
+      quality: 'lyrics',
+      candidates: ['mem-coach', 'mem-crows', 'mem-string'],
+      picks: [],
+    });
+    expect(entered).toContainEqual({ type: 'entityMoved', hotspot: 'memory:mem-coach', from: memorySpots[0], to: memorySpots[0], ms: 0 });
+    // Unlearned memory (mem-milk) is not present.
+    const milkSpot = content.rooms.dream!.hotspots.find((h) => h.id === memoryHotspot('mem-milk'))!;
+    expect(isPresent(content, dreaming, milkSpot)).toBe(false);
+
+    // sceneView draws each memory with its authored 3D model and fit: true.
+    const session = new GameSession(content, dreaming, { save: async () => {} });
+    const view = sceneView(session);
+    expect(view.entities.find((e) => e.hotspot === 'memory:mem-coach')).toMatchObject({
+      model: 'object/coach',
+      visible: true,
+      fit: true,
+    });
+
+    // Clicking a memory makes Paws reminisce without adding it to the song.
+    const rem = apply(content, dreaming, activate('memory:mem-coach'));
+    expect(rem.events).toContainEqual({
+      type: 'said',
+      line: 'That rattling coach from Literal Village felt like the start of everything.',
+      by: 'player',
+    });
+    expect(rem.state.composing?.focused).toBe('mem-coach');
+    expect(rem.state.composing?.picks).toEqual([]);
+
+    // Adding and removing before the 3rd memory works.
+    const added1 = apply(content, rem.state, { type: 'songPick', memory: 'mem-coach' });
+    expect(added1.state.composing?.picks).toEqual(['mem-coach']);
+    expect(added1.events).toContainEqual({ type: 'songPicked', hotspot: 'memory:mem-coach', entity: 'mem-coach', picked: true });
+    const removed1 = apply(content, added1.state, { type: 'songPick', memory: 'mem-coach' });
+    expect(removed1.state.composing?.picks).toEqual([]);
+    expect(removed1.events).toContainEqual({ type: 'songPicked', hotspot: 'memory:mem-coach', entity: 'mem-coach', picked: false });
+
+    // Adding 3 memories asks the backend with facts and reminisce lines.
+    const asked = play(content, removed1.state, [
+      { type: 'songPick', memory: 'mem-coach' },
+      { type: 'songPick', memory: 'mem-crows' },
+      { type: 'songPick', memory: 'mem-string' },
+    ]);
+    expect(asked.state.composing).toMatchObject({ picks: ['mem-coach', 'mem-crows', 'mem-string'], asked: true });
+    expect(asked.events.find((e) => e.type === 'songRequested')).toEqual({
+      type: 'songRequested',
+      picks: [],
+      memories: [
+        {
+          id: 'mem-coach',
+          name: 'The night coach',
+          fact: 'Paws arrived in Punland on a rattling night coach.',
+          reminisce: 'That rattling coach from Literal Village felt like the start of everything.',
+        },
+        {
+          id: 'mem-crows',
+          name: 'The three crows',
+          fact: 'The three crows turned Paws away at the pub.',
+          reminisce: 'Three pairs of sharp eyes telling me to earn my spot.',
+        },
+        {
+          id: 'mem-string',
+          name: 'Snapped string',
+          fact: 'A guitar string snapped before the audition.',
+          reminisce: 'One sharp twang and my best chord went silent.',
+        },
+      ],
+    });
+
+    // Model returns lyrics + score 4 -> adds 4 * SONG_QUALITY_FACTOR to lyrics and runs effects after compose.
+    const lines = ['Night coach rolled into town', 'three crows looking down', 'snapped a string on the way', 'still I came here to play'];
+    const sung = play(content, asked.state, [{ type: 'songComposed', lines, score: 4 }]);
+    expect(sung.state.stats.lyrics).toBe(4 * SONG_QUALITY_FACTOR);
+    expect(sung.state.song).toEqual({
+      picks: ['mem-coach', 'mem-crows', 'mem-string'],
+      memories: ['mem-coach', 'mem-crows', 'mem-string'],
+      lines,
+      score: 4,
+      source: 'model',
+    });
+    expect(sung.state.songs).toEqual([sung.state.song]);
+    expect(sung.state.flags['wrote-memory-song']).toBe(true);
+    expect(sung.events.flatMap((e) => (e.type === 'said' ? [e.line] : []))).toEqual([
+      '"Night coach rolled into town / three crows looking down"',
+      '"snapped a string on the way / still I came here to play"',
+    ]);
+  });
+
+  it('falls back to authored lines and deterministic tag score when AI fails or returns a malformed score', () => {
+    const content = memorySongContent();
+    const start: GameState = { ...newGame(content), known: ['mem-coach', 'mem-crows', 'mem-string'] };
+    const dreaming = play(content, start, [{ type: 'enterWorld', world: 'dream' }]).state;
+    const asked = play(content, dreaming, [
+      { type: 'songPick', memory: 'mem-coach' },
+      { type: 'songPick', memory: 'mem-crows' },
+      { type: 'songPick', memory: 'mem-string' },
+    ]).state;
+
+    // Out-of-range score (6) -> treated as failure, falls back to authored lines + tag score (5).
+    const badScore = apply(content, asked, { type: 'songComposed', lines: ['Ignored', 'lines'], score: 6 });
+    const expectedLines = fallbackMemorySong(content, ['mem-coach', 'mem-crows', 'mem-string']);
+    expect(expectedLines).toEqual([
+      'Got off the night coach with a suitcase and a tune.',
+      'Three crows on the stage said a stray cat has to wait.',
+      'Five strings left on a guitar bent out of shape.',
+    ]);
+    expect(badScore.state.song).toEqual({
+      picks: ['mem-coach', 'mem-crows', 'mem-string'],
+      memories: ['mem-coach', 'mem-crows', 'mem-string'],
+      lines: expectedLines,
+      score: 5,
+      source: 'fallback',
+    });
+    expect(badScore.state.stats.lyrics).toBe(5 * SONG_QUALITY_FACTOR);
+
+    // Offline (null) gives the exact same deterministic song and score.
+    const offline = apply(content, asked, { type: 'songComposed', lines: null, score: null });
+    expect(offline.state.song).toEqual(badScore.state.song);
+    expect(offline.state.stats.lyrics).toBe(5 * SONG_QUALITY_FACTOR);
+  });
+
+  it('reuses memories freely via the write verb, adds 0 for repeat sets, adds for new combinations, and sings the latest', () => {
+    const content = memorySongContent();
+    const start: GameState = { ...newGame(content), act: 'two', known: ['mem-coach', 'mem-crows', 'mem-string', 'mem-milk'] };
+
+    // Use the "write" action at the place to stay -> opens dream and composes Song 1.
+    const firstDream = play(content, start, [activate('notebook')]);
+    expect(firstDream.state.room).toBe('dream');
+    expect(firstDream.state.composing?.candidates).toEqual(['mem-coach', 'mem-crows', 'mem-string', 'mem-milk']);
+    const after1 = play(content, firstDream.state, [
+      { type: 'songPick', memory: 'mem-coach' },
+      { type: 'songPick', memory: 'mem-crows' },
+      { type: 'songPick', memory: 'mem-string' },
+      { type: 'songComposed', lines: ['Song one A', 'Song one B'], score: 4 },
+    ]).state;
+    expect(after1.stats.lyrics).toBe(4 * SONG_QUALITY_FACTOR);
+
+    // Go back to street and click "write" again -> same three memories in different order add 0!
+    const backStreet = play(content, after1, [{ type: 'enterWorld', world: 'street' }]).state;
+    const secondDream = play(content, backStreet, [activate('notebook')]).state;
+    // Memories used in Song 1 are still available.
+    expect(secondDream.composing?.candidates).toContain('mem-coach');
+    const after2 = play(content, secondDream, [
+      { type: 'songPick', memory: 'mem-string' },
+      { type: 'songPick', memory: 'mem-coach' },
+      { type: 'songPick', memory: 'mem-crows' },
+      { type: 'songComposed', lines: ['Repeat A', 'Repeat B'], score: 5 },
+    ]).state;
+    expect(after2.stats.lyrics).toBe(4 * SONG_QUALITY_FACTOR); // +0!
+    expect(after2.songs).toHaveLength(2);
+
+    // Third song reuses two memories + a new one (mem-milk) -> adds its score!
+    const thirdDream = play(content, play(content, after2, [{ type: 'enterWorld', world: 'street' }]).state, [activate('notebook')]).state;
+    const after3 = play(content, thirdDream, [
+      { type: 'songPick', memory: 'mem-coach' },
+      { type: 'songPick', memory: 'mem-crows' },
+      { type: 'songPick', memory: 'mem-milk' },
+      { type: 'songComposed', lines: ['Song three A', 'Song three B'], score: 3 },
+    ]);
+    expect(after3.state.stats.lyrics).toBe((4 + 3) * SONG_QUALITY_FACTOR);
+    expect(after3.state.songs).toHaveLength(3);
+    expect(after3.state.song?.lines).toEqual(['Song three A', 'Song three B']);
+    expect(after3.events.flatMap((e) => (e.type === 'said' ? [e.line] : []))).toContain('"Song three A / Song three B"');
+  });
+
+  it('does not compose or run post-compose effects when fewer than 3 memories are known', () => {
+    const content = memorySongContent();
+    const start: GameState = { ...newGame(content), known: ['mem-coach', 'mem-crows'] };
+    const { state, events } = play(content, start, [{ type: 'enterWorld', world: 'dream' }]);
+    expect(state.composing).toBeUndefined();
+    expect(state.flags['wrote-memory-song']).toBeUndefined();
+    expect(events).toContainEqual({ type: 'said', line: 'I need three memories to write a song.', by: 'player' });
+  });
+
+  it('saves and resumes songs[] with score, memories and source', () => {
+    const content = memorySongContent();
+    const song1 = { picks: ['mem-coach', 'mem-crows', 'mem-string'], memories: ['mem-coach', 'mem-crows', 'mem-string'], lines: ['a', 'b'], score: 4, source: 'model' as const };
+    const song2 = { picks: ['mem-coach', 'mem-crows', 'mem-milk'], memories: ['mem-coach', 'mem-crows', 'mem-milk'], lines: ['c', 'd'], score: 2, source: 'fallback' as const };
+    const state: GameState = { ...newGame(content), song: song2, songs: [song1, song2] };
+    const save = toSave(state, content);
+    expect(save.songs).toEqual([song1, song2]);
+    expect(isSaveGame({ ...save, savedAt: 'now' })).toBe(true);
+    expect(isSaveGame({ ...save, savedAt: 'now', songs: [{ ...song1, score: 9 }] })).toBe(false);
+    expect(isSaveGame({ ...save, savedAt: 'now', songs: [{ ...song1, source: 'guess' }] })).toBe(false);
+    const resumed = fromSave(save, content);
+    expect(resumed.songs).toEqual([song1, song2]);
+    expect(resumed.song).toEqual(song2);
+  });
+
+  it('validates Knowledge.memory, memories compose, quality stat, and memory models', () => {
+    const withDream = (composeEffect: Record<string, unknown>, statsExtra: object[] = []) =>
+      validateContent({
+        ...files,
+        'content/stats.json': { stats: [...files['content/stats.json'].stats, { id: 'lyrics', name: 'Lyrics', start: 0, hidden: true }, ...statsExtra] },
+        'content/knowledge.json': structuredClone(MEMORIES_KNOWLEDGE),
+        'content/rooms/dream.json': { ...files['content/rooms/dream.json'], onStart: [{ effects: [composeEffect] }] },
+      });
+
+    expect(withDream({ compose: 3, memories: true, quality: 'lyrics', spots: memorySpots })).toEqual([]);
+    // compose must be 3 when memories: true
+    expect(withDream({ compose: 2, memories: true, spots: memorySpots })).toContainEqual(
+      expect.objectContaining({ file: 'content/rooms/dream.json', field: 'onStart[0].effects[0].compose' }),
+    );
+    // quality must be a known, non-sumOf stat and only with memories: true
+    expect(withDream({ compose: 3, memories: true, quality: 'nope', spots: memorySpots })).toContainEqual(
+      expect.objectContaining({ file: 'content/rooms/dream.json', field: 'onStart[0].effects[0].quality' }),
+    );
+    expect(withDream({ compose: 3, memories: true, quality: 'total', spots: memorySpots }, [{ id: 'total', name: 'Total', sumOf: ['lyrics'] }])).toContainEqual(
+      expect.objectContaining({ file: 'content/rooms/dream.json', field: 'onStart[0].effects[0].quality' }),
+    );
+    expect(withDream({ compose: 2, essentials: ['busker', 'flyer'], quality: 'lyrics', spots: memorySpots })).toContainEqual(
+      expect.objectContaining({ file: 'content/rooms/dream.json', field: 'onStart[0].effects[0].quality' }),
+    );
+    // Asset validator checks Knowledge.memory.model exists and is a character or object (not a scene)
+    const content = loadContent();
+    const withBadModel: Content = {
+      ...content,
+      knowledge: {
+        ...content.knowledge,
+        'bad-missing': {
+          id: 'bad-missing' as any,
+          answers: [],
+          fact: 'f',
+          line: 'l',
+          memory: { model: 'object/no-such-model', reminisce: 'r', line: 'l', tags: [] },
+        },
+        'bad-scene': {
+          id: 'bad-scene' as any,
+          answers: [],
+          fact: 'f',
+          line: 'l',
+          memory: { model: 'scene/dream', reminisce: 'r', line: 'l', tags: [] },
+        },
+      },
+    };
+    const assetIssues = validateAssets(registryFile, withBadModel, modelFiles);
+    expect(assetIssues).toContainEqual(expect.objectContaining({ file: 'content/knowledge.json', field: 'knowledge[id=bad-missing].memory.model' }));
+    expect(assetIssues).toContainEqual(expect.objectContaining({ file: 'content/knowledge.json', field: 'knowledge[id=bad-scene].memory.model' }));
   });
 });

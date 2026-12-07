@@ -7,6 +7,7 @@ import {
   type GameEvent,
   type GameFacts,
   gameFacts,
+  type MemorySongPick,
   type Offer,
   type ShowMatch,
   type SongPick,
@@ -42,6 +43,11 @@ export interface DialogueBackend {
    * returns the proposal, or null when offline/unavailable so the engine runs the seeded fallback.
    */
   directWeek?(input: WeekDirectorInput, facts: GameFacts): Promise<WeekDirectorProposal | null>;
+  /**
+   * A song composed and scored (1–5) by the AI from three memories (schema 1.48, #543, #544), or
+   * null when unavailable or malformed, so the game falls back to authored lines and tag score.
+   */
+  composeMemories?(memories: readonly MemorySongPick[], facts: GameFacts): Promise<{ lines: string[]; score: number } | null>;
 }
 
 export interface DialoguePanel {

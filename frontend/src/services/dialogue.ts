@@ -9,6 +9,8 @@ import {
   type FallbackReason,
   type GameFacts,
   GESTURES,
+  isValidSongScore,
+  type MemorySongPick,
   MOODS,
   type SongPick,
   type WeekDirectorInput,
@@ -181,6 +183,39 @@ export class BackendDialogue {
       const body: unknown = await res.json();
       if (!isObject(body) || !Array.isArray(body.moves) || !Array.isArray(body.news)) return null;
       return { moves: body.moves, news: body.news };
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * A memories song composed and scored (1–5) by the backend's AI (POST /song/compose, schema 1.48,
+   * #543, #544): returns `{ lines, score }`, or null on error, timeout, or an invalid/out-of-range
+   * score so the game falls back cleanly to authored lines and affinity-tag scoring.
+   */
+  async composeMemories(
+    memories: readonly MemorySongPick[],
+    facts: GameFacts,
+  ): Promise<{ lines: string[]; score: number } | null> {
+    try {
+      const res = await this.options.fetch(`${this.options.base}/song/compose`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...this.options.headers() },
+        body: JSON.stringify({
+          game: this.options.game,
+          memories,
+          state: facts,
+          ...(this.options.annie ? { annie: this.options.annie } : {}),
+        }),
+        signal: AbortSignal.timeout(SONG_WAIT_MS),
+      });
+      if (!res.ok) return null;
+      const song: unknown = await res.json();
+      if (!isObject(song)) return null;
+      const { lines, score } = song;
+      if (!Array.isArray(lines) || lines.length === 0 || !lines.every((l) => typeof l === 'string')) return null;
+      if (!isValidSongScore(score)) return null;
+      return { lines, score };
     } catch {
       return null;
     }
