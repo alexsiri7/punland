@@ -30,9 +30,14 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from . import config
-from .characters import Character, Knowledge, NotYet, Says, Trigger
-from .facts import GameFacts, Objective, all_hold
+from .characters import Character, Deal, Knowledge, NotYet, Says, Trigger
+from .facts import DealFact, GameFacts, Objective, all_hold
 from .model import Reply, ToolCall
+
+# Up to MAX_FIRES triggers/deals may fire in one reply, in order (#536).
+MAX_FIRES = 3
+DEAL_REVEAL_PREFIX = "reveal:"
+DEAL_GIVE_PREFIX = "give:"
 
 ONE_OPTION_FROM = 3
 ALL_OPTIONS_FROM = 6
@@ -141,11 +146,14 @@ class Prompt:
     # triggers is left for the cat: its objective is done.
     settled: tuple[str, ...] | None = None
     done: bool = False
-    # Item shown on this turn, trigger already fired deterministically by the engine, and whether
-    # the character still has unspent triggers left afterward (for keeping scripted chats open).
+    # Item shown on this turn, trigger or deal already fired deterministically by the engine, and
+    # whether the character still has unspent triggers or deals left afterward (for scripted chats).
     showing: str | None = None
     just_fired: Trigger | None = None
     triggers_left: bool = False
+    # First holding `notYet` text of a deal in state `stated`, shown on the no-AI path instead of
+    # only the canned line.
+    not_yet_line: str | None = None
 
     @property
     def opening(self) -> bool:
@@ -164,25 +172,37 @@ class Answer:
 
 
 @dataclass(frozen=True)
+class FiredAction:
+    """One accepted trigger or deal tool call from the model's reply."""
+
+    trigger: Trigger
+    call: ToolCall
+    choice: str | None = None
+
+
+@dataclass(frozen=True)
 class Outcome:
     line: str
     options: tuple[Option, ...]
     goal_reached: bool
     ended: bool
-    # The trigger the model set off this turn.
-    fired: str | None = None
+    # Up to MAX_FIRES triggers/deals the model set off this turn, in order (#536).
+    fired: tuple[str, ...] = ()
+    # For fired deals with a choice (`give:<deal>`), the chosen value keyed by fired id (#552).
+    choices: dict[str, str] | None = None
     # How the character shows what it feels as it says its line (MOODS, GESTURES), if it said.
     mood: str | None = None
     gesture: str | None = None
 
 
-def canned(character: Character, done: bool = False) -> Outcome:
+def canned(character: Character, done: bool = False, not_yet: str | None = None) -> Outcome:
     """The character's fallback line, which ends the conversation (dialogue spec).
 
     Its canned line asks for what the cat has to win from it, so once that is settled the
-    character says a plain one instead.
+    character says a plain one instead. While a deal is stated and not ready yet, its holding
+    `notYet` line is shown rather than only the canned line.
     """
-    line = settled_canned(character) if done else character.canned
+    line = settled_canned(character) if done else (not_yet or character.canned)
     return Outcome(line=line, options=(), goal_reached=False, ended=True)
 
 
@@ -243,7 +263,7 @@ def scripted(
             ended=not keep_open,
         )
     if not prompt.goal_open:
-        return conv, canned(character, prompt.done)
+        return conv, canned(character, prompt.done, prompt.not_yet_line)
     history = list(conv.history)
     if cat_entry is not None:
         history.append(cat_entry)
@@ -294,9 +314,28 @@ def trigger_by_id(
     facts: GameFacts | None = None,
     showing: str | None = None,
 ) -> Trigger | None:
-    """The character's trigger (or knowledge answer) named `trigger_id`, accepted only if it is
-    recorded in `facts.fired` or matches the item being shown on this turn."""
+    """The character's trigger, knowledge answer, or show-deal named `trigger_id`, accepted only if
+    it is recorded in `facts` or matches the item being shown on this turn."""
     if not trigger_id:
+        return None
+    if trigger_id.startswith(DEAL_GIVE_PREFIX):
+        deal_id = trigger_id[len(DEAL_GIVE_PREFIX) :]
+        deal = next((d for d in character.deals if d.id == deal_id), None)
+        if deal is None:
+            return None
+        as_trigger = Trigger(
+            id=trigger_id,
+            condition=f"the cat showed you what you asked for ({deal.asks}) and you agreed",
+            line=deal.line,
+        )
+        if facts is not None:
+            if f"{character.id}/{deal.id}" in facts.fired:
+                return as_trigger
+            fact = next((f for f in facts.deals.get(character.id, ()) if f.id == deal.id), None)
+            if fact is not None and fact.state == "done":
+                return as_trigger
+        if showing and any(_item_key(item) == _item_key(showing) for item in deal.show):
+            return as_trigger
         return None
     found: Trigger | None = None
     for t in character.triggers:
@@ -321,12 +360,18 @@ def trigger_by_id(
 def has_unspent_triggers(
     character: Character, facts: GameFacts | None, just_fired: Trigger | None = None
 ) -> bool:
-    """Whether the character still has an unspent trigger or answer left for the cat."""
+    """Whether the character still has an unspent trigger, answer, or deal left for the cat."""
     spent = spent_keys(facts) if facts is not None else frozenset()
     if just_fired is not None:
         spent = spent | {f"{character.id}/{just_fired.id}"}
     if facts is not None and answers(character, facts):
         return True
+    if character.deals and facts is not None:
+        for deal, fact in deal_states(character, facts):
+            if just_fired is not None and just_fired.id == f"{DEAL_GIVE_PREFIX}{deal.id}":
+                continue
+            if fact.state in ("unrevealed", "stated", "ready"):
+                return True
     pending = frozenset(facts.pending or ()) if facts is not None else frozenset()
     for t in character.triggers:
         key = f"{character.id}/{t.id}"
@@ -372,8 +417,9 @@ def prepare(
     settled = settled_now(character, facts)
     done = False if just_fired is not None else objective_done(character, facts)
     triggers_left = has_unspent_triggers(character, facts, just_fired=just_fired)
-    # Keep the current chat visible on the turn a trigger just fired from Show; `conclude` marks it
-    # past afterward when recording the new settled set.
+    not_yet_line = stated_deal_not_yet(character, facts)
+    # Keep the current chat visible on the turn a trigger/deal just fired from Show; `conclude`
+    # marks it past afterward when recording the new settled set.
     prompt_conv = conv if just_fired is not None else with_past(conv, settled)
     return Prompt(
         reply=reply,
@@ -403,12 +449,22 @@ def prepare(
         showing=showing,
         just_fired=just_fired,
         triggers_left=triggers_left,
+        not_yet_line=not_yet_line,
     )
 
 
+def deal_states(character: Character, facts: GameFacts | None) -> list[tuple[Deal, DealFact]]:
+    """Pair each deal on the character's sheet with its engine-derived state from `facts.deals`."""
+    if facts is None or not character.deals:
+        return []
+    by_id = {d.id: d for d in facts.deals.get(character.id, ())}
+    return [(deal, by_id[deal.id]) for deal in character.deals if deal.id in by_id]
+
+
 def offered_triggers(character: Character, facts: GameFacts | None) -> tuple[Trigger, ...]:
-    """The character's triggers that may fire now: not spent, their conditions holding, and its
-    answers to the cat's open questions."""
+    """The character's triggers and deal actions that may fire now: not spent triggers whose
+    conditions hold, answers to open questions/objectives, unrevealed deals (`reveal:<id>`), and
+    ready model-judged deals (`give:<id>`)."""
     if facts is None:
         return ()
     spent = spent_keys(facts)
@@ -417,7 +473,42 @@ def offered_triggers(character: Character, facts: GameFacts | None) -> tuple[Tri
         for t in character.triggers
         if f"{character.id}/{t.id}" not in spent and all_hold(facts, t.when)
     )
-    return own + tuple(trigger for _, trigger in answers(character, facts))
+    deal_tools: list[Trigger] = []
+    for deal, fact in deal_states(character, facts):
+        if fact.state == "unrevealed":
+            deal_tools.append(
+                Trigger(
+                    id=f"{DEAL_REVEAL_PREFIX}{deal.id}",
+                    condition=(
+                        "the cat has asked what it would take, and you have told him what you "
+                        f"want: {deal.asks}"
+                    ),
+                    line=deal.reveal_line or deal.asks,
+                )
+            )
+        elif fact.state == "ready" and fact.can_give:
+            if deal.choices:
+                choice_list = ", ".join(deal.choices)
+                deal_tools.append(
+                    Trigger(
+                        id=f"{DEAL_GIVE_PREFIX}{deal.id}",
+                        condition=(
+                            f"you agree to the cat's request ({deal.asks}) on one of your "
+                            f"instruments ({choice_list}); pass the chosen instrument"
+                        ),
+                        line=deal.line,
+                        choices=deal.choices,
+                    )
+                )
+            else:
+                deal_tools.append(
+                    Trigger(
+                        id=f"{DEAL_GIVE_PREFIX}{deal.id}",
+                        condition=f"the cat has convinced you ({deal.asks}) and you agree",
+                        line=deal.line,
+                    )
+                )
+    return own + tuple(trigger for _, trigger in answers(character, facts)) + tuple(deal_tools)
 
 
 # A character's trigger that gives a knowledge item (the engine's ANSWER_PREFIX).
@@ -488,28 +579,36 @@ def spent_keys(facts: GameFacts) -> frozenset[str]:
 
 
 def settled_now(character: Character, facts: GameFacts | None) -> tuple[str, ...] | None:
-    """The ids of the character's spent triggers, or None from a game that sends no facts."""
+    """The ids of the character's spent triggers and done deals, or None without facts."""
     if facts is None:
         return None
     spent = spent_keys(facts)
-    return tuple(t.id for t in character.triggers if f"{character.id}/{t.id}" in spent)
+    triggers = tuple(t.id for t in character.triggers if f"{character.id}/{t.id}" in spent)
+    done_deals = tuple(
+        deal.id for deal, fact in deal_states(character, facts) if fact.state == "done"
+    )
+    return triggers + done_deals
 
 
 def objective_done(character: Character, facts: GameFacts | None) -> bool:
-    """Whether nothing the character holds is left for the cat: none of its triggers, and none of
-    its knowledge.
+    """Whether nothing the character holds is left for the cat: none of its triggers, none of its
+    deals, and none of its knowledge.
 
     A trigger is left while it is not spent and either may fire now, still reaches a goal
     (`pending`), or has a holding `notYet` entry (a gated trigger the character must still refuse
-    in character keeps the objective open); its own knowledge while the cat doesn't know it and one
-    of its questions isn't closed (`closed`: answered, or closed by the story) or one of its goals
-    is an open objective, and common knowledge while it answers one of his open questions or
-    objectives. Only a game that says what is spent (`spent`) can tell; any other keeps the
-    objective, as before.
+    in character keeps the objective open); a deal while its state is unrevealed, stated or ready;
+    its own knowledge while the cat doesn't know it and one of its questions isn't closed
+    (`closed`: answered, or closed by the story) or one of its goals is an open objective, and
+    common knowledge while it answers one of his open questions or objectives. Only a game that
+    says what is spent (`spent`) can tell; any other keeps the objective, as before.
     """
     if facts is None or facts.spent is None:
         return False
-    if not character.triggers and not any(k.own for k in character.knowledge):
+    if (
+        not character.triggers
+        and not character.deals
+        and not any(k.own for k in character.knowledge)
+    ):
         return False
     if any(
         k.own
@@ -518,6 +617,12 @@ def objective_done(character: Character, facts: GameFacts | None) -> bool:
         for k in character.knowledge
     ) or answers(character, facts):
         return False
+    if character.deals:
+        states = deal_states(character, facts)
+        if len(states) < len(character.deals):
+            return False
+        if any(fact.state in ("unrevealed", "stated", "ready") for _, fact in states):
+            return False
     spent = spent_keys(facts)
     pending = frozenset(facts.pending or ())
     for t in character.triggers:
@@ -553,7 +658,11 @@ def with_past(conv: Conversation, settled: tuple[str, ...] | None) -> Conversati
 
 
 def conclude(
-    conv: Conversation, prompt: Prompt, answer: Answer, fired: str | None = None
+    conv: Conversation,
+    prompt: Prompt,
+    answer: Answer,
+    fired: tuple[str, ...] = (),
+    choices: dict[str, str] | None = None,
 ) -> tuple[Conversation, Outcome]:
     conv = with_past(conv, prompt.settled)
     reply = prompt.reply
@@ -587,6 +696,7 @@ def conclude(
         goal_reached=goal_reached,
         ended=goal_reached,
         fired=fired,
+        choices=choices or None,
         mood=answer.mood if line else None,
         gesture=answer.gesture if line else None,
     )
@@ -623,6 +733,7 @@ def build_messages(
         for must in character.must_say
         if must.unless_carrying not in facts.carrying and all_hold(facts, must.when)
     )
+    system.extend(deals_brief(character, facts, just_fired=just_fired))
     system.extend(npc_model(character, conv, facts))
     if goal_open:
         system.append(f"The cat wants you to {character.goal}.")
@@ -760,6 +871,57 @@ def objectives_prompt(
     return lines
 
 
+def deals_brief(
+    character: Character, facts: GameFacts, just_fired: Trigger | None = None
+) -> list[str]:
+    """Per-deal prompt lines derived from engine deal states and the sheet's deal texts."""
+    skip = just_fired.id if just_fired is not None else None
+    lines: list[str] = []
+    for deal, fact in deal_states(character, facts):
+        if skip == f"{DEAL_GIVE_PREFIX}{deal.id}":
+            continue
+        if fact.state == "unrevealed":
+            lines.append(
+                f"Deal (not stated yet): Don't volunteer what you want; if asked, tell the cat "
+                f"you want: {deal.asks}, and call {FIRE_TRIGGER} with "
+                f"{DEAL_REVEAL_PREFIX}{deal.id}."
+            )
+        elif fact.state == "stated":
+            entry = not_yet_for(deal, facts)
+            if entry is not None:
+                text = entry.text.strip()
+                sentence = text if text[-1] in ".!?" else f"{text}."
+                lines.append(
+                    f"Deal (not ready yet): You asked for {deal.asks}. Not yet: "
+                    f"{sentence} Refuse kindly, in your own words; never promise it."
+                )
+            else:
+                lines.append(
+                    f"Deal (not ready yet): You asked for {deal.asks}. The cat hasn't met that "
+                    "yet; talk alone doesn't count."
+                )
+        elif fact.state == "ready":
+            if fact.can_give:
+                if deal.choices:
+                    choice_list = ", ".join(deal.choices)
+                    lines.append(
+                        f"Deal (ready): You asked for {deal.asks}. If the cat asks and you agree, "
+                        f"call {FIRE_TRIGGER} with {DEAL_GIVE_PREFIX}{deal.id} and the chosen "
+                        f"instrument ({choice_list})."
+                    )
+                else:
+                    lines.append(
+                        f"Deal (ready): You asked for {deal.asks}. If the cat persuades you, "
+                        f"agree and call {FIRE_TRIGGER} with {DEAL_GIVE_PREFIX}{deal.id}."
+                    )
+            else:
+                lines.append(
+                    f"Deal (ready on show): You asked for {deal.asks}. Wait until the cat "
+                    "actually shows it to you; never agree from words alone."
+                )
+    return lines
+
+
 def game_state(
     character: Character,
     facts: GameFacts,
@@ -807,10 +969,18 @@ def game_state(
     for t in character.triggers:
         if t.id != skip and f"{character.id}/{t.id}" in spent and t.condition not in told:
             told.add(t.condition)
-            settled.append(t)
+            settled.append(t.condition)
+    for deal, fact in deal_states(character, facts):
+        if skip == f"{DEAL_GIVE_PREFIX}{deal.id}":
+            continue
+        if fact.state == "done":
+            done_text = deal.done or f"You already agreed to {deal.asks}"
+            if done_text not in told:
+                told.add(done_text)
+                settled.append(done_text)
     if settled:
         lines.append("- Already settled, one way or another:")
-        lines.extend(f"  - {t.condition}" for t in settled)
+        lines.extend(f"  - {text}" for text in settled)
     if happened or settled:
         lines.append(
             "  All of that is done: never ask the cat for it again, and never talk as if it were "
@@ -845,9 +1015,21 @@ PAST_TALK = (
 FIRE_TRIGGER = "fire_trigger"
 
 
-def not_yet_for(trigger: Trigger, facts: GameFacts) -> NotYet | None:
-    """The first `notYet` entry of `trigger` whose conditions hold, if any."""
-    return next((entry for entry in trigger.not_yet if all_hold(facts, entry.when)), None)
+def not_yet_for(item: Trigger | Deal, facts: GameFacts) -> NotYet | None:
+    """The first `notYet` entry of `item` (trigger or deal) whose conditions hold, if any."""
+    return next((entry for entry in item.not_yet if all_hold(facts, entry.when)), None)
+
+
+def stated_deal_not_yet(character: Character, facts: GameFacts | None) -> str | None:
+    """First holding `notYet` text of a deal in state `stated`, for the no-AI path."""
+    if facts is None:
+        return None
+    for deal, fact in deal_states(character, facts):
+        if fact.state == "stated":
+            entry = not_yet_for(deal, facts)
+            if entry is not None:
+                return entry.text
+    return None
 
 
 def not_yet_triggers(
@@ -895,7 +1077,21 @@ def triggers_brief(offered: tuple[Trigger, ...]) -> str:
 
 
 def fire_tool(offered: tuple[Trigger, ...]) -> dict[str, Any]:
-    """The fire_trigger tool, its argument one of the offered triggers' ids."""
+    """The fire_trigger tool, its argument one of the offered triggers'/deals' ids (plus
+    `instrument` when an offered deal has `choose: { from: 'plays' }`)."""
+    properties: dict[str, Any] = {
+        "trigger": {"type": "string", "enum": [t.id for t in offered]},
+    }
+    choices: list[str] = []
+    for t in offered:
+        for choice in t.choices:
+            if choice not in choices:
+                choices.append(choice)
+    if choices:
+        properties["instrument"] = {"type": "string", "enum": choices}
+    required = (
+        ["trigger", "instrument"] if len(offered) == 1 and offered[0].choices else ["trigger"]
+    )
     return {
         "type": "function",
         "function": {
@@ -903,16 +1099,18 @@ def fire_tool(offered: tuple[Trigger, ...]) -> dict[str, Any]:
             "description": "Set off a story trigger whose condition just happened.",
             "parameters": {
                 "type": "object",
-                "properties": {"trigger": {"type": "string", "enum": [t.id for t in offered]}},
-                "required": ["trigger"],
+                "properties": properties,
+                "required": required,
                 "additionalProperties": False,
             },
         },
     }
 
 
-def fired_trigger(reply: Reply, offered: tuple[Trigger, ...]) -> tuple[Trigger, ToolCall] | None:
-    """The offered trigger the model's reply set off, if it called the tool with one."""
+def fired_triggers(reply: Reply, offered: tuple[Trigger, ...]) -> list[FiredAction]:
+    """Up to MAX_FIRES distinct offered triggers/deals set off by the reply, in call order."""
+    accepted: list[FiredAction] = []
+    seen: set[str] = set()
     for call in reply.tool_calls:
         if call.name != FIRE_TRIGGER:
             continue
@@ -920,39 +1118,73 @@ def fired_trigger(reply: Reply, offered: tuple[Trigger, ...]) -> tuple[Trigger, 
             args = json.loads(call.arguments)
         except ValueError:
             continue
-        trigger_id = args.get("trigger") if isinstance(args, dict) else None
+        if not isinstance(args, dict):
+            continue
+        trigger_id = args.get("trigger")
         # The model sometimes calls the tool with no argument: with one trigger offered, that one.
         if trigger_id is None and len(offered) == 1:
             trigger_id = offered[0].id
+        if not isinstance(trigger_id, str) or trigger_id in seen:
+            continue
         trigger = next((t for t in offered if t.id == trigger_id), None)
-        if trigger is not None:
-            return trigger, call
-    return None
+        if trigger is None:
+            continue
+        choice: str | None = None
+        if trigger.choices:
+            raw_choice = args.get("instrument")
+            if raw_choice is None and len(trigger.choices) == 1:
+                raw_choice = trigger.choices[0]
+            if not isinstance(raw_choice, str) or raw_choice not in trigger.choices:
+                continue
+            choice = raw_choice
+        seen.add(trigger_id)
+        accepted.append(FiredAction(trigger=trigger, call=call, choice=choice))
+        if len(accepted) >= MAX_FIRES:
+            break
+    return accepted
+
+
+def fired_trigger(reply: Reply, offered: tuple[Trigger, ...]) -> tuple[Trigger, ToolCall] | None:
+    """The first offered trigger the model's reply set off, if any."""
+    found = fired_triggers(reply, offered)
+    return (found[0].trigger, found[0].call) if found else None
 
 
 def after_firing(
-    messages: list[dict[str, Any]], reply: Reply, call: ToolCall, trigger: Trigger
+    messages: list[dict[str, Any]], reply: Reply, fired: list[FiredAction]
 ) -> list[dict[str, Any]]:
-    """The messages for the second call, once the model set off `trigger`: its line now."""
-    said = f" Say this, in your own words: {trigger.line}" if trigger.line else ""
+    """The messages for the second call, once the model set off `fired`: one line for all."""
+    tool_calls = [
+        {
+            "id": action.call.id,
+            "type": "function",
+            "function": {"name": FIRE_TRIGGER, "arguments": action.call.arguments},
+        }
+        for action in fired
+    ]
+    tool_messages = []
+    for i, action in enumerate(fired):
+        said = f" Say this, in your own words: {action.trigger.line}" if action.trigger.line else ""
+        if len(fired) == 1:
+            content = (
+                f"Done: {action.trigger.id} is set off. Now answer the cat with your JSON.{said}"
+            )
+        else:
+            tail = (
+                " Now answer the cat with one JSON line covering all of this."
+                if i == len(fired) - 1
+                else ""
+            )
+            content = f"Done: {action.trigger.id} is set off.{said}{tail}"
+        tool_messages.append({"role": "tool", "tool_call_id": action.call.id, "content": content})
     return [
         *messages,
         {
             "role": "assistant",
             "content": reply.text or "",
-            "tool_calls": [
-                {
-                    "id": call.id,
-                    "type": "function",
-                    "function": {"name": FIRE_TRIGGER, "arguments": call.arguments},
-                }
-            ],
+            "tool_calls": tool_calls,
         },
-        {
-            "role": "tool",
-            "tool_call_id": call.id,
-            "content": f"Done: {trigger.id} is set off. Now answer the cat with your JSON.{said}",
-        },
+        *tool_messages,
     ]
 
 

@@ -36,6 +36,17 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 const isOption = (value: unknown): boolean =>
   isObject(value) && typeof value.text === 'string' && typeof value.reaches_goal === 'boolean';
 
+const isFired = (value: unknown): boolean =>
+  value === undefined ||
+  value === null ||
+  typeof value === 'string' ||
+  (Array.isArray(value) && value.every((v) => typeof v === 'string'));
+
+const isChoices = (value: unknown): boolean =>
+  value === undefined ||
+  value === null ||
+  (isObject(value) && !Array.isArray(value) && Object.values(value).every((v) => typeof v === 'string'));
+
 function isDialogueTurn(value: unknown): value is DialogueTurn {
   return (
     isObject(value) &&
@@ -44,7 +55,8 @@ function isDialogueTurn(value: unknown): value is DialogueTurn {
     value.options.every(isOption) &&
     typeof value.goal_reached === 'boolean' &&
     typeof value.ended === 'boolean' &&
-    (value.fired === undefined || value.fired === null || typeof value.fired === 'string') &&
+    isFired(value.fired) &&
+    isChoices(value.choices) &&
     (value.reason === undefined || value.reason === null || (FALLBACK_REASONS as readonly unknown[]).includes(value.reason))
   );
 }

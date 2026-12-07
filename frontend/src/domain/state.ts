@@ -65,8 +65,10 @@ export interface GameState {
   pastGoals?: string[];
   /** The rooms the player has been in. */
   visited: string[];
-  /** The characters' triggers that have fired, as `<character>/<trigger>` (domain/content.ts firedKey). */
+  /** The characters' triggers (and once-deals) that have fired, as `<character>/<id>` (domain/content.ts firedKey). */
   fired: string[];
+  /** The characters' deals that have been stated (revealed), as `<character>/<deal>` (schema 1.47); none when left out. */
+  stated?: string[];
   /** The knowledge items the player has been given (docs/CONVERSATIONS.md); none when left out. */
   known?: string[];
   /** The questions an `ask` opened; none when left out. */

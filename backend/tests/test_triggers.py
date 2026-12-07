@@ -118,7 +118,7 @@ def test_a_fired_trigger_comes_back_with_the_line_said_as_it_fires(client_for) -
     client = client_for(model)
     say(client, None, facts())
     result = say(client, "Here's my guitar!", facts())
-    assert result["fired"] == "saw-broken-guitar"
+    assert result["fired"] == ["saw-broken-guitar"]
     assert result["line"] == FIRING["line"]
     assert not result["ended"]
     first, second = model.calls[1], model.calls[2]
@@ -169,7 +169,7 @@ def test_a_firing_survives_a_failed_second_call(client_for) -> None:
     client = client_for(model)
     say(client, None, facts())
     result = say(client, "Here's my guitar!", facts())
-    assert result["fired"] == "saw-broken-guitar"
+    assert result["fired"] == ["saw-broken-guitar"]
     assert result["line"] == "This guitar is broken! Come back when you have a properly fixed one."
 
 
@@ -233,7 +233,7 @@ def test_a_call_without_its_argument_is_the_one_trigger_offered(client_for) -> N
     model = ToolModel(LINE, empty, FIRING)
     client = client_for(model)
     say(client, None, facts())
-    assert say(client, "Here's my guitar!", facts())["fired"] == "saw-broken-guitar"
+    assert say(client, "Here's my guitar!", facts())["fired"] == ["saw-broken-guitar"]
 
 
 @pytest.mark.parametrize(

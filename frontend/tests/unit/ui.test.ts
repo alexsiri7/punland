@@ -1125,5 +1125,60 @@ describe('the DOM UI', () => {
       expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Right, out you go!');
       expect(panel.querySelector('.dialogue-note')?.textContent).toContain(OVER_NOTE);
     });
+
+    it('lets Show mid-chat complete an engine show-deal, sending give:<deal> and playing gives.line offline', async () => {
+      const given = edited({
+        characters: (file) => {
+          const bartender = file.characters.find((c: { id: string }) => c.id === 'bartender');
+          bartender.deals = [
+            {
+              id: 'show-axe',
+              asks: 'proof you carry a real instrument',
+              judge: 'engine',
+              show: ['guitar'],
+              gives: {
+                effects: [{ set: 'deal-done', to: true }],
+                line: 'Now that is a proper instrument — deal!',
+              },
+              done: 'You accepted the deal.',
+            },
+            {
+              id: 'other-deal',
+              asks: 'a word of praise from the mayor',
+              requires: [{ flag: 'never-set' }],
+              notYet: [{ text: 'Still waiting on the other matter.' }],
+              judge: 'model',
+              say: 'The mayor sends regards.',
+              gives: { effects: [], line: 'Good enough.' },
+            },
+          ];
+        },
+      });
+      const { game, ui } = mount({
+        given,
+        state: { ...newGame(given), room: 'pub', inventory: { carried: ['guitar'], pickedUp: [] } },
+      });
+      ui.shown();
+      game.dispatch({ type: 'activate', hotspot: 'bartender' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      const panel = container.querySelector<HTMLElement>('[role="dialog"]')!;
+      await answer(turn('Evening.'));
+
+      panel.querySelector<HTMLButtonElement>('.dialogue-show')!.click();
+      panel.querySelector<HTMLButtonElement>('.dialogue-show-tray button')!.click();
+      expect(game.state.flags['deal-done']).toBe(true);
+      expect(game.state.fired).toContain('bartender/show-axe');
+      expect(asked.at(-1)).toEqual({
+        character: 'bartender',
+        reply: null,
+        carrying: ['guitar'],
+        showing: 'Guitar',
+        fired: 'give:show-axe',
+      });
+      // Offline: plays the deal's gives.line, NOT the other stated deal's notYet line.
+      await answer(turn('Canned line.', { options: [], ended: true, reason: 'turns' }));
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Now that is a proper instrument — deal!');
+      expect(panel.querySelector('.dialogue-said')?.textContent).toBe('(Shows: Guitar)');
+    });
   });
 });

@@ -18,7 +18,15 @@ from dataclasses import dataclass
 
 import httpx
 
-from .characters import TUNE_STORY, Character, Says, character_from, says_from
+from .characters import (
+    TUNE_STORY,
+    Character,
+    Says,
+    attach_deals,
+    character_from,
+    deals_from_content,
+    says_from,
+)
 from .saves import conversations
 
 BUNDLE_SITE = "https://punland.interstellarai.net"
@@ -26,6 +34,7 @@ BUNDLE_SITE = "https://punland.interstellarai.net"
 GAME_ID = r"^[a-z0-9][a-z0-9-]*$"
 GAME_ID_MAX = 40
 SHEET_FILE = re.compile(r"^characters/([a-z0-9][a-z0-9-]*)\.json$")
+CHARACTERS_FILE = "content/characters.json"
 SAYS_FILE = "content/says.json"
 # A published bundle may change without the backend redeploying, so its sheets are re-read.
 TTL = 300.0
@@ -112,6 +121,12 @@ class BundleSheets:
                         sheets[character_id] = character_from(data, character_id, match[0])
                     except (Unavailable, ValueError, httpx.HTTPError) as exc:
                         log.warning("bundle %s: %s skipped: %s", game, match[0], exc)
+                if CHARACTERS_FILE in files:
+                    try:
+                        data = await _json(client, base + CHARACTERS_FILE)
+                        sheets = attach_deals(sheets, deals_from_content(data, CHARACTERS_FILE))
+                    except (Unavailable, ValueError, httpx.HTTPError) as exc:
+                        log.warning("bundle %s: %s skipped: %s", game, CHARACTERS_FILE, exc)
                 says: tuple[Says, ...] = ()
                 if SAYS_FILE in files:
                     try:

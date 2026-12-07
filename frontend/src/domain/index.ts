@@ -1,5 +1,17 @@
 export type { Command, GameEvent, ShowMatch, ShowMatchKind } from './commands';
 export { agoHolds, type ClockState, cloneStamp, type Stamp, type Stamps, stampNow, stampOf, withStamp } from './clock';
+export { allHold, holds, type Placed, placeOf, rankOf, rankingsOf } from './conditions';
+export {
+  characterDealNotYet,
+  DEAL_GIVE_PREFIX,
+  DEAL_REVEAL_PREFIX,
+  dealCanGive,
+  type DealFact,
+  dealFacts,
+  dealNotYet,
+  type DealState,
+  dealState,
+} from './deals';
 export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, gameFacts, type Objectives, type Offer } from './dialogue';
 export {
   buildCannedNews,
@@ -99,7 +111,15 @@ export {
   goalAsk,
   goalTree,
   actsBefore,
+  actsOver,
   goalsBefore,
+  CHOICE_TOKEN,
+  DEAL_JUDGES,
+  type Deal,
+  type DealChoose,
+  type DealGives,
+  type DealJudge,
+  type DealReveal,
   type Hotspot,
   type HotspotId,
   type HotspotTarget,

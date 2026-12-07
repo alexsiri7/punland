@@ -1,6 +1,7 @@
 import { playsOf } from './band';
 import { cloneStamp, type Stamp } from './clock';
 import { type Content, type Gesture, type Goal, goalTree, type Mood, SKILL_MIN } from './content';
+import { type DealFact, dealFacts } from './deals';
 import { settled } from './settled';
 import { statValue } from './stats';
 import { type GameState, isGoalShown } from './state';
@@ -15,8 +16,13 @@ export interface DialogueTurn {
   goal_reached: boolean;
   /** The conversation is over: no more replies. */
   ended: boolean;
-  /** The id of the character's trigger the model set off this turn, if any (dialogue spec, "Objectives and triggers"). */
-  fired?: string | null;
+  /**
+   * The ids of the character's triggers or deals (`reveal:<id>`, `give:<id>`) the model set off
+   * this turn, in order (up to 3, #536). A single string is accepted for back-compatibility.
+   */
+  fired?: string | string[] | null;
+  /** For a fired deal with a choice (`give:<deal>`), the chosen value (e.g. instrument id), keyed by fired id (#552). */
+  choices?: Record<string, string>;
   /**
    * Set when the AI did not answer this turn, and why (dialogue spec, "Never silent while a
    * character holds what you need"): `unavailable` (the model failed or gave no usable answer),
@@ -65,7 +71,9 @@ export type Offer =
   | { kind: 'show'; item: string; name: string }
   | { kind: 'ask'; trigger: string; item: string; name: string }
   /** An outcome of the improv node playing, taken by its words (docs/CONVERSATIONS.md, the offline fallback). */
-  | { kind: 'say'; trigger: string; text: string };
+  | { kind: 'say'; trigger: string; text: string }
+  /** A deal's offline face (#546, #552): Ask (unrevealed), Say (model-judged ready), or Ask to join (choose). */
+  | { kind: 'deal'; deal: string; action: 'reveal' | 'give'; text: string; choice?: string };
 
 /**
  * What a turn tells the backend about the player's game, for a character's lines that hold only
@@ -130,6 +138,8 @@ export interface GameFacts {
     talked?: Record<string, Stamp>;
     shown?: Record<string, Stamp>;
   };
+  /** Engine-derived deal states per character id (schema 1.47); omitted when no character has deals. */
+  deals?: Record<string, DealFact[]>;
 }
 
 /** The player's open goals and those the character can help with, for `gameFacts`. */
@@ -153,6 +163,7 @@ export function gameFacts(
   const act = content.acts.find((a) => a.id === state.act);
   const shown = act ? goalTree(act).filter((placed) => isGoalShown(state, placed)) : [];
   const itemName = (id: string) => (Object.hasOwn(content.items, id) ? content.items[id]!.name : id);
+  const deals = dealFacts(content, state);
   return {
     carrying: [...state.inventory.carried],
     wearing: [...(state.worn ?? [])],
@@ -207,5 +218,6 @@ export function gameFacts(
         Object.entries(state.stamps?.shown ?? {}).map(([k, s]) => [k, cloneStamp(s)]),
       ),
     },
+    ...(Object.keys(deals).length > 0 && { deals }),
   };
 }

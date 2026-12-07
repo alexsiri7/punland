@@ -311,12 +311,17 @@ Once none of a character's triggers is left (each spent, or neither able to fire
 - THEN her line doesn't ask for a working guitar
 
 ### Requirement: The game checks a trigger
-The game SHALL run a trigger only if it is the character's being talked to, its conditions hold and it has not fired before in the game, and SHALL never trust the model beyond that.
+The game SHALL run a trigger only if it is the character's being talked to, its conditions hold and it has not fired before in the game, and SHALL never trust the model beyond that. A character MAY set off up to three triggers in one reply; the game checks and runs them in the order given, each against the state the previous one left.
 
 #### Scenario: A trigger fires once
 - GIVEN a trigger that has fired
 - WHEN the model sets it off again, or sets off one that is not offered
 - THEN nothing happens
+
+#### Scenario: Several triggers in one reply
+- GIVEN a character with two triggers whose conditions hold
+- WHEN the model sets off both in one reply
+- THEN both run in the order given, each checked against the state the previous one left, with one line shown
 
 ### Requirement: Triggers without the AI
 Using a trigger's item on its character SHALL set the trigger off too, the character saying its line, so the story never depends on the AI.
@@ -492,3 +497,42 @@ A character SHALL play a talk loop only while a line of its own is up: in a conv
 #### Scenario: Varied talk
 - WHEN one character says three different lines
 - THEN more than one talk loop can be played for them
+
+### Requirement: Deals
+A character MAY offer deals: what it asks, what it gives and what it needs first. A deal's state (unrevealed, stated, ready, done) SHALL follow the game and the goal it reaches, so nothing about it needs a flag. What it asks and why not yet describe what is needed, never the item or a number.
+
+#### Scenario: A deal follows the game and its goal
+- GIVEN a character with a deal that reveals a hidden goal and reaches it once its conditions hold
+- WHEN the deal is evaluated across its lifecycle from unrevealed through stated, ready and done
+- THEN its state is unrevealed before stating, stated while its requirements fail, ready once they hold, and done once given, its goal is reached, or its act is over
+
+#### Scenario: Qualities, never answers or numbers
+- GIVEN a deal whose `asks` or `notYet` names an item from its `show` or `requires`, or contains digits
+- WHEN the content is validated
+- THEN validation refuses the deal with a clear problem
+
+### Requirement: Deals in play
+A deal SHALL be stated and given through the character in a conversation, or without the AI through its face: Ask while unrevealed, Show for an engine-judged deal that is ready, Say for one the character judges; while stated and not ready yet without the AI, its first holding `notYet` text SHALL be shown. A done deal is never offered again.
+
+#### Scenario: Model reveal and Show
+- GIVEN a character with an engine-judged deal that has a reveal step and takes an item
+- WHEN the model states the deal in conversation and the player then shows the item
+- THEN the deal's reveal effects run first, showing gives the deal deterministically, and the done deal is never offered again
+
+#### Scenario: Without the AI
+- GIVEN the AI is unavailable and a character has a deal
+- WHEN the player talks to the character in each deal state and picks the offered face
+- THEN the panel offers Ask while unrevealed, Show for a ready engine-judged deal, and Say for a ready model-judged deal, and picking each face plays the reveal or give with its authored line
+
+### Requirement: Deals with a choice
+A deal MAY let the player choose what it gives from what the character plays; the character SHALL agree to the choice in conversation, or the player SHALL be able to pick it without the AI. A repeatable deal SHALL be able to be given again.
+
+#### Scenario: Recruiting a musician on a chosen instrument
+- GIVEN a musician character with a `choose` deal drawn from what they play
+- WHEN the model agrees with an instrument choice, or the player picks "Ask to join: on <instrument>" without the AI
+- THEN the musician joins the band on that chosen instrument
+
+#### Scenario: A repeatable deal
+- GIVEN a character with a `repeat` deal
+- WHEN the deal is given
+- THEN it does not move to done and can be given again

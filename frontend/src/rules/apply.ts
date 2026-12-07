@@ -1,14 +1,14 @@
 import {
   type Act,
-  agoHolds,
+  allHold,
   type GoalId,
   ANSWER_PREFIX,
   candidatePoses,
   candidateSpots,
   type CharacterId,
+  CHOICE_TOKEN,
   type Command,
   type Compose,
-  type Condition,
   type BandMember,
   type Content,
   type ConversationId,
@@ -19,6 +19,11 @@ import {
   type DirectorMemberFact,
   type DirectorMove,
   type DirectorScoreFact,
+  type Deal,
+  DEAL_GIVE_PREFIX,
+  DEAL_REVEAL_PREFIX,
+  dealCanGive,
+  dealState,
   DOLLY_MS,
   DOOR_MS,
   FADE_MS,
@@ -38,11 +43,12 @@ import {
   type Goal,
   goalAsk,
   goalTree,
+  holds,
   type Hotspot,
+  type InstrumentId,
   type Interaction,
   insideObstacle,
   type Knowledge,
-  bandHolds,
   isGoalShown,
   playsOf,
   memorable,
@@ -77,12 +83,14 @@ import {
   RUN_SCALE,
   stepToward,
   type Place,
+  type Placed,
   type PlacedGoal,
+  placeOf,
   type PlayMode,
   type Question,
-  type Ranking,
-  type RankingEntry,
   type RivalStanding,
+  rankOf,
+  rankingsOf,
   type Room,
   scoreBand,
   seedForWeek,
@@ -105,12 +113,12 @@ import {
   weeksActive,
   withStamp,
   type World,
-  highestOf,
-  statAmount,
   statValue,
   sumsOf,
 } from '../domain';
 import { meeting } from './meeting';
+
+export { allHold, holds, type Placed, rankOf, rankingsOf };
 
 /**
  * How fast the player walks a room in scene pixels, in px a second (none ship now). A room in
@@ -148,41 +156,6 @@ export function apply(
 
 /** How many places a ranking's chart shows, unless it says (progress spec, "Ranking boards"). */
 export const BOARD_SIZE = 10;
-
-/** An entry of a ranking, placed: 1 is the top. */
-export interface Placed {
-  entry: RankingEntry;
-  score: number;
-  place: number;
-}
-
-/**
- * The ranking's entries in order (progress spec, "Rankings"): by score, highest first, a tie
- * going to the entry listed first. An entry's score is its first score row whose conditions hold;
- * an entry none of whose rows holds is not on the chart.
- */
-export function rankOf(content: Content, state: GameState, ranking: Ranking): Placed[] {
-  const scored = ranking.entries.flatMap((entry) => {
-    const row = entry.score.find(({ when }) => allHold(content, state, when));
-    return row ? [{ entry, score: statAmount(content, state, row.value) }] : [];
-  });
-  // Array sort is stable: a tie keeps the order the entries are listed in.
-  return scored.sort((a, b) => b.score - a.score).map((placed, i) => ({ ...placed, place: i + 1 }));
-}
-
-function placeOf(content: Content, state: GameState, ranking: Ranking, entry: (e: RankingEntry) => boolean) {
-  return rankOf(content, state, ranking).find((placed) => entry(placed.entry))?.place;
-}
-
-/** Each ranking's placed entry ids in order (1st first), for the backend's `rank` conditions. */
-export function rankingsOf(content: Content, state: GameState): Record<string, string[]> {
-  return Object.fromEntries(
-    Object.values(content.rankings).map((ranking) => [
-      ranking.id,
-      rankOf(content, state, ranking).map(({ entry }) => entry.id),
-    ]),
-  );
-}
 
 /** A `rankChanged` for each ranking whose player entry's place moved from `before` to `after`. */
 function placesMoved(content: Content, before: GameState, after: GameState, events: GameEvent[]): void {
@@ -311,7 +284,7 @@ function noticing(content: Content, state: GameState, command: Command, events: 
   }
   for (const event of events) {
     if (event.type === 'conversationStarted' || event.type === 'chatStarted') meet(event.character, 'talked');
-    else if (event.type === 'triggerFired') meet(event.character, 'talked');
+    else if (event.type === 'triggerFired' || event.type === 'dealRevealed' || event.type === 'dealGiven') meet(event.character, 'talked');
     else if (event.type === 'said' && event.by !== 'player' && Object.hasOwn(content.characters, event.by)) {
       meet(event.by, 'talked');
     } else if (event.type === 'pickedUp' || event.type === 'itemAdded') meet(event.item, 'held');
@@ -436,63 +409,6 @@ function syncWeeks(content: Content, before: GameState, next: GameState, events:
   return current;
 }
 
-/**
- * `world` is the world the player is in, for `world` conditions; the content validators keep
- * those in items' `onUse`, the one place that passes it.
- */
-export function holds(content: Content, state: GameState, condition: Condition, world: string | null = null): boolean {
-  if ('has' in condition) return state.inventory.carried.includes(condition.has);
-  if ('pickedUp' in condition) return state.inventory.pickedUp.includes(condition.pickedUp);
-  if ('wearing' in condition) return (state.worn ?? []).includes(condition.wearing);
-  if ('gathered' in condition) return state.journey.gathered.includes(condition.gathered);
-  if ('flag' in condition) return state.flags[condition.flag] === (condition.is ?? true);
-  if ('stat' in condition) return statValue(content, state, condition.stat) >= statAmount(content, state, condition.atLeast);
-  if ('highest' in condition) return highestOf(content, state, condition.among) === condition.highest;
-  if ('act' in condition) return state.act === condition.act;
-  // A goal reached in an act that is over still counts (#479).
-  if ('goal' in condition) return state.goals.includes(condition.goal) || (state.pastGoals ?? []).includes(condition.goal);
-  if ('shown' in condition) {
-    if ((state.pastGoals ?? []).includes(condition.shown)) return true;
-    const placed = placedGoal(content, state, condition.shown);
-    return placed !== undefined && isGoalShown(state, placed);
-  }
-  if ('visited' in condition) return state.visited.includes(condition.visited);
-  if ('world' in condition) return condition.world === world;
-  if ('known' in condition) return (state.known ?? []).includes(condition.known);
-  if ('talked' in condition) {
-    return Object.hasOwn(state.met, condition.talked) && state.met[condition.talked]!.how === 'talked';
-  }
-  if ('inBand' in condition || 'bandHas' in condition || 'bandSize' in condition) {
-    return bandHolds(content, state.band, condition);
-  }
-  if ('rank' in condition) {
-    const ranking = Object.hasOwn(content.rankings, condition.rank) ? content.rankings[condition.rank] : undefined;
-    const place = ranking && placeOf(content, state, ranking, (e) => e.id === condition.entry);
-    return place !== undefined && place <= condition.atMost;
-  }
-  if ('ago' in condition) {
-    // A goal already visible from the start of the game has no explicit stamp: treat it as shown at step 0.
-    const fallback =
-      'shown' in condition.ago &&
-      state.stamps?.shown?.[condition.ago.shown] === undefined &&
-      holds(content, state, { shown: condition.ago.shown }, world)
-        ? {
-            step: 0,
-            week: 0,
-            stats: Object.fromEntries(content.stats.flatMap((s) => (s.sumOf ? [] : [[s.id, s.start]]))),
-          }
-        : undefined;
-    return agoHolds(content, state, condition.ago, condition.steps, condition.of, fallback);
-  }
-  if ('week' in condition) {
-    const w = state.week ?? 0;
-    const { atLeast = 0, atMost = Infinity } = condition.week;
-    return w >= atLeast && w <= atMost;
-  }
-  if ('any' in condition) return condition.any.some((c) => holds(content, state, c, world));
-  return !holds(content, state, condition.not, world);
-}
-
 /** What the player does, which waits while a cutscene's `wait` counts down. */
 const INPUT = new Set<Command['type']>(['walk', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'begin']);
 
@@ -571,9 +487,24 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return reaction ? runEffects(content, state, exchange(reaction.effects), null, events, 0, 0, state) : state;
     }
     case 'trigger': {
-      // Only the character being talked to, with a trigger of its own that may fire now: the model is never taken on trust.
+      // Only the character being talked to, with a trigger or deal of its own that may fire now: the model is never taken on trust.
       // Not while a cutscene's wait runs, such as a goal's `onReach` a trigger set off: it may yet take the player away.
       if (state.talking !== command.character || state.cue) return state;
+      if (command.trigger.startsWith(DEAL_REVEAL_PREFIX)) {
+        const dealId = command.trigger.slice(DEAL_REVEAL_PREFIX.length);
+        const deal = dealsOf(content, command.character).find((d) => d.id === dealId);
+        if (!deal || dealState(content, state, command.character, deal) !== 'unrevealed') return state;
+        return revealDeal(content, state, command.character, deal, false, events);
+      }
+      if (command.trigger.startsWith(DEAL_GIVE_PREFIX)) {
+        const dealId = command.trigger.slice(DEAL_GIVE_PREFIX.length);
+        const deal = dealsOf(content, command.character).find((d) => d.id === dealId);
+        if (!deal || dealState(content, state, command.character, deal) !== 'ready' || !dealCanGive(deal)) return state;
+        if (deal.choose?.from === 'plays') {
+          if (command.choice === undefined || !playsOf(content, command.character, command.choice)) return state;
+        }
+        return giveDeal(content, state, command.character, deal, false, events, command.choice);
+      }
       const trigger = triggerOf(content, state, command.character, command.trigger);
       return trigger ? fire(content, state, command.character, trigger, false, events, [], state) : state;
     }
@@ -1102,12 +1033,17 @@ function interact(
     allHold(content, state, interaction.when);
   const interaction = hotspot.interactions.find(matches);
   if (!interaction && item !== null && 'entity' in hotspot.target) {
-    // Without the AI, the item a character's trigger names fires it (dialogue spec, "Objectives and triggers").
+    // Without the AI, the item a character's trigger or ready engine-judged deal names fires it.
     const character = hotspot.target.entity;
     const trigger = triggersOf(content, state, character).find((t) => t.useItem === item && triggerOf(content, state, character, t.id));
     if (trigger) {
       events.push({ type: 'used', item, hotspot: hotspot.id });
       return fire(content, advanceStep(state), character, trigger, true, events, [], state);
+    }
+    const deal = readyShowDeal(content, state, character, item);
+    if (deal) {
+      events.push({ type: 'used', item, hotspot: hotspot.id });
+      return giveDeal(content, state, character, deal, true, events);
     }
   }
   if (!interaction && item !== null && 'entity' in hotspot.target) {
@@ -1154,18 +1090,21 @@ export function offers(content: Content, state: GameState, character: string): O
     (h) => 'entity' in h.target && h.target.entity === character && isPresent(content, state, h),
   );
   const triggers = triggersOf(content, state, character);
+  const deals = dealsOf(content, character);
   const nameOf = (item: string) => (Object.hasOwn(content.items, item) ? content.items[item]!.name : item);
-  // Showing an item is using it on the character's hotspot, so it needs one in the room.
-  const shown: Offer[] = (hotspots.length > 0 ? state.inventory.carried : [])
+  // Showing an item: a hotspot `use`, a trigger's `useItem`, or a ready engine-judged deal's `show`.
+  const shown: Offer[] = state.inventory.carried
     .filter(
       (item) =>
-        hotspots.some((h) =>
-          h.interactions.some(
-            // Only a use that does more than talk: what moves the story on, not a reminder.
-            (i) => i.verb === 'use' && i.item === item && i.effects.some((e) => !('say' in e)) && allHold(content, state, i.when),
-          ),
-        ) ||
-        triggers.some((t) => t.useItem === item && triggerOf(content, state, character, t.id)),
+        (hotspots.length > 0 &&
+          (hotspots.some((h) =>
+            h.interactions.some(
+              // Only a use that does more than talk: what moves the story on, not a reminder.
+              (i) => i.verb === 'use' && i.item === item && i.effects.some((e) => !('say' in e)) && allHold(content, state, i.when),
+            ),
+          ) ||
+            triggers.some((t) => t.useItem === item && triggerOf(content, state, character, t.id)))) ||
+        readyShowDeal(content, state, character, item) !== undefined,
     )
     .map((item) => ({ kind: 'show', item, name: nameOf(item) }));
   const asked: Offer[] = triggers.flatMap((t) => {
@@ -1184,17 +1123,39 @@ export function offers(content: Content, state: GameState, character: string): O
     if (!triggerOf(content, state, character, t.id)) return [];
     return [{ kind: 'say', trigger: t.id, text: t.ask ?? t.line ?? t.condition } as const];
   });
-  return [...shown, ...asked, ...said];
+  // Deal offline faces (#546, #552): Ask while unrevealed, Say when model-judged ready,
+  // "Ask to join: on <instrument>" when choose:plays, and Ask/Say for requires-only engine deals.
+  const dealOffers: Offer[] = deals.flatMap((deal): Offer[] => {
+    const ds = dealState(content, state, character, deal);
+    if (ds === 'unrevealed') {
+      return [{ kind: 'deal', deal: deal.id, action: 'reveal', text: 'Ask: what would it take?' }];
+    }
+    if (ds !== 'ready') return [];
+    if (deal.choose?.from === 'plays') {
+      const plays = Object.hasOwn(content.characters, character) ? (content.characters[character]!.plays ?? []) : [];
+      return plays.map(({ instrument }): Offer => {
+        const label = Object.hasOwn(content.instruments, instrument) ? content.instruments[instrument]!.name : instrument;
+        return { kind: 'deal', deal: deal.id, action: 'give', choice: instrument, text: `Ask to join: on ${label.toLowerCase()}` };
+      });
+    }
+    if (deal.judge === 'model' && deal.say !== undefined) {
+      return [{ kind: 'deal', deal: deal.id, action: 'give', text: `Say: ${deal.say}` }];
+    }
+    if (deal.judge === 'engine' && !deal.show?.length) {
+      return [{ kind: 'deal', deal: deal.id, action: 'give', text: deal.say ? `Say: ${deal.say}` : `Ask: ${deal.asks}` }];
+    }
+    return [];
+  });
+  return [...shown, ...asked, ...said, ...dealOffers];
 }
 
 /**
  * The player shows a carried item to the character they are talking to (dialogue spec, "Showing a
  * character an item"): counts as a week action / story step (show/give, #538, #570), and every
- * matching `useItem` trigger or knowledge answer of the character that may fire now fires
- * deterministically in order without waiting for the AI's judgement (PR #594 hooks deal `show`
- * matches into this same `fired` list, tagged `kind: 'deal'`).
- * Each match's line is not said in the room (`say: false`): the AI voices the reaction, or the
- * dialogue panel plays `itemShown.line` offline.
+ * matching `useItem` trigger, knowledge answer, or ready engine-judged `show` deal of the
+ * character fires deterministically in order without waiting for the AI's judgement. Each match's
+ * line is not said in the room (`say: false`): the AI voices the reaction, or the dialogue panel
+ * plays `itemShown.line` offline.
  */
 function show(content: Content, state: GameState, character: string, item: string, events: GameEvent[]): GameState {
   if (state.talking !== character || state.cue || !state.inventory.carried.includes(item)) return state;
@@ -1219,6 +1180,22 @@ function show(content: Content, state: GameState, character: string, item: strin
     // Stop matching further reactions if one ended the conversation or started a cutscene cue.
     if (next.talking !== character || next.cue) break;
   }
+  if (next.talking === character && !next.cue) {
+    for (const deal of dealsOf(content, character)) {
+      if (deal.judge !== 'engine' || !(deal.show ?? []).includes(item as never)) continue;
+      if (!next.inventory.carried.includes(item)) break;
+      if (dealState(content, next, character, deal) !== 'ready') continue;
+      fired.push({ kind: 'deal', id: deal.id });
+      lines.push(deal.gives.line);
+      const before = stepped ? next : state;
+      if (!stepped) {
+        next = advanceStep(next);
+        stepped = true;
+      }
+      next = giveDeal(content, next, character, deal, false, events, undefined, [], before, false);
+      if (next.talking !== character || next.cue) break;
+    }
+  }
   if (!stepped) next = advanceStep(next);
   const line = lines.length > 0 ? lines.join(' ') : undefined;
   events.push({
@@ -1233,19 +1210,30 @@ function show(content: Content, state: GameState, character: string, item: strin
 
 /**
  * The player picks one of `offers` in the conversation panel: the conversation ends, and the item
- * is used on the character, or the trigger fires with its line said, as without a conversation.
+ * is used on the character, or the trigger or deal face fires with its line said, as without a conversation.
  */
 function offer(content: Content, state: GameState, command: Extract<Command, { type: 'offer' }>, events: GameEvent[]): GameState {
   // Not while a cutscene's wait runs, such as a goal's `onReach` that may yet take the player away.
   if (state.talking !== command.character || state.cue) return state;
-  const picked = offers(content, state, command.character).find((o) =>
-    o.kind === 'show' ? o.item === command.item : o.trigger === command.trigger,
-  );
+  const picked = offers(content, state, command.character).find((o) => {
+    if (o.kind === 'show') return command.item !== undefined && o.item === command.item;
+    if (o.kind === 'deal') {
+      return command.deal !== undefined && o.deal === command.deal && o.action === command.action && o.choice === command.choice;
+    }
+    return command.trigger !== undefined && o.trigger === command.trigger;
+  });
   if (!picked) return state;
   // An improv node's outcomes are looked up while the conversation is still open; what waited for
   // it runs after the outcome.
   const tail = state.improv?.after ?? [];
   const after = endTalk(state);
+  if (picked.kind === 'deal') {
+    const deal = dealsOf(content, command.character).find((d) => d.id === picked.deal);
+    if (!deal) return after;
+    return picked.action === 'reveal'
+      ? revealDeal(content, after, command.character, deal, true, events, tail, state)
+      : giveDeal(content, after, command.character, deal, true, events, picked.choice, tail, state);
+  }
   if (picked.kind === 'ask' || picked.kind === 'say') {
     const trigger = triggerOf(content, state, command.character, picked.trigger);
     return trigger ? fire(content, after, command.character, trigger, true, events, tail, state) : after;
@@ -1260,6 +1248,11 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
   if (!takes && outcome) {
     events.push({ type: 'used', item: picked.item, hotspot: hotspot?.id ?? command.character });
     return fire(content, advanceStep(after), command.character, outcome, true, events, tail, state);
+  }
+  const deal = !takes ? readyShowDeal(content, state, command.character, picked.item) : undefined;
+  if (deal) {
+    events.push({ type: 'used', item: picked.item, hotspot: hotspot?.id ?? command.character });
+    return giveDeal(content, after, command.character, deal, true, events, undefined, tail, state);
   }
   return hotspot ? interact(content, after, hotspot, picked.item, events) : after;
 }
@@ -1400,6 +1393,13 @@ export function helpsWith(content: Content, state: GameState, character: string)
     }
   };
   for (const t of triggers) for (const reaction of t.onFire) walk(reaction.effects);
+  for (const deal of dealsOf(content, character)) {
+    const ds = dealState(content, state, character, deal);
+    if (ds === 'hidden' || ds === 'done') continue;
+    if (deal.reaches !== undefined) reached.add(deal.reaches);
+    if (deal.reveal) walk(deal.reveal.effects);
+    walk(deal.gives.effects);
+  }
   const tree = goalTree(actOf(content, state.act));
   const under = (id: string, goal: Goal) => id === goal.id || (tree.find((p) => p.goal.id === id)?.above.some((g) => g.id === goal.id) ?? false);
   return open
@@ -1464,6 +1464,71 @@ function fire(
   return runEffects(content, fired, exchange([...line, ...(reaction?.effects ?? []), ...tail]), null, events, 0, 0, before);
 }
 
+/** A character's authored deals, or empty when it has none. */
+function dealsOf(content: Content, character: string): readonly Deal[] {
+  return (Object.hasOwn(content.characters, character) ? content.characters[character]?.deals : undefined) ?? [];
+}
+
+/** The character's first ready engine-judged deal whose `show` accepts `item`, if any. */
+function readyShowDeal(content: Content, state: GameState, character: string, item: string): Deal | undefined {
+  return dealsOf(content, character).find(
+    (d) => d.judge === 'engine' && (d.show ?? []).includes(item as never) && dealState(content, state, character, d) === 'ready',
+  );
+}
+
+/** A deal is revealed (stated): kept in `state.stated`, and its reveal effects run. */
+function revealDeal(
+  content: Content,
+  state: GameState,
+  character: string,
+  deal: Deal,
+  say: boolean,
+  events: GameEvent[],
+  tail: readonly Effect[] = [],
+  before: GameState = state,
+): GameState {
+  events.push({ type: 'dealRevealed', character, deal: deal.id });
+  const key = firedKey(character, deal.id);
+  const prevStated = state.stated ?? [];
+  const stated = prevStated.includes(key) ? prevStated : [...prevStated, key];
+  const next = talkedTo(content, { ...state, stated }, character);
+  const effects = deal.reveal?.effects ?? [];
+  const revealLine = deal.reveal?.line ?? (effects.some((e) => 'say' in e) ? undefined : deal.asks);
+  const line: Effect[] = say && revealLine !== undefined ? [{ say: revealLine, by: character as CharacterId }] : [];
+  return runEffects(content, next, exchange([...line, ...effects, ...tail]), null, events, 0, 0, before);
+}
+
+/**
+ * A deal is given: counts as a week action / story step (#538, #570, unless the caller already
+ * stepped for this command), kept in `state.fired` (unless `repeat`), `$choice` substituted, and
+ * `gives.effects` run.
+ */
+function giveDeal(
+  content: Content,
+  state: GameState,
+  character: string,
+  deal: Deal,
+  say: boolean,
+  events: GameEvent[],
+  choice?: string,
+  tail: readonly Effect[] = [],
+  before: GameState = state,
+  step = true,
+): GameState {
+  events.push({ type: 'dealGiven', character, deal: deal.id, ...(choice !== undefined && { choice }) });
+  const key = firedKey(character, deal.id);
+  const fired = !deal.repeat && !state.fired.includes(key) ? [...state.fired, key] : state.fired;
+  const stepped = step ? advanceStep({ ...state, fired }) : { ...state, fired };
+  const next = talkedTo(content, stepped, character);
+  const resolved: Effect[] = deal.gives.effects.map((effect) =>
+    'join' in effect && effect.as === CHOICE_TOKEN && choice !== undefined
+      ? { join: effect.join, as: choice as InstrumentId }
+      : effect,
+  );
+  const line: Effect[] = say ? [{ say: deal.gives.line, by: character as CharacterId }] : [];
+  return runEffects(content, next, exchange([...line, ...resolved, ...tail]), null, events, 0, 0, before);
+}
+
 /**
  * A carried item used on its own: its first `onUse` reaction that holds, whatever is held (it is
  * put away), or else it is selected, or put away if it was the one held.
@@ -1492,16 +1557,6 @@ function combine(content: Content, state: GameState, item: string, on: string, e
   const cleared = hush(select(state, null, events), events);
   const stepped = hasActionEffect(use.effects) ? advanceStep(cleared) : cleared;
   return runEffects(content, stepped, exchange(use.effects), null, events, 0, 0, state);
-}
-
-/** Whether every condition holds, for `world` conditions in `world`. */
-export function allHold(
-  content: Content,
-  state: GameState,
-  conditions: Condition[] | undefined,
-  world: string | null = null,
-): boolean {
-  return conditions?.every((condition) => holds(content, state, condition, world)) ?? true;
 }
 
 /**

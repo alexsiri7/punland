@@ -1,20 +1,23 @@
-import { type Content, firedKey, goalTree } from './content';
+import { actsOver, type Content, firedKey, goalTree } from './content';
+import { dealState } from './deals';
 import type { GameState } from './state';
 
 /**
- * What a character's triggers have settled, for its conversation (dialogue spec, "What is
- * settled stays settled"): the backend stops offering a spent trigger, tells the character it is
- * done, and, once nothing is left for the cat to win from it, drops its objective.
+ * What a character's triggers and deals have settled, for its conversation (dialogue spec, "What
+ * is settled stays settled"): the backend stops offering a spent trigger or done deal, tells the
+ * character it is done, and, once nothing is left for the cat to win from it, drops its objective.
  *
  * A trigger is spent once it has fired, once every goal its reactions reach is reached (another
  * way, such as the item used on the character, may reach it without the trigger firing), or once
  * the act it is gated to (an `act` condition) is over. A trigger that is not spent is pending
  * while a goal it reaches is still to be reached: what the character holds for the cat.
+ * A deal is spent once its derived `dealState` is `done`, and pending while it is active
+ * (`unrevealed`, `stated`, `ready`) and reaches a goal.
  */
 export interface Settled {
-  /** The spent triggers, as `<character>/<trigger>`. */
+  /** The spent triggers and done deals, as `<character>/<id>`. */
   spent: string[];
-  /** The triggers not spent that still reach a goal, as `<character>/<trigger>`. */
+  /** The triggers and active deals not spent that still reach a goal, as `<character>/<id>`. */
   pending: string[];
 }
 
@@ -41,27 +44,15 @@ export function settled(content: Content, state: GameState): Settled {
         pending.push(key);
       }
     }
-  }
-  return { spent, pending };
-}
-
-/** The acts that are over: those the current act can be reached from by `next`, and not the other way. */
-function actsOver(content: Content, current: string): Set<string> {
-  const after = (from: string): Set<string> => {
-    const seen = new Set<string>();
-    const queue = [from];
-    while (queue.length > 0) {
-      const id = queue.shift();
-      const act = content.acts.find((a) => a.id === id);
-      for (const { act: next } of act?.next ?? []) {
-        if (!seen.has(next)) {
-          seen.add(next);
-          queue.push(next);
-        }
+    for (const deal of character.deals ?? []) {
+      const key = firedKey(id, deal.id);
+      const ds = dealState(content, state, id, deal);
+      if (ds === 'done') {
+        spent.push(key);
+      } else if (ds !== 'hidden' && deal.reaches !== undefined) {
+        pending.push(key);
       }
     }
-    return seen;
-  };
-  const ahead = after(current);
-  return new Set(content.acts.filter((a) => a.id !== current && !ahead.has(a.id) && after(a.id).has(current)).map((a) => a.id));
+  }
+  return { spent, pending };
 }

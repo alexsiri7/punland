@@ -77,25 +77,36 @@ export type Command =
   /** From the dialogue panel, when a reply reaches the conversation's goal. */
   | { type: 'dialogueResult'; character: string; goalReached: boolean }
   /**
-   * From the dialogue panel: the character the player is talking to set off one of its triggers
-   * (dialogue spec, "Objectives and triggers"). The rules run it only if it is the character's,
-   * its conditions hold and it has not fired before.
+   * From the dialogue panel: the character the player is talking to set off one of its triggers or
+   * deals (`reveal:<deal>` / `give:<deal>`). The rules run it only if it is the character's, its
+   * conditions/state hold, and it has not fired before (unless a repeatable deal). `choice` is the
+   * chosen instrument for a `choose` deal (#552).
    */
-  | { type: 'trigger'; character: string; trigger: string }
+  | { type: 'trigger'; character: string; trigger: string; choice?: string }
   /**
    * From the dialogue panel (dialogue spec, "Showing a character an item"): the player shows the
-   * character they are talking to a carried `item` on any turn. If a trigger of the character
-   * takes `item` and may fire now, it fires deterministically without the AI's judgement.
+   * character they are talking to a carried `item` on any turn. Every matching `useItem` trigger,
+   * knowledge answer, or ready engine-judged deal with `show` fires deterministically in order
+   * without the AI's judgement.
    */
   | { type: 'show'; character: string; item: string }
   /**
    * From the dialogue panel, when the AI can't answer (dialogue spec, "Never silent while a
-   * character holds what you need"): the player shows the character a carried `item`, as if
-   * using it on the character, or asks for what the character's `trigger` gives. The rules end
-   * the conversation and run it only if it is one of `offers` for the character now.
+   * character holds what you need" / "Deals in play"): the player shows the character a carried
+   * `item`, asks for what a trigger gives, or takes a deal's offline face (Ask / Say / Ask to join).
+   * The rules end the conversation and run it only if it is one of `offers` for the character now.
    */
-  | { type: 'offer'; character: string; item: string; trigger?: undefined }
-  | { type: 'offer'; character: string; trigger: string; item?: undefined }
+  | { type: 'offer'; character: string; item: string; trigger?: undefined; deal?: undefined }
+  | { type: 'offer'; character: string; trigger: string; item?: undefined; deal?: undefined }
+  | {
+      type: 'offer';
+      character: string;
+      deal: string;
+      action: 'reveal' | 'give';
+      choice?: string;
+      item?: undefined;
+      trigger?: undefined;
+    }
   /** From the conversation panel: the AI couldn't answer a turn of an improv node, whose fallback, if it has one, plays once. */
   | { type: 'fallback'; character: string }
   /** The player closes a ranking's chart; what waited for it goes on. */
@@ -255,6 +266,10 @@ export type GameEvent =
    * AI is unavailable.
    */
   | { type: 'itemShown'; character: string; item: string; fired: ShowMatch[]; line?: string }
+  /** A character's deal was stated (revealed): its reveal effects ran (#546). */
+  | { type: 'dealRevealed'; character: string; deal: string }
+  /** A character's deal was given: its gives effects ran; `choice` for a `choose` deal (#546, #552). */
+  | { type: 'dealGiven'; character: string; deal: string; choice?: string }
   /** A knowledge item became known (docs/CONVERSATIONS.md): the open questions it closed. */
   | { type: 'learned'; knowledge: string; questions: string[] }
   /** A ranking's chart opened (`state.board`), or closed. */

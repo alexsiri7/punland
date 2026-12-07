@@ -11,12 +11,19 @@ import {
   type Character,
   type CharacterId,
   type CharacterPersonality,
+  CHOICE_TOKEN,
   type ChoiceOption,
   type ComposeSpot,
   type Condition,
   type Content,
   type Conversation,
   type ConversationId,
+  DEAL_JUDGES,
+  type Deal,
+  type DealChoose,
+  type DealGives,
+  type DealJudge,
+  type DealReveal,
   type DialogueNode,
   type Effect,
   EXPRESSIONS,
@@ -204,6 +211,21 @@ export function readContent(files: ContentFiles): ContentResult {
       rankingsFile.get('rankings').elements.map((r) => [String(r.get('id').value), ids(r.get('entries'))]),
     ),
     goal: new Set(actsFile.get('acts').elements.flatMap((act) => goalTreeIds(act.get('goals')))),
+    goalAct: new Map(
+      actsFile
+        .get('acts')
+        .elements.flatMap((act) => {
+          const actId = act.get('id').value;
+          return isString(actId) ? goalTreeIds(act.get('goals')).map((goalId) => [goalId, actId] as const) : [];
+        }),
+    ),
+    itemNames: new Map(
+      isObject(itemsById)
+        ? Object.entries(itemsById).flatMap(([id, entry]) =>
+            isObject(entry) && isString(entry.name) ? [[id, entry.name] as const] : [],
+          )
+        : [],
+    ),
     mover: new Set(['player', ...roomFiles.flatMap(({ field }) => placing(field))]),
     door: new Set(roomFiles.flatMap(({ field }) => doorsOf(field))),
     triggers: new Map(
@@ -237,6 +259,11 @@ export function readContent(files: ContentFiles): ContentResult {
     const playerObjective = entry.get('playerObjective').optional((field) => field.text());
     const briefs = entry.get('briefs').optional((field) => field.list((brief) => readBrief(brief, known)));
     const triggers = entry.get('triggers').optional((field) => readTriggers(field, known));
+    const charId = entry.get('id').value;
+    const triggerIds = new Set((triggers ?? []).map((t) => t.id));
+    const deals = entry.get('deals').optional((field) =>
+      readDeals(field, (isString(charId) ? charId : '') as CharacterId, triggerIds, known),
+    );
     const knowledgeIds = (field: Field) => field.list((k) => k.id('knowledge', known.knowledge));
     const knows = entry.get('knows').optional(knowledgeIds);
     const doesNotKnow = entry.get('doesNotKnow').optional(knowledgeIds);
@@ -249,6 +276,7 @@ export function readContent(files: ContentFiles): ContentResult {
       ...(playerObjective !== undefined && { playerObjective }),
       ...(briefs !== undefined && { briefs }),
       ...(triggers !== undefined && { triggers }),
+      ...(deals !== undefined && { deals }),
       ...(knows !== undefined && { knows }),
       ...(doesNotKnow !== undefined && { doesNotKnow }),
       ...(plays !== undefined && { plays }),
@@ -353,6 +381,12 @@ export type Known = Record<keyof Ids, ReadonlySet<string>> & {
   sum: ReadonlySet<string>;
   /** Each ranking's entry ids, which a `rank` condition names. */
   entries: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Which act owns each goal id, for checking a deal's `reaches` against its `when`. */
+  goalAct: ReadonlyMap<string, string>;
+  /** Each item's display name, by item id, for the deal qualities check (no item name in asks/notYet). */
+  itemNames: ReadonlyMap<string, string>;
+  /** Inside a `choose: { from: 'plays' }` deal's `gives.effects`, the character `$choice` belongs to. */
+  choiceCharacter?: CharacterId;
 };
 
 /** The ids of a list of goals and of all their children. */
@@ -482,6 +516,206 @@ function readTriggers(list: Field, known: Known): Trigger[] {
       ...(useItem !== undefined && { useItem }),
     };
   });
+}
+
+const DEAL_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * A character's deals (dialogue spec, "Deals", schema 1.47):
+ * - unique ids, disjoint from the character's triggers;
+ * - `reaches` is a goal of an act `when` allows;
+ * - `judge: 'model'` requires `say` and forbids `show`;
+ * - `judge: 'engine'` requires `show` or `requires`;
+ * - `choose: { from: 'plays' }` requires the character to have `plays` and allows `as: '$choice'` in `gives.effects`;
+ * - `asks` and `notYet` describe qualities: never digits, never the display name of an item in `show` or `requires has`.
+ */
+function readDeals(list: Field, characterId: CharacterId, triggerIds: ReadonlySet<string>, known: Known): Deal[] {
+  const seen = new Set<string>();
+  const noHotspotOnly = (field: Field, effect: Effect) => {
+    if (HOTSPOT_ONLY.some((kind) => kind in effect)) field.problem("goes only in a hotspot's interactions");
+  };
+  return list.list((entry): Deal => {
+    if (!entry.object()) return { id: '', asks: '', judge: 'engine', gives: { effects: [], line: '' } };
+    const idField = entry.get('id');
+    const id = idField.text();
+    if (typeof idField.value === 'string' && id && !DEAL_ID.test(id)) {
+      idField.problem('must be letters, digits, - or _ (at most 64)');
+    } else if (seen.has(id)) {
+      idField.problem("is used by another of the character's deals");
+    } else if (triggerIds.has(id)) {
+      idField.problem("is used by one of the character's triggers");
+    }
+    seen.add(id);
+
+    const when = entry.get('when').optional((field) => conditions(field, known));
+    const reachesField = entry.get('reaches');
+    const reaches = reachesField.optional((field) => field.id('goal', known.goal));
+    if (reaches !== undefined) {
+      const goalAct = known.goalAct.get(reaches);
+      if (goalAct !== undefined && !whenAllowsAct(when, goalAct)) {
+        reachesField.problem(`is a goal of act "${goalAct}", which this deal's when does not allow`);
+      }
+    }
+
+    const asksField = entry.get('asks');
+    const asks = named(asksField.text(), known);
+
+    const reveal = entry.get('reveal').optional((field): DealReveal => {
+      if (!field.object()) return { effects: [] };
+      const revealWhen = field.get('when').optional((w) => conditions(w, known));
+      const effects = readEffects(field.get('effects'), known, noHotspotOnly);
+      const line = field.get('line').optional((l) => named(l.text(), known));
+      return {
+        ...(revealWhen !== undefined && { when: revealWhen }),
+        effects,
+        ...(line !== undefined && { line }),
+      };
+    });
+
+    const requires = entry.get('requires').optional((field) => conditions(field, known));
+    const notYetField = entry.get('notYet');
+    const notYet = notYetField.optional((field) => field.list((b) => readBrief(b, known)));
+
+    const judgeField = entry.get('judge');
+    const judge = DEAL_JUDGES.find((j) => j === judgeField.value) as DealJudge | undefined;
+    if (judge === undefined) judgeField.problem(judgeField.present ? `must be ${DEAL_JUDGES.map((j) => `"${j}"`).join(' or ')}` : 'is missing');
+
+    const showField = entry.get('show');
+    const show = showField.optional((field) => {
+      const items = field.list((item) => item.id('item', known.item));
+      if (Array.isArray(field.value) && items.length === 0) field.problem('must list at least one item');
+      return items;
+    });
+    if (show !== undefined && judge === 'model') {
+      showField.problem('goes only with judge: "engine"');
+    }
+
+    const sayField = entry.get('say');
+    const say = sayField.optional((field) => named(field.text(), known));
+    if (judge === 'model' && say === undefined && !sayField.present) {
+      sayField.problem('is required for a model-judged deal');
+    }
+    if (judge === 'engine' && (!show || show.length === 0) && (!requires || requires.length === 0)) {
+      judgeField.problem('an engine-judged deal must have show items or requires conditions');
+    }
+
+    const chooseField = entry.get('choose');
+    const choose = chooseField.optional((field): DealChoose => {
+      if (!field.object()) return { from: 'plays' };
+      const fromField = field.get('from');
+      if (fromField.value !== 'plays') fromField.problem('must be "plays"');
+      if ((known.plays.get(characterId)?.size ?? 0) === 0) {
+        field.problem(`character "${characterId}" has no plays to choose from`);
+      }
+      return { from: 'plays' };
+    });
+
+    const repeatField = entry.get('repeat');
+    const repeat = repeatField.optional((field) => field.boolean());
+
+    const givesField = entry.get('gives');
+    let gives: DealGives = { effects: [], line: '' };
+    const givesOk = givesField.object();
+    if (givesOk) {
+      const givesKnown: Known = choose !== undefined ? { ...known, choiceCharacter: characterId } : known;
+      gives = {
+        effects: readEffects(givesField.get('effects'), givesKnown, noHotspotOnly),
+        line: named(givesField.get('line').text(), known),
+      };
+    }
+
+    if (choose !== undefined && givesOk && !gives.effects.some((e) => 'join' in e && e.as === CHOICE_TOKEN)) {
+      chooseField.warn('never uses "$choice" in gives.effects');
+    }
+    if (repeat === true && !hasRepeatGate(when, requires)) {
+      repeatField.warn('has no gate (requires or a non-act condition in when); it would be given every turn');
+    }
+
+    const done = entry.get('done').optional((field) => named(field.text(), known));
+
+    // Qualities rule (#545): asks and notYet name no item from show/requires-has and hold no digits.
+    const forbiddenIds = new Set<string>([...(show ?? []), ...requiredHasItems(requires)]);
+    const forbiddenNames = [...forbiddenIds]
+      .map((itemId) => known.itemNames.get(itemId))
+      .filter((n): n is string => n !== undefined && n.trim().length > 0);
+    const checkQualities = (field: Field, text: string) => {
+      if (typeof field.value !== 'string') return;
+      if (/\d/.test(text)) {
+        field.problem('must not contain digits; describe what is needed in qualities, never numbers');
+      }
+      for (const itemName of forbiddenNames) {
+        if (mentionsName(text, itemName)) {
+          field.problem(`names item "${itemName}"; describe what is needed in qualities, never the item`);
+        }
+      }
+    };
+    checkQualities(asksField, asks);
+    if (notYet) {
+      for (const [i, brief] of notYet.entries()) {
+        checkQualities(notYetField.get(i).get('text'), brief.text);
+      }
+    }
+
+    return {
+      id,
+      ...(reaches !== undefined && { reaches }),
+      asks,
+      ...(reveal !== undefined && { reveal }),
+      ...(requires !== undefined && { requires }),
+      ...(notYet !== undefined && { notYet }),
+      judge: judge ?? 'engine',
+      ...(show !== undefined && { show }),
+      ...(say !== undefined && { say }),
+      gives,
+      ...(done !== undefined && { done }),
+      ...(when !== undefined && { when }),
+      ...(choose !== undefined && { choose }),
+      ...(repeat === true && { repeat: true as const }),
+    };
+  });
+}
+
+/** Whether a `repeat: true` deal is gated by `requires` or a non-act condition in `when`. */
+function hasRepeatGate(when: readonly Condition[] | undefined, requires: readonly Condition[] | undefined): boolean {
+  if (requires !== undefined && requires.length > 0) return true;
+  return (when ?? []).some((c) => !isActOnlyCondition(c));
+}
+
+function isActOnlyCondition(condition: Condition): boolean {
+  if ('act' in condition) return true;
+  if ('not' in condition) return isActOnlyCondition(condition.not);
+  if ('any' in condition) return condition.any.every(isActOnlyCondition);
+  return false;
+}
+
+/** Whether `when` conditions allow `actId` to be active. */
+function whenAllowsAct(when: readonly Condition[] | undefined, actId: string): boolean {
+  return (when ?? []).every((c) => conditionAllowsAct(c, actId));
+}
+
+function conditionAllowsAct(condition: Condition, actId: string): boolean {
+  if ('act' in condition) return condition.act === actId;
+  if ('not' in condition) return 'act' in condition.not ? condition.not.act !== actId : true;
+  if ('any' in condition) return condition.any.some((branch) => conditionAllowsAct(branch, actId));
+  return true;
+}
+
+/** Item ids positively required via `has` in `conditions` (walking `any`, skipping `not`). */
+function requiredHasItems(list: readonly Condition[] | undefined): string[] {
+  if (!list) return [];
+  const out: string[] = [];
+  const walk = (c: Condition) => {
+    if ('has' in c) out.push(c.has);
+    else if ('any' in c) c.any.forEach(walk);
+  };
+  list.forEach(walk);
+  return out;
+}
+
+/** Case-insensitive whole-phrase match for an item name inside qualities prose. */
+function mentionsName(text: string, name: string): boolean {
+  const escaped = name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`, 'i').test(text);
 }
 
 /**
@@ -1936,6 +2170,14 @@ function readEffect(effect: Field, known: Known): Effect {
     case 'join': {
       const character = effect.get('join').id('character', known.character);
       const as = effect.get('as');
+      if (as.value === CHOICE_TOKEN) {
+        if (known.choiceCharacter === undefined) {
+          as.problem(`"${CHOICE_TOKEN}" is not a known instrument`);
+        } else if (character !== known.choiceCharacter) {
+          as.problem(`can use "${CHOICE_TOKEN}" only when joining "${known.choiceCharacter}"`);
+        }
+        return { join: character, as: CHOICE_TOKEN };
+      }
       const instrument = as.id('instrument', known.instrument);
       const plays = known.plays.get(character);
       if (plays && known.instrument.has(instrument) && !plays.has(instrument)) {

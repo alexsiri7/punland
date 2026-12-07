@@ -1,4 +1,4 @@
-import type { Brief, Character, CharacterId, Condition, GoalId, ItemId, KnowledgeId, QuestionId } from '../domain';
+import type { Brief, Character, CharacterId, Condition, GoalId, InstrumentId, ItemId, KnowledgeId, QuestionId } from '../domain';
 import type { Field, Known } from './validate';
 
 /**
@@ -53,6 +53,21 @@ export interface SheetQuestion {
   text: string;
 }
 
+/**
+ * Optional deal entry on a character sheet. Authors write deals once in `content/characters.json`
+ * (which the backend reads directly); a sheet does not need to repeat them. When present, a sheet
+ * deal uses the same `notYet: [{ when?, text }]` shape as triggers.
+ */
+export interface SheetDeal {
+  id: string;
+  asks: string;
+  line: string;
+  reveal_line?: string;
+  notYet?: Brief[];
+  done?: string;
+  choices?: InstrumentId[];
+}
+
 export interface CharacterSheet {
   id: CharacterId;
   name: string;
@@ -63,6 +78,7 @@ export interface CharacterSheet {
   brief?: SheetBrief[];
   player_objective?: string;
   triggers?: SheetTrigger[];
+  deals?: SheetDeal[];
   goals?: SheetGoal[];
   knowledge?: SheetKnowledge[];
   questions?: SheetQuestion[];
@@ -148,26 +164,7 @@ export function readSheet(
         return parsed;
       });
       triggerWhenValid.push(whenOk);
-      let notYetOk = true;
-      const notYet = entry.get('notYet').optional((f) => {
-        const parsed = f.checked((notYetList) =>
-          notYetList.list((ny): Brief => {
-            if (!ny.object()) return { text: '' };
-            const nyWhen = ny.get('when').optional((w) => readConditions(w, known, false));
-            const textField = ny.get('text');
-            const text = textField.text();
-            if (typeof textField.value === 'string' && /\d/.test(text)) {
-              textField.warn('contains digits; describe what is needed in words, never as numbers');
-            }
-            return { ...(nyWhen !== undefined && { when: nyWhen }), text };
-          }),
-        );
-        if (parsed === undefined) {
-          notYetOk = false;
-          return [];
-        }
-        return parsed;
-      });
+      const { notYet, valid: notYetOk } = readSheetNotYet(entry.get('notYet'), known, readConditions);
       triggerNotYetValid.push(notYetOk);
       const line = entry.get('line').optional((f) => f.text());
       return {
@@ -227,8 +224,54 @@ export function readSheet(
     });
   });
 
+  const dealNotYetValid: boolean[] = [];
+  const dealsField = file.get('deals');
+  const triggerIds = new Set((triggers ?? []).map((t) => t.id));
+  const deals = dealsField.optional((list) => {
+    const seen = new Set<string>();
+    return list.list((entry): SheetDeal => {
+      if (!entry.object()) {
+        dealNotYetValid.push(false);
+        return { id: '', asks: '', line: '' };
+      }
+      const idField = entry.get('id');
+      const dealId = idField.text();
+      if (typeof idField.value === 'string' && dealId && !SHEET_ID.test(dealId)) {
+        idField.problem('must be letters, digits, - or _ (at most 64)');
+      } else if (seen.has(dealId)) {
+        idField.problem("is used by another of the character's deals");
+      } else if (triggerIds.has(dealId)) {
+        idField.problem("is used by one of the character's triggers");
+      }
+      seen.add(dealId);
+      const asks = entry.get('asks').text();
+      const line = entry.get('line').text();
+      const reveal_line = entry.get('reveal_line').optional((f) => f.text());
+      const legacyNotYet = entry.get('not_yet');
+      if (legacyNotYet.present) {
+        legacyNotYet.problem('use "notYet" ([{ when?, text }]), not "not_yet"');
+      }
+      const { notYet, valid: notYetOk } = readSheetNotYet(entry.get('notYet'), known, readConditions);
+      dealNotYetValid.push(notYetOk);
+      const done = entry.get('done').optional((f) => f.text());
+      const choices = entry.get('choices').optional((l) => l.list((c) => c.id('instrument', known.instrument)));
+      return {
+        id: dealId,
+        asks,
+        line,
+        ...(reveal_line !== undefined && { reveal_line }),
+        ...(notYet !== undefined && { notYet }),
+        ...(done !== undefined && { done }),
+        ...(choices !== undefined && { choices }),
+      };
+    });
+  });
+
   if (character && (!triggersField.present || Array.isArray(triggersField.value))) {
     checkTriggersMatch(file, id, triggers ?? [], triggerWhenValid, triggerNotYetValid, character);
+  }
+  if (character && Array.isArray(dealsField.value)) {
+    checkDealsMatch(file, id, deals ?? [], dealNotYetValid, character);
   }
 
   return {
@@ -241,6 +284,7 @@ export function readSheet(
     ...(brief !== undefined && { brief }),
     ...(player_objective !== undefined && { player_objective }),
     ...(triggers !== undefined && { triggers }),
+    ...(deals !== undefined && { deals }),
     ...(goals !== undefined && { goals }),
     ...(knowledge !== undefined && { knowledge }),
     ...(questions !== undefined && { questions }),
@@ -288,6 +332,35 @@ function checkTriggersMatch(
   }
 }
 
+/** Reads `notYet: [{ when?, text }]` on a sheet trigger or deal (unified with schema 1.46). */
+function readSheetNotYet(
+  field: Field,
+  known: Known,
+  readConditions: ReadConditions,
+): { notYet: Brief[] | undefined; valid: boolean } {
+  let valid = true;
+  const notYet = field.optional((f) => {
+    const parsed = f.checked((notYetList) =>
+      notYetList.list((ny): Brief => {
+        if (!ny.object()) return { text: '' };
+        const nyWhen = ny.get('when').optional((w) => readConditions(w, known, false));
+        const textField = ny.get('text');
+        const text = textField.text();
+        if (typeof textField.value === 'string' && /\d/.test(text)) {
+          textField.warn('contains digits; describe what is needed in words, never as numbers');
+        }
+        return { ...(nyWhen !== undefined && { when: nyWhen }), text };
+      }),
+    );
+    if (parsed === undefined) {
+      valid = false;
+      return [];
+    }
+    return parsed;
+  });
+  return { notYet, valid };
+}
+
 /** Structural equality for `notYet` lists, treating omitted `notYet` and `[]` as equal. */
 function sameNotYet(a: readonly Brief[] | undefined, b: readonly Brief[] | undefined): boolean {
   const left = a ?? [];
@@ -296,6 +369,49 @@ function sameNotYet(a: readonly Brief[] | undefined, b: readonly Brief[] | undef
     left.length === right.length &&
     left.every((item, i) => item.text === right[i]!.text && sameConditions(item.when, right[i]!.when))
   );
+}
+
+/**
+ * Checks any deals optionally listed on a character sheet against `content/characters.json`:
+ * sheets do not have to repeat deals (the backend reads them from `content/characters.json`),
+ * so missing deals are not an error, while any listed deal must exist and stay in sync.
+ */
+function checkDealsMatch(
+  file: Field,
+  characterId: string,
+  sheetDeals: readonly SheetDeal[],
+  dealNotYetValid: readonly boolean[],
+  character: Character,
+): void {
+  const charById = new Map((character.deals ?? []).map((d) => [d.id, d]));
+
+  for (const [i, deal] of sheetDeals.entries()) {
+    if (!deal.id) continue;
+    const expected = charById.get(deal.id);
+    if (!expected) {
+      file.get('deals').get(i).get('id').problem(`"${deal.id}" is not a deal of "${characterId}" in content/characters.json`);
+      continue;
+    }
+    if (deal.asks && deal.asks !== expected.asks) {
+      file.get('deals').get(i).get('asks').problem(`does not match deal "${deal.id}" in content/characters.json`);
+    }
+    if (deal.line && deal.line !== expected.gives.line) {
+      file.get('deals').get(i).get('line').problem(`does not match deal "${deal.id}" in content/characters.json`);
+    }
+    if ((deal.reveal_line ?? '') !== (expected.reveal?.line ?? '')) {
+      file.get('deals').get(i).get('reveal_line').problem(`does not match deal "${deal.id}" in content/characters.json`);
+    }
+    if ((deal.done ?? '') !== (expected.done ?? '')) {
+      file.get('deals').get(i).get('done').problem(`does not match deal "${deal.id}" in content/characters.json`);
+    }
+    if (dealNotYetValid[i] && !sameNotYet(deal.notYet, expected.notYet)) {
+      file.get('deals').get(i).get('notYet').problem(`does not match deal "${deal.id}" in content/characters.json`);
+    }
+    const expectedChoices = expected.choose?.from === 'plays' ? (character.plays ?? []).map((p) => p.instrument) : [];
+    if (!sameValue(deal.choices ?? [], expectedChoices)) {
+      file.get('deals').get(i).get('choices').problem(`does not match deal "${deal.id}" in content/characters.json`);
+    }
+  }
 }
 
 /** Structural equality for condition lists, treating omitted `when` and `[]` as equal. */
