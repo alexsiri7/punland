@@ -74,4 +74,25 @@ describe('the 3D renderer, the cut back from a close-up', () => {
     r.animate(CUT_MS);
     expect(r.settledHotspotNear(door, 0)).toBe(null);
   });
+
+  it('reports panned while cutting into and back from a close-up, then false once settled', async () => {
+    const r = await room();
+    r.animate(16);
+    expect(r.panned).toBe(false);
+    // Cutting into the close-up moves the view, so DOM hotspot buttons must be re-laid out.
+    r.setCloseUp('cop');
+    r.animate(CUT_MS / 4);
+    expect(r.panned).toBe(true);
+    r.animate(CUT_MS);
+    // Cutting back to the room's view moves it again until the cut completes.
+    r.setCloseUp(null);
+    r.animate(CUT_MS / 4);
+    expect(r.panned).toBe(true);
+    // On the frame the cut settles, panned is still true so buttons snap to their final spots.
+    r.animate(CUT_MS);
+    expect(r.panned).toBe(true);
+    // On the next frame at rest, panned is false again.
+    r.animate(16);
+    expect(r.panned).toBe(false);
+  });
 });

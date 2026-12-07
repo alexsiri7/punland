@@ -1536,7 +1536,7 @@ export class Room {
     }
   }
 
-  /** Whether the room's own view moved in the last frame: the camera following the player. */
+  /** Whether the view moved in the last frame: a following camera, or a close-up, zoom, dolly or cut. */
   get panned(): boolean {
     return this.moved;
   }
@@ -1878,6 +1878,10 @@ export class Room {
    * and after a held shot's moving target (a close-up's or a zoom's) slowly, over DRIFT_MS.
    */
   private aimView(dtMs: number): void {
+    const prevPos = this.view.position.clone();
+    const prevQuat = this.view.quaternion.clone();
+    const prevFov = this.view.fov;
+    const cutting = this.shot !== null || this.dolly !== null;
     if (this.zoomOn !== null) this.zoomAge += dtMs;
     if (this.dolly) {
       // Its own path: the lens comes from the distance every frame, never eased on its own.
@@ -1888,6 +1892,7 @@ export class Room {
       this.view.fov = at.fov;
       this.view.updateProjectionMatrix();
       this.view.updateMatrixWorld(true);
+      this.moved = true;
       return;
     }
     const own = this.zoomOn === null && this.closeUpOn === null;
@@ -1910,6 +1915,14 @@ export class Room {
     this.view.fov = MathUtils.lerp(from.fov, target.fov, t);
     this.view.updateProjectionMatrix();
     this.view.updateMatrixWorld(true);
+    if (
+      (cutting && dtMs > 0) ||
+      this.view.position.distanceToSquared(prevPos) > 1e-10 ||
+      Math.abs(this.view.quaternion.dot(prevQuat)) < 1 - 1e-10 ||
+      Math.abs(this.view.fov - prevFov) > 1e-6
+    ) {
+      this.moved = true;
+    }
   }
 
   /**
