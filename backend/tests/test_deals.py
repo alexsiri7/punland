@@ -607,6 +607,7 @@ def test_show_deal_just_fired_tells_model_and_reacts_offline(
     assert res.status_code == 200
     assert res.json()["line"] == "A rosette! All right, I'll vouch for you."
     assert "Just now, this happened:" in model.calls[-1]["messages"][0]["content"]
-    assert "(The cat holds up Mayor's rosette (this really happened).)" in (
-        model.calls[-1]["messages"][-1]["content"]
+    assert (
+        "(The cat holds up Mayor's rosette (this really happened).)"
+        in (model.calls[-1]["messages"][-1]["content"])
     )
