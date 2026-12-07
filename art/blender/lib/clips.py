@@ -1,13 +1,17 @@
 """Shared character animation clips for rigs built by rig.py.
 
 Core clips: `idle`, `walk`, `run`, `talk`, `pickup`, `use`, plus expressive contract clips
-(`look`, `curious`, `bored`, `smug`, `panicked`) and optional `sit` via `sit_clip()`.
+(`look`, `curious`, `bored`, `smug`, `panicked`), the stage loops, gestures and interactions
+(`gesture_clips`), and optional `sit` with `sit_down` and `stand_up` via `sit_clip()`. A clip's
+action carries its glTF extras as custom properties: `speed` (m/s) on `walk` and `run`, and
+`contact` (s) on a once-clip whose hand meets something.
 
 Turns are angles (degrees about the model's own axes), so they fit any biped as they are; hip
 translations are metres, scaled with `biped.leg_length / PILOT_LEG`. Poses name bones a biped may
 not have (ears, tail); a rig without them ignores them cleanly.
 """
 
+import math
 from dataclasses import dataclass
 
 from .build import Point, Rig
@@ -68,15 +72,22 @@ REST_ARMS = {
 }
 
 
-def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
-    style = style or Style()
-    k = biped.leg_length / PILOT_LEG
-    hx, hy, hz = style.head
-    stride, knee = style.stride, style.knee
+#: The clips' frame rate.
+FPS = 24
 
-    # 1. `idle` (72f = 3.0 s): organic 4-beat breathing with subtle hip weight shift, relaxed
-    #    shoulder sway, occasional curious glance, ear flick, and gentle tail curve.
-    idle_0 = {
+
+def ground_speed(leg: float, forward: float, back: float, frames: int) -> float:
+    """A walk's or run's ground speed in m/s, rounded to the centimetre: two steps a cycle of
+    `frames`, each as long as the foot travels under hips `leg` high as the thigh swings from
+    `forward` to `back` degrees."""
+    step = leg * (math.sin(math.radians(forward)) + math.sin(math.radians(back)))
+    return round(2 * step * FPS / frames, 2)
+
+
+def idle_pose(k: float, style: "Style") -> dict:
+    """The idle's first pose (and last): where `stand_up` ends and a once-clip starts from."""
+    hx, hy, hz = style.head
+    return {
         **REST_ARMS,
         "hips": {"move": (0.006 * k, 0.0, 0.0), "turn": (0, 1.5, 1.2)},
         "spine": {"turn": (-1.0, -1.0, -0.8)},
@@ -88,6 +99,17 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         "tail_2": {"turn": (0, 0, 9)},
         "tail_3": {"turn": (0, 0, 11)},
     }
+
+
+def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
+    style = style or Style()
+    k = biped.leg_length / PILOT_LEG
+    hx, hy, hz = style.head
+    stride, knee = style.stride, style.knee
+
+    # 1. `idle` (72f = 3.0 s): organic 4-beat breathing with subtle hip weight shift, relaxed
+    #    shoulder sway, occasional curious glance, ear flick, and gentle tail curve.
+    idle_0 = idle_pose(k, style)
     idle_1 = {
         **REST_ARMS,
         "hips": {"move": (0.0, -0.004 * k, 0.0), "turn": (0, 0, 0)},
@@ -162,9 +184,12 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         "tail_2": {"turn": (0, 0, 7)},
         "tail_3": {"turn": (0, 0, 6)},
     }
-    rig.clip(
+    walk = rig.clip(
         "walk", {0: contact, 5: passing, 10: mirrored(contact), 15: mirrored(passing), 20: contact}
     )
+    # Its ground speed (glTF extras): two steps a cycle, each as long as the feet travel under the
+    # hips from the thigh's reach forward to its reach back.
+    walk["speed"] = ground_speed(biped.leg_length, 28 * stride, 24 * stride, 20)
 
     # 3. `run` (14f = 0.58 s): energetic leaning jog for double-click / double-tap running, with
     #    pumping bent elbows, higher knee lift, forward torso lean, and swept ears/tail.
@@ -202,10 +227,11 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         "tail_2": {"turn": (10, 0, 6)},
         "tail_3": {"turn": (8, 0, 6)},
     }
-    rig.clip(
+    run = rig.clip(
         "run",
         {0: run_contact, 3: run_flight, 7: mirrored(run_contact), 10: mirrored(run_flight), 14: run_contact},
     )
+    run["speed"] = ground_speed(biped.leg_length, 38 * run_stride, 32 * run_stride, 14)
 
     # 4. `talk` (48f = 2.0 s): expressive two-handed conversation beats with torso lean & head nods.
     talk_0 = {
@@ -277,7 +303,8 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         "forearm_l": {"turn": (-18, 0, 0)},
         "tail_1": {"turn": (14, 0, 0)},
     }
-    rig.clip("pickup", {0: REST_ARMS, 4: prep, 9: reach, 18: REST_ARMS})
+    pickup = rig.clip("pickup", {0: REST_ARMS, 4: prep, 10: reach, 18: REST_ARMS})
+    pickup["contact"] = round(10 / FPS, 3)
 
     # 6. `use` (18f one-shot): lean forward and extend hand with crisp press/flick.
     use_prep = {
@@ -423,11 +450,11 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         "spine": {"turn": (5, -4, 1)},
         "chest": {"turn": (4, -6, 0)},
         "head": {"turn": (hx + 5, hy + 6, hz + 3)},
-        "upper_arm_l": {"turn": (-46, 0, 14)},
-        "forearm_l": {"turn": (-58, 0, -26)},
-        "upper_arm_r": {"turn": (-36, 0, 14)},
-        "forearm_r": {"turn": (-36, 0, 20)},
-        "hand_r": {"turn": (12, 0, 0)},
+        "upper_arm_l": {"turn": (7, 52, -18)},
+        "forearm_l": {"turn": (-90, 16, 68)},
+        "upper_arm_r": {"turn": (-13, 9, 13)},
+        "forearm_r": {"turn": (-38, 10, 21)},
+        "hand_r": {"turn": (10, 0, 0)},
         "tail_1": {"turn": (14, 0, 10)},
         "tail_2": {"turn": (0, 0, 8)},
     }
@@ -437,10 +464,10 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         "spine": {"turn": (2, 2, -1)},
         "chest": {"turn": (1, 3, 0)},
         "head": {"turn": (hx - 4, hy + 2, hz - 2)},
-        "upper_arm_l": {"turn": (-50, 0, 16)},
-        "forearm_l": {"turn": (-52, 0, -24)},
-        "upper_arm_r": {"turn": (-42, 0, 16)},
-        "forearm_r": {"turn": (-64, 0, 28)},
+        "upper_arm_l": {"turn": (7, 52, -18)},
+        "forearm_l": {"turn": (-90, 16, 68)},
+        "upper_arm_r": {"turn": (-15, 9, 13)},
+        "forearm_r": {"turn": (-52, 10, 21)},
         "hand_r": {"turn": (-10, 0, 0)},
         "tail_1": {"turn": (10, 0, -8)},
         "tail_2": {"turn": (0, 0, -8)},
@@ -451,11 +478,11 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         "spine": {"turn": (8, -6, 2)},
         "chest": {"turn": (6, -8, 0)},
         "head": {"turn": (hx + 8, hy + 10, hz + 4)},
-        "upper_arm_l": {"turn": (-52, 0, 18)},
-        "forearm_l": {"turn": (-62, 0, -28)},
-        "upper_arm_r": {"turn": (-34, 0, 12)},
-        "forearm_r": {"turn": (-30, 0, 18)},
-        "hand_r": {"turn": (16, 0, 0)},
+        "upper_arm_l": {"turn": (7, 52, -18)},
+        "forearm_l": {"turn": (-90, 16, 68)},
+        "upper_arm_r": {"turn": (-12, 9, 13)},
+        "forearm_r": {"turn": (-34, 10, 21)},
+        "hand_r": {"turn": (14, 0, 0)},
         "ear_l": {"turn": (-6, 0, 6)},
         "ear_r": {"turn": (-6, 0, -6)},
         "tail_1": {"turn": (18, 0, 12)},
@@ -505,6 +532,14 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         "tail_1": {"turn": (10, 0, 6)},
     }
     rig.clip("sing", {0: sing_a, 8: sing_belt, 16: sing_groove, 24: sing_belt, 32: sing_a})
+    # `sing_mic` (32f): the same, with a microphone in the right hand (object/microphone, held by
+    # its grip in `anchor_hand_r`): the hand stays under the chin so the mic's head is just in front
+    # of the mouth, and the left hand does the gesturing. Solved for the protagonist (#497).
+    mic = {"upper_arm_r": {"turn": (-16, 16, 8)}, "forearm_r": {"turn": (-106, 16, -16)}, "hand_r": {"turn": (0, 0, 0)}}
+    rig.clip(
+        "sing_mic",
+        {0: {**sing_a, **mic}, 8: {**sing_belt, **mic}, 16: {**sing_groove, **mic}, 24: {**sing_belt, **mic}, 32: {**sing_a, **mic}},
+    )
 
     drum_l = {
         **legs(-16 * stride, 30 * knee, -14 * stride, -16 * stride, 30 * knee, -14 * stride),
@@ -583,6 +618,7 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
     rig.clip("keys", {0: keys_l, 8: keys_mid, 16: keys_r, 24: keys_mid, 32: keys_l})
 
     band_clips(rig, k, style)
+    gesture_clips(rig, k, style)
 
 
 def band_clips(rig: Rig, k: float, style: Style) -> None:
@@ -740,8 +776,250 @@ def band_clips(rig: Rig, k: float, style: Style) -> None:
     )
 
 
+def gesture_clips(rig: Rig, k: float, style: Style) -> None:
+    """10. Gestures, interactions and turns (#497, the motion plan's A1), at 24 fps: the loops
+    `listen`, `talk_b`, `talk_c`, `lean` and `carry`, and the once-clips `nod`, `headshake`,
+    `shrug`, `point`, `wave`, `clap`, `give`, `take`, `reach_high`, `reach_mid`, `knock`,
+    `open_door`, `turn_l` and `turn_r`. Every length is an even number of frames, as the export
+    samples every other frame (so the plan's 0.8 s and 0.7 s are 20f and 18f). A once-clip starts and ends on the idle's first pose, and
+    one whose hand meets something says when, in seconds (glTF `extras.contact`), so the engine can
+    time a prop to it. The turns step in place; the engine turns the body."""
+    hx, hy, hz = style.head
+    rest = idle_pose(k, style)
+
+    def at(base: dict, **bones: dict) -> dict:
+        return {**base, **bones}
+
+    def turn(x: float, y: float = 0.0, z: float = 0.0) -> dict:
+        return {"turn": (x, y, z)}
+
+    def once(name: str, keys: dict[int, dict], contact: float | None = None) -> None:
+        action = rig.clip(name, {0: rest, **keys})
+        if contact is not None:
+            action["contact"] = round(contact, 3)
+
+    # `listen` (72f = 3.0 s): weight on the left leg, arms easy, two small nods at 0.8 s and 2.1 s.
+    stand = at(
+        REST_ARMS,
+        **legs(2, 3, -2, -3, 9, 0),
+        hips={"move": (0.014 * k, -0.004 * k, 0.0), "turn": (0, 4, 3)},
+        spine=turn(-1, -2, -2),
+        chest=turn(-1, -2, 0),
+        head=turn(hx - 1, hy + 4, hz + 3),
+        tail_1=turn(4, 0, 6),
+        tail_2=turn(0, 0, 9),
+    )
+    nodded = at(stand, head=turn(hx + 9, hy + 3, hz + 2), chest=turn(1, -2, 0))
+    breathe = at(stand, chest=turn(1, -2, 0), head=turn(hx, hy + 6, hz + 4), ear_l=turn(0, 0, 8))
+    rig.clip("listen", {0: stand, 14: stand, 19: nodded, 25: stand, 36: breathe, 45: stand, 50: nodded, 57: stand, 72: stand})
+
+    # `talk_b` (58f = 2.4 s): explaining with one hand, the right palm-up, beating twice; the left rests.
+    explain = at(
+        REST_ARMS,
+        spine=turn(2, -2, 0),
+        chest=turn(2, -4, 0),
+        head=turn(hx - 1, hy + 3, hz),
+        upper_arm_r=turn(-30, 0, -16),
+        forearm_r=turn(-62, 0, 10),
+        hand_r=turn(0, -40, 0),
+    )
+    beat = at(explain, upper_arm_r=turn(-38, 0, -20), forearm_r=turn(-80, 0, 14), head=turn(hx + 4, hy + 1, hz + 2), chest=turn(4, -3, 0))
+    rig.clip("talk_b", {0: explain, 10: beat, 20: explain, 34: beat, 44: at(explain, head=turn(hx - 2, hy - 3, hz)), 58: explain})
+
+    # `talk_c` (38f = 1.6 s): emphatic, both forearms chopping down together, leaning in.
+    up = at(
+        REST_ARMS,
+        spine=turn(6, 0, 0),
+        chest=turn(5, 0, 0),
+        head=turn(hx - 3, hy, hz),
+        upper_arm_l=turn(-36, 0, 14),
+        upper_arm_r=turn(-36, 0, -14),
+        forearm_l=turn(-96, 0, -6),
+        forearm_r=turn(-96, 0, 6),
+    )
+    chop = at(up, forearm_l=turn(-50, 0, -6), forearm_r=turn(-50, 0, 6), chest=turn(9, 0, 0), head=turn(hx + 6, hy, hz))
+    rig.clip("talk_c", {0: up, 8: chop, 14: up, 20: chop, 28: at(up, head=turn(hx - 2, hy + 4, hz)), 38: up})
+
+    # `nod` (14f = 0.6 s) and `headshake` (20f = 0.83 s): the head and chest only.
+    down = at(rest, head=turn(hx + 14, hy, hz), chest=turn(1, 0, 0))
+    once("nod", {4: down, 8: at(rest, head=turn(hx + 2, hy, hz)), 11: at(rest, head=turn(hx + 8, hy, hz)), 14: rest})
+    side = lambda y: at(rest, head=turn(hx + 3, hy + y, hz), chest=turn(-1, y * 0.15, 0))  # noqa: E731
+    once("headshake", {4: side(16), 8: side(-16), 12: side(12), 16: side(-6), 20: rest})
+
+    # `shrug` (20f = 0.83 s): elbows out, forearms forward, palms up and out at 0.35 s, head tipped.
+    shrugged = at(
+        rest,
+        chest=turn(-3, 0, 0),
+        head=turn(hx - 4, hy, hz + 8),
+        upper_arm_l=turn(-12, 0, 24),
+        upper_arm_r=turn(-12, 0, -24),
+        forearm_l=turn(-70, 0, 26),
+        forearm_r=turn(-70, 0, -26),
+        hand_l=turn(0, 50, 0),
+        hand_r=turn(0, -50, 0),
+        ear_l=turn(0, 0, 10),
+        ear_r=turn(0, 0, -10),
+    )
+    once("shrug", {8: shrugged, 12: shrugged, 20: rest}, contact=8 / FPS)
+
+    # `point` (22f = 0.9 s): the right arm straight out in front at head height, held 0.3 to 0.7 s.
+    pointing = at(
+        rest,
+        spine=turn(2, -4, 0),
+        chest=turn(1, -6, 0),
+        head=turn(hx - 4, hy - 2, hz),
+        upper_arm_r=turn(-96, 0, -4),
+        forearm_r=turn(-6, 0, 0),
+        hand_r=turn(-6, 0, 0),
+    )
+    once("point", {4: at(pointing, upper_arm_r=turn(-70, 0, -6), forearm_r=turn(-30, 0, 0)), 7: pointing, 17: pointing, 22: rest})
+
+    # `wave` (24f = 1.0 s): the right hand up beside the head, waggled three times.
+    def waving(z: float) -> dict:
+        return at(rest, head=turn(hx, hy - 4, hz - 4), chest=turn(-1, -3, 2), upper_arm_r=turn(-18, 0, -80), forearm_r=turn(-6, 0, -72 + z), hand_r=turn(0, 0, z * 0.5))
+
+    once("wave", {4: waving(0), 7: waving(18), 10: waving(-14), 13: waving(18), 16: waving(-14), 19: waving(0), 24: rest})
+
+    # `clap` (24f = 1.0 s): four claps, the hands meeting in front of the chest.
+    apart = at(
+        rest,
+        upper_arm_l=turn(-30, 0, 14),
+        upper_arm_r=turn(-30, 0, -14),
+        forearm_l=turn(-62, -24, 0),
+        forearm_r=turn(-62, 24, 0),
+        head=turn(hx - 3, hy, hz),
+    )
+    together = at(apart, forearm_l=turn(-64, -58, 0), forearm_r=turn(-64, 58, 0), upper_arm_l=turn(-32, 0, 10), upper_arm_r=turn(-32, 0, -10))
+    once("clap", {3: apart, 5: together, 8: apart, 10: together, 13: apart, 15: together, 18: apart, 20: together, 24: rest}, contact=5 / FPS)
+
+    # `give` and `take` (20f = 0.83 s): the right hand out at chest height, 0.35 m in front, at 0.4 s,
+    # held 0.15 s and drawn back; `take` closes the hand on it.
+    out = at(
+        rest,
+        spine=turn(3, -3, 0),
+        chest=turn(3, -4, 0),
+        head=turn(hx - 2, hy - 2, hz),
+        upper_arm_r=turn(-56, 0, -6),
+        forearm_r=turn(-30, 12, 0),
+        hand_r=turn(0, -60, 0),
+    )
+    half = at(rest, upper_arm_r=turn(-36, 0, -8), forearm_r=turn(-50, 0, 2), chest=turn(1, -2, 0))
+    once("give", {5: half, 10: out, 14: out, 20: rest}, contact=10 / FPS)
+    closed = at(out, hand_r=turn(24, -60, 0))
+    once("take", {5: half, 10: out, 12: closed, 14: closed, 20: at(rest, forearm_r=turn(-30, 0, 0))}, contact=10 / FPS)
+
+    # `reach_high` (20f = 0.83 s): up on the toes, the right hand overhead and in front, at 1.05x height.
+    high = at(
+        rest,
+        **legs(0, 0, 18, 0, 0, 18),
+        hips={"move": (0.0, 0.03 * k, 0.0), "turn": (0, 0, 0)},
+        spine=turn(-6, 0, 0),
+        chest=turn(-8, -3, 0),
+        head=turn(hx - 16, hy, hz),
+        upper_arm_r=turn(-162, 0, -6),
+        forearm_r=turn(-8, 0, 0),
+        upper_arm_l=turn(-20, 0, 12),
+    )
+    lower = at(rest, upper_arm_r=turn(-96, 0, -8), forearm_r=turn(-24, 0, 0), head=turn(hx - 6, hy, hz))
+    once("reach_high", {6: at(high, upper_arm_r=turn(-120, 0, -8), forearm_r=turn(-30, 0, 0)), 10: high, 12: high, 16: lower, 20: rest}, contact=10 / FPS)
+
+    # `reach_mid` (18f = 0.75 s): the hand forward 0.4 m, between hip and chest height, at 0.35 s.
+    mid = at(
+        rest,
+        **legs(-6, 10, -4, 4, 6, 0),
+        hips={"move": (0.0, -0.01 * k, 0.02 * k), "turn": (0, -4, 0)},
+        spine=turn(10, -3, 0),
+        chest=turn(6, -4, 0),
+        head=turn(hx + 6, hy - 2, hz),
+        upper_arm_r=turn(-58, 0, -6),
+        forearm_r=turn(-14, 0, 0),
+        hand_r=turn(-10, 0, 0),
+    )
+    once("reach_mid", {4: at(mid, upper_arm_r=turn(-30, 0, -8), forearm_r=turn(-40, 0, 0)), 8: mid, 11: mid, 18: rest}, contact=8 / FPS)
+
+    # `knock` (22f = 0.9 s): the right fist raps three times at 0.8x height, 0.3 m in front.
+    def rap(z: float) -> dict:
+        return at(rest, chest=turn(2, -4, 0), head=turn(hx, hy - 3, hz), upper_arm_r=turn(-64 - z, 0, -10), forearm_r=turn(-74 + z, 0, 6), hand_r=turn(20, 0, 0))
+
+    once("knock", {4: rap(-6), 7: rap(6), 10: rap(-6), 12: rap(6), 15: rap(-6), 17: rap(6), 22: rest}, contact=7 / FPS)
+
+    # `open_door` (22f = 0.9 s): the right hand takes a handle at 1.0 m at 0.25 s and pulls 0.2 m.
+    handle = at(
+        rest,
+        spine=turn(4, -4, 0),
+        chest=turn(3, -5, 0),
+        head=turn(hx + 2, hy - 2, hz),
+        upper_arm_r=turn(-46, 0, -4),
+        forearm_r=turn(-26, 0, 0),
+        hand_r=turn(0, -80, 0),
+    )
+    pulled = at(
+        handle,
+        **legs(4, 8, -2, -8, 14, 2),
+        hips={"move": (0.0, -0.006 * k, -0.05 * k), "turn": (0, -6, 0)},
+        spine=turn(-2, -6, 0),
+        upper_arm_r=turn(-30, 0, -10),
+        forearm_r=turn(-42, 0, 0),
+    )
+    once("open_door", {6: handle, 9: handle, 15: pulled, 22: rest}, contact=6 / FPS)
+
+    # `lean` (72f = 3.0 s): forearms on a counter 0.95 to 1.0 m high, chest 20 degrees forward, breathing.
+    leaning = at(
+        REST_ARMS,
+        **legs(-6, 6, 0, 2, 10, -2),
+        hips={"move": (0.0, -0.01 * k, -0.04 * k), "turn": (4, 0, 0)},
+        spine=turn(10, 0, 0),
+        chest=turn(10, 0, 0),
+        head=turn(hx - 14, hy + 2, hz),
+        upper_arm_l=turn(-40, 0, 14),
+        upper_arm_r=turn(-40, 0, -14),
+        forearm_l=turn(-58, -26, 0),
+        forearm_r=turn(-58, 26, 0),
+        tail_1=turn(10, 0, 4),
+    )
+    rig.clip(
+        "lean",
+        {
+            0: leaning,
+            24: at(leaning, chest=turn(12, 0, 0), head=turn(hx - 12, hy + 6, hz + 2)),
+            48: at(leaning, chest=turn(9, 2, 0), head=turn(hx - 16, hy - 4, hz - 2), ear_r=turn(0, 0, -8)),
+            72: leaning,
+        },
+    )
+
+    # `carry` (20f = 0.83 s, the walk's length): forearms up near level and the hands together in front
+    # at the belly, where a held two-handed prop rides; the shoulders counter-swing a little.
+    def carrying(y: float) -> dict:
+        return at(
+            REST_ARMS,
+            chest=turn(-2, y, 0),
+            upper_arm_l=turn(-14, 0, 10),
+            upper_arm_r=turn(-14, 0, -10),
+            forearm_l=turn(-78, -44, 0),
+            forearm_r=turn(-78, 44, 0),
+        )
+
+    rig.clip("carry", {0: carrying(-4), 5: carrying(0), 10: carrying(4), 15: carrying(0), 20: carrying(-4)})
+
+    # `turn_l` and `turn_r` (10f = 0.4 s): two quick steps in place for a 90 degree pivot, the hips
+    # leading the way the body goes; no turn of the root.
+    def stepping(y: float, first: str) -> dict[int, dict]:
+        lift = legs(-24, 48, -10, 0, 4, 0) if first == "l" else legs(0, 4, 0, -24, 48, -10)
+        other = legs(0, 4, 0, -24, 48, -10) if first == "l" else legs(-24, 48, -10, 0, 4, 0)
+        lead = {"move": (0.0, -0.01 * k, 0.0), "turn": (0, y, 0)}
+        return {
+            3: at(rest, **lift, hips=lead, chest=turn(0, y * 0.4, 0), head=turn(hx, hy + y * 0.8, hz)),
+            6: at(rest, **other, hips=lead, chest=turn(0, y * 0.3, 0), head=turn(hx, hy + y * 0.5, hz)),
+            10: rest,
+        }
+
+    once("turn_l", stepping(12, "l"))
+    once("turn_r", stepping(-12, "r"))
+
+
 def sit_clip(rig: Rig, biped: Biped, style: Style | None = None) -> None:
-    """`sit`: sitting on a seat about as high as its hips' bottom (a bench, a banquette), a loop.
+    """`sit`: sitting on a seat about as high as its hips' bottom (a bench, a banquette), a loop,
+    with `sit_down` and `stand_up` into and out of it.
 
     The hips drop a little and sit back, the thighs come forward level and the shins hang down in
     front of the seat; the back leans into the seat's back, the arms rest at its sides, and it
@@ -762,10 +1040,31 @@ def sit_clip(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         "forearm_r": {"turn": (-22, 0, 0)},
         "tail_1": {"turn": (-30, 0, 0)},
     }
+    first = {**seated, "chest": {"turn": (-5, 0, 0)}, "head": {"turn": (hx - 2, hy, hz)}, "tail_2": {"turn": (0, 0, 6)}}
+    # Halfway down or up: knees bent, the hips back over the seat's edge, the chest forward over
+    # the knees to balance.
+    crouch = {
+        **legs(-48, 70, -24, -46, 68, -24),
+        "hips": {"move": (0, -0.05 * k, -0.035 * k), "turn": (8, 0, 0)},
+        "spine": {"turn": (14, 0, 0)},
+        "chest": {"turn": (10, 0, 0)},
+        "head": {"turn": (hx - 12, hy, hz)},
+        "upper_arm_l": {"turn": (-18, 0, 12)},
+        "upper_arm_r": {"turn": (-18, 0, -12)},
+        "forearm_l": {"turn": (-30, 0, 0)},
+        "forearm_r": {"turn": (-30, 0, 0)},
+        "tail_1": {"turn": (-12, 0, 0)},
+    }
+    rest = idle_pose(k, style)
+    # `sit_down` (20f = 0.83 s), from standing at the seat's front edge to the first frame of `sit`;
+    # `stand_up` (18f = 0.75 s), from there to the first frame of `idle`. Even lengths: the export
+    # samples every other frame, so an odd last frame would be lost.
+    rig.clip("sit_down", {0: rest, 10: crouch, 20: first})
+    rig.clip("stand_up", {0: first, 8: crouch, 18: rest})
     rig.clip(
         "sit",
         {
-            0: {**seated, "chest": {"turn": (-5, 0, 0)}, "head": {"turn": (hx - 2, hy, hz)}, "tail_2": {"turn": (0, 0, 6)}},
+            0: first,
             30: {
                 **seated,
                 "chest": {"turn": (-2, 1.5, 0)},
@@ -781,7 +1080,7 @@ def sit_clip(rig: Rig, biped: Biped, style: Style | None = None) -> None:
                 "ear_r": {"turn": (0, 0, -10)},
                 "tail_2": {"turn": (0, 0, 7)},
             },
-            96: {**seated, "chest": {"turn": (-5, 0, 0)}, "head": {"turn": (hx - 2, hy, hz)}, "tail_2": {"turn": (0, 0, 6)}},
+            96: first,
         },
     )
 

@@ -66,13 +66,38 @@ export type AnimationName =
   /** Stage performance loops for band members and solo shows (an instrument's `clip`). */
   | 'strum'
   | 'sing'
+  /** Singing into a hand-held microphone (`object/microphone` in the right hand). */
+  | 'sing_mic'
   | 'drum'
   | 'keys'
   | 'trumpet'
   /** An upright double bass, plucked. */
   | 'bass'
   | 'tambourine'
-  | 'bongos';
+  | 'bongos'
+  /** Gestures and interactions (#497): loops, then once-clips; a model without one plays idle. */
+  | 'listen'
+  | 'talk_b'
+  | 'talk_c'
+  | 'lean'
+  | 'carry'
+  | 'nod'
+  | 'headshake'
+  | 'shrug'
+  | 'point'
+  | 'wave'
+  | 'clap'
+  | 'give'
+  | 'take'
+  | 'reach_high'
+  | 'reach_mid'
+  | 'knock'
+  | 'open_door'
+  | 'turn_l'
+  | 'turn_r'
+  /** Into `sit` from standing at the seat's front edge, and out of it to `idle`. */
+  | 'sit_down'
+  | 'stand_up';
 
 /**
  * Draws the game (docs/ARCHITECTURE.md, section 5) and decides nothing: the app tells it what to

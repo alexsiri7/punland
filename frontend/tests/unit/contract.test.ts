@@ -62,6 +62,8 @@ describe('the asset contract', () => {
     },
     { rule: 'animations: idle', kind: 'character', model: { ...CHARACTER, clips: ['walk'] } },
     { rule: 'animations: names', kind: 'character', model: { ...CHARACTER, clips: ['idle', 'walk', 'Talk'] } },
+    { rule: 'animations: stand_up', kind: 'character', model: { ...CHARACTER, clips: ['idle', 'walk', 'sit', 'sit_down'] } },
+    { rule: 'animations: sit', kind: 'character', model: { ...CHARACTER, clips: ['idle', 'walk', 'sit_down', 'stand_up'] } },
     { rule: 'budget: triangles', kind: 'object', model: { ...OBJECT, bulk: 2_001 } },
     { rule: 'budget: joints', kind: 'character', model: { ...CHARACTER, joints: 65 } },
     { rule: 'budget: bytes', kind: 'character', model: { ...CHARACTER, filler: 1_500_001 } },
@@ -100,6 +102,11 @@ describe('the asset contract', () => {
       ],
     };
     expect(checkModel(glb(model), 'scene', 'models/scenes/street.glb')).toEqual([]);
+  });
+
+  it('passes a character that sits down, sits and stands up again', () => {
+    const model = { ...CHARACTER, clips: ['idle', 'walk', 'sit', 'sit_down', 'stand_up'] };
+    expect(checkModel(glb(model), 'character', 'models/characters/sitter.glb')).toEqual([]);
   });
 
   it('passes a valid object', () => {
