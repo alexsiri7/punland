@@ -1,3 +1,4 @@
+import { withBandName } from '../../domain';
 import type { Session } from '../session';
 
 export interface BoardView {
@@ -57,7 +58,7 @@ export function createBoardView(doc: Document, session: Session): BoardView {
       list.replaceChildren();
       return;
     }
-    title.textContent = board.name;
+    title.textContent = withBandName(board.name, session.state.bandName);
     list.replaceChildren(
       ...board.places.map(({ place, name, player }) => {
         const row = doc.createElement('li');
@@ -68,7 +69,7 @@ export function createBoardView(doc: Document, session: Session): BoardView {
         at.textContent = String(place);
         const who = doc.createElement('span');
         who.className = 'board-name';
-        who.textContent = name;
+        who.textContent = withBandName(name, session.state.bandName);
         row.append(at, who);
         return row;
       }),

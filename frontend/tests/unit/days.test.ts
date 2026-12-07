@@ -1076,4 +1076,77 @@ describe('HUD and mirror for weeks.unit: days (#604)', () => {
     expect(container.dataset.day).toBe('3');
     expect(container.dataset.weekActionsLeft).toBe('2');
   });
+
+  // Issue #606 + #604: day hooks (onEnd/onMorning) and day/showNight `stays` quits keep `musicians` equal to band size.
+  it('keeps the musicians stat synced when day hooks or day/showNight stays remove a band member', () => {
+    // 1. weeks.day.onEnd `{ leave }` decrements musicians to match band size.
+    const onEndContent = loadContent(
+      dayFiles((j) => {
+        j['content/stats.json'].stats.push({ id: 'musicians', name: 'Musicians', start: 0 });
+        j['content/weeks.json'].day = {
+          onEnd: [{ effects: [{ leave: 'kurt' }] }],
+          sleep: { room: 'bedroom' },
+        };
+      }),
+    );
+    const startOnEnd: GameState = {
+      ...newGame(onEndContent, 5),
+      day: 1,
+      weekStartDay: 1,
+      band: [{ character: 'kurt', instrument: 'bass' }],
+      stats: { ...newGame(onEndContent, 5).stats, musicians: 1 },
+    };
+    const afterOnEnd = play(onEndContent, startOnEnd, { type: 'activate', hotspot: 'practice' });
+    expect(afterOnEnd.state.band).toHaveLength(0);
+    expect(afterOnEnd.state.stats.musicians).toBe(0);
+    expect(gameFacts(onEndContent, afterOnEnd.state).stats.musicians).toBe(0);
+    expect(afterOnEnd.events).toContainEqual({ type: 'statChanged', stat: 'musicians', value: 0 });
+
+    // 2. weeks.day.onMorning `{ leave }` decrements musicians to match band size.
+    const onMorningContent = loadContent(
+      dayFiles((j) => {
+        j['content/stats.json'].stats.push({ id: 'musicians', name: 'Musicians', start: 0 });
+        j['content/weeks.json'].day = {
+          sleep: { room: 'bedroom' },
+          onMorning: [{ effects: [{ leave: 'kurt' }] }],
+        };
+      }),
+    );
+    const startOnMorning: GameState = {
+      ...newGame(onMorningContent, 5),
+      day: 1,
+      weekStartDay: 1,
+      band: [{ character: 'kurt', instrument: 'bass' }],
+      stats: { ...newGame(onMorningContent, 5).stats, musicians: 1 },
+    };
+    const afterOnMorning = play(onMorningContent, startOnMorning, { type: 'activate', hotspot: 'practice' });
+    expect(afterOnMorning.state.band).toHaveLength(0);
+    expect(afterOnMorning.state.stats.musicians).toBe(0);
+    expect(gameFacts(onMorningContent, afterOnMorning.state).stats.musicians).toBe(0);
+    expect(afterOnMorning.events).toContainEqual({ type: 'statChanged', stat: 'musicians', value: 0 });
+
+    // 3. Band member whose `stays` fails on showNight quits and decrements musicians.
+    const staysContent = loadContent(
+      dayFiles((j) => {
+        j['content/stats.json'].stats.push({ id: 'musicians', name: 'Musicians', start: 0 });
+        j['content/weeks.json'].actions = 1;
+        delete j['content/weeks.json'].day;
+        j['content/characters.json'].characters.find((c: Json) => c.id === 'kurt').stays = [
+          { not: { showNight: true } },
+        ];
+      }),
+    );
+    const startStays: GameState = {
+      ...newGame(staysContent, 5),
+      day: 1,
+      weekStartDay: 1,
+      band: [{ character: 'kurt', instrument: 'bass' }],
+      stats: { ...newGame(staysContent, 5).stats, musicians: 1 },
+    };
+    const afterShowNight = play(staysContent, startStays, { type: 'activate', hotspot: 'practice' });
+    expect(afterShowNight.state.band).toHaveLength(0);
+    expect(afterShowNight.state.stats.musicians).toBe(0);
+    expect(gameFacts(staysContent, afterShowNight.state).stats.musicians).toBe(0);
+    expect(afterShowNight.events).toContainEqual({ type: 'statChanged', stat: 'musicians', value: 0 });
+  });
 });

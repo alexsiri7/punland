@@ -1249,7 +1249,7 @@ function readRankings(file: Field, known: Known): Record<string, Ranking> {
       if (player === true && character !== undefined) entry.get('character').problem('is left out of the player\'s entry: an entry is the player or a character, not both');
       return {
         id: eid,
-        name: entry.get('name').text(),
+        name: named(entry.get('name').text(), known),
         ...(character !== undefined && { character }),
         ...(player === true && { player }),
         score: readScore(entry.get('score'), known),
@@ -1257,7 +1257,7 @@ function readRankings(file: Field, known: Known): Record<string, Ranking> {
     });
     if (Array.isArray(list.value) && entries.length === 0) list.problem('must list at least one entry');
     if (entries.filter((entry) => entry.player).length > 1) list.problem('may have only one player entry');
-    return { id: id as RankingId, name: ranking.get('name').text(), entries };
+    return { id: id as RankingId, name: named(ranking.get('name').text(), known), entries };
   });
   return Object.fromEntries(rankings.map((ranking) => [ranking.id, ranking]));
 }

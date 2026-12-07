@@ -4,6 +4,7 @@ import type { Content, Effect, FadeColour, FlagValue, PlacedGoal, PlayMode } fro
 import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
 import type { Composing, Met, Song } from './song';
+import { MUSICIANS_STAT } from './stats';
 import { randomWeekSeed, type WeekClosing, type WeekResult, weeksActive } from './weeks';
 
 /** Who says a line: the protagonist, or a character by id. */
@@ -196,7 +197,9 @@ export function newGame(content: Content, weekSeed?: number): GameState {
   if (!room) throw new Error(`start room "${content.start.room}" is not in the content`);
   const act = content.acts[0];
   if (!act) throw new Error('the content has no act');
-  const stats = Object.fromEntries(content.stats.flatMap((stat) => (stat.sumOf ? [] : [[stat.id, stat.start]])));
+  const stats = Object.fromEntries(
+    content.stats.flatMap((stat) => (stat.sumOf ? [] : [[stat.id, stat.id === MUSICIANS_STAT ? 0 : stat.start]])),
+  );
   const flags: Record<string, FlagValue> = {};
   const active = weeksActive(content, { act: act.id, flags });
   const seed = content.weeks ? (weekSeed ?? randomWeekSeed()) : undefined;

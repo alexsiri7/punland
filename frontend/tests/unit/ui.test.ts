@@ -1078,6 +1078,77 @@ describe('the DOM UI', () => {
       expect(game.state.talking).toBe('bartender');
     });
 
+    // Issue #606: after a scripted talk line (with or without `chat`), going offline shows the
+    // line just said and Leave rather than "seems lost in thought… The conversation is over."
+    it('keeps a scripted talk line in the panel when offline instead of showing lost in thought', async () => {
+      const scriptedLine = 'First, get a musician into your band. Just the one, for now.';
+      for (const effects of [
+        [{ chat: 'bartender' }, { say: scriptedLine, by: 'bartender' }, { talk: 'bartender' }],
+        [{ say: scriptedLine, by: 'bartender' }, { talk: 'bartender' }],
+      ]) {
+        container.replaceChildren();
+        const given = edited({
+          'rooms/pub': (room) => {
+            room.hotspots.find((h: { id: string }) => h.id === 'bartender').interactions = [{ verb: 'talk', effects }];
+          },
+        });
+        const { game, ui } = mount({ given, state: { ...newGame(given), room: 'pub' } });
+        ui.shown();
+        game.dispatch({ type: 'activate', hotspot: 'bartender' });
+        while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+        const panel = container.querySelector<HTMLElement>('[role="dialog"]')!;
+        expect(panel.hidden).toBe(false);
+        expect(panel.querySelector('.dialogue-line')?.textContent).toBe(scriptedLine);
+
+        await answer(turn('', { options: [], ended: true, reason: 'unavailable' }));
+        expect(panel.hidden).toBe(false);
+        expect(panel.querySelector('.dialogue-line')?.textContent).toBe(scriptedLine);
+        expect(panel.querySelector('.dialogue-line')?.textContent).not.toMatch(/lost in thought/i);
+        expect(panel.querySelector<HTMLElement>('.dialogue-note')?.hidden).toBe(true);
+        expect(panel.querySelector<HTMLFormElement>('.dialogue-own')?.hidden).toBe(true);
+        expect(panel.querySelector<HTMLButtonElement>('.dialogue-leave')?.hidden).toBe(false);
+        expect(game.state.talking).toBeUndefined();
+
+        panel.querySelector<HTMLButtonElement>('.dialogue-leave')!.click();
+        expect(panel.hidden).toBe(true);
+      }
+    });
+
+    it('keeps the scripted talk line above offline offers when the character holds an offer, and above online opening replies', async () => {
+      const scriptedLine = 'Bring me something to play, kid.';
+      const given = edited({
+        'rooms/pub': (room) => {
+          room.hotspots.find((h: { id: string }) => h.id === 'bartender').interactions = [
+            {
+              verb: 'talk',
+              effects: [{ chat: 'bartender' }, { say: scriptedLine, by: 'bartender' }, { talk: 'bartender' }],
+            },
+          ];
+        },
+      });
+      const { game, ui } = mount({ given, state: { ...newGame(given), room: 'pub' } });
+      ui.shown();
+      vi.spyOn(game, 'offers').mockReturnValue([{ kind: 'show', item: 'guitar', name: 'Guitar' }]);
+      game.dispatch({ type: 'activate', hotspot: 'bartender' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      const panel = container.querySelector<HTMLElement>('[role="dialog"]')!;
+      await answer(turn('', { options: [], ended: true, reason: 'unavailable' }));
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe(scriptedLine);
+      expect(panel.querySelector<HTMLElement>('.dialogue-note')?.hidden).toBe(false);
+      expect(panel.querySelector('.dialogue-options')?.textContent).toContain('Show: Guitar');
+      panel.querySelector<HTMLButtonElement>('.dialogue-leave')!.click();
+
+      // Online: opening turn keeps the scripted line visible above the suggested replies, and turn 2 replaces it.
+      game.dispatch({ type: 'activate', hotspot: 'bartender' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      await answer(turn('', { options: [{ text: 'Got it.', reaches_goal: false }], ended: false }));
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe(scriptedLine);
+      expect(panel.querySelector<HTMLElement>('.dialogue-line')?.hidden).toBe(false);
+      panel.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+      await answer(turn('Good luck out there.', { options: [], ended: true }));
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Good luck out there.');
+    });
+
     it('lets the player show a carried item mid-chat via Show, firing its trigger deterministically and playing its line offline', async () => {
       const given = edited({
         characters: (file) => {

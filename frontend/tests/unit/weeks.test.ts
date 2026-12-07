@@ -582,4 +582,64 @@ describe('the week director (#571)', () => {
       for (const line of out.news) expect(line).not.toMatch(/\d/);
     }
   });
+
+  // Issue #606: week director leave, poach, and join keep the `musicians` stat equal to band size.
+  it('updates the musicians stat when the week director removes, poaches, or joins band members', () => {
+    const c = loadContent(
+      weekFiles((j) => {
+        j['content/stats.json'].stats.push({ id: 'musicians', name: 'Musicians', start: 0 });
+      }),
+    );
+    const base: GameState = {
+      ...newGame(c),
+      steps: 8,
+      flags: { 'kurt-ready': true },
+      stats: { ...newGame(c).stats, musicians: 2 },
+      band: [
+        { character: 'elvis', instrument: 'drums' },
+        { character: 'kurt', instrument: 'guitar' },
+      ],
+      met: { elvis: { how: 'talked', room: 'street' }, kurt: { how: 'talked', room: 'street' } },
+      stamps: { talked: { elvis: { step: 0, week: 1 }, kurt: { step: 7, week: 1 } } },
+    };
+
+    // Director leaves elvis -> band drops 2 -> 1 and musicians drops 2 -> 1.
+    const askLeave = play(c, base, { type: 'activate', hotspot: 'stage' }).state;
+    const afterLeave = apply(c, askLeave, {
+      type: 'weekDirected',
+      week: 1,
+      proposal: { moves: [{ kind: 'leave', character: 'elvis' }], news: ['Elvis left.'] },
+    }).state;
+    expect(afterLeave.band).toHaveLength(1);
+    expect(afterLeave.stats.musicians).toBe(1);
+    expect(gameFacts(c, afterLeave).stats.musicians).toBe(1);
+
+    // Director poaches elvis (when rival leads) -> band drops 1 -> 0 and musicians drops 1 -> 0.
+    const solo: GameState = {
+      ...base,
+      stats: { ...base.stats, musicians: 1 },
+      band: [{ character: 'elvis', instrument: 'drums' }],
+    };
+    const askPoach = play(c, solo, { type: 'activate', hotspot: 'stage' }).state;
+    const afterPoach = apply(c, askPoach, {
+      type: 'weekDirected',
+      week: 1,
+      proposal: { moves: [{ kind: 'poach', character: 'elvis' }], news: ['Rival poached Elvis.'] },
+    }).state;
+    expect(afterPoach.band).toHaveLength(0);
+    expect(afterPoach.stats.musicians).toBe(0);
+    expect(gameFacts(c, afterPoach).stats.musicians).toBe(0);
+
+    // Director joins kurt -> band rises 0 -> 1 and musicians rises 0 -> 1.
+    const empty: GameState = { ...solo, stats: { ...solo.stats, musicians: 0 }, band: [] };
+    const askJoin = play(c, empty, { type: 'activate', hotspot: 'stage' }).state;
+    const afterJoin = apply(c, askJoin, {
+      type: 'weekDirected',
+      week: 1,
+      proposal: { moves: [{ kind: 'join', character: 'kurt', instrument: 'guitar' }], news: ['Kurt joined.'] },
+    }).state;
+    expect(afterJoin.band).toHaveLength(1);
+    expect(afterJoin.stats.musicians).toBe(1);
+    expect(gameFacts(c, afterJoin).stats.musicians).toBe(1);
+  });
 });

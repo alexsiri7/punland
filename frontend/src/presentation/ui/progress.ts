@@ -336,7 +336,7 @@ export function createProgress(doc: Document, session: Session): Progress {
     if (event.type === 'goalAdded') announce(event.goal, 'New objective');
     else if (event.type === 'goalReached') announce(event.goal, 'Objective complete', event.completedBy);
     if (event.type === 'weekShowDue') note(event.nudge);
-    if (['statChanged', 'goalAdded', 'goalReached', 'goalUnreached', 'actStarted', 'bandNamed'].includes(event.type)) render();
+    if (['statChanged', 'joinedBand', 'leftBand', 'goalAdded', 'goalReached', 'goalUnreached', 'actStarted', 'bandNamed'].includes(event.type)) render();
     if (event.type === 'bandNamed') {
       asked = '';
       renderAsks();

@@ -155,6 +155,88 @@ describe('the band', () => {
     expect(band()).toEqual(['Band: Busker on Guitar (4/5)']);
   });
 
+  // Issue #606: MUSICIANS stat must always equal band size (no drift on join+changeStat, leave, poach, quit, or reload).
+  it('keeps the musicians stat equal to band size across joins, instrument switches, leaves, quits, and drifted saves', () => {
+    const withMusicians = (effects: object[], edit?: (json: Json) => void) =>
+      loadContent(
+        bandFiles((json) => {
+          json['content/stats.json'].stats.push({ id: 'musicians', name: 'Musicians', start: 0 });
+          sign(json).effects = effects;
+          edit?.(json);
+        }),
+      );
+
+    // Join paired with legacy manual `changeStat: musicians +1` does not double-count.
+    const joined = withMusicians([
+      { join: 'busker', as: 'guitar' },
+      { changeStat: 'musicians', by: 1 },
+      { join: 'bartender', as: 'drums' },
+      { changeStat: 'musicians', by: 1 },
+    ]);
+    const step1 = lookAtSign(joined, newGame(joined));
+    expect(step1.state.band).toHaveLength(2);
+    expect(step1.state.stats.musicians).toBe(2);
+    expect(gameFacts(joined, step1.state).stats.musicians).toBe(2);
+
+    // Switching instruments keeps musicians at 2.
+    const switched = withMusicians([{ join: 'busker', as: 'drums' }]);
+    const step2 = lookAtSign(switched, step1.state);
+    expect(step2.state.band).toHaveLength(2);
+    expect(step2.state.stats.musicians).toBe(2);
+
+    // Leaving decrements musicians to match band size and emits statChanged.
+    const left = withMusicians([{ leave: 'busker' }]);
+    const step3 = lookAtSign(left, step2.state);
+    expect(step3.state.band).toHaveLength(1);
+    expect(step3.state.stats.musicians).toBe(1);
+    expect(step3.events).toContainEqual({ type: 'statChanged', stat: 'musicians', value: 1 });
+
+    // Re-recruiting with `{ join } + { changeStat: musicians +1 }` yields 2 (not 3).
+    const rejoined = withMusicians([
+      { join: 'busker', as: 'guitar' },
+      { changeStat: 'musicians', by: 1 },
+    ]);
+    const step4 = lookAtSign(rejoined, step3.state);
+    expect(step4.state.band).toHaveLength(2);
+    expect(step4.state.stats.musicians).toBe(2);
+
+    // A member quitting because `stays` stopped holding decrements musicians too.
+    const quits = withMusicians(
+      [{ changeStat: 'fame', by: -10 }],
+      (json) => {
+        json['content/characters.json'].characters.find((c: Json) => c.id === 'busker').stays = [
+          { stat: 'fame', atLeast: 1 },
+        ];
+      },
+    );
+    const afterQuit = lookAtSign(quits, step4.state);
+    expect(afterQuit.state.band).toHaveLength(1);
+    expect(afterQuit.state.stats.musicians).toBe(1);
+
+    // Loading a previously drifted save reconciles `musicians` with band size.
+    const driftedSave = {
+      ...toSave(step3.state, joined),
+      stats: { ...step3.state.stats, musicians: 8 },
+    };
+    const resumed = fromSave(driftedSave, joined);
+    expect(resumed.band).toHaveLength(1);
+    expect(resumed.stats.musicians).toBe(1);
+
+    // Career stats UI shows the derived musicians count as members join and leave.
+    const uiGame = new GameSession(
+      withMusicians([{ join: 'busker', as: 'guitar' }, { changeStat: 'musicians', by: 1 }]),
+      newGame(joined),
+      { save: async () => {} },
+    );
+    const progress = createProgress(document, uiGame);
+    const musiciansText = () =>
+      [...progress.stats.querySelectorAll('li')].find((li) => li.textContent?.startsWith('Musicians'))?.textContent;
+    expect(musiciansText()).toBe('Musicians 0');
+    uiGame.dispatch({ type: 'activate', hotspot: 'sign' });
+    while (uiGame.state.walk) uiGame.dispatch({ type: 'tick', dtMs: 100 });
+    expect(musiciansText()).toBe('Musicians 1');
+  });
+
   // Requirement: Goals seen while folded (a musician joining)
   it('a musician joining opens the folded goals panel for a moment', () => {
     localStorage.setItem(GOALS_OPEN_KEY, 'folded');
