@@ -452,6 +452,14 @@
       }
     },
     {
+      "id": "object/empty-glass",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/empty-glass.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/flyer",
       "kind": "object",
       "model3d": {
@@ -488,6 +496,14 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/glass-of-milk.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/glass-tray",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/glass-tray.glb",
         "placeholder": false
       }
     },
