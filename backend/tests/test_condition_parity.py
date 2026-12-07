@@ -1,0 +1,150 @@
+"""TS <-> Python parity over shared fixtures (dialogue spec, "What the character knows now"; #523).
+
+Runs frontend/tests/fixtures/conditions.json through `facts.check_condition` and `facts.holds`,
+and frontend/tests/fixtures/answers.json through `conversation.answers`. Also verifies that a
+character sheet with an unknown condition in any `when` fails to load with a clear error, and
+that `rank` works in a character sheet's brief and triggers.
+"""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from punland_api.characters import character_from
+from punland_api.conversation import Conversation, answers, offered_triggers, prepare
+from punland_api.facts import GameFacts, check_condition, holds
+
+FIXTURES = Path(__file__).parents[2] / "frontend/tests/fixtures"
+CONDITION_CASES = json.loads((FIXTURES / "conditions.json").read_text(encoding="utf-8"))
+ANSWER_CASES = json.loads((FIXTURES / "answers.json").read_text(encoding="utf-8"))
+
+
+# Requirement: What the character knows now. The backend SHALL read every condition the game
+# reads, the same way.
+@pytest.mark.parametrize(
+    "case",
+    CONDITION_CASES,
+    ids=[
+        f"{i}:{json.dumps(c['condition'])}->{c['expected']}" for i, c in enumerate(CONDITION_CASES)
+    ],
+)
+def test_condition_matches_engine(case: dict) -> None:
+    check_condition(case["condition"])
+    facts = GameFacts.model_validate(case["facts"])
+    assert holds(facts, case["condition"]) is case["expected"]
+
+
+@pytest.mark.parametrize(
+    "case",
+    ANSWER_CASES,
+    ids=[f"{i}:{c['knowledge']['id']}" for i, c in enumerate(ANSWER_CASES)],
+)
+def test_answer_trigger_matches_engine(case: dict) -> None:
+    character = character_from(
+        {
+            "name": "NPC",
+            "sheet": "You are an NPC.",
+            "canned": "Busy.",
+            "knowledge": [{**case["knowledge"], "own": True}],
+            "questions": case["questions"],
+        },
+        "npc",
+        "npc.json",
+    )
+    facts = GameFacts.model_validate(
+        {
+            "questions": [q["id"] for q in case["questions"]],
+            "objectives": case["objectives"],
+            "known": case["known"],
+        }
+    )
+    got = answers(character, facts)
+    if case["expected"] is None:
+        assert got == []
+    else:
+        assert len(got) == 1
+        _, trigger = got[0]
+        assert {
+            "id": trigger.id,
+            "condition": trigger.condition,
+            "line": trigger.line,
+        } == case["expected"]
+
+
+# Requirement: What the character knows now. Scenario: A sheet with a rank condition
+def test_sheet_with_rank_condition() -> None:
+    sheet = character_from(
+        {
+            "name": "Promoter",
+            "sheet": "You are the promoter.",
+            "canned": "Busy.",
+            "brief": [
+                {
+                    "line": "The cat is in the top two.",
+                    "when": [{"rank": "charts", "entry": "paws", "atMost": 2}],
+                },
+                {
+                    "line": "The cat has not cracked the top two yet.",
+                    "when": [{"not": {"rank": "charts", "entry": "paws", "atMost": 2}}],
+                },
+            ],
+            "triggers": [
+                {
+                    "id": "book-headline",
+                    "condition": "the cat asks to headline",
+                    "when": [{"rank": "charts", "entry": "paws", "atMost": 2}],
+                }
+            ],
+        },
+        "promoter",
+        "promoter.json",
+    )
+    third = GameFacts(rankings={"charts": ["dog", "crows", "paws", "hum"]})
+    second = GameFacts(rankings={"charts": ["dog", "paws", "crows", "hum"]})
+    third_prompt = prepare(sheet, Conversation(), "Hi.", facts=third).messages[0]["content"]
+    second_prompt = prepare(sheet, Conversation(), "Hi.", facts=second).messages[0]["content"]
+    assert "not cracked the top two" in third_prompt
+    assert "The cat is in the top two." not in third_prompt
+    assert [t.id for t in offered_triggers(sheet, third)] == []
+    assert "The cat is in the top two." in second_prompt
+    assert "not cracked the top two" not in second_prompt
+    assert [t.id for t in offered_triggers(sheet, second)] == ["book-headline"]
+
+
+# Requirement: What the character knows now. Scenario: A sheet with an unknown condition
+@pytest.mark.parametrize(
+    ("section", "entry"),
+    [
+        ("brief", {"line": "Hi.", "when": [{"foo": 1}]}),
+        ("brief", {"line": "Hi.", "when": [{"not": {"foo": 1}}]}),
+        ("must_say", {"line": "Hi.", "when": [{"foo": 1}]}),
+        ("triggers", {"id": "t", "condition": "c", "when": [{"foo": 1}]}),
+        ("goals", {"line": "Win.", "when": [{"foo": 1}]}),
+    ],
+)
+def test_sheet_with_unknown_condition_is_refused_on_load(section: str, entry: dict) -> None:
+    data = {"name": "N", "sheet": "S", "canned": "C", section: [entry]}
+    with pytest.raises(ValueError, match=r"unknown condition 'foo'"):
+        character_from(data, "n", "bad.json")
+
+
+def test_sheet_with_malformed_conditions_is_refused_on_load() -> None:
+    for bad in (
+        {},
+        {"has": "guitar", "extra": 1},
+        {"has": "guitar", "act": "1"},
+        {"rank": "charts", "entry": "paws"},
+        {"stat": "fame", "atLeast": True},
+        {"bandSize": {"atLeast": "two"}},
+    ):
+        data = {"name": "N", "sheet": "S", "canned": "C", "brief": [{"line": "Hi.", "when": [bad]}]}
+        with pytest.raises(ValueError, match=r"bad\.json: invalid condition in 'when'"):
+            character_from(data, "n", "bad.json")
+
+
+def test_holds_refuses_unknown_condition() -> None:
+    with pytest.raises(ValueError, match="unknown condition"):
+        holds(GameFacts(), {"foo": 1})
+    with pytest.raises(ValueError, match="unknown condition"):
+        holds(GameFacts(), {})

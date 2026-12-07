@@ -112,6 +112,8 @@ export interface GameFacts {
   helps?: string[];
   /** Who is in the band, what each plays in it and how well, for the band conditions. */
   band?: { character: string; instrument: string; skill: number }[];
+  /** Each ranking's placed entry ids in order (1st first), for `rank` conditions. */
+  rankings?: Record<string, string[]>;
 }
 
 /** The player's open goals and those the character can help with, for `gameFacts`. */
@@ -130,6 +132,7 @@ export function gameFacts(
   questions: readonly string[] = [],
   closed: readonly string[] = [],
   objectives: Objectives = {},
+  rankings: Readonly<Record<string, readonly string[]>> = {},
 ): GameFacts {
   const act = content.acts.find((a) => a.id === state.act);
   const shown = act ? goalTree(act).filter((placed) => isGoalShown(state, placed)) : [];
@@ -170,5 +173,6 @@ export function gameFacts(
       instrument,
       skill: playsOf(content, character, instrument)?.skill ?? SKILL_MIN,
     })),
+    rankings: Object.fromEntries(Object.entries(rankings).map(([id, entries]) => [id, [...entries]])),
   };
 }

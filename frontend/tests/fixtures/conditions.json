@@ -1,0 +1,347 @@
+[
+  {
+    "facts": { "carrying": ["guitar"] },
+    "condition": { "has": "guitar" },
+    "expected": true
+  },
+  {
+    "facts": { "carrying": ["guitar"] },
+    "condition": { "has": "map" },
+    "expected": false
+  },
+  {
+    "facts": { "carrying": ["cap-and-glasses"], "wearing": ["cap-and-glasses"] },
+    "condition": { "wearing": "cap-and-glasses" },
+    "expected": true
+  },
+  {
+    "facts": { "carrying": ["cap-and-glasses"], "wearing": [] },
+    "condition": { "wearing": "cap-and-glasses" },
+    "expected": false
+  },
+  {
+    "facts": { "picked_up": ["map"] },
+    "condition": { "pickedUp": "map" },
+    "expected": true
+  },
+  {
+    "facts": { "picked_up": ["map"] },
+    "condition": { "pickedUp": "guitar" },
+    "expected": false
+  },
+  {
+    "facts": { "gathered": ["same-song"] },
+    "condition": { "gathered": "same-song" },
+    "expected": true
+  },
+  {
+    "facts": { "gathered": ["same-song"] },
+    "condition": { "gathered": "other-song" },
+    "expected": false
+  },
+  {
+    "facts": { "flags": { "talked": true } },
+    "condition": { "flag": "talked" },
+    "expected": true
+  },
+  {
+    "facts": { "flags": { "talked": false } },
+    "condition": { "flag": "talked" },
+    "expected": false
+  },
+  {
+    "facts": { "flags": { "talked": false } },
+    "condition": { "flag": "talked", "is": false },
+    "expected": true
+  },
+  {
+    "facts": { "flags": { "coach": "gone" } },
+    "condition": { "flag": "coach", "is": "gone" },
+    "expected": true
+  },
+  {
+    "facts": { "flags": { "coach": "gone" } },
+    "condition": { "flag": "coach" },
+    "expected": false
+  },
+  {
+    "facts": { "flags": { "count": 1 } },
+    "condition": { "flag": "count" },
+    "expected": false
+  },
+  {
+    "facts": { "flags": { "count": 1 } },
+    "condition": { "flag": "count", "is": 1 },
+    "expected": true
+  },
+  {
+    "facts": { "flags": {} },
+    "condition": { "flag": "unset" },
+    "expected": false
+  },
+  {
+    "facts": { "stats": { "followers": 10 } },
+    "condition": { "stat": "followers", "atLeast": 10 },
+    "expected": true
+  },
+  {
+    "facts": { "stats": { "followers": 10 } },
+    "condition": { "stat": "followers", "atLeast": 11 },
+    "expected": false
+  },
+  {
+    "facts": { "stats": {} },
+    "condition": { "stat": "followers", "atLeast": 0 },
+    "expected": true
+  },
+  {
+    "facts": { "stats": { "paws": 10, "dog": 9 } },
+    "condition": { "stat": "paws", "atLeast": { "stat": "dog", "plus": 1 } },
+    "expected": true
+  },
+  {
+    "facts": { "stats": { "paws": 10, "dog": 9 } },
+    "condition": { "stat": "paws", "atLeast": { "stat": "dog", "plus": 2 } },
+    "expected": false
+  },
+  {
+    "facts": { "stats": { "paws": 9, "dog": 9 } },
+    "condition": { "stat": "paws", "atLeast": { "stat": "dog" } },
+    "expected": true
+  },
+  {
+    "facts": { "stats": { "looks": 4, "music": 4, "lyrics": 1 } },
+    "condition": { "highest": "looks", "among": ["looks", "music", "lyrics"] },
+    "expected": true
+  },
+  {
+    "facts": { "stats": { "looks": 4, "music": 4, "lyrics": 1 } },
+    "condition": { "highest": "music", "among": ["looks", "music", "lyrics"] },
+    "expected": false
+  },
+  {
+    "facts": { "stats": { "looks": 4, "music": 4, "lyrics": 1 } },
+    "condition": { "highest": "music", "among": ["music", "looks", "lyrics"] },
+    "expected": true
+  },
+  {
+    "facts": { "act": "1" },
+    "condition": { "act": "1" },
+    "expected": true
+  },
+  {
+    "facts": { "act": "1" },
+    "condition": { "act": "2" },
+    "expected": false
+  },
+  {
+    "facts": { "goals": ["working-guitar"], "shown": ["working-guitar"] },
+    "condition": { "goal": "working-guitar" },
+    "expected": true
+  },
+  {
+    "facts": { "goals": [], "shown": ["working-guitar"] },
+    "condition": { "goal": "working-guitar" },
+    "expected": false
+  },
+  {
+    "facts": { "goals": [], "shown": ["fix-guitar"] },
+    "condition": { "shown": "fix-guitar" },
+    "expected": true
+  },
+  {
+    "facts": { "goals": ["working-guitar"], "shown": ["working-guitar"] },
+    "condition": { "shown": "working-guitar" },
+    "expected": true
+  },
+  {
+    "facts": { "goals": [], "shown": [] },
+    "condition": { "shown": "fix-guitar" },
+    "expected": false
+  },
+  {
+    "facts": { "visited": ["pub"] },
+    "condition": { "visited": "pub" },
+    "expected": true
+  },
+  {
+    "facts": { "visited": ["pub"] },
+    "condition": { "visited": "coach-station" },
+    "expected": false
+  },
+  {
+    "facts": { "world": "street" },
+    "condition": { "world": "street" },
+    "expected": true
+  },
+  {
+    "facts": { "world": "street" },
+    "condition": { "world": "dream" },
+    "expected": false
+  },
+  {
+    "facts": { "world": null },
+    "condition": { "world": "street" },
+    "expected": false
+  },
+  {
+    "facts": { "known": ["shop-strings"] },
+    "condition": { "known": "shop-strings" },
+    "expected": true
+  },
+  {
+    "facts": { "known": ["shop-strings"] },
+    "condition": { "known": "meet-mayor" },
+    "expected": false
+  },
+  {
+    "facts": {
+      "band": [
+        { "character": "kurt", "instrument": "guitar", "skill": 4 },
+        { "character": "ringo", "instrument": "drums", "skill": 2 }
+      ]
+    },
+    "condition": { "inBand": "kurt" },
+    "expected": true
+  },
+  {
+    "facts": {
+      "band": [{ "character": "kurt", "instrument": "guitar", "skill": 4 }]
+    },
+    "condition": { "inBand": "sheryl-caw" },
+    "expected": false
+  },
+  {
+    "facts": {
+      "band": [{ "character": "ringo", "instrument": "drums", "skill": 2 }]
+    },
+    "condition": { "bandHas": "drums" },
+    "expected": true
+  },
+  {
+    "facts": {
+      "band": [{ "character": "ringo", "instrument": "drums", "skill": 2 }]
+    },
+    "condition": { "bandHas": "drums", "skill": 2 },
+    "expected": true
+  },
+  {
+    "facts": {
+      "band": [{ "character": "ringo", "instrument": "drums", "skill": 2 }]
+    },
+    "condition": { "bandHas": "drums", "skill": 3 },
+    "expected": false
+  },
+  {
+    "facts": {
+      "band": [{ "character": "ringo", "instrument": "drums", "skill": 2 }]
+    },
+    "condition": { "bandHas": "bass" },
+    "expected": false
+  },
+  {
+    "facts": {
+      "band": [
+        { "character": "kurt", "instrument": "guitar", "skill": 4 },
+        { "character": "ringo", "instrument": "drums", "skill": 2 }
+      ]
+    },
+    "condition": { "bandSize": { "atLeast": 2 } },
+    "expected": true
+  },
+  {
+    "facts": {
+      "band": [
+        { "character": "kurt", "instrument": "guitar", "skill": 4 },
+        { "character": "ringo", "instrument": "drums", "skill": 2 }
+      ]
+    },
+    "condition": { "bandSize": { "atLeast": 3 } },
+    "expected": false
+  },
+  {
+    "facts": {
+      "band": [
+        { "character": "kurt", "instrument": "guitar", "skill": 4 },
+        { "character": "ringo", "instrument": "drums", "skill": 2 }
+      ]
+    },
+    "condition": { "bandSize": { "atMost": 2 } },
+    "expected": true
+  },
+  {
+    "facts": {
+      "band": [
+        { "character": "kurt", "instrument": "guitar", "skill": 4 },
+        { "character": "ringo", "instrument": "drums", "skill": 2 }
+      ]
+    },
+    "condition": { "bandSize": { "atMost": 1 } },
+    "expected": false
+  },
+  {
+    "facts": {
+      "band": [
+        { "character": "kurt", "instrument": "guitar", "skill": 4 },
+        { "character": "ringo", "instrument": "drums", "skill": 2 }
+      ]
+    },
+    "condition": { "bandSize": { "atLeast": 1, "atMost": 2 } },
+    "expected": true
+  },
+  {
+    "facts": { "band": [] },
+    "condition": { "bandSize": { "atMost": 0 } },
+    "expected": true
+  },
+  {
+    "facts": { "rankings": { "charts": ["dog", "crows", "paws", "hum"] } },
+    "condition": { "rank": "charts", "entry": "dog", "atMost": 1 },
+    "expected": true
+  },
+  {
+    "facts": { "rankings": { "charts": ["dog", "crows", "paws", "hum"] } },
+    "condition": { "rank": "charts", "entry": "paws", "atMost": 3 },
+    "expected": true
+  },
+  {
+    "facts": { "rankings": { "charts": ["dog", "crows", "paws", "hum"] } },
+    "condition": { "rank": "charts", "entry": "paws", "atMost": 2 },
+    "expected": false
+  },
+  {
+    "facts": { "rankings": { "charts": ["dog", "crows"] } },
+    "condition": { "rank": "charts", "entry": "paws", "atMost": 10 },
+    "expected": false
+  },
+  {
+    "facts": { "rankings": {} },
+    "condition": { "rank": "charts", "entry": "paws", "atMost": 1 },
+    "expected": false
+  },
+  {
+    "facts": { "rankings": { "charts": ["dog", "crows", "paws", "hum"] } },
+    "condition": { "not": { "rank": "charts", "entry": "paws", "atMost": 2 } },
+    "expected": true
+  },
+  {
+    "facts": { "rankings": { "charts": ["dog", "crows", "paws", "hum"] } },
+    "condition": { "not": { "rank": "charts", "entry": "paws", "atMost": 3 } },
+    "expected": false
+  },
+  {
+    "facts": { "rankings": { "charts": ["dog", "crows"] } },
+    "condition": { "not": { "rank": "charts", "entry": "paws", "atMost": 1 } },
+    "expected": true
+  },
+  {
+    "facts": { "carrying": ["guitar"] },
+    "condition": { "not": { "has": "map" } },
+    "expected": true
+  },
+  {
+    "facts": { "carrying": ["guitar"] },
+    "condition": { "not": { "not": { "has": "guitar" } } },
+    "expected": true
+  }
+]

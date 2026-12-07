@@ -4,9 +4,12 @@ only under conditions (dialogue spec, "What the character knows now").
 The conditions are the engine's (frontend/src/rules/apply.ts `holds`), as content writes them:
 has, wearing, pickedUp, gathered, flag (with an optional `is`), stat (atLeast a number or another
 stat plus `plus`), highest (among, the first listed winning a tie), act, goal, shown, visited,
-world, known, inBand, bandHas (with an optional `skill`), bandSize (atLeast, atMost) and not. The
-facts come from the player's browser, so they choose only among the lines a sheet already has: a
-forged request can turn an authored line on or off, never add one.
+world, known, inBand, bandHas (with an optional `skill`), bandSize (atLeast, atMost), rank
+(ranking, entry, atMost) and not. The shared parity fixture
+(frontend/tests/fixtures/conditions.json) keeps this evaluator in step with the engine; unknown
+conditions are refused when a sheet loads. The facts come from the player's browser, so they choose
+only among the lines a sheet already has: a forged request can turn an authored line on or off,
+never add one.
 """
 
 import math
@@ -88,8 +91,10 @@ class GameFacts(BaseModel):
     helps: list[Id] = Field(default_factory=list, max_length=MANY)
     # Who is in the band, what each plays in it and how well.
     band: list[BandMember] = Field(default_factory=list, max_length=MANY)
+    # Each ranking's placed entry ids in order (1st first), for `rank` conditions.
+    rankings: dict[Id, Annotated[list[Id], Field(max_length=MANY)]] = Field(default_factory=dict)
 
-    @field_validator("flags", "stats")
+    @field_validator("flags", "stats", "rankings")
     @classmethod
     def _not_too_many(cls, value: dict) -> dict:
         if len(value) > MANY:
@@ -97,10 +102,115 @@ class GameFacts(BaseModel):
         return value
 
 
-def holds(facts: GameFacts, condition: object) -> bool:
-    """Whether one condition holds; one this backend doesn't know never does."""
+_STRING_KINDS = frozenset(
+    {
+        "has",
+        "wearing",
+        "pickedUp",
+        "gathered",
+        "act",
+        "goal",
+        "shown",
+        "visited",
+        "world",
+        "known",
+        "inBand",
+    }
+)
+CONDITION_KINDS = _STRING_KINDS | frozenset(
+    {"flag", "stat", "highest", "bandHas", "bandSize", "rank", "not"}
+)
+
+
+def _is_number(value: object) -> bool:
+    return not isinstance(value, bool) and isinstance(value, (int, float))
+
+
+def _is_amount(amount: object) -> bool:
+    if _is_number(amount):
+        return True
+    if isinstance(amount, dict) and isinstance(amount.get("stat"), str):
+        if any(k not in ("stat", "plus") for k in amount):
+            return False
+        return "plus" not in amount or _is_number(amount["plus"])
+    return False
+
+
+def _check_keys(obj: dict, allowed: set[str]) -> None:
+    extra = [k for k in obj if k not in allowed]
+    if extra:
+        unknown = ", ".join(repr(k) for k in sorted(extra))
+        raise ValueError(f"unknown condition field(s): {unknown}")
+
+
+def check_condition(condition: object) -> None:
+    """Validate that `condition` is one this backend knows; raise ValueError otherwise."""
     if not isinstance(condition, dict) or len(condition) == 0:
-        return False
+        raise ValueError(f"condition must be a non-empty object, got {condition!r}")
+    kinds = [k for k in CONDITION_KINDS if k in condition]
+    if len(kinds) == 0:
+        unknown = ", ".join(repr(k) for k in sorted(condition))
+        raise ValueError(f"unknown condition {unknown}")
+    if len(kinds) > 1:
+        raise ValueError(f"condition has more than one kind: {', '.join(sorted(kinds))}")
+    kind = kinds[0]
+    if kind in _STRING_KINDS:
+        _check_keys(condition, {kind})
+        if not isinstance(condition[kind], str):
+            raise ValueError(f"{kind!r} condition must be a string")
+    elif kind == "flag":
+        _check_keys(condition, {"flag", "is"})
+        if not isinstance(condition["flag"], str):
+            raise ValueError("'flag' condition must be a string")
+        if "is" in condition and not isinstance(condition["is"], (bool, int, float, str)):
+            raise ValueError("'flag' condition 'is' must be a bool, number or string")
+    elif kind == "stat":
+        _check_keys(condition, {"stat", "atLeast"})
+        if not isinstance(condition["stat"], str):
+            raise ValueError("'stat' condition must be a string")
+        if not _is_amount(condition.get("atLeast")):
+            raise ValueError("'stat' condition 'atLeast' must be a number or {stat, plus?}")
+    elif kind == "highest":
+        _check_keys(condition, {"highest", "among"})
+        among = condition.get("among")
+        if not isinstance(condition["highest"], str) or not (
+            isinstance(among, list) and all(isinstance(s, str) for s in among)
+        ):
+            raise ValueError("'highest' condition must name a stat and a list of stats 'among'")
+    elif kind == "bandHas":
+        _check_keys(condition, {"bandHas", "skill"})
+        if not isinstance(condition["bandHas"], str):
+            raise ValueError("'bandHas' condition must be a string")
+        if "skill" in condition and not _is_number(condition["skill"]):
+            raise ValueError("'bandHas' condition 'skill' must be a number")
+    elif kind == "bandSize":
+        _check_keys(condition, {"bandSize"})
+        size = condition["bandSize"]
+        if not isinstance(size, dict):
+            raise ValueError("'bandSize' condition must be an object")
+        _check_keys(size, {"atLeast", "atMost"})
+        for bound in ("atLeast", "atMost"):
+            if bound in size and not _is_number(size[bound]):
+                raise ValueError(f"'bandSize' {bound!r} must be a number")
+    elif kind == "rank":
+        _check_keys(condition, {"rank", "entry", "atMost"})
+        if (
+            not isinstance(condition["rank"], str)
+            or not isinstance(condition.get("entry"), str)
+            or not _is_number(condition.get("atMost"))
+        ):
+            raise ValueError(
+                "'rank' condition must have string 'rank', 'entry' and number 'atMost'"
+            )
+    elif kind == "not":
+        _check_keys(condition, {"not"})
+        check_condition(condition["not"])
+
+
+def holds(facts: GameFacts, condition: object) -> bool:
+    """Whether one condition holds; raises ValueError for a condition this backend doesn't know."""
+    if not isinstance(condition, dict) or len(condition) == 0:
+        raise ValueError(f"unknown condition: {condition!r}")
     if "has" in condition:
         return condition["has"] in facts.carrying
     if "wearing" in condition:
@@ -111,7 +221,13 @@ def holds(facts: GameFacts, condition: object) -> bool:
         return condition["gathered"] in facts.gathered
     if "flag" in condition:
         flag = condition["flag"]
-        return flag in facts.flags and facts.flags[flag] == condition.get("is", True)
+        if flag not in facts.flags:
+            return False
+        expected = condition.get("is", True)
+        actual = facts.flags[flag]
+        if isinstance(actual, bool) != isinstance(expected, bool):
+            return False
+        return actual == expected
     if "stat" in condition:
         at_least = _amount(facts, condition.get("atLeast"))
         if at_least is None:
@@ -135,19 +251,31 @@ def holds(facts: GameFacts, condition: object) -> bool:
         return any(m.character == condition["inBand"] for m in facts.band)
     if "bandHas" in condition:
         skill = condition.get("skill", 1)
-        if not isinstance(skill, (int, float)):
+        if not _is_number(skill):
             return False
         return any(m.instrument == condition["bandHas"] and m.skill >= skill for m in facts.band)
     if "bandSize" in condition:
         size = condition["bandSize"]
         at_least = size.get("atLeast", 0) if isinstance(size, dict) else None
         at_most = size.get("atMost", math.inf) if isinstance(size, dict) else None
-        if not isinstance(at_least, (int, float)) or not isinstance(at_most, (int, float)):
+        if not _is_number(at_least) or not _is_number(at_most):
             return False
         return at_least <= len(facts.band) <= at_most
+    if "rank" in condition:
+        ranking = facts.rankings.get(condition["rank"])
+        entry = condition.get("entry")
+        at_most = condition.get("atMost")
+        if (
+            ranking is None
+            or not isinstance(entry, str)
+            or not _is_number(at_most)
+            or entry not in ranking
+        ):
+            return False
+        return ranking.index(entry) + 1 <= at_most
     if "not" in condition:
         return not holds(facts, condition["not"])
-    return False
+    raise ValueError(f"unknown condition: {condition!r}")
 
 
 def _amount(facts: GameFacts, amount: object) -> float | None:

@@ -1264,7 +1264,7 @@ function conditions(list: Field, known: Known, inWorld = false): Condition[] {
   return list.list((condition) => readCondition(condition, known, inWorld));
 }
 
-const CONDITIONS = kindsOf<Condition>()([
+export const CONDITIONS = kindsOf<Condition>()([
   'has',
   'wearing',
   'pickedUp',

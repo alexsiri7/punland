@@ -18,4 +18,6 @@ export interface Session {
   openGoals?(): Goal[];
   /** The open goals `character` can help with (rules `helpsWith`). */
   helpsWith?(character: string): string[];
+  /** Each ranking's placed entry ids in order (rules `rankingsOf`), for `rank` conditions. */
+  rankings?(): Record<string, string[]>;
 }

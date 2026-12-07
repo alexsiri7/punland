@@ -197,7 +197,7 @@ The view SHALL move into and out of a close-up over about a second, and while he
 - THEN the view follows them only a small part of the way
 
 ### Requirement: What the character knows now
-A character's sheet MAY have brief lines and must-say lines that hold only under the engine's conditions (has, wearing, pickedUp, gathered, flag, stat, act, goal, shown, visited, world, inBand, bandHas, bandSize, not). Each turn SHALL carry the player's game state, and the character SHALL be briefed with exactly the lines whose conditions hold, so it speaks to the game as it stands. The state SHALL only choose among the sheet's lines, never add one.
+A character's sheet MAY gate brief, must-say, goal and trigger lines on the engine's conditions. Each turn SHALL carry the player's game state, briefing the character with exactly the lines whose conditions hold; the state SHALL only choose among the sheet's lines, never add one. The backend SHALL read every condition the game reads, the same way; a character sheet with a condition the backend doesn't know SHALL be refused when loaded.
 
 #### Scenario: After the guitar is fixed
 - GIVEN Sheryl's sheet briefs her that the guitar works once the goal "working-guitar" is reached
@@ -208,6 +208,16 @@ A character's sheet MAY have brief lines and must-say lines that hold only under
 - GIVEN a character with one improv instruction for before the guitar is fixed and one for after
 - WHEN the player talks to it while carrying the broken guitar
 - THEN it is given the first instruction, and not the second
+
+#### Scenario: A sheet with a rank condition
+- GIVEN a character sheet with a brief line gated on a ranking place
+- WHEN the player talks to it with the ranking's placed entries in the turn's facts
+- THEN the brief line holds if and only if the entry is placed at that rank or better
+
+#### Scenario: A sheet with an unknown condition
+- GIVEN a character sheet with a `when` condition the backend does not know
+- WHEN the backend loads the sheet
+- THEN loading fails with a clear error naming the condition
 
 ### Requirement: The game in words
 Each turn SHALL tell the character the game as it stands in words: the goals the player is working on and has reached, what the player carries and wears, the story's flags, and what has already happened between them (its fired triggers), so the model never has to guess it.

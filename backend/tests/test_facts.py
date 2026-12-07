@@ -28,7 +28,7 @@ def test_each_condition_as_the_engine_reads_it() -> None:
     assert holds(FACTS, {"act": "1"}) and holds(FACTS, {"goal": "working-guitar"})
     assert holds(FACTS, {"visited": "pub"}) and holds(FACTS, {"world": "street"})
     assert holds(FACTS, {"not": {"has": "map"}})
-    assert not holds(FACTS, {"shown": "anything"}) and not holds(FACTS, {})
+    assert not holds(FACTS, {"shown": "anything"})
 
 
 def test_what_the_cat_wears_as_the_engine_reads_it() -> None:
