@@ -26,7 +26,13 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
   const wanted: { condition: Condition; holds: boolean }[] = [];
   const flatten = (condition: Condition, holds: boolean): void => {
     if ('not' in condition) flatten(condition.not, !holds);
-    else wanted.push({ condition, holds });
+    else if ('any' in condition) {
+      if (holds) {
+        if (condition.any.length > 0) flatten(condition.any[0]!, true);
+      } else {
+        condition.any.forEach((c) => flatten(c, false));
+      }
+    } else wanted.push({ condition, holds });
   };
   when.forEach((c) => flatten(c, true));
 
@@ -161,6 +167,13 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
       (holds ? add : drop)(s.visited, condition.visited);
     } else if ('known' in condition) {
       (holds ? add : drop)(s.known!, condition.known);
+    } else if ('talked' in condition) {
+      if (holds) {
+        const was = Object.hasOwn(s.met, condition.talked) ? s.met[condition.talked] : undefined;
+        s.met[condition.talked] = { how: 'talked', room: was?.room ?? s.room };
+      } else if (Object.hasOwn(s.met, condition.talked) && s.met[condition.talked]!.how === 'talked') {
+        delete s.met[condition.talked];
+      }
     }
     // `act` is met above, the band below; `world` holds only in an item's onUse, never in a cutscene's `when`.
   }

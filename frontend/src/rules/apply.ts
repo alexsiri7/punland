@@ -314,6 +314,13 @@ export function isUnlocked(content: Content, state: GameState, world: World): bo
   return world.locked === undefined || (world.unlockWhen !== undefined && allHold(content, state, world.unlockWhen));
 }
 
+/** Record that the player has talked with `character`, right away so `settle` and conditions see it. */
+function talkedTo(state: GameState, character: string): GameState {
+  const was = Object.hasOwn(state.met, character) ? state.met[character] : undefined;
+  if (was?.how === 'talked') return state;
+  return { ...state, met: { ...state.met, [character]: { how: 'talked', room: was?.room ?? state.room } } };
+}
+
 /**
  * `world` is the world the player is in, for `world` conditions; the content validators keep
  * those in items' `onUse`, the one place that passes it.
@@ -337,6 +344,9 @@ export function holds(content: Content, state: GameState, condition: Condition, 
   if ('visited' in condition) return state.visited.includes(condition.visited);
   if ('world' in condition) return condition.world === world;
   if ('known' in condition) return (state.known ?? []).includes(condition.known);
+  if ('talked' in condition) {
+    return Object.hasOwn(state.met, condition.talked) && state.met[condition.talked]!.how === 'talked';
+  }
   if ('inBand' in condition || 'bandHas' in condition || 'bandSize' in condition) {
     return bandHolds(content, state.band, condition);
   }
@@ -345,6 +355,7 @@ export function holds(content: Content, state: GameState, condition: Condition, 
     const place = ranking && placeOf(content, state, ranking, (e) => e.id === condition.entry);
     return place !== undefined && place <= condition.atMost;
   }
+  if ('any' in condition) return condition.any.some((c) => holds(content, state, c, world));
   return !holds(content, state, condition.not, world);
 }
 
@@ -583,7 +594,7 @@ function converse(
     // set off): that one ends, and the panel turns to this conversation.
     next = endTalk(next);
     events.push({ type: 'chatStarted', character: conversation.character });
-    next = { ...next, chat: conversation.character };
+    next = talkedTo({ ...next, chat: conversation.character }, conversation.character);
   } else if (!panel && node.type !== 'improv' && next.chat === conversation.character) {
     // Back in the room after a choice: the lines go over the speakers again.
     next = endChat(next, events);
@@ -1242,10 +1253,10 @@ function fire(
   events.push({ type: 'triggerFired', character, trigger: trigger.id });
   // An improv node's outcome that goes on to the rest of its conversation takes along what waited for it.
   if (tail.length === 0 && state.improv && isOutcomeOnward(content, state.improv, trigger.id)) tail = state.improv.after;
-  const fired = { ...state, fired: [...state.fired, firedKey(character, trigger.id)] };
+  const fired = talkedTo({ ...state, fired: [...state.fired, firedKey(character, trigger.id)] }, character);
   const reaction = trigger.onFire.find(({ when }) => allHold(content, fired, when));
   const line: Effect[] = say && trigger.line !== undefined ? [{ say: trigger.line, by: character as CharacterId }] : [];
-  return runEffects(content, fired, exchange([...line, ...(reaction?.effects ?? []), ...tail]), null, events);
+  return runEffects(content, fired, exchange([...line, ...(reaction?.effects ?? []), ...tail]), null, events, 0, 0, state);
 }
 
 /**
@@ -1297,6 +1308,7 @@ function runEffects(
   events: GameEvent[],
   entered = 0,
   walked = 0,
+  before: GameState = state,
 ): GameState {
   const room = roomOf(content, state.room);
   let next = state;
@@ -1307,7 +1319,7 @@ function runEffects(
       // double-click's way out at once).
       events.push({ type: 'wentThrough', who: 'player', door: hotspot.id, way: 'out', front: { ...hotspot.walkTo } });
       next = { ...next, cue: { ms: DOOR_MS, effects: effects.slice(i), hotspot: null } };
-      return settle(content, state, next, events, room);
+      return settle(content, before, next, events, room);
     }
     if ('enter' in effect || 'exit' in effect) {
       const through = byDoor(content, next, effect, events);
@@ -1324,7 +1336,7 @@ function runEffects(
       const cutscene = gone.room === next.room ? undefined : beginning(content, gone);
       if (cutscene) {
         const rest = [...effects.slice(i + 1), ...paced(cutscene.effects)];
-        return runEffects(content, settle(content, state, gone, events, room), rest, null, events, entered + 1);
+        return runEffects(content, settle(content, before, gone, events, room), rest, null, events, entered + 1);
       }
       next = gone;
       continue;
@@ -1373,9 +1385,9 @@ function runEffects(
       if (hold !== null) {
         // The line just said is held up first, as a wait after it would.
         next = { ...next, cue: { ms: hold, effects: rest, hotspot: hotspot?.id ?? null, line: true } };
-        return settle(content, state, next, events, room);
+        return settle(content, before, next, events, room);
       }
-      return runEffects(content, settle(content, state, next, events, room), rest, hotspot, events, entered);
+      return runEffects(content, settle(content, before, next, events, room), rest, hotspot, events, entered);
     }
     if ('learn' in effect) {
       // A knowledge item given: its questions close, and what learning it does runs now, before the rest.
@@ -1391,9 +1403,9 @@ function runEffects(
       const rest = [...lines, ...effects.slice(i + 1)];
       if (hold !== null) {
         next = { ...next, cue: { ms: hold, effects: rest, hotspot: hotspot?.id ?? null, line: true } };
-        return settle(content, state, next, events, room);
+        return settle(content, before, next, events, room);
       }
-      return runEffects(content, settle(content, state, next, events, room), rest, hotspot, events, entered, walked);
+      return runEffects(content, settle(content, before, next, events, room), rest, hotspot, events, entered, walked);
     }
     if ('showRanking' in effect) {
       // The chart opens, placed as things stand now, and the rest waits until it closes.
@@ -1410,7 +1422,7 @@ function runEffects(
       }));
       const board = { ranking: ranking.id, name: ranking.name, places, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
       events.push({ type: 'boardShown', ranking: ranking.id });
-      return settle(content, state, { ...next, board }, events, room);
+      return settle(content, before, { ...next, board }, events, room);
     }
     if ('converse' in effect) {
       // A conversation's node: what it does goes before the rest of these effects, until a choice
@@ -1426,23 +1438,23 @@ function runEffects(
           hotspot: hotspot?.id ?? null,
           play: step.play,
         };
-        return settle(content, state, { ...step.state, choosing }, events, room);
+        return settle(content, before, { ...step.state, choosing }, events, room);
       }
       if ('improv' in step) {
         // An improv node: the improvisation opens, and what comes after the conversation waits
         // for it to end (leaving it, or an outcome going on to the rest of the conversation).
         const improv = { ...step.improv, after: effects.slice(i + 1) };
         next = run(content, { ...step.state, improv }, { talk: contentCharacter(content, effect.converse) }, hotspot, events);
-        return settle(content, state, next, events, room);
+        return settle(content, before, next, events, room);
       }
       const rest = [...step.effects, ...effects.slice(i + 1)];
-      return runEffects(content, settle(content, state, step.state, events, room), rest, hotspot, events, entered, walked + 1);
+      return runEffects(content, settle(content, before, step.state, events, room), rest, hotspot, events, entered, walked + 1);
     }
     next = run(content, next, effect, hotspot, events);
   }
   // The chat ends with the cutscene, and a view it left faded fades back in.
   if (next.cue === null) next = fadeIn(endChat(next, events), events);
-  return settle(content, state, next, events, room);
+  return settle(content, before, next, events, room);
 }
 
 /** After effects ran: the hotspots shown or hidden in the room they started in, worlds unlocked, and a save. */
@@ -1557,7 +1569,10 @@ function run(
     events.push({ type: 'playerShown' });
     return { ...next, hidden: false };
   }
-  if ('say' in effect) return say(state, effect.say, effect.by ?? 'player', events, effect);
+  if ('say' in effect) {
+    const spoken = say(state, effect.say, effect.by ?? 'player', events, effect);
+    return effect.by !== undefined && Object.hasOwn(content.characters, effect.by) ? talkedTo(spoken, effect.by) : spoken;
+  }
   if ('goTo' in effect) {
     // In through a door of the room arrived in (schema 1.40): to `at`, or the door's `walkTo`.
     const door = effect.via !== undefined ? content.rooms[effect.goTo]?.hotspots.find((h) => h.id === effect.via && h.door) : undefined;
@@ -1584,13 +1599,13 @@ function run(
   if ('addGoal' in effect) return addGoal(content, state, effect.addGoal, events);
   if ('chat' in effect) {
     events.push({ type: 'chatStarted', character: effect.chat });
-    return { ...state, chat: effect.chat };
+    return talkedTo({ ...state, chat: effect.chat }, effect.chat);
   }
   // A chart only opens from runEffects, which waits on it.
   if ('showRanking' in effect) return state;
   const { showing, ...talking } = endChat(state, events);
   events.push({ type: 'conversationStarted', character: effect.talk, ...(showing !== undefined && { item: showing }) });
-  return { ...talking, talking: effect.talk };
+  return talkedTo({ ...talking, talking: effect.talk }, effect.talk);
 }
 
 /**

@@ -683,7 +683,9 @@ function readScoreValue(field: Field, known: Known): ScoreRow['value'] {
 }
 
 const readsRank = (condition: Condition): boolean =>
-  'rank' in condition || ('not' in condition && readsRank(condition.not));
+  'rank' in condition ||
+  ('not' in condition && readsRank(condition.not)) ||
+  ('any' in condition && condition.any.some(readsRank));
 
 function readActs(file: Field, known: Known): Act[] {
   const actIds = new Set<string>();
@@ -1255,6 +1257,10 @@ function kindOf<K extends string>(field: Field, kinds: readonly K[]): K | undefi
 function startable(condition: Field): void {
   if (!isObject(condition.value)) return;
   if ('not' in condition.value) return startable(condition.get('not'));
+  if ('any' in condition.value) {
+    condition.get('any').elements.forEach((entry) => startable(entry));
+    return;
+  }
   for (const kind of ['goal', 'shown', 'act', 'world'])
     if (kind in condition.value) condition.get(kind).problem("can't be in an act's startWith: a game starts in this act with nothing of an act's goals");
 }
@@ -1278,10 +1284,12 @@ export const CONDITIONS = kindsOf<Condition>()([
   'visited',
   'world',
   'known',
+  'talked',
   'inBand',
   'bandHas',
   'bandSize',
   'rank',
+  'any',
   'not',
 ]);
 
@@ -1334,6 +1342,8 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
     }
     case 'known':
       return { known: condition.get('known').id('knowledge', known.knowledge) };
+    case 'talked':
+      return { talked: condition.get('talked').id('character', known.character) };
     case 'inBand':
       return { inBand: condition.get('inBand').id('character', known.character) };
     case 'bandHas': {
@@ -1363,6 +1373,12 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
       if (typeof atMostField.value === 'number' && !(Number.isInteger(atMost) && atMost >= 1))
         atMostField.problem('must be a place: a whole number from 1');
       return { rank, entry, atMost };
+    }
+    case 'any': {
+      const any = condition.get('any');
+      const items = conditions(any, known, inWorld);
+      if (Array.isArray(any.value) && items.length === 0) any.problem('must list at least one condition');
+      return { any: items };
     }
     case 'not':
       return { not: readCondition(condition.get('not'), known, inWorld) };

@@ -343,5 +343,60 @@
     "facts": { "carrying": ["guitar"] },
     "condition": { "not": { "not": { "has": "guitar" } } },
     "expected": true
+  },
+  {
+    "facts": { "talked": ["third-crow"] },
+    "condition": { "talked": "third-crow" },
+    "expected": true
+  },
+  {
+    "facts": { "talked": ["sheryl-caw"] },
+    "condition": { "talked": "third-crow" },
+    "expected": false
+  },
+  {
+    "facts": { "talked": [] },
+    "condition": { "not": { "talked": "third-crow" } },
+    "expected": true
+  },
+  {
+    "facts": { "carrying": ["mayors-approval"] },
+    "condition": { "any": [{ "has": "mayors-approval" }, { "has": "mayors-rosette" }] },
+    "expected": true
+  },
+  {
+    "facts": { "carrying": ["mayors-rosette"] },
+    "condition": { "any": [{ "has": "mayors-approval" }, { "has": "mayors-rosette" }] },
+    "expected": true
+  },
+  {
+    "facts": { "carrying": ["guitar"] },
+    "condition": { "any": [{ "has": "mayors-approval" }, { "has": "mayors-rosette" }] },
+    "expected": false
+  },
+  {
+    "facts": { "carrying": ["mayors-approval", "mayors-rosette"] },
+    "condition": { "any": [{ "has": "mayors-approval" }, { "has": "mayors-rosette" }] },
+    "expected": true
+  },
+  {
+    "facts": { "carrying": ["guitar"] },
+    "condition": { "not": { "any": [{ "has": "mayors-approval" }, { "has": "mayors-rosette" }] } },
+    "expected": true
+  },
+  {
+    "facts": { "carrying": ["mayors-rosette"] },
+    "condition": { "not": { "any": [{ "has": "mayors-approval" }, { "has": "mayors-rosette" }] } },
+    "expected": false
+  },
+  {
+    "facts": { "talked": ["third-crow"], "flags": {} },
+    "condition": { "any": [{ "flag": "shortcut" }, { "any": [{ "talked": "sheryl-caw" }, { "talked": "third-crow" }] }] },
+    "expected": true
+  },
+  {
+    "facts": { "talked": [] },
+    "condition": { "any": [{ "not": { "talked": "third-crow" } }, { "has": "map" }] },
+    "expected": true
   }
 ]

@@ -31,6 +31,24 @@ def test_each_condition_as_the_engine_reads_it() -> None:
     assert not holds(FACTS, {"shown": "anything"})
 
 
+def test_talked_and_any_conditions() -> None:
+    # Requirement: Conditions (progress spec, schema 1.43).
+    facts = GameFacts(carrying=["mayors-rosette"], talked=["third-crow"])
+    assert holds(facts, {"talked": "third-crow"})
+    assert not holds(facts, {"talked": "sheryl-caw"})
+    assert holds(facts, {"not": {"talked": "sheryl-caw"}})
+    either = {"any": [{"has": "mayors-approval"}, {"has": "mayors-rosette"}]}
+    assert holds(facts, either)
+    assert holds(GameFacts(carrying=["mayors-approval"]), either)
+    assert not holds(GameFacts(carrying=["guitar"]), either)
+    assert holds(GameFacts(carrying=["guitar"]), {"not": either})
+    nested = {
+        "any": [{"flag": "nope"}, {"any": [{"talked": "sheryl-caw"}, {"talked": "third-crow"}]}]
+    }
+    assert holds(facts, nested)
+    assert not holds(GameFacts(), nested)
+
+
 def test_what_the_cat_wears_as_the_engine_reads_it() -> None:
     # Inventory spec, "Wearing an item" (#483): a sheet's `when` can read the disguise.
     disguised = GameFacts(carrying=["cap-and-glasses"], wearing=["cap-and-glasses"])

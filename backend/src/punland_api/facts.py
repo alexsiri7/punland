@@ -4,8 +4,8 @@ only under conditions (dialogue spec, "What the character knows now").
 The conditions are the engine's (frontend/src/rules/apply.ts `holds`), as content writes them:
 has, wearing, pickedUp, gathered, flag (with an optional `is`), stat (atLeast a number or another
 stat plus `plus`), highest (among, the first listed winning a tie), act, goal, shown, visited,
-world, known, inBand, bandHas (with an optional `skill`), bandSize (atLeast, atMost), rank
-(ranking, entry, atMost) and not. The shared parity fixture
+world, known, talked, inBand, bandHas (with an optional `skill`), bandSize (atLeast, atMost), rank
+(ranking, entry, atMost), any and not. The shared parity fixture
 (frontend/tests/fixtures/conditions.json) keeps this evaluator in step with the engine; unknown
 conditions are refused when a sheet loads. The facts come from the player's browser, so they choose
 only among the lines a sheet already has: a forged request can turn an authored line on or off,
@@ -81,6 +81,8 @@ class GameFacts(BaseModel):
     # The knowledge items the cat was given, and his open questions by id in priority order
     # (docs/CONVERSATIONS.md): their words come from the character's sheet, never the browser.
     known: list[Id] = Field(default_factory=list, max_length=MANY)
+    # Characters the player has talked with (state.met with how == "talked"), for `talked`.
+    talked: list[Id] = Field(default_factory=list, max_length=MANY)
     questions: list[Id] = Field(default_factory=list, max_length=MANY)
     # The questions closed for good (answered, or by the story), by id.
     closed: list[Id] = Field(default_factory=list, max_length=MANY)
@@ -114,11 +116,12 @@ _STRING_KINDS = frozenset(
         "visited",
         "world",
         "known",
+        "talked",
         "inBand",
     }
 )
 CONDITION_KINDS = _STRING_KINDS | frozenset(
-    {"flag", "stat", "highest", "bandHas", "bandSize", "rank", "not"}
+    {"flag", "stat", "highest", "bandHas", "bandSize", "rank", "any", "not"}
 )
 
 
@@ -202,6 +205,13 @@ def check_condition(condition: object) -> None:
             raise ValueError(
                 "'rank' condition must have string 'rank', 'entry' and number 'atMost'"
             )
+    elif kind == "any":
+        _check_keys(condition, {"any"})
+        items = condition["any"]
+        if not isinstance(items, list) or len(items) == 0:
+            raise ValueError("'any' condition must be a non-empty list of conditions")
+        for item in items:
+            check_condition(item)
     elif kind == "not":
         _check_keys(condition, {"not"})
         check_condition(condition["not"])
@@ -247,6 +257,8 @@ def holds(facts: GameFacts, condition: object) -> bool:
         return facts.world == condition["world"]
     if "known" in condition:
         return condition["known"] in facts.known
+    if "talked" in condition:
+        return condition["talked"] in facts.talked
     if "inBand" in condition:
         return any(m.character == condition["inBand"] for m in facts.band)
     if "bandHas" in condition:
@@ -273,6 +285,11 @@ def holds(facts: GameFacts, condition: object) -> bool:
         ):
             return False
         return ranking.index(entry) + 1 <= at_most
+    if "any" in condition:
+        items = condition["any"]
+        if not isinstance(items, list) or len(items) == 0:
+            raise ValueError(f"invalid 'any' condition: {condition!r}")
+        return any(holds(facts, c) for c in items)
     if "not" in condition:
         return not holds(facts, condition["not"])
     raise ValueError(f"unknown condition: {condition!r}")
