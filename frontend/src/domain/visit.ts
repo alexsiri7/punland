@@ -6,6 +6,7 @@ import {
   MAX_STEER_MS,
   otherAt,
   type OtherWalker,
+  someonePassing,
   steerStep,
 } from './giveway';
 import { type FloorPoint, insideObstacle, insidePolygon, segmentFree, smoothPath, walkPath } from './geometry';
@@ -166,6 +167,12 @@ export function visitStep(v: Visitor, dtMs: number, others: readonly OtherWalker
         const maxGuards = Math.max(4 * route.length + 8, Math.ceil(left / MAX_STEER_MS) * 4 + 16);
         for (let guard = 0; left > 1e-6 && route.length > 0 && guard < maxGuards; guard++) {
           const chunk = Math.min(left, MAX_STEER_MS);
+          // Standing still at a door or spot, wait briefly rather than stepping out right in front
+          // of a moving walker who is already passing by.
+          if (speed === 0 && waited < GIVE_WAY_MS && someonePassing(at, others, ground)) {
+            waited += chunk;
+            return { ...v, at, route, speed: 0, velocity: ZERO, waited, bestDist, replanned, yielded };
+          }
           const end = route.at(-1)!;
           const onFloor = v.floor.length >= 3 && insidePolygon(at, v.floor);
           const blocking = v.obstacles.filter((o) => !insideObstacle(at, o) && !insideObstacle(end, o));

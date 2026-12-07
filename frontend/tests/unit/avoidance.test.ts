@@ -18,6 +18,7 @@ import {
   type Patroller,
   patrolStep,
   SCENE_GAIT,
+  someonePassing,
   steerStep,
   visitor,
   visitStep,
@@ -819,5 +820,85 @@ describe('player avoids patroller (app integration)', () => {
     // Past linger -> walking again -> included.
     rounds.frame(200);
     expect(rounds.walkers()).toHaveLength(1);
+  });
+
+  it('walking to the bartender in the real pub arrives promptly even when Russell Caw wakes up mid-walk', () => {
+    const content = loadContent();
+    const pub = content.rooms.pub!;
+    const runPubWalk = (delayMs: number, dt = 33) => {
+      const state = {
+        ...newGame(content),
+        room: 'pub',
+        act: '1',
+        at: { ...pub.start },
+        flags: { 'talked-third-crow': true },
+      };
+      const renderer = new FakeRenderer();
+      const session = new GameSession(content, state, { save: async () => {} });
+      const rounds = patrols(session, renderer);
+      session.locate = (h) => rounds.where(h);
+      rounds.shown();
+
+      for (let t = 0; t < delayMs; t += dt) rounds.frame(dt);
+      session.dispatch({ type: 'activate', hotspot: 'bartender' });
+
+      let walkMs = 0;
+      let maxWaited = 0;
+      for (let t = 0; t < 10_000 && session.state.walk; t += dt) {
+        const others = rounds.walkers(session.state.walk.then?.hotspot);
+        session.dispatch({ type: 'tick', dtMs: dt, ...(others.length > 0 ? { others } : {}) });
+        rounds.frame(dt);
+        walkMs += dt;
+        if (session.state.walk?.waited) maxWaited = Math.max(maxWaited, session.state.walk.waited);
+      }
+      return { session, walkMs, maxWaited };
+    };
+
+    const unobstructed = runPubWalk(0);
+    expect(unobstructed.session.state.talking).toBe('bartender');
+
+    // Critical window (1200..2600 ms): Russell Caw's 4.2 s pause ends right as Paws passes near
+    // (1.92, -1.78) on the way to the bartender at (2.7, -1.85). Paws must arrive promptly without
+    // recoiling or stalling in a multi-second waltz.
+    for (const delayMs of [1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2200, 2400, 2600]) {
+      const res = runPubWalk(delayMs);
+      expect(res.session.state.walk).toBeNull();
+      expect(res.session.state.talking).toBe('bartender');
+      expect(res.walkMs).toBeLessThanOrEqual(unobstructed.walkMs + 400);
+      expect(res.maxWaited).toBe(0);
+    }
+
+    // Also holds across the rest of Russell Caw's patrol loop.
+    for (const delayMs of [4500, 7000, 9250, 12_000, 18_000]) {
+      const res = runPubWalk(delayMs);
+      expect(res.session.state.walk).toBeNull();
+      expect(res.session.state.talking).toBe('bartender');
+      expect(res.walkMs).toBeLessThanOrEqual(4500);
+    }
+  });
+
+  it('a paused patroller waits briefly at its stop when a moving walker is passing by, then sets off once clear', () => {
+    const start = patroller(space.to({ x: 1.9, y: -1.8 }), { path: [space.to({ x: 1.2, y: -0.6 })], pauseMs: 100 }, openFloor, [], gait);
+    const ready = patrolStep(start, 100).patroller;
+    expect(ready.pauseLeft).toBe(0);
+
+    // Moving walker 0.4 m away: patroller holds still rather than stepping out into overlap.
+    const passer: Neighbor = { at: space.to({ x: 1.5, y: -1.6 }), velocity: { x: 1.5, y: -0.3 } };
+    expect(someonePassing(ready.at, [passer], space)).toBe(true);
+    const held = patrolStep(ready, 33, [passer]);
+    expect(held.walking).toBe(false);
+    expect(held.waiting).toBe(true);
+    expect(held.patroller.at).toEqual(ready.at);
+
+    // Stationary walker at the same distance does not hold the patroller back.
+    const still: Neighbor = { at: space.to({ x: 1.5, y: -1.6 }), velocity: { x: 0, y: 0 } };
+    expect(someonePassing(ready.at, [still], space)).toBe(false);
+
+    // Once the passer has moved past and stopped at the bartender, the patroller walks off cleanly.
+    const gone: Neighbor = { at: space.to({ x: 2.7, y: -1.85 }), velocity: { x: 0, y: 0 } };
+    const resumed = patrolStep(held.patroller, 100, [gone]);
+    expect(resumed.walking).toBe(true);
+    expect(resumed.waiting).toBeUndefined();
+    expect(distM(resumed.patroller.at, ready.at)).toBeGreaterThan(0.01);
   });
 });

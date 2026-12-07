@@ -7,6 +7,7 @@ import {
   MAX_STEER_MS,
   otherAt,
   type OtherWalker,
+  someonePassing,
   steerStep,
 } from './giveway';
 import { easedSpeed, groundLength, ROUND_RADIUS, SAME_SPACE, stepToward } from './pace';
@@ -240,6 +241,17 @@ export function patrolStep(p: Patroller, dtMs: number, others: readonly OtherWal
 
     if (others.length > 0 && !yielded) {
       const chunk = Math.min(left, MAX_STEER_MS);
+      // Standing still at a stop, wait politely rather than stepping out into a moving walker
+      // who is already passing right by (avoiding sudden overlap recoil or cutting across their nose).
+      if (speed === 0 && waited < GIVE_WAY_MS && someonePassing(at, others, ground)) {
+        waited += chunk;
+        return {
+          patroller: { ...cur, at, next, pauseLeft, point, speed: 0, velocity: ZERO, waited, bestDist, replanned, yielded },
+          walking: false,
+          arrived,
+          waiting: true,
+        };
+      }
       const onFloor = floor.length >= 3 && insidePolygon(at, floor);
       let stop = stopIndex(cur, next);
       const goal = cur.route[stop]!;

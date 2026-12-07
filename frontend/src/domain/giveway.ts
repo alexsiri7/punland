@@ -113,7 +113,7 @@ const TTC_WEIGHT = 2.0;
 /** Weight of frame-to-frame velocity smoothness. */
 const SMOOTH_WEIGHT = 0.15;
 /** Extra cost for standing still, so walkers prefer a side-step and slight slowdown over stopping. */
-const STOP_PENALTY = 0.35;
+const STOP_PENALTY = 0.5;
 /** Soft penalty for heading toward a floor edge or static obstacle within WALL_PROBE_S. */
 const WALL_PENALTY = 0.6;
 const WALL_PROBE_S = 0.25;
@@ -251,6 +251,29 @@ function timeToCollision(relX: number, relY: number, vx: number, vy: number, rad
   return (b - Math.sqrt(disc)) / a;
 }
 
+/** Horizon (s) for a standing walker to hold at its stop when a moving walker is about to pass right through it. */
+const PASSING_HOLD_S = 0.65;
+
+/**
+ * Whether a moving walker in `others` is already inside `HARD_APART_M` of `at` or about to pass
+ * within `STEER_APART_M` of `at` within `PASSING_HOLD_S`: a paused patroller holds briefly at its
+ * stop so it does not step out right in front of someone already passing by.
+ */
+export function someonePassing(at: FloorPoint, others: readonly OtherWalker[], ground: WalkSpace): boolean {
+  if (others.length === 0) return false;
+  const p = ground.from(at);
+  for (const o of others) {
+    const v = otherVelocity(o);
+    if (!isMoving(v)) continue;
+    const q = ground.from(otherAt(o));
+    const relX = p.x - q.x;
+    const relY = p.y - q.y;
+    if (Math.hypot(relX, relY) < HARD_APART_M) return true;
+    if (timeToCollision(relX, relY, v.x, v.y, STEER_APART_M) < PASSING_HOLD_S) return true;
+  }
+  return false;
+}
+
 /**
  * Takes one smooth local-avoidance step (RVO-style velocity sampling) for a walker (#521).
  * Prefers a gentle side-step and slight slowdown over stopping, never leaves `floor` or enters a
@@ -316,7 +339,15 @@ export function steerStep(opts: SteerOptions): SteerResult {
   const scoreVelocity = (v: FloorPoint, isStop: boolean): number => {
     const invSpeed = 1 / Math.max(prefSpeed, 0.1);
     let cost = Math.hypot(v.x - vPref.x, v.y - vPref.y) * invSpeed;
-    if (isStop) cost += STOP_PENALTY;
+    if (isStop) {
+      cost += STOP_PENALTY;
+    } else {
+      const mag = Math.hypot(v.x, v.y);
+      const s = Math.min(mag * invSpeed, 1);
+      // Penalise speed loss on forward/lateral velocities so brisk side-steps (<= 90 deg) beat
+      // crawling at 0.35x speed, while backward angles (> 90 deg) still lose to stopping.
+      if (v.x * prefDir.x + v.y * prefDir.y >= -1e-6) cost += 0.6 * (1 - s);
+    }
     if (hasPrev) cost += SMOOTH_WEIGHT * Math.hypot(v.x - vPrev!.x, v.y - vPrev!.y) * invSpeed;
     // Right-hand-rule tie-breaker: slightly prefer steering right (cross < 0) over left (cross > 0).
     const side = prefDir.x * v.y - prefDir.y * v.x;
@@ -352,11 +383,11 @@ export function steerStep(opts: SteerOptions): SteerResult {
           cost += 1000 + (hardR - Math.min(dNext, dToNow)) * 100;
         }
       } else {
-        // Already inside hardR: forbid moving closer, strongly favour stepping out.
+        // Already inside hardR: forbid moving closer, favour stepping clear without violent backpedaling.
         if (dNext < n.dist - 1e-6 || (!n.moving && dToNow < n.dist - 1e-6)) {
           cost += 1000 + (hardR - Math.min(dNext, dToNow)) * 100;
         } else {
-          cost += (hardR - dNext) * 30;
+          cost += (hardR - dNext) * 5;
         }
       }
 
@@ -367,18 +398,22 @@ export function steerStep(opts: SteerOptions): SteerResult {
       const rvoVx = useRvo ? 1.5 * v.x - 0.5 * vPrev!.x - n.v.x : directVx;
       const rvoVy = useRvo ? 1.5 * v.y - 0.5 * vPrev!.y - n.v.y : directVy;
 
-      if (n.dist < steerR) {
+      if (n.dist < hardR) {
         if (n.relX * rvoVx + n.relY * rvoVy > 0 || n.relX * directVx + n.relY * directVy > 0) {
           minTtc = 0;
         } else if (dNext < steerR) {
           cost += (steerR - dNext) * 2;
         }
       } else {
-        const ttcRvo = timeToCollision(n.relX, n.relY, rvoVx, rvoVy, steerR);
-        const ttcDirect = useRvo ? timeToCollision(n.relX, n.relY, directVx, directVy, steerR) : ttcRvo;
+        const coneR = n.dist < steerR ? hardR : steerR;
+        const ttcRvo = timeToCollision(n.relX, n.relY, rvoVx, rvoVy, coneR);
+        const ttcDirect = useRvo ? timeToCollision(n.relX, n.relY, directVx, directVy, coneR) : ttcRvo;
         let ttc = Math.min(ttcRvo, ttcDirect < 0.4 ? ttcDirect : Infinity);
         if (!n.moving && ttc > tStop) ttc = Infinity;
         if (ttc < minTtc) minTtc = ttc;
+        if (n.dist < steerR && dNext < steerR) {
+          cost += (steerR - dNext) * 4;
+        }
       }
     }
     if (minTtc < HORIZON_S) cost += TTC_WEIGHT / Math.max(minTtc, 0.05);

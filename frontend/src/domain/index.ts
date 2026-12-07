@@ -196,6 +196,7 @@ export {
   otherVelocity,
   type OtherWalker,
   type ProgressCheck,
+  someonePassing,
   type SteerOptions,
   type SteerProgress,
   type SteerResult,
