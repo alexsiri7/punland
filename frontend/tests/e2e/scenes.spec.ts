@@ -319,6 +319,27 @@ test('Walking', async ({ page }) => {
     .toBeLessThan(24);
 });
 
+test('The player sits on the bench, and stands to walk off', async ({ page }) => {
+  // Requirement: The player sits (#502). The coach station's bench is a seat: Sit on walks the
+  // cat to it and sits him down (data-player-animation sit); a click on the floor stands him up
+  // and walks him there.
+  await arrive(page);
+  await clickHotspot(page, /^bench$/i);
+  await expect(game(page)).toHaveAttribute('data-player-animation', 'sit', { timeout: 20_000 });
+  const seated = await playerPosition(page);
+  await clickScene(page, content.pavement);
+  await expect(game(page)).not.toHaveAttribute('data-player-animation', 'sit', { timeout: 10_000 });
+  await expect
+    .poll(
+      async () => {
+        const at = await playerPosition(page);
+        return at && seated && Math.hypot(at.x - seated.x, at.y - seated.y);
+      },
+      { timeout: 15_000 },
+    )
+    .toBeGreaterThan(24);
+});
+
 test('Walking at a ground pace', async ({ page }) => {
   // Requirement: Click to walk. In a room in metres the player walks at a real ground pace (1.5 m/s,
   // #492), and the walk clip steps at that pace (data-player-stride), so the feet don't slide.

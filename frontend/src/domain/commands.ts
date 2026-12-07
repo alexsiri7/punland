@@ -140,6 +140,10 @@ export type GameEvent =
   | { type: 'gestured'; who: string; gesture: Gesture }
   /** The player ("player") or the character placed by the hotspot `who` performs a stage loop, or with null stops (schema 1.38). */
   | { type: 'performed'; who: string; perform: Performance | null }
+  /** The player sits on the seat of the room's scene `seat` (schema 1.39). */
+  | { type: 'sat'; seat: string }
+  /** The player stands up from where they sat. */
+  | { type: 'stood' }
   /**
    * The character placed by the hotspot `who` turns to look at a floor point, the player or the
    * camera (a `face` effect).

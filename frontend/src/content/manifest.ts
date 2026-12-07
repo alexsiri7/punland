@@ -36,10 +36,11 @@ export interface Manifest {
  * 36 wearing an item: the `wear` and `takeOff` effects, the `wearing` condition, and the
  * player's `worn_<item>` nodes drawn while it is worn (#483); 37 an instrument's `clip`, the
  * stage loop it is played with, and the pose `play`, a band member playing it on stage (#486);
- * and 38 clips from content (#498): the `gesture` and `perform` effects, the poses `lean` and the
- * stage loops, a patrol's gestures and `lean`, and a patrol stop's `faces`.
+ * 38 clips from content (#498): the `gesture` and `perform` effects, the poses `lean` and the
+ * stage loops, a patrol's gestures and `lean`, and a patrol stop's `faces`; and 39 seats (#502):
+ * a placement's and a patrol stop's `seat`, the `sit` and `stand` effects, and the verb `sit`.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 38 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 39 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

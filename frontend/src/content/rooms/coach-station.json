@@ -201,6 +201,28 @@
       ]
     },
     {
+      "id": "bench",
+      "name": "Bench",
+      "verb": "Sit on",
+      "target": {
+        "node": "bench"
+      },
+      "walkTo": {
+        "x": -0.34,
+        "z": -2.15
+      },
+      "interactions": [
+        {
+          "verb": "sit",
+          "effects": [
+            {
+              "sit": "bench-1"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "road",
       "name": "Way out",
       "verb": "Go out",

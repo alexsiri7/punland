@@ -177,6 +177,9 @@ const JUMP_M = 1;
  * eases there (ms to close most of the way).
  */
 const TWIST_MAX = (70 * Math.PI) / 180;
+/** How far a sitter is lifted onto a seat higher than its `sit` clip sits it (a bar stool), and lowered onto one lower, in metres (#502). */
+const SEAT_LIFT_MAX = 0.3;
+const SEAT_LOWER_MAX = 0.06;
 const TWIST_CHEST = 0.4;
 const TWIST_MS = 220;
 
@@ -419,6 +422,8 @@ export class Room {
       }
       // Turned to where it looks (its `faces`) first, so a pose rests that way too.
       if (entity.faces && room.characters.has(entity.hotspot)) room.setFacing(entity.hotspot, entity.faces);
+      // On a seat of the scene (schema 1.39): drawn on it, turned the way it faces, already seated.
+      if (entity.seat !== undefined) room.onSeat(entity.hotspot, object, entity.seat, true);
       // Placed turned already, not turning there as the room is first seen.
       room.turnAll(Infinity);
       if (entity.pose) room.seated.set(entity.hotspot, object.rotation.y);
@@ -469,7 +474,94 @@ export class Room {
   placePlayer(at: FloorPoint): void {
     if (!this.player) return;
     const goal = this.ground(at);
-    if (goal) this.walkTo(this.player, goal);
+    // Seated, the player stays on the seat until they stand (the rules stand them before a walk).
+    if (goal && !this.sitting.has('player')) this.walkTo(this.player, goal);
+  }
+
+  /** Who sits on which seat of the scene now (`sit`, a placement's `seat`), by 'player' or hotspot. */
+  private readonly sitting = new Map<string, string>();
+
+  /**
+   * Walkers held where they are while they stand up (`stand_up`), by object: how long still, and
+   * the height their feet come down to from the seat meanwhile.
+   */
+  private readonly holds = new Map<Object3D, { ms: number; total: number; fromY: number }>();
+
+  /** The seat `seat_<id>` of the scene: its front edge on the seat, and the way a sitter on it faces. */
+  private seatOf(seat: string): { at: Vector3; yaw: number } | null {
+    const node = this.model?.getObjectByName(`seat_${seat}`);
+    if (!node) return null;
+    node.updateWorldMatrix(true, false);
+    const at = node.getWorldPosition(new Vector3());
+    const facing = new Vector3(0, 0, 1).applyQuaternion(node.getWorldQuaternion(new Quaternion()));
+    return { at, yaw: Math.atan2(facing.x, facing.z) };
+  }
+
+  /**
+   * The player or the character of `hotspot` sits on a seat of the scene (Renderer.sit), or with
+   * null stands up from it.
+   */
+  sit(who: string, seat: string | null): void {
+    const object = who === 'player' ? this.player : this.entities.get(who);
+    const actor = this.actors.get(who);
+    if (!object || !actor) return;
+    if (seat !== null) {
+      this.onSeat(who, object, seat, false);
+      return;
+    }
+    if (!this.sitting.has(who)) return;
+    this.sitting.delete(who);
+    this.seated.delete(who);
+    const ms = actor.sit(false);
+    const floor = this.groundBelow({ x: object.position.x, y: object.position.z }) ?? object.position.clone().setY(0);
+    // Up off the seat before it goes anywhere: its feet come down to the floor as it stands.
+    const lag = this.lags.get(object);
+    if (lag) lag.goal.setY(floor.y);
+    else this.lags.set(object, { goal: object.position.clone().setY(floor.y), turning: false });
+    this.holds.set(object, { ms, total: ms, fromY: object.position.y });
+  }
+
+  /** Puts `object` on the seat, sitting (at once as a room is drawn, else stepping onto it and sitting down). */
+  private onSeat(who: string, object: Object3D, seat: string, now: boolean): void {
+    const place = this.seatOf(seat);
+    const actor = this.actors.get(who);
+    if (!place || !actor) return;
+    // Its hips at the seat's height: lifted for a high stool, lowered a little for a low bench.
+    const height = actor.seatHeight();
+    const floor = this.groundBelow({ x: place.at.x, y: place.at.z })?.y ?? 0;
+    const lift = height === null ? 0 : MathUtils.clamp(place.at.y - floor - height, -SEAT_LOWER_MAX, SEAT_LIFT_MAX);
+    const goal = new Vector3(place.at.x, floor + lift, place.at.z);
+    this.sitting.set(who, seat);
+    this.seated.set(who, place.yaw);
+    this.holds.delete(object);
+    if (now) {
+      this.lags.delete(object);
+      object.position.copy(goal);
+      this.turn(object, place.yaw, true);
+      actor.sit(true);
+      // Seated from the start, not sitting down as the room is first seen.
+      actor.settle();
+      return;
+    }
+    this.lags.set(object, { goal, turning: false });
+    this.turn(object, place.yaw);
+    actor.sit(true);
+  }
+
+  /** Brings those standing up down off their seats, and lets them go once they are up. */
+  private standAll(dtMs: number): void {
+    for (const [object, hold] of this.holds) {
+      hold.ms -= dtMs;
+      const floor = this.lags.get(object)?.goal.y ?? hold.fromY;
+      const t = hold.total > 0 ? Math.min(1, 1 - hold.ms / hold.total) : 1;
+      object.position.y = MathUtils.lerp(hold.fromY, floor, t);
+      if (hold.ms <= 0) this.holds.delete(object);
+    }
+  }
+
+  /** Who sits on which seat now, by 'player' or hotspot (for tests). */
+  get seats(): ReadonlyMap<string, string> {
+    return this.sitting;
   }
 
   /** The way each character is turning to (#493), by its object: it turns there a little each frame. */
@@ -553,6 +645,12 @@ export class Room {
    */
   private walkTo(object: Object3D, goal: Vector3): void {
     const lag = this.lags.get(object);
+    // Standing up, it goes once it is up.
+    if (this.holds.has(object)) {
+      if (lag) lag.goal.copy(goal);
+      else this.lags.set(object, { goal: goal.clone(), turning: false });
+      return;
+    }
     const from = lag?.goal ?? object.position;
     const step = goal.clone().sub(from).setY(0);
     if (step.length() > JUMP_M) {
@@ -592,6 +690,7 @@ export class Room {
       if (object.rotation.y === yaw) this.headings.delete(object);
     }
     for (const [object, lag] of this.lags) {
+      if (this.holds.has(object)) continue;
       if (lag.turning) {
         const yaw = this.headings.get(object) ?? object.rotation.y;
         if (Math.abs(turnBetween(object.rotation.y, yaw)) > TURNED) continue;
@@ -783,9 +882,15 @@ export class Room {
       return;
     }
     this.lags.delete(object);
+    this.holds.delete(object);
     object.position.copy(start);
-    // Sent somewhere by the story, it stops performing.
+    // Sent somewhere by the story, it stops performing, and stands up from its seat first.
     this.performing.delete(hotspot);
+    let standing = 0;
+    if (this.sitting.delete(hotspot) || (this.seated.has(hotspot) && this.actors.get(hotspot)?.sits)) {
+      this.seated.delete(hotspot);
+      standing = this.actors.get(hotspot)?.sit(false) ?? 0;
+    }
     // A character's way through its corners and bends (#494), eased in and out; an object glides straight.
     const corners = via.map((p) => this.ground(p)).filter((p): p is Vector3 => p !== null);
     const points = [start, ...corners, end];
@@ -793,7 +898,8 @@ export class Room {
     for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1]! + points[i]!.distanceTo(points[i - 1]!));
     this.turnAlong(object, points[1]!.clone().sub(start));
     this.actors.get(hotspot)?.play('walk');
-    this.trips.set(hotspot, { points, lengths, elapsed: 0, ms, eased: this.characters.has(hotspot) });
+    // Standing up first: the trip starts once it is up.
+    this.trips.set(hotspot, { points, lengths, elapsed: -standing, ms, eased: this.characters.has(hotspot) });
   }
 
   /** Advances every clip, trip, gaze, blink, ambient prop/light/particle motion, hover pulse, walk ring, and camera move by `dtMs`. */
@@ -805,11 +911,12 @@ export class Room {
     }
     this.untwist();
     for (const actor of this.actors.values()) actor.update(dtMs / 1000);
+    this.standAll(dtMs);
     this.twistAll(dtMs);
     for (const [hotspot, trip] of this.trips) {
       const object = this.entities.get(hotspot);
       trip.elapsed += dtMs;
-      const t = Math.min(1, trip.elapsed / trip.ms);
+      const t = Math.min(1, Math.max(0, trip.elapsed / trip.ms));
       if (object) this.alongTrip(object, trip, t);
       if (t >= 1) {
         this.trips.delete(hotspot);

@@ -34,6 +34,9 @@ const LOOPS: ReadonlySet<PatrolClip> = new Set<PatrolClip>(['lean']);
 /** The clips of a patrol played with the upper body only, once (Renderer.gesture). */
 const GESTURE_CLIPS: ReadonlySet<PatrolClip> = new Set<PatrolClip>(GESTURES);
 
+/** How long a character on its rounds takes to stand up from a seat before it walks on (`stand_up` runs 0.75 s). */
+export const STAND_MS = 800;
+
 /** How long a character stays put after the player stops dealing with it, before it walks on. */
 export const LINGER_MS = 1500;
 
@@ -72,7 +75,11 @@ interface Round {
    * Each point of its patrol (as in Patroller.stops): what it busies itself with there, if anything,
    * and what it picks up arriving there: a model to hold, null to put it down.
    */
-  points: readonly { clip: PatrolClip | undefined; hold: ModelId | null | undefined; faces?: Facing }[];
+  points: readonly { clip: PatrolClip | undefined; hold: ModelId | null | undefined; faces?: Facing; seat?: string }[];
+  /** The seat it sits on at the stop it stands at, if any (schema 1.39). */
+  seat?: string | undefined;
+  /** Standing up from its seat, the clock time it is up and walks on. */
+  upAt?: number | undefined;
   /** Whether it carries something its rounds gave it, which a stop that puts away puts down. */
   holding: boolean;
   /** Whether it holds something a cutscene gave it, which its rounds leave in its hands. */
@@ -99,7 +106,7 @@ interface Round {
  */
 export function patrols(
   session: GameSession,
-  renderer: Pick<Renderer, 'moveEntity' | 'play' | 'face' | 'hold' | 'turn' | 'turnToward' | 'gesture'>,
+  renderer: Pick<Renderer, 'moveEntity' | 'play' | 'face' | 'hold' | 'turn' | 'turnToward' | 'gesture' | 'sit'>,
   random: () => number = () => Math.random(),
 ): Patrols {
   let rounds = new Map<string, Round>();
@@ -269,6 +276,7 @@ export function patrols(
               clip: stop.clip ?? patrol?.clip,
               hold: stop.putAway ? null : stop.hold !== undefined ? content.objects[stop.hold]?.model : undefined,
               ...(stop.faces !== undefined && { faces: stop.faces }),
+              ...(stop.seat !== undefined && { seat: stop.seat }),
             })),
           ],
           holding: false,
@@ -316,7 +324,11 @@ export function patrols(
             if (next.phase === 'here') {
               round.visitor = next;
             } else {
-              // Its stay is over: out from wherever it is on its rounds.
+              // Its stay is over: out from wherever it is on its rounds, up off its seat first.
+              if (round.seat !== undefined) {
+                round.seat = undefined;
+                renderer.sit?.(round.hotspot, null);
+              }
               round.visitor = leave(next, at(round));
               round.walking = true;
               round.idleAt = 0;
@@ -356,7 +368,16 @@ export function patrols(
           }
         }
         if (!round.patroller) continue;
+        if (round.upAt !== undefined && clock < round.upAt) continue;
+        round.upAt = undefined;
         const step = patrolStep(round.patroller, dtMs, othersThan(round));
+        if (step.walking && round.seat !== undefined) {
+          // Walking on from a seat: it stands up first, and sets off once it is up.
+          round.seat = undefined;
+          round.upAt = clock + STAND_MS;
+          renderer.sit?.(round.hotspot, null);
+          continue;
+        }
         const from = round.patroller.at;
         round.patroller = step.patroller;
         const to = step.patroller.at;
@@ -376,7 +397,11 @@ export function patrols(
           }
         }
         const point = round.points[step.patroller.point];
-        if (!round.walking && !step.waiting && point?.clip) busy(round, point.clip, point.faces);
+        if (!round.walking && !step.waiting && point?.seat !== undefined && round.seat !== point.seat) {
+          // At a seat: it sits down there until it walks on.
+          round.seat = point.seat;
+          renderer.sit?.(round.hotspot, point.seat);
+        } else if (!round.walking && !step.waiting && point?.clip) busy(round, point.clip, point.faces);
       }
     },
   };

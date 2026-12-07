@@ -55,6 +55,15 @@ describe('loading a bundle', () => {
     expect(fetch.asked).toEqual([MANIFEST_URL]);
   });
 
+  it('loads an export of schema 1.39 that sits and stands (#502)', async () => {
+    const seats = lighthouse((json) => {
+      json['content/items.json'].items.lamp.onUse = [{ effects: [{ sit: 'bench-1' }, { stand: true }] }];
+    }, '1.39');
+    const result = await load(seats).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.items.lamp?.onUse?.[0]?.effects).toEqual([{ sit: 'bench-1' }, { stand: true }]);
+  });
+
   it('loads an export of schema 1.38 that gestures and performs (#498)', async () => {
     const clips = lighthouse((json) => {
       json['content/items.json'].items.lamp.onUse = [{ effects: [{ gesture: 'shrug' }, { perform: 'sing' }, { perform: null }] }];

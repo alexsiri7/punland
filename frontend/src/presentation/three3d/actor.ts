@@ -1,4 +1,4 @@
-import { type AnimationAction, AnimationClip, AnimationMixer, Box3, LoopOnce, type Object3D, PropertyBinding, Vector3 } from 'three';
+import { type AnimationAction, AnimationClip, AnimationMixer, Box3, LoopOnce, type Object3D, PropertyBinding, Quaternion, Vector3 } from 'three';
 import type { AnimationName } from '../renderer';
 
 /** Seconds one clip takes to cross-fade into the next. */
@@ -27,7 +27,9 @@ const WALK_PER_HEIGHT = 1.3 / 1.5;
 const RATE = { min: 0.3, max: 2.5 } as const;
 
 /** The asset contract's clips that play once; the rest loop. */
-const ONCE: ReadonlySet<string> = new Set<AnimationName>(['pickup', 'use']);
+const ONCE: ReadonlySet<string> = new Set<AnimationName>(['pickup', 'use', 'sit_down', 'stand_up']);
+/** Seconds sitting down or standing up takes for a model without the clip: a slow cross-fade instead. */
+const FADE_SEAT_S = 0.45;
 
 /** A clip's tracks split in two by the bones they move: the upper body's (`upper`) and the rest (`lower`). */
 export interface SplitClip {
@@ -110,7 +112,7 @@ export class Actor {
    */
   constructor(
     readonly object: Object3D,
-    private readonly rest?: AnimationName,
+    private rest?: AnimationName,
     phaseS = 0,
   ) {
     this.mixer = new AnimationMixer(object);
@@ -123,13 +125,95 @@ export class Actor {
     this.upperNames = upperBones(object);
     this.top = this.upperNames ? new Layer() : null;
     this.mixer.addEventListener('finished', (event) => {
-      if (this.gesturing && (event as unknown as { action: AnimationAction }).action.getClip() === this.split(this.gesturing)?.upper) {
+      const clip = (event as unknown as { action: AnimationAction }).action.getClip();
+      if (this.gesturing && clip === this.split(this.gesturing)?.upper) {
         this.gesturing = null;
         this.layUpper(FADE_BACK_S);
+      }
+      // Sat down or stood up: on to what was asked for meanwhile, else its rest.
+      const moving = this.moving;
+      if (moving && (clip === moving || clip === this.split(moving)?.lower)) {
+        this.moving = null;
+        const next = this.afterMoving ?? 'idle';
+        this.afterMoving = null;
+        this.play(next);
       }
     });
     this.play('idle');
     if (phaseS > 0 && this.base.current) this.mixer.update(phaseS);
+  }
+
+  /** Sitting down or standing up now (`sit_down`, `stand_up`): what it is asked to play meanwhile waits until it is done. */
+  private moving: AnimationClip | null = null;
+  private afterMoving: AnimationName | null = null;
+
+  /**
+   * Sits down (rests in `sit` from now on, `sit_down` first when the model has it) or stands up
+   * (`stand_up` first, then stands idle); what it is asked to play meanwhile plays once it is done.
+   * Returns how long that takes, in ms (0 without the clip).
+   */
+  sit(seated: boolean): number {
+    const resting = this.rest === 'sit';
+    if (seated === resting) return 0;
+    this.rest = seated ? 'sit' : undefined;
+    const clip = this.find(seated ? 'sit_down' : 'stand_up');
+    if (!clip) {
+      this.moving = null;
+      this.afterMoving = null;
+      this.playWith('idle', FADE_SEAT_S);
+      return 0;
+    }
+    this.moving = null;
+    this.playWith(clip.name as AnimationName, FADE_S);
+    this.moving = clip;
+    this.afterMoving = null;
+    return clip.duration * 1000;
+  }
+
+  /**
+   * How high a seat its `sit` clip sits it on, in metres above its feet: its hips' height in the
+   * clip's first frame, less a tenth of their standing height (the thighs' thickness under them,
+   * art/blender/lib/clips.py `sit_clip`: about 0.46 m for the protagonist). Null for a model with
+   * no `sit` or no `hips`. Measured once, leaving its pose as it was.
+   */
+  seatHeight(): number | null {
+    if (this.seatAt !== undefined) return this.seatAt;
+    const sit = this.find('sit');
+    const hips = this.object.getObjectByName('hips');
+    if (!sit || !hips || this.hips <= 0) return (this.seatAt = null);
+    const kept: [Object3D, Vector3, Quaternion, Vector3][] = [];
+    this.object.traverse((node) => kept.push([node, node.position.clone(), node.quaternion.clone(), node.scale.clone()]));
+    const mixer = new AnimationMixer(this.object);
+    mixer.clipAction(sit).play();
+    mixer.update(0);
+    this.object.updateMatrixWorld(true);
+    const base = this.object.getWorldPosition(new Vector3()).y;
+    const sitting = hips.getWorldPosition(new Vector3()).y - base;
+    mixer.stopAllAction();
+    mixer.uncacheRoot(this.object);
+    for (const [node, position, quaternion, scale] of kept) {
+      node.position.copy(position);
+      node.quaternion.copy(quaternion);
+      node.scale.copy(scale);
+    }
+    this.object.updateMatrixWorld(true);
+    return (this.seatAt = sitting - 0.1 * this.hips);
+  }
+
+  private seatAt: number | null | undefined;
+
+  /** Finishes sitting down or standing up at once (a room drawn with it seated): it plays what comes after. */
+  settle(): void {
+    if (!this.moving) return;
+    this.moving = null;
+    const next = this.afterMoving ?? 'idle';
+    this.afterMoving = null;
+    this.playWith(next, 0);
+  }
+
+  /** Whether it is sitting down or standing up now. */
+  get seating(): boolean {
+    return this.moving !== null;
   }
 
   private find(name: string): AnimationClip | null {
@@ -198,6 +282,15 @@ export class Actor {
    * plays over a standing `idle`.
    */
   play(name: AnimationName): void {
+    // Sitting down or standing up, it finishes first.
+    if (this.moving) {
+      this.afterMoving = name;
+      return;
+    }
+    this.playWith(name);
+  }
+
+  private playWith(name: AnimationName, fade?: number): void {
     let upper: AnimationName | null = null;
     if (name === 'idle' && this.rest && this.find(this.rest)) name = this.rest;
     if (this.top && UPPER_RESTS.has(name) && this.find(name) && this.find('idle')) {
@@ -210,7 +303,7 @@ export class Actor {
     }
     const clip = this.find(name) ?? (name === 'run' ? this.find('walk') : null) ?? this.find('idle');
     if (!clip) return;
-    const fadeS = this.fade(clip);
+    const fadeS = fade ?? this.fade(clip);
     const half = this.split(clip);
     const action = this.action(half ? half.lower : clip, clip);
     action.timeScale = this.rate(clip, name);

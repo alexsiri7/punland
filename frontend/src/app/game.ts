@@ -63,14 +63,16 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       const moved = Object.hasOwn(state.placed, `${state.room}/${h.id}`);
       const faces = target.faces !== undefined && target.faces !== 'camera' && !moved ? target.faces : undefined;
       // A song's candidate in a dream is drawn no bigger than the player, a coach too.
+      // On a seat of the scene (schema 1.39), unless a `move` took it from there: seated on it.
+      const seat = target.seat !== undefined && !moved ? target.seat : undefined;
       return {
         hotspot: h.id,
         model: entity.model,
         at,
         visible,
         ...(h.memory !== undefined && { fit: true as const }),
-        ...(pose !== undefined && { pose }),
-        ...(faces && { faces }),
+        ...(seat !== undefined ? { pose: 'sit' as const, seat } : pose !== undefined && { pose }),
+        ...(faces && seat === undefined && { faces }),
       };
     }),
     player: {
@@ -140,6 +142,8 @@ export async function playGame(
     else if (event.type === 'gestured') renderer.gesture?.(event.who, event.gesture);
     // The player's performing is the animator's (app/animation.ts), which plays it.
     else if (event.type === 'performed' && event.who !== 'player') renderer.perform?.(event.who, event.perform);
+    else if (event.type === 'sat') renderer.sit?.('player', event.seat);
+    else if (event.type === 'stood') renderer.sit?.('player', null);
     else if (event.type === 'faced') {
       if (event.toward === 'player') renderer.face(event.who, 'player');
       else renderer.setFacing(event.who, event.toward);

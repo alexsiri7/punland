@@ -354,15 +354,11 @@ A visit SHALL only be on a character, with its point on the room's 3D floor and 
 - THEN the content or asset check names the file and the field
 
 ### Requirement: Sitting and poses
-A character's placement MAY have a `pose` (`sit`, `play`; `lean` and the stage loops: "Leaning and playing in place"): the character SHALL rest in that pose wherever it would stand idle; `sit` on the seat behind where it is placed. It stays clickable; spoken to, a seated character stays in its seat, its hips at the seat, and talks with its upper body, turning its chest and head to the player, and afterwards turns them back as it was placed. A model without the pose's clip stands idle.
+A character's placement MAY have a `pose` (`sit`, `play`; `lean` and the stage loops: "Leaning and playing in place"): the character SHALL rest in that pose wherever it would stand idle; `sit` on the seat behind where it is placed, or on its `seat` ("Seats"). It stays clickable; spoken to, a seated character stays in its seat and talks with its upper body ("Seated talk"). A model without the pose's clip stands idle.
 
 #### Scenario: A crow on the banquette
 - WHEN the pub is shown with a crow placed at a banquette's front edge with `pose: sit`
 - THEN the crow sits on the banquette, and clicking it starts the conversation
-
-#### Scenario: Talking seated
-- WHEN the player talks to a seated character
-- THEN it stays seated and talks with its upper body, its chest and head turned to the player, and once the player leaves it turns them back as it was placed
 
 #### Scenario: Carrying while walking
 - WHEN a character or the player walks holding something
@@ -370,6 +366,45 @@ A character's placement MAY have a `pose` (`sit`, `play`; `lean` and the stage l
 
 #### Scenario: A pose that isn't known
 - WHEN a room's content gives a character a pose other than `sit`, `play`, `lean` or a stage loop, or gives an object a pose
+- THEN the content check names the file and the field
+
+### Requirement: Seated talk
+A seated character the player talks to SHALL stay in its seat, its hips at the seat, and talk with its upper body, turning its chest and head to the player, and afterwards turn them back as it was placed.
+
+#### Scenario: Talking seated
+- WHEN the player talks to a seated character
+- THEN it stays seated and talks with its upper body, its chest and head turned to the player, and once the player leaves it turns them back as it was placed
+
+### Requirement: Seats
+A scene's seats are its `seat_<id>` nodes, facing their +Z (schema 1.39). A character's placement MAY name a `seat` (only with the pose `sit` or none): the character SHALL be drawn sitting on that node, its hips at the seat's height (lifted at most 0.3 m onto a high stool), turned the way the seat faces, and stand up with `stand_up` before a `move` takes it anywhere.
+
+#### Scenario: A crow on its seat
+- WHEN the pub is shown with a crow placed with `seat: banquette-2`
+- THEN the crow sits on that banquette seat, facing out from it, and the #game mirror's `data-clips` shows it `sit`
+
+### Requirement: The player sits
+The effect `{sit: <seat>}` SHALL sit the player on that seat of the room's scene, sitting down with the model's `sit_down` and resting in `sit`; `{stand: true}`, a walk, a `move` of the player or hiding them SHALL stand them up first, with `stand_up`. A seat a character placed on it holds is refused. The verb `sit` ("Sit on") runs an interaction's effects like any verb. Being seated is not saved.
+
+#### Scenario: Sitting on the bench
+- WHEN the player sits on the coach station's bench
+- THEN they walk to it, sit down on it, and `data-player-animation` reads `sit`
+
+#### Scenario: Walking off a seat
+- WHEN the seated player clicks the floor
+- THEN they stand up, then walk there
+
+### Requirement: Sitting on the rounds
+A patrol stop MAY name a `seat` (not with a `clip`): a character on its rounds SHALL sit down there for the stop, and stand up (`STAND_MS`) before it walks on.
+
+#### Scenario: A crow sits at the table
+- WHEN a crow's rounds reach a stop with `seat: stool-2`
+- THEN it sits on the stool, then stands and walks on when the stop is over
+
+### Requirement: Seats the scene has
+The content check SHALL name the file and field of a `seat` (a placement's, a stop's or a `sit` effect's) that the room's scene has no `seat_<id>` node for, and of a placement `seat` on an object or with a pose other than `sit`.
+
+#### Scenario: A seat that isn't there
+- WHEN a room's content sits someone on `seat: throne` and its scene has no `seat_throne`
 - THEN the content check names the file and the field
 
 ### Requirement: Leaning and playing in place

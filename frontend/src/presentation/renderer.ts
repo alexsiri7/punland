@@ -40,7 +40,8 @@ export type SceneEntity = { hotspot: string; visible: boolean } & (
   /** `fit`: drawn no taller than the player, as a song's candidate in a dream is, a coach too. */
   /** `pose`: the clip the character rests in instead of `idle`, e.g. `sit`. */
   /** `faces`: the floor point a character looks at while idle, in the view's units; the camera when left out. */
-  | { model: ModelId; at: FloorPoint; fit?: true; pose?: AnimationName; faces?: FloorPoint }
+  /** `seat`: the seat of the scene (its `seat_<id>` node) the character sits on, drawn there instead of at `at` (schema 1.39). */
+  | { model: ModelId; at: FloorPoint; fit?: true; pose?: AnimationName; faces?: FloorPoint; seat?: string }
   | { model?: undefined; node: string }
 );
 
@@ -154,6 +155,14 @@ export interface Renderer {
    * how many musical notes are in flight.
    */
   drawn?(): { clips: Record<string, string>; notes: number };
+  /**
+   * The player ("player") or the character of `hotspot` sits on a seat of the scene (its
+   * `seat_<id>` node, schema 1.39): it steps to the seat's front edge, turns the way the seat
+   * faces, sits down (`sit_down`, when its model has it) and rests in `sit`, its hips at the seat's
+   * height; with null it stands up (`stand_up`) and stands idle, a walk asked for meanwhile waiting
+   * until it is up. A seat the scene hasn't does nothing.
+   */
+  sit?(who: 'player' | string, seat: string | null): void;
   /**
    * A placed entity goes from `from` to `to` over `ms` (a `move` effect); points may be off-screen.
    * A character walks through `via` on the way (#494), easing in and out; an object glides straight.
