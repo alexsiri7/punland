@@ -41,6 +41,11 @@ export interface GameState {
   room: string;
   at: FloorPoint;
   inventory: { carried: string[]; pickedUp: string[] };
+  /**
+   * The carried items the player wears (a `wear` effect, schema 1.36), in the order put on: their
+   * `worn_<item>` nodes are drawn. None when left out.
+   */
+  worn?: string[];
   journey: JourneyState;
   flags: Record<string, FlagValue>;
   /** Career stats by stat id. */

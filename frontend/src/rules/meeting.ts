@@ -5,13 +5,14 @@ import { bandHolds, goalsBefore, goalTree, highestOf, playsOf, statAmount, statV
  * `state` changed as little as it takes for every condition of `when` to hold, as if the player had
  * played that far: items in the bag, flags set, stats raised, goals reached or shown in their act
  * (or, for a goal of an act before the one being played, reached in that act: #479),
- * rooms visited, knowledge given, musicians in the band, and the opposite for each `not`.
+ * items worn (and so carried), rooms visited, knowledge given, musicians in the band, and the opposite for each `not`.
  * Conditions that contradict each other leave some unmet, which the caller checks.
  */
 export function meeting(content: Content, state: GameState, when: readonly Condition[]): GameState {
   const s: GameState = {
     ...state,
     inventory: { carried: [...state.inventory.carried], pickedUp: [...state.inventory.pickedUp] },
+    worn: [...(state.worn ?? [])],
     journey: { ...state.journey, gathered: [...state.journey.gathered] },
     flags: { ...state.flags },
     stats: { ...state.stats },
@@ -96,13 +97,25 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
         add(s.inventory.carried, condition.has);
         add(s.inventory.pickedUp, condition.has);
         s.met[condition.has] ??= { how: 'held', room: s.room };
-      } else drop(s.inventory.carried, condition.has);
+      } else {
+        drop(s.inventory.carried, condition.has);
+        drop(s.worn!, condition.has);
+      }
     } else if ('pickedUp' in condition) {
       if (holds) add(s.inventory.pickedUp, condition.pickedUp);
       else {
         drop(s.inventory.pickedUp, condition.pickedUp);
         drop(s.inventory.carried, condition.pickedUp);
+        drop(s.worn!, condition.pickedUp);
       }
+    } else if ('wearing' in condition) {
+      // Worn, it is carried too.
+      if (holds) {
+        add(s.inventory.carried, condition.wearing);
+        add(s.inventory.pickedUp, condition.wearing);
+        s.met[condition.wearing] ??= { how: 'held', room: s.room };
+        add(s.worn!, condition.wearing);
+      } else drop(s.worn!, condition.wearing);
     } else if ('gathered' in condition) {
       (holds ? add : drop)(s.journey.gathered, condition.gathered);
     } else if ('flag' in condition) {
@@ -178,5 +191,6 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
   }
   if (past.length > 0) s.pastGoals = past;
   else delete s.pastGoals;
+  if (s.worn!.length === 0) delete s.worn;
   return s;
 }

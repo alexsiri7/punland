@@ -197,7 +197,7 @@ The view SHALL move into and out of a close-up over about a second, and while he
 - THEN the view follows them only a small part of the way
 
 ### Requirement: What the character knows now
-A character's sheet MAY have brief lines and must-say lines that hold only under the engine's conditions (has, pickedUp, gathered, flag, stat, act, goal, shown, visited, world, inBand, bandHas, bandSize, not). Each turn SHALL carry the player's game state, and the character SHALL be briefed with exactly the lines whose conditions hold, so it speaks to the game as it stands. The state SHALL only choose among the sheet's lines, never add one.
+A character's sheet MAY have brief lines and must-say lines that hold only under the engine's conditions (has, wearing, pickedUp, gathered, flag, stat, act, goal, shown, visited, world, inBand, bandHas, bandSize, not). Each turn SHALL carry the player's game state, and the character SHALL be briefed with exactly the lines whose conditions hold, so it speaks to the game as it stands. The state SHALL only choose among the sheet's lines, never add one.
 
 #### Scenario: After the guitar is fixed
 - GIVEN Sheryl's sheet briefs her that the guitar works once the goal "working-guitar" is reached
@@ -210,7 +210,7 @@ A character's sheet MAY have brief lines and must-say lines that hold only under
 - THEN it is given the first instruction, and not the second
 
 ### Requirement: The game in words
-Each turn SHALL tell the character the game as it stands in words: the goals the player is working on and has reached, what the player carries, the story's flags, and what has already happened between them (its fired triggers), so the model never has to guess it.
+Each turn SHALL tell the character the game as it stands in words: the goals the player is working on and has reached, what the player carries and wears, the story's flags, and what has already happened between them (its fired triggers), so the model never has to guess it.
 
 #### Scenario: Coming back after being turned down
 - GIVEN Sheryl Caw has turned the broken guitar down

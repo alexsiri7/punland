@@ -95,6 +95,24 @@ Picking an item in the inventory panel SHALL use it as before and close the pane
 - AND WHEN the player puts it away there
 - THEN nothing is held
 
+### Requirement: Wearing an item
+A `wear` effect SHALL put on an item the player carries (schema 1.36), and do nothing for one they don't carry; a `takeOff` effect SHALL take it off. An item that leaves the inventory, dropped or given away, SHALL come off with it. While it is worn, a `wearing` condition on it SHALL hold, each conversation turn's facts SHALL list it, and a save SHALL keep it.
+
+#### Scenario: The disguise
+- GIVEN the cat carries the cap and glasses
+- WHEN an effect puts them on
+- THEN a `wearing` condition on them holds, the next conversation turn says he wears them, and a saved game resumes with them on
+- AND WHEN he gives them away
+- THEN he no longer wears them
+
+#### Scenario: Wearing what is not carried
+- WHEN a `wear` effect names an item the cat doesn't carry
+- THEN nothing is put on
+
+#### Scenario: Wearing what the game lacks
+- WHEN content wears, takes off or asks about wearing an item the game lacks
+- THEN the content check names the file and the field, and the game does not start
+
 ### Requirement: Starting inventory
 A new game SHALL start with the broken guitar in the inventory.
 

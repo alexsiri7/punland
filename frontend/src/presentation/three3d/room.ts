@@ -70,6 +70,8 @@ export const HOLD_DROP = 0.18;
 const FRONT_HELD = new Set(['guitar', 'broken-guitar', 'electric-guitar', 'bass-guitar', 'ukulele']);
 /** The name of a character's node for a thing they carry: `carried_<name>`, for item and object/<name>. */
 const CARRIED = 'carried_';
+/** The name of the player's node for an item they wear: `worn_<item>`, drawn only while it is worn. */
+const WORN = 'worn_';
 /** How quickly a following camera catches up with the player, in ms: the time constant it eases with. */
 export const FOLLOW_MS = 300;
 /**
@@ -226,6 +228,8 @@ export class Room {
   private player: Object3D | null = null;
   /** The items the player carries: only their `carried_<item>` nodes are drawn; null, every one. */
   private carries: ReadonlySet<string> | null = null;
+  /** The items the player wears: only their `worn_<item>` nodes are drawn. */
+  private wears: ReadonlySet<string> = new Set();
   /** What each hotspot is drawn as: the model it places, or its scene model's `hit_<node>`. */
   private readonly hotspots = new Map<string, Object3D>();
   /** The models of the hotspots that place an entity, by hotspot id. */
@@ -309,6 +313,7 @@ export class Room {
       room.stand(player, view.player.at);
       player.visible = view.player.visible;
       if (view.player.carries) room.setCarried(view.player.carries);
+      room.setWorn(view.player.wears ?? []);
       // A following camera starts on the player, with no pan.
       room.followPlayer(Infinity);
       room.aimView(0);
@@ -1097,6 +1102,17 @@ export class Room {
     const held = this.holding.get('player')?.carried ?? null;
     this.player?.traverse((node) => {
       if (node.name.startsWith(CARRIED)) node.visible = node !== held && this.carriedShown('player', node);
+    });
+  }
+
+  /**
+   * The items the player wears now: each of the player's `worn_<item>` nodes is drawn only while
+   * that item is worn, so the disguise's cap and glasses are on him only once he puts them on.
+   */
+  setWorn(items: readonly string[]): void {
+    this.wears = new Set(items);
+    this.player?.traverse((node) => {
+      if (node.name.startsWith(WORN)) node.visible = this.wears.has(node.name.slice(WORN.length));
     });
   }
 

@@ -55,6 +55,18 @@ describe('loading a bundle', () => {
     expect(fetch.asked).toEqual([MANIFEST_URL]);
   });
 
+  it('loads an export of schema 1.36 that puts on an item and asks what is worn (#483)', async () => {
+    const wearing = lighthouse((json) => {
+      json['content/items.json'].items.lamp.onUse = [
+        { when: [{ not: { wearing: 'lamp' } }], effects: [{ wear: 'lamp' }] },
+        { effects: [{ takeOff: 'lamp' }] },
+      ];
+    }, '1.36');
+    const result = await load(wearing).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.items.lamp?.onUse?.[0]?.effects).toEqual([{ wear: 'lamp' }]);
+  });
+
   it("loads an export of schema 1.35 with an act's opening (#481)", async () => {
     const opening = lighthouse((json) => {
       json['content/acts.json'].acts[0].onStart = [{ say: 'It begins.' }, { set: 'begun', to: true }];

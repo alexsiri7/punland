@@ -81,7 +81,7 @@ describe('the game, drawn by a renderer', () => {
           { hotspot: 'sign', node: 'sign', visible: true },
           { hotspot: 'echo', node: 'echo', visible: false },
         ],
-        player: { model: 'character/protagonist', at: { x: 100, y: 550 }, visible: true, carries: ['guitar'] },
+        player: { model: 'character/protagonist', at: { x: 100, y: 550 }, visible: true, carries: ['guitar'], wears: [] },
       },
     });
   });
@@ -116,6 +116,27 @@ describe('the game, drawn by a renderer', () => {
     await walk();
     expect(renderer.calls).toContainEqual({ method: 'setVisible', hotspot: 'flyer', visible: false });
     expect(button('Flyer')).toBeNull();
+  });
+
+  it('tells the renderer what the player wears as it changes, for their worn_<item> nodes (#483)', async () => {
+    const given = editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions = [
+        { verb: 'look', effects: [{ wear: 'guitar' }, { say: 'Dashing.' }, { takeOff: 'guitar' }] },
+      ];
+    });
+    container.remove();
+    container = document.createElement('div');
+    document.body.append(container);
+    renderer = new FakeRenderer();
+    game = new GameSession(given, newGame(given), { save: async () => {} });
+    await playGame(container, game, renderer, { turn: async () => null });
+    button('Sign').click();
+    await walk();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(renderer.calls.filter((c) => c.method === 'setWorn')).toEqual([
+      { method: 'setWorn', items: ['guitar'] },
+      { method: 'setWorn', items: [] },
+    ]);
   });
 
   it('keeps the line and the conversation of an interaction that brings a hotspot into the room', async () => {

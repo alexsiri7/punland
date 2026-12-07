@@ -25,9 +25,11 @@ export interface SceneView {
   /**
    * `visible` false: out of the scene, between a cutscene's `hide` and `show`. `carries`: the items
    * the player carries, whose `carried_<item>` nodes (such as the guitar on his back) are drawn on
-   * them; the others are not. Left out, every one is drawn.
+   * them; the others are not. Left out, every one is drawn. `wears`: the items the player wears,
+   * whose `worn_<item>` nodes (such as a disguise's cap and glasses) are drawn; the others never
+   * are, and left out, none is.
    */
-  player: { model: ModelId; at: FloorPoint; visible: boolean; carries?: readonly string[] };
+  player: { model: ModelId; at: FloorPoint; visible: boolean; carries?: readonly string[]; wears?: readonly string[] };
 }
 
 /**
@@ -131,6 +133,12 @@ export interface Renderer {
    * the view's `player.carries`, so mending the guitar puts the mended one on his back.
    */
   setCarried(items: readonly string[]): void;
+  /**
+   * The items the player wears now (`wear` and `takeOff` effects): of the player's `worn_<item>`
+   * nodes only these are drawn, as the view's `player.wears`; a model without the node draws nothing
+   * for it. It carries over into the next room drawn.
+   */
+  setWorn(items: readonly string[]): void;
   /**
    * Subtly highlights the hovered hotspot's 3D prop or character so the player can see what is
    * interactive as they point around the room, or clears the highlight with null.

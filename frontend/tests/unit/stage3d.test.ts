@@ -47,7 +47,10 @@ function character(): Group {
   carried.name = 'carried_guitar';
   const broken = new Mesh(new BoxGeometry(0.3, 0.5, 0.1));
   broken.name = 'carried_broken-guitar';
-  body.add(mesh, head, chest, carried, broken);
+  const disguise = new Group();
+  disguise.name = 'worn_cap-and-glasses';
+  disguise.add(new Mesh(new BoxGeometry(0.2, 0.1, 0.2)));
+  body.add(mesh, head, chest, carried, broken, disguise);
   return body;
 }
 
@@ -66,7 +69,12 @@ function guitar(): Group {
 const builders: Record<string, () => Group> = { 'scene/pen': sceneModel, 'character/protagonist': character, 'character/rival': character };
 const models = { instance: async (id: ModelId) => builders[id]?.() ?? null } as unknown as Models;
 
-function pen(at: FloorPoint, rival: FloorPoint = { x: 2, y: -1 }, carries?: readonly string[]): Promise<Room> {
+function pen(
+  at: FloorPoint,
+  rival: FloorPoint = { x: 2, y: -1 },
+  carries?: readonly string[],
+  wears?: readonly string[],
+): Promise<Room> {
   const view: SceneView = {
     room: 'pen',
     model: 'scene/pen' as ModelId,
@@ -78,7 +86,7 @@ function pen(at: FloorPoint, rival: FloorPoint = { x: 2, y: -1 }, carries?: read
       { x: -4, y: 0 },
     ],
     entities: [{ hotspot: 'rival', model: 'character/rival' as ModelId, at: rival, visible: true }],
-    player: { model: 'character/protagonist' as ModelId, at, visible: true, ...(carries && { carries }) },
+    player: { model: 'character/protagonist' as ModelId, at, visible: true, ...(carries && { carries }), ...(wears && { wears }) },
   };
   return Room.build(view, models);
 }
@@ -190,5 +198,22 @@ describe('a show on a stage, in 3D', () => {
     const toward = camera.clone().sub(player.position).setY(0).normalize();
     const ahead = new Vector3(Math.sin(player.rotation.y), 0, Math.cos(player.rotation.y));
     expect(ahead.dot(toward)).toBeGreaterThan(0.99);
+  });
+
+  it("draws the player's worn_<item> nodes only while the item is worn (#483)", async () => {
+    const worn = (r: Room) => playerOf(r).getObjectByName('worn_cap-and-glasses')!.visible;
+    const r = await pen({ x: 0, y: -1 }, undefined, ['cap-and-glasses']);
+    // Carried is not worn: a view that wears nothing draws none.
+    expect(worn(r)).toBe(false);
+    r.setWorn(['cap-and-glasses']);
+    expect(worn(r)).toBe(true);
+    r.setWorn([]);
+    expect(worn(r)).toBe(false);
+    // The next room is drawn with what he wears.
+    const next = await pen({ x: 0, y: -1 }, undefined, ['cap-and-glasses'], ['cap-and-glasses']);
+    expect(worn(next)).toBe(true);
+    // An item with no node draws nothing, and breaks nothing.
+    expect(() => next.setWorn(['hat'])).not.toThrow();
+    expect(worn(next)).toBe(false);
   });
 });

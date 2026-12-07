@@ -283,6 +283,7 @@ export function isUnlocked(content: Content, state: GameState, world: World): bo
 function holds(content: Content, state: GameState, condition: Condition, world: string | null): boolean {
   if ('has' in condition) return state.inventory.carried.includes(condition.has);
   if ('pickedUp' in condition) return state.inventory.pickedUp.includes(condition.pickedUp);
+  if ('wearing' in condition) return (state.worn ?? []).includes(condition.wearing);
   if ('gathered' in condition) return state.journey.gathered.includes(condition.gathered);
   if ('flag' in condition) return state.flags[condition.flag] === (condition.is ?? true);
   if ('stat' in condition) return statValue(content, state, condition.stat) >= statAmount(content, state, condition.atLeast);
@@ -439,12 +440,14 @@ function devItem(content: Content, state: GameState, item: string, carried: bool
   if (!Object.hasOwn(content.items, item)) return state;
   const has = state.inventory.carried.includes(item);
   if (has === carried) return state;
+  // Put away, an item worn comes off.
+  const off = carried ? state : takeOff(state, item, events);
   const inventory = {
-    ...state.inventory,
-    carried: carried ? [...state.inventory.carried, item] : state.inventory.carried.filter((i) => i !== item),
+    ...off.inventory,
+    carried: carried ? [...off.inventory.carried, item] : off.inventory.carried.filter((i) => i !== item),
   };
   events.push({ type: carried ? 'itemAdded' : 'itemRemoved', item });
-  const next = { ...state, inventory };
+  const next = { ...off, inventory };
   const unselected = !carried && state.selected === item ? select(next, null, events) : next;
   events.push({ type: 'saved' });
   return unselected;
@@ -1270,6 +1273,8 @@ function run(
   if ('pickUp' in effect) return hotspot ? pickUp(state, effect.pickUp, hotspot, events) : state;
   if ('give' in effect) return give(state, effect.give, events);
   if ('take' in effect) return take(state, effect.take, events);
+  if ('wear' in effect) return wear(state, effect.wear, events);
+  if ('takeOff' in effect) return takeOff(state, effect.takeOff, events);
   if ('gather' in effect) return gather(state, effect.gather, events);
   if ('set' in effect) return { ...state, flags: { ...state.flags, [effect.set]: effect.to } };
   if ('changeStat' in effect) return changeStat(content, state, effect.changeStat, effect.by, events);
@@ -1517,10 +1522,30 @@ function give(state: GameState, item: string, events: GameEvent[]): GameState {
   return { ...state, inventory: { ...state.inventory, carried: [...state.inventory.carried, item] } };
 }
 
+/** The item goes out of the inventory: dropped or given away, it comes off first if it was worn. */
 function take(state: GameState, item: string, events: GameEvent[]): GameState {
   if (!state.inventory.carried.includes(item)) return state;
+  const off = takeOff(state, item, events);
   events.push({ type: 'itemRemoved', item });
-  return { ...state, inventory: { ...state.inventory, carried: state.inventory.carried.filter((id) => id !== item) } };
+  return { ...off, inventory: { ...off.inventory, carried: off.inventory.carried.filter((id) => id !== item) } };
+}
+
+/** The player puts on a carried item (schema 1.36); one not carried, or worn already, is left as it is. */
+function wear(state: GameState, item: string, events: GameEvent[]): GameState {
+  const worn = state.worn ?? [];
+  if (!state.inventory.carried.includes(item) || worn.includes(item)) return state;
+  const now = [...worn, item];
+  events.push({ type: 'wore', item, worn: [...now] });
+  return { ...state, worn: now };
+}
+
+/** The player takes off an item they wear; with nothing left on, `worn` is left out. */
+function takeOff(state: GameState, item: string, events: GameEvent[]): GameState {
+  if (!(state.worn ?? []).includes(item)) return state;
+  const { worn, ...rest } = state;
+  const left = worn!.filter((id) => id !== item);
+  events.push({ type: 'tookOff', item, worn: [...left] });
+  return left.length > 0 ? { ...rest, worn: left } : rest;
 }
 
 /** Dream material, for the dream's hotspots that are there once it is gathered. */

@@ -99,6 +99,12 @@ export type GameEvent =
   /** Into the inventory without being picked up, e.g. a character gives it. */
   | { type: 'itemAdded'; item: string }
   | { type: 'itemRemoved'; item: string }
+  /**
+   * The player put on a carried item (`wear`), or took it off (`takeOff`, or it left the
+   * inventory); `worn`: everything they wear after it, for their `worn_<item>` nodes.
+   */
+  | { type: 'wore'; item: string; worn: string[] }
+  | { type: 'tookOff'; item: string; worn: string[] }
   | { type: 'selected'; item: string | null }
   | { type: 'roomChanged'; room: string; at: FloorPoint }
   | { type: 'worldChanged'; world: string }

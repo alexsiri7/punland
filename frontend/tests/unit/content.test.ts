@@ -551,6 +551,27 @@ describe('content validation', () => {
       message: /"moon" is not a known world/,
     },
     {
+      problem: 'wearing an item the game hasn\'t (schema 1.36)',
+      file: ITEMS,
+      edit: (file) => (file.items.map.onUse[0].effects[0] = { wear: 'kazoo' }),
+      field: 'items.map.onUse[0].effects[0].wear',
+      message: /"kazoo" is not a known item/,
+    },
+    {
+      problem: 'taking off an item the game hasn\'t',
+      file: ITEMS,
+      edit: (file) => (file.items.map.onUse[0].effects[0] = { takeOff: 'kazoo' }),
+      field: 'items.map.onUse[0].effects[0].takeOff',
+      message: /"kazoo" is not a known item/,
+    },
+    {
+      problem: 'a condition on wearing an item the game hasn\'t',
+      file: ITEMS,
+      edit: (file) => (file.items.map.onUse[0].when[0] = { wearing: 'kazoo' }),
+      field: 'items.map.onUse[0].when[0].wearing',
+      message: /"kazoo" is not a known item/,
+    },
+    {
       problem: 'a pick-up when an item is used on its own',
       file: ITEMS,
       edit: (file) => (file.items.map.onUse[0].effects[0] = { pickUp: 'map' }),

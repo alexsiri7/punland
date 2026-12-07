@@ -69,6 +69,7 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       at: state.at,
       visible: !state.hidden && !(beforeBegin && begin.talk === undefined && hiddenOnBegin(content, state, begin.reaction, begin.opening)),
       carries: [...state.inventory.carried],
+      wears: [...(state.worn ?? [])],
     },
   };
 }
@@ -146,6 +147,10 @@ export async function playGame(
     // What is on the player's back follows the inventory: mending the guitar puts the mended one there.
     else if (event.type === 'itemAdded' || event.type === 'itemRemoved') {
       renderer.setCarried(session.state.inventory.carried);
+    }
+    // What the player wears: a disguise's `worn_<item>` nodes.
+    else if (event.type === 'wore' || event.type === 'tookOff') {
+      renderer.setWorn(event.worn);
     }
   });
   // The room's music and ambience, and the effects' sounds; a bundle's ids play from the built-in registry.
