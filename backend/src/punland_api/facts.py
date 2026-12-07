@@ -14,7 +14,7 @@ never add one.
 """
 
 import math
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -77,6 +77,17 @@ class Stamps(BaseModel):
         return value
 
 
+DealState = Literal["hidden", "unrevealed", "stated", "ready", "done"]
+
+
+class DealFact(BaseModel):
+    """Engine-derived state of one deal (domain/deals.ts), sent by id."""
+
+    id: Id
+    state: DealState
+    can_give: bool = False
+
+
 class GameFacts(BaseModel):
     carrying: list[Id] = Field(default_factory=list, max_length=MANY)
     # The carried items the cat wears (the game's `worn`, schema 1.36), for `wearing` conditions.
@@ -129,8 +140,10 @@ class GameFacts(BaseModel):
     week: int = Field(default=0, ge=0)
     weekActionsLeft: int | None = Field(default=None, ge=0)
     stamps: Stamps = Field(default_factory=Stamps)
+    # Engine-derived deal states per character id (schema 1.47); empty when no character has deals.
+    deals: dict[Id, Annotated[list[DealFact], Field(max_length=MANY)]] = Field(default_factory=dict)
 
-    @field_validator("flags", "stats", "rankings")
+    @field_validator("flags", "stats", "rankings", "deals")
     @classmethod
     def _not_too_many(cls, value: dict) -> dict:
         if len(value) > MANY:

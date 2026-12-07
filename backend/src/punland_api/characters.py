@@ -22,7 +22,7 @@ questions only by id.
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib.resources import files
 
 from .facts import check_condition
@@ -56,7 +56,7 @@ class Says:
 
 @dataclass(frozen=True)
 class NotYet:
-    """Why a trigger can't fire yet, told to the character while its own `when` holds."""
+    """Why a trigger or deal can't fire yet, told to the character while its own `when` holds."""
 
     text: str
     when: tuple[dict, ...] = ()
@@ -70,6 +70,22 @@ class Trigger:
     line: str | None = None
     not_yet: tuple[NotYet, ...] = ()
     use_item: str | None = None
+    # Allowed choices (e.g. instrument ids) for a deal with `choose: { from: 'plays' }`.
+    choices: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Deal:
+    """A deal's texts and `notYet` gates, read from `content/characters.json` (or a sheet)."""
+
+    id: str
+    asks: str
+    line: str
+    reveal_line: str | None = None
+    not_yet: tuple[NotYet, ...] = ()
+    done: str | None = None
+    choices: tuple[str, ...] = ()
+    show: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -103,6 +119,7 @@ class Character:
     brief: tuple[Brief, ...] = ()
     player_objective: str | None = None
     triggers: tuple[Trigger, ...] = ()
+    deals: tuple[Deal, ...] = ()
     goals: tuple[Goal, ...] = ()
     knowledge: tuple[Knowledge, ...] = ()
     # Every question of the game, by id: its words.
@@ -231,10 +248,159 @@ def _questions(data: dict, source: str) -> dict[str, str] | None:
     return {_text(e, "id", source): _text(e, "text", source) for e in entries}
 
 
+def _deals(data: dict, source: str, trigger_ids: frozenset[str]) -> tuple[Deal, ...]:
+    entries = data.get("deals", [])
+    if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+        raise ValueError(f"{source}: 'deals' must be a list of objects")
+    deals: list[Deal] = []
+    for entry in entries:
+        deal_id = _text(entry, "id", source)
+        if not TRIGGER_ID.match(deal_id) or any(d.id == deal_id for d in deals):
+            raise ValueError(
+                f"{source}: deal id {deal_id!r} must be unique letters, digits, - or _"
+            )
+        if deal_id in trigger_ids:
+            raise ValueError(f"{source}: deal id {deal_id!r} collides with a trigger id")
+        if "not_yet" in entry:
+            raise ValueError(
+                f"{source}: deal {deal_id!r} must use 'notYet' ([{{when?, text}}]), not 'not_yet'"
+            )
+        choices = _ids(entry, "choices", source) if "choices" in entry else ()
+        show = _ids(entry, "show", source) if "show" in entry else ()
+        reveal = entry.get("reveal")
+        reveal_line: str | None = None
+        if isinstance(reveal, dict) and "line" in reveal:
+            reveal_line = _text(reveal, "line", source)
+        elif "reveal_line" in entry:
+            reveal_line = _text(entry, "reveal_line", source)
+        gives = entry.get("gives")
+        line = (
+            _text(gives, "line", source)
+            if isinstance(gives, dict)
+            else _text(entry, "line", source)
+        )
+        deals.append(
+            Deal(
+                id=deal_id,
+                asks=_text(entry, "asks", source),
+                line=line,
+                reveal_line=reveal_line,
+                not_yet=_not_yet(entry, source),
+                done=_text(entry, "done", source) if "done" in entry else None,
+                choices=choices,
+                show=show,
+            )
+        )
+    return tuple(deals)
+
+
+def _substitute_protagonist(text: str, protagonist: str | None) -> str:
+    return text.replace("{protagonist}", protagonist) if protagonist else text
+
+
+def deals_from_content(data: object, source: str) -> dict[str, tuple[Deal, ...]]:
+    """Read each character's deals from `content/characters.json` so sheets stay minimal."""
+    if not isinstance(data, dict):
+        raise ValueError(f"{source}: must be a JSON object")
+    characters = data.get("characters", [])
+    if not isinstance(characters, list) or not all(isinstance(c, dict) for c in characters):
+        raise ValueError(f"{source}: 'characters' must be a list of objects")
+    raw_protagonist = data.get("protagonist")
+    protagonist = (
+        raw_protagonist["name"]
+        if isinstance(raw_protagonist, dict)
+        and isinstance(raw_protagonist.get("name"), str)
+        and raw_protagonist["name"].strip()
+        else None
+    )
+    sub = lambda s: _substitute_protagonist(s, protagonist)  # noqa: E731
+    by_char: dict[str, tuple[Deal, ...]] = {}
+    for char in characters:
+        raw_deals = char.get("deals")
+        if not raw_deals:
+            continue
+        char_id = _text(char, "id", source)
+        if not isinstance(raw_deals, list) or not all(isinstance(d, dict) for d in raw_deals):
+            raise ValueError(f"{source}: character {char_id!r} 'deals' must be a list of objects")
+        raw_plays = char.get("plays", [])
+        plays = (
+            tuple(
+                p["instrument"]
+                for p in raw_plays
+                if isinstance(p, dict)
+                and isinstance(p.get("instrument"), str)
+                and TRIGGER_ID.match(p["instrument"])
+            )
+            if isinstance(raw_plays, list)
+            else ()
+        )
+        deals: list[Deal] = []
+        for entry in raw_deals:
+            deal_id = _text(entry, "id", source)
+            if not TRIGGER_ID.match(deal_id) or any(d.id == deal_id for d in deals):
+                raise ValueError(
+                    f"{source}: deal id {deal_id!r} must be unique letters, digits, - or _"
+                )
+            gives = entry.get("gives")
+            if not isinstance(gives, dict):
+                raise ValueError(f"{source}: deal {deal_id!r} 'gives' must be an object")
+            reveal = entry.get("reveal")
+            reveal_line: str | None = None
+            if reveal is not None:
+                if not isinstance(reveal, dict):
+                    raise ValueError(f"{source}: deal {deal_id!r} 'reveal' must be an object")
+                if "line" in reveal:
+                    reveal_line = sub(_text(reveal, "line", source))
+            choose = entry.get("choose")
+            choices = plays if isinstance(choose, dict) and choose.get("from") == "plays" else ()
+            show = _ids(entry, "show", source) if "show" in entry else ()
+            not_yet = tuple(
+                NotYet(text=sub(ny.text), when=ny.when) for ny in _not_yet(entry, source)
+            )
+            deals.append(
+                Deal(
+                    id=deal_id,
+                    asks=sub(_text(entry, "asks", source)),
+                    line=sub(_text(gives, "line", source)),
+                    reveal_line=reveal_line,
+                    not_yet=not_yet,
+                    done=sub(_text(entry, "done", source)) if "done" in entry else None,
+                    choices=choices,
+                    show=show,
+                )
+            )
+        by_char[char_id] = tuple(deals)
+    return by_char
+
+
+def attach_deals(
+    characters: dict[str, Character],
+    deals_by_char: dict[str, tuple[Deal, ...]],
+) -> dict[str, Character]:
+    """Attach deals read from `content/characters.json` onto loaded character sheets.
+
+    A sheet that already defines deals keeps its own; otherwise deals from `content/characters.json`
+    are attached, skipping any whose id collides with a trigger on the sheet.
+    """
+    if not deals_by_char:
+        return characters
+    out = dict(characters)
+    for char_id, deals in deals_by_char.items():
+        char = out.get(char_id)
+        if char is None or char.deals or not deals:
+            continue
+        trigger_ids = frozenset(t.id for t in char.triggers)
+        safe = tuple(d for d in deals if d.id not in trigger_ids)
+        if safe:
+            out[char_id] = replace(char, deals=safe)
+    return out
+
+
 def character_from(data: dict, character_id: str, source: str) -> Character:
     """The character a sheet's JSON describes; ValueError if it isn't a valid sheet."""
     if not isinstance(data, dict):
         raise ValueError(f"{source}: must be a JSON object")
+    triggers = _triggers(data, source)
     return Character(
         id=character_id,
         name=_text(data, "name", source),
@@ -246,7 +412,8 @@ def character_from(data: dict, character_id: str, source: str) -> Character:
         player_objective=(
             _text(data, "player_objective", source) if "player_objective" in data else None
         ),
-        triggers=_triggers(data, source),
+        triggers=triggers,
+        deals=_deals(data, source, frozenset(t.id for t in triggers)),
         goals=_goals(data, source),
         knowledge=_knowledge(data, source),
         questions=_questions(data, source),
@@ -281,4 +448,8 @@ def load_characters() -> dict[str, Character]:
         data = json.loads(entry.read_text(encoding="utf-8"))
         character_id = entry.name.removesuffix(".json")
         characters[character_id] = character_from(data, character_id, entry.name)
+    content = files("punland_api") / "content" / "characters.json"
+    if content.is_file():
+        data = json.loads(content.read_text(encoding="utf-8"))
+        characters = attach_deals(characters, deals_from_content(data, "characters.json"))
     return characters

@@ -62,8 +62,10 @@ export interface SaveGame {
   back?: SavedPlace;
   /** Where `move` effects left placed entities, by `<room>/<hotspot>`; absent in older saves: none moved. */
   placed?: Record<string, SavedPoint>;
-  /** The characters' triggers that have fired, as `<character>/<trigger>`; absent in older saves, and when none have: none. */
+  /** The characters' triggers (and once-deals) that have fired, as `<character>/<id>`; absent in older saves, and when none have: none. */
   fired?: string[];
+  /** The characters' deals that have been stated (revealed), as `<character>/<deal>` (schema 1.47); absent in older saves, and when none have: none. */
+  stated?: string[];
   /** The knowledge items given and the questions an `ask` opened (docs/CONVERSATIONS.md); absent in older saves, and when none: none. */
   known?: string[];
   asked?: string[];
@@ -210,6 +212,7 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.back === undefined || isPlace(value.back)) &&
     (value.placed === undefined || isRecordOf(value.placed, isPoint)) &&
     (value.fired === undefined || isStrings(value.fired)) &&
+    (value.stated === undefined || isStrings(value.stated)) &&
     (value.known === undefined || isStrings(value.known)) &&
     (value.asked === undefined || isStrings(value.asked)) &&
     (value.band === undefined || isBand(value.band)) &&
@@ -273,6 +276,7 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     stats: { ...state.stats },
     visited: [...state.visited],
     ...(state.fired.length > 0 && { fired: [...state.fired] }),
+    ...((state.stated ?? []).length > 0 && { stated: [...state.stated!] }),
     ...((state.known ?? []).length > 0 && { known: [...state.known!] }),
     ...((state.asked ?? []).length > 0 && { asked: [...state.asked!] }),
     ...(state.band.length > 0 && { band: state.band.map((member) => ({ ...member })) }),
@@ -357,6 +361,7 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
     ...pastOf(save, content, act),
     visited: save.visited ? [...save.visited] : [room ? save.room : game.room],
     fired: save.fired ? [...save.fired] : [],
+    ...(save.stated && { stated: [...save.stated] }),
     ...(save.known && { known: [...save.known] }),
     ...(save.asked && { asked: [...save.asked] }),
     band: (save.band ?? [])

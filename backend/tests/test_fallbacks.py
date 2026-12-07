@@ -194,6 +194,6 @@ def test_asked_for_milk_she_sets_off_serve_milk() -> None:
         Reply(text=json.dumps({**ANSWER, "line": "One milk, coming up."}), tool_calls=(call,))
     )
     result = turn(client_with(model), reply="Could I have a glass of milk?", state={"act": "1"})
-    assert result["fired"] == "serve-milk"
+    assert result["fired"] == ["serve-milk"]
     assert result["line"] == "One milk, coming up."
     assert "reason" not in result

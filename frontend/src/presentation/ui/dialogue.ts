@@ -1,5 +1,7 @@
 import {
   ANSWER_PREFIX,
+  characterDealNotYet,
+  DEAL_GIVE_PREFIX,
   type DialogueTurn,
   type FallbackReason,
   type GameEvent,
@@ -56,11 +58,12 @@ export interface ShowReaction {
   readonly line?: string;
 }
 
-/** Maps the first backend-known match (`trigger` or `answer`) to `TurnRequest.fired`. */
+/** Maps the first backend-known match (`trigger`, `answer`, or `deal`) to `TurnRequest.fired`. */
 function backendFiredId(fired: readonly ShowMatch[]): string | undefined {
   for (const match of fired) {
     if (match.kind === 'trigger') return match.id;
     if (match.kind === 'answer') return `${ANSWER_PREFIX}${match.id}`;
+    if (match.kind === 'deal') return `${DEAL_GIVE_PREFIX}${match.id}`;
   }
   return undefined;
 }
@@ -82,9 +85,9 @@ const PASSING: readonly FallbackReason[] = ['unavailable', 'offline', 'busy'];
 export const OVER_NOTE = 'The conversation is over.';
 export const OFFERS_NOTE = 'You can still show or ask for what you need.';
 
-/** An offer's button text: showing an item, or asking for one. */
+/** An offer's button text: showing an item, asking for one, or taking a deal's offline face. */
 export function offerText(offer: Offer): string {
-  if (offer.kind === 'say') return offer.text;
+  if (offer.kind === 'say' || offer.kind === 'deal') return offer.text;
   return offer.kind === 'show' ? `Show: ${offer.name}` : `Ask for: ${offer.name}`;
 }
 
@@ -261,16 +264,23 @@ export function createDialoguePanel(
     return item;
   };
 
-  // Showing or asking for what the character holds ends the conversation, and plays as using the item on it does.
+  // Showing, asking for, or taking a deal's offline face ends the conversation and plays it.
   const pick = (offer: Offer) => {
     close();
-    session.dispatch(
-      offer.kind === 'show' ? { type: 'offer', character, item: offer.item } : { type: 'offer', character, trigger: offer.trigger },
-    );
+    if (offer.kind === 'show') session.dispatch({ type: 'offer', character, item: offer.item });
+    else if (offer.kind === 'deal') {
+      session.dispatch({
+        type: 'offer',
+        character,
+        deal: offer.deal,
+        action: offer.action,
+        ...(offer.choice !== undefined && { choice: offer.choice }),
+      });
+    } else session.dispatch({ type: 'offer', character, trigger: offer.trigger });
     on.ended?.();
   };
 
-  const answered = (answer: DialogueTurn | null, alreadyEnded = false) => {
+  const answered = (answer: DialogueTurn | null, alreadyEnded = false, showFiredLine = false) => {
     // No turn at all is the backend out of reach.
     const turn: DialogueTurn = answer ?? { line: '', options: [], goal_reached: false, ended: true, reason: 'offline' };
     const reason = turn.reason ?? undefined;
@@ -280,8 +290,12 @@ export function createDialoguePanel(
     line.textContent = turn.line || (reason ? `${who} seems lost in thought for a moment.` : '');
     // The player speaks first: the opening turn is only the ways to begin.
     line.hidden = line.textContent === '';
-    // A trigger the model set off: the rules run it only if it may fire now.
-    if (turn.fired) session.dispatch({ type: 'trigger', character, trigger: turn.fired });
+    // Triggers/deals the model set off (up to 3, in order, #536): the rules re-check each against the previous state.
+    const fires = Array.isArray(turn.fired) ? turn.fired : turn.fired ? [turn.fired] : [];
+    for (const trigger of fires) {
+      const choice = turn.choices?.[trigger];
+      session.dispatch({ type: 'trigger', character, trigger, ...(choice !== undefined && { choice }) });
+    }
     if (turn.goal_reached) session.dispatch({ type: 'dialogueResult', character, goalReached: true });
     fellBackLine = false;
     if (reason && !alreadyEnded) {
@@ -290,6 +304,14 @@ export function createDialoguePanel(
       const asked = conversation;
       session.dispatch({ type: 'fallback', character });
       if (asked !== conversation || session.state.talking !== character) return;
+    }
+    if (reason && !fellBackLine && !showFiredLine) {
+      // While a deal is stated and not ready yet, show its holding `notYet` text rather than only the canned line.
+      const notYet = characterDealNotYet(session.content, session.state, character);
+      if (notYet !== undefined) {
+        line.textContent = notYet;
+        line.hidden = false;
+      }
     }
     if (line.textContent && !fellBackLine) voice.speak(character, line.textContent);
     // Without the AI, what the character still holds for the player stays in reach (dialogue spec,
@@ -351,7 +373,7 @@ export function createDialoguePanel(
       offline && show?.line
         ? { ...(turn ?? { line: '', options: [], goal_reached: false, ended: true, reason: 'offline' as const }), line: show.line }
         : turn;
-    answered(effective, alreadyEnded);
+    answered(effective, alreadyEnded, show?.line !== undefined);
     // Without the AI and with nothing fired, the cat still says why the item does nothing here.
     const noUse = show === undefined || show.fired.length > 0 ? undefined : session.content.items[show.item]?.noUse;
     if (noUse && offline) {

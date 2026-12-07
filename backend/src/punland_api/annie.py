@@ -18,8 +18,16 @@ from dataclasses import dataclass
 
 import httpx
 
-from .bundles import KEY_MAX, MAX_SHEETS, SAYS_FILE, SHEET_FILE
-from .characters import Character, Says, character_from, says_from
+from .bundles import CHARACTERS_FILE, KEY_MAX, MAX_SHEETS, SAYS_FILE, SHEET_FILE
+from .characters import (
+    Character,
+    Deal,
+    Says,
+    attach_deals,
+    character_from,
+    deals_from_content,
+    says_from,
+)
 
 ANNIE_ORIGIN = "https://annie.interstellarai.net"
 # Annie's project ids (cuid) and personal tokens (annie_pat_ + 32 random bytes in base64url).
@@ -112,6 +120,7 @@ class AnnieSheets:
         if not isinstance(files, list):
             return {}, ()
         sheets: dict[str, Character] = {}
+        deals_by_char: dict[str, tuple[Deal, ...]] = {}
         says: tuple[Says, ...] = ()
         for file in files:
             if not isinstance(file, dict) or not isinstance(file.get("content"), str):
@@ -120,6 +129,12 @@ class AnnieSheets:
             if path == SAYS_FILE:
                 try:
                     says = says_from(json.loads(file["content"]), path)
+                except ValueError as exc:
+                    log.warning("annie %s: %s skipped: %s", project, path, exc)
+                continue
+            if path == CHARACTERS_FILE:
+                try:
+                    deals_by_char = deals_from_content(json.loads(file["content"]), path)
                 except ValueError as exc:
                     log.warning("annie %s: %s skipped: %s", project, path, exc)
                 continue
@@ -138,4 +153,4 @@ class AnnieSheets:
                 )
             except ValueError as exc:
                 log.warning("annie %s: %s skipped: %s", project, path, exc)
-        return sheets, says
+        return attach_deals(sheets, deals_by_char), says

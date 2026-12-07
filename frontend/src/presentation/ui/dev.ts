@@ -135,7 +135,7 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
     const debug = turn.debug;
     facts.append(
       ...row('Answered by', debug ? (debug.by_model ? 'the model' : `script (${turn.reason ?? 'no model'})`) : `— (${turn.reason ?? 'no state from the backend'})`),
-      ...row('Fired this turn', turn.fired ?? '—'),
+      ...row('Fired this turn', Array.isArray(turn.fired) ? turn.fired.join(', ') || '—' : (turn.fired ?? '—')),
       ...row('Triggers fired in the game', fired.join(', ') || '—'),
       ...row('Triggers still pending', triggers.filter((t) => !fired.includes(t.id)).map((t) => t.id).join(', ') || '—'),
     );

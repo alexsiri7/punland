@@ -444,6 +444,27 @@ export function goalsBefore(content: Pick<Content, 'acts'>, act: string): string
   return actsBefore(content, act).flatMap((a) => goalTree(a).map(({ goal }) => goal.id));
 }
 
+/** The acts that are over: those the current act can be reached from by `next`, and not the other way. */
+export function actsOver(content: Pick<Content, 'acts'>, current: string): Set<string> {
+  const after = (from: string): Set<string> => {
+    const seen = new Set<string>();
+    const queue = [from];
+    while (queue.length > 0) {
+      const id = queue.shift();
+      const act = content.acts.find((a) => a.id === id);
+      for (const { act: next } of act?.next ?? []) {
+        if (!seen.has(next)) {
+          seen.add(next);
+          queue.push(next);
+        }
+      }
+    }
+    return seen;
+  };
+  const ahead = after(current);
+  return new Set(content.acts.filter((a) => a.id !== current && !ahead.has(a.id) && after(a.id).has(current)).map((a) => a.id));
+}
+
 /** Effects that run when something happens, if every condition in `when` holds. */
 export interface Reaction {
   when?: Condition[];
@@ -489,6 +510,11 @@ export interface Character extends Entity {
   briefs?: Brief[];
   /** What the character may set off in a conversation, once each. */
   triggers?: Trigger[];
+  /**
+   * The character's deals (dialogue spec, "Deals", schema 1.47): what it asks, what it gives and
+   * what it needs first. Deal state is derived from the game and the goal it reaches.
+   */
+  deals?: Deal[];
   /** The knowledge items the character can give, besides the common ones (docs/CONVERSATIONS.md, "The NPC model"). */
   knows?: KnowledgeId[];
   /** Common knowledge items the character can't give, e.g. a dog who knows nothing of Punland. */
@@ -582,6 +608,64 @@ export interface Trigger {
 /** How a fired trigger is kept in `GameState.fired`: `<character>/<trigger>`. */
 export function firedKey(character: string, trigger: string): string {
   return `${character}/${trigger}`;
+}
+
+/** Who decides whether a deal is fulfilled: engine (showing/facts) or model (persuasion/trust). */
+export const DEAL_JUDGES = ['engine', 'model'] as const;
+export type DealJudge = (typeof DEAL_JUDGES)[number];
+
+/** Placeholder instrument token in a `choose: { from: 'plays' }` deal's `join` effect (schema 1.47). */
+export const CHOICE_TOKEN = '$choice' as const;
+
+export interface DealReveal {
+  when?: Condition[];
+  effects: Effect[];
+  /** Optional line the character says when revealed without the AI; falls back to `deal.asks`. */
+  line?: string;
+}
+
+export interface DealGives {
+  effects: Effect[];
+  line: string;
+}
+
+export interface DealChoose {
+  from: 'plays';
+}
+
+/**
+ * One authored NPC deal (dialogue spec, "Deals", schema 1.47): the single source of truth for its
+ * state, offered tools, offline faces and settledness.
+ */
+export interface Deal {
+  /** Unique among the character's deals and triggers. */
+  id: string;
+  /** The goal it gives: deal state follows goal state. */
+  reaches?: GoalId;
+  /** What the character wants, in qualities — never an item name from `show`/`requires` or a number. */
+  asks: string;
+  /** Stating the deal (e.g. adding hidden goals); omitted = no reveal step. */
+  reveal?: DealReveal;
+  /** Engine truth for "ready". */
+  requires?: Condition[];
+  /** Why not ready yet, in qualities — never an item name from `show`/`requires` or a number. */
+  notYet?: Brief[];
+  /** `'model'` only for persuasion/trust; `'engine'` for showing or facts. */
+  judge: DealJudge;
+  /** Items that complete an engine-judged deal (Show in chat / offline Show / use item in room). */
+  show?: ItemId[];
+  /** Offline player line for a `judge: 'model'` deal. */
+  say?: string;
+  /** Effects run when given, and the authored line. */
+  gives: DealGives;
+  /** What the character remembers afterwards, shown in "Already settled". */
+  done?: string;
+  /** The deal exists only while these hold (e.g. act). */
+  when?: Condition[];
+  /** Lets the player choose an instrument from the character's `plays` (`as: '$choice'` in `gives.effects`). */
+  choose?: DealChoose;
+  /** Repeatable deal: after giving, does not move to `done` (once by default). */
+  repeat?: true;
 }
 
 /** A reusable prop, e.g. the Song Master's flyer. */
@@ -763,10 +847,11 @@ export type Effect =
   /** Adds `by` to the stat; `by` may be negative. */
   | { changeStat: StatId; by: number }
   /**
-   * The character joins the band playing `as`, an instrument they play, and what it raises is
-   * added to the stats; one in the band already changes instrument.
+   * The character joins the band playing `as`, an instrument they play (or `$choice` inside a
+   * `choose: { from: 'plays' }` deal's `gives.effects`, schema 1.47), and what it raises is added
+   * to the stats; one in the band already changes instrument.
    */
-  | { join: CharacterId; as: InstrumentId }
+  | { join: CharacterId; as: InstrumentId | typeof CHOICE_TOKEN }
   /** The character leaves the band, and what they raised is taken back. */
   | { leave: CharacterId }
   /**
