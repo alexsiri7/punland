@@ -55,9 +55,12 @@ export interface Manifest {
  * and week director (#538, #570, #571): `ago` and `week` conditions, `closeWeek` effect,
  * `personality` on characters, and `content/weeks.json`; and 50 band name and songs written (#602):
  * `bandName` in state/save, `{band}` text substitution, `nameBand` effect, `bandNamed` condition,
- * `songsWritten` count in state/save, `songs` (`atLeast`/`atMost`) condition, and `compose.onWritten`.
+ * `songsWritten` count in state/save, `songs` (`atLeast`/`atMost`) condition, and `compose.onWritten`;
+ * and 51 days in a week (#604): `weeks.unit` (`"days"` | `"steps"`), `weeks.day` (`endLine`, `sleep`,
+ * `morningLine`, `fadeMs`, `onEnd`, `onMorning`, `startWith`), `startDay` and `endDay` effects,
+ * `day` condition, and `ago` with `of: "day"`.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 50 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 51 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

@@ -93,6 +93,12 @@ export interface SaveGame {
   week?: number;
   /** Story step when the current week began (#570). */
   weekStartStep?: number;
+  /** Cumulative day number (0 before days begin, 1+ once days run; #604). */
+  day?: number;
+  /** Cumulative day count when the current week began, for `weeks.unit === "days"` (#604). */
+  weekStartDay?: number;
+  /** Pending day transition waiting for an open conversation to finish (#604). */
+  dayPending?: 'start' | 'end';
   /** Deterministic seed for the offline week director fallback (#571). */
   weekSeed?: number;
   /** Saved results of closed weeks (#570, #571). */
@@ -143,6 +149,7 @@ const isStamp = (v: unknown): v is Stamp =>
   !Array.isArray(v) &&
   isNonNegInt(v.step) &&
   (v.week === undefined || isNonNegInt(v.week)) &&
+  (v.day === undefined || isNonNegInt(v.day)) &&
   (v.stats === undefined || isStats(v.stats));
 const isStamps = (v: unknown): v is Stamps =>
   isObject(v) &&
@@ -249,6 +256,9 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.stamps === undefined || isStamps(value.stamps)) &&
     (value.week === undefined || isNonNegInt(value.week)) &&
     (value.weekStartStep === undefined || isNonNegInt(value.weekStartStep)) &&
+    (value.day === undefined || isNonNegInt(value.day)) &&
+    (value.weekStartDay === undefined || isNonNegInt(value.weekStartDay)) &&
+    (value.dayPending === undefined || value.dayPending === 'start' || value.dayPending === 'end') &&
     (value.weekSeed === undefined || isNonNegInt(value.weekSeed)) &&
     (value.weekResults === undefined || (Array.isArray(value.weekResults) && value.weekResults.every(isWeekResult))) &&
     (value.weekClosing === undefined || isSavedWeekClosing(value.weekClosing)) &&
@@ -320,6 +330,9 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     ...(cloneStamps(state.stamps) && { stamps: cloneStamps(state.stamps)! }),
     ...(state.week !== undefined && state.week > 0 && { week: state.week }),
     ...(state.weekStartStep !== undefined && state.weekStartStep > 0 && { weekStartStep: state.weekStartStep }),
+    ...(state.day !== undefined && state.day > 0 && { day: state.day }),
+    ...(state.weekStartDay !== undefined && state.weekStartDay > 0 && { weekStartDay: state.weekStartDay }),
+    ...(state.dayPending !== undefined && { dayPending: state.dayPending }),
     ...(state.weekSeed !== undefined && { weekSeed: state.weekSeed }),
     ...((state.weekResults ?? []).length > 0 && {
       weekResults: state.weekResults!.map((r) => ({
@@ -426,6 +439,13 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
       : game.weekStartStep !== undefined
         ? { weekStartStep: game.weekStartStep }
         : {}),
+    ...(save.day !== undefined ? { day: save.day } : game.day !== undefined ? { day: game.day } : {}),
+    ...(save.weekStartDay !== undefined
+      ? { weekStartDay: save.weekStartDay }
+      : game.weekStartDay !== undefined
+        ? { weekStartDay: game.weekStartDay }
+        : {}),
+    ...(save.dayPending !== undefined && { dayPending: save.dayPending }),
     ...(save.weekSeed !== undefined
       ? { weekSeed: save.weekSeed }
       : game.weekSeed !== undefined

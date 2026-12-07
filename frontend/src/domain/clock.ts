@@ -10,6 +10,7 @@ import { statValue } from './stats';
 export interface Stamp {
   step: number;
   week?: number;
+  day?: number;
   stats?: Record<string, number>;
 }
 
@@ -29,21 +30,24 @@ export interface Stamps {
 export interface ClockState {
   steps: number;
   week?: number;
+  day?: number;
   stats: Record<string, number>;
   stamps?: Stamps;
   met: Record<string, { how: string; room: string }>;
 }
 
-/** Take a snapshot of the current story step, week, and every stat value. */
-export function stampNow(content: Content, state: Pick<ClockState, 'steps' | 'week' | 'stats'>): Stamp {
+/** Take a snapshot of the current story step, week, day, and every stat value. */
+export function stampNow(content: Content, state: Pick<ClockState, 'steps' | 'week' | 'day' | 'stats'>): Stamp {
   const stats: Record<string, number> = {};
   for (const stat of content.stats) {
     stats[stat.id] = statValue(content, state, stat.id);
   }
   const week = state.week ?? 0;
+  const day = state.day ?? 0;
   return {
     step: state.steps,
     ...(week > 0 && { week }),
+    ...(day > 0 && { day }),
     ...(Object.keys(stats).length > 0 && { stats }),
   };
 }
@@ -77,6 +81,9 @@ export function agoHolds(
   if (of === 'week' && !content.stats.some((s) => s.id === 'week')) {
     return (state.week ?? 0) - (stamp.week ?? 0) >= steps;
   }
+  if (of === 'day' && !content.stats.some((s) => s.id === 'day')) {
+    return (state.day ?? 0) - (stamp.day ?? 0) >= steps;
+  }
   const then = stamp.stats && Object.hasOwn(stamp.stats, of) ? stamp.stats[of]! : 0;
   return statValue(content, state, of) - then >= steps;
 }
@@ -86,6 +93,7 @@ export function cloneStamp(stamp: Stamp): Stamp {
   return {
     step: stamp.step,
     ...(stamp.week !== undefined && { week: stamp.week }),
+    ...(stamp.day !== undefined && { day: stamp.day }),
     ...(stamp.stats !== undefined && { stats: { ...stamp.stats } }),
   };
 }

@@ -174,6 +174,7 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
         s.stamps = withStamp(s.stamps, 'talked', condition.talked, {
           step: s.steps,
           ...(s.week ? { week: s.week } : {}),
+          ...(s.day ? { day: s.day } : {}),
         });
       } else if (Object.hasOwn(s.met, condition.talked) && s.met[condition.talked]!.how === 'talked') {
         delete s.met[condition.talked];
@@ -204,6 +205,18 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
       } else if (atMost !== undefined && s.songsWritten <= atMost) {
         s.songsWritten = atMost + 1;
       }
+    } else if ('day' in condition) {
+      const { atLeast = 0, atMost } = condition.day;
+      if (holds) {
+        const current = s.day ?? 0;
+        let next = Math.max(current, atLeast);
+        if (atMost !== undefined && next > atMost) next = atMost;
+        s.day = next;
+      } else if (atLeast > 0 && (s.day ?? 0) >= atLeast) {
+        s.day = atLeast - 1;
+      } else if (atMost !== undefined && (s.day ?? 0) <= atMost) {
+        s.day = atMost + 1;
+      }
     } else if ('ago' in condition) {
       const { ago, steps, of } = condition;
       if (holds) {
@@ -211,13 +224,16 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
           if (s.steps < steps) s.steps = steps;
         } else if (of === 'week') {
           if ((s.week ?? 0) < steps) s.week = steps;
+        } else if (of === 'day') {
+          if ((s.day ?? 0) < steps) s.day = steps;
         } else {
           if (statValue(content, s, of) < steps) setStat(of, steps);
         }
         const zeroStamp = {
           step: 0,
           week: 0,
-          ...(of !== undefined && of !== 'week' && { stats: { [of]: 0 } }),
+          day: 0,
+          ...(of !== undefined && of !== 'week' && of !== 'day' && { stats: { [of]: 0 } }),
         };
         if ('flag' in ago) {
           s.flags[ago.flag] ??= true;

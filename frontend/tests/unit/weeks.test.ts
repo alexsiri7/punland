@@ -134,7 +134,7 @@ function play(content: Content, state: GameState, command: Command): { state: Ga
 }
 
 describe('schema 1.49 and weeks validation (#570, #571)', () => {
-  it('sets SUPPORTED_SCHEMA to at least 1.49', () => {
+  it('supports schema 1.49 in SUPPORTED_SCHEMA', () => {
     expect(SUPPORTED_SCHEMA.major).toBe(1);
     expect(SUPPORTED_SCHEMA.minor).toBeGreaterThanOrEqual(49);
   });

@@ -6,7 +6,7 @@ has, wearing, pickedUp, gathered, flag (with an optional `is`), stat (atLeast a 
 stat plus `plus`), highest (among, the first listed winning a tie), act, goal, shown, visited,
 world, known, talked, inBand, bandHas (with an optional `skill`), bandSize (atLeast, atMost),
 bandNamed (true), songs (atLeast, atMost), rank (ranking, entry, atMost), ago (flag/talked/shown,
-steps, optional `of`), week (atLeast, atMost), any and not. The shared parity fixture
+steps, optional `of`), week (atLeast, atMost), day (atLeast, atMost), any and not. The shared parity fixture
 (frontend/tests/fixtures/conditions.json) keeps this evaluator in step with the engine; unknown
 conditions are refused when a sheet loads. The facts come from the player's browser, so they choose
 only among the lines a sheet already has: a forged request can turn an authored line on or off,
@@ -62,6 +62,7 @@ class Stamp(BaseModel):
 
     step: int = Field(ge=0)
     week: int = Field(default=0, ge=0)
+    day: int = Field(default=0, ge=0)
     stats: dict[Id, float] = Field(default_factory=dict)
 
     @field_validator("stats")
@@ -147,9 +148,10 @@ class GameFacts(BaseModel):
     songs: int = Field(default=0, ge=0)
     # Each ranking's placed entry ids in order (1st first), for `rank` conditions.
     rankings: dict[Id, Annotated[list[Id], Field(max_length=MANY)]] = Field(default_factory=dict)
-    # Story-step clock (#538) and week tracking (#570).
+    # Story-step clock (#538), week tracking (#570), and day tracking (#604).
     steps: int = Field(default=0, ge=0)
     week: int = Field(default=0, ge=0)
+    day: int = Field(default=0, ge=0)
     weekActionsLeft: int | None = Field(default=None, ge=0)
     stamps: Stamps = Field(default_factory=Stamps)
     # Engine-derived deal states per character id (schema 1.47); empty when no character has deals.
@@ -207,6 +209,7 @@ CONDITION_KINDS = _STRING_KINDS | frozenset(
         "rank",
         "ago",
         "week",
+        "day",
         "any",
         "not",
     }
@@ -340,6 +343,19 @@ def check_condition(condition: object) -> None:
                 raise ValueError(f"'week' {bound!r} must be a non-negative integer")
         if "atLeast" in week and "atMost" in week and week["atLeast"] > week["atMost"]:
             raise ValueError("'week' atLeast must not be more than atMost")
+    elif kind == "day":
+        _check_keys(condition, {"day"})
+        day = condition["day"]
+        if not isinstance(day, dict):
+            raise ValueError("'day' condition must be an object")
+        _check_keys(day, {"atLeast", "atMost"})
+        if "atLeast" not in day and "atMost" not in day:
+            raise ValueError("'day' condition must give atLeast, atMost or both")
+        for bound in ("atLeast", "atMost"):
+            if bound in day and not _is_nonneg_int(day[bound]):
+                raise ValueError(f"'day' {bound!r} must be a non-negative integer")
+        if "atLeast" in day and "atMost" in day and day["atLeast"] > day["atMost"]:
+            raise ValueError("'day' atLeast must not be more than atMost")
     elif kind == "any":
         _check_keys(condition, {"any"})
         items = condition["any"]
@@ -446,6 +462,8 @@ def holds(facts: GameFacts, condition: object) -> bool:
             return facts.steps - stamp.step >= steps
         if of == "week" and "week" not in facts.stats:
             return facts.week - stamp.week >= steps
+        if of == "day" and "day" not in facts.stats:
+            return facts.day - stamp.day >= steps
         return facts.stats.get(of, 0) - stamp.stats.get(of, 0) >= steps
     if "week" in condition:
         week = condition["week"]
@@ -456,6 +474,15 @@ def holds(facts: GameFacts, condition: object) -> bool:
         if not _is_number(at_least) or not _is_number(at_most):
             return False
         return at_least <= facts.week <= at_most
+    if "day" in condition:
+        day = condition["day"]
+        if not isinstance(day, dict):
+            return False
+        at_least = day.get("atLeast", 0)
+        at_most = day.get("atMost", math.inf)
+        if not _is_number(at_least) or not _is_number(at_most):
+            return False
+        return at_least <= facts.day <= at_most
     if "any" in condition:
         items = condition["any"]
         if not isinstance(items, list) or len(items) == 0:
@@ -506,7 +533,7 @@ def _stamp_of(facts: GameFacts, target: dict) -> Stamp | None:
             return stamp
         # A goal already shown from the start of the game has no explicit stamp: treat as step 0.
         if goal in facts.shown:
-            return Stamp(step=0, week=0)
+            return Stamp(step=0, week=0, day=0)
         return None
     return None
 

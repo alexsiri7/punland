@@ -44,8 +44,13 @@ export {
   scoreBand,
   seedForWeek,
   validateDirectorProposal,
+  WEEK_UNITS,
   weekActionsLeft,
   type WeekClosing,
+  type WeekCounterState,
+  type WeekDayConfig,
+  type WeekDaySleep,
+  weekDayInWeek,
   type WeekDirectorConfig,
   type WeekDirectorInput,
   type WeekDirectorProposal,
@@ -53,6 +58,7 @@ export {
   type WeekResult,
   weeksActive,
   type WeeksConfig,
+  type WeekUnit,
 } from './weeks';
 export { type Settled, settled } from './settled';
 export {

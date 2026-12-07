@@ -48,6 +48,7 @@ interface FixtureFacts {
   rankings?: Record<string, string[]>;
   steps?: number;
   week?: number;
+  day?: number;
   stamps?: {
     flags?: Record<string, Stamp>;
     talked?: Record<string, Stamp>;
@@ -175,6 +176,7 @@ function fromFacts(facts: FixtureFacts): { content: Content; state: GameState; w
     cue: null,
     steps: facts.steps ?? 0,
     ...(facts.week !== undefined && { week: facts.week }),
+    ...(facts.day !== undefined && { day: facts.day }),
     ...(facts.stamps && {
       stamps: {
         ...(facts.stamps.flags && { flags: facts.stamps.flags }),

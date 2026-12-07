@@ -173,6 +173,15 @@ export interface GameState {
   week?: number;
   /** Story step (`steps`) when the current week started (#570). Saved. */
   weekStartStep?: number;
+  /** Cumulative day counter: 0 before days begin, 1+ once days run (#604). Saved. */
+  day?: number;
+  /** Cumulative day count when the current week started, for `weeks.unit === "days"` (#604). Saved. */
+  weekStartDay?: number;
+  /**
+   * Pending day transition (`start` from `startDay`, `end` from `endDay`) waiting for the current
+   * reaction or conversation to finish (#604). Saved so a reload during an open chat still plays it.
+   */
+  dayPending?: 'start' | 'end';
   /** Deterministic seed for the offline week director fallback (#571). Saved. */
   weekSeed?: number;
   /** Results of closed weeks, saved before being shown so reloads never rerun effects (#570, #571). */
@@ -216,6 +225,6 @@ export function newGame(content: Content, weekSeed?: number): GameState {
     cue: null,
     steps: 0,
     ...(seed !== undefined && { weekSeed: seed }),
-    ...(active && { week: 1, weekStartStep: 0 }),
+    ...(active && { week: 1, weekStartStep: 0, ...(content.weeks?.unit === 'days' && { weekStartDay: 0 }) }),
   };
 }

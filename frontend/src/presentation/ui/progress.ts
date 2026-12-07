@@ -1,4 +1,4 @@
-import { type Goal, type GameState, goalTree, isGoalShown, playsOf, SKILL_MAX, statValue, weekActionsLeft, withBandName } from '../../domain';
+import { type Goal, type GameState, goalTree, isGoalShown, playsOf, SKILL_MAX, statValue, weekActionsLeft, weekDayInWeek, withBandName } from '../../domain';
 import { holds, TOUCH_FIRST } from '../layout';
 import type { Session } from '../session';
 import { remember, remembered } from './remember';
@@ -295,10 +295,14 @@ export function createProgress(doc: Document, session: Session): Progress {
     }
     weekLine.hidden = false;
     weekLine.classList.toggle('goals-week-due', left === 0);
-    weekLine.textContent =
-      left === 0
-        ? `Week ${week} · Show due!`
-        : `Week ${week} · ${left} ${left === 1 ? 'action' : 'actions'} left`;
+    if (left === 0) {
+      weekLine.textContent = `Week ${week} · Show due!`;
+    } else if (content.weeks?.unit === 'days') {
+      const dayInWeek = weekDayInWeek(content, session.state) ?? 1;
+      weekLine.textContent = `Day ${dayInWeek} of Week ${week} · ${left} ${left === 1 ? 'day' : 'days'} left`;
+    } else {
+      weekLine.textContent = `Week ${week} · ${left} ${left === 1 ? 'action' : 'actions'} left`;
+    }
   };
 
   const renderBand = () => {
@@ -324,7 +328,7 @@ export function createProgress(doc: Document, session: Session): Progress {
   session.subscribe((event) => {
     // Questions open and close with any change of state, which each ends in a save.
     if (['saved', 'learned', 'questionAsked', 'actStarted'].includes(event.type)) renderAsks();
-    if (['saved', 'itemShown', 'actStarted', 'weekClosed', 'weekShowDue', 'weekResultsDismissed'].includes(event.type)) {
+    if (['saved', 'itemShown', 'actStarted', 'dayStarted', 'dayEnded', 'weekClosed', 'weekShowDue', 'weekResultsDismissed'].includes(event.type)) {
       renderWeek();
       if (content.weeks) renderBand();
     }

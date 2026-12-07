@@ -101,9 +101,13 @@ import {
   type DirectorNewsTemplates,
   type RecruitableMusician,
   type ScoreBands,
+  WEEK_UNITS,
+  type WeekDayConfig,
+  type WeekDaySleep,
   type WeekDirectorConfig,
   type WeekGate,
   type WeeksConfig,
+  type WeekUnit,
   withMemories,
   type World,
   type WorldId,
@@ -930,6 +934,7 @@ function conditionAlwaysHoldsInWeek(c: Condition, from: WeekGate, until?: WeekGa
   if ('act' in c) return 'act' in from && c.act === from.act;
   if ('flag' in c) return 'flag' in from && c.flag === from.flag && (c.is === undefined || c.is === true);
   if ('week' in c) return (c.week.atLeast ?? 0) <= 1 && c.week.atMost === undefined;
+  if ('day' in c) return (c.day.atLeast ?? 0) === 0 && c.day.atMost === undefined;
   if ('not' in c) {
     if (!until) return false;
     if ('act' in until && 'act' in c.not) return c.not.act === until.act;
@@ -958,6 +963,13 @@ function readWeeks(file: Field, known: Known, rooms: Readonly<Record<string, Roo
   if (typeof actionsField.value === 'number' && !(Number.isInteger(actions) && actions >= 1)) {
     actionsField.problem('must be a whole number, 1 or more');
   }
+  const unit = file.get('unit').optional((f): WeekUnit => {
+    const value = f.text() as WeekUnit;
+    if (typeof f.value === 'string' && !WEEK_UNITS.includes(value)) {
+      f.problem(`must be ${WEEK_UNITS.map((u) => `"${u}"`).join(' or ')}`);
+    }
+    return value;
+  });
   const showField = file.get('show');
   let showRoom = '' as RoomId;
   let showHotspot = '' as HotspotId;
@@ -985,15 +997,76 @@ function readWeeks(file: Field, known: Known, rooms: Readonly<Record<string, Roo
   const onClose = file
     .get('onClose')
     .optional((list) => list.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'converse'])));
+  const day = file.get('day').optional((f) => readWeekDay(f, known, rooms));
   const director = file.get('director').optional((f) => readWeekDirector(f, known));
   return {
     actions,
+    ...(unit !== undefined && { unit }),
     show: { room: showRoom, hotspot: showHotspot },
     from,
     ...(until !== undefined && { until }),
     ...(nudge !== undefined && { nudge }),
     ...(onClose !== undefined && { onClose }),
+    ...(day !== undefined && { day }),
     ...(director !== undefined && { director }),
+  };
+}
+
+/** Read a reaction list for `weeks.day` (`onEnd`, `onMorning`, `startWith`): same effects as `onClose`, forbidding nested `startDay`/`endDay`. */
+function readDayReactions(list: Field, known: Known): Reaction[] {
+  return list.list((reaction) => {
+    const parsed = readReaction(reaction, known, ['goTo', 'goBack', 'converse']);
+    const effectsField = reaction.get('effects');
+    for (const [i, effect] of parsed.effects.entries()) {
+      if ('endDay' in effect || 'startDay' in effect) {
+        effectsField.get(i).problem('cannot be used inside weeks.day reactions');
+      }
+    }
+    return parsed;
+  });
+}
+
+/**
+ * Day-end and first-sleep sequence configuration (content/weeks.json `day`, schema 1.51, #604).
+ */
+function readWeekDay(file: Field, known: Known, rooms: Readonly<Record<string, Room>>): WeekDayConfig | undefined {
+  if (!file.object()) return undefined;
+  const endLine = file.get('endLine').optional((f) => named(f.text(), known));
+  const morningLine = file.get('morningLine').optional((f) => named(f.text(), known));
+  const fadeMs = file.get('fadeMs').optional((f) => {
+    const value = f.number();
+    if (typeof f.value === 'number' && !(value >= 0)) f.problem('must be 0 or more');
+    return value;
+  });
+  const sleep = file.get('sleep').optional((f): WeekDaySleep | undefined => {
+    if (!f.object()) return undefined;
+    const room = f.get('room').id('room', known.room);
+    const target = Object.hasOwn(rooms, room) ? rooms[room] : undefined;
+    const at = f.get('at').optional((pointField) => {
+      const point = pointField.checked((p) => p.point());
+      if (point && target) {
+        const written = unitsOf(point);
+        if (written && written !== target.units) {
+          pointField.problem(`is ${WRITTEN[written]}, and the floor of "${room}" is ${WRITTEN[target.units]}`);
+        } else if (isSimplePolygon(target.walkable) && !insidePolygon(point, target.walkable)) {
+          pointField.problem(`is not on the floor of "${room}"`);
+        }
+      }
+      return point ?? NOWHERE;
+    });
+    return { room, ...(at !== undefined && { at }) };
+  });
+  const onEnd = file.get('onEnd').optional((list) => readDayReactions(list, known));
+  const onMorning = file.get('onMorning').optional((list) => readDayReactions(list, known));
+  const startWith = file.get('startWith').optional((list) => readDayReactions(list, known));
+  return {
+    ...(endLine !== undefined && { endLine }),
+    ...(sleep !== undefined && { sleep }),
+    ...(morningLine !== undefined && { morningLine }),
+    ...(fadeMs !== undefined && { fadeMs }),
+    ...(onEnd !== undefined && { onEnd }),
+    ...(onMorning !== undefined && { onMorning }),
+    ...(startWith !== undefined && { startWith }),
   };
 }
 
@@ -1909,6 +1982,7 @@ export const CONDITIONS = kindsOf<Condition>()([
   'rank',
   'ago',
   'week',
+  'day',
   'any',
   'not',
 ]);
@@ -2028,8 +2102,9 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
       if (typeof stepsField.value === 'number' && !(Number.isInteger(steps) && steps >= 0)) {
         stepsField.problem('must be a whole number, 0 or more');
       }
-      const of = condition.get('of').optional((f): StatId | 'week' => {
+      const of = condition.get('of').optional((f): StatId | 'week' | 'day' => {
         if (f.value === 'week') return 'week';
+        if (f.value === 'day') return 'day';
         return f.id('stat', known.stat);
       });
       return { ago, steps, ...(of !== undefined && { of }) };
@@ -2044,6 +2119,17 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
         week.get('atLeast').problem('is more than atMost, so it never holds');
       }
       return { week: { ...(atLeast !== undefined && { atLeast }), ...(atMost !== undefined && { atMost }) } };
+    }
+    case 'day': {
+      const day = condition.get('day');
+      if (!day.object()) return { day: {} };
+      const atLeast = day.get('atLeast').optional(members);
+      const atMost = day.get('atMost').optional(members);
+      if (atLeast === undefined && atMost === undefined) day.problem('must give atLeast, atMost or both');
+      else if (atLeast !== undefined && atMost !== undefined && atLeast > atMost) {
+        day.get('atLeast').problem('is more than atMost, so it never holds');
+      }
+      return { day: { ...(atLeast !== undefined && { atLeast }), ...(atMost !== undefined && { atMost }) } };
     }
     case 'any': {
       const any = condition.get('any');
@@ -2113,6 +2199,8 @@ const EFFECTS = kindsOf<Effect>()([
   'propState',
   'closeWeek',
   'nameBand',
+  'startDay',
+  'endDay',
 ]);
 
 /** How many places a chart shows: a whole number, 1 or more. */
@@ -2498,6 +2586,16 @@ function readEffect(effect: Field, known: Known): Effect {
       const nameBand = effect.get('nameBand');
       if (nameBand.value !== true) nameBand.problem('must be true');
       return { nameBand: true };
+    }
+    case 'startDay': {
+      const startDay = effect.get('startDay');
+      if (startDay.value !== true) startDay.problem('must be true');
+      return { startDay: true };
+    }
+    case 'endDay': {
+      const endDay = effect.get('endDay');
+      if (endDay.value !== true) endDay.problem('must be true');
+      return { endDay: true };
     }
     case 'ask':
       return { ask: effect.get('ask').id('question', known.question) };
