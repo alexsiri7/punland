@@ -155,15 +155,17 @@ def test_what_the_browser_says_of_the_game_is_kept_short_in_the_prompt() -> None
     assert "199 " not in system
 
 
-def test_a_real_games_state_is_told_in_full() -> None:
+def test_a_real_games_state_is_told_in_full_without_flags() -> None:
     from punland_api.characters import load_characters
     from punland_api.conversation import game_state
     from punland_api.facts import Story
 
     facts = GameFacts(
-        flags={"door": True},
+        flags={"door": True, "act3-secret-culprit": "dog"},
         story=Story(active=["Find the stage"], reached=["Arrive"], carrying=["guitar"]),
     )
     text = game_state(load_characters()["bartender"], facts)
-    for name in ("Find the stage", "Arrive", "guitar", "door = true"):
+    for name in ("Find the stage", "Arrive", "guitar"):
         assert name in text
+    for leaked in ("door", "act3-secret-culprit", "Story flags"):
+        assert leaked not in text

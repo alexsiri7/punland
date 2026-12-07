@@ -119,6 +119,7 @@ function fromFacts(facts: FixtureFacts): { content: Content; state: GameState; w
     items: {},
     characters,
     watches: [],
+    says: [],
     objects: {},
     protagonist: { name: 'Paws', model: 'character/protagonist' },
     start: { room: roomId, items: [] },

@@ -20,7 +20,7 @@ from . import config, limits
 from .annie import AnnieSheets
 from .auth import DEV, Account, SignedIn
 from .bundles import GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
-from .characters import TUNE_STORY, Character
+from .characters import TUNE_STORY, Character, Says
 from .conversation import (
     Answer,
     Option,
@@ -226,6 +226,7 @@ def router(
     allowance: TurnAllowance,
     bundles: BundleSheets,
     annie: AnnieSheets,
+    says: tuple[Says, ...] = (),
 ) -> APIRouter:
     api = APIRouter()
 
@@ -238,11 +239,11 @@ def router(
         player = account.player()
         game = body.game or TUNE_STORY
         if body.annie is not None:
-            sheets = await annie.characters(body.annie.project, body.annie.token)
+            sheets, world_says = await annie.load(body.annie.project, body.annie.token)
         elif game == TUNE_STORY:
-            sheets = characters
+            sheets, world_says = characters, says
         else:
-            sheets = await bundles.characters(game)
+            sheets, world_says = await bundles.load(game)
         character = sheets.get(body.character)
         if character is None:
             raise HTTPException(status_code=404, detail="unknown character")
@@ -258,7 +259,13 @@ def router(
         async with store.lock(player, key):
             conv = await store.get(player, key)
             prompt = prepare(
-                character, conv, body.reply, frozenset(body.carrying), body.state, body.showing
+                character,
+                conv,
+                body.reply,
+                frozenset(body.carrying),
+                body.state,
+                body.showing,
+                world_says,
             )
             answer: Answer | None = None
             fired: str | None = None

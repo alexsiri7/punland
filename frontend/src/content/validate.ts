@@ -61,6 +61,7 @@ import {
   PLAY_MODES,
   type PlayMode,
   type Plays,
+  type Says,
   type Watch,
   POSES,
   type Question,
@@ -106,7 +107,9 @@ export interface ContentIssue {
 /** Content files by their path under src/ (and any bundle character sheets at `characters/<id>.json`), parsed. Others are ignored. */
 export type ContentFiles = Readonly<Record<string, unknown>>;
 
-export type ContentResult = { content: Content; issues: [] } | { content: null; issues: ContentIssue[] };
+export type ContentResult =
+  | { content: Content; issues: []; warnings: ContentIssue[] }
+  | { content: null; issues: ContentIssue[]; warnings: ContentIssue[] };
 
 const WORLDS_FILE = 'content/worlds.json';
 const ITEMS_FILE = 'content/items.json';
@@ -122,6 +125,8 @@ const INSTRUMENTS_FILE = 'content/instruments.json';
 const RANKINGS_FILE = 'content/rankings.json';
 /** What happens by itself (progress spec, "Watches"); a game may have none. */
 const WATCHES_FILE = 'content/watches.json';
+/** Game-wide facts told to every character in dialogue (dialogue spec, "The game in words"); a game may have none. */
+const SAYS_FILE = 'content/says.json';
 /** A room's id is its file name. */
 const ROOM_FILE = /^content\/rooms\/([^/]+)\.json$/;
 /** So is a conversation's. */
@@ -131,11 +136,12 @@ export function validateContent(files: ContentFiles): ContentIssue[] {
   return readContent(files).issues;
 }
 
-/** The content, when the files hold together; otherwise every problem in them. */
+/** The content, when the files hold together; otherwise every problem in them. Warnings never refuse content. */
 export function readContent(files: ContentFiles): ContentResult {
   const issues: ContentIssue[] = [];
+  const warnings: ContentIssue[] = [];
   const file = (path: string) => {
-    const field = new Field(issues, path, '', files[path]);
+    const field = new Field(issues, path, '', files[path], warnings);
     if (!field.present) field.problem('is missing');
     return field;
   };
@@ -157,10 +163,11 @@ export function readContent(files: ContentFiles): ContentResult {
   const objectsFile = file(OBJECTS_FILE);
   const statsFile = file(STATS_FILE);
   const actsFile = file(ACTS_FILE);
-  const knowledgeFile = new Field(issues, KNOWLEDGE_FILE, '', files[KNOWLEDGE_FILE] ?? { questions: [], knowledge: [] });
-  const instrumentsFile = new Field(issues, INSTRUMENTS_FILE, '', files[INSTRUMENTS_FILE] ?? { instruments: [] });
-  const rankingsFile = new Field(issues, RANKINGS_FILE, '', files[RANKINGS_FILE] ?? { rankings: [] });
-  const watchesFile = new Field(issues, WATCHES_FILE, '', files[WATCHES_FILE] ?? { watches: [] });
+  const knowledgeFile = new Field(issues, KNOWLEDGE_FILE, '', files[KNOWLEDGE_FILE] ?? { questions: [], knowledge: [] }, warnings);
+  const instrumentsFile = new Field(issues, INSTRUMENTS_FILE, '', files[INSTRUMENTS_FILE] ?? { instruments: [] }, warnings);
+  const rankingsFile = new Field(issues, RANKINGS_FILE, '', files[RANKINGS_FILE] ?? { rankings: [] }, warnings);
+  const watchesFile = new Field(issues, WATCHES_FILE, '', files[WATCHES_FILE] ?? { watches: [] }, warnings);
+  const saysFile = new Field(issues, SAYS_FILE, '', files[SAYS_FILE] ?? { says: [] }, warnings);
   const itemsById = itemsFile.get('items').value;
   const ids = (list: Field) => new Set(list.elements.map((entry) => entry.get('id').value).filter(isString));
   const protagonistFile = charactersFile.get('protagonist');
@@ -245,6 +252,7 @@ export function readContent(files: ContentFiles): ContentResult {
   const instruments = readInstruments(instrumentsFile);
   const rankings = readRankings(rankingsFile, known);
   const watches = readWatches(watchesFile, known);
+  const says = readSays(saysFile, known);
   const conversations: Record<string, Conversation> = Object.fromEntries(
     conversationFiles.map(({ id, field }) => [id, readConversation(field, id, known)]),
   );
@@ -261,7 +269,7 @@ export function readContent(files: ContentFiles): ContentResult {
   const startRoom = worlds[0]?.start;
   if (startRoom === undefined && worldsFile.present) worldsFile.get('worlds').problem('must list at least one world');
 
-  if (issues.length > 0 || startRoom === undefined || acts.length === 0) return { content: null, issues };
+  if (issues.length > 0 || startRoom === undefined || acts.length === 0) return { content: null, issues, warnings };
   // A room that writes a song gets a hotspot for each of its candidates (domain/song.ts).
   return {
     content: withMemories({
@@ -280,8 +288,10 @@ export function readContent(files: ContentFiles): ContentResult {
       instruments,
       rankings,
       watches,
+      says,
     }),
     issues: [],
+    warnings,
   };
 }
 
@@ -547,6 +557,25 @@ function readWatches(file: Field, known: Known): Watch[] {
       return field.value === true;
     });
     return { id, when, effects: readEffects(watch.get('effects'), known), ...(repeat && { repeat }) };
+  });
+}
+
+/**
+ * content/says.json (dialogue spec, "The game in words", schema 1.44): game-wide facts told to
+ * every character while every condition in `when` holds. `when` may read hidden stats; digits in
+ * `text` are reported as a warning so numbers don't slip into the prompt.
+ */
+function readSays(file: Field, known: Known): Says[] {
+  if (!file.object()) return [];
+  return file.get('says').list((entry): Says => {
+    if (!entry.object()) return { text: '' };
+    const when = entry.get('when').optional((field) => conditions(field, known, true));
+    const textField = entry.get('text');
+    const text = textField.text();
+    if (typeof textField.value === 'string' && /\d/.test(text)) {
+      textField.warn('contains digits; describe stats and scores in words, never as numbers');
+    }
+    return { ...(when !== undefined && { when }), text };
   });
 }
 
@@ -1836,6 +1865,7 @@ export class Field {
     readonly file: string,
     readonly path: string,
     readonly value: unknown,
+    private readonly warnings: ContentIssue[] = [],
   ) {}
 
   get present(): boolean {
@@ -1845,7 +1875,7 @@ export class Field {
   get(key: string | number): Field {
     const value = typeof key === 'number' ? arrayAt(this.value, key) : propertyOf(this.value, key);
     const path = typeof key === 'number' ? `${this.path}[${key}]` : this.path ? `${this.path}.${key}` : key;
-    return new Field(this.issues, this.file, path, value);
+    return new Field(this.issues, this.file, path, value, this.warnings);
   }
 
   /** The elements, when the value is an array. */
@@ -1855,6 +1885,11 @@ export class Field {
 
   problem(message: string): void {
     this.issues.push({ file: this.file, field: this.path, message });
+  }
+
+  /** A non-blocking advisory problem (collected in `readContent`'s `warnings`). */
+  warn(message: string): void {
+    this.warnings.push({ file: this.file, field: this.path, message });
   }
 
   /** `read`'s result, or undefined when it found a problem. */

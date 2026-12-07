@@ -42,9 +42,10 @@ export interface Manifest {
  * and 40 doors (#503): a hotspot's `door`, a `goTo`'s `via`, a visit's and a placement's `via`
  * (a visit's `from` then optional), and the `enter` and `exit` effects; and 41 an interaction's
  * `clip` (#500); and 42 a say's and a line's `gesture` and `mood` (#499); and 43 the `talked` and
- * `any` conditions (#529).
+ * `any` conditions (#529); and 44 game-wide `says` lines (content/says.json) with flags kept out
+ * of the dialogue prompt (#530).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 43 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 44 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 
