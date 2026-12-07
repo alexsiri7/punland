@@ -1,6 +1,6 @@
 import { MODELS_FILE, models, readRegistry, type Registry } from '../assets/registry';
 import { type ModelFiles, validateAssets } from '../assets/validate';
-import { type ContentIssue, loadContent, MANIFEST_FILE, readContent, readManifest } from '../content';
+import { type ContentIssue, loadContent, MANIFEST_FILE, readContent, readManifest, SHEET_FILE } from '../content';
 import type { Content } from '../domain';
 import { type Fetched, fetchBytes, fetchJson } from '../services/bundle';
 
@@ -52,7 +52,9 @@ export async function loadBundle(
   if (manifestUrl.pathname !== folder)
     return { problems: [`${manifestUrl.href}: the bundle of ${manifest.game} must be at ${folder}`] };
 
-  const wanted = manifest.files.filter((file) => file.startsWith('content/') || file === MODELS_FILE);
+  const wanted = manifest.files.filter(
+    (file) => file.startsWith('content/') || SHEET_FILE.test(file) || file === MODELS_FILE,
+  );
   const fetched = await Promise.all(
     wanted.map(async (file) => [file, await fetchOnSite(file, manifestUrl, site, fetchJson, fetch)] as const),
   );

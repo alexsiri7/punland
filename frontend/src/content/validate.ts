@@ -86,6 +86,7 @@ import {
   type WorldId,
 } from '../domain';
 import { PROTAGONIST } from './protagonist';
+import { readSheet, SHEET_FILE } from './sheets';
 
 /**
  * Content checked as it loads (architecture spec, "Validated content"): the shapes of
@@ -102,7 +103,7 @@ export interface ContentIssue {
   message: string;
 }
 
-/** Content files by their path under src/, e.g. `content/rooms/opening.json`, parsed. Others are ignored. */
+/** Content files by their path under src/ (and any bundle character sheets at `characters/<id>.json`), parsed. Others are ignored. */
 export type ContentFiles = Readonly<Record<string, unknown>>;
 
 export type ContentResult = { content: Content; issues: [] } | { content: null; issues: ContentIssue[] };
@@ -145,6 +146,10 @@ export function readContent(files: ContentFiles): ContentResult {
   const conversationFiles = Object.keys(files).flatMap((path) => {
     const id = CONVERSATION_FILE.exec(path)?.[1];
     return id === undefined ? [] : [{ id: id as ConversationId, field: file(path) }];
+  });
+  const sheetFiles = Object.keys(files).flatMap((path) => {
+    const id = SHEET_FILE.exec(path)?.[1];
+    return id === undefined ? [] : [{ id, field: file(path) }];
   });
   const worldsFile = file(WORLDS_FILE);
   const itemsFile = file(ITEMS_FILE);
@@ -228,6 +233,10 @@ export function readContent(files: ContentFiles): ContentResult {
       ...(onQuit !== undefined && { onQuit }),
     };
   });
+  for (const { id, field } of sheetFiles) {
+    const character = Object.hasOwn(characters, id) ? characters[id] : undefined;
+    readSheet(field, id, character, known, conditions);
+  }
   const protagonist = { name: known.protagonist, model: protagonistFile.get('model').text() };
   const objects = readEntities(objectsFile.get('objects'), 'object', () => ({}));
   const stats = readStats(statsFile);
@@ -290,7 +299,7 @@ export function unitsOf(point: FloorPoint): FloorUnits | undefined {
 const WRITTEN: Record<FloorUnits, string> = { metres: 'in metres ({x, z})', scene: 'in scene pixels ({x, y})' };
 
 /** The ids each kind of thing has, and the protagonist's name for `{protagonist}` in content text. */
-type Known = Record<keyof Ids, ReadonlySet<string>> & {
+export type Known = Record<keyof Ids, ReadonlySet<string>> & {
   protagonist: string;
   /** What a `move` can move: "player", or a hotspot that places a character or object (of the room, in a room's file). */
   mover: ReadonlySet<string>;
@@ -1805,7 +1814,7 @@ const propertyOf = (value: unknown, key: string): unknown =>
  * and returns a stand-in for it, so one pass finds every problem; content with any problem is
  * never returned.
  */
-class Field {
+export class Field {
   constructor(
     private readonly issues: ContentIssue[],
     readonly file: string,
