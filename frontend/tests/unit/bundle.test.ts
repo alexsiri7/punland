@@ -55,6 +55,21 @@ describe('loading a bundle', () => {
     expect(fetch.asked).toEqual([MANIFEST_URL]);
   });
 
+  it('loads an export of schema 1.42 with a line said with a gesture and a mood (#499)', async () => {
+    const said = lighthouse((json) => {
+      json['content/rooms/jetty.json'].hotspots[0].interactions[0].effects = [
+        { say: 'Ahoy.', gesture: 'wave', mood: 'curious' },
+      ];
+    }, '1.42');
+    const result = await load(said).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.rooms.jetty?.hotspots[0]?.interactions[0]?.effects[0]).toEqual({
+      say: 'Ahoy.',
+      gesture: 'wave',
+      mood: 'curious',
+    });
+  });
+
   it('loads an export of schema 1.41 with an interaction clip (#500)', async () => {
     const clip = lighthouse((json) => {
       json['content/rooms/jetty.json'].hotspots[0].interactions[0].clip = 'point';

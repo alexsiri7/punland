@@ -430,3 +430,23 @@ The bartender SHALL pour the cat a glass of milk, on the house, when he asks her
 - GIVEN the bartender has poured the cat his milk
 - WHEN he asks for another
 - THEN she pours nothing, and no second glass is offered without the AI
+
+### Requirement: NPCs show how they feel
+A character's line SHALL be said with its `gesture` and `mood` where it has them: from a conversation's line node, a `say` effect, or the AI's turn (which the backend keeps only when valid). The gesture, else the mood's clip, else a beat (a nod for "Yes", a headshake for "No", sometimes a shrug for a question) SHALL play as the line starts; `surprised` shows on the face while the line is up.
+
+#### Scenario: NPCs show how they feel
+- GIVEN the AI answers a turn with the mood "smug"
+- WHEN the character's line comes up
+- THEN it plays `smug` over its talk, and an answer with the mood "angry" is played with no mood
+
+### Requirement: Listening and varied talk
+A character SHALL play a talk loop only while a line of its own is up: in a conversation with the player it SHALL `listen` otherwise. Each line SHALL be said with one of the talk loops its model has (`talk`, `talk_b`, `talk_c`), chosen by the line's text so it plays the same each time, and an exclamation with `talk_c`.
+
+#### Scenario: Listening while the player chooses
+- GIVEN the player is in a chat with a character
+- WHEN the player's options are shown
+- THEN the character plays `listen` or `idle`, not a talk loop
+
+#### Scenario: Varied talk
+- WHEN one character says three different lines
+- THEN more than one talk loop can be played for them

@@ -113,6 +113,10 @@ class TurnAnswer(BaseModel):
     reason: Fallback | None = None
     # The character's internal state this turn, on the dev site only.
     debug: TurnDebug | None = None
+    # How the character shows what it feels as it says the line (dialogue spec, "NPCs show how
+    # they feel"): one of the moods and gestures the game plays, else left out.
+    mood: str | None = None
+    gesture: str | None = None
 
     @classmethod
     def of(cls, outcome: Outcome, reason: Fallback | None = None) -> "TurnAnswer":
@@ -123,6 +127,8 @@ class TurnAnswer(BaseModel):
             ended=outcome.ended,
             fired=outcome.fired,
             reason=reason,
+            mood=outcome.mood,
+            gesture=outcome.gesture,
         )
 
 

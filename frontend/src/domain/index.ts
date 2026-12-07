@@ -26,6 +26,8 @@ export {
   GESTURES,
   INTERACT_CLIPS,
   type InteractClip,
+  MOODS,
+  type Mood,
   PERFORMANCES,
   type Fade,
   FADE_COLOURS,

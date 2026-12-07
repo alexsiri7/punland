@@ -4,6 +4,7 @@ import json
 
 from punland_api.characters import Character, MustSay
 from punland_api.conversation import (
+    ANSWER_FORMAT,
     HISTORY_LIMIT,
     Answer,
     Conversation,
@@ -143,6 +144,26 @@ def test_parse_answer() -> None:
     assert parse_answer('{"line": "Hm.", "options": ["a", "b"]}') is None
     assert parse_answer('{"line": "Hm.", "options": ["a", " ", "c"]}') is None
     assert parse_answer("no json") is None
+
+
+def test_a_line_carries_how_the_character_feels() -> None:
+    # Requirement: NPCs show how they feel. The model's mood and gesture pass through when the
+    # game plays them, and are dropped otherwise; asked for in the answer's format.
+    assert "mood" in ANSWER_FORMAT and "smug" in ANSWER_FORMAT and "shrug" in ANSWER_FORMAT
+    smug = parse_answer(
+        '{"line": "Hm.", "options": ["a", "b", "c"], "mood": "smug", "gesture": "shrug"}'
+    )
+    assert smug is not None and (smug.mood, smug.gesture) == ("smug", "shrug")
+    angry = parse_answer(
+        '{"line": "Hm.", "options": ["a", "b", "c"], "mood": "angry", "gesture": 3}'
+    )
+    assert angry is not None and (angry.mood, angry.gesture) == (None, None)
+    prompt = prepare(COP, Conversation(), "Hi.")
+    _, outcome = conclude(Conversation(), prompt, smug)
+    assert (outcome.mood, outcome.gesture) == ("smug", "shrug")
+    # The opening turn has no line, so nothing to show it with.
+    _, opening = conclude(Conversation(), prepare(COP, Conversation(), None), smug)
+    assert (opening.mood, opening.gesture) == (None, None)
 
 
 def test_the_player_speaks_first() -> None:

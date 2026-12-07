@@ -54,6 +54,8 @@ import {
   GESTURES,
   INTERACT_CLIPS,
   type InteractClip,
+  MOODS,
+  type Mood,
   type Gesture,
   type Performance,
   PLAY_MODES,
@@ -881,7 +883,14 @@ function readConversation(file: Field, id: ConversationId, known: Known): Conver
         if (isString(speakerField.value) && speaker !== 'player' && !known.character.has(speaker)) {
           speakerField.problem(`"${speaker}" is not a known character or "player"`);
         }
-        return { id: nodeId, type, speaker: speaker as CharacterId | 'player', text: named(node.get('text').text(), known), next: next(node.get('next')) };
+        return {
+          id: nodeId,
+          type,
+          speaker: speaker as CharacterId | 'player',
+          text: named(node.get('text').text(), known),
+          next: next(node.get('next')),
+          ...bodyOf(node),
+        };
       }
       case 'choice': {
         const options = node.get('options').list((option): ChoiceOption => {
@@ -1068,6 +1077,21 @@ function readTarget(target: Field, known: Known): HotspotTarget {
     ...(via !== undefined && { via }),
     ...(faces !== undefined && { faces }),
   };
+}
+
+/** A line's `gesture` and `mood` (schema 1.42): what its speaker does as it says it, and how it feels. */
+function bodyOf(line: Field): { gesture?: Gesture; mood?: Mood } {
+  const gesture = line.get('gesture').optional((field) => {
+    const name = field.text() as Gesture;
+    if (typeof field.value === 'string' && !GESTURES.includes(name)) field.problem(`must be one of ${GESTURES.map((g) => `"${g}"`).join(', ')}`);
+    return name;
+  });
+  const mood = line.get('mood').optional((field) => {
+    const name = field.text() as Mood;
+    if (typeof field.value === 'string' && !MOODS.includes(name)) field.problem(`must be one of ${MOODS.map((m) => `"${m}"`).join(', ')}`);
+    return name;
+  });
+  return { ...(gesture !== undefined && { gesture }), ...(mood !== undefined && { mood }) };
 }
 
 /** A door hotspot of the room (`door: true`, schema 1.40), by its id. */
@@ -1434,10 +1458,12 @@ function soundId(field: Field, kind?: SoundKind): SoundId {
 }
 
 function readEffect(effect: Field, known: Known): Effect {
-  switch (kindOf(effect, EFFECTS)) {
+  // A `say`'s own `gesture` (schema 1.42) is a part of the line, not another effect.
+  const sayKinds = isObject(effect.value) && Object.hasOwn(effect.value, 'say') ? EFFECTS.filter((k) => k !== 'gesture') : EFFECTS;
+  switch (kindOf(effect, sayKinds)) {
     case 'say': {
       const by = effect.get('by').optional((field) => field.id('character', known.character));
-      return { say: named(effect.get('say').text(), known), ...(by !== undefined && { by }) };
+      return { say: named(effect.get('say').text(), known), ...(by !== undefined && { by }), ...bodyOf(effect) };
     }
     case 'goTo': {
       const at = effect.get('at').optional((field) => field.checked((f) => f.point()));

@@ -41,9 +41,9 @@ export interface Manifest {
  * a placement's and a patrol stop's `seat`, the `sit` and `stand` effects, and the verb `sit`;
  * and 40 doors (#503): a hotspot's `door`, a `goTo`'s `via`, a visit's and a placement's `via`
  * (a visit's `from` then optional), and the `enter` and `exit` effects; and 41 an interaction's
- * `clip` (#500).
+ * `clip` (#500); and 42 a say's and a line's `gesture` and `mood` (#499).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 41 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 42 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

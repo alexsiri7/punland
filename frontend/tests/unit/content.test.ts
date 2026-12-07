@@ -149,6 +149,13 @@ describe('content validation', () => {
     expect(door.interactions[0]!.effects.slice(0, 3)).toEqual([{ gesture: 'clap' }, { perform: 'strum' }, { perform: null }]);
   });
 
+  it("reads a say's gesture and mood (schema 1.42, #499): a say said with them, not a gesture effect", () => {
+    const files = broken(PUB, (room) => hotspot(room, 'door').interactions[0].effects.unshift({ say: 'Well.', gesture: 'shrug', mood: 'bored' }));
+    expect(validateContent(files)).toEqual([]);
+    const door = loadContent(files).rooms.pub!.hotspots.find((h) => h.id === 'door')!;
+    expect(door.interactions[0]!.effects[0]).toEqual({ say: 'Well.', gesture: 'shrug', mood: 'bored' });
+  });
+
   // Scenes spec, "Sitting and poses".
   it('reads the poses of 1.38: leaning on a counter and the stage loops', () => {
     for (const pose of ['lean', 'strum', 'sing', 'drum', 'keys', 'trumpet', 'bass', 'tambourine', 'bongos']) {
@@ -481,6 +488,20 @@ describe('content validation', () => {
       edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ gesture: 'dance' }),
       field: 'hotspots[0].interactions[0].effects[0].gesture',
       message: /must be one of "nod", "headshake", .*"take"/,
+    },
+    {
+      problem: "a say's mood the clips do not have (schema 1.42)",
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ say: 'Grr.', mood: 'angry' }),
+      field: 'hotspots[0].interactions[0].effects[0].mood',
+      message: /must be one of "neutral", "bored", .*"surprised"/,
+    },
+    {
+      problem: "a say's gesture the clips do not have (schema 1.42)",
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ say: 'Ta-da.', gesture: 'dance' }),
+      field: 'hotspots[0].interactions[0].effects[0].gesture',
+      message: /must be one of "nod", .*"take"/,
     },
     {
       problem: 'a gesture by someone who is not a character',

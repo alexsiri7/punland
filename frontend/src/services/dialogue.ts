@@ -3,7 +3,7 @@
 // unavailable or the player's turn limit is reached. Keyed by the signed-in account (the session
 // in ./auth.ts) and the game being played; the backend reads every game's character sheets itself, so none is ever sent.
 
-import { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, type SongPick } from '../domain';
+import { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, GESTURES, MOODS, type SongPick } from '../domain';
 import { apiBase } from './api';
 import { authHeaders } from './auth';
 
@@ -88,7 +88,14 @@ export class BackendDialogue {
       if (res.status === 401) return noTurn('signedOut');
       if (!res.ok) return noTurn('offline');
       const turn: unknown = await res.json();
-      return isDialogueTurn(turn) ? turn : noTurn('offline');
+      if (!isDialogueTurn(turn)) return noTurn('offline');
+      // A mood or gesture the game doesn't play is left out (the backend drops them too).
+      const { mood, gesture, ...rest } = turn;
+      return {
+        ...rest,
+        ...(typeof mood === 'string' && (MOODS as readonly string[]).includes(mood) && { mood }),
+        ...(typeof gesture === 'string' && (GESTURES as readonly string[]).includes(gesture) && { gesture }),
+      };
     } catch {
       return noTurn('offline');
     }

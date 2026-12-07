@@ -24,6 +24,8 @@ import {
   SEATED_FOOTPRINT,
   type GameEvent,
   type GameState,
+  type Gesture,
+  type Mood,
   type Goal,
   goalAsk,
   goalTree,
@@ -567,7 +569,16 @@ function converse(
       const held = mode !== 'room' || node.next !== null;
       return {
         state: next,
-        effects: [{ say: node.text, ...(node.speaker !== 'player' && { by: node.speaker }) }, ...(held ? [{ wait: speechMs(node.text) }] : []), ...on(node.next)],
+        effects: [
+          {
+            say: node.text,
+            ...(node.speaker !== 'player' && { by: node.speaker }),
+            ...(node.gesture !== undefined && { gesture: node.gesture }),
+            ...(node.mood !== undefined && { mood: node.mood }),
+          },
+          ...(held ? [{ wait: speechMs(node.text) }] : []),
+          ...on(node.next),
+        ],
       };
     }
     case 'action':
@@ -1268,7 +1279,8 @@ function run(
     if (who !== null) events.push({ type: 'expressed', who, expression: effect.expression });
     return state;
   }
-  if ('gesture' in effect) {
+  // A `say` may carry a gesture of its own (schema 1.42): it is a line, not a gesture effect.
+  if ('gesture' in effect && !('say' in effect)) {
     const who = holder(content, state, effect.by);
     if (who !== null) events.push({ type: 'gestured', who, gesture: effect.gesture });
     return state;
@@ -1315,7 +1327,7 @@ function run(
     events.push({ type: 'playerShown' });
     return { ...next, hidden: false };
   }
-  if ('say' in effect) return say(state, effect.say, effect.by ?? 'player', events);
+  if ('say' in effect) return say(state, effect.say, effect.by ?? 'player', events, effect);
   if ('goTo' in effect) {
     // In through a door of the room arrived in (schema 1.40): to `at`, or the door's `walkTo`.
     const door = effect.via !== undefined ? content.rooms[effect.goTo]?.hotspots.find((h) => h.id === effect.via && h.door) : undefined;
@@ -1934,8 +1946,14 @@ function select(state: GameState, item: string | null, events: GameEvent[]): Gam
   return { ...state, selected: item };
 }
 
-function say(state: GameState, line: string, by: Speaker, events: GameEvent[]): GameState {
-  events.push({ type: 'said', line, by });
+function say(state: GameState, line: string, by: Speaker, events: GameEvent[], body: { gesture?: Gesture; mood?: Mood } = {}): GameState {
+  events.push({
+    type: 'said',
+    line,
+    by,
+    ...(body.gesture !== undefined && { gesture: body.gesture }),
+    ...(body.mood !== undefined && { mood: body.mood }),
+  });
   return { ...state, saying: { line, by } };
 }
 

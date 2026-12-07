@@ -198,13 +198,13 @@ describe('a patrol (app)', () => {
     expect(moves().length).toBe(before);
     expect(clips()).toEqual(['walk', 'idle']);
     expect(renderer.calls).toContainEqual({ method: 'face', hotspot: 'busker', toward: 'player' });
-    // In the conversation it stays where it is, talking.
+    // In the conversation it stays where it is, listening to the player (#499).
     while (game.state.walk) await frames(100);
     expect(game.state.talking).toBe('busker');
-    expect(clips()).toEqual(['walk', 'idle', 'talk']);
+    expect(clips()).toEqual(['walk', 'idle', 'listen']);
     await frames(5000);
     expect(moves().length).toBe(before);
-    expect(clips().at(-1)).toBe('talk');
+    expect(clips().at(-1)).toBe('listen');
     // Once the player leaves, it lingers a moment, then walks on.
     game.dispatch({ type: 'leave' });
     await frames(LINGER_MS - 200);

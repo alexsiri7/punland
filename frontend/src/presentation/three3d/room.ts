@@ -820,7 +820,7 @@ export class Room {
     if (clip === 'idle') this.rest(who);
     // Performing (a `perform` effect), it keeps at it where it would stand idle or talk.
     const performing = this.performing.get(who);
-    if (performing !== undefined && (clip === 'idle' || clip === 'talk')) clip = performing;
+    if (performing !== undefined && (clip === 'idle' || clip === 'listen' || clip.startsWith('talk'))) clip = performing;
     // An entity on its way somewhere keeps walking; the clip asked for plays once it arrives.
     if (this.trips.has(who)) {
       this.arriving.set(who, clip);

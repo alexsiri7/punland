@@ -1,4 +1,4 @@
-import type { Hotspot, ModelId, Room } from '../../domain';
+import type { DialogueTurn, Hotspot, ModelId, Room } from '../../domain';
 import type { SoundPlayer } from '../audio';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
@@ -55,7 +55,7 @@ export function mountUi(
     Renderer,
     'picksHotspots' | 'canvas' | 'onResize' | 'hotspotBounds' | 'anchor' | 'frame' | 'panned' | 'thumbnail' | 'inspect'
   >,
-  on: { hover(name: string): void; left(): void; ended?(): void; picture?(file: string): void },
+  on: { hover(name: string): void; left(): void; ended?(): void; picture?(file: string): void; turn?(character: string, turn: DialogueTurn): void },
   dialogue: DialogueBackend,
   /** The pictures of a scene's node (assets/pictures.ts), which a `zoom` on its hotspot opens. */
   picturesOf: (scene: ModelId, node: string) => readonly string[] = () => [],
@@ -99,7 +99,10 @@ export function mountUi(
     dialogue,
     {
       ...on,
-      turn: (character, turn) => dev?.turn(character, turn),
+      turn: (character, turn) => {
+        dev?.turn(character, turn);
+        on.turn?.(character, turn);
+      },
     },
     sound,
   );

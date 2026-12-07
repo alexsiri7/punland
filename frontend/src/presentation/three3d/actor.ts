@@ -12,6 +12,8 @@ const UPPER_ROOT = 'spine';
 const UPPER_RESTS: ReadonlySet<string> = new Set<AnimationName>(['strum', 'keys']);
 /** Rests the character stays in while it talks, talking with its upper half (#496). */
 const SEATED: ReadonlySet<string> = new Set<AnimationName>(['sit']);
+/** What a seated character plays with its upper body alone: its talk loops, and listening. */
+const SEATED_TALK: ReadonlySet<string> = new Set<AnimationName>(['talk', 'talk_b', 'talk_c', 'listen']);
 /** How much faster `walk` plays for a model with no `run` clip. */
 const RUN_PACE = 1.8;
 /**
@@ -311,8 +313,9 @@ export class Actor {
       upper = name;
       name = 'idle';
     }
-    if (this.top && name === 'talk' && this.rest && SEATED.has(this.rest) && this.find(this.rest) && this.find('talk')) {
-      upper = 'talk';
+    // Seated, it talks and listens with its upper body over its seat (#496, #499).
+    if (this.top && SEATED_TALK.has(name) && this.rest && SEATED.has(this.rest) && this.find(this.rest) && this.find(name)) {
+      upper = name;
       name = this.rest;
     }
     const clip = this.find(name) ?? (name === 'run' ? this.find('walk') : null) ?? this.find('idle');
