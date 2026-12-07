@@ -304,8 +304,8 @@ test('Walking at a ground pace', async ({ page }) => {
   // #492), and the walk clip steps at that pace (data-player-stride), so the feet don't slide.
   await arrive(page);
   const from = await game(page).getAttribute('data-player');
-  // Straight into the depth of the room, where a pace on screen was 4 times too fast on the floor.
-  const [x, z] = from!.split(',').map(Number);
+  // Across and into the depth of the room, where a pace on screen was several times too fast on the floor.
+  const [x] = from!.split(',').map(Number);
   // Readings each frame from when the walk starts until it ends, by the page's own clock: the pace
   // from the first to the last.
   const walking = page.evaluate(
@@ -322,10 +322,10 @@ test('Walking at a ground pace', async ({ page }) => {
           } else if (samples.length === 0) {
             return requestAnimationFrame(frame);
           }
-          // Leaving out the frames as it sets off and arrives.
-          const walking = samples.slice(2, -2);
-          const first = walking[0] ?? samples[0]!;
-          const last = walking.at(-1) ?? samples.at(-1)!;
+          // A long walk, so a frame either end is little of it (CI's software renderer draws slowly).
+          const walking = samples;
+          const first = walking[0]!;
+          const last = walking.at(-1)!;
           const ms = last.t - first.t;
           const strides = walking.slice(Math.floor(walking.length / 3)).map((s) => s.stride).sort((a, b) => a - b);
           resolve({
@@ -337,10 +337,10 @@ test('Walking at a ground pace', async ({ page }) => {
         requestAnimationFrame(frame);
       }),
   );
-  await clickScene(page, scenePoint(content.coachStation, { x: x!, z: -2.3 }));
+  await clickScene(page, scenePoint(content.coachStation, { x: x! + 4, z: -2.2 }));
   const walked = await walking;
   expect(from).not.toBeNull();
-  expect(walked.ms, 'walked a while').toBeGreaterThan(300);
+  expect(walked.ms, 'walked a while').toBeGreaterThan(1500);
   // The pace in metres a second (frames on a software renderer come unevenly, so roughly).
   expect(walked.mps).toBeGreaterThan(1.1);
   expect(walked.mps).toBeLessThan(2.1);
