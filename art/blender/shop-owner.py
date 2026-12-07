@@ -1,8 +1,10 @@
 """The music shop's owner, Mr P. Ano: several round green peas stacked on top of each other inside
-one long buttoned trench coat, like kids in a trench coat, so it reads as a single shopkeeper made
-of peas. The top pea is his head with kindly expressive eyes, a warm smile, and small round brass
-spectacles; stacked green peas peek out at the open split-pod collar and lapels in rich pod green
-and from the wide hollow cuffed sleeves; and a subtle piano-key pocket square nods to his name.
+one long split green pea pod worn like a trench coat, the way "kids in a trench coat" are stacked
+in a coat. The top pea is his head with kindly expressive eyes, a warm smile, and small round brass
+spectacles; the pod's two glossy green halves part along a gently curved front seam so stacked
+bright-green peas peek through like coat buttons, with a botanical calyx and curled stem at the
+collar, a tapered dorsal pod tip curving at the back hem, pod-shoot sleeves with peas peeking from
+the hollow cuffs, and a small antique-brass eighth-note pin nodding to his shop.
 About 1.40 m to the tip of his curled pea-stem crown.
 
     blender -b --factory-startup --python art/blender/shop-owner.py -- \\
@@ -30,56 +32,50 @@ from lib.rig import SIDES, Biped, anchors, armature, mirror
 from lib.rig import torso as torso_skin
 
 # Palette grounded in docs/design/STYLE.md and frontend/src/presentation/theme.ts:
-# warm classic camel-khaki trench coat, rich botanical pod-green split-pod lapels & collar, and
-# fresh garden-pea green peas that pop cleanly against the music shop's oak counter (#8A5A34) and
-# deep dusk-blue wall (#2E3A52).
+# fresh glossy botanical pea-pod green outer shell, deep STYLE.md Leaf & Stem green seams/calyx,
+# tender pale inner-pod cradle lining, and bright garden-pea green peas that pop cleanly against
+# the pod shell, the music shop's oak counter (#8A5A34), and the dusk-blue wall (#2E3A52).
 COLOURS = {
     "pea": "#7BA85A",          # fresh garden-pea green (warm-muted to fit STYLE.md)
-    "pea-light": "#9EC278",    # tender pale inner-pod cradle & soft pea hilum accent
+    "pea-light": "#A6C882",    # tender pale inner-pod cradle lining & soft pea hilum accent
     "pea-shade": "#5E8646",    # deeper fresh pea green for soft upper eyelids & cheek dimples
-    "pod": "#3E5E44",          # STYLE.md Leaf: split pea-pod shell collar, lapels & cuff trim
-    "pod-stem": "#2F4A36",     # STYLE.md Stem: pod seam rim, inner collar shadow, brows, smile & legs
+    "pod-shell": "#487643",    # glossy fresh pea-pod green outer coat shell & pod sleeves
+    "pod": "#3E5E44",          # STYLE.md Leaf: calyx sepals, dorsal/ventral pod seam ribs & cuff lips
+    "pod-stem": "#2F4A36",     # STYLE.md Stem: curved pod stem, curled tips, inner shadow, brows, smile & legs
     "eyes": "#F4EFE6",         # warm off-white sclera (consistent with cast)
     "pupils": "#16161A",       # deep ink pupils
     "eye-shine": "#FFE3A0",    # STYLE.md Bulb: warm upper-left catchlight
-    "glasses": "#E3C58A",      # STYLE.md Sign gold: small round antique-brass spectacles & lapel pin
-    "brass": "#C99A54",        # STYLE.md Lamp amber: belt buckle, cuff clasps & button rivets
-    "coat": "#CBB38C",         # warm classic gabardine trench-coat khaki-tan
-    "coat-trim": "#AE946F",    # richer khaki-taupe belt, storm flap, epaulettes, pockets & cuffs
-    "coat-inner": "#62523F",   # deep warm shadowed trench interior inside cuffs & lower hem
-    "buttons": "#4A3A30",      # dark walnut/horn double-breasted trench coat buttons
-    "piano-white": "#E8E4DC",  # STYLE.md UI text: crisp ivory piano-key pocket square
-    "piano-black": "#26272E",  # STYLE.md Slot: ebony piano keys on pocket square
+    "glasses": "#E3C58A",      # STYLE.md Sign gold: small round antique-brass spectacles & eighth-note pin
     "shoes": "#6E4038",        # STYLE.md Brick: warm russet leather shopkeeper oxfords
     "shoe-trim": "#5A332D",    # STYLE.md Brick shade: oxford toe-cap & heel counter
     "shoe-sole": "#1C1D22",    # STYLE.md UI ground: sturdy dark rubber shoe soles
+    "shoelace": "#D9CDB4",     # STYLE.md Flyer paper: crisp warm-cream oxford laces
 }
 
 #: Metres, to the tip of the curled crown pea stem; the registry's `height` for character/shop-owner.
 HEIGHT = 1.4
 
-# Balanced, sturdy shopkeeper-in-a-trench-coat posture: high cozy trench shoulders cradling the
-# stacked collar pea cleanly, gently rounded stacked-pea fullness inside a belted long A-line
-# trench coat, wide cuffed sleeves clearing the hips, and sturdy stem legs in oxfords flat on y = 0.
+# Balanced, sturdy shopkeeper-in-a-pea-pod posture: kept identical to the original rig so all
+# animations, anchors, and placement in the music shop remain unchanged.
 BIPED = Biped(
     spine=(
-        (0.0, 0.480, 0.000),  # hips (lower-mid trench coat)
-        (0.0, 0.675, 0.006),  # spine (belted trench waist)
-        (0.0, 0.875, 0.012),  # chest (upper coat & collar base)
+        (0.0, 0.480, 0.000),  # hips (lower-mid pea pod)
+        (0.0, 0.675, 0.006),  # spine (mid pea pod)
+        (0.0, 0.875, 0.012),  # chest (upper pod & collar base)
         (0.0, 1.030, 0.018),  # neck (stacked collar pea level)
         (0.0, 1.110, 0.022),  # head (pivot directly beneath the top Head Pea)
         (0.0, 1.398, 0.018),  # crown (top of Head Pea & curled stem)
     ),
     arm=(
-        (0.188, 0.985, 0.004),  # cozy high raglan trench shoulder
-        (0.246, 0.785, -0.004), # relaxed elbow clearing belted coat skirt cleanly
-        (0.244, 0.602, 0.028),  # wide trench coat cuff wrist
+        (0.188, 0.985, 0.004),  # cozy high pod shoulder
+        (0.246, 0.785, -0.004), # relaxed elbow clearing pod shell cleanly
+        (0.244, 0.602, 0.028),  # wide pod sleeve cuff wrist
         (0.240, 0.506, 0.044),  # sleeve pea hand tip
     ),
     leg=(
         (0.076, 0.480, 0.000),  # hip
-        (0.076, 0.260, 0.010),  # knee (inside lower coat skirt)
-        (0.076, 0.078, -0.004), # ankle (visible stem leg below long coat hem)
+        (0.076, 0.260, 0.010),  # knee (inside lower pod skirt)
+        (0.076, 0.078, -0.004), # ankle (visible stem leg below tapered pod hem)
         (0.076, 0.020, 0.128),  # oxford toe
     ),
     back=(0.0, 0.860, -0.180),
@@ -95,9 +91,9 @@ def smoothstep(edge0: float, edge1: float, val: float) -> float:
 
 
 def coat_skin(p: Vector) -> dict[str, float]:
-    """Smooth trench-coat skinning: upper coat follows spine/chest, while the long lower coat
-    skirt below the hips blends smoothly left/right onto thigh_l / thigh_r so walking and crouching
-    swing the coat hem naturally with the legs with zero leg poke-through."""
+    """Smooth pea-pod skinning: upper pod follows spine/chest, while the tapered lower pod shell
+    below the hips blends smoothly left/right onto thigh_l / thigh_r so walking and crouching
+    swing the pod halves naturally with the legs with zero leg poke-through."""
     y = p.y
     if y >= 0.545:
         return TORSO_SKIN(p)
@@ -113,42 +109,76 @@ def coat_skin(p: Vector) -> dict[str, float]:
 
 
 def rigid_skin_at(skin: Skin, point: Point) -> Skin:
-    """Evaluates `skin` once at `point` so a rigid pea, button, or buckle moves cleanly with its
-    supporting surface without shearing or flattening."""
+    """Evaluates `skin` once at `point` so a rigid pea or pin moves cleanly with its supporting
+    surface without shearing or flattening."""
     if isinstance(skin, str):
         return skin
     fixed = skin(Vector(point))
     return lambda _p: fixed
 
 
-# Long buttoned classic A-line trench coat profile: (y, half_width, front_z, back_z)
-COAT_PROFILE = [
-    (0.205, 0.230, 0.172, -0.168),  # long flared A-line trench coat hem
-    (0.295, 0.222, 0.174, -0.166),  # lower coat skirt (smooth walk bend ring)
-    (0.395, 0.218, 0.181, -0.166),  # subtle lower-stack pea roundness
-    (0.495, 0.222, 0.190, -0.170),  # cozy lower stacked-pea belly swell inside coat
-    (0.610, 0.206, 0.176, -0.156),  # tapering smoothly into belted trench waist
-    (0.715, 0.178, 0.152, -0.136),  # crisp belted trench waist cinch
-    (0.800, 0.205, 0.182, -0.154),  # plump mid-stack pea swell puffing softly above belt
-    (0.895, 0.214, 0.184, -0.156),  # broad cozy upper chest
-    (0.978, 0.202, 0.164, -0.144),  # classic high raglan trench shoulders
-    (1.036, 0.164, 0.132, -0.118),  # upper shoulder slope cradling Pea #2 closely
-    (1.078, 0.124, 0.104, -0.096),  # snug collar neckline rim hugging Pea #2
+# Long rounded pea-pod coat profile: (y, half_width, front_z, back_z)
+# Smooth convex botanical pod silhouette tapering gracefully at both the shoulders/calyx and the
+# rounded lower hem, with a lush arched dorsal curve so the two-tone toon terminator reads cleanly.
+POD_PROFILE = [
+    (0.210, 0.158, 0.128, -0.118),  # smoothly tapered rounded lower pod hem
+    (0.285, 0.188, 0.162, -0.158),  # curving gracefully outward into lower pod belly
+    (0.375, 0.205, 0.184, -0.184),  # lower rounded pod belly
+    (0.475, 0.212, 0.193, -0.198),  # swelling into plump mid-lower pod
+    (0.585, 0.214, 0.196, -0.204),  # fullest lush mid-pod arch
+    (0.695, 0.213, 0.195, -0.200),  # plump upper-mid pod
+    (0.795, 0.210, 0.190, -0.190),  # tapering smoothly into upper chest
+    (0.865, 0.208, 0.186, -0.180),  # upper chest (back_z aligns with anchor_back)
+    (0.945, 0.198, 0.168, -0.158),  # curving into smooth pod shoulders
+    (1.018, 0.172, 0.140, -0.132),  # shoulder taper approaching calyx
+    (1.076, 0.138, 0.114, -0.112),  # pod neck cradling Collar Pea #2
 ]
 
-# Vertical pea stack visible above & inside the open split-pod collar:
-# Pea #1 (Head Pea): smooth plump garden pea with kindly spectacled shopkeeper face
+# Vertical stack of plump garden peas inside the split pea pod:
+# Pea #1 (Head Pea): smooth plump garden pea with kindly spectacled shopkeeper face (unchanged)
 HEAD_CENTER = (0.0, 1.236, 0.022)
 HEAD_RADII = (0.146, 0.139, 0.142)
 
-# Pea #2 (Collar Pea): stacked directly underneath Pea #1 inside the split-pod collar!
-COLLAR_PEA_CENTER = (0.0, 1.024, 0.040)
-COLLAR_PEA_RADII = (0.120, 0.110, 0.116)
+# Pea #2 (Collar Pea): stacked directly underneath Pea #1 inside the open pod calyx & collar
+COLLAR_PEA_CENTER = (0.0, 1.024, 0.038)
+COLLAR_PEA_RADII = (0.116, 0.104, 0.112)
 
-# Pea #3 (Lower V-neck Pea): full matching-width round pea tucked right beneath Pea #2 so its
-# smooth curved upper dome fills the lower pod-lapel V cleanly with zero peanut-pinch!
-LOWER_COLLAR_PEA_CENTER = (0.0, 0.864, 0.064)
-LOWER_COLLAR_PEA_RADII = (0.114, 0.102, 0.108)
+# Pea #3 (Chest Pea): nestled cleanly inside the upper parted pod opening (visible above counter!)
+CHEST_PEA_CENTER = (0.010, 0.858, 0.068)
+CHEST_PEA_RADII = (0.104, 0.088, 0.104)
+
+
+def seam_curve_deg(y: float) -> float:
+    """Gentle natural crescent curve (degrees) of the pod's front seam from collar to hem."""
+    t = max(0.0, min(1.0, (y - 0.210) / (1.076 - 0.210)))
+    return 7.5 * math.sin(math.pi * t)
+
+
+def part_gap_deg(y: float) -> float:
+    """Smooth half-angle (degrees) that the two pod halves part open along the curved front seam.
+    Opens gracefully at the collar/chest to show Peas #2 & #3, and stays smoothly parted down the
+    front with soft organic swells around Peas #4, #5 and #6 peeking through like coat buttons."""
+    # Base smooth silhouette curve for the front pod parting
+    if y >= 0.775:
+        t = smoothstep(0.775, 1.076, y)
+        base = 16.5 + 45.5 * (t ** 1.15)
+    elif y <= 0.300:
+        t = 1.0 - smoothstep(0.210, 0.300, y)
+        base = 16.5 + 11.5 * (t ** 1.4)
+    else:
+        base = 16.0
+
+    # Gentle organic pea-pocket swell around Peas #4 (0.692), #5 (0.528), #6 (0.365)
+    swell = 0.0
+    for py, amp in ((0.692, 3.8), (0.528, 4.0), (0.365, 3.6)):
+        d = (y - py) / 0.052
+        swell += amp * math.exp(-d * d)
+    # Slight pinch in the valleys between peeking peas
+    pinch = 0.0
+    for vy, amp in ((0.610, 2.2), (0.446, 2.2)):
+        d = (y - vy) / 0.042
+        pinch += amp * math.exp(-d * d)
+    return base + swell - pinch
 
 
 # ---------------------------------------------------------------------------
@@ -384,42 +414,6 @@ def add_ellipsoid(
     )
 
 
-def add_disc_button(
-    body: Body,
-    center: Point,
-    radius: float,
-    thickness: float,
-    yaw_deg: float,
-    part: str,
-    skin: Skin | None,
-    *,
-    sides: int = 8,
-) -> list[bmesh.types.BMFace]:
-    """Crisp circular front-facing trench button (true round XY disc extruded along local Z)."""
-    cx, cy, cz = center
-    ry = math.radians(yaw_deg)
-    cy_v, sy_v = math.cos(ry), math.sin(ry)
-
-    def xf(lx: float, ly: float, lz: float) -> Point:
-        return (cx + lx * cy_v + lz * sy_v, cy + ly, cz - lx * sy_v + lz * cy_v)
-
-    hz = thickness * 0.5
-    rings = [
-        [xf(radius * math.cos(a), radius * math.sin(a), -hz) for a in (2 * math.pi * k / sides for k in range(sides))],
-        [xf(radius * math.cos(a), radius * math.sin(a), hz) for a in (2 * math.pi * k / sides for k in range(sides))],
-    ]
-    return add_loft(
-        body,
-        rings,
-        part,
-        skin,
-        cap_start=False,
-        cap_end=True,
-        pole_end=xf(0.0, 0.0, hz + thickness * 0.18),
-        smooth=True,
-    )
-
-
 def add_curved_tube(
     body: Body,
     spine: Sequence[Point],
@@ -521,16 +515,20 @@ def sample_profile(
     return w, fz, bz
 
 
-def coat_surface_point(y: float, angle_from_front: float, offset: float = 0.0) -> Point:
-    """Point on the long buttoned trench coat at height `y` and azimuth `angle_from_front`
-    (0 = front +Z, +pi/2 = left +X, -pi/2 = right -X, pi = back -Z)."""
-    w, fz, bz = sample_profile(COAT_PROFILE, y)
+def pod_surface_point(y: float, angle_from_front: float, offset: float = 0.0) -> Point:
+    """Point on the long rounded pea-pod coat at height `y` and azimuth `angle_from_front`
+    (0 = front +Z, +pi/2 = left +X, -pi/2 = right -X, pi = back -Z).
+    Includes a subtle botanical dorsal keel along the back (`angle ~ pi`) and soft plump pod
+    cross-section."""
+    w, fz, bz = sample_profile(POD_PROFILE, y)
     cz = 0.5 * (fz + bz)
     rz = 0.5 * (fz - bz)
     s = math.sin(angle_from_front)
     c = math.cos(angle_from_front)
-    sq = 1.0 + 0.025 * (s * s * c * c)
-    return ((w * sq + offset) * s, y, cz + (rz * sq + offset) * c)
+    # Organic rounded pea-pod section with a crisp subtle dorsal keel at the back (c -> -1)
+    dorsal = max(0.0, -c) ** 6
+    keel = 0.012 * dorsal * smoothstep(0.20, 0.34, y) * (1.0 - 0.55 * smoothstep(0.96, 1.08, y))
+    return ((w + offset) * s, y, cz + (rz + offset + keel) * c)
 
 
 def head_pea_surface(theta_y: float, phi_elev: float, offset: float = 0.0) -> Point:
@@ -554,9 +552,9 @@ def head_pea_surface(theta_y: float, phi_elev: float, offset: float = 0.0) -> Po
 
 def build_body(body: Body) -> None:
     head_pea_and_face(body)
-    collar_pea_stack(body)
-    split_pod_collar_and_lapels(body)
-    trench_coat_and_details(body)
+    stacked_peas_inside_pod(body)
+    pea_pod_coat(body)
+    calyx_and_collar_stem(body)
     for side, x in SIDES.items():
         sleeve_and_peas(body, side, x)
         leg_and_oxford(body, side, x)
@@ -790,11 +788,12 @@ def head_pea_and_face(body: Body) -> None:
         )
 
 
-def collar_pea_stack(body: Body) -> None:
-    """Clean vertical pea-pod stack nestled snugly inside the high trench-coat shoulders and open
-    split-pod collar: Pea #2 stacked directly underneath Mr P. Ano's head, with Pea #3's full-width
-    rounded green dome peeking cleanly in the lower pod-lapel V right above the coat buttons!"""
-    # Pea #2: main stacked collar pea right beneath Pea #1
+def stacked_peas_inside_pod(body: Body) -> None:
+    """A full column of round green peas stacked tightly inside the split pea pod like 'kids in a
+    trench coat': Pea #2 sits in the open pod collar right beneath Mr P. Ano's head, Pea #3 fills
+    the parted upper chest, and Peas #4, #5 and #6 peek proudly through the gently curved front
+    pod seam like organic coat buttons."""
+    # Pea #2: main stacked collar pea right beneath Head Pea #1
     pea2_skin = rigid_skin_at(blend((0.0, "chest"), (1.03, "neck"), soft=0.05), COLLAR_PEA_CENTER)
     add_ellipsoid(
         body,
@@ -806,12 +805,11 @@ def collar_pea_stack(body: Body) -> None:
         v_segs=8,
         smooth=True,
     )
-    # Flush glossy botanical hilum accent on Pea #2 (never bumps the side profile!)
     cx2, cy2, cz2 = COLLAR_PEA_CENTER
     add_ellipsoid(
         body,
         (cx2 - 0.028, cy2 + 0.012, cz2 + 0.107),
-        (0.014, 0.008, 0.0035),
+        (0.013, 0.0075, 0.0035),
         "pea-light",
         pea2_skin,
         u_segs=6,
@@ -819,413 +817,377 @@ def collar_pea_stack(body: Body) -> None:
         rot_xyz=(0.0, -16.0, 12.0),
     )
 
-    # Pea #3: full-width matching round green pea directly below Pea #2 filling the lower collar V
-    pea3_skin = rigid_skin_at(TORSO_SKIN, LOWER_COLLAR_PEA_CENTER)
+    # Pea #3: plump upper-chest pea visible inside the wide split-pod collar opening (above counter)
+    pea3_skin = rigid_skin_at(TORSO_SKIN, CHEST_PEA_CENTER)
     add_ellipsoid(
         body,
-        LOWER_COLLAR_PEA_CENTER,
-        LOWER_COLLAR_PEA_RADII,
+        CHEST_PEA_CENTER,
+        CHEST_PEA_RADII,
         "pea",
         pea3_skin,
-        u_segs=12,
-        v_segs=6,
+        u_segs=16,
+        v_segs=8,
         smooth=True,
+    )
+    cx3, cy3, cz3 = CHEST_PEA_CENTER
+    add_ellipsoid(
+        body,
+        (cx3 - 0.020, cy3 + 0.010, cz3 + 0.097),
+        (0.011, 0.0065, 0.0030),
+        "pea-light",
+        pea3_skin,
+        u_segs=6,
+        v_segs=2,
+        rot_xyz=(0.0, -12.0, 10.0),
+    )
+
+    # Peas #4, #5, #6: distinct round garden peas stacked inside the pod and peeking smoothly
+    # through the curved parted front seam as organic "buttons" (each centered on `seam_curve_deg`).
+    peeking_peas: list[tuple[float, tuple[float, float, float], float, Skin]] = [
+        (0.692, (0.094, 0.082, 0.096), 0.105, TORSO_SKIN),   # Pea #4 (upper belly)
+        (0.528, (0.095, 0.082, 0.096), 0.106, "hips"),       # Pea #5 (mid belly)
+        (0.365, (0.088, 0.076, 0.088), 0.098, coat_skin),    # Pea #6 (lower pod)
+    ]
+    for py, radii, base_z, base_skin in peeking_peas:
+        seam_rad = math.radians(seam_curve_deg(py))
+        px = 0.145 * math.sin(seam_rad)
+        center = (px, py, base_z)
+        p_skin = rigid_skin_at(base_skin, center)
+        add_ellipsoid(
+            body,
+            center,
+            radii,
+            "pea",
+            p_skin,
+            u_segs=16,
+            v_segs=8,
+            smooth=True,
+        )
+        # Subtle botanical hilum mark on the upper-left cheek of each peeking pea
+        add_ellipsoid(
+            body,
+            (px - 0.016, py + 0.010, base_z + radii[2] - 0.004),
+            (0.009, 0.0055, 0.0028),
+            "pea-light",
+            p_skin,
+            u_segs=5,
+            v_segs=2,
+            rot_xyz=(0.0, -10.0, 14.0),
+        )
+
+
+def pea_pod_coat(body: Body) -> None:
+    """Long glossy pea-pod shell worn as Mr P. Ano's coat:
+      1. Thick sculpted split pea-pod body wrapping from the left front lip around the back to the
+         right front lip, in glossy fresh `pod-shell` green outside, tender pale `pea-light` inner
+         pod cradle inside, and rich `pod` leaf green along the cut rim.
+      2. Smoothly curved raised botanical fibrous seam ribs along both parted front edges (the
+         pod's curved ventral suture) and along the arched dorsal spine down the back.
+      3. Graceful tapered curled botanical pod tip (beak) curving smoothly back & upward from the
+         lower dorsal hem, plus a recessed dark inner-pod underside cap for watertightness.
+      4. Gleaming antique-brass eighth-note pin on his left curled pod collar."""
+    # 1. Main split pea-pod coat shell (21 smooth rows bottom -> top, 19 cols left lip -> back -> right lip)
+    n_rows = 21
+    ys = [0.210 + (1.076 - 0.210) * i / (n_rows - 1) for i in range(n_rows)]
+    cols = 19  # odd so index 9 is exact center back (dorsal ridge)
+    mid_col = cols // 2
+    shell_thick = 0.016
+
+    outer_grid: list[list[Point]] = []
+    inner_grid: list[list[Point]] = []
+    left_seam_pts: list[Point] = []
+    right_seam_pts: list[Point] = []
+    dorsal_pts: list[Point] = []
+    collar_rim_pts: list[Point] = []
+
+    for r_idx, y in enumerate(ys):
+        seam_rad = math.radians(seam_curve_deg(y))
+        gap_rad = math.radians(part_gap_deg(y))
+        ang_left = seam_rad + gap_rad
+        ang_right = 2.0 * math.pi + seam_rad - gap_rad
+        # Slight matching counter-curve along dorsal spine for authentic curved-pod silhouette
+        ang_back = math.pi - 0.32 * seam_rad
+
+        # Upper collar flares gracefully outward & rises higher at the back to cradle Pea #2
+        collar_t = smoothstep(0.84, 1.076, y)
+        lip_t_top = smoothstep(0.86, 1.076, y)
+
+        row_o: list[Point] = []
+        row_i: list[Point] = []
+        for c in range(cols):
+            if c <= mid_col:
+                u_half = c / mid_col
+                ang = ang_left + (ang_back - ang_left) * u_half
+            else:
+                u_half = (c - mid_col) / (cols - 1 - mid_col)
+                ang = ang_back + (ang_right - ang_back) * u_half
+
+            edge_dist = min(c, cols - 1 - c) / mid_col
+            back_factor = max(0.0, -math.cos(ang)) ** 1.35
+
+            # Rise higher at the back collar so the split pod scoops up behind Pea #2 cleanly
+            y_lift = 0.064 * collar_t * back_factor
+            # Gentle tulip-petal curl outward at the upper collar & along the parted chest lips
+            edge_curl = 0.020 * lip_t_top * ((1.0 - edge_dist) ** 1.5)
+            back_flare = 0.022 * collar_t * back_factor
+            # Subtle plump roll along the parted front pod lips
+            lip_roll = 0.007 * ((1.0 - edge_dist) ** 3.0) * (1.0 - 0.35 * smoothstep(0.210, 0.290, y))
+
+            # Smooth rounded pod-hem curve: slightly lifted at the front parting and level at the
+            # back dorsal hem so nothing dangles below the hem between his legs in the front view
+            hem_t = 1.0 - smoothstep(0.210, 0.330, y)
+            y_hem_curve = 0.008 * hem_t * back_factor + 0.016 * hem_t * ((1.0 - edge_dist) ** 1.8)
+
+            y_pt = y + y_lift + y_hem_curve
+            off_outer = edge_curl + back_flare + lip_roll
+            thick_local = shell_thick * (0.82 if r_idx in (0, len(ys) - 1) else 1.0)
+            off_inner = off_outer - thick_local
+
+            p_out = pod_surface_point(y_pt, ang, off_outer)
+            p_in = pod_surface_point(y_pt, ang, off_inner)
+            row_o.append(p_out)
+            row_i.append(p_in)
+
+        outer_grid.append(row_o)
+        inner_grid.append(row_i)
+        left_seam_pts.append(tuple(Vector(row_o[0]).lerp(Vector(row_i[0]), 0.30)))
+        right_seam_pts.append(tuple(Vector(row_o[-1]).lerp(Vector(row_i[-1]), 0.30)))
+        dorsal_pts.append(row_o[mid_col])
+        if r_idx == len(ys) - 1:
+            collar_rim_pts = [
+                tuple(Vector(row_o[c]).lerp(Vector(row_i[c]), 0.30)) for c in range(cols)
+            ]
+
+    add_solid_sheet(
+        body,
+        outer_grid,
+        inner_grid,
+        "pod-shell",
+        coat_skin,
+        smooth=True,
+        close_u=False,
+        inner_part="pea-light",
+        rim_part="pod",
+    )
+
+    # 2. Silky rolled fibrous pod-seam ribs (ventral suture) running along both parted front lips
+    seam_radii = [
+        0.0046 + 0.0020 * math.sin(math.pi * i / (n_rows - 1)) for i in range(n_rows)
+    ]
+    add_curved_tube(
+        body, left_seam_pts, seam_radii, "pod", coat_skin, sides=4, up_hint=(0.0, 0.0, 1.0)
+    )
+    add_curved_tube(
+        body, right_seam_pts, seam_radii, "pod", coat_skin, sides=4, up_hint=(0.0, 0.0, 1.0)
+    )
+
+    # Rolled top collar rim uniting the two parted pod halves behind Pea #2
+    collar_rads = [
+        0.0050 + 0.0024 * math.sin(math.pi * c / (cols - 1)) for c in range(cols)
+    ]
+    add_curved_tube(
+        body,
+        collar_rim_pts,
+        collar_rads,
+        "pod",
+        blend((0.0, "chest"), (1.04, "neck"), soft=0.05),
+        sides=4,
+        up_hint=(0.0, 1.0, 0.0),
+    )
+
+    # 3. Dorsal pod spine ridge running down the arched center back, tapering smoothly into a
+    #    graceful upturned curled botanical pod tip (blossom-end beak) at the back hem!
+    dorsal_radii = [
+        0.0080 - 0.0032 * (i / (n_rows - 1)) for i in range(n_rows)
+    ]
+    add_curved_tube(
+        body, dorsal_pts, dorsal_radii, "pod", coat_skin, sides=4, up_hint=(0.0, 0.0, -1.0)
+    )
+
+    # Curled tapered pod tip sweeping organically backward & upward from the lower dorsal hem
+    # (anchored on the outer dorsal contour so it never pokes through the inner back pod wall!)
+    tip_base = Vector(dorsal_pts[0])
+    tip_upper = Vector(dorsal_pts[1])
+    tip_skin = rigid_skin_at(coat_skin, tuple(tip_base))
+    pod_tip_pts = [
+        tuple(tip_upper + Vector((0.0, 0.000, -0.004))),
+        tuple(tip_base + Vector((0.0, 0.004, -0.014))),
+        tuple(tip_base + Vector((0.0, 0.008, -0.048))),
+        tuple(tip_base + Vector((0.0, 0.026, -0.082))),
+        tuple(tip_base + Vector((0.0, 0.056, -0.094))),
+        tuple(tip_base + Vector((0.0, 0.072, -0.080))),
+    ]
+    add_curved_tube(
+        body,
+        pod_tip_pts,
+        [
+            (0.011, 0.014),
+            (0.014, 0.018),
+            (0.012, 0.015),
+            (0.0095, 0.011),
+            (0.0060, 0.0070),
+            (0.0030, 0.0034),
+        ],
+        "pod-shell",
+        tip_skin,
+        sides=6,
+        smooth=True,
+        up_hint=(0.0, 1.0, 0.0),
+        row_parts={3: "pod", 4: "pod-stem"},
+        pole_end_extend=0.006,
+    )
+
+    # 4. Recessed dark inner-pod underside closure beneath Pea #6 (y ~ 0.295) so looking up from
+    #    a low angle never reveals hollow emptiness inside the pod coat
+    cap_y = 0.295
+    cap_ring = [
+        pod_surface_point(cap_y, 2.0 * math.pi * i / 12, -0.022) for i in range(12)
+    ]
+    cap_ring_hi = [
+        pod_surface_point(cap_y + 0.045, 2.0 * math.pi * i / 12, -0.030) for i in range(12)
+    ]
+    add_loft(
+        body,
+        [cap_ring, cap_ring_hi],
+        "pod-stem",
+        coat_skin,
+        cap_start=True,
+        cap_end=True,
+        pole_start=(0.0, cap_y + 0.010, 0.005),
+        pole_end=(0.0, cap_y + 0.055, 0.005),
+        smooth=False,
+    )
+
+    # 5. Gleaming antique-brass eighth-note pin shining cleanly on his left upper pod shell
+    #    (visible in front, 3/4, and music-shop conversation close-up above the counter!)
+    pin_base = Vector(pod_surface_point(0.920, math.radians(52.0), 0.022))
+    add_ellipsoid(
+        body,
+        tuple(pin_base),
+        (0.0120, 0.0090, 0.0058),
+        "glasses",
+        "chest",
+        u_segs=6,
+        v_segs=3,
+        rot_xyz=(0.0, 44.0, 18.0),
+    )
+    add_curved_tube(
+        body,
+        [
+            tuple(pin_base + Vector((0.006, 0.002, 0.002))),
+            tuple(pin_base + Vector((0.006, 0.032, 0.002))),
+            tuple(pin_base + Vector((0.020, 0.025, -0.008))),
+        ],
+        [0.0032, 0.0032, 0.0026],
+        "glasses",
+        "chest",
+        sides=3,
     )
 
 
-def split_pod_collar_and_lapels(body: Body) -> None:
-    """Sculpted split pea-pod shell in rich botanical pod green (`pod` #3E5E44) forming:
-      1. A gracefully curved upturned pod collar wrapping smoothly around the high coat shoulders
-         and back of the neck (dark `pod` outside, soft pale `pea-light` inner cradle behind Pea #2,
-         crisp rolled `pod-stem` top rim).
-      2. Twin organically curved split pea-pod lapels seamlessly fused to the collar notch and
-         tucked snugly over the coat V-neck rim so ZERO raw khaki strip peeks inside the collar."""
-    collar_skin = blend((0.0, "chest"), (1.04, "neck"), soft=0.05)
+def calyx_and_collar_stem(body: Body) -> None:
+    """Unified botanical pea-pod calyx crown (continuous scalloped leafy collar with 5 pointed
+    sepals hugging the upper pod neck & shoulders) plus a jaunty curved woody pod stalk sprouting
+    cleanly from the outer calyx — replacing trench-coat epaulettes and storm yoke."""
+    calyx_skin = blend((0.0, "chest"), (1.04, "neck"), soft=0.05)
 
-    # ------------------------------------------------------------------
-    # Part 1: Curved upturned split-pod back/side collar (ang -62° -> 180° -> +62°)
-    # Matches outer junction with Part 2 cleanly at y_top = 1.076, off_top = 0.026!
-    # ------------------------------------------------------------------
-    back_angles = [-62.0, -90.0, -122.0, -152.0, 180.0, 152.0, 122.0, 90.0, 62.0]
+    # 1. Continuous sculpted 5-sepal scalloped calyx crown hugging the upper pod back & shoulders
+    #    Wraps smoothly from right front collar (-72°) around the back (180°) to left (+72°).
+    #    Five sepal lobes dip down cleanly at -78°, -128°, 180°, +128°, +78°.
+    sepal_centers = (-78.0, -128.0, 180.0, 128.0, 78.0)
+    c_cols = 25
+    c_rows = 4
     c_outer: list[list[Point]] = []
     c_inner: list[list[Point]] = []
-    back_rim: list[Point] = []
-    c_thick = 0.013
 
-    for deg in back_angles:
-        ang = math.radians(deg)
-        back_t = smoothstep(62.0, 180.0, abs(deg))
-        y_bot = 1.032 + 0.026 * back_t
-        y_top = 1.076 + 0.090 * (back_t ** 0.72)
-        off_bot = 0.004
-        off_top = 0.026 + 0.028 * (back_t ** 0.85)
-        rad_dir = Vector((math.sin(ang), 0.10, math.cos(ang))).normalized()
+    # Map u in [0, 1] across angles -68° -> -180° (180°) -> +68° via [68°, 292°]
+    def calyx_angle_deg(u: float) -> float:
+        return 68.0 + u * (292.0 - 68.0)
 
+    def sepal_lobe(deg_0_360: float) -> float:
+        """Returns 0..1 lobe strength peaking sharply at the 5 pointed sepal tips."""
+        best = 0.0
+        for sc in sepal_centers:
+            sc_pos = sc % 360.0
+            diff = abs(((deg_0_360 - sc_pos + 180.0) % 360.0) - 180.0)
+            val = max(0.0, 1.0 - diff / 26.0)
+            best = max(best, val ** 1.35)
+        return best
+
+    for ir in range(c_rows):
+        v = ir / (c_rows - 1)  # 0 = top rim snug at collar edge, 1 = pointed scalloped sepal edge
         ro: list[Point] = []
         ri: list[Point] = []
-        for iv in range(3):
-            v = iv / 2.0
-            y_v = y_bot + (y_top - y_bot) * v
-            off_v = off_bot + (off_top - off_bot) * (v ** 1.10)
-            cup = 0.008 * math.sin(v * math.pi)
-            pt = Vector(coat_surface_point(y_v, ang, off_v + cup))
-            ro.append(tuple(pt + rad_dir * (c_thick * 0.55)))
-            ri.append(tuple(pt - rad_dir * (c_thick * 0.45)))
+        for ic in range(c_cols):
+            u = ic / (c_cols - 1)
+            deg = calyx_angle_deg(u)
+            ang = math.radians(deg)
+            back_factor = max(0.0, -math.cos(ang)) ** 1.35
+            lobe = sepal_lobe(deg)
+
+            y_top = 1.076 + 0.064 * back_factor - 0.004
+            drop = 0.036 + 0.095 * lobe + 0.014 * back_factor * lobe
+            y_v = y_top - drop * (v ** 1.05)
+
+            # Hugs the curved pod shoulders snugly, with a subtle organic leaf-tip lift
+            collar_off = 0.022 * back_factor + 0.016 * (1.0 - back_factor) * smoothstep(0.86, 1.076, y_v)
+            flare = 0.004 + (0.006 + 0.005 * lobe) * (v ** 1.35)
+            thick = 0.0080 * (1.0 - 0.35 * v)
+
+            ro.append(pod_surface_point(y_v, ang, collar_off + flare))
+            ri.append(pod_surface_point(y_v, ang, collar_off + flare - thick))
         c_outer.append(ro)
         c_inner.append(ri)
-        back_rim.append(tuple(Vector(ro[-1])))
 
     add_solid_sheet(
         body,
         c_outer,
         c_inner,
         "pod",
-        collar_skin,
+        calyx_skin,
         smooth=True,
-        inner_part="pea-light",
+        inner_part="pod-stem",
         rim_part="pod-stem",
     )
-    add_curved_tube(
-        body,
-        back_rim,
-        [0.0052, 0.0064, 0.0072, 0.0076, 0.0078, 0.0076, 0.0072, 0.0064, 0.0052],
-        "pod-stem",
-        collar_skin,
-        sides=3,
-        up_hint=(0.0, 1.0, 0.0),
-    )
 
-    # ------------------------------------------------------------------
-    # Part 2: Twin bold folded split-pod chest lapels in rich `pod` green!
-    # ------------------------------------------------------------------
-    for x in SIDES.values():
-        lapel_stations = [
-            # (y_in, ang_in_deg, off_in, y_out, ang_out_deg, off_out, arch_lift)
-            (1.036, 62.0, -0.004, 1.076, 72.0, 0.026, 0.004),  # fuses smoothly into back collar!
-            (1.008, 47.0, -0.004, 1.036, 68.0, 0.030, 0.009),  # notched upper pod lapel flare
-            (0.968, 33.0, -0.004, 0.984, 63.0, 0.033, 0.012),  # wide curved pod-shell peak
-            (0.922, 22.0, -0.003, 0.926, 52.0, 0.029, 0.011),  # graceful pod-blade belly
-            (0.880, 13.0, -0.002, 0.878, 36.0, 0.022, 0.007),  # snug V-notch framing Pea #3
-            (0.850, 3.5,   0.004, 0.848, 15.0, 0.016, 0.003),  # crisp pointed tip at coat placket
-        ]
-        lo: list[list[Point]] = []
-        li: list[list[Point]] = []
-        outer_rim_pts: list[Point] = []
-        inner_fold_pts: list[Point] = []
-        l_thick = 0.011
-
-        for yi, ai_d, oi, yo, ao_d, oo, arch in lapel_stations:
-            ai = x * math.radians(ai_d)
-            ao = x * math.radians(ao_d)
-            p_in = Vector(coat_surface_point(yi, ai, oi))
-            p_out = Vector(coat_surface_point(yo, ao, oo))
-            mid_ang = 0.5 * (ai + ao)
-            n_surf = Vector((math.sin(mid_ang), 0.14, math.cos(mid_ang))).normalized()
-
-            ro: list[Point] = []
-            ri: list[Point] = []
-            for iu in range(3):
-                u = iu / 2.0
-                cup = arch * math.sin(u * math.pi)
-                pt = p_in.lerp(p_out, u) + n_surf * cup
-                ro.append(tuple(pt + n_surf * (l_thick * 0.65)))
-                ri.append(tuple(pt - n_surf * (l_thick * 0.35)))
-            if x < 0:
-                ro.reverse()
-                ri.reverse()
-            lo.append(ro)
-            li.append(ri)
-            outer_rim_pts.append(tuple(p_out + n_surf * (l_thick * 0.55)))
-            inner_fold_pts.append(tuple(p_in + n_surf * (l_thick * 0.72)))
-
-        add_solid_sheet(
-            body,
-            lo,
-            li,
-            "pod",
-            collar_skin,
-            smooth=True,
-            inner_part="pod",
-            rim_part="pod-stem",
-        )
-        add_curved_tube(
-            body,
-            outer_rim_pts,
-            [0.0052, 0.0064, 0.0068, 0.0062, 0.0052, 0.0038],
-            "pod-stem",
-            collar_skin,
-            sides=3,
-            up_hint=(0.0, 0.0, 1.0),
-        )
-        add_curved_tube(
-            body,
-            inner_fold_pts,
-            [0.0032, 0.0040, 0.0042, 0.0038, 0.0032, 0.0024],
-            "pea-light",
-            collar_skin,
-            sides=3,
-            up_hint=(0.0, 0.0, 1.0),
-        )
-
-    # Gleaming antique-brass eighth-note lapel pin shining boldly against his left dark-pod lapel!
-    pin_base = Vector(coat_surface_point(0.935, math.radians(39.0), 0.044))
+    # 2. Jaunty curved woody pea-pod stem sprouting strictly from the OUTER upper-right-back calyx
+    #    (never pokes into the inner collar!), arching cleanly up & to his right so its clipped
+    #    stalk silhouette peeks beside his collar in front, 3/4, side and back views.
+    stem_ang = math.radians(-128.0)
+    stem_back = max(0.0, -math.cos(stem_ang)) ** 1.35
+    stem_y = 1.076 + 0.064 * stem_back - 0.016
+    stem_root = Vector(pod_surface_point(stem_y, stem_ang, 0.022 * stem_back + 0.016))
     add_ellipsoid(
         body,
-        tuple(pin_base),
-        (0.0115, 0.0085, 0.0055),
-        "glasses",
-        "chest",
-        u_segs=6,
-        v_segs=3,
-        rot_xyz=(0.0, 34.0, 18.0),
+        tuple(stem_root),
+        (0.018, 0.015, 0.018),
+        "pod",
+        calyx_skin,
+        u_segs=8,
+        v_segs=4,
     )
+    collar_stem_pts = [
+        tuple(stem_root),
+        tuple(stem_root + Vector((-0.022, 0.030, -0.018))),
+        tuple(stem_root + Vector((-0.048, 0.058, -0.030))),
+        tuple(stem_root + Vector((-0.076, 0.070, -0.034))),
+        tuple(stem_root + Vector((-0.096, 0.060, -0.030))),
+    ]
     add_curved_tube(
         body,
-        [
-            tuple(pin_base + Vector((0.007, 0.002, 0.001))),
-            tuple(pin_base + Vector((0.007, 0.030, 0.001))),
-            tuple(pin_base + Vector((0.021, 0.024, -0.006))),
-        ],
-        [0.0030, 0.0030, 0.0025],
-        "glasses",
-        "chest",
-        sides=3,
-    )
-
-
-def trench_coat_and_details(body: Body) -> None:
-    """Classic long double-breasted warm camel-khaki trench coat: A-line skirt down to mid-shin,
-    twin columns of true circular walnut-horn buttons, buckled waist belt with keeper loops & flush
-    hanging belt tail, tailored right-chest storm gun-flap buttoned to the top right button,
-    shoulder epaulettes, back storm capelet, angled hip pockets, and piano-key pocket square."""
-    # 1. Main long trench coat body (y = 0.205 .. 1.078), watertight with dark-pod inner collar cap
-    segs = 16
-    coat_rings: list[list[Point]] = []
-    for y, _, _, _ in COAT_PROFILE:
-        ring_pts = []
-        for i in range(segs):
-            ang = 2 * math.pi * i / segs
-            front_c = max(0.0, math.cos(ang))
-            v_scoop_y = 0.0
-            v_scoop_off = 0.0
-            if y > 0.855 and front_c > 0.56:
-                t_top = smoothstep(0.855, 1.078, y)
-                t_front = smoothstep(0.56, 1.0, front_c)
-                v_scoop_y = -0.222 * t_top * (t_front ** 1.15)
-                v_scoop_off = -0.024 * t_top * t_front
-            ring_pts.append(coat_surface_point(y + v_scoop_y, ang, v_scoop_off))
-        coat_rings.append(ring_pts)
-
-    hem_inner = [coat_surface_point(0.212, 2 * math.pi * i / segs, -0.016) for i in range(segs)]
-    hem_deep = [coat_surface_point(0.300, 2 * math.pi * i / segs, -0.028) for i in range(segs)]
-    all_rings = [hem_deep, hem_inner] + coat_rings
-    add_loft(
-        body,
-        all_rings,
-        "coat",
-        coat_skin,
-        cap_start=True,
-        cap_end=True,
-        pole_start=(0.0, 0.340, 0.002),
-        pole_end=(0.0, 0.990, -0.008),
+        collar_stem_pts,
+        [0.0135, 0.0112, 0.0096, 0.0088, 0.0108],
+        "pod-stem",
+        calyx_skin,
+        sides=6,
         smooth=True,
-        row_parts={
-            -1: "coat-inner",
-            0: "coat-inner",
-            1: "coat-trim",
-            len(all_rings) - 2: "pod-stem",
-            len(all_rings) - 1: "pod-stem",
-        },
+        up_hint=(0.0, 0.0, 1.0),
     )
-
-    # 2. Classic double-breasted overlapping front trench coat panel aligned flush with hem
-    ov_ys = [0.205, 0.320, 0.455, 0.600, 0.715, 0.856]
-    ovo, ovi = [], []
-    for y in ov_ys:
-        ro, ri = [], []
-        for u_ang in (-16.0, -5.5, 5.5, 16.0):
-            ang = math.radians(u_ang)
-            ro.append(coat_surface_point(y, ang, 0.0070))
-            ri.append(coat_surface_point(y, ang, -0.002))
-        ovo.append(ro)
-        ovi.append(ri)
-    add_solid_sheet(body, ovo, ovi, "coat", coat_skin, smooth=True, rim_part="coat-trim")
-
-    seam_pts = [coat_surface_point(y, math.radians(-15.8), 0.0082) for y in ov_ys]
-    add_curved_tube(body, seam_pts, [0.0024] * len(seam_pts), "coat-trim", coat_skin, sides=3)
-
-    # Double-breasted columns of crisp round walnut-horn buttons (2 x 4 = 8 buttons)
-    for by in (0.818, 0.618, 0.480, 0.342):
-        for b_deg in (-9.8, 9.8):
-            b_pt = coat_surface_point(by, math.radians(b_deg), 0.0125)
-            b_skin = rigid_skin_at(coat_skin, b_pt)
-            add_disc_button(body, b_pt, 0.0135, 0.0075, b_deg, "buttons", b_skin, sides=8)
-            b_dot = coat_surface_point(by, math.radians(b_deg), 0.0165)
-            add_disc_button(body, b_dot, 0.0040, 0.0030, b_deg, "brass", b_skin, sides=4)
-
-    # 3. Classic belted trench waist belt (360° strap + brass buckle + keeper loops + flush tail)
-    n_belt = 16
-    bo, bi = [], []
-    for y in (0.690, 0.715, 0.740):
-        bulge = 0.0030 if y == 0.715 else 0.0
-        ro, ri = [], []
-        for iu in range(n_belt):
-            ang = 2 * math.pi * iu / n_belt
-            ro.append(coat_surface_point(y, ang, 0.0155 + bulge))
-            ri.append(coat_surface_point(y, ang, 0.000))
-        bo.append(ro)
-        bi.append(ri)
-    add_solid_sheet(body, bo, bi, "coat-trim", coat_skin, smooth=True, close_u=True)
-
-    for loop_deg in (-62.0, 62.0, 152.0, -152.0):
-        lp_pts = [
-            coat_surface_point(0.684, math.radians(loop_deg), 0.017),
-            coat_surface_point(0.715, math.radians(loop_deg), 0.021),
-            coat_surface_point(0.746, math.radians(loop_deg), 0.017),
-        ]
-        add_curved_tube(
-            body, lp_pts, [(0.0058, 0.0034)] * 3, "coat", coat_skin, sides=3, up_hint=(0.0, 0.0, 1.0)
-        )
-
-    # Prominent antique-brass trench belt buckle
-    buck_c = Vector(coat_surface_point(0.715, math.radians(-0.5), 0.0205))
-    buck_skin = rigid_skin_at(coat_skin, tuple(buck_c))
-    bw, bh = 0.028, 0.030
-    buck_ring = [
-        tuple(buck_c + Vector((-bw, -bh, 0.0))),
-        tuple(buck_c + Vector((bw, -bh, 0.0))),
-        tuple(buck_c + Vector((bw, bh, 0.0))),
-        tuple(buck_c + Vector((-bw, bh, 0.0))),
-    ]
-    add_curved_tube(
-        body, buck_ring, [0.0058] * 4, "brass", buck_skin, sides=4, closed=True, smooth=False
-    )
-    add_curved_tube(
-        body,
-        [tuple(buck_c + Vector((bw - 0.003, 0.0, 0.002))), tuple(buck_c + Vector((-bw + 0.005, 0.0, 0.002)))],
-        [0.0034, 0.0030],
-        "brass",
-        buck_skin,
-        sides=3,
-    )
-    # Tucked hanging belt end lying neatly flush against the coat skirt to his right of the buttons
-    tail_o, tail_i = [], []
-    for yt, lift in ((0.712, 0.0185), (0.645, 0.0145), (0.578, 0.0125)):
-        ro, ri = [], []
-        for deg in (-31.0, -25.0, -19.0):
-            ro.append(coat_surface_point(yt, math.radians(deg), lift))
-            ri.append(coat_surface_point(yt, math.radians(deg), lift - 0.0065))
-        tail_o.append(ro)
-        tail_i.append(ri)
-    add_solid_sheet(body, tail_o, tail_i, "coat-trim", coat_skin, smooth=True)
-
-    # 4. Authentic tailored right-chest trench storm gun-flap sweeping cleanly to top-right button
-    gf_rows = [
-        (0.798, 0.806, -56.0, -9.0,  0.0110),
-        (0.865, 0.842, -59.0, -14.0, 0.0108),
-        (0.942, 0.885, -62.0, -34.0, 0.0102),
-    ]
-    gfo, gfi = [], []
-    for yo, yi, ao, ai, lift in gf_rows:
-        ro, ri = [], []
-        for iu in range(3):
-            u = iu / 2.0
-            y_p = yo + (yi - yo) * u
-            ang = math.radians(ao + (ai - ao) * u)
-            ro.append(coat_surface_point(y_p, ang, lift))
-            ri.append(coat_surface_point(y_p, ang, lift - 0.0065))
-        gfo.append(ro)
-        gfi.append(ri)
-    add_solid_sheet(body, gfo, gfi, "coat-trim", TORSO_SKIN, smooth=True)
-
-    # 5. Back storm-yoke capelet (matches COAT_PROFILE shoulder curvature with zero poke-through!)
-    yoke_ys = [0.815, 0.900, 0.978, 1.045]
-    yo, yi = [], []
-    for iy, y in enumerate(yoke_ys):
-        t_up = iy / (len(yoke_ys) - 1)
-        span_deg = 80.0 - 12.0 * t_up
-        ro, ri = [], []
-        for iu in range(6):
-            u = -1.0 + 2.0 * iu / 5
-            ang = math.pi + math.radians(u * span_deg)
-            drop = -0.020 * (1.0 - t_up) * (1.0 - u * u)
-            lift = 0.0155 - 0.004 * t_up
-            ro.append(coat_surface_point(y + drop, ang, lift))
-            ri.append(coat_surface_point(y + drop, ang, lift - 0.008))
-        yo.append(ro)
-        yi.append(ri)
-    add_solid_sheet(body, yo, yi, "coat-trim", TORSO_SKIN, smooth=True)
-
-    bv_pts = [coat_surface_point(y, math.pi, 0.005) for y in (0.205, 0.300, 0.395, 0.490)]
-    add_curved_tube(body, bv_pts, [(0.004, 0.009)] * 4, "coat-trim", coat_skin, sides=3)
-
-    # 6. Shoulder epaulettes with dark horn buttons
-    for x in SIDES.values():
-        ep_pts = [
-            coat_surface_point(1.042, x * math.radians(82.0), 0.011),
-            coat_surface_point(1.015, x * math.radians(86.0), 0.013),
-            coat_surface_point(0.985, x * math.radians(90.0), 0.013),
-        ]
-        add_curved_tube(
-            body,
-            ep_pts,
-            [(0.015, 0.005), (0.017, 0.005), (0.014, 0.004)],
-            "coat-trim",
-            "chest",
-            sides=4,
-            up_hint=(x, 0.5, 0.0),
-        )
-        ep_btn = coat_surface_point(1.035, x * math.radians(82.0), 0.017)
-        add_ellipsoid(body, ep_btn, (0.0068, 0.0068, 0.0045), "buttons", "chest", u_segs=6, v_segs=2)
-
-    # 7. Left-chest breast welt pocket with crisp ivory-and-ebony PIANO-KEY pocket square ("Mr P. Ano"!)
-    pk_ys = [0.790, 0.810]
-    pko, pki = [], []
-    for y in pk_ys:
-        ro, ri = [], []
-        for deg in (24.0, 36.5, 49.0):
-            ro.append(coat_surface_point(y, math.radians(deg), 0.0145))
-            ri.append(coat_surface_point(y, math.radians(deg), 0.002))
-        pko.append(ro)
-        pki.append(ri)
-    add_solid_sheet(body, pko, pki, "coat-trim", "chest", smooth=False)
-
-    hq_o, hq_i = [], []
-    for y, tilt in ((0.806, 0.0), (0.840, 1.0)):
-        ro, ri = [], []
-        for deg in (26.0, 36.5, 47.0):
-            ro.append(coat_surface_point(y + 0.003 * tilt * (deg - 36.5) / 10.0, math.radians(deg), 0.0135 + 0.0025 * tilt))
-            ri.append(coat_surface_point(y + 0.003 * tilt * (deg - 36.5) / 10.0, math.radians(deg), 0.0085 + 0.002 * tilt))
-        hq_o.append(ro)
-        hq_i.append(ri)
-    add_solid_sheet(body, hq_o, hq_i, "piano-white", "chest", smooth=False)
-
-    for key_deg in (29.2, 33.4, 41.8):
-        k_bot = coat_surface_point(0.819, math.radians(key_deg), 0.0168)
-        k_top = coat_surface_point(0.839, math.radians(key_deg), 0.0174)
-        add_curved_tube(
-            body, [k_bot, k_top], [(0.0030, 0.0018), (0.0030, 0.0018)], "piano-black", "chest", sides=3
-        )
-
-    # 8. Tailored angled hip pocket flaps on both sides of the lower trench coat
-    for x in SIDES.values():
-        fp_o, fp_i = [], []
-        for row_i, dy in enumerate((-0.020, 0.002, 0.022)):
-            ro, ri = [], []
-            for u in (-1.0, 0.0, 1.0):
-                ang = x * math.radians(46.0 + u * 15.0)
-                y_p = 0.562 + dy - 0.010 * u
-                lift = 0.0140 if row_i == 0 else 0.0120
-                ro.append(coat_surface_point(y_p, ang, lift))
-                ri.append(coat_surface_point(y_p, ang, lift - 0.008))
-            fp_o.append(ro)
-            fp_i.append(ri)
-        add_solid_sheet(body, fp_o, fp_i, "coat-trim", coat_skin, smooth=True)
 
 
 def sleeve_and_peas(body: Body, side: str, x: int) -> None:
-    """Tailored long trench-coat sleeve with a true recessed hollow pod-lined cuff opening, flush
-    belted cuff strap, and plump round green peas peeking cleanly out from inside the sleeve!"""
+    """Fresh pea-pod green botanical shoot sleeve with a subtle raised pod seam rib, rolled leafy
+    pod cuff opening into a pale inner-pod lining, and plump green peas peeking cleanly out!"""
     shoulder, elbow, wrist, tip = (Vector(mirror(p, x)) for p in BIPED.arm)
     u_bone = f"upper_arm_{side}"
     f_bone = f"forearm_{side}"
@@ -1239,14 +1201,14 @@ def sleeve_and_peas(body: Body, side: str, x: int) -> None:
         soft=0.055,
     )
 
-    # 1. Gracefully curved raglan trench-coat sleeve with crisp rolled pod-green cuff lip folding
-    #    cleanly inside into a dark hollow sleeve cavity (zero brown sliver on back cuff lip!)
+    # 1. Plump curved pea-pod shoot sleeve with rolled Leaf-green cuff rim folding smoothly inside
+    #    to a pale tender inner-pod lining and deep shadowed sleeve cavity
     cuff_end = wrist + Vector((0.0, -0.008, 0.004))
     cuff_lip = cuff_end + Vector((0.0, -0.012, 0.003))
-    cuff_in_lip = cuff_lip + Vector((0.0, 0.003, 0.000))
-    cuff_recess = wrist + Vector((0.0, 0.020, -0.002))
+    cuff_in_lip = cuff_lip + Vector((0.0, 0.004, 0.000))
+    cuff_recess = wrist + Vector((0.0, 0.024, -0.002))
     sleeve_spine = [
-        tuple(shoulder + Vector((-0.050 * x, 0.006, 0.0))),
+        tuple(shoulder + Vector((-0.052 * x, 0.006, 0.0))),
         tuple(shoulder + Vector((-0.006 * x, -0.004, 0.0))),
         tuple(shoulder.lerp(elbow, 0.48) + Vector((0.008 * x, 0.0, -0.002))),
         tuple(elbow),
@@ -1259,34 +1221,36 @@ def sleeve_and_peas(body: Body, side: str, x: int) -> None:
     add_curved_tube(
         body,
         sleeve_spine,
-        [0.055, 0.065, 0.060, 0.056, 0.059, 0.066, 0.066, 0.058, 0.046],
-        "coat",
+        [0.054, 0.064, 0.060, 0.055, 0.058, 0.065, 0.066, 0.056, 0.044],
+        "pod-shell",
         arm_skin,
         sides=10,
         smooth=True,
-        row_parts={5: "pod", 6: "pod", 7: "coat-inner", 8: "coat-inner"},
+        row_parts={5: "pod", 6: "pod", 7: "pea-light", 8: "pod-stem"},
     )
 
-    # 2. Sleek flush trench-coat cuff strap & compact brass clasp (matching sleeve sides=10!)
-    cuff_band_top = wrist + Vector((0.0, 0.025, -0.003))
-    cuff_band_mid = wrist + Vector((0.0, 0.011, 0.000))
-    cuff_band_bot = wrist + Vector((0.0, -0.003, 0.003))
+    # 2. Subtle smooth botanical pod-seam rib hugging the outer curve of each pod sleeve
+    rib_spine = [
+        tuple(shoulder + Vector((0.054 * x, -0.008, 0.002))),
+        tuple(shoulder.lerp(elbow, 0.35) + Vector((0.061 * x, -0.004, 0.000))),
+        tuple(shoulder.lerp(elbow, 0.72) + Vector((0.058 * x, 0.000, -0.001))),
+        tuple(elbow + Vector((0.054 * x, 0.000, 0.002))),
+        tuple(elbow.lerp(wrist, 0.50) + Vector((0.055 * x, 0.006, 0.003))),
+        tuple(wrist + Vector((0.057 * x, 0.018, 0.004))),
+        tuple(cuff_end + Vector((0.063 * x, -0.002, 0.005))),
+    ]
     add_curved_tube(
         body,
-        [tuple(cuff_band_top), tuple(cuff_band_mid), tuple(cuff_band_bot)],
-        [0.063, 0.066, 0.065],
-        "coat-trim",
+        rib_spine,
+        [0.0034, 0.0040, 0.0042, 0.0042, 0.0042, 0.0044, 0.0046],
+        "pod",
         arm_skin,
-        sides=10,
+        sides=4,
         smooth=True,
-    )
-    stud_pt = cuff_band_mid + Vector((x * 0.052, 0.0, 0.036))
-    add_ellipsoid(
-        body, tuple(stud_pt), (0.0075, 0.0075, 0.0055), "brass", f_bone, u_segs=6, v_segs=2,
-        rot_xyz=(0.0, x * 52.0, 0.0),
+        up_hint=(0.0, 0.0, 1.0),
     )
 
-    # 3. Plump round green peas peeking cleanly out from INSIDE both hollow coat cuffs!
+    # 3. Plump round green peas peeking cleanly out from INSIDE both hollow pod-sleeve cuffs!
     main_pea_c = wrist.lerp(tip, 0.62) + Vector((-0.006 * x, -0.006, 0.004))
     add_ellipsoid(
         body,
@@ -1298,7 +1262,6 @@ def sleeve_and_peas(body: Body, side: str, x: int) -> None:
         v_segs=6,
         smooth=True,
     )
-    # Flush glossy hilum accent on main sleeve pea
     add_ellipsoid(
         body,
         tuple(main_pea_c + Vector((0.006 * x, -0.006, 0.042))),
@@ -1308,7 +1271,6 @@ def sleeve_and_peas(body: Body, side: str, x: int) -> None:
         u_segs=5,
         v_segs=2,
     )
-    # Cheeky buddy pea emerging cleanly below the rolled pod cuff rim with zero grazing!
     if x > 0:
         buddy_c = cuff_end + Vector((x * 0.025, -0.016, 0.036))
         buddy_r = 0.028
@@ -1328,7 +1290,7 @@ def sleeve_and_peas(body: Body, side: str, x: int) -> None:
 
 
 def leg_and_oxford(body: Body, side: str, x: int) -> None:
-    """Botanical dark pea-stem legs emerging beneath the long trench coat hem into dapper
+    """Botanical dark pea-stem legs emerging beneath the tapered pea-pod hem into dapper
     russet-brown leather shopkeeper oxfords resting flat on y = 0."""
     hip, knee, ankle, _toe = (Vector(mirror(p, x)) for p in BIPED.leg)
     thigh_b = f"thigh_{side}"
@@ -1438,7 +1400,7 @@ def leg_and_oxford(body: Body, side: str, x: int) -> None:
             body,
             [(ax - 0.018, ly, lz), (ax, ly + 0.004, lz + 0.003), (ax + 0.018, ly, lz)],
             [0.0030, 0.0032, 0.0030],
-            "coat",
+            "shoelace",
             foot_b,
             sides=3,
         )
