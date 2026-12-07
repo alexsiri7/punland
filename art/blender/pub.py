@@ -125,6 +125,14 @@ LAMP_DEPTH = -1.2
 #: The front table's centre on the boards (x, z): in the dent the content's walkable floor makes
 #: for it at the front left (x -1.85..-0.15, z -0.85..0).
 FRONT_TABLE = (-1.0, -0.4)
+#: The stools at the banquettes' tables: how far each stands from its table's middle, and how far
+#: it is turned either side of straight in front of it (degrees).
+TABLE_STOOL_REACH, TABLE_STOOL_TURN = 0.6, 34.0
+#: The bar stools: their seat height (the counter top is about 0.95 m), how far in front of the
+#: bar's front they stand (the foot rail is at 0.115, the walk line at about 0.53), and where.
+BAR_SEAT = 0.7
+BAR_STOOL_OUT = 0.32
+BAR_STOOLS = (1.08, 1.62, 2.16, 3.3, 3.84)
 
 #: The back bar's bottles, as the art draws them: (x, top, width, colour), standing on
 #: the upper shelf (row 180) and the lower one (row 270).
@@ -591,6 +599,7 @@ def main() -> None:
     pub.fame()
     pub.back_bar()
     pub.bar()
+    pub.bar_stools()
     pub.lamps()
     pub.wall_props()
     pub.outside()
@@ -1406,7 +1415,47 @@ class Pub:
             # Facing the table: the stool's edge toward it, at the top of its cushion.
             side = -1 if dx > 0 else 1
             self.room.seat(f"stool-{n}", (cx + dx + side * 0.12, 0.5, cz + 0.04), facing=90 * side, kind="stool")
+        # Two more stools at each banquette's table, on the room's side of it, turned to it
+        # (stool-3 to stool-6), all behind the walk line.
+        n = 2
+        for x0, x1 in ((self.wx(262), self.wx(476)), (self.wx(500), self.wx(694))):
+            tx, tz = (x0 + x1) / 2, wall + 1.0
+            for turn in (-TABLE_STOOL_TURN, TABLE_STOOL_TURN):
+                n += 1
+                a = math.radians(turn)
+                sx, sz = tx + TABLE_STOOL_REACH * math.sin(a), tz + TABLE_STOOL_REACH * math.cos(a)
+                self._stool(seats, sx, sz)
+                # Facing the table's middle: the cushion's edge toward it.
+                self.room.seat(
+                    f"stool-{n}", (sx - 0.12 * math.sin(a), 0.5, sz - 0.12 * math.cos(a)), facing=turn + 180, kind="stool"
+                )
         self.room.hotspot("banquette", seats.finish("furniture"), strict=False)
+
+    def bar_stools(self) -> None:
+        """Tall stools along the bar (`seat_bar-stool-<n>`), facing it, between its foot rail and
+        the walk line: three toward its left end and two right of the gap where the bartender
+        serves (the content's walk-to for him, x 2.7)."""
+        stools = self.room.body()
+        front = self.lens.depth_at(512)
+        cz = front + BAR_STOOL_OUT
+        for n, cx in enumerate(BAR_STOOLS, start=1):
+            self._bar_stool(stools, cx, cz)
+            # Facing the bar (-Z): the cushion's edge toward it.
+            self.room.seat(f"bar-stool-{n}", (cx, BAR_SEAT + 0.04, cz - 0.13), facing=180, kind="stool")
+        stools.finish("bar-stools")
+
+    def _bar_stool(self, body: Body, cx: float, cz: float) -> None:
+        """A tall bar stool: four splayed oak legs, a brass footring and a red leather seat, the
+        low stools' (_stool) taller cousin."""
+        seat = BAR_SEAT
+        for k in range(4):
+            a = math.pi / 4 + k * math.pi / 2
+            top = (cx + 0.1 * math.cos(a), seat - 0.04, cz + 0.1 * math.sin(a))
+            foot = (cx + 0.15 * math.cos(a), 0.0, cz + 0.15 * math.sin(a))
+            add_tube(body, [foot, top], 0.017, "wood-mid", sides=6, smooth=False)
+        add_lathe(body, cx, cz, [(0.27, 0.132), (0.295, 0.132)], "brass", sides=16, cap_bottom=False, cap_top=False)
+        add_lathe(body, cx, cz, [(seat - 0.05, 0.13), (seat - 0.03, 0.155)], "wood-dark", sides=16)
+        add_lathe(body, cx, cz, [(seat - 0.03, 0.155), (seat + 0.03, 0.15), (seat + 0.045, 0.11), (seat + 0.05, 0.0)], "tap-red", sides=16)
 
     def _banquette(self, body: Body, x0: float, x1: float, back: float) -> None:
         """A buttoned Chesterfield banquette from `x0` to `x1`, its back against the wall at
