@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playGame } from '../../src/app/game';
 import { ONCE_MS } from '../../src/app/animation';
-import { BUSY_EVERY_MS, LINGER_MS } from '../../src/app/patrol';
+import { BUSY_EVERY_MS, GESTURE_EVERY_MS, LINGER_MS } from '../../src/app/patrol';
 import { GameSession } from '../../src/app/session';
 import {
   type Content,
@@ -249,6 +249,38 @@ describe('a patrol (app)', () => {
     while (moves().at(-1)?.to.x !== 400) await frames(100);
     await frames(100);
     expect(clips().at(-1)).toBe('use');
+  });
+
+  // Scenes spec, "Stops on the rounds" (schema 1.38): a loop kept the whole stop, a gesture with the upper body, and where it faces.
+  it('Leaning at a stop: plays a loop the whole time it stands there, turned where the stop faces', async () => {
+    await start(editedRoom('pub', (room) => {
+      const busker = room.hotspots.find((h: { id: string }) => h.id === 'busker');
+      busker.target.patrol = { path: [{ at: { x: 800, y: 520 }, clip: 'lean', faces: { x: 800, y: 480 } }], pauseMs: 3000 };
+    }));
+    while (moves().at(-1)?.to.x !== 800) await frames(100);
+    await frames(100);
+    expect(clips().slice(-2)).toEqual(['idle', 'lean']);
+    expect(renderer.calls).toContainEqual({ method: 'turnToward', hotspot: 'busker', toward: { x: 800, y: 480 } });
+    // Kept, not played again and again nor idled between goes.
+    await frames(BUSY_EVERY_MS * 1.5);
+    expect(clips().slice(-2)).toEqual(['idle', 'lean']);
+    // Walking on, it walks.
+    while (moves().at(-1)?.to.x === 800) await frames(100);
+    expect(clips().at(-1)).toBe('walk');
+  });
+
+  it('A gesture at a stop: plays it with the upper body now and then, turned to the back of the room by default', async () => {
+    await start(editedRoom('pub', (room) => {
+      const busker = room.hotspots.find((h: { id: string }) => h.id === 'busker');
+      busker.target.patrol = { path: [{ x: 800, y: 520 }], pauseMs: 8000, clip: 'bored' };
+    }));
+    const gestures = () => renderer.calls.flatMap((c) => (c.method === 'gesture' && c.who === 'busker' ? [c.clip] : []));
+    await frames(100);
+    expect(gestures()).toEqual(['bored']);
+    expect(clips()).toEqual([]);
+    expect(renderer.calls).toContainEqual({ method: 'turn', hotspot: 'busker', yaw: Math.PI });
+    await frames(GESTURE_EVERY_MS);
+    expect(gestures()).toEqual(['bored', 'bored']);
   });
 
   const holds = () =>

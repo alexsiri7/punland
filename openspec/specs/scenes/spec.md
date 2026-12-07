@@ -294,6 +294,10 @@ A character's placement in a room MAY have a `patrol`: points on the room's 3D f
 - WHEN a character's patrol has a clip, such as `use` for a shopkeeper tidying the shelves
 - THEN at each point that gives no clip of its own it turns to the back of the room and plays that clip now and then, idle in between, until it walks on or the player comes to it
 
+#### Scenario: A gesture at each point
+- WHEN a character's patrol or stop has a gesture as its clip (schema 1.38), such as `bored`
+- THEN at that point it plays the gesture now and then with its upper body, its legs standing idle
+
 #### Scenario: Giving way
 - WHEN, in a room in metres, the player or another character stands or walks in the way of a character on its rounds or coming and going
 - THEN it stands and waits for them, and after a moment and a half walks round them, never coming within two footprints of them
@@ -303,7 +307,7 @@ A character's placement in a room MAY have a `patrol`: points on the room's 3D f
 - THEN the character walks straight to and from it
 
 #### Scenario: Rounds off the floor
-- WHEN a room's content gives a character a patrol point off the room's 3D floor, a patrol with no points, a clip other than `use` or `pickup` (the patrol's or a stop's), a stop that holds what is not an object, a stop that both holds and puts away, or a patrol on an object
+- WHEN a room's content gives a character a patrol point off the room's 3D floor, a patrol with no points, a clip other than `use`, `pickup`, `lean` or a gesture (the patrol's or a stop's), a stop that holds what is not an object, a stop that both holds and puts away, a stop facing anything but a point on the room's 3D floor or `camera`, or a patrol on an object
 - THEN the content or asset check names the file and the field
 
 ### Requirement: Stops on the rounds
@@ -316,6 +320,13 @@ A point of a character's patrol MAY be a stop with its own clip, and an object t
 #### Scenario: Carrying something on the rounds
 - WHEN a stop of a character's patrol holds an object, such as a plate at the kitchen hatch, and a later stop puts it away
 - THEN from the first stop it carries the object in front of it, walking with it, until it reaches the later stop and puts it down; walking out of the room, it puts it down too
+
+### Requirement: Where a stop faces, and loops at a stop
+A stop MAY say where the character faces there (`faces`, schema 1.38: a point on the room's 3D floor, or `camera`). At a stop with a clip the character SHALL turn that way for it, or to the back of the room when the stop says nothing. A clip that loops (`lean`) SHALL play the whole time it stands at the stop.
+
+#### Scenario: Leaning at a stop
+- WHEN a stop of a character's patrol has the clip `lean` and faces a point, such as the bar
+- THEN arriving there it turns to the point and leans the whole time it stands there, and walks on after
 
 ### Requirement: Townsfolk come and go
 A character's placement MAY have a `visit`: a point on the room's 3D floor it comes in from and goes out to, and how long it stays and is away. Such a character SHALL be in the room or away by chance as the room is shown, walk in from its point, stay (on its rounds if it has a patrol), walk back out and be away a while, and again. While it is away its hotspot is not in the room. It is for townsfolk, never a character the story needs; who is away is not saved.
@@ -343,7 +354,7 @@ A visit SHALL only be on a character, with its point on the room's 3D floor and 
 - THEN the content or asset check names the file and the field
 
 ### Requirement: Sitting and poses
-A character's placement MAY have a `pose`, `sit` or `play`: the character SHALL rest in that pose wherever it would stand idle; `sit` on the seat behind where it is placed (`play`: "Playing on stage"). It stays clickable; spoken to, a seated character stays in its seat, its hips at the seat, and talks with its upper body, turning its chest and head to the player, and afterwards turns them back as it was placed. A model without the pose's clip stands idle.
+A character's placement MAY have a `pose` (`sit`, `play`; `lean` and the stage loops: "Leaning and playing in place"): the character SHALL rest in that pose wherever it would stand idle; `sit` on the seat behind where it is placed. It stays clickable; spoken to, a seated character stays in its seat, its hips at the seat, and talks with its upper body, turning its chest and head to the player, and afterwards turns them back as it was placed. A model without the pose's clip stands idle.
 
 #### Scenario: A crow on the banquette
 - WHEN the pub is shown with a crow placed at a banquette's front edge with `pose: sit`
@@ -358,8 +369,15 @@ A character's placement MAY have a `pose`, `sit` or `play`: the character SHALL 
 - THEN its legs walk and its arms keep still, not swinging through what it holds
 
 #### Scenario: A pose that isn't known
-- WHEN a room's content gives a character a pose other than `sit` or `play`, or gives an object a pose
+- WHEN a room's content gives a character a pose other than `sit`, `play`, `lean` or a stage loop, or gives an object a pose
 - THEN the content check names the file and the field
+
+### Requirement: Leaning and playing in place
+A character placed with the pose `lean` (schema 1.38) SHALL rest with its forearms on a counter in front of it, and one placed with a stage loop (`strum`, `sing`, `drum`, `keys`, `trumpet`, `bass`, `tambourine` or `bongos`) SHALL play it wherever it would stand idle, in the band or not.
+
+#### Scenario: A regular leaning on the bar
+- WHEN a room places a character with `pose: lean` facing the bar
+- THEN it leans on the bar where it would stand idle, and stands to talk
 
 ### Requirement: Playing on stage
 A character placed with the pose `play` (schema 1.37) SHALL play, wherever it would stand idle, the stage loop (`clip`) of the instrument it plays in the band, and stand idle while it is not in the band or its instrument has no clip.
@@ -367,6 +385,28 @@ A character placed with the pose `play` (schema 1.37) SHALL play, wherever it wo
 #### Scenario: A band member plays on stage
 - WHEN a room places a character with `pose: play`, and the character is in the band on an instrument whose `clip` is `trumpet`
 - THEN the character plays the `trumpet` loop where it would stand idle; out of the band, or on an instrument without a clip, it stands idle
+
+### Requirement: Gestures
+A `gesture` effect (schema 1.38) SHALL play a gesture (`nod`, `headshake`, `shrug`, `point`, `wave`, `clap`, `look`, `bored`, `curious`, `smug`, `panicked`, `give` or `take`) once with the upper body of the player, or of the character `by` in the room, over whatever its legs do (standing, walking or seated), and then go back to what it played. A model without the clip SHALL ignore it.
+
+#### Scenario: A clap
+- WHEN a cutscene has a character `gesture: clap`
+- THEN it claps once with its upper body and goes back to what it played
+
+### Requirement: Performances
+A `perform` effect (schema 1.38) SHALL have the player, or the character `by` in the room, play a stage loop wherever it would stand idle or talk, holding what it holds, until a `perform` of null for it, a move of it, or the room changes; musical notes rise from it meanwhile. The player's `sing` SHALL play `sing` through the song's lines. A model without the clip SHALL stand idle.
+
+#### Scenario: The rival plays his song
+- WHEN the Holding Pen's cutscene has the rival `perform: strum` through his song
+- THEN he strums the guitar he holds, notes rising from him, and stops once the crowd calls for an encore
+
+#### Scenario: Singing
+- WHEN the player sings their song
+- THEN the cat plays `sing` through its lines, not `talk`, and stands idle after
+
+#### Scenario: An unknown gesture or performance
+- WHEN a room's content asks for a gesture or a performance the asset contract has not, or for one by someone who is not a character
+- THEN the content check names the file and the field
 
 ### Requirement: Characters face a point
 A character's placement MAY have `faces`, a point on the room's floor, or `camera` (the default): idle, it SHALL look at that point, also at a stop of its rounds without a clip of its own, in a pose and during a visit. Dealt with by the player, it turns to them, and afterwards back to its point. A `face` effect SHALL turn a character to a point, the player or the camera in a cutscene. A `move` leaves it facing the way it walked.

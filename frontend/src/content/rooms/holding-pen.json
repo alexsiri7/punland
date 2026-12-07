@@ -231,6 +231,18 @@
               "by": "crowd"
             },
             {
+              "gesture": "clap",
+              "by": "sheryl-caw"
+            },
+            {
+              "gesture": "clap",
+              "by": "second-crow"
+            },
+            {
+              "gesture": "clap",
+              "by": "third-crow"
+            },
+            {
               "sound": "sfx/crowd-clap"
             },
             {
@@ -482,6 +494,10 @@
           "zoom": "rival"
         },
         {
+          "perform": "strum",
+          "by": "rival"
+        },
+        {
           "music": "music/stolen-song"
         },
         {
@@ -498,6 +514,22 @@
         {
           "say": "WOOOO! Encore! ENCORE!",
           "by": "crowd"
+        },
+        {
+          "perform": null,
+          "by": "rival"
+        },
+        {
+          "gesture": "clap",
+          "by": "sheryl-caw"
+        },
+        {
+          "gesture": "clap",
+          "by": "second-crow"
+        },
+        {
+          "gesture": "clap",
+          "by": "third-crow"
         },
         {
           "dollyZoom": "player",

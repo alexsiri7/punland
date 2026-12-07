@@ -8,7 +8,9 @@ export const ONCE_MS = 600;
 /**
  * The clips the characters play, from the session's events (models spec, "Character animation").
  * The player walks while walking. Standing, they play `pickup` once after picking something up
- * and `use` once after an accepted use, then `talk` while their line is up, then `idle`. A
+ * and `use` once after an accepted use, then `talk` while their line is up, then `idle`; while
+ * they perform (a `perform` effect, or a `sing`: schema 1.38), its loop instead of `talk` or
+ * `idle`, until a `perform` of null, a walk or the room changing. A
  * character talks while a line of theirs is up (lines are up in turn, as the speech line shows
  * them), and from the start of a conversation with them until the player walks, leaves the
  * room or leaves the conversation (`conversationLeft`, from the dialogue panel). `play` is called
@@ -21,6 +23,8 @@ export function animate(
 ): { conversationLeft(): void } {
   let walking = false;
   let once: { clip: AnimationName; until: number } | null = null;
+  /** What the player performs (a `perform` effect, a `sing`), standing, instead of idling or talking. */
+  let performing: AnimationName | null = null;
   /** The player's line is up. */
   let talking = false;
   let playing: AnimationName = 'idle';
@@ -34,7 +38,13 @@ export function animate(
     clearTimeout(timer);
     const now = Date.now();
     if (once && once.until <= now) once = null;
-    const clip: AnimationName = walking ? (session.state.walk?.run ? 'run' : 'walk') : once ? once.clip : talking ? 'talk' : 'idle';
+    const clip: AnimationName = walking
+      ? session.state.walk?.run
+        ? 'run'
+        : 'walk'
+      : once
+        ? once.clip
+        : (performing ?? (talking ? 'talk' : 'idle'));
     if (clip !== playing) {
       playing = clip;
       play('player', clip);
@@ -76,6 +86,7 @@ export function animate(
       case 'moved':
         walking = true;
         once = null;
+        performing = null;
         stopTalker();
         break;
       case 'arrived':
@@ -90,6 +101,10 @@ export function animate(
       case 'skipped':
         lines.skip();
         return;
+      case 'performed':
+        if (event.who !== 'player') return;
+        performing = event.perform;
+        break;
       case 'pickedUp':
         once = { clip: 'pickup', until: Date.now() + ONCE_MS };
         break;
@@ -107,6 +122,7 @@ export function animate(
         walking = false;
         once = null;
         talker = null;
+        performing = null;
         break;
       default:
         return;

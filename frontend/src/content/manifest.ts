@@ -34,10 +34,12 @@ export interface Manifest {
  * 35 an act's `onStart`, what plays as it begins (#481); an engine of 1.35 also keeps the goals
  * of finished acts, so `goal` and `shown` conditions on them hold for the rest of the game (#479);
  * 36 wearing an item: the `wear` and `takeOff` effects, the `wearing` condition, and the
- * player's `worn_<item>` nodes drawn while it is worn (#483); and 37 an instrument's `clip`, the
- * stage loop it is played with, and the pose `play`, a band member playing it on stage (#486).
+ * player's `worn_<item>` nodes drawn while it is worn (#483); 37 an instrument's `clip`, the
+ * stage loop it is played with, and the pose `play`, a band member playing it on stage (#486);
+ * and 38 clips from content (#498): the `gesture` and `perform` effects, the poses `lean` and the
+ * stage loops, a patrol's gestures and `lean`, and a patrol stop's `faces`.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 37 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 38 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

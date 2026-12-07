@@ -117,7 +117,45 @@ describe('content validation', () => {
     expect(path?.[2]).toMatchObject({ putAway: true });
   });
 
+  it("reads a stop's way to face and its gesture or loop (schema 1.38), and refuses a way that is neither a point nor \"camera\"", () => {
+    const files = broken(COACH_STATION, (room) => {
+      hotspot(room, 'cop').target.patrol = {
+        path: [
+          { at: written(room, { x: 700, y: 560 }, { x: 1, z: -1 }), clip: 'lean', faces: written(room, { x: 640, y: 560 }, { x: -0.5, z: -1.5 }) },
+          { at: written(room, { x: 300, y: 560 }, { x: -1, z: -2 }), clip: 'nod', faces: 'camera' },
+        ],
+        clip: 'bored',
+      };
+    });
+    expect(validateContent(files)).toEqual([]);
+    const cop = loadContent(files).rooms['coach-station']!.hotspots.find((h) => h.id === 'cop')!;
+    const path = 'entity' in cop.target ? cop.target.patrol?.path : undefined;
+    expect(path?.[0]).toMatchObject({ clip: 'lean', faces: expect.any(Object) });
+    expect(path?.[1]).toMatchObject({ clip: 'nod', faces: 'camera' });
+    const wrong = broken(COACH_STATION, (room) => {
+      hotspot(room, 'cop').target.patrol = { path: [{ at: written(room, { x: 700, y: 560 }, { x: 1, z: -1 }), faces: 'up' }] };
+    });
+    expect(validateContent(wrong)).toEqual([
+      { file: COACH_STATION, field: expect.stringMatching(/target\.patrol\.path\[0\]\.faces$/), message: expect.stringMatching(/a floor point or "camera"/) },
+    ]);
+  });
+
+  it('reads the gesture and perform effects (schema 1.38), a perform of null too', () => {
+    const files = broken(PUB, (room) =>
+      hotspot(room, 'door').interactions[0].effects.unshift({ gesture: 'clap' }, { perform: 'strum' }, { perform: null }),
+    );
+    expect(validateContent(files)).toEqual([]);
+    const door = loadContent(files).rooms.pub!.hotspots.find((h) => h.id === 'door')!;
+    expect(door.interactions[0]!.effects.slice(0, 3)).toEqual([{ gesture: 'clap' }, { perform: 'strum' }, { perform: null }]);
+  });
+
   // Scenes spec, "Sitting and poses".
+  it('reads the poses of 1.38: leaning on a counter and the stage loops', () => {
+    for (const pose of ['lean', 'strum', 'sing', 'drum', 'keys', 'trumpet', 'bass', 'tambourine', 'bongos']) {
+      expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.pose = pose)))).toEqual([]);
+    }
+  });
+
   it("reads a character's pose, and refuses one it doesn't know or one on an object", () => {
     expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.pose = 'sit')))).toEqual([]);
     expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.pose = 'dance')))).toEqual([
@@ -436,6 +474,34 @@ describe('content validation', () => {
       edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ expression: 'smug' }),
       field: 'hotspots[0].interactions[0].effects[0].expression',
       message: /must be one of "neutral", "surprised"/,
+    },
+    {
+      problem: 'a gesture the clips do not have (schema 1.38)',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ gesture: 'dance' }),
+      field: 'hotspots[0].interactions[0].effects[0].gesture',
+      message: /must be one of "nod", "headshake", .*"take"/,
+    },
+    {
+      problem: 'a gesture by someone who is not a character',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ gesture: 'nod', by: 'nobody' }),
+      field: 'hotspots[0].interactions[0].effects[0].by',
+      message: /./,
+    },
+    {
+      problem: 'a performance that is not a stage loop (schema 1.38)',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ perform: 'juggle' }),
+      field: 'hotspots[0].interactions[0].effects[0].perform',
+      message: /must be null or one of "strum", "sing", .*"bongos"/,
+    },
+    {
+      problem: 'a performance by someone who is not a character',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ perform: 'strum', by: 'nobody' }),
+      field: 'hotspots[0].interactions[0].effects[0].by',
+      message: /./,
     },
     {
       problem: 'an expression on someone who is not a character',
