@@ -602,3 +602,28 @@ test('Show mid-chat works with the AI off', async ({ page }) => {
   await expect(conversation(page)).toContainText('A guitar that works. Caw! I agree: you can play.');
   await expectReached(page, 'working-guitar');
 });
+
+test('Show unrelated item mid-chat with the AI off says its noUse line and keeps chatting', async ({ page }) => {
+  // Requirement: Showing a character an item (without the AI). Showing an unrelated item mid-chat
+  // plays its noUse line in the panel and keeps the conversation open.
+  test.setTimeout(120_000);
+  await stubDialogue(page, withoutTheModel('Sheryl Caw flicks a feather: show me what you have got.', 'turns'));
+  await inThePub(page, ['guitar', 'map']);
+  await clickHotspot(page, content.sherylCaw);
+  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
+  await expect(conversation(page)).toContainText('show me what you have got');
+
+  // Show an unrelated item: Map's noUse line appears, nothing fires, and the chat stays open.
+  await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
+  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Map' }).click();
+  await expect(conversation(page)).toContainText("The map won't help with that.");
+  await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )working-guitar( |$)/);
+  await expect(conversation(page)).not.toContainText('The conversation is over.');
+  await expect(conversation(page).getByRole('button', { name: 'Show', exact: true })).toBeVisible();
+
+  // The chat continues: showing the working guitar next still fires saw-working-guitar.
+  await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
+  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Guitar' }).click();
+  await expect(conversation(page)).toContainText('A guitar that works. Caw! I agree: you can play.');
+  await expectReached(page, 'working-guitar');
+});

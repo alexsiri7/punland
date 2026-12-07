@@ -1081,5 +1081,49 @@ describe('the DOM UI', () => {
       expect(panel.querySelector('.dialogue-said')?.textContent).toBe('(Shows: Guitar)');
       expect(showBtn.hidden).toBe(true);
     });
+
+    it('still shows the reaction when a shown item trigger ends the conversation', async () => {
+      const given = edited({
+        characters: (file) => {
+          const bartender = file.characters.find((c: { id: string }) => c.id === 'bartender');
+          bartender.triggers = [
+            {
+              id: 'show-door',
+              condition: 'the cat showed you his guitar',
+              when: [{ has: 'guitar' }],
+              // Moving the player ends the active talk during `show` dispatch.
+              onFire: [{ effects: [{ show: 'player', at: { x: 200, y: 580 } }] }],
+              line: 'Right, out you go!',
+              useItem: 'guitar',
+            },
+          ];
+        },
+      });
+      const { game, ui } = mount({
+        given,
+        state: { ...newGame(given), room: 'pub', inventory: { carried: ['guitar'], pickedUp: [] } },
+      });
+      ui.shown();
+      game.dispatch({ type: 'activate', hotspot: 'bartender' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      const panel = container.querySelector<HTMLElement>('[role="dialog"]')!;
+      await answer(turn('Evening.'));
+
+      panel.querySelector<HTMLButtonElement>('.dialogue-show')!.click();
+      panel.querySelector<HTMLButtonElement>('.dialogue-show-tray button')!.click();
+      expect(game.state.talking).toBeUndefined();
+      expect(panel.hidden).toBe(false);
+      expect(asked.at(-1)).toEqual({
+        character: 'bartender',
+        reply: null,
+        carrying: ['guitar'],
+        showing: 'Guitar',
+        fired: 'show-door',
+      });
+      await answer(null);
+      expect(panel.hidden).toBe(false);
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Right, out you go!');
+      expect(panel.querySelector('.dialogue-note')?.textContent).toContain(OVER_NOTE);
+    });
   });
 });

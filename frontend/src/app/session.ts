@@ -41,7 +41,7 @@ export class GameSession {
    */
   locate: (hotspot: string) => FloorPoint | null = () => null;
 
-  dispatch(command: Command): void {
+  dispatch(command: Command): readonly GameEvent[] {
     if (command.type === 'activate' && command.near === undefined) {
       const near = this.locate(command.hotspot);
       if (near) command = { ...command, near };
@@ -52,6 +52,7 @@ export class GameSession {
       if (event.type === 'saved') this.save();
       for (const listener of this.listeners) listener(event);
     }
+    return events;
   }
 
   /** Returns the unsubscribe. */

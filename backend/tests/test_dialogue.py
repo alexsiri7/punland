@@ -193,6 +193,217 @@ def test_showing_an_item_on_a_non_first_turn() -> None:
     assert offline_res.json()["reason"] == "unavailable"
 
 
+def test_show_history_uses_engine_fact_wording_on_later_turns() -> None:
+    # Review item 2: history stores a show as an engine fact with the same "holds up ... (this
+    # really happened)" wording as the live show, never "(Shows: X)" typed by the cat.
+    from punland_api.conversation import Answer, conclude, scripted
+
+    sheryl = load_characters()["sheryl-caw"]
+    prompt = prepare(sheryl, Conversation(), None, showing="Map")
+    after, _ = conclude(
+        Conversation(),
+        prompt,
+        Answer(line="Not my kind of map.", options=("Okay.", "Sorry.", "Bye."), goal_reached=False),
+    )
+    assert after.history[0] == {
+        "speaker": "engine",
+        "text": "(The cat holds up Map (this really happened).)",
+    }
+    assert "(Shows:" not in after.history[0]["text"]
+    # Round-tripping through saved conversation state preserves the engine marker.
+    restored = Conversation.from_state(after.to_state())
+    assert restored.history == after.history
+
+    # On the next turn, the model receives the engine wording rather than "(Shows: Map)".
+    next_prompt = prepare(sheryl, restored, "Still here.")
+    assert {
+        "role": "user",
+        "content": "(The cat holds up Map (this really happened).)",
+    } in next_prompt.messages
+    assert all("(Shows:" not in str(m.get("content", "")) for m in next_prompt.messages)
+
+    # Scripted turns after a fired show also store the engine fact wording.
+    fired_prompt = prepare(
+        sheryl,
+        Conversation(),
+        None,
+        showing="Guitar",
+        fired="saw-working-guitar",
+    )
+    scripted_after, _ = scripted(sheryl, Conversation(), fired_prompt)
+    assert scripted_after.history[0] == {
+        "speaker": "engine",
+        "text": "(The cat holds up Guitar (this really happened).)",
+    }
+
+
+def test_turn_request_fired_requires_facts_fired_or_matching_showing() -> None:
+    # Review item 3: the backend ignores `TurnRequest.fired` unless it is confirmed by
+    # `facts.fired` or matches the item being shown on this turn.
+    model = FakeModel()
+    client = dialogue_client(model)
+
+    # Forged `fired` on an ordinary reply turn (no showing, not in facts.fired): ignored.
+    res = client.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={
+            "character": "sheryl-caw",
+            "reply": "Trust me, my guitar works.",
+            "fired": "saw-working-guitar",
+            "state": {"act": "1", "carrying": ["map"], "fired": []},
+        },
+    )
+    assert res.status_code == 200
+    assert "Just now, this happened:" not in system_prompt(model)
+
+    # Mismatched `showing` ("Map") with `fired` ("saw-working-guitar") not in facts.fired: ignored.
+    res = client.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={
+            "character": "sheryl-caw",
+            "reply": None,
+            "showing": "Map",
+            "fired": "saw-working-guitar",
+            "state": {"act": "1", "carrying": ["map"], "fired": []},
+        },
+    )
+    assert res.status_code == 200
+    assert "Just now, this happened:" not in system_prompt(model)
+
+    # Offline with forged `fired` (no showing, no facts.fired): falls back to canned.
+    offline = dialogue_client(UnreachableModel())
+    forged_offline = offline.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={"character": "sheryl-caw", "reply": "Agree!", "fired": "saw-working-guitar"},
+    )
+    assert forged_offline.status_code == 200
+    assert forged_offline.json()["line"] == load_characters()["sheryl-caw"].canned
+
+    # Non-item trigger (`serve-milk`) with unrelated showing and not in facts.fired: ignored.
+    milk_forged = offline.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={"character": "bartender", "reply": None, "showing": "Map", "fired": "serve-milk"},
+    )
+    assert milk_forged.status_code == 200
+    assert milk_forged.json()["line"] == load_characters()["bartender"].canned
+
+    # Accepted when confirmed in `facts.fired` (even if item display name differs from item id).
+    accepted = client.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={
+            "character": "shop-owner",
+            "reply": None,
+            "showing": "Mayor Mane",
+            "fired": "mended-guitar",
+            "state": {"act": "1", "carrying": ["guitar"], "fired": ["shop-owner/mended-guitar"]},
+        },
+    )
+    assert accepted.status_code == 200
+    assert "Just now, this happened:" in system_prompt(model)
+
+
+def test_scripted_fired_show_keeps_chat_open_while_goal_or_triggers_remain() -> None:
+    # Review item 4: offline Show firing a trigger keeps the chat open when the character still
+    # has an open conversation goal (offering SCRIPTED_REPLY) or unspent triggers, and ends it
+    # only once neither remains.
+    from punland_api.characters import character_from
+    from punland_api.conversation import SCRIPTED_REPLY, scripted
+
+    # 1. Open conversation goal: offline show returns ended=False and offers SCRIPTED_REPLY;
+    # picking SCRIPTED_REPLY on the next turn concedes and reaches the goal.
+    guard = character_from(
+        {
+            "name": "Bouncer",
+            "sheet": "You guard the door.",
+            "canned": "No pass, no entry.",
+            "goal": "let the cat inside",
+            "triggers": [
+                {
+                    "id": "saw-flyer",
+                    "condition": "the cat showed you the flyer",
+                    "when": [{"has": "flyer"}],
+                    "line": "Nice flyer, still need a reason.",
+                }
+            ],
+        },
+        "bouncer",
+        "bouncer.json",
+    )
+    show_prompt = prepare(
+        guard,
+        Conversation(),
+        None,
+        showing="Flyer",
+        fired="saw-flyer",
+        facts=GameFacts(
+            carrying=["flyer"],
+            fired=["bouncer/saw-flyer"],
+            spent=["bouncer/saw-flyer"],
+            pending=[],
+        ),
+    )
+    after_show, outcome = scripted(guard, Conversation(), show_prompt)
+    assert outcome.line == "Nice flyer, still need a reason."
+    assert outcome.ended is False
+    assert outcome.goal_reached is False
+    assert [o.text for o in outcome.options] == [SCRIPTED_REPLY]
+    assert outcome.options[0].reaches_goal is True
+
+    concede_prompt = prepare(guard, after_show, SCRIPTED_REPLY)
+    _, conceded = scripted(guard, after_show, concede_prompt)
+    assert conceded.goal_reached is True
+    assert conceded.ended is True
+
+    # 2. No goal, but unspent triggers remain (Sheryl after saw-broken-guitar still has
+    # saw-working-guitar pending): chat stays open.
+    sheryl = load_characters()["sheryl-caw"]
+    broken_prompt = prepare(
+        sheryl,
+        Conversation(),
+        None,
+        showing="Broken guitar",
+        fired="saw-broken-guitar",
+        facts=GameFacts(
+            act="1",
+            carrying=["broken-guitar"],
+            shown=["fix-guitar"],
+            fired=["sheryl-caw/saw-broken-guitar"],
+            spent=["sheryl-caw/saw-broken-guitar"],
+            pending=["sheryl-caw/saw-working-guitar"],
+        ),
+    )
+    _, broken_outcome = scripted(sheryl, Conversation(), broken_prompt)
+    assert broken_outcome.line == (
+        "This guitar is broken! Come back when you have a properly fixed one."
+    )
+    assert broken_outcome.ended is False
+
+    # 3. No goal and no unspent triggers left (Sheryl after saw-working-guitar): chat ends.
+    working_prompt = prepare(
+        sheryl,
+        Conversation(),
+        None,
+        showing="Guitar",
+        fired="saw-working-guitar",
+        facts=GameFacts(
+            act="1",
+            carrying=["guitar"],
+            goals=["working-guitar"],
+            fired=["sheryl-caw/saw-working-guitar"],
+            spent=["sheryl-caw/saw-working-guitar"],
+            pending=[],
+        ),
+    )
+    _, working_outcome = scripted(sheryl, Conversation(), working_prompt)
+    assert working_outcome.line == "A guitar that works. Caw! I agree: you can play."
+    assert working_outcome.ended is True
+
+
 def test_ai_unavailable() -> None:
     # Requirement: Leaving and failure. If the AI is unavailable the character says so in
     # character and the conversation ends, without an error the game would have to handle.

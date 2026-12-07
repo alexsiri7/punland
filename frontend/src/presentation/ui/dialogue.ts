@@ -1,4 +1,14 @@
-import { type DialogueTurn, type FallbackReason, type GameFacts, gameFacts, type Offer, type SongPick } from '../../domain';
+import {
+  ANSWER_PREFIX,
+  type DialogueTurn,
+  type FallbackReason,
+  type GameEvent,
+  type GameFacts,
+  gameFacts,
+  type Offer,
+  type ShowMatch,
+  type SongPick,
+} from '../../domain';
 import { createVoiceBurst, type SoundPlayer } from '../audio';
 import type { Session } from '../session';
 import { PLAYER_COLOUR, speakerColour } from './colours';
@@ -27,6 +37,25 @@ export interface DialogueBackend {
 
 export interface DialoguePanel {
   readonly element: HTMLElement;
+}
+
+/**
+ * The reaction returned explicitly by `showItem` after dispatching `{ type: 'show', ... }`: the
+ * item shown, every matching trigger/answer/deal fired in order, and their joined offline line.
+ */
+export interface ShowReaction {
+  readonly item: string;
+  readonly fired: readonly ShowMatch[];
+  readonly line?: string;
+}
+
+/** Maps the first backend-known match (`trigger` or `answer`) to `TurnRequest.fired`. */
+function backendFiredId(fired: readonly ShowMatch[]): string | undefined {
+  for (const match of fired) {
+    if (match.kind === 'trigger') return match.id;
+    if (match.kind === 'answer') return `${ANSWER_PREFIX}${match.id}`;
+  }
+  return undefined;
 }
 
 /** Matches the backend's limit on a reply (dialogue.py, REPLY_MAX; PUNLAND_REPLY_MAX_CHARS, 300 by default). */
@@ -168,13 +197,6 @@ export function createDialoguePanel(
   let conversation = 0;
 
   let fellBackLine = false;
-  // Captured synchronously from the `itemShown` event during `dispatch({ type: 'show', ... })`.
-  let pendingShow: { fired?: string; line?: string } | null = null;
-  const takePendingShow = (): { fired?: string; line?: string } | null => {
-    const taken = pendingShow;
-    pendingShow = null;
-    return taken;
-  };
 
   const closeTray = () => {
     if (showTray.hidden) return;
@@ -213,7 +235,6 @@ export function createDialoguePanel(
     conversation += 1;
     scripted = false;
     isOver = false;
-    pendingShow = null;
     closeTray();
     voice.stop();
     panel.hidden = true;
@@ -242,7 +263,7 @@ export function createDialoguePanel(
     on.ended?.();
   };
 
-  const answered = (answer: DialogueTurn | null) => {
+  const answered = (answer: DialogueTurn | null, alreadyEnded = false) => {
     // No turn at all is the backend out of reach.
     const turn: DialogueTurn = answer ?? { line: '', options: [], goal_reached: false, ended: true, reason: 'offline' };
     const reason = turn.reason ?? undefined;
@@ -256,7 +277,7 @@ export function createDialoguePanel(
     if (turn.fired) session.dispatch({ type: 'trigger', character, trigger: turn.fired });
     if (turn.goal_reached) session.dispatch({ type: 'dialogueResult', character, goalReached: true });
     fellBackLine = false;
-    if (reason) {
+    if (reason && !alreadyEnded) {
       // The improv node's own fallback, once (docs/CONVERSATIONS.md): its line, and maybe the rest
       // of the conversation, which takes the panel over.
       const asked = conversation;
@@ -266,8 +287,8 @@ export function createDialoguePanel(
     if (line.textContent && !fellBackLine) voice.speak(character, line.textContent);
     // Without the AI, what the character still holds for the player stays in reach (dialogue spec,
     // "Never silent while a character holds what you need"): the conversation stays open with it.
-    const offered = reason ? (session.offers?.(character) ?? []) : [];
-    const over = turn.ended && offered.length === 0;
+    const offered = !alreadyEnded && reason ? (session.offers?.(character) ?? []) : [];
+    const over = alreadyEnded || (turn.ended && offered.length === 0);
     isOver = over;
     const notes = [reason ? FALLBACK_NOTES[reason] : '', offered.length > 0 ? OFFERS_NOTE : '', over ? OVER_NOTE : ''];
     note.textContent = notes.filter(Boolean).join(' ');
@@ -276,7 +297,7 @@ export function createDialoguePanel(
     own.hidden = over || (reason !== undefined && !PASSING.includes(reason));
     updateShowButton();
     if (over) {
-      session.dispatch({ type: 'leave' });
+      if (session.state.talking === character) session.dispatch({ type: 'leave' });
       on.ended?.();
     }
     const replies = over ? [] : turn.options.map((option) => [option.text, () => void reply(option.text)] as const);
@@ -288,9 +309,7 @@ export function createDialoguePanel(
     (options.querySelector('button') ?? (own.hidden ? leave : field)).focus();
   };
 
-  type ShowContext = { item: string; fired?: string; line?: string };
-
-  const reply = async (text: string | null, show?: ShowContext) => {
+  const reply = async (text: string | null, show?: ShowReaction, alreadyEnded = false) => {
     const asked = conversation;
     closeTray();
     voice.stop();
@@ -316,40 +335,53 @@ export function createDialoguePanel(
       objectives,
       session.rankings?.(),
     );
-    const turn = await backend.turn(character, text, state.inventory.carried, facts, shownName, show?.fired);
+    const firedId = show ? backendFiredId(show.fired) : undefined;
+    const turn = await backend.turn(character, text, state.inventory.carried, facts, shownName, firedId);
     if (asked !== conversation) return;
     const offline = !turn || turn.reason !== undefined;
-    // Offline with a fired trigger: play the trigger's own line in the character's voice.
+    // Offline with a fired reaction: play the reaction's own line in the character's voice.
     const effective =
       offline && show?.line
         ? { ...(turn ?? { line: '', options: [], goal_reached: false, ended: true, reason: 'offline' as const }), line: show.line }
         : turn;
-    answered(effective);
-    // Without the AI and with no trigger fired, the cat still says why the item does nothing here.
-    const noUse = show === undefined || show.fired !== undefined ? undefined : session.content.items[show.item]?.noUse;
+    answered(effective, alreadyEnded);
+    // Without the AI and with nothing fired, the cat still says why the item does nothing here.
+    const noUse = show === undefined || show.fired.length > 0 ? undefined : session.content.items[show.item]?.noUse;
     if (noUse && offline) {
       said.textContent = noUse;
       said.hidden = false;
     }
   };
 
-  const showItem = (itemId: string) => {
-    if (scripted || isOver || showButton.disabled) return;
+  const showItem = (itemId: string): ShowReaction | null => {
+    if (scripted || isOver || showButton.disabled) return null;
     closeTray();
     const asked = conversation;
-    pendingShow = null;
-    session.dispatch({ type: 'show', character, item: itemId });
-    // A trigger's effects may have ended the conversation (e.g. a cutscene or room change).
-    if (asked !== conversation || session.state.talking !== character) {
-      pendingShow = null;
-      return;
-    }
-    const result = takePendingShow();
-    void reply(null, {
+    const who = character;
+    const events = session.dispatch({ type: 'show', character: who, item: itemId });
+    const shown = events.find(
+      (e): e is Extract<GameEvent, { type: 'itemShown' }> => e.type === 'itemShown' && e.character === who,
+    );
+    if (!shown) return null;
+    const reaction: ShowReaction = {
       item: itemId,
-      ...(result?.fired !== undefined && { fired: result.fired }),
-      ...(result?.line !== undefined && { line: result.line }),
-    });
+      fired: shown.fired,
+      ...(shown.line !== undefined && { line: shown.line }),
+    };
+    // Another screen took over (a room change, scripted cutscene chat, or new conversation).
+    if (events.some((e) => e.type === 'roomChanged' || e.type === 'chatStarted' || e.type === 'conversationStarted')) {
+      return reaction;
+    }
+    // A reaction's effects may have ended this chat (e.g. moving the player or closing talk)
+    // without leaving the room or starting another chat: keep the panel up to show the reaction.
+    const endedByEffects = asked !== conversation || session.state.talking !== who;
+    if (endedByEffects) {
+      character = who;
+      scripted = false;
+      panel.hidden = false;
+    }
+    void reply(null, reaction, endedByEffects);
+    return reaction;
   };
 
   showButton.addEventListener('click', () => {
@@ -421,7 +453,7 @@ export function createDialoguePanel(
     own.hidden = false;
     leave.hidden = false;
     updateShowButton();
-    void reply(null, item !== undefined ? { item } : undefined);
+    void reply(null, item !== undefined ? { item, fired: [] } : undefined);
   };
   const script = (id: string) => {
     close();
@@ -447,12 +479,7 @@ export function createDialoguePanel(
   };
   session.subscribe((event) => {
     if (event.type === 'conversationStarted') open(event.character, event.item);
-    else if (event.type === 'itemShown' && event.character === character) {
-      pendingShow = {
-        ...(event.fired !== undefined && { fired: event.fired }),
-        ...(event.line !== undefined && { line: event.line }),
-      };
-    } else if (event.type === 'itemAdded' || event.type === 'itemRemoved' || event.type === 'pickedUp') {
+    else if (event.type === 'itemAdded' || event.type === 'itemRemoved' || event.type === 'pickedUp') {
       if (!panel.hidden && !scripted) {
         updateShowButton();
         if (!showTray.hidden) renderTray();

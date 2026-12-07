@@ -1,11 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-<<<<<<< HEAD
-import { readContent, SUPPORTED_SCHEMA } from '../../src/content';
-=======
-import { loadContent } from '../../src/content';
-import { readContent } from '../../src/content/validate';
->>>>>>> 6f13f1b (Add Show button in chat: showing is an engine fact (#535))
+import { loadContent, readContent, SUPPORTED_SCHEMA } from '../../src/content';
 import { type Content, fromSave, type GameState, gameFacts, newGame, toSave } from '../../src/domain';
 import { apply, type Command, type GameEvent } from '../../src/rules';
 import { edited, files } from './fixtures/content';
@@ -274,7 +269,7 @@ describe('showing an item in a conversation (show command)', () => {
       type: 'itemShown',
       character: 'busker',
       item: 'guitar',
-      fired: 'heard-guitar',
+      fired: [{ kind: 'trigger', id: 'heard-guitar' }],
       line: 'That guitar is out of tune! Come back when it plays.',
     });
     expect(fired(events)).toEqual([{ type: 'triggerFired', character: 'busker', trigger: 'heard-guitar' }]);
@@ -286,15 +281,65 @@ describe('showing an item in a conversation (show command)', () => {
 
     // Showing the same item again does not fire the spent trigger again.
     const again = apply(content, state, { type: 'show', character: 'busker', item: 'guitar' });
-    expect(again.events).toEqual([{ type: 'itemShown', character: 'busker', item: 'guitar' }]);
+    expect(again.events).toEqual([{ type: 'itemShown', character: 'busker', item: 'guitar', fired: [] }]);
     expect(fired(again.events)).toEqual([]);
   });
 
-  it('emits itemShown with no fire for an unrelated carried item', () => {
+  it('fires all matching triggers and knowledge answers in order with tagged kinds', () => {
+    const copy = structuredClone(files) as Record<string, any>;
+    copy['content/knowledge.json'] = {
+      questions: [{ id: 'where-strings', text: 'Where do I get strings?', opensWhen: [] }],
+      knowledge: [
+        {
+          id: 'music-shop',
+          answers: ['where-strings'],
+          fact: 'Try the music shop.',
+          line: 'Try the music shop down the road.',
+          useItems: ['guitar'],
+        },
+      ],
+    };
+    copy['content/characters.json'].characters[1].knows = ['music-shop'];
+    copy['content/characters.json'].characters[1].triggers = [
+      {
+        id: 'first-look',
+        condition: 'the cat showed you his guitar',
+        when: [{ has: 'guitar' }],
+        onFire: [{ effects: [{ set: 'first', to: true }] }],
+        line: 'First look.',
+        useItem: 'guitar',
+      },
+      {
+        id: 'second-look',
+        condition: 'the cat showed you his guitar again',
+        when: [{ has: 'guitar' }, { flag: 'first' }],
+        onFire: [{ effects: [{ set: 'second', to: true }] }],
+        line: 'Second look.',
+        useItem: 'guitar',
+      },
+    ];
+    const content = loadContent(copy);
+    const { state, events } = apply(content, talking(content), { type: 'show', character: 'busker', item: 'guitar' });
+    expect(events).toContainEqual({
+      type: 'itemShown',
+      character: 'busker',
+      item: 'guitar',
+      fired: [
+        { kind: 'trigger', id: 'first-look' },
+        { kind: 'trigger', id: 'second-look' },
+        { kind: 'answer', id: 'music-shop' },
+      ],
+      line: 'First look. Second look. Try the music shop down the road.',
+    });
+    expect(state.flags).toEqual({ first: true, second: true });
+    expect(state.known).toEqual(['music-shop']);
+  });
+
+  it('emits itemShown with empty fired for an unrelated carried item', () => {
     const content = withTrigger();
     const start = talking(content, { inventory: { carried: ['guitar', 'flyer'], pickedUp: ['flyer'] } });
     const { state, events } = apply(content, start, { type: 'show', character: 'busker', item: 'flyer' });
-    expect(events).toEqual([{ type: 'itemShown', character: 'busker', item: 'flyer' }]);
+    expect(events).toEqual([{ type: 'itemShown', character: 'busker', item: 'flyer', fired: [] }]);
     expect(fired(events)).toEqual([]);
     expect(state.fired).toEqual([]);
   });
@@ -324,7 +369,7 @@ describe('showing an item in a conversation (show command)', () => {
       type: 'itemShown',
       character: 'sheryl-caw',
       item: 'guitar',
-      fired: 'saw-working-guitar',
+      fired: [{ kind: 'trigger', id: 'saw-working-guitar' }],
       line: 'A guitar that works. Caw! I agree: you can play.',
     });
     expect(fired(events)).toEqual([{ type: 'triggerFired', character: 'sheryl-caw', trigger: 'saw-working-guitar' }]);

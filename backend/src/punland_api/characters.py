@@ -69,6 +69,7 @@ class Trigger:
     when: tuple[dict, ...] = ()
     line: str | None = None
     not_yet: tuple[NotYet, ...] = ()
+    use_item: str | None = None
 
 
 @dataclass(frozen=True)
@@ -178,6 +179,7 @@ def _triggers(data: dict, source: str) -> tuple[Trigger, ...]:
                 when=_when(entry, source),
                 line=_text(entry, "line", source) if "line" in entry else None,
                 not_yet=_not_yet(entry, source),
+                use_item=_text(entry, "useItem", source) if "useItem" in entry else None,
             )
         )
     return tuple(triggers)

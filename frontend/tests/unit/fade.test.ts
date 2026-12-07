@@ -10,7 +10,7 @@ function fakeSession() {
   const session: Session = {
     content: {} as Content,
     state: {} as GameState,
-    dispatch: () => {},
+    dispatch: () => [],
     subscribe: (listener) => {
       listeners.push(listener);
       return () => {};
