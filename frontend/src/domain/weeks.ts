@@ -11,6 +11,7 @@ import type {
   RoomId,
   StatId,
 } from './content';
+import type { FloorPoint } from './geometry';
 
 /**
  * Weeks and the week director (progress spec, "Weeks" and "The week director", schema 1.49,
@@ -20,6 +21,39 @@ import type {
  */
 
 export type WeekGate = { act: ActId } | { flag: string };
+
+/** What a week counts toward its show: story `steps` (default) or `days` ended by `endDay` (schema 1.51, #604). */
+export const WEEK_UNITS = ['steps', 'days'] as const;
+export type WeekUnit = (typeof WEEK_UNITS)[number];
+
+/** Where the protagonist wakes up after sleeping at the end of a day (schema 1.51, #604). */
+export interface WeekDaySleep {
+  room: RoomId;
+  at?: FloorPoint;
+}
+
+/**
+ * Day-end and first-sleep sequence configuration (content/weeks.json `day`, schema 1.51, #604):
+ * on `endDay`: protagonist says `endLine`, `onEnd` reactions run, fade out, move to `sleep`, fade
+ * in, `morningLine` and `onMorning` reactions run. On `startDay`: `startWith` reactions run, fade
+ * out, move to `sleep`, fade in, `morningLine` and `onMorning` reactions run to begin day 1.
+ */
+export interface WeekDayConfig {
+  /** Line said by the protagonist as the day ends. */
+  endLine?: string;
+  /** Room and optional floor point where the protagonist wakes up the next morning. */
+  sleep?: WeekDaySleep;
+  /** Optional morning line said by the protagonist after fading back in. */
+  morningLine?: string;
+  /** Optional fade duration in ms for the sleep transition (defaults to FADE_MS). */
+  fadeMs?: number;
+  /** Ordered content reactions run as the day ends (before fading out). */
+  onEnd?: Reaction[];
+  /** Ordered content reactions run the next morning (after fading back in). */
+  onMorning?: Reaction[];
+  /** Ordered content reactions run on `startDay` (first sleep to begin day 1, before fading out). */
+  startWith?: Reaction[];
+}
 
 /** A musician the week director may bring into the band when `when` holds. */
 export interface RecruitableMusician {
@@ -68,8 +102,10 @@ export interface WeekDirectorConfig {
 
 /** Game-wide weeks configuration (content/weeks.json). */
 export interface WeeksConfig {
-  /** Number of player actions per week before the show is due (Act 2: 6). */
+  /** Number of player actions (or days, when `unit: "days"`) per week before the show is due (Act 2: 6). */
   actions: number;
+  /** Counting unit for the week: `"steps"` (default) or `"days"` (schema 1.51, #604). */
+  unit?: WeekUnit;
   /** The room and hotspot whose interaction plays the show and closes the week. */
   show: { room: RoomId; hotspot: HotspotId };
   /** When weeks are active: in this act, or while this flag holds. */
@@ -80,6 +116,8 @@ export interface WeeksConfig {
   nudge?: string;
   /** Ordered content reactions run on week close before director outcomes. */
   onClose?: Reaction[];
+  /** Day-end and first-sleep sequence configuration (schema 1.51, #604). */
+  day?: WeekDayConfig;
   /** Week director configuration and bounds (#571). */
   director?: WeekDirectorConfig;
 }
@@ -220,14 +258,73 @@ export function weeksActive(
   return true;
 }
 
-/** Actions remaining in the current week (0 when the show is due; undefined when weeks are not active). */
+/** State slice read by week/day helpers. */
+export interface WeekCounterState {
+  act: string;
+  flags: Record<string, unknown>;
+  steps: number;
+  week?: number;
+  weekStartStep?: number;
+  day?: number;
+  weekStartDay?: number;
+  dayPending?: 'start' | 'end';
+}
+
+/** Actions (or days, when `weeks.unit === "days"`) remaining in the current week (0 when the show is due; undefined when weeks are not active). */
 export function weekActionsLeft(
   content: Pick<Content, 'weeks'>,
-  state: { act: string; flags: Record<string, unknown>; steps: number; week?: number; weekStartStep?: number },
+  state: WeekCounterState,
 ): number | undefined {
   if (!weeksActive(content, state) || !content.weeks || (state.week ?? 0) <= 0) return undefined;
-  const used = Math.max(0, state.steps - (state.weekStartStep ?? 0));
+  const used =
+    content.weeks.unit === 'days'
+      ? Math.max(0, (state.day ?? 0) - (state.weekStartDay ?? 0))
+      : Math.max(0, state.steps - (state.weekStartStep ?? 0));
   return Math.max(0, content.weeks.actions - used);
+}
+
+/** Whether the week's actions/days are used up and the show is due, until the show closes the week (schema 1.51, #604). */
+export function isShowNight(content: Pick<Content, 'weeks'>, state: WeekCounterState): boolean {
+  return weekActionsLeft(content, state) === 0;
+}
+
+/** Whether a day end is pending (the day's big action has been taken; schema 1.51, #604). */
+export function isDayOver(state: Pick<WeekCounterState, 'dayPending'>): boolean {
+  return state.dayPending === 'end';
+}
+
+/** Whether big day actions (effects including `endDay`) are unavailable right now: day end pending or show night (#604). */
+export function dayActionBlocked(content: Pick<Content, 'weeks'>, state: WeekCounterState): boolean {
+  return isDayOver(state) || isShowNight(content, state);
+}
+
+/** Whether `effects` includes `endDay` (directly, or through `learn` knowledge effects). */
+export function hasEndDay(content: Pick<Content, 'knowledge'>, effects: readonly Effect[] | undefined): boolean {
+  if (!effects?.length) return false;
+  const seen = new Set<string>();
+  const check = (list: readonly Effect[]): boolean => {
+    for (const e of list) {
+      if ('endDay' in e) return true;
+      if ('learn' in e && !seen.has(e.learn) && Object.hasOwn(content.knowledge, e.learn)) {
+        seen.add(e.learn);
+        if (check(content.knowledge[e.learn]!.effects ?? [])) return true;
+      }
+    }
+    return false;
+  };
+  return check(effects);
+}
+
+/** Current 1-based day number within the current week (1..weeks.actions) when `weeks.unit === "days"` and weeks are active. */
+export function weekDayInWeek(
+  content: Pick<Content, 'weeks'>,
+  state: WeekCounterState,
+): number | undefined {
+  if (content.weeks?.unit !== 'days') return undefined;
+  const left = weekActionsLeft(content, state);
+  if (left === undefined) return undefined;
+  const used = Math.max(0, (state.day ?? 0) - (state.weekStartDay ?? 0));
+  return Math.min(content.weeks.actions, used + 1);
 }
 
 /** Pure, deterministic 32-bit PRNG (Mulberry32) for the offline director fallback. */

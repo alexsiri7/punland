@@ -196,6 +196,16 @@ def test_sheet_with_malformed_conditions_is_refused_on_load() -> None:
         {"songs": {"atLeast": -1}},
         {"songs": {"atLeast": 3, "atMost": 1}},
         {"songs": {"atLeast": True}},
+        {"day": {}},
+        {"day": {"atLeast": -1}},
+        {"day": {"atLeast": 3, "atMost": 1}},
+        {"day": {"atLeast": True}},
+        {"showNight": False},
+        {"showNight": 1},
+        {"showNight": True, "extra": 1},
+        {"dayOver": False},
+        {"dayOver": 1},
+        {"dayOver": True, "extra": 1},
     ):
         data = {"name": "N", "sheet": "S", "canned": "C", "brief": [{"line": "Hi.", "when": [bad]}]}
         with pytest.raises(ValueError, match=r"bad\.json: invalid condition in 'when'"):

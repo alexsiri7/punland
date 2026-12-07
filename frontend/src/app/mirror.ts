@@ -76,6 +76,8 @@ export function createMirror(container: HTMLElement, session: GameSession): View
     if (
       event.type === 'saved' ||
       event.type === 'actStarted' ||
+      event.type === 'dayStarted' ||
+      event.type === 'dayEnded' ||
       event.type === 'weekShowDue' ||
       event.type === 'weekDirectorRequested' ||
       event.type === 'weekClosed' ||
@@ -85,9 +87,11 @@ export function createMirror(container: HTMLElement, session: GameSession): View
     }
   });
   const weeks = () => {
-    const { week, weekClosing } = session.state;
+    const { week, day, weekClosing } = session.state;
     if (week !== undefined && week > 0) data.week = String(week);
     else delete data.week;
+    if (day !== undefined && day > 0) data.day = String(day);
+    else delete data.day;
     const left = weekActionsLeft(session.content, session.state);
     if (left !== undefined) data.weekActionsLeft = String(left);
     else delete data.weekActionsLeft;

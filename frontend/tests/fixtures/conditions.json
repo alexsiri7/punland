@@ -586,5 +586,116 @@
     "facts": { "songs": 0 },
     "condition": { "not": { "songs": { "atLeast": 1 } } },
     "expected": true
+  },
+  {
+    "facts": { "day": 3 },
+    "condition": { "day": { "atLeast": 3 } },
+    "expected": true
+  },
+  {
+    "facts": { "day": 2 },
+    "condition": { "day": { "atLeast": 3 } },
+    "expected": false
+  },
+  {
+    "facts": { "day": 3 },
+    "condition": { "day": { "atMost": 3 } },
+    "expected": true
+  },
+  {
+    "facts": { "day": 4 },
+    "condition": { "day": { "atMost": 3 } },
+    "expected": false
+  },
+  {
+    "facts": { "day": 3 },
+    "condition": { "day": { "atLeast": 2, "atMost": 5 } },
+    "expected": true
+  },
+  {
+    "facts": { "day": 0 },
+    "condition": { "not": { "day": { "atLeast": 1 } } },
+    "expected": true
+  },
+  {
+    "facts": {
+      "steps": 12,
+      "week": 1,
+      "day": 5,
+      "stamps": { "flags": { "started-gig": { "step": 2, "week": 1, "day": 2 } } }
+    },
+    "condition": { "ago": { "flag": "started-gig" }, "steps": 3, "of": "day" },
+    "expected": true
+  },
+  {
+    "facts": {
+      "steps": 12,
+      "week": 1,
+      "day": 4,
+      "stamps": { "flags": { "started-gig": { "step": 2, "week": 1, "day": 2 } } }
+    },
+    "condition": { "ago": { "flag": "started-gig" }, "steps": 3, "of": "day" },
+    "expected": false
+  },
+  {
+    "facts": {
+      "steps": 20,
+      "week": 2,
+      "day": 8,
+      "talked": ["elvis"],
+      "stamps": { "talked": { "elvis": { "step": 5, "week": 1, "day": 6 } } }
+    },
+    "condition": { "ago": { "talked": "elvis" }, "steps": 2, "of": "day" },
+    "expected": true
+  },
+  {
+    "facts": { "week": 1, "day": 7, "weekActionsLeft": 0 },
+    "condition": { "showNight": true },
+    "expected": true
+  },
+  {
+    "facts": { "week": 1, "day": 3, "weekActionsLeft": 4 },
+    "condition": { "showNight": true },
+    "expected": false
+  },
+  {
+    "facts": {},
+    "condition": { "showNight": true },
+    "expected": false
+  },
+  {
+    "facts": { "week": 1, "day": 3, "weekActionsLeft": 4 },
+    "condition": { "not": { "showNight": true } },
+    "expected": true
+  },
+  {
+    "facts": { "week": 1, "day": 7, "weekActionsLeft": 0 },
+    "condition": { "not": { "showNight": true } },
+    "expected": false
+  },
+  {
+    "facts": { "dayOver": true },
+    "condition": { "dayOver": true },
+    "expected": true
+  },
+  {
+    "facts": { "dayOver": false },
+    "condition": { "dayOver": true },
+    "expected": false
+  },
+  {
+    "facts": {},
+    "condition": { "dayOver": true },
+    "expected": false
+  },
+  {
+    "facts": { "dayOver": false },
+    "condition": { "not": { "dayOver": true } },
+    "expected": true
+  },
+  {
+    "facts": { "dayOver": true },
+    "condition": { "not": { "dayOver": true } },
+    "expected": false
   }
 ]

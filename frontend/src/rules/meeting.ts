@@ -1,5 +1,5 @@
 import type { BandMember, Condition, Content, GameState } from '../domain';
-import { bandHolds, goalsBefore, goalTree, highestOf, playsOf, statAmount, statValue, withStamp } from '../domain';
+import { bandHolds, goalsBefore, goalTree, highestOf, isShowNight, playsOf, statAmount, statValue, withStamp } from '../domain';
 
 /**
  * `state` changed as little as it takes for every condition of `when` to hold, as if the player had
@@ -174,6 +174,7 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
         s.stamps = withStamp(s.stamps, 'talked', condition.talked, {
           step: s.steps,
           ...(s.week ? { week: s.week } : {}),
+          ...(s.day ? { day: s.day } : {}),
         });
       } else if (Object.hasOwn(s.met, condition.talked) && s.met[condition.talked]!.how === 'talked') {
         delete s.met[condition.talked];
@@ -204,6 +205,45 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
       } else if (atMost !== undefined && s.songsWritten <= atMost) {
         s.songsWritten = atMost + 1;
       }
+    } else if ('day' in condition) {
+      const { atLeast = 0, atMost } = condition.day;
+      if (holds) {
+        const current = s.day ?? 0;
+        let next = Math.max(current, atLeast);
+        if (atMost !== undefined && next > atMost) next = atMost;
+        s.day = next;
+      } else if (atLeast > 0 && (s.day ?? 0) >= atLeast) {
+        s.day = atLeast - 1;
+      } else if (atMost !== undefined && (s.day ?? 0) <= atMost) {
+        s.day = atMost + 1;
+      }
+    } else if ('showNight' in condition) {
+      const weeks = content.weeks;
+      if (weeks) {
+        if (holds) {
+          if ('act' in weeks.from) playing(weeks.from.act);
+          else s.flags[weeks.from.flag] = true;
+          if (weeks.until && 'flag' in weeks.until && s.flags[weeks.until.flag] === true) {
+            s.flags[weeks.until.flag] = false;
+          }
+          if ((s.week ?? 0) <= 0) s.week = 1;
+          if (weeks.unit === 'days') {
+            const start = s.weekStartDay ?? (s.day ?? 1);
+            s.weekStartDay = start;
+            s.day = Math.max(s.day ?? 0, start + weeks.actions);
+          } else {
+            const start = s.weekStartStep ?? s.steps;
+            s.weekStartStep = start;
+            s.steps = Math.max(s.steps, start + weeks.actions);
+          }
+        } else if (isShowNight(content, s)) {
+          if (weeks.unit === 'days') s.weekStartDay = s.day ?? 0;
+          else s.weekStartStep = s.steps;
+        }
+      }
+    } else if ('dayOver' in condition) {
+      if (holds) s.dayPending = 'end';
+      else if (s.dayPending === 'end') delete s.dayPending;
     } else if ('ago' in condition) {
       const { ago, steps, of } = condition;
       if (holds) {
@@ -211,13 +251,16 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
           if (s.steps < steps) s.steps = steps;
         } else if (of === 'week') {
           if ((s.week ?? 0) < steps) s.week = steps;
+        } else if (of === 'day') {
+          if ((s.day ?? 0) < steps) s.day = steps;
         } else {
           if (statValue(content, s, of) < steps) setStat(of, steps);
         }
         const zeroStamp = {
           step: 0,
           week: 0,
-          ...(of !== undefined && of !== 'week' && { stats: { [of]: 0 } }),
+          day: 0,
+          ...(of !== undefined && of !== 'week' && of !== 'day' && { stats: { [of]: 0 } }),
         };
         if ('flag' in ago) {
           s.flags[ago.flag] ??= true;

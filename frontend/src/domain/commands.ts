@@ -291,6 +291,10 @@ export type GameEvent =
   | { type: 'questionAsked'; question: string }
   /** The current act ended and this one started, with none of its goals reached or added. */
   | { type: 'actStarted'; act: string }
+  /** Day 1 began via `startDay` (#604). */
+  | { type: 'dayStarted'; day: number }
+  /** A day ended via `endDay`, advancing `state.day` to `day` (#604). */
+  | { type: 'dayEnded'; day: number }
   /** The week's actions reached 0: the game nudges the player to play the show (#570). */
   | { type: 'weekShowDue'; week: number; nudge: string }
   /** A show closed the week and the week director is to be asked for bounded outcomes (#571). */

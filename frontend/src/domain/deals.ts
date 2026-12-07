@@ -1,6 +1,7 @@
 import { allHold, holds } from './conditions';
 import { actsOver, type Condition, type Content, type Deal, firedKey, goalTree } from './content';
 import { isGoalShown, type GameState } from './state';
+import { dayActionBlocked, hasEndDay } from './weeks';
 
 /** Tool id prefixes for model-fired deal actions (#546). */
 export const DEAL_REVEAL_PREFIX = 'reveal:';
@@ -60,13 +61,16 @@ export function dealState(content: Content, state: GameState, character: string,
       (deal.reaches !== undefined && isHiddenGoalShown(content, state, deal.reaches));
     if (!revealed) {
       if (!allHold(content, state, deal.reveal.when)) return 'hidden';
+      if (dayActionBlocked(content, state) && hasEndDay(content, deal.reveal.effects)) return 'hidden';
       return 'unrevealed';
     }
   }
 
-  // 7. Ready when `requires` hold and (if `show` is listed) at least one `show` item is carried.
+  // 7. Ready when `requires` hold, (if `show` is listed) at least one `show` item is carried,
+  // and `gives` is not blocked as a day action while a day end is pending or on show night.
   const hasShow = !deal.show?.length || deal.show.some((item) => state.inventory.carried.includes(item));
-  return allHold(content, state, deal.requires) && hasShow ? 'ready' : 'stated';
+  const blocked = dayActionBlocked(content, state) && hasEndDay(content, deal.gives.effects);
+  return !blocked && allHold(content, state, deal.requires) && hasShow ? 'ready' : 'stated';
 }
 
 /** Whether the model may call `give:<deal>` once the deal is `ready`. Engine `show` deals are given only by showing. */

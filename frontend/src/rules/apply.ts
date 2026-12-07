@@ -12,6 +12,7 @@ import {
   type BandMember,
   type Content,
   type ConversationId,
+  dayActionBlocked,
   DEFAULT_NEED_MORE,
   DEFAULT_SCORE_BANDS,
   DEFAULT_WEEK_NUDGE,
@@ -45,6 +46,7 @@ import {
   type Goal,
   goalAsk,
   goalTree,
+  hasEndDay,
   holds,
   type Hotspot,
   type InstrumentId,
@@ -52,6 +54,7 @@ import {
   insideObstacle,
   type Knowledge,
   isGoalShown,
+  isShowNight,
   isValidSongScore,
   playsOf,
   memorable,
@@ -119,6 +122,7 @@ import {
   validateDirectorProposal,
   verses,
   weekActionsLeft,
+  type WeekDayConfig,
   type WeekDirectorInput,
   type WeekDirectorProposal,
   type WeekResult,
@@ -160,8 +164,10 @@ export function apply(
   command: Command,
 ): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
-  const stepped = syncWeeks(content, state, step(content, state, command, events), events);
-  const next = syncWeeks(content, state, watching(content, state, stepped, events), events);
+  const s1 = syncWeeks(content, state, step(content, state, command, events), events);
+  const s2 = syncWeeks(content, s1, runPendingDay(content, s1, events), events);
+  const s3 = syncWeeks(content, s2, watching(content, state, s2, events), events);
+  const next = syncWeeks(content, s3, runPendingDay(content, s3, events), events);
   if (next !== state) placesMoved(content, state, next, events);
   return { state: noticing(content, next, command, events), events };
 }
@@ -286,7 +292,7 @@ function noticing(content: Content, state: GameState, command: Command, events: 
     if (how === 'talked') {
       const at = stampNow(content, state);
       const prev = stamps?.talked?.[id];
-      if (!prev || prev.step !== at.step || (prev.week ?? 0) !== (at.week ?? 0)) {
+      if (!prev || prev.step !== at.step || (prev.week ?? 0) !== (at.week ?? 0) || (prev.day ?? 0) !== (at.day ?? 0)) {
         stamps = withStamp(stamps, 'talked', id, at);
       }
     }
@@ -374,13 +380,15 @@ export function hasActionEffect(effects: readonly Effect[]): boolean {
       'reachGoal' in e ||
       'learn' in e ||
       'compose' in e ||
-      'closeWeek' in e,
+      'closeWeek' in e ||
+      'endDay' in e,
   );
 }
 
 /**
  * Whether a matched hotspot interaction counts as a week action / story step (#538, #570):
  * - Playing the weekly show (`isShowSpot` or `closeWeek`): counts.
+ * - Ending the day (`endDay`): counts as a story step.
  * - Show/give (using an item on a hotspot/character, `item !== null`): counts.
  * - Talking (starting a conversation, `verb === 'talk'`): counts.
  * - Travelling (`verb === 'go'`), sitting (`verb === 'sit'`), floor pickups (`verb === 'pickup'`): do not count.
@@ -388,7 +396,7 @@ export function hasActionEffect(effects: readonly Effect[]): boolean {
  *   an action effect (`hasActionEffect`); looking at scenery does not.
  */
 export function countsAsAction(interaction: Interaction, item: string | null, isShowSpot = false): boolean {
-  if (isShowSpot || interaction.effects.some((e) => 'closeWeek' in e)) return true;
+  if (isShowSpot || interaction.effects.some((e) => 'closeWeek' in e || 'endDay' in e)) return true;
   if (item !== null) return true;
   if (interaction.verb === 'talk') return true;
   if (interaction.verb === 'go' || interaction.verb === 'sit' || interaction.verb === 'pickup') return false;
@@ -406,6 +414,7 @@ function syncWeeks(content: Content, before: GameState, next: GameState, events:
       ...current,
       week: 1,
       weekStartStep: current.steps,
+      weekStartDay: current.day ?? 0,
       weekSeed: current.weekSeed ?? 1,
     };
     return current;
@@ -502,7 +511,9 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const character = Object.hasOwn(content.characters, command.character)
         ? content.characters[command.character]
         : undefined;
-      const reaction = character?.onGoal?.find(({ when }) => allHold(content, state, when));
+      const reaction = character?.onGoal?.find(
+        (r) => allHold(content, state, r.when) && !(dayActionBlocked(content, state) && hasEndDay(content, r.effects)),
+      );
       return reaction ? runEffects(content, state, exchange(reaction.effects), null, events, 0, 0, state) : state;
     }
     case 'trigger': {
@@ -1061,13 +1072,18 @@ function walkOn(
   return finishWalk(content, state, walk, finalAt, events);
 }
 
+/** Whether `interaction` may run now: its `when` holds and it is not a blocked `endDay` action. */
+function interactionAvailable(content: Content, state: GameState, interaction: Interaction): boolean {
+  return allHold(content, state, interaction.when) && !(dayActionBlocked(content, state) && hasEndDay(content, interaction.effects));
+}
+
 /**
  * Whether activating `hotspot` with no item selected exits the room right away (`go` verb whose
  * first matching interaction transitions via `goTo` or `goBack`): double-clicking or double-tapping
  * such an exit transitions immediately instead of walking across the room first.
  */
 function isFastExit(content: Content, state: GameState, hotspot: Hotspot): boolean {
-  const interaction = hotspot.interactions.find((i) => i.item === undefined && allHold(content, state, i.when));
+  const interaction = hotspot.interactions.find((i) => i.item === undefined && interactionAvailable(content, state, i));
   return interaction?.verb === 'go' && interaction.effects.some((e) => 'goTo' in e || 'goBack' in e);
 }
 
@@ -1085,7 +1101,7 @@ function interact(
 ): GameState {
   const matches = (interaction: Interaction) =>
     (item === null ? interaction.item === undefined : interaction.verb === 'use' && interaction.item === item) &&
-    allHold(content, state, interaction.when);
+    interactionAvailable(content, state, interaction);
   const interaction = hotspot.interactions.find(matches);
   if (!interaction && item !== null && 'entity' in hotspot.target) {
     // Without the AI, the item a character's trigger or ready engine-judged deal names fires it.
@@ -1105,7 +1121,9 @@ function interact(
     // Nothing else takes the item: the character's chat opens with it shown (docs/CONVERSATIONS.md,
     // dialogue spec "Showing a character an item"), as talking to it would, if talking opens one:
     // a `talk`, or a conversation (`converse`) that comes to one.
-    const talk = hotspot.interactions.find((i) => i.verb === 'talk' && i.item === undefined && allHold(content, state, i.when));
+    const talk = hotspot.interactions.find(
+      (i) => i.verb === 'talk' && i.item === undefined && interactionAvailable(content, state, i),
+    );
     if (talk?.effects.some((e) => 'talk' in e || 'converse' in e)) {
       events.push({ type: 'used', item, hotspot: hotspot.id });
       return runEffects(content, advanceStep({ ...state, showing: item }), exchange(talk.effects), hotspot, events, 0, 0, state);
@@ -1155,7 +1173,7 @@ export function offers(content: Content, state: GameState, character: string): O
           (hotspots.some((h) =>
             h.interactions.some(
               // Only a use that does more than talk: what moves the story on, not a reminder.
-              (i) => i.verb === 'use' && i.item === item && i.effects.some((e) => !('say' in e)) && allHold(content, state, i.when),
+              (i) => i.verb === 'use' && i.item === item && i.effects.some((e) => !('say' in e)) && interactionAvailable(content, state, i),
             ),
           ) ||
             triggers.some((t) => t.useItem === item && triggerOf(content, state, character, t.id)))) ||
@@ -1296,7 +1314,9 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
   const hotspot = roomOf(content, state.room).hotspots.find(
     (h) => 'entity' in h.target && h.target.entity === command.character && isPresent(content, state, h),
   );
-  const takes = hotspot?.interactions.some((i) => i.verb === 'use' && i.item === picked.item && allHold(content, state, i.when));
+  const takes = hotspot?.interactions.some(
+    (i) => i.verb === 'use' && i.item === picked.item && interactionAvailable(content, state, i),
+  );
   const outcome = triggersOf(content, state, command.character).find(
     (t) => t.useItem === picked.item && triggerOf(content, state, command.character, t.id),
   );
@@ -1312,14 +1332,23 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
   return hotspot ? interact(content, after, hotspot, picked.item, events) : after;
 }
 
+/** Whether firing `trigger` now would run an `endDay` effect. */
+function triggerEndsDay(content: Content, state: GameState, character: string, trigger: Trigger): boolean {
+  const fired = talkedTo(content, { ...state, fired: [...state.fired, firedKey(character, trigger.id)] }, character);
+  const reaction = trigger.onFire.find(({ when }) => allHold(content, fired, when));
+  return hasEndDay(content, reaction?.effects);
+}
+
 /**
- * The character's trigger, if it may fire now: it is the character's, all its conditions hold and
- * it has not fired before in this game.
+ * The character's trigger, if it may fire now: it is the character's, all its conditions hold,
+ * it has not fired before in this game, and it is not a blocked `endDay` action.
  */
 export function triggerOf(content: Content, state: GameState, character: string, id: string): Trigger | undefined {
   const trigger = triggersOf(content, state, character).find((t) => t.id === id);
   if (!trigger || state.fired.includes(firedKey(character, id))) return undefined;
-  return allHold(content, state, trigger.when) ? trigger : undefined;
+  if (!allHold(content, state, trigger.when)) return undefined;
+  if (dayActionBlocked(content, state) && triggerEndsDay(content, state, character, trigger)) return undefined;
+  return trigger;
 }
 
 /**
@@ -1596,7 +1625,9 @@ function useItem(content: Content, state: GameState, item: string, events: GameE
   if (!state.inventory.carried.includes(item)) return state;
   const world = roomOf(content, state.room).world;
   const onUse = Object.hasOwn(content.items, item) ? content.items[item]?.onUse : undefined;
-  const reaction = onUse?.find(({ when }) => allHold(content, state, when, world));
+  const reaction = onUse?.find(
+    (r) => allHold(content, state, r.when, world) && !(dayActionBlocked(content, state) && hasEndDay(content, r.effects)),
+  );
   if (!reaction) return select(state, state.selected === item ? null : item, events);
   const next = hush(select(state, null, events), events);
   const stepped = hasActionEffect(reaction.effects) ? advanceStep(next) : next;
@@ -1610,7 +1641,9 @@ function combine(content: Content, state: GameState, item: string, on: string, e
     (Object.hasOwn(content.items, id) ? content.items[id]?.uses : undefined)?.filter((use) => use.item === other) ?? [];
   const use =
     item !== on && carried.includes(item) && carried.includes(on)
-      ? [...usesOf(on, item), ...usesOf(item, on)].find(({ when }) => allHold(content, state, when))
+      ? [...usesOf(on, item), ...usesOf(item, on)].find(
+          (r) => allHold(content, state, r.when) && !(dayActionBlocked(content, state) && hasEndDay(content, r.effects)),
+        )
       : undefined;
   if (!use) return select(state, on, events);
   const cleared = hush(select(state, null, events), events);
@@ -1862,6 +1895,14 @@ function run(
     if (asked.includes(effect.ask)) return state;
     events.push({ type: 'questionAsked', question: effect.ask });
     return { ...state, asked: [...asked, effect.ask] };
+  }
+  if ('startDay' in effect) {
+    if (!weeksActive(content, state) || (state.day ?? 0) > 0 || state.dayPending !== undefined) return state;
+    return { ...state, dayPending: 'start' };
+  }
+  if ('endDay' in effect) {
+    if (!weeksActive(content, state) || state.dayPending !== undefined || isShowNight(content, state)) return state;
+    return { ...state, dayPending: 'end' };
   }
   if ('expression' in effect) {
     const who = holder(content, state, effect.by);
@@ -2750,18 +2791,137 @@ function finalizeWeekClose(
     ...withoutClosing,
     week: week + 1,
     weekStartStep: state.steps,
+    weekStartDay: state.day ?? 0,
     weekResults: [...(state.weekResults ?? []), result],
   };
 
   // Apply hook effects once; any non-immediate trailing effects wait in `after` until dismissed.
+  // Settle against `state` (before the week advanced) so `showNight`-gated hotspots update cleanly.
   const hookEffects = [...onCloseEffects, ...moveEffects];
-  const applied = hookEffects.length > 0 ? runEffects(content, raised, hookEffects, null, events) : raised;
+  const applied =
+    hookEffects.length > 0
+      ? runEffects(content, raised, hookEffects, null, events, 0, 0, state)
+      : settle(content, state, raised, events, roomOf(content, state.room));
   const shown: GameState = {
     ...applied,
     weekClosing: { week, status: 'showing', result, after },
   };
   events.push({ type: 'weekClosed', week, result }, { type: 'saved' });
   return shown;
+}
+
+/**
+ * Runs a pending `startDay` or `endDay` once the current reaction, cutscene, conversation,
+ * compose, board, walk, or week-close finishes (#604).
+ *
+ * While `dayPending === 'end'` (`dayOver`) or `weekActionsLeft === 0` (`showNight`), triggers,
+ * deals and interactions whose effects include `endDay` are unavailable so at most one big day
+ * action can run per day and none can burn extra days on show night.
+ */
+function runPendingDay(content: Content, state: GameState, events: GameEvent[]): GameState {
+  const pending = state.dayPending;
+  if (!pending || playing(state)) return state;
+  const { dayPending: _, ...withoutPending } = state;
+  const weeks = content.weeks;
+  if (!weeks || !weeksActive(content, withoutPending)) {
+    return withoutPending;
+  }
+  const dayConfig = weeks.day;
+  const filterSafe = (effects: readonly Effect[]): Effect[] =>
+    effects.filter((e) => !('endDay' in e) && !('startDay' in e));
+
+  if (pending === 'start') {
+    if ((withoutPending.day ?? 0) > 0) return withoutPending;
+    const beforeStart = withoutPending;
+    const week = beforeStart.week && beforeStart.week > 0 ? beforeStart.week : 1;
+    const startWithEffects = filterSafe(
+      (dayConfig?.startWith ?? []).filter(({ when }) => allHold(content, beforeStart, when)).flatMap((r) => r.effects),
+    );
+    const afterStart: GameState = {
+      ...beforeStart,
+      week,
+      day: 1,
+      weekStartDay: 1,
+    };
+    const onMorningEffects = filterSafe(
+      (dayConfig?.onMorning ?? []).filter(({ when }) => allHold(content, afterStart, when)).flatMap((r) => r.effects),
+    );
+    events.push({ type: 'dayStarted', day: 1 });
+    if (!dayConfig) {
+      return settle(content, state, afterStart, events, roomOf(content, afterStart.room));
+    }
+    const sequence = buildDaySequence(dayConfig, startWithEffects, onMorningEffects, false);
+    return startDaySequence(content, state, afterStart, sequence, events);
+  }
+
+  if (isShowNight(content, withoutPending)) {
+    return withoutPending;
+  }
+  const beforeEnd = withoutPending;
+  const week = beforeEnd.week && beforeEnd.week > 0 ? beforeEnd.week : 1;
+  const onEndEffects = filterSafe(
+    (dayConfig?.onEnd ?? []).filter(({ when }) => allHold(content, beforeEnd, when)).flatMap((r) => r.effects),
+  );
+  const nextDay = (beforeEnd.day ?? 0) + 1;
+  const afterEnd: GameState = {
+    ...beforeEnd,
+    week,
+    day: nextDay,
+  };
+  const onMorningEffects = filterSafe(
+    (dayConfig?.onMorning ?? []).filter(({ when }) => allHold(content, afterEnd, when)).flatMap((r) => r.effects),
+  );
+  events.push({ type: 'dayEnded', day: nextDay });
+  if (!dayConfig) {
+    return settle(content, state, afterEnd, events, roomOf(content, afterEnd.room));
+  }
+  const sequence = buildDaySequence(dayConfig, onEndEffects, onMorningEffects, true);
+  return startDaySequence(content, state, afterEnd, sequence, events);
+}
+
+function buildDaySequence(
+  day: WeekDayConfig,
+  beforeSleepEffects: readonly Effect[],
+  onMorningEffects: readonly Effect[],
+  includeEndLine: boolean,
+): Effect[] {
+  const evening: Effect[] = [
+    ...(includeEndLine && day.endLine !== undefined ? [{ say: day.endLine }] : []),
+    ...beforeSleepEffects,
+  ];
+  const fadeOpts = day.fadeMs !== undefined ? { ms: day.fadeMs } : {};
+  const sleep: Effect[] = [
+    { fade: 'out', ...fadeOpts },
+    ...(day.sleep !== undefined ? [{ goTo: day.sleep.room, ...(day.sleep.at !== undefined && { at: day.sleep.at }) }] : []),
+    { fade: 'in', ...fadeOpts },
+  ];
+  const morning: Effect[] = [
+    ...(day.morningLine !== undefined ? [{ say: day.morningLine }] : []),
+    ...onMorningEffects,
+  ];
+  return [...paced(evening), ...sleep, ...exchange(morning)];
+}
+
+function startDaySequence(
+  content: Content,
+  before: GameState,
+  next: GameState,
+  sequence: readonly Effect[],
+  events: GameEvent[],
+): GameState {
+  if (sequence.length === 0) {
+    return settle(content, before, next, events, roomOf(content, next.room));
+  }
+  if (next.saying !== null && events.some((e) => e.type === 'said')) {
+    return settle(
+      content,
+      before,
+      { ...next, cue: { ms: speechMs(next.saying.line), effects: [...sequence], hotspot: null, line: true } },
+      events,
+      roomOf(content, next.room),
+    );
+  }
+  return runEffects(content, next, sequence, null, events, 0, 0, before);
 }
 
 /** The hidden goals, the goal and those above it, that aren't added yet. */

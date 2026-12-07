@@ -3,6 +3,7 @@ import { agoHolds } from './clock';
 import { type Condition, type Content, goalTree, type PlacedGoal, type Ranking, type RankingEntry } from './content';
 import { isGoalShown, type GameState } from './state';
 import { highestOf, statAmount, statValue } from './stats';
+import { isDayOver, isShowNight } from './weeks';
 
 /** An entry of a ranking, placed: 1 is the top. */
 export interface Placed {
@@ -101,6 +102,7 @@ export function holds(content: Content, state: GameState, condition: Condition, 
         ? {
             step: 0,
             week: 0,
+            day: 0,
             stats: Object.fromEntries(content.stats.flatMap((s) => (s.sumOf ? [] : [[s.id, s.start]]))),
           }
         : undefined;
@@ -111,6 +113,13 @@ export function holds(content: Content, state: GameState, condition: Condition, 
     const { atLeast = 0, atMost = Infinity } = condition.week;
     return w >= atLeast && w <= atMost;
   }
+  if ('day' in condition) {
+    const d = state.day ?? 0;
+    const { atLeast = 0, atMost = Infinity } = condition.day;
+    return d >= atLeast && d <= atMost;
+  }
+  if ('showNight' in condition) return isShowNight(content, state);
+  if ('dayOver' in condition) return isDayOver(state);
   if ('any' in condition) return condition.any.some((c) => holds(content, state, c, world));
   return !holds(content, state, condition.not, world);
 }

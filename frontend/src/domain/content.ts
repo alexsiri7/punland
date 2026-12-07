@@ -802,11 +802,17 @@ export type Condition =
   | { rank: RankingId; entry: string; atMost: number }
   /**
    * That event (`flag` set, `talked` to character, or `shown` goal) happened at least `steps` ago,
-   * counted in story steps (actions), or on `of` (a counter stat or `"week"`, schema 1.49, #538).
+   * counted in story steps (actions), or on `of` (a counter stat, `"week"`, or `"day"`, schema 1.49 / 1.51, #538, #604).
    */
-  | { ago: AgoTarget; steps: number; of?: StatId | 'week' }
+  | { ago: AgoTarget; steps: number; of?: StatId | 'week' | 'day' }
   /** The current week is at least `atLeast` and/or at most `atMost` (schema 1.49, #570). */
   | { week: { atLeast?: number; atMost?: number } }
+  /** The cumulative day counter is at least `atLeast` and/or at most `atMost` (schema 1.51, #604). */
+  | { day: { atLeast?: number; atMost?: number } }
+  /** True when the week's actions/days are used up and the show is due, until the show closes the week (schema 1.51, #604). */
+  | { showNight: true }
+  /** True while a day end is pending (the day's action has been taken; schema 1.51, #604). */
+  | { dayOver: true }
   /** At least one of the conditions holds (OR, schema 1.43). */
   | { any: readonly Condition[] }
   | { not: Condition };
@@ -1042,7 +1048,19 @@ export type Effect =
    * Opens the band-name prompt (schema 1.50, #602): effects after it wait until the player saves
    * a valid band name or cancels.
    */
-  | { nameBand: true };
+  | { nameBand: true }
+  /**
+   * Begins day 1 (schema 1.51, #604): after the current reaction or conversation finishes (while
+   * weeks are active and day is still 0), sets `day` to 1 without counting toward the week, and
+   * plays the first sleep sequence (`weeks.day.startWith`, fade, sleep spot, morning).
+   */
+  | { startDay: true }
+  /**
+   * Ends the current day (schema 1.51, #604): after the current reaction or conversation finishes
+   * (while weeks are active), increments `day`, counts one action toward the week when `weeks.unit`
+   * is `"days"`, and plays the day-end sequence (`weeks.day`).
+   */
+  | { endDay: true };
 
 /**
  * A seat of a room's scene model: the `<id>` of its `seat_<id>` node (asset contract), an empty at

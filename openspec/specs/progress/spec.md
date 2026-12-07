@@ -342,7 +342,7 @@ A `talked` condition SHALL hold once the player has talked with the character (a
 - THEN the character counts as talked to and the condition holds
 
 ### Requirement: Story steps
-The game SHALL count story steps (actions taken) and remember at which step each flag was set, each character talked with and each goal shown, and the value then of each counter stat and week. An `ago` condition SHALL hold once that happened at least the given number of steps ago, counted in actions, in weeks (`of: week`), or on the named counter stat.
+The game SHALL count story steps (actions taken) and remember at which step each flag was set, each character talked with and each goal shown, and the value then of each counter stat, week and day. An `ago` condition SHALL hold once that happened at least the given number of steps ago, counted in actions, in weeks (`of: week`), in days (`of: day`), or on the named counter stat.
 
 #### Scenario: Neglected after story steps
 - GIVEN a watch whose condition checks a band member was last talked with at least 10 story steps ago
@@ -381,6 +381,63 @@ From a set act or flag, the game SHALL run in weeks of a set number of actions, 
 #### Scenario: Reloading after a week closes
 - WHEN the player reloads after a week's results have been saved
 - THEN the results' effects are not run again and the same week's news is kept
+
+### Requirement: Days in a week
+When `content/weeks.json` sets `unit` to `"days"` (schema 1.51; default `"steps"`), only `endDay` effects SHALL advance the week toward its show. Wandering, looking and chatting SHALL NOT burn days. Both `startDay` and `endDay` SHALL respect `weeks.from` and `weeks.until` gates, doing nothing before `from` or after `until`.
+
+#### Scenario: Six day actions make the show due while chatting does not
+- GIVEN weeks with `unit: "days"` and `actions: 6`
+- WHEN the player wanders, looks and chats freely without triggering `endDay`
+- THEN the week's remaining days do not decrease
+- AND WHEN the player completes 6 interactions or outcomes with `endDay`
+- THEN the show becomes due and playing the show closes the week
+
+#### Scenario: Respecting from and until gates
+- GIVEN weeks gated by `from` and `until`
+- WHEN `startDay` or `endDay` runs before `from` holds or after `until` holds
+- THEN the day counter does not advance and no sleep sequence plays
+
+### Requirement: Day-end sequence and first sleep
+An `endDay` effect SHALL run after its reaction (or open conversation) finishes, increment `day`, and play `weeks.day`. A `startDay` effect SHALL run `startWith` and sleep to begin day 1 without counting toward the week. Only one day action SHALL run per day: while a day end is pending (`dayOver`) or the show is due (`showNight`), triggers, deals and interactions with `endDay` SHALL be unavailable and `endDay` SHALL do nothing.
+
+#### Scenario: First sleep begins day 1
+- GIVEN Act 2 weeks configured with `weeks.day`
+- WHEN the opening chat ends with `startDay`
+- THEN `startWith`, the sleep transition and morning reactions play, `day` becomes 1, and 0 days of the week are used
+
+#### Scenario: Day action plays day-end sequence after its reaction
+- GIVEN a hotspot or deal outcome with `endDay`
+- WHEN the player triggers it
+- THEN the reaction's own effects finish first, `day` increments, and `endLine`, `onEnd`, fade out, sleep move, fade in and morning reactions play
+
+#### Scenario: Only one day action runs per day and none on show night
+- GIVEN two deals or triggers whose effects include `endDay`
+- WHEN the first fires in a conversation so a day end is pending
+- THEN `{ dayOver: true }` holds and the second is refused without applying its effects
+- AND WHEN the week's days are used up so the show is due
+- THEN `endDay` actions are unavailable and `endDay` does nothing until the show closes the week
+
+### Requirement: Show night
+A `{ showNight: true }` condition (schema 1.51) SHALL hold in both engine and backend once the week's actions or days are used up and the show is due (`weekActionsLeft === 0`), until the show closes the week. Characters gated on `showNight` SHALL be absent on ordinary days and placed on show night, while the show hotspot remains usable.
+
+#### Scenario: Holding Pen crowd appears only on show night
+- GIVEN a Holding Pen character with `presentWhen: [{ showNight: true }]` and a show hotspot
+- WHEN it is an ordinary day with days remaining in the week
+- THEN the character is not placed in the room
+- AND WHEN the week's days are used up so the show is due
+- THEN `{ showNight: true }` holds, the character is placed, and the show hotspot stays usable until it closes the week
+
+### Requirement: Day conditions and HUD
+A `day` condition (`atLeast`, `atMost`, or both), `dayOver`, and `ago` with `of: "day"` SHALL evaluate the same way in engine and backend. Day state (`day`, `weekStartDay`, pending day transitions and stamps) SHALL survive save and load. When `weeks.unit` is `"days"`, the HUD SHALL show the current day of the week alongside remaining days, or show due.
+
+#### Scenario: Day conditions and ago of day
+- GIVEN a flag set on day 1
+- WHEN `endDay` runs twice so `day` reaches 3
+- THEN `{ day: { atLeast: 3 } }` and `{ ago: { flag }, steps: 2, of: "day" }` both hold in engine and backend
+
+#### Scenario: Day state survives save and load
+- WHEN a game mid-week with `day`, `weekStartDay` and stamps is saved and loaded
+- THEN the day count, remaining days in the week and `ago` stamps are preserved
 
 ### Requirement: The week director
 At each week's results the game SHALL offer the director only the moves its rules allow (members leaving or joining, the rival poaching an unhappy member while ahead on the chart, and small score swings) and SHALL apply only legal moves within the bounds, saved with the game so a reload gives the same result. Without the AI a seeded random pick SHALL choose from the same moves and bounds.
