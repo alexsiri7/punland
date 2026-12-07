@@ -104,8 +104,11 @@ export interface Renderer {
    * to the back of the room), over a few frames as characters turn (#493).
    */
   turn?(hotspot: string, yaw: number): void;
-  /** A placed entity goes from `from` to `to` over `ms` (a `move` effect); points may be off-screen. */
-  moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number): void;
+  /**
+   * A placed entity goes from `from` to `to` over `ms` (a `move` effect); points may be off-screen.
+   * A character walks through `via` on the way (#494), easing in and out; an object glides straight.
+   */
+  moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number, via?: readonly FloorPoint[]): void;
   /**
    * Draws the player and the character of `hotspot` close up, from behind the player's head and
    * turned to face each other, or with null the room's own view (dialogue spec, "Close-up").

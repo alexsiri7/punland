@@ -1,6 +1,6 @@
 import type { Patrol, PatrolPoint, PatrolStop } from './content';
-import { type FloorPoint, insidePolygon, walkPath } from './geometry';
-import { SAME_SPACE, stepToward } from './pace';
+import { type FloorPoint, insidePolygon, smoothPath, walkPath } from './geometry';
+import { easedSpeed, groundLength, ROUND_RADIUS, SAME_SPACE, stepToward } from './pace';
 import type { WalkSpace } from './walkspace';
 
 /**
@@ -18,6 +18,8 @@ export const PATROL_PACE = 110;
 export interface Gait {
   readonly space: WalkSpace;
   readonly pace: number;
+  /** In a room in metres: its way's bends rounded, and easing in and out of each stop (#494). */
+  readonly ease?: boolean;
 }
 
 export const SCENE_GAIT: Gait = { space: SAME_SPACE, pace: PATROL_PACE };
@@ -48,6 +50,8 @@ export interface Patroller {
   readonly point: number;
   /** How it walks: its pace, measured on the room's floor. */
   readonly gait: Gait;
+  /** How fast it is going now, easing in and out (its gait's `ease`). */
+  readonly speed?: number;
 }
 
 /**
@@ -93,7 +97,8 @@ export function patroller(
     // On the walkable floor, round its dents; to or from a point off it (behind a counter, where
     // the player can't go), straight there.
     const walkable = floor.length >= 3 && insidePolygon(from, floor) && insidePolygon(to, floor);
-    const leg = walkable ? walkPath(from, to, floor, obstacles) : [{ ...to }];
+    const corners = walkable ? walkPath(from, to, floor, obstacles) : [{ ...to }];
+    const leg = walkable && gait.ease ? smoothPath(from, corners, floor, obstacles, ROUND_RADIUS, gait.space) : corners;
     leg.forEach((corner, j) => {
       route.push(corner);
       stops.push(j === leg.length - 1 ? point : null);
@@ -115,6 +120,7 @@ function loopLength(route: readonly FloorPoint[]): number {
 export function patrolStep(p: Patroller, dtMs: number): PatrolStep {
   if (p.route.length === 0 || loopLength(p.route) < 1e-6) return { patroller: p, walking: false, arrived: [] };
   let { at, next, pauseLeft, point } = p;
+  let speed = p.speed ?? 0;
   const arrived: number[] = [];
   let left = Math.max(0, dtMs);
   // Every corner reached uses up time or ends a pause, so this ends; the bound is a backstop.
@@ -126,20 +132,33 @@ export function patrolStep(p: Patroller, dtMs: number): PatrolStep {
       continue;
     }
     const target = p.route[next]!;
-    const step = stepToward(at, target, (p.gait.pace * left) / 1000, p.gait.space);
+    const pace = p.gait.ease ? easedSpeed(speed, p.gait.pace, toStop(p, at, next), left) : p.gait.pace;
+    speed = pace;
+    const step = stepToward(at, target, (pace * left) / 1000, p.gait.space);
     at = step.at;
     if (!step.there) {
       left = 0;
       break;
     }
-    left -= (step.used / p.gait.pace) * 1000;
+    left -= (step.used / pace) * 1000;
     const stop = p.stops[next] ?? null;
     if (stop !== null) {
+      speed = 0;
       pauseLeft = p.pauseMs;
       point = stop;
       arrived.push(stop);
     }
     next = (next + 1) % p.route.length;
   }
-  return { patroller: { ...p, at, next, pauseLeft, point }, walking: pauseLeft <= 0, arrived };
+  return { patroller: { ...p, at, next, pauseLeft, point, speed }, walking: pauseLeft <= 0, arrived };
+}
+
+/** How far it still walks from `at` to the next point of its patrol, through the corners from `next`, on the floor. */
+function toStop(p: Patroller, at: FloorPoint, next: number): number {
+  const corners: FloorPoint[] = [];
+  for (let i = next, n = 0; n < p.route.length; i = (i + 1) % p.route.length, n++) {
+    corners.push(p.route[i]!);
+    if (p.stops[i] !== null) break;
+  }
+  return groundLength(at, corners, p.gait.space);
 }

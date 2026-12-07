@@ -355,3 +355,76 @@ function nearestOnSegment(p: FloorPoint, a: FloorPoint, b: FloorPoint): FloorPoi
 function distance(a: FloorPoint, b: FloorPoint): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
+
+/** A map from where a path is found to the floor's own units and back (domain/walkspace.ts); the same point by default. */
+interface Measure {
+  to(point: FloorPoint): FloorPoint;
+  from(point: FloorPoint): FloorPoint;
+}
+const UNMAPPED: Measure = { to: (p) => ({ ...p }), from: (p) => ({ ...p }) };
+
+/** How many points an arc of a rounded corner is drawn with. */
+const ARC_POINTS = 6;
+
+/**
+ * The corners of a way (`walkPath`'s, from `from`) with each bend rounded (#494): a short curve of
+ * up to `radius` (in the floor's units, measured through `space`) either side of the corner instead
+ * of a pivot on it. The curve swings out a little and touches the corner at its middle, so it never
+ * cuts into what the corner goes round (a footprint, a dent in the floor); a curve that would leave
+ * the floor or cross an obstacle is made tighter, and failing that the corner stays sharp. The last
+ * point is the way's own end. Corners and points are in the walk space, like the way's.
+ */
+export function smoothPath(
+  from: FloorPoint,
+  path: readonly FloorPoint[],
+  poly: readonly FloorPoint[],
+  obstacles: readonly (readonly FloorPoint[])[] = [],
+  radius = 0,
+  space: Measure = UNMAPPED,
+): FloorPoint[] {
+  if (path.length < 2 || radius <= 0) return path.map((p) => ({ ...p }));
+  const end = path[path.length - 1]!;
+  // As walkPath: an obstacle the walk starts or ends in is no obstacle.
+  const solids = obstacles.filter((o) => !insideObstacle(from, o) && !insideObstacle(end, o)).map(solid);
+  const clear = (a: FloorPoint, b: FloorPoint) =>
+    (poly.length < 3 || inSight(a, b, poly)) && !solids.some((o) => crossesObstacle(a, b, o));
+  const ground = [from, ...path].map((p) => space.from(p));
+  const out: FloorPoint[] = [];
+  let last = from;
+  for (let i = 1; i < ground.length - 1; i++) {
+    const [a, b, c] = [ground[i - 1]!, ground[i]!, ground[i + 1]!];
+    const ab = distance(a, b);
+    const bc = distance(b, c);
+    const corner = path[i - 1]!;
+    // Half of each leg at most, so curves never overlap; the whole first leg, which has none before it.
+    let reach = Math.min(radius, i === 1 ? ab : ab / 2, bc / 2);
+    const turn = ab > EPSILON && bc > EPSILON ? Math.abs(cross(a, b, c)) / (ab * bc) : 0;
+    let arc: FloorPoint[] | null = null;
+    for (let tries = 0; tries < 3 && reach > EPSILON && turn > 0.05; tries++, reach /= 2) {
+      const p1 = { x: b.x + ((a.x - b.x) * reach) / ab, y: b.y + ((a.y - b.y) * reach) / ab };
+      const p2 = { x: b.x + ((c.x - b.x) * reach) / bc, y: b.y + ((c.y - b.y) * reach) / bc };
+      // The control point out past the corner, so the curve's middle is the corner itself.
+      const q = { x: 2 * b.x - (p1.x + p2.x) / 2, y: 2 * b.y - (p1.y + p2.y) / 2 };
+      const points = Array.from({ length: ARC_POINTS + 1 }, (_, k) => {
+        const t = k / ARC_POINTS;
+        const [u, v, w] = [(1 - t) * (1 - t), 2 * t * (1 - t), t * t];
+        return space.to({ x: u * p1.x + v * q.x + w * p2.x, y: u * p1.y + v * q.y + w * p2.y });
+      });
+      let ok = clear(last, points[0]!);
+      for (let k = 1; ok && k < points.length; k++) ok = clear(points[k - 1]!, points[k]!);
+      if (ok) {
+        arc = points;
+        break;
+      }
+    }
+    if (arc) {
+      out.push(...arc);
+      last = arc[arc.length - 1]!;
+    } else {
+      out.push({ ...corner });
+      last = corner;
+    }
+  }
+  out.push({ ...end });
+  return out;
+}

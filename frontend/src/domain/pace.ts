@@ -63,3 +63,39 @@ export function groundLength(from: FloorPoint, path: readonly FloorPoint[], spac
   }
   return sum;
 }
+
+/** How long a walker takes to get up to its pace from standing, in seconds (#494). */
+export const EASE_IN_S = 0.25;
+/** How far before where it stops a walker starts slowing down, in metres (#494). */
+export const EASE_OUT_M = 0.3;
+/** The slowest a walker still on its way goes, in m/s, so the last few centimetres don't take for ever. */
+const CREEP = 0.15;
+/** How round a walker takes the bends of its way, in metres at most either side of each corner (#494). */
+export const ROUND_RADIUS = 0.35;
+
+/**
+ * How fast a walker goes now (in the floor's units a second, for a room in metres), easing in and
+ * out (#494): from `speed`, up to `pace` over EASE_IN_S, and slowing evenly over the last EASE_OUT_M
+ * of the `left` it has still to walk to where it stops, to a standstill there.
+ */
+export function easedSpeed(speed: number, pace: number, left: number, dtMs: number): number {
+  const up = Math.min(pace, Math.max(0, speed) + (pace / EASE_IN_S) * (dtMs / 1000));
+  // An even slow-down that stops just there: v² = 2 a d, with a the one that takes pace to 0 over EASE_OUT_M.
+  const down = Math.sqrt(Math.max(0, left) * (pace * pace) / EASE_OUT_M);
+  return Math.max(Math.min(up, down, pace), Math.min(CREEP, pace));
+}
+
+/** How long a walk of `length` (metres) takes from standing to standing at `pace`, eased in and out. */
+export function easedMs(length: number, pace: number): number {
+  if (!(length > 0) || !(pace > 0)) return 0;
+  const dt = 10;
+  let speed = 0;
+  let left = length;
+  let ms = 0;
+  for (let guard = 0; left > 1e-9 && guard < 100_000; guard++) {
+    speed = easedSpeed(speed, pace, left, dt);
+    left -= (speed * dt) / 1000;
+    ms += dt;
+  }
+  return ms;
+}

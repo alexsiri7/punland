@@ -105,7 +105,13 @@ export interface GameState {
    * Where the player is walking, and what happens on arrival: `hotspot`'s interaction, or using
    * `item` on it; `run` on a double click, at RUN_SPEED.
    */
-  walk: { target: FloorPoint; then: { hotspot: string; item: string | null } | null; run?: true } | null;
+  walk: {
+    target: FloorPoint;
+    then: { hotspot: string; item: string | null } | null;
+    run?: true;
+    /** How fast the player is going now, in a room in metres (m/s): walks ease in and out (#494). */
+    speed?: number;
+  } | null;
   saying: { line: string; by: Speaker } | null;
   /** A `wait` effect counting down: then the rest of its effects run, as an interaction with `hotspot` if it is set. */
   /** A wait under way, and the effects after it; `line` when it holds a line up, which "." may skip. */

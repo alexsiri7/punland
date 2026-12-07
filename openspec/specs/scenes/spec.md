@@ -42,6 +42,10 @@ The player character MUST walk to the point the player clicks on the floor of th
 - WHEN the player clicks a spot the character can't reach in a straight line on the floor
 - THEN the character walks the shortest way round, by the floor's corners
 
+#### Scenario: Rounding a bend
+- WHEN a walker's way in a room in metres bends round a corner
+- THEN it walks a curve round the corner, never through what it goes round, easing up to pace as it sets off and slowing to a stop as it arrives
+
 #### Scenario: Running
 - WHEN the player double-clicks a walkable spot or a hotspot
 - THEN the character runs there, twice as fast as walking, its run clip keeping pace
@@ -237,7 +241,7 @@ The game SHALL draw one of its models on its own at `?model=<id>`, with the game
 - THEN the dog is drawn whole on a plain background, and its picture goes to Annie's dog model
 
 ### Requirement: Moves
-A `move` effect SHALL send a character or object that a hotspot of the current room places, or the player, to a scene point, first putting it at a `from` point when given. A character walks and an object glides at a steady pace, and the effects after it run once it arrives. A placed entity's points MAY be off-screen, and where it ends up SHALL be kept in the save. The player's points stay on the floor.
+A `move` effect SHALL send a character or object that a hotspot of the current room places, or the player, to a scene point, first putting it at a `from` point when given. A character walks along the floor, round what stands in its way, and an object glides straight at a steady pace; the effects after it run once it arrives. A placed entity's points MAY be off-screen, and where it ends up SHALL be kept in the save. The player's points stay on the floor.
 
 #### Scenario: Driving in and out of the frame
 - WHEN a room's cutscene moves an object from an off-screen point to a point in the room, says a line, and moves it past the frame's other edge
@@ -246,6 +250,10 @@ A `move` effect SHALL send a character or object that a hotspot of the current r
 #### Scenario: Walking, then speaking
 - WHEN a room's cutscene moves a character to a point and then has it say a line
 - THEN the character walks there, and the line plays once it has arrived
+
+#### Scenario: Walking round what stands in the way
+- WHEN a cutscene moves a character in a room in metres where another character or the floor's edge stands between it and where it goes
+- THEN it walks round them on the floor, not through them
 
 #### Scenario: Where it was left
 - WHEN the player leaves a room after a move and comes back, or reloads the save

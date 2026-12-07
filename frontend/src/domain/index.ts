@@ -109,6 +109,7 @@ export {
   nearestWalkable,
   pathLength,
   type Rect,
+  smoothPath,
   SCENE,
   walkPath,
 } from './geometry';
@@ -116,7 +117,20 @@ export type { InventoryState } from './inventory';
 export type { JourneyState, Place } from './journey';
 export { highestOf, statAmount, statValue, sumsOf } from './stats';
 export { type WalkSpace, walkSpace } from './walkspace';
-export { groundLength, NPC_PACE, paceIn, RUN_SCALE, SAME_SPACE, stepToward, WALK_PACE } from './pace';
+export {
+  EASE_IN_S,
+  EASE_OUT_M,
+  easedMs,
+  easedSpeed,
+  groundLength,
+  NPC_PACE,
+  paceIn,
+  ROUND_RADIUS,
+  RUN_SCALE,
+  SAME_SPACE,
+  stepToward,
+  WALK_PACE,
+} from './pace';
 export {
   type Gait,
   PATROL_PACE,

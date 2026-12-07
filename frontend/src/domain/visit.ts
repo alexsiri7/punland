@@ -1,6 +1,6 @@
 import type { Visit } from './content';
-import { type FloorPoint, insidePolygon, walkPath } from './geometry';
-import { stepToward } from './pace';
+import { type FloorPoint, insidePolygon, smoothPath, walkPath } from './geometry';
+import { easedSpeed, groundLength, ROUND_RADIUS, stepToward } from './pace';
 import { type Gait, SCENE_GAIT } from './patrol';
 
 /** How long a character that comes and goes stays in the room, when its visit doesn't say. */
@@ -35,12 +35,17 @@ export interface Visitor {
   readonly obstacles: readonly (readonly FloorPoint[])[];
   /** How it walks: its pace, measured on the room's floor. */
   readonly gait: Gait;
+  /** Coming or going: how fast it is going now, easing in and out (its gait's `ease`). */
+  readonly speed?: number;
 }
 
 /** The way from one point to another: round the floor's dents when both are on it, else straight. */
-function way(v: Pick<Visitor, 'floor' | 'obstacles'>, from: FloorPoint, to: FloorPoint): FloorPoint[] {
+function way(v: Pick<Visitor, 'floor' | 'obstacles' | 'gait'>, from: FloorPoint, to: FloorPoint): FloorPoint[] {
   const walkable = v.floor.length >= 3 && insidePolygon(from, v.floor) && insidePolygon(to, v.floor);
-  return walkable ? walkPath(from, to, v.floor, v.obstacles) : [{ ...to }];
+  if (!walkable) return [{ ...to }];
+  const corners = walkPath(from, to, v.floor, v.obstacles);
+  // In a room in metres, its bends rounded (#494).
+  return v.gait.ease ? smoothPath(from, corners, v.floor, v.obstacles, ROUND_RADIUS, v.gait.space) : corners;
 }
 
 /**
@@ -78,7 +83,7 @@ export function visitor(
 
 /** It sets off out from `at`, where it is now, whatever is left of its stay. */
 export function leave(v: Visitor, at: FloorPoint): Visitor {
-  return { ...v, phase: 'going', left: 0, at: { ...at }, route: way(v, at, v.door) };
+  return { ...v, phase: 'going', left: 0, at: { ...at }, route: way(v, at, v.door), speed: 0 };
 }
 
 /**
@@ -92,14 +97,15 @@ export function visitStep(v: Visitor, dtMs: number): Visitor {
   switch (v.phase) {
     case 'away':
       if (v.left > dt) return { ...v, left: v.left - dt };
-      return { ...v, phase: 'coming', left: 0, at: { ...v.door }, route: way(v, v.door, v.spot) };
+      return { ...v, phase: 'coming', left: 0, at: { ...v.door }, route: way(v, v.door, v.spot), speed: 0 };
     case 'here':
       if (v.left > dt) return { ...v, left: v.left - dt };
       return leave(v, v.spot);
     case 'coming':
     case 'going': {
-      const { at, route } = walkAlong(v.at, v.route, (v.gait.pace * dt) / 1000, v.gait);
-      if (route.length > 0) return { ...v, at, route };
+      const speed = v.gait.ease ? easedSpeed(v.speed ?? 0, v.gait.pace, groundLength(v.at, v.route, v.gait.space), dt) : v.gait.pace;
+      const { at, route } = walkAlong(v.at, v.route, (speed * dt) / 1000, v.gait);
+      if (route.length > 0) return { ...v, at, route, speed };
       return v.phase === 'coming'
         ? { ...v, phase: 'here', left: v.stayMs, at, route }
         : { ...v, phase: 'away', left: v.awayMs, at, route };

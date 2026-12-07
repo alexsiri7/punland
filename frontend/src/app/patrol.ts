@@ -188,8 +188,8 @@ export function patrols(
       if (!room) return;
       const walk = walkSpace(room.units);
       const floor = room.walkable.map((p) => walk.to(p));
-      // Their pace measured on the floor: m/s in a room in metres (#492).
-      const gait = { space: walk, pace: paceIn(room.units, 'npc') };
+      // Their pace measured on the floor: m/s in a room in metres (#492), there round the bends and easing in and out (#494).
+      const gait = { space: walk, pace: paceIn(room.units, 'npc'), ease: room.units === 'metres' };
       const placed = (id: string) => Object.hasOwn(state.placed, `${state.room}/${id}`);
       // What stands still, where it stands: the characters on their rounds, and those coming and going, walk round it.
       const still = room.hotspots

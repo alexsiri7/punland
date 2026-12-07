@@ -43,6 +43,11 @@ import {
   type FloorUnits,
   NPC_PACE,
   groundLength,
+  insidePolygon,
+  easedMs,
+  easedSpeed,
+  ROUND_RADIUS,
+  smoothPath,
   paceIn,
   RUN_SCALE,
   stepToward,
@@ -633,14 +638,21 @@ function walkOn(
   const { floor, space, units } = walkingIn(content, state.room);
   const target = space.to(walk.target);
   let at = space.to(state.at);
-  let step = (paceIn(units, 'player') * (walk.run ? RUN_SCALE : 1) * dtMs) / 1000;
-  const path = walkPath(at, target, floor, obstacles(content, state));
+  const pace = paceIn(units, 'player') * (walk.run ? RUN_SCALE : 1);
+  const around = obstacles(content, state);
+  const corners = walkPath(at, target, floor, around);
+  // In a room in metres the way's bends are rounded, and the walk eases in and out (#494); a room
+  // in scene pixels walks as it always did.
+  const eased = units === 'metres';
+  const path = eased ? smoothPath(at, corners, floor, around, ROUND_RADIUS, space) : corners;
+  const speed = eased ? easedSpeed(walk.speed ?? 0, pace, groundLength(at, path, space), dtMs) : pace;
+  let step = (speed * dtMs) / 1000;
   for (const corner of path) {
     const toward = stepToward(at, corner, step, space);
     if (!toward.there) {
       const moved = space.from(toward.at);
       events.push({ type: 'moved', at: moved });
-      return { ...state, at: moved };
+      return { ...state, at: moved, ...(eased ? { walk: { ...walk, speed } } : {}) };
     }
     at = corner;
     step -= toward.used;
@@ -1458,8 +1470,14 @@ function move(
       next = { ...next, at };
     }
     const target = nearestWalkable(space.to(effect.to), floor);
-    const way = walkPath(space.to(next.at), target, floor, obstacles(content, next));
-    const ms = (groundLength(space.to(next.at), way, space) / paceIn(units, 'player')) * 1000;
+    const around = obstacles(content, next);
+    const start = space.to(next.at);
+    const corners = walkPath(start, target, floor, around);
+    // As long as the walk takes: in a room in metres round its bends, eased in and out (#494).
+    const way = units === 'metres' ? smoothPath(start, corners, floor, around, ROUND_RADIUS, space) : corners;
+    const length = groundLength(start, way, space);
+    const pace = paceIn(units, 'player');
+    const ms = units === 'metres' ? easedMs(length, pace) : (length / pace) * 1000;
     return { state: { ...next, walk: { target: space.from(target), then: null } }, ms };
   }
   const room = roomOf(content, state.room);
@@ -1468,15 +1486,65 @@ function move(
   const key = `${state.room}/${hotspot.id}`;
   const from = effect.from ?? state.placed[key] ?? hotspot.target.at;
   const walks = Object.hasOwn(content.characters, hotspot.target.entity);
-  // A character walks it at its pace, measured on the floor (#492); an object glides as far as it
-  // goes on screen, in the room's walk space.
   const space = walkSpace(room.units);
   const [a, b] = [space.to(from), space.to(effect.to)];
-  const ms = walks
-    ? (Math.hypot(effect.to.x - from.x, effect.to.y - from.y) / (room.units === 'metres' ? NPC_PACE : WALK_SPEED)) * 1000
-    : (Math.hypot(b.x - a.x, b.y - a.y) / GLIDE_SPEED) * 1000;
-  events.push({ type: 'entityMoved', hotspot: hotspot.id, from: { ...from }, to: { ...effect.to }, ms });
+  if (!walks) {
+    // An object glides straight, as far as it goes on screen, in the room's walk space.
+    const ms = (Math.hypot(b.x - a.x, b.y - a.y) / GLIDE_SPEED) * 1000;
+    events.push({ type: 'entityMoved', hotspot: hotspot.id, from: { ...from }, to: { ...effect.to }, ms });
+    return { state: { ...state, placed: { ...state.placed, [key]: { ...effect.to } } }, ms };
+  }
+  // A character walks a way on the floor (#494), round its dents and what stands on it (the player
+  // too), at its pace measured on the floor (#492); its legs off the floor (in or out of the frame)
+  // go straight. The way's ends are as written.
+  const metres = room.units === 'metres';
+  const way = characterWay(content, state, hotspot.id, a, b);
+  const length = groundLength(a, way, space);
+  const pace = metres ? NPC_PACE : WALK_SPEED;
+  const ms = metres ? easedMs(length, pace) : (length / pace) * 1000;
+  const via = way.slice(0, -1).map((p) => space.from(p));
+  events.push({
+    type: 'entityMoved',
+    hotspot: hotspot.id,
+    from: { ...from },
+    to: { ...effect.to },
+    ms,
+    ...(via.length > 0 ? { via } : {}),
+  });
   return { state: { ...state, placed: { ...state.placed, [key]: { ...effect.to } } }, ms };
+}
+
+/**
+ * The way a character a `move` sends from `a` to `b` (walk space) walks, as corners after `a`, the
+ * last `b`: on the floor round its dents and the footprints of the player and everything else that
+ * stands there; a leg to or from a point off the floor straight to or from the floor's nearest
+ * point; in a room in metres with its bends rounded.
+ */
+function characterWay(content: Content, state: GameState, hotspot: string, a: FloorPoint, b: FloorPoint): FloorPoint[] {
+  const { floor, space, units } = walkingIn(content, state.room);
+  if (floor.length < 3) return [{ ...b }];
+  const room = roomOf(content, state.room);
+  const around = room.hotspots
+    .filter((h) => h.id !== hotspot && 'entity' in h.target && !h.target.patrol && !h.target.visit && isPresent(content, state, h))
+    .map((h) => footprint(space.to(placedAt(state, state.room, h.id, (h.target as { at: FloorPoint }).at))));
+  if (!state.hidden) around.push(footprint(space.to(state.at)));
+  const onA = insidePolygon(a, floor);
+  const onB = insidePolygon(b, floor);
+  let way: FloorPoint[];
+  if (onA && onB) {
+    way = walkPath(a, b, floor, around);
+    const last = way.at(-1);
+    if (!last || Math.hypot(last.x - b.x, last.y - b.y) > 1e-6) way.push({ ...b });
+  } else if (onA || onB) {
+    // Out to (or in from) the floor's edge nearest the point off it; straight if nothing is in the way.
+    const edge = nearestWalkable(onA ? b : a, floor);
+    const inside = onA ? walkPath(a, edge, floor, around) : walkPath(edge, b, floor, around);
+    if (inside.length <= 1) way = [{ ...b }];
+    else way = onA ? [...inside, { ...b }] : [{ ...edge }, ...inside];
+  } else {
+    way = [{ ...b }];
+  }
+  return units === 'metres' ? smoothPath(a, way, floor, around, ROUND_RADIUS, space) : way;
 }
 
 /** The player leaves this world where they stand, and comes back to the same spot; its start the first time. */
@@ -1722,7 +1790,12 @@ function walkTo(
   events: GameEvent[],
   run?: boolean,
 ): GameState {
-  return { ...hush(state, events), walk: { target: { ...target }, then, ...(run ? { run: true as const } : {}) } };
+  // Already on the way somewhere, the player goes on at the pace they had (#494), not from a standstill.
+  const speed = state.walk?.speed;
+  return {
+    ...hush(state, events),
+    walk: { target: { ...target }, then, ...(run ? { run: true as const } : {}), ...(speed ? { speed } : {}) },
+  };
 }
 
 function select(state: GameState, item: string | null, events: GameEvent[]): GameState {

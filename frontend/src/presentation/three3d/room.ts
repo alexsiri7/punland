@@ -172,6 +172,33 @@ const CATCH_UP_MPS = 2.2;
 /** Further than this in one step, in metres, a walker is put somewhere, not walked: it is there at once. */
 const JUMP_M = 1;
 
+/** An entity on its way somewhere (a `move`): the points of its way, how far along it each is, and its time on it. */
+interface Trip {
+  points: Vector3[];
+  lengths: number[];
+  elapsed: number;
+  ms: number;
+  /** A character walks it easing in and out; an object glides at one speed. */
+  eased: boolean;
+}
+
+/**
+ * How far through a walk of `seconds` a character is at `t` (0 to 1) of its time, as a share of
+ * the way (#494): speeding up evenly over its first quarter second, slowing evenly over its last
+ * 0.4 s (each at most a third of the walk), steady between.
+ */
+export function easedTrip(t: number, seconds: number): number {
+  if (!(seconds > 0)) return t >= 1 ? 1 : t;
+  const up = Math.min(0.25, seconds / 3);
+  const down = Math.min(0.4, seconds / 3);
+  const at = Math.min(1, Math.max(0, t)) * seconds;
+  const top = 1 / (seconds - up / 2 - down / 2);
+  if (at < up) return (top * at * at) / (2 * up);
+  if (at <= seconds - down) return top * (up / 2 + (at - up));
+  const left = seconds - at;
+  return 1 - (top * left * left) / (2 * down);
+}
+
 /** The shortest turn from yaw `from` to yaw `to`, in radians, in (-π, π]. */
 export function turnBetween(from: number, to: number): number {
   const d = (to - from) % (2 * Math.PI);
@@ -492,6 +519,18 @@ export class Room {
     this.turn(object, yaw);
   }
 
+  /** Puts `object` where it is `t` (0 to 1) of the way through `trip`, facing the way it goes there. */
+  private alongTrip(object: Object3D, trip: Trip, t: number): void {
+    const total = trip.lengths.at(-1)!;
+    const s = total * (trip.eased ? easedTrip(t, trip.ms / 1000) : t);
+    let i = 1;
+    while (i < trip.points.length - 1 && trip.lengths[i]! < s) i++;
+    const [a, b] = [trip.points[i - 1]!, trip.points[i]!];
+    const span = trip.lengths[i]! - trip.lengths[i - 1]!;
+    object.position.lerpVectors(a, b, span > 1e-9 ? Math.min(1, Math.max(0, (s - trip.lengths[i - 1]!) / span)) : 1);
+    if (t < 1) this.turnAlong(object, b.clone().sub(a));
+  }
+
   /** Turns each character a little towards where it is turning, and moves on those that turned on the spot. */
   private turnAll(dtMs: number): void {
     for (const [object, yaw] of this.headings) {
@@ -612,13 +651,13 @@ export class Room {
   private readonly nodes = new Map<string, Object3D>();
 
   /** Entities on their way somewhere (a `move`), by hotspot id. */
-  private readonly trips = new Map<string, { from: Vector3; to: Vector3; elapsed: number; ms: number }>();
+  private readonly trips = new Map<string, Trip>();
 
   /**
    * Sends a placed entity from one scene point to another over `ms`: it faces the way it goes and
    * walks (an object with no walk clip just glides), then stands idle. Points may be off-screen.
    */
-  moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number): void {
+  moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number, via: readonly FloorPoint[] = []): void {
     const object = this.entities.get(hotspot);
     const start = this.ground(from);
     const end = this.ground(to);
@@ -634,9 +673,14 @@ export class Room {
     }
     this.lags.delete(object);
     object.position.copy(start);
-    this.turnAlong(object, end.clone().sub(start));
+    // A character's way through its corners and bends (#494), eased in and out; an object glides straight.
+    const corners = via.map((p) => this.ground(p)).filter((p): p is Vector3 => p !== null);
+    const points = [start, ...corners, end];
+    const lengths = [0];
+    for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1]! + points[i]!.distanceTo(points[i - 1]!));
+    this.turnAlong(object, points[1]!.clone().sub(start));
     this.actors.get(hotspot)?.play('walk');
-    this.trips.set(hotspot, { from: start, to: end, elapsed: 0, ms });
+    this.trips.set(hotspot, { points, lengths, elapsed: 0, ms, eased: this.characters.has(hotspot) });
   }
 
   /** Advances every clip, trip, gaze, blink, ambient prop/light/particle motion, hover pulse, walk ring, and camera move by `dtMs`. */
@@ -651,7 +695,7 @@ export class Room {
       const object = this.entities.get(hotspot);
       trip.elapsed += dtMs;
       const t = Math.min(1, trip.elapsed / trip.ms);
-      object?.position.lerpVectors(trip.from, trip.to, t);
+      if (object) this.alongTrip(object, trip, t);
       if (t >= 1) {
         this.trips.delete(hotspot);
         this.actors.get(hotspot)?.play(this.arriving.get(hotspot) ?? 'idle');
