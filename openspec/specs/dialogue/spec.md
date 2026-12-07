@@ -240,14 +240,7 @@ Each turn SHALL tell the character the game in words: active and reached goals, 
 - THEN the line appears in every character's prompt as the world's truth, without the stat's number
 
 ### Requirement: Objectives and triggers
-A character MAY be told the player's objective and MAY have triggers: each an id, a condition in plain words it judges in the conversation, engine conditions, the effects it sets off, and optionally a line and an item. In a conversation the character SHALL be offered exactly its triggers whose conditions hold and that have not fired, and MAY set one off when it judges its condition met. While an unspent trigger's engine conditions do not hold, its first `notYet` text whose conditions hold SHALL be told to the character, so it refuses in character and never promises what the game won't do; the text describes what is needed, never the solution item or a number, and while it holds the character's objective remains open.
-
-#### Scenario: A trigger whose conditions do not hold yet
-- GIVEN a character has a trigger gated on a score threshold with a `notYet` entry describing what is needed
-- WHEN the player talks to the character while the score is below the threshold
-- THEN the trigger is not offered in `fire_trigger` and the prompt carries the `notYet` text instructing the character to refuse kindly and never promise it
-- AND WHEN the score reaches the threshold
-- THEN the trigger is offered in `fire_trigger` and the `notYet` text is omitted
+A character MAY be told the player's objective and MAY have triggers: each an id, a condition in plain words it judges in the conversation, engine conditions, the effects it sets off, and optionally a line and an item. In a conversation the character SHALL be offered exactly its triggers whose conditions hold and that have not fired, and MAY set one off when it judges its condition met.
 
 #### Scenario: Sheryl turns the broken guitar down
 - GIVEN the player has asked Sheryl Caw to play, and she has asked to see the guitar
@@ -270,6 +263,16 @@ A character MAY be told the player's objective and MAY have triggers: each an id
 - THEN Mr P. Ano takes it in for a repair ticket and says it needs a string, setting off his trigger
 - AND WHEN the cat later hands him the Mayor's hair
 - THEN he strings the guitar with it and hands it back, mended, and "Fix the guitar" is reached
+
+### Requirement: Not yet
+While an unspent trigger's engine conditions do not hold, its first `notYet` text whose conditions hold SHALL be told to the character, so it refuses in character and never promises what the game won't do; the text describes what is needed, never the solution item or a number, and while it holds the character's objective remains open.
+
+#### Scenario: A trigger whose conditions do not hold yet
+- GIVEN a character has a trigger gated on a score threshold with a `notYet` entry describing what is needed
+- WHEN the player talks to the character while the score is below the threshold
+- THEN the trigger is not offered in `fire_trigger` and the prompt carries the `notYet` text instructing the character to refuse kindly and never promise it
+- AND WHEN the score reaches the threshold
+- THEN the trigger is offered in `fire_trigger` and the `notYet` text is omitted
 
 ### Requirement: What is settled stays settled
 A character's trigger SHALL be spent once it has fired, once every goal its reactions reach is reached (even another way, such as the item used on the character), or once the act it is gated to is over. Each turn SHALL say which triggers are spent and which are pending (not spent, reaching a goal still to reach). A spent trigger SHALL NOT be offered again, and the character SHALL be told it is done and never to ask for it again.
