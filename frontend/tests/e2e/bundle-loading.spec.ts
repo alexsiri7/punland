@@ -166,6 +166,7 @@ test("A bundle's characters talk from its sheets", async ({ page }) => {
         act: 'one',
         band: [],
         carrying: [],
+        wearing: [],
         flags: {},
         gathered: [],
         goals: [],
@@ -177,7 +178,7 @@ test("A bundle's characters talk from its sheets", async ({ page }) => {
         fired: [],
         spent: [],
         pending: [],
-        story: { active: ['Light the lamp'], reached: [], carrying: [] },
+        story: { active: ['Light the lamp'], reached: [], carrying: [], wearing: [] },
         // The player's open questions and what he knows (docs/CONVERSATIONS.md): none in this bundle.
         known: [],
         questions: [],
