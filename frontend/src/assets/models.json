@@ -524,6 +524,14 @@
       }
     },
     {
+      "id": "object/jimi-guitar",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/jimi-guitar.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/keyboard-stand",
       "kind": "object",
       "model3d": {
@@ -600,6 +608,14 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/own-song.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/pawn-ticket",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/pawn-ticket.glb",
         "placeholder": false
       }
     },
