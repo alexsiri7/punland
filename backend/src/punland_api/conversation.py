@@ -785,6 +785,8 @@ def game_state(
     wearing = story.wearing if story is not None else facts.wearing
     if wearing:
         told.append(f"- The cat is wearing: {_listed(wearing)}.")
+    if facts.week > 0 and facts.weekActionsLeft == 0:
+        told.append("- The cat's week of preparations is up: the show is due now.")
     lines = ["The game right now (this is the truth; never guess beyond it):"]
     lines.append(_capped("\n".join(told), STATE_MAX_CHARS))
     for line in says:

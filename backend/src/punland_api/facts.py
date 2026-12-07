@@ -5,7 +5,8 @@ The conditions are the engine's (frontend/src/rules/apply.ts `holds`), as conten
 has, wearing, pickedUp, gathered, flag (with an optional `is`), stat (atLeast a number or another
 stat plus `plus`), highest (among, the first listed winning a tie), act, goal, shown, visited,
 world, known, talked, inBand, bandHas (with an optional `skill`), bandSize (atLeast, atMost), rank
-(ranking, entry, atMost), any and not. The shared parity fixture
+(ranking, entry, atMost), ago (flag/talked/shown, steps, optional `of`), week (atLeast, atMost),
+any and not. The shared parity fixture
 (frontend/tests/fixtures/conditions.json) keeps this evaluator in step with the engine; unknown
 conditions are refused when a sheet loads. The facts come from the player's browser, so they choose
 only among the lines a sheet already has: a forged request can turn an authored line on or off,
@@ -46,6 +47,34 @@ class BandMember(BaseModel):
     instrument: Id
     # How well they play it, 1 to 5, for `bandHas` with a `skill`.
     skill: int = Field(ge=1, le=5)
+
+
+class Stamp(BaseModel):
+    """Story-step clock snapshot recorded when a flag, talk or goal happened (#538)."""
+
+    step: int = Field(ge=0)
+    week: int = Field(default=0, ge=0)
+    stats: dict[Id, float] = Field(default_factory=dict)
+
+    @field_validator("stats")
+    @classmethod
+    def _not_too_many_stats(cls, value: dict) -> dict:
+        if len(value) > MANY:
+            raise ValueError(f"at most {MANY} entries")
+        return value
+
+
+class Stamps(BaseModel):
+    flags: dict[Id, Stamp] = Field(default_factory=dict)
+    talked: dict[Id, Stamp] = Field(default_factory=dict)
+    shown: dict[Id, Stamp] = Field(default_factory=dict)
+
+    @field_validator("flags", "talked", "shown")
+    @classmethod
+    def _not_too_many_stamps(cls, value: dict) -> dict:
+        if len(value) > MANY:
+            raise ValueError(f"at most {MANY} entries")
+        return value
 
 
 class GameFacts(BaseModel):
@@ -95,6 +124,11 @@ class GameFacts(BaseModel):
     band: list[BandMember] = Field(default_factory=list, max_length=MANY)
     # Each ranking's placed entry ids in order (1st first), for `rank` conditions.
     rankings: dict[Id, Annotated[list[Id], Field(max_length=MANY)]] = Field(default_factory=dict)
+    # Story-step clock (#538) and week tracking (#570).
+    steps: int = Field(default=0, ge=0)
+    week: int = Field(default=0, ge=0)
+    weekActionsLeft: int | None = Field(default=None, ge=0)
+    stamps: Stamps = Field(default_factory=Stamps)
 
     @field_validator("flags", "stats", "rankings")
     @classmethod
@@ -121,8 +155,13 @@ _STRING_KINDS = frozenset(
     }
 )
 CONDITION_KINDS = _STRING_KINDS | frozenset(
-    {"flag", "stat", "highest", "bandHas", "bandSize", "rank", "any", "not"}
+    {"flag", "stat", "highest", "bandHas", "bandSize", "rank", "ago", "week", "any", "not"}
 )
+_AGO_TARGETS = frozenset({"flag", "talked", "shown"})
+
+
+def _is_nonneg_int(value: object) -> bool:
+    return not isinstance(value, bool) and isinstance(value, int) and value >= 0
 
 
 def _is_number(value: object) -> bool:
@@ -205,6 +244,31 @@ def check_condition(condition: object) -> None:
             raise ValueError(
                 "'rank' condition must have string 'rank', 'entry' and number 'atMost'"
             )
+    elif kind == "ago":
+        _check_keys(condition, {"ago", "steps", "of"})
+        target = condition["ago"]
+        if not isinstance(target, dict) or len(target) != 1:
+            raise ValueError("'ago' condition must name exactly one of flag, talked, shown")
+        target_key = next(iter(target))
+        if target_key not in _AGO_TARGETS or not isinstance(target[target_key], str):
+            raise ValueError("'ago' target must be one of flag, talked, shown with a string value")
+        if not _is_nonneg_int(condition.get("steps")):
+            raise ValueError("'ago' condition 'steps' must be a non-negative integer")
+        if "of" in condition and not isinstance(condition["of"], str):
+            raise ValueError("'ago' condition 'of' must be a string")
+    elif kind == "week":
+        _check_keys(condition, {"week"})
+        week = condition["week"]
+        if not isinstance(week, dict):
+            raise ValueError("'week' condition must be an object")
+        _check_keys(week, {"atLeast", "atMost"})
+        if "atLeast" not in week and "atMost" not in week:
+            raise ValueError("'week' condition must give atLeast, atMost or both")
+        for bound in ("atLeast", "atMost"):
+            if bound in week and not _is_nonneg_int(week[bound]):
+                raise ValueError(f"'week' {bound!r} must be a non-negative integer")
+        if "atLeast" in week and "atMost" in week and week["atLeast"] > week["atMost"]:
+            raise ValueError("'week' atLeast must not be more than atMost")
     elif kind == "any":
         _check_keys(condition, {"any"})
         items = condition["any"]
@@ -285,6 +349,29 @@ def holds(facts: GameFacts, condition: object) -> bool:
         ):
             return False
         return ranking.index(entry) + 1 <= at_most
+    if "ago" in condition:
+        target = condition["ago"]
+        steps = condition.get("steps")
+        of = condition.get("of")
+        if not isinstance(target, dict) or not _is_nonneg_int(steps):
+            return False
+        stamp = _stamp_of(facts, target)
+        if stamp is None:
+            return False
+        if of is None:
+            return facts.steps - stamp.step >= steps
+        if of == "week" and "week" not in facts.stats:
+            return facts.week - stamp.week >= steps
+        return facts.stats.get(of, 0) - stamp.stats.get(of, 0) >= steps
+    if "week" in condition:
+        week = condition["week"]
+        if not isinstance(week, dict):
+            return False
+        at_least = week.get("atLeast", 0)
+        at_most = week.get("atMost", math.inf)
+        if not _is_number(at_least) or not _is_number(at_most):
+            return False
+        return at_least <= facts.week <= at_most
     if "any" in condition:
         items = condition["any"]
         if not isinstance(items, list) or len(items) == 0:
@@ -321,6 +408,16 @@ def _highest(facts: GameFacts, among: object) -> str | None:
         if best is None or value > best[1]:
             best = (stat, value)
     return best[0] if best else None
+
+
+def _stamp_of(facts: GameFacts, target: dict) -> Stamp | None:
+    if "flag" in target and isinstance(target["flag"], str):
+        return facts.stamps.flags.get(target["flag"])
+    if "talked" in target and isinstance(target["talked"], str):
+        return facts.stamps.talked.get(target["talked"])
+    if "shown" in target and isinstance(target["shown"], str):
+        return facts.stamps.shown.get(target["shown"])
+    return None
 
 
 def all_hold(facts: GameFacts, conditions: tuple[dict, ...]) -> bool:
