@@ -1,5 +1,5 @@
 import { playsOf } from './band';
-import { type Content, type Goal, goalTree, SKILL_MIN } from './content';
+import { type Content, type Gesture, type Goal, goalTree, type Mood, SKILL_MIN } from './content';
 import { settled } from './settled';
 import { statValue } from './stats';
 import { type GameState, isGoalShown } from './state';
@@ -25,6 +25,12 @@ export interface DialogueTurn {
   reason?: FallbackReason;
   /** The character's internal state this turn: sent by the backend on the dev site only, for its dev mode. */
   debug?: TurnDebug;
+  /**
+   * How the character shows what it feels as it says the line (dialogue spec, "NPCs show how they
+   * feel"): a mood (MOODS) and a gesture (GESTURES) the model gave, when the game plays them.
+   */
+  mood?: Mood | null;
+  gesture?: Gesture | null;
 }
 
 /** What a character was told and holds in a turn (the backend's TurnDebug), for the dev site's dev mode. */

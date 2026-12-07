@@ -70,6 +70,27 @@ def test_escalating_options() -> None:
     assert any(option["reaches_goal"] for option in latest["options"])
 
 
+class MoodyModel:
+    def __init__(self, mood: object) -> None:
+        self.mood = mood
+
+    async def __call__(self, messages: list[dict[str, str]]) -> str:
+        return json.dumps(
+            {"line": "Hm.", "options": NEVER_REACHES, "mood": self.mood, "gesture": "nod"}
+        )
+
+
+def test_a_turn_says_how_the_character_feels() -> None:
+    # Requirement: NPCs show how they feel. A turn passes on the model's mood and gesture when
+    # the game plays them; a mood it doesn't ("angry") is dropped.
+    client = dialogue_client(MoodyModel("smug"))
+    turn(client, "cop")
+    smug = turn(client, "cop", "Evening.")
+    assert (smug["mood"], smug["gesture"]) == ("smug", "nod")
+    angry = turn(dialogue_client(MoodyModel("angry")), "cop", "Evening.")
+    assert "mood" not in angry and angry["gesture"] == "nod"
+
+
 def test_coming_back() -> None:
     # Requirement: Characters remember. A character remembers earlier conversations in the
     # same game.

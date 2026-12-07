@@ -1,6 +1,6 @@
 import { picturesOf } from '../assets/pictures';
 import { sounds } from '../assets/sounds';
-import { type CharacterId, DOOR_MS, type FloorPoint, type Pose, placedAt, stageClip } from '../domain';
+import { type CharacterId, DOOR_MS, type Expression, type FloorPoint, type Pose, placedAt, stageClip } from '../domain';
 import { hiddenOnBegin } from '../rules';
 import { createWebAudio } from '../presentation/audio';
 import type { AnimationName, Renderer, SceneEntity, SceneView } from '../presentation/renderer';
@@ -117,6 +117,7 @@ export async function playGame(
       ...(renderer.clipTiming && { timing: (who: string, clip: AnimationName) => renderer.clipTiming!(who, clip) }),
       ...(renderer.reach && { reach: (hotspot: string) => renderer.reach!(hotspot) }),
       ...(renderer.gesture && { gesture: (who: string, clip: AnimationName) => renderer.gesture!(who, clip) }),
+      expression: (who: string, expression: Expression) => renderer.setExpression(who, expression),
     },
   );
   const shots = frameShots(
@@ -212,6 +213,8 @@ export async function playGame(
       hover: mirror.hover,
       left,
       ended: shots.conversationLeft,
+      // The character says its improvised line with its body (#499): a talk loop, its mood and gesture.
+      turn: (character, turn) => animation.spoke(character, turn.line, turn.mood, turn.gesture),
       // data-picture: the picture the picture view shows, for tests to wait on.
       picture: (file) => {
         container.dataset.picture = file;

@@ -79,6 +79,22 @@ test('Picking an option', async ({ page }) => {
   expect(replies).toEqual([null, OPTIONS[0]]);
 });
 
+test('Listening while the player chooses', async ({ page }) => {
+  // The close-up is drawn in software WebGL in CI: slower frames.
+  test.slow();
+  // Requirement: Listening and varied talk (#499). While the player's options are shown, the
+  // bartender listens (or stands idle, as drawn: the #game mirror's data-clips), not talking;
+  // she talks for her answer's line, then listens again.
+  await stubDialogue(page, (body) => reply(body.reply ? 'Work? Maybe.' : ''));
+  await talkToBartender(page);
+  const listening = /(^| )bartender:(listen|idle)(\+[^ ]*)?( |$)/;
+  await expect(conversation(page).getByRole('button', { name: OPTIONS[0] })).toBeVisible();
+  await expect(game(page)).toHaveAttribute('data-clips', listening, { timeout: 15_000 });
+  await conversation(page).getByRole('button', { name: OPTIONS[0] }).click();
+  await expect(conversation(page)).toContainText('Work? Maybe.');
+  await expect(game(page)).toHaveAttribute('data-clips', listening, { timeout: 15_000 });
+});
+
 test('Typing a reply', async ({ page }) => {
   // The close-up is drawn in software WebGL in CI: slower frames.
   test.slow();

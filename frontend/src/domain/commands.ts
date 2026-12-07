@@ -1,4 +1,4 @@
-import type { CharacterId, Expression, Fade, FadeColour, Gesture, InteractClip, Performance, Verb } from './content';
+import type { CharacterId, Expression, Fade, FadeColour, Gesture, InteractClip, Mood, Performance, Verb } from './content';
 import type { FloorPoint } from './geometry';
 import type { SongPick } from './song';
 import type { Speaker } from './state';
@@ -102,7 +102,7 @@ export type GameEvent =
    * it out, the clip it names or the one the engine picks for the verb.
    */
   | { type: 'interacted'; hotspot: string; verb: Verb; clip?: InteractClip }
-  | { type: 'said'; line: string; by: Speaker }
+  | { type: 'said'; line: string; by: Speaker; gesture?: Gesture; mood?: Mood }
   | { type: 'hushed' }
   /** The line up was skipped: show the next one now. */
   | { type: 'skipped' }

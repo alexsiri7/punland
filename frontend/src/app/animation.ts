@@ -1,3 +1,4 @@
+import { type Expression, type Gesture, type Mood, speechMs } from '../domain';
 import type { AnimationName } from '../presentation/renderer';
 import { createLineQueue } from '../presentation/ui/speech';
 import type { GameSession } from './session';
@@ -18,8 +19,39 @@ export interface Acting {
   timing?(who: 'player' | string, clip: AnimationName): { ms: number; contactMs: number | null } | null;
   /** The clip the player reaches for the hotspot with, by its height; null when it can't tell. */
   reach?(hotspot: string): 'pickup' | 'reach_mid' | 'reach_high' | null;
-  /** A character plays a clip once with its upper body (a hand-over's `give` or `take`). */
+  /** A character plays a clip once with its upper body (a hand-over's `give` or `take`, a line's gesture). */
   gesture?(who: string, clip: AnimationName): void;
+  /** A character shows an expression on its face (a line's mood). */
+  expression?(who: string, expression: Expression): void;
+}
+
+/** The talk loops a character may say a line with (#499), one per line. */
+const TALKS = ['talk', 'talk_b', 'talk_c'] as const;
+
+/** The clip a mood plays once with the upper body as the line starts (#499); `surprised` is the face's. */
+const MOOD_CLIPS: Partial<Record<Mood, AnimationName>> = { bored: 'bored', curious: 'curious', smug: 'smug', panicked: 'panicked' };
+
+/** A stable hash of a line (FNV-1a), for choices that vary from line to line and play the same each time. */
+export function lineHash(text: string): number {
+  let hash = 2166136261;
+  for (const c of text) {
+    hash ^= c.codePointAt(0)!;
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+/**
+ * The beat gesture a character's line gets when it gives none (#499): `nod` for one that starts
+ * "Yes" or "Of course", `headshake` for "No", and for a question `shrug` three times in ten (by its
+ * hash); else none.
+ */
+export function beatOf(line: string): Gesture | null {
+  const text = line.trim();
+  if (/^(yes|yeah|of course)\b/i.test(text)) return 'nod';
+  if (/^no\b/i.test(text)) return 'headshake';
+  if (/\?["'”’)]*$/.test(text) && lineHash(text) % 10 < 3) return 'shrug';
+  return null;
 }
 
 /**
@@ -42,7 +74,12 @@ export function animate(
   session: GameSession,
   play: (who: 'player' | string, clip: AnimationName) => void,
   acting: Acting = {},
-): { conversationLeft(): void; once(): Once | null } {
+): {
+  conversationLeft(): void;
+  once(): Once | null;
+  /** A line the character says in an improvised chat (the AI's turn), with how it feels: said for as long as a line is up. */
+  spoke(character: string, line: string, mood?: Mood | null, gesture?: Gesture | null): void;
+} {
   let walking = false;
   let once: { clip: AnimationName; until: number } | null = null;
   /** The once-clip started last, with its timing, while it plays. */
@@ -108,6 +145,37 @@ export function animate(
     if (talker !== null && talker !== speaker) play(talker, 'idle');
     talker = null;
   };
+  /** Whether the model of `who` has `clip`; when the renderer can't tell, only `talk` and `listen`. */
+  const has = (who: string, clip: AnimationName): boolean =>
+    acting.timing ? acting.timing(who, clip) !== null : clip === 'talk' || clip === 'listen';
+  /** The talk loop `who` says `line` with (#499): one of those its model has, by the line's hash; `talk_c` for an exclamation. */
+  const talkFor = (who: string, line: string): AnimationName => {
+    const talks = TALKS.filter((clip) => clip === 'talk' || has(who, clip));
+    if (/!["'”’)]*$/.test(line.trim()) && talks.includes('talk_c')) return 'talk_c';
+    return talks[lineHash(line) % talks.length] ?? 'talk';
+  };
+  /** Who shows a mood on its face now, to show it no more once its line is done. */
+  const faces = new Set<string>();
+  /** A character's line starts: it talks, and shows what it does and how it feels (a gesture, a mood's clip, else a beat). */
+  const startLine = (who: string, line: string, mood?: Mood | null, gesture?: Gesture | null) => {
+    play(who, talkFor(who, line));
+    const clip = gesture ?? (mood ? MOOD_CLIPS[mood] : undefined) ?? beatOf(line);
+    if (clip) acting.gesture?.(who, clip);
+    if (mood === 'surprised') {
+      faces.add(who);
+      acting.expression?.(who, 'surprised');
+    } else if (faces.delete(who)) acting.expression?.(who, 'neutral');
+  };
+  /** Its line done, it listens if the player talks with it, else stands idle; its face settles. */
+  const endLine = (who: string) => {
+    play(who, who === talker ? 'listen' : 'idle');
+    if (faces.delete(who)) acting.expression?.(who, 'neutral');
+  };
+  /** How each line said with a gesture or a mood does it, in turn, by its text and speaker. */
+  const bodies: { line: string; by: string; gesture?: Gesture; mood?: Mood }[] = [];
+  /** The character saying an improvised chat's line now, and when it is done. */
+  let chatting: string | null = null;
+  let chatTimer: ReturnType<typeof setTimeout> | undefined;
   const hotspotOf = (character: string) =>
     session.content.rooms[session.state.room]?.hotspots.find(
       (h) => 'entity' in h.target && h.target.entity === character,
@@ -115,11 +183,11 @@ export function animate(
   const lines = createLineQueue((line) => {
     talking = line?.by === 'player';
     const next = line && line.by !== 'player' ? hotspotOf(line.by) : null;
-    if (next !== speaker) {
-      if (speaker !== null && speaker !== talker) play(speaker, 'idle');
-      if (next !== null && next !== talker) play(next, 'talk');
-      speaker = next;
-    }
+    const at = line ? bodies.findIndex((b) => b.line === line.text && b.by === line.by) : -1;
+    const body = at >= 0 ? bodies.splice(at, 1)[0] : undefined;
+    if (speaker !== null && speaker !== next) endLine(speaker);
+    if (next !== null && line) startLine(next, line.text, body?.mood, body?.gesture);
+    speaker = next;
     settle();
   });
 
@@ -136,6 +204,9 @@ export function animate(
         walking = false;
         break;
       case 'said':
+        if (event.gesture !== undefined || event.mood !== undefined) {
+          bodies.push({ line: event.line, by: event.by, ...(event.gesture !== undefined && { gesture: event.gesture }), ...(event.mood !== undefined && { mood: event.mood }) });
+        }
         lines.say(event.line, event.by);
         return;
       case 'hushed':
@@ -181,7 +252,8 @@ export function animate(
       case 'conversationStarted': {
         stopTalker();
         talker = hotspotOf(event.character);
-        if (talker !== null && talker !== speaker) play(talker, 'talk');
+        // It listens to the player until it has a line of its own up (#499).
+        if (talker !== null && talker !== speaker) play(talker, 'listen');
         return;
       }
       case 'roomChanged':
@@ -199,7 +271,24 @@ export function animate(
     settle();
   });
   return {
-    conversationLeft: stopTalker,
+    conversationLeft: () => {
+      clearTimeout(chatTimer);
+      chatting = null;
+      stopTalker();
+    },
     once: () => (once && once.until > Date.now() ? lastOnce : null),
+    spoke(character, line, mood, gesture) {
+      const who = hotspotOf(character);
+      clearTimeout(chatTimer);
+      if (chatting !== null && chatting !== who) endLine(chatting);
+      chatting = null;
+      if (who === null || line === '') return;
+      chatting = who;
+      startLine(who, line, mood, gesture);
+      chatTimer = setTimeout(() => {
+        chatting = null;
+        if (who !== speaker) endLine(who);
+      }, speechMs(line));
+    },
   };
 }

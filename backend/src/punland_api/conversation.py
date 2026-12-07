@@ -56,10 +56,16 @@ PUNS = (
     "Keep the line just as short. The cat's three suggested replies stay plain: he is from "
     "Literal Village and doesn't make puns."
 )
+# How a character shows what it feels as it says its line (dialogue spec, "NPCs show how they
+# feel"): the game plays them on its body and face. Anything else is dropped.
+MOODS = ("neutral", "bored", "curious", "smug", "panicked", "surprised")
+GESTURES = ("nod", "headshake", "shrug", "point", "wave", "clap", "look")
 ANSWER_FORMAT = (
     "Answer only with JSON: "
     '{"line": "<what you say>", "options": ["<reply>", "<reply>", "<reply>"], '
-    '"goal_reached": false}. The options are three short replies the cat could say next. '
+    '"goal_reached": false, "mood": "<how you feel>", "gesture": "<what you do>"}. '
+    f"The mood is one of {', '.join(MOODS)}; the gesture, which you may leave out, is one of "
+    f"{', '.join(GESTURES)}. The options are three short replies the cat could say next. "
     "Write the line and the options as plain spoken words, as said out loud: no markdown, no "
     'asterisks, no actions or stage directions, no lists. The options go only in "options".'
 )
@@ -142,6 +148,9 @@ class Answer:
     line: str
     options: tuple[str, str, str]
     goal_reached: bool
+    # How the character shows what it feels as it says the line: one of MOODS and GESTURES, or None.
+    mood: str | None = None
+    gesture: str | None = None
 
 
 @dataclass(frozen=True)
@@ -152,6 +161,9 @@ class Outcome:
     ended: bool
     # The trigger the model set off this turn.
     fired: str | None = None
+    # How the character shows what it feels as it says its line (MOODS, GESTURES), if it said.
+    mood: str | None = None
+    gesture: str | None = None
 
 
 def canned(character: Character, done: bool = False) -> Outcome:
@@ -422,6 +434,8 @@ def conclude(
         goal_reached=goal_reached,
         ended=goal_reached,
         fired=fired,
+        mood=answer.mood if line else None,
+        gesture=answer.gesture if line else None,
     )
 
 
@@ -747,10 +761,13 @@ def parse_answer(text: str, opening: bool = False) -> Answer | None:
     replies = tuple(plain(o) for o in (first, second, third))
     if not all(replies):
         return None
+    mood, gesture = data.get("mood"), data.get("gesture")
     return Answer(
         line=trim_line(plain(line)),
         options=(replies[0], replies[1], replies[2]),
         goal_reached=data.get("goal_reached") is True,
+        mood=mood if mood in MOODS else None,
+        gesture=gesture if gesture in GESTURES else None,
     )
 
 

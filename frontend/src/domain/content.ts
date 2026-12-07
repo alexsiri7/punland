@@ -212,7 +212,17 @@ export type NodeNext = string | null;
 /** One node of a conversation. */
 export type DialogueNode =
   /** A line, by the character or the player ("player"), held up while it is said. */
-  | { id: string; type: 'line'; speaker: CharacterId | 'player'; text: string; next: NodeNext; play?: PlayMode }
+  | {
+      id: string;
+      type: 'line';
+      speaker: CharacterId | 'player';
+      text: string;
+      next: NodeNext;
+      play?: PlayMode;
+      /** What the speaker does as it says it, and how it feels (schema 1.42), as a `say` has. */
+      gesture?: Gesture;
+      mood?: Mood;
+    }
   /** The player picks one of the options whose conditions hold; with none, the conversation ends. */
   | { id: string; type: 'choice'; options: ChoiceOption[]; play?: PlayMode }
   /** Effects, run as an interaction's are, then on. */
@@ -649,7 +659,7 @@ export type AnnounceTarget = (typeof ANNOUNCE_BUTTONS)[number] | WorldId;
 /** One thing an interaction does. */
 export type Effect =
   /** The player says the line, or the character `by`. */
-  | { say: string; by?: CharacterId }
+  | { say: string; by?: CharacterId; gesture?: Gesture; mood?: Mood }
   /**
    * Into another room of the same world: at `at`, or that room's `start`. `via` (schema 1.40): a
    * door hotspot of the room arrived in, which the player comes in through, from behind it to `at`
@@ -847,6 +857,14 @@ export type Effect =
  * the front-centre edge of the seat's surface, at seat height, +Z the way a sitter faces.
  */
 export type SeatId = string;
+
+/**
+ * How a character feels as it says a line (schema 1.42, dialogue spec "NPCs show how they feel"):
+ * `bored`, `curious`, `smug` and `panicked` play their clip once with its upper body as the line
+ * starts; `surprised` shows on its face for the line; `neutral` shows nothing.
+ */
+export const MOODS = ['neutral', 'bored', 'curious', 'smug', 'panicked', 'surprised'] as const;
+export type Mood = (typeof MOODS)[number];
 
 /**
  * The gestures a `gesture` effect plays once with the upper body (schema 1.38): clips of the asset

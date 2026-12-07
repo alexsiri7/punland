@@ -282,6 +282,21 @@ describe('conversation files', () => {
     );
   });
 
+  // Dialogue spec, "NPCs show how they feel" (schema 1.42, #499).
+  it("reads a line's gesture and mood, plays them with the line, and reports ones not known", () => {
+    const felt = { ...INTRO, nodes: INTRO.nodes.map((n) => (n.id === 'hello' ? { ...n, gesture: 'wave', mood: 'smug' } : n)) };
+    expect(problems(felt)).toEqual([]);
+    const c = given(felt);
+    const { events } = play(c, inPub(c), [look]);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'said', line: 'Evening, kid.', gesture: 'wave', mood: 'smug' }));
+    const bad = { ...INTRO, nodes: INTRO.nodes.map((n) => (n.id === 'hello' ? { ...n, gesture: 'dance', mood: 'angry' } : n)) };
+    const fields = problems(bad).map((p) => `${p.field}: ${p.message}`);
+    expect(fields).toEqual([
+      expect.stringMatching(/^nodes\[0\]\.gesture: must be one of "nod", .*"take"$/),
+      expect.stringMatching(/^nodes\[0\]\.mood: must be one of "neutral", "bored", .*"surprised"$/),
+    ]);
+  });
+
   it('reports a converse naming an unknown conversation or node', () => {
     const pub = structuredClone(files['content/rooms/pub.json']);
     pub.hotspots[1].interactions[0].effects = [{ converse: 'outro' }, { converse: 'intro', at: 'bye' }];

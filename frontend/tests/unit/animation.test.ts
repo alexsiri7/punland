@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ONCE_MS } from '../../src/app/animation';
+import { beatOf, lineHash, ONCE_MS } from '../../src/app/animation';
 import { playGame } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
 import { type GameState, newGame, speechMs } from '../../src/domain';
 import { FakeRenderer } from './fakes/renderer';
-import { content } from './fixtures/content';
+import { content, files } from './fixtures/content';
+import { loadContent } from '../../src/content';
+import type { DialogueTurn } from '../../src/domain';
 
 // Character animation (models spec): the app tells the renderer the clip each character plays,
 // from the session's events, and mirrors the player's as data-player-animation.
@@ -14,13 +16,18 @@ describe('character animation', () => {
   let renderer: FakeRenderer;
   let game: GameSession;
 
-  async function start(state: GameState) {
+  async function start(
+    state: GameState,
+    c = content,
+    turn: (reply: string | null) => Promise<DialogueTurn | null> = () => new Promise(() => {}),
+    drawing = new FakeRenderer(),
+  ) {
     container?.remove();
     container = document.createElement('div');
     document.body.append(container);
-    renderer = new FakeRenderer();
-    game = new GameSession(content, state, { save: async () => {} });
-    await playGame(container, game, renderer, { turn: () => new Promise(() => {}) });
+    renderer = drawing;
+    game = new GameSession(c, state, { save: async () => {} });
+    await playGame(container, game, renderer, { turn: (_character, reply) => turn(reply) });
   }
 
   beforeEach(async () => {
@@ -103,7 +110,8 @@ describe('character animation', () => {
     await vi.advanceTimersByTimeAsync(ONCE_MS);
     expect(container.dataset.playerAnimation).toBe('idle');
     await vi.advanceTimersByTimeAsync(speechMs('Evening.') + speechMs('Any requests?') - ONCE_MS);
-    expect(played('busker')).toEqual(['talk', 'idle']);
+    // A talk loop for each of its lines (the fake renderer can't say it has others), then idle.
+    expect(played('busker')).toEqual(['talk', 'talk', 'idle']);
     expect(container.dataset.playerAnimation).toBe('talk');
     await vi.advanceTimersByTimeAsync(speechMs('Not tonight.'));
     expect(played()).toEqual(['walk', 'look', 'idle', 'talk', 'idle']);
@@ -116,16 +124,16 @@ describe('character animation', () => {
     expect(played()).toEqual(['walk', 'talk']);
   });
 
-  it('has a character talk in a conversation with them, walking away refused meanwhile', async () => {
+  it('has a character listen in a conversation with them, walking away refused meanwhile', async () => {
     game.dispatch({ type: 'activate', hotspot: 'door' });
     await walk();
     game.dispatch({ type: 'activate', hotspot: 'bartender' });
     await walk();
-    expect(played('bartender')).toEqual(['talk']);
+    expect(played('bartender')).toEqual(['listen']);
     game.dispatch({ type: 'walk', to: { x: 600, y: 585 } });
     renderer.step(100);
     await vi.advanceTimersByTimeAsync(0);
-    expect(played('bartender')).toEqual(['talk']);
+    expect(played('bartender')).toEqual(['listen']);
   });
 
   it('has a character stop talking when the player leaves the conversation', async () => {
@@ -134,11 +142,77 @@ describe('character animation', () => {
     game.dispatch({ type: 'activate', hotspot: 'bartender' });
     await walk();
     container.querySelector<HTMLButtonElement>('.dialogue-leave')!.click();
-    expect(played('bartender')).toEqual(['talk', 'idle']);
+    expect(played('bartender')).toEqual(['listen', 'idle']);
 
     game.dispatch({ type: 'activate', hotspot: 'bartender' });
     await walk();
     container.querySelector('.dialogue')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    expect(played('bartender')).toEqual(['talk', 'idle', 'talk', 'idle']);
+    expect(played('bartender')).toEqual(['listen', 'idle', 'listen', 'idle']);
   });
+  // Dialogue spec, "NPCs show how they feel" (#499).
+  it("plays a line's gesture as the line starts, and shows its surprise only while it is up", async () => {
+    const copy = structuredClone(files);
+    const busker = copy['content/rooms/pub.json'].hotspots.find((h: { id: string }) => h.id === 'busker');
+    busker.interactions.find((i: { verb: string }) => i.verb === 'look').effects[0] = { say: 'Evening.', by: 'busker', gesture: 'wave', mood: 'surprised' };
+    const c = loadContent(copy);
+    await start({ ...newGame(c), room: 'pub' }, c);
+    game.dispatch({ type: 'activate', hotspot: 'busker' });
+    await walk();
+    const of = (who: string) => renderer.calls.filter((call) => 'who' in call && call.who === who && call.method !== 'play');
+    expect(of('busker')).toEqual([
+      { method: 'gesture', who: 'busker', clip: 'wave' },
+      { method: 'setExpression', who: 'busker', expression: 'surprised' },
+    ]);
+    await vi.advanceTimersByTimeAsync(speechMs('Evening.'));
+    expect(of('busker')).toContainEqual({ method: 'setExpression', who: 'busker', expression: 'neutral' });
+  });
+
+  it('has a character listen to the player in a chat, and talk with its mood while its own line is up', async () => {
+    const answer: DialogueTurn = { line: 'Of course!', options: [], goal_reached: false, ended: false, mood: 'smug', gesture: null };
+    const opening: DialogueTurn = { line: '', options: [{ text: 'A job?', reaches_goal: false }], goal_reached: false, ended: false };
+    await start(newGame(content), content, async (reply) => (reply === null ? opening : answer));
+    game.dispatch({ type: 'activate', hotspot: 'door' });
+    await walk();
+    game.dispatch({ type: 'activate', hotspot: 'bartender' });
+    await walk();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(played('bartender')).toEqual(['listen']);
+    container.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(played('bartender')).toEqual(['listen', 'talk']);
+    // Its mood's clip, over the beat "Of course" would have had.
+    expect(renderer.calls).toContainEqual({ method: 'gesture', who: 'bartender', clip: 'smug' });
+    await vi.advanceTimersByTimeAsync(speechMs('Of course!'));
+    expect(played('bartender')).toEqual(['listen', 'talk', 'listen']);
+  });
+
+  it('gives a line with no gesture of its own a beat: a nod, a headshake, sometimes a shrug', () => {
+    expect(beatOf('Yes, kid.')).toBe('nod');
+    expect(beatOf('Of course.')).toBe('nod');
+    expect(beatOf('No way.')).toBe('headshake');
+    expect(beatOf('Nobody plays here.')).toBeNull();
+    expect(beatOf('The usual.')).toBeNull();
+    const questions = ['Who?', 'What?', 'Why?', 'Where to?', 'A job?', 'Again?', 'Really?', 'Now?', 'Tonight?', 'Which one?'];
+    for (const q of questions) expect(beatOf(q)).toBe(lineHash(q) % 10 < 3 ? 'shrug' : null);
+    expect(lineHash('Who?')).toBe(lineHash('Who?'));
+  });
+  it('says lines with the talk loops its model has, varied by line, and an exclamation with talk_c', async () => {
+    // A model with every clip: the renderer can tell how long each lasts.
+    const full = Object.assign(new FakeRenderer(), { clipTiming: () => ({ ms: ONCE_MS, contactMs: null }) });
+    const copy = structuredClone(files);
+    const busker = copy['content/rooms/pub.json'].hotspots.find((h: { id: string }) => h.id === 'busker');
+    const said = ['Evening.', 'Any requests?', 'Lovely night.', 'The usual set.', 'Quiet in here!'];
+    busker.interactions.find((i: { verb: string }) => i.verb === 'look').effects = said.map((say) => ({ say, by: 'busker' }));
+    const c = loadContent(copy);
+    await start({ ...newGame(c), room: 'pub' }, c, undefined, full);
+    game.dispatch({ type: 'activate', hotspot: 'busker' });
+    await walk();
+    await vi.advanceTimersByTimeAsync(said.reduce((ms, line) => ms + speechMs(line), 0));
+    const talks = played('busker').filter((clip) => clip !== 'idle');
+    expect(talks).toHaveLength(said.length);
+    expect(new Set(talks.slice(0, 4)).size).toBeGreaterThan(1);
+    expect(talks.every((clip) => ['talk', 'talk_b', 'talk_c'].includes(clip))).toBe(true);
+    expect(talks[4]).toBe('talk_c');
+  });
+
 });
