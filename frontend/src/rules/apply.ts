@@ -1557,6 +1557,10 @@ function run(
   }
   if ('sit' in effect) return sitDown(content, state, effect.sit, events);
   if ('stand' in effect) return standUp(state, events);
+  if ('propState' in effect) {
+    events.push({ type: 'propStateChanged', at: effect.at, state: effect.propState });
+    return state;
+  }
   if ('show' in effect) {
     let next = state;
     if (effect.at) {

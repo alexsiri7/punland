@@ -1,6 +1,6 @@
 import { BasicShadowMap, Color, Matrix4, WebGLRenderer } from 'three';
 import type { Registry } from '../../assets/registry';
-import type { Expression, FloorPoint, ModelId, Rect } from '../../domain';
+import type { Expression, FloorPoint, ModelId, PlaceId, PropState, Rect } from '../../domain';
 import { holds, PHONE_LANDSCAPE, phoneBand } from '../layout';
 import type { AnimationName, Pick, Renderer, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
@@ -65,6 +65,8 @@ export class Three3dRenderer implements Renderer {
   private wears: readonly string[] = [];
   /** Each holder's latest `hold`: a model still loading for an older one is not put in its hands. */
   private readonly holdAsked = new Map<string, object>();
+  /** Each place's latest `placeProp`: keeps the newest request and any state updates while loading. */
+  private readonly placeAsked = new Map<string, { state: PropState | undefined }>();
   /** The hotspot of the character the view is in a close-up with, if any. */
   private closeUp: string | null = null;
   /** The player's clip, kept from room to room. */
@@ -160,6 +162,7 @@ export class Three3dRenderer implements Renderer {
     this.wears = view.player.wears ?? [];
     this.room?.dispose();
     this.room = null;
+    this.placeAsked.clear();
     this.changed();
     const room = await Room.build(view, this.models);
     // Another view was asked for while this one loaded: it is never drawn.
@@ -228,8 +231,8 @@ export class Three3dRenderer implements Renderer {
     this.room?.sit(who, seat);
   }
 
-  drawn(): { clips: Record<string, string>; notes: number; doors: string[] } {
-    return this.room?.drawn() ?? { clips: {}, notes: 0, doors: [] };
+  drawn(): { clips: Record<string, string>; notes: number; doors: string[]; props: Record<string, string> } {
+    return this.room?.drawn() ?? { clips: {}, notes: 0, doors: [], props: {} };
   }
 
   clipTiming(who: string, clip: AnimationName): { ms: number; contactMs: number | null } | null {
@@ -273,7 +276,7 @@ export class Three3dRenderer implements Renderer {
     this.room?.setExpression(who, expression);
   }
 
-  hold(who: string, model: ModelId | null): void {
+  hold(who: string, model: ModelId | null, state?: PropState): void {
     const room = this.room;
     if (!room) return;
     const asked = {};
@@ -285,9 +288,36 @@ export class Three3dRenderer implements Renderer {
     }
     void this.models.instance(model).then((object) => {
       // A room drawn since, or a later hold, puts it away.
-      if (this.room === room && this.holdAsked.get(who) === asked) room.hold(who, object, model);
+      if (this.room === room && this.holdAsked.get(who) === asked) room.hold(who, object, model, state);
       this.changed();
     });
+  }
+
+  placeProp(at: PlaceId, model: ModelId | null, state?: PropState): void {
+    const room = this.room;
+    if (!room) return;
+    const asked = { state };
+    this.placeAsked.set(at, asked);
+    if (model === null) {
+      this.changed();
+      room.placeProp(at, null, null);
+      return;
+    }
+    void this.models.instance(model).then((object) => {
+      if (this.room === room && this.placeAsked.get(at) === asked) room.placeProp(at, object, model, asked.state);
+      this.changed();
+    });
+  }
+
+  setPropState(at: PlaceId, state: PropState): void {
+    const asked = this.placeAsked.get(at);
+    if (asked) asked.state = state;
+    this.changed();
+    this.room?.setPropState(at, state);
+  }
+
+  propStates(at: PlaceId): readonly PropState[] | null {
+    return this.room?.propStates(at) ?? null;
   }
 
   setCarried(items: readonly string[]): void {
@@ -379,6 +409,7 @@ export class Three3dRenderer implements Renderer {
     this.gl = null;
     this.room?.dispose();
     this.room = null;
+    this.placeAsked.clear();
     this.thumbnails.dispose();
   }
 

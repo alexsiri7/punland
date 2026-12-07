@@ -114,8 +114,8 @@ export function instanced(model: Object3D): void {
     if (!(object instanceof Mesh) || object instanceof SkinnedMesh || object instanceof InstancedMesh) return;
     if (Array.isArray(object.material) || Object.keys(object.geometry.morphAttributes).length > 0) return;
     let holder: Object3D = model;
-    for (let o = object.parent; o && o !== model; o = o.parent) {
-      if (o.name.startsWith('hit_')) {
+    for (let o: Object3D | null = object; o && o !== model; o = o.parent) {
+      if (o.name.startsWith('hit_') || o.name.startsWith('state_')) {
         holder = o;
         break;
       }

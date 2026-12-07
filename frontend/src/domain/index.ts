@@ -42,6 +42,10 @@ export {
   type SoundKind,
   type Expression,
   type Gesture,
+  type PlaceId,
+  type PropState,
+  type PropStateChange,
+  type RoomProp,
   type SeatId,
   type Performance,
   type FlagValue,
@@ -156,6 +160,18 @@ export {
   isPatrolStop,
   patrolStop,
 } from './patrol';
+export {
+  emptyProps,
+  HALF_STATE,
+  type PlaceSpec,
+  type PropChange,
+  type PropTable,
+  putProp,
+  setPropState,
+  type StandingProp,
+  stepProps,
+  takeProp,
+} from './props';
 export { leave, VISIT_AWAY_MS, VISIT_STAY_MS, type VisitPhase, type Visitor, visitor, visitStep } from './visit';
 export { type ModelFileEntry, type ModelFileKind, modelFileFor, modelFileProblem, standInFor } from './modelfile';
 export { fromSave, isSaveFor, isSaveGame, type SaveGame, type SavedPoint, toSave, type UnstampedSave } from './save';

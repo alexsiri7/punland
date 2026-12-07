@@ -1,5 +1,6 @@
 import {
   DOOR_MS,
+  emptyProps,
   type Facing,
   type FloorPoint,
   GESTURES,
@@ -10,13 +11,23 @@ import {
   paceIn,
   type ModelId,
   type Neighbor,
+  type ObjectId,
   type Patroller,
   type PatrolClip,
+  type PlaceId,
+  type PropState,
+  type PropStateChange,
+  type PropTable,
+  putProp,
+  type RoomProp,
   SEATED_FOOTPRINT,
+  setPropState,
   patroller,
   patrolStep,
   patrolStop,
   speechMs,
+  stepProps,
+  takeProp,
   type Visitor,
   visitor,
   visitStep,
@@ -85,15 +96,23 @@ interface Round {
   until: number;
   /**
    * Each point of its patrol (as in Patroller.stops): what it busies itself with there, if anything,
-   * and what it picks up arriving there: a model to hold, null to put it down.
+   * and what prop action it performs arriving there (`hold`, `putAway`, `putDown`, `pickUp`, `propState`).
    */
-  points: readonly { clip: PatrolClip | undefined; hold: ModelId | null | undefined; faces?: Facing; seat?: string }[];
+  points: readonly {
+    clip: PatrolClip | undefined;
+    hold: { object: ObjectId; model: ModelId } | null | undefined;
+    putDown?: RoomProp;
+    pickUp?: PlaceId;
+    propState?: PropStateChange;
+    faces?: Facing;
+    seat?: string;
+  }[];
   /** The seat it sits on at the stop it stands at, if any (schema 1.39). */
   seat?: string | undefined;
   /** Standing up from its seat, the clock time it is up and walks on. */
   upAt?: number | undefined;
-  /** Whether it carries something its rounds gave it, which a stop that puts away puts down. */
-  holding: boolean;
+  /** What its rounds gave it to carry (from `hold` or `pickUp`), if anything. */
+  holding: { object: ObjectId; model: ModelId; state?: PropState } | null;
   /** Whether it holds something a cutscene gave it, which its rounds leave in its hands. */
   story: boolean;
   /** When it next goes at its clip, standing at a point; 0 to go at once. */
@@ -118,10 +137,25 @@ interface Round {
  */
 export function patrols(
   session: GameSession,
-  renderer: Pick<Renderer, 'moveEntity' | 'play' | 'face' | 'hold' | 'turn' | 'turnToward' | 'gesture' | 'sit' | 'through'>,
+  renderer: Pick<
+    Renderer,
+    | 'moveEntity'
+    | 'play'
+    | 'face'
+    | 'hold'
+    | 'turn'
+    | 'turnToward'
+    | 'gesture'
+    | 'sit'
+    | 'through'
+    | 'placeProp'
+    | 'setPropState'
+    | 'propStates'
+  >,
   random: () => number = () => Math.random(),
 ): Patrols {
   let rounds = new Map<string, Round>();
+  let props: PropTable = emptyProps();
   let clock = 0;
   let hovered: string | null = null;
   /** When the lines up now are over, as lines are up one after another. */
@@ -183,10 +217,10 @@ export function patrols(
     renderer.play(round.hotspot, 'idle');
   };
 
-  /** It puts down what its rounds gave it to carry, if anything. */
+  /** It puts away what its rounds gave it to carry, if anything. */
   const putDown = (round: Round) => {
     if (!round.holding) return;
-    round.holding = false;
+    round.holding = null;
     renderer.hold(round.hotspot, null);
   };
 
@@ -227,8 +261,12 @@ export function patrols(
   session.subscribe((event: GameEvent) => {
     if (event.type === 'roomChanged') {
       rounds = new Map();
+      props = emptyProps();
       lastPlayerM = null;
       playerVel = { x: 0, y: 0 };
+    } else if (event.type === 'propStateChanged') {
+      props = setPropState(props, event.at, event.state).props;
+      renderer.setPropState?.(event.at, event.state);
     } else if (event.type === 'entityMoved') {
       // A cutscene moves it: where it goes is the story's, not its rounds'.
       rounds.delete(event.hotspot);
@@ -245,7 +283,7 @@ export function patrols(
       // A cutscene's: what it carries is the story's now, not its rounds'.
       const round = rounds.get(event.who);
       if (round) {
-        round.holding = false;
+        round.holding = null;
         round.story = event.model !== null;
       }
     }
@@ -273,9 +311,21 @@ export function patrols(
     },
     shown() {
       rounds = new Map();
+      props = emptyProps();
       const { content, state } = session;
       const room = content.rooms[state.room];
       if (!room) return;
+      for (const prop of room.props ?? []) {
+        const model = content.objects[prop.object]?.model;
+        if (!model) continue;
+        props = putProp(props, prop.at, {
+          object: prop.object,
+          model,
+          ...(prop.state !== undefined && { state: prop.state }),
+          ...(prop.becomes !== undefined && prop.afterMs !== undefined && { becomes: prop.becomes, afterMs: prop.afterMs }),
+        });
+        renderer.placeProp?.(prop.at, model, prop.state);
+      }
       const walk = walkSpace(room.units);
       const floor = room.walkable.map((p) => walk.to(p));
       // Their pace measured on the floor: m/s in a room in metres (#492), there round the bends and easing in and out (#494).
@@ -317,14 +367,24 @@ export function patrols(
           until: 0,
           points: [
             { clip: patrol?.clip, hold: undefined },
-            ...stops.map((stop) => ({
-              clip: stop.clip ?? patrol?.clip,
-              hold: stop.putAway ? null : stop.hold !== undefined ? content.objects[stop.hold]?.model : undefined,
-              ...(stop.faces !== undefined && { faces: stop.faces }),
-              ...(stop.seat !== undefined && { seat: stop.seat }),
-            })),
+            ...stops.map((stop) => {
+              const heldModel = stop.hold !== undefined ? content.objects[stop.hold]?.model : undefined;
+              return {
+                clip: stop.clip ?? patrol?.clip,
+                hold: stop.putAway
+                  ? null
+                  : stop.hold !== undefined && heldModel !== undefined
+                    ? { object: stop.hold, model: heldModel }
+                    : undefined,
+                ...(stop.putDown !== undefined && { putDown: stop.putDown }),
+                ...(stop.pickUp !== undefined && { pickUp: stop.pickUp }),
+                ...(stop.propState !== undefined && { propState: stop.propState }),
+                ...(stop.faces !== undefined && { faces: stop.faces }),
+                ...(stop.seat !== undefined && { seat: stop.seat }),
+              };
+            }),
           ],
-          holding: false,
+          holding: null,
           story: false,
           nextBusy: 0,
           idleAt: 0,
@@ -336,6 +396,9 @@ export function patrols(
     },
     frame(dtMs) {
       clock += dtMs;
+      const propStep = stepProps(props, dtMs, (place, state) => renderer.propStates?.(place)?.includes(state) ?? false);
+      props = propStep.props;
+      for (const change of propStep.changes) renderer.setPropState?.(change.at, change.state);
       if (rounds.size === 0) return;
       const walk = space();
       const nowPlayerM = ground().from(walk.to(session.state.at));
@@ -452,11 +515,48 @@ export function patrols(
           renderer.play(round.hotspot, step.walking ? 'walk' : 'idle');
         }
         for (const point of step.arrived) {
-          const model = round.points[point]?.hold;
-          if (model === null) putDown(round);
-          else if (model !== undefined && !round.story) {
-            round.holding = true;
-            renderer.hold(round.hotspot, model);
+          const stop = round.points[point];
+          if (!stop) continue;
+          if (stop.hold === null) putDown(round);
+          else if (stop.hold !== undefined && !round.story) {
+            round.holding = { object: stop.hold.object, model: stop.hold.model };
+            renderer.hold(round.hotspot, stop.hold.model);
+          } else if (stop.pickUp !== undefined && !round.story) {
+            const picked = takeProp(props, stop.pickUp);
+            if (picked.taken) {
+              props = picked.props;
+              renderer.placeProp?.(stop.pickUp, null);
+              round.holding = {
+                object: picked.taken.object,
+                model: picked.taken.model,
+                ...(picked.taken.state !== undefined && { state: picked.taken.state }),
+              };
+              renderer.hold(round.hotspot, picked.taken.model, picked.taken.state);
+            }
+          } else if (stop.putDown !== undefined && !round.story && round.holding) {
+            const placedModel = session.content.objects[stop.putDown.object]?.model;
+            if (placedModel) {
+              const state =
+                stop.putDown.state ?? (stop.putDown.object === round.holding.object ? round.holding.state : undefined);
+              props = putProp(props, stop.putDown.at, {
+                object: stop.putDown.object,
+                model: placedModel,
+                ...(state !== undefined && { state }),
+                ...(stop.putDown.becomes !== undefined &&
+                  stop.putDown.afterMs !== undefined && {
+                    becomes: stop.putDown.becomes,
+                    afterMs: stop.putDown.afterMs,
+                  }),
+              });
+              round.holding = null;
+              renderer.hold(round.hotspot, null);
+              renderer.placeProp?.(stop.putDown.at, placedModel, state);
+            }
+          }
+          if (stop.propState !== undefined) {
+            const updated = setPropState(props, stop.propState.at, stop.propState.state);
+            props = updated.props;
+            if (updated.changed) renderer.setPropState?.(stop.propState.at, stop.propState.state);
           }
         }
         const point = round.points[step.patroller.point];

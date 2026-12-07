@@ -48,6 +48,10 @@ import {
   type Patrol,
   type PatrolClip,
   type PatrolStop,
+  type PlaceId,
+  type PropState,
+  type PropStateChange,
+  type RoomProp,
   type Visit,
   PATROL_CLIPS,
   PERFORMANCES,
@@ -870,6 +874,16 @@ function readRoom(room: Field, everywhere: Known): Room {
     };
   });
 
+  const props = room.get('props').optional((list) => {
+    const seen = new Set<string>();
+    return list.list((entry) => {
+      const prop = readRoomProp(entry, known);
+      if (prop.at && seen.has(prop.at)) entry.get('at').problem(`place "${prop.at}" already has a prop`);
+      if (prop.at) seen.add(prop.at);
+      return prop;
+    });
+  });
+
   // A cutscene may end by leaving the room, as an item's use may.
   const onStart = room
     .get('onStart')
@@ -887,6 +901,7 @@ function readRoom(room: Field, everywhere: Known): Room {
     start,
     walkable: floor ?? [],
     hotspots,
+    ...(props !== undefined && { props }),
     ...(onStart !== undefined && { onStart }),
   };
 }
@@ -1182,7 +1197,7 @@ function readPatrol(field: Field, known: Known): Patrol | undefined {
   return { path, ...(pauseMs !== undefined && { pauseMs }), ...(clip !== undefined && { clip }) };
 }
 
-/** A stop of a character's rounds: its point, its own clip, and an object it picks up or puts down there. */
+/** A stop of a character's rounds: its point, its own clip, and an object it picks up, puts down or changes state on there. */
 function readPatrolStop(field: Field, known: Known): PatrolStop {
   const at = field.get('at').checked((f) => f.point(known.units)) ?? NOWHERE;
   const clip = readPatrolClip(field.get('clip'));
@@ -1200,6 +1215,20 @@ function readPatrolStop(field: Field, known: Known): PatrolStop {
   else if (putAwayField.present && hold !== undefined) {
     putAwayField.problem('puts away what it holds, so not at a stop that holds something');
   }
+  const putDownField = field.get('putDown');
+  const putDown = putDownField.optional((f) => readRoomProp(f, known));
+  const pickUpField = field.get('pickUp');
+  const pickUp = pickUpField.optional(readPlace);
+  if (putDown !== undefined && (hold !== undefined || putAwayField.present || pickUp !== undefined)) {
+    putDownField.problem('puts down what it holds, so not at a stop that also holds, picks up or puts away');
+  }
+  if (pickUp !== undefined && (hold !== undefined || putAwayField.present)) {
+    pickUpField.problem('picks up a prop, so not at a stop that also holds or puts away');
+  }
+  const propState = field.get('propState').optional((f): PropStateChange => {
+    if (!f.object()) return { state: '', at: '' };
+    return { state: readPropState(f.get('state')), at: readPlace(f.get('at')) };
+  });
   return {
     at,
     ...(clip !== undefined && { clip }),
@@ -1207,6 +1236,9 @@ function readPatrolStop(field: Field, known: Known): PatrolStop {
     ...(seat !== undefined && { seat }),
     ...(hold !== undefined && { hold }),
     ...(putAwayField.value === true && { putAway: true as const }),
+    ...(putDown !== undefined && { putDown }),
+    ...(pickUp !== undefined && { pickUp }),
+    ...(propState !== undefined && { propState }),
   };
 }
 
@@ -1220,6 +1252,54 @@ function readSeat(field: Field): string {
     field.problem('must be the id of a seat of the scene: the <id> of its seat_<id> node');
   }
   return seat;
+}
+
+/**
+ * A place of the room's scene, by the `<id>` of its `place_<id>` node (schema 1.45, #581): the
+ * asset validators check the room's scene has it.
+ */
+function readPlace(field: Field): PlaceId {
+  const place = field.text();
+  if (typeof field.value === 'string' && !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(place)) {
+    field.problem('must be the id of a place of the scene: the <id> of its place_<id> node');
+  }
+  return place;
+}
+
+/**
+ * A prop state name, by the `<name>` of its `state_<name>` child node (schema 1.45, #581): the
+ * asset validators check the object's model has it.
+ */
+function readPropState(field: Field): PropState {
+  const state = field.text();
+  if (typeof field.value === 'string' && !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(state)) {
+    field.problem('must be the name of a prop state: the <name> of its state_<name> node');
+  }
+  return state;
+}
+
+/** A prop placed on a place of a room (`Room.props` or `PatrolStop.putDown`, schema 1.45, #581). */
+function readRoomProp(field: Field, known: Known): RoomProp {
+  if (!field.object()) return { object: '' as ObjectId, at: '' };
+  const object = field.get('object').id('object', known.object);
+  const at = readPlace(field.get('at'));
+  const state = field.get('state').optional(readPropState);
+  const becomes = field.get('becomes').optional(readPropState);
+  const afterMsField = field.get('afterMs');
+  const afterMs = afterMsField.optional((f) => {
+    const value = f.number();
+    if (typeof f.value === 'number' && !(value > 0)) f.problem('must be more than 0');
+    return value;
+  });
+  if (becomes !== undefined && !afterMsField.present) afterMsField.problem('is required with becomes');
+  else if (afterMsField.present && becomes === undefined) afterMsField.problem('goes only with becomes');
+  return {
+    object,
+    at,
+    ...(state !== undefined && { state }),
+    ...(becomes !== undefined && { becomes }),
+    ...(afterMs !== undefined && { afterMs }),
+  };
 }
 
 /** A clip a character on its rounds plays at a point, when it gives one. */
@@ -1468,6 +1548,7 @@ const EFFECTS = kindsOf<Effect>()([
   'perform',
   'sit',
   'stand',
+  'propState',
 ]);
 
 /** How many places a chart shows: a whole number, 1 or more. */
@@ -1791,6 +1872,8 @@ function readEffect(effect: Field, known: Known): Effect {
       if (stand.value !== true) stand.problem('must be true');
       return { stand: true };
     }
+    case 'propState':
+      return { propState: readPropState(effect.get('propState')), at: readPlace(effect.get('at')) };
     case 'ask':
       return { ask: effect.get('ask').id('question', known.question) };
     case 'learn':

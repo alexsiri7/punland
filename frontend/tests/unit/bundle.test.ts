@@ -55,6 +55,23 @@ describe('loading a bundle', () => {
     expect(fetch.asked).toEqual([MANIFEST_URL]);
   });
 
+  it('loads an export of schema 1.45 with props on places and prop states (#581)', async () => {
+    const withProps = lighthouse((json) => {
+      json['content/objects.json'].objects = [{ id: 'plate', name: 'Plate', model: 'object/plate' }];
+      json['assets/models.json'].models.push({
+        id: 'object/plate',
+        kind: 'object',
+        model3d: { file: 'models/objects/plate.glb', placeholder: false },
+      });
+      json['content/rooms/jetty.json'].props = [{ object: 'plate', at: 'table-1', state: 'full', becomes: 'empty', afterMs: 40_000 }];
+    }, '1.45');
+    // The schema is read; only the jetty's scene (coach-station.glb) lacks place_table-1 and plate.glb.
+    const result = await load(withProps).loaded;
+    expect('problems' in result && result.problems).toContain(
+      'content/rooms/jetty.json props[0].at: "table-1" is not a place of public/models/scenes/jetty.glb: it has no node "place_table-1"',
+    );
+  });
+
   it('loads an export of schema 1.44 with game-wide says lines (#530)', async () => {
     const withSays = lighthouse((json) => {
       json['content/says.json'] = {

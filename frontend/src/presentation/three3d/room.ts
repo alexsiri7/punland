@@ -80,6 +80,40 @@ const FRONT_HELD = new Set([
 const CARRIED = 'carried_';
 /** The name of the player's node for an item they wear: `worn_<item>`, drawn only while it is worn. */
 const WORN = 'worn_';
+/** The prefix of a scene's prop placement anchors: `place_<id>` (schema 1.45, #581). */
+const PLACE_PREFIX = 'place_';
+/** The prefix of an object model's state variants: `state_<name>` (schema 1.45, #581). */
+const STATE_PREFIX = 'state_';
+
+/** All `state_<name>` variant nodes of an object model, in node order (excluding nested ones). */
+export function stateNodesOf(object: Object3D): { name: string; node: Object3D }[] {
+  const found: { name: string; node: Object3D }[] = [];
+  const walk = (node: Object3D) => {
+    for (const child of node.children) {
+      if (child.name.startsWith(STATE_PREFIX) && child.name.length > STATE_PREFIX.length) {
+        found.push({ name: child.name.slice(STATE_PREFIX.length), node: child });
+      } else {
+        walk(child);
+      }
+    }
+  };
+  walk(object);
+  return found;
+}
+
+/**
+ * Shows exactly one `state_<name>` variant on `object` (the named one, or the first when `state`
+ * is undefined) and hides the rest. Returns the shown state name, or null if the model has no
+ * `state_*` nodes (or `state` was given and not found, leaving existing visibility unchanged).
+ */
+export function applyPropState(object: Object3D, state?: string): string | null {
+  const variants = stateNodesOf(object);
+  if (variants.length === 0) return null;
+  const target = state === undefined ? variants[0]! : variants.find((v) => v.name === state);
+  if (!target) return null;
+  for (const v of variants) v.node.visible = v === target;
+  return target.name;
+}
 /** How quickly a following camera catches up with the player, in ms: the time constant it eases with. */
 export const FOLLOW_MS = 300;
 /**
@@ -332,6 +366,8 @@ export class Room {
   private readonly levels: Object3D[] = [];
   /** What each holder ('player' or hotspot id) holds, and the carried thing hidden meanwhile. */
   private readonly holding = new Map<string, { object: Object3D; carried: Object3D | null }>();
+  /** Props currently standing on `place_<id>` nodes of the scene (schema 1.45, #581), by place id. */
+  private readonly placedProps = new Map<string, { object: Object3D; model: string; state: string | null }>();
   private player: Object3D | null = null;
   /** The items the player carries: only their `carried_<item>` nodes are drawn; null, every one. */
   private carries: ReadonlySet<string> | null = null;
@@ -459,6 +495,9 @@ export class Room {
       if (entity.model.startsWith('character/')) {
         room.characters.add(entity.hotspot);
         room.blinks.set(entity.hotspot, { elapsed: 0, waitMs: BLINK_MIN_MS + seed * BLINK_SPAN_MS, count: 0 });
+      } else {
+        // Object models with `state_<name>` variants show only the first by default (schema 1.45).
+        applyPropState(object);
       }
       // Turned to where it looks (its `faces`) first, so a pose rests that way too.
       if (entity.faces && room.characters.has(entity.hotspot)) room.setFacing(entity.hotspot, entity.faces);
@@ -504,6 +543,7 @@ export class Room {
     }
     for (const mirror of this.mirrors) mirror.reflection.dispose();
     this.mirrors = [];
+    this.placedProps.clear();
     this.scene.traverse((object) => {
       if (object instanceof SkinnedMesh) object.skeleton.dispose();
       else if (object instanceof Light) object.dispose();
@@ -871,7 +911,7 @@ export class Room {
    * The clips each actor plays now, by 'player' or hotspot: its base clip, then "+" and its upper
    * body's when that plays something else (Renderer.drawn); and how many musical notes are in flight.
    */
-  drawn(): { clips: Record<string, string>; notes: number; doors: string[] } {
+  drawn(): { clips: Record<string, string>; notes: number; doors: string[]; props: Record<string, string> } {
     const clips: Record<string, string> = {};
     for (const [who, actor] of this.actors) {
       const base = actor.clip;
@@ -880,7 +920,12 @@ export class Room {
       clips[who] = upper !== null && upper !== base ? `${base}+${upper}` : base;
     }
     const doors = [...this.doors].filter(([, door]) => door.open > 0).map(([id]) => id);
-    return { clips, notes: this.particles.activeNoteCount, doors };
+    const props: Record<string, string> = {};
+    for (const [place, { model, state }] of this.placedProps) {
+      const short = model.split('/').pop() ?? model;
+      props[place] = state !== null ? `${short}:${state}` : short;
+    }
+    return { clips, notes: this.particles.activeNoteCount, doors, props };
   }
 
   /**
@@ -1680,7 +1725,7 @@ export class Room {
    * bone. The holder's `carried_<name>` node for the object's model (`object/<name>`) is hidden
    * meanwhile.
    */
-  hold(who: string, object: Object3D | null, model: string | null): void {
+  hold(who: string, object: Object3D | null, model: string | null, state?: string): void {
     const holder = who === 'player' ? this.player : this.entities.get(who);
     const was = this.holding.get(who);
     if (was) {
@@ -1691,6 +1736,7 @@ export class Room {
     // Walking, a holder carries what it holds rather than swinging its arms through it (#496).
     this.actors.get(who)?.hold(Boolean(holder && object));
     if (!holder || !object) return;
+    applyPropState(object, state) ?? (state !== undefined ? applyPropState(object) : null);
     holder.updateMatrixWorld(true);
     const shortName = model?.split('/').pop() ?? null;
     const hand = shortName !== null && FRONT_HELD.has(shortName) ? null : (holder.getObjectByName('anchor_hand_r') ?? null);
@@ -1720,6 +1766,48 @@ export class Room {
     const carried = shortName === null ? null : (holder.getObjectByName(`${CARRIED}${shortName}`) ?? null);
     if (carried) carried.visible = false;
     this.holding.set(who, { object, carried });
+  }
+
+  /**
+   * Places `object` standing on the room scene's `place_<at>` node (schema 1.45, #581), showing
+   * `state` (or its first `state_*` child when left out), or with null removes what stands there.
+   */
+  placeProp(at: string, object: Object3D | null, model: string | null, state?: string): void {
+    const was = this.placedProps.get(at);
+    if (was) {
+      was.object.removeFromParent();
+      this.placedProps.delete(at);
+    }
+    if (!object || !model) return;
+    const anchor = this.model?.getObjectByName(`${PLACE_PREFIX}${at}`);
+    if (!anchor) return;
+    anchor.updateWorldMatrix(true, false);
+    object.position.copy(anchor.getWorldPosition(new Vector3()));
+    object.quaternion.copy(anchor.getWorldQuaternion(new Quaternion()));
+    object.scale.set(1, 1, 1);
+    const shown = applyPropState(object, state) ?? (state !== undefined ? applyPropState(object) : null);
+    this.scene.add(object);
+    this.placedProps.set(at, { object, model, state: shown });
+  }
+
+  /** Sets the shown `state_<state>` child of the prop standing on `place_<at>` (schema 1.45, #581). */
+  setPropState(at: string, state: string): void {
+    const entry = this.placedProps.get(at);
+    if (!entry) return;
+    const shown = applyPropState(entry.object, state);
+    if (shown !== null) entry.state = shown;
+  }
+
+  /** The `state_<name>` variant names of the prop standing on `place_<at>`, or null if none. */
+  propStates(at: string): readonly string[] | null {
+    const entry = this.placedProps.get(at);
+    if (!entry) return null;
+    return stateNodesOf(entry.object).map((v) => v.name);
+  }
+
+  /** What stands on `place_<at>` now (for tests). */
+  propAt(at: string): { object: Object3D; model: string; state: string | null } | null {
+    return this.placedProps.get(at) ?? null;
   }
 
   /**

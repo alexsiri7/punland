@@ -39,8 +39,8 @@ export interface ViewMirror {
   saying(): boolean;
   /** How the player moves as drawn (Renderer.motion): data-player-yaw (degrees) and data-player-stride (m/s). */
   motion(motion: { yaw: number; stride: number } | null): void;
-  /** What is drawn (Renderer.drawn): data-clips, data-notes and data-doors. */
-  drawn(drawn: { clips: Record<string, string>; notes: number; doors?: string[] } | null): void;
+  /** What is drawn (Renderer.drawn): data-clips, data-notes, data-doors and data-props. */
+  drawn(drawn: { clips: Record<string, string>; notes: number; doors?: string[]; props?: Record<string, string> } | null): void;
 }
 
 export function createMirror(container: HTMLElement, session: GameSession): ViewMirror {
@@ -126,6 +126,11 @@ export function createMirror(container: HTMLElement, session: GameSession): View
       if (data.notes !== notes) data.notes = notes;
       const doors = [...(drawn.doors ?? [])].sort().join(' ');
       if (data.doors !== doors) data.doors = doors;
+      const props = Object.entries(drawn.props ?? {})
+        .map(([place, prop]) => `${place}:${prop}`)
+        .sort()
+        .join(' ');
+      if (data.props !== props) data.props = props;
     },
   };
 }

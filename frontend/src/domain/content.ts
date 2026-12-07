@@ -866,13 +866,52 @@ export type Effect =
    */
   | { sit: SeatId }
   /** The player stands up from the seat they sit on (`stand_up`); nothing happens if they don't sit. */
-  | { stand: true };
+  | { stand: true }
+  /**
+   * Sets the state of the prop standing on the room scene's `place_<at>` node (schema 1.45, #581):
+   * shows its `state_<propState>` variant. Presentation only; not saved.
+   */
+  | { propState: PropState; at: PlaceId };
 
 /**
  * A seat of a room's scene model: the `<id>` of its `seat_<id>` node (asset contract), an empty at
  * the front-centre edge of the seat's surface, at seat height, +Z the way a sitter faces.
  */
 export type SeatId = string;
+
+/**
+ * A place of a room's scene model where a prop can stand (schema 1.45, #581): the `<id>` of its
+ * `place_<id>` empty node (asset contract), at the resting surface of a table, counter or shelf.
+ */
+export type PlaceId = string;
+
+/**
+ * A state variant of an object model (schema 1.45, #581): the `<name>` of its `state_<name>` child
+ * node (e.g. `full`, `half`, `empty`). Exactly one is shown; the first is the default.
+ */
+export type PropState = string;
+
+/**
+ * A prop placed on a `place_<at>` node of a room's scene (schema 1.45, #581): either when the room
+ * is entered (`Room.props`) or left there by a patrol stop (`PatrolStop.putDown`). Presentation
+ * only, never saved, resetting on room re-entry.
+ */
+export interface RoomProp {
+  object: ObjectId;
+  at: PlaceId;
+  /** The `state_<name>` variant shown at first; the model's first `state_*` child when left out. */
+  state?: PropState;
+  /** State the prop changes to by itself after `afterMs` (passing through `half` halfway if the model has `state_half`). */
+  becomes?: PropState;
+  /** Time in ms until the prop becomes `becomes`; required with `becomes`, must be more than 0. */
+  afterMs?: number;
+}
+
+/** A patrol stop's state change on a prop standing at `place_<at>` (schema 1.45, #581). */
+export interface PropStateChange {
+  state: PropState;
+  at: PlaceId;
+}
 
 /**
  * How a character feels as it says a line (schema 1.42, dialogue spec "NPCs show how they feel"):
@@ -1020,6 +1059,15 @@ export interface PatrolStop {
   seat?: SeatId;
   hold?: ObjectId;
   putAway?: true;
+  /**
+   * Leaves the held object standing on the room scene's `place_<at>` node (schema 1.45, #581)
+   * instead of making it vanish as `putAway` does.
+   */
+  putDown?: RoomProp;
+  /** Picks up whatever prop stands on `place_<id>` into its hands (schema 1.45, #581). */
+  pickUp?: PlaceId;
+  /** Sets the state of the prop standing on `place_<at>` (schema 1.45, #581). */
+  propState?: PropStateChange;
 }
 
 /**
@@ -1144,6 +1192,11 @@ export interface Room {
   /** The floor, a polygon whose edges don't cross: the player walks in straight lines inside it, round its dents. */
   walkable: FloorPoint[];
   hotspots: Hotspot[];
+  /**
+   * Props standing on `place_<id>` nodes of the room's scene when entered (schema 1.45, #581):
+   * presentation only (not saved; reset on room re-entry).
+   */
+  props?: RoomProp[];
   /**
    * A cutscene: once the room is shown at the start of a play, and each time the player comes in, the effects of the first reaction
    * whose conditions hold run, each line followed by a `wait` while it is up (`speechMs`). It may end by leaving the

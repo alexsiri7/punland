@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { fixtures } from '../fixtures/models/glb';
+import { fixtures, glb, scene } from '../fixtures/models/glb';
 import {
   ARRIVAL,
   asRoomWrites,
@@ -1003,4 +1003,163 @@ test('Muting the game', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Mute', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Mute', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Mute', exact: true })).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('Serving, emptying and clearing a prop', async ({ page }) => {
+  // Requirement: Props on places and states (#581, schema 1.45). A patrol picks up a prop at one
+  // `place_<id>`, puts it down at another with `becomes`, it transitions through `half` to `empty`,
+  // and a second patrol picks it up and puts it away.
+  test.slow();
+  const sceneGlb = glb({
+    ...scene(),
+    empties: [
+      { name: 'place_hatch', at: [-1.5, 0.9, -2.5] },
+      { name: 'place_table-1', at: [1.5, 0.8, -2.5] },
+    ],
+  });
+  const plateGlb = glb({
+    boxes: [
+      { name: 'state_full', from: [-0.15, 0, -0.15], size: [0.3, 0.1, 0.3], color: '#E8A87C', material: 'full' },
+      { name: 'state_half', from: [-0.15, 0, -0.15], size: [0.3, 0.06, 0.3], color: '#C8553D', material: 'half' },
+      { name: 'state_empty', from: [-0.15, 0, -0.15], size: [0.3, 0.03, 0.3], color: '#F2E3C6', material: 'empty' },
+    ],
+    empties: [{ name: 'anchor_grip', at: [0, 0.05, 0] }],
+  });
+  const json: Record<string, unknown> = {
+    'content/worlds.json': { worlds: [{ id: 'w', name: 'World', start: 'bistro' }] },
+    'content/items.json': { start: [], items: {} },
+    'content/characters.json': {
+      protagonist: { model: 'character/protagonist' },
+      characters: [
+        { id: 'waitress', name: 'Waitress', model: 'character/waitress' },
+        { id: 'busboy', name: 'Busboy', model: 'character/busboy' },
+      ],
+    },
+    'content/objects.json': { objects: [{ id: 'plate', name: 'Plate', model: 'object/plate' }] },
+    'content/stats.json': { stats: [] },
+    'content/acts.json': { acts: [{ id: 'one', name: 'Act 1', goals: [{ id: 'g', name: 'Goal' }] }] },
+    'content/rooms/bistro.json': {
+      model: 'scene/bistro',
+      world: 'w',
+      label: 'THE BISTRO',
+      place: { verb: 'In', name: 'the bistro' },
+      hint: 'Watch the tables.',
+      start: { x: 0, z: -0.6 },
+      walkable: [
+        { x: -4, z: -4 },
+        { x: 4, z: -4 },
+        { x: 4, z: -0.3 },
+        { x: -4, z: -0.3 },
+      ],
+      props: [{ object: 'plate', at: 'hatch' }],
+      hotspots: [
+        {
+          id: 'board',
+          name: 'Menu',
+          verb: 'Look at',
+          target: { node: 'board' },
+          walkTo: { x: 1.5, z: -3.5 },
+          interactions: [{ verb: 'look', effects: [{ say: 'Today: soup.' }] }],
+        },
+        {
+          id: 'waitress',
+          name: 'Waitress',
+          verb: 'Talk to',
+          target: {
+            entity: 'waitress',
+            at: { x: -2.0, z: -2.5 },
+            patrol: {
+              path: [
+                { at: { x: -1.5, z: -2.5 }, pickUp: 'hatch' },
+                { at: { x: 1.0, z: -2.5 }, putDown: { object: 'plate', at: 'table-1', becomes: 'empty', afterMs: 2000 } },
+                { at: { x: -2.0, z: -2.5 } },
+              ],
+              pauseMs: 300,
+            },
+          },
+          walkTo: { x: -2.0, z: -1.5 },
+          interactions: [{ verb: 'look', effects: [{ say: 'Busy.' }] }],
+        },
+        {
+          id: 'busboy',
+          name: 'Busboy',
+          verb: 'Talk to',
+          target: {
+            entity: 'busboy',
+            at: { x: 3.2, z: -1.5 },
+            patrol: {
+              path: [
+                { at: { x: 3.2, z: -3.2 } },
+                { at: { x: 1.5, z: -2.5 }, pickUp: 'table-1' },
+                { at: { x: 3.2, z: -1.5 }, putAway: true },
+              ],
+              pauseMs: 3500,
+            },
+          },
+          walkTo: { x: 2.8, z: -1.2 },
+          interactions: [{ verb: 'look', effects: [{ say: 'Clearing up.' }] }],
+        },
+      ],
+    },
+    'assets/models.json': {
+      models: [
+        { id: 'scene/bistro', kind: 'scene', model3d: { file: 'models/scenes/bistro.glb', placeholder: false } },
+        { id: 'character/protagonist', kind: 'character', model3d: { file: 'models/characters/protagonist.glb', placeholder: false } },
+        { id: 'character/waitress', kind: 'character', model3d: { file: 'models/characters/waitress.glb', placeholder: false } },
+        { id: 'character/busboy', kind: 'character', model3d: { file: 'models/characters/busboy.glb', placeholder: false } },
+        { id: 'object/plate', kind: 'object', model3d: { file: 'models/objects/plate.glb', placeholder: false } },
+      ],
+    },
+  };
+  const version = `${SUPPORTED_SCHEMA.major}.${SUPPORTED_SCHEMA.minor}`;
+  const bistro: Bundle = {
+    manifest: manifest('bistro', 'The Bistro', version, 'w', json),
+    json,
+    models: {
+      'models/characters/protagonist.glb': 'models/characters/protagonist.glb',
+      'models/characters/waitress.glb': 'models/characters/cop.glb',
+      'models/characters/busboy.glb': 'models/characters/cop.glb',
+    },
+  };
+  await serveBundle(page, 'bistro', bistro);
+  await page.route('**/models/scenes/bistro.glb', (route) =>
+    route.fulfill({ body: Buffer.from(sceneGlb), contentType: 'model/gltf-binary' }),
+  );
+  await page.route('**/models/objects/plate.glb', (route) =>
+    route.fulfill({ body: Buffer.from(plateGlb), contentType: 'model/gltf-binary' }),
+  );
+
+  const propsLog: string[] = [];
+  await page.exposeFunction('recordProps', (value: string) => {
+    if (propsLog.at(-1) !== value) propsLog.push(value);
+  });
+  await page.addInitScript(() => {
+    const observe = () => {
+      const el = document.querySelector('#game');
+      if (!el) return;
+      const report = () => (window as unknown as { recordProps: (v: string) => void }).recordProps(el.getAttribute('data-props') ?? '');
+      new MutationObserver(report).observe(el, { attributes: true, attributeFilter: ['data-props'] });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', observe);
+    else observe();
+  });
+
+  await page.goto(bundleUrl('bistro'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'bistro');
+
+  // Wait until the full lifecycle has played: hatch:plate:full -> table-1:plate:full -> half -> empty -> cleared.
+  await expect
+    .poll(
+      () => {
+        const iHatch = propsLog.indexOf('hatch:plate:full');
+        const iFull = propsLog.indexOf('table-1:plate:full', Math.max(0, iHatch));
+        const iHalf = propsLog.indexOf('table-1:plate:half', Math.max(0, iFull));
+        const iEmpty = propsLog.indexOf('table-1:plate:empty', Math.max(0, iHalf));
+        const iCleared = propsLog.indexOf('', Math.max(0, iEmpty));
+        return iHatch >= 0 && iFull > iHatch && iHalf > iFull && iEmpty > iHalf && iCleared > iEmpty;
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true);
 });
