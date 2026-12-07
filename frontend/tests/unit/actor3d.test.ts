@@ -212,7 +212,7 @@ describe('the 3D renderer, animating the upper body over the base', () => {
       const actor = new Actor(scene);
       actor.hold(holding);
       actor.play('walk');
-      expect(actor.upper).toBe(holding ? 'idle' : 'walk');
+      expect(actor.upper).toBe(holding ? 'carry' : 'walk');
       actor.update(0.5);
       const arm = scene.getObjectByName('upper_arm_r')!;
       const first = arm.quaternion.clone();

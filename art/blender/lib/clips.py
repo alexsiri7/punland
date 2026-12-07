@@ -450,11 +450,11 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         "spine": {"turn": (5, -4, 1)},
         "chest": {"turn": (4, -6, 0)},
         "head": {"turn": (hx + 5, hy + 6, hz + 3)},
-        "upper_arm_l": {"turn": (-46, 0, 14)},
-        "forearm_l": {"turn": (-58, 0, -26)},
-        "upper_arm_r": {"turn": (-36, 0, 14)},
-        "forearm_r": {"turn": (-36, 0, 20)},
-        "hand_r": {"turn": (12, 0, 0)},
+        "upper_arm_l": {"turn": (7, 52, -18)},
+        "forearm_l": {"turn": (-90, 16, 68)},
+        "upper_arm_r": {"turn": (-13, 9, 13)},
+        "forearm_r": {"turn": (-38, 10, 21)},
+        "hand_r": {"turn": (10, 0, 0)},
         "tail_1": {"turn": (14, 0, 10)},
         "tail_2": {"turn": (0, 0, 8)},
     }
@@ -464,10 +464,10 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         "spine": {"turn": (2, 2, -1)},
         "chest": {"turn": (1, 3, 0)},
         "head": {"turn": (hx - 4, hy + 2, hz - 2)},
-        "upper_arm_l": {"turn": (-50, 0, 16)},
-        "forearm_l": {"turn": (-52, 0, -24)},
-        "upper_arm_r": {"turn": (-42, 0, 16)},
-        "forearm_r": {"turn": (-64, 0, 28)},
+        "upper_arm_l": {"turn": (7, 52, -18)},
+        "forearm_l": {"turn": (-90, 16, 68)},
+        "upper_arm_r": {"turn": (-15, 9, 13)},
+        "forearm_r": {"turn": (-52, 10, 21)},
         "hand_r": {"turn": (-10, 0, 0)},
         "tail_1": {"turn": (10, 0, -8)},
         "tail_2": {"turn": (0, 0, -8)},
@@ -478,11 +478,11 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         "spine": {"turn": (8, -6, 2)},
         "chest": {"turn": (6, -8, 0)},
         "head": {"turn": (hx + 8, hy + 10, hz + 4)},
-        "upper_arm_l": {"turn": (-52, 0, 18)},
-        "forearm_l": {"turn": (-62, 0, -28)},
-        "upper_arm_r": {"turn": (-34, 0, 12)},
-        "forearm_r": {"turn": (-30, 0, 18)},
-        "hand_r": {"turn": (16, 0, 0)},
+        "upper_arm_l": {"turn": (7, 52, -18)},
+        "forearm_l": {"turn": (-90, 16, 68)},
+        "upper_arm_r": {"turn": (-12, 9, 13)},
+        "forearm_r": {"turn": (-34, 10, 21)},
+        "hand_r": {"turn": (14, 0, 0)},
         "ear_l": {"turn": (-6, 0, 6)},
         "ear_r": {"turn": (-6, 0, -6)},
         "tail_1": {"turn": (18, 0, 12)},
@@ -532,6 +532,14 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         "tail_1": {"turn": (10, 0, 6)},
     }
     rig.clip("sing", {0: sing_a, 8: sing_belt, 16: sing_groove, 24: sing_belt, 32: sing_a})
+    # `sing_mic` (32f): the same, with a microphone in the right hand (object/microphone, held by
+    # its grip in `anchor_hand_r`): the hand stays under the chin so the mic's head is just in front
+    # of the mouth, and the left hand does the gesturing. Solved for the protagonist (#497).
+    mic = {"upper_arm_r": {"turn": (-16, 16, 8)}, "forearm_r": {"turn": (-106, 16, -16)}, "hand_r": {"turn": (0, 0, 0)}}
+    rig.clip(
+        "sing_mic",
+        {0: {**sing_a, **mic}, 8: {**sing_belt, **mic}, 16: {**sing_groove, **mic}, 24: {**sing_belt, **mic}, 32: {**sing_a, **mic}},
+    )
 
     drum_l = {
         **legs(-16 * stride, 30 * knee, -14 * stride, -16 * stride, 30 * knee, -14 * stride),

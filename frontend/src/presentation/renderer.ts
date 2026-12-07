@@ -66,6 +66,8 @@ export type AnimationName =
   /** Stage performance loops for band members and solo shows (an instrument's `clip`). */
   | 'strum'
   | 'sing'
+  /** Singing into a hand-held microphone (`object/microphone` in the right hand). */
+  | 'sing_mic'
   | 'drum'
   | 'keys'
   | 'trumpet'
