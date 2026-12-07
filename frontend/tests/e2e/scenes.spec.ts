@@ -787,7 +787,8 @@ test('Going into the kitchen', async ({ page }) => {
   await seedSave(page, { room: 'pub', act: '1', goals: [], stats: content.newStats, flags: {} });
   await continueGame(page);
   await clickHotspot(page, /^kitchen$/i);
-  await expect(game(page)).toHaveAttribute('data-scene', 'kitchen');
+  // To the swing door, through it as it opens (#503), then the fade.
+  await expect(game(page)).toHaveAttribute('data-scene', 'kitchen', { timeout: 15_000 });
   for (const [name, line] of [
     [/^stove$/i, /range/],
     [/^sink$/i, /sink/],
