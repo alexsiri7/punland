@@ -3,7 +3,7 @@ import { cloneStamp, type Stamp, type Stamps } from './clock';
 import { type Act, type Content, type Effect, type FlagValue, goalsBefore, goalTree } from './content';
 import type { FloorPoint, FloorUnits } from './geometry';
 import type { InventoryState } from './inventory';
-import { type Encounter, type Met, memorable, type Song } from './song';
+import { type Encounter, isValidSongScore, type Met, memorable, type Song, type SongSource } from './song';
 import { newGame, type GameState } from './state';
 import type { DirectorMove, SavedWeekClosing, WeekDirectorInput, WeekResult } from './weeks';
 
@@ -81,7 +81,7 @@ export interface SaveGame {
    * absent in older saves: worked out from the rooms visited, the items held and the triggers fired.
    */
   met?: Record<string, Met>;
-  /** The song composed in the dream; absent when none was. */
+  /** The latest song composed in the dream; absent when none was. */
   song?: Song;
   /** Story steps taken so far (#538); absent in older saves: 0. */
   steps?: number;
@@ -97,6 +97,8 @@ export interface SaveGame {
   weekResults?: WeekResult[];
   /** Pending week-close state (asking director or trailing `after` effects) so reloads resume cleanly (#570, #571). */
   weekClosing?: SavedWeekClosing;
+  /** Every song composed in this game, oldest first (schema 1.48); absent in older saves and when empty. */
+  songs?: Song[];
 }
 
 /** A save without its timestamp, which the rules can't read: whoever writes the save stamps it. */
@@ -186,7 +188,24 @@ const isSavedWeekClosing = (v: unknown): v is SavedWeekClosing => {
 };
 const isMet = (value: unknown): boolean =>
   isRecordOf(value, (v) => isObject(v) && ENCOUNTERS.includes(v.how) && typeof v.room === 'string');
-const isSong = (value: unknown): boolean => isObject(value) && isStrings(value.picks) && isStrings(value.lines);
+const SONG_SOURCES: readonly unknown[] = ['model', 'fallback'] satisfies SongSource[];
+const isSong = (value: unknown): boolean =>
+  isObject(value) &&
+  isStrings(value.picks) &&
+  isStrings(value.lines) &&
+  (value.memories === undefined || isStrings(value.memories)) &&
+  (value.score === undefined || isValidSongScore(value.score)) &&
+  (value.source === undefined || SONG_SOURCES.includes(value.source));
+
+function cloneSong(song: Song): Song {
+  return {
+    picks: [...song.picks],
+    lines: [...song.lines],
+    ...(song.memories !== undefined && { memories: [...song.memories] }),
+    ...(song.score !== undefined && { score: song.score }),
+    ...(song.source !== undefined && { source: song.source }),
+  };
+}
 const isBand = (value: unknown): boolean =>
   Array.isArray(value) &&
   value.every((m) => isObject(m) && typeof m.character === 'string' && typeof m.instrument === 'string');
@@ -227,7 +246,8 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.weekStartStep === undefined || isNonNegInt(value.weekStartStep)) &&
     (value.weekSeed === undefined || isNonNegInt(value.weekSeed)) &&
     (value.weekResults === undefined || (Array.isArray(value.weekResults) && value.weekResults.every(isWeekResult))) &&
-    (value.weekClosing === undefined || isSavedWeekClosing(value.weekClosing))
+    (value.weekClosing === undefined || isSavedWeekClosing(value.weekClosing)) &&
+    (value.songs === undefined || (Array.isArray(value.songs) && value.songs.every(isSong)))
   );
 }
 
@@ -286,7 +306,8 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     ...(Object.keys(state.met).length > 0 && {
       met: Object.fromEntries(Object.entries(state.met).map(([id, met]) => [id, { ...met }])),
     }),
-    ...(state.song && { song: { picks: [...state.song.picks], lines: [...state.song.lines] } }),
+    ...(state.song && { song: cloneSong(state.song) }),
+    ...((state.songs ?? []).length > 0 && { songs: state.songs!.map(cloneSong) }),
     ...(state.steps > 0 && { steps: state.steps }),
     ...(cloneStamps(state.stamps) && { stamps: cloneStamps(state.stamps)! }),
     ...(state.week !== undefined && state.week > 0 && { week: state.week }),
@@ -381,7 +402,8 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
     met: save.met
       ? Object.fromEntries(Object.entries(save.met).map(([id, met]) => [id, { ...met }]))
       : metBefore(save, content),
-    song: save.song ? { picks: [...save.song.picks], lines: [...save.song.lines] } : null,
+    song: save.song ? cloneSong(save.song) : (save.songs?.at(-1) ? cloneSong(save.songs.at(-1)!) : null),
+    ...((save.songs ?? []).length > 0 && { songs: save.songs!.map(cloneSong) }),
     steps: save.steps ?? 0,
     ...(cloneStamps(save.stamps)
       ? { stamps: cloneStamps(save.stamps)! }

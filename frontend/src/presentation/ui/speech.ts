@@ -99,7 +99,7 @@ export function createSpeech(
     const hotspot =
       by === 'player'
         ? undefined
-        : room?.hotspots.find((h) => 'entity' in h.target && h.target.entity === by && session.isPresent(h));
+        : room?.hotspots.find((h) => 'entity' in h.target && h.memoryModel === undefined && h.target.entity === by && session.isPresent(h));
     if (hotspot && 'entity' in hotspot.target) return renderer.anchor(hotspot.id, 'head') ?? hotspot.target.at;
     // A voice that is a part of the scene (the crowd in the Holding Pen): over the hotspot of its name.
     const part = by === 'player' ? undefined : room?.hotspots.find((h) => h.id === by && 'node' in h.target && session.isPresent(h));

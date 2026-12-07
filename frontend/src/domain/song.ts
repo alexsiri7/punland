@@ -1,4 +1,4 @@
-import type { CharacterId, Content, Effect, Hotspot, HotspotId, ObjectId, Pose } from './content';
+import type { CharacterId, Content, Effect, Hotspot, HotspotId, KnowledgeId, ObjectId, Pose, StatId } from './content';
 import type { FloorPoint } from './geometry';
 
 /**
@@ -27,10 +27,35 @@ export function stronger(a: Encounter | undefined, b: Encounter): Encounter {
   return a !== undefined && STRENGTH[a] >= STRENGTH[b] ? a : b;
 }
 
-/** The song composed in the dream: the ids of the characters and objects it is about, and its lines. */
+/** How many memories make a memory-based song (#543, #544): always exactly three, all counting equally. */
+export const MEMORIES_PER_SONG = 3;
+/** Default line spoken when a `memories: true` compose runs with fewer than three known memories. */
+export const DEFAULT_NEED_MORE = 'I need three memories to write a song.';
+/** Fixed coherence rubric range for a memory-based song (#544). */
+export const SONG_SCORE_MIN = 1;
+export const SONG_SCORE_MAX = 5;
+/** Tunable multiplier turning a song's 1–5 coherence score into points added to `compose.quality` (#544). */
+export const SONG_QUALITY_FACTOR = 20;
+/** Longest memory fact or reminisce text sent to POST /song/compose. */
+export const MEMORY_TEXT_MAX_CHARS = 240;
+
+/** Where a song's lyrics and coherence score came from (#544). */
+export type SongSource = 'model' | 'fallback';
+
+/**
+ * The song composed in the dream: the ids of the characters and objects (`picks`) or knowledge
+ * memories (`memories`) it is about, its lines, and (for a memories song) its 1–5 coherence score
+ * and whether it came from the model or the deterministic fallback.
+ */
 export interface Song {
   picks: string[];
   lines: string[];
+  /** The three memory knowledge ids (schema 1.48); absent for legacy met-based songs. */
+  memories?: string[];
+  /** Coherence score, 1–5 (schema 1.48); absent for legacy met-based songs. */
+  score?: number;
+  /** Whether the lyrics and score came from the AI model or the offline fallback (schema 1.48). */
+  source?: SongSource;
 }
 
 /** A `compose` effect, as content writes it. */
@@ -40,6 +65,8 @@ export type Compose = Extract<Effect, { compose: number }>;
  * A song being written: the candidates shown, the ones picked so far, and the effects after the
  * `compose` that wait for the song. `poses` gives the rest pose (`sit`) for character candidates
  * placed on posed spots. `asked` once the picks are in and the song is being composed.
+ * With `memories: true`, clicking a memory reminisces and sets `focused`, and a separate
+ * "Add to the song" action toggles it in `picks`.
  */
 export interface Composing {
   need: number;
@@ -49,6 +76,12 @@ export interface Composing {
   hotspot: string | null;
   poses?: Readonly<Record<string, Pose>>;
   asked?: true;
+  /** Memories-based compose (schema 1.48): click reminisces, separate "Add to the song" picks. */
+  memories?: true;
+  /** The memory last clicked to reminisce, ready to add to or remove from the song. */
+  focused?: string;
+  /** Career stat raised by `score * SONG_QUALITY_FACTOR` unless the same 3 memories were used before. */
+  quality?: StatId;
 }
 
 /** One pick as the song is asked for: what it is, and what happened with it in this game, in words. */
@@ -59,6 +92,14 @@ export interface SongPick {
   notes: string[];
 }
 
+/** One memory sent to POST /song/compose (schema 1.48): its fact and reminisce line. */
+export interface MemorySongPick {
+  id: string;
+  name: string;
+  fact: string;
+  reminisce: string;
+}
+
 /**
  * The most notes a pick carries, and the longest note, in characters: what POST /song/compose
  * takes (backend song.py's `Pick`). Past either, the backend refuses the whole song (422) and the
@@ -67,11 +108,20 @@ export interface SongPick {
 export const SONG_NOTES = 6;
 export const SONG_NOTE_MAX_CHARS = 160;
 
-function fitNote(note: string): string {
-  if (note.length <= SONG_NOTE_MAX_CHARS) return note;
-  const cut = note.slice(0, SONG_NOTE_MAX_CHARS - 1);
+function fitText(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
   const space = cut.lastIndexOf(' ');
   return `${(space > 0 ? cut.slice(0, space) : cut).replace(/[\s,;:(]+$/, '')}…`;
+}
+
+function fitNote(note: string): string {
+  return fitText(note, SONG_NOTE_MAX_CHARS);
+}
+
+/** Display name of a knowledge memory item (its authored `memory.name`, else its id). */
+export function memoryName(content: Content, id: string): string {
+  return (Object.hasOwn(content.knowledge, id) ? content.knowledge[id]?.memory?.name : undefined) ?? id;
 }
 
 /** The id of the hotspot that stands for a candidate in a room with a `compose` effect. */
@@ -117,34 +167,59 @@ export function dreamable(content: Content): string[] {
 }
 
 /**
- * The content with, in each room that has a `compose` effect, a hotspot for every character and
- * object that could turn up there (its essentials too), out of the scene until the song is being
- * written: the renderer draws a room's hotspots as it shows it, so they are there from the start.
+ * The content with, in each room that has a `compose` effect, a hotspot for every candidate that
+ * could turn up there: characters/objects (and essentials) for met-based composes, and knowledge
+ * items with `memory` for memories-based composes (schema 1.48). Out of the scene until the song
+ * is being written: the renderer draws a room's hotspots as it shows it, so they are there from
+ * the start.
  */
 export function withMemories(content: Content): Content {
   const rooms = Object.fromEntries(
     Object.entries(content.rooms).map(([id, room]) => {
       const composes = roomEffects(room).filter((e): e is Compose => 'compose' in e);
       if (composes.length === 0) return [id, room];
-      const entities = new Set([...dreamable(content), ...composes.flatMap((c) => c.essentials)]);
       const spot = composes[0]!.spots[0]!;
       const at: FloorPoint = { x: spot.x, y: spot.y };
       const taken = new Set(room.hotspots.map((h) => h.id));
-      const memories = [...entities]
-        .filter((entity) => !taken.has(memoryHotspot(entity)))
-        .map((entity): Hotspot => {
+      const added: Hotspot[] = [];
+      const metComposes = composes.filter((c) => !c.memories);
+      if (metComposes.length > 0) {
+        const entities = new Set([...dreamable(content), ...metComposes.flatMap((c) => c.essentials ?? [])]);
+        for (const entity of entities) {
+          const hid = memoryHotspot(entity);
+          if (taken.has(hid)) continue;
+          taken.add(hid);
           const name = (content.characters[entity] ?? content.objects[entity])?.name ?? entity;
-          return {
-            id: memoryHotspot(entity),
+          added.push({
+            id: hid,
             name,
             verb: 'Remember',
             target: { entity: entity as CharacterId | ObjectId, at: { ...at } },
             walkTo: { ...at },
             interactions: [],
             memory: entity as CharacterId | ObjectId,
-          };
-        });
-      return [id, { ...room, hotspots: [...room.hotspots, ...memories] }];
+          });
+        }
+      }
+      if (composes.some((c) => c.memories)) {
+        for (const k of Object.values(content.knowledge)) {
+          if (k.memory === undefined) continue;
+          const hid = memoryHotspot(k.id);
+          if (taken.has(hid)) continue;
+          taken.add(hid);
+          added.push({
+            id: hid,
+            name: k.memory.name ?? k.id,
+            verb: 'Reminisce',
+            target: { entity: k.id as unknown as ObjectId, at: { ...at } },
+            walkTo: { ...at },
+            interactions: [],
+            memory: k.id as KnowledgeId,
+            memoryModel: k.memory.model,
+          });
+        }
+      }
+      return [id, { ...room, hotspots: [...room.hotspots, ...added] }];
     }),
   );
   return { ...content, rooms };
@@ -183,11 +258,35 @@ export function songCandidates(
     .sort(([, a], [, b]) => STRENGTH[b.how] - STRENGTH[a.how] || a.order - b.order)
     .map(([id]) => id)
     .slice(0, compose.spots.length);
-  for (const essential of compose.essentials) {
+  for (const essential of compose.essentials ?? []) {
     if (met.length >= compose.compose) break;
     if (!met.includes(essential) && !standing.has(essential) && has(essential)) met.push(essential);
   }
   return met;
+}
+
+/**
+ * The memory candidates for a `memories: true` compose in `room`: the most recently learned known
+ * knowledge items that have a `memory` definition, in the order learned, up to `compose.spots.length`.
+ */
+export function memoryCandidates(
+  content: Content,
+  state: { known?: readonly string[] },
+  room: string,
+  compose: Compose,
+): string[] {
+  const there = content.rooms[room];
+  const has = (id: string) =>
+    there?.hotspots.some((h) => h.id === memoryHotspot(id) && h.memoryModel !== undefined) ?? false;
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const id of state.known ?? []) {
+    if (seen.has(id) || !Object.hasOwn(content.knowledge, id)) continue;
+    if (content.knowledge[id]!.memory === undefined || !has(id)) continue;
+    seen.add(id);
+    out.push(id);
+  }
+  return compose.spots.length === 0 ? [] : out.slice(-compose.spots.length);
 }
 
 /** Where the candidates stand: the compose's spots, in order. */
@@ -211,7 +310,10 @@ export function candidatePoses(
 ): Record<string, Pose> {
   const poses: Record<string, Pose> = {};
   candidates.forEach((id, i) => {
-    if (!Object.hasOwn(content.characters, id)) return;
+    const isCharacter = compose.memories
+      ? (content.knowledge[id]?.memory?.model.startsWith('character/') ?? false)
+      : Object.hasOwn(content.characters, id);
+    if (!isCharacter) return;
     const pose = compose.spots[i % compose.spots.length]?.pose;
     if (pose !== undefined) poses[id] = pose;
   });
@@ -315,4 +417,58 @@ export function verses(lines: readonly string[]): string[] {
   const out: string[] = [];
   for (let i = 0; i < lines.length; i += 2) out.push(`"${lines.slice(i, i + 2).join(' / ')}"`);
   return out;
+}
+
+/** The three picked memories shaped for POST /song/compose (schema 1.48). */
+export function memorySongPicks(content: Content, picks: readonly string[]): MemorySongPick[] {
+  return picks.flatMap((id): MemorySongPick[] => {
+    const k = Object.hasOwn(content.knowledge, id) ? content.knowledge[id] : undefined;
+    if (!k?.memory) return [];
+    return [
+      {
+        id,
+        name: fitText(k.memory.name ?? id, 120),
+        fact: fitText(k.fact, MEMORY_TEXT_MAX_CHARS),
+        reminisce: fitText(k.memory.reminisce, MEMORY_TEXT_MAX_CHARS),
+      },
+    ];
+  });
+}
+
+/** Deterministic offline lyrics from the three memories' authored `line`s (#543, #544). */
+export function fallbackMemorySong(content: Content, picks: readonly string[]): string[] {
+  return picks.flatMap((id) => {
+    const line = Object.hasOwn(content.knowledge, id) ? content.knowledge[id]?.memory?.line : undefined;
+    return line !== undefined && line.trim().length > 0 ? [line.trim()] : [];
+  });
+}
+
+/**
+ * Deterministic coherence score (1–5) from three memories' affinity tags (#544):
+ * 1 + the number of pairs among the three that share a tag + 1 if one tag is shared by all three.
+ */
+export function memoryTagScore(memories: readonly { tags: readonly string[] }[]): number {
+  if (memories.length !== MEMORIES_PER_SONG) return SONG_SCORE_MIN;
+  const sets = memories.map((m) => new Set(m.tags.map((t) => t.trim().toLowerCase()).filter(Boolean)));
+  const [a, b, c] = sets as [Set<string>, Set<string>, Set<string>];
+  const shares = (x: Set<string>, y: Set<string>) => [...x].some((t) => y.has(t));
+  let score = 1;
+  if (shares(a, b)) score += 1;
+  if (shares(a, c)) score += 1;
+  if (shares(b, c)) score += 1;
+  if ([...a].some((t) => b.has(t) && c.has(t))) score += 1;
+  return score;
+}
+
+/** Whether `score` is a valid integer song coherence score in the fixed 1–5 rubric. */
+export function isValidSongScore(score: unknown): score is number {
+  return typeof score === 'number' && Number.isInteger(score) && score >= SONG_SCORE_MIN && score <= SONG_SCORE_MAX;
+}
+
+/** Whether two songs were built from the exact same set of memories (order-independent). */
+export function sameMemories(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  const sa = [...a].sort();
+  const sb = [...b].sort();
+  return sa.every((id, i) => id === sb[i]);
 }

@@ -51,13 +51,15 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       const { target } = h;
       const visible = session.isPresent(h);
       if (!('entity' in target)) return { hotspot: h.id, node: target.node, visible };
-      const entity = content.characters[target.entity] ?? content.objects[target.entity];
-      if (!entity) throw new Error(`entity "${target.entity}" is not in the content`);
+      const model = h.memoryModel ?? (content.characters[target.entity] ?? content.objects[target.entity])?.model;
+      if (!model) throw new Error(`entity "${target.entity}" is not in the content`);
       const at = placedAt(state, state.room, h.id, target.at);
-      const memoryPose =
-        h.memory !== undefined && Object.hasOwn(content.characters, target.entity)
-          ? state.composing?.poses?.[h.memory]
-          : undefined;
+      const isMemoryCharacter =
+        h.memory !== undefined &&
+        (h.memoryModel !== undefined
+          ? h.memoryModel.startsWith('character/')
+          : Object.hasOwn(content.characters, target.entity));
+      const memoryPose = isMemoryCharacter ? state.composing?.poses?.[h.memory!] : undefined;
       const pose = restClip(session, target.entity, target.pose ?? memoryPose);
       // Moved by a cutscene, it faces the way it walked there, not its `faces`.
       const moved = Object.hasOwn(state.placed, `${state.room}/${h.id}`);
@@ -67,7 +69,7 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       const seat = target.seat !== undefined && !moved ? target.seat : undefined;
       return {
         hotspot: h.id,
-        model: entity.model,
+        model,
         at,
         visible,
         ...(h.memory !== undefined && { fit: true as const }),
@@ -283,9 +285,14 @@ export async function playGame(
         if (event.type === 'hotspotShown') renderer.through?.(hotspot.id, door.id, 'in', [door.walkTo, at], DOOR_MS);
         else renderer.through?.(hotspot.id, door.id, 'out', [door.walkTo], DOOR_MS);
       }
-      if (hotspot?.memory !== undefined && Object.hasOwn(session.content.characters, hotspot.memory)) {
+      const isMemoryCharacter =
+        hotspot?.memory !== undefined &&
+        (hotspot.memoryModel !== undefined
+          ? hotspot.memoryModel.startsWith('character/')
+          : Object.hasOwn(session.content.characters, hotspot.memory));
+      if (isMemoryCharacter) {
         const pose =
-          event.type === 'hotspotShown' ? restClip(session, hotspot.memory, session.state.composing?.poses?.[hotspot.memory]) : undefined;
+          event.type === 'hotspotShown' ? restClip(session, hotspot.memory!, session.state.composing?.poses?.[hotspot.memory!]) : undefined;
         renderer.play(event.hotspot, pose ?? 'idle');
       }
     } else if (event.type === 'playerShown' || event.type === 'playerHidden') {

@@ -89,8 +89,10 @@ export interface GameState {
    * strongest way so far) and where (worlds spec, "A song from the dream").
    */
   met: Record<string, Met>;
-  /** The song a `compose` made, once one has. */
+  /** The latest song a `compose` made, once one has (in sync with the last entry of `songs`). */
   song: Song | null;
+  /** Every song composed in this game, oldest first (schema 1.48, #544); `sing` sings the latest. */
+  songs?: Song[];
   /** A song being written: a `compose` waiting for its picks and then for the song. Not saved. */
   composing?: Composing;
   /**

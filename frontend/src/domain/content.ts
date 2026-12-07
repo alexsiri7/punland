@@ -162,6 +162,26 @@ export interface Question {
  * `doesNotKnow`. Given (by the model, an offer without the AI, one of its `useItems`, or a `learn`), it
  * is known for good, the questions it answers close, and its effects run.
  */
+/**
+ * A memory of something that happened around town (worlds spec, "A song from the dream", schema
+ * 1.48, #543, #544): once its knowledge item is known, `model` appears in the dream during a
+ * memories `compose`. Clicking it makes the player say `reminisce`; "Add to the song" puts it in
+ * the song. `line` is its authored lyric line for the offline song, and `tags` are affinity tags
+ * used by the offline coherence score.
+ */
+export interface Memory {
+  /** Display name shown on hover and in the song sheet; falls back to the knowledge item's id when left out. */
+  name?: string;
+  /** Its 3D model in the model registry (object or character), shown at a dream spot. */
+  model: ModelId;
+  /** What the player says on clicking the memory in the dream. */
+  reminisce: string;
+  /** Authored lyric line used by the deterministic offline (no-AI) song. */
+  line: string;
+  /** Authored affinity tags (e.g. "crows", "rejection", "home") used by the offline coherence score. */
+  tags: string[];
+}
+
 export interface Knowledge {
   id: KnowledgeId;
   /**
@@ -181,6 +201,8 @@ export interface Knowledge {
    * broken guitar or, once that is at the shop, its repair ticket).
    */
   useItems?: ItemId[];
+  /** When set, this knowledge item is a dream memory that can be woven into a song (schema 1.48). */
+  memory?: Memory;
 }
 
 /** A character's trigger that gives a knowledge item, while it answers an open question or goal: `answer-<knowledge>`. */
@@ -703,7 +725,7 @@ export interface ItemUse {
   effects: Effect[];
 }
 
-export const VERBS = ['look', 'use', 'talk', 'pickup', 'go', 'sit'] as const;
+export const VERBS = ['look', 'use', 'talk', 'pickup', 'go', 'sit', 'write'] as const;
 
 /** A verb an interaction answers to; `use` with an `item` is "use X on Y". */
 export type Verb = (typeof VERBS)[number];
@@ -942,13 +964,27 @@ export type Effect =
   /** The player, or the character `by`, puts away what they hold. */
   | { putAway: true; by?: CharacterId }
   /**
-   * The player writes a song (worlds spec, "A song from the dream"): the characters and objects
-   * they came across turn up at `spots`, the strongest encounters first (talked to, held, seen),
-   * and they pick `compose` of them; with fewer than that met, `essentials` fill up, in order.
-   * The effects after this one run once the song is composed from the picks, by the AI or, without
-   * it, by the game. Only in a room's file, where a `wait` may go.
+   * The player writes a song (worlds spec, "A song from the dream"):
+   * - Legacy (met-based): the characters and objects they came across turn up at `spots`, the
+   *   strongest encounters first (talked to, held, seen), and they pick `compose` of them; with
+   *   fewer than that met, `essentials` fill up, in order.
+   * - Memories (`memories: true`, schema 1.48, #543, #544): the known memory knowledge items
+   *   (`Knowledge.memory`) stand at `spots`. Clicking one makes the player reminisce; "Add to the
+   *   song" adds it to the song. Once exactly 3 memories are added, the song is composed and
+   *   scored (1–5) for coherence, and `score × factor` is added to `quality` unless the exact
+   *   same three memories were used in an earlier song.
+   * The effects after this one run once the song is composed, by the AI or, without it, by the
+   * game. Only in a room's file, where a `wait` may go.
    */
-  | { compose: number; essentials: (CharacterId | ObjectId)[]; spots: ComposeSpot[] }
+  | {
+      compose: number;
+      essentials?: (CharacterId | ObjectId)[];
+      spots: ComposeSpot[];
+      memories?: true;
+      quality?: StatId;
+      /** What the player says if fewer than `compose` memories are known (`memories: true`). */
+      needMore?: string;
+    }
   /**
    * The player sings the song composed by a `compose`, two lines at a time, each held up while it
    * is said; in a game with no song composed (one saved before songs were), they say `sing` instead.
@@ -1266,9 +1302,15 @@ export interface Hotspot {
   size?: number;
   /**
    * Made by the game, never written in content: the hotspot stands for this character or object
-   * as a candidate for a song (`compose`), there only while it is one.
+   * as a candidate for a song (`compose`), or this knowledge item as a dream memory (`memories: true`),
+   * there only while it is one.
    */
-  memory?: CharacterId | ObjectId;
+  memory?: CharacterId | ObjectId | KnowledgeId;
+  /**
+   * Made by the game for a knowledge memory (`Knowledge.memory`, schema 1.48): the 3D model id
+   * drawn at the dream spot.
+   */
+  memoryModel?: ModelId;
 }
 
 /**

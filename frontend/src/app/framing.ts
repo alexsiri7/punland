@@ -39,7 +39,7 @@ export function frameShots(
   };
   const hotspotOf = (character: string) =>
     session.content.rooms[session.state.room]?.hotspots.find(
-      (h) => 'entity' in h.target && h.target.entity === character && session.isPresent(h),
+      (h) => 'entity' in h.target && h.memoryModel === undefined && h.target.entity === character && session.isPresent(h),
     )?.id ?? null;
   /** Who says the line after `line`: the one waiting, else the cutscene's next effect if it is a line. */
   const answeredBy = (next: SpokenLine | undefined): string => {

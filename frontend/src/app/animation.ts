@@ -178,7 +178,7 @@ export function animate(
   let chatTimer: ReturnType<typeof setTimeout> | undefined;
   const hotspotOf = (character: string) =>
     session.content.rooms[session.state.room]?.hotspots.find(
-      (h) => 'entity' in h.target && h.target.entity === character,
+      (h) => 'entity' in h.target && h.memoryModel === undefined && h.target.entity === character,
     )?.id ?? null;
   const lines = createLineQueue((line) => {
     talking = line?.by === 'player';

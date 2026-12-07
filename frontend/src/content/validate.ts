@@ -52,6 +52,8 @@ import {
   insidePolygon,
   type Knowledge,
   type KnowledgeId,
+  MEMORIES_PER_SONG,
+  type Memory,
   isSimplePolygon,
   type ObjectId,
   type Patrol,
@@ -769,11 +771,26 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
   const knowledgeId = unique(new Set(), 'knowledge item');
   const items = file.get('knowledge').list((k): Knowledge => {
     const id = knowledgeId(k.get('id')) as KnowledgeId;
-    const answers = k.get('answers').list((a): QuestionId | GoalId => {
-      const answer = a.string();
-      if (isString(a.value) && !known.question.has(answer) && !known.goal.has(answer)) a.problem(`"${answer}" is not a known question or goal`);
-      return answer as QuestionId | GoalId;
+    const memory = k.get('memory').optional((f): Memory => {
+      if (!f.object()) return { model: '', reminisce: '', line: '', tags: [] };
+      const name = f.get('name').optional((n) => named(n.text(), known));
+      const model = f.get('model').text();
+      const reminisce = named(f.get('reminisce').text(), known);
+      const line = named(f.get('line').text(), known);
+      const tags = f.get('tags').list((t) => t.text());
+      return { ...(name !== undefined && { name }), model, reminisce, line, tags };
     });
+    const answersField = k.get('answers');
+    const answers =
+      memory !== undefined && !answersField.present
+        ? []
+        : answersField.list((a): QuestionId | GoalId => {
+            const answer = a.string();
+            if (isString(a.value) && !known.question.has(answer) && !known.goal.has(answer)) {
+              a.problem(`"${answer}" is not a known question or goal`);
+            }
+            return answer as QuestionId | GoalId;
+          });
     const common = k.get('common').optional((f) => f.boolean());
     const effects = k.get('effects').optional((f) =>
       readEffects(f, known, (e, effect) => {
@@ -781,14 +798,17 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
       }),
     );
     const useItems = k.get('useItems').optional((f) => f.list((item) => item.id('item', known.item)));
+    const lineField = k.get('line');
+    const line = memory !== undefined && !lineField.present ? memory.reminisce : named(lineField.text(), known);
     return {
       id,
       answers,
       fact: k.get('fact').text(),
-      line: named(k.get('line').text(), known),
+      line,
       ...(common !== undefined && { common }),
       ...(effects !== undefined && effects.length > 0 && { effects }),
       ...(useItems !== undefined && useItems.length > 0 && { useItems }),
+      ...(memory !== undefined && { memory }),
     };
   });
   return { questions, knowledge: Object.fromEntries(items.map((k) => [k.id, k])) };
@@ -2306,18 +2326,35 @@ function readEffect(effect: Field, known: Known): Effect {
     case 'compose': {
       const count = effect.get('compose');
       const picks = count.number();
+      const memoriesField = effect.get('memories');
+      const memories = memoriesField.optional((f) => {
+        if (f.value !== true) f.problem('must be true: leave memories out for a met-based compose');
+        return f.value === true;
+      });
       const whole = Number.isInteger(picks) && picks > 0;
       if (typeof count.value === 'number' && !whole) count.problem('must be a whole number more than 0');
-      const essentials = effect.get('essentials').list((field) => {
-        const id = field.text();
-        if (isString(field.value) && !known.character.has(id) && !known.object.has(id)) {
-          field.problem(`"${id}" is not a known character or object`);
+      else if (memories && typeof count.value === 'number' && picks !== MEMORIES_PER_SONG) {
+        count.problem(`must be ${MEMORIES_PER_SONG} when memories is true`);
+      }
+      const essentialsField = effect.get('essentials');
+      let essentials: (CharacterId | ObjectId)[] | undefined;
+      if (memories) {
+        if (essentialsField.present) {
+          const list = essentialsField.list((f) => f.text() as CharacterId | ObjectId);
+          if (list.length > 0) essentialsField.problem('is not used when memories is true');
         }
-        return id as CharacterId | ObjectId;
-      });
-      if (new Set(essentials).size !== essentials.length) effect.get('essentials').problem('names a character or object twice');
-      if (whole && effect.get('essentials').present && essentials.length < picks) {
-        effect.get('essentials').problem(`must name at least ${picks}, one for each pick, so a song can always be written`);
+      } else {
+        essentials = essentialsField.list((field) => {
+          const id = field.text();
+          if (isString(field.value) && !known.character.has(id) && !known.object.has(id)) {
+            field.problem(`"${id}" is not a known character or object`);
+          }
+          return id as CharacterId | ObjectId;
+        });
+        if (new Set(essentials).size !== essentials.length) essentialsField.problem('names a character or object twice');
+        if (whole && essentialsField.present && essentials.length < picks) {
+          essentialsField.problem(`must name at least ${picks}, one for each pick, so a song can always be written`);
+        }
       }
       const spots = effect.get('spots').list((field): ComposeSpot => {
         const at = field.checked((f) => f.point(known.units)) ?? NOWHERE;
@@ -2329,7 +2366,26 @@ function readEffect(effect: Field, known: Known): Effect {
       if (whole && effect.get('spots').present && spots.length < picks) {
         effect.get('spots').problem(`must have at least ${picks}, one for each pick`);
       }
-      return { compose: picks, essentials, spots };
+      const quality = effect.get('quality').optional((field) => {
+        const stat = field.id('stat', known.stat);
+        if (known.sum.has(stat)) field.problem(`"${stat}" is the sum of other stats: raise those instead`);
+        return stat;
+      });
+      if (quality !== undefined && !memories) {
+        effect.get('quality').problem('goes only with memories: true');
+      }
+      const needMore = effect.get('needMore').optional((field) => named(field.text(), known));
+      if (needMore !== undefined && !memories) {
+        effect.get('needMore').problem('goes only with memories: true');
+      }
+      return {
+        compose: picks,
+        ...(essentials !== undefined && { essentials }),
+        spots,
+        ...(memories && { memories: true as const }),
+        ...(quality !== undefined && { quality }),
+        ...(needMore !== undefined && { needMore }),
+      };
     }
     case 'sing':
       return { sing: named(effect.get('sing').text(), known) };
@@ -2415,16 +2471,17 @@ function readEffect(effect: Field, known: Known): Effect {
  */
 const named = (text: string, known: Known): string => text.replaceAll('{protagonist}', known.protagonist);
 
-/** A `goTo` leads to a room in the same world (worlds are entered from the switcher), onto its floor. */
+/** A `goTo` leads to a room in the same world (except a `write` interaction opening the dream), onto its floor. */
 function checkExits(field: Field, room: Room, rooms: Readonly<Record<string, Room>>, known: Known): void {
   for (const [i, { interactions }] of room.hotspots.entries()) {
-    for (const [j, { effects }] of interactions.entries()) {
+    for (const [j, { verb, effects }] of interactions.entries()) {
       for (const [k, effect] of effects.entries()) {
         if (!('goTo' in effect)) continue;
         const to = Object.hasOwn(rooms, effect.goTo) ? rooms[effect.goTo] : undefined;
         if (!to) continue;
         const at = field.get('hotspots').get(i).get('interactions').get(j).get('effects').get(k);
-        if (known.world.has(room.world) && known.world.has(to.world) && to.world !== room.world) {
+        const toDream = verb === 'write' && to.world === 'dream';
+        if (!toDream && known.world.has(room.world) && known.world.has(to.world) && to.world !== room.world) {
           at.get('goTo').problem('is a room in another world; worlds are entered from the switcher');
         }
         const written = effect.at && unitsOf(effect.at);

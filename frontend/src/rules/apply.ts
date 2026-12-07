@@ -12,6 +12,7 @@ import {
   type BandMember,
   type Content,
   type ConversationId,
+  DEFAULT_NEED_MORE,
   DEFAULT_SCORE_BANDS,
   DEFAULT_WEEK_NUDGE,
   directorBounds,
@@ -31,6 +32,7 @@ import {
   MUSIC_FADE_MS,
   type Effect,
   type Encounter,
+  fallbackMemorySong,
   fallbackSong,
   firedKey,
   type FloorPoint,
@@ -50,10 +52,18 @@ import {
   insideObstacle,
   type Knowledge,
   isGoalShown,
+  isValidSongScore,
   playsOf,
   memorable,
+  memoryCandidates,
   memoryHotspot,
   type MemberMood,
+  memorySongPicks,
+  memoryTagScore,
+  sameMemories,
+  type Song,
+  SONG_QUALITY_FACTOR,
+  type SongSource,
   nearestFree,
   nearestWalkable,
   placedAt,
@@ -249,7 +259,10 @@ function comeDue(content: Content, before: GameState, next: GameState, events: G
  * while the song is being written.
  */
 export function isPresent(content: Content, state: GameState, hotspot: Hotspot): boolean {
-  if (hotspot.memory !== undefined) return state.composing?.candidates.includes(hotspot.memory) ?? false;
+  if (hotspot.memory !== undefined) {
+    const isKnowledge = hotspot.memoryModel !== undefined;
+    return Boolean(state.composing?.memories) === isKnowledge && (state.composing?.candidates.includes(hotspot.memory) ?? false);
+  }
   if (state.away?.includes(hotspot.id)) return false;
   return allHold(content, state, hotspot.presentWhen);
 }
@@ -414,11 +427,12 @@ const INPUT = new Set<Command['type']>(['walk', 'activate', 'select', 'combine',
 
 function step(content: Content, state: GameState, command: Command, events: GameEvent[]): GameState {
   if ((state.cue || state.hidden) && INPUT.has(command.type)) return state;
-  // While a song is being written, the player only picks its candidates, and waits once they are in.
+  // While a song is being written, the player only deals with its candidates, and waits once they are in.
   if (state.composing && INPUT.has(command.type)) {
     if (command.type !== 'activate' || state.composing.asked) return state;
     const hotspot = presentHotspot(content, state, command.hotspot);
-    return hotspot?.memory === undefined ? state : pick(content, state, hotspot, events);
+    if (hotspot?.memory === undefined) return state;
+    return state.composing.memories ? reminisce(content, state, hotspot, events) : pick(content, state, hotspot, events);
   }
   // While a ranking's chart is open, only closing it does anything.
   if (state.board && INPUT.has(command.type)) return state;
@@ -524,8 +538,10 @@ function step(content: Content, state: GameState, command: Command, events: Game
       if (after.length > 0) return runEffects(content, left, after, null, events);
       return left.cue ? left : fadeIn(left, events);
     }
+    case 'songPick':
+      return pickMemory(content, state, command.memory, events);
     case 'songComposed':
-      return composed(content, state, command.lines, events);
+      return composed(content, state, command.lines, command.score, events);
     case 'closeBoard': {
       if (!state.board) return state;
       const { board, ...rest } = state;
@@ -1618,8 +1634,9 @@ function runEffects(
     }
     if ('compose' in effect) {
       // The effects after it wait for the song, unless there is nothing to pick.
-      next = compose(content, next, effect, effects.slice(i + 1), hotspot, events);
-      if (next.composing) break;
+      const started = compose(content, next, effect, effects.slice(i + 1), hotspot, events);
+      next = started.state;
+      if (started.stop) break;
       continue;
     }
     if ('move' in effect) {
@@ -1910,7 +1927,8 @@ function singing(effects: readonly Effect[], state: GameState): readonly Effect[
   return effects.flatMap((effect): Effect[] => {
     composing ||= 'compose' in effect;
     if (!('sing' in effect) || composing) return [effect];
-    const lines = state.song ? verses(state.song.lines) : [effect.sing];
+    const latest = state.songs?.at(-1) ?? state.song;
+    const lines = latest ? verses(latest.lines) : [effect.sing];
     // Sung, not said: the player performs `sing` through the lines (schema 1.38).
     return [{ perform: 'sing' }, ...lines.flatMap((line): Effect[] => [{ say: line }, { wait: speechMs(line) }]), { perform: null }];
   });
@@ -1927,18 +1945,47 @@ function compose(
   rest: readonly Effect[],
   hotspot: Hotspot | null,
   events: GameEvent[],
-): GameState {
+): { state: GameState; stop: boolean } {
   const room = roomOf(content, state.room);
-  // Who already stands in the room, by a hotspot of its own, isn't drawn twice.
-  const standing = new Set(
-    room.hotspots.filter((h) => h.memory === undefined && isPresent(content, state, h)).flatMap((h) => {
-      const entity = memorable(h);
-      return entity === undefined ? [] : [entity];
-    }),
-  );
-  const candidates = songCandidates(content, state, state.room, effect, standing);
+  const candidates = effect.memories
+    ? memoryCandidates(content, state, state.room, effect)
+    : (() => {
+        // Who already stands in the room, by a hotspot of its own, isn't drawn twice.
+        const standing = new Set(
+          room.hotspots.filter((h) => h.memory === undefined && isPresent(content, state, h)).flatMap((h) => {
+            const entity = memorable(h);
+            return entity === undefined ? [] : [entity];
+          }),
+        );
+        return songCandidates(content, state, state.room, effect, standing);
+      })();
+  if (effect.memories && candidates.length < effect.compose) {
+    const line = effect.needMore ?? DEFAULT_NEED_MORE;
+    const hushed = hush(state, events);
+    events.push({ type: 'said', line, by: 'player' });
+    const said: GameState = { ...hushed, saying: { line, by: 'player' } };
+    // Skip any `sing` belonging to this skipped compose (up to a later compose), and hold the line
+    // up before remaining effects run so a trailing `goBack` or `goTo` never hushes it unseen.
+    const after: Effect[] = [];
+    let another = false;
+    for (const next of rest) {
+      if ('compose' in next) another = true;
+      if (!another && 'sing' in next) continue;
+      after.push(next);
+    }
+    if (after.length > 0) {
+      return {
+        state: {
+          ...said,
+          cue: { ms: speechMs(line), effects: after, hotspot: hotspot?.id ?? null, line: true },
+        },
+        stop: true,
+      };
+    }
+    return { state: said, stop: false };
+  }
   // Nothing to pick (every essential already stands in the room): no song, and the effects go on.
-  if (candidates.length === 0) return state;
+  if (candidates.length === 0) return { state, stop: false };
   const spots = candidateSpots(effect, candidates);
   const poses = candidatePoses(content, effect, candidates);
   const placed = { ...state.placed };
@@ -1948,17 +1995,50 @@ function compose(
     events.push({ type: 'entityMoved', hotspot: memoryHotspot(id), from: { ...at }, to: { ...at }, ms: 0 });
   }
   return {
-    ...hush(state, events),
-    placed,
-    composing: {
-      need: Math.min(effect.compose, candidates.length),
-      candidates,
-      picks: [],
-      effects: [...rest],
-      hotspot: hotspot?.id ?? null,
-      ...(Object.keys(poses).length > 0 && { poses }),
+    state: {
+      ...hush(state, events),
+      placed,
+      composing: {
+        need: Math.min(effect.compose, candidates.length),
+        candidates,
+        picks: [],
+        effects: [...rest],
+        hotspot: hotspot?.id ?? null,
+        ...(effect.memories && { memories: true as const }),
+        ...(effect.quality !== undefined && { quality: effect.quality }),
+        ...(Object.keys(poses).length > 0 && { poses }),
+      },
     },
+    stop: true,
   };
+}
+
+/** Clicking a memory in the dream makes the player reminisce and focuses it for "Add to the song". */
+function reminisce(content: Content, state: GameState, hotspot: Hotspot, events: GameEvent[]): GameState {
+  const composing = state.composing!;
+  const id = hotspot.memory!;
+  const k = Object.hasOwn(content.knowledge, id) ? content.knowledge[id] : undefined;
+  if (!k?.memory) return state;
+  const hushed = hush(state, events);
+  const line = k.memory.reminisce;
+  events.push({ type: 'said', line, by: 'player' });
+  return {
+    ...hushed,
+    saying: { line, by: 'player' },
+    composing: { ...composing, focused: id },
+  };
+}
+
+/** Adds or removes a memory in a memories `compose`; once all 3 are added, asks for the song. */
+function pickMemory(content: Content, state: GameState, memory: string, events: GameEvent[]): GameState {
+  const composing = state.composing;
+  if (!composing?.memories || composing.asked || !composing.candidates.includes(memory)) return state;
+  const picked = !composing.picks.includes(memory);
+  const picks = picked ? [...composing.picks, memory] : composing.picks.filter((id) => id !== memory);
+  events.push({ type: 'songPicked', hotspot: memoryHotspot(memory), entity: memory, picked });
+  if (picks.length < composing.need) return { ...state, composing: { ...composing, picks } };
+  events.push({ type: 'songRequested', picks: [], memories: memorySongPicks(content, picks) });
+  return { ...hush(state, events), composing: { ...composing, picks, asked: true } };
 }
 
 /** A candidate picked for the song, or picked again to put it back; once the picks are in, the song is asked for. */
@@ -1978,23 +2058,66 @@ const SONG_LINES = 12;
 const SONG_LINE_CHARS = 120;
 
 /**
- * The song asked for is composed: from `lines`, or without them from the picks by the game itself.
- * The candidates leave, the song is kept, and the effects that waited for it run.
+ * The song asked for is composed: from `lines` (and `score` for memories), or without them from
+ * the picks by the game itself. The candidates leave, the song is kept (appended to `songs[]`),
+ * its quality stat is raised unless it repeats an earlier song's exact three memories, and the
+ * effects that waited for it run.
  */
-function composed(content: Content, state: GameState, lines: string[] | null, events: GameEvent[]): GameState {
+function composed(
+  content: Content,
+  state: GameState,
+  lines: string[] | null,
+  score: number | null | undefined,
+  events: GameEvent[],
+): GameState {
   const composing = state.composing;
   if (!composing?.asked) return state;
   const given = (lines ?? [])
     .map((line) => line.trim().slice(0, SONG_LINE_CHARS))
     .filter((line) => line.length > 0)
     .slice(0, SONG_LINES);
-  const song = given.length > 0 ? given : fallbackSong(songPicks(content, state, composing.picks));
-  events.push({ type: 'songComposed', lines: song });
-  for (const id of composing.candidates) events.push({ type: 'hotspotHidden', hotspot: memoryHotspot(id) });
   const { composing: _, ...rest } = state;
   const on =
     composing.hotspot === null ? null : (roomOf(content, state.room).hotspots.find((h) => h.id === composing.hotspot) ?? null);
-  return runEffects(content, { ...rest, song: { picks: [...composing.picks], lines: song } }, composing.effects, on, events);
+  for (const id of composing.candidates) events.push({ type: 'hotspotHidden', hotspot: memoryHotspot(id) });
+  // A `compose` started from a room's `onStart` (such as a `write` exit into the dream) has not
+  // gone through `countsAsAction` yet; a hotspot interaction with `compose` already stepped.
+  const base = composing.hotspot === null ? advanceStep(rest) : rest;
+
+  if (composing.memories) {
+    const modelOk = given.length > 0 && isValidSongScore(score);
+    const pickedMemories = composing.picks.flatMap((id) =>
+      Object.hasOwn(content.knowledge, id) && content.knowledge[id]!.memory ? [content.knowledge[id]!.memory!] : [],
+    );
+    const finalLines = modelOk ? given : fallbackMemorySong(content, composing.picks);
+    const finalScore = modelOk ? score : memoryTagScore(pickedMemories);
+    const source: SongSource = modelOk ? 'model' : 'fallback';
+    const previous = state.songs ?? (state.song ? [state.song] : []);
+    const repeat = previous.some((s) => s.memories !== undefined && sameMemories(s.memories, composing.picks));
+    const song: Song = {
+      picks: [...composing.picks],
+      memories: [...composing.picks],
+      lines: finalLines,
+      score: finalScore,
+      source,
+    };
+    events.push({ type: 'songComposed', lines: finalLines, score: finalScore, source });
+    let next: GameState = { ...base, song, songs: [...previous, song] };
+    if (composing.quality !== undefined && !repeat) {
+      next = changeStat(content, next, composing.quality, finalScore * SONG_QUALITY_FACTOR, events);
+    }
+    return runEffects(content, next, composing.effects, on, events);
+  }
+
+  const song = given.length > 0 ? given : fallbackSong(songPicks(content, state, composing.picks));
+  events.push({ type: 'songComposed', lines: song });
+  const entry: Song = { picks: [...composing.picks], lines: song };
+  const next: GameState = {
+    ...base,
+    song: entry,
+    ...(state.songs !== undefined && { songs: [...state.songs, entry] }),
+  };
+  return runEffects(content, next, composing.effects, on, events);
 }
 
 /** Who holds or puts away: "player", or the present hotspot of the room that places the character `by`; null for one not there. */

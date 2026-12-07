@@ -50,6 +50,15 @@ export function validateAssets(json: unknown, content: Content, files: ModelFile
   for (const [id, item] of Object.entries(content.items)) {
     if (item.model !== undefined) model(item.model, 'object', 'content/items.json', `items.${id}.model`);
   }
+  for (const [id, item] of Object.entries(content.knowledge)) {
+    if (item.memory === undefined) continue;
+    const entry = Object.hasOwn(registry, item.memory.model) ? registry[item.memory.model] : undefined;
+    const field = `knowledge[id=${id}].memory.model`;
+    if (!entry) issues.push({ file: 'content/knowledge.json', field, message: `"${item.memory.model}" is not in the model registry` });
+    else if (entry.kind !== 'object' && entry.kind !== 'character') {
+      issues.push({ file: 'content/knowledge.json', field, message: `"${item.memory.model}" is a ${entry.kind}, not a character or object` });
+    }
+  }
 
   const objectStates = new Map<string, { states: Set<string>; file: string } | null>();
   for (const [id, room] of Object.entries(content.rooms)) {
