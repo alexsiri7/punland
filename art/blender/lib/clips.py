@@ -619,6 +619,7 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
 
     band_clips(rig, k, style)
     gesture_clips(rig, k, style)
+    living_clips(rig, biped, k, style)
 
 
 def band_clips(rig: Rig, k: float, style: Style) -> None:
@@ -892,21 +893,21 @@ def gesture_clips(rig: Rig, k: float, style: Style) -> None:
     together = at(apart, forearm_l=turn(-64, -58, 0), forearm_r=turn(-64, 58, 0), upper_arm_l=turn(-32, 0, 10), upper_arm_r=turn(-32, 0, -10))
     once("clap", {3: apart, 5: together, 8: apart, 10: together, 13: apart, 15: together, 18: apart, 20: together, 24: rest}, contact=5 / FPS)
 
-    # `give` and `take` (20f = 0.83 s): the right hand out at chest height, 0.35 m in front, at 0.4 s,
-    # held 0.15 s and drawn back; `take` closes the hand on it.
+    # `give` and `take` (20f = 0.83 s): leaning gently forward across a counter, the right hand out
+    # at chest height, ~0.4 m in front, at 0.42 s, held 0.17 s and drawn back; `take` closes the hand.
     out = at(
         rest,
-        spine=turn(3, -3, 0),
-        chest=turn(3, -4, 0),
-        head=turn(hx - 2, hy - 2, hz),
-        upper_arm_r=turn(-56, 0, -6),
-        forearm_r=turn(-30, 12, 0),
+        spine=turn(6, -3, 0),
+        chest=turn(4, -4, 0),
+        head=turn(hx - 4, hy - 2, hz),
+        upper_arm_r=turn(-64, 0, -5),
+        forearm_r=turn(-24, 12, 0),
         hand_r=turn(0, -60, 0),
     )
-    half = at(rest, upper_arm_r=turn(-36, 0, -8), forearm_r=turn(-50, 0, 2), chest=turn(1, -2, 0))
+    half = at(rest, spine=turn(3, -1, 0), upper_arm_r=turn(-38, 0, -7), forearm_r=turn(-48, 4, 2), chest=turn(2, -2, 0))
     once("give", {5: half, 10: out, 14: out, 20: rest}, contact=10 / FPS)
     closed = at(out, hand_r=turn(24, -60, 0))
-    once("take", {5: half, 10: out, 12: closed, 14: closed, 20: at(rest, forearm_r=turn(-30, 0, 0))}, contact=10 / FPS)
+    once("take", {5: half, 10: out, 12: closed, 14: closed, 20: at(rest, forearm_r=turn(-28, 0, 0))}, contact=10 / FPS)
 
     # `reach_high` (20f = 0.83 s): up on the toes, the right hand overhead and in front, at 1.05x height.
     high = at(
@@ -1015,6 +1016,250 @@ def gesture_clips(rig: Rig, k: float, style: Style) -> None:
 
     once("turn_l", stepping(12, "l"))
     once("turn_r", stepping(-12, "r"))
+
+
+def living_clips(rig: Rig, biped: Biped, k: float, style: Style) -> None:
+    """11. Living places clips (#584): seated upper-body loops `eat`, `drink`, `laugh` and `chat`,
+    plus `carry_tray`, a walk with both hands raised to hold a serving tray level. Every length is
+    even (the export samples every other frame). Upper-body loops layer cleanly over `sit`."""
+    hx, hy, hz = style.head
+    stride, knee = style.stride, style.knee
+
+    def at(base: dict, **bones: dict) -> dict:
+        return {**base, **bones}
+
+    def turn(x: float, y: float = 0.0, z: float = 0.0) -> dict:
+        return {"turn": (x, y, z)}
+
+    # `eat` (48f = 2.0 s loop): seated upper-body loop. Right hand scoops from plate height, lifts
+    # to mouth as head dips gently, chews in two soft nods while lowering back for the next bite.
+    eat_plate = at(
+        REST_ARMS,
+        spine=turn(7, -2, 0),
+        chest=turn(6, -3, 0),
+        head=turn(hx + 10, hy - 2, hz),
+        upper_arm_l=turn(-24, 0, 12),
+        forearm_l=turn(-60, -18, 0),
+        upper_arm_r=turn(-34, 0, -10),
+        forearm_r=turn(-54, 14, 0),
+        hand_r=turn(10, -25, 0),
+    )
+    eat_lift = at(
+        eat_plate,
+        spine=turn(8, -1, 0),
+        chest=turn(5, -2, 0),
+        head=turn(hx + 7, hy, hz),
+        upper_arm_r=turn(-48, 0, -10),
+        forearm_r=turn(-78, 22, 0),
+        hand_r=turn(0, -35, 0),
+    )
+    eat_bite = at(
+        eat_plate,
+        spine=turn(9, 0, 0),
+        chest=turn(6, 0, 0),
+        head=turn(hx + 12, hy, hz),
+        upper_arm_r=turn(-60, 0, -8),
+        forearm_r=turn(-96, 28, 0),
+        hand_r=turn(-12, -40, 0),
+    )
+    eat_chew_a = at(
+        eat_plate,
+        spine=turn(3, 1, 0),
+        chest=turn(2, 1, 0),
+        head=turn(hx + 2, hy + 4, hz + 2),
+        upper_arm_r=turn(-30, 0, -12),
+        forearm_r=turn(-62, 16, 0),
+        hand_r=turn(6, -20, 0),
+    )
+    eat_chew_b = at(
+        eat_chew_a,
+        head=turn(hx + 6, hy - 2, hz - 1),
+        chest=turn(4, 0, 0),
+    )
+    rig.clip(
+        "eat",
+        {
+            0: eat_plate,
+            8: eat_lift,
+            16: eat_bite,
+            22: eat_bite,
+            30: eat_chew_a,
+            36: eat_chew_b,
+            42: eat_chew_a,
+            48: eat_plate,
+        },
+    )
+
+    # `drink` (48f = 2.0 s loop): seated upper-body loop. Right hand raises a glass from table
+    # height to lips, tilts wrist & head back for a sip, holds, then sets the glass smoothly down.
+    drink_rest = at(
+        REST_ARMS,
+        spine=turn(2, -2, 0),
+        chest=turn(2, -2, 0),
+        head=turn(hx, hy + 2, hz),
+        upper_arm_l=turn(-20, 0, 12),
+        forearm_l=turn(-56, -14, 0),
+        upper_arm_r=turn(-32, 0, -10),
+        forearm_r=turn(-60, 10, 0),
+        hand_r=turn(0, -10, 0),
+    )
+    drink_raise = at(
+        drink_rest,
+        spine=turn(1, -1, 0),
+        chest=turn(0, -1, 0),
+        head=turn(hx - 4, hy, hz),
+        upper_arm_r=turn(-52, 0, -8),
+        forearm_r=turn(-84, 18, 0),
+        hand_r=turn(-8, -14, 0),
+    )
+    drink_sip = at(
+        drink_rest,
+        spine=turn(-3, 0, 0),
+        chest=turn(-4, 0, 0),
+        head=turn(hx - 14, hy, hz),
+        upper_arm_r=turn(-68, 0, -6),
+        forearm_r=turn(-96, 22, 0),
+        hand_r=turn(-24, -18, 0),
+    )
+    drink_after = at(
+        drink_rest,
+        spine=turn(3, 1, 0),
+        chest=turn(2, 1, 0),
+        head=turn(hx + 3, hy - 3, hz + 1),
+        upper_arm_r=turn(-34, 0, -10),
+        forearm_r=turn(-62, 10, 0),
+    )
+    rig.clip(
+        "drink",
+        {
+            0: drink_rest,
+            8: drink_raise,
+            16: drink_sip,
+            26: drink_sip,
+            34: drink_raise,
+            40: drink_after,
+            48: drink_rest,
+        },
+    )
+
+    # `carry_tray` (20f = 0.83 s loop, the walk's length): walking with both hands raised flat at
+    # upper-chest / shoulder height to carry a pub serving tray level, with the full walk's stride
+    # and `speed` extra so it plays cleanly standalone or as an upper-body layer over `walk`.
+    tray_arms = {
+        "upper_arm_l": turn(-36, 0, 14),
+        "upper_arm_r": turn(-36, 0, -14),
+        "forearm_l": turn(-86, -12, 8),
+        "forearm_r": turn(-86, 12, -8),
+        "hand_l": turn(38, 0, 0),
+        "hand_r": turn(38, 0, 0),
+    }
+    tray_contact = {
+        **legs(-28 * stride, 8 * knee, -14 * stride, 24 * stride, 24 * knee, 20 * stride),
+        "hips": {"move": (0.010 * k, -0.036 * k, 0), "turn": (0, 6, style.waddle + 1.2)},
+        "spine": turn(2.0, -4, -0.8),
+        "chest": turn(-2.0, -3, 0),
+        "head": turn(hx - 2.0, hy + 2, hz),
+        **tray_arms,
+        "tail_1": turn(16, 0, 9),
+        "tail_2": turn(0, 0, -6),
+    }
+    tray_passing = {
+        **legs(5 * stride, 4 * knee, -4 * stride, -16 * stride, 64 * knee, 10 * stride),
+        "hips": {"move": (0.014 * k, 0.014 * k, 0), "turn": (0, 1, style.waddle * 0.5 + 1.8)},
+        "spine": turn(2.5, -1, -1.0),
+        "chest": turn(-2.5, 0, 0),
+        "head": turn(hx - 1.5, hy, hz),
+        **tray_arms,
+        "tail_1": turn(20, 0, 2),
+        "tail_2": turn(0, 0, 5),
+    }
+    tray_contact_r = {
+        **mirrored(tray_contact),
+        **tray_arms,
+        "head": turn(hx - 2.0, hy - 2, hz),
+    }
+    tray_passing_r = {
+        **mirrored(tray_passing),
+        **tray_arms,
+        "head": turn(hx - 1.5, hy, hz),
+    }
+    carry_tray = rig.clip(
+        "carry_tray",
+        {0: tray_contact, 5: tray_passing, 10: tray_contact_r, 15: tray_passing_r, 20: tray_contact},
+    )
+    carry_tray["speed"] = ground_speed(biped.leg_length, 28 * stride, 24 * stride, 20)
+
+    # `laugh` (32f = 1.33 s loop): seated hearty chuckle — head tipped back, chest bouncing in
+    # rhythmic beats, right hand lifted warmly near the chest, ears perking.
+    laugh_up = at(
+        REST_ARMS,
+        spine=turn(-6, 2, 0),
+        chest=turn(-8, 3, 2),
+        head=turn(hx - 14, hy + 6, hz + 4),
+        upper_arm_l=turn(-22, 0, 18),
+        forearm_l=turn(-66, -24, 0),
+        upper_arm_r=turn(-32, 0, -18),
+        forearm_r=turn(-84, 26, 0),
+        ear_l=turn(-6, 0, 10),
+        ear_r=turn(-6, 0, -10),
+    )
+    laugh_in = at(
+        laugh_up,
+        spine=turn(4, -2, 0),
+        chest=turn(5, -3, -2),
+        head=turn(hx - 4, hy - 5, hz - 3),
+        upper_arm_r=turn(-26, 0, -14),
+        forearm_r=turn(-72, 20, 0),
+    )
+    laugh_up_b = at(
+        laugh_up,
+        spine=turn(-5, -2, 0),
+        chest=turn(-7, -3, -2),
+        head=turn(hx - 13, hy - 6, hz - 4),
+    )
+    rig.clip("laugh", {0: laugh_up, 8: laugh_in, 16: laugh_up_b, 24: laugh_in, 32: laugh_up})
+
+    # `chat` (48f = 2.0 s loop): relaxed seated table banter — leaning slightly in, alternating
+    # easy hand gestures at table height, warm head tilts and nods.
+    chat_a = at(
+        REST_ARMS,
+        spine=turn(5, -4, 0),
+        chest=turn(3, -5, 0),
+        head=turn(hx - 2, hy + 7, hz + 4),
+        upper_arm_l=turn(-24, 0, 12),
+        forearm_l=turn(-60, -12, 0),
+        upper_arm_r=turn(-36, 0, -14),
+        forearm_r=turn(-72, 14, 0),
+        hand_r=turn(0, -35, 0),
+    )
+    chat_b = at(
+        REST_ARMS,
+        spine=turn(6, 2, 0),
+        chest=turn(4, 3, 0),
+        head=turn(hx + 4, hy + 2, hz - 2),
+        upper_arm_l=turn(-34, 0, 16),
+        forearm_l=turn(-68, -14, 0),
+        hand_l=turn(0, 35, 0),
+        upper_arm_r=turn(-24, 0, -10),
+        forearm_r=turn(-54, 10, 0),
+    )
+    chat_c = at(
+        REST_ARMS,
+        spine=turn(4, 4, 0),
+        chest=turn(2, 5, 0),
+        head=turn(hx - 3, hy - 7, hz - 4),
+        upper_arm_l=turn(-28, 0, 14),
+        forearm_l=turn(-66, -16, 0),
+        upper_arm_r=turn(-32, 0, -16),
+        forearm_r=turn(-64, 16, 0),
+    )
+    chat_d = at(
+        chat_a,
+        spine=turn(5, -1, 0),
+        chest=turn(4, -2, 0),
+        head=turn(hx + 3, hy + 4, hz + 2),
+    )
+    rig.clip("chat", {0: chat_a, 12: chat_b, 24: chat_c, 36: chat_d, 48: chat_a})
 
 
 def sit_clip(rig: Rig, biped: Biped, style: Style | None = None) -> None:

@@ -12,8 +12,8 @@ const UPPER_ROOT = 'spine';
 const UPPER_RESTS: ReadonlySet<string> = new Set<AnimationName>(['strum', 'keys']);
 /** Rests the character stays in while it talks, talking with its upper half (#496). */
 const SEATED: ReadonlySet<string> = new Set<AnimationName>(['sit']);
-/** What a seated character plays with its upper body alone: its talk loops, and listening. */
-const SEATED_TALK: ReadonlySet<string> = new Set<AnimationName>(['talk', 'talk_b', 'talk_c', 'listen']);
+/** What a seated character plays with its upper body alone: its talk, eat, drink and social loops. */
+const SEATED_TALK: ReadonlySet<string> = new Set<AnimationName>(['talk', 'talk_b', 'talk_c', 'listen', 'eat', 'drink', 'laugh', 'chat']);
 /** How much faster `walk` plays for a model with no `run` clip. */
 const RUN_PACE = 1.8;
 /**
