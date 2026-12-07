@@ -21,9 +21,18 @@ import { palette } from '../theme';
 export type AmbientTheme = 'online' | 'holding-pen' | 'kitchen' | 'dream' | null;
 
 /** Stage performance animation clips that emit floating musical notes. */
-export type PerformanceClip = 'strum' | 'sing' | 'drum' | 'keys';
+export type PerformanceClip = 'strum' | 'sing' | 'drum' | 'keys' | 'trumpet' | 'bass' | 'tambourine' | 'bongos';
 
-export const PERFORMANCE_CLIPS: ReadonlySet<string> = new Set<PerformanceClip>(['strum', 'sing', 'drum', 'keys']);
+export const PERFORMANCE_CLIPS: ReadonlySet<string> = new Set<PerformanceClip>([
+  'strum',
+  'sing',
+  'drum',
+  'keys',
+  'trumpet',
+  'bass',
+  'tambourine',
+  'bongos',
+]);
 
 const ONLINE_ROOMS: ReadonlySet<string> = new Set(['feed', 'timeline', 'inbox', 'photo-booth', 'trending']);
 

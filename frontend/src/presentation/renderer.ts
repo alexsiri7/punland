@@ -63,11 +63,16 @@ export type AnimationName =
   | 'panicked'
   /** Sitting, a loop: a placement's `pose`, played wherever `idle` would be. */
   | 'sit'
-  /** Stage performance loops for band members and solo shows. */
+  /** Stage performance loops for band members and solo shows (an instrument's `clip`). */
   | 'strum'
   | 'sing'
   | 'drum'
-  | 'keys';
+  | 'keys'
+  | 'trumpet'
+  /** An upright double bass, plucked. */
+  | 'bass'
+  | 'tambourine'
+  | 'bongos';
 
 /**
  * Draws the game (docs/ARCHITECTURE.md, section 5) and decides nothing: the app tells it what to

@@ -66,6 +66,7 @@ import {
   type RoomId,
   SKILL_MAX,
   SKILL_MIN,
+  STAGE_CLIPS,
   type ScoreRow,
   type Stat,
   type StatId,
@@ -484,7 +485,7 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
   return { questions, knowledge: Object.fromEntries(items.map((k) => [k.id, k])) };
 }
 
-/** content/instruments.json: the instruments band members can play, ids unique. */
+/** content/instruments.json: the instruments band members can play, ids unique, each with the stage loop it is played with, if any. */
 function readInstruments(file: Field): Record<string, Instrument> {
   const seen = new Set<string>();
   const instruments = file.get('instruments').list((instrument): Instrument => {
@@ -492,7 +493,11 @@ function readInstruments(file: Field): Record<string, Instrument> {
     const id = idField.text();
     if (seen.has(id)) idField.problem('is used by another instrument');
     seen.add(id);
-    return { id: id as InstrumentId, name: instrument.get('name').text() };
+    // The stage loop it is played with (schema 1.37): one a character model may have.
+    const clipField = instrument.get('clip');
+    const clip = clipField.optional((f) => STAGE_CLIPS.find((c) => c === f.value));
+    if (clipField.present && clip === undefined) clipField.problem(`must be ${STAGE_CLIPS.join(' or ')}`);
+    return { id: id as InstrumentId, name: instrument.get('name').text(), ...(clip !== undefined && { clip }) };
   });
   return Object.fromEntries(instruments.map((i) => [i.id, i]));
 }

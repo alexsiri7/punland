@@ -251,6 +251,13 @@ The game SHALL keep a band with no fixed line-up: content lists the instruments,
 - WHEN a game with a band is saved and resumed
 - THEN the same members play the same instruments, and the stats are as they were
 
+### Requirement: An instrument's stage loop
+An instrument MAY name the stage loop it is played with (`clip`, schema 1.37): `strum`, `sing`, `drum`, `keys`, `trumpet`, `bass`, `tambourine` or `bongos`, which a band member placed in the pose `play` plays (scenes spec, "Playing on stage"). The content check SHALL refuse any other.
+
+#### Scenario: An instrument's stage loop that isn't known
+- WHEN content gives an instrument a `clip` that isn't one of the stage loops
+- THEN the content check names the field and refuses it
+
 ### Requirement: Watches
 The story SHALL be able to make things happen by themselves, as content data (`content/watches.json`): once a watch's conditions come to hold after a change, its effects SHALL run after whatever is playing ends, once a game unless it repeats. A band member SHALL be able to have terms (`stays`): once they stop holding, the member leaves the band and their `onQuit` runs. Loading a game SHALL set nothing off.
 

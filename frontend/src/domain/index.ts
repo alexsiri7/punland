@@ -1,7 +1,7 @@
 export type { Command, GameEvent } from './commands';
 export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, gameFacts, type Objectives, type Offer } from './dialogue';
 export { type Settled, settled } from './settled';
-export { type BandMember, bandHolds, playsOf } from './band';
+export { type BandMember, bandHolds, playsOf, stageClip } from './band';
 export {
   type Act,
   type ActId,
@@ -83,6 +83,8 @@ export {
   type RoomId,
   SKILL_MAX,
   SKILL_MIN,
+  STAGE_CLIPS,
+  type StageClip,
   type ComputedStat,
   type ScoreRow,
   type Stat,

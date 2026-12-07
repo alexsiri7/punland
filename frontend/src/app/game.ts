@@ -1,9 +1,9 @@
 import { picturesOf } from '../assets/pictures';
 import { sounds } from '../assets/sounds';
-import { type CharacterId, type FloorPoint, placedAt } from '../domain';
+import { type CharacterId, type FloorPoint, type Pose, placedAt, stageClip } from '../domain';
 import { hiddenOnBegin } from '../rules';
 import { createWebAudio } from '../presentation/audio';
-import type { Renderer, SceneEntity, SceneView } from '../presentation/renderer';
+import type { AnimationName, Renderer, SceneEntity, SceneView } from '../presentation/renderer';
 import { SCENE_WIDTH } from '../presentation/theme';
 import { type DevStore, type DialogueBackend, mountUi } from '../presentation/ui';
 import { animate, ONCE_MS } from './animation';
@@ -25,6 +25,15 @@ export interface Begin {
   reaction?: number;
   talk?: CharacterId;
   opening?: true;
+}
+
+/**
+ * The clip a character in `pose` plays instead of standing idle: `sit` itself, and for `play` the
+ * stage loop of the instrument they play in the band (none while they are not in it, or for an
+ * instrument without one).
+ */
+function restClip(session: GameSession, character: string, pose: Pose | undefined): AnimationName | undefined {
+  return pose === 'play' ? stageClip(session.content, session.state.band, character) : pose;
 }
 
 /** What the renderer draws for the session's state: its room, the room's hotspots and the player. */
@@ -49,7 +58,7 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
         h.memory !== undefined && Object.hasOwn(content.characters, target.entity)
           ? state.composing?.poses?.[h.memory]
           : undefined;
-      const pose = target.pose ?? memoryPose;
+      const pose = restClip(session, target.entity, target.pose ?? memoryPose);
       // Moved by a cutscene, it faces the way it walked there, not its `faces`.
       const moved = Object.hasOwn(state.placed, `${state.room}/${h.id}`);
       const faces = target.faces !== undefined && target.faces !== 'camera' && !moved ? target.faces : undefined;
@@ -213,7 +222,8 @@ export async function playGame(
       renderer.setVisible(event.hotspot, event.type === 'hotspotShown');
       const hotspot = session.content.rooms[session.state.room]?.hotspots.find((h) => h.id === event.hotspot);
       if (hotspot?.memory !== undefined && Object.hasOwn(session.content.characters, hotspot.memory)) {
-        const pose = event.type === 'hotspotShown' ? session.state.composing?.poses?.[hotspot.memory] : undefined;
+        const pose =
+          event.type === 'hotspotShown' ? restClip(session, hotspot.memory, session.state.composing?.poses?.[hotspot.memory]) : undefined;
         renderer.play(event.hotspot, pose ?? 'idle');
       }
     } else if (event.type === 'playerShown' || event.type === 'playerHidden') {

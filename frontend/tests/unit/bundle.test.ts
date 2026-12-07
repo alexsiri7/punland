@@ -55,6 +55,15 @@ describe('loading a bundle', () => {
     expect(fetch.asked).toEqual([MANIFEST_URL]);
   });
 
+  it('loads an export of schema 1.37 with an instrument played with a stage loop (#486)', async () => {
+    const band = lighthouse((json) => {
+      json['content/instruments.json'] = { instruments: [{ id: 'horn', name: 'Trumpet', clip: 'trumpet' }] };
+    }, '1.37');
+    const result = await load(band).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.content.instruments.horn?.clip).toBe('trumpet');
+  });
+
   it('loads an export of schema 1.36 that puts on an item and asks what is worn (#483)', async () => {
     const wearing = lighthouse((json) => {
       json['content/items.json'].items.lamp.onUse = [

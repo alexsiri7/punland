@@ -10,7 +10,7 @@ not have (ears, tail); a rig without them ignores them cleanly.
 
 from dataclasses import dataclass
 
-from .build import Rig
+from .build import Point, Rig
 from .rig import Biped
 
 #: The hip height the moves below were tuned on: the protagonist's.
@@ -581,6 +581,163 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         "tail_1": {"turn": (10, 0, 8)},
     }
     rig.clip("keys", {0: keys_l, 8: keys_mid, 16: keys_r, 24: keys_mid, 32: keys_l})
+
+    band_clips(rig, k, style)
+
+
+def band_clips(rig: Rig, k: float, style: Style) -> None:
+    """9. The band's other instruments (#486): `trumpet`, `bass` (an upright double bass, plucked),
+    `tambourine` and `bongos`, 48f (2 s) loops like the stage loops above. Each goes with its
+    object (`object/trumpet`, `double-bass`, `tambourine`, `hand-drums`) as the game holds it: the
+    trumpet and tambourine in the right hand, taken while the loop plays (a band member in the pose
+    `play`), so the hand's pose here is where `anchor_grip` puts them; the bass and bongos on the
+    front, the bass standing on the floor at the holder's front left, its neck by the left hand.
+    The hands' turns were solved for the protagonist (examples/band-clips.py renders them)."""
+    hx, hy, hz = style.head
+    stride, knee = style.stride, style.knee
+
+    def mix(a: Point, b: Point, t: float) -> Point:
+        return tuple(x + (y - x) * t for x, y in zip(a, b, strict=True))
+
+    # `trumpet`: both hands up at the mouth, elbows out, blowing; the body rocks back on the long
+    # notes and dips forward on the short ones, the bell lifting with the head.
+    def horn(lean: float, head_up: float, sway: float, dip: float, bend: float) -> dict:
+        return {
+            **legs(-8 * stride - bend, 16 * knee + 2 * bend, -8 * stride, -8 * stride - bend, 16 * knee + 2 * bend, -8 * stride),
+            "hips": {"move": (0.008 * k * sway, -dip * k, 0), "turn": (0, 0, 1.5 * sway)},
+            "spine": {"turn": (lean, 0, 0)},
+            "chest": {"turn": (lean * 0.8, 0, 0)},
+            "head": {"turn": (hx - head_up, hy + 2 * sway, hz)},
+            # The right hand round the valves, the mouthpiece at the lips; the left cupped round
+            # the casings from its side. The arms hold still on the chest, so the trumpet the
+            # right hand holds stays at the lips while the body rocks.
+            "upper_arm_r": {"turn": (-91, 16, -33)},
+            "forearm_r": {"turn": (-51, -1, -3)},
+            "upper_arm_l": {"turn": (-67, -20, -13)},
+            "forearm_l": {"turn": (-80, 10, -62)},
+            "ear_l": {"turn": (-4 * sway, 0, 6)},
+            "ear_r": {"turn": (4 * sway, 0, -6)},
+            "tail_1": {"turn": (10, 0, 8 * sway)},
+            "tail_2": {"turn": (0, 0, 6 * sway)},
+        }
+
+    rig.clip(
+        "trumpet",
+        {
+            0: horn(2, 2, 1, 0.010, 0),
+            12: horn(-3, 5, 0, 0.002, 0),
+            18: horn(-4, 6, -0.4, 0.0, 0),
+            24: horn(3, 0, -1, 0.016, 4),
+            36: horn(-2, 4, 0, 0.004, 0),
+            48: horn(2, 2, 1, 0.010, 0),
+        },
+    )
+
+    # `bass`: an upright double bass at the left: the left hand high up its neck, sliding down and
+    # back up, the right hand plucking low in front, the head nodding on the beat.
+    def upright(neck: float, pluck: float, nod: float, sway: float) -> dict:
+        return {
+            **legs(-6 * stride, 12 * knee, -6 * stride, -10 * stride, 18 * knee, -8 * stride),
+            "hips": {"move": (0.010 * k * sway, -0.012 * k, 0), "turn": (0, 10 + 2 * sway, 1.5 * sway)},
+            "spine": {"turn": (4, 6, 2)},
+            "chest": {"turn": (3, 6, 2)},
+            "head": {"turn": (hx + 4 + nod, hy + 18, hz + 4)},
+            # The left hand round the neck (where object/double-bass's grip stands it), from
+            # high up at 0 down a hand's width at 1; the right plucking over the fingerboard's end.
+            "upper_arm_l": {"turn": mix((-44, 0, -39), (-36, 9, -52), neck)},
+            "forearm_l": {"turn": mix((-80, -16, -58), (-80, -12, -54), neck)},
+            "upper_arm_r": {"turn": (-46 + 3 * pluck, 16, 0)},
+            "forearm_r": {"turn": (-19 - 10 * pluck, 38, -14)},
+            "hand_r": {"turn": (14 * pluck, 0, 0)},
+            "tail_1": {"turn": (10, 0, 8 * sway)},
+            "tail_2": {"turn": (0, 0, 6 * sway)},
+        }
+
+    rig.clip(
+        "bass",
+        {
+            0: upright(0.0, 1.0, 8, 1),
+            6: upright(0.1, -0.6, 0, 0.6),
+            12: upright(0.4, 1.0, 8, 0),
+            18: upright(0.6, -0.6, 0, -0.6),
+            24: upright(1.0, 1.0, 8, -1),
+            30: upright(0.8, -0.6, 0, -0.6),
+            36: upright(0.4, 1.0, 8, 0),
+            42: upright(0.2, -0.6, 0, 0.6),
+            48: upright(0.0, 1.0, 8, 1),
+        },
+    )
+
+    # `tambourine`: shaken high in the right hand beside the head, brought down to be slapped on
+    # the left palm, stepping side to side on the beat. `up` lifts the right arm (0 down by the
+    # shoulder, 1 up by the ear), `slap` brings the left hand across to the tambourine.
+    def shake(up: float, slap: float, step: float) -> dict:
+        return {
+            **legs(
+                -8 * stride - 6 * max(step, 0), 14 * knee + 14 * max(step, 0), -8 * stride,
+                -8 * stride - 6 * max(-step, 0), 14 * knee + 14 * max(-step, 0), -8 * stride,
+            ),
+            "hips": {"move": (0.016 * k * step, -0.012 * k * abs(step), 0), "turn": (0, -4 * step, 3 * step)},
+            "spine": {"turn": (2, 3 * step, -2 * step)},
+            "chest": {"turn": (2, 4 * step, -2 * step)},
+            "head": {"turn": (hx - 2 + 4 * slap, hy - 6 * step, hz - 4 * step)},
+            "upper_arm_r": {"turn": mix((-76, -2, 2), (-92, -18, 0), up)},
+            "forearm_r": {"turn": (-80, -16, -22)},
+            "hand_r": {"turn": (-10 * up, 0, 0)},
+            "upper_arm_l": {"turn": mix((-26, -16, 21), (-99, -41, 9), slap)},
+            "forearm_l": {"turn": mix((-106, 0, 2), (-43, -3, -8), slap)},
+            "ear_l": {"turn": (-6 * up, 0, 8)},
+            "ear_r": {"turn": (-6 * up, 0, -8)},
+            "tail_1": {"turn": (14, 0, 12 * step)},
+            "tail_2": {"turn": (0, 0, 10 * step)},
+        }
+
+    rig.clip(
+        "tambourine",
+        {
+            0: shake(1.0, 0.0, 1.0),
+            6: shake(0.6, 0.2, 0.5),
+            12: shake(0.0, 1.0, 0.0),
+            18: shake(0.7, 0.2, -0.5),
+            24: shake(1.0, 0.0, -1.0),
+            30: shake(0.6, 0.2, -0.5),
+            36: shake(0.0, 1.0, 0.0),
+            42: shake(0.7, 0.2, 0.5),
+            48: shake(1.0, 0.0, 1.0),
+        },
+    )
+
+    # `bongos`: the pair held at the belly, both hands beating in turn (the left on the small drum,
+    # the right on the big one), a double on the third beat, the head bobbing.
+    def beat(left: float, right: float, bob: float) -> dict:
+        return {
+            **legs(-12 * stride, 22 * knee + 8 * bob, -10 * stride, -12 * stride, 22 * knee + 8 * bob, -10 * stride),
+            "hips": {"move": (0.004 * k * (left - right), (-0.014 - 0.010 * bob) * k, 0), "turn": (0, 3 * (left - right), 0)},
+            "spine": {"turn": (8 + 2 * bob, 2 * (left - right), 0)},
+            "chest": {"turn": (6 + 2 * bob, 3 * (left - right), 0)},
+            "head": {"turn": (hx + 8 + 8 * bob, hy - 3 * (left - right), hz)},
+            # Each hand down on its drum's skin at 0, lifted off it at 1.
+            "upper_arm_l": {"turn": (-32 - 5 * left, -16, 6)},
+            "forearm_l": {"turn": (-61 - 30 * left, 0, 10)},
+            "upper_arm_r": {"turn": (-27 - 5 * right, 16, -13)},
+            "forearm_r": {"turn": (-68 - 30 * right, 0, -11)},
+            "tail_1": {"turn": (12, 0, 6 * (left - right))},
+        }
+
+    rig.clip(
+        "bongos",
+        {
+            0: beat(1, 0, 1),
+            6: beat(0, 1, 0),
+            12: beat(1, 0, 0.5),
+            18: beat(0, 1, 0),
+            24: beat(1, 1, 1),
+            30: beat(0, 0, 0),
+            36: beat(0, 1, 0.5),
+            42: beat(1, 0, 0),
+            48: beat(1, 0, 1),
+        },
+    )
 
 
 def sit_clip(rig: Rig, biped: Biped, style: Style | None = None) -> None:
