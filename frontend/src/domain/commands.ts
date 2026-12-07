@@ -1,4 +1,16 @@
-import type { CharacterId, Expression, Fade, FadeColour, Gesture, InteractClip, Mood, Performance, Verb } from './content';
+import type {
+  CharacterId,
+  Expression,
+  Fade,
+  FadeColour,
+  Gesture,
+  InteractClip,
+  Mood,
+  Performance,
+  PlaceId,
+  PropState,
+  Verb,
+} from './content';
 import type { FloorPoint } from './geometry';
 import type { OtherWalker } from './giveway';
 import type { SongPick } from './song';
@@ -160,6 +172,8 @@ export type GameEvent =
   | { type: 'sat'; seat: string }
   /** The player stands up from where they sat. */
   | { type: 'stood' }
+  /** The prop standing on `place_<at>` changes to `state` (a `propState` effect, schema 1.45, #581). */
+  | { type: 'propStateChanged'; at: PlaceId; state: PropState }
   /**
    * The character placed by the hotspot `who` turns to look at a floor point, the player or the
    * camera (a `face` effect).

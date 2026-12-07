@@ -25,7 +25,9 @@ export type RendererCall =
   | { method: 'setFacing'; hotspot: string; toward: FloorPoint | 'camera' | null }
   | { method: 'setZoom'; hotspot: string | null; dolly?: number }
   | { method: 'setExpression'; who: string; expression: string }
-  | { method: 'hold'; who: string; model: string | null }
+  | { method: 'hold'; who: string; model: string | null; state?: string }
+  | { method: 'placeProp'; at: string; model: string | null; state?: string }
+  | { method: 'setPropState'; at: string; state: string }
   | { method: 'setCarried'; items: readonly string[] }
   | { method: 'setWorn'; items: readonly string[] };
 
@@ -42,8 +44,12 @@ export class FakeRenderer implements Renderer {
   protected view: SceneView | null = null;
   private at: FloorPoint = { x: 0, y: 0 };
   private readonly frames = new Set<(dtMs: number) => void>();
+  private readonly placed = new Map<string, string>();
 
-  constructor(private readonly bounds: BoundsTable = fixtureBounds) {}
+  constructor(
+    private readonly bounds: BoundsTable = fixtureBounds,
+    private readonly modelStates: Readonly<Record<string, readonly string[]>> = {},
+  ) {}
 
   async mount(container: HTMLElement): Promise<void> {
     this.calls.push({ method: 'mount' });
@@ -57,6 +63,7 @@ export class FakeRenderer implements Renderer {
     this.calls.push({ method: 'show', view });
     this.view = view;
     this.at = view.player.at;
+    this.placed.clear();
   }
 
   setPlayer(at: FloorPoint, facing: 'left' | 'right'): void {
@@ -108,8 +115,25 @@ export class FakeRenderer implements Renderer {
     this.calls.push({ method: 'setExpression', who, expression });
   }
 
-  hold(who: string, model: string | null): void {
-    this.calls.push({ method: 'hold', who, model });
+  hold(who: string, model: string | null, state?: string): void {
+    this.calls.push(state === undefined ? { method: 'hold', who, model } : { method: 'hold', who, model, state });
+  }
+
+  placeProp(at: string, model: string | null, state?: string): void {
+    if (model === null) this.placed.delete(at);
+    else this.placed.set(at, model);
+    this.calls.push(
+      state === undefined ? { method: 'placeProp', at, model } : { method: 'placeProp', at, model, state },
+    );
+  }
+
+  setPropState(at: string, state: string): void {
+    this.calls.push({ method: 'setPropState', at, state });
+  }
+
+  propStates(at: string): readonly string[] | null {
+    const model = this.placed.get(at);
+    return model !== undefined ? (this.modelStates[model] ?? null) : null;
   }
 
   setWorn(items: readonly string[]): void {

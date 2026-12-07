@@ -43,9 +43,11 @@ export interface Manifest {
  * (a visit's `from` then optional), and the `enter` and `exit` effects; and 41 an interaction's
  * `clip` (#500); and 42 a say's and a line's `gesture` and `mood` (#499); and 43 the `talked` and
  * `any` conditions (#529); and 44 game-wide `says` lines (content/says.json) with flags kept out
- * of the dialogue prompt (#530).
+ * of the dialogue prompt (#530); and 45 props on places and prop states (#581): a room's `props`,
+ * a patrol stop's `putDown`, `pickUp` and `propState`, the `propState` effect, and timed
+ * `becomes`/`afterMs` state changes.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 44 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 45 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

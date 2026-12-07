@@ -347,6 +347,13 @@ A stop MAY say where the character faces there (`faces`, schema 1.38: a point on
 - WHEN a stop of a character's patrol has the clip `lean` and faces a point, such as the bar
 - THEN arriving there it turns to the point and leans the whole time it stands there, and walks on after
 
+### Requirement: Props on places and states
+A scene MAY have `place_<id>` nodes and an object `state_<name>` children (first default). Stops MAY `putDown`/`pickUp` props at places; an effect or stop MAY set `propState`; `becomes`/`afterMs` SHALL step via `half` if present, resetting on re-entry.
+
+#### Scenario: Serving, emptying and clearing a prop
+- WHEN a patrol places a prop with `becomes`, time passes, and another picks it up
+- THEN it stays placed, turns empty, and is cleared
+
 ### Requirement: Townsfolk come and go
 A character's placement MAY have a `visit`: a point on the room's 3D floor it comes in from and goes out to, and how long it stays and is away. Such a character SHALL be in the room or away by chance as the room is shown, walk in from its point, stay (on its rounds if it has a patrol), walk back out and be away a while, and again. While it is away its hotspot is not in the room. It is for townsfolk, never a character the story needs; who is away is not saved.
 

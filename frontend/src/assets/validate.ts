@@ -10,7 +10,7 @@ import {
 } from '../domain';
 import { checkModel, offFloor } from './contract';
 import { type Glb, readGlb } from './glb';
-import { type AssetIssue, MODELS_FILE, type Model, type ModelKind, readRegistry } from './registry';
+import { type AssetIssue, MODELS_FILE, type Model, type ModelKind, type Registry, readRegistry } from './registry';
 
 /**
  * The registry checked against the content and the model files (docs/ARCHITECTURE.md, section 6).
@@ -51,11 +51,12 @@ export function validateAssets(json: unknown, content: Content, files: ModelFile
     if (item.model !== undefined) model(item.model, 'object', 'content/items.json', `items.${id}.model`);
   }
 
+  const objectStates = new Map<string, { states: Set<string>; file: string } | null>();
   for (const [id, room] of Object.entries(content.rooms)) {
     const scene = model(room.model, 'scene', `content/rooms/${id}.json`, 'model');
     if (!scene) continue;
-    const glb = sceneFile(scene.model3d.file, files);
-    if (glb) issues.push(...sceneIssues(id, room, content, glb, `public/${scene.model3d.file}`));
+    const glb = glbFile(scene.model3d.file, files);
+    if (glb) issues.push(...sceneIssues(id, room, content, glb, `public/${scene.model3d.file}`, registry, files, objectStates));
   }
 
   for (const entry of Object.values(registry)) issues.push(...modelFileIssues(entry, files));
@@ -82,8 +83,8 @@ function modelFileIssues(entry: Model, files: ModelFiles): AssetIssue[] {
   }));
 }
 
-/** A scene's glb file, if it is under public/ and reads as glb; checkModel reports it otherwise. */
-function sceneFile(file: string, files: ModelFiles): Glb | null {
+/** A model's glb file, if it is under public/ and reads as glb; checkModel reports it otherwise. */
+function glbFile(file: string, files: ModelFiles): Glb | null {
   const bytes = Object.hasOwn(files, file) ? files[file] : undefined;
   if (!bytes) return null;
   try {
@@ -93,8 +94,48 @@ function sceneFile(file: string, files: ModelFiles): Glb | null {
   }
 }
 
-/** The room `id`'s hit nodes and floor points in its scene's glb, `file`. */
-function sceneIssues(id: string, room: Room, content: Content, glb: Glb, file: string): AssetIssue[] {
+/** The `state_<name>` variants of an object's glb file, cached by object id. */
+function statesForObject(
+  objectId: string,
+  content: Content,
+  registry: Registry,
+  files: ModelFiles,
+  cache: Map<string, { states: Set<string>; file: string } | null>,
+): { states: Set<string>; file: string } | null {
+  if (cache.has(objectId)) return cache.get(objectId) ?? null;
+  const prop = Object.hasOwn(content.objects, objectId) ? content.objects[objectId] : undefined;
+  const entry = prop && Object.hasOwn(registry, prop.model) ? registry[prop.model] : undefined;
+  if (!entry || entry.kind !== 'object') {
+    cache.set(objectId, null);
+    return null;
+  }
+  const glb = glbFile(entry.model3d.file, files);
+  if (!glb) {
+    cache.set(objectId, null);
+    return null;
+  }
+  const states = new Set<string>();
+  for (const node of glb.nodes) {
+    if (node.name.startsWith('state_') && node.name.length > 'state_'.length) {
+      states.add(node.name.slice('state_'.length));
+    }
+  }
+  const info = { states, file: `public/${entry.model3d.file}` };
+  cache.set(objectId, info);
+  return info;
+}
+
+/** The room `id`'s hit nodes, seats, places, prop states and floor points in its scene's glb, `file`. */
+function sceneIssues(
+  id: string,
+  room: Room,
+  content: Content,
+  glb: Glb,
+  file: string,
+  registry: Registry,
+  files: ModelFiles,
+  objectStates: Map<string, { states: Set<string>; file: string } | null>,
+): AssetIssue[] {
   const issues: AssetIssue[] = [];
   const nodes = new Set(glb.nodes.map((node) => node.name));
   for (const hotspot of room.hotspots) {
@@ -119,6 +160,53 @@ function sceneIssues(id: string, room: Room, content: Content, glb: Glb, file: s
     if (nodes.has(`seat_${seat}`)) continue;
     issues.push({ file: `content/rooms/${id}.json`, field, message: `"${seat}" is not a seat of ${file}: it has no node "seat_${seat}"` });
   }
+  // Places and prop states (schema 1.45, #581): every place must exist as `place_<id>`, and every
+  // state must exist as `state_<name>` on the object's model.
+  const { places, objectStateRefs, placeStateRefs, objectsAtPlace } = propsOf(room);
+  for (const { place, field } of places) {
+    if (nodes.has(`place_${place}`)) continue;
+    issues.push({
+      file: `content/rooms/${id}.json`,
+      field,
+      message: `"${place}" is not a place of ${file}: it has no node "place_${place}"`,
+    });
+  }
+  for (const { object, state, field } of objectStateRefs) {
+    const info = statesForObject(object, content, registry, files, objectStates);
+    if (info && !info.states.has(state)) {
+      issues.push({
+        file: `content/rooms/${id}.json`,
+        field,
+        message: `"${state}" is not a state of ${info.file}: it has no node "state_${state}"`,
+      });
+    }
+  }
+  for (const { place, state, field } of placeStateRefs) {
+    const placed = objectsAtPlace.get(place);
+    if (placed && placed.size > 0) {
+      for (const object of placed) {
+        const info = statesForObject(object, content, registry, files, objectStates);
+        if (info && !info.states.has(state)) {
+          issues.push({
+            file: `content/rooms/${id}.json`,
+            field,
+            message: `"${state}" is not a state of ${info.file}: it has no node "state_${state}"`,
+          });
+        }
+      }
+    } else {
+      const infos = Object.keys(content.objects)
+        .map((objId) => statesForObject(objId, content, registry, files, objectStates))
+        .filter((info): info is { states: Set<string>; file: string } => info !== null);
+      if (infos.length > 0 && !infos.some((info) => info.states.has(state))) {
+        issues.push({
+          file: `content/rooms/${id}.json`,
+          field,
+          message: `"${state}" is not a state of any object model: no model has node "state_${state}"`,
+        });
+      }
+    }
+  }
   const metres = room.units === 'metres';
   const message = metres
     ? `is not on the "floor" of ${file}, straight down at it`
@@ -128,6 +216,62 @@ function sceneIssues(id: string, room: Room, content: Content, glb: Glb, file: s
     issues.push({ file: point.file, field: point.field, message: `${at} ${message}` });
   }
   return issues;
+}
+
+/** Every place and prop state reference in a room, and which objects are placed at each place (schema 1.45, #581). */
+function propsOf(room: Room) {
+  const places: { place: string; field: string }[] = [];
+  const objectStateRefs: { object: string; state: string; field: string }[] = [];
+  const placeStateRefs: { place: string; state: string; field: string }[] = [];
+  const objectsAtPlace = new Map<string, Set<string>>();
+  const recordPlaced = (place: string, object: string) => {
+    let set = objectsAtPlace.get(place);
+    if (!set) {
+      set = new Set();
+      objectsAtPlace.set(place, set);
+    }
+    set.add(object);
+  };
+  const checkEffects = (list: readonly Effect[], at: string) =>
+    list.forEach((effect, i) => {
+      if ('propState' in effect) {
+        places.push({ place: effect.at, field: `${at}[${i}].at` });
+        placeStateRefs.push({ place: effect.at, state: effect.propState, field: `${at}[${i}].propState` });
+      }
+    });
+  room.props?.forEach((prop, i) => {
+    places.push({ place: prop.at, field: `props[${i}].at` });
+    recordPlaced(prop.at, prop.object);
+    if (prop.state !== undefined) objectStateRefs.push({ object: prop.object, state: prop.state, field: `props[${i}].state` });
+    if (prop.becomes !== undefined) objectStateRefs.push({ object: prop.object, state: prop.becomes, field: `props[${i}].becomes` });
+  });
+  for (const hotspot of room.hotspots) {
+    const at = `hotspots[id=${hotspot.id}]`;
+    if ('entity' in hotspot.target) {
+      hotspot.target.patrol?.path.forEach((point, i) => {
+        const stop = patrolStop(point);
+        const path = `${at}.target.patrol.path[${i}]`;
+        if (stop.putDown !== undefined) {
+          places.push({ place: stop.putDown.at, field: `${path}.putDown.at` });
+          recordPlaced(stop.putDown.at, stop.putDown.object);
+          if (stop.putDown.state !== undefined) {
+            objectStateRefs.push({ object: stop.putDown.object, state: stop.putDown.state, field: `${path}.putDown.state` });
+          }
+          if (stop.putDown.becomes !== undefined) {
+            objectStateRefs.push({ object: stop.putDown.object, state: stop.putDown.becomes, field: `${path}.putDown.becomes` });
+          }
+        }
+        if (stop.pickUp !== undefined) places.push({ place: stop.pickUp, field: `${path}.pickUp` });
+        if (stop.propState !== undefined) {
+          places.push({ place: stop.propState.at, field: `${path}.propState.at` });
+          placeStateRefs.push({ place: stop.propState.at, state: stop.propState.state, field: `${path}.propState.state` });
+        }
+      });
+    }
+    hotspot.interactions.forEach((interaction, i) => checkEffects(interaction.effects, `${at}.interactions[${i}].effects`));
+  }
+  room.onStart?.forEach((reaction, i) => checkEffects(reaction.effects, `onStart[${i}].effects`));
+  return { places, objectStateRefs, placeStateRefs, objectsAtPlace };
 }
 
 /** Every seat the room's content names, by its field: placements', stops' and `sit` effects' in its hotspots and cutscenes. */

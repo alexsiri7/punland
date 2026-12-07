@@ -1,4 +1,4 @@
-import type { Expression, FloorPoint, FloorUnits, ModelId, Rect, RoomCamera } from '../domain';
+import type { Expression, FloorPoint, FloorUnits, ModelId, PlaceId, PropState, Rect, RoomCamera } from '../domain';
 
 /** A point in scene pixels (1280 x 640 for the room, with the UI bar under it). */
 export interface ScenePoint {
@@ -151,10 +151,10 @@ export interface Renderer {
   perform?(hotspot: string, clip: AnimationName | null): void;
   /**
    * What is drawn now, for the #game mirror: the clip each character and the player play, by
-   * 'player' or hotspot (the base clip, then "+" and the upper body's when it plays another), and
-   * how many musical notes are in flight.
+   * 'player' or hotspot (the base clip, then "+" and the upper body's when it plays another),
+   * how many musical notes are in flight, which doors are open, and which props stand on places.
    */
-  drawn?(): { clips: Record<string, string>; notes: number; doors?: string[] };
+  drawn?(): { clips: Record<string, string>; notes: number; doors?: string[]; props?: Record<string, string> };
   /**
    * The player ("player") or the character of `hotspot` goes through the door hotspot `door`
    * (schema 1.40), the door's leaf (`leaf_<node>`) swinging open as it does and shut after: `in`,
@@ -225,8 +225,25 @@ export interface Renderer {
   /**
    * The player ("player") or the character of `hotspot` holds the model in front of them, ready to
    * play (a `hold` effect), or with null puts it away; the room changing puts it away too.
+   * Optional `state` picks the model's `state_<name>` variant (schema 1.45; first by default).
    */
-  hold(who: 'player' | string, model: ModelId | null): void;
+  hold(who: 'player' | string, model: ModelId | null, state?: PropState): void;
+  /**
+   * Places `model` standing on the room scene's `place_<at>` node (schema 1.45, #581), showing
+   * its `state_<state>` child (or the first `state_*` child when left out), or with null removes
+   * whatever stands there. A place the scene lacks does nothing.
+   */
+  placeProp?(at: PlaceId, model: ModelId | null, state?: PropState): void;
+  /**
+   * Changes the shown `state_<state>` child of the prop standing on `place_<at>` (schema 1.45,
+   * #581). Does nothing when nothing stands there or the model has no `state_<state>` node.
+   */
+  setPropState?(at: PlaceId, state: PropState): void;
+  /**
+   * The state names (`<name>` of `state_<name>` children) of the prop standing on `place_<at>`,
+   * in node order, or null when nothing stands there or the renderer cannot tell.
+   */
+  propStates?(at: PlaceId): readonly PropState[] | null;
   /**
    * The items the player carries now: of their `carried_<item>` nodes only these are drawn, as
    * the view's `player.carries`, so mending the guitar puts the mended one on his back.
