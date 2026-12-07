@@ -299,8 +299,8 @@ A character's placement in a room MAY have a `patrol`: points on the room's 3D f
 - THEN at that point it plays the gesture now and then with its upper body, its legs standing idle
 
 #### Scenario: Giving way
-- WHEN, in a room in metres, the player or another character stands or walks in the way of a character on its rounds or coming and going
-- THEN it stands and waits for them, and after a moment and a half walks round them, never coming within two footprints of them
+- WHEN the player or another character stands or walks in the way of a character on its rounds or coming and going
+- THEN it steers smoothly round them without leaving the floor or coming within two footprints (`KEEP_APART_M`) of them, falling back to waiting up to a moment and a half (`GIVE_WAY_MS`) and re-planning only when steering cannot find a way
 
 #### Scenario: Behind the counter
 - WHEN a patrol point is off the walkable floor but on the room's 3D floor, such as behind a counter
@@ -309,6 +309,25 @@ A character's placement in a room MAY have a `patrol`: points on the room's 3D f
 #### Scenario: Rounds off the floor
 - WHEN a room's content gives a character a patrol point off the room's 3D floor, a patrol with no points, a clip other than `use`, `pickup`, `lean` or a gesture (the patrol's or a stop's), a stop that holds what is not an object, a stop that both holds and puts away, a stop facing anything but a point on the room's 3D floor or `camera`, or a patrol on an object
 - THEN the content or asset check names the file and the field
+
+### Requirement: Local avoidance
+Every walker, the player included, SHALL steer smoothly round other moving characters while walking, keeping at least 0.8 m (`KEEP_APART_M`) apart on the floor without leaving the walkable floor or entering a static footprint. Walkers SHALL prefer a side-step and slight slowdown over stopping, and fall back to waiting up to 1.5 s (`GIVE_WAY_MS`) and re-planning only when steering cannot find a way. Avoidance SHALL bend the player's route, never cancel it.
+
+#### Scenario: Two walkers crossing
+- WHEN two characters walk across each other's routes in open space
+- THEN both smoothly adjust velocity to side-step past each other at least 0.8 m apart without stopping, staying on the floor and reaching their goals
+
+#### Scenario: Head-on in a corridor
+- WHEN two walkers meet head-on in a corridor
+- THEN where the corridor is wide enough they steer onto opposite sides and pass at least 0.8 m apart without leaving the floor; where it is too narrow to pass, they fall back to waiting up to `GIVE_WAY_MS` and re-planning round a bypass (or yielding if none exists) so both reach their goals
+
+#### Scenario: The player crossing a patroller's route
+- WHEN the player walks or runs across the path of a patrolling or visiting character
+- THEN both steer clear of each other at least 0.8 m apart without leaving the floor or entering static footprints, and the player's route bends without cancelling so the player still reaches the clicked spot
+
+#### Scenario: Walking through a crowd
+- WHEN four or more walkers cross through the same area of floor
+- THEN each steers locally around the others so all pairs keep at least 0.8 m apart, nobody leaves the floor, and every walker reaches its goal
 
 ### Requirement: Stops on the rounds
 A point of a character's patrol MAY be a stop with its own clip, and an object the character picks up there (`hold`) or puts down (`putAway`). At a stop with a clip the character SHALL play it instead of the patrol's. It SHALL carry what it picks up on its rounds until a stop that puts it down, and put it down when it walks out of the room.

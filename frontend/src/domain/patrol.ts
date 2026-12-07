@@ -1,8 +1,15 @@
 import type { Patrol, PatrolPoint, PatrolStop } from './content';
-import { type FloorPoint, insideObstacle, insidePolygon, smoothPath, walkPath } from './geometry';
-import { clearance, GIVE_WAY_MS, inTheWay } from './giveway';
+import { type FloorPoint, insideObstacle, insidePolygon, segmentFree, smoothPath, walkPath } from './geometry';
+import {
+  clearanceFrom,
+  GIVE_WAY_MS,
+  MAX_STEER_MS,
+  otherAt,
+  type OtherWalker,
+  steerStep,
+} from './giveway';
 import { easedSpeed, groundLength, ROUND_RADIUS, SAME_SPACE, stepToward } from './pace';
-import type { WalkSpace } from './walkspace';
+import { type WalkSpace, walkSpace } from './walkspace';
 
 /**
  * How fast a character walks its rounds in a room in scene pixels, in pixels a second: an amble,
@@ -53,11 +60,19 @@ export interface Patroller {
   readonly gait: Gait;
   /** How fast it is going now, easing in and out (its gait's `ease`). */
   readonly speed?: number;
-  /** The room's walkable floor and the footprints of what stands still, to find a way round someone in its way (#495). */
+  /** Ground velocity (m/s) from the previous step, for smooth local avoidance (#521). */
+  readonly velocity?: FloorPoint;
+  /** The room's walkable floor and the footprints of what stands still, to steer and find a way round someone (#495, #521). */
   readonly floor?: readonly FloorPoint[];
   readonly obstacles?: readonly (readonly FloorPoint[])[];
-  /** How long it has waited for someone in its way, in ms (#495). */
+  /** How long it has waited while blocked or making no net progress toward its next stop, in ms (#495, #521). */
   readonly waited?: number;
+  /** Closest ground distance (m) reached to the current stop on this leg, to detect pinch-point ping-pong. */
+  readonly bestDist?: number;
+  /** Whether this leg has already re-planned round someone after waiting GIVE_WAY_MS. */
+  readonly replanned?: boolean;
+  /** Whether this leg found no way round after waiting GIVE_WAY_MS, so it yields and walks on without deadlocking. */
+  readonly yielded?: boolean;
 }
 
 /**
@@ -68,7 +83,7 @@ export interface PatrolStep {
   patroller: Patroller;
   walking: boolean;
   arrived: readonly number[];
-  /** Whether it stands waiting for someone in its way (#495), not at a point of its patrol. */
+  /** Whether it stands waiting for someone blocking its way (#495, #521), not at a point of its patrol. */
   waiting?: boolean;
 }
 
@@ -81,7 +96,13 @@ export function isPatrolStop(point: PatrolPoint): point is PatrolStop {
   return 'at' in point;
 }
 
+const ZERO: FloorPoint = { x: 0, y: 0 };
 const distance = (a: FloorPoint, b: FloorPoint) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Walk space <-> ground metres for local avoidance: `space` in a metres room, else the standard camera lens. */
+export function groundSpaceOf(gait: Gait): WalkSpace {
+  return gait.ease ? gait.space : walkSpace('metres');
+}
 
 /**
  * A character's rounds from `at` through the patrol's points and back to `at`, all in the walk
@@ -129,32 +150,52 @@ function legOf(
   return walkable && gait.ease ? smoothPath(from, corners, floor, obstacles, ROUND_RADIUS, gait.space) : corners;
 }
 
-/**
- * Its rounds with the way from `at` to its next point found afresh round `others`' clearance as
- * well as what stands still (#495); null if there is no way round them on the floor.
- */
-function wayRound(p: Patroller, at: FloorPoint, next: number, others: readonly FloorPoint[]): Patroller | null {
-  const floor = p.floor ?? [];
+/** Index of the next stop in `p.route` starting from `next`. */
+function stopIndex(p: Patroller, next: number): number {
   let stop = next;
   for (let n = 0; n < p.route.length && p.stops[stop] === null; n++) stop = (stop + 1) % p.route.length;
-  const to = p.route[stop]!;
-  if (floor.length < 3 || !insidePolygon(at, floor) || !insidePolygon(to, floor)) return null;
-  // Round those it isn't already too near to (it walks away from those, as it is).
-  const round = others.map(clearance).filter((zone) => !insideObstacle(at, zone));
-  const leg = legOf(at, to, floor, [...(p.obstacles ?? []), ...round], p.gait);
-  // The loop from here: the new leg to that point, then the rest of it round to here again.
+  return stop;
+}
+
+/** Replaces the current leg (from the previous stop to `stop`) with `leg`, preserving the rest of the loop. */
+function spliceLeg(p: Patroller, next: number, stop: number, leg: readonly FloorPoint[]): Pick<Patroller, 'route' | 'stops' | 'next'> {
   const route: FloorPoint[] = [];
   const stops: (number | null)[] = [];
   leg.forEach((corner, j) => {
     route.push(corner);
     stops.push(j === leg.length - 1 ? p.stops[stop]! : null);
   });
-  for (let i = (stop + 1) % p.route.length; i !== next; i = (i + 1) % p.route.length) {
+  // Find the first corner of the current leg (right after the previous stop), so skipped corners
+  // of this leg are never copied onto the end of the loop.
+  let legStart = next;
+  for (let n = 0; n < p.route.length; n++) {
+    const prev = (legStart + p.route.length - 1) % p.route.length;
+    if (p.stops[prev] !== null) break;
+    legStart = prev;
+  }
+  for (let i = (stop + 1) % p.route.length; i !== legStart; i = (i + 1) % p.route.length) {
     route.push(p.route[i]!);
     stops.push(p.stops[i]!);
   }
-  // Round them once: it gives way no more until its next point, so it never waits on and on.
-  return { ...p, route, stops, next: 0, waited: GIVE_WAY_MS };
+  return { route, stops, next: 0 };
+}
+
+/**
+ * Its rounds with the way from `at` to its next point found afresh round `others`' clearance as
+ * well as what stands still (#495, #521); null if there is no way round them to that point on the floor.
+ */
+function wayRound(p: Patroller, at: FloorPoint, next: number, others: readonly OtherWalker[]): Patroller | null {
+  const floor = p.floor ?? [];
+  const stop = stopIndex(p, next);
+  const to = p.route[stop]!;
+  if (floor.length < 3 || !insidePolygon(at, floor) || !insidePolygon(to, floor)) return null;
+  // Round those it isn't already inside (falling back to a tighter ring when standing just outside KEEP_APART_M).
+  const round = others.map((o) => clearanceFrom(at, otherAt(o))).filter((z): z is FloorPoint[] => z !== null);
+  const leg = legOf(at, to, floor, [...(p.obstacles ?? []), ...round], p.gait);
+  const end = leg.at(-1);
+  // No way round them on the floor: walkPath stopped short of `to`.
+  if (!end || distance(end, to) > 1e-3) return null;
+  return { ...p, ...spliceLeg(p, next, stop, leg), waited: 0, bestDist: Infinity, replanned: true };
 }
 
 /** How long the whole loop is: nothing to walk when it is (about) nothing. */
@@ -164,64 +205,190 @@ function loopLength(route: readonly FloorPoint[]): number {
 
 /**
  * The rounds `dtMs` later: it walks on at its gait's pace, measured on the room's floor, towards its next corner, and at each point
- * of the patrol stands for its pause. A loop with nothing to walk stands still.
+ * of the patrol stands for its pause. When other walkers are nearby, it smoothly steers to stay
+ * KEEP_APART_M apart on the floor, falling back to waiting up to GIVE_WAY_MS and re-planning only
+ * when steering cannot find a way (#521). A loop with nothing to walk stands still.
  */
-export function patrolStep(p: Patroller, dtMs: number, others: readonly FloorPoint[] = []): PatrolStep {
+export function patrolStep(p: Patroller, dtMs: number, others: readonly OtherWalker[] = []): PatrolStep {
   if (p.route.length === 0 || loopLength(p.route) < 1e-6) return { patroller: p, walking: false, arrived: [] };
-  // Someone in its way (#495), in a room in metres: it waits for them, up to GIVE_WAY_MS, then
-  // finds a way round them, or with none on the floor walks on; either way it gives way once a leg.
-  if (p.gait.ease && p.pauseLeft <= 0 && others.length > 0 && (p.waited ?? 0) < GIVE_WAY_MS) {
-    if (inTheWay(p.at, ahead(p), others, p.gait.space)) {
-      const waited = (p.waited ?? 0) + Math.max(0, dtMs);
-      if (waited < GIVE_WAY_MS) return { patroller: { ...p, waited, speed: 0 }, walking: false, arrived: [], waiting: true };
-      const round = wayRound(p, p.at, p.next, others);
-      return { patroller: round ?? { ...p, waited }, walking: false, arrived: [], waiting: true };
-    }
-    if (p.waited) p = { ...p, waited: 0 };
-  }
-  let { at, next, pauseLeft, point } = p;
-  let speed = p.speed ?? 0;
+  let cur = p;
+  let { at, next, pauseLeft, point } = cur;
+  let speed = cur.speed ?? 0;
+  let velocity = cur.velocity ?? ZERO;
+  let waited = cur.waited ?? 0;
+  let bestDist = cur.bestDist ?? Infinity;
+  let replanned = cur.replanned ?? false;
+  let yielded = cur.yielded ?? false;
+  const floor = cur.floor ?? [];
+  const obstacles = cur.obstacles ?? [];
+  const ground = groundSpaceOf(cur.gait);
   const arrived: number[] = [];
   let left = Math.max(0, dtMs);
-  // Every corner reached uses up time or ends a pause, so this ends; the bound is a backstop.
-  for (let guard = 0; left > 0 && guard < 4 * p.route.length + 8; guard++) {
+  const maxGuards = Math.max(4 * cur.route.length + 8, Math.ceil(left / MAX_STEER_MS) * 4 + 16);
+
+  for (let guard = 0; left > 1e-6 && guard < maxGuards; guard++) {
     if (pauseLeft > 0) {
       const spent = Math.min(pauseLeft, left);
       pauseLeft -= spent;
       left -= spent;
+      speed = 0;
+      velocity = ZERO;
       continue;
     }
-    const target = p.route[next]!;
-    const pace = p.gait.ease ? easedSpeed(speed, p.gait.pace, toStop(p, at, next), left) : p.gait.pace;
+
+    if (others.length > 0 && !yielded) {
+      const chunk = Math.min(left, MAX_STEER_MS);
+      const onFloor = floor.length >= 3 && insidePolygon(at, floor);
+      let stop = stopIndex(cur, next);
+      const goal = cur.route[stop]!;
+      const blocking = obstacles.filter((o) => !insideObstacle(at, o) && !insideObstacle(goal, o));
+
+      // Skip intermediate corners that steering already carried us past, and re-route around
+      // static corners if steering nudged us behind a dent in the floor.
+      if (onFloor) {
+        while (cur.stops[next] === null) {
+          const after = (next + 1) % cur.route.length;
+          if (!segmentFree(at, cur.route[after]!, floor, blocking)) break;
+          const dHere = distance(at, cur.route[next]!);
+          const dAfter = distance(at, cur.route[after]!);
+          const dSeg = distance(cur.route[next]!, cur.route[after]!);
+          if (dAfter < dSeg || dHere < 15) next = after;
+          else break;
+        }
+        if (!segmentFree(at, cur.route[next]!, floor, blocking) && insidePolygon(goal, floor)) {
+          const leg = legOf(at, goal, floor, obstacles, cur.gait);
+          cur = { ...cur, ...spliceLeg(cur, next, stop, leg) };
+          next = cur.next;
+          stop = stopIndex(cur, next);
+        }
+      }
+      while (cur.stops[next] === null && distance(at, cur.route[next]!) < 1e-6) {
+        next = (next + 1) % cur.route.length;
+      }
+
+      const target = cur.route[next]!;
+      const pace = cur.gait.ease ? easedSpeed(speed, cur.gait.pace, toStop(cur, at, next), chunk) : cur.gait.pace;
+      const res = steerStep({
+        at,
+        target,
+        goal: cur.route[stop]!,
+        speed: pace,
+        dtMs: chunk,
+        velocity,
+        others,
+        floor,
+        obstacles,
+        space: cur.gait.space,
+        ground,
+      });
+
+      const goalNow = cur.route[stop]!;
+      const goalM = ground.from(goalNow);
+      const beforeGoalM = Math.hypot(ground.from(at).x - goalM.x, ground.from(at).y - goalM.y);
+      if (beforeGoalM < bestDist) bestDist = beforeGoalM;
+
+      if (res.blocked || ((res.stalled || (res.steered && beforeGoalM >= bestDist - 1e-3)) && waited + chunk >= GIVE_WAY_MS)) {
+        waited += chunk;
+        if (waited < GIVE_WAY_MS) {
+          return {
+            patroller: { ...cur, at, next, pauseLeft, point, speed: 0, velocity: ZERO, waited, bestDist, replanned, yielded },
+            walking: false,
+            arrived,
+            waiting: true,
+          };
+        }
+        if (!replanned) {
+          const round = wayRound(cur, at, next, others);
+          if (round) {
+            return {
+              patroller: { ...round, at, speed: 0, velocity: ZERO, waited: 0, bestDist: Infinity, replanned: true, yielded: false },
+              walking: false,
+              arrived,
+              waiting: true,
+            };
+          }
+        }
+        // No way round on the floor after waiting GIVE_WAY_MS: yield for this leg so we never deadlock.
+        yielded = true;
+        waited = GIVE_WAY_MS;
+        continue;
+      }
+
+      at = res.at;
+      velocity = res.velocity;
+      speed = pace;
+      const afterGoalM = Math.hypot(ground.from(at).x - goalM.x, ground.from(at).y - goalM.y);
+      if (afterGoalM < bestDist - 0.005) {
+        bestDist = afterGoalM;
+        waited = 0;
+      } else if (res.stalled || res.steered) {
+        waited += chunk;
+      } else {
+        waited = 0;
+      }
+      if (!res.there) {
+        left -= chunk;
+        continue;
+      }
+      left -= pace > 0 ? Math.min(chunk, (res.used / pace) * 1000) : chunk;
+      const reachedStop = cur.stops[next] ?? null;
+      if (reachedStop !== null) {
+        speed = 0;
+        velocity = ZERO;
+        waited = 0;
+        bestDist = Infinity;
+        replanned = false;
+        yielded = false;
+        pauseLeft = cur.pauseMs;
+        point = reachedStop;
+        arrived.push(reachedStop);
+      }
+      next = (next + 1) % cur.route.length;
+      continue;
+    }
+
+    const target = cur.route[next]!;
+    const pace = cur.gait.ease ? easedSpeed(speed, cur.gait.pace, toStop(cur, at, next), left) : cur.gait.pace;
     speed = pace;
-    const step = stepToward(at, target, (pace * left) / 1000, p.gait.space);
+    const step = stepToward(at, target, (pace * left) / 1000, cur.gait.space);
+    const prev = at;
     at = step.at;
     if (!step.there) {
+      const dt = left / 1000;
+      if (dt > 1e-9) {
+        const a = ground.from(prev);
+        const b = ground.from(at);
+        velocity = { x: (b.x - a.x) / dt, y: (b.y - a.y) / dt };
+      }
       left = 0;
       break;
     }
-    left -= (step.used / pace) * 1000;
-    const stop = p.stops[next] ?? null;
+    const spentMs = (step.used / pace) * 1000;
+    if (spentMs > 1e-6) {
+      const a = ground.from(prev);
+      const b = ground.from(at);
+      velocity = { x: (b.x - a.x) / (spentMs / 1000), y: (b.y - a.y) / (spentMs / 1000) };
+    }
+    left -= spentMs;
+    const stop = cur.stops[next] ?? null;
     if (stop !== null) {
       speed = 0;
-      p = { ...p, waited: 0 };
-      pauseLeft = p.pauseMs;
+      velocity = ZERO;
+      waited = 0;
+      bestDist = Infinity;
+      replanned = false;
+      yielded = false;
+      pauseLeft = cur.pauseMs;
       point = stop;
       arrived.push(stop);
     }
-    next = (next + 1) % p.route.length;
+    next = (next + 1) % cur.route.length;
   }
-  return { patroller: { ...p, at, next, pauseLeft, point, speed }, walking: pauseLeft <= 0, arrived };
-}
-
-/** The corners it walks through from where it is to its next point. */
-function ahead(p: Patroller): FloorPoint[] {
-  const corners: FloorPoint[] = [];
-  for (let i = p.next, n = 0; n < p.route.length; i = (i + 1) % p.route.length, n++) {
-    corners.push(p.route[i]!);
-    if (p.stops[i] !== null) break;
-  }
-  return corners;
+  return {
+    patroller: { ...cur, at, next, pauseLeft, point, speed, velocity, waited, bestDist, replanned, yielded },
+    walking: pauseLeft <= 0,
+    arrived,
+  };
 }
 
 /** How far it still walks from `at` to the next point of its patrol, through the corners from `next`, on the floor. */

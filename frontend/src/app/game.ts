@@ -370,7 +370,10 @@ export async function playGame(
   });
   renderer.frame((dtMs) => {
     // While a phone held upright is asked to be turned sideways, the game waits.
-    if ((session.state.walk || session.state.cue) && !ui.paused()) session.dispatch({ type: 'tick', dtMs });
+    if ((session.state.walk || session.state.cue) && !ui.paused()) {
+      const others = session.state.walk && !session.state.cue ? rounds.walkers(session.state.walk.then?.hotspot) : undefined;
+      session.dispatch({ type: 'tick', dtMs, ...(others && others.length > 0 ? { others } : {}) });
+    }
     if (!ui.paused()) rounds.frame(dtMs);
     shots.frame();
     mirror.cue(session.state.cue !== null);

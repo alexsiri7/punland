@@ -101,6 +101,23 @@ export function insideObstacle(p: FloorPoint, obstacle: readonly FloorPoint[]): 
 }
 
 /**
+ * Whether the straight step from `a` to `b` stays on `poly` (when given) and clear of every
+ * obstacle in `obstacles` (neither ending inside nor crossing through any).
+ */
+export function segmentFree(
+  a: FloorPoint,
+  b: FloorPoint,
+  poly: readonly FloorPoint[],
+  obstacles: readonly (readonly FloorPoint[])[] = [],
+): boolean {
+  if (poly.length >= 3 && (!insidePolygon(b, poly) || !inSight(a, b, poly))) return false;
+  for (const o of obstacles) {
+    if (insideObstacle(b, o) || crossesObstacle(a, b, solid(o))) return false;
+  }
+  return true;
+}
+
+/**
  * The corners the player walks through from `from` towards `to` on the floor, round the floor's
  * dents and the `obstacles` (convex polygons: the footprints of what stands on it), the last one
  * where they stop. A shortest way bends only at the corners of the free floor: the floor's
