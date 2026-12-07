@@ -153,7 +153,8 @@ function wayRound(p: Patroller, at: FloorPoint, next: number, others: readonly F
     route.push(p.route[i]!);
     stops.push(p.stops[i]!);
   }
-  return { ...p, route, stops, next: 0, waited: 0 };
+  // Round them once: it gives way no more until its next point, so it never waits on and on.
+  return { ...p, route, stops, next: 0, waited: GIVE_WAY_MS };
 }
 
 /** How long the whole loop is: nothing to walk when it is (about) nothing. */
@@ -168,7 +169,7 @@ function loopLength(route: readonly FloorPoint[]): number {
 export function patrolStep(p: Patroller, dtMs: number, others: readonly FloorPoint[] = []): PatrolStep {
   if (p.route.length === 0 || loopLength(p.route) < 1e-6) return { patroller: p, walking: false, arrived: [] };
   // Someone in its way (#495), in a room in metres: it waits for them, up to GIVE_WAY_MS, then
-  // finds a way round them; with none on the floor it walks on.
+  // finds a way round them, or with none on the floor walks on; either way it gives way once a leg.
   if (p.gait.ease && p.pauseLeft <= 0 && others.length > 0 && (p.waited ?? 0) < GIVE_WAY_MS) {
     if (inTheWay(p.at, ahead(p), others, p.gait.space)) {
       const waited = (p.waited ?? 0) + Math.max(0, dtMs);

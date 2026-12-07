@@ -86,7 +86,7 @@ export function visitor(
 
 /** It sets off out from `at`, where it is now, whatever is left of its stay. */
 export function leave(v: Visitor, at: FloorPoint): Visitor {
-  return { ...v, phase: 'going', left: 0, at: { ...at }, route: way(v, at, v.door), speed: 0 };
+  return { ...v, phase: 'going', left: 0, at: { ...at }, route: way(v, at, v.door), speed: 0, waited: 0 };
 }
 
 /**
@@ -100,7 +100,7 @@ export function visitStep(v: Visitor, dtMs: number, others: readonly FloorPoint[
   switch (v.phase) {
     case 'away':
       if (v.left > dt) return { ...v, left: v.left - dt };
-      return { ...v, phase: 'coming', left: 0, at: { ...v.door }, route: way(v, v.door, v.spot), speed: 0 };
+      return { ...v, phase: 'coming', left: 0, at: { ...v.door }, route: way(v, v.door, v.spot), speed: 0, waited: 0 };
     case 'here':
       if (v.left > dt) return { ...v, left: v.left - dt };
       return leave(v, v.spot);
@@ -114,11 +114,12 @@ export function visitStep(v: Visitor, dtMs: number, others: readonly FloorPoint[
         const end = v.route.at(-1)!;
         const round = others.map(clearance).filter((zone) => !insideObstacle(v.at, zone));
         const walkable = v.floor.length >= 3 && insidePolygon(v.at, v.floor) && insidePolygon(end, v.floor);
-        return walkable ? { ...v, route: way({ ...v, obstacles: [...v.obstacles, ...round] }, v.at, end), waited: 0, speed: 0 } : { ...v, waited };
+        // Round them once: it gives way no more until it is in or out, so it never waits on and on.
+        return walkable ? { ...v, route: way({ ...v, obstacles: [...v.obstacles, ...round] }, v.at, end), waited, speed: 0 } : { ...v, waited };
       }
       const speed = v.gait.ease ? easedSpeed(v.speed ?? 0, v.gait.pace, groundLength(v.at, v.route, v.gait.space), dt) : v.gait.pace;
       const { at, route } = walkAlong(v.at, v.route, (speed * dt) / 1000, v.gait);
-      if (route.length > 0) return { ...v, at, route, speed, waited: 0 };
+      if (route.length > 0) return { ...v, at, route, speed, waited: (v.waited ?? 0) >= GIVE_WAY_MS ? GIVE_WAY_MS : 0 };
       return v.phase === 'coming'
         ? { ...v, phase: 'here', left: v.stayMs, at, route }
         : { ...v, phase: 'away', left: v.awayMs, at, route };
