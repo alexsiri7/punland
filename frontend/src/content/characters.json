@@ -143,7 +143,7 @@
       "triggers": [
         {
           "id": "saw-mayors-hair",
-          "condition": "the cat has actually shown you his guitar (not just talked about it), you have seen the Mayor's hair strung on it, and you have offered him a job in your kitchen and promised to have a word with Russell",
+          "condition": "the cat showed you his guitar, you have seen the Mayor's hair strung on it, and you have offered him a job in your kitchen and promised to have a word with Russell",
           "when": [
             {
               "act": "1"
@@ -423,7 +423,7 @@
       "triggers": [
         {
           "id": "saw-broken-guitar",
-          "condition": "the cat has asked to play your stage, and has actually shown you his guitar (not just mentioned it), and you have seen that it is broken",
+          "condition": "the cat showed you his guitar and you have seen that it is broken",
           "when": [
             {
               "has": "broken-guitar"
@@ -448,7 +448,7 @@
         },
         {
           "id": "saw-working-guitar",
-          "condition": "the cat has asked to play your stage, and has actually shown you his guitar (not just said it is fixed), and you have inspected it and it plays",
+          "condition": "the cat showed you his guitar and you have inspected it and it plays",
           "when": [
             {
               "act": "1"
@@ -471,7 +471,8 @@
               ]
             }
           ],
-          "line": "A guitar that works. Caw! I agree: you can play."
+          "line": "A guitar that works. Caw! I agree: you can play.",
+          "useItem": "guitar"
         }
       ]
     },
@@ -676,7 +677,8 @@
               ]
             }
           ],
-          "line": "Now that's a song of your own. I agree."
+          "line": "Now that's a song of your own. I agree.",
+          "useItem": "master-song"
         }
       ]
     },
@@ -811,7 +813,7 @@
         },
         {
           "id": "saw-mayors-hair",
-          "condition": "the cat has actually shown you his guitar (not just talked about it), you have seen the Mayor's hair strung on it, and you agree to vouch for him",
+          "condition": "the cat showed you his guitar, you have seen the Mayor's hair strung on it, and you agree to vouch for him",
           "when": [
             {
               "act": "1"

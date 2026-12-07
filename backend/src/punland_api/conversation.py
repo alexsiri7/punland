@@ -141,6 +141,16 @@ class Prompt:
     # triggers is left for the cat: its objective is done.
     settled: tuple[str, ...] | None = None
     done: bool = False
+    # Item shown on this turn, trigger already fired deterministically by the engine, and whether
+    # the character still has unspent triggers left afterward (for keeping scripted chats open).
+    showing: str | None = None
+    just_fired: Trigger | None = None
+    triggers_left: bool = False
+
+    @property
+    def opening(self) -> bool:
+        """Whether this is a plain opening turn (the cat has neither spoken nor shown an item)."""
+        return self.reply is None and self.showing is None
 
 
 @dataclass(frozen=True)
@@ -185,6 +195,21 @@ def settled_canned(character: Character) -> str:
 SCRIPTED_REPLY = "Please. It would mean a lot to me."
 
 
+def show_fact(showing: str, reply: str | None = None) -> str:
+    """Engine wording for the cat showing an item, shared by live turns and stored history."""
+    fact = f"(The cat holds up {showing} (this really happened).)"
+    return f"{fact} {reply}" if reply is not None else fact
+
+
+def _cat_history_entry(prompt: Prompt) -> dict[str, Any] | None:
+    """History entry for the cat's side of a turn: an engine fact when showing, else cat speech."""
+    if prompt.showing:
+        return {"speaker": "engine", "text": show_fact(prompt.showing, prompt.reply)}
+    if prompt.reply is not None:
+        return {"speaker": "cat", "text": prompt.reply}
+    return None
+
+
 def scripted(
     character: Character, conv: Conversation, prompt: "Prompt"
 ) -> tuple[Conversation, Outcome]:
@@ -193,13 +218,35 @@ def scripted(
     With no goal open, the canned line ends the conversation as before. With one open, the
     character says its canned line and offers SCRIPTED_REPLY, which reaches the goal; picking it
     (or any reply already offered that reaches it) reaches the goal with no model call either.
+    When the engine already fired a trigger on this turn (from Show), its line stands in and the
+    chat stays open while the character still has an open goal or unspent triggers.
     """
     conv = with_past(conv, prompt.settled)
+    cat_entry = _cat_history_entry(prompt)
+    if prompt.just_fired is not None and prompt.just_fired.line:
+        history = list(conv.history)
+        if cat_entry is not None:
+            history.append(cat_entry)
+        history.append({"speaker": "character", "text": prompt.just_fired.line})
+        offered = (Option(text=SCRIPTED_REPLY, reaches_goal=True),) if prompt.goal_open else ()
+        keep_open = prompt.goal_open or prompt.triggers_left
+        after = replace(
+            conv,
+            history=tuple(history[-HISTORY_LIMIT:]),
+            attempts=prompt.attempts,
+            offered=offered,
+        )
+        return after, Outcome(
+            line=prompt.just_fired.line,
+            options=offered,
+            goal_reached=False,
+            ended=not keep_open,
+        )
     if not prompt.goal_open:
         return conv, canned(character, prompt.done)
     history = list(conv.history)
-    if prompt.reply is not None:
-        history.append({"speaker": "cat", "text": prompt.reply})
+    if cat_entry is not None:
+        history.append(cat_entry)
     if prompt.conceding:
         line = f"{character.name} gives in. All right, then."
         history.append({"speaker": "character", "text": line})
@@ -223,6 +270,80 @@ def goal_options(attempts: int) -> int:
     return 0
 
 
+def _item_key(text: str) -> str:
+    return " ".join(re.split(r"[\s_-]+", text.strip().lower()))
+
+
+def _matches_showing(trigger: Trigger, showing: str | None) -> bool:
+    if not showing:
+        return False
+    target = _item_key(showing)
+    if trigger.use_item is not None:
+        return _item_key(trigger.use_item) == target
+    return any(
+        isinstance(cond, dict)
+        and isinstance(cond.get("has"), str)
+        and _item_key(cond["has"]) == target
+        for cond in trigger.when
+    )
+
+
+def trigger_by_id(
+    character: Character,
+    trigger_id: str | None,
+    facts: GameFacts | None = None,
+    showing: str | None = None,
+) -> Trigger | None:
+    """The character's trigger (or knowledge answer) named `trigger_id`, accepted only if it is
+    recorded in `facts.fired` or matches the item being shown on this turn."""
+    if not trigger_id:
+        return None
+    found: Trigger | None = None
+    for t in character.triggers:
+        if t.id == trigger_id:
+            found = t
+            break
+    if found is None and trigger_id.startswith(ANSWER_PREFIX):
+        kid = trigger_id[len(ANSWER_PREFIX) :]
+        for k in character.knowledge:
+            if k.id == kid:
+                found = Trigger(id=trigger_id, condition=k.fact, line=k.line)
+                break
+    if found is None:
+        return None
+    if facts is not None and f"{character.id}/{found.id}" in facts.fired:
+        return found
+    if _matches_showing(found, showing):
+        return found
+    return None
+
+
+def has_unspent_triggers(
+    character: Character, facts: GameFacts | None, just_fired: Trigger | None = None
+) -> bool:
+    """Whether the character still has an unspent trigger or answer left for the cat."""
+    spent = spent_keys(facts) if facts is not None else frozenset()
+    if just_fired is not None:
+        spent = spent | {f"{character.id}/{just_fired.id}"}
+    if facts is not None and answers(character, facts):
+        return True
+    pending = frozenset(facts.pending or ()) if facts is not None else frozenset()
+    for t in character.triggers:
+        key = f"{character.id}/{t.id}"
+        if key in spent:
+            continue
+        if facts is None:
+            return True
+        if (
+            facts.spent is None
+            or key in pending
+            or all_hold(facts, t.when)
+            or not_yet_for(t, facts) is not None
+        ):
+            return True
+    return False
+
+
 def prepare(
     character: Character,
     conv: Conversation,
@@ -231,18 +352,29 @@ def prepare(
     facts: GameFacts | None = None,
     showing: str | None = None,
     says: tuple[Says, ...] = (),
+    fired: str | None = None,
 ) -> Prompt:
     goal_open = character.goal is not None and not conv.goal_reached
     reply = reply.strip() if reply is not None else None
+    showing = showing.strip() if showing else None
+    just_fired = trigger_by_id(character, fired, facts=facts, showing=showing)
     picked = next((o for o in conv.offered if o.text == reply), None)
     conceding = goal_open and picked is not None and picked.reaches_goal
     attempts = conv.attempts + 1 if reply is not None and goal_open else conv.attempts
     n = goal_options(attempts) if goal_open and not conceding else 0
-    # The opening turn has no line of the character's, so nothing to set off.
-    offered = offered_triggers(character, facts) if reply is not None else ()
+    # The opening turn has no line of the character's, and a Show turn is resolved deterministically
+    # by the engine, so the model is only offered triggers on ordinary reply turns.
+    offered = (
+        offered_triggers(character, facts)
+        if reply is not None and showing is None and just_fired is None
+        else ()
+    )
     settled = settled_now(character, facts)
-    done = objective_done(character, facts)
-    conv = with_past(conv, settled)
+    done = False if just_fired is not None else objective_done(character, facts)
+    triggers_left = has_unspent_triggers(character, facts, just_fired=just_fired)
+    # Keep the current chat visible on the turn a trigger just fired from Show; `conclude` marks it
+    # past afterward when recording the new settled set.
+    prompt_conv = conv if just_fired is not None else with_past(conv, settled)
     return Prompt(
         reply=reply,
         goal_open=goal_open,
@@ -252,7 +384,7 @@ def prepare(
         reaching=n,
         messages=build_messages(
             character,
-            conv,
+            prompt_conv,
             reply,
             goal_open,
             n,
@@ -263,10 +395,14 @@ def prepare(
             done,
             showing,
             says,
+            just_fired=just_fired,
         ),
         offered=offered,
         settled=settled,
         done=done,
+        showing=showing,
+        just_fired=just_fired,
+        triggers_left=triggers_left,
     )
 
 
@@ -421,14 +557,15 @@ def conclude(
 ) -> tuple[Conversation, Outcome]:
     conv = with_past(conv, prompt.settled)
     reply = prompt.reply
+    cat_entry = _cat_history_entry(prompt)
     goal_reached = prompt.conceding or (
         prompt.goal_open and reply is not None and prompt.picked is None and answer.goal_reached
     )
     history = list(conv.history)
-    # Opening: the character says nothing until the cat has spoken.
-    line = answer.line if reply is not None else ""
-    if reply is not None:
-        history.append({"speaker": "cat", "text": reply})
+    # Opening: the character says nothing until the cat has spoken or shown an item.
+    line = answer.line if cat_entry is not None else ""
+    if cat_entry is not None:
+        history.append(cat_entry)
         history.append({"speaker": "character", "text": line})
 
     offered: tuple[Option, ...] = ()
@@ -468,6 +605,7 @@ def build_messages(
     done: bool = False,
     showing: str | None = None,
     says: tuple[Says, ...] = (),
+    just_fired: Trigger | None = None,
 ) -> list[dict[str, Any]]:
     # The game's facts, or, from a game that sends only what the cat carries, just that.
     facts = facts or GameFacts(carrying=sorted(carrying))
@@ -476,7 +614,7 @@ def build_messages(
         system.append(OBJECTIVE_DONE)
     elif character.player_objective:
         system.append(f"What the cat is trying to do: {character.player_objective}.")
-    system.append(game_state(character, facts, says))
+    system.append(game_state(character, facts, says, just_fired=just_fired))
     system.extend(
         f"Right now: {brief.line}" for brief in character.brief if all_hold(facts, brief.when)
     )
@@ -502,13 +640,19 @@ def build_messages(
                 "Set goal_reached to true only if the cat's last reply would genuinely "
                 "make you agree."
             )
+    if just_fired is not None:
+        said = f' Say this, in your own words: "{just_fired.line}"' if just_fired.line else ""
+        system.append(
+            f"Just now, this happened: {just_fired.condition}.{said} "
+            "Voice your reaction in character now."
+        )
     if offered:
         system.append(triggers_brief(offered))
-    not_yet = not_yet_brief(character, facts)
+    not_yet = not_yet_brief(character, facts, just_fired=just_fired)
     if not_yet:
         system.append(not_yet)
     system.append(ANSWER_FORMAT)
-    if reply is None:
+    if reply is None and not showing:
         system.append(OPENING_FORMAT)
 
     current = [entry for entry in conv.history if not entry.get("past")]
@@ -516,16 +660,19 @@ def build_messages(
         system.append(PAST_TALK)
     messages = [{"role": "system", "content": "\n".join(system)}]
     for entry in current[-2 * HISTORY_SENT :] if HISTORY_SENT > 0 else ():
-        role = "user" if entry["speaker"] == "cat" else "assistant"
+        role = "user" if entry["speaker"] in ("cat", "engine") else "assistant"
         messages.append({"role": role, "content": entry["text"]})
-    if reply is not None:
+    if showing:
+        # Showing is an engine fact (dialogue spec, "Showing a character an item"): on any turn
+        # mid-chat or when a trigger fired, the cat holds the item up; on a room use-item opening
+        # with no prior history and no trigger, the cat walks up showing it.
+        if reply is not None or conv.history or just_fired is not None:
+            content = show_fact(showing, reply)
+        else:
+            content = f"(The cat walks up to you and shows you: {showing}.)"
+        messages.append({"role": "user", "content": content})
+    elif reply is not None:
         messages.append({"role": "user", "content": reply})
-    elif showing:
-        # The cat used an item on the character that nothing else takes (dialogue spec, "Showing a
-        # character an item"): the conversation opens on it.
-        messages.append(
-            {"role": "user", "content": f"(The cat walks up to you and shows you: {showing}.)"}
-        )
     elif conv.history:
         messages.append({"role": "user", "content": "(The cat comes back to talk to you again.)"})
     else:
@@ -613,7 +760,12 @@ def objectives_prompt(
     return lines
 
 
-def game_state(character: Character, facts: GameFacts, says: tuple[Says, ...] = ()) -> str:
+def game_state(
+    character: Character,
+    facts: GameFacts,
+    says: tuple[Says, ...] = (),
+    just_fired: Trigger | None = None,
+) -> str:
     """The game as it stands, in words, so the model never has to guess it.
 
     Raw flag names and stat numbers are never sent to the model (dialogue spec, "The game in
@@ -638,7 +790,10 @@ def game_state(character: Character, facts: GameFacts, says: tuple[Says, ...] = 
     for line in says:
         if all_hold(facts, line.when):
             lines.append(f"- {line.text}")
-    happened = [t for t in character.triggers if f"{character.id}/{t.id}" in facts.fired]
+    skip = just_fired.id if just_fired is not None else None
+    happened = [
+        t for t in character.triggers if t.id != skip and f"{character.id}/{t.id}" in facts.fired
+    ]
     if happened:
         lines.append("- Already happened between you and the cat:")
         lines.extend(
@@ -648,7 +803,7 @@ def game_state(character: Character, facts: GameFacts, says: tuple[Says, ...] = 
     told = {t.condition for t in happened}
     settled = []
     for t in character.triggers:
-        if f"{character.id}/{t.id}" in spent and t.condition not in told:
+        if t.id != skip and f"{character.id}/{t.id}" in spent and t.condition not in told:
             told.add(t.condition)
             settled.append(t)
     if settled:
@@ -693,12 +848,15 @@ def not_yet_for(trigger: Trigger, facts: GameFacts) -> NotYet | None:
     return next((entry for entry in trigger.not_yet if all_hold(facts, entry.when)), None)
 
 
-def not_yet_triggers(character: Character, facts: GameFacts) -> tuple[tuple[Trigger, NotYet], ...]:
+def not_yet_triggers(
+    character: Character, facts: GameFacts, just_fired: Trigger | None = None
+) -> tuple[tuple[Trigger, NotYet], ...]:
     """Unspent triggers whose own `when` fails, paired with their first holding `notYet` entry."""
     spent = spent_keys(facts)
+    skip = just_fired.id if just_fired is not None else None
     out: list[tuple[Trigger, NotYet]] = []
     for t in character.triggers:
-        if f"{character.id}/{t.id}" in spent or all_hold(facts, t.when):
+        if t.id == skip or f"{character.id}/{t.id}" in spent or all_hold(facts, t.when):
             continue
         entry = not_yet_for(t, facts)
         if entry is not None:
@@ -706,10 +864,10 @@ def not_yet_triggers(character: Character, facts: GameFacts) -> tuple[tuple[Trig
     return tuple(out)
 
 
-def not_yet_brief(character: Character, facts: GameFacts) -> str:
+def not_yet_brief(character: Character, facts: GameFacts, just_fired: Trigger | None = None) -> str:
     """Gate-awareness lines for triggers whose conditions don't hold yet."""
     lines = []
-    for trigger, entry in not_yet_triggers(character, facts):
+    for trigger, entry in not_yet_triggers(character, facts, just_fired=just_fired):
         text = entry.text.strip()
         sentence = text if text[-1] in ".!?" else f"{text}."
         lines.append(
@@ -723,7 +881,10 @@ def triggers_brief(offered: tuple[Trigger, ...]) -> str:
     lines = [
         f"You can set things off in the story with the {FIRE_TRIGGER} tool. Call it only when a "
         "trigger's condition has clearly and fully happened in this conversation: not before, "
-        "not because you expect it, and not from what the cat carries alone. Triggers:"
+        "not because you expect it, and not from what the cat carries alone. "
+        "Showing an item is an action the game handles itself: you are told directly when the "
+        "cat holds an item up, so never judge from typed words whether an item was shown. "
+        "Triggers:"
     ]
     for t in offered:
         said = f' When you set it off, say: "{t.line}"' if t.line else ""

@@ -1,4 +1,4 @@
-export type { Command, GameEvent } from './commands';
+export type { Command, GameEvent, ShowMatch, ShowMatchKind } from './commands';
 export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, gameFacts, type Objectives, type Offer } from './dialogue';
 export { type Settled, settled } from './settled';
 export { type BandMember, bandHolds, playsOf, stageClip } from './band';

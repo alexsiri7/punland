@@ -544,3 +544,152 @@ def test_character_from_refuses_malformed_not_yet() -> None:
         data["triggers"][0]["notYet"] = bad
         with pytest.raises(ValueError):
             character_from(data, "elvis", "elvis.json")
+
+
+def test_triggers_brief_never_asks_model_to_judge_a_show() -> None:
+    # Requirement: Showing a character an item. Showing is an engine fact; trigger guidance tells
+    # the model not to judge shows from typed words, and sheets omit "has actually shown you".
+    from punland_api.characters import load_characters
+    from punland_api.conversation import triggers_brief
+
+    for character in load_characters().values():
+        for trigger in character.triggers:
+            assert "has actually shown you" not in trigger.condition.lower()
+    brief = triggers_brief(SHERYL.triggers)
+    assert "has actually shown you" not in brief.lower()
+    assert "holds an item up" in brief
+
+
+def test_not_yet_and_showing_work_together(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A gated trigger with `notYet` stays active (and keeps objective_done False, with no tools
+    # offered) when the cat shows an item mid-chat; if another trigger fires from Show, the gated
+    # trigger's `notYet` still appears, while a trigger that just fired never appears as `notYet`.
+    from punland_api.conversation import OBJECTIVE_DONE
+
+    elvis = character_from(
+        {
+            "name": "Elvis Parsley",
+            "sheet": "You are Elvis Parsley, a cool herbivore crooner.",
+            "canned": "Come back later, kid.",
+            "triggers": [
+                {
+                    "id": "join-band",
+                    "condition": "you to join his band",
+                    "when": [{"stat": "score", "atLeast": 400}, {"has": "guitar"}],
+                    "notYet": [
+                        {
+                            "when": [{"not": {"talked": "bartender"}}],
+                            "text": "You haven't heard anyone at the pub vouch for him yet.",
+                        },
+                        {"text": "He needs more buzz around town first."},
+                    ],
+                    "line": "Count me in, kid.",
+                },
+                {
+                    "id": "admire-map",
+                    "condition": "the cat showed you his map",
+                    "when": [{"has": "map"}],
+                    "line": "Nice map, kid.",
+                },
+            ],
+        },
+        "elvis-parsley",
+        "elvis-parsley.json",
+    )
+    monkeypatch.setattr(app_module, "load_characters", lambda: {"elvis-parsley": elvis})
+    model = ToolModel(LINE, LINE, LINE)
+    client = TestClient(create_app(settings(), model=model))
+
+    # Open the chat and say a line so showing happens mid-chat.
+    res = client.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={
+            "character": "elvis-parsley",
+            "reply": "Will you join my band?",
+            "state": {
+                "carrying": ["guitar", "map"],
+                "stats": {"score": 200},
+                "talked": [],
+                "fired": [],
+                "spent": [],
+                "pending": [],
+            },
+        },
+    )
+    assert res.status_code == 200
+
+    # Show the guitar while the score gate fails: no trigger fires, no tools offered,
+    # `notYet` stays in the system prompt, objective is not done, and the show is an engine fact.
+    res = client.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={
+            "character": "elvis-parsley",
+            "reply": None,
+            "showing": "Guitar",
+            "state": {
+                "carrying": ["guitar", "map"],
+                "stats": {"score": 200},
+                "talked": [],
+                "fired": [],
+                "spent": [],
+                "pending": [],
+            },
+        },
+    )
+    assert res.status_code == 200
+    call = model.calls[1]
+    assert "tools" not in call
+    system = call["messages"][0]["content"]
+    assert "You haven't heard anyone at the pub vouch for him yet." in system
+    assert "Refuse kindly, in your own words; never promise it." in system
+    assert OBJECTIVE_DONE not in system
+    assert call["messages"][-1] == {
+        "role": "user",
+        "content": "(The cat holds up Guitar (this really happened).)",
+    }
+
+    # Show the map, firing `admire-map`, while `join-band` is still gated (talked to bartender ->
+    # second notYet entry holds): both `Just now, this happened` for `admire-map` AND `notYet` for
+    # `join-band` appear in the prompt.
+    res = client.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={
+            "character": "elvis-parsley",
+            "reply": None,
+            "showing": "Map",
+            "fired": "admire-map",
+            "state": {
+                "carrying": ["guitar", "map"],
+                "stats": {"score": 200},
+                "talked": ["bartender"],
+                "fired": ["elvis-parsley/admire-map"],
+                "spent": ["elvis-parsley/admire-map"],
+                "pending": [],
+            },
+        },
+    )
+    assert res.status_code == 200
+    call2 = model.calls[2]
+    assert "tools" not in call2
+    system2 = call2["messages"][0]["content"]
+    assert "Just now, this happened: the cat showed you his map." in system2
+    assert "He needs more buzz around town first." in system2
+    assert "Already happened between you and the cat" not in system2
+    assert OBJECTIVE_DONE not in system2
+
+    # If the gated trigger itself just fired (even when `facts` has no `fired`), `notYet` is
+    # omitted for it so the prompt never contradicts `Just now, this happened`.
+    fired_prompt = prepare(
+        elvis,
+        Conversation(),
+        None,
+        facts=GameFacts(carrying=["guitar"], stats={"score": 200}, talked=["bartender"]),
+        showing="Guitar",
+        fired="join-band",
+    )
+    assert fired_prompt.just_fired is not None
+    assert "Just now, this happened: you to join his band." in fired_prompt.messages[0]["content"]
+    assert "not yet." not in fired_prompt.messages[0]["content"]

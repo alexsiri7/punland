@@ -4,7 +4,7 @@ import type { Command, Content, GameEvent, GameState, Goal, Hotspot, Offer, Ques
 export interface Session {
   readonly content: Content;
   readonly state: GameState;
-  dispatch(command: Command): void;
+  dispatch(command: Command): readonly GameEvent[];
   subscribe(listener: (event: GameEvent) => void): () => void;
   isPresent(hotspot: Hotspot): boolean;
   isUnlocked(world: World): boolean;

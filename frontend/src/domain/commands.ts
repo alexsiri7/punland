@@ -16,6 +16,19 @@ import type { OtherWalker } from './giveway';
 import type { SongPick } from './song';
 import type { Speaker } from './state';
 
+/**
+ * One reaction matched and fired when the player showed a carried item to a character in a
+ * conversation (dialogue spec, "Showing a character an item"). `kind` separates character triggers
+ * (and improv outcomes), knowledge answers (`id` is the knowledge id, without `answer-`), and
+ * deals (PR #594) so every subsystem has a typed handle.
+ */
+export type ShowMatchKind = 'trigger' | 'answer' | 'deal';
+
+export interface ShowMatch {
+  kind: ShowMatchKind;
+  id: string;
+}
+
 /** Everything the player does (docs/ARCHITECTURE.md, section 4). */
 export type Command =
   /** A floor click; the rules clamp it to the floor. `run` on a double click. */
@@ -68,6 +81,12 @@ export type Command =
    * its conditions hold and it has not fired before.
    */
   | { type: 'trigger'; character: string; trigger: string }
+  /**
+   * From the dialogue panel (dialogue spec, "Showing a character an item"): the player shows the
+   * character they are talking to a carried `item` on any turn. If a trigger of the character
+   * takes `item` and may fire now, it fires deterministically without the AI's judgement.
+   */
+  | { type: 'show'; character: string; item: string }
   /**
    * From the dialogue panel, when the AI can't answer (dialogue spec, "Never silent while a
    * character holds what you need"): the player shows the character a carried `item`, as if
@@ -221,6 +240,13 @@ export type GameEvent =
   | { type: 'songComposed'; lines: string[] }
   /** A character's trigger fired: its reactions ran. */
   | { type: 'triggerFired'; character: string; trigger: string }
+  /**
+   * The player showed a carried item to the character they are talking to (dialogue spec,
+   * "Showing a character an item"). `fired` lists every matching reaction that fired in order
+   * (triggers, knowledge answers, and deals), and `line` joins their fallback lines for when the
+   * AI is unavailable.
+   */
+  | { type: 'itemShown'; character: string; item: string; fired: ShowMatch[]; line?: string }
   /** A knowledge item became known (docs/CONVERSATIONS.md): the open questions it closed. */
   | { type: 'learned'; knowledge: string; questions: string[] }
   /** A ranking's chart opened (`state.board`), or closed. */

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { readContent, SUPPORTED_SCHEMA } from '../../src/content';
+import { loadContent, readContent, SUPPORTED_SCHEMA } from '../../src/content';
 import { type Content, fromSave, type GameState, gameFacts, newGame, toSave } from '../../src/domain';
 import { apply, type Command, type GameEvent } from '../../src/rules';
 import { edited, files } from './fixtures/content';
@@ -258,5 +258,121 @@ describe('trigger gate awareness: notYet (schema 1.46)', () => {
         'characters[1].triggers[1].notYet[1].when[0].stat: "no-stat" is not a known stat',
       ]),
     );
+  });
+});
+
+describe('showing an item in a conversation (show command)', () => {
+  it('fires a matching useItem trigger deterministically without emitting said, and keeps talking', () => {
+    const content = withTrigger();
+    const { state, events } = apply(content, talking(content), { type: 'show', character: 'busker', item: 'guitar' });
+    expect(events).toContainEqual({
+      type: 'itemShown',
+      character: 'busker',
+      item: 'guitar',
+      fired: [{ kind: 'trigger', id: 'heard-guitar' }],
+      line: 'That guitar is out of tune! Come back when it plays.',
+    });
+    expect(fired(events)).toEqual([{ type: 'triggerFired', character: 'busker', trigger: 'heard-guitar' }]);
+    expect(state.fired).toEqual(['busker/heard-guitar']);
+    expect(state.flags).toEqual({ heard: true });
+    expect(state.addedGoals).toEqual(['guitar']);
+    expect(events.some((e) => e.type === 'said')).toBe(false);
+    expect(state.talking).toBe('busker');
+
+    // Showing the same item again does not fire the spent trigger again.
+    const again = apply(content, state, { type: 'show', character: 'busker', item: 'guitar' });
+    expect(again.events).toEqual([{ type: 'itemShown', character: 'busker', item: 'guitar', fired: [] }]);
+    expect(fired(again.events)).toEqual([]);
+  });
+
+  it('fires all matching triggers and knowledge answers in order with tagged kinds', () => {
+    const copy = structuredClone(files) as Record<string, any>;
+    copy['content/knowledge.json'] = {
+      questions: [{ id: 'where-strings', text: 'Where do I get strings?', opensWhen: [] }],
+      knowledge: [
+        {
+          id: 'music-shop',
+          answers: ['where-strings'],
+          fact: 'Try the music shop.',
+          line: 'Try the music shop down the road.',
+          useItems: ['guitar'],
+        },
+      ],
+    };
+    copy['content/characters.json'].characters[1].knows = ['music-shop'];
+    copy['content/characters.json'].characters[1].triggers = [
+      {
+        id: 'first-look',
+        condition: 'the cat showed you his guitar',
+        when: [{ has: 'guitar' }],
+        onFire: [{ effects: [{ set: 'first', to: true }] }],
+        line: 'First look.',
+        useItem: 'guitar',
+      },
+      {
+        id: 'second-look',
+        condition: 'the cat showed you his guitar again',
+        when: [{ has: 'guitar' }, { flag: 'first' }],
+        onFire: [{ effects: [{ set: 'second', to: true }] }],
+        line: 'Second look.',
+        useItem: 'guitar',
+      },
+    ];
+    const content = loadContent(copy);
+    const { state, events } = apply(content, talking(content), { type: 'show', character: 'busker', item: 'guitar' });
+    expect(events).toContainEqual({
+      type: 'itemShown',
+      character: 'busker',
+      item: 'guitar',
+      fired: [
+        { kind: 'trigger', id: 'first-look' },
+        { kind: 'trigger', id: 'second-look' },
+        { kind: 'answer', id: 'music-shop' },
+      ],
+      line: 'First look. Second look. Try the music shop down the road.',
+    });
+    expect(state.flags).toEqual({ first: true, second: true });
+    expect(state.known).toEqual(['music-shop']);
+  });
+
+  it('emits itemShown with empty fired for an unrelated carried item', () => {
+    const content = withTrigger();
+    const start = talking(content, { inventory: { carried: ['guitar', 'flyer'], pickedUp: ['flyer'] } });
+    const { state, events } = apply(content, start, { type: 'show', character: 'busker', item: 'flyer' });
+    expect(events).toEqual([{ type: 'itemShown', character: 'busker', item: 'flyer', fired: [] }]);
+    expect(fired(events)).toEqual([]);
+    expect(state.fired).toEqual([]);
+  });
+
+  it('refuses when not talking to the character, not carrying the item, or while a cue waits', () => {
+    const content = withTrigger();
+    const idle = newGame(content);
+    expect(apply(content, idle, { type: 'show', character: 'busker', item: 'guitar' }).events).toEqual([]);
+    const chat = talking(content);
+    expect(apply(content, chat, { type: 'show', character: 'bartender', item: 'guitar' }).events).toEqual([]);
+    expect(apply(content, chat, { type: 'show', character: 'busker', item: 'flyer' }).events).toEqual([]);
+    const cued = { ...chat, cue: { ms: 500, effects: [], hotspot: null } };
+    expect(apply(content, cued, { type: 'show', character: 'busker', item: 'guitar' }).events).toEqual([]);
+  });
+
+  it('fires Sheryl Caw saw-working-guitar deterministically in Tune Story content', () => {
+    const story = loadContent();
+    const start: GameState = {
+      ...newGame(story),
+      room: 'pub',
+      act: '1',
+      talking: 'sheryl-caw',
+      inventory: { carried: ['guitar', 'map'], pickedUp: ['map'] },
+    };
+    const { state, events } = apply(story, start, { type: 'show', character: 'sheryl-caw', item: 'guitar' });
+    expect(events).toContainEqual({
+      type: 'itemShown',
+      character: 'sheryl-caw',
+      item: 'guitar',
+      fired: [{ kind: 'trigger', id: 'saw-working-guitar' }],
+      line: 'A guitar that works. Caw! I agree: you can play.',
+    });
+    expect(fired(events)).toEqual([{ type: 'triggerFired', character: 'sheryl-caw', trigger: 'saw-working-guitar' }]);
+    expect(state.goals).toContain('working-guitar');
   });
 });

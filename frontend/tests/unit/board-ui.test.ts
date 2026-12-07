@@ -19,6 +19,7 @@ function fakeSession() {
         delete (state as { board?: unknown }).board;
         send({ type: 'boardClosed', ranking: 'charts' });
       }
+      return [];
     },
     subscribe: (listener) => {
       listeners.push(listener);

@@ -36,6 +36,7 @@ function fakeSession(cue: { line: boolean } | null = { line: true }) {
         (state as { cue: unknown }).cue = null;
         send({ type: 'zoomed', hotspot: null });
       }
+      return [];
     },
     subscribe: (listener) => {
       listeners.push(listener);

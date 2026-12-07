@@ -73,6 +73,7 @@ import {
   type Ranking,
   type RankingEntry,
   type Room,
+  type ShowMatch,
   songCandidates,
   songPicks,
   type Speaker,
@@ -441,6 +442,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const trigger = triggerOf(content, state, command.character, command.trigger);
       return trigger ? fire(content, state, command.character, trigger, false, events) : state;
     }
+    case 'show':
+      return show(content, state, command.character, command.item, events);
     case 'offer':
       return offer(content, state, command, events);
     case 'choose':
@@ -1025,6 +1028,42 @@ export function offers(content: Content, state: GameState, character: string): O
     return [{ kind: 'say', trigger: t.id, text: t.ask ?? t.line ?? t.condition } as const];
   });
   return [...shown, ...asked, ...said];
+}
+
+/**
+ * The player shows a carried item to the character they are talking to (dialogue spec, "Showing a
+ * character an item"): every matching `useItem` trigger or knowledge answer of the character that
+ * may fire now fires deterministically in order without waiting for the AI's judgement (PR #594
+ * hooks deal `show` matches into this same `fired` list, tagged `kind: 'deal'`).
+ * Each match's line is not said in the room (`say: false`): the AI voices the reaction, or the
+ * dialogue panel plays `itemShown.line` offline.
+ */
+function show(content: Content, state: GameState, character: string, item: string, events: GameEvent[]): GameState {
+  if (state.talking !== character || state.cue || !state.inventory.carried.includes(item)) return state;
+  let next = state;
+  const fired: ShowMatch[] = [];
+  const lines: string[] = [];
+  for (const trigger of triggersOf(content, state, character)) {
+    if (trigger.useItem !== item || !triggerOf(content, next, character, trigger.id)) continue;
+    const isAnswer = trigger.id.startsWith(ANSWER_PREFIX);
+    fired.push({
+      kind: isAnswer ? 'answer' : 'trigger',
+      id: isAnswer ? trigger.id.slice(ANSWER_PREFIX.length) : trigger.id,
+    });
+    if (trigger.line !== undefined) lines.push(trigger.line);
+    next = fire(content, next, character, trigger, false, events);
+    // Stop matching further reactions if one ended the conversation or started a cutscene cue.
+    if (next.talking !== character || next.cue) break;
+  }
+  const line = lines.length > 0 ? lines.join(' ') : undefined;
+  events.push({
+    type: 'itemShown',
+    character,
+    item,
+    fired,
+    ...(line !== undefined && { line }),
+  });
+  return next;
 }
 
 /**

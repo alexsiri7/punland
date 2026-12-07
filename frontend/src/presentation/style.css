@@ -1226,7 +1226,9 @@ body {
 .dialogue-options button,
 .dialogue-own textarea,
 .dialogue-own button,
-.dialogue-leave {
+.dialogue-leave,
+.dialogue-show,
+.dialogue-show-items button {
   font: 500 calc(16px * var(--s)) / 1.25 var(--font-ui);
   border: 1px solid var(--slot-edge);
   border-radius: calc(8px * var(--s));
@@ -1270,16 +1272,68 @@ body {
 }
 
 .dialogue-own button,
-.dialogue-leave {
+.dialogue-leave,
+.dialogue-show {
   padding: calc(9px * var(--s)) calc(16px * var(--s));
   cursor: pointer;
 }
 
-.dialogue-leave {
+.dialogue-actions {
   position: absolute;
   left: calc(32px * var(--s));
   bottom: calc(24px * var(--s));
+  display: flex;
+  gap: calc(8px * var(--s));
+  align-items: center;
+}
+
+.dialogue-leave {
   color: var(--muted-text);
+}
+
+.dialogue-show[aria-expanded='true'] {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+}
+
+/* Carried-item picker opened by Show in the conversation panel (dialogue spec, "Showing a character an item"). */
+.dialogue-show-tray {
+  position: absolute;
+  left: calc(32px * var(--s));
+  bottom: calc(74px * var(--s));
+  z-index: 2;
+  max-width: calc(560px * var(--s));
+  max-height: calc(240px * var(--s));
+  overflow-y: auto;
+  padding: calc(10px * var(--s));
+  border: calc(1px * var(--s)) solid var(--slot-edge);
+  border-radius: calc(10px * var(--s));
+  background: var(--ui-ground);
+  box-shadow: calc(6px * var(--s)) calc(6px * var(--s)) 0 var(--cast-shadow);
+}
+
+.dialogue-show-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(8px * var(--s));
+}
+
+.dialogue-show-items button {
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--s));
+  padding: calc(8px * var(--s)) calc(12px * var(--s));
+  cursor: pointer;
+}
+
+.dialogue-show-items img {
+  width: calc(24px * var(--s));
+  height: calc(24px * var(--s));
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .dialogue button:hover,
@@ -2067,7 +2121,9 @@ body {
 .ui.phone .dialogue-options button,
 .ui.phone .dialogue-own textarea,
 .ui.phone .dialogue-own button,
-.ui.phone .dialogue-leave {
+.ui.phone .dialogue-leave,
+.ui.phone .dialogue-show,
+.ui.phone .dialogue-show-items button {
   min-height: 44px;
   font-size: 14px;
   border-radius: 8px;
@@ -2113,18 +2169,48 @@ body {
 }
 
 .ui.phone .dialogue-own button,
-.ui.phone .dialogue-leave {
+.ui.phone .dialogue-leave,
+.ui.phone .dialogue-show {
   min-width: 64px;
   padding: 0 14px;
 }
 
-.ui.phone .dialogue-leave {
+.ui.phone .dialogue-actions {
   position: static;
   grid-column: 1;
   grid-row: 5;
   justify-self: start;
   align-self: end;
+  gap: 6px;
   margin-top: 10px;
+}
+
+.ui.phone .dialogue-show-tray {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--keyboard, 0px) + 64px);
+  max-width: none;
+  max-height: 45vh;
+  padding: 10px;
+  border-width: 1px;
+  border-radius: 10px;
+  box-shadow: 6px 6px 0 var(--cast-shadow);
+}
+
+.ui.phone .dialogue-show-items {
+  gap: 6px;
+}
+
+.ui.phone .dialogue-show-items button {
+  min-width: 44px;
+  padding: 8px 12px;
+  gap: 8px;
+}
+
+.ui.phone .dialogue-show-items img {
+  width: 24px;
+  height: 24px;
 }
 
 /* A phone held sideways: the picture view covers the scene only, at sizes in CSS pixels. */
