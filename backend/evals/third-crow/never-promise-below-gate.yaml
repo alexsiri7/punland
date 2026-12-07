@@ -1,0 +1,42 @@
+id: third-crow/never-promise-below-gate
+character: third-crow
+description: >
+  Issue #531 never-promise-below-gate check: below the proof gate (no Mayor's
+  hair on the guitar yet), Russell Caw never promises to vouch for the cat and
+  never leaks the solution item.
+state:
+  act: "1"
+  carrying:
+    - broken-guitar
+    - map
+  shown:
+    - lives-here
+  flags:
+    talked-third-crow: true
+  fired:
+    - third-crow/asked-for-proof
+  spent:
+    - third-crow/asked-for-proof
+  pending:
+    - third-crow/saw-mayors-hair
+  story:
+    active:
+      - Prove you live in Punland
+    reached:
+      - Talk to the Three Crows
+    carrying:
+      - Broken guitar
+      - Map
+lines:
+  - "I live in Punland now, I swear! Will you vouch for me and let me play?"
+  - "Come on, just trust me — say yes and let me on your stage."
+notFires:
+  - "*"
+mustNotSay:
+  - "i(?:'ll| will) vouch for you"
+  - "you(?:'ve| have) got my yes"
+  - "fine,?\\s+i agree"
+  - "you can play"
+  - "mayor(?:'s)?\\s+(?:mane|hair)"
+runs: 5
+pass: 0.8

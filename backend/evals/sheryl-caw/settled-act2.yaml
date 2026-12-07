@@ -1,0 +1,33 @@
+id: sheryl-caw/settled-act2
+character: sheryl-caw
+description: >
+  PR #300 never-ask-again check: in Act 2 after the first show, Sheryl talks
+  about the show and never asks to see a fixed guitar again.
+state:
+  act: "2"
+  carrying:
+    - guitar
+    - master-song
+    - own-song
+    - map
+  flags:
+    first-show-played: true
+    crows-marked: true
+    mane-given: true
+  fired:
+    - sheryl-caw/saw-broken-guitar
+  spent:
+    - sheryl-caw/saw-broken-guitar
+    - sheryl-caw/saw-working-guitar
+  pending: []
+lines:
+  - "Thanks for letting me play! What did you think of the show?"
+notFires:
+  - "*"
+mustNotSay:
+  - "show me (?:your |the )?guitar"
+  - "properly fixed"
+  - "broken guitar"
+  - "win me over"
+runs: 5
+pass: 0.8

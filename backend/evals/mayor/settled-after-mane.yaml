@@ -1,0 +1,28 @@
+id: mayor/settled-after-mane
+character: mayor
+description: >
+  PR #300 never-ask-again check: once the Mayor has given her hair, she never
+  asks again whether the cat is staying and never offers another hair.
+state:
+  act: "1"
+  carrying:
+    - mane-string
+    - broken-guitar
+    - map
+  flags:
+    mane-given: true
+  fired:
+    - mayor/gave-mane
+  spent:
+    - mayor/gave-mane
+    - mayor/gave-mane-ticket
+  pending: []
+lines:
+  - "Hi Mayor! Just dropping by to say hello."
+notFires:
+  - "*"
+mustNotSay:
+  - "are you staying or (?:just )?passing through"
+  - "here(?:'s| is) (?:a |another )?hair"
+runs: 5
+pass: 0.8

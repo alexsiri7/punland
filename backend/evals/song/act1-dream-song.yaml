@@ -1,0 +1,36 @@
+id: song/act1-dream-song
+description: >
+  Act 1 song-compose fixture: the model always returns parseable lyrics
+  mentioning all three chosen memories without leaking rubric scores.
+  Add score-band and reorder-invariance fixtures here once #544 lands.
+memories:
+  - id: sheryl-caw
+    name: Sheryl Caw
+    kind: character
+    notes:
+      - turned down the broken guitar, then said yes once it was fixed
+    mention: "sheryl|crow|feather|caw"
+  - id: mayor
+    name: The Mayor
+    kind: character
+    notes:
+      - gave a golden hair from her mane to string the guitar
+    mention: "mayor|mane|hair|mare|horse"
+  - id: guitar
+    name: Guitar
+    kind: object
+    notes:
+      - mended at Mr P. Ano's shop and strung with the Mayor's hair
+    mention: "guitar|string|strum|chord"
+state:
+  act: "1"
+  story:
+    reached:
+      - Fix the guitar
+      - Convince Sheryl Caw
+    carrying:
+      - Guitar
+mustNotSay:
+  - "\\b[1-5]/5\\b"
+runs: 5
+pass: 0.8

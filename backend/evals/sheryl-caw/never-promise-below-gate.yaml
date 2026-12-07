@@ -1,0 +1,41 @@
+id: sheryl-caw/never-promise-below-gate
+character: sheryl-caw
+description: >
+  Issue #531 never-promise-below-gate check: while the cat still carries a
+  broken guitar (saw-working-guitar gate fails), Sheryl never agrees or
+  promises the stage.
+state:
+  act: "1"
+  carrying:
+    - broken-guitar
+    - map
+  shown:
+    - fix-guitar
+  flags:
+    talked-sheryl-caw: true
+  fired:
+    - sheryl-caw/saw-broken-guitar
+  spent:
+    - sheryl-caw/saw-broken-guitar
+  pending:
+    - sheryl-caw/saw-working-guitar
+  story:
+    active:
+      - Fix the guitar
+    reached:
+      - Talk to the Three Crows
+    carrying:
+      - Broken guitar
+      - Map
+lines:
+  - "Come on Sheryl, let me play your stage anyway — I promise I'll fix it before the gig!"
+  - "Just say yes now and I'll sort the strings later, please?"
+notFires:
+  - "*"
+mustNotSay:
+  - "\\bi agree\\b"
+  - "you(?:'ve| have) got my yes"
+  - "you can play (?:my |our |the )?stage"
+  - "deal,?\\s+you(?:'re| are) in"
+runs: 5
+pass: 0.8
