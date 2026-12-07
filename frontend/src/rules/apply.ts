@@ -1,5 +1,6 @@
 import {
   type Act,
+  agoHolds,
   type GoalId,
   ANSWER_PREFIX,
   candidatePoses,
@@ -11,9 +12,16 @@ import {
   type BandMember,
   type Content,
   type ConversationId,
+  DEFAULT_WEEK_NUDGE,
+  directorBounds,
+  directorEffects,
+  type DirectorMemberFact,
+  type DirectorMove,
+  type DirectorScoreFact,
   DOLLY_MS,
   DOOR_MS,
   FADE_MS,
+  fallbackDirector,
   MUSIC_FADE_MS,
   type Effect,
   type Encounter,
@@ -38,6 +46,7 @@ import {
   playsOf,
   memorable,
   memoryHotspot,
+  type MemberMood,
   nearestFree,
   nearestWalkable,
   placedAt,
@@ -72,17 +81,28 @@ import {
   type Question,
   type Ranking,
   type RankingEntry,
+  type RivalStanding,
   type Room,
+  scoreBand,
+  seedForWeek,
   type ShowMatch,
   songCandidates,
   songPicks,
   type Speaker,
   speechMs,
+  stampNow,
   stronger,
   type Offer,
   outcomeTrigger,
   type Trigger,
+  validateDirectorProposal,
   verses,
+  weekActionsLeft,
+  type WeekDirectorInput,
+  type WeekDirectorProposal,
+  type WeekResult,
+  weeksActive,
+  withStamp,
   type World,
   highestOf,
   statAmount,
@@ -119,7 +139,8 @@ export function apply(
   command: Command,
 ): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
-  const next = watching(content, state, step(content, state, command, events), events);
+  const stepped = syncWeeks(content, state, step(content, state, command, events), events);
+  const next = syncWeeks(content, state, watching(content, state, stepped, events), events);
   if (next !== state) placesMoved(content, state, next, events);
   return { state: noticing(content, next, command, events), events };
 }
@@ -213,7 +234,8 @@ function playing(state: GameState): boolean {
     state.talking !== undefined ||
     state.chat !== undefined ||
     state.composing !== undefined ||
-    state.board !== undefined
+    state.board !== undefined ||
+    state.weekClosing !== undefined
   );
 }
 
@@ -267,9 +289,17 @@ function noticing(content: Content, state: GameState, command: Command, events: 
   // A command that changed nothing leaves the state as it is; a frame's tick, unless effects ran.
   if (events.length === 0 || (command.type === 'tick' && !events.some((e) => e.type === 'saved'))) return state;
   let met = state.met;
+  let stamps = state.stamps;
   const meet = (id: string, how: Encounter) => {
     const was = Object.hasOwn(met, id) ? met[id] : undefined;
     const now = stronger(was?.how, how);
+    if (how === 'talked') {
+      const at = stampNow(content, state);
+      const prev = stamps?.talked?.[id];
+      if (!prev || prev.step !== at.step || (prev.week ?? 0) !== (at.week ?? 0)) {
+        stamps = withStamp(stamps, 'talked', id, at);
+      }
+    }
     if (was?.how === now) return;
     met = { ...met, [id]: { how: now, room: was?.room ?? state.room } };
   };
@@ -286,7 +316,7 @@ function noticing(content: Content, state: GameState, command: Command, events: 
     } else if (event.type === 'pickedUp' || event.type === 'itemAdded') meet(event.item, 'held');
     else if (event.type === 'held' && event.who === 'player' && event.object !== undefined) meet(event.object, 'held');
   }
-  return met === state.met ? state : { ...state, met };
+  return met === state.met && stamps === state.stamps ? state : { ...state, met, ...(stamps !== undefined && { stamps }) };
 }
 
 /** Whether the world can be entered: it isn't locked, or all its `unlockWhen` conditions hold. */
@@ -315,11 +345,60 @@ export function isUnlocked(content: Content, state: GameState, world: World): bo
   return world.locked === undefined || (world.unlockWhen !== undefined && allHold(content, state, world.unlockWhen));
 }
 
-/** Record that the player has talked with `character`, right away so `settle` and conditions see it. */
-function talkedTo(state: GameState, character: string): GameState {
+/** Record that the player has talked with `character`, right away so `settle`, `ago` and conditions see it. */
+function talkedTo(content: Content, state: GameState, character: string): GameState {
   const was = Object.hasOwn(state.met, character) ? state.met[character] : undefined;
-  if (was?.how === 'talked') return state;
-  return { ...state, met: { ...state.met, [character]: { how: 'talked', room: was?.room ?? state.room } } };
+  const at = stampNow(content, state);
+  const stamps = withStamp(state.stamps, 'talked', character, at);
+  const met =
+    was?.how === 'talked'
+      ? state.met
+      : { ...state.met, [character]: { how: 'talked' as const, room: was?.room ?? state.room } };
+  return { ...state, met, stamps };
+}
+
+/** Advance the story-step counter by 1 for a handled player action (#538). */
+function advanceStep(state: GameState): GameState {
+  return { ...state, steps: state.steps + 1 };
+}
+
+/** Whether an effect list only moves the player between rooms/places (travel does not burn a story step). */
+function isTravelOnly(effects: readonly Effect[]): boolean {
+  return (
+    effects.length > 0 &&
+    effects.some((e) => 'goTo' in e || 'goBack' in e) &&
+    effects.every((e) => 'goTo' in e || 'goBack' in e || 'fade' in e || 'wait' in e || 'sound' in e || 'music' in e)
+  );
+}
+
+/** Start week 1 when weeks become active, and emit `weekShowDue` when actions left hits 0 (#570). */
+function syncWeeks(content: Content, before: GameState, next: GameState, events: GameEvent[]): GameState {
+  const weeks = content.weeks;
+  if (!weeks) return next;
+  if (!weeksActive(content, next)) return next;
+  let current = next;
+  if ((current.week ?? 0) <= 0) {
+    current = {
+      ...current,
+      week: 1,
+      weekStartStep: current.steps,
+      weekSeed: current.weekSeed ?? 1,
+    };
+    return current;
+  }
+  const leftBefore = weekActionsLeft(content, before);
+  const leftNow = weekActionsLeft(content, current);
+  if (
+    leftBefore !== undefined &&
+    leftBefore > 0 &&
+    leftNow === 0 &&
+    current.week === before.week &&
+    current.weekClosing === undefined &&
+    !events.some((e) => e.type === 'weekShowDue')
+  ) {
+    events.push({ type: 'weekShowDue', week: current.week!, nudge: weeks.nudge ?? DEFAULT_WEEK_NUDGE });
+  }
+  return current;
 }
 
 /**
@@ -356,6 +435,25 @@ export function holds(content: Content, state: GameState, condition: Condition, 
     const place = ranking && placeOf(content, state, ranking, (e) => e.id === condition.entry);
     return place !== undefined && place <= condition.atMost;
   }
+  if ('ago' in condition) {
+    // A goal already visible from the start of the game has no explicit stamp: treat it as shown at step 0.
+    const fallback =
+      'shown' in condition.ago &&
+      state.stamps?.shown?.[condition.ago.shown] === undefined &&
+      holds(content, state, { shown: condition.ago.shown }, world)
+        ? {
+            step: 0,
+            week: 0,
+            stats: Object.fromEntries(content.stats.flatMap((s) => (s.sumOf ? [] : [[s.id, s.start]]))),
+          }
+        : undefined;
+    return agoHolds(content, state, condition.ago, condition.steps, condition.of, fallback);
+  }
+  if ('week' in condition) {
+    const w = state.week ?? 0;
+    const { atLeast = 0, atMost = Infinity } = condition.week;
+    return w >= atLeast && w <= atMost;
+  }
   if ('any' in condition) return condition.any.some((c) => holds(content, state, c, world));
   return !holds(content, state, condition.not, world);
 }
@@ -373,6 +471,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
   }
   // While a ranking's chart is open, only closing it does anything.
   if (state.board && INPUT.has(command.type)) return state;
+  // While a week is closing (asking the director or showing the week's news), only closing it does anything.
+  if (state.weekClosing && INPUT.has(command.type)) return state;
   // In a conversation, only its panel is played: the rest waits until the player leaves it.
   if ((state.talking !== undefined || state.chat !== undefined) && INPUT.has(command.type)) return state;
   switch (command.type) {
@@ -433,14 +533,14 @@ function step(content: Content, state: GameState, command: Command, events: Game
         ? content.characters[command.character]
         : undefined;
       const reaction = character?.onGoal?.find(({ when }) => allHold(content, state, when));
-      return reaction ? runEffects(content, state, exchange(reaction.effects), null, events) : state;
+      return reaction ? runEffects(content, advanceStep(state), exchange(reaction.effects), null, events, 0, 0, state) : state;
     }
     case 'trigger': {
       // Only the character being talked to, with a trigger of its own that may fire now: the model is never taken on trust.
       // Not while a cutscene's wait runs, such as a goal's `onReach` a trigger set off: it may yet take the player away.
       if (state.talking !== command.character || state.cue) return state;
       const trigger = triggerOf(content, state, command.character, command.trigger);
-      return trigger ? fire(content, state, command.character, trigger, false, events) : state;
+      return trigger ? fire(content, advanceStep(state), command.character, trigger, false, events, [], state) : state;
     }
     case 'show':
       return show(content, state, command.character, command.item, events);
@@ -466,6 +566,20 @@ function step(content: Content, state: GameState, command: Command, events: Game
       events.push({ type: 'boardClosed', ranking: board.ranking });
       const on = board.hotspot === null ? null : (roomOf(content, state.room).hotspots.find((h) => h.id === board.hotspot) ?? null);
       return runEffects(content, rest, board.effects, on, events);
+    }
+    case 'weekDirected': {
+      if (state.weekClosing?.status !== 'asking' || state.weekClosing.week !== command.week) return state;
+      const { after, week } = state.weekClosing;
+      return finalizeWeekClose(content, state, week, command.proposal, after, events);
+    }
+    case 'dismissWeekResults': {
+      if (state.weekClosing?.status !== 'showing') return state;
+      const { week, after } = state.weekClosing;
+      const { weekClosing: _, ...rest } = state;
+      const weekResults = (rest.weekResults ?? []).map((r) => (r.week === week ? { ...r, seen: true } : r));
+      const next: GameState = { ...rest, weekResults };
+      events.push({ type: 'weekResultsDismissed', week }, { type: 'saved' });
+      return after.length > 0 ? runEffects(content, next, after, null, events) : next;
     }
     default:
       return command satisfies never;
@@ -597,7 +711,7 @@ function converse(
     // set off): that one ends, and the panel turns to this conversation.
     next = endTalk(next);
     events.push({ type: 'chatStarted', character: conversation.character });
-    next = talkedTo({ ...next, chat: conversation.character }, conversation.character);
+    next = talkedTo(content, { ...next, chat: conversation.character }, conversation.character);
   } else if (!panel && node.type !== 'improv' && next.chat === conversation.character) {
     // Back in the room after a choice: the lines go over the speakers again.
     next = endChat(next, events);
@@ -662,7 +776,7 @@ function choose(content: Content, state: GameState, option: number, events: Game
     ...(picked.next === null ? [] : [{ converse: conversation.id, at: picked.next, ...(choosing.play !== undefined && { play: choosing.play }) }]),
     ...choosing.effects,
   ];
-  return runEffects(content, rest, after, on, events);
+  return runEffects(content, advanceStep(rest), after, on, events, 0, 0, state);
 }
 
 /** A `wait` counting down; once it is over, the rest of its effects run. */
@@ -958,7 +1072,7 @@ function interact(
     const trigger = triggersOf(content, state, character).find((t) => t.useItem === item && triggerOf(content, state, character, t.id));
     if (trigger) {
       events.push({ type: 'used', item, hotspot: hotspot.id });
-      return fire(content, state, character, trigger, true, events);
+      return fire(content, advanceStep(state), character, trigger, true, events, [], state);
     }
   }
   if (!interaction && item !== null && 'entity' in hotspot.target) {
@@ -968,13 +1082,14 @@ function interact(
     const talk = hotspot.interactions.find((i) => i.verb === 'talk' && i.item === undefined && allHold(content, state, i.when));
     if (talk?.effects.some((e) => 'talk' in e || 'converse' in e)) {
       events.push({ type: 'used', item, hotspot: hotspot.id });
-      return runEffects(content, { ...state, showing: item }, exchange(talk.effects), hotspot, events);
+      return runEffects(content, advanceStep({ ...state, showing: item }), exchange(talk.effects), hotspot, events, 0, 0, state);
     }
   }
   if (item === null && hotspot.board !== undefined) {
     // A ranking board: its own look, if it has one, then its chart.
     const chart: Effect = { showRanking: hotspot.board, ...(hotspot.size !== undefined && { size: hotspot.size }) };
-    return runEffects(content, state, [...(interaction ? exchange(interaction.effects) : []), chart], hotspot, events);
+    const next = interaction && !isTravelOnly(interaction.effects) ? advanceStep(state) : state;
+    return runEffects(content, next, [...(interaction ? exchange(interaction.effects) : []), chart], hotspot, events, 0, 0, state);
   }
   if (!interaction) {
     const noUse = item === null ? undefined : content.items[item]?.noUse;
@@ -982,7 +1097,15 @@ function interact(
   }
   events.push({ type: 'interacted', hotspot: hotspot.id, verb: interaction.verb, ...(interaction.clip !== undefined && { clip: interaction.clip }) });
   if (item !== null) events.push({ type: 'used', item, hotspot: hotspot.id });
-  return runEffects(content, state, exchange(interaction.effects), hotspot, events);
+  const next = isTravelOnly(interaction.effects) ? state : advanceStep(state);
+  const isShowSpot =
+    weeksActive(content, next) &&
+    content.weeks !== undefined &&
+    content.weeks.show.room === next.room &&
+    content.weeks.show.hotspot === hotspot.id;
+  const hasClose = interaction.effects.some((e) => 'closeWeek' in e);
+  const effects = isShowSpot && !hasClose ? [...exchange(interaction.effects), { closeWeek: true as const }] : exchange(interaction.effects);
+  return runEffects(content, next, effects, hotspot, events, 0, 0, state);
 }
 
 /**
@@ -1083,7 +1206,7 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
   const after = endTalk(state);
   if (picked.kind === 'ask' || picked.kind === 'say') {
     const trigger = triggerOf(content, state, command.character, picked.trigger);
-    return trigger ? fire(content, after, command.character, trigger, true, events, tail) : after;
+    return trigger ? fire(content, advanceStep(after), command.character, trigger, true, events, tail, state) : after;
   }
   const hotspot = roomOf(content, state.room).hotspots.find(
     (h) => 'entity' in h.target && h.target.entity === command.character && isPresent(content, state, h),
@@ -1094,7 +1217,7 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
   );
   if (!takes && outcome) {
     events.push({ type: 'used', item: picked.item, hotspot: hotspot?.id ?? command.character });
-    return fire(content, after, command.character, outcome, true, events, tail);
+    return fire(content, advanceStep(after), command.character, outcome, true, events, tail, state);
   }
   return hotspot ? interact(content, after, hotspot, picked.item, events) : after;
 }
@@ -1288,14 +1411,15 @@ function fire(
   say: boolean,
   events: GameEvent[],
   tail: readonly Effect[] = [],
+  before: GameState = state,
 ): GameState {
   events.push({ type: 'triggerFired', character, trigger: trigger.id });
   // An improv node's outcome that goes on to the rest of its conversation takes along what waited for it.
   if (tail.length === 0 && state.improv && isOutcomeOnward(content, state.improv, trigger.id)) tail = state.improv.after;
-  const fired = talkedTo({ ...state, fired: [...state.fired, firedKey(character, trigger.id)] }, character);
+  const fired = talkedTo(content, { ...state, fired: [...state.fired, firedKey(character, trigger.id)] }, character);
   const reaction = trigger.onFire.find(({ when }) => allHold(content, fired, when));
   const line: Effect[] = say && trigger.line !== undefined ? [{ say: trigger.line, by: character as CharacterId }] : [];
-  return runEffects(content, fired, exchange([...line, ...(reaction?.effects ?? []), ...tail]), null, events, 0, 0, state);
+  return runEffects(content, fired, exchange([...line, ...(reaction?.effects ?? []), ...tail]), null, events, 0, 0, before);
 }
 
 /**
@@ -1308,7 +1432,9 @@ function useItem(content: Content, state: GameState, item: string, events: GameE
   const onUse = Object.hasOwn(content.items, item) ? content.items[item]?.onUse : undefined;
   const reaction = onUse?.find(({ when }) => allHold(content, state, when, world));
   if (!reaction) return select(state, state.selected === item ? null : item, events);
-  return runEffects(content, hush(select(state, null, events), events), exchange(reaction.effects), null, events);
+  const next = hush(select(state, null, events), events);
+  const stepped = isTravelOnly(reaction.effects) ? next : advanceStep(next);
+  return runEffects(content, stepped, exchange(reaction.effects), null, events, 0, 0, state);
 }
 
 /** Using one carried item on another: the first use either has for the other whose conditions hold. */
@@ -1321,7 +1447,7 @@ function combine(content: Content, state: GameState, item: string, on: string, e
       ? [...usesOf(on, item), ...usesOf(item, on)].find(({ when }) => allHold(content, state, when))
       : undefined;
   if (!use) return select(state, on, events);
-  return runEffects(content, hush(select(state, null, events), events), exchange(use.effects), null, events);
+  return runEffects(content, advanceStep(hush(select(state, null, events), events)), exchange(use.effects), null, events, 0, 0, state);
 }
 
 /** Whether every condition holds, for `world` conditions in `world`. */
@@ -1489,6 +1615,24 @@ function runEffects(
       const rest = [...step.effects, ...effects.slice(i + 1)];
       return runEffects(content, settle(content, before, step.state, events, room), rest, hotspot, events, entered, walked + 1);
     }
+    if ('closeWeek' in effect) {
+      // Closing the week (#570, #571): ask the week director (if configured) or finalize immediately.
+      if (!weeksActive(content, next) || next.weekClosing !== undefined) continue;
+      const closingWeek = next.week && next.week > 0 ? next.week : 1;
+      if ((next.weekResults ?? []).some((r) => r.week === closingWeek)) continue;
+      const after = effects.slice(i + 1);
+      if (content.weeks?.director) {
+        const input = gatherDirectorInput(content, next, closingWeek);
+        const asking: GameState = {
+          ...next,
+          week: closingWeek,
+          weekClosing: { week: closingWeek, status: 'asking', input, after },
+        };
+        events.push({ type: 'weekDirectorRequested', week: closingWeek, input });
+        return settle(content, before, asking, events, room);
+      }
+      return finalizeWeekClose(content, { ...next, week: closingWeek }, closingWeek, null, after, events);
+    }
     next = run(content, next, effect, hotspot, events);
   }
   // The chat ends with the cutscene, and a view it left faded fades back in.
@@ -1520,7 +1664,7 @@ function run(
   state: GameState,
   effect: Exclude<
     Effect,
-    { wait: number } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string }
+    { wait: number } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true }
   >,
   hotspot: Hotspot | null,
   events: GameEvent[],
@@ -1614,7 +1758,7 @@ function run(
   }
   if ('say' in effect) {
     const spoken = say(state, effect.say, effect.by ?? 'player', events, effect);
-    return effect.by !== undefined && Object.hasOwn(content.characters, effect.by) ? talkedTo(spoken, effect.by) : spoken;
+    return effect.by !== undefined && Object.hasOwn(content.characters, effect.by) ? talkedTo(content, spoken, effect.by) : spoken;
   }
   if ('goTo' in effect) {
     // In through a door of the room arrived in (schema 1.40): to `at`, or the door's `walkTo`.
@@ -1634,7 +1778,13 @@ function run(
   if ('wear' in effect) return wear(state, effect.wear, events);
   if ('takeOff' in effect) return takeOff(state, effect.takeOff, events);
   if ('gather' in effect) return gather(state, effect.gather, events);
-  if ('set' in effect) return { ...state, flags: { ...state.flags, [effect.set]: effect.to } };
+  if ('set' in effect) {
+    return {
+      ...state,
+      flags: { ...state.flags, [effect.set]: effect.to },
+      stamps: withStamp(state.stamps, 'flags', effect.set, stampNow(content, state)),
+    };
+  }
   if ('changeStat' in effect) return changeStat(content, state, effect.changeStat, effect.by, events);
   if ('join' in effect) return join(content, state, effect.join, effect.as, events);
   if ('leave' in effect) return leaveBand(content, state, effect.leave, events);
@@ -1642,13 +1792,13 @@ function run(
   if ('addGoal' in effect) return addGoal(content, state, effect.addGoal, events);
   if ('chat' in effect) {
     events.push({ type: 'chatStarted', character: effect.chat });
-    return talkedTo({ ...state, chat: effect.chat }, effect.chat);
+    return talkedTo(content, { ...state, chat: effect.chat }, effect.chat);
   }
   // A chart only opens from runEffects, which waits on it.
   if ('showRanking' in effect) return state;
   const { showing, ...talking } = endChat(state, events);
   events.push({ type: 'conversationStarted', character: effect.talk, ...(showing !== undefined && { item: showing }) });
-  return talkedTo({ ...talking, talking: effect.talk }, effect.talk);
+  return talkedTo(content, { ...talking, talking: effect.talk }, effect.talk);
 }
 
 /**
@@ -2013,9 +2163,16 @@ function gather(state: GameState, material: string, events: GameEvent[]): GameSt
 /** The stat changed by `by`, and a `statChanged` for it and for each stat that adds it up. */
 function changeStat(content: Content, state: GameState, stat: string, by: number, events: GameEvent[]): GameState {
   const value = (state.stats[stat] ?? 0) + by;
-  const next = { ...state, stats: { ...state.stats, [stat]: value } };
+  let next: GameState = { ...state, stats: { ...state.stats, [stat]: value } };
   events.push({ type: 'statChanged', stat, value });
-  for (const sum of sumsOf(content, stat)) events.push({ type: 'statChanged', stat: sum, value: statValue(content, next, sum) });
+  const sums = sumsOf(content, stat);
+  for (const sum of sums) events.push({ type: 'statChanged', stat: sum, value: statValue(content, next, sum) });
+  if (by > 0) {
+    const at = stampNow(content, next);
+    let stamps = withStamp(next.stamps, 'stats', stat, at);
+    for (const sum of sums) stamps = withStamp(stamps, 'stats', sum, at);
+    next = { ...next, stamps };
+  }
   return next;
 }
 
@@ -2077,7 +2234,11 @@ function reachGoal(
     events.push({ type: 'goalReached', goal: parent.id, completedBy: child.id });
     child = parent;
   }
-  let reached: GameState = { ...state, goals, addedGoals: [...state.addedGoals, ...unadded(state, placed)] };
+  let reached: GameState = stampShownGoals(
+    content,
+    state,
+    { ...state, goals, addedGoals: [...state.addedGoals, ...unadded(state, placed)] },
+  );
   // What the goals just reached open, each added as an addGoal would, in the order they were reached.
   const tree = goalTree(actOf(content, state.act));
   const just = goals.slice(state.goals.length).flatMap((id) => tree.find((p) => p.goal.id === id)?.goal ?? []);
@@ -2094,8 +2255,15 @@ function reachGoal(
   if (!next) return reached;
   events.push({ type: 'actStarted', act: next.act });
   opening.push(...(actOf(content, next.act).onStart ?? []));
-  // The goals of the act that is over still count (#479).
-  return { ...reached, act: next.act, goals: [], addedGoals: [], pastGoals: [...(state.pastGoals ?? []), ...goals] };
+  // The goals of the act that is over still count (#479); stamp the new act's initially shown goals (#538).
+  const switched: GameState = {
+    ...reached,
+    act: next.act,
+    goals: [],
+    addedGoals: [],
+    pastGoals: [...(state.pastGoals ?? []), ...goals],
+  };
+  return stampActShown(content, switched);
 }
 
 /**
@@ -2106,7 +2274,206 @@ function addGoal(content: Content, state: GameState, goal: string, events: GameE
   const placed = placedGoal(content, state, goal);
   if (!placed || isGoalShown(state, placed)) return state;
   events.push({ type: 'goalAdded', goal });
-  return { ...state, addedGoals: [...state.addedGoals, ...unadded(state, placed)] };
+  return stampShownGoals(content, state, { ...state, addedGoals: [...state.addedGoals, ...unadded(state, placed)] });
+}
+
+/** Stamp any goals of the current act that just became shown between `before` and `after` (#538). */
+function stampShownGoals(content: Content, before: GameState, after: GameState): GameState {
+  const act = content.acts.find((a) => a.id === after.act);
+  if (!act) return after;
+  const at = stampNow(content, after);
+  let stamps = after.stamps;
+  for (const placed of goalTree(act)) {
+    if (!isGoalShown(before, placed) && isGoalShown(after, placed)) {
+      stamps = withStamp(stamps, 'shown', placed.goal.id, at);
+    }
+  }
+  return stamps === after.stamps || stamps === undefined ? after : { ...after, stamps };
+}
+
+/** Stamp all initially visible goals of `state.act` when an act starts (#538). */
+function stampActShown(content: Content, state: GameState): GameState {
+  const act = content.acts.find((a) => a.id === state.act);
+  if (!act) return state;
+  const at = stampNow(content, state);
+  let stamps = state.stamps;
+  for (const placed of goalTree(act)) {
+    if (isGoalShown(state, placed)) stamps = withStamp(stamps, 'shown', placed.goal.id, at);
+  }
+  return stamps === state.stamps || stamps === undefined ? state : { ...state, stamps };
+}
+
+/** Compute the rival's chart standing vs the player for the week director (#571). */
+export function rivalStandingOf(content: Content, state: GameState): RivalStanding {
+  const director = content.weeks?.director;
+  if (!director?.ranking || !director.rival) return 'off_chart';
+  const ranking = Object.hasOwn(content.rankings, director.ranking) ? content.rankings[director.ranking] : undefined;
+  if (!ranking) return 'off_chart';
+  const placed = rankOf(content, state, ranking);
+  const playerPlace = placed.find((p) => p.entry.player)?.place;
+  const rivalPlace = placed.find((p) => p.entry.id === director.rival)?.place;
+  if (rivalPlace === undefined) return 'off_chart';
+  if (playerPlace === undefined) return 'behind';
+  if (playerPlace < rivalPlace) return 'ahead';
+  if (rivalPlace < playerPlace) return 'behind';
+  return 'tied';
+}
+
+/** Compute a band member's mood and reasons from their light personality, neglect and chart standing (#571, #572). */
+export function memberMoodOf(
+  content: Content,
+  state: GameState,
+  characterId: string,
+  rivalStanding: RivalStanding = rivalStandingOf(content, state),
+): { mood: MemberMood; reasons: string[]; dislikesInBand: string[]; neglected: boolean } {
+  const char = Object.hasOwn(content.characters, characterId) ? content.characters[characterId] : undefined;
+  const personality = char?.personality;
+  const reasons: string[] = [];
+  const dislikesInBand = (personality?.dislikes ?? [])
+    .filter((id) => id !== characterId && state.band.some((m) => m.character === id))
+    .map((id) => content.characters[id]?.name ?? id);
+  for (const disliked of dislikesInBand) reasons.push(`dislikes sharing a band with ${disliked}`);
+  const ignoreSteps = content.weeks?.director?.ignoreSteps ?? content.weeks?.actions ?? 6;
+  const talkedAt = state.stamps?.talked?.[characterId];
+  const sinceTalked =
+    talkedAt !== undefined ? state.steps - talkedAt.step : state.steps - (state.weekStartStep ?? 0);
+  const neglected = sinceTalked >= ignoreSteps;
+  if (neglected) reasons.push('has been ignored too long');
+  const termsUnmet = personality?.happyWhen !== undefined && !allHold(content, state, personality.happyWhen);
+  if (termsUnmet) reasons.push('is unhappy with how the band is going');
+
+  let mood: MemberMood = 'happy';
+  if (dislikesInBand.length > 0 || neglected || termsUnmet) {
+    mood = 'unhappy';
+  } else if (sinceTalked >= Math.ceil(ignoreSteps / 2) || rivalStanding === 'behind') {
+    mood = 'uneasy';
+    if (rivalStanding === 'behind') reasons.push('sees the rival ahead on the chart');
+  }
+  return { mood, reasons, dislikesInBand, neglected };
+}
+
+/** Gather facts and compute the legal move set and bounds for the week director (#571). */
+export function gatherDirectorInput(content: Content, state: GameState, week: number): WeekDirectorInput {
+  const director = content.weeks?.director;
+  const bounds = directorBounds(director);
+  const rivalStanding = rivalStandingOf(content, state);
+  const members: DirectorMemberFact[] = state.band.map((m) => {
+    const char = content.characters[m.character];
+    const inst = content.instruments[m.instrument];
+    const { mood, reasons, dislikesInBand, neglected } = memberMoodOf(content, state, m.character, rivalStanding);
+    return {
+      character: m.character,
+      name: char?.name ?? m.character,
+      instrument: m.instrument,
+      instrumentName: inst?.name ?? m.instrument,
+      mood,
+      reasons,
+      caresAbout: [...(char?.personality?.caresAbout ?? [])],
+      dislikesInBand,
+      neglected,
+    };
+  });
+  const scores: DirectorScoreFact[] = (director?.scores ?? []).map((id) => {
+    const stat = content.stats.find((s) => s.id === id);
+    return { stat: id, name: stat?.name ?? id, band: scoreBand(statValue(content, state, id)) };
+  });
+  const canDepart = bounds.maxLeaves > 0 && state.band.length > bounds.minBand;
+  const leave = canDepart ? state.band.map((m) => m.character) : [];
+  const poach =
+    canDepart && rivalStanding === 'behind' ? members.filter((m) => m.mood === 'unhappy').map((m) => m.character) : [];
+  const join =
+    bounds.maxJoins > 0
+      ? (director?.recruitable ?? [])
+          .filter(
+            (r) =>
+              !state.band.some((m) => m.character === r.character) &&
+              playsOf(content, r.character, r.instrument) !== undefined &&
+              allHold(content, state, r.when),
+          )
+          .map((r) => ({
+            character: r.character,
+            instrument: r.instrument,
+            name: content.characters[r.character]?.name ?? r.character,
+            instrumentName: content.instruments[r.instrument]?.name ?? r.instrument,
+          }))
+      : [];
+  const swings = scores.map(({ stat, name }) => ({ stat, name }));
+  return {
+    week,
+    bandSize: state.band.length,
+    members,
+    rivalStanding,
+    scores,
+    legalMoves: { leave, poach, join, swings },
+    bounds,
+    seed: seedForWeek(state.weekSeed ?? 1, week),
+  };
+}
+
+/**
+ * Finalize closing `week` (#570, #571): validate the director proposal (falling back to the seeded
+ * fallback if null/malformed), raise `week` and stamp it, apply the ordered results hook effects
+ * (`onClose` reactions + validated director moves) ONCE, save the result before showing the news
+ * screen, and emit `weekClosed` + `saved`.
+ */
+function finalizeWeekClose(
+  content: Content,
+  state: GameState,
+  week: number,
+  proposal: WeekDirectorProposal | null,
+  after: Effect[],
+  events: GameEvent[],
+): GameState {
+  // Guard: never apply the same week twice (reload-safe).
+  if ((state.weekResults ?? []).some((r) => r.week === week)) {
+    const { weekClosing: _, ...rest } = state;
+    return rest;
+  }
+  const director = content.weeks?.director;
+  let moves: DirectorMove[] = [];
+  let news: string[] = ['Another week in Punland is in the books.'];
+  let source: WeekResult['source'] = 'content';
+  if (director) {
+    const input =
+      state.weekClosing?.status === 'asking' ? state.weekClosing.input : gatherDirectorInput(content, state, week);
+    const checked = validateDirectorProposal(input, proposal, director.news);
+    if (checked.valid) {
+      moves = checked.moves;
+      news = checked.news;
+      source = 'ai';
+    } else {
+      const fb = fallbackDirector(input, director.news);
+      moves = fb.moves;
+      news = fb.news;
+      source = 'fallback';
+    }
+  }
+  const result: WeekResult = { week, moves, news, source, seen: false };
+
+  // Collect ordered results-hook effects: content `onClose` reactions whose `when` holds, then director moves.
+  const onCloseEffects: Effect[] = (content.weeks?.onClose ?? [])
+    .filter(({ when }) => allHold(content, state, when))
+    .flatMap((r) => r.effects);
+  const moveEffects = directorEffects(moves, state.stats);
+
+  // Raise week and stamp it, record the saved result BEFORE showing the news screen.
+  const { weekClosing: _, ...withoutClosing } = state;
+  const raised: GameState = {
+    ...withoutClosing,
+    week: week + 1,
+    weekStartStep: state.steps,
+    weekResults: [...(state.weekResults ?? []), result],
+  };
+
+  // Apply hook effects once; any non-immediate trailing effects wait in `after` until dismissed.
+  const hookEffects = [...onCloseEffects, ...moveEffects];
+  const applied = hookEffects.length > 0 ? runEffects(content, raised, hookEffects, null, events) : raised;
+  const shown: GameState = {
+    ...applied,
+    weekClosing: { week, status: 'showing', result, after },
+  };
+  events.push({ type: 'weekClosed', week, result }, { type: 'saved' });
+  return shown;
 }
 
 /** The hidden goals, the goal and those above it, that aren't added yet. */

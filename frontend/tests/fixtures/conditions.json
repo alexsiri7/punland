@@ -398,5 +398,113 @@
     "facts": { "talked": [] },
     "condition": { "any": [{ "not": { "talked": "third-crow" } }, { "has": "map" }] },
     "expected": true
+  },
+  {
+    "facts": { "steps": 10, "stamps": { "flags": { "gig-elvis": { "step": 4 } } } },
+    "condition": { "ago": { "flag": "gig-elvis" }, "steps": 6 },
+    "expected": true
+  },
+  {
+    "facts": { "steps": 9, "stamps": { "flags": { "gig-elvis": { "step": 4 } } } },
+    "condition": { "ago": { "flag": "gig-elvis" }, "steps": 6 },
+    "expected": false
+  },
+  {
+    "facts": { "steps": 20, "stamps": { "flags": {} } },
+    "condition": { "ago": { "flag": "never-set" }, "steps": 1 },
+    "expected": false
+  },
+  {
+    "facts": { "steps": 12, "talked": ["elvis"], "stamps": { "talked": { "elvis": { "step": 2 } } } },
+    "condition": { "ago": { "talked": "elvis" }, "steps": 10 },
+    "expected": true
+  },
+  {
+    "facts": { "steps": 11, "talked": ["elvis"], "stamps": { "talked": { "elvis": { "step": 2 } } } },
+    "condition": { "ago": { "talked": "elvis" }, "steps": 10 },
+    "expected": false
+  },
+  {
+    "facts": { "steps": 8, "shown": ["find-band"], "stamps": { "shown": { "find-band": { "step": 3 } } } },
+    "condition": { "ago": { "shown": "find-band" }, "steps": 5 },
+    "expected": true
+  },
+  {
+    "facts": { "steps": 7, "shown": ["find-band"], "stamps": { "shown": { "find-band": { "step": 3 } } } },
+    "condition": { "ago": { "shown": "find-band" }, "steps": 5 },
+    "expected": false
+  },
+  {
+    "facts": {
+      "steps": 50,
+      "stats": { "gigs": 4 },
+      "stamps": { "flags": { "gig-elvis": { "step": 2, "stats": { "gigs": 1 } } } }
+    },
+    "condition": { "ago": { "flag": "gig-elvis" }, "steps": 3, "of": "gigs" },
+    "expected": true
+  },
+  {
+    "facts": {
+      "steps": 50,
+      "stats": { "gigs": 3 },
+      "stamps": { "flags": { "gig-elvis": { "step": 2, "stats": { "gigs": 1 } } } }
+    },
+    "condition": { "ago": { "flag": "gig-elvis" }, "steps": 3, "of": "gigs" },
+    "expected": false
+  },
+  {
+    "facts": {
+      "steps": 20,
+      "week": 4,
+      "talked": ["elvis"],
+      "stamps": { "talked": { "elvis": { "step": 5, "week": 2 } } }
+    },
+    "condition": { "ago": { "talked": "elvis" }, "steps": 2, "of": "week" },
+    "expected": true
+  },
+  {
+    "facts": {
+      "steps": 20,
+      "week": 3,
+      "talked": ["elvis"],
+      "stamps": { "talked": { "elvis": { "step": 5, "week": 2 } } }
+    },
+    "condition": { "ago": { "talked": "elvis" }, "steps": 2, "of": "week" },
+    "expected": false
+  },
+  {
+    "facts": { "steps": 5, "stamps": { "flags": {} } },
+    "condition": { "not": { "ago": { "flag": "gig-elvis" }, "steps": 1 } },
+    "expected": true
+  },
+  {
+    "facts": { "week": 2 },
+    "condition": { "week": { "atLeast": 2 } },
+    "expected": true
+  },
+  {
+    "facts": { "week": 1 },
+    "condition": { "week": { "atLeast": 2 } },
+    "expected": false
+  },
+  {
+    "facts": { "week": 2 },
+    "condition": { "week": { "atMost": 2 } },
+    "expected": true
+  },
+  {
+    "facts": { "week": 3 },
+    "condition": { "week": { "atMost": 2 } },
+    "expected": false
+  },
+  {
+    "facts": { "week": 2 },
+    "condition": { "week": { "atLeast": 1, "atMost": 3 } },
+    "expected": true
+  },
+  {
+    "facts": { "week": 0 },
+    "condition": { "not": { "week": { "atLeast": 1 } } },
+    "expected": true
   }
 ]

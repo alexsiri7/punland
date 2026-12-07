@@ -1,8 +1,10 @@
 import type { BandMember } from './band';
+import type { Stamps } from './clock';
 import type { Content, Effect, FadeColour, FlagValue, PlacedGoal, PlayMode } from './content';
 import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
 import type { Composing, Met, Song } from './song';
+import { type WeekClosing, type WeekResult, weeksActive } from './weeks';
 
 /** Who says a line: the protagonist, or a character by id. */
 export type Speaker = 'player' | string;
@@ -150,6 +152,20 @@ export interface GameState {
    * and the effects that wait for it to close. Nothing else takes input meanwhile. Not saved.
    */
   board?: { ranking: string; name: string; places: ChartPlace[]; effects: Effect[]; hotspot: string | null };
+  /** Story steps taken by the player (#538). Saved. */
+  steps: number;
+  /** Clock stamps for flags set, goals shown, and stats raised (#538). Saved. */
+  stamps?: Stamps;
+  /** Current week number: 0 before weeks begin, 1+ while weeks run (#570). Saved. */
+  week?: number;
+  /** Story step (`steps`) when the current week started (#570). Saved. */
+  weekStartStep?: number;
+  /** Deterministic seed for the offline week director fallback (#571). Saved. */
+  weekSeed?: number;
+  /** Results of closed weeks, saved before being shown so reloads never rerun effects (#570, #571). */
+  weekResults?: WeekResult[];
+  /** Transient (not saved): waiting on the week director or displaying the week's news screen (#570, #571). */
+  weekClosing?: WeekClosing;
 }
 
 /** A new game: the start room's start point, carrying the start items, in the first act with the start stats. */
@@ -158,13 +174,16 @@ export function newGame(content: Content): GameState {
   if (!room) throw new Error(`start room "${content.start.room}" is not in the content`);
   const act = content.acts[0];
   if (!act) throw new Error('the content has no act');
+  const stats = Object.fromEntries(content.stats.flatMap((stat) => (stat.sumOf ? [] : [[stat.id, stat.start]])));
+  const flags: Record<string, FlagValue> = {};
+  const active = weeksActive(content, { act: act.id, flags });
   return {
     room: content.start.room,
     at: { ...room.start },
     inventory: { carried: [...content.start.items], pickedUp: [] },
     journey: { left: {}, gathered: [] },
-    flags: {},
-    stats: Object.fromEntries(content.stats.flatMap((stat) => (stat.sumOf ? [] : [[stat.id, stat.start]]))),
+    flags,
+    stats,
     act: act.id,
     goals: [],
     addedGoals: [],
@@ -180,5 +199,7 @@ export function newGame(content: Content): GameState {
     walk: null,
     saying: null,
     cue: null,
+    steps: 0,
+    ...(active && { week: 1, weekStartStep: 0, weekSeed: 1 }),
   };
 }

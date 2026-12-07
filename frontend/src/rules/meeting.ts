@@ -1,5 +1,5 @@
 import type { BandMember, Condition, Content, GameState } from '../domain';
-import { bandHolds, goalsBefore, goalTree, highestOf, playsOf, statAmount, statValue } from '../domain';
+import { bandHolds, goalsBefore, goalTree, highestOf, playsOf, statAmount, statValue, withStamp } from '../domain';
 
 /**
  * `state` changed as little as it takes for every condition of `when` to hold, as if the player had
@@ -171,8 +171,50 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
       if (holds) {
         const was = Object.hasOwn(s.met, condition.talked) ? s.met[condition.talked] : undefined;
         s.met[condition.talked] = { how: 'talked', room: was?.room ?? s.room };
+        s.stamps = withStamp(s.stamps, 'talked', condition.talked, {
+          step: s.steps,
+          ...(s.week ? { week: s.week } : {}),
+        });
       } else if (Object.hasOwn(s.met, condition.talked) && s.met[condition.talked]!.how === 'talked') {
         delete s.met[condition.talked];
+      }
+    } else if ('week' in condition) {
+      const { atLeast = 0, atMost } = condition.week;
+      if (holds) {
+        const current = s.week ?? 0;
+        let next = Math.max(current, atLeast);
+        if (atMost !== undefined && next > atMost) next = atMost;
+        s.week = next;
+      } else if (atLeast > 0 && (s.week ?? 0) >= atLeast) {
+        s.week = atLeast - 1;
+      } else if (atMost !== undefined && (s.week ?? 0) <= atMost) {
+        s.week = atMost + 1;
+      }
+    } else if ('ago' in condition) {
+      const { ago, steps, of } = condition;
+      if (holds) {
+        if (of === undefined) {
+          if (s.steps < steps) s.steps = steps;
+        } else if (of === 'week') {
+          if ((s.week ?? 0) < steps) s.week = steps;
+        } else {
+          if (statValue(content, s, of) < steps) setStat(of, steps);
+        }
+        const zeroStamp = {
+          step: 0,
+          week: 0,
+          ...(of !== undefined && of !== 'week' && { stats: { [of]: 0 } }),
+        };
+        if ('flag' in ago) {
+          s.flags[ago.flag] ??= true;
+          s.stamps = withStamp(s.stamps, 'flags', ago.flag, zeroStamp);
+        } else if ('talked' in ago) {
+          const was = Object.hasOwn(s.met, ago.talked) ? s.met[ago.talked] : undefined;
+          s.met[ago.talked] = { how: 'talked', room: was?.room ?? s.room };
+          s.stamps = withStamp(s.stamps, 'talked', ago.talked, zeroStamp);
+        } else if ('shown' in ago) {
+          s.stamps = withStamp(s.stamps, 'shown', ago.shown, zeroStamp);
+        }
       }
     }
     // `act` is met above, the band below; `world` holds only in an item's onUse, never in a cutscene's `when`.

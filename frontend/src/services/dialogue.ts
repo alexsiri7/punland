@@ -3,7 +3,17 @@
 // unavailable or the player's turn limit is reached. Keyed by the signed-in account (the session
 // in ./auth.ts) and the game being played; the backend reads every game's character sheets itself, so none is ever sent.
 
-import { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, GESTURES, MOODS, type SongPick } from '../domain';
+import {
+  type DialogueTurn,
+  FALLBACK_REASONS,
+  type FallbackReason,
+  type GameFacts,
+  GESTURES,
+  MOODS,
+  type SongPick,
+  type WeekDirectorInput,
+  type WeekDirectorProposal,
+} from '../domain';
 import { apiBase } from './api';
 import { authHeaders } from './auth';
 
@@ -130,7 +140,42 @@ export class BackendDialogue {
       return null;
     }
   }
+
+  /**
+   * The week director's bounded outcomes and news (POST /week/direct; progress spec, "The week
+   * director", #571): returns the proposal or null when unavailable, refused, or timed out, so the
+   * engine runs the deterministic seeded fallback.
+   */
+  async directWeek(input: WeekDirectorInput, facts: GameFacts): Promise<WeekDirectorProposal | null> {
+    try {
+      const res = await this.options.fetch(`${this.options.base}/week/direct`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...this.options.headers() },
+        body: JSON.stringify({
+          game: this.options.game,
+          week: input.week,
+          band_size: input.bandSize,
+          members: input.members,
+          rival_standing: input.rivalStanding,
+          scores: input.scores,
+          legal_moves: input.legalMoves,
+          bounds: input.bounds,
+          state: facts,
+          ...(this.options.annie ? { annie: this.options.annie } : {}),
+        }),
+        signal: AbortSignal.timeout(DIRECTOR_WAIT_MS),
+      });
+      if (!res.ok) return null;
+      const body: unknown = await res.json();
+      if (!isObject(body) || !Array.isArray(body.moves) || !Array.isArray(body.news)) return null;
+      return { moves: body.moves, news: body.news };
+    } catch {
+      return null;
+    }
+  }
 }
 
 /** How long the game waits for the AI's song before composing one itself. */
 export const SONG_WAIT_MS = 30_000;
+/** How long the game waits for the week director before running the seeded fallback. */
+export const DIRECTOR_WAIT_MS = 20_000;

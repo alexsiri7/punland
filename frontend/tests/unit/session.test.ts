@@ -70,6 +70,7 @@ describe('GameSession', () => {
         bartender: { how: 'seen', room: 'pub' },
         busker: { how: 'seen', room: 'pub' },
       },
+      steps: 1,
     });
     expect(saves.every(isSaveGame)).toBe(true);
   });

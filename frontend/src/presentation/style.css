@@ -1514,6 +1514,18 @@ body {
   color: var(--label-text);
 }
 
+.goals-week {
+  margin: 0 0 calc(6px * var(--s));
+  font: 600 calc(12px * var(--s)) / 1.25 var(--font-ui);
+  letter-spacing: calc(1px * var(--s));
+  text-transform: uppercase;
+  color: var(--muted-text);
+}
+
+.goals-week.goals-week-due {
+  color: var(--sign-gold);
+}
+
 .goals-list {
   margin: 0;
   padding: 0;
@@ -2459,6 +2471,98 @@ body {
 
 .board-place[aria-current] .board-at {
   color: var(--sign-gold);
+}
+
+/*
+ * Week results dialog (ui/weekResults.ts; progress spec, "Weeks" & "The week director"):
+ * indie-dusk poster sheet over the scene showing the week's news before the next week starts.
+ */
+.week-results-view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  background: rgb(20 18 24 / 0.72);
+}
+
+.week-results-view[hidden] {
+  display: none;
+}
+
+.game.busy .week-results-view,
+.game.busy .week-results-view * {
+  cursor: default !important;
+}
+
+.week-results-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14px * var(--s));
+  width: calc(520px * var(--s));
+  max-width: 90%;
+  max-height: 86%;
+  padding: calc(24px * var(--s)) calc(28px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(10px * var(--s));
+  background: var(--ui-ground);
+  box-shadow: calc(10px * var(--s)) calc(10px * var(--s)) 0 var(--cast-shadow);
+}
+
+.week-results-title {
+  margin: 0;
+  font: 400 calc(44px * var(--s)) / 1 var(--font-sign);
+  letter-spacing: 0.04em;
+  color: var(--sign-gold);
+}
+
+.week-results-status {
+  margin: 0;
+  font: 500 calc(16px * var(--s)) / 1.4 var(--font-ui);
+  font-style: italic;
+  color: var(--muted-text);
+}
+
+.week-results-news {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--s));
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.week-results-item {
+  padding: calc(10px * var(--s)) calc(12px * var(--s));
+  border-left: calc(3px * var(--s)) solid var(--sign-gold);
+  border-radius: calc(4px * var(--s));
+  background: var(--slot);
+  font: 500 calc(16px * var(--s)) / 1.35 var(--font-ui);
+  color: var(--ui-text);
+}
+
+.week-results-close {
+  align-self: flex-end;
+  padding: calc(10px * var(--s)) calc(20px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(8px * var(--s));
+  background: var(--slot);
+  font: 600 calc(15px * var(--s)) / 1.2 var(--font-ui);
+  color: var(--sign-gold);
+  cursor: pointer;
+}
+
+.week-results-close:hover,
+.week-results-close:focus-visible {
+  border-color: var(--sign-gold);
+  outline: none;
+}
+
+.week-results-close:focus-visible {
+  outline: 2px dashed var(--sign-gold);
+  outline-offset: 2px;
 }
 
 .board-close {

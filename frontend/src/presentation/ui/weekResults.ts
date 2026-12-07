@@ -1,0 +1,125 @@
+import { gameFacts } from '../../domain';
+import type { Session } from '../session';
+import type { DialogueBackend } from './dialogue';
+
+export interface WeekResultsView {
+  readonly element: HTMLElement;
+  /** Whether the week's results dialog (asking or showing) is open: the room behind it takes no input. */
+  open(): boolean;
+}
+
+/**
+ * The week's results screen (progress spec, "Weeks" and "The week director", schema 1.49, #570, #571):
+ * when a show closes the week, asks the backend's week director for bounded outcomes (or falls back
+ * offline immediately when unavailable), and shows the saved week's news in a modal dialog over the
+ * scene. Continue or Escape dismisses it and starts the next week.
+ */
+export function createWeekResultsView(
+  doc: Document,
+  session: Session,
+  backend: DialogueBackend,
+): WeekResultsView {
+  const element = doc.createElement('div');
+  element.className = 'week-results-view';
+  element.hidden = true;
+  element.setAttribute('role', 'dialog');
+  element.setAttribute('aria-modal', 'true');
+
+  const sheet = doc.createElement('div');
+  sheet.className = 'week-results-sheet';
+
+  const title = doc.createElement('h2');
+  title.className = 'week-results-title';
+  title.id = 'week-results-title';
+  element.setAttribute('aria-labelledby', title.id);
+
+  const status = doc.createElement('p');
+  status.className = 'week-results-status';
+  status.setAttribute('role', 'status');
+
+  const list = doc.createElement('ul');
+  list.className = 'week-results-news';
+
+  const close = doc.createElement('button');
+  close.type = 'button';
+  close.className = 'week-results-close';
+  close.textContent = 'Continue';
+
+  sheet.append(title, status, list, close);
+  element.append(sheet);
+
+  const dismiss = () => {
+    if (session.state.weekClosing?.status === 'showing') {
+      session.dispatch({ type: 'dismissWeekResults' });
+    }
+  };
+  close.addEventListener('click', dismiss);
+  // Nothing behind it takes a click or a key.
+  element.addEventListener('click', (event) => event.stopPropagation());
+  element.addEventListener('pointerdown', (event) => event.stopPropagation());
+  doc.addEventListener(
+    'keydown',
+    (event) => {
+      if (element.hidden || event.key !== 'Escape') return;
+      if (session.state.weekClosing?.status !== 'showing') return;
+      event.preventDefault();
+      event.stopPropagation();
+      dismiss();
+    },
+    true,
+  );
+
+  const render = () => {
+    const closing = session.state.weekClosing;
+    if (!closing) {
+      element.hidden = true;
+      list.replaceChildren();
+      status.hidden = true;
+      return;
+    }
+    const opening = element.hidden;
+    element.hidden = false;
+    title.textContent = `Week ${closing.week} Results`;
+    if (closing.status === 'asking') {
+      status.textContent = "Tallying the week's news…";
+      status.hidden = false;
+      list.replaceChildren();
+      close.hidden = true;
+      return;
+    }
+    status.hidden = true;
+    close.hidden = false;
+    close.textContent = `Start Week ${closing.week + 1}`;
+    list.replaceChildren(
+      ...closing.result.news.map((line) => {
+        const item = doc.createElement('li');
+        item.className = 'week-results-item';
+        item.textContent = line;
+        return item;
+      }),
+    );
+    if (opening || !close.hidden) close.focus();
+  };
+
+  session.subscribe((event) => {
+    if (event.type === 'weekDirectorRequested') {
+      render();
+      const facts = gameFacts(session.content, session.state);
+      const week = event.week;
+      void (backend.directWeek?.(event.input, facts) ?? Promise.resolve(null))
+        .catch(() => null)
+        .then((proposal) => {
+          if (session.state.weekClosing?.status === 'asking' && session.state.weekClosing.week === week) {
+            session.dispatch({ type: 'weekDirected', week, proposal });
+          }
+        });
+      return;
+    }
+    if (event.type === 'weekClosed' || event.type === 'weekResultsDismissed') {
+      render();
+    }
+  });
+  render();
+
+  return { element, open: () => !element.hidden };
+}

@@ -21,6 +21,7 @@ import { createSongSheet } from './song';
 import { createSpeech } from './speech';
 import { createTurnPrompt } from './turn';
 import { createUiBar } from './uiBar';
+import { createWeekResultsView } from './weekResults';
 import { createWorldSwitcher, type WorldSwitcher } from './worlds';
 
 export type { DialogueBackend } from './dialogue';
@@ -111,6 +112,7 @@ export function mountUi(
   const reveal = createHotspotReveal(doc, session, renderer);
   const picture = createPictureView(doc, session, picturesOf, on);
   const board = createBoardView(doc, session);
+  const weekResults = createWeekResultsView(doc, session, dialogue);
   const credits = createCreditsView(doc, session);
   const song = createSongSheet(doc, session, dialogue);
   const callouts = createCallouts(doc, () => overlay.root);
@@ -133,6 +135,7 @@ export function mountUi(
     // Over everything else: while it is open, nothing behind it takes a click.
     picture.element,
     board.element,
+    weekResults.element,
     inspector.element,
     credits.element,
     ...(dev ? [dev.element] : []),
@@ -160,6 +163,7 @@ export function mountUi(
       session.state.chat !== undefined ||
       picture.open() ||
       board.open() ||
+      weekResults.open() ||
       inspector.open() ||
       credits.open();
     inventory.element.toggleAttribute('inert', locked);

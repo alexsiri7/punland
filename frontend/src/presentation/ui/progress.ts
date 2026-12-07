@@ -1,4 +1,4 @@
-import { type Goal, type GameState, goalTree, isGoalShown, playsOf, SKILL_MAX, statValue } from '../../domain';
+import { type Goal, type GameState, goalTree, isGoalShown, playsOf, SKILL_MAX, statValue, weekActionsLeft } from '../../domain';
 import { holds, TOUCH_FIRST } from '../layout';
 import type { Session } from '../session';
 import { remember, remembered } from './remember';
@@ -81,6 +81,9 @@ export function createProgress(doc: Document, session: Session): Progress {
   body.id = 'goals-body';
   const actName = doc.createElement('h2');
   actName.className = 'goals-act';
+  const weekLine = doc.createElement('p');
+  weekLine.className = 'goals-week';
+  weekLine.hidden = true;
   const list = goalList(doc);
   list.setAttribute('aria-label', 'Goals');
   const notes = goalList(doc);
@@ -94,7 +97,7 @@ export function createProgress(doc: Document, session: Session): Progress {
   const band = goalList(doc);
   band.classList.add('goals-band');
   band.setAttribute('aria-label', 'Band');
-  body.append(actName, list, asks, band, notes);
+  body.append(actName, weekLine, list, asks, band, notes);
   goals.append(toggle, body);
 
   const kept = remembered(doc, GOALS_OPEN_KEY);
@@ -281,6 +284,23 @@ export function createProgress(doc: Document, session: Session): Progress {
     );
   };
 
+  const renderWeek = () => {
+    const left = weekActionsLeft(content, session.state);
+    const week = session.state.week ?? 0;
+    if (left === undefined || week <= 0) {
+      weekLine.hidden = true;
+      weekLine.textContent = '';
+      weekLine.classList.remove('goals-week-due');
+      return;
+    }
+    weekLine.hidden = false;
+    weekLine.classList.toggle('goals-week-due', left === 0);
+    weekLine.textContent =
+      left === 0
+        ? `Week ${week} · Show due!`
+        : `Week ${week} · ${left} ${left === 1 ? 'action' : 'actions'} left`;
+  };
+
   const renderBand = () => {
     const name = (record: Readonly<Record<string, { name: string }>>, id: string) =>
       Object.hasOwn(record, id) ? record[id]!.name : id;
@@ -289,21 +309,29 @@ export function createProgress(doc: Document, session: Session): Progress {
         const entry = doc.createElement('li');
         const skill = playsOf(content, character, instrument)?.skill;
         const at = skill === undefined ? '' : ` (${skill}/${SKILL_MAX})`;
-        entry.textContent = `Band: ${name(content.characters, character)} on ${name(content.instruments, instrument)}${at}`;
+        const mood = content.weeks ? session.memberMood?.(character) : undefined;
+        const hint = mood === 'unhappy' ? ' — restless' : '';
+        entry.textContent = `Band: ${name(content.characters, character)} on ${name(content.instruments, instrument)}${at}${hint}`;
         return entry;
       }),
     );
   };
 
   render();
+  renderWeek();
   renderAsks();
   renderBand();
   session.subscribe((event) => {
     // Questions open and close with any change of state, which each ends in a save.
     if (['saved', 'learned', 'questionAsked', 'actStarted'].includes(event.type)) renderAsks();
+    if (['saved', 'actStarted', 'weekClosed', 'weekShowDue', 'weekResultsDismissed'].includes(event.type)) {
+      renderWeek();
+      if (content.weeks) renderBand();
+    }
     follow(event as { type: string; goal?: string; act?: string });
     if (event.type === 'goalAdded') announce(event.goal, 'New objective');
     else if (event.type === 'goalReached') announce(event.goal, 'Objective complete', event.completedBy);
+    if (event.type === 'weekShowDue') note(event.nudge);
     if (['statChanged', 'goalAdded', 'goalReached', 'goalUnreached', 'actStarted'].includes(event.type)) render();
     if (event.type === 'joinedBand' || event.type === 'leftBand') renderBand();
     if (['goalAdded', 'goalReached', 'actStarted', 'joinedBand', 'leftBand'].includes(event.type)) peek();

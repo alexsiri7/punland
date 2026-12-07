@@ -1,4 +1,5 @@
 import type { FloorPoint, FloorUnits } from './geometry';
+import type { WeeksConfig } from './weeks';
 
 /**
  * Ids of things that are in the content. Only the content validators (src/content/validate.ts)
@@ -81,6 +82,8 @@ export interface Content {
   instruments: Readonly<Record<string, Instrument>>;
   /** By ranking id (content/rankings.json; none without one). */
   rankings: Readonly<Record<string, Ranking>>;
+  /** Weekly cycle and week director (content/weeks.json, schema 1.49, #570, #571); none without one. */
+  weeks?: WeeksConfig;
 }
 
 /**
@@ -304,6 +307,8 @@ interface StatBase {
 export interface StoredStat extends StatBase {
   /** Its value in a new game. */
   start: number;
+  /** Marks a counter stat (e.g. `gigs`, `asks`) measured by `ago` conditions (`of: <stat>`, schema 1.49, #538). */
+  counter?: boolean;
   sumOf?: undefined;
 }
 
@@ -496,6 +501,20 @@ export interface Character extends Entity {
   stays?: Condition[];
   /** What happens when they leave over their terms, after anything playing ends. */
   onQuit?: Effect[];
+  /** Light personality read by the week director (schema 1.49, #571, #572). */
+  personality?: CharacterPersonality;
+}
+
+/** Light personality for a band musician read by the week director (schema 1.49, #571, #572). */
+export interface CharacterPersonality {
+  /** 1–3 qualities they care about (e.g. "being on stage", "money", "looking good"). */
+  caresAbout?: string[];
+  /** Characters they dislike sharing a band with. */
+  dislikes?: CharacterId[];
+  /** Optional conditions that keep the member happy; when unmet they are unhappy. */
+  happyWhen?: Condition[];
+  /** Optional in-week grumble lines when unhappy (no digits). */
+  grumbles?: string[];
 }
 
 /**
@@ -629,6 +648,9 @@ export interface Interaction {
 /** A flag's value in `GameState.flags`. */
 export type FlagValue = boolean | number | string;
 
+/** What an `ago` condition measures time since (schema 1.49, #538). */
+export type AgoTarget = { flag: string } | { talked: CharacterId } | { shown: GoalId };
+
 /** Something about the game that holds or not. */
 export type Condition =
   /** The item is in the inventory. */
@@ -670,6 +692,13 @@ export type Condition =
   | { bandSize: { atLeast?: number; atMost?: number } }
   /** The ranking's entry is placed `atMost` or better: 1 is the top. */
   | { rank: RankingId; entry: string; atMost: number }
+  /**
+   * That event (`flag` set, `talked` to character, or `shown` goal) happened at least `steps` ago,
+   * counted in story steps (actions), or on `of` (a counter stat or `"week"`, schema 1.49, #538).
+   */
+  | { ago: AgoTarget; steps: number; of?: StatId | 'week' }
+  /** The current week is at least `atLeast` and/or at most `atMost` (schema 1.49, #570). */
+  | { week: { atLeast?: number; atMost?: number } }
   /** At least one of the conditions holds (OR, schema 1.43). */
   | { any: readonly Condition[] }
   | { not: Condition };
@@ -877,7 +906,13 @@ export type Effect =
    * Sets the state of the prop standing on the room scene's `place_<at>` node (schema 1.45, #581):
    * shows its `state_<propState>` variant. Presentation only; not saved.
    */
-  | { propState: PropState; at: PlaceId };
+  | { propState: PropState; at: PlaceId }
+  /**
+   * Closes the current week right away (schema 1.49, #570): runs the week's results step
+   * (content `onClose` reactions and week director), saves them, shows the week's news, and
+   * advances to the next week.
+   */
+  | { closeWeek: true };
 
 /**
  * A seat of a room's scene model: the `<id>` of its `seat_<id>` node (asset contract), an empty at

@@ -189,6 +189,10 @@ test("A bundle's characters talk from its sheets", async ({ page }) => {
         helps: [],
         // The charts the conditions read (#523): this bundle has none.
         rankings: {},
+        // Story-step clock (#538) and week tracking (#570).
+        steps: 1,
+        week: 0,
+        stamps: { flags: {}, talked: { keeper: { step: 1 } }, shown: {} },
       },
     },
   ]);

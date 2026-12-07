@@ -1,8 +1,10 @@
 import { playsOf } from './band';
+import { cloneStamp, type Stamp } from './clock';
 import { type Content, type Gesture, type Goal, goalTree, type Mood, SKILL_MIN } from './content';
 import { settled } from './settled';
 import { statValue } from './stats';
 import { type GameState, isGoalShown } from './state';
+import { weekActionsLeft } from './weeks';
 
 /** One turn of a conversation, as the backend's POST /dialogue/turn answers it (#6). */
 export interface DialogueTurn {
@@ -116,6 +118,18 @@ export interface GameFacts {
   band?: { character: string; instrument: string; skill: number }[];
   /** Each ranking's placed entry ids in order (1st first), for `rank` conditions. */
   rankings?: Record<string, string[]>;
+  /** Story steps taken so far (#538), for `ago` conditions. */
+  steps?: number;
+  /** Current week number (0 before weeks begin, 1+ while active; #570), for `week` and `ago` (`of: "week"`) conditions. */
+  week?: number;
+  /** Actions left before the week's show is due (#570); omitted when weeks are not active. */
+  weekActionsLeft?: number;
+  /** Clock stamps when flags were set, characters talked to, and goals shown (#538), for `ago` conditions. */
+  stamps?: {
+    flags?: Record<string, Stamp>;
+    talked?: Record<string, Stamp>;
+    shown?: Record<string, Stamp>;
+  };
 }
 
 /** The player's open goals and those the character can help with, for `gameFacts`. */
@@ -179,5 +193,19 @@ export function gameFacts(
       skill: playsOf(content, character, instrument)?.skill ?? SKILL_MIN,
     })),
     rankings: Object.fromEntries(Object.entries(rankings).map(([id, entries]) => [id, [...entries]])),
+    steps: state.steps,
+    week: state.week ?? 0,
+    ...(weekActionsLeft(content, state) !== undefined && { weekActionsLeft: weekActionsLeft(content, state)! }),
+    stamps: {
+      flags: Object.fromEntries(
+        Object.entries(state.stamps?.flags ?? {}).map(([k, s]) => [k, cloneStamp(s)]),
+      ),
+      talked: Object.fromEntries(
+        Object.entries(state.stamps?.talked ?? {}).map(([id, s]) => [id, cloneStamp(s)]),
+      ),
+      shown: Object.fromEntries(
+        Object.entries(state.stamps?.shown ?? {}).map(([k, s]) => [k, cloneStamp(s)]),
+      ),
+    },
   };
 }

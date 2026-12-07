@@ -8,6 +8,8 @@ import {
   type Offer,
   type ShowMatch,
   type SongPick,
+  type WeekDirectorInput,
+  type WeekDirectorProposal,
 } from '../../domain';
 import { createVoiceBurst, type SoundPlayer } from '../audio';
 import type { Session } from '../session';
@@ -33,6 +35,11 @@ export interface DialogueBackend {
    * null when there is none, and the game composes one itself. Without it, the game always does.
    */
   compose?(picks: readonly SongPick[], facts: GameFacts): Promise<string[] | null>;
+  /**
+   * The week director's bounded outcomes and news (progress spec, "The week director", #571):
+   * returns the proposal, or null when offline/unavailable so the engine runs the seeded fallback.
+   */
+  directWeek?(input: WeekDirectorInput, facts: GameFacts): Promise<WeekDirectorProposal | null>;
 }
 
 export interface DialoguePanel {
