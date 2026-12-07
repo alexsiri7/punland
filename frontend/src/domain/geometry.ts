@@ -69,6 +69,9 @@ export function isSimplePolygon(poly: readonly FloorPoint[]): boolean {
  */
 export const FOOTPRINT_RADIUS = 0.4;
 
+/** How much bigger a seated character's footprint is than a standing one's: its knees and the seat's front (#495). */
+export const SEATED_FOOTPRINT = 1.6;
+
 /**
  * The floor under a placed character or prop that the player walks round: an octagon on an
  * ellipse round where it stands, `FOOTPRINT_RADIUS` across each way on the 3D floor, in scene
@@ -76,11 +79,12 @@ export const FOOTPRINT_RADIUS = 0.4;
  * stands the same way over the front of its floor (art/blender/lib/scene.py,
  * `Lens`), so a metre of floor spans about 124 scene px across at row 480 and 176 at row 612,
  * and a quarter to a third of that from front to back: the footprint is wide and shallow, and
- * grows towards the camera. Its corners run the same way round as every footprint's.
+ * grows towards the camera. Its corners run the same way round as every footprint's. `scale`
+ * grows it: a seated character's (SEATED_FOOTPRINT) covers its knees and the seat's front too.
  */
-export function footprint(at: FloorPoint): FloorPoint[] {
+export function footprint(at: FloorPoint, scale = 1): FloorPoint[] {
   const metre = 124 + ((at.y - 480) * (176 - 124)) / (612 - 480);
-  const across = FOOTPRINT_RADIUS * metre;
+  const across = FOOTPRINT_RADIUS * scale * metre;
   const deep = (across * metre) / 580;
   return Array.from({ length: 8 }, (_, i) => {
     const turn = (i * Math.PI) / 4;

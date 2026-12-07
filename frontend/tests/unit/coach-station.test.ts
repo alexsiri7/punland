@@ -1,7 +1,20 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content';
-import { type Command, type GameEvent, type GameState, newGame, speechMs } from '../../src/domain';
+import {
+  type Command,
+  type FloorPoint,
+  type GameEvent,
+  type GameState,
+  KEEP_APART_M,
+  newGame,
+  paceIn,
+  patroller,
+  patrolStep,
+  patrolStop,
+  speechMs,
+  walkSpace,
+} from '../../src/domain';
 import { apply, isPresent } from '../../src/rules';
 
 // Act 1's opening as the story has it (story/CANON.md, #116): the Arrival in the coach station,
@@ -530,5 +543,36 @@ describe('the guitar mended at the music shop', () => {
     const proof = play(inPub, [{ type: 'select', item: 'guitar' }, activate('third-crow')]);
     expect(fired(proof.events)).toEqual(['third-crow/saw-mayors-hair']);
     expect(proof.state.goals).toContain('lives-here');
+  });
+});
+
+// #495: walkers give way. The player stands at the map stand, by the cop's rounds: the cop waits
+// for him or walks round him, never closer than two footprints apart, and goes on with his rounds.
+describe('the cop on his rounds, the player at the map stand', () => {
+  const room = content.rooms['coach-station']!;
+  const space = walkSpace(room.units);
+  const cop = room.hotspots.find((h) => h.id === 'cop')!.target as { at: FloorPoint; patrol: { path: FloorPoint[]; pauseMs?: number } };
+  const stand = room.hotspots.find((h) => h.id === 'map-stand')!.walkTo;
+  const stops = cop.patrol.path.map((point) => patrolStop(point).at);
+  const gait = { space, pace: paceIn(room.units, 'npc'), ease: true };
+  const floor = room.walkable.map((point) => space.to(point));
+  const metres = (a: FloorPoint) => Math.hypot(space.from(a).x - stand.x, space.from(a).y - stand.y);
+  const rounds = (others: FloorPoint[]) => {
+    let p = patroller(space.to(cop.at), { ...cop.patrol, path: stops.map((point) => space.to(point)) }, floor, [], gait);
+    let nearest = Infinity;
+    const reached = new Set<number>();
+    for (let t = 0; t < 40_000; t += 33) {
+      const step = patrolStep(p, 33, others);
+      for (const point of step.arrived) reached.add(point);
+      p = step.patroller;
+      nearest = Math.min(nearest, metres(p.at));
+    }
+    return { nearest, reached };
+  };
+
+  it('keeps clear of him, and still walks his rounds', () => {
+    const { nearest, reached } = rounds([space.to(stand)]);
+    expect(nearest).toBeGreaterThanOrEqual(KEEP_APART_M);
+    expect(reached.size).toBeGreaterThanOrEqual(2);
   });
 });

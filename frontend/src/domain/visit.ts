@@ -1,5 +1,6 @@
 import type { Visit } from './content';
-import { type FloorPoint, insidePolygon, smoothPath, walkPath } from './geometry';
+import { clearance, GIVE_WAY_MS, inTheWay } from './giveway';
+import { type FloorPoint, insideObstacle, insidePolygon, smoothPath, walkPath } from './geometry';
 import { easedSpeed, groundLength, ROUND_RADIUS, stepToward } from './pace';
 import { type Gait, SCENE_GAIT } from './patrol';
 
@@ -37,6 +38,8 @@ export interface Visitor {
   readonly gait: Gait;
   /** Coming or going: how fast it is going now, easing in and out (its gait's `ease`). */
   readonly speed?: number;
+  /** Coming or going: how long it has waited for someone in its way, in ms (#495). */
+  readonly waited?: number;
 }
 
 /** The way from one point to another: round the floor's dents when both are on it, else straight. */
@@ -83,7 +86,7 @@ export function visitor(
 
 /** It sets off out from `at`, where it is now, whatever is left of its stay. */
 export function leave(v: Visitor, at: FloorPoint): Visitor {
-  return { ...v, phase: 'going', left: 0, at: { ...at }, route: way(v, at, v.door), speed: 0 };
+  return { ...v, phase: 'going', left: 0, at: { ...at }, route: way(v, at, v.door), speed: 0, waited: 0 };
 }
 
 /**
@@ -92,20 +95,31 @@ export function leave(v: Visitor, at: FloorPoint): Visitor {
  * (from its spot: one on its rounds is set off from where it is by `leave`); going, it walks out
  * to its door and is away.
  */
-export function visitStep(v: Visitor, dtMs: number): Visitor {
+export function visitStep(v: Visitor, dtMs: number, others: readonly FloorPoint[] = []): Visitor {
   const dt = Math.max(0, dtMs);
   switch (v.phase) {
     case 'away':
       if (v.left > dt) return { ...v, left: v.left - dt };
-      return { ...v, phase: 'coming', left: 0, at: { ...v.door }, route: way(v, v.door, v.spot), speed: 0 };
+      return { ...v, phase: 'coming', left: 0, at: { ...v.door }, route: way(v, v.door, v.spot), speed: 0, waited: 0 };
     case 'here':
       if (v.left > dt) return { ...v, left: v.left - dt };
       return leave(v, v.spot);
     case 'coming':
     case 'going': {
+      // Someone in its way (#495), in a room in metres: it waits for them, up to GIVE_WAY_MS, then
+      // finds a way round them; with none on the floor it walks on.
+      if (v.gait.ease && others.length > 0 && (v.waited ?? 0) < GIVE_WAY_MS && inTheWay(v.at, v.route, others, v.gait.space)) {
+        const waited = (v.waited ?? 0) + dt;
+        if (waited < GIVE_WAY_MS) return { ...v, waited, speed: 0 };
+        const end = v.route.at(-1)!;
+        const round = others.map(clearance).filter((zone) => !insideObstacle(v.at, zone));
+        const walkable = v.floor.length >= 3 && insidePolygon(v.at, v.floor) && insidePolygon(end, v.floor);
+        // Round them once: it gives way no more until it is in or out, so it never waits on and on.
+        return walkable ? { ...v, route: way({ ...v, obstacles: [...v.obstacles, ...round] }, v.at, end), waited, speed: 0 } : { ...v, waited };
+      }
       const speed = v.gait.ease ? easedSpeed(v.speed ?? 0, v.gait.pace, groundLength(v.at, v.route, v.gait.space), dt) : v.gait.pace;
       const { at, route } = walkAlong(v.at, v.route, (speed * dt) / 1000, v.gait);
-      if (route.length > 0) return { ...v, at, route, speed };
+      if (route.length > 0) return { ...v, at, route, speed, waited: (v.waited ?? 0) >= GIVE_WAY_MS ? GIVE_WAY_MS : 0 };
       return v.phase === 'coming'
         ? { ...v, phase: 'here', left: v.stayMs, at, route }
         : { ...v, phase: 'away', left: v.awayMs, at, route };

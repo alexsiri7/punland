@@ -4,6 +4,8 @@ import {
   type FloorPoint,
   footprint,
   fromSave,
+  GIVE_WAY_MS,
+  KEEP_APART_M,
   type GameEvent,
   insideObstacle,
   insidePolygon,
@@ -335,5 +337,84 @@ describe("a character's move in a room in metres", () => {
     }
     // Slow at first: less than its share of the way in its first 5% of the time.
     expect(easedTrip(0.05, 3)).toBeLessThan(0.05);
+  });
+});
+
+// Scenes spec "Characters walk their rounds", #495: walkers give way to each other, waiting for
+// someone in their way and then finding a way round them.
+describe('walkers giving way, in a room in metres', () => {
+  const space = walkSpace('metres');
+  const gait = { space, pace: NPC_PACE, ease: true };
+  const floor = [{ x: -4, y: 0 }, { x: 4, y: 0 }, { x: 4, y: -5 }, { x: -4, y: -5 }].map((p) => space.to(p));
+  const metres = (a: FloorPoint, b: FloorPoint) => {
+    const [p, q] = [space.from(a), space.from(b)];
+    return Math.hypot(p.x - q.x, p.y - q.y);
+  };
+
+  it('never come closer than two footprints apart on crossing ways, and both get where they go', () => {
+    let a = patroller(space.to({ x: -3, y: -2.5 }), { path: [space.to({ x: 3, y: -2.5 })], pauseMs: 60_000 }, floor, [], gait);
+    let b = patroller(space.to({ x: 0, y: -0.6 }), { path: [space.to({ x: 0, y: -4.4 })], pauseMs: 60_000 }, floor, [], gait);
+    a = { ...a, pauseLeft: 0 };
+    b = { ...b, pauseLeft: 0 };
+    let nearest = Infinity;
+    for (let t = 0; t < 20_000; t += 33) {
+      const nextA = patrolStep(a, 33, [b.at]).patroller;
+      const nextB = patrolStep(b, 33, [a.at]).patroller;
+      a = nextA;
+      b = nextB;
+      nearest = Math.min(nearest, metres(a.at, b.at));
+    }
+    expect(nearest).toBeGreaterThanOrEqual(KEEP_APART_M);
+    expect(metres(a.at, space.to({ x: 3, y: -2.5 }))).toBeLessThan(0.05);
+    expect(metres(b.at, space.to({ x: 0, y: -4.4 }))).toBeLessThan(0.05);
+  });
+
+  it('waits for the player standing in its way, then walks round him', () => {
+    const player = space.to({ x: 0, y: -2.5 });
+    let p = patroller(space.to({ x: -3, y: -2.5 }), { path: [space.to({ x: 3, y: -2.5 })], pauseMs: 60_000 }, floor, [], gait);
+    p = { ...p, pauseLeft: 0 };
+    let waitedFrom: number | null = null;
+    let walkedOn: number | null = null;
+    let nearest = Infinity;
+    for (let t = 0; t < 15_000; t += 33) {
+      const step = patrolStep(p, 33, [player]);
+      if (step.waiting && waitedFrom === null) waitedFrom = t;
+      if (waitedFrom !== null && walkedOn === null && !step.waiting && step.walking) walkedOn = t;
+      p = step.patroller;
+      nearest = Math.min(nearest, metres(p.at, player));
+    }
+    expect(waitedFrom).not.toBeNull();
+    expect(walkedOn! - waitedFrom!).toBeGreaterThanOrEqual(GIVE_WAY_MS - 33);
+    expect(nearest).toBeGreaterThanOrEqual(KEEP_APART_M);
+    expect(metres(p.at, space.to({ x: 3, y: -2.5 }))).toBeLessThan(0.05);
+  });
+
+  it('walks on with no one in its way', () => {
+    let p = patroller(space.to({ x: -3, y: -2.5 }), { path: [space.to({ x: 3, y: -2.5 })], pauseMs: 60_000 }, floor, [], gait);
+    p = { ...p, pauseLeft: 0 };
+    const step = patrolStep(p, 500, [space.to({ x: 0, y: -4.5 })]);
+    expect(step.waiting).toBeFalsy();
+    expect(step.walking).toBe(true);
+  });
+
+  it('a visitor waits for someone in its way in, then walks round them', () => {
+    const spot = { x: 3, y: -2.5 };
+    let v = visitor(space.to(spot), space.to({ x: -3, y: -2.5 }), { from: { x: -3, y: -2.5 }, stayMs: 10, awayMs: 10 }, 0.999, floor, [], gait);
+    const someone = space.to({ x: 0, y: -2.5 });
+    let nearest = Infinity;
+    for (let t = 0; t < 15_000 && v.phase !== 'here'; t += 33) {
+      v = visitStep(v, 33, [someone]);
+      if (v.phase === 'coming') nearest = Math.min(nearest, metres(v.at, someone));
+    }
+    expect(v.phase).toBe('here');
+    expect(nearest).toBeGreaterThanOrEqual(KEEP_APART_M);
+  });
+
+  // #495: the player stops clear of a seated character, not in its lap.
+  it("puts a seated character's footprint over its knees and the seat's front", () => {
+    const at = space.to({ x: 0, y: -2 });
+    const knees = space.to({ x: 0, y: -1.5 });
+    expect(insideObstacle(knees, footprint(at))).toBe(false);
+    expect(insideObstacle(knees, footprint(at, 1.6))).toBe(true);
   });
 });

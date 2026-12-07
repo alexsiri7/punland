@@ -276,12 +276,14 @@ describe('walking round characters and props', () => {
     expect(trail(given, state).state.at).toEqual(target);
   });
 
-  it("walks to a hotspot's walk-to point even inside a footprint, and its action runs", () => {
+  // #495: not in a character's lap; its action runs all the same.
+  it("stops outside a character's footprint when its walk-to point is inside it, and its action runs", () => {
     const given = pubWith({ x: 600, y: 550 }, (room) => {
       room.hotspots.find((h: { id: string }) => h.id === 'busker').walkTo = { x: 600, y: 556 };
     });
     const { state, events } = trail(given, apply(given, inPub(given), activate('busker')).state);
-    expect(state.at).toEqual({ x: 600, y: 556 });
+    expect(insideObstacle(state.at, footprint({ x: 600, y: 550 }))).toBe(false);
+    expect(Math.hypot(state.at.x - 600, state.at.y - 556)).toBeLessThan(80);
     expect(events).toContainEqual({ type: 'said', line: 'Evening.', by: 'busker' });
   });
 
