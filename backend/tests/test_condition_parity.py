@@ -180,6 +180,15 @@ def test_sheet_with_malformed_conditions_is_refused_on_load() -> None:
         {"any": []},
         {"any": "not-a-list"},
         {"any": [{"has": "guitar"}], "extra": 1},
+        {"ago": {"flag": "x"}, "steps": -1},
+        {"ago": {"flag": "x"}, "steps": True},
+        {"ago": {"flag": "x", "talked": "elvis"}, "steps": 2},
+        {"ago": {"unknown": "x"}, "steps": 2},
+        {"ago": {"flag": "x"}, "steps": 2, "of": 123},
+        {"week": {}},
+        {"week": {"atLeast": -1}},
+        {"week": {"atLeast": 3, "atMost": 1}},
+        {"week": {"atLeast": True}},
     ):
         data = {"name": "N", "sheet": "S", "canned": "C", "brief": [{"line": "Hi.", "when": [bad]}]}
         with pytest.raises(ValueError, match=r"bad\.json: invalid condition in 'when'"):

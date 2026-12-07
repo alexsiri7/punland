@@ -1,4 +1,4 @@
-import type { Command, Content, GameEvent, GameState, Goal, Hotspot, Offer, Question, World } from '../domain';
+import type { Command, Content, GameEvent, GameState, Goal, Hotspot, MemberMood, Offer, Question, World } from '../domain';
 
 /** The game session presentation plays (app/session.ts): it reads the state and sends commands. */
 export interface Session {
@@ -20,4 +20,6 @@ export interface Session {
   helpsWith?(character: string): string[];
   /** Each ranking's placed entry ids in order (rules `rankingsOf`), for `rank` conditions. */
   rankings?(): Record<string, string[]>;
+  /** A band member's current mood (rules `memberMoodOf`), for in-week hints (#571). */
+  memberMood?(character: string): MemberMood;
 }

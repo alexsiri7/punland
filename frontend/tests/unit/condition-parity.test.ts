@@ -15,6 +15,7 @@ import {
   type QuestionId,
   type RankingId,
   type RoomId,
+  type Stamp,
   type StatId,
   type WorldId,
 } from '../../src/domain';
@@ -43,6 +44,13 @@ interface FixtureFacts {
   talked?: string[];
   band?: { character: string; instrument: string; skill: number }[];
   rankings?: Record<string, string[]>;
+  steps?: number;
+  week?: number;
+  stamps?: {
+    flags?: Record<string, Stamp>;
+    talked?: Record<string, Stamp>;
+    shown?: Record<string, Stamp>;
+  };
 }
 
 interface ConditionCase {
@@ -161,6 +169,15 @@ function fromFacts(facts: FixtureFacts): { content: Content; state: GameState; w
     walk: null,
     saying: null,
     cue: null,
+    steps: facts.steps ?? 0,
+    ...(facts.week !== undefined && { week: facts.week }),
+    ...(facts.stamps && {
+      stamps: {
+        ...(facts.stamps.flags && { flags: facts.stamps.flags }),
+        ...(facts.stamps.talked && { talked: facts.stamps.talked }),
+        ...(facts.stamps.shown && { shown: facts.stamps.shown }),
+      },
+    }),
   };
   return { content, state, world };
 }

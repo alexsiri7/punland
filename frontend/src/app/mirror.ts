@@ -1,4 +1,4 @@
-import type { FloorPoint } from '../domain';
+import { type FloorPoint, weekActionsLeft } from '../domain';
 import type { AnimationName } from '../presentation/renderer';
 import { createLineQueue } from '../presentation/ui/speech';
 import type { GameSession } from './session';
@@ -68,7 +68,27 @@ export function createMirror(container: HTMLElement, session: GameSession): View
     else if (event.type === 'entityMoved') moved();
     if (event.type === 'entityMoved' || event.type === 'songPicked' || event.type === 'songRequested') song();
     else if (event.type === 'songComposed') data.song = 'sung';
+    if (
+      event.type === 'saved' ||
+      event.type === 'actStarted' ||
+      event.type === 'weekShowDue' ||
+      event.type === 'weekDirectorRequested' ||
+      event.type === 'weekClosed' ||
+      event.type === 'weekResultsDismissed'
+    ) {
+      weeks();
+    }
   });
+  const weeks = () => {
+    const { week, weekClosing } = session.state;
+    if (week !== undefined && week > 0) data.week = String(week);
+    else delete data.week;
+    const left = weekActionsLeft(session.content, session.state);
+    if (left !== undefined) data.weekActionsLeft = String(left);
+    else delete data.weekActionsLeft;
+    if (weekClosing) data.weekResults = weekClosing.status;
+    else delete data.weekResults;
+  };
   const song = () => {
     const { composing } = session.state;
     if (composing) data.song = composing.asked ? 'composing' : 'picking';
@@ -92,6 +112,7 @@ export function createMirror(container: HTMLElement, session: GameSession): View
       place(at);
       moved();
       song();
+      weeks();
       lines.hush();
     },
     hover(name) {

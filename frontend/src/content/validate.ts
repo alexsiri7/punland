@@ -1,5 +1,6 @@
 import {
   type Act,
+  type AgoTarget,
   SOUND_KINDS,
   type SoundId,
   type SoundKind,
@@ -9,6 +10,7 @@ import {
   type Brief,
   type Character,
   type CharacterId,
+  type CharacterPersonality,
   type ChoiceOption,
   type ComposeSpot,
   type Condition,
@@ -86,6 +88,13 @@ import {
   type StatOffset,
   type Trigger,
   VERBS,
+  DEFAULT_SCORE_BANDS,
+  type DirectorNewsTemplates,
+  type RecruitableMusician,
+  type ScoreBands,
+  type WeekDirectorConfig,
+  type WeekGate,
+  type WeeksConfig,
   withMemories,
   type World,
   type WorldId,
@@ -131,6 +140,8 @@ const RANKINGS_FILE = 'content/rankings.json';
 const WATCHES_FILE = 'content/watches.json';
 /** Game-wide facts told to every character in dialogue (dialogue spec, "The game in words"); a game may have none. */
 const SAYS_FILE = 'content/says.json';
+/** Weekly cycle and week director (progress spec, "Weeks", "The week director", schema 1.49); a game may have none. */
+const WEEKS_FILE = 'content/weeks.json';
 /** A room's id is its file name. */
 const ROOM_FILE = /^content\/rooms\/([^/]+)\.json$/;
 /** So is a conversation's. */
@@ -232,6 +243,7 @@ export function readContent(files: ContentFiles): ContentResult {
     const plays = entry.get('plays').optional((field) => readPlays(field, known));
     const stays = entry.get('stays').optional((field) => conditions(field, known));
     const onQuit = entry.get('onQuit').optional((field) => readEffects(field, known));
+    const personality = entry.get('personality').optional((field) => readPersonality(field, known));
     return {
       ...(onGoal !== undefined && { onGoal }),
       ...(playerObjective !== undefined && { playerObjective }),
@@ -242,6 +254,7 @@ export function readContent(files: ContentFiles): ContentResult {
       ...(plays !== undefined && { plays }),
       ...(stays !== undefined && { stays }),
       ...(onQuit !== undefined && { onQuit }),
+      ...(personality !== undefined && { personality }),
     };
   });
   for (const { id, field } of sheetFiles) {
@@ -262,6 +275,10 @@ export function readContent(files: ContentFiles): ContentResult {
   );
   const read = roomFiles.map(({ id, field }) => ({ id, field, room: readRoom(field, known) }));
   const rooms: Record<string, Room> = Object.fromEntries(read.map(({ id, room }) => [id, room]));
+  const weeks =
+    files[WEEKS_FILE] !== undefined
+      ? readWeeks(new Field(issues, WEEKS_FILE, '', files[WEEKS_FILE], warnings), known, rooms)
+      : undefined;
   for (const { field, room } of read) checkExits(field, room, rooms, known);
   for (const [i, world] of worlds.entries()) {
     const room = Object.hasOwn(rooms, world.start) ? rooms[world.start] : undefined;
@@ -293,6 +310,7 @@ export function readContent(files: ContentFiles): ContentResult {
       rankings,
       watches,
       says,
+      ...(weeks !== undefined && { weeks }),
     }),
     issues: [],
     warnings,
@@ -627,6 +645,210 @@ function skill(field: Field): number {
   return value;
 }
 
+/** Light personality for a band musician read by the week director (schema 1.49, #571, #572). */
+function readPersonality(field: Field, known: Known): CharacterPersonality | undefined {
+  if (!field.object()) return undefined;
+  const caresAbout = field.get('caresAbout').optional((list) => list.list((entry) => entry.text()));
+  const dislikes = field.get('dislikes').optional((list) => list.list((entry) => entry.id('character', known.character)));
+  const happyWhen = field.get('happyWhen').optional((list) => conditions(list, known));
+  const grumbles = field.get('grumbles').optional((list) => list.list((entry) => named(entry.text(), known)));
+  return {
+    ...(caresAbout !== undefined && { caresAbout }),
+    ...(dislikes !== undefined && { dislikes }),
+    ...(happyWhen !== undefined && { happyWhen }),
+    ...(grumbles !== undefined && { grumbles }),
+  };
+}
+
+const WEEK_GATES = kindsOf<WeekGate>()(['act', 'flag']);
+
+function readWeekGate(field: Field, known: Known): WeekGate {
+  const kind = kindOf(field, WEEK_GATES);
+  if (kind === 'act') return { act: field.get('act').id('act', known.act) };
+  return { flag: kind === 'flag' ? field.get('flag').text() : '' };
+}
+
+function conditionAlwaysHoldsInWeek(c: Condition, from: WeekGate, until?: WeekGate): boolean {
+  if ('act' in c) return 'act' in from && c.act === from.act;
+  if ('flag' in c) return 'flag' in from && c.flag === from.flag && (c.is === undefined || c.is === true);
+  if ('week' in c) return (c.week.atLeast ?? 0) <= 1 && c.week.atMost === undefined;
+  if ('not' in c) {
+    if (!until) return false;
+    if ('act' in until && 'act' in c.not) return c.not.act === until.act;
+    if ('flag' in until && 'flag' in c.not) {
+      return c.not.flag === until.flag && (c.not.is === undefined || c.not.is === true);
+    }
+    return false;
+  }
+  if ('any' in c) return c.any.some((item) => conditionAlwaysHoldsInWeek(item, from, until));
+  return false;
+}
+
+function alwaysHoldsDuringWeek(when: Condition[] | undefined, from: WeekGate, until?: WeekGate): boolean {
+  return !when || when.length === 0 || when.every((c) => conditionAlwaysHoldsInWeek(c, from, until));
+}
+
+/**
+ * content/weeks.json (progress spec, "Weeks" and "The week director", schema 1.49, #570, #571):
+ * action count per week, show room + hotspot (both must exist), `from` gate, optional `until`,
+ * nudge text, `onClose` reactions, and optional `director` bounds and recruitable list.
+ */
+function readWeeks(file: Field, known: Known, rooms: Readonly<Record<string, Room>>): WeeksConfig | undefined {
+  if (!file.object()) return undefined;
+  const actionsField = file.get('actions');
+  const actions = actionsField.number();
+  if (typeof actionsField.value === 'number' && !(Number.isInteger(actions) && actions >= 1)) {
+    actionsField.problem('must be a whole number, 1 or more');
+  }
+  const showField = file.get('show');
+  let showRoom = '' as RoomId;
+  let showHotspot = '' as HotspotId;
+  let hotspotField: Field | undefined;
+  let showSpot: Hotspot | undefined;
+  if (showField.object()) {
+    showRoom = showField.get('room').id('room', known.room);
+    hotspotField = showField.get('hotspot');
+    const hotspotId = hotspotField.text();
+    const room = Object.hasOwn(rooms, showRoom) ? rooms[showRoom] : undefined;
+    showSpot = room?.hotspots.find((h) => h.id === hotspotId);
+    if (room && isString(hotspotField.value) && !showSpot) {
+      hotspotField.problem(`"${hotspotId}" is not a hotspot of room "${showRoom}"`);
+    }
+    showHotspot = hotspotId as HotspotId;
+  }
+  const from = readWeekGate(file.get('from'), known);
+  const until = file.get('until').optional((f) => readWeekGate(f, known));
+  if (showSpot && hotspotField && !showSpot.interactions.some((i) => i.item === undefined && alwaysHoldsDuringWeek(i.when, from, until))) {
+    hotspotField.warn(
+      'has no interaction whose "when" can always hold during a week; the week could get stuck unable to close',
+    );
+  }
+  const nudge = file.get('nudge').optional((f) => named(f.text(), known));
+  const onClose = file
+    .get('onClose')
+    .optional((list) => list.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'converse'])));
+  const director = file.get('director').optional((f) => readWeekDirector(f, known));
+  return {
+    actions,
+    show: { room: showRoom, hotspot: showHotspot },
+    from,
+    ...(until !== undefined && { until }),
+    ...(nudge !== undefined && { nudge }),
+    ...(onClose !== undefined && { onClose }),
+    ...(director !== undefined && { director }),
+  };
+}
+
+function readWeekDirector(field: Field, known: Known): WeekDirectorConfig | undefined {
+  if (!field.object()) return undefined;
+  const ranking = field.get('ranking').optional((f) => f.id('ranking', known.ranking));
+  const rivalField = field.get('rival');
+  const rival = rivalField.optional((f) => {
+    const entry = f.text();
+    if (ranking === undefined) {
+      f.problem('goes only with ranking');
+    } else {
+      const entries = known.entries.get(ranking);
+      if (entries && isString(f.value) && !entries.has(entry)) {
+        f.problem(`"${entry}" is not an entry of the ranking "${ranking}"`);
+      }
+    }
+    return entry;
+  });
+  const scores = field.get('scores').optional((list) => {
+    const seen = new Set<string>();
+    return list.list((entry) => {
+      const id = entry.id('stat', known.stat);
+      if (known.sum.has(id)) entry.problem(`"${id}" is the sum of other stats: swing its parts instead`);
+      if (seen.has(id)) entry.problem(`lists "${id}" twice`);
+      seen.add(id);
+      return id;
+    });
+  });
+  const intIn = (name: string, min: number, max = Infinity) =>
+    field.get(name).optional((f) => {
+      const value = f.number();
+      if (typeof f.value === 'number' && !(Number.isInteger(value) && value >= min && value <= max)) {
+        f.problem(max === Infinity ? `must be a whole number, ${min} or more` : `must be a whole number from ${min} to ${max}`);
+      }
+      return value;
+    });
+  const maxSwing = intIn('maxSwing', 1, 50);
+  const maxLeaves = intIn('maxLeaves', 0);
+  const maxJoins = intIn('maxJoins', 0);
+  const maxMoves = intIn('maxMoves', 1);
+  const minBand = intIn('minBand', 0);
+  const ignoreSteps = intIn('ignoreSteps', 1);
+  const scoreBands = field.get('scoreBands').optional((f): ScoreBands | undefined => {
+    if (!f.object()) return undefined;
+    const risingField = f.get('rising');
+    const strongField = f.get('strong');
+    const hugeField = f.get('huge');
+    const rising = risingField.optional((n) => n.number()) ?? DEFAULT_SCORE_BANDS.rising;
+    const strong = strongField.optional((n) => n.number()) ?? DEFAULT_SCORE_BANDS.strong;
+    const huge = hugeField.optional((n) => n.number()) ?? DEFAULT_SCORE_BANDS.huge;
+    if (typeof risingField.value === 'number' && rising <= 0) risingField.problem('must be greater than 0');
+    if (strong <= rising) strongField.problem('must be greater than rising');
+    if (huge <= strong) hugeField.problem('must be greater than strong');
+    return { rising, strong, huge };
+  });
+  const recruitable = field.get('recruitable').optional((list) =>
+    list.list((entry): RecruitableMusician => {
+      if (!entry.object()) return { character: '' as CharacterId, instrument: '' as InstrumentId };
+      const character = entry.get('character').id('character', known.character);
+      const instField = entry.get('instrument');
+      const instrument = instField.id('instrument', known.instrument);
+      const plays = known.plays.get(character);
+      if (plays && known.instrument.has(instrument) && !plays.has(instrument)) {
+        instField.problem(`is not an instrument "${character}" plays`);
+      }
+      const when = entry.get('when').optional((f) => conditions(f, known));
+      return { character, instrument, ...(when !== undefined && { when }) };
+    }),
+  );
+  const news = field.get('news').optional((f): DirectorNewsTemplates | undefined => {
+    if (!f.object()) return undefined;
+    const readPool = (key: keyof DirectorNewsTemplates) =>
+      f.get(key).optional((list) =>
+        list.list((entry) => {
+          const text = named(entry.text(), known);
+          if (typeof entry.value === 'string' && /\d/.test(text)) {
+            entry.warn('contains digits; write week news in words, never as numbers');
+          }
+          return text;
+        }),
+      );
+    const quiet = readPool('quiet');
+    const leave = readPool('leave');
+    const poach = readPool('poach');
+    const join = readPool('join');
+    const swingUp = readPool('swingUp');
+    const swingDown = readPool('swingDown');
+    return {
+      ...(quiet !== undefined && { quiet }),
+      ...(leave !== undefined && { leave }),
+      ...(poach !== undefined && { poach }),
+      ...(join !== undefined && { join }),
+      ...(swingUp !== undefined && { swingUp }),
+      ...(swingDown !== undefined && { swingDown }),
+    };
+  });
+  return {
+    ...(ranking !== undefined && { ranking }),
+    ...(rival !== undefined && { rival }),
+    ...(scores !== undefined && { scores }),
+    ...(maxSwing !== undefined && { maxSwing }),
+    ...(maxLeaves !== undefined && { maxLeaves }),
+    ...(maxJoins !== undefined && { maxJoins }),
+    ...(maxMoves !== undefined && { maxMoves }),
+    ...(minBand !== undefined && { minBand }),
+    ...(ignoreSteps !== undefined && { ignoreSteps }),
+    ...(scoreBands !== undefined && { scoreBands }),
+    ...(recruitable !== undefined && { recruitable }),
+    ...(news !== undefined && { news }),
+  };
+}
+
 /** A band size's bound: a whole number, 0 or more. */
 function members(field: Field): number {
   const value = field.number();
@@ -651,7 +873,9 @@ function readStats(file: Field): Stat[] {
     const hidden = stat.get('hidden').optional((field) => field.boolean());
     const base = { id: id as StatId, name: stat.get('name').text(), ...(hidden !== undefined && { hidden }) };
     const sumOf = stat.get('sumOf');
-    if (!sumOf.present) return { ...base, start: stat.get('start').number() };
+    if (!sumOf.present) {
+      return { ...base, start: stat.get('start').number() };
+    }
     if (stat.get('start').present) stat.get('start').problem('is left out of a stat that is the sum of other stats');
     sumOf.list(() => null);
     const parts = sumOf.elements.map((part, i) => {
@@ -1386,6 +1610,9 @@ function startable(condition: Field): void {
   }
   for (const kind of ['goal', 'shown', 'act', 'world'])
     if (kind in condition.value) condition.get(kind).problem("can't be in an act's startWith: a game starts in this act with nothing of an act's goals");
+  if ('ago' in condition.value && isObject(condition.value.ago) && 'shown' in condition.value.ago) {
+    condition.get('ago').get('shown').problem("can't be in an act's startWith: a game starts in this act with nothing of an act's goals");
+  }
 }
 
 /** `inWorld`: `world` conditions are allowed, as only an item's `onUse` knows the world it is used in. */
@@ -1412,9 +1639,13 @@ export const CONDITIONS = kindsOf<Condition>()([
   'bandHas',
   'bandSize',
   'rank',
+  'ago',
+  'week',
   'any',
   'not',
 ]);
+
+const AGO_TARGETS = kindsOf<AgoTarget>()(['flag', 'talked', 'shown']);
 
 function readCondition(condition: Field, known: Known, inWorld: boolean): Condition {
   switch (kindOf(condition, CONDITIONS)) {
@@ -1497,6 +1728,39 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
         atMostField.problem('must be a place: a whole number from 1');
       return { rank, entry, atMost };
     }
+    case 'ago': {
+      const agoField = condition.get('ago');
+      const targetKind = kindOf(agoField, AGO_TARGETS);
+      const ago: AgoTarget =
+        targetKind === 'flag'
+          ? { flag: agoField.get('flag').text() }
+          : targetKind === 'talked'
+            ? { talked: agoField.get('talked').id('character', known.character) }
+            : targetKind === 'shown'
+              ? { shown: agoField.get('shown').id('goal', known.goal) }
+              : { flag: '' };
+      const stepsField = condition.get('steps');
+      const steps = stepsField.number();
+      if (typeof stepsField.value === 'number' && !(Number.isInteger(steps) && steps >= 0)) {
+        stepsField.problem('must be a whole number, 0 or more');
+      }
+      const of = condition.get('of').optional((f): StatId | 'week' => {
+        if (f.value === 'week') return 'week';
+        return f.id('stat', known.stat);
+      });
+      return { ago, steps, ...(of !== undefined && { of }) };
+    }
+    case 'week': {
+      const week = condition.get('week');
+      if (!week.object()) return { week: {} };
+      const atLeast = week.get('atLeast').optional(members);
+      const atMost = week.get('atMost').optional(members);
+      if (atLeast === undefined && atMost === undefined) week.problem('must give atLeast, atMost or both');
+      else if (atLeast !== undefined && atMost !== undefined && atLeast > atMost) {
+        week.get('atLeast').problem('is more than atMost, so it never holds');
+      }
+      return { week: { ...(atLeast !== undefined && { atLeast }), ...(atMost !== undefined && { atMost }) } };
+    }
     case 'any': {
       const any = condition.get('any');
       const items = conditions(any, known, inWorld);
@@ -1563,6 +1827,7 @@ const EFFECTS = kindsOf<Effect>()([
   'sit',
   'stand',
   'propState',
+  'closeWeek',
 ]);
 
 /** How many places a chart shows: a whole number, 1 or more. */
@@ -1888,6 +2153,11 @@ function readEffect(effect: Field, known: Known): Effect {
     }
     case 'propState':
       return { propState: readPropState(effect.get('propState')), at: readPlace(effect.get('at')) };
+    case 'closeWeek': {
+      const closeWeek = effect.get('closeWeek');
+      if (closeWeek.value !== true) closeWeek.problem('must be true');
+      return { closeWeek: true };
+    }
     case 'ask':
       return { ask: effect.get('ask').id('question', known.question) };
     case 'learn':

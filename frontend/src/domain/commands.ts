@@ -15,6 +15,7 @@ import type { FloorPoint } from './geometry';
 import type { OtherWalker } from './giveway';
 import type { SongPick } from './song';
 import type { Speaker } from './state';
+import type { WeekDirectorInput, WeekDirectorProposal, WeekResult } from './weeks';
 
 /**
  * One reaction matched and fired when the player showed a carried item to a character in a
@@ -112,7 +113,14 @@ export type Command =
    * Skips the line up ("."): the line's own time in a cutscene is cut short, and every queue
    * showing lines moves on to the next (`skipped`).
    */
-  | { type: 'skip' };
+  | { type: 'skip' }
+  /**
+   * The week director answered (`weekDirectorRequested`) with a proposal, or null when offline /
+   * unavailable so the rules run the seeded fallback (#570, #571).
+   */
+  | { type: 'weekDirected'; week: number; proposal: WeekDirectorProposal | null }
+  /** The player dismisses the week's news screen; any effects waiting after the show continue (#570). */
+  | { type: 'dismissWeekResults' };
 
 /** What changed, for the renderer, the UI and autosave. */
 export type GameEvent =
@@ -256,5 +264,13 @@ export type GameEvent =
   | { type: 'questionAsked'; question: string }
   /** The current act ended and this one started, with none of its goals reached or added. */
   | { type: 'actStarted'; act: string }
+  /** The week's actions reached 0: the game nudges the player to play the show (#570). */
+  | { type: 'weekShowDue'; week: number; nudge: string }
+  /** A show closed the week and the week director is to be asked for bounded outcomes (#571). */
+  | { type: 'weekDirectorRequested'; week: number; input: WeekDirectorInput }
+  /** A week closed: its results were validated, applied, and saved before being shown (#570, #571). */
+  | { type: 'weekClosed'; week: number; result: WeekResult }
+  /** The player dismissed the week's results screen (#570). */
+  | { type: 'weekResultsDismissed'; week: number }
   /** State worth persisting changed. */
   | { type: 'saved' };

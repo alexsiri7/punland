@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
-from . import __version__, auth, dialogue, dialogue_store, limits, saves, song, usage
+from . import __version__, auth, dialogue, dialogue_store, director, limits, saves, song, usage
 from .annie import AnnieSheets
 from .bundles import BundleSheets
 from .characters import Says, load_characters, load_says
@@ -32,6 +32,7 @@ def default_rules() -> list[limits.Rule]:
     return [
         limits.Rule(frozenset({"POST"}), "/dialogue/turn", limits.RateLimiter(20, 20)),
         limits.Rule(frozenset({"POST"}), "/song/compose", limits.RateLimiter(5, 5)),
+        limits.Rule(frozenset({"POST"}), "/week/direct", limits.RateLimiter(5, 5)),
         limits.Rule(frozenset({"PUT", "DELETE"}), "/saves", limits.RateLimiter(30, 30)),
         limits.Rule(frozenset({"GET"}), "/saves", limits.RateLimiter(30, 30)),
         limits.Rule(frozenset({"POST"}), "/saves/import", limits.RateLimiter(5, 5)),
@@ -201,6 +202,7 @@ def create_app(
         dialogue.router(budgeted, characters, store, turns, bundles, annie, world_says)
     )
     app.include_router(song.router(budgeted, characters, store, turns, bundles, annie))
+    app.include_router(director.router(budgeted, turns, world_says))
     return app
 
 

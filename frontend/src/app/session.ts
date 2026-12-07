@@ -6,12 +6,24 @@ import {
   type GameState,
   type Goal,
   type Hotspot,
+  type MemberMood,
   type Offer,
   type Question,
   toSave,
   type World,
 } from '../domain';
-import { apply, closedQuestions, helpsWith, isPresent, isUnlocked, offers, openGoals, openQuestions, rankingsOf } from '../rules';
+import {
+  apply,
+  closedQuestions,
+  helpsWith,
+  isPresent,
+  isUnlocked,
+  memberMoodOf,
+  offers,
+  openGoals,
+  openQuestions,
+  rankingsOf,
+} from '../rules';
 import type { SaveStore } from '../services/save';
 
 export type Listener = (event: GameEvent) => void;
@@ -85,6 +97,10 @@ export class GameSession {
 
   rankings(): Record<string, string[]> {
     return rankingsOf(this.content, this.current);
+  }
+
+  memberMood(character: string): MemberMood {
+    return memberMoodOf(this.content, this.current, character).mood;
   }
 
   isPresent(hotspot: Hotspot): boolean {

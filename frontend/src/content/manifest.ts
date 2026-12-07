@@ -45,9 +45,12 @@ export interface Manifest {
  * `any` conditions (#529); and 44 game-wide `says` lines (content/says.json) with flags kept out
  * of the dialogue prompt (#530); and 45 props on places and prop states (#581): a room's `props`,
  * a patrol stop's `putDown`, `pickUp` and `propState`, the `propState` effect, and timed
- * `becomes`/`afterMs` state changes; and 46 gate awareness: `notYet` on triggers (#531).
+ * `becomes`/`afterMs` state changes; and 46 gate awareness: `notYet` on triggers (#531);
+ * (47–48 reserved for parallel tracks: deals, memories+songs); and 49 the story-step clock,
+ * weeks and week director (#538, #570, #571): `ago` and `week` conditions, `closeWeek` effect,
+ * `personality` on characters, and `content/weeks.json`.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 46 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 49 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

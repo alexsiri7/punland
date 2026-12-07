@@ -78,6 +78,7 @@ describe('newGame', () => {
       walk: null,
       saying: null,
       cue: null,
+      steps: 0,
     });
   });
 });
@@ -857,7 +858,14 @@ describe('talk', () => {
     const { state, events } = play(inPub, [activate('bartender')]);
     // The bartender, seen on coming in, is now talked to (worlds spec, "A song from the dream").
     const met = { ...inPub.met, bartender: { how: 'talked', room: 'pub' } };
-    expect(state).toEqual({ ...inPub, at: { x: 700, y: 550 }, talking: 'bartender', met });
+    expect(state).toEqual({
+      ...inPub,
+      at: { x: 700, y: 550 },
+      talking: 'bartender',
+      met,
+      steps: 1,
+      stamps: { talked: { bartender: { step: 1, stats: { fame: 0, skill: 1 } } } },
+    });
     expect(events.slice(-2)).toEqual([{ type: 'conversationStarted', character: 'bartender' }, { type: 'saved' }]);
   });
 

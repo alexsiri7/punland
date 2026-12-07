@@ -309,6 +309,61 @@ A `talked` condition SHALL hold once the player has talked with the character (a
 - WHEN a game starts in that act
 - THEN the character counts as talked to and the condition holds
 
+### Requirement: Story steps
+The game SHALL count story steps (actions taken) and remember at which step each flag was set, each character talked with and each goal shown, and the value then of each counter stat and week. An `ago` condition SHALL hold once that happened at least the given number of steps ago, counted in actions, in weeks (`of: week`), or on the named counter stat.
+
+#### Scenario: Neglected after story steps
+- GIVEN a watch whose condition checks a band member was last talked with at least 10 story steps ago
+- WHEN the player takes 9 other actions after talking to the member
+- THEN the watch does not fire
+- AND WHEN the player takes the 10th action
+- THEN the watch fires
+- AND talking to the member again resets the count
+
+#### Scenario: Counting on a counter stat
+- GIVEN a condition checking that a flag was set at least 3 steps ago on the `gigs` stat
+- WHEN other actions happen without raising `gigs`
+- THEN the condition does not hold
+- AND WHEN `gigs` has risen by 3 since the flag was set
+- THEN the condition holds
+
+#### Scenario: Story steps survive a reload
+- WHEN a game with story steps and stamps is saved and resumed
+- THEN the step count and stamps are kept
+
+### Requirement: Weeks
+From a set act or flag, the game SHALL run in weeks of a set number of actions, each closed by a show. Closing a week SHALL run the week's results: effects chosen for that week, saved with the game before they are shown so a reload does not change them, then the week's news. The act SHALL go on, week after week, until its goal.
+
+#### Scenario: Completing a week with a show
+- GIVEN weeks of 6 actions starting in Act 2
+- WHEN the player takes 6 actions
+- THEN the show is due and the game nudges the player to play it
+- AND WHEN the player plays the show
+- THEN the week closes, the week's results run once and are saved before the news is shown, and the week number rises
+
+#### Scenario: Playing a show early
+- GIVEN a week with actions still remaining
+- WHEN the player plays the show
+- THEN the week closes and the week number rises
+
+#### Scenario: Reloading after a week closes
+- WHEN the player reloads after a week's results have been saved
+- THEN the results' effects are not run again and the same week's news is kept
+
+### Requirement: The week director
+At each week's results the game SHALL offer the director only the moves its rules allow (members leaving or joining, the rival poaching an unhappy member while ahead on the chart, and small score swings) and SHALL apply only legal moves within the bounds, saved with the game so a reload gives the same result. Without the AI a seeded random pick SHALL choose from the same moves and bounds.
+
+#### Scenario: Illegal moves are dropped and legal ones applied
+- GIVEN a director proposing an illegal move (poaching a happy member, joining an ineligible musician, or a score swing over the bound) alongside a legal move
+- WHEN the engine validates the proposal
+- THEN the illegal move is dropped and only the legal move is applied
+
+#### Scenario: Malformed or unavailable director falls back deterministically
+- GIVEN the director is offline or returns malformed output
+- WHEN the week closes
+- THEN the seeded random fallback chooses legal moves within the same bounds and writes canned news
+- AND the same game seed and week always produce the same fallback result
+
 ### Requirement: Act 1: the first show
 Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree to let the cat perform, each for its own condition. Its goals SHALL be a tree that grows as the cat learns what he has to do.
 
