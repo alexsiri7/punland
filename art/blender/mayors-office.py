@@ -1530,7 +1530,9 @@ class MayorsOffice:
                 sides=10,
             )
 
-        self.room.hotspot("door", door.finish("door"))
+        leaf = door.finish("door")
+        self.room.hotspot("door", leaf)
+        self.room.leaf(leaf, ["green-door"])
 
     # --- Twin brass wall sconces, Grand Mayor's Portrait, and Framed Charter. ------------------
 
@@ -2353,6 +2355,8 @@ class MayorsOffice:
         cx = self.desk_centre()
         back = self.wall + 0.14
         seat = 0.50
+        # The cushion's front edge, toward the desk and the room.
+        self.room.seat("chair", (cx, seat + 0.08, back + 0.55), kind="chair")
 
         # Curved mahogany backrest uprights & sculpted arched Victorian crest rail (clean gap below portrait)
         for sx in (-1, 1):

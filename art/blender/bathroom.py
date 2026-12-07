@@ -1092,7 +1092,9 @@ class Bathroom:
             "poster-teal", bevel=0.002, rot_xyz=(0.0, 0.0, -10.0),
         )
 
-        self.room.hotspot("door", d.finish("door"))
+        leaf = d.finish("door")
+        self.room.hotspot("door", leaf)
+        self.room.leaf(leaf, ["green-door"])
 
     # --- Hotspot 2: Hero Cracked Mirror (`hit_mirror`, x=620..800, y=140..360). ---
 

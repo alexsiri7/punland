@@ -1515,7 +1515,9 @@ class HighStreet:
         step = lens.at(430, 518, wall)
         end = lens.at(570, 518, wall)
         add_bevel_box(door, (step.x, 0.0, wall), (end.x, 0.056, wall + 0.17), "step", bevel=0.012)
-        self.room.hotspot("shop", door.finish("shop-door"), sign)
+        leaf = door.finish("shop-door")
+        self.room.hotspot("shop", leaf, sign)
+        self.room.leaf(leaf, ["door"], carry=(sign,))
 
     # --- The house next door: the Song Master's flat. -----------------------------------------
 
@@ -1860,7 +1862,9 @@ class HighStreet:
         step = lens.at(688, 518, wall)
         end = lens.at(824, 518, wall)
         add_bevel_box(door, (step.x, 0.0, wall), (end.x, 0.056, wall + 0.155), "step", bevel=0.012)
-        self.room.hotspot("flat-door", door.finish("flat-door"))
+        leaf = door.finish("flat-door")
+        self.room.hotspot("flat-door", leaf)
+        self.room.leaf(leaf, ["green-door"])
 
     def intercom(self) -> None:
         """`hit_intercom`: the sculpted brass buzzer by the Song Master's door (strictly within

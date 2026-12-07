@@ -68,7 +68,10 @@ export function checkModel(bytes: Uint8Array, kind: ModelKind, file: string, hei
   for (const node of NODES[kind].filter((name) => !names.has(name))) {
     breach(`nodes: ${node}`, `has no node "${node}", which every ${kind} needs`);
   }
-  if (kind === 'scene') checkCamera(glb, breach);
+  if (kind === 'scene') {
+    checkCamera(glb, breach);
+    checkSeatsAndLeaves(glb, breach);
+  }
 
   const clips = new Set(glb.animations);
   for (const clip of CLIPS[kind].filter((name) => !clips.has(name))) {
@@ -94,6 +97,21 @@ function checkCamera(glb: Glb, breach: Breach): void {
   const camera = glb.nodes.find((node) => node.name === 'cam_main');
   if (camera && yfovOf(glb, camera) === null) {
     breach('nodes: cam_main', 'has a "cam_main" node that is not a perspective camera');
+  }
+}
+
+/**
+ * A `seat_<id>` empty sits at seat height, above the floor; a door's `leaf_<node>`, the panel that
+ * swings, hangs under the `hit_<node>` it is part of, so it picks and moves with the door.
+ */
+function checkSeatsAndLeaves(glb: Glb, breach: Breach): void {
+  for (const { node, world, picked } of walk(glb, (node) => node.name.startsWith('hit_'))) {
+    if (node.name.startsWith('seat_') && world[13]! <= TOLERANCE) {
+      breach(`nodes: ${node.name}`, `has the seat "${node.name}" at floor level; its origin is at seat height`);
+    }
+    if (node.name.startsWith('leaf_') && !picked) {
+      breach(`nodes: ${node.name}`, `has the door leaf "${node.name}" outside any hit_<node>; it is a child of its door`);
+    }
   }
 }
 

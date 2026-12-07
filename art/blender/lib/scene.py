@@ -27,10 +27,11 @@ import os
 import re
 from collections.abc import Sequence
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-from .build import Body, Point, blender, limb
+from .build import Body, Point, blender, gltf, limb
 from .palette import material
 from .preview import REPO, render, stage, toon
 
@@ -55,6 +56,10 @@ DEPTH_RAMP = ("#2F2D35", "#4A4A5E", "#6E6A82", "#8E879C")
 UP = (0, 1, 0)
 #: glTF's axes in Blender's (blender() as a matrix).
 GLTF_TO_BLENDER = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
+#: What a seat may be (`Room.seat`'s `kind`).
+SEAT_KINDS = ("chair", "stool", "bench", "banquette")
+#: The dark of a doorway behind a door leaf (`Room.leaf`), seen while it stands open.
+DOORWAY = "#141218"
 #: How far, in metres, every surface `cam_main` sees carries on past its frame's sides.
 MARGIN = 3.0
 #: How far behind `cam_main` an interior's front wall stands.
@@ -217,6 +222,8 @@ class Room:
             self.front_pixel = ((min(front) + max(front)) / 2, row)
         self.lens = Lens(self.front_pixel)
         self.materials = {part: material(part, tone) for part, tone in colours.items()}
+        #: The door leaves split off (`leaf`), which the previews show open too.
+        self.leaves: list[bpy.types.Object] = []
         for step, tone in enumerate(DEPTH_RAMP):
             self.materials[f"depth-{step}"] = material(f"depth-{step}", tone)
 
@@ -366,6 +373,150 @@ class Room:
         for points in (rect(60, 150, 12, 330), rect(208, 150, 12, 330), rect(60, 150, 160, 12)):
             body.hull(self.lens.outline(points, wall + 0.06, 0.06), "door-frame")
         body.hull(self.lens.box(72, 162, 136, 318, wall + 0.03, 0.03), "green-door")
+
+    def leaf(
+        self,
+        door: bpy.types.Object,
+        parts: Sequence[str],
+        *,
+        proud: float = 0.14,
+        away: Point = (0.0, 0.0, -1.0),
+        swing_in: bool = False,
+        beyond: str = "doorway",
+        margin: float = 0.0,
+        top: float | None = None,
+        carry: Sequence[bpy.types.Object] = (),
+    ) -> bpy.types.Object:
+        """Splits the moving panel off the door mesh `door`, under `hit_<node>` (call it after
+        `hotspot`), as its child `leaf_<node>` (asset contract, "Scene nodes"): the box round its faces in the
+        materials `parts` (the leaf itself), reaching `proud` metres further toward the room for
+        its handle and trim, and every face wholly inside it. The leaf's origin is on the hinge
+        line at floor level, on its left edge seen from the room (its right swinging in), and its
+        axes are turned so that +90 degrees about its +Y swings it away from the room, toward `away` (the way out
+        through the door), or into the room with `swing_in` (custom property `swing: in`). The
+        doorway is filled behind it in the material `beyond`: dark by default, or a room's own
+        part, such as a lit kitchen's glow.
+        `margin` widens the box to each side and up, for a backing a little wider than the leaf.
+        `top`, if given, caps the leaf's height (a fascia in the leaf's colour above it). The
+        objects `carry`, such as a sign on the door, move onto the leaf, to swing with it. Also places `spawn_<node>`, the approach point 0.6 m beyond
+        the door, off the floor."""
+        hit = door.parent
+        node = hit.name.removeprefix("hit_") if hit and hit.name.startswith("hit_") else door.name
+        mesh = door.data
+        out = Vector(away)
+        out.y = 0
+        out.normalize()
+        slots = [i for i, m in enumerate(mesh.materials) if m.name.split(".")[0] in parts]
+        if not slots:
+            raise ValueError(f"{self.id}: {node} has none of the materials {parts}")
+        points = [gltf(mesh.vertices[k].co) for f in mesh.polygons if f.material_index in slots for k in f.vertices]
+        low = Vector(min(p[i] for p in points) for i in range(3))
+        high = Vector(max(p[i] for p in points) for i in range(3))
+        if top is not None:
+            high.y = min(high.y, top)
+        # The leaf's face toward the room, before its handle and trim, which the doorway fills.
+        face_at = min(p.dot(out) for p in map(Vector, points))
+        across = Vector((abs(out.z), 0.0, abs(out.x)))
+        low -= across * margin
+        high += across * margin + Vector((0.0, margin, 0.0))
+        # Out toward the room (against `away`), for what stands proud of the leaf.
+        for i in (0, 2):
+            if -out[i] > 0.5:
+                high[i] += proud
+            elif -out[i] < -0.5:
+                low[i] -= proud
+        lo, hi = blender(tuple(low)), blender(tuple(high))
+        lo, hi = Vector(map(min, lo, hi)), Vector(map(max, lo, hi))
+
+        def inside(face) -> bool:
+            return all(all(lo[i] - 1e-6 <= v.co[i] <= hi[i] + 1e-6 for i in range(3)) for v in (mesh.vertices[k] for k in face.vertices))
+
+        chosen = {f.index for f in mesh.polygons if inside(f)}
+        if not chosen:
+            raise ValueError(f"{self.id}: no faces of {door.name} inside the leaf box of {node!r}")
+        panel = mesh.copy()
+        panel.name = f"leaf_{node}"
+        for data, keep in ((panel, True), (mesh, False)):
+            bm = bmesh.new()
+            bm.from_mesh(data)
+            bm.faces.ensure_lookup_table()
+            gone = [f for f in bm.faces if (f.index in chosen) != keep]
+            bmesh.ops.delete(bm, geom=gone, context="FACES")
+            loose = [v for v in bm.verts if not v.link_faces]
+            bmesh.ops.delete(bm, geom=loose, context="VERTS")
+            bm.to_mesh(data)
+            bm.free()
+        # The leaf's frame: +X along the panel from the hinge, so that +90 degrees about +Y,
+        # which turns +X to -Z, turns the panel to `away` (or, swinging in, away from it).
+        along = Vector((-out.z, 0.0, out.x)) if not swing_in else Vector((out.z, 0.0, -out.x))
+        # The hinge: the panel's corner where `along` starts, on its face toward `away`.
+        corners = [Vector((x, 0.0, z)) for x in (low.x, high.x) for z in (low.z, high.z)]
+        face = out if not swing_in else -out
+        hinge_at = min(corners, key=lambda c: (round(c.dot(along), 6), -c.dot(face)))
+        yaw = math.atan2(-along.z, along.x)
+        frame = Matrix.Translation(blender(tuple(hinge_at))) @ (GLTF_TO_BLENDER @ Matrix.Rotation(yaw, 3, "Y") @ GLTF_TO_BLENDER.inverted()).to_4x4()
+        panel.transform(frame.inverted())
+        leaf = bpy.data.objects.new(f"leaf_{node}", panel)
+        bpy.context.scene.collection.objects.link(leaf)
+        leaf.parent = door
+        leaf.matrix_world = door.matrix_world @ frame
+        if swing_in:
+            leaf["swing"] = "in"
+        for part in carry:
+            world = part.matrix_world.copy()
+            part.parent = leaf
+            part.matrix_world = world
+        self.spawn(node, (low + high) / 2, out)
+        self.leaves.append(leaf)
+        # The doorway the leaf leaves open: dark, just behind where it stood.
+        if beyond not in self.materials:
+            self.materials[beyond] = material(beyond, DOORWAY)
+        mesh.materials.append(self.materials[beyond])
+        bm = bmesh.new()
+        bm.from_mesh(mesh)
+        # Just behind where the leaf's face was, so the wall it was set into never shows through.
+        behind = face_at + 0.004
+        across = Vector((-out.z, 0.0, out.x))
+        a, b = sorted((c.dot(across) for c in corners))[::3]
+        quad = [across * u + out * behind + Vector((0, y, 0)) for u, y in ((a, low.y), (b, low.y), (b, high.y), (a, high.y))]
+        doorway = bm.faces.new([bm.verts.new(blender(tuple(p))) for p in quad])
+        doorway.normal_update()
+        if doorway.normal.dot(blender(tuple(-out))) < 0:
+            doorway.normal_flip()
+        doorway.material_index = len(mesh.materials) - 1
+        bm.to_mesh(mesh)
+        bm.free()
+        return leaf
+
+    def seat(self, id: str, front: Point, facing: float = 0.0, kind: str | None = None) -> bpy.types.Object:
+        """`seat_<id>` (asset contract, "Scene nodes"): an empty at the front-centre edge of a seat
+        surface, `front` (at seat height), its +Z the way a sitter faces, `facing` degrees about
+        +Y from +Z (toward the camera); `kind`, if given, a custom property: chair, stool, bench
+        or banquette."""
+        if kind is not None and kind not in SEAT_KINDS:
+            raise ValueError(f"a seat's kind is one of {SEAT_KINDS}, not {kind!r}")
+        if front[1] <= 0.05:
+            raise ValueError(f"seat_{id} must be above the floor")
+        seat = bpy.data.objects.new(f"seat_{id}", None)
+        bpy.context.scene.collection.objects.link(seat)
+        seat.location = blender(front)
+        # glTF's +Y is Blender's +Z, turned the same way.
+        seat.rotation_euler = (0.0, 0.0, math.radians(facing))
+        if kind is not None:
+            seat["kind"] = kind
+        return seat
+
+    def spawn(self, node: str, centre: Point, away: Point) -> bpy.types.Object:
+        """`spawn_<node>`: where someone coming in through the door (or up the stairs) `node`
+        starts, on the ground 0.6 m beyond its middle `centre`, toward `away`, off the floor."""
+        out = Vector(away)
+        out.y = 0
+        out.normalize()
+        spawn = bpy.data.objects.new(f"spawn_{node}", None)
+        bpy.context.scene.collection.objects.link(spawn)
+        at = Vector(centre) + 0.6 * out
+        spawn.location = blender((at.x, 0.0, at.z))
+        return spawn
 
     def seams(self, body: Body, back: float, part: str) -> None:
         """The seams of the floorboards laid across the room from the back wall at depth `back`
@@ -536,6 +687,13 @@ class Room:
             (blender((-3, 0, -8)) - overview.location).to_track_quat("-Z", "Y").to_euler()
         )
         render(os.path.join(folder, "overview.png"), overview, SCENE_WIDTH, SCENE_HEIGHT)
+        if self.leaves:
+            # The doors open, each leaf turned +90 degrees about its +Y (glTF's +Y is Blender's +Z).
+            for leaf in self.leaves:
+                leaf.rotation_euler.z += math.pi / 2
+            render(os.path.join(folder, "doors-open.png"), cam, SCENE_WIDTH, SCENE_HEIGHT)
+            for leaf in self.leaves:
+                leaf.rotation_euler.z -= math.pi / 2
         self.closeups(folder, player)
         reverse = self.shot("reverse", Vector((0, EYE * 0.6, 0)), Vector((0, EYE * 0.6, 10)), 55)
         render(os.path.join(folder, "reverse.png"), reverse, SCENE_WIDTH, SCENE_HEIGHT)

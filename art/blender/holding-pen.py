@@ -1301,6 +1301,8 @@ class HoldingPen:
         )
 
         self.room.hotspot("stairs", stairs.finish("stairs"))
+        # No door to open: whoever comes down the stairs starts up them, out of sight.
+        self.room.spawn("stairs", (0.5 * (sx0 + sx1), 0.0, wall), (0.0, 0.0, -1.0))
 
     # --- The way up onto the stage: steps and the raised floors ----------------------------------
 
@@ -2116,7 +2118,9 @@ class HoldingPen:
             spacing=1.25,
         )
 
-        self.room.hotspot("bathroom-door", door.finish("bathroom-door"), toilets_text)
+        leaf = door.finish("bathroom-door")
+        self.room.hotspot("bathroom-door", leaf, toilets_text)
+        self.room.leaf(leaf, ["door"], carry=(toilets_text,))
 
     # --- Festoon Lights, Gig Posters, Chalkboard, Sconces & Cellar Clutter -----------------------
 

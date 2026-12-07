@@ -735,6 +735,8 @@ class Dream:
         self.lens = room.lens
         self.back = self.lens.depth_at(SLAB_BACK)
         self.body = room.body()
+        #: The café chairs so far, which name their seats.
+        self.chairs = 0
 
     @staticmethod
     def column(side: int, row: float) -> float:
@@ -1520,6 +1522,8 @@ class Dream:
         cy, sy = math.cos(yaw), math.sin(yaw)
         seat_y = 0.45
         seat_d = 0.36
+        self.chairs += 1
+        self.room.seat(f"cafe-{self.chairs}", (cx, seat_y, cz_front), facing=yaw_deg, kind="chair")
         # Pivot around seat centre so rotated chairs spin naturally around their middle.
         scx = cx - seat_d * 0.5 * sy
         scz = cz_front - seat_d * 0.5 * cy
@@ -2179,6 +2183,7 @@ class Dream:
         # 2. Clickable `hit_lounge`: curved 3-bay velvet dream couch + low coffee table + warm lamp
         lng = room.body()
         seat_y = 0.45
+        places: list[tuple[Point, float]] = []
 
         def couch_bay(
             cx: float, cz: float, width: float, yaw_deg: float, *, arm_side: int = 0
@@ -2190,6 +2195,8 @@ class Dream:
                 # Matches add_rot_box(rot_xyz=(0, yaw_deg, 0)) where local +X/+Z rotate by yaw around +Y.
                 return (cx + lx * cy + lz * sy, ly, cz - lx * sy + lz * cy)
 
+            # Its place: the cushion's front edge, the way the bay faces.
+            places.append((bay_pt(0.0, seat_y + 0.015, 0.34), yaw_deg))
             # Base plinth & plush velvet cushion (front edge sits cleanly around z ~ -2.75)
             add_rot_box(
                 lng, (width, 0.24, 0.66), (cx, 0.22, cz), (0, yaw_deg, 0), "velvet-deep", bevel=0.022
@@ -2252,6 +2259,8 @@ class Dream:
         couch_bay(lx - 0.86, -3.05, 0.82, 10.0, arm_side=-1)
         couch_bay(lx, -3.14, 0.86, 0.0, arm_side=0)
         couch_bay(lx + 0.86, -3.05, 0.82, -10.0, arm_side=1)
+        for n, (front, facing) in enumerate(places, start=1):
+            room.seat(f"lounge-{n}", front, facing=facing, kind="banquette")
 
         # Low mid-century coffee table in front of the couch (x = 4.45, z = -1.92)
         tx, tz, th = lx, -1.92, 0.42

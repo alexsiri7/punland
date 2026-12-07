@@ -1623,7 +1623,9 @@ class Flat:
                 smooth=True,
             )
 
-        self.room.hotspot("door", door.finish("door"))
+        leaf = door.finish("door")
+        self.room.hotspot("door", leaf)
+        self.room.leaf(leaf, ["green-door"])
 
         # Antique brass wall light-switch mounted right beside the door's latch jamb
         sw_body = self.room.body()
@@ -3027,6 +3029,8 @@ class Flat:
         left, right = lens.at(x, y, front).x, lens.at(x + w, y, front).x
         cx = 0.5 * (left + right) + 0.05
         cz = front + 0.28  # z ~ -2.55, leaving >30 cm clearance behind walkable z=-2.06
+        # Its sitter faces the piano, back to the room.
+        self.room.seat("piano-stool", (cx, 0.57, cz - 0.17), facing=180, kind="stool")
 
         # Turned central wood baluster pedestal
         add_lathe(
@@ -3119,6 +3123,9 @@ class Flat:
 
         def to_world(u: float, v: float, s: float) -> Point:
             return (cx + u * ct + s * st, v, cz - u * st + s * ct)
+
+        # Its sitter faces out over its front edge (+s), turned toward the piano.
+        self.room.seat("chair", to_world(0.0, seat_y + 0.02, 0.19), facing=CHAIR_TURN, kind="chair")
 
         def chair_tube(spine_local: Sequence[Point], radii: Sequence[float | tuple[float, float]], part: str, sides: int = 8) -> None:
             pts = [to_world(*p) for p in spine_local]

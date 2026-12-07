@@ -1327,7 +1327,9 @@ class Pub:
         for hy_p in (210, 415):
             add_lathe(door, ix0 + 0.008, wall + 0.044, [(self.y(hy_p) - 0.045, 0.011), (self.y(hy_p) + 0.045, 0.011)], "brass-warm", sides=8)
 
-        self.room.hotspot("door", door.finish("door"))
+        leaf = door.finish("door")
+        self.room.hotspot("door", leaf)
+        self.room.leaf(leaf, ["door"], margin=0.03)
 
     def kitchen_door(self) -> None:
         """The kitchen door (`hit_kitchen`) at the end of the bar, right of the back bar's mirror:
@@ -1373,7 +1375,9 @@ class Pub:
         add_bevel_rect_z(door, cx - 0.36, cx + 0.36, py0, py1, wall - 0.005, wall + 0.04, 0.01, "wood-dark")
         add_bevel_rect_z(door, cx - 0.32, cx + 0.32, py0 + 0.04, py1 - 0.04, wall + 0.03, wall + 0.05, 0.006, "fascia")
         plaque = room.sign("kitchen-sign", "KITCHEN", "sign-gold", 0.15, (cx, 0.5 * (py0 + py1), wall + 0.052), spacing=1.2)
-        room.hotspot("kitchen", door.finish("kitchen-door"), plaque)
+        leaf = door.finish("kitchen-door")
+        room.hotspot("kitchen", leaf, plaque)
+        room.leaf(leaf, ["kitchen-door"], beyond="window-glow")
 
     # --- The pub floor: banquettes, tables and stools (no stage: the first show is downstairs). --
 
@@ -1386,14 +1390,22 @@ class Pub:
         wall = self.wall
         seats = self.room.body()
         # The banquettes: under the window and clock, and under the Wall of Fame.
+        places = 0
         for x0, x1 in ((self.wx(262), self.wx(476)), (self.wx(500), self.wx(694))):
             self._banquette(seats, x0, x1, wall + 0.04)
             self._table(seats, (x0 + x1) / 2, wall + 1.0, 0.34, 0.56, pints=((-0.12, 0.05), (0.14, -0.06)))
+            # A place on each cushion, at the front edge of its top.
+            for u in (0.27, 0.73):
+                places += 1
+                self.room.seat(f"banquette-{places}", (x0 + u * (x1 - x0), 0.46, wall + 0.04 + 0.695), kind="banquette")
         # Out on the boards, in front of the walk line's left: a table and two stools.
         cx, cz = FRONT_TABLE
         self._table(seats, cx, cz, 0.34, 0.74, pints=((0.1, 0.02),))
-        for dx in (-0.52, 0.52):
+        for n, dx in enumerate((-0.52, 0.52), start=1):
             self._stool(seats, cx + dx, cz + 0.04)
+            # Facing the table: the stool's edge toward it, at the top of its cushion.
+            side = -1 if dx > 0 else 1
+            self.room.seat(f"stool-{n}", (cx + dx + side * 0.12, 0.5, cz + 0.04), facing=90 * side, kind="stool")
         self.room.hotspot("banquette", seats.finish("furniture"), strict=False)
 
     def _banquette(self, body: Body, x0: float, x1: float, back: float) -> None:

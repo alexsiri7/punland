@@ -50,6 +50,16 @@ describe('the asset contract', () => {
       kind: 'scene',
       model: { ...scene(), camera: { name: 'cam_main', at: [0, 1.6, 4], type: 'orthographic' } },
     },
+    {
+      rule: 'nodes: seat_bench',
+      kind: 'scene',
+      model: { ...scene(), empties: [{ name: 'seat_bench', at: [1, 0, -2] }] },
+    },
+    {
+      rule: 'nodes: leaf_door',
+      kind: 'scene',
+      model: { ...scene(), empties: [{ name: 'leaf_door', at: [0.2, 0, -5] }] },
+    },
     { rule: 'animations: idle', kind: 'character', model: { ...CHARACTER, clips: ['walk'] } },
     { rule: 'animations: names', kind: 'character', model: { ...CHARACTER, clips: ['idle', 'walk', 'Talk'] } },
     { rule: 'budget: triangles', kind: 'object', model: { ...OBJECT, bulk: 2_001 } },
@@ -78,6 +88,18 @@ describe('the asset contract', () => {
       rule,
       message: expect.any(String),
     });
+  });
+
+  it('passes a scene with seats above its floor and a door leaf under its hit node', () => {
+    const model: Model = {
+      ...scene(),
+      empties: [
+        { name: 'seat_bench', at: [1, 0.45, -2] },
+        { name: 'leaf_door', at: [0, 0, 0], parent: 'hit_door' },
+        { name: 'spawn_door', at: [0.65, 0, -5.8] },
+      ],
+    };
+    expect(checkModel(glb(model), 'scene', 'models/scenes/street.glb')).toEqual([]);
   });
 
   it('passes a valid object', () => {

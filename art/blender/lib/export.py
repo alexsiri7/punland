@@ -33,8 +33,8 @@ def empty_scene() -> None:
 
 def export_glb(path: str, cameras: bool = False) -> None:
     """Writes every object in the scene as a glb: untextured, skinned with at most four joints a
-    vertex, every action a clip named after it, and no lights or extensions. Cameras only for a
-    scene, which has its `cam_main`."""
+    vertex, every action a clip named after it, and no lights or extensions. Cameras and custom
+    properties (glTF extras) only for a scene, which has its `cam_main`."""
     props = {p.identifier for p in bpy.ops.export_scene.gltf.get_rna_type().properties}
     options = {
         "filepath": path,
@@ -51,7 +51,8 @@ def export_glb(path: str, cameras: bool = False) -> None:
         "export_attributes": False,
         "export_cameras": cameras,
         "export_lights": False,
-        "export_extras": False,
+        # A scene's custom properties: a seat's `kind`, a door leaf's `swing`.
+        "export_extras": cameras,
         "export_skins": True,
         "export_influence_nb": 4,
         "export_all_influences": False,
