@@ -154,7 +154,16 @@ export interface Renderer {
    * 'player' or hotspot (the base clip, then "+" and the upper body's when it plays another), and
    * how many musical notes are in flight.
    */
-  drawn?(): { clips: Record<string, string>; notes: number };
+  drawn?(): { clips: Record<string, string>; notes: number; doors?: string[] };
+  /**
+   * The player ("player") or the character of `hotspot` goes through the door hotspot `door`
+   * (schema 1.40), the door's leaf (`leaf_<node>`) swinging open as it does and shut after: `in`,
+   * it appears behind the door (`spawn_<node>`) and walks to the first point of `path` in `doorMs`,
+   * then on along the rest, a `moveEntity` of it meanwhile waiting till it is through; `out`, once
+   * the way it is on ends, it walks along `path` and on through the door in `doorMs`, and a
+   * character is out of sight after (hidden then, though hidden meanwhile).
+   */
+  through?(who: 'player' | string, door: string, way: 'in' | 'out', path: readonly FloorPoint[], doorMs: number): void;
   /**
    * The player ("player") or the character of `hotspot` sits on a seat of the scene (its
    * `seat_<id>` node, schema 1.39): it steps to the seat's front edge, turns the way the seat

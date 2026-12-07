@@ -191,7 +191,34 @@ interface Trip {
   ms: number;
   /** A character walks it easing in and out; an object glides at one speed. */
   eased: boolean;
+  /** Through a door (schema 1.40): in from behind it, or out, out of sight at the end. */
+  door?: 'in' | 'out';
 }
+
+/** A door of the scene (schema 1.40): its leaf, which swings open about its own up axis, and the point behind it. */
+interface Door {
+  leaf: Object3D | null;
+  shut: Quaternion;
+  spawn: Vector3 | null;
+  /** How far open, 0 to 1. */
+  open: number;
+  /** How long it stays open yet, in ms; it closes after. */
+  holdMs: number;
+}
+
+/** The length of a way through `points`, in metres. */
+function groundLength(points: readonly Vector3[]): number {
+  let length = 0;
+  for (let i = 1; i < points.length; i++) length += points[i]!.distanceTo(points[i - 1]!);
+  return length;
+}
+
+/** How long a door's leaf takes to swing open, and shut, in ms; and how long it stays open after someone went through. */
+const DOOR_OPEN_MS = 350;
+const DOOR_CLOSE_MS = 500;
+const DOOR_STAYS_MS = 1000;
+/** The pace of a walk on from a door to where someone goes, in m/s. */
+const FROM_DOOR_MPS = 1.3;
 
 /**
  * How far through a walk of `seconds` a character is at `t` (0 to 1) of its time, as a share of
@@ -406,6 +433,19 @@ export class Room {
           room.hotspots.set(entity.hotspot, hit);
           room.nodes.set(entity.hotspot, hit);
         }
+        // A door (schema 1.40): its leaf and the point behind it, if the scene has them.
+        const leaf = scene?.getObjectByName(`leaf_${entity.node}`) ?? null;
+        const spawn = scene?.getObjectByName(`spawn_${entity.node}`) ?? null;
+        if (leaf || spawn) {
+          scene?.updateMatrixWorld(true);
+          room.doors.set(entity.hotspot, {
+            leaf,
+            shut: leaf?.quaternion.clone() ?? new Quaternion(),
+            spawn: spawn ? spawn.getWorldPosition(new Vector3()) : null,
+            open: 0,
+            holdMs: 0,
+          });
+        }
         return;
       }
       const object = entities[i];
@@ -473,6 +513,15 @@ export class Room {
   /** Stands the player at a floor point, turned the way they moved to get there. */
   placePlayer(at: FloorPoint): void {
     if (!this.player) return;
+    // Coming in through a door, a walk cuts it short (from where they are); going out, they go.
+    const trip = this.trips.get('player');
+    if (trip?.door === 'out') return;
+    if (trip) {
+      this.trips.delete('player');
+      this.afterTrip.delete('player');
+      this.actors.get('player')?.play(this.arriving.get('player') ?? 'idle');
+      this.arriving.delete('player');
+    }
     const goal = this.ground(at);
     // Seated, the player stays on the seat until they stand (the rules stand them before a walk).
     if (goal && !this.sitting.has('player')) this.walkTo(this.player, goal);
@@ -822,7 +871,7 @@ export class Room {
    * The clips each actor plays now, by 'player' or hotspot: its base clip, then "+" and its upper
    * body's when that plays something else (Renderer.drawn); and how many musical notes are in flight.
    */
-  drawn(): { clips: Record<string, string>; notes: number } {
+  drawn(): { clips: Record<string, string>; notes: number; doors: string[] } {
     const clips: Record<string, string> = {};
     for (const [who, actor] of this.actors) {
       const base = actor.clip;
@@ -830,7 +879,8 @@ export class Room {
       const upper = actor.upper;
       clips[who] = upper !== null && upper !== base ? `${base}+${upper}` : base;
     }
-    return { clips, notes: this.particles.activeNoteCount };
+    const doors = [...this.doors].filter(([, door]) => door.open > 0).map(([id]) => id);
+    return { clips, notes: this.particles.activeNoteCount, doors };
   }
 
   /**
@@ -868,6 +918,12 @@ export class Room {
    * walks (an object with no walk clip just glides), then stands idle. Points may be off-screen.
    */
   moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number, via: readonly FloorPoint[] = []): void {
+    // Coming in through a door, it goes on from there once it is through.
+    if (this.trips.get(hotspot)?.door === 'in') {
+      this.afterTrip.set(hotspot, () => this.moveEntity(hotspot, from, to, ms, via));
+      return;
+    }
+    if (this.goingOut.has(hotspot)) return;
     const object = this.entities.get(hotspot);
     const start = this.ground(from);
     const end = this.ground(to);
@@ -902,6 +958,102 @@ export class Room {
     this.trips.set(hotspot, { points, lengths, elapsed: -standing, ms, eased: this.characters.has(hotspot) });
   }
 
+  /** The player ("player") or the placed entity of a hotspot. */
+  private objectOf(who: string): Object3D | null {
+    return who === 'player' ? this.player : (this.entities.get(who) ?? null);
+  }
+
+  /** The scene's doors (schema 1.40), by hotspot. */
+  private readonly doors = new Map<string, Door>();
+  /** What waits for an entity's trip to end, by 'player' or hotspot. */
+  private readonly afterTrip = new Map<string, () => void>();
+  /** Who is on their way out through a door, by 'player' or hotspot: hidden once through. */
+  private readonly goingOut = new Set<string>();
+
+  /**
+   * The player or a placed character goes through the door hotspot `door` (Renderer.through,
+   * schema 1.40), its leaf swinging open as they do: `in` from behind it, along `path` (the door's
+   * front, and on), DOOR_MS to the first point; `out` along `path` (once a trip it is on ends),
+   * then DOOR_MS on to behind the door, a character out of sight at the end. A scene without the
+   * door's leaf and the point behind it: in, from the first point; out, only hidden.
+   */
+  through(who: string, door: string, way: 'in' | 'out', path: readonly FloorPoint[], doorMs: number): void {
+    const object = this.objectOf(who);
+    if (!object) return;
+    const parts = this.doors.get(door);
+    const points = path.map((p) => this.ground(p)).filter((p): p is Vector3 => p !== null);
+    if (way === 'in') {
+      if (this.trips.get(who)?.door === 'in') return;
+      this.goingOut.delete(who);
+      this.afterTrip.delete(who);
+      if (who !== 'player') this.hidden.delete(who);
+      object.visible = true;
+      const start = parts?.spawn ?? points.shift();
+      if (!start) return;
+      this.lags.delete(object);
+      this.holds.delete(object);
+      object.position.copy(start);
+      if (points.length === 0) return;
+      this.openDoor(door, doorMs);
+      const on = groundLength([points[0]!, ...points.slice(1)]);
+      this.startTrip(who, object, [start, ...points], doorMs + (on / FROM_DOOR_MPS) * 1000, 'in');
+      return;
+    }
+    if (this.goingOut.has(who)) return;
+    this.goingOut.add(who);
+    const go = () => {
+      const from = object.position.clone();
+      const way = [from, ...points, ...(parts?.spawn ? [parts.spawn] : [])];
+      if (way.length < 2 || !parts?.spawn) {
+        this.wentOut(who);
+        return;
+      }
+      const ms = (groundLength(way.slice(0, -1)) / FROM_DOOR_MPS) * 1000 + doorMs;
+      this.openDoor(door, ms);
+      this.startTrip(who, object, way, ms, 'out');
+    };
+    if (this.trips.has(who)) this.afterTrip.set(who, go);
+    else go();
+  }
+
+  /** Someone gone out through a door: a character is out of sight (the player stays, the room changing). */
+  private wentOut(who: string): void {
+    if (!this.goingOut.delete(who) || who === 'player') return;
+    const object = this.entities.get(who);
+    this.hidden.add(who);
+    if (object) object.visible = false;
+    if (this.hoveredOn === who) this.setHover(null);
+  }
+
+  private startTrip(who: string, object: Object3D, points: Vector3[], ms: number, door: 'in' | 'out'): void {
+    const lengths = [0];
+    for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1]! + points[i]!.distanceTo(points[i - 1]!));
+    this.turnAlong(object, points[1]!.clone().sub(points[0]!), true);
+    this.actors.get(who)?.play('walk');
+    this.trips.set(who, { points, lengths, elapsed: 0, ms: Math.max(1, ms), eased: true, door });
+  }
+
+  /** The door opens now, and stays open `ms` and DOOR_STAYS_MS more before it shuts. */
+  private openDoor(door: string, ms: number): void {
+    const parts = this.doors.get(door);
+    if (parts) parts.holdMs = Math.max(parts.holdMs, ms + DOOR_STAYS_MS);
+  }
+
+  /** Swings each door's leaf towards open while it is held open, else shut. */
+  private swingDoors(dtMs: number): void {
+    for (const door of this.doors.values()) {
+      if (door.holdMs > 0) {
+        door.holdMs = Math.max(0, door.holdMs - dtMs);
+        door.open = Math.min(1, door.open + dtMs / DOOR_OPEN_MS);
+      } else if (door.open > 0) {
+        door.open = Math.max(0, door.open - dtMs / DOOR_CLOSE_MS);
+      }
+      if (!door.leaf) continue;
+      const eased = 1 - (1 - door.open) * (1 - door.open);
+      door.leaf.quaternion.copy(door.shut).multiply(new Quaternion().setFromAxisAngle(UP_AXIS, (eased * Math.PI) / 2));
+    }
+  }
+
   /** Advances every clip, trip, gaze, blink, ambient prop/light/particle motion, hover pulse, walk ring, and camera move by `dtMs`. */
   animate(dtMs: number): void {
     // Undo the previous frame's additive gaze before animation mixers update bones so unkeyed rigs never accumulate.
@@ -913,8 +1065,9 @@ export class Room {
     for (const actor of this.actors.values()) actor.update(dtMs / 1000);
     this.standAll(dtMs);
     this.twistAll(dtMs);
+    const done: string[] = [];
     for (const [hotspot, trip] of this.trips) {
-      const object = this.entities.get(hotspot);
+      const object = this.objectOf(hotspot);
       trip.elapsed += dtMs;
       const t = Math.min(1, Math.max(0, trip.elapsed / trip.ms));
       if (object) this.alongTrip(object, trip, t);
@@ -922,8 +1075,17 @@ export class Room {
         this.trips.delete(hotspot);
         this.actors.get(hotspot)?.play(this.arriving.get(hotspot) ?? 'idle');
         this.arriving.delete(hotspot);
+        if (trip.door === 'out') this.wentOut(hotspot);
+        done.push(hotspot);
       }
     }
+    // What waited for a trip to end (a walk on from a door, a way out through one).
+    for (const hotspot of done) {
+      const after = this.afterTrip.get(hotspot);
+      this.afterTrip.delete(hotspot);
+      after?.();
+    }
+    this.swingDoors(dtMs);
     this.turnAll(dtMs);
     this.pace(dtMs);
     this.changeFaces(dtMs);
@@ -1833,6 +1995,8 @@ export class Room {
     else {
       this.hidden.add(hotspot);
       if (this.hoveredOn === hotspot) this.setHover(null);
+      // On its way out through a door, it goes out of sight once through.
+      if (this.goingOut.has(hotspot)) return;
     }
     const entity = this.entities.get(hotspot);
     if (entity) entity.visible = visible;

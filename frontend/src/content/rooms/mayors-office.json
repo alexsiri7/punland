@@ -42,6 +42,7 @@
         "x": -3.27,
         "z": -1.52
       },
+      "door": true,
       "interactions": [
         {
           "verb": "go",

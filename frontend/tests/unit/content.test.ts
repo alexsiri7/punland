@@ -696,7 +696,11 @@ describe('content validation', () => {
     {
       problem: 'an exit into another world',
       file: OPENING,
-      edit: (room) => (hotspot(room, 'door').interactions[0].effects[0].goTo = 'feed'),
+      edit: (room) => {
+        const exit = hotspot(room, 'door').interactions[0].effects[0];
+        exit.goTo = 'feed';
+        delete exit.via;
+      },
       field: 'hotspots[0].interactions[0].effects[0].goTo',
       message: /another world/,
     },

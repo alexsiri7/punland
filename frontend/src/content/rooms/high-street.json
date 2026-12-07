@@ -42,6 +42,7 @@
         "x": -0.9,
         "z": -1.05
       },
+      "door": true,
       "interactions": [
         {
           "verb": "go",
@@ -50,7 +51,12 @@
               "sound": "sfx/shop-bell"
             },
             {
-              "goTo": "music-shop"
+              "goTo": "music-shop",
+              "at": {
+                "x": -2.35,
+                "z": -0.59
+              },
+              "via": "door"
             }
           ]
         }
@@ -128,6 +134,7 @@
         "x": 0.74,
         "z": -1.05
       },
+      "door": true,
       "interactions": [
         {
           "verb": "go",
@@ -154,7 +161,12 @@
               "sound": "sfx/door"
             },
             {
-              "goTo": "flat"
+              "goTo": "flat",
+              "at": {
+                "x": -2.35,
+                "z": -0.59
+              },
+              "via": "door"
             }
           ]
         },

@@ -123,6 +123,7 @@
         "x": 2.95,
         "z": -1.15
       },
+      "door": true,
       "interactions": [
         {
           "verb": "go",
@@ -131,7 +132,12 @@
               "sound": "sfx/door"
             },
             {
-              "goTo": "bathroom"
+              "goTo": "bathroom",
+              "at": {
+                "x": -2.05,
+                "z": -0.59
+              },
+              "via": "door"
             }
           ]
         }

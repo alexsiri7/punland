@@ -21,6 +21,7 @@ export type RendererCall =
   | { method: 'gesture'; who: string; clip: AnimationName }
   | { method: 'perform'; hotspot: string; clip: AnimationName | null }
   | { method: 'sit'; who: string; seat: string | null }
+  | { method: 'through'; who: string; door: string; way: 'in' | 'out'; path: readonly FloorPoint[]; doorMs: number }
   | { method: 'setFacing'; hotspot: string; toward: FloorPoint | 'camera' | null }
   | { method: 'setZoom'; hotspot: string | null; dolly?: number }
   | { method: 'setExpression'; who: string; expression: string }
@@ -81,6 +82,10 @@ export class FakeRenderer implements Renderer {
 
   gesture(who: string, clip: AnimationName): void {
     this.calls.push({ method: 'gesture', who, clip });
+  }
+
+  through(who: string, door: string, way: 'in' | 'out', path: readonly FloorPoint[], doorMs: number): void {
+    this.calls.push({ method: 'through', who, door, way, path: path.map((p) => ({ ...p })), doorMs });
   }
 
   sit(who: string, seat: string | null): void {

@@ -640,8 +640,13 @@ export type AnnounceTarget = (typeof ANNOUNCE_BUTTONS)[number] | WorldId;
 export type Effect =
   /** The player says the line, or the character `by`. */
   | { say: string; by?: CharacterId }
-  /** Into another room of the same world: at `at`, or that room's `start`. */
-  | { goTo: RoomId; at?: FloorPoint }
+  /**
+   * Into another room of the same world: at `at`, or that room's `start`. `via` (schema 1.40): a
+   * door hotspot of the room arrived in, which the player comes in through, from behind it to `at`
+   * (its `walkTo` when no `at`). Gone out by a door hotspot's own interaction, the player opens it
+   * and walks through it first.
+   */
+  | { goTo: RoomId; at?: FloorPoint; via?: HotspotId }
   /** Back to the room, and the spot, the player last left by a `goTo` or `goBack`. */
   | { goBack: true }
   /**
@@ -711,6 +716,17 @@ export type Effect =
    * the player's are on the floor. Where an entity ends up is kept, and saved.
    */
   | { move: string; to: FloorPoint; from?: FloorPoint }
+  /**
+   * A character placed in the room walks in through the door hotspot `via` (schema 1.40): from
+   * behind it, through it as it opens, to `to` (where it is placed when left out). It is present
+   * from then for the rest of the visit, so long as its `presentWhen` holds.
+   */
+  | { enter: HotspotId; via: HotspotId; to?: FloorPoint }
+  /**
+   * A character placed in the room walks out through the door hotspot `via` (schema 1.40): to the
+   * door's `walkTo`, then through it as it opens, and is away for the rest of the visit.
+   */
+  | { exit: HotspotId; via: HotspotId }
   /**
    * The player leaves the scene (`hide`) or comes back into it (`show`), at `at` when given: for a
    * cutscene, such as the cat stepping off a coach. A `hide` is followed by a `show` in the same
@@ -865,6 +881,12 @@ export type FadeColour = (typeof FADE_COLOURS)[number];
 /** How long a `fade` takes when its effect gives no `ms`. */
 export const FADE_MS = 1000;
 
+/**
+ * How long going through a door takes (schema 1.40): from behind it, as it opens, to its hotspot's
+ * `walkTo`, or from there through it and out of sight.
+ */
+export const DOOR_MS = 1500;
+
 /** How long a `dollyZoom` takes when its effect gives no `ms`. */
 export const DOLLY_MS = 3000;
 
@@ -890,6 +912,11 @@ export type HotspotTarget =
        */
       seat?: SeatId;
       visit?: Visit;
+      /**
+       * A door hotspot of the room (schema 1.40): when its `presentWhen` comes to hold while the
+       * room is shown, the character walks in through it, and when it stops holding, out.
+       */
+      via?: HotspotId;
       faces?: Facing;
     }
   /** A part of the scene, such as a door or a board. */
@@ -959,7 +986,13 @@ export interface PatrolStop {
  * For townsfolk, not for a character the story needs: while it is away, nothing in the room is it.
  */
 export interface Visit {
-  from: FloorPoint;
+  /** Where it comes in and goes out, on the floor: a doorless room's way in. */
+  from?: FloorPoint;
+  /**
+   * The door hotspot it comes in and goes out by (schema 1.40), in place of `from`: it comes from
+   * behind the door as it opens, by the door's `walkTo`, and goes out the same way.
+   */
+  via?: HotspotId;
   stayMs?: number;
   awayMs?: number;
 }
@@ -997,6 +1030,12 @@ export interface Hotspot {
   target: HotspotTarget;
   /** Where the player walks to before an interaction runs; inside the walkable area. */
   walkTo: FloorPoint;
+  /**
+   * A door (schema 1.40), on a hotspot of a part of the scene (`node`) that has a `leaf_<node>`,
+   * which swings open, and a `spawn_<node>` behind it: whoever goes through it opens it, and a
+   * `goTo` in its own interactions walks the player through it before the room changes.
+   */
+  door?: true;
   /**
    * Activating the hotspot runs its first interaction without an `item` whose conditions hold;
    * with an item selected, the first `use` interaction for that item whose conditions hold, or
