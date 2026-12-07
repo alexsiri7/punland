@@ -77,11 +77,7 @@ function conversationUrl(room: string, talk: string): string {
 async function talkToBartender(page: Page): Promise<void> {
   await stubDialogue(page, () => ({
     line: 'What can I get you?',
-    options: ['A lemonade, please.', 'Who plays here tonight?', 'Nothing, thanks.'].map((text) => ({
-      text,
-      reaches_goal: false,
-    })),
-    goal_reached: false,
+    options: ['A lemonade, please.', 'Who plays here tonight?', 'Nothing, thanks.'].map((text) => ({ text })),
     ended: false,
   }));
   await turn(page, 'sideways');

@@ -58,8 +58,7 @@ export function offerText(offer: Offer): string {
  * While it is open the rules refuse the player's other input, so clicks elsewhere in the room do
  * nothing: only the panel and Leave are played. The backend answers every turn, with a canned
  * line of the character's and the reason when the AI didn't answer; a reply that
- * sets off one of the character's triggers dispatches `trigger`, one that
- * reaches the conversation's goal dispatches `dialogueResult`, and one that ends it dispatches
+ * sets off one of the character's triggers dispatches `trigger`, and one that ends it dispatches
  * `leave` (the room is the player's again, the last line staying up until they walk, with "The
  * conversation is over." under it) and goes to `on.ended`. A turn the AI didn't answer says why
  * under the line (FALLBACK_NOTES) and offers what the character still holds for the player
@@ -179,7 +178,7 @@ export function createDialoguePanel(
 
   const answered = (answer: DialogueTurn | null) => {
     // No turn at all is the backend out of reach.
-    const turn: DialogueTurn = answer ?? { line: '', options: [], goal_reached: false, ended: true, reason: 'offline' };
+    const turn: DialogueTurn = answer ?? { line: '', options: [], ended: true, reason: 'offline' };
     const reason = turn.reason ?? undefined;
     on.turn?.(character, turn);
     const who = name.textContent ?? '';
@@ -189,7 +188,6 @@ export function createDialoguePanel(
     line.hidden = line.textContent === '';
     // A trigger the model set off: the rules run it only if it may fire now.
     if (turn.fired) session.dispatch({ type: 'trigger', character, trigger: turn.fired });
-    if (turn.goal_reached) session.dispatch({ type: 'dialogueResult', character, goalReached: true });
     fellBackLine = false;
     if (reason) {
       // The improv node's own fallback, once (docs/CONVERSATIONS.md): its line, and maybe the rest

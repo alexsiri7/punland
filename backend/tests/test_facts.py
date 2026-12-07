@@ -91,7 +91,6 @@ SHERYL = Character(
     name="Sheryl Caw",
     sheet="You are Sheryl.",
     canned="Caw.",
-    goal=None,
     brief=(
         Brief("The cat's guitar works now: you heard it.", when=({"goal": "working-guitar"},)),
         Brief("The cat's guitar is broken.", when=({"not": {"goal": "working-guitar"}},)),

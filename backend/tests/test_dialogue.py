@@ -3,10 +3,10 @@
 The game talks to POST /dialogue/turn as the signed-in account (Authorization) and
 {"character": <id>, "reply": <text, or null to start>, "carrying": [<item id>, ...]}; the
 answer is
-{"line", "options": [{"text", "reaches_goal"}], "goal_reached", "ended"}.
+{"line", "options": [{"text"}], "ended"}.
 
 The model is replaced by a fake that records the chat messages it is sent and answers in
-the JSON the dialogue prompt asks for, {"line", "options": [three strings], "goal_reached"};
+the JSON the dialogue prompt asks for, {"line", "options": [three strings]};
 the app is given it as create_app(settings, model=<async callable: messages -> str>).
 """
 
@@ -53,22 +53,6 @@ def turn(
     res = client.post("/dialogue/turn", headers=PLAYER, json=body)
     assert res.status_code == 200
     return res.json()
-
-
-def test_escalating_options() -> None:
-    # Requirement: Conversation goals. Suggested replies lean further towards the goal the
-    # more the player tries: none at first, later at least one.
-    client = dialogue_client(FakeModel())
-    first = turn(client, "bouncer")
-    assert len(first["options"]) == 3
-    assert not any(option["reaches_goal"] for option in first["options"])
-
-    latest = first
-    for attempt in range(10):
-        latest = turn(client, "bouncer", NEVER_REACHES[attempt % 3])
-        if any(option["reaches_goal"] for option in latest["options"]):
-            break
-    assert any(option["reaches_goal"] for option in latest["options"])
 
 
 class MoodyModel:
@@ -202,7 +186,8 @@ def test_talking_to_a_crow() -> None:
         model = FakeModel()
         first = turn(dialogue_client(model), crow)
         assert condition in system_prompt(model)
-        assert not any(option["reaches_goal"] for option in first["options"])
+        assert len(first["options"]) == 3
+        assert "goal_reached" not in first
     model = FakeModel()
     turn(dialogue_client(model), "sheryl-caw")
     assert "Sheryl Caw" in system_prompt(model)
@@ -216,7 +201,6 @@ def test_the_bartender_tells_as_you_chat() -> None:
     # Caw has sent him for a string, the Mayor once Russell Caw won't vouch for him; the game
     # opens the questions), never on the opening turn.
     bartender = load_characters()["bartender"]
-    assert bartender.goal is None
 
     def offered(
         flags: dict, carrying: list[str], questions: tuple[str, ...] = ()
@@ -250,22 +234,23 @@ def test_the_bartender_tells_as_you_chat() -> None:
 
 def test_the_dev_site_sees_a_characters_internal_state() -> None:
     # Requirement: Dev mode. On the dev site a turn also says what the character was told and
-    # holds: its brief, its goal, the triggers it could set off and those spent; nowhere else.
+    # holds: its brief, the triggers it could set off and those spent; nowhere else.
     from accounts import signed_in as dev_player
 
     from punland_api import auth
 
     client = dialogue_client(FakeModel())
     dev = dev_player(site=auth.DEV)
-    res = client.post("/dialogue/turn", headers=dev, json={"character": "bouncer", "reply": None})
+    res = client.post("/dialogue/turn", headers=dev, json={"character": "cop", "reply": None})
     assert res.status_code == 200
-    debug = res.json()["debug"]
+    body = res.json()
+    assert "goal_reached" not in body
+    debug = body["debug"]
     assert "Hm." not in debug["brief"] and len(debug["brief"]) > 40
-    assert debug["goal_open"] is True
     assert debug["by_model"] is True
-    assert debug["attempts"] == 0
+    assert "goal_open" not in debug and "goal_reached" not in debug
     assert isinstance(debug["offered"], list)
-    assert "debug" not in turn(client, "bouncer")
+    assert "debug" not in turn(client, "cop")
 
 
 def test_built_prompt_never_contains_flag_names_or_values() -> None:
@@ -294,9 +279,6 @@ def test_built_prompt_never_contains_flag_names_or_values() -> None:
         bartender,
         Conversation(),
         reply="Evening!",
-        goal_open=False,
-        n=0,
-        conceding=False,
         facts=facts,
         says=says,
     )

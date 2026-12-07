@@ -459,8 +459,7 @@ describe('speech and dialogue voice blips integration', () => {
 
     answers.shift()!({
       line: 'Welcome to the Three Crows, kid. Grab a stool and tell me what brings you to Punland.',
-      options: [{ text: 'Just looking around.', reaches_goal: false }],
-      goal_reached: false,
+      options: [{ text: 'Just looking around.' }],
       ended: false,
     });
     await flushMicrotasks();
@@ -474,7 +473,6 @@ describe('speech and dialogue voice blips integration', () => {
     answers.shift()!({
       line: 'Well, keep your ears open and your guitar tuned up for tonight.',
       options: [],
-      goal_reached: false,
       ended: false,
     });
     await flushMicrotasks();

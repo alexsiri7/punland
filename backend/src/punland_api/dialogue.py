@@ -27,12 +27,13 @@ from .conversation import (
     Outcome,
     Prompt,
     after_firing,
+    canned,
     conclude,
     fire_tool,
     fired_trigger,
     parse_answer,
     prepare,
-    scripted,
+    with_past,
 )
 from .dialogue_store import DialogueStore, TurnAllowance
 from .facts import GameFacts
@@ -85,26 +86,19 @@ Fallback = Literal["unavailable", "turns", "budget"]
 class TurnDebug(BaseModel):
     """What the character was told and holds this turn: on the dev site only, for its dev mode."""
 
-    # The brief the model was given: persona, goal, knowledge, what it must not reveal, the facts.
+    # The brief the model was given: persona, knowledge, what it must not reveal, the facts.
     brief: str
-    goal_open: bool
-    goal_reached: bool
-    # The cat's replies toward the goal so far, and how many replies that reach it are offered now.
-    attempts: int
-    reaching: int
-    conceding: bool
     # The character's triggers the model could set off this turn, and those already spent.
     offered: list[str]
     settled: list[str] | None
     done: bool
-    # Whether the model answered, or the line is scripted (the turn's `reason` says why).
+    # Whether the model answered, or the line is canned (the turn's `reason` says why).
     by_model: bool
 
 
 class TurnAnswer(BaseModel):
     line: str
     options: list[Option]
-    goal_reached: bool
     ended: bool
     # The character's trigger the model set off this turn; the game checks it before running it.
     fired: str | None = None
@@ -123,7 +117,6 @@ class TurnAnswer(BaseModel):
         return cls(
             line=outcome.line,
             options=list(outcome.options),
-            goal_reached=outcome.goal_reached,
             ended=outcome.ended,
             fired=outcome.fired,
             reason=reason,
@@ -132,16 +125,11 @@ class TurnAnswer(BaseModel):
         )
 
 
-def debug_of(prompt: Prompt, outcome: Outcome, by_model: bool) -> TurnDebug:
+def debug_of(prompt: Prompt, by_model: bool) -> TurnDebug:
     """The character's internal state this turn, for the dev site's dev mode."""
     brief = next((m["content"] for m in prompt.messages if m.get("role") == "system"), "")
     return TurnDebug(
         brief=str(brief),
-        goal_open=prompt.goal_open,
-        goal_reached=outcome.goal_reached,
-        attempts=prompt.attempts,
-        reaching=prompt.reaching,
-        conceding=prompt.conceding,
         offered=[t.id for t in prompt.offered],
         settled=list(prompt.settled) if prompt.settled is not None else None,
         done=prompt.done,
@@ -177,7 +165,7 @@ async def ask(model: Model, prompt: Prompt, opening: bool) -> tuple[Answer | Non
         except Exception as exc:
             log.warning("dialogue model failed after a trigger: %s", type(exc).__name__)
         if answer is None and trigger.line:
-            answer = Answer(line=trigger.line, options=AFTER_FIRING, goal_reached=False)
+            answer = Answer(line=trigger.line, options=AFTER_FIRING)
     return answer, trigger.id
 
 
@@ -276,16 +264,16 @@ def router(
                         model, prompt, opening=body.reply is None, character=character.id
                     )
             if answer is None:
-                conv, outcome = scripted(character, conv, prompt)
+                conv = with_past(conv, prompt.settled)
                 # A trigger set off still counts: the game checks it and runs it.
-                outcome = replace(outcome, fired=fired)
+                outcome = replace(canned(character, prompt.done), fired=fired)
             else:
                 conv, outcome = conclude(conv, prompt, answer, fired)
                 reason = None
             await store.put(player, key, conv)
             result = TurnAnswer.of(outcome, reason)
             if account.site == DEV:
-                result.debug = debug_of(prompt, outcome, by_model=answer is not None)
+                result.debug = debug_of(prompt, by_model=answer is not None)
             return result
 
     return api

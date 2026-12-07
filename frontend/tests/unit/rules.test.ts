@@ -759,14 +759,20 @@ describe('fade', () => {
     expect(state.fade).toBeUndefined();
   });
 
-  it("keeps the view faded as the player leaves while the goal's cutscene still runs, until it ends", () => {
+  it("keeps the view faded as the player leaves while a trigger's cutscene still runs, until it ends", () => {
     const c = edited({
       characters: (file) => {
-        file.characters[0].onGoal = [{ effects: [{ fade: 'out' }, { say: 'Later that night.' }, { wait: 2000 }, { fade: 'in' }] }];
+        file.characters[0].triggers = [
+          {
+            id: 'cut',
+            condition: 'done',
+            onFire: [{ effects: [{ fade: 'out' }, { say: 'Later that night.' }, { wait: 2000 }, { fade: 'in' }] }],
+          },
+        ];
       },
     });
     const talking: GameState = { ...newGame(c), room: 'pub', talking: 'bartender' };
-    const goal = apply(c, talking, { type: 'dialogueResult', character: 'bartender', goalReached: true }).state;
+    const goal = apply(c, talking, { type: 'trigger', character: 'bartender', trigger: 'cut' }).state;
     const left = apply(c, goal, { type: 'leave' });
     expect(left.state.fade).toBe('black');
     expect(left.state.cue).not.toBeNull();
@@ -916,11 +922,6 @@ describe('talk', () => {
 });
 
 describe('stats and acts', () => {
-  const reached = (character = 'bartender', goalReached = true): Command => ({
-    type: 'dialogueResult',
-    character,
-    goalReached,
-  });
   const inPub = (given = content) => play(newGame(given), [activate('door')], given).state;
   /** The fixture content, with the bar running `effects` when looked at, while `when` holds. */
   const barDoes = (effects: unknown[], when?: unknown[]) =>
@@ -929,25 +930,6 @@ describe('stats and acts', () => {
         .find((h: { id: string }) => h.id === 'bar')
         .interactions.unshift({ verb: 'look', ...(when && { when }), effects }),
     );
-
-  it("runs the first of the character's goal reactions whose conditions hold", () => {
-    const { state, events } = apply(content, start(), reached());
-    expect(state.stats).toEqual({ fame: 10, skill: 1 });
-    expect(state.goals).toEqual(['job']);
-    expect(events).toEqual([
-      { type: 'statChanged', stat: 'fame', value: 10 },
-      { type: 'goalReached', goal: 'job' },
-      { type: 'saved' },
-    ]);
-    expect(apply(content, state, reached())).toEqual({ state, events: [] });
-  });
-
-  it('changes nothing when the goal is not reached, or the character has no goal reactions', () => {
-    const state = start();
-    expect(apply(content, state, reached('bartender', false))).toEqual({ state, events: [] });
-    expect(apply(content, state, reached('busker'))).toEqual({ state, events: [] });
-    expect(apply(content, state, reached('nobody'))).toEqual({ state, events: [] });
-  });
 
   it('changes a stat by any amount', () => {
     const given = barDoes([{ changeStat: 'skill', by: -3 }]);
@@ -978,11 +960,12 @@ describe('stats and acts', () => {
   });
 
   it('chooses the next act from the stats', () => {
-    const inActTwo = { ...start(), act: 'two' };
-    const famous = apply(content, { ...inActTwo, stats: { fame: 100, skill: 1 } }, reached());
+    const given = barDoes([{ reachGoal: 'gig' }]);
+    const inActTwo = { ...inPub(given), act: 'two' };
+    const famous = play({ ...inActTwo, stats: { fame: 100, skill: 1 } }, [activate('bar')], given);
     expect(famous.state).toMatchObject({ act: 'star', goals: [] });
     expect(famous.events).toContainEqual({ type: 'actStarted', act: 'star' });
-    expect(apply(content, { ...inActTwo, stats: { fame: 99, skill: 50 } }, reached()).state.act).toBe('band');
+    expect(play({ ...inActTwo, stats: { fame: 99, skill: 50 } }, [activate('bar')], given).state.act).toBe('band');
   });
 
   it('stays in a final act once its goals are reached', () => {
@@ -1196,7 +1179,7 @@ describe('apply', () => {
     activate('bar'),
     activate('bartender'),
     activate('flyer'),
-    { type: 'dialogueResult', character: 'bartender', goalReached: true },
+    { type: 'trigger', character: 'bartender', trigger: 'job' },
     select('guitar'),
     select(null),
     { type: 'combine', item: 'flyer', on: 'guitar' },
@@ -1307,16 +1290,18 @@ describe('moves', () => {
     expect(talking.events).toContainEqual({ type: 'conversationStarted', character: 'bartender' });
   });
 
-  it("moves nothing for a hotspot the room does not have, from a character's goal", () => {
+  it("moves nothing for a hotspot the room does not have, from a character's trigger", () => {
     const given = edited({
       characters: (file) => {
-        file.characters[0].onGoal = [{ effects: [{ move: 'flyer', to: { x: 1, y: 1 } }, { set: 'after', to: true }] }];
+        file.characters[0].triggers = [
+          { id: 'mv', condition: 'done', onFire: [{ effects: [{ move: 'flyer', to: { x: 1, y: 1 } }, { set: 'after', to: true }] }] },
+        ];
       },
     });
-    const { state, events } = apply(given, { ...newGame(given), room: 'pub' }, {
-      type: 'dialogueResult',
+    const { state, events } = apply(given, { ...newGame(given), room: 'pub', talking: 'bartender' }, {
+      type: 'trigger',
       character: 'bartender',
-      goalReached: true,
+      trigger: 'mv',
     });
     expect(events.some((e) => e.type === 'entityMoved')).toBe(false);
     expect(state.flags).toEqual({ after: true });
@@ -1430,12 +1415,22 @@ describe('goal trees', () => {
   it('A chain of parents', () => {
     const c = given([], undefined, {
       characters: (file) =>
-        file.characters[0].onGoal.unshift({ effects: [{ reachGoal: 'crow-2' }, { say: 'Showtime.' }] }),
+        (file.characters[0].triggers = [
+          {
+            id: 'crow',
+            condition: 'agreed',
+            onFire: [{ effects: [{ reachGoal: 'crow-2' }, { say: 'Showtime.' }] }],
+          },
+        ]),
     });
-    const before = inPub({ goals: ['guitar', 'job', 'crow-1', 'stage'], addedGoals: ['star', 'crows', 'crow-1'] }, c);
-    const { state, events } = apply(c, before, { type: 'dialogueResult', character: 'bartender', goalReached: true });
+    const before = inPub(
+      { goals: ['guitar', 'job', 'crow-1', 'stage'], addedGoals: ['star', 'crows', 'crow-1'], talking: 'bartender' },
+      c,
+    );
+    const { state, events } = apply(c, before, { type: 'trigger', character: 'bartender', trigger: 'crow' });
     expect(state).toMatchObject({ act: 'two', goals: [], addedGoals: [] });
     expect(events).toEqual([
+      { type: 'triggerFired', character: 'bartender', trigger: 'crow' },
       { type: 'goalReached', goal: 'crow-2' },
       { type: 'goalReached', goal: 'crows', completedBy: 'crow-2' },
       { type: 'goalReached', goal: 'star', completedBy: 'crows' },
@@ -1528,10 +1523,20 @@ describe('goal trees', () => {
         { when: [{ act: 'two' }], effects: [{ say: 'Wrong act.' }] },
         { when: [{ act: 'one' }, { goal: 'star' }], effects: [{ say: 'A star!' }] },
       ], [], {
-        characters: (file) => file.characters[0].onGoal.unshift({ effects: [{ reachGoal: 'crow-2' }] }),
+        characters: (file) =>
+          (file.characters[0].triggers = [
+            {
+              id: 'crow',
+              condition: 'agreed',
+              onFire: [{ effects: [{ reachGoal: 'crow-2' }] }],
+            },
+          ]),
       });
-      const before = inPub({ goals: ['guitar', 'job', 'crow-1', 'stage'], addedGoals: ['star', 'crows', 'crow-1'] }, c);
-      const { state, events } = played(before, [{ type: 'dialogueResult', character: 'bartender', goalReached: true }], c);
+      const before = inPub(
+        { goals: ['guitar', 'job', 'crow-1', 'stage'], addedGoals: ['star', 'crows', 'crow-1'], talking: 'bartender' },
+        c,
+      );
+      const { state, events } = played(before, [{ type: 'trigger', character: 'bartender', trigger: 'crow' }], c);
       // The act ends with the chain; the goal's effects run after, in the act that started.
       expect(state.act).toBe('two');
       expect(lines(events)).toEqual(['A star!']);
@@ -1554,10 +1559,13 @@ describe('goal trees', () => {
 
     it('may take the player to another room, which ends the conversation that reached it', () => {
       const c = hooked('crows', [{ effects: [{ say: 'Downstairs!' }, { goTo: 'street' }] }], [], {
-        characters: (file) => (file.characters[0].onGoal = [{ effects: [{ reachGoal: 'crow-2' }] }]),
+        characters: (file) =>
+          (file.characters[0].triggers = [
+            { id: 'crow', condition: 'agreed', onFire: [{ effects: [{ reachGoal: 'crow-2' }] }] },
+          ]),
       });
       const talking = inPub({ goals: ['crow-1'], addedGoals: ['star', 'crows', 'crow-1'], talking: 'bartender' as CharacterId }, c);
-      const { state, events } = played(talking, [{ type: 'dialogueResult', character: 'bartender', goalReached: true }], c);
+      const { state, events } = played(talking, [{ type: 'trigger', character: 'bartender', trigger: 'crow' }], c);
       expect(lines(events)).toEqual(['Downstairs!']);
       expect(state.room).toBe('street');
       expect(state.talking).toBeUndefined();

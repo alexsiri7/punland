@@ -22,7 +22,6 @@ from punland_api.conversation import (
     objective_done,
     parse_answer,
     prepare,
-    scripted,
     settled_canned,
 )
 from punland_api.facts import GameFacts, all_hold
@@ -426,7 +425,8 @@ def test_a_conversation_stored_before_settled_existed_still_loads() -> None:
     }
     conv = Conversation.from_state(state)
     assert conv.settled is None
-    assert conv.to_state() == state
+    assert conv.history == ({"speaker": "cat", "text": "Hi"},)
+    assert conv.to_state() == {"history": [{"speaker": "cat", "text": "Hi"}]}
 
 
 def test_the_canned_line_after_the_objective_asks_for_nothing(
@@ -435,10 +435,10 @@ def test_the_canned_line_after_the_objective_asks_for_nothing(
     # Requirement: a turn without the model after the objective doesn't ask for it again.
     sheryl = sheets["sheryl-caw"]
     prompt = prepare(sheryl, Conversation(), "Hi", facts=CASES[2].after)
-    _, outcome = scripted(sheryl, Conversation(), prompt)
+    outcome = canned(sheryl, prompt.done)
     assert outcome.line == settled_canned(sheryl)
     assert "guitar" not in outcome.line
     # Before it, the canned line is the character's own.
     prompt = prepare(sheryl, Conversation(), "Hi", facts=SHERYL_BEFORE)
-    assert scripted(sheryl, Conversation(), prompt)[1].line == sheryl.canned
+    assert canned(sheryl, prompt.done).line == sheryl.canned
     assert canned(sheryl).line == sheryl.canned

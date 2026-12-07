@@ -169,7 +169,7 @@ async function realSession(api) {
  */
 function scriptedTurn(script, character, reply, asked) {
   const lines = script?.[character];
-  const turn = (t) => ({ line: t.line ?? '', options: (t.options ?? []).map((text) => ({ text, reaches_goal: false })), goal_reached: t.goalReached ?? false, ended: t.ended ?? false });
+  const turn = (t) => ({ line: t.line ?? '', options: (t.options ?? []).map((text) => ({ text })), ended: t.ended ?? false });
   if (!lines) return turn({ line: '...', options: ['Right.', 'Fair enough.', 'Bye, then.'] });
   if (reply === null) {
     asked.set(character, 0);

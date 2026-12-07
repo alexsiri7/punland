@@ -46,8 +46,7 @@ const STATS = content.newStats;
 async function fireBartenderTrigger(page: Page, trigger: string): Promise<void> {
   await stubDialogue(page, (body) => ({
     line: body.reply ? 'Fine, you win.' : '',
-    options: [{ text: 'Go on.', reaches_goal: false }],
-    goal_reached: false,
+    options: [{ text: 'Go on.' }],
     ended: false,
     ...(body.reply ? { fired: trigger } : {}),
   }));
@@ -200,7 +199,7 @@ test("Act 1's goals", async ({ page }) => {
   await expect(goal(page, goalNamed('first-show'))).toHaveCount(0);
   await expect(goals).toHaveCount(2);
 
-  await stubDialogue(page, () => ({ line: 'Caw?', options: [], goal_reached: false, ended: false }));
+  await stubDialogue(page, () => ({ line: 'Caw?', options: [], ended: false }));
   await toOutsidePub(page);
   await enterPub(page);
   await expectReached(page, 'go-crows');
@@ -366,16 +365,14 @@ test('Someone who lives here', async ({ page }) => {
     if (!bartender && body.reply !== null) {
       return {
         line: "I don't vouch for tourists. Prove you live here.",
-        options: [{ text: 'Okay.', reaches_goal: false }],
-        goal_reached: false,
+        options: [{ text: 'Okay.' }],
         ended: false,
         fired: 'asked-for-proof',
       };
     }
     return {
       line: bartender ? (body.reply ? "The Mayor's hair? Then leave Russell to me." : '') : 'Tourists. Everywhere.',
-      options: [{ text: 'Look at my guitar.', reaches_goal: false }],
-      goal_reached: false,
+      options: [{ text: 'Look at my guitar.' }],
       ended: false,
       ...(bartender && body.reply !== null ? { fired: 'saw-mayors-hair' } : {}),
     };

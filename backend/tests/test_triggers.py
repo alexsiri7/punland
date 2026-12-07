@@ -55,12 +55,10 @@ SHERYL = character_from(
 LINE = {
     "line": "Show it to me, honey.",
     "options": ["Here.", "Look.", "See?"],
-    "goal_reached": False,
 }
 FIRING = {
     "line": "This guitar is broken! Come back with a fixed one.",
     "options": ["Okay.", "Fine.", "Bye."],
-    "goal_reached": False,
 }
 
 

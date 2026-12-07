@@ -218,7 +218,8 @@ export function readContent(files: ContentFiles): ContentResult {
   const worlds = readWorlds(worldsFile, known);
   const { items, start } = readItems(itemsFile, known);
   const characters: Record<string, Character> = readEntities(charactersFile.get('characters'), 'character', (entry) => {
-    const onGoal = entry.get('onGoal').optional((field) => field.list((reaction) => readReaction(reaction, known)));
+    const onGoal = entry.get('onGoal');
+    if (onGoal.present) onGoal.warn('onGoal is no longer supported and is ignored');
     const playerObjective = entry.get('playerObjective').optional((field) => field.text());
     const briefs = entry.get('briefs').optional((field) => field.list((brief) => readBrief(brief, known)));
     const triggers = entry.get('triggers').optional((field) => readTriggers(field, known));
@@ -229,7 +230,6 @@ export function readContent(files: ContentFiles): ContentResult {
     const stays = entry.get('stays').optional((field) => conditions(field, known));
     const onQuit = entry.get('onQuit').optional((field) => readEffects(field, known));
     return {
-      ...(onGoal !== undefined && { onGoal }),
       ...(playerObjective !== undefined && { playerObjective }),
       ...(briefs !== undefined && { briefs }),
       ...(triggers !== undefined && { triggers }),
@@ -1622,7 +1622,7 @@ function readEffect(effect: Field, known: Known): Effect {
     case 'zoom': {
       const zoom = effect.get('zoom');
       const id = zoom.text();
-      // Outside a room's file (a character's onGoal), any room's hotspot may be the one.
+      // Outside a room's file (e.g. a character trigger or goal reaction), any room's hotspot may be the one.
       if (id === 'player') return { zoom: 'player' };
       if (known.hotspot && id && !known.hotspot.has(id)) zoom.problem(`is not a hotspot of this room or "player"`);
       return { zoom: id as HotspotId };

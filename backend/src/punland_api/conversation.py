@@ -1,9 +1,5 @@
 """The rules of a conversation with a character, apart from HTTP and storage.
 
-The app, not the model, decides how many suggested replies reach a conversation's goal:
-none at first, one after ONE_OPTION_FROM replies, all three after ALL_OPTIONS_FROM. The
-model is told which of its replies those are, and picking one reaches the goal.
-
 A turn is prepare (the prompt for the model), the model's answer, then conclude (the
 conversation after the turn and what the player sees). Neither changes the conversation
 it is given. The prompt tells the model the character's `must_say` lines that hold for
@@ -34,8 +30,6 @@ from .characters import Character, Knowledge, Says, Trigger
 from .facts import GameFacts, Objective, all_hold
 from .model import Reply, ToolCall
 
-ONE_OPTION_FROM = 3
-ALL_OPTIONS_FROM = 6
 HISTORY_LIMIT = 40
 # Each model call is sent only the last HISTORY_SENT exchanges (a reply and its answer), so a long
 # conversation costs no more per turn than a short one; a character's line is at most LINE_MAX
@@ -63,7 +57,7 @@ GESTURES = ("nod", "headshake", "shrug", "point", "wave", "clap", "look")
 ANSWER_FORMAT = (
     "Answer only with JSON: "
     '{"line": "<what you say>", "options": ["<reply>", "<reply>", "<reply>"], '
-    '"goal_reached": false, "mood": "<how you feel>", "gesture": "<what you do>"}. '
+    '"mood": "<how you feel>", "gesture": "<what you do>"}. '
     f"The mood is one of {', '.join(MOODS)}; the gesture, which you may leave out, is one of "
     f"{', '.join(GESTURES)}. The options are three short replies the cat could say next. "
     "Write the line and the options as plain spoken words, as said out loud: no markdown, no "
@@ -80,25 +74,18 @@ OPENING_FORMAT = (
 @dataclass(frozen=True)
 class Option:
     text: str
-    reaches_goal: bool
 
 
 @dataclass(frozen=True)
 class Conversation:
     # Each entry a speaker and text; one from before what is settled last changed has "past": True.
     history: tuple[dict[str, Any], ...] = ()
-    attempts: int = 0
-    goal_reached: bool = False
-    offered: tuple[Option, ...] = ()
     # The character's spent triggers as of the last turn; None in conversations from before.
     settled: tuple[str, ...] | None = None
 
     def to_state(self) -> dict[str, Any]:
         state: dict[str, Any] = {
             "history": [dict(entry) for entry in self.history],
-            "attempts": self.attempts,
-            "goal_reached": self.goal_reached,
-            "offered": [{"text": o.text, "reaches_goal": o.reaches_goal} for o in self.offered],
         }
         if self.settled is not None:
             state["settled"] = list(self.settled)
@@ -114,13 +101,7 @@ class Conversation:
                     "text": e["text"],
                     **({"past": True} if e.get("past") else {}),
                 }
-                for e in state["history"]
-            ),
-            attempts=int(state["attempts"]),
-            goal_reached=bool(state["goal_reached"]),
-            offered=tuple(
-                Option(text=str(o["text"]), reaches_goal=bool(o["reaches_goal"]))
-                for o in state["offered"]
+                for e in state.get("history", ())
             ),
             settled=tuple(str(t) for t in settled) if isinstance(settled, list) else None,
         )
@@ -129,11 +110,6 @@ class Conversation:
 @dataclass(frozen=True)
 class Prompt:
     reply: str | None
-    goal_open: bool
-    picked: Option | None
-    conceding: bool
-    attempts: int
-    reaching: int
     messages: list[dict[str, Any]]
     # The triggers the model may set off this turn.
     offered: tuple[Trigger, ...] = ()
@@ -147,7 +123,6 @@ class Prompt:
 class Answer:
     line: str
     options: tuple[str, str, str]
-    goal_reached: bool
     # How the character shows what it feels as it says the line: one of MOODS and GESTURES, or None.
     mood: str | None = None
     gesture: str | None = None
@@ -157,7 +132,6 @@ class Answer:
 class Outcome:
     line: str
     options: tuple[Option, ...]
-    goal_reached: bool
     ended: bool
     # The trigger the model set off this turn.
     fired: str | None = None
@@ -173,54 +147,11 @@ def canned(character: Character, done: bool = False) -> Outcome:
     character says a plain one instead.
     """
     line = settled_canned(character) if done else character.canned
-    return Outcome(line=line, options=(), goal_reached=False, ended=True)
+    return Outcome(line=line, options=(), ended=True)
 
 
 def settled_canned(character: Character) -> str:
     return f"{character.name} is busy just now. Come back for a chat later."
-
-
-# The scripted conversation, for when the model can't be asked (dialogue spec, Spending limits):
-# the character's canned line and one reply that wins it over, so the story never gets stuck.
-SCRIPTED_REPLY = "Please. It would mean a lot to me."
-
-
-def scripted(
-    character: Character, conv: Conversation, prompt: "Prompt"
-) -> tuple[Conversation, Outcome]:
-    """A turn without the model: canned, then a reply that reaches the goal if one is open.
-
-    With no goal open, the canned line ends the conversation as before. With one open, the
-    character says its canned line and offers SCRIPTED_REPLY, which reaches the goal; picking it
-    (or any reply already offered that reaches it) reaches the goal with no model call either.
-    """
-    conv = with_past(conv, prompt.settled)
-    if not prompt.goal_open:
-        return conv, canned(character, prompt.done)
-    history = list(conv.history)
-    if prompt.reply is not None:
-        history.append({"speaker": "cat", "text": prompt.reply})
-    if prompt.conceding:
-        line = f"{character.name} gives in. All right, then."
-        history.append({"speaker": "character", "text": line})
-        after = replace(
-            conv, history=tuple(history[-HISTORY_LIMIT:]), goal_reached=True, offered=()
-        )
-        return after, Outcome(line=line, options=(), goal_reached=True, ended=True)
-    history.append({"speaker": "character", "text": character.canned})
-    offered = (Option(text=SCRIPTED_REPLY, reaches_goal=True),)
-    after = replace(
-        conv, history=tuple(history[-HISTORY_LIMIT:]), attempts=prompt.attempts, offered=offered
-    )
-    return after, Outcome(line=character.canned, options=offered, goal_reached=False, ended=False)
-
-
-def goal_options(attempts: int) -> int:
-    if attempts >= ALL_OPTIONS_FROM:
-        return 3
-    if attempts >= ONE_OPTION_FROM:
-        return 1
-    return 0
 
 
 def prepare(
@@ -232,12 +163,7 @@ def prepare(
     showing: str | None = None,
     says: tuple[Says, ...] = (),
 ) -> Prompt:
-    goal_open = character.goal is not None and not conv.goal_reached
     reply = reply.strip() if reply is not None else None
-    picked = next((o for o in conv.offered if o.text == reply), None)
-    conceding = goal_open and picked is not None and picked.reaches_goal
-    attempts = conv.attempts + 1 if reply is not None and goal_open else conv.attempts
-    n = goal_options(attempts) if goal_open and not conceding else 0
     # The opening turn has no line of the character's, so nothing to set off.
     offered = offered_triggers(character, facts) if reply is not None else ()
     settled = settled_now(character, facts)
@@ -245,18 +171,10 @@ def prepare(
     conv = with_past(conv, settled)
     return Prompt(
         reply=reply,
-        goal_open=goal_open,
-        picked=picked,
-        conceding=conceding,
-        attempts=attempts,
-        reaching=n,
         messages=build_messages(
             character,
             conv,
             reply,
-            goal_open,
-            n,
-            conceding,
             carrying,
             facts,
             offered,
@@ -417,9 +335,6 @@ def conclude(
 ) -> tuple[Conversation, Outcome]:
     conv = with_past(conv, prompt.settled)
     reply = prompt.reply
-    goal_reached = prompt.conceding or (
-        prompt.goal_open and reply is not None and prompt.picked is None and answer.goal_reached
-    )
     history = list(conv.history)
     # Opening: the character says nothing until the cat has spoken.
     line = answer.line if reply is not None else ""
@@ -427,24 +342,15 @@ def conclude(
         history.append({"speaker": "cat", "text": reply})
         history.append({"speaker": "character", "text": line})
 
-    offered: tuple[Option, ...] = ()
-    if not goal_reached:
-        offered = tuple(
-            Option(text=text, reaches_goal=i >= 3 - prompt.reaching)
-            for i, text in enumerate(answer.options)
-        )
+    offered = tuple(Option(text=text) for text in answer.options)
     after = replace(
         conv,
         history=tuple(history[-HISTORY_LIMIT:]),
-        attempts=prompt.attempts,
-        goal_reached=conv.goal_reached or goal_reached,
-        offered=offered,
     )
     return after, Outcome(
         line=line,
         options=offered,
-        goal_reached=goal_reached,
-        ended=goal_reached,
+        ended=False,
         fired=fired,
         mood=answer.mood if line else None,
         gesture=answer.gesture if line else None,
@@ -455,9 +361,6 @@ def build_messages(
     character: Character,
     conv: Conversation,
     reply: str | None,
-    goal_open: bool,
-    n: int,
-    conceding: bool,
     carrying: frozenset[str] = frozenset(),
     facts: GameFacts | None = None,
     offered: tuple[Trigger, ...] = (),
@@ -482,22 +385,6 @@ def build_messages(
         if must.unless_carrying not in facts.carrying and all_hold(facts, must.when)
     )
     system.extend(npc_model(character, conv, facts))
-    if goal_open:
-        system.append(f"The cat wants you to {character.goal}.")
-        if conceding:
-            system.append(f"The cat's reply wins you over: agree to {character.goal} now.")
-        elif n:
-            system.append(
-                f"Exactly the last {n} of your 3 suggested replies would make you agree; "
-                "the others must not."
-            )
-        else:
-            system.append("None of your 3 suggested replies may make you agree.")
-        if reply is not None and not conceding:
-            system.append(
-                "Set goal_reached to true only if the cat's last reply would genuinely "
-                "make you agree."
-            )
     if offered:
         system.append(triggers_brief(offered))
     system.append(ANSWER_FORMAT)
@@ -780,7 +667,6 @@ def parse_answer(text: str, opening: bool = False) -> Answer | None:
     return Answer(
         line=trim_line(plain(line)),
         options=(replies[0], replies[1], replies[2]),
-        goal_reached=data.get("goal_reached") is True,
         mood=mood if mood in MOODS else None,
         gesture=gesture if gesture in GESTURES else None,
     )

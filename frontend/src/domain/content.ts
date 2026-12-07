@@ -470,11 +470,6 @@ export interface Entity {
 export interface Character extends Entity {
   id: CharacterId;
   /**
-   * When a conversation with the character reaches its goal, the effects of the first reaction
-   * whose conditions hold run. No `goTo`, `goBack`, `pickUp` or `talk`: those go only in a hotspot's interactions.
-   */
-  onGoal?: Reaction[];
-  /**
    * What the player is trying to do, as the character is told it in a conversation (dialogue
    * spec, "Objectives and triggers"), e.g. "get a slot to play on your stage". For the backend.
    */
@@ -539,7 +534,7 @@ export interface Trigger {
   when?: Condition[];
   /**
    * When it fires, the effects of the first reaction whose conditions hold run. No `goTo`,
-   * `goBack`, `pickUp` or `talk`, as in `onGoal`.
+   * `goBack`, `pickUp` or `talk`.
    */
   onFire: Reaction[];
   /** What the character says as it fires, in its own words in a conversation, as written when it fires without one. */

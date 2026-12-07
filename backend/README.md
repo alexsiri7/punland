@@ -52,7 +52,7 @@ conversations.
 
 `POST /dialogue/turn` (signed in, body `{"game", "character", "reply", "carrying"}`,
 `game` the id of the bundle game being played, absent or null for Tune Story, `reply`
-null to start, `carrying` the item ids the cat carries, for the character's `must_say` lines) answers `{"line", "options": [{"text", "reaches_goal"}], "goal_reached", "ended"}`, plus `"fired"`
+null to start, `carrying` the item ids the cat carries, for the character's `must_say` lines) answers `{"line", "options": [{"text"}], "ended"}`, plus `"fired"`
 when the character set off one of its triggers (dialogue spec, "Objectives and triggers"). A sheet's
 `triggers` (id, plain-words `condition`, engine `when`, `line`) whose `when` holds for the turn's
 `state` and that are not in its `fired` are offered to the model as the `fire_trigger` tool; a call
@@ -63,13 +63,12 @@ Another game's are the `characters/<id>.json` its bundle's manifest lists, read 
 `https://punland.interstellarai.net/bundles/<game>/` and kept for 5 minutes (`bundles.py`).
 
 - `REQUESTY_API_KEY` is the Requesty key (server-side only); `PUNLAND_DIALOGUE_MODEL` overrides
-  the model. Without a key, or when the model fails, the conversation goes on scripted
-  (`conversation.scripted`): the character says its canned line, and while its goal is open it
-  offers one reply that reaches it, so the story never waits on the AI. With no goal open the
-  conversation ends (`ended: true`, no options).
+  the model. Without a key, or when the model fails, the character says its canned line
+  (`conversation.canned`, `ended: true`, no options), and the game panel offers what the character
+  can still do without the AI.
 - Each Google account gets `PUNLAND_ACCOUNT_TURNS_PER_DAY` (100) model-backed turns per UTC day,
   shared across every character and both sites and counted in memory (a restart resets them).
-  Past that, conversations go on scripted until the day turns over.
+  Past that, characters answer with their canned line until the day turns over.
 - Conversations are kept per player and character in the `conversations` table (a bundle
   game's character under `<game>/<character>`), next to the save;
   `DELETE /saves` (New game) clears them. Without a usable database they are kept in memory.

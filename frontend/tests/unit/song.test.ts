@@ -315,7 +315,7 @@ describe('saving', () => {
 });
 
 describe('the content', () => {
-  const dream = (effects: unknown[], where: 'onStart' | 'onGoal' = 'onStart') =>
+  const dream = (effects: unknown[], where: 'onStart' | 'onFire' = 'onStart') =>
     validateContent({
       ...files,
       ...(where === 'onStart'
@@ -323,7 +323,15 @@ describe('the content', () => {
         : {
             'content/characters.json': {
               ...files['content/characters.json'],
-              characters: [{ id: 'busker', name: 'Busker', model: 'character/busker', onGoal: [{ effects }] }, files['content/characters.json'].characters[0]],
+              characters: [
+                {
+                  id: 'busker',
+                  name: 'Busker',
+                  model: 'character/busker',
+                  triggers: [{ id: 'song', condition: 'asked', onFire: [{ effects }] }],
+                },
+                files['content/characters.json'].characters[0],
+              ],
             },
           }),
     });
@@ -346,7 +354,7 @@ describe('the content', () => {
     expect(dream([{ compose: 1.5, essentials: ['busker', 'flyer'], spots }])).toContainEqual(
       expect.objectContaining({ file: at, field: 'onStart[0].effects[0].compose' }),
     );
-    expect(dream([{ compose: 1, essentials: ['busker'], spots }], 'onGoal')).toContainEqual(
+    expect(dream([{ compose: 1, essentials: ['busker'], spots }], 'onFire')).toContainEqual(
       expect.objectContaining({ file: 'content/characters.json' }),
     );
   });

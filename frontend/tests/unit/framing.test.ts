@@ -66,7 +66,7 @@ describe('close-ups', () => {
     renderer = new FakeRenderer();
     game = new GameSession(content, { ...newGame(content), room: 'pub' }, { save: async () => {} });
     await playGame(container, game, renderer, {
-      turn: async () => ({ line: 'Not tonight, kid.', options: [], goal_reached: false, ended: true }),
+      turn: async () => ({ line: 'Not tonight, kid.', options: [], ended: true }),
     });
     game.dispatch({ type: 'activate', hotspot: 'bartender' });
     await walk();

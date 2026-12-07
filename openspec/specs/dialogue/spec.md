@@ -322,20 +322,8 @@ Using a trigger's item on its character SHALL set the trigger off too, the chara
 - THEN she gives the cat a hair from her mane
 - AND WHEN the player uses the broken guitar on Mr P. Ano, he takes it in for a repair ticket; WHEN the player uses the Mayor's hair on him, he mends the guitar with it, whether the cat left the guitar with him first or brought it with the hair
 
-### Requirement: Conversation goals
-A conversation MAY have a goal (such as getting past the bouncer). The suggested replies SHALL lean further towards the goal the more the player tries: at first none of the three reaches it, later one does, eventually all three do. A clever typed reply MAY reach the goal at any time.
-
-#### Scenario: Escalating options
-- GIVEN a conversation with a goal
-- WHEN the player has tried several times without reaching it
-- THEN at least one suggested reply reaches the goal
-
-#### Scenario: Reaching the goal
-- WHEN a reply reaches the conversation's goal
-- THEN the game records it and the related puzzle step happens
-
 ### Requirement: Act 1 conversations
-The beetroot cop, the three crows, the bartender, the Mayor and Mr P. Ano SHALL be characters the cat can talk to. None has a conversation goal in Act 1: what they decide comes through their triggers.
+The beetroot cop, the three crows, the bartender, the Mayor and Mr P. Ano SHALL be characters the cat can talk to. What they decide comes through their triggers.
 
 #### Scenario: Talking to the beetroot cop
 - WHEN the player talks to the beetroot cop in the coach station
@@ -375,11 +363,7 @@ The player SHALL be able to leave a conversation at any time, and if the AI is u
 
 #### Scenario: AI unavailable
 - WHEN the AI cannot be reached
-- THEN the character gives a short canned line, the panel says why, and the conversation ends without breaking the game, unless the conversation's goal is still open (see "Never stuck without the AI") or the character still holds something for the player (see "Never silent while a character holds what you need")
-
-#### Scenario: Never stuck without the AI
-- WHEN the AI cannot be reached, or the turn limit or the day's budget is spent, and the player talks to a character whose goal is still open
-- THEN the character gives its canned line and offers one scripted reply, and picking it reaches the goal, so the story never waits on the AI
+- THEN the character gives a canned in-character line, the panel says why, and offers what the character can still do without the AI (Show, Say, Ask); otherwise the conversation ends without breaking the game (see "Never silent while a character holds what you need")
 
 #### Scenario: The beetroot cop with the AI unavailable
 - WHEN the AI cannot be reached and the player talks to the beetroot cop
@@ -394,7 +378,7 @@ The game MUST limit how many AI dialogue turns one player (a signed-in Google ac
 
 #### Scenario: Limit reached
 - WHEN a player reaches the turn limit
-- THEN the character ends the conversation with a canned line and the panel says the player's improvised chat is over for today, or, with its goal still open, gives the canned line and the scripted reply that reaches it, or, still holding something for the player, offers it (see "Never silent while a character holds what you need")
+- THEN the character gives a canned in-character line and the panel says the player's improvised chat is over for today, offering what the character can still do without the AI (Show, Say, Ask); otherwise the conversation ends (see "Never silent while a character holds what you need")
 
 #### Scenario: A player's AI calls for the day are spent
 - WHEN one player's turns and songs have called the AI as many times as one account may in a day (a turn can call it more than once: a trigger's follow-up, or a retry after a quick failure)
@@ -402,7 +386,7 @@ The game MUST limit how many AI dialogue turns one player (a signed-in Google ac
 
 #### Scenario: The day's budget is spent
 - WHEN the AI dialogue turns for all players together reach the day's budget
-- THEN every character ends the conversation with a canned line until the day turns over (offering the scripted reply while its goal is open, and what it still holds for the player), the panel says the improvised chat is resting for today, and the game goes on
+- THEN every character gives a canned in-character line until the day turns over, offering what the character can still do without the AI (Show, Say, Ask), otherwise ending the conversation; the panel says the improvised chat is resting for today, and the game goes on
 
 ### Requirement: Never silent while a character holds what you need
 When the AI does not answer a turn, the character SHALL still say something and the panel SHALL say why. While the character still holds something for the player, the conversation SHALL stay open offering it: "Show: <item>" for a carried item it reacts to with more than words, "Ask for: <item>" for an item a trigger of its may give. Picking one SHALL play as using the item on the character, or fire the trigger with its line.

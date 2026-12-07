@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BackendDialogue } from '../../src/services/dialogue';
 
-const turn = { line: 'Evening.', options: [{ text: 'Hi.', reaches_goal: false }], goal_reached: false, ended: false };
+const turn = { line: 'Evening.', options: [{ text: 'Hi.' }], ended: false };
 
 describe('BackendDialogue', () => {
   it('posts the turn for the player and the game, with what the cat carries, and returns the answer', async () => {
@@ -48,7 +48,7 @@ describe('BackendDialogue', () => {
     // Dialogue spec, "Never silent while a character holds what you need": the panel says why.
     const answering = (respond: () => Promise<Response>) =>
       new BackendDialogue({ game: null, base: '', headers: () => ({ Authorization: 'Bearer t1' }), fetch: respond }).turn('bartender', 'Hi.', []);
-    const none = (reason: string) => ({ line: '', options: [], goal_reached: false, ended: true, reason });
+    const none = (reason: string) => ({ line: '', options: [], ended: true, reason });
     expect(await answering(() => Promise.reject(new TypeError('offline')))).toEqual(none('offline'));
     expect(await answering(async () => new Response('', { status: 404 }))).toEqual(none('offline'));
     expect(await answering(async () => new Response('', { status: 429 }))).toEqual(none('busy'));

@@ -57,14 +57,13 @@ test('Sheryl turns the broken guitar down', async ({ page }) => {
   await stubDialogue(page, (body) => {
     asked.push(body as (typeof asked)[number]);
     const reply = body.reply ?? '';
-    const options = ['Okay.', 'Hm.', 'Bye.'].map((text) => ({ text, reaches_goal: false }));
-    if (body.reply === null) return { line: '', options, goal_reached: false, ended: false };
-    if (/play/i.test(reply)) return { line: 'Do you have the instruments, honey?', options, goal_reached: false, ended: false };
-    if (/have a guitar/i.test(reply)) return { line: 'Show it to me.', options, goal_reached: false, ended: false };
+    const options = ['Okay.', 'Hm.', 'Bye.'].map((text) => ({ text }));
+    if (body.reply === null) return { line: '', options, ended: false };
+    if (/play/i.test(reply)) return { line: 'Do you have the instruments, honey?', options, ended: false };
+    if (/have a guitar/i.test(reply)) return { line: 'Show it to me.', options, ended: false };
     return {
       line: 'This guitar is broken! Come back when you have a properly fixed one.',
       options,
-      goal_reached: false,
       ended: false,
       fired: 'saw-broken-guitar',
     };
@@ -102,15 +101,15 @@ test('Without the AI, the broken guitar shown to Sheryl', async ({ page }) => {
 });
 
 type Turn = { reply: string | null; character: string };
-const OPTIONS = ['Okay.', 'Hm.', 'Bye.'].map((text) => ({ text, reaches_goal: false }));
+const OPTIONS = ['Okay.', 'Hm.', 'Bye.'].map((text) => ({ text }));
 /** A stand-in model: the first rule whose pattern the reply matches answers, setting off its trigger if it names one. */
 function crowSays(rules: [RegExp, string, string?][]) {
   return (body: Turn) => {
     const reply = body.reply ?? '';
     const rule = body.reply === null ? undefined : rules.find(([pattern]) => pattern.test(reply));
-    if (!rule) return { line: 'Caw.', options: OPTIONS, goal_reached: false, ended: false };
+    if (!rule) return { line: 'Caw.', options: OPTIONS, ended: false };
     const [, line, fired] = rule;
-    return { line, options: OPTIONS, goal_reached: false, ended: false, ...(fired && { fired }) };
+    return { line, options: OPTIONS, ended: false, ...(fired && { fired }) };
   };
 }
 
@@ -227,10 +226,10 @@ test('The bartender lets it slip as the cat chats', async ({ page }) => {
   const gossip = "Russell won't vouch for a tourist. Want to be a local? Meet the Mayor: she's mad about the arts. Her office is off the High Street.";
   await stubDialogue(page, (body) => {
     const reply = body.reply ?? '';
-    const options = ['Go on.', 'Really?', 'Thanks.'].map((text) => ({ text, reaches_goal: false }));
-    if (body.reply === null) return { line: '', options, goal_reached: false, ended: false };
-    if (/russell/i.test(reply)) return { line: gossip, options, goal_reached: false, ended: false, fired: 'answer-meet-mayor' };
-    return { line: 'Loud tonight. Edgar\'s been reciting again.', options, goal_reached: false, ended: false };
+    const options = ['Go on.', 'Really?', 'Thanks.'].map((text) => ({ text }));
+    if (body.reply === null) return { line: '', options, ended: false };
+    if (/russell/i.test(reply)) return { line: gossip, options, ended: false, fired: 'answer-meet-mayor' };
+    return { line: 'Loud tonight. Edgar\'s been reciting again.', options, ended: false };
   });
   await atTheBar(page, { 'shop-lead': true });
   await clickHotspot(page, content.bartender);
@@ -446,7 +445,7 @@ test('Without the AI, the guitar and the hair brought to Mr P. Ano together', as
 // carries the reason, and the panel offers what the character still holds.
 
 /** The backend answering without the model, for `reason`: the character's canned line, ended. */
-const withoutTheModel = (line: string, reason: string) => () => ({ line, options: [], goal_reached: false, ended: true, reason });
+const withoutTheModel = (line: string, reason: string) => () => ({ line, options: [], ended: true, reason });
 
 /**
  * Talks to the bartender through her hotspot's button: the crows walk their rounds along the bar,
@@ -499,8 +498,8 @@ test('The character ends it', async ({ page }) => {
   test.setTimeout(90_000);
   await stubDialogue(page, (body) =>
     body.reply === null
-      ? { line: '', options: OPTIONS, goal_reached: false, ended: false }
-      : { line: "That's me done, kid.", options: [], goal_reached: false, ended: true },
+      ? { line: '', options: OPTIONS, ended: false }
+      : { line: "That's me done, kid.", options: [], ended: true },
   );
   await inThePub(page);
   await talkToBartender(page);
@@ -516,8 +515,8 @@ test('Ordering milk', async ({ page }) => {
   // cat drinks it by using it, and it is gone.
   test.setTimeout(90_000);
   await stubDialogue(page, (body) => {
-    if (body.reply === null || !/milk/i.test(body.reply)) return { line: 'Evening, kid.', options: OPTIONS, goal_reached: false, ended: false };
-    return { line: 'One milk, no ice. Purr-fectly chilled.', options: OPTIONS, goal_reached: false, ended: false, fired: 'serve-milk' };
+    if (body.reply === null || !/milk/i.test(body.reply)) return { line: 'Evening, kid.', options: OPTIONS, ended: false };
+    return { line: 'One milk, no ice. Purr-fectly chilled.', options: OPTIONS, ended: false, fired: 'serve-milk' };
   });
   await inThePub(page, []);
   await talkToBartender(page);

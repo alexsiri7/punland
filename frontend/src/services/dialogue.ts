@@ -23,8 +23,7 @@ export interface DialogueOptions {
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
-const isOption = (value: unknown): boolean =>
-  isObject(value) && typeof value.text === 'string' && typeof value.reaches_goal === 'boolean';
+const isOption = (value: unknown): boolean => isObject(value) && typeof value.text === 'string';
 
 function isDialogueTurn(value: unknown): value is DialogueTurn {
   return (
@@ -32,7 +31,6 @@ function isDialogueTurn(value: unknown): value is DialogueTurn {
     typeof value.line === 'string' &&
     Array.isArray(value.options) &&
     value.options.every(isOption) &&
-    typeof value.goal_reached === 'boolean' &&
     typeof value.ended === 'boolean' &&
     (value.fired === undefined || value.fired === null || typeof value.fired === 'string') &&
     (value.reason === undefined || value.reason === null || (FALLBACK_REASONS as readonly unknown[]).includes(value.reason))
@@ -41,7 +39,7 @@ function isDialogueTurn(value: unknown): value is DialogueTurn {
 
 /** A turn for when the backend gave none: no line (the panel says one), ended, and why. */
 function noTurn(reason: FallbackReason): DialogueTurn {
-  return { line: '', options: [], goal_reached: false, ended: true, reason };
+  return { line: '', options: [], ended: true, reason };
 }
 
 export class BackendDialogue {
