@@ -2080,6 +2080,9 @@ function composed(
   const on =
     composing.hotspot === null ? null : (roomOf(content, state.room).hotspots.find((h) => h.id === composing.hotspot) ?? null);
   for (const id of composing.candidates) events.push({ type: 'hotspotHidden', hotspot: memoryHotspot(id) });
+  // A `compose` started from a room's `onStart` (such as a `write` exit into the dream) has not
+  // gone through `countsAsAction` yet; a hotspot interaction with `compose` already stepped.
+  const base = composing.hotspot === null ? advanceStep(rest) : rest;
 
   if (composing.memories) {
     const modelOk = given.length > 0 && isValidSongScore(score);
@@ -2099,7 +2102,7 @@ function composed(
       source,
     };
     events.push({ type: 'songComposed', lines: finalLines, score: finalScore, source });
-    let next: GameState = { ...rest, song, songs: [...previous, song] };
+    let next: GameState = { ...base, song, songs: [...previous, song] };
     if (composing.quality !== undefined && !repeat) {
       next = changeStat(content, next, composing.quality, finalScore * SONG_QUALITY_FACTOR, events);
     }
@@ -2110,7 +2113,7 @@ function composed(
   events.push({ type: 'songComposed', lines: song });
   const entry: Song = { picks: [...composing.picks], lines: song };
   const next: GameState = {
-    ...rest,
+    ...base,
     song: entry,
     ...(state.songs !== undefined && { songs: [...state.songs, entry] }),
   };

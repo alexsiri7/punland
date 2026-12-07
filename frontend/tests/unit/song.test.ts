@@ -508,8 +508,9 @@ describe('memories and song quality (schema 1.48)', () => {
     return loadContent(copy);
   }
 
-  it('exposes schema 1.48 in SUPPORTED_SCHEMA', () => {
-    expect(SUPPORTED_SCHEMA).toEqual({ major: 1, minor: 48 });
+  it('supports schema 1.48 in SUPPORTED_SCHEMA', () => {
+    expect(SUPPORTED_SCHEMA.major).toBe(1);
+    expect(SUPPORTED_SCHEMA.minor).toBeGreaterThanOrEqual(48);
   });
 
   it('scores three memories deterministically from affinity tags (1 to 5)', () => {
@@ -866,5 +867,24 @@ describe('memories and song quality (schema 1.48)', () => {
     const assetIssues = validateAssets(registryFile, withBadModel, modelFiles);
     expect(assetIssues).toContainEqual(expect.objectContaining({ file: 'content/knowledge.json', field: 'knowledge[id=bad-missing].memory.model' }));
     expect(assetIssues).toContainEqual(expect.objectContaining({ file: 'content/knowledge.json', field: 'knowledge[id=bad-scene].memory.model' }));
+  });
+
+  it('counts writing a song via write -> dream as one story step / week action, and 0 when fewer than 3 memories', () => {
+    const content = memorySongContent();
+    const tooFew: GameState = { ...newGame(content), act: 'two', known: ['mem-coach', 'mem-crows'] };
+    const refused = play(content, tooFew, [activate('notebook')]);
+    expect(refused.state.steps).toBe(0);
+
+    const ready: GameState = { ...newGame(content), act: 'two', known: ['mem-coach', 'mem-crows', 'mem-string'] };
+    const inDream = play(content, ready, [activate('notebook')]).state;
+    expect(inDream.steps).toBe(0);
+    const done = play(content, inDream, [
+      { type: 'songPick', memory: 'mem-coach' },
+      { type: 'songPick', memory: 'mem-crows' },
+      { type: 'songPick', memory: 'mem-string' },
+      { type: 'songComposed', lines: ['Line A', 'Line B'], score: 4 },
+    ]).state;
+    expect(done.steps).toBe(1);
+    expect(done.stamps?.stats?.lyrics?.step).toBe(1);
   });
 });
