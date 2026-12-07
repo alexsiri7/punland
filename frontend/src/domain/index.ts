@@ -99,6 +99,7 @@ export {
 } from './content';
 export {
   FOOTPRINT_RADIUS,
+  SEATED_FOOTPRINT,
   type FloorPoint,
   footprint,
   type FloorUnits,
@@ -168,3 +169,4 @@ export {
   withMemories,
 } from './song';
 export { type ChartPlace, type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';
+export { clearance, GIVE_WAY_MS, inTheWay, KEEP_APART_M, LOOK_AHEAD_M } from './giveway';

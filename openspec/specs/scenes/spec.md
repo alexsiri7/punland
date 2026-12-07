@@ -78,7 +78,11 @@ The player character SHALL NOT walk through a character or prop that a present h
 
 #### Scenario: A walk-to point beside someone
 - WHEN the player activates a hotspot whose walk-to point is on a character's footprint
-- THEN the character walks to that point all the same, and the hotspot's interaction runs
+- THEN the character stops at the nearest spot beside that footprint, not on it, and the hotspot's interaction runs
+
+#### Scenario: Not in a seated character's lap
+- WHEN the player walks up to a character seated in a room
+- THEN the player stops clear of its knees and the seat's front, which its footprint covers
 
 #### Scenario: Where a move left it
 - WHEN a cutscene has moved a character elsewhere in the room
@@ -289,6 +293,10 @@ A character's placement in a room MAY have a `patrol`: points on the room's 3D f
 #### Scenario: Busy at each point
 - WHEN a character's patrol has a clip, such as `use` for a shopkeeper tidying the shelves
 - THEN at each point that gives no clip of its own it turns to the back of the room and plays that clip now and then, idle in between, until it walks on or the player comes to it
+
+#### Scenario: Giving way
+- WHEN, in a room in metres, the player or another character stands or walks in the way of a character on its rounds or coming and going
+- THEN it stands and waits for them, and after a moment and a half walks round them, never coming within two footprints of them
 
 #### Scenario: Behind the counter
 - WHEN a patrol point is off the walkable floor but on the room's 3D floor, such as behind a counter

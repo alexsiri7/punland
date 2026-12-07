@@ -7,6 +7,7 @@ import {
   type ModelId,
   type Patroller,
   type PatrolClip,
+  SEATED_FOOTPRINT,
   patroller,
   patrolStep,
   patrolStop,
@@ -43,6 +44,8 @@ export interface Patrols {
 
 interface Round {
   hotspot: string;
+  /** Coming or going, whether it stands waiting for someone in its way (#495). */
+  waiting?: boolean;
   character: string;
   /** Its rounds, if it has a patrol: walked while it is in the room. */
   patroller: Patroller | null;
@@ -101,6 +104,19 @@ export function patrols(
     const phase = round.visitor?.phase;
     if (phase === 'coming' || phase === 'going') return round.visitor!.at;
     return round.patroller?.at ?? round.spot;
+  };
+  /**
+   * Where the others a walker gives way to stand (#495), in the walk space: the player, unless
+   * hidden, and every other character in the room on its rounds or coming and going.
+   */
+  const othersThan = (round: Round): FloorPoint[] => {
+    const others: FloorPoint[] = [];
+    if (!session.state.hidden) others.push(space().to(session.state.at));
+    for (const other of rounds.values()) {
+      if (other === round || other.visitor?.phase === 'away') continue;
+      if (other.patroller || other.visitor) others.push(at(other));
+    }
+    return others;
   };
   const roundOf = (character: string) => [...rounds.values()].find((r) => r.character === character);
 
@@ -194,7 +210,12 @@ export function patrols(
       // What stands still, where it stands: the characters on their rounds, and those coming and going, walk round it.
       const still = room.hotspots
         .filter((h) => 'entity' in h.target && !h.target.patrol && !h.target.visit && session.isPresent(h))
-        .map((h) => footprint(walk.to(state.placed[`${state.room}/${h.id}`] ?? (h.target as { at: FloorPoint }).at)));
+        .map((h) => {
+          // A seated character's covers its knees and the seat's front too (#495).
+          const target = h.target as { at: FloorPoint; pose?: string };
+          const moved = state.placed[`${state.room}/${h.id}`];
+          return footprint(walk.to(moved ?? target.at), !moved && target.pose === 'sit' ? SEATED_FOOTPRINT : 1);
+        });
       const away: string[] = [];
       for (const h of room.hotspots) {
         if (!('entity' in h.target) || (!h.target.patrol && !h.target.visit) || placed(h.id)) continue;
@@ -281,9 +302,16 @@ export function patrols(
               round.walking = true;
               renderer.play(round.hotspot, 'walk');
             }
-            round.visitor = visitStep(round.visitor, dtMs);
+            round.visitor = visitStep(round.visitor, dtMs, othersThan(round));
             const to = round.visitor.at;
+            // Waiting for someone in its way (#495), it stands; on its way again, it walks.
+            const waiting = (round.visitor.waited ?? 0) > 0 && from.x === to.x && from.y === to.y;
+            if (waiting !== Boolean(round.waiting)) {
+              round.waiting = waiting;
+              renderer.play(round.hotspot, waiting ? 'idle' : 'walk');
+            }
             if (from.x !== to.x || from.y !== to.y) renderer.moveEntity(round.hotspot, walk.from(from), walk.from(to), 0);
+            if (round.visitor.phase !== 'coming' && round.visitor.phase !== 'going') round.waiting = false;
             if (round.visitor.phase === 'here') {
               // In: it stands where it stands, setting off on its rounds from there.
               round.patroller = round.start;
@@ -301,7 +329,7 @@ export function patrols(
           }
         }
         if (!round.patroller) continue;
-        const step = patrolStep(round.patroller, dtMs);
+        const step = patrolStep(round.patroller, dtMs, othersThan(round));
         const from = round.patroller.at;
         round.patroller = step.patroller;
         const to = step.patroller.at;
@@ -321,7 +349,7 @@ export function patrols(
           }
         }
         const clip = round.points[step.patroller.point]?.clip;
-        if (!round.walking && clip) busy(round, clip);
+        if (!round.walking && !step.waiting && clip) busy(round, clip);
       }
     },
   };

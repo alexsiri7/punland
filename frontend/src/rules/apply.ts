@@ -20,6 +20,7 @@ import {
   firedKey,
   type FloorPoint,
   footprint,
+  SEATED_FOOTPRINT,
   type GameEvent,
   type GameState,
   type Goal,
@@ -356,7 +357,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
         return interact(content, { ...cleared, walk: null }, hotspot, null, events);
       }
       const moving = 'entity' in hotspot.target && (hotspot.target.patrol || hotspot.target.visit);
-      const to = command.near && moving ? beside(content, state, command.near) : hotspot.walkTo;
+      const to = command.near && moving ? beside(content, state, command.near) : clearOfCharacters(content, state, hotspot.walkTo);
       return walkTo(select(state, null, events), to, { hotspot: hotspot.id, item }, events, command.run);
     }
     case 'select':
@@ -1526,7 +1527,7 @@ function characterWay(content: Content, state: GameState, hotspot: string, a: Fl
   const room = roomOf(content, state.room);
   const around = room.hotspots
     .filter((h) => h.id !== hotspot && 'entity' in h.target && !h.target.patrol && !h.target.visit && isPresent(content, state, h))
-    .map((h) => footprint(space.to(placedAt(state, state.room, h.id, (h.target as { at: FloorPoint }).at))));
+    .map((h) => standingOn(state, h, space));
   if (!state.hidden) around.push(footprint(space.to(state.at)));
   const onA = insidePolygon(a, floor);
   const onB = insidePolygon(b, floor);
@@ -1752,7 +1753,17 @@ function obstacles(content: Content, state: GameState): FloorPoint[][] {
   return room.hotspots
     // A character on its rounds, or coming and going, is not where its hotspot stands it: the player walks past it.
     .filter((h) => 'entity' in h.target && !h.target.patrol && !h.target.visit && isPresent(content, state, h))
-    .map((h) => footprint(space.to(placedAt(state, state.room, h.id, (h.target as { at: FloorPoint }).at))));
+    .map((h) => standingOn(state, h, space));
+}
+
+/**
+ * The floor a placed entity of the current room stands on, in the walk space: its footprint where
+ * it stands now, a seated character's bigger, over its knees and the seat's front (#495).
+ */
+function standingOn(state: GameState, h: Hotspot, space: WalkSpace): FloorPoint[] {
+  const target = h.target as { at: FloorPoint; pose?: string };
+  const seated = target.pose === 'sit' && !Object.hasOwn(state.placed, `${state.room}/${h.id}`);
+  return footprint(space.to(placedAt(state, state.room, h.id, target.at)), seated ? SEATED_FOOTPRINT : 1);
 }
 
 /** How far from a character on its rounds the player stops to deal with it: in metres, or scene pixels. */
@@ -1774,6 +1785,24 @@ function beside(content: Content, state: GameState, near: FloorPoint): FloorPoin
   const spot = { x: near.x + ux * gap, y: near.y + uy * gap };
   const around = obstacles(content, state).filter((o) => !insideObstacle(space.to(state.at), o));
   return space.from(nearestFree(space.to(spot), floor, around));
+}
+
+/**
+ * A walk-to point pushed out of any character's footprint it lies in (#495), to the nearest point
+ * of the floor clear of them all, so the player doesn't stand in a seated character's lap; any
+ * other point as it is.
+ */
+function clearOfCharacters(content: Content, state: GameState, point: FloorPoint): FloorPoint {
+  const { floor, space } = walkingIn(content, state.room);
+  const at = space.to(point);
+  const room = roomOf(content, state.room);
+  const characters = room.hotspots
+    .filter((h) => 'entity' in h.target && Boolean(content.characters[h.target.entity]))
+    .filter((h) => !(h.target as { patrol?: unknown }).patrol && !(h.target as { visit?: unknown }).visit && isPresent(content, state, h))
+    .map((h) => standingOn(state, h, space));
+  if (!characters.some((o) => insideObstacle(at, o))) return point;
+  const around = obstacles(content, state).filter((o) => !insideObstacle(space.to(state.at), o));
+  return space.from(nearestFree(at, floor, around));
 }
 
 /** A room's floor where the rules walk it, and that walk space (domain/walkspace.ts, #233). */
