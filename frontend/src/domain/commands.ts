@@ -82,7 +82,15 @@ export type Command =
 export type GameEvent =
   | { type: 'moved'; at: FloorPoint }
   /** A `move` of a placed entity: it goes from `from` to `to` over `ms`. */
-  | { type: 'entityMoved'; hotspot: string; from: FloorPoint; to: FloorPoint; ms: number }
+  | {
+      type: 'entityMoved';
+      hotspot: string;
+      from: FloorPoint;
+      to: FloorPoint;
+      ms: number;
+      /** A character's way between the two (#494): the corners and bends it walks through, in order, in room units. */
+      via?: FloorPoint[];
+    }
   | { type: 'arrived' }
   /**
    * The player, arrived at a hotspot to deal with it (pick up, look, use, talk, go), turns to face

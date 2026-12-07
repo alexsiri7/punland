@@ -1,6 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { readContent } from '../../src/content';
-import { fromSave, newGame, NPC_PACE, patroller, patrolStep, RUN_SCALE, toSave, visitor, visitStep, WALK_PACE, walkSpace } from '../../src/domain';
+import {
+  type FloorPoint,
+  footprint,
+  fromSave,
+  type GameEvent,
+  insideObstacle,
+  insidePolygon,
+  newGame,
+  NPC_PACE,
+  pathLength,
+  patroller,
+  patrolStep,
+  RUN_SCALE,
+  smoothPath,
+  toSave,
+  visitor,
+  visitStep,
+  WALK_PACE,
+  walkPath,
+  walkSpace,
+} from '../../src/domain';
+import { easedTrip } from '../../src/presentation/three3d/room';
 import { apply } from '../../src/rules';
 import { files } from './fixtures/content';
 
@@ -198,5 +219,121 @@ describe('characters walking a room in metres', () => {
     v = visitStep(v, 1000);
     const after = space.from(v.at);
     expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeCloseTo(NPC_PACE, 3);
+  });
+});
+
+// Scenes spec, "Click to walk" and "Moves" (#494): ways with their bends rounded, walks easing in
+// and out, and a character's cutscene move on a way round what stands on the floor.
+describe('rounded ways', () => {
+  const space = walkSpace('metres');
+  // An L of floor: a dent at the back right, so a way from the front right to the back left bends.
+  const floor = [
+    { x: -3, y: 0 },
+    { x: 3, y: 0 },
+    { x: 3, y: -1 },
+    { x: 0, y: -1 },
+    { x: 0, y: -3 },
+    { x: -3, y: -3 },
+  ].map((p) => space.to(p));
+  const post = footprint(space.to({ x: -1.5, y: -0.5 }));
+
+  for (const [name, from, to] of [
+    ['round a dent in the floor', { x: 2.5, y: -0.5 }, { x: -1, y: -2.5 }],
+    ['round a footprint', { x: -2.8, y: -0.5 }, { x: -0.2, y: -0.5 }],
+  ] as const) {
+    it(`stays on the floor and off every footprint, ${name}, no longer than 5% more than its corners`, () => {
+      const [a, b] = [space.to(from), space.to(to)];
+      const corners = walkPath(a, b, floor, [post]);
+      expect(corners.length).toBeGreaterThan(1);
+      const round = smoothPath(a, corners, floor, [post], 0.35, space);
+      expect(round.length).toBeGreaterThan(corners.length);
+      expect(round.at(-1)).toEqual(corners.at(-1));
+      for (const p of round) {
+        expect(insidePolygon(p, floor) || floor.some((c) => Math.hypot(c.x - p.x, c.y - p.y) < 1e-6)).toBe(true);
+        expect(insideObstacle(p, post)).toBe(false);
+      }
+      const metres = (start: FloorPoint, way: FloorPoint[]) => pathLength(space.from(start), way.map((p) => space.from(p)));
+      expect(Math.abs(metres(a, round) / metres(a, corners) - 1)).toBeLessThan(0.05);
+    });
+  }
+
+  it('keeps a sharp corner where a curve would leave the floor', () => {
+    const tight = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: -1 }, { x: 0.9, y: -1 }, { x: 0.9, y: -0.1 }, { x: 0, y: -0.1 }];
+    const way = smoothPath({ x: 0.05, y: -0.05 }, [{ x: 0.95, y: -0.05 }, { x: 0.95, y: -0.9 }], tight, [], 0.35);
+    for (const p of way) expect(insidePolygon(p, tight) || Math.abs(p.x - 0.95) < 1e-9).toBe(true);
+  });
+});
+
+describe('walks easing in and out, in a room in metres', () => {
+  const content = withRooms(['street', 'pub']).content!;
+
+  it('sets off from a standstill, at its pace within a quarter second, and slows to a stop', () => {
+    let { state } = apply(content, { ...newGame(content), at: { x: 1, y: -0.5 } }, { type: 'walk', to: { x: 6, y: -0.5 } });
+    const speeds: number[] = [];
+    for (let i = 0; i < 400 && state.walk; i++) {
+      const before = state.at;
+      state = apply(content, state, { type: 'tick', dtMs: 16 }).state;
+      speeds.push(Math.hypot(state.at.x - before.x, state.at.y - before.y) / 0.016);
+    }
+    expect(speeds[0]).toBeLessThan(0.3);
+    expect(speeds[Math.ceil(250 / 16)]).toBeCloseTo(WALK_PACE, 3);
+    expect(Math.max(...speeds)).toBeLessThanOrEqual(WALK_PACE + 1e-9);
+    // The last few frames slow down to it.
+    expect(speeds.at(-2)!).toBeLessThan(WALK_PACE / 2);
+    expect(state.at.x).toBeCloseTo(6);
+  });
+
+  it("goes on at the pace it had when clicked somewhere else on the way", () => {
+    let { state } = apply(content, { ...newGame(content), at: { x: 1, y: -0.5 } }, { type: 'walk', to: { x: 8, y: -0.5 } });
+    for (let i = 0; i < 40; i++) state = apply(content, state, { type: 'tick', dtMs: 16 }).state;
+    state = apply(content, state, { type: 'walk', to: { x: 9, y: -0.5 } }).state;
+    const before = state.at;
+    state = apply(content, state, { type: 'tick', dtMs: 16 }).state;
+    expect(Math.hypot(state.at.x - before.x, state.at.y - before.y) / 0.016).toBeCloseTo(WALK_PACE, 3);
+  });
+});
+
+describe("a character's move in a room in metres", () => {
+  // The bartender (7, -0.8) sent to the far left, past the busker (4, -0.8).
+  const content = withRooms(['street', 'pub'], (copy) => {
+    const bar = copy['content/rooms/pub.json'].hotspots.find((h: { id: string }) => h.id === 'bar');
+    bar.interactions = [{ verb: 'look', effects: [{ move: 'bartender', to: { x: 1, z: -0.8 } }] }];
+  }).content!;
+
+  it('walks round what stands in the way, its ends as written, taking as long as the way at NPC_PACE', () => {
+    let state = { ...newGame(content), room: 'pub', at: { x: 8, y: -0.5 } };
+    let moved: Extract<GameEvent, { type: 'entityMoved' }> | undefined;
+    let result = apply(content, state, { type: 'activate', hotspot: 'bar' });
+    for (let i = 0; i < 200 && !moved; i++) {
+      moved = result.events.find((e): e is Extract<GameEvent, { type: 'entityMoved' }> => e.type === 'entityMoved');
+      state = result.state;
+      result = apply(content, state, { type: 'tick', dtMs: 50 });
+    }
+    expect(moved).toBeDefined();
+    expect(moved!.from).toEqual({ x: 7, y: -0.8 });
+    expect(moved!.to).toEqual({ x: 1, y: -0.8 });
+    expect(moved!.via?.length).toBeGreaterThan(0);
+    const space = walkSpace('metres');
+    const busker = footprint(space.to({ x: 4, y: -0.8 }));
+    for (const p of moved!.via!) expect(insideObstacle(space.to(p), busker)).toBe(false);
+    const way = [moved!.from, ...moved!.via!, moved!.to];
+    const length = way.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - way[i]!.x, p.y - way[i]!.y), 0);
+    expect(length).toBeGreaterThan(6);
+    // Eased in and out, a little longer than at a steady pace.
+    expect(moved!.ms).toBeGreaterThan((length / NPC_PACE) * 1000);
+    expect(moved!.ms).toBeLessThan((length / NPC_PACE) * 1000 + 600);
+  });
+
+  it("is drawn speeding up from a standstill and slowing to one, all the way there in its time", () => {
+    expect(easedTrip(0, 3)).toBe(0);
+    expect(easedTrip(1, 3)).toBeCloseTo(1, 9);
+    let last = 0;
+    for (let t = 0.01; t <= 1; t += 0.01) {
+      const s = easedTrip(t, 3);
+      expect(s).toBeGreaterThanOrEqual(last);
+      last = s;
+    }
+    // Slow at first: less than its share of the way in its first 5% of the time.
+    expect(easedTrip(0.05, 3)).toBeLessThan(0.05);
   });
 });

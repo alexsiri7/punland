@@ -217,7 +217,7 @@ export async function playGame(
     } else if (event.type === 'entityMoved') {
       // Where a `move` leaves it, it faces the way it walked, not its `faces`.
       renderer.setFacing(event.hotspot, null);
-      renderer.moveEntity(event.hotspot, event.from, event.to, event.ms);
+      renderer.moveEntity(event.hotspot, event.from, event.to, event.ms, event.via);
     } else if (event.type === 'hotspotShown' || event.type === 'hotspotHidden') {
       renderer.setVisible(event.hotspot, event.type === 'hotspotShown');
       const hotspot = session.content.rooms[session.state.room]?.hotspots.find((h) => h.id === event.hotspot);
