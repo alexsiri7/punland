@@ -1276,9 +1276,12 @@ function run(
   }
   if ('hide' in effect) {
     if (state.hidden) return state;
+    const standing = standUp(state, events);
     events.push({ type: 'playerHidden' });
-    return { ...state, hidden: true, walk: null };
+    return { ...standing, hidden: true, walk: null };
   }
+  if ('sit' in effect) return sitDown(content, state, effect.sit, events);
+  if ('stand' in effect) return standUp(state, events);
   if ('show' in effect) {
     let next = state;
     if (effect.at) {
@@ -1475,7 +1478,7 @@ function move(
 ): { state: GameState; ms: number } {
   if (effect.move === 'player') {
     const { floor, space, units } = walkingIn(content, state.room);
-    let next = state;
+    let next = standUp(state, events);
     if (effect.from) {
       const at = space.from(nearestWalkable(space.to(effect.from), floor));
       events.push({ type: 'moved', at });
@@ -1588,7 +1591,7 @@ function arrive(content: Content, state: GameState, place: Place, events: GameEv
   events.push({ type: 'roomChanged', room: place.room, at });
   if (room.world !== from) events.push({ type: 'worldChanged', world: room.world });
   const visited = next.visited.includes(place.room) ? next.visited : [...next.visited, place.room];
-  const { away: _, ...entered } = endTalk(endChat(next, events));
+  const { away: _, seated: __, ...entered } = endTalk(endChat(next, events));
   return { ...entered, room: place.room, at, walk: null, visited };
 }
 
@@ -1832,10 +1835,34 @@ function walkTo(
 ): GameState {
   // Already on the way somewhere, the player goes on at the pace they had (#494), not from a standstill.
   const speed = state.walk?.speed;
+  // Seated, they stand up first (schema 1.39).
   return {
-    ...hush(state, events),
+    ...hush(standUp(state, events), events),
     walk: { target: { ...target }, then, ...(run ? { run: true as const } : {}), ...(speed ? { speed } : {}) },
   };
+}
+
+/** The player stands up from the seat they sit on, if they sit (schema 1.39). */
+function standUp(state: GameState, events: GameEvent[]): GameState {
+  if (state.seated === undefined) return state;
+  events.push({ type: 'stood' });
+  const { seated: _, ...standing } = state;
+  return standing;
+}
+
+/**
+ * The player sits on a seat of the room (a `sit` effect, schema 1.39), unless they are out of the
+ * scene, already sit there, or a character placed in the room sits on it.
+ */
+function sitDown(content: Content, state: GameState, seat: string, events: GameEvent[]): GameState {
+  if (state.hidden || state.seated === seat) return state;
+  const taken = roomOf(content, state.room).hotspots.some(
+    (h) => 'entity' in h.target && h.target.seat === seat && isPresent(content, state, h),
+  );
+  if (taken) return state;
+  const standing = standUp(state, events);
+  events.push({ type: 'sat', seat });
+  return { ...standing, seated: seat, walk: null };
 }
 
 function select(state: GameState, item: string | null, events: GameEvent[]): GameState {

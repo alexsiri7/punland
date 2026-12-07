@@ -1006,6 +1006,12 @@ function readTarget(target: Field, known: Known): HotspotTarget {
   if (pose !== undefined && known.object.has(id) && !known.character.has(id)) {
     poseField.problem("is how a character rests: only a hotspot that places a character has one");
   }
+  const seat = target.get('seat').optional(readSeat);
+  if (seat !== undefined && known.object.has(id) && !known.character.has(id)) {
+    target.get('seat').problem('is where a character sits: only a hotspot that places a character has one');
+  } else if (seat !== undefined && pose !== undefined && pose !== 'sit') {
+    target.get('seat').problem(`is sat on, so not with the pose ${pose}`);
+  }
   if (patrol !== undefined && known.object.has(id) && !known.character.has(id)) {
     target.get('patrol').problem('is a character\'s rounds: only a hotspot that places a character has one');
   }
@@ -1028,6 +1034,7 @@ function readTarget(target: Field, known: Known): HotspotTarget {
     entity: id as CharacterId | ObjectId,
     at,
     ...(patrol !== undefined && { patrol }),
+    ...(seat !== undefined && { seat }),
     ...(pose !== undefined && { pose }),
     ...(visit !== undefined && { visit }),
     ...(faces !== undefined && { faces }),
@@ -1084,6 +1091,8 @@ function readPatrolStop(field: Field, known: Known): PatrolStop {
   );
   if (typeof facesField.value === 'string' && facesField.value !== 'camera') facesField.problem('must be a floor point or "camera"');
   const hold = field.get('hold').optional((f) => f.id('object', known.object));
+  const seat = field.get('seat').optional(readSeat);
+  if (seat !== undefined && clip !== undefined) field.get('seat').problem('sits there, so not at a stop with a clip');
   const putAwayField = field.get('putAway');
   if (putAwayField.present && putAwayField.value !== true) putAwayField.problem('must be true');
   else if (putAwayField.present && hold !== undefined) {
@@ -1093,9 +1102,22 @@ function readPatrolStop(field: Field, known: Known): PatrolStop {
     at,
     ...(clip !== undefined && { clip }),
     ...(faces !== undefined && { faces }),
+    ...(seat !== undefined && { seat }),
     ...(hold !== undefined && { hold }),
     ...(putAwayField.value === true && { putAway: true as const }),
   };
+}
+
+/**
+ * A seat of the room's scene, by the `<id>` of its `seat_<id>` node (schema 1.39): the asset
+ * validators check the room's scene has it.
+ */
+function readSeat(field: Field): string {
+  const seat = field.text();
+  if (typeof field.value === 'string' && !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(seat)) {
+    field.problem('must be the id of a seat of the scene: the <id> of its seat_<id> node');
+  }
+  return seat;
 }
 
 /** A clip a character on its rounds plays at a point, when it gives one. */
@@ -1318,6 +1340,8 @@ const EFFECTS = kindsOf<Effect>()([
   'showRanking',
   'gesture',
   'perform',
+  'sit',
+  'stand',
 ]);
 
 /** How many places a chart shows: a whole number, 1 or more. */
@@ -1616,6 +1640,13 @@ function readEffect(effect: Field, known: Known): Effect {
       }
       const by = effect.get('by').optional((f) => f.id('character', known.character));
       return { perform, ...(by !== undefined && { by }) };
+    }
+    case 'sit':
+      return { sit: readSeat(effect.get('sit')) };
+    case 'stand': {
+      const stand = effect.get('stand');
+      if (stand.value !== true) stand.problem('must be true');
+      return { stand: true };
     }
     case 'ask':
       return { ask: effect.get('ask').id('question', known.question) };

@@ -98,6 +98,8 @@ export interface GameState {
   fade?: FadeColour;
   /** The player is out of the scene, between a cutscene's `hide` and `show`; not saved. */
   hidden: boolean;
+  /** The seat of the room the player sits on (a `sit` effect, schema 1.39), until they stand; not saved. */
+  seated?: string;
   /** Where a `goBack` effect returns to: where the player last left a room by `goTo` or `goBack`. */
   back: Place | null;
   selected: string | null;

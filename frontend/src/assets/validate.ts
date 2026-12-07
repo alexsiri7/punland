@@ -1,5 +1,6 @@
 import {
   type Content,
+  type Effect,
   type FloorPoint,
   isPatrolStop,
   type ModelId,
@@ -104,6 +105,11 @@ function sceneIssues(id: string, room: Room, content: Content, glb: Glb, file: s
       issues.push({ file, field: `nodes: ${node}`, message });
     }
   }
+  // Seats (schema 1.39): a placement's, a stop's, and those its interactions and cutscenes sit on.
+  for (const { seat, field } of seatsOf(room)) {
+    if (nodes.has(`seat_${seat}`)) continue;
+    issues.push({ file: `content/rooms/${id}.json`, field, message: `"${seat}" is not a seat of ${file}: it has no node "seat_${seat}"` });
+  }
   const metres = room.units === 'metres';
   const message = metres
     ? `is not on the "floor" of ${file}, straight down at it`
@@ -113,6 +119,28 @@ function sceneIssues(id: string, room: Room, content: Content, glb: Glb, file: s
     issues.push({ file: point.file, field: point.field, message: `${at} ${message}` });
   }
   return issues;
+}
+
+/** Every seat the room's content names, by its field: placements', stops' and `sit` effects' in its hotspots and cutscenes. */
+function seatsOf(room: Room): { seat: string; field: string }[] {
+  const seats: { seat: string; field: string }[] = [];
+  const effects = (list: readonly Effect[], at: string) =>
+    list.forEach((effect, i) => {
+      if ('sit' in effect) seats.push({ seat: effect.sit, field: `${at}[${i}].sit` });
+    });
+  for (const hotspot of room.hotspots) {
+    const at = `hotspots[id=${hotspot.id}]`;
+    if ('entity' in hotspot.target) {
+      if (hotspot.target.seat !== undefined) seats.push({ seat: hotspot.target.seat, field: `${at}.target.seat` });
+      hotspot.target.patrol?.path.forEach((point, i) => {
+        const seat = patrolStop(point).seat;
+        if (seat !== undefined) seats.push({ seat, field: `${at}.target.patrol.path[${i}].seat` });
+      });
+    }
+    hotspot.interactions.forEach((interaction, i) => effects(interaction.effects, `${at}.interactions[${i}].effects`));
+  }
+  room.onStart?.forEach((reaction, i) => effects(reaction.effects, `onStart[${i}].effects`));
+  return seats;
 }
 
 /** Every floor point of the room `id`, by the file and field it is in: the exits into it are in other rooms. */

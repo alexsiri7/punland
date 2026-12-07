@@ -574,7 +574,7 @@ export interface ItemUse {
   effects: Effect[];
 }
 
-export const VERBS = ['look', 'use', 'talk', 'pickup', 'go'] as const;
+export const VERBS = ['look', 'use', 'talk', 'pickup', 'go', 'sit'] as const;
 
 /** A verb an interaction answers to; `use` with an `item` is "use X on Y". */
 export type Verb = (typeof VERBS)[number];
@@ -804,7 +804,23 @@ export type Effect =
    * a `perform` of null for it, a `move` of it, or the room changes. A model without the clip
    * stands idle.
    */
-  | { perform: Performance | null; by?: CharacterId };
+  | { perform: Performance | null; by?: CharacterId }
+  /**
+   * The player sits on a seat of the current room's scene (its `seat_<id>` node, schema 1.39),
+   * from where they stand (an interaction's walk takes them to its hotspot first): they step to
+   * the seat's front edge, turn their back to it, sit down (`sit_down`) and rest in `sit`, until
+   * a `stand`, a walk, a `move` or `hide` of them, or a room change. Nothing happens on a seat a
+   * character placed in the room sits on.
+   */
+  | { sit: SeatId }
+  /** The player stands up from the seat they sit on (`stand_up`); nothing happens if they don't sit. */
+  | { stand: true };
+
+/**
+ * A seat of a room's scene model: the `<id>` of its `seat_<id>` node (asset contract), an empty at
+ * the front-centre edge of the seat's surface, at seat height, +Z the way a sitter faces.
+ */
+export type SeatId = string;
 
 /**
  * The gestures a `gesture` effect plays once with the upper body (schema 1.38): clips of the asset
@@ -867,6 +883,12 @@ export type HotspotTarget =
       at: FloorPoint;
       patrol?: Patrol;
       pose?: Pose;
+      /**
+       * The seat of the room's scene it sits on (schema 1.39), with `pose: sit` or no pose: it is
+       * drawn on the seat, turned the way the seat faces, its hips at the seat's height; `at` stays
+       * where it stands for the rules (its footprint), normally the seat's front.
+       */
+      seat?: SeatId;
       visit?: Visit;
       faces?: Facing;
     }
@@ -919,6 +941,12 @@ export interface PatrolStop {
   at: FloorPoint;
   clip?: PatrolClip;
   faces?: Facing;
+  /**
+   * A seat of the room's scene it sits on while it stands at the stop (schema 1.39): arriving at
+   * `at` (the seat's front), it sits down (`sit_down`) and rests in `sit`; walking on, it stands
+   * up first (`stand_up`). Not with a `clip`.
+   */
+  seat?: SeatId;
   hold?: ObjectId;
   putAway?: true;
 }

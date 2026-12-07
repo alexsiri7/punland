@@ -20,6 +20,7 @@ export type RendererCall =
   | { method: 'turnToward'; hotspot: string; toward: FloorPoint | 'camera' }
   | { method: 'gesture'; who: string; clip: AnimationName }
   | { method: 'perform'; hotspot: string; clip: AnimationName | null }
+  | { method: 'sit'; who: string; seat: string | null }
   | { method: 'setFacing'; hotspot: string; toward: FloorPoint | 'camera' | null }
   | { method: 'setZoom'; hotspot: string | null; dolly?: number }
   | { method: 'setExpression'; who: string; expression: string }
@@ -80,6 +81,10 @@ export class FakeRenderer implements Renderer {
 
   gesture(who: string, clip: AnimationName): void {
     this.calls.push({ method: 'gesture', who, clip });
+  }
+
+  sit(who: string, seat: string | null): void {
+    this.calls.push({ method: 'sit', who, seat });
   }
 
   perform(hotspot: string, clip: AnimationName | null): void {

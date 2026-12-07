@@ -36,6 +36,7 @@ export {
   type SoundKind,
   type Expression,
   type Gesture,
+  type SeatId,
   type Performance,
   type FlagValue,
   type Goal,

@@ -223,6 +223,11 @@ export class Three3dRenderer implements Renderer {
     this.room?.perform(hotspot, clip);
   }
 
+  sit(who: string, seat: string | null): void {
+    this.changed(1000);
+    this.room?.sit(who, seat);
+  }
+
   drawn(): { clips: Record<string, string>; notes: number } {
     return this.room?.drawn() ?? { clips: {}, notes: 0 };
   }

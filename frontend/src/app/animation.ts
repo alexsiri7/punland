@@ -25,6 +25,8 @@ export function animate(
   let once: { clip: AnimationName; until: number } | null = null;
   /** What the player performs (a `perform` effect, a `sing`), standing, instead of idling or talking. */
   let performing: AnimationName | null = null;
+  /** Whether the player sits on a seat (a `sit` effect): they rest in `sit`, talking in it, until they stand. */
+  let seated = false;
   /** The player's line is up. */
   let talking = false;
   let playing: AnimationName = 'idle';
@@ -44,7 +46,7 @@ export function animate(
         : 'walk'
       : once
         ? once.clip
-        : (performing ?? (talking ? 'talk' : 'idle'));
+        : (performing ?? (talking ? 'talk' : seated ? 'sit' : 'idle'));
     if (clip !== playing) {
       playing = clip;
       play('player', clip);
@@ -101,6 +103,12 @@ export function animate(
       case 'skipped':
         lines.skip();
         return;
+      case 'sat':
+        seated = true;
+        break;
+      case 'stood':
+        seated = false;
+        break;
       case 'performed':
         if (event.who !== 'player') return;
         performing = event.perform;
@@ -123,6 +131,7 @@ export function animate(
         once = null;
         talker = null;
         performing = null;
+        seated = false;
         break;
       default:
         return;
