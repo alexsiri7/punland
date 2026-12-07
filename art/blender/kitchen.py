@@ -796,6 +796,8 @@ class Kitchen:
             sides=18,
         )
         add_tube(body, [(1.10, TOP + 0.08, wall + 0.38), (1.30, TOP + 0.28, wall + 0.42)], 0.012, "wood-warm", sides=6)
+        # Serving pass spot on the prep counter (`place_kitchen-hatch`, #584).
+        self.room.place_node("kitchen-hatch", (0.86, TOP, wall + 0.48), facing=0)
         # The shelf over it: curved timber corbel brackets, plank, brass guard rail and jars.
         sy = 1.78
         for bx in (x0 + 0.1, x1 - 0.14):

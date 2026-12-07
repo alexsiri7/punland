@@ -361,7 +361,7 @@ class CoOp:
         add_box(till, (x0 - 0.05, y_top - 0.06, z_back - 0.04), (x1 + 0.05, y_top, z_front + 0.06), "counter-top")
         # Dark rubber checkout conveyor belt + wooden next-customer divider
         add_box(till, (x0 + 0.10, y_top, z_back + 0.12), (x0 + 0.92, y_top + 0.025, z_front - 0.12), "belt")
-        add_box(till, (x0 + 0.50, y_top + 0.025, z_back + 0.18), (x0 + 0.56, y_top + 0.055, z_front - 0.18), "sign-gold")
+        add_box(till, (x0 + 0.58, y_top + 0.025, z_back + 0.18), (x0 + 0.64, y_top + 0.055, z_front - 0.18), "sign-gold")
         # Vintage supermarket till on the right side of the checkout
         tx, tz = x1 - 0.28, 0.5 * (z_back + z_front)
         add_box(till, (tx - 0.19, y_top, tz - 0.16), (tx + 0.19, y_top + 0.11, tz + 0.16), "till")
@@ -369,11 +369,30 @@ class CoOp:
         add_box(till, (tx - 0.12, y_top + 0.25, tz - 0.12), (tx + 0.12, y_top + 0.36, tz - 0.04), "till")
         add_box(till, (tx - 0.09, y_top + 0.27, tz - 0.045), (tx + 0.09, y_top + 0.34, tz - 0.03), "coop-teal")
         # Sculpted tin of cat food & curved milk bottle waiting on the conveyor!
-        add_lathe(till, x0 + 0.28, tz, [(y_top + 0.025, 0.044), (y_top + 0.115, 0.044)], "cat-food", sides=10)
-        add_lathe(till, x0 + 0.28, tz, [(y_top + 0.05, 0.046), (y_top + 0.09, 0.046)], "cream", sides=10)
-        add_lathe(till, x0 + 0.72, tz, [(y_top + 0.025, 0.042), (y_top + 0.13, 0.042), (y_top + 0.175, 0.024), (y_top + 0.22, 0.019)], "milk", sides=12)
-        add_lathe(till, x0 + 0.72, tz, [(y_top + 0.215, 0.022), (y_top + 0.24, 0.022)], "milk-cap", sides=10)
+        add_lathe(till, x0 + 0.20, tz, [(y_top + 0.025, 0.044), (y_top + 0.115, 0.044)], "cat-food", sides=10)
+        add_lathe(till, x0 + 0.20, tz, [(y_top + 0.05, 0.046), (y_top + 0.09, 0.046)], "cream", sides=10)
+        add_lathe(till, x0 + 0.78, tz, [(y_top + 0.025, 0.042), (y_top + 0.13, 0.042), (y_top + 0.175, 0.024), (y_top + 0.22, 0.019)], "milk", sides=12)
+        add_lathe(till, x0 + 0.78, tz, [(y_top + 0.215, 0.022), (y_top + 0.24, 0.022)], "milk-cap", sides=10)
+        # Prop place on the checkout belt (`place_till`, #584).
+        self.room.place_node("till", (x0 + 0.43, y_top + 0.025, tz), facing=0)
         self.room.hotspot("till", till.finish("till"), strict=False)
+
+        # Basket-stack plinth right beside the High Street entrance door (`place_basket-stack`, #584)
+        # on the left of the doorway so it is fully visible from cam_main and clear of the door leaf,
+        # plus a tall Co-op cashier's stool behind the till (`seat_till-stool`).
+        bx, bz = -4.58, -3.65
+        add_box(self.body, (bx - 0.22, 0.0, bz - 0.16), (bx + 0.22, 0.045, bz + 0.16), "wood-dark")
+        add_box(self.body, (bx - 0.23, 0.040, bz - 0.17), (bx + 0.23, 0.055, bz + 0.17), "brass")
+        self.room.place_node("basket-stack", (bx, 0.055, bz), facing=0)
+
+        sx, sz, seat_y = -1.85, -2.42, 0.62
+        for k in range(4):
+            a = math.pi / 4 + k * math.pi / 2
+            add_cyl_y(self.body, sx + 0.12 * math.cos(a), 0.0, seat_y - 0.03, sz + 0.12 * math.sin(a), 0.016, "wood-mid", sides=6)
+        add_lathe(self.body, sx, sz, [(0.22, 0.125), (0.245, 0.125)], "brass", sides=12)
+        add_lathe(self.body, sx, sz, [(seat_y - 0.04, 0.145), (seat_y - 0.01, 0.155)], "wood-dark", sides=12)
+        add_lathe(self.body, sx, sz, [(seat_y - 0.01, 0.155), (seat_y + 0.03, 0.148), (seat_y + 0.04, 0.0)], "coop-green", sides=12)
+        self.room.seat("till-stool", (sx, seat_y + 0.03, sz + 0.14), facing=0, kind="stool")
 
     def nesting_shelves_and_straw(self) -> None:
         """Two aisles of heritage nesting-box shelving (`hit_shelves`) with projecting crown

@@ -506,6 +506,16 @@ class Room:
             seat["kind"] = kind
         return seat
 
+    def place_node(self, id: str, at: Point, facing: float = 0.0) -> bpy.types.Object:
+        """`place_<id>` (asset contract, "Scene nodes", #584): an empty on a surface (table, bar,
+        hatch, till, basket stack) where a prop can be set down, `at` at surface height, +Z turned
+        `facing` degrees about +Y from +Z (toward the camera)."""
+        node = bpy.data.objects.new(f"place_{id}", None)
+        bpy.context.scene.collection.objects.link(node)
+        node.location = blender(at)
+        node.rotation_euler = (0.0, 0.0, math.radians(facing))
+        return node
+
     def spawn(self, node: str, centre: Point, away: Point) -> bpy.types.Object:
         """`spawn_<node>`: where someone coming in through the door (or up the stairs) `node`
         starts, on the ground 0.6 m beyond its middle `centre`, toward `away`, off the floor."""
