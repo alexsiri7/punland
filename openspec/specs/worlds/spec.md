@@ -32,12 +32,7 @@ Items and facts from one world SHALL be usable in the others where the story all
 - THEN that thing appears there and can be used in a song
 
 ### Requirement: A song from the dream
-A `compose` effect SHALL show met characters and objects (or, with `memories: true` in schema 1.48, learned memory knowledge items) at its spots. With memories, clicking one SHALL make the player reminisce and a separate "Add to the song" action SHALL add or remove it; the song is composed once three are added, and memories MAY be reused freely. A `write` verb MAY open the dream to write a new song; `sing` sings the latest song. While the song is being written the player SHALL still walk the room, by click or keys, to reach spots further off; other hotspots wait.
-
-#### Scenario: Walking while the song is written
-- GIVEN a `compose` is waiting for the player's picks
-- WHEN the player clicks the floor
-- THEN the player walks there, and clicking a hotspot that is not a pick still does nothing
+A `compose` effect SHALL show met characters and objects (or, with `memories: true` in schema 1.48, learned memory knowledge items) at its spots. With memories, clicking one SHALL make the player reminisce and a separate "Add to the song" action SHALL add or remove it; the song is composed once three are added, and memories MAY be reused freely. A `write` verb MAY open the dream to write a new song; `sing` sings the latest song.
 
 #### Scenario: The song is composed from the picks
 - GIVEN the player is in a room whose cutscene composes a song
@@ -85,6 +80,14 @@ A memories song SHALL be scored 1 to 5 for how well its three memories hang toge
 - GIVEN the player already composed a song from a set of three memories
 - WHEN the player composes another song from the exact same three memories (in any order)
 - THEN nothing is added to the quality stat
+
+### Requirement: Walking while a song is written
+While a `compose` waits for the player's picks, the player SHALL still walk the room, by click or keys, to reach spots further off; other hotspots wait.
+
+#### Scenario: Walking while the song is written
+- GIVEN a `compose` is waiting for the player's picks
+- WHEN the player clicks the floor
+- THEN the player walks there, and clicking a hotspot that is not a pick still does nothing
 
 ### Requirement: Songs written count and onWritten
 The game SHALL track the count of songs actually written (`songsWritten`), saved with the game and incremented only when a `compose` succeeds, never when too few memories are known. A `{ "songs": { "atLeast": N } }` condition SHALL test the count in both the engine and backend. A `compose` MAY specify `onWritten` effects that run only on success; trailing effects keep their existing behaviour.
