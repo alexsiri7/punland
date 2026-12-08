@@ -1009,7 +1009,7 @@
         },
         {
           "id": "saw-broken-guitar",
-          "condition": "the cat has asked to play your stage, and has actually shown you his guitar (not just mentioned it), and you have seen that it is broken",
+          "condition": "the cat has asked to play your stage, and you have seen his guitar for yourself and it is broken",
           "when": [
             {
               "has": "broken-guitar"
@@ -1034,7 +1034,7 @@
         },
         {
           "id": "saw-working-guitar",
-          "condition": "the cat has asked to play your stage, and has actually shown you his guitar (not just said it is fixed), and you have inspected it and it plays",
+          "condition": "the cat has asked to play your stage, and you have inspected his guitar for yourself and it plays",
           "when": [
             {
               "act": "1"
@@ -1466,11 +1466,12 @@
               ]
             }
           ],
-          "line": "I don't vouch for tourists. A Punlander has the Mayor's approval, a job in town, and a door of his own to go home to. Get all three, then we'll talk."
+          "line": "I don't vouch for tourists. A Punlander has the Mayor's approval, a job in town, and a door of his own to go home to. Get all three, then we'll talk.",
+          "useItem": "broken-guitar"
         },
         {
           "id": "saw-approval",
-          "condition": "the cat has actually shown you the Mayor's approval (not just talked about it), he has a job and a room of his own here, and you agree to vouch for him",
+          "condition": "you have seen the Mayor's approval for yourself, he has a job and a room of his own here, and you agree to vouch for him",
           "when": [
             {
               "act": "1"
@@ -1526,7 +1527,7 @@
         },
         {
           "id": "saw-rosette",
-          "condition": "the cat has actually shown you the Mayor's rosette of approval (not just talked about it), he has a job and a room of his own here, and you agree to vouch for him",
+          "condition": "you have seen the Mayor's rosette of approval for yourself, he has a job and a room of his own here, and you agree to vouch for him",
           "when": [
             {
               "act": "1"

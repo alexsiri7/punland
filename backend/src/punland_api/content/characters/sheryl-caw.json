@@ -114,7 +114,7 @@
     },
     {
       "id": "saw-broken-guitar",
-      "condition": "the cat has asked to play your stage, and has actually shown you his guitar (not just mentioned it), and you have seen that it is broken",
+      "condition": "the cat has asked to play your stage, and you have seen his guitar for yourself and it is broken",
       "when": [
         {
           "has": "broken-guitar"
@@ -129,7 +129,7 @@
     },
     {
       "id": "saw-working-guitar",
-      "condition": "the cat has asked to play your stage, and has actually shown you his guitar (not just said it is fixed), and you have inspected it and it plays",
+      "condition": "the cat has asked to play your stage, and you have inspected his guitar for yourself and it plays",
       "when": [
         {
           "act": "1"

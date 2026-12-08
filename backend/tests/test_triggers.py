@@ -260,7 +260,8 @@ def test_the_shop_owner_is_offered_his_triggers_in_either_order(
     from punland_api.conversation import offered_triggers
 
     owner = load_characters()["shop-owner"]
-    facts = GameFacts(carrying=carrying, flags=flags, act="1")
+    # The 20 the chef gave for the ingredients pays for the repair.
+    facts = GameFacts(carrying=carrying, flags=flags, act="1", stats={"money": 20})
     assert [t.id for t in offered_triggers(owner, facts)] == offered
 
 

@@ -7,9 +7,9 @@ import { apply } from '../../src/rules';
 // Every story path stays completable on the real content (progress spec, "Story as content"),
 // travelling only by the map between the outdoor places (scenes spec, "The map is the way to
 // navigate") and with as little AI as the story allows: each conversation's step is reached by its
-// trigger's item or a panel offer (dialogue spec, "Triggers without the AI"). Two steps of Act 1
-// (Sheryl explaining the rules, Russell asking for proof) still have no way without the AI, so
-// they play as the character's trigger.
+// trigger's item or a panel offer (dialogue spec, "Triggers without the AI"). One step of Act 1,
+// a crow explaining that all three must agree, still has no way without the AI, so it plays as
+// Sheryl's trigger.
 
 const content = loadContent();
 const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
@@ -77,14 +77,14 @@ describe('getting around by the map', () => {
   });
 });
 
-describe('Act 1 to Act 2 with no AI but two answers, by the map', () => {
+describe('Act 1 to Act 2 with no AI but one answer, by the map', () => {
   const begun = play(newGame(content), [{ type: 'begin' }, leave]).state;
   const offerTrigger = (character: string, id: string): Command => ({ type: 'offer', character, trigger: id });
 
   /**
    * Up to Russell's three conditions met, the guitar mended and the Song Master's song carried: ready
-   * for the three yeses. Two steps still need the AI's judgement (Sheryl explaining the rules, Russell
-   * asking for proof): they play here as the character's trigger.
+   * for the three yeses. One step still needs the AI's judgement (Sheryl explaining the rules): it
+   * plays here as her trigger.
    */
   function ready(): GameState {
     let { state } = play(begun, [
@@ -100,7 +100,8 @@ describe('Act 1 to Act 2 with no AI but two answers, by the map', () => {
     // The crows: Sheryl explains the rules (the AI), and each asks for its condition.
     state = play(state, [activate('sheryl-caw'), trigger('sheryl-caw', 'explained-rules'), leave, ...use('broken-guitar', 'sheryl-caw')]).state;
     state = play(state, [...use('broken-guitar', 'second-crow'), activate('second-crow'), leave]).state;
-    state = play(state, [activate('third-crow'), trigger('third-crow', 'asked-for-proof'), leave]).state;
+    // Russell asks for proof when shown the broken guitar, without the AI.
+  state = play(state, [activate('third-crow'), leave, ...use('broken-guitar', 'third-crow')]).state;
     expect(state.addedGoals).toEqual(expect.arrayContaining(['fix-guitar', 'own-song', 'lives-here', 'get-approval', 'get-job', 'get-address']));
 
     // The bartender's answers, picked in her panel without the AI: the trial job, the shop, the Mayor.

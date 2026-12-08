@@ -118,11 +118,12 @@
           }
         }
       ],
-      "line": "I don't vouch for tourists. A Punlander has the Mayor's approval, a job in town, and a door of his own to go home to. Get all three, then we'll talk."
+      "line": "I don't vouch for tourists. A Punlander has the Mayor's approval, a job in town, and a door of his own to go home to. Get all three, then we'll talk.",
+      "useItem": "broken-guitar"
     },
     {
       "id": "saw-approval",
-      "condition": "the cat has actually shown you the Mayor's approval (not just talked about it), he has a job and a room of his own here, and you agree to vouch for him",
+      "condition": "you have seen the Mayor's approval for yourself, he has a job and a room of his own here, and you agree to vouch for him",
       "when": [
         {
           "act": "1"
@@ -168,7 +169,7 @@
     },
     {
       "id": "saw-rosette",
-      "condition": "the cat has actually shown you the Mayor's rosette of approval (not just talked about it), he has a job and a room of his own here, and you agree to vouch for him",
+      "condition": "you have seen the Mayor's rosette of approval for yourself, he has a job and a room of his own here, and you agree to vouch for him",
       "when": [
         {
           "act": "1"

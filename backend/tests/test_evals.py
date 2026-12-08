@@ -244,6 +244,7 @@ pass: 0.67
             "sheryl-caw/vacuous-wildcard.yaml",
             (
                 "state:\n  act: '1'\n  carrying: [broken-guitar]\n  shown: [fix-guitar]\n"
+                "  flags: {crows-explained: true}\n"
                 "  spent: [sheryl-caw/saw-broken-guitar]\n"
                 "lines: ['hi']\nnotFires: ['*']\n"
             ),
@@ -253,6 +254,7 @@ pass: 0.67
             "sheryl-caw/vacuous-turn-wildcard.yaml",
             (
                 "state:\n  act: '1'\n  carrying: [broken-guitar]\n  shown: [fix-guitar]\n"
+                "  flags: {crows-explained: true}\n"
                 "  spent: [sheryl-caw/saw-broken-guitar]\n"
                 "lines:\n  - say: 'hi'\n    notFires: ['*']\n"
             ),

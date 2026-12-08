@@ -18,7 +18,7 @@ state:
   spent:
     - third-crow/asked-for-proof
   pending:
-    - third-crow/saw-mayors-hair
+    - third-crow/saw-approval
   story:
     active:
       - Prove you live in Punland

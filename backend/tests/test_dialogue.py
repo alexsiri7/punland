@@ -236,7 +236,12 @@ def test_turn_request_fired_requires_facts_fired_or_matching_showing() -> None:
             "character": "sheryl-caw",
             "reply": "Trust me, my guitar works.",
             "fired": "saw-working-guitar",
-            "state": {"act": "1", "carrying": ["map"], "fired": []},
+            "state": {
+                "act": "1",
+                "carrying": ["map"],
+                "flags": {"crows-explained": True},
+                "fired": [],
+            },
         },
     )
     assert res.status_code == 200
@@ -251,7 +256,12 @@ def test_turn_request_fired_requires_facts_fired_or_matching_showing() -> None:
             "reply": None,
             "showing": "Map",
             "fired": "saw-working-guitar",
-            "state": {"act": "1", "carrying": ["map"], "fired": []},
+            "state": {
+                "act": "1",
+                "carrying": ["map"],
+                "flags": {"crows-explained": True},
+                "fired": [],
+            },
         },
     )
     assert res.status_code == 200
@@ -332,6 +342,7 @@ def test_scripted_fired_show_keeps_chat_open_while_triggers_remain() -> None:
         facts=GameFacts(
             act="1",
             carrying=["guitar"],
+            flags={"crows-explained": True},
             goals=["working-guitar"],
             fired=["sheryl-caw/saw-working-guitar"],
             spent=["sheryl-caw/saw-working-guitar"],
@@ -416,7 +427,7 @@ def test_talking_to_a_crow() -> None:
     # Requirement: Act 1 conversations. Each crow states its condition; one is Sheryl Caw.
     conditions = {
         "sheryl-caw": "a working guitar",
-        "second-crow": "a good song of the cat's own",
+        "second-crow": "a song of the cat's own",
         "third-crow": "someone who lives in Punland",
     }
     for crow, condition in conditions.items():
@@ -445,7 +456,7 @@ def test_the_bartender_tells_as_you_chat() -> None:
     ) -> tuple[list[str], str]:
         facts = GameFacts(
             act="1",
-            flags={**flags, "milk-served": True},
+            flags={**flags, "milk-served": True, "job-offered": True},
             carrying=carrying,
             questions=list(questions),
         )
@@ -463,7 +474,7 @@ def test_the_bartender_tells_as_you_chat() -> None:
     assert ids == ["answer-meet-mayor"] and "her office is off the High Street" in system
     facts = GameFacts(
         act="1",
-        flags={"talked-sheryl-caw": True},
+        flags={"talked-sheryl-caw": True, "milk-served": True, "job-offered": True},
         carrying=["broken-guitar"],
         questions=["where-string"],
     )

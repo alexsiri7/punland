@@ -40,7 +40,7 @@ const offerTrigger = (character: string, id: string): Command => ({ type: 'offer
 
 /**
  * Up to Russell's three conditions met, the guitar mended and the Song Master's song carried: ready
- * for the three yeses (as in walkthrough.test.ts, with the AI's two answers as triggers).
+ * for the three yeses (as in walkthrough.test.ts, with the AI's one answer as a trigger).
  */
 function ready(): GameState {
   const begun = play(newGame(content), [{ type: 'begin' }, leave]).state;
@@ -57,7 +57,8 @@ function ready(): GameState {
   // The crows: Sheryl explains the rules (the AI), and each asks for its condition.
   state = play(state, [activate('sheryl-caw'), trigger('sheryl-caw', 'explained-rules'), leave, ...use('broken-guitar', 'sheryl-caw')]).state;
   state = play(state, [...use('broken-guitar', 'second-crow'), activate('second-crow'), leave]).state;
-  state = play(state, [activate('third-crow'), trigger('third-crow', 'asked-for-proof'), leave]).state;
+  // Russell asks for proof when shown the broken guitar, without the AI.
+  state = play(state, [activate('third-crow'), leave, ...use('broken-guitar', 'third-crow')]).state;
   expect(state.addedGoals).toEqual(expect.arrayContaining(['fix-guitar', 'own-song', 'lives-here', 'get-approval', 'get-job', 'get-address']));
 
   // The bartender's answers, picked in her panel without the AI: the trial job, the shop, the Mayor.
