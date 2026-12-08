@@ -23,7 +23,6 @@ from .bundles import GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
 from .characters import TUNE_STORY, Character, Says
 from .conversation import (
     Answer,
-    Option,
     Outcome,
     Prompt,
     after_firing,
@@ -87,26 +86,29 @@ Fallback = Literal["unavailable", "turns", "budget"]
 class TurnDebug(BaseModel):
     """What the character was told and holds this turn: on the dev site only, for its dev mode."""
 
-    # The brief the model was given: persona, goal, knowledge, what it must not reveal, the facts.
+    # The brief the model was given: persona, knowledge, what it must not reveal, the facts.
     brief: str
-    goal_open: bool
-    goal_reached: bool
-    # The cat's replies toward the goal so far, and how many replies that reach it are offered now.
-    attempts: int
-    reaching: int
-    conceding: bool
     # The character's triggers the model could set off this turn, and those already spent.
     offered: list[str]
     settled: list[str] | None
     done: bool
-    # Whether the model answered, or the line is scripted (the turn's `reason` says why).
+    # Whether the model answered, or the line is canned (the turn's `reason` says why).
     by_model: bool
+
+
+class TurnOption(BaseModel):
+    text: str
+    # Compatibility shim for clients loaded before #533 (old `isOption` requires boolean
+    # `reaches_goal`); remove one release after #533 ships.
+    reaches_goal: bool = False
 
 
 class TurnAnswer(BaseModel):
     line: str
-    options: list[Option]
-    goal_reached: bool
+    options: list[TurnOption]
+    # Compatibility shim for clients loaded before #533 (old `isDialogueTurn` requires boolean
+    # `goal_reached`); remove one release after #533 ships.
+    goal_reached: bool = False
     ended: bool
     # Up to 3 character triggers/deals the model set off this turn, in order (#536).
     fired: list[str] | None = None
@@ -126,8 +128,7 @@ class TurnAnswer(BaseModel):
     def of(cls, outcome: Outcome, reason: Fallback | None = None) -> "TurnAnswer":
         return cls(
             line=outcome.line,
-            options=list(outcome.options),
-            goal_reached=outcome.goal_reached,
+            options=[TurnOption(text=o.text) for o in outcome.options],
             ended=outcome.ended,
             fired=list(outcome.fired) if outcome.fired else None,
             choices=dict(outcome.choices) if outcome.choices else None,
@@ -137,16 +138,11 @@ class TurnAnswer(BaseModel):
         )
 
 
-def debug_of(prompt: Prompt, outcome: Outcome, by_model: bool) -> TurnDebug:
+def debug_of(prompt: Prompt, by_model: bool) -> TurnDebug:
     """The character's internal state this turn, for the dev site's dev mode."""
     brief = next((m["content"] for m in prompt.messages if m.get("role") == "system"), "")
     return TurnDebug(
         brief=str(brief),
-        goal_open=prompt.goal_open,
-        goal_reached=outcome.goal_reached,
-        attempts=prompt.attempts,
-        reaching=prompt.reaching,
-        conceding=prompt.conceding,
         offered=[t.id for t in prompt.offered],
         settled=list(prompt.settled) if prompt.settled is not None else None,
         done=prompt.done,
@@ -186,7 +182,7 @@ async def ask(
         if answer is None:
             fallback_line = " ".join(a.trigger.line for a in fired if a.trigger.line)
             if fallback_line:
-                answer = Answer(line=fallback_line, options=AFTER_FIRING, goal_reached=False)
+                answer = Answer(line=fallback_line, options=AFTER_FIRING)
     fired_ids = tuple(a.trigger.id for a in fired)
     choices = {a.trigger.id: a.choice for a in fired if a.choice is not None} or None
     return answer, fired_ids, choices
@@ -300,7 +296,7 @@ def router(
             await store.put(player, key, conv)
             result = TurnAnswer.of(outcome, reason)
             if account.site == DEV:
-                result.debug = debug_of(prompt, outcome, by_model=answer is not None)
+                result.debug = debug_of(prompt, by_model=answer is not None)
             return result
 
     return api

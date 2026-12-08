@@ -3,10 +3,11 @@
 The game talks to POST /dialogue/turn as the signed-in account (Authorization) and
 {"character": <id>, "reply": <text, or null to start>, "carrying": [<item id>, ...]}; the
 answer is
-{"line", "options": [{"text", "reaches_goal"}], "goal_reached", "ended"}.
+{"line", "options": [{"text", "reaches_goal"}], "goal_reached", "ended"} (with `goal_reached`
+and `reaches_goal` always false for one-release client compatibility).
 
 The model is replaced by a fake that records the chat messages it is sent and answers in
-the JSON the dialogue prompt asks for, {"line", "options": [three strings], "goal_reached"};
+the JSON the dialogue prompt asks for, {"line", "options": [three strings]};
 the app is given it as create_app(settings, model=<async callable: messages -> str>).
 """
 
@@ -53,22 +54,6 @@ def turn(
     res = client.post("/dialogue/turn", headers=PLAYER, json=body)
     assert res.status_code == 200
     return res.json()
-
-
-def test_escalating_options() -> None:
-    # Requirement: Conversation goals. Suggested replies lean further towards the goal the
-    # more the player tries: none at first, later at least one.
-    client = dialogue_client(FakeModel())
-    first = turn(client, "bouncer")
-    assert len(first["options"]) == 3
-    assert not any(option["reaches_goal"] for option in first["options"])
-
-    latest = first
-    for attempt in range(10):
-        latest = turn(client, "bouncer", NEVER_REACHES[attempt % 3])
-        if any(option["reaches_goal"] for option in latest["options"]):
-            break
-    assert any(option["reaches_goal"] for option in latest["options"])
 
 
 class MoodyModel:
@@ -203,7 +188,7 @@ def test_show_history_uses_engine_fact_wording_on_later_turns() -> None:
     after, _ = conclude(
         Conversation(),
         prompt,
-        Answer(line="Not my kind of map.", options=("Okay.", "Sorry.", "Bye."), goal_reached=False),
+        Answer(line="Not my kind of map.", options=("Okay.", "Sorry.", "Bye.")),
     )
     assert after.history[0] == {
         "speaker": "engine",
@@ -307,60 +292,13 @@ def test_turn_request_fired_requires_facts_fired_or_matching_showing() -> None:
     assert "Just now, this happened:" in system_prompt(model)
 
 
-def test_scripted_fired_show_keeps_chat_open_while_goal_or_triggers_remain() -> None:
-    # Review item 4: offline Show firing a trigger keeps the chat open when the character still
-    # has an open conversation goal (offering SCRIPTED_REPLY) or unspent triggers, and ends it
-    # only once neither remains.
-    from punland_api.characters import character_from
-    from punland_api.conversation import SCRIPTED_REPLY, scripted
+def test_scripted_fired_show_keeps_chat_open_while_triggers_remain() -> None:
+    # Offline Show firing a trigger keeps the chat open while the character still has unspent
+    # triggers, and ends it once none remains.
+    from punland_api.conversation import scripted
 
-    # 1. Open conversation goal: offline show returns ended=False and offers SCRIPTED_REPLY;
-    # picking SCRIPTED_REPLY on the next turn concedes and reaches the goal.
-    guard = character_from(
-        {
-            "name": "Bouncer",
-            "sheet": "You guard the door.",
-            "canned": "No pass, no entry.",
-            "goal": "let the cat inside",
-            "triggers": [
-                {
-                    "id": "saw-flyer",
-                    "condition": "the cat showed you the flyer",
-                    "when": [{"has": "flyer"}],
-                    "line": "Nice flyer, still need a reason.",
-                }
-            ],
-        },
-        "bouncer",
-        "bouncer.json",
-    )
-    show_prompt = prepare(
-        guard,
-        Conversation(),
-        None,
-        showing="Flyer",
-        fired="saw-flyer",
-        facts=GameFacts(
-            carrying=["flyer"],
-            fired=["bouncer/saw-flyer"],
-            spent=["bouncer/saw-flyer"],
-            pending=[],
-        ),
-    )
-    after_show, outcome = scripted(guard, Conversation(), show_prompt)
-    assert outcome.line == "Nice flyer, still need a reason."
-    assert outcome.ended is False
-    assert outcome.goal_reached is False
-    assert [o.text for o in outcome.options] == [SCRIPTED_REPLY]
-    assert outcome.options[0].reaches_goal is True
-
-    concede_prompt = prepare(guard, after_show, SCRIPTED_REPLY)
-    _, conceded = scripted(guard, after_show, concede_prompt)
-    assert conceded.goal_reached is True
-    assert conceded.ended is True
-
-    # 2. No goal, but unspent triggers remain (Sheryl after saw-broken-guitar still has
-    # saw-working-guitar pending): chat stays open.
+    # 1. Unspent triggers remain (Sheryl after saw-broken-guitar still has saw-working-guitar
+    # pending): chat stays open.
     sheryl = load_characters()["sheryl-caw"]
     broken_prompt = prepare(
         sheryl,
@@ -382,8 +320,9 @@ def test_scripted_fired_show_keeps_chat_open_while_goal_or_triggers_remain() -> 
         "This guitar is broken! Come back when you have a properly fixed one."
     )
     assert broken_outcome.ended is False
+    assert broken_outcome.options == ()
 
-    # 3. No goal and no unspent triggers left (Sheryl after saw-working-guitar): chat ends.
+    # 2. No unspent triggers left (Sheryl after saw-working-guitar): chat ends.
     working_prompt = prepare(
         sheryl,
         Conversation(),
@@ -484,7 +423,9 @@ def test_talking_to_a_crow() -> None:
         model = FakeModel()
         first = turn(dialogue_client(model), crow)
         assert condition in system_prompt(model)
-        assert not any(option["reaches_goal"] for option in first["options"])
+        assert len(first["options"]) == 3
+        assert first["goal_reached"] is False
+        assert all(o["reaches_goal"] is False for o in first["options"])
     model = FakeModel()
     turn(dialogue_client(model), "sheryl-caw")
     assert "Sheryl Caw" in system_prompt(model)
@@ -493,12 +434,11 @@ def test_talking_to_a_crow() -> None:
 
 
 def test_the_bartender_tells_as_you_chat() -> None:
-    # Requirement: Act 1 conversations. The bartender has no conversation goal: what she knows
-    # comes out as the cat chats, as answers to his open questions (the music shop once Sheryl
-    # Caw has sent him for a string, the Mayor once Russell Caw won't vouch for him; the game
-    # opens the questions), never on the opening turn.
+    # Requirement: Act 1 conversations. What the bartender knows comes out as the cat chats,
+    # as answers to his open questions (the music shop once Sheryl Caw has sent him for a string,
+    # the Mayor once Russell Caw won't vouch for him; the game opens the questions), never on the
+    # opening turn.
     bartender = load_characters()["bartender"]
-    assert bartender.goal is None
 
     def offered(
         flags: dict, carrying: list[str], questions: tuple[str, ...] = ()
@@ -532,22 +472,23 @@ def test_the_bartender_tells_as_you_chat() -> None:
 
 def test_the_dev_site_sees_a_characters_internal_state() -> None:
     # Requirement: Dev mode. On the dev site a turn also says what the character was told and
-    # holds: its brief, its goal, the triggers it could set off and those spent; nowhere else.
+    # holds: its brief, the triggers it could set off and those spent; nowhere else.
     from accounts import signed_in as dev_player
 
     from punland_api import auth
 
     client = dialogue_client(FakeModel())
     dev = dev_player(site=auth.DEV)
-    res = client.post("/dialogue/turn", headers=dev, json={"character": "bouncer", "reply": None})
+    res = client.post("/dialogue/turn", headers=dev, json={"character": "cop", "reply": None})
     assert res.status_code == 200
-    debug = res.json()["debug"]
+    body = res.json()
+    assert body["goal_reached"] is False
+    debug = body["debug"]
     assert "Hm." not in debug["brief"] and len(debug["brief"]) > 40
-    assert debug["goal_open"] is True
     assert debug["by_model"] is True
-    assert debug["attempts"] == 0
     assert isinstance(debug["offered"], list)
-    assert "debug" not in turn(client, "bouncer")
+    assert "goal_open" not in debug and "attempts" not in debug
+    assert "debug" not in turn(client, "cop")
 
 
 def test_built_prompt_never_contains_flag_names_or_values() -> None:
@@ -576,9 +517,6 @@ def test_built_prompt_never_contains_flag_names_or_values() -> None:
         bartender,
         Conversation(),
         reply="Evening!",
-        goal_open=False,
-        n=0,
-        conceding=False,
         facts=facts,
         says=says,
     )

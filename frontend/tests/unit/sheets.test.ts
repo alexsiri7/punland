@@ -211,6 +211,22 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
     ]);
   });
 
+  it('ignores a stray legacy goal on a character sheet with a warning so old bundles still load', () => {
+    const withGoal = withEdit('characters/cop.json', (sheet) => {
+      sheet.goal = 'let the cat past';
+    });
+    const result = readContent(withGoal);
+    expect(result.issues).toEqual([]);
+    expect(result.content).not.toBeNull();
+    expect(result.warnings).toContainEqual(
+      expect.objectContaining({
+        file: 'characters/cop.json',
+        field: 'goal',
+        message: expect.stringMatching(/ignored/i),
+      }),
+    );
+  });
+
   it('rejects unknown character sheet files, unknown unless_carrying items and bad knowledge/question ids', () => {
     const unknownChar: ContentFiles = {
       ...allFiles,

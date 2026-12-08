@@ -9,14 +9,14 @@ import { clickHotspot, content, continueGame, conversation, game, seedSave, stub
 test.use({ actionTimeout: 5_000 });
 
 type Sent = { reply: string | null; character: string; state?: { spent?: string[]; pending?: string[] } };
-const OPTIONS = ['Okay.', 'Hm.', 'Bye.'].map((text) => ({ text, reaches_goal: false }));
+const OPTIONS = ['Okay.', 'Hm.', 'Bye.'].map((text) => ({ text }));
 
 /** A stand-in model that records each turn and answers with a plain line. */
 async function recording(page: Page): Promise<Sent[]> {
   const sent: Sent[] = [];
   await stubDialogue(page, (body) => {
     sent.push(body as Sent);
-    return { line: body.reply === null ? '' : 'Darling!', options: OPTIONS, goal_reached: false, ended: false };
+    return { line: body.reply === null ? '' : 'Darling!', options: OPTIONS, ended: false };
   });
   return sent;
 }

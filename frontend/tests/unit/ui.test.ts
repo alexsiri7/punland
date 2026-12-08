@@ -107,7 +107,19 @@ describe('the DOM UI', () => {
   });
 
   it("shows the career stats and the act's goals, and follows them as they change", () => {
-    const game = new GameSession(content, { ...newGame(content), room: 'pub' }, { save: async () => {} });
+    const withJob = edited({
+      characters: (file) => {
+        file.characters[0].triggers = [
+          {
+            id: 'job',
+            condition: 'asks for a job',
+            when: [{ act: 'one' }, { not: { goal: 'job' } }],
+            onFire: [{ effects: [{ changeStat: 'fame', by: 10 }, { reachGoal: 'job' }] }],
+          },
+        ];
+      },
+    });
+    const game = new GameSession(withJob, { ...newGame(withJob), room: 'pub', talking: 'bartender' }, { save: async () => {} });
     const progress = createProgress(document, game);
     container.append(progress.goals, progress.stats);
     const stats = () =>
@@ -120,7 +132,8 @@ describe('the DOM UI', () => {
     expect(container.querySelector('.goals-act')?.textContent).toBe('Act One');
     expect(goals()).toEqual(['[ ] Fix the guitar', '[ ] Get a job']);
 
-    game.dispatch({ type: 'dialogueResult', character: 'bartender', goalReached: true });
+    game.dispatch({ type: 'trigger', character: 'bartender', trigger: 'job' });
+    game.dispatch({ type: 'leave' });
     expect(stats()).toEqual(['Fame 10', 'Skill 1']);
     // A reached goal is ticked for a moment, then gone.
     expect(goals()).toEqual(['[ ] Fix the guitar', '[x] Get a job']);
@@ -161,7 +174,7 @@ describe('the DOM UI', () => {
     ({ game, header, open } = make());
     expect(open()).toEqual(['false', true]);
     // A goal reached while folded: open for a moment, ticked, then folded again, and that isn't kept.
-    game.dispatch({ type: 'dialogueResult', character: 'bartender', goalReached: true });
+    game.dispatch({ type: 'devGoal', goal: 'job', reached: true });
     expect(open()).toEqual(['true', false]);
     expect(container.querySelector('.goals-reached input')).not.toBeNull();
     expect(header.getAttribute('aria-label')).toBe('Goals, 1 to go: Fix the guitar');
@@ -173,7 +186,7 @@ describe('the DOM UI', () => {
 
     // The header pressed while it peeks is the player's choice: folded, and kept.
     ({ game, header, open } = make());
-    game.dispatch({ type: 'dialogueResult', character: 'bartender', goalReached: true });
+    game.dispatch({ type: 'devGoal', goal: 'job', reached: true });
     header.click();
     expect(open()).toEqual(['false', true]);
     header.click();
@@ -366,16 +379,16 @@ describe('the DOM UI', () => {
           ],
         }),
       characters: (file) =>
-        (file.characters[0].onGoal = [
-          { when: [{ not: { shown: 'crow-1' } }], effects: [{ addGoal: 'crow-2' }, { addGoal: 'crow-1' }] },
-          { when: [{ not: { goal: 'crow-1' } }], effects: [{ reachGoal: 'crow-1' }] },
-          { effects: [{ reachGoal: 'crow-2' }] },
+        (file.characters[0].triggers = [
+          { id: 'step-1', condition: 'step 1', onFire: [{ effects: [{ addGoal: 'crow-2' }, { addGoal: 'crow-1' }] }] },
+          { id: 'step-2', condition: 'step 2', onFire: [{ effects: [{ reachGoal: 'crow-1' }] }] },
+          { id: 'step-3', condition: 'step 3', onFire: [{ effects: [{ reachGoal: 'crow-2' }] }] },
         ]),
     });
-    const game = new GameSession(tree, { ...newGame(tree), room: 'pub' }, { save: async () => {} });
+    const game = new GameSession(tree, { ...newGame(tree), room: 'pub', talking: 'bartender' }, { save: async () => {} });
     const progress = createProgress(document, game);
     container.append(progress.goals, progress.news);
-    const talked = () => game.dispatch({ type: 'dialogueResult', character: 'bartender', goalReached: true });
+    const talked = (trigger: string) => game.dispatch({ type: 'trigger', character: 'bartender', trigger });
     const goals = () =>
       [...container.querySelectorAll<HTMLInputElement>('[aria-label="Goals"] input')].map((box) => {
         const depth = [...container.querySelectorAll('.goals-list')].filter((list) => list.contains(box)).length;
@@ -386,7 +399,7 @@ describe('the DOM UI', () => {
     expect(progress.news.getAttribute('role')).toBe('status');
     expect(goals()).toEqual(['[ ] Fix the guitar', '[ ] Get a job']);
 
-    talked();
+    talked('step-1');
     expect(goals()).toEqual([
       '[ ] Fix the guitar',
       '[ ] Get a job',
@@ -398,13 +411,13 @@ describe('the DOM UI', () => {
     ]);
     expect(news()).toEqual(['New objective: The second crow', 'New objective: The first crow']);
 
-    talked();
+    talked('step-2');
     expect(goals()).toContain('    [x] The first crow (dim)');
     expect(news()).toContain('Objective complete: The first crow');
     vi.advanceTimersByTime(NEWS_MS);
     expect(news()).toEqual([]);
 
-    talked();
+    talked('step-3');
     expect(goals()).toEqual([
       '[ ] Fix the guitar',
       '[ ] Get a job',
@@ -427,18 +440,18 @@ describe('the DOM UI', () => {
           { id: 'arrive-2', name: 'Arrive in Punland', hidden: true },
         ),
       characters: (file) =>
-        (file.characters[0].onGoal = [
-          { when: [{ not: { goal: 'arrive-1' } }], effects: [{ addGoal: 'arrive-1' }, { reachGoal: 'arrive-1' }] },
-          { effects: [{ addGoal: 'arrive-2' }, { reachGoal: 'arrive-2' }] },
+        (file.characters[0].triggers = [
+          { id: 'a1', condition: 'first', onFire: [{ effects: [{ addGoal: 'arrive-1' }, { reachGoal: 'arrive-1' }] }] },
+          { id: 'a2', condition: 'second', onFire: [{ effects: [{ addGoal: 'arrive-2' }, { reachGoal: 'arrive-2' }] }] },
         ]),
     });
-    const game = new GameSession(twins, { ...newGame(twins), room: 'pub' }, { save: async () => {} });
+    const game = new GameSession(twins, { ...newGame(twins), room: 'pub', talking: 'bartender' }, { save: async () => {} });
     const progress = createProgress(document, game);
     container.append(progress.goals, progress.news);
     const news = () => [...progress.news.children].map((toast) => toast.textContent);
-    game.dispatch({ type: 'dialogueResult', character: 'bartender', goalReached: true });
+    game.dispatch({ type: 'trigger', character: 'bartender', trigger: 'a1' });
     expect(news()).toEqual(['New objective: Arrive in Punland', 'Objective complete: Arrive in Punland']);
-    game.dispatch({ type: 'dialogueResult', character: 'bartender', goalReached: true });
+    game.dispatch({ type: 'trigger', character: 'bartender', trigger: 'a2' });
     expect(game.state.goals).toContain('arrive-2');
     expect(news()).toEqual(['New objective: Arrive in Punland', 'Objective complete: Arrive in Punland']);
   });
@@ -817,7 +830,7 @@ describe('the DOM UI', () => {
       game.dispatch({ type: 'begin' });
       expect(game.state.talking).toBe('bartender');
       const panel = container.querySelector<HTMLElement>('.dialogue')!;
-      answers.shift()!({ line: '', options: [], goal_reached: false, ended: true, reason: 'unavailable' });
+      answers.shift()!({ line: '', options: [], ended: true, reason: 'unavailable' });
       for (let i = 0; i < 5; i++) await Promise.resolve();
       expect(game.state.talking).toBeUndefined();
       expect(panel.hidden).toBe(false);
@@ -860,8 +873,7 @@ describe('the DOM UI', () => {
     const OPTIONS = ['Got any work?', 'Nice pub.', 'Any good?'];
     const turn = (line: string, extra: Partial<DialogueTurn> = {}): DialogueTurn => ({
       line,
-      options: OPTIONS.map((text) => ({ text, reaches_goal: false })),
-      goal_reached: false,
+      options: OPTIONS.map((text) => ({ text })),
       ended: false,
       ...extra,
     });
@@ -970,13 +982,13 @@ describe('the DOM UI', () => {
       expect(asked.map((a) => a.reply)).toEqual([null]);
     });
 
-    it('tells the session when a reply reaches the goal, and offers no more replies once it ends', async () => {
+    it('offers no more replies once the conversation ends', async () => {
       const { game, panel, options, field } = talk();
       const dispatch = vi.spyOn(game, 'dispatch');
       await answer(turn('Evening.'));
       panel.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
-      await answer(turn('Fine. Start Friday.', { options: [], goal_reached: true, ended: true }));
-      expect(dispatch).toHaveBeenCalledWith({ type: 'dialogueResult', character: 'bartender', goalReached: true });
+      await answer(turn('Fine. Start Friday.', { options: [], ended: true }));
+      expect(dispatch).toHaveBeenCalledWith({ type: 'leave' });
       expect(options()).toEqual([]);
       expect(field.closest('form')?.hidden).toBe(true);
     });
@@ -1141,7 +1153,7 @@ describe('the DOM UI', () => {
       // Online: opening turn keeps the scripted line visible above the suggested replies, and turn 2 replaces it.
       game.dispatch({ type: 'activate', hotspot: 'bartender' });
       while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
-      await answer(turn('', { options: [{ text: 'Got it.', reaches_goal: false }], ended: false }));
+      await answer(turn('', { options: [{ text: 'Got it.' }], ended: false }));
       expect(panel.querySelector('.dialogue-line')?.textContent).toBe(scriptedLine);
       expect(panel.querySelector<HTMLElement>('.dialogue-line')?.hidden).toBe(false);
       panel.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();

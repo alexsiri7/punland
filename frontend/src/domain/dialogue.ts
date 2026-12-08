@@ -13,8 +13,7 @@ export interface DialogueTurn {
   /** What the character says. */
   line: string;
   /** The suggested replies, in the order they are offered. */
-  options: { text: string; reaches_goal: boolean }[];
-  goal_reached: boolean;
+  options: { text: string }[];
   /** The conversation is over: no more replies. */
   ended: boolean;
   /**
@@ -44,19 +43,13 @@ export interface DialogueTurn {
 
 /** What a character was told and holds in a turn (the backend's TurnDebug), for the dev site's dev mode. */
 export interface TurnDebug {
-  /** The brief the model was given: persona, goal, knowledge, what it must not reveal, the facts. */
+  /** The brief the model was given: persona, knowledge, what it must not reveal, the facts. */
   brief: string;
-  goal_open: boolean;
-  goal_reached: boolean;
-  /** The player's replies toward the goal so far, and how many replies that reach it are offered now. */
-  attempts: number;
-  reaching: number;
-  conceding: boolean;
   /** The triggers the model could set off this turn, and those already spent (null when the game didn't say). */
   offered: string[];
   settled: string[] | null;
   done: boolean;
-  /** Whether the model answered, or the line is scripted. */
+  /** Whether the model answered, or the line is canned. */
   by_model: boolean;
 }
 

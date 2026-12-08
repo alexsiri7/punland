@@ -74,8 +74,6 @@ export type Command =
    * optional ground velocities in m/s) that the player smoothly steers clear of (#521).
    */
   | { type: 'tick'; dtMs: number; others?: readonly OtherWalker[] }
-  /** From the dialogue panel, when a reply reaches the conversation's goal. */
-  | { type: 'dialogueResult'; character: string; goalReached: boolean }
   /**
    * From the dialogue panel: the character the player is talking to set off one of its triggers or
    * deals (`reveal:<deal>` / `give:<deal>`). The rules run it only if it is the character's, its

@@ -860,15 +860,13 @@ describe('multi-fire in frontend dialogue panel and service (#536)', () => {
   it('BackendDialogue accepts fired as string[], legacy string, and choices map', async () => {
     const multi = {
       line: 'Three yeses, and bring proof.',
-      options: [{ text: 'Got it.', reaches_goal: false }],
-      goal_reached: false,
+      options: [{ text: 'Got it.' }],
       ended: false,
       fired: ['reveal:crows-rules', 'reveal:vouch'],
     };
     const withChoice = {
       line: 'Count me in on bass!',
-      options: [{ text: 'Great!', reaches_goal: false }],
-      goal_reached: false,
+      options: [{ text: 'Great!' }],
       ended: false,
       fired: ['give:join'],
       choices: { 'give:join': 'bass' },
@@ -895,12 +893,11 @@ describe('multi-fire in frontend dialogue panel and service (#536)', () => {
         turn: async () => {
           turns += 1;
           if (turns === 1) {
-            return { line: '', options: [{ text: 'Can I play?', reaches_goal: false }], goal_reached: false, ended: false };
+            return { line: '', options: [{ text: 'Can I play?' }], ended: false };
           }
           return {
             line: 'All three must agree, and you need proof you live here.',
-            options: [{ text: 'Understood.', reaches_goal: false }],
-            goal_reached: false,
+            options: [{ text: 'Understood.' }],
             ended: false,
             fired: ['reveal:crows-rules', 'reveal:vouch'],
           };
@@ -930,7 +927,6 @@ describe('multi-fire in frontend dialogue panel and service (#536)', () => {
         turn: async () => ({
           line: 'Prove you live here.',
           options: [],
-          goal_reached: false,
           ended: true,
           reason: 'unavailable',
         }),

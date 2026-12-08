@@ -517,16 +517,6 @@ function step(content: Content, state: GameState, command: Command, events: Game
       // In a cutscene, the wait that holds a line up ends now, and the cutscene goes on.
       return state.cue?.line ? countDown(content, state, state.cue, state.cue.ms, events) : state;
     }
-    case 'dialogueResult': {
-      if (!command.goalReached) return state;
-      const character = Object.hasOwn(content.characters, command.character)
-        ? content.characters[command.character]
-        : undefined;
-      const reaction = character?.onGoal?.find(
-        (r) => allHold(content, state, r.when) && !(dayActionBlocked(content, state) && hasEndDay(content, r.effects)),
-      );
-      return reaction ? runEffects(content, state, exchange(reaction.effects), null, events, 0, 0, state) : state;
-    }
     case 'trigger': {
       // Only the character being talked to, with a trigger or deal of its own that may fire now: the model is never taken on trust.
       // Not while a cutscene's wait runs, such as a goal's `onReach` a trigger set off: it may yet take the player away.
