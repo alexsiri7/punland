@@ -1,6 +1,7 @@
 {
   "world": "online",
   "model": "scene/trending",
+  "music": "music/online-world",
   "label": "THE BIRD PLACE · TRENDING",
   "place": {
     "verb": "On",

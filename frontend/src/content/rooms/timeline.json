@@ -1,6 +1,7 @@
 {
   "world": "online",
   "model": "scene/timeline",
+  "music": "music/online-world",
   "label": "THE BIRD PLACE · THE FEED",
   "place": {
     "verb": "Scrolling",

@@ -1,6 +1,7 @@
 {
   "world": "online",
   "model": "scene/inbox",
+  "music": "music/online-world",
   "label": "THE INBOX",
   "place": {
     "verb": "In",

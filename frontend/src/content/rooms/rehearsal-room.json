@@ -1,6 +1,7 @@
 {
   "world": "street",
   "model": "scene/rehearsal-room",
+  "ambience": "ambience/music-shop",
   "label": "PUNLAND · REHEARSAL ROOM",
   "place": {
     "verb": "In",

@@ -1,6 +1,7 @@
 {
   "world": "street",
   "model": "scene/co-op",
+  "music": "music/co-op",
   "label": "PUNLAND · THE CO-OP",
   "place": {
     "verb": "In",

@@ -1,6 +1,7 @@
 {
   "world": "online",
   "model": "scene/photo-booth",
+  "music": "music/online-world",
   "label": "THE PHOTO PLACE",
   "place": {
     "verb": "In",
