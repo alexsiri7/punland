@@ -432,6 +432,8 @@ blender -b --factory-startup --python art/blender/bark-flat.py -- \
   --out frontend/public/models/scenes/bark-flat.glb --previews docs/screenshots/blender/bark-flat
 blender -b --factory-startup --python art/blender/detectives-office.py -- \
   --out frontend/public/models/scenes/detectives-office.glb --previews docs/screenshots/blender/detectives-office
+blender -b --factory-startup --python art/blender/paws-room.py -- \
+  --out frontend/public/models/scenes/paws-room.glb --previews docs/screenshots/blender/paws-room
 blender -b --factory-startup --python art/blender/flyer.py -- \
   --out frontend/public/models/objects/flyer.glb --previews docs/screenshots/blender/objects/flyer
 blender -b --factory-startup --python art/blender/broken-guitar.py -- \

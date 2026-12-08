@@ -209,6 +209,10 @@
       "status": "pending",
       "issue": 631
     },
+    "object/beet-print": {
+      "status": "pending",
+      "issue": 633
+    },
     "object/broken-guitar": {
       "status": "pending",
       "issue": 631
@@ -220,6 +224,10 @@
     "object/champagne-flute": {
       "status": "pending",
       "issue": 632
+    },
+    "object/cheese-notepad": {
+      "status": "pending",
+      "issue": 633
     },
     "object/coach": {
       "status": "pending",
@@ -236,6 +244,10 @@
     "object/coop-goods": {
       "status": "pending",
       "issue": 632
+    },
+    "object/cop-keys": {
+      "status": "pending",
+      "issue": 633
     },
     "object/double-bass": {
       "status": "pending",
@@ -381,6 +393,10 @@
       "status": "pending",
       "issue": 633
     },
+    "object/soulful-song": {
+      "status": "pending",
+      "issue": 633
+    },
     "object/supermeow": {
       "status": "pending",
       "issue": 633
@@ -412,6 +428,10 @@
     "object/wine-glass": {
       "status": "pending",
       "issue": 632
+    },
+    "scene/bark-flat": {
+      "status": "pending",
+      "issue": 636
     },
     "scene/bathroom": {
       "status": "pending",
