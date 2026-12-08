@@ -28,13 +28,19 @@ def test_cors_allows_android_app_origin_in_production(monkeypatch: pytest.Monkey
 
     monkeypatch.setenv("PUNLAND_ENV", "production")
     monkeypatch.delenv("PUNLAND_CORS_ORIGINS", raising=False)
+    monkeypatch.delenv("PUNLAND_DEV_ORIGINS", raising=False)
     prod_settings = Settings.from_env()
     assert "https://localhost" in prod_settings.cors_origins
     assert "https://localhost" not in prod_settings.dev_origins
+    assert "https://dev.punland.app" in prod_settings.cors_origins
+    assert "https://dev.punland.app" in prod_settings.dev_origins
     prod = TestClient(create_app(prod_settings))
     res = prod.get("/health", headers={"Origin": "https://localhost"})
     assert res.headers["access-control-allow-origin"] == "https://localhost"
     assert prod.app.state.auth.site("https://localhost") == "prod"
+    dev_res = prod.get("/health", headers={"Origin": "https://dev.punland.app"})
+    assert dev_res.headers["access-control-allow-origin"] == "https://dev.punland.app"
+    assert prod.app.state.auth.site("https://dev.punland.app") == "dev"
 
 
 def test_cors_rejects_other_origins(client: TestClient) -> None:

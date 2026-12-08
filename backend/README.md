@@ -14,11 +14,13 @@ Every save and chat turn is a signed-in Google account's (`auth.py`; openspec `a
   Google's keys (signature, `aud`, `iss`, `exp`, the nonce, `email_verified`) and answers `{"token", "expires_at", "name", "email", "site"}`. The token is
   the API's own session: send it as `Authorization: Bearer <token>`. It holds only the account's
   `sub` and the site; the database keys saves by a UUID derived from `sub`, never the email.
-- From the dev site (`PUNLAND_DEV_ORIGINS`, default `https://punland-dev.pages.dev`, told by the
-  `Origin` header) only Annie's collaborators sign in: the API passes the ID token to Annie's
-  `POST /api/auth/google/collaborator`, which answers whether that account is on its
-  `ALLOWED_EMAILS` (fails closed). Anyone else gets 403 `dev-collaborators-only`. Dev sessions
-  work only from the dev site, production ones only elsewhere, and each site has its own saves.
+- From dev origins (`PUNLAND_DEV_ORIGINS`, default `https://punland-dev.pages.dev` and the dev
+  Android app `https://dev.punland.app`, told by the `Origin` header) only Annie's collaborators
+  sign in (both via `/auth/google` and native Android `/auth/google/idtoken`): the API passes the
+  ID token to Annie's `POST /api/auth/google/collaborator`, which answers whether that account is
+  on its `ALLOWED_EMAILS` (fails closed). Anyone else gets 403 `dev-collaborators-only`. Dev
+  sessions work only from dev origins, production ones only elsewhere, and each site has its own
+  saves.
 - `GOOGLE_CLIENT_ID` (public), `GOOGLE_CLIENT_SECRET` (Annie's client's, copied from Annie's
   Railway service) and `PUNLAND_SESSION_SECRET` (32+ random bytes) turn it on; with any unset
   nobody can sign in, and `/saves` and `/dialogue/turn` answer 401.
@@ -73,13 +75,15 @@ Another game's are the `characters/<id>.json` its bundle's manifest lists, read 
 - Conversations are kept per player and character in the `conversations` table (a bundle
   game's character under `<game>/<character>`), next to the save;
   `DELETE /saves` (New game) clears them. Without a usable database they are kept in memory.
-- Dev-only AI lab routes (`POST /dialogue/prompt` and `POST /dialogue/evaluate`, allowed only for
-  dev-site sessions or local `PUNLAND_TEST_LOGIN=1` servers outside production; 403 on production):
-  `/dialogue/prompt` takes the same body as `/dialogue/turn` plus stateless `history` and `settled`
-  and returns the exact `messages` and `tools` `conversation.prepare` builds without calling the
-  model or storing anything; `/dialogue/evaluate` takes `raw_text` and `tool_calls` from an
-  on-device model and runs them through `parse_answer`, `fired_triggers`, and `conclude`/`scripted`
-  so device replies are judged by the same rules as server replies.
+- Dev-only AI lab & device-play routes (`POST /dialogue/prompt` and `POST /dialogue/evaluate`,
+  allowed only for dev sessions or local `PUNLAND_TEST_LOGIN=1` servers outside production; 403 on
+  production): `/dialogue/prompt` takes the same body as `/dialogue/turn` plus stateless `history`
+  and `settled` (or `use_store: true` to read the player's stored conversation) and returns the
+  exact `messages` and `tools` `conversation.prepare` builds without calling the model or storing
+  anything; `/dialogue/evaluate` takes `raw_text` and `tool_calls` from an on-device model and
+  runs them through `parse_answer`, `fired_triggers`, and `conclude`/`scripted` so device replies
+  are judged by the same rules as server replies (with `record: true`, cleanly parsed turns are
+  persisted in `DialogueStore` while unparseable replies leave the store untouched for fallback).
 
 ## Limits
 
