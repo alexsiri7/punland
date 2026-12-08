@@ -1817,7 +1817,7 @@ def sequin_scarf(
     t_skin: Skin | None = TORSO_SKIN if skinned else None
 
     # 1. Lush faceted neck wrap hugging outside the hoodie collar & above the leather jacket lapels
-    n_segs = 14
+    n_segs = 10
     wrap_pts: list[Point] = []
     wrap_rads: list[tuple[float, float]] = []
     for i in range(n_segs + 1):
@@ -1864,7 +1864,7 @@ def sequin_scarf(
         rows_o: list[list[Point]] = []
         rows_i: list[list[Point]] = []
         centers: list[tuple[Point, float, float]] = []
-        n_rows = 6
+        n_rows = 5
         for r in range(n_rows):
             t = r / (n_rows - 1)
             y = y_top + (y_bot - y_top) * t
@@ -1906,11 +1906,11 @@ def sequin_scarf(
                     place,
                 )
 
-        # Gold fringe tassels along the bottom edge of each tail (4 per end)
+        # Gold fringe tassels along the bottom edge of each tail (3 per end)
         ang_end = math.radians(d1)
         half_end = math.radians(12.5)
-        for k in range(4):
-            u = -0.82 + 1.64 * k / 3
+        for k in range(3):
+            u = -0.75 + 1.5 * k / 2
             a_f = ang_end + u * half_end
             top_f = hoodie_surface_point(y_bot + 0.004, a_f, lift0 - 0.002)
             bot_f = hoodie_surface_point(y_bot - 0.042, a_f, lift0 - 0.004)
@@ -1934,13 +1934,12 @@ def leather_jacket(
     torso_rows = [
         # (y, open_deg, front_side_off, back_off)
         (0.625, 25.0, 0.023, 0.015),  # bottom waist belt hem (clears kangaroo pocket!)
-        (0.700, 24.0, 0.024, 0.015),  # lower hip (clears hoodie pocket cleanly!)
         (0.800, 24.0, 0.023, 0.015),  # waist
         (0.905, 26.0, 0.021, 0.014),  # mid chest
         (1.000, 31.0, 0.019, 0.010),  # upper chest (tucking under draped back hood)
         (1.062, 37.0, 0.015, 0.006),  # shoulder / collar base under back hood
     ]
-    n_cols = 11
+    n_cols = 9
     j_outer: list[list[Point]] = []
     j_inner: list[list[Point]] = []
     thickness = 0.0065
@@ -2003,33 +2002,10 @@ def leather_jacket(
         ]
         add_solid_sheet(body, lapel_o, lapel_i, "leather-lapel", chest_skin, smooth=False)
 
-        # Silver snap stud on each biker lapel point
-        stud_p = hoodie_surface_point(0.992, side * math.radians(54.0), 0.028)
-        stud_b = hoodie_surface_point(0.992, side * math.radians(54.0), 0.023)
-        _add_box_prism(body, stud_b, stud_p, 0.0055, 0.0055, "silver", chest_skin, (0.0, 1.0, 0.0), place)
-
-        # Shoulder epaulet strip + silver snap stud
-        ep_in = (side * 0.098, 1.095, 0.022)
-        ep_out = (side * 0.148, 1.078, 0.022)
-        _add_box_prism(body, ep_in, ep_out, 0.013, 0.0045, "leather-lapel", chest_skin, (0.0, 1.0, 0.0), place)
-        _add_box_prism(
-            body,
-            (side * 0.104, 1.096, 0.022),
-            (side * 0.104, 1.103, 0.022),
-            0.0045,
-            0.0045,
-            "silver",
-            chest_skin,
-            (0.0, 0.0, 1.0),
-            place,
-        )
-
         # Vertical silver front opening zip running along the open jacket edge
         z_bot = hoodie_surface_point(0.638, side * math.radians(25.5), 0.0245)
-        z_mid = hoodie_surface_point(0.775, side * math.radians(24.5), 0.0250)
         z_top = hoodie_surface_point(0.895, side * math.radians(26.5), 0.0235)
-        _add_box_prism(body, z_bot, z_mid, 0.0042, 0.0028, "silver", t_skin, (0.0, 0.0, 1.0), place)
-        _add_box_prism(body, z_mid, z_top, 0.0042, 0.0028, "silver", t_skin, (0.0, 0.0, 1.0), place)
+        _add_box_prism(body, z_bot, z_top, 0.0042, 0.0028, "silver", t_skin, (0.0, 0.0, 1.0), place)
 
         # Slanted silver hip zip pocket
         hp0 = hoodie_surface_point(0.705, side * math.radians(40.0), 0.0255)
@@ -2067,17 +2043,15 @@ def leather_jacket(
 
         s_root = shoulder + Vector((-0.036 * x, 0.006, -0.004))
         s_cap = shoulder + Vector((0.005 * x, 0.005, 0.0))
-        u_mid = shoulder.lerp(elbow, 0.48) + Vector((0.005 * x, 0.0, -0.003))
         e_hi = shoulder.lerp(elbow, 0.88) + Vector((0.004 * x, 0.0, -0.002))
         f_mid = elbow.lerp(wrist, 0.48) + Vector((0.002 * x, 0.0, 0.003))
         cuff_top = wrist + Vector((0.0, 0.022, 0.001))
         cuff_bot = wrist + Vector((0.0, -0.022, 0.002))
 
-        j_spine = [place(tuple(p)) for p in (s_root, s_cap, u_mid, e_hi, f_mid, cuff_top, cuff_bot)]
+        j_spine = [place(tuple(p)) for p in (s_root, s_cap, e_hi, f_mid, cuff_top, cuff_bot)]
         j_radii = [
             (0.054, 0.058),
             (0.058, 0.061),
-            (0.054, 0.056),
             (0.051, 0.053),
             (0.053, 0.055),
             (0.052, 0.054),
@@ -2089,18 +2063,13 @@ def leather_jacket(
             j_radii,
             "leather",
             j_arm_skin,
-            sides=8,
+            sides=6,
             cap_start=True,
             cap_end=True,
             smooth=False,
             up_hint=(0.0, 0.0, 1.0),
-            row_parts={5: "leather-lapel", 6: "leather-lapel"},
+            row_parts={4: "leather-lapel", 5: "leather-lapel"},
         )
-
-        # Silver biker cuff zip on outer forearm
-        cz_a = cuff_bot + Vector((0.046 * x, 0.014, 0.006))
-        cz_b = cuff_top + Vector((0.052 * x, 0.056, 0.004))
-        _add_box_prism(body, tuple(cz_a), tuple(cz_b), 0.0036, 0.0028, "silver", j_arm_skin, (0.0, 0.0, 1.0), place)
 
 #: The Act 3 disguise's colours (#611), matching SuperMeow's Claws Kent (art/blender/supermeow.py):
 #: thick black square-rimmed frames with classic light hinge pins on the outer brow corners.
@@ -2643,7 +2612,7 @@ def main() -> None:
 
         from lib.preview import frames, turnaround
 
-        all_worn = (worn, worn_shades, worn_scarf, worn_jacket)
+        all_worn = (worn, worn_shades, worn_scarf, worn_jacket, incognito)
 
         def show_only(*active) -> None:
             for obj in all_worn:
@@ -2657,8 +2626,7 @@ def main() -> None:
         for clip in ("idle", "talk", "walk"):
             frames(rig, folder, HEIGHT, clip)
         # Act 3 disguise: incognito glasses only, turnaround with the glasses worn.
-        worn.hide_render = True
-        incognito.hide_render = False
+        show_only(incognito)
         incognito_folder = os.path.join(os.path.abspath(args.previews), "incognito-glasses")
         os.makedirs(incognito_folder, exist_ok=True)
         rig.play(bpy.data.actions["idle"], 0)
