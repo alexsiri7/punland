@@ -1,8 +1,9 @@
 import { playsOf } from './band';
 import { cloneStamp, type Stamp } from './clock';
-import { type Content, type Gesture, type Goal, goalTree, type Mood, SKILL_MIN } from './content';
+import { type CharacterId, type Content, type Gesture, type Goal, goalTree, type Mood, SKILL_MIN } from './content';
 import { type DealFact, dealFacts } from './deals';
 import { settled } from './settled';
+import { spreadOf } from './spread';
 import { statValue } from './stats';
 import { type GameState, isGoalShown } from './state';
 import { weekActionsLeft } from './weeks';
@@ -119,6 +120,13 @@ export interface GameFacts {
   objectives?: { id: string; name: string; ask?: string }[];
   /** Of those, the ones the character talked to can help with by its triggers (rules `helpsWith`). */
   helps?: string[];
+  /**
+   * Spread knowledge (schema 1.58, domain/spread.ts): the items this game made the character talked
+   * to a holder of, by id, which it can give as its own, and those it points to a holder of: the
+   * item and that holder, by id. The sheet has the words; the backend names the holder.
+   */
+  holds?: string[];
+  refers?: { knowledge: string; to: string }[];
   /** Who is in the band, what each plays in it and how well, for the band conditions. */
   band?: { character: string; instrument: string; skill: number }[];
   /** The band's name when the player has named it (schema 1.50, #602); omitted while unnamed. */
@@ -152,6 +160,8 @@ export interface GameFacts {
 export interface Objectives {
   open?: readonly Goal[];
   helps?: readonly string[];
+  /** The character talked to, for the spread knowledge it holds or points to in this game (schema 1.58). */
+  character?: string;
 }
 
 /**
@@ -207,6 +217,7 @@ export function gameFacts(
       ...(typeof goal.ask === 'string' && { ask: goal.ask }),
     })),
     helps: [...(objectives.helps ?? [])],
+    ...spreadFacts(content, state, objectives.character),
     band: state.band.map(({ character, instrument }) => ({
       character,
       instrument,
@@ -234,4 +245,18 @@ export function gameFacts(
     },
     ...(Object.keys(deals).length > 0 && { deals }),
   };
+}
+
+/** What a turn tells the backend about the spread knowledge the character holds or points to (schema 1.58); nothing without any. */
+function spreadFacts(content: Content, state: GameState, character: string | undefined): Pick<GameFacts, 'holds' | 'refers'> {
+  if (character === undefined) return {};
+  const holds: string[] = [];
+  const refers: { knowledge: string; to: string }[] = [];
+  for (const k of Object.values(content.knowledge)) {
+    if (!k.spread) continue;
+    const now = spreadOf(k, state.weekSeed ?? 1);
+    if (now.holders.includes(character as CharacterId)) holds.push(k.id);
+    else if (Object.hasOwn(now.pointers, character)) refers.push({ knowledge: k.id, to: now.pointers[character]! });
+  }
+  return { ...(holds.length > 0 && { holds }), ...(refers.length > 0 && { refers }) };
 }

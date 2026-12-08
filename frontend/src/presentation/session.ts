@@ -12,6 +12,8 @@ export interface Session {
   offers?(character: string): Offer[];
   /** The player's open questions, in priority order (rules `openQuestions`, docs/CONVERSATIONS.md). */
   openQuestions?(): Question[];
+  /** Who the player was told knows the answer to an open question, by name (rules `referredTo`, schema 1.58). */
+  referredTo?(question: string): string[];
   /** The questions closed for good: answered, or closed by the story (rules `closedQuestions`). */
   closedQuestions?(): Question[];
   /** The goals the player can ask characters about (rules `openGoals`). */

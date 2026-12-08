@@ -65,9 +65,10 @@ export interface Manifest {
  * amounts, recent tie-breaks, and score-row names (#539, #540, #541): `changeStat.by` as
  * `{ stat, times?, plus?, max? }`, `highest.tie` (`"first"` | `"recent"`), and `ScoreRow.name`.
  * Legacy `onGoal` on characters and `goal` on character sheets are ignored with a warning (#533),
- * so Annie should stop exporting them.
+ * so Annie should stop exporting them. And 58 knowledge spread around town (`Knowledge.spread`:
+ * holders and pointers picked per game, `refer-<knowledge>` triggers); 55 to 57 are other work in flight.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 54 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 58 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 
