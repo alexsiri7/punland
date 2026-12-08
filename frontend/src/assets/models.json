@@ -634,6 +634,14 @@
       }
     },
     {
+      "id": "object/incognito-glasses",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/incognito-glasses.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/jimi-guitar",
       "kind": "object",
       "model3d": {
@@ -894,6 +902,14 @@
       "kind": "scene",
       "model3d": {
         "file": "models/scenes/coach-station.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/detectives-office",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/detectives-office.glb",
         "placeholder": false
       }
     },

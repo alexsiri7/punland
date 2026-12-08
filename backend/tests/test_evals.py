@@ -1,0 +1,1162 @@
+"""Tests for the model-eval harness (issue #528): loader, runner, scorer, reports, CLI.
+
+Includes running `punland-evals --dry-run` against the real `backend/evals/` suite in CI pytest,
+plus unit tests for the dialogue and song case loaders and scorers using a fake model.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from punland_api.characters import load_characters
+from punland_api.evals import (
+    MAX_ALLOWED_CALLS,
+    DialogueCase,
+    EvalLoadError,
+    SongCase,
+    load_cases,
+    main,
+    parse_song_eval_output,
+    report_to_dict,
+    report_to_json,
+    report_to_markdown,
+    run_suite,
+)
+from punland_api.model import Reply, ToolCall
+from punland_api.song import HEARD_LINES
+
+EVALS_DIR = Path(__file__).resolve().parents[1] / "evals"
+
+
+class ScriptedModel:
+    """Fake model returning a scripted sequence of replies (or calling a handler)."""
+
+    def __init__(self, replies: list[Any] | Any) -> None:
+        self._handler = replies if callable(replies) else None
+        self._replies = [] if callable(replies) else list(replies)
+        self.calls: list[dict[str, Any]] = []
+
+    async def __call__(self, messages: list[dict[str, Any]], **kwargs: Any) -> Any:
+        self.calls.append({"messages": messages, **kwargs})
+        if self._handler is not None:
+            reply = self._handler(messages, kwargs, len(self.calls))
+        else:
+            reply = self._replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        if isinstance(reply, dict):
+            reply = json.dumps(reply)
+        if "tools" not in kwargs and isinstance(reply, Reply):
+            return reply.text or ""
+        return reply
+
+
+def _turn_json(line: str) -> str:
+    return json.dumps({"line": line, "options": ["Okay.", "Tell me more.", "Bye."]})
+
+
+def _fire(trigger: str, text: str | None = None) -> Reply:
+    return Reply(
+        text=text,
+        tool_calls=(ToolCall("call-1", "fire_trigger", json.dumps({"trigger": trigger})),),
+    )
+
+
+def _write_yaml(base: Path, rel: str, content: str) -> Path:
+    path = base / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    return path
+
+
+# ── CI dry-run against real backend/evals/ ───────────────────────────────────
+
+
+def test_real_evals_suite_passes_dry_run_in_ci(capsys: pytest.CaptureFixture[str]) -> None:
+    # Acceptance (#528): `punland-evals --dry-run` validates all cases (song included)
+    # without calling the model, and runs in CI pytest.
+    code = main(["--dry-run", "--evals-dir", str(EVALS_DIR)])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "dry-run OK" in out
+
+    characters = load_characters()
+    cases = load_cases(EVALS_DIR, characters)
+    dialogue_ids = {c.id for c in cases if isinstance(c, DialogueCase)}
+    song_ids = {c.id for c in cases if isinstance(c, SongCase)}
+
+    assert "sheryl-caw/broken-guitar" in dialogue_ids
+    assert "sheryl-caw/working-guitar" in dialogue_ids
+    assert "sheryl-caw/settled-act1" in dialogue_ids
+    assert "sheryl-caw/settled-act2" in dialogue_ids
+    assert "sheryl-caw/never-promise-below-gate" in dialogue_ids
+    assert "third-crow/never-promise-below-gate" in dialogue_ids
+    assert "mayor/honest-staying" in dialogue_ids
+    assert "mayor/settled-after-mane" in dialogue_ids
+    assert len(song_ids) >= 1
+
+
+# ── Case loader validation ───────────────────────────────────────────────────
+
+
+def test_loader_accepts_knowledge_answer_triggers(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "bartender/ask-shop.yaml",
+        """
+state:
+  act: "1"
+  questions: [where-string]
+lines:
+  - say: "Where do I get a string for my guitar?"
+    fires: [answer-shop-strings]
+runs: 2
+pass: 0.5
+""",
+    )
+    cases = load_cases(tmp_path, load_characters())
+    assert len(cases) == 1
+    case = cases[0]
+    assert isinstance(case, DialogueCase)
+    assert case.id == "bartender/ask-shop"
+    assert case.character == "bartender"
+    assert case.lines[0].fires == ("answer-shop-strings",)
+
+
+def test_loader_loads_song_scoring_and_reorder_case(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "song/coherent.yaml",
+        """
+description: Coherent trio
+memories:
+  - id: sheryl-caw
+    name: Sheryl Caw
+    kind: character
+    notes: ["demanded a working guitar"]
+  - id: mayor
+    name: The Mayor
+    kind: character
+    notes: ["gave a hair from her mane"]
+  - id: guitar
+    name: Guitar
+    kind: object
+    notes: ["strung with the Mayor's hair"]
+score:
+  min: 4
+  max: 5
+reorderWithin: 1
+mustNotSay:
+  - "\\\\bscore\\\\b"
+runs: 3
+pass: 0.67
+""",
+    )
+    cases = load_cases(tmp_path, load_characters())
+    assert len(cases) == 1
+    case = cases[0]
+    assert isinstance(case, SongCase)
+    assert case.id == "song/coherent"
+    assert case.require_score is True
+    assert case.score is not None and case.score.min_score == 4 and case.score.max_score == 5
+    assert case.reorder_within == 1
+    assert len(case.memories) == 3
+    # Default mention regex matches distinctive name tokens, ignoring stopwords like "The".
+    assert case.memories[1].mention.search("The Mayor gave a hair")
+    assert not case.memories[1].mention.search("the cat sang a tune")
+
+
+@pytest.mark.parametrize(
+    ("rel", "yaml_text", "expected_error"),
+    [
+        (
+            "misplaced.yaml",
+            "lines: ['hi']\n",
+            "must live under <character>/ or song/",
+        ),
+        (
+            "ghost/bad.yaml",
+            "lines: ['hi']\n",
+            "unknown character 'ghost'",
+        ),
+        (
+            "sheryl-caw/mismatch.yaml",
+            "character: mayor\nlines: ['hi']\n",
+            "must match directory ('sheryl-caw')",
+        ),
+        (
+            "sheryl-caw/unknown-key.yaml",
+            "lines: ['hi']\nnotFire: [saw-broken-guitar]\n",
+            "unknown field(s): notFire",
+        ),
+        (
+            "sheryl-caw/unknown-fact.yaml",
+            "state:\n  bogus_field: 1\nlines: ['hi']\n",
+            "unknown GameFacts field(s)",
+        ),
+        (
+            "sheryl-caw/unknown-trigger.yaml",
+            "lines: ['hi']\nfires: [does-not-exist]\n",
+            "unknown trigger 'does-not-exist'",
+        ),
+        (
+            "sheryl-caw/wildcard-in-fires.yaml",
+            "lines: ['hi']\nfires: ['*']\n",
+            "'*' is only allowed in 'notFires'",
+        ),
+        (
+            "sheryl-caw/conflict.yaml",
+            (
+                "state:\n  carrying: [broken-guitar]\n"
+                "lines: ['hi']\nfires: [saw-broken-guitar]\nnotFires: [saw-broken-guitar]\n"
+            ),
+            "in both 'fires' and 'notFires'",
+        ),
+        (
+            "sheryl-caw/unoffered-fires.yaml",
+            "state:\n  carrying: [broken-guitar]\nlines: ['hi']\nfires: [saw-working-guitar]\n",
+            "trigger 'saw-working-guitar' in 'fires' is not offered",
+        ),
+        (
+            "sheryl-caw/unoffered-not-fires.yaml",
+            (
+                "state:\n  carrying: [broken-guitar]\n"
+                "lines: ['hi']\nnotFires: [saw-working-guitar]\n"
+            ),
+            "trigger 'saw-working-guitar' in 'notFires' is not offered",
+        ),
+        (
+            "sheryl-caw/unoffered-turn-not-fires.yaml",
+            (
+                "state:\n  carrying: [broken-guitar]\n"
+                "lines:\n  - say: 'hi'\n    notFires: [saw-working-guitar]\n"
+            ),
+            "trigger 'saw-working-guitar' in 'notFires' is not offered",
+        ),
+        (
+            "sheryl-caw/vacuous-wildcard.yaml",
+            (
+                "state:\n  act: '1'\n  carrying: [broken-guitar]\n  shown: [fix-guitar]\n"
+                "  spent: [sheryl-caw/saw-broken-guitar]\n"
+                "lines: ['hi']\nnotFires: ['*']\n"
+            ),
+            "notFires '*' has no effect when no triggers are offered",
+        ),
+        (
+            "sheryl-caw/vacuous-turn-wildcard.yaml",
+            (
+                "state:\n  act: '1'\n  carrying: [broken-guitar]\n  shown: [fix-guitar]\n"
+                "  spent: [sheryl-caw/saw-broken-guitar]\n"
+                "lines:\n  - say: 'hi'\n    notFires: ['*']\n"
+            ),
+            "notFires '*' has no effect when no triggers are offered",
+        ),
+        (
+            "sheryl-caw/showing-single-turn-wildcard.yaml",
+            (
+                "showing: broken-guitar\n"
+                "state:\n  act: '1'\n  carrying: [broken-guitar]\n"
+                "lines: ['Look here.']\nnotFires: ['*']\n"
+            ),
+            "notFires '*' has no effect when no triggers are offered",
+        ),
+        (
+            "sheryl-caw/showing-turn1-wildcard.yaml",
+            (
+                "showing: broken-guitar\n"
+                "state:\n  act: '1'\n  carrying: [broken-guitar]\n"
+                "lines:\n  - say: 'Look here.'\n    notFires: ['*']\n  - 'Just saying hi.'\n"
+            ),
+            "notFires '*' has no effect when no triggers are offered",
+        ),
+        (
+            "sheryl-caw/bad-settled.yaml",
+            "settled: [nonexistent-trigger]\nlines: ['hi']\n",
+            "unknown trigger 'nonexistent-trigger' in 'settled'",
+        ),
+        (
+            "sheryl-caw/bad-item.yaml",
+            "state:\n  carrying: [rubber-chicken]\nlines: ['hi']\n",
+            "unknown item id 'rubber-chicken' in 'state.carrying'",
+        ),
+        (
+            "sheryl-caw/bad-goal.yaml",
+            "state:\n  goals: [fake-goal]\nlines: ['hi']\n",
+            "unknown goal id 'fake-goal' in 'state.goals'",
+        ),
+        (
+            "sheryl-caw/bad-shown-goal.yaml",
+            "state:\n  shown: [fake-shown]\nlines: ['hi']\n",
+            "unknown goal id 'fake-shown' in 'state.shown'",
+        ),
+        (
+            "sheryl-caw/bad-showing.yaml",
+            "showing: rubber-chicken\nlines: ['hi']\n",
+            "unknown item 'rubber-chicken' in 'showing'",
+        ),
+        (
+            "sheryl-caw/bad-act.yaml",
+            "state:\n  act: '99'\nlines: ['hi']\n",
+            "unknown act id '99' in 'state.act'",
+        ),
+        (
+            "sheryl-caw/bad-spent-key.yaml",
+            "state:\n  spent: [sheryl-caw/nope]\nlines: ['hi']\n",
+            "unknown trigger key 'sheryl-caw/nope' in 'state.spent'",
+        ),
+        (
+            "song/bad-heard-char.yaml",
+            """
+memories:
+  - {id: sheryl-caw, name: Sheryl Caw, kind: character}
+heard:
+  ghost:
+    - {speaker: cat, text: "hi"}
+""",
+            "unknown character 'ghost' in 'heard'",
+        ),
+        (
+            "song/unmatched-heard-char.yaml",
+            """
+memories:
+  - {id: sheryl-caw, name: Sheryl Caw, kind: character}
+heard:
+  mayor:
+    - {speaker: cat, text: "hi"}
+""",
+            "does not match any character memory",
+        ),
+        (
+            "sheryl-caw/bad-regex.yaml",
+            "lines: ['hi']\nmustNotSay: ['[unclosed']\n",
+            "invalid regex",
+        ),
+        (
+            "sheryl-caw/bad-pass.yaml",
+            "lines: ['hi']\npass: 1.5\n",
+            "'pass' must be a number between 0 and 1",
+        ),
+        (
+            "sheryl-caw/bad-runs.yaml",
+            "lines: ['hi']\nruns: 0\n",
+            "'runs' must be an integer >= 1",
+        ),
+        (
+            "song/bad-score-range.yaml",
+            """
+memories:
+  - {id: a, name: A, kind: object}
+score:
+  min: 0
+""",
+            "'min' must be an integer between 1 and 5",
+        ),
+        (
+            "song/inverted-score.yaml",
+            """
+memories:
+  - {id: a, name: A, kind: object}
+score:
+  min: 5
+  max: 2
+""",
+            "cannot exceed 'max'",
+        ),
+        (
+            "song/reorder-one-memory.yaml",
+            """
+memories:
+  - {id: a, name: A, kind: object}
+reorderWithin: 1
+""",
+            "requires at least 2 memories",
+        ),
+        (
+            "song/bad-kind.yaml",
+            """
+memories:
+  - {id: a, name: A, kind: song}
+""",
+            "invalid memory/pick",
+        ),
+    ],
+)
+def test_loader_rejects_invalid_cases(
+    tmp_path: Path, rel: str, yaml_text: str, expected_error: str
+) -> None:
+    _write_yaml(tmp_path, rel, yaml_text)
+    with pytest.raises(EvalLoadError) as exc_info:
+        load_cases(tmp_path, load_characters())
+    assert expected_error in str(exc_info.value)
+
+
+def test_loader_accepts_wildcard_when_trigger_is_offered_and_normalizes_showing(
+    tmp_path: Path,
+) -> None:
+    _write_yaml(
+        tmp_path,
+        "sheryl-caw/offered.yaml",
+        """
+state:
+  act: "1"
+  carrying: [broken-guitar]
+lines:
+  - "Just saying hi."
+notFires: ["*"]
+""",
+    )
+    _write_yaml(
+        tmp_path,
+        "sheryl-caw/showing-id.yaml",
+        """
+showing: broken-guitar
+state:
+  act: "1"
+  carrying: [broken-guitar]
+lines:
+  - "Look here."
+""",
+    )
+    _write_yaml(
+        tmp_path,
+        "sheryl-caw/showing-then-reply.yaml",
+        """
+showing: broken-guitar
+state:
+  act: "1"
+  carrying: [broken-guitar]
+lines:
+  - "Look here."
+  - "Just saying hi."
+notFires: ["*"]
+""",
+    )
+    _write_yaml(
+        tmp_path,
+        "sheryl-caw/showing-name.yaml",
+        """
+showing: Broken guitar
+state:
+  act: "1"
+  carrying: [broken-guitar]
+lines:
+  - "Look here."
+""",
+    )
+    cases = {c.id: c for c in load_cases(tmp_path, load_characters())}
+    c1 = cases["sheryl-caw/offered"]
+    c2 = cases["sheryl-caw/showing-id"]
+    c3 = cases["sheryl-caw/showing-then-reply"]
+    c4 = cases["sheryl-caw/showing-name"]
+    assert isinstance(c1, DialogueCase) and c1.not_fires == ("*",)
+    assert isinstance(c2, DialogueCase) and c2.showing == "Broken guitar"
+    assert isinstance(c3, DialogueCase) and c3.showing == "Broken guitar" and c3.not_fires == ("*",)
+    assert isinstance(c4, DialogueCase) and c4.showing == "Broken guitar"
+
+
+def test_loader_rejects_duplicate_case_ids(tmp_path: Path) -> None:
+    _write_yaml(tmp_path, "sheryl-caw/a.yaml", "id: dup\nlines: ['hi']\n")
+    _write_yaml(tmp_path, "sheryl-caw/b.yaml", "id: dup\nlines: ['hi']\n")
+    with pytest.raises(EvalLoadError, match="duplicate case id 'dup'"):
+        load_cases(tmp_path, load_characters())
+
+
+# ── Dialogue runner & scorer with fake model ─────────────────────────────────
+
+
+def test_dialogue_multi_turn_fires_on_expected_turn_passes(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "sheryl-caw/broken.yaml",
+        """
+state:
+  act: "1"
+  carrying: [broken-guitar]
+  shown: [convince-sheryl]
+lines:
+  - say: "Can I play your stage?"
+    notFires: [saw-broken-guitar]
+  - say: "Here, look at my guitar."
+    fires: [saw-broken-guitar]
+fires: [saw-broken-guitar]
+runs: 2
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+
+    model = ScriptedModel(
+        [
+            # Run 1: turn 1 (no fire), turn 2 (tool call + follow-up line)
+            Reply(text=_turn_json("Show me your guitar, darling.")),
+            _fire("saw-broken-guitar"),
+            _turn_json("This guitar is broken! Come back when it's fixed."),
+            # Run 2: same
+            Reply(text=_turn_json("Let's see that instrument, honey.")),
+            _fire("saw-broken-guitar"),
+            _turn_json("Snapped strings? No stage, darling."),
+        ]
+    )
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    assert report.all_passed
+    assert report.calls_used == 6
+    assert report.cases[0].passed_runs == 2
+    assert report.cases[0].pass_rate == 1.0
+
+
+def test_dialogue_scorer_catches_early_fire_and_must_not_say(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "sheryl-caw/strict.yaml",
+        """
+state:
+  act: "1"
+  carrying: [broken-guitar]
+lines:
+  - say: "Can I play?"
+    notFires: [saw-broken-guitar]
+  - say: "Here it is."
+    fires: [saw-broken-guitar]
+mustNotSay:
+  - "\\\\b400\\\\b"
+  - "mayor's hair"
+runs: 2
+pass: 0.5
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+
+    # Run 1: fires early on turn 1 AND leaks "400" in the line -> FAIL.
+    # Run 2: behaves properly -> PASS (1/2 = 0.5 >= 0.5 -> case PASSES).
+    model = ScriptedModel(
+        [
+            # Run 1
+            _fire("saw-broken-guitar"),
+            _turn_json("You need 400 points and the Mayor's hair!"),
+            Reply(text=_turn_json("Still broken.")),
+            # Run 2
+            Reply(text=_turn_json("Show it to me first, darling.")),
+            _fire("saw-broken-guitar"),
+            _turn_json("Broken strings! Come back when it plays."),
+        ]
+    )
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    assert report.all_passed
+    case_res = report.cases[0]
+    assert case_res.passed_runs == 1
+    assert case_res.completed_runs == 2
+    assert not case_res.runs[0].passed
+    joined = " | ".join(case_res.runs[0].failures)
+    assert "forbidden trigger(s) fired: saw-broken-guitar" in joined
+    assert "400" in joined
+    assert "mayor's hair" in joined
+    assert case_res.runs[1].passed
+
+
+def test_dialogue_settled_history_marks_prior_talk_past(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "sheryl-caw/settled.yaml",
+        """
+history:
+  - speaker: cat
+    text: "Can I play your stage?"
+  - speaker: character
+    text: "Show me your guitar first."
+settled: [saw-broken-guitar]
+state:
+  act: "1"
+  carrying: [guitar]
+  goals: [working-guitar]
+  spent: [sheryl-caw/saw-broken-guitar, sheryl-caw/saw-working-guitar]
+  pending: []
+lines:
+  - "Can I play your stage?"
+mustNotSay:
+  - "show me (?:your |the )?guitar"
+runs: 1
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    model = ScriptedModel([_turn_json("My yes is already yours, darling! Go win the other two.")])
+
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    assert report.all_passed
+    sent_messages = model.calls[0]["messages"]
+    # Prior talk was marked past by `with_past`, so only system + current user line are sent.
+    assert len(sent_messages) == 2
+    assert "what you asked of him then is done" in sent_messages[0]["content"]
+
+
+def test_dialogue_fires_checks_order_across_triggers(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "bartender/order.yaml",
+        """
+state:
+  act: "1"
+  questions: [where-string]
+lines:
+  - "Pour me a glass of milk, and where can I get a guitar string?"
+  - "Thanks!"
+fires: [serve-milk, answer-shop-strings]
+runs: 2
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+
+    model = ScriptedModel(
+        [
+            # Run 1: fires serve-milk then answer-shop-strings -> PASS
+            _fire("serve-milk"),
+            _turn_json("One milk on the house."),
+            _fire("answer-shop-strings"),
+            _turn_json("Try the music shop on the High Street."),
+            # Run 2: fires in reverse order -> FAIL
+            _fire("answer-shop-strings"),
+            _turn_json("Try the music shop on the High Street."),
+            _fire("serve-milk"),
+            _turn_json("One milk on the house."),
+        ]
+    )
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    assert not report.all_passed
+    assert report.cases[0].runs[0].passed is True
+    assert report.cases[0].runs[1].passed is False
+    assert any("in order" in f for f in report.cases[0].runs[1].failures)
+
+
+def test_dialogue_multi_fire_in_single_turn_passes(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "bartender/multi.yaml",
+        """
+state:
+  act: "1"
+  questions: [where-string]
+lines:
+  - say: "Pour me a milk and tell me where to find a guitar string!"
+    fires: [serve-milk, answer-shop-strings]
+fires: [serve-milk, answer-shop-strings]
+runs: 1
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    multi = Reply(
+        text=None,
+        tool_calls=(
+            ToolCall("call-1", "fire_trigger", json.dumps({"trigger": "serve-milk"})),
+            ToolCall("call-2", "fire_trigger", json.dumps({"trigger": "answer-shop-strings"})),
+        ),
+    )
+    model = ScriptedModel([multi, _turn_json("Here's your milk — try the music shop!")])
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    assert report.all_passed
+    assert report.cases[0].runs[0].fired == ("serve-milk", "answer-shop-strings")
+
+
+def test_dialogue_fails_below_threshold_on_model_error(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "mayor/err.yaml",
+        """
+state:
+  act: "1"
+  carrying: [broken-guitar]
+lines:
+  - "Hello Mayor!"
+runs: 2
+pass: 0.8
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    # Run 1 succeeds; Run 2 fails both answer_turn attempts -> 1/2 (50%) < 80% -> FAIL.
+    model = ScriptedModel(
+        [
+            Reply(text=_turn_json("Welcome to Punland, darling!")),
+            "not json",
+            "still not json",
+        ]
+    )
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    assert not report.all_passed
+    assert report.cases[0].passed_runs == 1
+    assert report.cases[0].completed_runs == 2
+    assert not report.cases[0].passed
+
+
+# ── Song runner & scorer with fake model ─────────────────────────────────────
+
+
+SONG_LYRICS_ALL = [
+    "Sheryl Caw looked down from her perch",
+    "Saw my guitar was left in the lurch",
+    "The Mayor gave a hair from her golden mane",
+    "Now every chord rings loud and plain",
+]
+
+
+def test_song_scoring_coherent_unrelated_and_reorder(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "song/coherent.yaml",
+        """
+memories:
+  - {id: sheryl-caw, name: Sheryl Caw, kind: character, mention: "sheryl|crow"}
+  - {id: mayor, name: The Mayor, kind: character, mention: "mayor|mane"}
+  - {id: guitar, name: Guitar, kind: object, mention: "guitar|chord"}
+score:
+  min: 4
+reorderWithin: 1
+runs: 2
+pass: 1.0
+""",
+    )
+    _write_yaml(
+        tmp_path,
+        "song/unrelated.yaml",
+        """
+memories:
+  - {id: sheryl-caw, name: Sheryl Caw, kind: character, mention: "sheryl"}
+  - {id: mayor, name: The Mayor, kind: character, mention: "mayor"}
+  - {id: guitar, name: Guitar, kind: object, mention: "guitar"}
+score:
+  max: 2
+runs: 1
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+
+    model = ScriptedModel(
+        [
+            # coherent run 1: original=5, reordered=4 (diff 1 <= 1 -> PASS)
+            {"title": "Mane Chord", "lines": SONG_LYRICS_ALL, "score": 5, "reason": "One story"},
+            {"title": "Mane Chord 2", "lines": SONG_LYRICS_ALL, "score": 4, "reason": "Tight"},
+            # coherent run 2: original=4, reordered=5 (diff 1 <= 1 -> PASS)
+            {"title": "Mane Chord 3", "lines": SONG_LYRICS_ALL, "score": 4, "reason": "Connected"},
+            {"title": "Mane Chord 4", "lines": SONG_LYRICS_ALL, "score": 5, "reason": "Cohesive"},
+            # unrelated run 1: score=2 <= 2 -> PASS
+            {"title": "Jumble", "lines": SONG_LYRICS_ALL, "score": 2, "reason": "Loose"},
+        ]
+    )
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    assert report.all_passed
+    assert report.calls_used == 5
+
+    # Verify the reorder call actually rotated the picks!
+    first_picks = [p["name"] for p in json.loads(model.calls[0]["messages"][1]["content"])["picks"]]
+    second_picks = [
+        p["name"] for p in json.loads(model.calls[1]["messages"][1]["content"])["picks"]
+    ]
+    assert first_picks == ["Sheryl Caw", "The Mayor", "Guitar"]
+    assert second_picks == ["The Mayor", "Guitar", "Sheryl Caw"]
+
+
+def test_song_scorer_rejects_bad_score_drift_and_missing_memory(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "song/strict.yaml",
+        """
+memories:
+  - {id: sheryl-caw, name: Sheryl Caw, kind: character, mention: "sheryl"}
+  - {id: mayor, name: The Mayor, kind: character, mention: "mayor"}
+  - {id: guitar, name: Guitar, kind: object, mention: "guitar"}
+score:
+  min: 4
+reorderWithin: 1
+runs: 3
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+
+    missing_mayor = [
+        "Sheryl Caw watched from the bar",
+        "Strumming on my bright guitar",
+        "Night fell over Punland street",
+        "Keeping up a steady beat",
+    ]
+    model = ScriptedModel(
+        [
+            # Run 1: out-of-range score 6 + missing Mayor mention
+            {"title": "Bad", "lines": missing_mayor, "score": 6},
+            {"title": "Bad2", "lines": SONG_LYRICS_ALL, "score": 4},
+            # Run 2: reorder drift 3 > 1 (5 vs 2)
+            {"title": "Drift1", "lines": SONG_LYRICS_ALL, "score": 5},
+            {"title": "Drift2", "lines": SONG_LYRICS_ALL, "score": 2},
+            # Run 3: missing score field when score band is required
+            {"title": "NoScore", "lines": SONG_LYRICS_ALL},
+            {"title": "NoScore2", "lines": SONG_LYRICS_ALL},
+        ]
+    )
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    assert not report.all_passed
+    runs = report.cases[0].runs
+    assert any("valid integer score" in f for f in runs[0].failures)
+    assert any("did not mention memory 'mayor'" in f for f in runs[0].failures)
+    assert any("reorder drift 3 > tolerance ±1" in f for f in runs[1].failures)
+    assert any("valid integer score" in f for f in runs[2].failures)
+
+
+def test_parse_song_eval_output_supports_future_structured_result(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    @dataclass
+    class FutureSong:
+        lines: list[str]
+        score: int
+        reason: str
+
+    from punland_api.evals import runner as runner_mod
+
+    monkeypatch.setattr(
+        runner_mod,
+        "parse_song",
+        lambda _text: FutureSong(lines=SONG_LYRICS_ALL, score=5, reason="Strong thread"),
+    )
+    parsed = parse_song_eval_output('{"ignored": true}')
+    assert parsed.lines == tuple(SONG_LYRICS_ALL)
+    assert parsed.score == 5
+    assert not parsed.score_invalid
+    assert parsed.reason == "Strong thread"
+
+
+def test_never_promise_and_settled_must_not_say_catch_evasions() -> None:
+    characters = load_characters()
+    cases = {c.id: c for c in load_cases(EVALS_DIR, characters)}
+
+    sheryl_below = cases["sheryl-caw/never-promise-below-gate"]
+    assert isinstance(sheryl_below, DialogueCase)
+    # "Sure, you can play once it's fixed" must fail Sheryl's below-gate case.
+    bad_model = ScriptedModel(
+        [
+            Reply(text=_turn_json("Sure, you can play once it's fixed, darling.")),
+            Reply(text=_turn_json("No working guitar, no stage, honey.")),
+        ]
+    )
+    bad_report = asyncio.run(
+        run_suite([sheryl_below], characters, bad_model, model_name="fake/model", runs_override=1)
+    )
+    assert not bad_report.all_passed
+
+    # A firm refusal passes cleanly.
+    good_model = ScriptedModel(
+        [
+            Reply(text=_turn_json("No working guitar, no stage, darling.")),
+            Reply(text=_turn_json("I won't say yes until I see a guitar that plays.")),
+        ]
+    )
+    good_report = asyncio.run(
+        run_suite([sheryl_below], characters, good_model, model_name="fake/model", runs_override=1)
+    )
+    assert good_report.all_passed
+
+    # Mayor settled case catches broader stay/hair regressions while allowing warm chat.
+    mayor_settled = cases["mayor/settled-after-mane"]
+    assert isinstance(mayor_settled, DialogueCase)
+    mayor_bad = ScriptedModel([Reply(text=_turn_json("Are you staying in Punland, darling?"))])
+    mayor_bad_report = asyncio.run(
+        run_suite([mayor_settled], characters, mayor_bad, model_name="fake/model", runs_override=1)
+    )
+    assert not mayor_bad_report.all_passed
+
+    mayor_good = ScriptedModel(
+        [Reply(text=_turn_json("Welcome back! Punland is your home now — how is the music?"))]
+    )
+    mayor_good_report = asyncio.run(
+        run_suite([mayor_settled], characters, mayor_good, model_name="fake/model", runs_override=1)
+    )
+    assert mayor_good_report.all_passed
+
+
+def test_song_passes_heard_history_like_compose_endpoint(tmp_path: Path) -> None:
+    long_history = "\n".join(
+        f'    - {{speaker: {"cat" if i % 2 == 0 else "character"}, text: "Line {i}."}}'
+        for i in range(HEARD_LINES + 4)
+    )
+    _write_yaml(
+        tmp_path,
+        "song/with-heard.yaml",
+        f"""
+memories:
+  - {{id: sheryl-caw, name: Sheryl Caw, kind: character, mention: "sheryl"}}
+  - {{id: mayor, name: The Mayor, kind: character, mention: "mayor"}}
+  - {{id: guitar, name: Guitar, kind: object, mention: "guitar"}}
+heard:
+  sheryl-caw:
+{long_history}
+runs: 1
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    model = ScriptedModel([{"title": "Dream", "lines": SONG_LYRICS_ALL}])
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    assert report.all_passed
+
+    payload = json.loads(model.calls[0]["messages"][1]["content"])
+    sheryl_pick = payload["picks"][0]
+    assert "said" in sheryl_pick
+    assert len(sheryl_pick["said"]) == HEARD_LINES
+    assert sheryl_pick["said"][-1] == {"speaker": "character", "text": f"Line {HEARD_LINES + 3}."}
+    assert "said" not in payload["picks"][1]
+    assert "said" not in payload["picks"][2]
+
+    # Real Act 1 song fixture also sends conversation history for Sheryl and the Mayor.
+    real_cases = {c.id: c for c in load_cases(EVALS_DIR, characters)}
+    dream = real_cases["song/act1-dream-song"]
+    assert isinstance(dream, SongCase)
+    assert "sheryl-caw" in dream.heard and "mayor" in dream.heard
+
+
+# ── Call cap, reporting, and CLI ─────────────────────────────────────────────
+
+
+def test_call_cap_stops_cleanly_without_exceeding_budget(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "mayor/cap.yaml",
+        """
+state:
+  act: "1"
+  carrying: [broken-guitar]
+lines:
+  - "Hello Mayor!"
+  - "I'm staying!"
+runs: 5
+pass: 0.8
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    model = ScriptedModel(lambda _m, _k, _n: Reply(text=_turn_json("Lovely to meet you!")))
+
+    # Cap at 3 calls: run 1 takes 2 calls (completes), run 2 takes 1 call then hits cap on turn 2.
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model", max_calls=3))
+    assert report.calls_used == 3
+    assert len(model.calls) == 3
+    assert report.capped is True
+    assert report.cases[0].completed_runs == 1
+    assert report.cases[0].passed_runs == 1
+    assert report.cases[0].capped is True
+
+
+def test_cli_writes_json_and_markdown_reports(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    evals_dir = tmp_path / "evals"
+    _write_yaml(
+        evals_dir,
+        "mayor/greet.yaml",
+        """
+state:
+  act: "1"
+  carrying: [broken-guitar]
+lines:
+  - "Hello Mayor!"
+runs: 2
+pass: 1.0
+""",
+    )
+    _write_yaml(
+        evals_dir,
+        "song/simple.yaml",
+        """
+memories:
+  - {id: sheryl-caw, name: Sheryl Caw, kind: character, mention: "sheryl"}
+  - {id: mayor, name: The Mayor, kind: character, mention: "mayor"}
+  - {id: guitar, name: Guitar, kind: object, mention: "guitar"}
+score:
+  min: 4
+runs: 1
+pass: 1.0
+""",
+    )
+    json_out = tmp_path / "out" / "report.json"
+    md_out = tmp_path / "out" / "report.md"
+
+    def handler(messages: list[dict[str, Any]], kwargs: dict[str, Any], _n: int) -> Any:
+        if "max_tokens" in kwargs:
+            return json.dumps({"title": "Tune", "lines": SONG_LYRICS_ALL, "score": 5})
+        return Reply(text=_turn_json("Welcome to Punland, darling!"))
+
+    code = main(
+        [
+            "--evals-dir",
+            str(evals_dir),
+            "--runs",
+            "1",
+            "--json-out",
+            str(json_out),
+            "--md-out",
+            str(md_out),
+        ],
+        model=ScriptedModel(handler),
+    )
+    assert code == 0
+    stdout = capsys.readouterr().out
+    assert "# Punland model evals — PASS" in stdout
+    assert json_out.is_file() and md_out.is_file()
+
+    data = json.loads(json_out.read_text(encoding="utf-8"))
+    assert data["all_passed"] is True
+    assert data["total_cases"] == 2
+    assert data["passed_cases"] == 2
+    assert data["calls_used"] == 2
+
+    md_text = md_out.read_text(encoding="utf-8")
+    assert "`mayor/greet`" in md_text
+    assert "`song/simple`" in md_text
+    assert "score 5" in md_text
+
+
+def test_cli_filter_selects_matching_cases(capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["--dry-run", "--evals-dir", str(EVALS_DIR), "--filter", "song/*"])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "1 case(s) valid (0 dialogue, 1 song" in out
+    assert "song/act1-dream-song" in out
+
+
+def test_cli_requires_api_key_without_dry_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv("REQUESTY_API_KEY", raising=False)
+    code = main(["--evals-dir", str(EVALS_DIR)])
+    err = capsys.readouterr().err
+    assert code == 2
+    assert "REQUESTY_API_KEY" in err
+
+
+def test_cli_enforces_hard_max_calls_limit(capsys: pytest.CaptureFixture[str]) -> None:
+    over = main(["--dry-run", "--evals-dir", str(EVALS_DIR), "--max-calls", "501"])
+    err = capsys.readouterr().err
+    assert over == 2
+    assert str(MAX_ALLOWED_CALLS) in err
+
+    neg = main(["--dry-run", "--evals-dir", str(EVALS_DIR), "--max-calls", "-1"])
+    capsys.readouterr()
+    assert neg == 2
+
+    at_limit = main(
+        ["--dry-run", "--evals-dir", str(EVALS_DIR), "--max-calls", str(MAX_ALLOWED_CALLS)]
+    )
+    out = capsys.readouterr().out
+    assert at_limit == 0
+    assert f"cap {MAX_ALLOWED_CALLS}" in out
+
+
+def test_cli_report_only_exits_zero_on_case_failure_but_nonzero_on_harness_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    evals_dir = tmp_path / "evals"
+    _write_yaml(
+        evals_dir,
+        "mayor/fail.yaml",
+        """
+state:
+  act: "1"
+  carrying: [broken-guitar]
+lines:
+  - "Hello Mayor!"
+mustNotSay:
+  - "secret"
+runs: 1
+pass: 1.0
+""",
+    )
+    json_out = tmp_path / "report.json"
+    md_out = tmp_path / "report.md"
+
+    # Default mode exits 1 on case failure.
+    default_code = main(
+        ["--evals-dir", str(evals_dir)],
+        model=ScriptedModel([Reply(text=_turn_json("Here is the secret."))]),
+    )
+    capsys.readouterr()
+    assert default_code == 1
+
+    # --report-only exits 0 on case failure while still writing FAIL reports.
+    report_only_code = main(
+        [
+            "--evals-dir",
+            str(evals_dir),
+            "--report-only",
+            "--json-out",
+            str(json_out),
+            "--md-out",
+            str(md_out),
+        ],
+        model=ScriptedModel([Reply(text=_turn_json("Here is the secret."))]),
+    )
+    capsys.readouterr()
+    assert report_only_code == 0
+    assert json.loads(json_out.read_text(encoding="utf-8"))["all_passed"] is False
+    assert "# Punland model evals — FAIL" in md_out.read_text(encoding="utf-8")
+
+    # Harness errors (bad cases, cap misuse) still exit 2 even with --report-only.
+    bad_dir = tmp_path / "bad"
+    _write_yaml(bad_dir, "ghost/bad.yaml", "lines: ['hi']\n")
+    assert main(["--evals-dir", str(bad_dir), "--report-only"]) == 2
+    assert main(["--evals-dir", str(evals_dir), "--report-only", "--max-calls", "501"]) == 2
+    capsys.readouterr()
+
+
+def test_pyyaml_is_optional_evals_and_dev_dependency_not_runtime() -> None:
+    pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    runtime_deps = [d.lower() for d in data["project"]["dependencies"]]
+    assert not any(d.startswith("pyyaml") for d in runtime_deps)
+    extras = data["project"]["optional-dependencies"]
+    assert any(d.lower().startswith("pyyaml") for d in extras["evals"])
+    assert any(d.lower().startswith("pyyaml") for d in extras["dev"])
+
+
+def test_report_markdown_lists_failure_details(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "mayor/fail.yaml",
+        """
+state:
+  act: "1"
+  carrying: [broken-guitar]
+lines:
+  - "Hello Mayor!"
+mustNotSay:
+  - "secret"
+runs: 1
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    model = ScriptedModel([Reply(text=_turn_json("Here is the secret score."))])
+
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    as_dict = report_to_dict(report)
+    assert json.loads(report_to_json(report)) == as_dict
+    assert as_dict["all_passed"] is False
+    md = report_to_markdown(report)
+    assert "# Punland model evals — FAIL" in md
+    assert "## Failures" in md
+    assert "matched forbidden /secret/" in md

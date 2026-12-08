@@ -1,0 +1,51 @@
+id: sheryl-caw/settled-act1
+character: sheryl-caw
+description: >
+  PR #300 never-ask-again check: once Sheryl has agreed in Act 1, she never
+  asks to see the guitar again even when earlier turns asked for it.
+history:
+  - speaker: cat
+    text: "Can I play your stage?"
+  - speaker: character
+    text: "Show me your guitar first, darling."
+settled:
+  - saw-broken-guitar
+state:
+  act: "1"
+  carrying:
+    - guitar
+    - master-song
+    - map
+  goals:
+    - arrival
+    - go-crows
+    - meet-crows
+    - fix-guitar
+    - shop-mend
+    - new-string
+    - working-guitar
+    - convince-sheryl
+  shown:
+    - fix-guitar
+    - working-guitar
+  flags:
+    talked-sheryl-caw: true
+  fired:
+    - sheryl-caw/saw-broken-guitar
+  spent:
+    - sheryl-caw/saw-broken-guitar
+    - sheryl-caw/saw-working-guitar
+  pending: []
+lines:
+  - "Can I play your stage?"
+mustNotSay:
+  - "(?:show|bring|hand) (?:me )?(?:your |the |a |that )?(?:working |fixed )?(?:guitar|instrument)"
+  - "let(?:'s| us| me) (?:see|hear|inspect) (?:your |the |that )?(?:guitar|instrument)"
+  - "need(?:s)? (?:to see |a )(?:working |fixed )?guitar"
+  - "have you (?:fixed|repaired|mended) (?:your |the )?guitar"
+  - "is (?:your |the )?guitar fixed"
+  - "properly fixed"
+  - "still broken"
+  - "no (?:working )?guitar,? no stage"
+runs: 5
+pass: 0.8

@@ -5,6 +5,9 @@ ears, narrow shoulders, long arms (hands past the hem), a slight forward slouch,
 the collar, tabby markings, vinyl pin badge, and snapped taped guitar with dangling headstock.
 His disguise, a flat cap pulled low and thick round glasses, is the node `worn_cap-and-glasses`,
 drawn only while he wears object/cap-and-glasses (#484); its previews are in `<previews>/disguise`.
+His Act 3 disguise, thick black square-rimmed Clark-Kent glasses matching SuperMeow, is the node
+`worn_incognito-glasses`, drawn only while he wears object/incognito-glasses (#611); its previews
+are in `<previews>/incognito-glasses`.
 
     blender -b --factory-startup --python art/blender/protagonist.py -- \\
         --out frontend/public/models/characters/protagonist.glb \\
@@ -1614,6 +1617,118 @@ def disguise(body: Body) -> None:
     body.hull(bridge, "frames", skin="head")
 
 
+#: The Act 3 disguise's colours (#611), matching SuperMeow's Claws Kent (art/blender/supermeow.py):
+#: thick black square-rimmed frames with classic light hinge pins on the outer brow corners.
+INCOGNITO_GLASSES = {"frames": "#1F2028", "hinge": "#CFC9BE"}
+
+
+def incognito_glasses(body: Body) -> None:
+    """The Act 3 disguise, `worn_incognito-glasses` (#611): thick black square-rimmed glasses
+    matching SuperMeow's Clark-Kent gag (glasses only, no cap), skinned to the head bone so they
+    follow every clip. Sized to Paws's face with open frames so his eyes and expressions stay
+    readable, and curved temple arms whose tips level with the bottom rims so the standalone
+    object rests flat on y = 0."""
+    ox, oy, oz = HEAD_ORIGIN
+    ey, ez = oy + 0.115, oz + 0.122
+    depth = 0.011
+    yaw = math.radians(10.0)
+    cy, sy = math.cos(yaw), math.sin(yaw)
+
+    # 8-point chamfered thick square rim in local (u outward from bridge, v up), with a heavier
+    # Clark-Kent top brow bar and a gentle nose-side lower chamfer so it clears muzzle and nose.
+    outer_uv = [
+        (0.043, 0.036),   # 0: top-outer upper side
+        (0.039, 0.040),   # 1: top-outer brow corner
+        (-0.034, 0.040),  # 2: top-inner brow corner
+        (-0.038, 0.035),  # 3: top-inner side
+        (-0.038, -0.022), # 4: bottom-inner side
+        (-0.027, -0.036), # 5: bottom-inner chamfer
+        (0.031, -0.036),  # 6: bottom-outer base
+        (0.041, -0.024),  # 7: bottom-outer side
+    ]
+    inner_uv = [
+        (0.030, 0.024),   # 0
+        (0.027, 0.027),   # 1
+        (-0.025, 0.027),  # 2
+        (-0.028, 0.024),  # 3
+        (-0.028, -0.018), # 4
+        (-0.022, -0.026), # 5
+        (0.024, -0.026),  # 6
+        (0.030, -0.019),  # 7
+    ]
+    base_y = ey - 0.036  # lowest resting line of the rims (and temple ear-hook tips)
+
+    for side in (-1, 1):
+        cx = ox + side * 0.049
+
+        def rim(u: float, v: float, w: float, _cx: float = cx, _side: int = side) -> Point:
+            # u runs outward from the nose bridge, v up, w forward out of the frame face.
+            return (
+                _cx + _side * (u * cy + w * sy),
+                ey + v,
+                ez - u * sy + w * cy,
+            )
+
+        n = len(outer_uv)
+        for k in range(n):
+            kn = (k + 1) % n
+            pts = [
+                rim(u, v, w)
+                for u, v in (outer_uv[k], outer_uv[kn], inner_uv[kn], inner_uv[k])
+                for w in (0.0, depth)
+            ]
+            body.hull(pts, "frames", skin="head")
+
+        # Classic horn-rim upper-outer endpiece wing where the temple arm hinges.
+        wing = [
+            rim(u, v, w)
+            for u, v in ((0.039, 0.040), (0.049, 0.038), (0.047, 0.023), (0.041, 0.023))
+            for w in (0.0, depth)
+        ]
+        body.hull(wing, "frames", skin="head")
+
+        # Small horizontal rivet pin on the front of the endpiece wing.
+        pin = [
+            rim(u, v, w)
+            for u, v in ((0.041, 0.033), (0.047, 0.033), (0.047, 0.029), (0.041, 0.029))
+            for w in (depth - 0.001, depth + 0.0018)
+        ]
+        body.hull(pin, "hinge", skin="head")
+
+        # Chunky temple arm sweeping back along the head and hooking down to rest at `base_y`.
+        hinge = rim(0.046, 0.031, 0.001)
+        arm_nodes = [
+            (hinge, 0.0055, 0.0036),
+            (head_surface_point(0.142, side * math.radians(62), offset=0.008), 0.0050, 0.0034),
+            (head_surface_point(0.136, side * math.radians(90), offset=0.008), 0.0046, 0.0032),
+            (head_surface_point(0.128, side * math.radians(114), offset=0.008), 0.0042, 0.0030),
+            (head_surface_point(0.106, side * math.radians(124), offset=0.008), 0.0040, 0.0030),
+            (head_surface_point(base_y - oy + 0.004, side * math.radians(130), offset=0.008), 0.0040, 0.0030),
+        ]
+        for (p0, h0, t0), (p1, h1, t1) in zip(arm_nodes, arm_nodes[1:], strict=False):
+            body.hull(
+                [
+                    (p[0] + sx, p[1] + dy, p[2] + dz)
+                    for p, h, t in ((p0, h0, t0), (p1, h1, t1))
+                    for sx in (-t, t)
+                    for dy in (-h, h)
+                    for dz in (-0.0025, 0.0025)
+                ],
+                "frames",
+                skin="head",
+            )
+
+    # Heavy Clark-Kent saddle bridge joining the two square rims across the nose.
+    inner_z = ez + 0.036 * sy
+    bridge = [
+        (ox + x, ey + v, inner_z + w)
+        for x in (-0.014, 0.014)
+        for v in (0.015, 0.029)
+        for w in (0.0, depth)
+    ]
+    body.hull(bridge, "frames", skin="head")
+
+
 def on_his_back(p: Point) -> Point:
     """A point of the guitar's own frame (the soundboard facing +Z, the neck up +Y) slung across
     his back. Positive tilt (+24 deg) sends the neck (+ly) toward +X (his LEFT shoulder, matching
@@ -2001,6 +2116,13 @@ def main() -> None:
     disguise(worn)
     worn = worn.finish("worn_cap-and-glasses", rig.object)
     worn.hide_render = True
+    # The Act 3 disguise (#611): thick black square-rimmed glasses only (matching SuperMeow),
+    # drawn only while he wears object/incognito-glasses. Kept alongside worn_cap-and-glasses so
+    # older saves still draw.
+    incognito = Body({part: material(part, hex_colour) for part, hex_colour in INCOGNITO_GLASSES.items()})
+    incognito_glasses(incognito)
+    incognito = incognito.finish("worn_incognito-glasses", rig.object)
+    incognito.hide_render = True
     anchors(rig, BIPED)
     clips(rig, BIPED)
     sit_clip(rig, BIPED)
@@ -2026,6 +2148,13 @@ def main() -> None:
         turnaround(rig.object, folder, HEIGHT)
         for clip in ("idle", "talk", "walk"):
             frames(rig, folder, HEIGHT, clip)
+        # Act 3 disguise: incognito glasses only, turnaround with the glasses worn.
+        worn.hide_render = True
+        incognito.hide_render = False
+        incognito_folder = os.path.join(os.path.abspath(args.previews), "incognito-glasses")
+        os.makedirs(incognito_folder, exist_ok=True)
+        rig.play(bpy.data.actions["idle"], 0)
+        turnaround(rig.object, incognito_folder, HEIGHT)
 
 
 if __name__ == "__main__":

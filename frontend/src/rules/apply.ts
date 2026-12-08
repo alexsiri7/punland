@@ -115,6 +115,7 @@ import {
   songPicks,
   type Speaker,
   speechMs,
+  type Stamp,
   stampNow,
   stronger,
   type Offer,
@@ -2541,6 +2542,8 @@ function join(content: Content, state: GameState, character: string, instrument:
   next = raise(content, next, joined, 1, events);
   events.push({ type: 'joinedBand', character, instrument });
   next = { ...next, band: member ? next.band.map((m) => (m === member ? joined : m)) : [...next.band, joined] };
+  // A new member settles in from now (#608); switching instruments keeps their old stamp.
+  if (!member) next = { ...next, stamps: withStamp(next.stamps, 'joined', character, stampNow(content, next)) };
   return syncMusicians(content, next, events);
 }
 
@@ -2551,6 +2554,7 @@ function leaveBand(content: Content, state: GameState, character: string, events
   let next = raise(content, state, member, -1, events);
   events.push({ type: 'leftBand', character });
   next = { ...next, band: next.band.filter((m) => m !== member) };
+  next = { ...next, stamps: withStamp(next.stamps, 'left', character, stampNow(content, next)) };
   return syncMusicians(content, next, events);
 }
 
@@ -2673,13 +2677,40 @@ export function rivalStandingOf(content: Content, state: GameState): RivalStandi
   return 'tied';
 }
 
-/** Compute a band member's mood and reasons from their light personality, neglect and chart standing (#571, #572). */
+/**
+ * How long a band member has been in the band and since the player last talked with them (#608),
+ * in days when weeks count days (else story steps), with the thresholds that go with that unit.
+ * Talking with a member or their joining both reset the neglect clock.
+ */
+function memberClock(content: Content, state: GameState, characterId: string) {
+  const days = content.weeks?.unit === 'days';
+  const ignore = days
+    ? Math.max(2, Math.ceil((content.weeks?.actions ?? 6) / 2))
+    : (content.weeks?.director?.ignoreSteps ?? content.weeks?.actions ?? 6);
+  const now = days ? (state.day ?? 0) : state.steps;
+  const at = (stamp: Stamp | undefined) => (stamp === undefined ? undefined : days ? (stamp.day ?? 0) : stamp.step);
+  const joinedAt = at(state.stamps?.joined?.[characterId]);
+  const talkedAt = at(state.stamps?.talked?.[characterId]);
+  const weekStart = days ? (state.weekStartDay ?? 0) : (state.weekStartStep ?? 0);
+  const last = Math.max(talkedAt ?? -Infinity, joinedAt ?? -Infinity);
+  const sinceTalked = now - (Number.isFinite(last) ? last : weekStart);
+  const settle = days ? SETTLE_DAYS : Math.ceil(ignore / 2);
+  const settling = joinedAt !== undefined && now - joinedAt < settle;
+  return { ignore, sinceTalked, settling };
+}
+
+/** Days (or, counting steps, half the neglect threshold) a new band member settles in before they can turn restless or quit (#608). */
+export const SETTLE_DAYS = 2;
+/** Days after leaving before the week director brings a member back (#608). */
+export const REJOIN_DAYS = 2;
+
+/** Compute a band member's mood and reasons from their light personality, neglect and chart standing (#571, #572, #608). */
 export function memberMoodOf(
   content: Content,
   state: GameState,
   characterId: string,
   rivalStanding: RivalStanding = rivalStandingOf(content, state),
-): { mood: MemberMood; reasons: string[]; dislikesInBand: string[]; neglected: boolean } {
+): { mood: MemberMood; reasons: string[]; dislikesInBand: string[]; neglected: boolean; settling: boolean } {
   const char = Object.hasOwn(content.characters, characterId) ? content.characters[characterId] : undefined;
   const personality = char?.personality;
   const reasons: string[] = [];
@@ -2687,11 +2718,13 @@ export function memberMoodOf(
     .filter((id) => id !== characterId && state.band.some((m) => m.character === id))
     .map((id) => content.characters[id]?.name ?? id);
   for (const disliked of dislikesInBand) reasons.push(`dislikes sharing a band with ${disliked}`);
-  const ignoreSteps = content.weeks?.director?.ignoreSteps ?? content.weeks?.actions ?? 6;
-  const talkedAt = state.stamps?.talked?.[characterId];
-  const sinceTalked =
-    talkedAt !== undefined ? state.steps - talkedAt.step : state.steps - (state.weekStartStep ?? 0);
-  const neglected = sinceTalked >= ignoreSteps;
+  const { ignore, sinceTalked, settling } = memberClock(content, state, characterId);
+  if (settling) {
+    // Settling in: only a bandmate they can't stand puts them on edge, and never more than uneasy.
+    if (dislikesInBand.length > 0) return { mood: 'uneasy', reasons, dislikesInBand, neglected: false, settling };
+    return { mood: 'happy', reasons, dislikesInBand, neglected: false, settling };
+  }
+  const neglected = sinceTalked >= ignore;
   if (neglected) reasons.push('has been ignored too long');
   const termsUnmet = personality?.happyWhen !== undefined && !allHold(content, state, personality.happyWhen);
   if (termsUnmet) reasons.push('is unhappy with how the band is going');
@@ -2699,11 +2732,11 @@ export function memberMoodOf(
   let mood: MemberMood = 'happy';
   if (dislikesInBand.length > 0 || neglected || termsUnmet) {
     mood = 'unhappy';
-  } else if (sinceTalked >= Math.ceil(ignoreSteps / 2) || rivalStanding === 'behind') {
+  } else if (sinceTalked >= Math.ceil(ignore / 2) || rivalStanding === 'behind') {
     mood = 'uneasy';
     if (rivalStanding === 'behind') reasons.push('sees the rival ahead on the chart');
   }
-  return { mood, reasons, dislikesInBand, neglected };
+  return { mood, reasons, dislikesInBand, neglected, settling };
 }
 
 /** Gather facts and compute the legal move set and bounds for the week director (#571). */
@@ -2711,10 +2744,17 @@ export function gatherDirectorInput(content: Content, state: GameState, week: nu
   const director = content.weeks?.director;
   const bounds = directorBounds(director);
   const rivalStanding = rivalStandingOf(content, state);
+  const settlingIn = new Set<string>();
   const members: DirectorMemberFact[] = state.band.map((m) => {
     const char = content.characters[m.character];
     const inst = content.instruments[m.instrument];
-    const { mood, reasons, dislikesInBand, neglected } = memberMoodOf(content, state, m.character, rivalStanding);
+    const { mood, reasons, dislikesInBand, neglected, settling } = memberMoodOf(
+      content,
+      state,
+      m.character,
+      rivalStanding,
+    );
+    if (settling) settlingIn.add(m.character);
     return {
       character: m.character,
       name: char?.name ?? m.character,
@@ -2733,15 +2773,25 @@ export function gatherDirectorInput(content: Content, state: GameState, week: nu
     return { stat: id, name: stat?.name ?? id, band: scoreBand(statValue(content, state, id), bands) };
   });
   const canDepart = bounds.maxLeaves > 0 && state.band.length > bounds.minBand;
-  const leave = canDepart ? state.band.map((m) => m.character) : [];
+  // Members still settling in never leave or get poached (#608).
+  const leave = canDepart ? state.band.map((m) => m.character).filter((c) => !settlingIn.has(c)) : [];
   const poach =
-    canDepart && rivalStanding === 'behind' ? members.filter((m) => m.mood === 'unhappy').map((m) => m.character) : [];
+    canDepart && rivalStanding === 'behind'
+      ? members.filter((m) => m.mood === 'unhappy' && !settlingIn.has(m.character)).map((m) => m.character)
+      : [];
+  const days = content.weeks?.unit === 'days';
+  const leftRecently = (character: string) => {
+    const left = state.stamps?.left?.[character];
+    if (!left) return false;
+    return days ? (state.day ?? 0) - (left.day ?? 0) < REJOIN_DAYS : false;
+  };
   const join =
     bounds.maxJoins > 0
       ? (director?.recruitable ?? [])
           .filter(
             (r) =>
               !state.band.some((m) => m.character === r.character) &&
+              !leftRecently(r.character) &&
               playsOf(content, r.character, r.instrument) !== undefined &&
               allHold(content, state, r.when),
           )
