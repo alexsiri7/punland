@@ -7,6 +7,7 @@ import {
   lighthouse,
   seedSave,
   serveBundle,
+  skipLines,
 } from './play';
 
 // Acceptance tests for openspec/specs/progress/spec.md ("Naming the band", "Band name substitution
@@ -17,14 +18,17 @@ test('Naming and renaming the band on the feed banner persists across reload', a
   test.slow();
   await seedSave(page, {
     room: 'feed',
-    act: 'act-2',
+    act: '2',
     goals: [],
+    // The page is already made: its first visit adds the opening's followers.
+    flags: { 'page-made': true },
     stats: { followers: 42, musicians: 0, practice: 0, instruments: 0 },
   });
   await page.goto('/');
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'feed');
-  await expect(page.locator('.ui-bar-hint')).toContainText('Click the banner to name the band.');
+  // The band page's own lines, as it opens, hold the input until they are over.
+  await skipLines(page);
   const banner = page.locator('[data-band-banner]');
   await expect(banner).toHaveAttribute('data-banner-text', 'the band');
   await expect(banner).toHaveAttribute('data-banner-sub', '42 FOLLOWERS · 0 POSTS');
@@ -51,7 +55,6 @@ test('Naming and renaming the band on the feed banner persists across reload', a
   await expect(dialog).toBeHidden();
 
   await expect(game(page)).toHaveAttribute('data-band-name', 'The Alley Cats');
-  await expect(page.locator('.ui-bar-hint')).toContainText('Click the banner to rename The Alley Cats.');
   await expect(banner).toHaveAttribute('data-banner-text', 'The Alley Cats');
 
   // Looking at the Band page fence now uses the `{bandNamed: true}` branch and `{band}` substitution.
@@ -66,7 +69,6 @@ test('Naming and renaming the band on the feed banner persists across reload', a
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'feed');
   await expect(game(page)).toHaveAttribute('data-band-name', 'The Alley Cats');
-  await expect(page.locator('.ui-bar-hint')).toContainText('Click the banner to rename The Alley Cats.');
 
   // Renaming later is allowed.
   const boxAfter = await banner.boundingBox();

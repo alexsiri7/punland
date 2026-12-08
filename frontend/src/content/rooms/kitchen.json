@@ -1,13 +1,57 @@
 {
+  "ambience": "ambience/kitchen",
   "world": "street",
   "model": "scene/kitchen",
-  "ambience": "ambience/kitchen",
   "label": "PUNLAND · THE THREE CROWS KITCHEN",
   "place": {
     "verb": "In",
     "name": "The kitchen"
   },
   "hint": "Pots, pans, and a sink full of tomorrow's washing up.",
+  "hints": [
+    {
+      "when": [
+        {
+          "shown": "cook-for-chef"
+        },
+        {
+          "not": {
+            "flag": "chef-briefed"
+          }
+        }
+      ],
+      "text": "Gordon Ram-sey runs this kitchen. He'll want a word before I touch his stove."
+    },
+    {
+      "when": [
+        {
+          "flag": "chef-briefed"
+        },
+        {
+          "not": {
+            "goal": "serve-dish"
+          }
+        },
+        {
+          "has": "herb-omelette"
+        }
+      ],
+      "text": "The omelette's ready. Gordon's waiting to taste it."
+    },
+    {
+      "when": [
+        {
+          "flag": "chef-briefed"
+        },
+        {
+          "not": {
+            "goal": "serve-dish"
+          }
+        }
+      ],
+      "text": "An omelette for Gordon: an egg, herbs, butter and a splash of milk, and a clean plate to serve it on."
+    }
+  ],
   "start": {
     "x": -2.05,
     "z": -0.59
@@ -42,11 +86,14 @@
         "x": -3.27,
         "z": -1.75
       },
-      "door": true,
       "interactions": [
         {
           "verb": "go",
           "effects": [
+            {
+              "set": "pantry-open",
+              "to": false
+            },
             {
               "sound": "sfx/door"
             },
@@ -60,12 +107,13 @@
             }
           ]
         }
-      ]
+      ],
+      "door": true
     },
     {
       "id": "stove",
       "name": "Stove",
-      "verb": "Look at",
+      "verb": "Cook on",
       "target": {
         "node": "stove"
       },
@@ -75,12 +123,186 @@
       },
       "interactions": [
         {
+          "verb": "use",
+          "item": "egg",
+          "effects": [
+            {
+              "say": "Everything goes in at once. I'll start cooking when I've got it all."
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "herbs",
+          "effects": [
+            {
+              "say": "Everything goes in at once. I'll start cooking when I've got it all."
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "butter",
+          "effects": [
+            {
+              "say": "Everything goes in at once. I'll start cooking when I've got it all."
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "glass-of-milk",
+          "effects": [
+            {
+              "say": "Everything goes in at once. I'll start cooking when I've got it all."
+            }
+          ]
+        },
+        {
           "verb": "look",
+          "when": [
+            {
+              "goal": "serve-dish"
+            }
+          ],
+          "effects": [
+            {
+              "say": "My first Punland omelette was cooked on this stove. Somebody should put up a plaque."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "has": "herb-omelette"
+            }
+          ],
+          "effects": [
+            {
+              "say": "It's cooked. Gordon's waiting, and he doesn't look like a patient chef."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "chef-briefed"
+              }
+            }
+          ],
           "effects": [
             {
               "say": "A big old range, six burners. Something in that stockpot has been simmering since before I got to Punland."
             }
           ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "has": "egg"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "No egg, no omelette. Every one of the Co-op's staff is a hen. I'll just... ask nicely."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "has": "herbs"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Gordon was very clear about the herbs. The Co-op's produce shelf is empty, though. Who in this town has herbs?"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "has": "butter"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Butter first, then the egg. There's a butter dish in Gordon's pantry."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "has": "glass-of-milk"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A splash of milk makes it fluffy. The bartender pours milk for cats, on the house."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "goal": "wash-plates"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Everything's ready, but there isn't a clean plate in this kitchen. They're all in that sink."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Butter in the pan... sizzle. Egg, a splash of milk, whisk, whisk, whisk."
+            },
+            {
+              "take": "butter"
+            },
+            {
+              "take": "egg"
+            },
+            {
+              "take": "glass-of-milk"
+            },
+            {
+              "take": "herbs"
+            },
+            {
+              "say": "Bob Marrow's herbs on top. Fold, flip... it's still in the pan. It's actually still in the pan!"
+            },
+            {
+              "say": "Onto my clean plate. One herb omelette, à la Literal Village."
+            },
+            {
+              "give": "herb-omelette"
+            }
+          ],
+          "clip": "use"
         }
       ]
     },
@@ -96,6 +318,31 @@
         "z": -1.9
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "shown": "wash-plates"
+            },
+            {
+              "not": {
+                "goal": "wash-plates"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Water and I are not on speaking terms. But an omelette needs a plate."
+            },
+            {
+              "say": "Scrub, rinse, stack. Scrub, rinse, stack. Every plate washed, and only one paw wet."
+            },
+            {
+              "reachGoal": "wash-plates"
+            }
+          ],
+          "clip": "use"
+        },
         {
           "verb": "look",
           "effects": [
@@ -125,6 +372,431 @@
               "say": "Plates drying in a rack. Mostly saucers. Somebody here knows what a cat likes."
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "pantry-closed",
+      "name": "Pantry",
+      "verb": "Open",
+      "target": {
+        "entity": "pantry-closed",
+        "at": {
+          "x": -2.4,
+          "z": -2
+        }
+      },
+      "walkTo": {
+        "x": -2.4,
+        "z": -1.4
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "flag": "job-offered"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Staff can open the pantry. I'm staff. Nearly."
+            },
+            {
+              "set": "pantry-open",
+              "to": true
+            },
+            {
+              "say": "Tins, flour, onions, a butter dish... and on the top shelf, something under glass."
+            }
+          ],
+          "clip": "use"
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Gordon's pantry, shut tight. Staff only, and I'm not staff. Not yet."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "pantry-open"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pantry",
+      "name": "Pantry",
+      "verb": "Close",
+      "target": {
+        "entity": "pantry",
+        "at": {
+          "x": -2.4,
+          "z": -2
+        }
+      },
+      "walkTo": {
+        "x": -2.4,
+        "z": -1.4
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Doors shut. Just as I found it."
+            },
+            {
+              "set": "pantry-open",
+              "to": false
+            }
+          ],
+          "clip": "use"
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "pantry-open"
+        }
+      ]
+    },
+    {
+      "id": "butter-dish",
+      "name": "Butter dish",
+      "verb": "Take",
+      "target": {
+        "entity": "butter-dish",
+        "at": {
+          "x": -2.85,
+          "z": -1.95
+        }
+      },
+      "walkTo": {
+        "x": -2.85,
+        "z": -1.4
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "shown": "get-butter"
+            },
+            {
+              "not": {
+                "goal": "get-butter"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A china butter dish. Butter for the omelette: Gordon said it was in here."
+            },
+            {
+              "give": "butter"
+            },
+            {
+              "reachGoal": "get-butter"
+            }
+          ],
+          "clip": "reach_mid"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "get-butter"
+            }
+          ],
+          "effects": [
+            {
+              "say": "I've got my butter. The rest is Gordon's, and he counts it."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Gordon's butter dish. I'd better ask what he wants cooked before I start helping myself."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "pantry-open"
+        }
+      ]
+    },
+    {
+      "id": "cheese-bell",
+      "name": "Cheese under glass",
+      "verb": "Look at",
+      "target": {
+        "entity": "cheese-bell",
+        "at": {
+          "x": -1.95,
+          "z": -1.95
+        }
+      },
+      "walkTo": {
+        "x": -1.95,
+        "z": -1.4
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "cheese-taken"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A whole wheel of cheese under a glass bell, gleaming like a trophy. A little tag: RESERVED. The Co-op's been out of cheese for weeks."
+            },
+            {
+              "say": "Reserved for something special. I've got something special: a songwriting lesson. Gordon's got his back to me..."
+            },
+            {
+              "give": "cheese"
+            },
+            {
+              "set": "cheese-taken",
+              "to": true
+            },
+            {
+              "say": "Lift, slice, bell back down. Yoink."
+            }
+          ],
+          "clip": "reach_high"
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The cheese under its glass bell, a wedge lighter. If anyone asks, it was the mice. In a pub with a cat on staff."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "pantry-open"
+        }
+      ]
+    },
+    {
+      "id": "gordon-ram-sey",
+      "name": "Gordon Ram-sey",
+      "verb": "Talk to",
+      "target": {
+        "entity": "gordon-ram-sey",
+        "at": {
+          "x": -1,
+          "z": -2
+        },
+        "patrol": {
+          "path": [
+            {
+              "x": -1,
+              "z": -2
+            },
+            {
+              "at": {
+                "x": -1.7,
+                "z": -2
+              },
+              "hold": "plate-of-stew"
+            },
+            {
+              "at": {
+                "x": 0.75,
+                "z": -2
+              },
+              "clip": "give",
+              "faces": {
+                "x": 0.86,
+                "z": -2.37
+              },
+              "putDown": {
+                "object": "plate-of-stew",
+                "at": "kitchen-hatch",
+                "state": "full"
+              }
+            },
+            {
+              "x": -1,
+              "z": -2
+            },
+            {
+              "at": {
+                "x": -1.7,
+                "z": -2
+              },
+              "hold": "plate-of-chips"
+            },
+            {
+              "at": {
+                "x": 0.75,
+                "z": -2
+              },
+              "clip": "give",
+              "faces": {
+                "x": 0.86,
+                "z": -2.37
+              },
+              "putDown": {
+                "object": "plate-of-chips",
+                "at": "kitchen-hatch",
+                "state": "full"
+              }
+            }
+          ],
+          "pauseMs": 3500,
+          "clip": "use"
+        }
+      },
+      "walkTo": {
+        "x": -1.2,
+        "z": -1.2
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "herb-omelette",
+          "when": [
+            {
+              "not": {
+                "goal": "serve-dish"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Chef. Your omelette."
+            },
+            {
+              "say": "Right. Let's see what Literal Village calls cooking.",
+              "by": "gordon-ram-sey"
+            },
+            {
+              "take": "herb-omelette"
+            },
+            {
+              "say": "...",
+              "by": "gordon-ram-sey"
+            },
+            {
+              "say": "Fluffy. Seasoned. Herbs fresh as a spring morning. It's... it's bloody good, is what it is.",
+              "by": "gordon-ram-sey"
+            },
+            {
+              "say": "Go on, tell the boss I said so. And close the pantry on your way out.",
+              "by": "gordon-ram-sey"
+            },
+            {
+              "reachGoal": "serve-dish"
+            }
+          ],
+          "clip": "give"
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "shown": "cook-for-chef"
+            },
+            {
+              "not": {
+                "flag": "chef-briefed"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The boss says you want a job. Can you cook?",
+              "by": "gordon-ram-sey"
+            },
+            {
+              "say": "I've cooked... things. Toast. Fish fingers. A fish once, by accident."
+            },
+            {
+              "say": "An omelette. That's the test. An egg, fresh herbs, butter and a splash of milk, served on a clean plate. Not a dirty one. A CLEAN one.",
+              "by": "gordon-ram-sey"
+            },
+            {
+              "say": "Butter's in my pantry. The rest you buy. Here's twenty for the shopping, and I want the change.",
+              "by": "gordon-ram-sey"
+            },
+            {
+              "changeStat": "money",
+              "by": 20
+            },
+            {
+              "say": "Twenty coins. For shopping. Only for shopping. Probably."
+            },
+            {
+              "set": "chef-briefed",
+              "to": true
+            },
+            {
+              "addGoal": "get-egg"
+            },
+            {
+              "addGoal": "get-herbs"
+            },
+            {
+              "addGoal": "get-butter"
+            },
+            {
+              "addGoal": "get-milk"
+            },
+            {
+              "addGoal": "wash-plates"
+            },
+            {
+              "addGoal": "serve-dish"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "gordon-ram-sey"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "props": [
+    {
+      "object": "plate-of-chips",
+      "at": "kitchen-hatch",
+      "state": "full"
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "flag": "pantry-open"
+        }
+      ],
+      "effects": [
+        {
+          "set": "pantry-open",
+          "to": false
         }
       ]
     }

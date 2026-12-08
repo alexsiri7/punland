@@ -114,12 +114,17 @@ def test_character_content_loads() -> None:
         ("shop-strings", True),
         ("meet-mayor", True),
         ("crows-pub", False),
+        ("trial-job", True),
+        ("job-hired", True),
+        ("prime-slot-ideas", True),
     ]
     assert [t.id for t in characters["bartender"].triggers] == [
-        "saw-mayors-hair",
-        "full-set",
-        "festival-word",
+        "offered-job",
+        "hired",
+        "prime-slot-plan",
+        "booked-prime-slot",
         "serve-milk",
+        "milk-for-omelette",
     ]
     # The Mayor gives a hair of her mane, and the music shop's owner mends the guitar with it,
     # by their triggers as the cat chats.

@@ -1,0 +1,180 @@
+{
+  "rankings": [
+    {
+      "id": "charts",
+      "name": "The Punland Charts",
+      "entries": [
+        {
+          "id": "paws",
+          "name": "{protagonist}",
+          "player": true,
+          "score": [
+            {
+              "value": {
+                "stat": "score"
+              }
+            }
+          ]
+        },
+        {
+          "id": "hare-styles",
+          "name": "Hare Styles",
+          "character": "hare-styles",
+          "score": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "inBand": "hare-styles"
+                  }
+                }
+              ],
+              "value": 950
+            }
+          ]
+        },
+        {
+          "id": "mariah-carrot",
+          "name": "Mariah Carrot",
+          "character": "mariah-carrot",
+          "score": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "inBand": "mariah-carrot"
+                  }
+                }
+              ],
+              "value": 900
+            }
+          ]
+        },
+        {
+          "id": "frank-sinatrout",
+          "name": "Frank Sinatrout",
+          "character": "frank-sinatrout",
+          "score": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "inBand": "frank-sinatrout"
+                  }
+                }
+              ],
+              "value": 750
+            }
+          ]
+        },
+        {
+          "id": "kurt-cobbain",
+          "name": "Kurt Cobb-ain and The Kernels",
+          "character": "kurt-cobbain",
+          "score": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "inBand": "kurt-cobbain"
+                  }
+                }
+              ],
+              "value": 700
+            }
+          ]
+        },
+        {
+          "id": "elvis-parsley",
+          "name": "Elvis Parsley and the Garnishes",
+          "character": "elvis-parsley",
+          "score": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "inBand": "elvis-parsley"
+                  }
+                }
+              ],
+              "value": 650
+            }
+          ]
+        },
+        {
+          "id": "ozzy-owlsbourne",
+          "name": "Ozzy Owlsbourne",
+          "character": "ozzy-owlsbourne",
+          "score": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "inBand": "ozzy-owlsbourne"
+                  }
+                }
+              ],
+              "value": 550
+            }
+          ]
+        },
+        {
+          "id": "bob-marrow",
+          "name": "Bob Marrow",
+          "character": "bob-marrow",
+          "score": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "inBand": "bob-marrow"
+                  }
+                }
+              ],
+              "value": 450
+            }
+          ]
+        },
+        {
+          "id": "rival",
+          "name": "Bark Anthony",
+          "character": "rival",
+          "score": [
+            {
+              "when": [
+                {
+                  "stat": "score",
+                  "atLeast": 625
+                }
+              ],
+              "value": 925
+            },
+            {
+              "value": {
+                "stat": "score",
+                "plus": 300
+              }
+            }
+          ]
+        },
+        {
+          "id": "jimi-hendricks",
+          "name": "Jimi Hen-dricks",
+          "character": "jimi-hendricks",
+          "score": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "inBand": "jimi-hendricks"
+                  }
+                }
+              ],
+              "value": 200
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

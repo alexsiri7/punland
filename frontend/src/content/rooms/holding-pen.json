@@ -1,7 +1,7 @@
 {
+  "ambience": "ambience/holding-pen-crowd",
   "world": "street",
   "model": "scene/holding-pen",
-  "ambience": "ambience/holding-pen-crowd",
   "label": "PUNLAND · THE HOLDING PEN",
   "place": {
     "verb": "In",
@@ -88,6 +88,25 @@
           "when": [
             {
               "not": {
+                "flag": "crows-agreed"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "goTo": "opening",
+              "at": {
+                "x": 1.9,
+                "z": -1.35
+              }
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "not": {
                 "flag": "first-show-played"
               }
             }
@@ -123,7 +142,6 @@
         "x": 2.95,
         "z": -1.15
       },
-      "door": true,
       "interactions": [
         {
           "verb": "go",
@@ -138,6 +156,63 @@
                 "z": -0.59
               },
               "via": "door"
+            }
+          ]
+        }
+      ],
+      "door": true
+    },
+    {
+      "id": "amps",
+      "name": "Amps",
+      "verb": "Connect",
+      "target": {
+        "node": "amps"
+      },
+      "walkTo": {
+        "x": 1.4,
+        "z": -1.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "shown": "connect-amps"
+            },
+            {
+              "not": {
+                "goal": "connect-amps"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Guitar lead in, mic lead in, power on. Red light, green light, a low hum. Amps connected."
+            },
+            {
+              "reachGoal": "connect-amps"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "connect-amps"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Humming away, ready for tonight."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A tangle of leads and two dead amps. Not my gear, not my job."
             }
           ]
         }
@@ -161,6 +236,19 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Bark Anthony, singing the Song Master's words like he wrote them."
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "The dog from the music shop. Smug as a cat with the cream."
@@ -170,9 +258,71 @@
       ],
       "presentWhen": [
         {
-          "not": {
-            "flag": "first-show-played"
-          }
+          "flag": "crows-agreed"
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "first-show-played"
+              }
+            },
+            {
+              "flag": "bark-on-stage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guitar-stand",
+      "name": "Guitar stand",
+      "verb": "Look at",
+      "target": {
+        "entity": "guitar-stand",
+        "at": {
+          "x": 0.6,
+          "z": -3.25
+        }
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "An empty guitar stand. Waiting for somebody's guitar."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drum-kit",
+      "name": "Drum kit",
+      "verb": "Look at",
+      "target": {
+        "entity": "drum-kit",
+        "at": {
+          "x": -1.4,
+          "z": -2.95
+        }
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A drum kit, set up and waiting. Nobody's touched it all night."
+            }
+          ]
         }
       ]
     },
@@ -189,6 +339,107 @@
       },
       "interactions": [
         {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "goal": "clear-name"
+            },
+            {
+              "not": {
+                "goal": "play-prime-slot"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ewe-nited Punland! Well, that was unexpected. The dog's gone, the stage is empty, and the prime slot's still open. So let's have the cat who earned it. {protagonist}!",
+              "by": "baa-no"
+            },
+            {
+              "hold": "guitar"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.8
+              }
+            },
+            {
+              "say": "The band Bark stole is already up here, instruments in hand. They know me now, without the glasses. Nobody needs asking twice."
+            },
+            {
+              "zoom": "player"
+            },
+            {
+              "say": "This one's new. I wrote it last night, in a dream. It isn't for you. Sorry. It's for me. But you can listen."
+            },
+            {
+              "say": "Back in Literal Village a door is just a door, and Mum leaves the light on, though I don't live there any more."
+            },
+            {
+              "say": "I hid behind a pair of glasses, I sang what you'd applaud. I built a house for the neighbours and forgot to live indoors."
+            },
+            {
+              "say": "Then a panther poured a glass of milk and said it's on the house. And I finally wrote a song that's only mine to sing out loud."
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "say": "...",
+              "by": "crowd"
+            },
+            {
+              "say": "MORE! MORE!",
+              "by": "crowd"
+            },
+            {
+              "say": "Now that's a song, kid.",
+              "by": "song-master",
+              "gesture": "nod"
+            },
+            {
+              "putAway": true
+            },
+            {
+              "set": "act3-done",
+              "to": true
+            },
+            {
+              "reachGoal": "play-prime-slot"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not tonight. Tonight I'm the cat in glasses at the back."
+            }
+          ]
+        },
+        {
           "verb": "use",
           "item": "own-song",
           "when": [
@@ -196,9 +447,16 @@
               "not": {
                 "flag": "first-show-played"
               }
+            },
+            {
+              "flag": "crows-agreed"
             }
           ],
           "effects": [
+            {
+              "say": "And now, all the way from Literal Village, a first Punland show... give it up for {protagonist}!",
+              "by": "baa-no"
+            },
             {
               "hold": "guitar"
             },
@@ -255,9 +513,6 @@
               "zoomOut": true
             },
             {
-              "say": "The crowd's cheering. Even Edgar Allan Caw is nodding along."
-            },
-            {
               "changeStat": "followers",
               "by": 50
             },
@@ -266,13 +521,270 @@
               "to": true
             },
             {
-              "say": "My first show. And my own song."
+              "learn": "mem-first-show"
+            },
+            {
+              "reachGoal": "first-show"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 0,
+                "z": -0.75
+              }
+            },
+            {
+              "putAway": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "prime-slot"
+            },
+            {
+              "not": {
+                "goal": "see-song-master"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The prime slot's mine tonight. But not yet. First I'm going up to the Song Master's flat. I want my old teacher to hear I made it to the top."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "see-song-master"
+            },
+            {
+              "not": {
+                "goal": "go-on"
+              }
+            },
+            {
+              "bandSize": {
+                "atLeast": 1
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ewe-nited Punland! He played his first show right here, and tonight he's got the prime slot. Give it up for {protagonist}!",
+              "by": "baa-no"
+            },
+            {
+              "fade": "out",
+              "ms": 700
+            },
+            {
+              "set": "band-on-stage",
+              "to": true
+            },
+            {
+              "hold": "guitar"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.8
+              }
+            },
+            {
+              "fade": "in",
+              "ms": 700
+            },
+            {
+              "say": "Lights up. The band is right behind me, instruments in hand."
+            },
+            {
+              "zoom": "player"
+            },
+            {
+              "say": "The prime slot. Here goes."
+            },
+            {
+              "say": "Wait... have you seen this? It's all over online!",
+              "by": "crowd"
+            },
+            {
+              "say": "The Song Master's missing! His flat's empty, and there's blood on the floor! Missing, presumed dead, they're saying!",
+              "by": "crowd"
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "expression": "surprised"
+            },
+            {
+              "say": "Dead? I was up there tonight. We were shouting... but he was fine when I left!"
+            },
+            {
+              "say": "The neighbours heard him rowing with somebody. A young cat. From out of town.",
+              "by": "crowd"
+            },
+            {
+              "move": "bartender",
+              "to": {
+                "x": 0.8,
+                "z": -2.3
+              }
+            },
+            {
+              "say": "Kid. Off the stage, now. The beet cop's coming down those stairs, and he's asking for you.",
+              "by": "bartender"
+            },
+            {
+              "say": "Me? I only shouted at him! I didn't do anything!"
+            },
+            {
+              "say": "I know. He doesn't. Here.",
+              "by": "bartender"
+            },
+            {
+              "give": "incognito-glasses"
+            },
+            {
+              "say": "Glasses on, head down. Now run.",
+              "by": "bartender"
+            },
+            {
+              "say": "Glasses? Some disguise."
+            },
+            {
+              "say": "Run!",
+              "by": "bartender"
+            },
+            {
+              "expression": "neutral"
             },
             {
               "putAway": true
             },
             {
-              "reachGoal": "first-show"
+              "reachGoal": "go-on"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "see-song-master"
+            },
+            {
+              "not": {
+                "goal": "go-on"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The prime slot's waiting. But I'm not going up there alone. I need somebody in the band first."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "week": {
+                "atLeast": 1
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ewe-nited Punland! Back on the Holding Pen stage, it's {protagonist} and the band!",
+              "by": "baa-no"
+            },
+            {
+              "hold": "guitar"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.8
+              }
+            },
+            {
+              "zoom": "player"
+            },
+            {
+              "say": "This one's the newest I've got."
+            },
+            {
+              "sing": "\"I didn't come to find a dream, / I brought my own from home.\""
+            },
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 0,
+                "z": -0.75
+              }
+            },
+            {
+              "putAway": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "crows-agreed"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "An empty stage. Tonight somebody plays it. Not me, not until all three crows say yes."
             }
           ]
         },
@@ -299,6 +811,596 @@
             }
           ]
         }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage-jimi-hendricks",
+      "name": "Jimi Hen-dricks",
+      "verb": "Look at",
+      "target": {
+        "entity": "jimi-hendricks",
+        "at": {
+          "x": 0.85,
+          "z": -2.95
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Jimi, on stage with me. Our band, our night."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "jimi-hendricks"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "band-on-stage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage-bob-marrow",
+      "name": "Bob Marrow",
+      "verb": "Look at",
+      "target": {
+        "entity": "bob-marrow",
+        "at": {
+          "x": -0.85,
+          "z": -3
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Bob, off the High Street and up on a real stage. With me."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "bob-marrow"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "band-on-stage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage-ozzy-owlsbourne",
+      "name": "Ozzy Owlsbourne",
+      "verb": "Look at",
+      "target": {
+        "entity": "ozzy-owlsbourne",
+        "at": {
+          "x": -1.4,
+          "z": -3.35
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ozzy, on stage with the band. Wide awake for once."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "ozzy-owlsbourne"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "band-on-stage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage-elvis-parsley",
+      "name": "Elvis Parsley",
+      "verb": "Look at",
+      "target": {
+        "entity": "elvis-parsley",
+        "at": {
+          "x": 0.25,
+          "z": -3.35
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Elvis, on stage with the band. The quiff alone fills the room."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "elvis-parsley"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "band-on-stage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage-kurt-cobbain",
+      "name": "Kurt Cobb-ain",
+      "verb": "Look at",
+      "target": {
+        "entity": "kurt-cobbain",
+        "at": {
+          "x": 1.25,
+          "z": -3.15
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Kurt, on stage with the band, hair in his eyes."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "kurt-cobbain"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "band-on-stage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage-frank-sinatrout",
+      "name": "Frank Sinatrout",
+      "verb": "Look at",
+      "target": {
+        "entity": "frank-sinatrout",
+        "at": {
+          "x": -0.45,
+          "z": -3.4
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Frank, on stage with the band. Smooth as ever."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "frank-sinatrout"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "band-on-stage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage-mariah-carrot",
+      "name": "Mariah Carrot",
+      "verb": "Look at",
+      "target": {
+        "entity": "mariah-carrot",
+        "at": {
+          "x": -0.95,
+          "z": -2.6
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mariah, on stage with the band. Saving the high note for the end."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "mariah-carrot"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "band-on-stage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage-hare-styles",
+      "name": "Hare Styles",
+      "verb": "Look at",
+      "target": {
+        "entity": "hare-styles",
+        "at": {
+          "x": 0.9,
+          "z": -2.55
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Hare, on stage with the band. The front row can't take their eyes off him."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "hare-styles"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "band-on-stage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage-dark",
+      "name": "Stage",
+      "verb": "Look at",
+      "target": {
+        "node": "stage"
+      },
+      "walkTo": {
+        "x": 0,
+        "z": -0.91
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "bandSize": {
+                "atLeast": 1
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The stage is dark. Show's not till the weekend."
+            },
+            {
+              "say": "Mind you, the room's empty in the daytime. Guitar out, and the band and I could rehearse down here. That'd take the whole day."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The stage is dark. Show's not till the weekend."
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "guitar",
+          "when": [
+            {
+              "bandSize": {
+                "atLeast": 3
+              }
+            },
+            {
+              "stat": "money",
+              "atLeast": 10
+            }
+          ],
+          "effects": [
+            {
+              "say": "Right, {band}: the room's ours till opening. From the top!"
+            },
+            {
+              "say": "Again. And again. Three, four of us, and by the tenth time through we sound like one band."
+            },
+            {
+              "changeStat": "money",
+              "by": -10
+            },
+            {
+              "changeStat": "music-quality",
+              "by": 60
+            },
+            {
+              "say": "That's the day gone, and the songs are tighter for it."
+            },
+            {
+              "endDay": true
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "guitar",
+          "when": [
+            {
+              "bandSize": {
+                "atLeast": 1
+              }
+            },
+            {
+              "stat": "money",
+              "atLeast": 10
+            }
+          ],
+          "effects": [
+            {
+              "say": "Right, {band}: the room's ours till opening. From the top!"
+            },
+            {
+              "say": "Again. And again. By the tenth time through, we're nearly a band."
+            },
+            {
+              "changeStat": "money",
+              "by": -10
+            },
+            {
+              "changeStat": "music-quality",
+              "by": 40
+            },
+            {
+              "say": "That's the day gone, and the songs are tighter for it."
+            },
+            {
+              "endDay": true
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "guitar",
+          "when": [
+            {
+              "bandSize": {
+                "atLeast": 1
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The bartender charges ten for the room in the daytime, and I haven't got it. A few more shifts behind the bar."
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "guitar",
+          "effects": [
+            {
+              "say": "Rehearse? On my own? I need a band first."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        }
+      ]
+    },
+    {
+      "id": "baa-no",
+      "name": "Baa-no",
+      "verb": "Talk to",
+      "target": {
+        "entity": "baa-no",
+        "at": {
+          "x": -0.75,
+          "z": -2.4
+        }
+      },
+      "walkTo": {
+        "x": -1,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "baa-no"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "crows-agreed"
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "goal": "help-close"
+              }
+            },
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        }
       ]
     },
     {
@@ -318,6 +1420,31 @@
           "effects": [
             {
               "say": "Half of Punland's down here tonight. And they all came for music."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "crows-agreed"
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "goal": "help-close"
+              }
+            },
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
             }
           ]
         }
@@ -351,6 +1478,31 @@
             }
           ]
         }
+      ],
+      "presentWhen": [
+        {
+          "flag": "crows-agreed"
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "goal": "help-close"
+              }
+            },
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        }
       ]
     },
     {
@@ -378,6 +1530,31 @@
           "effects": [
             {
               "say": "Edgar Allan Caw, front and centre, waiting to be impressed."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "crows-agreed"
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "goal": "help-close"
+              }
+            },
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
             }
           ]
         }
@@ -411,6 +1588,31 @@
             }
           ]
         }
+      ],
+      "presentWhen": [
+        {
+          "flag": "crows-agreed"
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "goal": "help-close"
+              }
+            },
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        }
       ]
     },
     {
@@ -441,12 +1643,985 @@
             }
           ]
         }
+      ],
+      "presentWhen": [
+        {
+          "flag": "crows-agreed"
+        },
+        {
+          "not": {
+            "flag": "bartender-upstairs"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hare-styles",
+      "name": "Hare Styles",
+      "verb": "Talk to",
+      "target": {
+        "entity": "hare-styles",
+        "at": {
+          "x": -1.9,
+          "z": -1.55
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": -1.9,
+        "z": -0.95
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "hare-styles"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "crows-agreed"
+        },
+        {
+          "not": {
+            "inBand": "hare-styles"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "goal": "help-close"
+              }
+            },
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ozzy-owlsbourne",
+      "name": "Ozzy Owlsbourne",
+      "verb": "Talk to",
+      "target": {
+        "entity": "ozzy-owlsbourne",
+        "at": {
+          "x": -2.75,
+          "z": -1.95
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": -2.6,
+        "z": -1.25
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "ozzy-owlsbourne"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "crows-agreed"
+        },
+        {
+          "not": {
+            "inBand": "ozzy-owlsbourne"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "goal": "help-close"
+              }
+            },
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mariah-carrot",
+      "name": "Mariah Carrot",
+      "verb": "Talk to",
+      "target": {
+        "entity": "mariah-carrot",
+        "at": {
+          "x": 2.05,
+          "z": -0.35
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": 1.55,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "mariah-carrot"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "crows-agreed"
+        },
+        {
+          "not": {
+            "inBand": "mariah-carrot"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "goal": "help-close"
+              }
+            },
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jimi-hendricks",
+      "name": "Jimi Hen-dricks",
+      "verb": "Talk to",
+      "target": {
+        "entity": "jimi-hendricks",
+        "at": {
+          "x": 2.45,
+          "z": -1.9
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": 2.3,
+        "z": -1.25
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "jimi-hendricks"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "crows-agreed"
+        },
+        {
+          "not": {
+            "inBand": "jimi-hendricks"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "goal": "help-close"
+              }
+            },
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kurt-cobbain",
+      "name": "Kurt Cobb-ain",
+      "verb": "Talk to",
+      "target": {
+        "entity": "kurt-cobbain",
+        "at": {
+          "x": 3.75,
+          "z": -1.85
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": 3.4,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "kurt-cobbain"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "crows-agreed"
+        },
+        {
+          "not": {
+            "inBand": "kurt-cobbain"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "goal": "help-close"
+              }
+            },
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "charts-board",
+      "name": "The Punland Charts",
+      "verb": "Look at",
+      "target": {
+        "entity": "ranking-board",
+        "at": {
+          "x": -2.05,
+          "z": -2.25
+        }
+      },
+      "walkTo": {
+        "x": -2.25,
+        "z": -1.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The Punland Charts. Every act in town, ranked, chalked up by the stage."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "first-show-played"
+        }
+      ],
+      "board": "charts",
+      "size": 10
+    },
+    {
+      "id": "starchy",
+      "name": "Starchy",
+      "verb": "Talk to",
+      "target": {
+        "entity": "starchy",
+        "at": {
+          "x": -2.3,
+          "z": -0.7
+        }
+      },
+      "walkTo": {
+        "x": -2,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "starchy"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "act3-woke"
+        }
+      ]
+    },
+    {
+      "id": "husk",
+      "name": "Husk",
+      "verb": "Talk to",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": -1.4,
+          "z": -0.5
+        }
+      },
+      "walkTo": {
+        "x": -1.1,
+        "z": -0.2
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "husk"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "act3-woke"
+        }
+      ]
+    },
+    {
+      "id": "cop",
+      "name": "Beet cop",
+      "verb": "Talk to",
+      "target": {
+        "entity": "cop",
+        "at": {
+          "x": -3.1,
+          "z": -1.1
+        }
+      },
+      "walkTo": {
+        "x": -2.6,
+        "z": -0.7
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "cop"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "sm-freed"
+        },
+        {
+          "not": {
+            "flag": "cop-gone"
+          }
+        }
+      ]
+    },
+    {
+      "id": "song-master",
+      "name": "Song Master",
+      "verb": "Talk to",
+      "target": {
+        "entity": "song-master",
+        "at": {
+          "x": 1.6,
+          "z": -0.65
+        }
+      },
+      "walkTo": {
+        "x": 1,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Go on, kid. The stage is yours. Play the one you dreamed.",
+              "by": "song-master"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "sm-freed"
+        }
+      ]
+    },
+    {
+      "id": "fan-badger",
+      "name": "Badger in the crowd",
+      "verb": "Look at",
+      "target": {
+        "entity": "pub-regular-badger",
+        "at": {
+          "x": -2.55,
+          "z": -1.05
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": -2.55,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The badger from upstairs. He's left his stew to come and hear us. That's love."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        },
+        {
+          "stat": "score",
+          "atLeast": 200
+        }
+      ]
+    },
+    {
+      "id": "fan-fox",
+      "name": "Fox in the crowd",
+      "verb": "Look at",
+      "target": {
+        "entity": "pub-regular-fox",
+        "at": {
+          "x": 0.75,
+          "z": -1.05
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": 0.75,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The fox from the pub, nodding along. Word's getting round."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        },
+        {
+          "stat": "score",
+          "atLeast": 200
+        }
+      ]
+    },
+    {
+      "id": "fan-goat",
+      "name": "Goat in the crowd",
+      "verb": "Look at",
+      "target": {
+        "entity": "pub-regular-goat",
+        "at": {
+          "x": -3.15,
+          "z": -0.45
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": -2.8,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Packed to the stairs. Even the goat from the bar has given up his stool for this."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        },
+        {
+          "stat": "score",
+          "atLeast": 500
+        }
+      ]
+    },
+    {
+      "id": "fan-leek",
+      "name": "Leek in the crowd",
+      "verb": "Look at",
+      "target": {
+        "entity": "pub-regular-leek",
+        "at": {
+          "x": 2.85,
+          "z": -1.25
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": 2.6,
+        "z": -0.8
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A leek, swaying at the back. He knows the words. How does he know the words?"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        },
+        {
+          "stat": "score",
+          "atLeast": 500
+        }
+      ]
+    },
+    {
+      "id": "fan-radish",
+      "name": "Radish in the crowd",
+      "verb": "Look at",
+      "target": {
+        "entity": "coop-shopper-radish",
+        "at": {
+          "x": -0.85,
+          "z": -0.55
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": -0.85,
+        "z": -0.2
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A radish from the Co-op, still holding her shopping. She came straight here."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        },
+        {
+          "stat": "score",
+          "atLeast": 500
+        }
+      ]
+    },
+    {
+      "id": "fan-onion",
+      "name": "Onion in the crowd",
+      "verb": "Look at",
+      "target": {
+        "entity": "coop-shopper-onion",
+        "at": {
+          "x": 0.55,
+          "z": -0.45
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": 0.55,
+        "z": -0.15
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "An onion at the front, crying. Happy tears, I hope. Hard to tell with onions."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        },
+        {
+          "stat": "score",
+          "atLeast": 500
+        }
       ]
     }
   ],
   "onStart": [
     {
       "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "bark-on-stage"
+        },
+        {
+          "not": {
+            "flag": "bark-show-seen"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "move": "rival",
+          "to": {
+            "x": 1.8,
+            "z": -1.2
+          },
+          "from": {
+            "x": 2.95,
+            "z": -1.15
+          }
+        },
+        {
+          "say": "Bark Anthony, coming out of the bathroom. Five minutes before his own show?"
+        },
+        {
+          "say": "Cheese. Fresh cheese.",
+          "by": "husk"
+        },
+        {
+          "say": "Ewe-nited Punland! The dog of the moment, number one on the Punland Charts... Bark Anthony!",
+          "by": "baa-no"
+        },
+        {
+          "move": "rival",
+          "to": {
+            "x": -0.1,
+            "z": -2.8
+          }
+        },
+        {
+          "zoom": "rival"
+        },
+        {
+          "say": "This one's my biggest yet. Finished it tonight. Hit it!",
+          "by": "rival"
+        },
+        {
+          "say": "Cheddar in the morning, brie before I sleep. Gouda when I'm lonely, it's a secret that I keep.",
+          "by": "rival"
+        },
+        {
+          "say": "My cousin in the lab says, be a scientist like me. But I don't want a white coat, I just want to be free.",
+          "by": "rival"
+        },
+        {
+          "say": "And now I am trapped... in the last stall... of the bathroom of the Holding Pen!",
+          "by": "rival"
+        },
+        {
+          "zoomOut": true
+        },
+        {
+          "say": "The last stall. OUT OF ORDER, taped on crooked. I mopped round it on my first night here."
+        },
+        {
+          "say": "That's not a lyric. That's a cry for help. He put it in the song on purpose!"
+        },
+        {
+          "say": "The object, kid. Go!",
+          "by": "starchy",
+          "gesture": "point"
+        },
+        {
+          "set": "bark-show-seen",
+          "to": true
+        },
+        {
+          "reachGoal": "go-to-show"
+        },
+        {
+          "addGoal": "rescue-song-master"
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "sm-freed"
+        },
+        {
+          "not": {
+            "flag": "act3-cleared"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Hold it right there! The young cat from Literal Village. No glasses now, eh? You're nicked, son.",
+          "by": "cop",
+          "gesture": "point"
+        },
+        {
+          "say": "Wait! I can explain!"
+        },
+        {
+          "move": "starchy",
+          "to": {
+            "x": 0.6,
+            "z": -0.7
+          },
+          "from": {
+            "x": 2.95,
+            "z": -1.15
+          }
+        },
+        {
+          "say": "Hold your beets, officer. One Song Master, alive and well. Found him in the last stall.",
+          "by": "starchy"
+        },
+        {
+          "say": "Mostly well. I've been living on cheese sandwiches.",
+          "by": "song-master"
+        },
+        {
+          "say": "And that blood on his floor? Beetroot juice. Your own sort, I'd guess. You didn't think to taste it?",
+          "by": "starchy",
+          "gesture": "shrug"
+        },
+        {
+          "say": "Beetroot... JUICE?! Where's that dog?!",
+          "by": "cop",
+          "mood": "panicked"
+        },
+        {
+          "say": "Out the back, officer! Husk is after him.",
+          "by": "starchy"
+        },
+        {
+          "move": "cop",
+          "to": {
+            "x": -3.27,
+            "z": -1.52
+          }
+        },
+        {
+          "set": "cop-gone",
+          "to": true
+        },
+        {
+          "move": "husk",
+          "to": {
+            "x": -1.4,
+            "z": -0.5
+          },
+          "from": {
+            "x": -3.27,
+            "z": -1.52
+          }
+        },
+        {
+          "say": "Lost him. He jumped in a cheese van. Who has a getaway cheese van?",
+          "by": "husk"
+        },
+        {
+          "say": "Your name's clear, kid. Starchy & Husk: cases closed, bodies found, preferably alive.",
+          "by": "starchy"
+        },
+        {
+          "say": "Never mind the dog. That stage is empty, and the prime slot was always yours. Go and play the one you dreamed.",
+          "by": "song-master"
+        },
+        {
+          "set": "act3-cleared",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "goal": "play-crows"
+        },
         {
           "not": {
             "flag": "dog-sang-first"
@@ -459,6 +2634,10 @@
         },
         {
           "say": "The basement's packed. Crows at the front, the bartender at the back."
+        },
+        {
+          "say": "Ewe-nited Punland! Tonight at the Holding Pen, straight from the music shop: he's got the bark AND the bite. Make some noise for Bark Anthony!",
+          "by": "baa-no"
         },
         {
           "say": "Bark! Bark! Bark! Bark!",
@@ -586,11 +2765,18 @@
           "by": "rival"
         },
         {
+          "say": "Bark Anthony, everybody! One flock, one love. Our next act's on after a short break.",
+          "by": "baa-no"
+        },
+        {
           "gather": "same-song"
         },
         {
           "set": "dog-sang-first",
           "to": true
+        },
+        {
+          "learn": "mem-stolen-song"
         },
         {
           "goTo": "bathroom"

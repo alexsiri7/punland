@@ -238,7 +238,7 @@ test('The Holding Pen from the street', async ({ page }) => {
     act: '2',
     goals: [],
     stats: content.newStats,
-    flags: { arrived: true, 'crows-marked': true, 'dog-sang-first': true, 'first-show-played': true },
+    flags: { arrived: true, 'crows-marked': true, 'crows-agreed': true, 'dog-sang-first': true, 'first-show-played': true },
     inventory: { items: ['guitar', 'map'], pickedUp: ['map'] },
   });
   await continueGame(page);
@@ -257,7 +257,7 @@ test('The crowd watches the stage', async ({ page }) => {
     act: '2',
     goals: [],
     stats: content.newStats,
-    flags: { arrived: true, 'crows-marked': true, 'dog-sang-first': true, 'first-show-played': true },
+    flags: { arrived: true, 'crows-marked': true, 'crows-agreed': true, 'dog-sang-first': true, 'first-show-played': true },
     inventory: { items: ['guitar', 'map'], pickedUp: ['map'] },
   });
   await continueGame(page);
@@ -272,9 +272,10 @@ test('The rival plays his song on stage', async ({ page }) => {
   await seedSave(page, {
     room: 'holding-pen',
     act: '1',
-    goals: [],
+    // All three crows have agreed: the dog sings first as the cat comes down.
+    goals: ['play-crows'],
     stats: content.newStats,
-    flags: { arrived: true, 'crows-marked': true },
+    flags: { arrived: true, 'crows-marked': true, 'crows-agreed': true },
     inventory: { items: ['guitar', 'map'], pickedUp: ['map'] },
   });
   await continueGame(page);
@@ -342,7 +343,24 @@ test('The player sits on the bench, and stands to walk off', async ({ page }) =>
   // cat to it and sits him down (data-player-animation sit); a click on the floor stands him up
   // and walks him there.
   await arrive(page);
-  await clickHotspot(page, /^bench$/i);
+  // Snoop Hog sits in the middle of the bench: the cat points along it to a free end.
+  const bench = hotspot(page, /^bench$/i);
+  await expect.poll(() => bench.boundingBox()).not.toBeNull();
+  const box = (await bench.boundingBox())!;
+  let spot: { x: number; y: number } | null = null;
+  for (const fy of [0.6, 0.75, 0.45, 0.9]) {
+    for (const fx of [0.08, 0.15, 0.25, 0.92, 0.85, 0.75]) {
+      const at = { x: box.x + box.width * fx, y: box.y + box.height * fy };
+      await page.mouse.move(at.x, at.y);
+      if (/bench/i.test((await game(page).getAttribute('data-hover')) ?? '')) {
+        spot = at;
+        break;
+      }
+    }
+    if (spot) break;
+  }
+  expect(spot, 'a free end of the bench to point at').not.toBeNull();
+  await page.mouse.click(spot!.x, spot!.y);
   await expect(game(page)).toHaveAttribute('data-player-animation', 'sit', { timeout: 20_000 });
   const seated = await playerPosition(page);
   await clickScene(page, content.pavement);
@@ -811,11 +829,12 @@ test('Going into the kitchen', async ({ page }) => {
   test.slow(); // three walks across the kitchen, each to a line
   // Requirement: The kitchen. Through the swing door at the end of the bar, the kitchen: the
   // range, the sink and the dish rack to look at, and the door back out to the bar.
-  await seedSave(page, { room: 'pub', act: '1', goals: [], stats: content.newStats, flags: {} });
+  // By the bar, the kitchen's swing door in view at the end of the 27 m pub.
+  await seedSave(page, { room: 'pub', act: '1', goals: [], stats: content.newStats, flags: {}, at: { x: 2.5, z: -1.5 } });
   await continueGame(page);
   await clickHotspot(page, /^kitchen$/i);
-  // To the swing door, through it as it opens (#503), then the fade.
-  await expect(game(page)).toHaveAttribute('data-scene', 'kitchen', { timeout: 15_000 });
+  // Along the 27 m pub to the swing door, through it as it opens (#503), then the fade.
+  await expect(game(page)).toHaveAttribute('data-scene', 'kitchen', { timeout: 30_000 });
   for (const [name, line] of [
     [/^stove$/i, /range/],
     [/^sink$/i, /sink/],
@@ -1002,7 +1021,9 @@ test('A room’s music', async ({ page }) => {
   await countDecodes(page);
   await startOutsidePub(page);
   await expect(game(page)).toHaveAttribute('data-music', '');
-  const jukebox = page.waitForResponse((r) => r.url().endsWith('/sounds/music/pub-jukebox.ogg') && r.ok());
+  const jukebox = page.waitForResponse((r) => r.url().endsWith('/sounds/music/pub-jukebox.ogg') && r.ok(), {
+    timeout: 60_000,
+  });
   await enterPub(page);
   await expect(game(page)).toHaveAttribute('data-music', 'music/pub-jukebox');
   const bytes = (await (await jukebox).body()).length;

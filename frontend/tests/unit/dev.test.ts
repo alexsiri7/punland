@@ -63,7 +63,8 @@ describe('dev mode: places on the map and objectives (rules)', () => {
     const dev = createDevTools(document, session, { on: () => true, set: () => {} });
     const places = dev.element.querySelector<HTMLElement>('.dev-places')!;
     const names = [...places.querySelectorAll('label')].map((l) => l.textContent?.trim());
-    expect(names).toEqual(['The Three Crows', 'High Street', "Mayor's office"]);
+    expect(names).toEqual(expect.arrayContaining(['The Three Crows', 'High Street', "Mayor's office"]));
+    expect(names).not.toContain('Coach station');
     const pub = [...places.querySelectorAll('label')].find((l) => l.textContent?.includes('Three Crows'))!.querySelector('input')!;
     expect(pub.checked).toBe(false);
     pub.checked = true;

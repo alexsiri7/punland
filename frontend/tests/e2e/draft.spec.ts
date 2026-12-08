@@ -47,8 +47,9 @@ test('Playing a conversation from Annie', async ({ page }) => {
   // conversation open, and the room's cutscene does not run.
   await stubDialogue(page, () => ({ line: 'What can I get you?', options: [], ended: false }));
   await page.goto(draftUrl({ room: 'pub', talk: 'bartender' }));
-  await expect(game(page)).toHaveAttribute('data-scene', 'pub');
-  await expect(conversation(page)).toContainText('What can I get you?');
+  await expect(game(page)).toHaveAttribute('data-scene', 'pub', { timeout: 20_000 });
+  // The 27 m pub, its crowd and props, takes seconds to load on CI's software rendering.
+  await expect(conversation(page)).toContainText('What can I get you?', { timeout: 20_000 });
 });
 
 test('A draft leaves the save alone', async ({ page }) => {

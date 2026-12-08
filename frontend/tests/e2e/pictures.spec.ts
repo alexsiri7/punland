@@ -72,7 +72,10 @@ test('While the pictures are open, clicks on the room are ignored, and a click g
   expect(bartender).not.toBeNull();
   // The room's buttons and the inventory can't be reached while it is open.
   await expect(page.getByRole('group', { name: 'Hotspots' })).toHaveAttribute('inert', '');
-  await page.mouse.click(bartender!.x, bartender!.y);
+  // In the bigger pub her spot can lie beside the view: the click goes in the view, as near it as it can.
+  const box = (await view(page).boundingBox())!;
+  const clamp = (v: number, lo: number, size: number) => Math.min(Math.max(v, lo + 10), lo + size - 10);
+  await page.mouse.click(clamp(bartender!.x, box.x, box.width), clamp(bartender!.y, box.y, box.height));
   await expect(view(page)).toBeHidden();
   await page.waitForTimeout(1_000);
   expect(await game(page).getAttribute('data-player')).toBe(at);

@@ -1,0 +1,216 @@
+{
+  "music": "music/flat",
+  "world": "street",
+  "model": "scene/paws-room",
+  "label": "PUNLAND · GUTTER LANE",
+  "place": {
+    "verb": "In",
+    "name": "My room on Gutter Lane"
+  },
+  "hint": "The cheapest room in Punland. You get what you pay for.",
+  "start": {
+    "x": -2.35,
+    "z": -0.59
+  },
+  "walkable": [
+    {
+      "x": -4.09,
+      "z": -2.06
+    },
+    {
+      "x": 4.23,
+      "z": -2.06
+    },
+    {
+      "x": 3.38,
+      "z": 0
+    },
+    {
+      "x": -3.38,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "door",
+      "name": "Door",
+      "verb": "Go out",
+      "target": {
+        "node": "door"
+      },
+      "walkTo": {
+        "x": -3.6,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "map"
+            }
+          ]
+        }
+      ],
+      "door": true
+    },
+    {
+      "id": "bed",
+      "name": "Bed",
+      "verb": "Lie down on",
+      "target": {
+        "node": "bed"
+      },
+      "walkTo": {
+        "x": -2.2,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "dayOver": true
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet. First the bar, then the bed."
+            }
+          ]
+        },
+        {
+          "verb": "write",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "showNight": true
+            }
+          ],
+          "effects": [
+            {
+              "say": "No lying in today. It's show night: the Holding Pen's waiting for me."
+            }
+          ]
+        },
+        {
+          "verb": "write",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Lie back, close my eyes, and drift off. Maybe a song finds me. Maybe I just sleep."
+            },
+            {
+              "goTo": "dream"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "One bed, one blanket, one spring that knows exactly where my back is. Sleep comes after a shift at the bar."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "window",
+      "name": "Window",
+      "verb": "Look at",
+      "target": {
+        "node": "window"
+      },
+      "walkTo": {
+        "x": 0,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Gutter Lane. Pink neon all night: KEBABS. It's like sleeping inside a very hungry flamingo."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sink",
+      "name": "Sink",
+      "verb": "Look at",
+      "target": {
+        "node": "sink"
+      },
+      "walkTo": {
+        "x": 3.1,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Drip. Drip. Drip. At least somebody in this room keeps a steady beat."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wardrobe",
+      "name": "Wardrobe",
+      "verb": "Look at",
+      "target": {
+        "node": "wardrobe"
+      },
+      "walkTo": {
+        "x": 1.2,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Leaning like it's had a few. Everything I own fits on one hanger, so it's never been busier."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "postcard",
+      "name": "Postcard from Literal Village",
+      "verb": "Look at",
+      "target": {
+        "node": "postcard"
+      },
+      "walkTo": {
+        "x": -1.2,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Literal Village. Where a bed is a bed and a song is a song. Mum would hate this room. Mum would also be right."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

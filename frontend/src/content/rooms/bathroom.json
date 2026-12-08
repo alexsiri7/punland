@@ -1,7 +1,7 @@
 {
+  "ambience": "ambience/bathroom",
   "world": "street",
   "model": "scene/bathroom",
-  "ambience": "ambience/bathroom",
   "label": "PUNLAND · THE HOLDING PEN BATHROOM",
   "place": {
     "verb": "In",
@@ -42,7 +42,6 @@
         "x": -3.27,
         "z": -1.52
       },
-      "door": true,
       "interactions": [
         {
           "verb": "go",
@@ -60,7 +59,8 @@
             }
           ]
         }
-      ]
+      ],
+      "door": true
     },
     {
       "id": "mirror",
@@ -74,6 +74,21 @@
         "z": -1.15
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "dog-sang-first"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A cracked mirror. Polish it all you like, it stays cracked."
+            }
+          ]
+        },
         {
           "verb": "look",
           "when": [
@@ -98,11 +113,281 @@
           ]
         }
       ]
+    },
+    {
+      "id": "mop",
+      "name": "Mop and bucket",
+      "verb": "Clean with",
+      "target": {
+        "entity": "mop",
+        "at": {
+          "x": 2.75,
+          "z": -1.75
+        }
+      },
+      "walkTo": {
+        "x": 2.2,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "shown": "clean-bathroom"
+            },
+            {
+              "not": {
+                "goal": "clean-bathroom"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Mop the floor, wipe the sink, hold my breath. Spotless. Well: spotted less."
+            },
+            {
+              "reachGoal": "clean-bathroom"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "clean-bathroom"
+            }
+          ],
+          "effects": [
+            {
+              "say": "I've done my mopping. This bathroom has never been cleaner, and never will be again."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A mop and a bucket of grey water. Somebody's job. Not mine."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "last-stall",
+      "name": "Last stall",
+      "verb": "Look at",
+      "target": {
+        "node": "last-stall"
+      },
+      "walkTo": {
+        "x": 3.6,
+        "z": -1.85
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "goal": "go-to-show"
+            },
+            {
+              "not": {
+                "goal": "rescue-song-master"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "OUT OF ORDER. Not tonight it isn't."
+            },
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "set": "last-stall-open",
+              "to": true
+            },
+            {
+              "set": "sm-freed",
+              "to": true
+            },
+            {
+              "say": "Who's that? Another of his deliveries? I told him, no more verses till I've had a proper meal.",
+              "by": "song-master"
+            },
+            {
+              "takeOff": "incognito-glasses"
+            },
+            {
+              "say": "It's me. The cat from Literal Village. The one who stormed out."
+            },
+            {
+              "say": "The kid with the catchy songs. Of course it's you.",
+              "by": "song-master"
+            },
+            {
+              "say": "He's kept me in here for days, writing his hits. Cheese, his cousin in the lab... I wrote his whole life into them. Then I put this stall in the last line, and hoped somebody was listening.",
+              "by": "song-master"
+            },
+            {
+              "say": "I was listening."
+            },
+            {
+              "say": "That's our object. Alive, which is better. Husk's gone after the dog. Let's get you out of here.",
+              "by": "starchy"
+            },
+            {
+              "set": "bark-on-stage",
+              "to": false
+            },
+            {
+              "reachGoal": "rescue-song-master"
+            },
+            {
+              "goTo": "holding-pen",
+              "at": {
+                "x": 2.81,
+                "z": -0.69
+              }
+            }
+          ],
+          "clip": "open_door"
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "OUT OF ORDER, in marker, taped on crooked. A plunger standing guard. I'll use the other one."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "last-stall-open"
+          }
+        }
+      ]
+    },
+    {
+      "id": "last-stall-open",
+      "name": "Last stall",
+      "verb": "Look in",
+      "target": {
+        "node": "last-stall-open"
+      },
+      "walkTo": {
+        "x": 3.6,
+        "z": -1.85
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The out-of-order stall, open at last."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "last-stall-open"
+        }
+      ]
+    },
+    {
+      "id": "starchy",
+      "name": "Starchy",
+      "verb": "Talk to",
+      "target": {
+        "entity": "starchy",
+        "at": {
+          "x": -1.9,
+          "z": -1.3
+        }
+      },
+      "walkTo": {
+        "x": -1.6,
+        "z": -0.8
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "starchy"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "bark-show-seen"
+        },
+        {
+          "not": {
+            "flag": "act3-cleared"
+          }
+        }
+      ]
+    },
+    {
+      "id": "song-master",
+      "name": "Song Master",
+      "verb": "Talk to",
+      "target": {
+        "entity": "song-master",
+        "at": {
+          "x": 2.9,
+          "z": -1.5
+        }
+      },
+      "walkTo": {
+        "x": 2.3,
+        "z": -1.1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Out. Now. Before he comes back with more cheese.",
+              "by": "song-master"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "sm-freed"
+        },
+        {
+          "not": {
+            "flag": "act3-cleared"
+          }
+        }
+      ]
     }
   ],
   "onStart": [
     {
       "when": [
+        {
+          "flag": "dog-sang-first"
+        },
         {
           "not": {
             "flag": "dream-open"

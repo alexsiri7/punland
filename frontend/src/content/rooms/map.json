@@ -1,7 +1,7 @@
 {
+  "ambience": "ambience/opening",
   "world": "street",
   "model": "scene/map",
-  "ambience": "ambience/opening",
   "label": "PUNLAND · MAP",
   "place": {
     "verb": "Looking at",
@@ -147,6 +147,124 @@
       "presentWhen": [
         {
           "flag": "mayor-lead"
+        }
+      ]
+    },
+    {
+      "id": "detectives-office",
+      "name": "Starchy & Husk",
+      "verb": "Go to",
+      "target": {
+        "entity": "pin-detectives-office",
+        "at": {
+          "x": -3,
+          "z": -2.75
+        }
+      },
+      "walkTo": {
+        "x": -2.8,
+        "z": -2.1
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "detectives-office"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "office-marked"
+        }
+      ]
+    },
+    {
+      "id": "bark-flat",
+      "name": "Bark Anthony's flat",
+      "verb": "Go to",
+      "target": {
+        "entity": "pin-bark-flat",
+        "at": {
+          "x": 0.4,
+          "z": -0.95
+        }
+      },
+      "walkTo": {
+        "x": 0.4,
+        "z": -0.4
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "bark-flat"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "bark-flat-marked"
+        }
+      ]
+    },
+    {
+      "id": "paws-room",
+      "name": "My room",
+      "verb": "Go to",
+      "target": {
+        "entity": "pin-paws-room",
+        "at": {
+          "x": -3.65,
+          "z": -1.95
+        }
+      },
+      "walkTo": {
+        "x": -3.4,
+        "z": -1.35
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Home? That's the first place the beet cop will look. Not till my name's clear."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "paws-room"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "flag": "room-rented"
+            },
+            {
+              "visited": "paws-room"
+            }
+          ]
         }
       ]
     },

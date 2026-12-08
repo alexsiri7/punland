@@ -1,23 +1,13 @@
 {
+  "music": "music/online-world",
   "world": "online",
   "model": "scene/feed",
-  "music": "music/online-world",
-  "label": "TUNE STORY · THE BAND'S PAGE",
+  "label": "THE BIRD PLACE · THE BAND'S PAGE",
   "place": {
     "verb": "Scrolling",
-    "name": "The band's page"
+    "name": "The bird place"
   },
-  "hint": "Click the banner to name the band. No posts, no followers. Yet.",
-  "hints": [
-    {
-      "when": [
-        {
-          "bandNamed": true
-        }
-      ],
-      "text": "Click the banner to rename {band}. No posts, no followers. Yet."
-    }
-  ],
+  "hint": "No posts yet. Plenty of followers, though.",
   "start": {
     "x": -2.05,
     "z": -0.42
@@ -57,12 +47,45 @@
           "verb": "look",
           "when": [
             {
-              "bandNamed": true
+              "not": {
+                "bandNamed": true
+              }
             }
           ],
           "effects": [
             {
-              "say": "{band}'s page. Now we just need the followers."
+              "say": "My page. Not much on it yet, but folk can follow me here now."
+            },
+            {
+              "say": "And that banner across the top still just says [BAND NAME]. I should click it and give us a proper name."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "stat": "looks",
+              "atLeast": 150
+            }
+          ],
+          "effects": [
+            {
+              "say": "{band}'s page. The comments under our photos are all about the outfits. \"Who dresses this band?\" \"I need that jacket.\" We look like a proper band now."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "stat": "looks",
+              "atLeast": 60
+            }
+          ],
+          "effects": [
+            {
+              "say": "{band}'s page. Somebody commented \"cute look\" under the last photo. Somebody else asked if the hat was ironic. Progress."
             }
           ]
         },
@@ -70,7 +93,10 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Our page. It'll need a band name before anyone follows it."
+              "say": "{band}'s page. Not much on it yet, but folk can follow us here now."
+            },
+            {
+              "say": "One comment under the photo: \"did they get dressed in the dark?\" Fair."
             }
           ]
         }
@@ -90,11 +116,676 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "stat": "online-presence",
+              "atLeast": 400
+            }
+          ],
           "effects": [
             {
-              "say": "Zero likes. Even my mum hasn't found us yet."
+              "say": "The likes won't stop. Shares, reposts, strangers tagging their mates. Half of Punland's scrolling past us today."
             }
           ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "stat": "online-presence",
+              "atLeast": 200
+            }
+          ],
+          "effects": [
+            {
+              "say": "A steady trickle of likes, and a few people sharing us around. Folk are starting to notice."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "stat": "online-presence",
+              "atLeast": 1
+            }
+          ],
+          "effects": [
+            {
+              "say": "A handful of likes. Mostly from people who were at the show. It's a start."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Zero likes. Even my mum hasn't found me yet."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "to-timeline",
+      "name": "The feed",
+      "verb": "Go to",
+      "target": {
+        "node": "timeline"
+      },
+      "walkTo": {
+        "x": -2.55,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "timeline",
+              "at": {
+                "x": -2.55,
+                "z": -0.4
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "to-inbox",
+      "name": "The inbox",
+      "verb": "Go to",
+      "target": {
+        "node": "inbox"
+      },
+      "walkTo": {
+        "x": 0.05,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "inbox",
+              "at": {
+                "x": -2.55,
+                "z": -0.4
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "to-photo-booth",
+      "name": "The photo place",
+      "verb": "Go to",
+      "target": {
+        "node": "photo-booth"
+      },
+      "walkTo": {
+        "x": 2.55,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "photo-booth",
+              "at": {
+                "x": -2.55,
+                "z": -0.4
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "followers-10",
+      "name": "A few followers",
+      "verb": "Look at",
+      "target": {
+        "entity": "followers-10",
+        "at": {
+          "x": -1.4,
+          "z": -1.7
+        }
+      },
+      "walkTo": {
+        "x": -1.4,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Followers. A sheep and two ducklings, and wherever I go, they go."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "stat": "followers",
+          "atLeast": 10
+        },
+        {
+          "not": {
+            "stat": "followers",
+            "atLeast": 100
+          }
+        }
+      ]
+    },
+    {
+      "id": "followers-100",
+      "name": "A hundred followers",
+      "verb": "Look at",
+      "target": {
+        "entity": "followers-100",
+        "at": {
+          "x": -1.4,
+          "z": -1.7
+        }
+      },
+      "walkTo": {
+        "x": -1.4,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A hundred followers. The sheep brought friends. And a lettuce."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "stat": "followers",
+          "atLeast": 100
+        },
+        {
+          "not": {
+            "stat": "followers",
+            "atLeast": 1000
+          }
+        }
+      ]
+    },
+    {
+      "id": "followers-1000",
+      "name": "A thousand followers",
+      "verb": "Look at",
+      "target": {
+        "entity": "followers-1000",
+        "at": {
+          "x": -1.4,
+          "z": -1.7
+        }
+      },
+      "walkTo": {
+        "x": -1.4,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A thousand followers! They've made signs. I've got fans. Actual fans!"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "stat": "followers",
+          "atLeast": 1000
+        }
+      ]
+    },
+    {
+      "id": "member-elvis-parsley",
+      "name": "Elvis Parsley",
+      "verb": "Look at",
+      "target": {
+        "entity": "elvis-parsley",
+        "at": {
+          "x": -2.55,
+          "z": -1.6
+        }
+      },
+      "walkTo": {
+        "x": -2.55,
+        "z": -0.42
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Elvis Parsley, on the band's page. He made them retake it until his quiff was in focus."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "inBand": "elvis-parsley"
+        }
+      ]
+    },
+    {
+      "id": "member-frank-sinatrout",
+      "name": "Frank Sinatrout",
+      "verb": "Look at",
+      "target": {
+        "entity": "frank-sinatrout",
+        "at": {
+          "x": -1.85,
+          "z": -1.6
+        }
+      },
+      "walkTo": {
+        "x": -1.85,
+        "z": -0.42
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Frank Sinatrout. Even in a photo he looks like he did it his way."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "inBand": "frank-sinatrout"
+        }
+      ]
+    },
+    {
+      "id": "member-bob-marrow",
+      "name": "Bob Marrow",
+      "verb": "Look at",
+      "target": {
+        "entity": "bob-marrow",
+        "at": {
+          "x": -1.15,
+          "z": -1.6
+        }
+      },
+      "walkTo": {
+        "x": -1.15,
+        "z": -0.42
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Bob Marrow, ukulele and all. The comments are just people saying \"one love\"."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "inBand": "bob-marrow"
+        }
+      ]
+    },
+    {
+      "id": "member-hare-styles",
+      "name": "Hare Styles",
+      "verb": "Look at",
+      "target": {
+        "entity": "hare-styles",
+        "at": {
+          "x": -0.45,
+          "z": -1.6
+        }
+      },
+      "walkTo": {
+        "x": -0.45,
+        "z": -0.42
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Hare Styles. My first follower, and now he's in the picture."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "inBand": "hare-styles"
+        }
+      ]
+    },
+    {
+      "id": "member-mariah-carrot",
+      "name": "Mariah Carrot",
+      "verb": "Look at",
+      "target": {
+        "entity": "mariah-carrot",
+        "at": {
+          "x": 0.45,
+          "z": -1.6
+        }
+      },
+      "walkTo": {
+        "x": 0.45,
+        "z": -0.42
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mariah Carrot. She hit a note during the photo and the camera's flash went off by itself."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "inBand": "mariah-carrot"
+        }
+      ]
+    },
+    {
+      "id": "member-kurt-cobbain",
+      "name": "Kurt Cobb-ain",
+      "verb": "Look at",
+      "target": {
+        "entity": "kurt-cobbain",
+        "at": {
+          "x": 1.15,
+          "z": -1.6
+        }
+      },
+      "walkTo": {
+        "x": 1.15,
+        "z": -0.42
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Kurt, looking at the camera like it owes him money. Very on brand."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "inBand": "kurt-cobbain"
+        }
+      ]
+    },
+    {
+      "id": "member-jimi-hendricks",
+      "name": "Jimi Hen-dricks",
+      "verb": "Look at",
+      "target": {
+        "entity": "jimi-hendricks",
+        "at": {
+          "x": 1.85,
+          "z": -1.6
+        }
+      },
+      "walkTo": {
+        "x": 1.85,
+        "z": -0.42
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Jimi. Somehow blurry, like he was playing a solo the whole time."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "inBand": "jimi-hendricks"
+        }
+      ]
+    },
+    {
+      "id": "member-ozzy-owlsbourne",
+      "name": "Ozzy Owlsbourne",
+      "verb": "Look at",
+      "target": {
+        "entity": "ozzy-owlsbourne",
+        "at": {
+          "x": 2.55,
+          "z": -1.6
+        }
+      },
+      "walkTo": {
+        "x": 2.55,
+        "z": -0.42
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ozzy Owlsbourne. He insisted on being photographed at night. It is a website."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "inBand": "ozzy-owlsbourne"
+        }
+      ]
+    },
+    {
+      "id": "superfan",
+      "name": "Billy Gruff",
+      "verb": "Tag",
+      "target": {
+        "entity": "pub-regular-goat",
+        "at": {
+          "x": 1.35,
+          "z": -0.72
+        }
+      },
+      "walkTo": {
+        "x": 0.75,
+        "z": -0.4
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "online-tagged-billy"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "online-tagged-billy"
+                  },
+                  "steps": 1,
+                  "of": "day"
+                }
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "say": "Billy Gruff from the pub. Online he's @OldBridgeBilly, and he's liked every post we've ever made. Even the blurry one."
+            },
+            {
+              "say": "I tag him in today's post. Ninety seconds later he's reposted it: \"BEST BAND IN PUNLAND. Built sturdier than most bridges.\""
+            },
+            {
+              "set": "online-tagged-billy",
+              "to": true
+            },
+            {
+              "changeStat": "online-presence",
+              "by": 2
+            },
+            {
+              "changeStat": "followers",
+              "by": 5
+            },
+            {
+              "say": "Five of his bridge-inspector mates follow us. One of them is a troll. He seems nice."
+            }
+          ],
+          "clip": "point"
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Billy's already reposted us today. Twice. One of them was by accident."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "not": {
+            "flag": "page-made"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "set": "page-made",
+          "to": true
+        },
+        {
+          "wait": 400
+        },
+        {
+          "say": "So this is online. And this is my page."
+        },
+        {
+          "say": "{protagonist}. Musician. From Literal Village. Not much, but it's mine."
+        },
+        {
+          "say": "Ping! A follower already. Hare Styles, like he promised."
+        },
+        {
+          "changeStat": "followers",
+          "by": 1
+        },
+        {
+          "learn": "mem-first-follower"
+        },
+        {
+          "say": "Ping, ping, ping... Somebody filmed my show downstairs, and it's going round. Nine hundred new followers!"
+        },
+        {
+          "changeStat": "followers",
+          "by": 900
+        },
+        {
+          "changeStat": "online-presence",
+          "by": 100
+        },
+        {
+          "reachGoal": "make-page"
+        },
+        {
+          "say": "And a banner across the top that just says [BAND NAME]. One day I'll click it and think of something."
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "charts-top-news"
+        },
+        {
+          "not": {
+            "goal": "prime-slot"
+          }
+        },
+        {
+          "bandSize": {
+            "atLeast": 1
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "There it is, at the top of everything. The Punland Charts, and the name at Number One is ours."
+        },
+        {
+          "showRanking": "charts"
+        },
+        {
+          "set": "prime-slot-booked",
+          "to": true
+        },
+        {
+          "reachGoal": "recruit-one"
+        },
+        {
+          "reachGoal": "make-page"
+        },
+        {
+          "reachGoal": "name-band"
+        },
+        {
+          "reachGoal": "write-song"
+        },
+        {
+          "reachGoal": "top-charts"
+        },
+        {
+          "set": "bartender-upstairs",
+          "to": false
+        },
+        {
+          "say": "Number One. Above the dog and all! That means the prime slot is ours."
+        },
+        {
+          "say": "Before I play it, there's somebody who has to hear it from me. The Song Master. My old teacher. I'm going straight round there."
         }
       ]
     }

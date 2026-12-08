@@ -139,6 +139,9 @@ test('Dev toggle plays with Browser AI and falls back to Server on unparseable o
   await expect(chromeRadio).toBeEnabled();
   await chromeRadio.check();
   await expect(chromeRadio).toBeChecked();
+  // Dev mode's lists off again (the choice stays): they would cover the bartender in the bigger pub.
+  await page.locator('.dev-toggle').click();
+  await expect(aiSection).toBeHidden();
 
   // Talk to the bartender: opening turn uses Browser AI.
   await clickHotspot(page, content.bartender);

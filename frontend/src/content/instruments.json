@@ -1,0 +1,64 @@
+{
+  "instruments": [
+    {
+      "id": "vocals",
+      "name": "Vocals",
+      "clip": "sing"
+    },
+    {
+      "id": "piano",
+      "name": "Piano",
+      "clip": "keys"
+    },
+    {
+      "id": "tambourine",
+      "name": "Tambourine",
+      "clip": "tambourine"
+    },
+    {
+      "id": "rhythm-guitar",
+      "name": "Rhythm guitar",
+      "clip": "strum"
+    },
+    {
+      "id": "lead-guitar",
+      "name": "Lead guitar",
+      "clip": "strum"
+    },
+    {
+      "id": "drums",
+      "name": "Drums",
+      "clip": "drum"
+    },
+    {
+      "id": "bass",
+      "name": "Bass",
+      "clip": "bass"
+    },
+    {
+      "id": "organ",
+      "name": "Organ",
+      "clip": "keys"
+    },
+    {
+      "id": "trumpet",
+      "name": "Trumpet",
+      "clip": "trumpet"
+    },
+    {
+      "id": "double-bass",
+      "name": "Double bass",
+      "clip": "bass"
+    },
+    {
+      "id": "ukulele",
+      "name": "Ukulele",
+      "clip": "strum"
+    },
+    {
+      "id": "hand-drums",
+      "name": "Hand drums",
+      "clip": "bongos"
+    }
+  ]
+}

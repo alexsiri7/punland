@@ -8,12 +8,12 @@ import { clickHotspot, clickScene, content, game, hotspot, playerPosition, tuneS
 
 // Acceptance tests for "A room bigger than the view" in openspec/specs/scenes/spec.md and "Floor
 // points in metres" in openspec/specs/architecture/spec.md (#233): Tune Story with every room
-// converted to metres, and its High Street made a long street, 20 m of pavement, whose camera
-// follows the cat within 6 m either side of the middle.
+// converted to metres, and its High Street a long street (its own floor, 14.6 m either side of the
+// middle), whose camera follows the cat within 6 m either side of the middle.
 
 type Json = Record<string, any>;
 
-/** The page that plays Tune Story's rooms in metres from the High Street, its pavement 20 m long and followed. */
+/** The page that plays Tune Story's rooms in metres from the High Street, its own long pavement (to 14.6 m either side), followed within 6 m of the middle. */
 function longStreetUrl(): string {
   const bundle = tuneStoryBundle();
   const rooms: Record<string, Json> = {};
@@ -30,12 +30,6 @@ function longStreetUrl(): string {
   const converted = roomsToMetres(rooms, glbOf);
   if (converted.problems.length > 0) throw new Error(converted.problems.join('\n'));
   const street = converted.rooms['high-street']!;
-  street.walkable = [
-    { x: -10, z: -1.56 },
-    { x: 10, z: -1.56 },
-    { x: 10, z: 0 },
-    { x: -10, z: 0 },
-  ];
   street.camera = { follow: true, bounds: { minX: -6, maxX: 6 } };
   const files: Record<string, unknown> = { 'manifest.json': bundle.manifest };
   for (const [path, json] of Object.entries(bundle.json)) if (!path.startsWith('characters/')) files[path] = json;
@@ -126,13 +120,9 @@ function coOpDoorUrl(): string {
   if (converted.problems.length > 0) throw new Error(converted.problems.join('\n'));
   const street = converted.rooms['high-street']!;
   street.start = { x: 8.8, z: -0.6 };
-  street.walkable = [
-    { x: -12, z: -1.56 },
-    { x: 12, z: -1.56 },
-    { x: 12, z: 0 },
-    { x: -12, z: 0 },
-  ];
   street.camera = { follow: true, bounds: { minX: -8, maxX: 8 } };
+  // In place of the story's own Co-op door (no door leaf to open), one that opens.
+  street.hotspots = street.hotspots.filter((h: Json) => h.target?.node !== 'co-op');
   street.hotspots.push({
     id: 'co-op',
     name: 'The Co-op',

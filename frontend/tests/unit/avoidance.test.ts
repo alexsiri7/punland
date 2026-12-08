@@ -864,8 +864,10 @@ describe('player avoids patroller (app integration)', () => {
       const res = runPubWalk(delayMs);
       expect(res.session.state.walk).toBeNull();
       expect(res.session.state.talking).toBe('bartender');
-      expect(res.walkMs).toBeLessThanOrEqual(unobstructed.walkMs + 400);
-      expect(res.maxWaited).toBe(0);
+      // Dolly Partridge's rounds of the tables cross the same path, so a step round her is allowed too.
+      expect(res.walkMs, `after ${delayMs} ms`).toBeLessThanOrEqual(unobstructed.walkMs + 700);
+      // At most a single frame's pause to let her by.
+      expect(res.maxWaited, `after ${delayMs} ms`).toBeLessThanOrEqual(33);
     }
 
     // Also holds across the rest of Russell Caw's patrol loop.

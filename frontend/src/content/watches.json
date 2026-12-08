@@ -1,0 +1,609 @@
+{
+  "watches": [
+    {
+      "id": "reach-the-crows",
+      "when": [
+        {
+          "act": "crows"
+        },
+        {
+          "visited": "pub"
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "reach-crows"
+        },
+        {
+          "reachGoal": "arrival"
+        },
+        {
+          "addGoal": "become-star"
+        },
+        {
+          "reachGoal": "go-crows"
+        },
+        {
+          "addGoal": "play-crows"
+        }
+      ]
+    },
+    {
+      "id": "act3-stand-in",
+      "when": [
+        {
+          "flag": "act3-done"
+        }
+      ],
+      "effects": [
+        {
+          "say": "Name cleared. Song Master found. And a song that's mine. Not a bad night."
+        }
+      ]
+    },
+    {
+      "id": "act2-first-recruit",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "bandSize": {
+            "atLeast": 1
+          }
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "recruit-one"
+        }
+      ]
+    },
+    {
+      "id": "act2-song-written",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "wrote-act2-song"
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "write-song"
+        }
+      ]
+    },
+    {
+      "id": "act2-band-named",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "bandNamed": true
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "name-band"
+        }
+      ]
+    },
+    {
+      "id": "act3-bark-takes-elvis-parsley",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "inBand": "elvis-parsley"
+        }
+      ],
+      "effects": [
+        {
+          "leave": "elvis-parsley"
+        },
+        {
+          "set": "bark-took-elvis-parsley",
+          "to": true
+        }
+      ]
+    },
+    {
+      "id": "act3-bark-takes-frank-sinatrout",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "inBand": "frank-sinatrout"
+        }
+      ],
+      "effects": [
+        {
+          "leave": "frank-sinatrout"
+        },
+        {
+          "set": "bark-took-frank-sinatrout",
+          "to": true
+        }
+      ]
+    },
+    {
+      "id": "act3-bark-takes-bob-marrow",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "inBand": "bob-marrow"
+        }
+      ],
+      "effects": [
+        {
+          "leave": "bob-marrow"
+        },
+        {
+          "set": "bark-took-bob-marrow",
+          "to": true
+        }
+      ]
+    },
+    {
+      "id": "act3-bark-takes-hare-styles",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "inBand": "hare-styles"
+        }
+      ],
+      "effects": [
+        {
+          "leave": "hare-styles"
+        },
+        {
+          "set": "bark-took-hare-styles",
+          "to": true
+        }
+      ]
+    },
+    {
+      "id": "act3-bark-takes-mariah-carrot",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "inBand": "mariah-carrot"
+        }
+      ],
+      "effects": [
+        {
+          "leave": "mariah-carrot"
+        },
+        {
+          "set": "bark-took-mariah-carrot",
+          "to": true
+        }
+      ]
+    },
+    {
+      "id": "act3-bark-takes-kurt-cobbain",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "inBand": "kurt-cobbain"
+        }
+      ],
+      "effects": [
+        {
+          "leave": "kurt-cobbain"
+        },
+        {
+          "set": "bark-took-kurt-cobbain",
+          "to": true
+        }
+      ]
+    },
+    {
+      "id": "act3-bark-takes-jimi-hendricks",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "inBand": "jimi-hendricks"
+        }
+      ],
+      "effects": [
+        {
+          "leave": "jimi-hendricks"
+        },
+        {
+          "set": "bark-took-jimi-hendricks",
+          "to": true
+        }
+      ]
+    },
+    {
+      "id": "act3-bark-takes-ozzy-owlsbourne",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "inBand": "ozzy-owlsbourne"
+        }
+      ],
+      "effects": [
+        {
+          "leave": "ozzy-owlsbourne"
+        },
+        {
+          "set": "bark-took-ozzy-owlsbourne",
+          "to": true
+        }
+      ]
+    },
+    {
+      "id": "act3-motive",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "notepad-found"
+        },
+        {
+          "flag": "clue-cheese"
+        },
+        {
+          "flag": "clue-smells"
+        },
+        {
+          "flag": "clue-unfinished"
+        },
+        {
+          "not": {
+            "goal": "find-motive"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "say": "Cheese on the notepad, cheese on his breath, and the Song Master's words in his songs. He's got the Song Master somewhere, writing for him.",
+          "by": "starchy"
+        },
+        {
+          "say": "Look! Bark's just posted: 'My biggest hit yet. Tonight. The Holding Pen.'",
+          "by": "husk"
+        },
+        {
+          "say": "Then we wait till he's on stage, and see what comes out of his mouth. Back to the office.",
+          "by": "starchy"
+        },
+        {
+          "reachGoal": "find-motive"
+        }
+      ]
+    },
+    {
+      "id": "act3-rejoins-elvis-parsley",
+      "when": [
+        {
+          "flag": "bark-took-elvis-parsley"
+        },
+        {
+          "goal": "play-prime-slot"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "join": "elvis-parsley",
+          "as": "rhythm-guitar"
+        }
+      ]
+    },
+    {
+      "id": "act3-rejoins-frank-sinatrout",
+      "when": [
+        {
+          "flag": "bark-took-frank-sinatrout"
+        },
+        {
+          "goal": "play-prime-slot"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "join": "frank-sinatrout",
+          "as": "trumpet"
+        }
+      ]
+    },
+    {
+      "id": "act3-rejoins-bob-marrow",
+      "when": [
+        {
+          "flag": "bark-took-bob-marrow"
+        },
+        {
+          "goal": "play-prime-slot"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "join": "bob-marrow",
+          "as": "ukulele"
+        }
+      ]
+    },
+    {
+      "id": "act3-rejoins-hare-styles",
+      "when": [
+        {
+          "flag": "bark-took-hare-styles"
+        },
+        {
+          "goal": "play-prime-slot"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "join": "hare-styles",
+          "as": "tambourine"
+        }
+      ]
+    },
+    {
+      "id": "act3-rejoins-mariah-carrot",
+      "when": [
+        {
+          "flag": "bark-took-mariah-carrot"
+        },
+        {
+          "goal": "play-prime-slot"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "join": "mariah-carrot",
+          "as": "piano"
+        }
+      ]
+    },
+    {
+      "id": "act3-rejoins-kurt-cobbain",
+      "when": [
+        {
+          "flag": "bark-took-kurt-cobbain"
+        },
+        {
+          "goal": "play-prime-slot"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "join": "kurt-cobbain",
+          "as": "drums"
+        }
+      ]
+    },
+    {
+      "id": "act3-rejoins-jimi-hendricks",
+      "when": [
+        {
+          "flag": "bark-took-jimi-hendricks"
+        },
+        {
+          "goal": "play-prime-slot"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "join": "jimi-hendricks",
+          "as": "lead-guitar"
+        }
+      ]
+    },
+    {
+      "id": "act3-rejoins-ozzy-owlsbourne",
+      "when": [
+        {
+          "flag": "bark-took-ozzy-owlsbourne"
+        },
+        {
+          "goal": "play-prime-slot"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "join": "ozzy-owlsbourne",
+          "as": "organ"
+        }
+      ]
+    },
+    {
+      "id": "act3-band-gone",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "any": [
+            {
+              "flag": "bark-took-elvis-parsley"
+            },
+            {
+              "flag": "bark-took-frank-sinatrout"
+            },
+            {
+              "flag": "bark-took-bob-marrow"
+            },
+            {
+              "flag": "bark-took-hare-styles"
+            },
+            {
+              "flag": "bark-took-mariah-carrot"
+            },
+            {
+              "flag": "bark-took-kurt-cobbain"
+            },
+            {
+              "flag": "bark-took-jimi-hendricks"
+            },
+            {
+              "flag": "bark-took-ozzy-owlsbourne"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "say": "And my phone's lighting up. My band's walked out on a wanted cat. Every one of them. They've joined Bark Anthony."
+        }
+      ]
+    },
+    {
+      "id": "got-herbs-for-omelette",
+      "when": [
+        {
+          "has": "herbs"
+        },
+        {
+          "shown": "cook-for-chef"
+        },
+        {
+          "not": {
+            "goal": "get-herbs"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "get-herbs"
+        }
+      ]
+    },
+    {
+      "id": "got-milk-for-omelette",
+      "when": [
+        {
+          "has": "glass-of-milk"
+        },
+        {
+          "shown": "cook-for-chef"
+        },
+        {
+          "not": {
+            "goal": "get-milk"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "get-milk"
+        }
+      ]
+    },
+    {
+      "id": "fame-clock-start",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        }
+      ],
+      "effects": [
+        {
+          "set": "fan-moment",
+          "to": true
+        }
+      ]
+    },
+    {
+      "id": "act2-top-of-charts",
+      "when": [
+        {
+          "flag": "charts-top-news"
+        },
+        {
+          "not": {
+            "flag": "charts-top-news"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "say": "Unused: the charts reveal now plays in the morning (weeks onMorning) and online (online rooms' onStart)."
+        }
+      ]
+    },
+    {
+      "id": "act2-top-of-charts-solo",
+      "when": [
+        {
+          "flag": "charts-top-news"
+        },
+        {
+          "not": {
+            "flag": "charts-top-news"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "say": "Unused: see weeks onMorning."
+        }
+      ]
+    }
+  ]
+}

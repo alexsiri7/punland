@@ -1,0 +1,436 @@
+{
+  "world": "online",
+  "model": "scene/inbox",
+  "music": "music/online-world",
+  "label": "THE INBOX",
+  "place": {
+    "verb": "In",
+    "name": "The inbox"
+  },
+  "hint": "A wall of pigeonholes. Ours is empty.",
+  "start": {
+    "x": -2.05,
+    "z": -0.42
+  },
+  "walkable": [
+    {
+      "x": -3.13,
+      "z": -0.84
+    },
+    {
+      "x": 3.16,
+      "z": -0.84
+    },
+    {
+      "x": 2.99,
+      "z": 0
+    },
+    {
+      "x": -2.99,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "pidge-hilton",
+      "name": "Pidge Hilton",
+      "verb": "Talk to",
+      "target": {
+        "entity": "pidge-hilton",
+        "at": {
+          "x": 0.6,
+          "z": -0.7
+        }
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "pidge-hilton"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "starchy",
+      "name": "Starchy",
+      "verb": "Look at",
+      "target": {
+        "entity": "starchy",
+        "at": {
+          "x": -0.3,
+          "z": -0.7
+        }
+      },
+      "walkTo": {
+        "x": -0.4,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "office-marked"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "An ad, between the spam: STARCHY & HUSK, INVESTIGATIONS. No case too small. Names cleared. Bodies found."
+            },
+            {
+              "say": "Their office is on Gutter Lane. The bad part of town. It's on my map now."
+            },
+            {
+              "set": "office-marked",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Starchy & Husk. Their office is on my map, on Gutter Lane."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "meet-detectives"
+          }
+        }
+      ]
+    },
+    {
+      "id": "husk",
+      "name": "Husk",
+      "verb": "Look at",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": 1.6,
+          "z": -0.7
+        }
+      },
+      "walkTo": {
+        "x": 1.5,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "office-marked"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "An ad, between the spam: STARCHY & HUSK, INVESTIGATIONS. No case too small. Names cleared. Bodies found."
+            },
+            {
+              "say": "Their office is on Gutter Lane. The bad part of town. It's on my map now."
+            },
+            {
+              "set": "office-marked",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Starchy & Husk. Their office is on my map, on Gutter Lane."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "meet-detectives"
+          }
+        }
+      ]
+    },
+    {
+      "id": "to-feed",
+      "name": "The bird place",
+      "verb": "Go to",
+      "target": {
+        "node": "feed"
+      },
+      "walkTo": {
+        "x": -2.55,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "feed",
+              "at": {
+                "x": 0.05,
+                "z": -0.4
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pigeonholes",
+      "name": "Pigeonholes",
+      "verb": "Check",
+      "target": {
+        "node": "pigeonholes"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "online-fanmail"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "online-fanmail"
+                  },
+                  "steps": 1,
+                  "of": "day"
+                }
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "say": "There's a pigeon in our pigeonhole! Fan mail, from @RubyRadish: \"saw u on the High Street!! u were SO good!!\""
+            },
+            {
+              "say": "I write back a proper thank-you and send the pigeon home with it."
+            },
+            {
+              "set": "online-fanmail",
+              "to": true
+            },
+            {
+              "changeStat": "online-presence",
+              "by": 2
+            },
+            {
+              "changeStat": "followers",
+              "by": 5
+            },
+            {
+              "say": "She's posted my reply for the whole Co-op to see. Half the veg aisle follows us now."
+            }
+          ],
+          "clip": "reach_mid"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Everything's answered for today. The pigeons look relieved."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Pigeonholes, and a pigeon in every one. Direct messages. Mine's empty."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spam",
+      "name": "Spam",
+      "verb": "Look at",
+      "target": {
+        "node": "spam"
+      },
+      "walkTo": {
+        "x": -2.8,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A heap of Spam tins. Nobody ordered them. They just keep arriving."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "typing",
+      "name": "Typing pigeon",
+      "verb": "Look at",
+      "target": {
+        "node": "typing"
+      },
+      "walkTo": {
+        "x": -2.3,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A pigeon frozen mid-word, three dots over its head. It's been typing for ages."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unread",
+      "name": "Unread",
+      "verb": "Look at",
+      "target": {
+        "node": "unread"
+      },
+      "walkTo": {
+        "x": 2.15,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Zero unread. One day that'll be a huge number, and I'll miss this."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seen",
+      "name": "Seen",
+      "verb": "Look at",
+      "target": {
+        "node": "seen"
+      },
+      "walkTo": {
+        "x": 2.5,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "SEEN, and two eyes watching. Somebody read it and said nothing."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "charts-top-news"
+        },
+        {
+          "not": {
+            "goal": "prime-slot"
+          }
+        },
+        {
+          "bandSize": {
+            "atLeast": 1
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "There it is, at the top of everything. The Punland Charts, and the name at Number One is ours."
+        },
+        {
+          "showRanking": "charts"
+        },
+        {
+          "set": "prime-slot-booked",
+          "to": true
+        },
+        {
+          "reachGoal": "recruit-one"
+        },
+        {
+          "reachGoal": "make-page"
+        },
+        {
+          "reachGoal": "name-band"
+        },
+        {
+          "reachGoal": "write-song"
+        },
+        {
+          "reachGoal": "top-charts"
+        },
+        {
+          "set": "bartender-upstairs",
+          "to": false
+        },
+        {
+          "say": "Number One. Above the dog and all! That means the prime slot is ours."
+        },
+        {
+          "say": "Before I play it, there's somebody who has to hear it from me. The Song Master. My old teacher. I'm going straight round there."
+        }
+      ]
+    }
+  ]
+}

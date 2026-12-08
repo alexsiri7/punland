@@ -168,6 +168,23 @@
       "noUse": "That's a waste of good milk. It's for drinking.",
       "onUse": [
         {
+          "when": [
+            {
+              "shown": "cook-for-chef"
+            },
+            {
+              "not": {
+                "goal": "serve-dish"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Paws off. This milk's going in Gordon's omelette."
+            }
+          ]
+        },
+        {
           "effects": [
             {
               "take": "glass-of-milk"
@@ -178,6 +195,145 @@
             },
             {
               "say": "Lap, lap, lap... Ahh. A milk moustache: every rock star needs a signature look."
+            }
+          ]
+        }
+      ]
+    },
+    "mayors-approval": {
+      "name": "Mayor's approval",
+      "noUse": "The Mayor's seal of approval. It says I'm a Punlander."
+    },
+    "mayors-rosette": {
+      "name": "Mayor's rosette",
+      "noUse": "A gold rosette with the Mayor's seal. A long golden hair is braided through it.",
+      "onUse": [
+        {
+          "effects": [
+            {
+              "take": "mayors-rosette"
+            },
+            {
+              "give": "mayors-approval"
+            },
+            {
+              "give": "mane-string"
+            },
+            {
+              "say": "I tug the braid loose. One long gold hair comes free, and the seal stays put."
+            }
+          ]
+        }
+      ]
+    },
+    "incognito-glasses": {
+      "name": "Glasses",
+      "noUse": "My disguise. A pair of glasses I don't need. That's all that stands between me and the beet cop.",
+      "model": "object/incognito-glasses"
+    },
+    "cop-keys": {
+      "name": "The beet cop's keys",
+      "noUse": "Three big brass keys on a beetroot fob. One of them opens the Song Master's flat."
+    },
+    "soulful-song": {
+      "name": "The song I dreamed",
+      "noUse": "A song about home, a glass of milk and a pair of glasses. It's for a stage, and for me."
+    },
+    "star-shades": {
+      "name": "Star shades",
+      "noUse": "Star-shaped shades. I can barely see through them, which is how you know they're cool."
+    },
+    "sequin-scarf": {
+      "name": "Sequin scarf",
+      "noUse": "It sheds glitter everywhere I go. That's not a flaw, that's a trail for fans to follow."
+    },
+    "leather-jacket": {
+      "name": "Leather jacket",
+      "noUse": "A proper biker jacket. It smells of rain, old stages and somebody else's aftershave."
+    },
+    "jimi-guitar": {
+      "name": "Jimi's guitar",
+      "noUse": "That's Jimi's axe, bought back from the pawn window. It belongs in her wings, not mine.",
+      "model": "object/jimi-guitar"
+    },
+    "egg": {
+      "name": "Fresh egg",
+      "noUse": "It's still warm. I'd rather not think about why."
+    },
+    "herbs": {
+      "name": "Bag of herbs",
+      "noUse": "Bob Marrow's herbs are for Gordon's omelette, not for that."
+    },
+    "butter": {
+      "name": "Butter",
+      "noUse": "Butter goes in the pan. Not on that."
+    },
+    "cheese": {
+      "name": "Wedge of cheese",
+      "noUse": "Gordon's cheese, borrowed forever. Somebody in this town must want it badly."
+    },
+    "herb-omelette": {
+      "name": "Herb omelette",
+      "noUse": "Hot, fluffy and for Gordon Ram-sey. Not for that.",
+      "model": "object/plate"
+    },
+    "gutter-lane-key": {
+      "name": "Key to Gutter Lane",
+      "noUse": "The key to my room on Gutter Lane. My very own front door. Well, my own door, at the back."
+    },
+    "pike-contract": {
+      "name": "The Colonel's contract",
+      "noUse": "It's a contract, not a tool. Either I sign it and hand it to the Colonel, or I tear it up.",
+      "onUse": [
+        {
+          "when": [
+            {
+              "inBand": "kurt-cobbain"
+            }
+          ],
+          "effects": [
+            {
+              "take": "pike-contract"
+            },
+            {
+              "say": "I tear the Colonel's contract in half, then in half again. Songs that mean something. That's the only deal I want."
+            },
+            {
+              "set": "turned-down-colonel",
+              "to": true
+            },
+            {
+              "changeStat": "lyrics",
+              "by": 10
+            },
+            {
+              "changeStat": "street-buzz",
+              "by": 1
+            },
+            {
+              "say": "Kurt hears about it by teatime. His message: \"Whatever. ...That was actually cool.\""
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "take": "pike-contract"
+            },
+            {
+              "say": "I tear the Colonel's contract in half, then in half again. Songs that mean something. That's the only deal I want."
+            },
+            {
+              "set": "turned-down-colonel",
+              "to": true
+            },
+            {
+              "changeStat": "lyrics",
+              "by": 10
+            },
+            {
+              "changeStat": "street-buzz",
+              "by": 1
             }
           ]
         }

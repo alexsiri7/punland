@@ -1,7 +1,7 @@
 {
+  "ambience": "ambience/mayors-office",
   "world": "street",
   "model": "scene/mayors-office",
-  "ambience": "ambience/mayors-office",
   "label": "PUNLAND · THE MAYOR'S OFFICE",
   "place": {
     "verb": "In",
@@ -42,7 +42,6 @@
         "x": -3.27,
         "z": -1.52
       },
-      "door": true,
       "interactions": [
         {
           "verb": "go",
@@ -58,7 +57,8 @@
             }
           ]
         }
-      ]
+      ],
+      "door": true
     },
     {
       "id": "mayor",
@@ -76,36 +76,6 @@
         "z": -1.03
       },
       "interactions": [
-        {
-          "verb": "talk",
-          "when": [
-            {
-              "not": {
-                "flag": "talked-mayor"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "chat": "mayor"
-            },
-            {
-              "say": "A young musician! Punland needs more art, and more artists who stay.",
-              "by": "mayor"
-            },
-            {
-              "say": "Not the ones who play one gig and take the next coach home.",
-              "by": "mayor"
-            },
-            {
-              "set": "talked-mayor",
-              "to": true
-            },
-            {
-              "talk": "mayor"
-            }
-          ]
-        },
         {
           "verb": "talk",
           "effects": [

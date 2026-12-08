@@ -57,10 +57,11 @@ describe('content validation', () => {
   });
 
   it('reads {protagonist} in a line or a hint as his name', () => {
-    const { rooms } = loadContent();
-    expect(rooms['coach-station']!.onStart![0]!.effects).toContainEqual({
-      say: `Excuse me, officer! I'm ${PROTAGONIST.name}, and I'm going to be a star!`,
-    });
+    const { rooms, acts } = loadContent();
+    // A line of the acts (acts.json) that names him.
+    const story = JSON.stringify(acts);
+    expect(story).toContain(`${PROTAGONIST.name}, everybody! Fresh off the coach from Literal Village. Thank ewe, thank ewe!`);
+    expect(story).not.toContain('{protagonist}');
     expect(rooms.map?.hint).toBe(`Punland from above. Only the places ${PROTAGONIST.name} knows about are marked.`);
   });
 
@@ -240,9 +241,9 @@ describe('content validation', () => {
     },
     {
       problem: 'a stop that holds what is not an object',
-      patrol: (room) => ({ path: [{ at: written(room, { x: 700, y: 560 }, { x: 1, z: -1 }), hold: 'plate' }] }),
+      patrol: (room) => ({ path: [{ at: written(room, { x: 700, y: 560 }, { x: 1, z: -1 }), hold: 'kazoo-crate' }] }),
       field: 'target.patrol.path[0].hold',
-      message: /"plate" is not a known object/,
+      message: /"kazoo-crate" is not a known object/,
     },
     {
       problem: 'a stop that both holds and puts away',
@@ -331,8 +332,8 @@ describe('content validation', () => {
     {
       problem: 'an unknown item to use',
       file: PUB,
-      edit: (room) => (hotspot(room, 'sheryl-caw').interactions[4].item = 'kazoo'),
-      field: 'hotspots[2].interactions[4].item',
+      edit: (room) => (hotspot(room, 'sheryl-caw').interactions[3].item = 'kazoo'),
+      field: 'hotspots[2].interactions[3].item',
       message: /"kazoo" is not a known item/,
     },
     {
@@ -373,8 +374,8 @@ describe('content validation', () => {
     {
       problem: 'an exit onto no floor',
       file: PUB,
-      edit: (room) => (hotspot(room, 'door').interactions[3].effects[0].at = written(roomFile(OPENING), { x: 0, y: 0 })),
-      field: 'hotspots[0].interactions[3].effects[0].at',
+      edit: (room) => (hotspot(room, 'door').interactions[5].effects[1].at = written(roomFile(OPENING), { x: 0, y: 0 })),
+      field: 'hotspots[0].interactions[5].effects[1].at',
       message: /floor of "opening"/,
     },
     {
@@ -705,7 +706,7 @@ describe('content validation', () => {
       problem: 'a go-back that is not true',
       file: MAP,
       edit: (room) => (hotspot(room, 'close').interactions[0].effects[0].goBack = false),
-      field: 'hotspots[5].interactions[0].effects[0].goBack',
+      field: 'hotspots[8].interactions[0].effects[0].goBack',
       message: /must be true/,
     },
     {
@@ -848,15 +849,15 @@ describe('content validation', () => {
     {
       problem: 'an unknown stat to choose the next act by',
       file: ACTS,
-      edit: (file) => (file.acts[5].next[0].when[0].stat = 'fame'),
+      edit: (file) => (file.acts[5].next[0].when = [{ stat: 'fame', atLeast: 1 }]),
       field: 'acts[5].next[0].when[0].stat',
       message: /"fame" is not a known stat/,
     },
     {
       problem: 'a next act that may not start',
       file: ACTS,
-      edit: (file) => (file.acts[5].next[1].when = [{ stat: 'practice', atLeast: 1 }]),
-      field: 'acts[5].next[1].when',
+      edit: (file) => (file.acts[5].next[3].when = [{ stat: 'practice', atLeast: 1 }]),
+      field: 'acts[5].next[3].when',
       message: /left out of the last entry/,
     },
     {
@@ -932,7 +933,7 @@ describe('content validation', () => {
     {
       problem: 'a goal that opens a goal of another act',
       file: ACTS,
-      edit: (file) => (file.acts[3].goals[0].opens = ['act2-first']),
+      edit: (file) => (file.acts[3].goals[0].opens = ['star-act2']),
       field: 'acts[3].goals[0].opens[0]',
       message: /another act/,
     },
@@ -974,7 +975,7 @@ describe('content validation', () => {
     {
       problem: 'a duplicate stat id',
       file: STATS,
-      edit: (file) => (file.stats[1].id = 'followers'),
+      edit: (file) => file.stats.unshift({ ...file.stats[0] }),
       field: 'stats[1].id',
       message: /another stat/,
     },

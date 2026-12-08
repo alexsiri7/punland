@@ -1,7 +1,7 @@
 {
+  "ambience": "ambience/music-shop",
   "world": "street",
   "model": "scene/music-shop",
-  "ambience": "ambience/music-shop",
   "label": "PUNLAND · THE MUSIC SHOP",
   "place": {
     "verb": "Inside",
@@ -42,7 +42,6 @@
         "x": -3.27,
         "z": -1.52
       },
-      "door": true,
       "interactions": [
         {
           "verb": "go",
@@ -60,7 +59,8 @@
             }
           ]
         }
-      ]
+      ],
+      "door": true
     },
     {
       "id": "rival",
@@ -172,76 +172,6 @@
             }
           ],
           "clip": "give"
-        },
-        {
-          "verb": "talk",
-          "when": [
-            {
-              "not": {
-                "flag": "string-sold-out"
-              }
-            },
-            {
-              "flag": "dog-left"
-            }
-          ],
-          "effects": [
-            {
-              "chat": "shop-owner"
-            },
-            {
-              "say": "A guitar string? Oh, love. Bad luck.",
-              "by": "shop-owner"
-            },
-            {
-              "say": "That dog who nearly flattened you just bought the last one. Last guitar string in Punland.",
-              "by": "shop-owner"
-            },
-            {
-              "say": "The last one? In the whole city?"
-            },
-            {
-              "say": "Nothing coming in till next month. Unless you know someone with a very long mane.",
-              "by": "shop-owner"
-            },
-            {
-              "set": "string-sold-out",
-              "to": true
-            },
-            {
-              "talk": "shop-owner"
-            }
-          ]
-        },
-        {
-          "verb": "talk",
-          "when": [
-            {
-              "not": {
-                "flag": "string-sold-out"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "chat": "shop-owner"
-            },
-            {
-              "say": "A guitar string? Bad luck, love. A dog bought the last one this morning.",
-              "by": "shop-owner"
-            },
-            {
-              "say": "Nothing coming in till next month. Unless you know someone with a very long mane.",
-              "by": "shop-owner"
-            },
-            {
-              "set": "string-sold-out",
-              "to": true
-            },
-            {
-              "talk": "shop-owner"
-            }
-          ]
         },
         {
           "verb": "talk",
@@ -366,7 +296,164 @@
             }
           ]
         }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "any": [
+              {
+                "act": "2"
+              },
+              {
+                "act": "3"
+              },
+              {
+                "act": "4-band"
+              },
+              {
+                "act": "4-star"
+              }
+            ]
+          }
+        }
       ]
+    },
+    {
+      "id": "strings-full",
+      "name": "String rack",
+      "verb": "Look at",
+      "target": {
+        "entity": "strings-rack-full",
+        "at": {
+          "x": 1.58,
+          "z": -3.48
+        }
+      },
+      "walkTo": {
+        "x": 0.25,
+        "z": -1.03
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Restocked. Every hook full: steel, nylon, bass, every gauge going. Where was all this when I needed one string?"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "act": "2"
+            },
+            {
+              "act": "3"
+            },
+            {
+              "act": "4-band"
+            },
+            {
+              "act": "4-star"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jimi-hendricks",
+      "name": "Jimi Hen-dricks",
+      "verb": "Talk to",
+      "target": {
+        "entity": "jimi-hendricks",
+        "at": {
+          "x": -2,
+          "z": -1.75
+        },
+        "faces": {
+          "x": -1.45,
+          "z": -2.9
+        }
+      },
+      "walkTo": {
+        "x": -2,
+        "z": -1.15
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "jimi-hendricks"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        }
+      ]
+    },
+    {
+      "id": "back-door",
+      "name": "Back room",
+      "verb": "Go in",
+      "target": {
+        "node": "back-door"
+      },
+      "walkTo": {
+        "x": 3.85,
+        "z": -1.95
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "effects": [
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "rehearsal-room",
+              "at": {
+                "x": -3.5,
+                "z": -2.2
+              },
+              "via": "door"
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "say": "Mr P. Ano's back room. Bands rehearse in there. I'd need a band first."
+            }
+          ],
+          "clip": "knock"
+        }
+      ],
+      "door": true
     }
   ],
   "onStart": [
@@ -441,6 +528,13 @@
         },
         {
           "say": "Charming. City manners, I suppose."
+        },
+        {
+          "learn": "mem-last-string"
+        },
+        {
+          "set": "string-sold-out",
+          "to": true
         }
       ]
     }
