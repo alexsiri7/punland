@@ -100,7 +100,7 @@ export type Command =
       type: 'offer';
       character: string;
       deal: string;
-      action: 'reveal' | 'give';
+      action: 'reveal' | 'give' | 'ask';
       choice?: string;
       item?: undefined;
       trigger?: undefined;

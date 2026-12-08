@@ -26,6 +26,7 @@ import {
   DEAL_GIVE_PREFIX,
   DEAL_REVEAL_PREFIX,
   dealCanGive,
+  dealNotYet,
   dealState,
   DOLLY_MS,
   DOOR_MS,
@@ -1154,6 +1155,9 @@ function interact(
  * item whose conditions hold and that does more than `say`, or a trigger of its that may fire with the item as its `useItem`), and ask for the item a
  * trigger of its gives, when that trigger has no `useItem` and may fire now.
  */
+/** The player's question to a musician with a band deal (choose: plays), while it is not ready to give (#608). */
+export const JOIN_QUESTION = 'Ask: will you join my band?';
+
 export function offers(content: Content, state: GameState, character: string): Offer[] {
   const hotspots = roomOf(content, state.room).hotspots.filter(
     (h) => 'entity' in h.target && h.target.entity === character && isPresent(content, state, h),
@@ -1196,15 +1200,18 @@ export function offers(content: Content, state: GameState, character: string): O
   // "Ask to join: on <instrument>" when choose:plays, and Ask/Say for requires-only engine deals.
   const dealOffers: Offer[] = deals.flatMap((deal): Offer[] => {
     const ds = dealState(content, state, character, deal);
+    const joins = deal.choose?.from === 'plays';
     if (ds === 'unrevealed') {
-      return [{ kind: 'deal', deal: deal.id, action: 'reveal', text: 'Ask: what would it take?' }];
+      return [{ kind: 'deal', deal: deal.id, action: 'reveal', ...(joins ? { text: JOIN_QUESTION, joins: true as const } : { text: 'Ask: what would it take?' }) }];
     }
+    // A band deal not ready yet is still asked (#608): the character says what it still wants.
+    if (ds === 'stated' && joins) return [{ kind: 'deal', deal: deal.id, action: 'ask', text: JOIN_QUESTION, joins: true }];
     if (ds !== 'ready') return [];
     if (deal.choose?.from === 'plays') {
       const plays = Object.hasOwn(content.characters, character) ? (content.characters[character]!.plays ?? []) : [];
       return plays.map(({ instrument }): Offer => {
         const label = Object.hasOwn(content.instruments, instrument) ? content.instruments[instrument]!.name : instrument;
-        return { kind: 'deal', deal: deal.id, action: 'give', choice: instrument, text: `Ask to join: on ${label.toLowerCase()}` };
+        return { kind: 'deal', deal: deal.id, action: 'give', choice: instrument, text: `Ask to join: on ${label.toLowerCase()}`, joins: true };
       });
     }
     if (deal.judge === 'model' && deal.say !== undefined) {
@@ -1299,6 +1306,12 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
   if (picked.kind === 'deal') {
     const deal = dealsOf(content, command.character).find((d) => d.id === picked.deal);
     if (!deal) return after;
+    if (picked.action === 'ask') {
+      // Not ready yet: the character says what it still wants, its first holding notYet (#608).
+      const text = dealNotYet(content, state, deal) ?? deal.asks;
+      const line: Effect[] = [{ say: text, by: command.character as CharacterId }];
+      return runEffects(content, talkedTo(content, after, command.character), exchange([...line, ...tail]), null, events, 0, 0, state);
+    }
     return picked.action === 'reveal'
       ? revealDeal(content, after, command.character, deal, true, events, tail, state)
       : giveDeal(content, after, command.character, deal, true, events, picked.choice, tail, state);

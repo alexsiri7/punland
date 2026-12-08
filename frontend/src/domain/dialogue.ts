@@ -65,8 +65,12 @@ export type Offer =
   | { kind: 'ask'; trigger: string; item: string; name: string }
   /** An outcome of the improv node playing, taken by its words (docs/CONVERSATIONS.md, the offline fallback). */
   | { kind: 'say'; trigger: string; text: string }
-  /** A deal's offline face (#546, #552): Ask (unrevealed), Say (model-judged ready), or Ask to join (choose). */
-  | { kind: 'deal'; deal: string; action: 'reveal' | 'give'; text: string; choice?: string };
+  /**
+   * A deal's face (#546, #552): Ask (unrevealed), Say (model-judged ready), or Ask to join (choose).
+   * A band deal (choose: plays) also has an `ask` face while stated: "Will you join my band?",
+   * answered with its holding `notYet` (#608).
+   */
+  | { kind: 'deal'; deal: string; action: 'reveal' | 'give' | 'ask'; text: string; choice?: string; joins?: true };
 
 /**
  * What a turn tells the backend about the player's game, for a character's lines that hold only
