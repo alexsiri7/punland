@@ -14,6 +14,7 @@ import {
   CHOICE_TOKEN,
   type ChoiceOption,
   type ComposeSpot,
+  type ComputedStatAmount,
   type Condition,
   type Content,
   type Conversation,
@@ -41,6 +42,8 @@ import {
   type FloorUnits,
   type Goal,
   type GoalId,
+  HIGHEST_TIES,
+  type HighestTie,
   type Hotspot,
   type HotspotId,
   type HotspotTarget,
@@ -1268,7 +1271,12 @@ function readScore(rows: Field, known: Known): ScoreRow[] {
     const when = row.get('when').optional((field) => conditions(field, known));
     // A score that read a ranking could read its own.
     if (when?.some(readsRank)) row.get('when').problem("can't have a rank condition");
-    return { ...(when !== undefined && { when }), value: readScoreValue(row.get('value'), known) };
+    const name = row.get('name').optional((field) => named(field.text(), known));
+    return {
+      ...(when !== undefined && { when }),
+      value: readScoreValue(row.get('value'), known),
+      ...(name !== undefined && { name }),
+    };
   });
   if (Array.isArray(rows.value) && score.length === 0) rows.problem('must list at least one score');
   return score;
@@ -2023,7 +2031,12 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
       });
       if (Array.isArray(among.value) && among.value.length < 2) among.problem('must list at least two stats to compare');
       if (Array.isArray(among.value) && !ids.includes(highest)) among.problem(`must include "${highest}", the stat it says is highest`);
-      return { highest, among: ids };
+      const tie = condition.get('tie').optional((field): HighestTie => {
+        const value = HIGHEST_TIES.find((t) => t === field.value);
+        if (value === undefined) field.problem(`must be ${HIGHEST_TIES.map((t) => `"${t}"`).join(' or ')}`);
+        return value ?? 'first';
+      });
+      return { highest, among: ids, ...(tie !== undefined && { tie }) };
     }
     case 'act':
       return { act: condition.get('act').id('act', known.act) };
@@ -2161,6 +2174,30 @@ function readStatOffset(field: Field, known: Known): StatOffset {
   const plus = field.get('plus').optional((f) => f.number());
   for (const key of Object.keys(field.value as object)) if (key !== 'stat' && key !== 'plus') field.get(key).problem('is not part of a stat offset');
   return { stat: field.get('stat').id('stat', known.stat), ...(plus !== undefined && { plus }) };
+}
+
+/** A `changeStat.by` amount: a number, or `{ stat, times?, plus?, max? }` (schema 1.52, #539). */
+function readChangeStatAmount(field: Field, known: Known): number | ComputedStatAmount {
+  if (isObject(field.value)) {
+    for (const key of Object.keys(field.value)) {
+      if (key !== 'stat' && key !== 'times' && key !== 'plus' && key !== 'max') {
+        field.get(key).problem('is not part of a stat amount');
+      }
+    }
+    const stat = field.get('stat').id('stat', known.stat);
+    const times = field.get('times').optional((f) => f.number());
+    const plus = field.get('plus').optional((f) => f.number());
+    const max = field.get('max').optional((f) => f.number());
+    return {
+      stat,
+      ...(times !== undefined && { times }),
+      ...(plus !== undefined && { plus }),
+      ...(max !== undefined && { max }),
+    };
+  }
+  if (typeof field.value === 'number' && Number.isFinite(field.value)) return field.value;
+  field.problem(field.present ? 'must be a number or { stat, times?, plus?, max? }' : 'is missing');
+  return 0;
 }
 
 const EFFECTS = kindsOf<Effect>()([
@@ -2316,7 +2353,7 @@ function readEffect(effect: Field, known: Known): Effect {
       const stat = effect.get('changeStat');
       const id = stat.id('stat', known.stat);
       if (known.sum.has(id)) stat.problem(`"${id}" is the sum of other stats: change those instead`);
-      return { changeStat: id, by: effect.get('by').number() };
+      return { changeStat: id, by: readChangeStatAmount(effect.get('by'), known) };
     }
     case 'join': {
       const character = effect.get('join').id('character', known.character);

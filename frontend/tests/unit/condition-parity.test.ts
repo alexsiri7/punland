@@ -56,6 +56,7 @@ interface FixtureFacts {
     flags?: Record<string, Stamp>;
     talked?: Record<string, Stamp>;
     shown?: Record<string, Stamp>;
+    stats?: Record<string, Stamp>;
   };
 }
 
@@ -199,6 +200,7 @@ function fromFacts(facts: FixtureFacts): { content: Content; state: GameState; w
         ...(facts.stamps.flags && { flags: facts.stamps.flags }),
         ...(facts.stamps.talked && { talked: facts.stamps.talked }),
         ...(facts.stamps.shown && { shown: facts.stamps.shown }),
+        ...(facts.stamps.stats && { stats: facts.stamps.stats }),
       },
     }),
   };
@@ -266,6 +268,10 @@ describe('TS <-> Python condition parity fixture', () => {
         const sent = gameFacts(content, state, [], [], {}, rankingsOf(content, state));
         if (c.facts.dayOver) expect(sent.dayOver).toBe(true);
         else expect('dayOver' in sent).toBe(false);
+      }
+      if (c.facts.stamps?.stats !== undefined) {
+        const sent = gameFacts(content, state, [], [], {}, rankingsOf(content, state));
+        expect(sent.stamps?.stats).toEqual(c.facts.stamps.stats);
       }
     },
   );

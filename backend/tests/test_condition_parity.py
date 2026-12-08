@@ -206,6 +206,9 @@ def test_sheet_with_malformed_conditions_is_refused_on_load() -> None:
         {"dayOver": False},
         {"dayOver": 1},
         {"dayOver": True, "extra": 1},
+        {"highest": "looks", "among": ["looks", "music"], "tie": "last"},
+        {"highest": "looks", "among": ["looks", "music"], "tie": 1},
+        {"highest": "looks", "among": ["looks", "music"], "tie": "recent", "extra": 1},
     ):
         data = {"name": "N", "sheet": "S", "canned": "C", "brief": [{"line": "Hi.", "when": [bad]}]}
         with pytest.raises(ValueError, match=r"bad\.json: invalid condition in 'when'"):
@@ -285,3 +288,52 @@ def test_band_name_and_songs_in_chat_context_and_sheets() -> None:
         canned(sheet, band_name=named_with_song.band_name).line
         == "Come back once The Alley Cats is ready."
     )
+
+
+def test_sheet_with_highest_recent_tie() -> None:
+    # Requirement: The highest stat (progress spec, schema 1.52, #540).
+    sheet = character_from(
+        {
+            "name": "Critic",
+            "sheet": "You are a music critic.",
+            "canned": "No comment.",
+            "brief": [
+                {
+                    "line": "Their looks are stealing the show.",
+                    "when": [
+                        {
+                            "highest": "looks",
+                            "among": ["lyrics", "looks"],
+                            "tie": "recent",
+                        }
+                    ],
+                },
+                {
+                    "line": "Their lyrics are stealing the show.",
+                    "when": [
+                        {
+                            "highest": "lyrics",
+                            "among": ["lyrics", "looks"],
+                            "tie": "recent",
+                        }
+                    ],
+                },
+            ],
+        },
+        "critic",
+        "critic.json",
+    )
+    looks_recent = GameFacts.model_validate(
+        {
+            "stats": {"lyrics": 5, "looks": 5},
+            "stamps": {"stats": {"lyrics": {"step": 1}, "looks": {"step": 4}}},
+        }
+    )
+    prompt = prepare(sheet, Conversation(), "Hi.", facts=looks_recent).messages[0]["content"]
+    assert "Their looks are stealing the show." in prompt
+    assert "Their lyrics are stealing the show." not in prompt
+
+    unraised = GameFacts.model_validate({"stats": {"lyrics": 5, "looks": 5}})
+    prompt_unraised = prepare(sheet, Conversation(), "Hi.", facts=unraised).messages[0]["content"]
+    assert "Their lyrics are stealing the show." in prompt_unraised
+    assert "Their looks are stealing the show." not in prompt_unraised
