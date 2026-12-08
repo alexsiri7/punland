@@ -1248,29 +1248,45 @@ def arm(body: Body, side: str, x: int) -> None:
         row_parts={6: "hoodie-band", 7: "hoodie-band"},
     )
 
-    # Cute sculpted ginger cat paw hanging past the hoodie hem
+    # Cute sculpted ginger cat paw hanging past the hoodie hem: tapered wrist, sculpted palm,
+    # three distinct rounded paw digits, and an articulated thumb.
     hand_skin = blend((0.0, h_bone), (wrist.y - 0.008, f_bone), soft=0.018)
-    wrist_p = wrist + Vector((0.0, -0.015, 0.002))
-    palm_p = wrist.lerp(tip, 0.48) + Vector((-0.002 * x, 0.0, 0.002))
-    fingers_p = tip + Vector((-0.004 * x, 0.008, 0.004))
+    wrist_p = wrist + Vector((0.0, -0.014, 0.002))
+    palm_mid = wrist.lerp(tip, 0.34) + Vector((-0.001 * x, 0.0, 0.002))
+    knuckle_p = wrist.lerp(tip, 0.60) + Vector((-0.003 * x, 0.0, 0.004))
 
     add_curved_tube(
         body,
-        [tuple(wrist_p), tuple(palm_p), tuple(fingers_p)],
-        [(0.024, 0.022), (0.030, 0.023), (0.019, 0.014)],
+        [tuple(wrist_p), tuple(palm_mid), tuple(knuckle_p)],
+        [(0.023, 0.021), (0.029, 0.021), (0.026, 0.017)],
         "fur",
         hand_skin,
-        sides=8,
+        sides=7,
         up_hint=(0.0, 0.0, 1.0),
-        pole_end_extend=0.010,
+        pole_end_extend=0.006,
     )
-    thumb_root = palm_p + Vector((-0.012 * x, 0.010, 0.012))
-    thumb_mid = palm_p + Vector((-0.021 * x, -0.005, 0.021))
-    thumb_tip = palm_p + Vector((-0.019 * x, -0.019, 0.022))
+    # Three sculpted paw fingers curving slightly inward from the knuckle line.
+    for z_off, y_len, r_base in ((0.014, 0.036, 0.0085), (0.000, 0.041, 0.0088), (-0.014, 0.034, 0.0080)):
+        f0 = knuckle_p + Vector((0.002 * x, 0.004, z_off))
+        f1 = knuckle_p + Vector((-0.002 * x, -y_len * 0.55, z_off * 0.96 + 0.002))
+        f2 = knuckle_p + Vector((-0.008 * x, -y_len, z_off * 0.88 + 0.003))
+        add_curved_tube(
+            body,
+            [tuple(f0), tuple(f1), tuple(f2)],
+            [r_base, r_base * 0.86, r_base * 0.58],
+            "fur",
+            hand_skin,
+            sides=4,
+            up_hint=(0.0, 0.0, 1.0),
+            pole_end_extend=0.004,
+        )
+    thumb_root = palm_mid + Vector((-0.010 * x, 0.006, 0.013))
+    thumb_mid = palm_mid + Vector((-0.020 * x, -0.010, 0.024))
+    thumb_tip = palm_mid + Vector((-0.019 * x, -0.025, 0.026))
     add_curved_tube(
         body,
         [tuple(thumb_root), tuple(thumb_mid), tuple(thumb_tip)],
-        [0.011, 0.010, 0.0075],
+        [0.0105, 0.0092, 0.0068],
         "fur",
         hand_skin,
         sides=5,
@@ -1487,8 +1503,10 @@ def tail(body: Body) -> None:
     """Graceful S-curved plush ginger cat tail with warm tabby bands, smoothly subdivided
     along the 5 tail joints (plus a silky rounded hook guide at the tip) and blended cleanly
     across hips & tail_1..tail_4."""
-    # Insert one extra smooth guide point inside the final upward hook so the tip curves like silk!
+    # Start the tail root cleanly tucked inside the rear hips under the hoodie hem so the join
+    # never pinches or floats from the side or back, then follow the 5 tail joints into the hook.
     tail_ctrl = [
+        (0.012, 0.636, -0.068),
         TAIL[0],
         TAIL[1],
         TAIL[2],

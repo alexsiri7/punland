@@ -6,8 +6,9 @@
       "issue": 627
     },
     "character/bartender": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bartender"
     },
     "character/bob-marrow": {
       "status": "pending",
@@ -38,20 +39,23 @@
       "issue": 627
     },
     "character/cop": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/cop"
     },
     "character/crow": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/crow"
     },
     "character/dolly-partridge": {
       "status": "pending",
       "issue": 627
     },
     "character/edgar-caw": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/edgar-caw"
     },
     "character/egg-sheeran": {
       "status": "pending",
@@ -136,8 +140,9 @@
       "issue": 629
     },
     "character/mayor": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/mayor"
     },
     "character/melonia": {
       "status": "pending",
@@ -160,36 +165,42 @@
       "issue": 630
     },
     "character/protagonist": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/protagonist"
     },
     "character/rabbit-librarian": {
       "status": "pending",
       "issue": 625
     },
     "character/rival": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/rival"
     },
     "character/russell-caw": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/russell-caw"
     },
     "character/sheryl-caw": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/sheryl-caw"
     },
     "character/shop-owner": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/shop-owner"
     },
     "character/snoop-hog": {
       "status": "pending",
       "issue": 630
     },
     "character/song-master": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/song-master"
     },
     "character/starchy": {
       "status": "pending",

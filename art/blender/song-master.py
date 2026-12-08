@@ -41,9 +41,12 @@ COLOURS = {
     "tail": "#C98A6C",            # STYLE.md Horizon clay: bare pink rat tail
     "claws": "#5E5A62",           # STYLE.md Pavement: subtle grey-taupe toe nails
     "eyes": "#F4EFE6",            # warm off-white sclera (matching protagonist & bartender)
-    "pupils": "#16161A",          # deep ink pupils, nostrils, mouth & sheet-music notes
+    "pupils": "#16161A",          # face.ts: deep ink pupils ONLY
+    "ink": "#16161A",             # deep ink nostrils & sheet-music notes (unaffected by blink)
+    "mouth": "#16161A",           # face.ts: quiet elder smile
+    "brows": "#E8E4DC",           # face.ts: bushy white elder brows
     "eye-shine": "#FFE3A0",       # STYLE.md String-light bulb: warm upper-left catchlight
-    "whiskers": "#E8E4DC",        # STYLE.md UI text: bushy white brows & whiskers
+    "whiskers": "#E8E4DC",        # STYLE.md UI text: silky white whiskers
     "cardigan": "#8A7FA8",        # STYLE.md Poster violet / flat.svg: cozy lilac cardigan
     "cardigan-band": "#6E6478",   # STYLE.md Haze violet: shawl collar, cuffs, hem, placket, patches
     "cardigan-deep": "#4A4A5E",   # STYLE.md Skyline: pocket welt accent
@@ -610,7 +613,7 @@ def head_and_neck(body: Body) -> None:
         (0.032, 0.901, 0.256),
     ]
     add_curved_tube(
-        body, smile_pts, [0.0017, 0.0021, 0.0022, 0.0021, 0.0017], "pupils", "head", sides=4
+        body, smile_pts, [0.0017, 0.0021, 0.0022, 0.0021, 0.0017], "mouth", "head", sides=4
     )
 
     # Adorable sculpted teardrop/heart-shaped dusty-pink rat button nose capping the snout tip
@@ -661,7 +664,7 @@ def head_and_neck(body: Body) -> None:
             body,
             (x * 0.0062, 0.9005, 0.349),
             (0.0021, 0.0016, 0.0018),
-            "pupils",
+            "ink",
             "head",
             u_segs=4,
             v_segs=2,
@@ -755,13 +758,12 @@ def eye_and_brow(body: Body, x: int) -> None:
         lid_inner.append(ri)
     add_solid_sheet(body, lid_outer, lid_inner, "eyelids", "head", smooth=True, back_faces=False)
 
-    # Crisp thin dark upper eyelid crease/lash rim so the thoughtful half-lidded expression reads
-    # unmistakably even at game camera distance (scene-flat.png)!
+    # Crisp thin upper eyelid crease/lash rim moving with the eyelid hood during blink/surprise
     add_curved_tube(
         body,
         lash_pts,
         [0.0017, 0.0023, 0.0025, 0.0023, 0.0017],
-        "pupils",
+        "eyelids",
         "head",
         sides=4,
         up_hint=(0.0, 1.0, 0.0),
@@ -807,7 +809,7 @@ def eye_and_brow(body: Body, x: int) -> None:
         body,
         [skull_pt(a, by, lift) for a, by, lift, _, _ in brow_main],
         [(rh, rd) for _, _, _, rh, rd in brow_main],
-        "whiskers",
+        "brows",
         "head",
         sides=6,
         pole_start_ext=0.004,
@@ -825,7 +827,7 @@ def eye_and_brow(body: Body, x: int) -> None:
         body,
         [skull_pt(a, by, lift) for a, by, lift, _, _ in brow_tuft],
         [(rh, rd) for _, _, _, rh, rd in brow_tuft],
-        "whiskers",
+        "brows",
         "head",
         sides=5,
         cap_start=False,
@@ -1187,13 +1189,13 @@ def torso(body: Body) -> None:
             )
             for u in (-1.0, 1.0)
         ]
-        add_curved_tube(body, stave_pts, [0.0013, 0.0013], "pupils", TORSO_SKIN, sides=4)
+        add_curved_tube(body, stave_pts, [0.0013, 0.0013], "ink", TORSO_SKIN, sides=4)
 
     for sy, u_note in ((0.524, -0.42), (0.541, 0.40)):
         t_n = (sy - 0.510) / (0.558 - 0.510)
         n_ang = math.radians(36.5) + u_note * math.radians(5.2) + (0.002 + t_n * 0.006) * 1.6
         np = cardigan_surface_point(sy, n_ang, 0.010 + t_n * 0.005 + 0.0024)
-        add_ellipsoid(body, np, (0.0036, 0.0028, 0.0019), "pupils", TORSO_SKIN, u_segs=4, v_segs=2)
+        add_ellipsoid(body, np, (0.0036, 0.0028, 0.0019), "ink", TORSO_SKIN, u_segs=4, v_segs=2)
 
     # Sleek gleaming brass tuning fork cleanly separated on the inner edge of left pocket
     tf_base = Vector(cardigan_surface_point(0.488, math.radians(22.5), 0.008))
