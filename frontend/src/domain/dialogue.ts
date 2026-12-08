@@ -133,11 +133,12 @@ export interface GameFacts {
   weekActionsLeft?: number;
   /** Whether a day end is pending (the day's action has been taken; #604), for `dayOver` conditions; omitted when false. */
   dayOver?: boolean;
-  /** Clock stamps when flags were set, characters talked to, and goals shown (#538), for `ago` conditions. */
+  /** Clock stamps when flags were set, characters talked to, goals shown, and stats raised (#538, #540). */
   stamps?: {
     flags?: Record<string, Stamp>;
     talked?: Record<string, Stamp>;
     shown?: Record<string, Stamp>;
+    stats?: Record<string, Stamp>;
   };
   /** Engine-derived deal states per character id (schema 1.47); omitted when no character has deals. */
   deals?: Record<string, DealFact[]>;
@@ -165,6 +166,9 @@ export function gameFacts(
   const shown = act ? goalTree(act).filter((placed) => isGoalShown(state, placed)) : [];
   const itemName = (id: string) => (Object.hasOwn(content.items, id) ? content.items[id]!.name : id);
   const deals = dealFacts(content, state);
+  const statStamps = Object.fromEntries(
+    Object.entries(state.stamps?.stats ?? {}).map(([k, s]) => [k, cloneStamp(s)]),
+  );
   return {
     carrying: [...state.inventory.carried],
     wearing: [...(state.worn ?? [])],
@@ -222,6 +226,7 @@ export function gameFacts(
       shown: Object.fromEntries(
         Object.entries(state.stamps?.shown ?? {}).map(([k, s]) => [k, cloneStamp(s)]),
       ),
+      ...(Object.keys(statStamps).length > 0 && { stats: statStamps }),
     },
     ...(Object.keys(deals).length > 0 && { deals }),
   };
