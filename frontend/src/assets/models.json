@@ -866,6 +866,14 @@
       }
     },
     {
+      "id": "scene/bark-flat",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/bark-flat.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "scene/bathroom",
       "kind": "scene",
       "model3d": {
