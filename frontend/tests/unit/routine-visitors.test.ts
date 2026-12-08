@@ -1,0 +1,317 @@
+import { describe, expect, it } from 'vitest';
+import { playGame } from '../../src/app/game';
+import { GameSession } from '../../src/app/session';
+import { readContent } from '../../src/content';
+import { type Content, type GameEvent, type GameState, newGame, pathFrom, routineHotspot, TOWN_MS_PER_MINUTE } from '../../src/domain';
+import { apply, isPresent, whereIs } from '../../src/rules';
+import { FakeRenderer } from './fakes/renderer';
+
+// Fixture rooms (street with a Co-op door and Tina placed, a Co-op, a pub), as in town-clock.test.ts.
+function baseFiles(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    'content/worlds.json': {
+      worlds: [{ id: 'punland', name: 'Punland', start: 'street' }],
+    },
+    'content/items.json': {
+      items: {},
+      start: [],
+    },
+    'content/characters.json': {
+      protagonist: { model: 'character/protagonist' },
+      characters: [
+        { id: 'tina', name: 'Tina Turnip', model: 'character/tina' },
+        { id: 'gordon', name: 'Gordon', model: 'character/gordon' },
+      ],
+    },
+    'content/objects.json': { objects: [] },
+    'content/stats.json': { stats: [{ id: 'fame', name: 'Fame', start: 0 }] },
+    'content/acts.json': {
+      acts: [{ id: '1', name: 'Act 1', goals: [{ id: 'goal-1', name: 'Goal 1' }] }],
+    },
+    'content/rooms/street.json': {
+      world: 'punland',
+      model: 'scene/street',
+      label: 'HIGH STREET',
+      place: { verb: 'Look at', name: 'street' },
+      hint: 'Walk around.',
+      start: { x: 0, z: 0 },
+      walkable: [
+        { x: -4, z: -2 },
+        { x: 4, z: -2 },
+        { x: 4, z: 2 },
+        { x: -4, z: 2 },
+      ],
+      hotspots: [
+        {
+          id: 'coop-door',
+          name: 'Co-op door',
+          verb: 'Enter',
+          door: true,
+          target: { node: 'coop-door' },
+          walkTo: { x: 1, z: 0 },
+          interactions: [{ verb: 'go', effects: [{ goTo: 'co-op' }] }],
+        },
+        {
+          id: 'pub-door',
+          name: 'Pub door',
+          verb: 'Enter',
+          door: true,
+          target: { node: 'pub-door' },
+          walkTo: { x: 2, z: 0 },
+          interactions: [{ verb: 'go', effects: [{ goTo: 'pub' }] }],
+        },
+        {
+          id: 'sign',
+          name: 'Sign',
+          verb: 'Look at',
+          target: { node: 'sign' },
+          walkTo: { x: 0, z: 0 },
+          interactions: [{ verb: 'look', effects: [{ say: 'Line one.' }, { say: 'Line two.' }] }],
+        },
+        {
+          id: 'tina-spot',
+          name: 'Tina',
+          verb: 'Talk to',
+          target: { entity: 'tina', at: { x: -1, z: 0 } },
+          walkTo: { x: 0, z: 0 },
+          interactions: [{ verb: 'talk', effects: [{ talk: 'tina' }] }],
+        },
+        {
+          id: 'same-room',
+          name: 'Reset spot',
+          verb: 'Go to',
+          target: { node: 'same-room' },
+          walkTo: { x: 0, z: 0 },
+          interactions: [{ verb: 'go', effects: [{ goTo: 'street', at: { x: 0, z: 0 } }] }],
+        },
+        {
+          id: 'sleep-bench',
+          name: 'End day bench',
+          verb: 'Look at',
+          target: { node: 'sleep-bench' },
+          walkTo: { x: 0, z: 0 },
+          interactions: [{ verb: 'look', effects: [{ endDay: true }] }],
+        },
+        {
+          id: 'start-day-spot',
+          name: 'Start day spot',
+          verb: 'Look at',
+          target: { node: 'start-day-spot' },
+          walkTo: { x: 0, z: 0 },
+          interactions: [{ verb: 'look', effects: [{ startDay: true }] }],
+        },
+      ],
+    },
+    'content/rooms/co-op.json': {
+      world: 'punland',
+      model: 'scene/co-op',
+      label: 'CO-OP',
+      place: { verb: 'Look at', name: 'Co-op' },
+      hint: 'Shop.',
+      start: { x: 0, z: 0 },
+      walkable: [
+        { x: -4, z: -2 },
+        { x: 4, z: -2 },
+        { x: 4, z: 2 },
+        { x: -4, z: 2 },
+      ],
+      hotspots: [
+        {
+          id: 'door',
+          name: 'Exit',
+          verb: 'Leave',
+          door: true,
+          target: { node: 'door' },
+          walkTo: { x: 0, z: 0 },
+          interactions: [{ verb: 'go', effects: [{ goBack: true }] }],
+        },
+      ],
+    },
+    'content/rooms/pub.json': {
+      world: 'punland',
+      model: 'scene/pub',
+      label: 'PUB',
+      place: { verb: 'Look at', name: 'pub' },
+      hint: 'Drink.',
+      start: { x: 0, z: 0 },
+      walkable: [
+        { x: -4, z: -2 },
+        { x: 4, z: -2 },
+        { x: 4, z: 2 },
+        { x: -4, z: 2 },
+      ],
+      hotspots: [
+        {
+          id: 'door',
+          name: 'Exit',
+          verb: 'Leave',
+          door: true,
+          target: { node: 'door' },
+          walkTo: { x: 0, z: 0 },
+          interactions: [{ verb: 'go', effects: [{ goTo: 'street' }] }],
+        },
+        {
+          id: 'show-stage',
+          name: 'Stage',
+          verb: 'Look at',
+          target: { node: 'show-stage' },
+          walkTo: { x: 0, z: 0 },
+          interactions: [{ verb: 'look', effects: [{ closeWeek: true }] }],
+        },
+      ],
+    },
+    ...extra,
+  };
+}
+
+
+
+/** Tina on the High Street 09:00-10:00, then in the Co-op 10:00-12:00 on Gordon's shopping errand. */
+const ROUTINE = {
+  'content/routines.json': {
+    routines: [
+      {
+        character: 'tina',
+        slots: [
+          { from: '09:00', to: '10:00', room: 'street', door: 'coop-door' },
+          { from: '10:00', to: '12:00', room: 'co-op', via: 'door', errand: 'gordon-shop' },
+        ],
+      },
+    ],
+  },
+};
+
+/** The fixture's Co-op with Gordon on a four-stop shopping round (the errand Tina borrows). */
+function withErrand(files: Record<string, unknown>): Record<string, unknown> {
+  const coop = files['content/rooms/co-op.json'] as { hotspots: unknown[] };
+  return {
+    ...files,
+    'content/rooms/co-op.json': {
+      ...coop,
+      hotspots: [
+        ...coop.hotspots,
+        {
+          id: 'gordon-shop',
+          name: 'Gordon',
+          verb: 'Talk to',
+          target: {
+            entity: 'gordon',
+            at: { x: -3, z: 0 },
+            patrol: {
+              path: [
+                { x: -3, z: 0 },
+                { x: -1, z: 0 },
+                { x: 1, z: 0 },
+                { x: 3, z: 0 },
+              ],
+              once: true,
+            },
+          },
+          walkTo: { x: -3, z: 1 },
+          interactions: [{ verb: 'talk', effects: [{ talk: 'gordon' }] }],
+        },
+      ],
+    },
+  };
+}
+
+function load(): Content {
+  const result = readContent(withErrand(baseFiles(ROUTINE)));
+  if (!result.content) throw new Error(result.issues.map((i) => `${i.file} ${i.field}: ${i.message}`).join('\n'));
+  return result.content;
+}
+
+const hotspot = (content: Content, room: string, id: string) => {
+  const h = content.rooms[room]!.hotspots.find((s) => s.id === id);
+  if (!h) throw new Error(`no ${id} in ${room}`);
+  return h;
+};
+
+const at = (content: Content, minute: number, room = 'street'): GameState => ({ ...newGame(content, 7), room, townMinute: minute });
+
+describe('Characters move between rooms on their routines (#685)', () => {
+  // Requirement: Characters move between rooms on their routines — Scenario: one character, made from its defaults
+  it('gives a routine room without a hotspot for the character one made from its defaults, and tags its own', () => {
+    const content = load();
+    const made = hotspot(content, 'co-op', routineHotspot('tina'));
+    expect(made).toMatchObject({ name: 'Tina Turnip', verb: 'Talk to', routine: 'co-op' });
+    expect(made.interactions).toEqual([{ verb: 'talk', effects: [{ talk: 'tina' }] }]);
+    // It comes and goes by the slot's door and walks the errand it names, round and round.
+    expect(made.target).toMatchObject({ entity: 'tina', via: 'door' });
+    expect('entity' in made.target && made.target.patrol?.path).toHaveLength(4);
+    expect('entity' in made.target && made.target.patrol?.once).toBeUndefined();
+    // The pub, outside her routine, gets no Tina; her own street hotspot follows the routine.
+    expect(content.rooms.pub!.hotspots.some((h) => 'entity' in h.target && h.target.entity === 'tina')).toBe(false);
+    expect(hotspot(content, 'street', 'tina-spot')).toMatchObject({ routine: 'street', target: { via: 'coop-door' } });
+  });
+
+  // Requirement: Characters move between rooms on their routines — Scenario: one place at a time
+  it('puts the character only in the room its routine names right now, and nowhere between slots', () => {
+    const content = load();
+    const street = hotspot(content, 'street', 'tina-spot');
+    const coop = hotspot(content, 'co-op', routineHotspot('tina'));
+    expect(isPresent(content, at(content, 570), street)).toBe(true);
+    expect(isPresent(content, at(content, 570), coop)).toBe(false);
+    expect(isPresent(content, at(content, 630), street)).toBe(false);
+    expect(isPresent(content, at(content, 630), coop)).toBe(true);
+    expect(isPresent(content, at(content, 800), street)).toBe(false);
+    expect(isPresent(content, at(content, 800), coop)).toBe(false);
+  });
+
+  // Requirement: Characters move between rooms on their routines — Scenario: walking out at the end of a slot
+  it('hides the character from the room it leaves as the clock passes the end of its slot', () => {
+    const content = load();
+    const events: GameEvent[] = [];
+    let state = at(content, 599);
+    for (let i = 0; i < 3; i++) {
+      const result = apply(content, state, { type: 'tick', dtMs: TOWN_MS_PER_MINUTE / 2 });
+      state = result.state;
+      events.push(...result.events);
+    }
+    expect(state.townMinute).toBe(600);
+    expect(events).toContainEqual({ type: 'hotspotHidden', hotspot: 'tina-spot' });
+  });
+
+  // Requirement: Characters move between rooms on their routines — Scenario: pointers name the live room
+  it('names the room the routine puts the character in right now in pointer lines', () => {
+    const content = load();
+    expect(whereIs(content, at(content, 570), 'tina')).toBe('street');
+    expect(whereIs(content, at(content, 630), 'tina')).toBe('Co-op');
+  });
+
+  it('starts an errand part way round for a visitor found mid-errand', () => {
+    const path = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 }];
+    expect(pathFrom(path, 0)).toEqual(path);
+    expect(pathFrom(path, 0.5)).toEqual([path[2], path[3], path[0], path[1]]);
+    expect(pathFrom(path, 0.99)[0]).toEqual(path[3]);
+  });
+
+  // Requirement: Characters move between rooms on their routines — Scenario: found mid-errand
+  it('walks out by the door in the game and is found mid-errand in the Co-op', async () => {
+    const content = load();
+    const session = new GameSession(content, { ...newGame(content, 7), townMinute: 599 }, { save: async () => {} });
+    const renderer = new FakeRenderer();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    await playGame(container, session, renderer, { turn: async () => ({ line: 'Hi!', options: [], ended: false }) });
+
+    renderer.calls.length = 0;
+    renderer.step(TOWN_MS_PER_MINUTE);
+    expect(session.state.townMinute).toBe(600);
+    expect(renderer.calls).toContainEqual(expect.objectContaining({ method: 'through', who: 'tina-spot', door: 'coop-door', way: 'out' }));
+
+    container.remove();
+
+    // Coming into the Co-op half way through her slot there, she is at the third of the errand's four stops.
+    const coop = new GameSession(content, { ...newGame(content, 7), room: 'co-op', townMinute: 660 }, { save: async () => {} });
+    const coopRenderer = new FakeRenderer();
+    const coopContainer = document.createElement('div');
+    document.body.appendChild(coopContainer);
+    await playGame(coopContainer, coop, coopRenderer, { turn: async () => ({ line: 'Hi!', options: [], ended: false }) });
+    const tina = routineHotspot('tina');
+    expect(coopRenderer.calls).toContainEqual(expect.objectContaining({ method: 'moveEntity', hotspot: tina, to: { x: 1, y: 0 }, ms: 0 }));
+    const shown = coopRenderer.calls.find((c) => c.method === 'show') as { view: { entities: { hotspot: string; visible: boolean }[] } };
+    expect(shown.view.entities).toContainEqual(expect.objectContaining({ hotspot: tina, visible: true }));
+    coopContainer.remove();
+  });
+});

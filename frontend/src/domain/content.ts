@@ -1670,6 +1670,11 @@ export interface Hotspot {
    * drawn at the dream spot.
    */
   memoryModel?: ModelId;
+  /**
+   * Made by the game, never written in content (#685): the hotspot places a character with a daily
+   * routine, in this room, so it is there only while the routine puts the character here.
+   */
+  routine?: RoomId;
 }
 
 /**
