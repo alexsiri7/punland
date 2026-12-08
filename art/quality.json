@@ -209,9 +209,17 @@
       "status": "pending",
       "issue": 631
     },
+    "object/beet-print": {
+      "status": "pending",
+      "issue": 633
+    },
     "object/broken-guitar": {
       "status": "pending",
       "issue": 631
+    },
+    "object/busking-pitch": {
+      "status": "pending",
+      "issue": 633
     },
     "object/cap-and-glasses": {
       "status": "pending",
@@ -220,6 +228,14 @@
     "object/champagne-flute": {
       "status": "pending",
       "issue": 632
+    },
+    "object/cheese-notepad": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/clothes-rail": {
+      "status": "pending",
+      "issue": 633
     },
     "object/coach": {
       "status": "pending",
@@ -236,6 +252,10 @@
     "object/coop-goods": {
       "status": "pending",
       "issue": 632
+    },
+    "object/cop-keys": {
+      "status": "pending",
+      "issue": 633
     },
     "object/double-bass": {
       "status": "pending",
@@ -304,6 +324,10 @@
     "object/keyboard-stand": {
       "status": "pending",
       "issue": 631
+    },
+    "object/leather-jacket": {
+      "status": "pending",
+      "issue": 633
     },
     "object/mane-string": {
       "status": "pending",
@@ -377,7 +401,19 @@
       "status": "pending",
       "issue": 633
     },
+    "object/sequin-scarf": {
+      "status": "pending",
+      "issue": 633
+    },
     "object/smashed-lamp": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/soulful-song": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/star-shades": {
       "status": "pending",
       "issue": 633
     },
@@ -412,6 +448,10 @@
     "object/wine-glass": {
       "status": "pending",
       "issue": 632
+    },
+    "scene/bark-flat": {
+      "status": "pending",
+      "issue": 636
     },
     "scene/bathroom": {
       "status": "pending",
@@ -476,6 +516,11 @@
     "scene/opening": {
       "status": "pending",
       "issue": 634
+    },
+    "scene/paws-room": {
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/paws-room"
     },
     "scene/photo-booth": {
       "status": "pending",

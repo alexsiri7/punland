@@ -482,6 +482,14 @@
       }
     },
     {
+      "id": "object/busking-pitch",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/busking-pitch.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/cap-and-glasses",
       "kind": "object",
       "model3d": {
@@ -494,6 +502,14 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/champagne-flute.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/clothes-rail",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/clothes-rail.glb",
         "placeholder": false
       }
     },
@@ -682,6 +698,14 @@
       }
     },
     {
+      "id": "object/leather-jacket",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/leather-jacket.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/mane-string",
       "kind": "object",
       "model3d": {
@@ -826,10 +850,26 @@
       }
     },
     {
+      "id": "object/sequin-scarf",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/sequin-scarf.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/smashed-lamp",
       "kind": "object",
       "model3d": {
         "file": "models/objects/smashed-lamp.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/star-shades",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/star-shades.glb",
         "placeholder": false
       }
     },
@@ -1038,6 +1078,14 @@
       "kind": "scene",
       "model3d": {
         "file": "models/scenes/opening.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/paws-room",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/paws-room.glb",
         "placeholder": false
       }
     },
