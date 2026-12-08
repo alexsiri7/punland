@@ -88,7 +88,8 @@ function toonScene(gltf: GLTF): Object3D {
     if (!(object instanceof Mesh)) return;
     const materials: Material | Material[] = object.material;
     object.material = Array.isArray(materials) ? materials.map(toon) : toon(materials);
-    object.castShadow = true;
+    const list = Array.isArray(object.material) ? object.material : [object.material];
+    object.castShadow = !list.every((m) => m.transparent);
   });
   // A character's face gets its expressions (face.ts); anything else has no eyes and is left as it is.
   addFace(gltf.scene);
@@ -149,11 +150,17 @@ export function instanced(model: Object3D): void {
 }
 
 /** The asset contract gives each part its base colour only; the toon ramp makes the shade,
- * while self-lit light-source materials (bulbs, glowing windows, screens) stay unlit. */
+ * while self-lit light-source materials (bulbs, glowing windows, screens) stay unlit. Alpha-blended
+ * glTF materials (e.g. glass domes) keep their transparency in the toon look. */
 function toon(material: Material): MeshToonMaterial | MeshBasicMaterial {
   const base = material instanceof MeshStandardMaterial ? material.color : undefined;
   const toonish = isGlowMaterial(material.name) ? glowMaterial(base) : toonMaterial(base);
   toonish.name = material.name;
+  if (material.transparent || material.opacity < 1) {
+    toonish.transparent = true;
+    toonish.opacity = material.opacity;
+    toonish.depthWrite = false;
+  }
   material.dispose();
   return toonish;
 }

@@ -178,7 +178,10 @@ function checkOrigin(glb: Glb, kind: ModelKind, height: number | undefined, brea
     return;
   }
   const { min, max } = bounds;
-  if (Math.abs(min[1]) > TOLERANCE || min[0] > 0 || max[0] < 0 || min[2] > 0 || max[2] < 0) {
+  // Characters must stand on the ground (y = 0). Objects may be modelled at shelf/wall height with
+  // their origin on the floor beneath them (min[1] >= 0), but must not sink below y = 0.
+  const offGround = kind === 'character' ? Math.abs(min[1]) > TOLERANCE : min[1] < -TOLERANCE;
+  if (offGround || min[0] > 0 || max[0] < 0 || min[2] > 0 || max[2] < 0) {
     const where = kind === 'character' ? 'between its feet, on the ground' : 'at the centre of its resting base';
     breach('origin: base', `has its origin away from its base; it goes ${where} (y = 0)`);
   }
