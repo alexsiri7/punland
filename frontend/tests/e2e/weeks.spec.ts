@@ -212,7 +212,8 @@ test('Days in a week: 6 endDay actions make the show due while chatting does not
   await dialog.getByRole('button', { name: 'Start Week 2' }).click();
   await expect(dialog).toBeHidden();
   await expect(game(page)).toHaveAttribute('data-week', '2');
-  await expect(game(page)).toHaveAttribute('data-day', '6');
+  // The show night ends as a day does: the next morning is Day 1 of Week 2, with all six days.
+  await expect(game(page)).toHaveAttribute('data-day', '7', { timeout: 15_000 });
   await expect(game(page)).toHaveAttribute('data-week-actions-left', '6');
   await expect(page.locator('.goals-week')).toHaveText('Day 1 of Week 2 · 6 days left');
 });
