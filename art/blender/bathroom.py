@@ -596,6 +596,8 @@ class Bathroom:
         #: Back wall face where the floor meets it (matching placeholder row 480).
         self.wall = self.lens.depth_at(480)
         self.wall_left = self.wx(LEFT_PX)
+        #: Closed-set left wall, far enough left that the upper-left key light clears cam_main.
+        self.shell_left = min(self.wall_left, room.sides(self.wall)[0] - 0.6)
         self.wall_right = RIGHT_CORNER_X
         self.ceil_y = self.y(CEIL_ROW)
         self.dado_y = self.y(360)
@@ -649,10 +651,12 @@ class Bathroom:
 
     def ground(self) -> None:
         room, wall, body = self.room, self.wall, self.body
-        # Trim contract floor & front apron cleanly to the room diorama bounds (holds walkable [-4.09..+4.23] with >0.8 m margin!)
+        # Trim contract floor cleanly to the room diorama bounds (holds walkable [-4.09..+4.23] with >0.8 m margin!)
         fx_min, fx_max = self.wall_left - 0.10, self.wall_right + 0.26
+        fz = room.front
         room.floor([(fx_min, wall), (fx_max, wall), (fx_max, FRONT), (fx_min, FRONT)], "tile-floor-grout")
-        body.plate([(fx_min, 0, FRONT), (fx_max, 0, FRONT), (fx_max, 0, 2.6), (fx_min, 0, 2.6)], "tile-floor-grout", UP)
+        body.plate([(self.shell_left, 0, FRONT), (fx_max, 0, FRONT), (fx_max, 0, fz), (self.shell_left, 0, fz)], "tile-floor-grout", UP)
+        body.plate([(self.shell_left, 0, wall), (fx_min, 0, wall), (fx_min, 0, FRONT), (self.shell_left, 0, FRONT)], "tile-floor-grout", UP)
 
         # Checkered Victorian slate & stone tiles across the visible room floor (clipped to wall bounds)
         tile = 0.44
@@ -686,6 +690,35 @@ class Bathroom:
                 col += 1
             z = z1
             row += 1
+        # Carry checkered floor behind cam_main & out to shell_left for reverse view & mirror reflection
+        big = 0.88
+        for z_a, z_b, x_a, x_b in (
+            (wall + 0.01, 2.6, self.shell_left, self.wall_left),
+            (2.6, fz, self.shell_left, x_max),
+        ):
+            z_ext = z_a
+            r_ext = 0
+            while z_ext < z_b - 0.02:
+                z1 = min(z_b, z_ext + big)
+                x_ext = x_a
+                c_ext = 0
+                while x_ext < x_b - 0.02:
+                    x1 = min(x_b, x_ext + big)
+                    tone = "tile-floor-light" if (r_ext + c_ext) % 2 == 0 else "tile-floor-dark"
+                    body.plate(
+                        [
+                            (x_ext + grout, 0.0018, z_ext + grout),
+                            (x1 - grout, 0.0018, z_ext + grout),
+                            (x1 - grout, 0.0018, z1 - grout),
+                            (x_ext + grout, 0.0018, z1 - grout),
+                        ],
+                        tone,
+                        UP,
+                    )
+                    x_ext = x1
+                    c_ext += 1
+                z_ext = z1
+                r_ext += 1
 
         # Brass doorway threshold plate + woven coir mat inside the exit door
         add_extrude_x(
@@ -780,7 +813,7 @@ class Bathroom:
         win_x0, win_x1 = self.wx(332), self.wx(512)
         win_y1, win_y0 = self.y(64), self.y(144)
         for x0, x1, y0, y1 in (
-            (wl, win_x0, 0.0, top),
+            (self.shell_left, win_x0, 0.0, top),
             (win_x1, wr + 0.25, 0.0, top),
             (win_x0, win_x1, win_y1, top),
             (win_x0, win_x1, 0.0, win_y0),
@@ -887,13 +920,14 @@ class Bathroom:
             ]
             add_extrude_x(body, span_x0, span_x1, dado_prof, "dado-cap", smooth=True)
 
-        # Right return wall at X = RIGHT_CORNER_X coming forward to enclose the bathroom
+        # Right return wall at X = RIGHT_CORNER_X coming all the way forward to room.front (closed set!)
+        fz = self.room.front
         z_ret_front = 1.8
-        add_box(body, (wr, 0.0, wall - 0.28), (wr + 0.26, top, z_ret_front), "plaster-alt")
-        # Return wall tiled lower section + dado cap + skirting
-        add_box(body, (wr - 0.026, 0.0, wall), (wr + 0.002, dado, z_ret_front), "tile-grout")
-        add_box(body, (wr - 0.052, 0.0, wall), (wr + 0.002, skirting_h, z_ret_front), "skirting", bevel=0.008)
-        # Bevelled tiles along return wall
+        add_box(body, (wr, 0.0, wall - 0.28), (wr + 0.26, top, fz + 0.26), "plaster-alt")
+        # Return wall tiled lower section + dado cap + skirting (detailed near cubicles, clean continuous beyond)
+        add_box(body, (wr - 0.026, 0.0, wall), (wr + 0.002, dado, fz), "tile-grout")
+        add_box(body, (wr - 0.052, 0.0, wall), (wr + 0.002, skirting_h, fz), "skirting", bevel=0.008)
+        # Bevelled tiles along return wall near cubicles
         tz = wall + 0.04
         r_col = 0
         while tz < z_ret_front - 0.04:
@@ -908,11 +942,94 @@ class Bathroom:
                 r_row += 1
             tz += 0.28
             r_col += 1
-        # Return wall teal border + cream pinstripes + dado bullnose
-        add_box(body, (wr - 0.038, tile_top + 0.006, wall), (wr - 0.014, tile_top + 0.024, z_ret_front), "tile-cream")
-        add_box(body, (wr - 0.040, tile_top + 0.026, wall), (wr - 0.014, tile_top + 0.072, z_ret_front), "tile-teal")
-        add_box(body, (wr - 0.038, tile_top + 0.074, wall), (wr - 0.014, tile_top + 0.090, z_ret_front), "tile-cream")
-        add_box(body, (wr - 0.064, dado - 0.032, wall), (wr + 0.002, dado + 0.036, z_ret_front), "dado-cap", bevel=0.012, smooth=True)
+        # Continuous blue tile band on the off-camera stretch of the right wall
+        add_box(body, (wr - 0.032, skirting_h, z_ret_front), (wr - 0.014, tile_top, fz), "tile-blue")
+        # Return wall teal border + cream pinstripes + dado bullnose all the way to front wall
+        add_box(body, (wr - 0.038, tile_top + 0.006, wall), (wr - 0.014, tile_top + 0.024, fz), "tile-cream")
+        add_box(body, (wr - 0.040, tile_top + 0.026, wall), (wr - 0.014, tile_top + 0.072, fz), "tile-teal")
+        add_box(body, (wr - 0.038, tile_top + 0.074, wall), (wr - 0.014, tile_top + 0.090, fz), "tile-cream")
+        add_box(body, (wr - 0.064, dado - 0.032, wall), (wr + 0.002, dado + 0.036, fz), "dado-cap", bevel=0.012, smooth=True)
+
+        # Left return wall at shell_left (closes the set for reverse.png and mirror reflections)
+        sl = self.shell_left
+        add_box(body, (sl - 0.26, 0.0, wall - 0.28), (sl, top, fz + 0.26), "plaster-alt")
+        add_box(body, (sl, 0.0, wall), (sl + 0.026, dado, fz), "tile-blue")
+        add_box(body, (sl, 0.0, wall), (sl + 0.052, skirting_h, fz), "skirting")
+        add_box(body, (sl, tile_top + 0.006, wall), (sl + 0.034, tile_top + 0.024, fz), "tile-cream")
+        add_box(body, (sl, tile_top + 0.026, wall), (sl + 0.036, tile_top + 0.072, fz), "tile-teal")
+        add_box(body, (sl, tile_top + 0.074, wall), (sl + 0.034, tile_top + 0.090, fz), "tile-cream")
+        add_box(body, (sl, dado - 0.032, wall), (sl + 0.060, dado + 0.036, fz), "dado-cap")
+        # Back-wall tile continuation from shell_left to wall_left
+        if wl > sl + 0.05:
+            add_box(body, (sl, 0.0, wall), (wl, dado, wall + 0.024), "tile-blue")
+            add_box(body, (sl, 0.0, wall), (wl, skirting_h, wall + 0.048), "skirting")
+            add_box(body, (sl, tile_top + 0.026, wall), (wl, tile_top + 0.072, wall + 0.034), "tile-teal")
+            add_box(body, (sl, dado - 0.032, wall), (wl, dado + 0.036, wall + 0.056), "dado-cap")
+
+        # Front wall behind cam_main (facing -Z): seen in reverse.png AND reflected in mirror_glass!
+        add_box(body, (sl - 0.26, 0.0, fz), (wr + 0.26, top, fz + 0.26), "plaster")
+        # Aged vertical plaster striping & dark timber pilasters matching back wall
+        for fx_p in (-4.4, -1.6, 1.4, 4.2):
+            add_box(body, (fx_p - 0.06, dado + 0.03, fz - 0.048), (fx_p + 0.06, top - 0.20, fz), "wood-dark", bevel=0.008)
+            add_box(body, (fx_p - 0.48, dado + 0.02, fz - 0.005), (fx_p - 0.08, top - 0.22, fz), "plaster-alt")
+        # Matching tiled lower wall, skirting, teal/cream border & bullnose dado rail across front wall
+        add_box(body, (sl, 0.0, fz - 0.022), (wr, dado, fz), "tile-grout")
+        add_box(body, (sl, 0.0, fz - 0.052), (wr, skirting_h, fz), "skirting", bevel=0.008)
+        # Running-bond tile bands along the front wall (visible in mirror reflection & reverse.png)
+        ft_w = 0.42
+        fy = skirting_h + 0.01
+        f_row = 0
+        while fy < tile_top - 0.02:
+            fy1 = min(tile_top, fy + tile_h - 0.008)
+            fx = sl + (0.21 if f_row % 2 else 0.0)
+            f_col = 0
+            while fx < wr - 0.02:
+                fx1 = min(wr - 0.01, fx + ft_w - 0.01)
+                if fx1 - fx > 0.04:
+                    tone = "tile-blue-alt" if (f_row * 5 + f_col * 3) % 4 == 0 else "tile-blue"
+                    add_box(body, (fx, fy, fz - 0.034), (fx1, fy1, fz - 0.016), tone)
+                fx += ft_w
+                f_col += 1
+            fy += tile_h
+            f_row += 1
+        add_box(body, (sl, tile_top + 0.006, fz - 0.036), (wr, tile_top + 0.024, fz - 0.014), "tile-cream")
+        add_box(body, (sl, tile_top + 0.026, fz - 0.038), (wr, tile_top + 0.072, fz - 0.014), "tile-teal")
+        add_box(body, (sl, tile_top + 0.074, fz - 0.036), (wr, tile_top + 0.090, fz - 0.014), "tile-cream")
+        add_box(body, (sl, dado - 0.032, fz - 0.062), (wr, dado + 0.036, fz), "dado-cap", bevel=0.010)
+        # Overhead copper pipe & ceiling cornice beam along the front wall
+        add_box(body, (sl, top - 0.22, fz - 0.18), (wr, top, fz), "beam", bevel=0.010)
+        add_tube(body, [(sl + 0.1, top - 0.34, fz - 0.06), (wr - 0.1, top - 0.34, fz - 0.06)], 0.024, "copper", sides=8)
+        for bx in (-3.6, -1.2, 1.2, 3.6):
+            add_box(body, (bx - 0.03, top - 0.37, fz - 0.09), (bx + 0.03, top - 0.31, fz), "brass-warm")
+        # Front-wall dressing (visible in reverse.png AND reflected behind Paws in mirror_glass!):
+        # 1. Framed vintage gig poster left of centre
+        add_box(body, (-3.15, 1.48, fz - 0.048), (-2.25, 2.52, fz), "wood-dark", bevel=0.008)
+        add_box(body, (-3.07, 1.56, fz - 0.056), (-2.33, 2.44, fz - 0.036), "paper")
+        add_box(body, (-3.03, 2.18, fz - 0.062), (-2.37, 2.40, fz - 0.048), "poster-red")
+        add_box(body, (-3.03, 1.72, fz - 0.062), (-2.37, 2.12, fz - 0.048), "poster-violet")
+        add_box(body, (-2.88, 1.80, fz - 0.068), (-2.52, 2.04, fz - 0.056), "fascia")
+        add_box(body, (-2.98, 1.61, fz - 0.062), (-2.42, 1.67, fz - 0.048), "fascia")
+        # 2. Central wall-mounted vintage hand-dryer & enamel notice plaque directly opposite the mirror
+        add_box(body, (-0.38, 1.46, fz - 0.19), (0.38, 2.02, fz), "porcelain", bevel=0.018)
+        add_box(body, (-0.28, 1.54, fz - 0.205), (0.28, 1.66, fz - 0.175), "chrome", bevel=0.006)
+        add_box(body, (-0.18, 1.78, fz - 0.208), (0.18, 1.90, fz - 0.175), "iron-mid", bevel=0.005)
+        add_box(body, (0.68, 1.62, fz - 0.042), (1.36, 2.18, fz), "fascia", bevel=0.006)
+        add_box(body, (0.72, 1.66, fz - 0.048), (1.32, 2.14, fz - 0.032), "sign-gold")
+        add_box(body, (0.76, 1.70, fz - 0.054), (1.28, 2.10, fz - 0.042), "fascia")
+        add_box(body, (0.84, 1.94, fz - 0.060), (1.20, 2.01, fz - 0.048), "sign-gold")
+        add_box(body, (0.88, 1.80, fz - 0.060), (1.16, 1.86, fz - 0.048), "paper")
+        # 3. Brass coat-hook rail & second gig flyer right of centre
+        add_box(body, (1.88, 1.62, fz - 0.048), (3.42, 1.80, fz), "wood-dark", bevel=0.008)
+        for hx in (2.10, 2.50, 2.90, 3.30):
+            add_box(body, (hx - 0.025, 1.66, fz - 0.064), (hx + 0.025, 1.76, fz - 0.042), "brass-warm")
+            add_tube(body, [(hx, 1.71, fz - 0.062), (hx, 1.68, fz - 0.115), (hx, 1.75, fz - 0.135)], 0.009, "brass", sides=6)
+        add_box(body, (2.25, 1.96, fz - 0.032), (2.95, 2.66, fz), "paper", bevel=0.004)
+        add_box(body, (2.31, 2.42, fz - 0.038), (2.89, 2.60, fz - 0.024), "poster-teal")
+        add_box(body, (2.38, 2.26, fz - 0.038), (2.82, 2.32, fz - 0.024), "poster-red")
+        add_box(body, (2.38, 2.12, fz - 0.038), (2.82, 2.18, fz - 0.024), "fascia")
+        # 4. Warm vanity-style bulkhead wall light centered high on the front wall (gives warm reflection!)
+        add_box(body, (-0.36, 2.46, fz - 0.05), (0.36, 2.62, fz), "brass-warm", bevel=0.008)
+        add_box(body, (-0.28, 2.49, fz - 0.12), (0.28, 2.59, fz - 0.04), "bulb", bevel=0.012)
 
         # Dark timber corner framing pilaster already placed via bay_xs[0] above.
 
@@ -920,9 +1037,9 @@ class Bathroom:
 
     def ceiling(self) -> None:
         body, wall, top = self.body, self.wall, self.ceil_y
-        wl, wr = self.wall_left, self.wall_right
-        # Single-sided downward-facing ceiling plane so overhead key light still lights the room cleanly
-        body.plate([(wl, top, wall), (wr + 0.25, top, wall), (wr + 0.25, top, 4.0), (wl, top, 4.0)], "ceiling", (0, -1, 0))
+        wl, wr, sl, fz = self.wall_left, self.wall_right, self.shell_left, self.room.front
+        # Single-sided downward-facing ceiling plane across the whole closed shell
+        body.plate([(sl, top, wall), (wr + 0.25, top, wall), (wr + 0.25, top, fz + 0.25), (sl, top, fz + 0.25)], "ceiling", (0, -1, 0))
 
         # Heavy chamfered dark timber wall-plate beam across the back wall top
         beam_prof = [
@@ -951,8 +1068,11 @@ class Bathroom:
             for sx in (-0.048, 0.048):
                 add_ellipsoid(body, (jx + sx, top - 0.15, wall + 0.206), (0.012, 0.012, 0.008), "brass", u_segs=8, v_segs=4)
 
-        # Right return wall top cornice beam
-        add_box(body, (wr - 0.18, top - 0.20, wall), (wr + 0.02, top + 0.01, 2.0), "beam", bevel=0.012)
+        # Right & left return wall top cornice beams + cross-room ceiling joists over the front half
+        add_box(body, (wr - 0.18, top - 0.20, wall), (wr + 0.02, top + 0.01, fz), "beam", bevel=0.012)
+        add_box(body, (sl - 0.02, top - 0.20, wall), (sl + 0.18, top + 0.01, fz), "beam", bevel=0.012)
+        for jz in (3.2, 6.8):
+            add_box(body, (sl, top - 0.18, jz - 0.09), (wr, top + 0.01, jz + 0.09), "beam", bevel=0.010)
 
     # --- Hotspot 1: Exit door back to The Holding Pen stage (`hit_door`, x=60..220, y=150..480). ---
 
@@ -976,11 +1096,11 @@ class Bathroom:
         add_bevel_rect_z(d, x0 - 0.012, x1 + 0.012, y1 - fw * 1.02, y1 - 0.032, wall - 0.01, wall + 0.084, 0.011, "door-frame")
         add_bevel_rect_z(d, x0 - 0.024, x1 + 0.024, y1 - 0.038, y1, wall - 0.01, wall + 0.094, 0.009, "beam-mid")
 
-        # Main bottle-green door slab recessed neatly inside the frame
+        # Main bottle-green door slab recessed neatly inside the frame (back proud of wall so leaf() doorway stays clear)
         ix0, ix1 = x0 + fw - 0.008, x1 - fw + 0.008
         iy0, iy1 = 0.012, y1 - fw + 0.006
         z_slab = wall + 0.044
-        add_box(d, (ix0, iy0, wall - 0.005), (ix1, iy1, z_slab), "green-door", bevel=0.008)
+        add_box(d, (ix0, iy0, wall + 0.008), (ix1, iy1, z_slab), "green-door", bevel=0.008)
 
         # Warm glowing frosted upper transom pane (4 perimeter moulding strips so glass shines through!)
         gx0, gx1 = ix0 + 0.105, ix1 - 0.105

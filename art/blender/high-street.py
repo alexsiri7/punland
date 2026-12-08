@@ -531,9 +531,9 @@ class HighStreet:
         body = room.body()
         road = -KERB
 
-        # Road surface in front of the High Street pavement
+        # Road surface in front of the High Street pavement (carried across to opposite kerb for reverse.png)
         body.plate(
-            [(-30, road, FRONT), (30, road, FRONT), (30, road, 6), (-30, road, 6)], "road", UP
+            [(-30, road, FRONT), (30, road, FRONT), (30, road, 15.8), (-30, road, 15.8)], "road", UP
         )
         # Road lane centre dashes (matching opening.py street language)
         for x in (110, 350, 590, 830, 1070):
@@ -2460,6 +2460,48 @@ class HighStreet:
                 )
 
         city.finish("city")
+
+        # Opposite side of Punland High Street (z >= 15.5, behind both cam_main and overview) for reverse.png
+        opp = room.body()
+        opp.plate([(-30, 0.0, 15.6), (30, 0.0, 15.6), (30, 0.0, 17.8), (-30, 0.0, 17.8)], "pavement", UP)
+        add_bevel_box(opp, (-30, road, 15.5), (30, 0.01, 15.72), "kerb", bevel=0.01)
+        for bx0, bx1, bh, wall_mat, shop_mat, lit_set in (
+            (-18.5, -11.5, 7.8, "side-brick", "shopfront-deep", (0, 2)),
+            (-11.5, -4.8, 8.6, "stucco", "fascia", (1, 2)),
+            (-4.8, 1.8, 8.0, "brick", "shopfront", (0, 1, 3)),
+            (1.8, 8.4, 8.4, "side-wall", "coop-fascia", (0, 2)),
+            (8.4, 15.6, 7.6, "stucco", "shopfront-deep", (1, 3)),
+            (15.6, 22.0, 8.2, "brick", "fascia", (0, 2)),
+        ):
+            zf = 17.6
+            add_bevel_box(opp, (bx0, 0.0, zf), (bx1, bh, zf + 4.8), wall_mat, bevel=0.01)
+            add_bevel_box(opp, (bx0 - 0.06, 3.1, zf - 0.14), (bx1 + 0.06, 3.32, zf + 0.05), "cornice", bevel=0.01)
+            add_bevel_box(opp, (bx0 - 0.08, bh - 0.24, zf - 0.18), (bx1 + 0.08, bh + 0.08, zf + 0.08), "cornice", bevel=0.012)
+            add_bevel_box(opp, (bx0 + 0.1, bh, zf + 0.4), (bx1 - 0.1, bh + 1.1, zf + 3.6), "roof-slate", bevel=0.01)
+            add_bevel_box(opp, (bx0 + 0.9, bh + 0.6, zf + 1.2), (bx0 + 1.7, bh + 2.1, zf + 2.0), "brick", bevel=0.01)
+            # Ground-floor shopfront & glowing display windows
+            add_bevel_box(opp, (bx0 + 0.18, 0.0, zf - 0.10), (bx1 - 0.18, 3.05, zf + 0.02), shop_mat, bevel=0.01)
+            add_bevel_box(opp, (bx0 + 0.48, 0.65, zf - 0.13), (bx1 - 0.48, 2.42, zf - 0.06), "window-glow", bevel=0.005)
+            add_bevel_box(opp, (bx0 + 0.48, 2.58, zf - 0.13), (bx1 - 0.48, 2.86, zf - 0.06), "sign-gold", bevel=0.004)
+            cols = 3
+            cw = (bx1 - bx0 - 0.8) / cols
+            for row_i, wy0 in enumerate((3.85, 5.85)):
+                if wy0 + 1.35 > bh - 0.35:
+                    continue
+                for col_i in range(cols):
+                    wx0 = bx0 + 0.55 + col_i * cw
+                    wx1 = wx0 + cw - 0.45
+                    w_mat = "window-glow" if (row_i * 2 + col_i) in lit_set else "dark-pane"
+                    add_bevel_box(opp, (wx0 - 0.08, wy0 - 0.08, zf - 0.10), (wx1 + 0.08, wy0 + 1.38, zf + 0.02), "window-frame", bevel=0.006)
+                    add_bevel_box(opp, (wx0, wy0, zf - 0.12), (wx1, wy0 + 1.30, zf - 0.04), w_mat, bevel=0.004)
+                    add_bevel_box(opp, (wx0 - 0.12, wy0 - 0.14, zf - 0.16), (wx1 + 0.12, wy0 - 0.04, zf + 0.02), "sill", bevel=0.006)
+        for lx in (-8.5, 0.0, 8.5):
+            add_tube(opp, [(lx, 0.0, 16.0), (lx, 3.9, 16.0)], [0.085, 0.052], "iron", sides=6)
+            add_bevel_box(opp, (lx - 0.15, 3.9, 15.85), (lx + 0.15, 4.35, 16.15), "bulb", bevel=0.01)
+            add_bevel_box(opp, (lx - 0.21, 4.35, 15.79), (lx + 0.21, 4.50, 16.21), "iron", bevel=0.01)
+        for part, y0, y1 in (("horizon", -2.0, 4.5), ("haze", 4.5, 9.5), ("dusk", 9.5, 38.0)):
+            opp.plate([(-60, y0, 48.0), (-60, y1, 48.0), (60, y1, 48.0), (60, y0, 48.0)], part, (0, 0, -1))
+        opp.finish("opposite-street")
 
         # Five-band indie dusk sky positioned so rich dusk->haze->warm horizon glows through skyline gaps!
         sky = room.body()
