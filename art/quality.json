@@ -14,8 +14,9 @@
       "issue": 627
     },
     "character/bouncer": {
-      "status": "pending",
-      "issue": 625
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bouncer"
     },
     "character/broody-mars": {
       "status": "pending",
@@ -158,8 +159,9 @@
       "issue": 626
     },
     "character/rabbit-librarian": {
-      "status": "pending",
-      "issue": 625
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/rabbit-librarian"
     },
     "character/rival": {
       "status": "pending",
