@@ -640,16 +640,17 @@ class Pub:
         on in front of it, planked with warm tone variation, crisp seams, brass threshold, and a
         bordered coir doormat inside the street door."""
         room, lens, wall = self.room, self.lens, self.wall
+        fz = room.front
         room.floor([(-14, wall), (14, wall), (14, FRONT), (-14, FRONT)], "boards")
         body = self.body
-        body.plate([(-14, 0, FRONT), (14, 0, FRONT), (14, 0, 4), (-14, 0, 4)], "boards", UP)
+        body.plate([(-14, 0, FRONT), (14, 0, FRONT), (14, 0, fz), (-14, 0, fz)], "boards", UP)
 
         # Planked floorboards running across the room with staggered end joints and subtle alt tone
         plank_w = 0.50
         seam_w = 0.012
         z, row = wall, 0
-        while z < 3.4:
-            z_next = min(3.95, z + plank_w)
+        while z < fz - 0.05:
+            z_next = min(fz, z + plank_w)
             offset = -14.0 + (row * 1.45) % 2.8
             x = -14.0
             col = 0
@@ -935,18 +936,75 @@ class Pub:
         room.dress(body, left, wall, 1.0, trim, rail, skirting)
         # A staff door, two photos of past acts either side of it and a gig poster.
         room.dress(body, right, wall, -1.0, parts, rail, skirting, door=2.2, pictures=(0.6, 3.8), poster=5.2)
+        # Right-wall pilaster & warm brass wall sconce near the bar (visible in closeup-bartender.png)
+        add_box(body, (right - 0.08, rail, wall + 1.55), (right, top - 0.14, wall + 1.73), "wood-dark", bevel=0.008)
+        sy_sc, sz_sc = 2.02, wall + 1.64
+        add_box(body, (right - 0.10, sy_sc - 0.08, sz_sc - 0.05), (right - 0.07, sy_sc + 0.08, sz_sc + 0.05), "brass-warm", bevel=0.006)
+        add_ellipsoid(body, (right - 0.16, sy_sc + 0.05, sz_sc), (0.065, 0.085, 0.065), "bulbs", u_segs=10, v_segs=6)
+        # Dress the front wall behind cam_main (reverse.png): matching wainscot, dado rail, skirting,
+        # pilasters, pub dartboard cabinet, framed vintage gig posters, and warm wall sconces.
+        fz = room.front
+        add_box(body, (left, 0.0, fz - 0.036), (right, rail, fz), "wainscot")
+        add_box(body, (left, 0.0, fz - 0.062), (right, skirting, fz), "skirting", bevel=0.006)
+        add_box(body, (left, rail - 0.04, fz - 0.084), (right, rail + 0.05, fz), "rail", bevel=0.010)
+        add_box(body, (left, top - 0.16, fz - 0.16), (right, top, fz), "wood-dark", bevel=0.010)
+        for px in (-4.4, -1.5, 1.5, 4.4):
+            add_box(body, (px - 0.075, rail, fz - 0.065), (px + 0.075, top - 0.14, fz), "wood-dark", bevel=0.008)
+        # Central pub dartboard in an open oak cabinet with chalkboard scoring doors
+        dcx, dcy = 0.0, 1.76
+        add_box(body, (dcx - 0.44, dcy - 0.44, fz - 0.11), (dcx + 0.44, dcy + 0.44, fz), "wood-dark", bevel=0.010)
+        add_box(body, (dcx - 0.38, dcy - 0.38, fz - 0.116), (dcx + 0.38, dcy + 0.38, fz - 0.08), "fascia")
+        for sx in (-1, 1):
+            dx0 = dcx + (0.44 if sx > 0 else -0.86)
+            dx1 = dcx + (0.86 if sx > 0 else -0.44)
+            add_box(body, (dx0, dcy - 0.44, fz - 0.065), (dx1, dcy + 0.44, fz), "wood-dark", bevel=0.008)
+            add_box(body, (dx0 + 0.05, dcy - 0.37, fz - 0.074), (dx1 - 0.05, dcy + 0.37, fz - 0.055), "fascia")
+            for k in range(4):
+                ly = dcy + 0.22 - k * 0.14
+                add_box(body, (dx0 + 0.09, ly, fz - 0.080), (dx1 - 0.12, ly + 0.025, fz - 0.070), "cream")
+        # Layered circular dartboard rings + bullseye
+        for r_db, col_db, z_off in (
+            (0.32, "fascia", 0.125),
+            (0.28, "poster-red", 0.132),
+            (0.25, "cream", 0.138),
+            (0.17, "door", 0.144),
+            (0.14, "cream", 0.150),
+            (0.055, "door", 0.156),
+            (0.026, "poster-red", 0.162),
+        ):
+            add_extrude_z(
+                body,
+                fz - z_off,
+                fz - z_off + 0.008,
+                [(dcx + r_db * math.cos(2 * math.pi * k / 16), dcy + r_db * math.sin(2 * math.pi * k / 16)) for k in range(16)],
+                col_db,
+            )
+        # Brass overhead dartboard lamp
+        add_box(body, (dcx - 0.24, dcy + 0.54, fz - 0.14), (dcx + 0.24, dcy + 0.60, fz), "brass-warm", bevel=0.006)
+        add_box(body, (dcx - 0.18, dcy + 0.50, fz - 0.15), (dcx + 0.18, dcy + 0.55, fz - 0.08), "bulbs")
+        # Framed vintage gig poster left & framed pub band print right, each with a warm wall sconce
+        for fx_p, col_top, col_mid in ((-2.95, "poster-red", "sign-gold"), (2.95, "door", "brass-warm")):
+            add_box(body, (fx_p - 0.52, 1.38, fz - 0.05), (fx_p + 0.52, 2.34, fz), "frame", bevel=0.010)
+            add_box(body, (fx_p - 0.44, 1.46, fz - 0.058), (fx_p + 0.44, 2.26, fz - 0.038), "cream")
+            add_box(body, (fx_p - 0.38, 1.98, fz - 0.064), (fx_p + 0.38, 2.20, fz - 0.052), col_top)
+            add_box(body, (fx_p - 0.38, 1.54, fz - 0.064), (fx_p + 0.38, 1.90, fz - 0.052), col_mid)
+            add_box(body, (fx_p - 0.22, 1.62, fz - 0.070), (fx_p + 0.22, 1.82, fz - 0.058), "fascia")
+        for sx_p in (-1.5, 1.5):
+            add_box(body, (sx_p - 0.06, 1.92, fz - 0.09), (sx_p + 0.06, 2.08, fz - 0.06), "brass-warm", bevel=0.006)
+            add_ellipsoid(body, (sx_p, 2.08, fz - 0.15), (0.065, 0.085, 0.065), "bulbs", u_segs=10, v_segs=6)
 
     def ceiling(self) -> None:
         """The planked dark timber ceiling, moulded wall plate beam, chamfered heavy joists
         running out across the room, carved timber wall corbels, and iron strap brackets."""
         body, wall, top = self.body, self.wall, self.top
+        fz = self.room.front
         # Single-sided downward-facing ceiling plane so overhead sun still illuminates the room
         body.plate(
-            [(-14, top, wall), (14, top, wall), (14, top, 4), (-14, top, 4)], "ceiling", (0, -1, 0)
+            [(-14, top, wall), (14, top, wall), (14, top, fz), (-14, top, fz)], "ceiling", (0, -1, 0)
         )
         # Ceiling plank seams running parallel to back wall
         z = wall + 0.55
-        while z < 3.5:
+        while z < fz - 0.2:
             body.plate(
                 [(-14, top - 0.004, z), (14, top - 0.004, z), (14, top - 0.004, z + 0.025), (-14, top - 0.004, z + 0.025)],
                 "ceiling-seam",
@@ -1238,7 +1296,7 @@ class Pub:
         # Solid recessed bottle-green pub door leaf (framed stiles + rails around upper glass opening)
         gx0, gx1 = self.wx(88), self.wx(194)
         gy_top, gy_bot = self.y(166), self.y(290)
-        dz_back, dz_front = wall - 0.01, wall + 0.036
+        dz_back, dz_front = wall + 0.004, wall + 0.040
         # Left & right stiles, top rail, lock rail & bottom half
         for rx0, rx1, ry0, ry1 in (
             (ix0, gx0, fy_bot, iy_top),
@@ -1249,7 +1307,7 @@ class Pub:
             add_bevel_rect_z(door, rx0, rx1, ry0, ry1, dz_back, dz_front, 0.006, "door")
 
         # Bevelled window-pane glazing surround & layered twilight street scene inside the glass
-        z_sky = wall + 0.008
+        z_sky = wall + 0.012
         # Two-tone dusk sky visible behind glass
         add_box(door, (gx0, gy_bot, z_sky - 0.006), (gx1, gy_top, z_sky), "night")
         add_box(door, (gx0, gy_bot, z_sky - 0.002), (gx1, gy_bot + (gy_top - gy_bot) * 0.34, z_sky + 0.003), "haze")

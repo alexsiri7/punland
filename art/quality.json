@@ -479,8 +479,9 @@
       "issue": 636
     },
     "scene/bathroom": {
-      "status": "pending",
-      "issue": 634
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bathroom"
     },
     "scene/burrow-library": {
       "status": "pending",
@@ -491,8 +492,9 @@
       "issue": 635
     },
     "scene/coach-station": {
-      "status": "pending",
-      "issue": 634
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/coach-station"
     },
     "scene/detectives-office": {
       "status": "pending",
@@ -511,8 +513,9 @@
       "issue": 635
     },
     "scene/high-street": {
-      "status": "pending",
-      "issue": 634
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/high-street"
     },
     "scene/holding-pen": {
       "status": "pending",
@@ -523,8 +526,9 @@
       "issue": 636
     },
     "scene/kitchen": {
-      "status": "pending",
-      "issue": 634
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/kitchen"
     },
     "scene/map": {
       "status": "pending",
@@ -535,12 +539,14 @@
       "issue": 635
     },
     "scene/music-shop": {
-      "status": "pending",
-      "issue": 634
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/music-shop"
     },
     "scene/opening": {
-      "status": "pending",
-      "issue": 634
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/opening"
     },
     "scene/paws-room": {
       "status": "passed",
@@ -552,8 +558,9 @@
       "issue": 636
     },
     "scene/pub": {
-      "status": "pending",
-      "issue": 634
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/pub"
     },
     "scene/timeline": {
       "status": "pending",

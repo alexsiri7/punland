@@ -708,13 +708,14 @@ class MusicShop:
         """`floor`, the floorboards from the back wall to the front of the walk line, the boards
         on in front of it, varied plank tones with seams, and a woven doormat inside the door."""
         room, wall, body, lens = self.room, self.wall, self.body, self.lens
+        fz = room.front
         room.floor([(-14, wall), (14, wall), (14, FRONT), (-14, FRONT)], "boards")
-        body.plate([(-14, 0, FRONT), (14, 0, FRONT), (14, 0, 4), (-14, 0, 4)], "boards", UP)
+        body.plate([(-14, 0, FRONT), (14, 0, FRONT), (14, 0, fz), (-14, 0, fz)], "boards", UP)
 
-        # Subtle alternating floorboard planks so the timber floor reads with handcrafted warmth.
+        # Subtle alternating floorboard planks carried all the way to the front wall for reverse.png.
         z, row = wall, 0
-        while z < 3.0:
-            z_next = z + 0.62
+        while z < fz - 0.05:
+            z_next = min(fz, z + 0.62)
             step = 4.0
             for idx, x in enumerate(range(-12 + 2 * (row % 2), 13, 4)):
                 if (row + idx) % 2 == 0:
@@ -731,6 +732,8 @@ class MusicShop:
                             "boards-alt",
                             UP,
                         )
+            if z >= 3.0:
+                body.plate([(-14, 0.002, z_next - 0.01), (14, 0.002, z_next - 0.01), (14, 0.002, z_next + 0.01), (-14, 0.002, z_next + 0.01)], "board-seams", UP)
             z += 0.64
             row += 1
 
@@ -802,6 +805,38 @@ class MusicShop:
         room.dress(body, left, wall, 1.0, trim, rail, skirting)
         # Past the angled return wall, which stands on the first 2.8 m from the back corner.
         room.dress(body, right, wall, -1.0, parts, rail, skirting, door=3.3, pictures=(4.9, 6.0), poster=7.2)
+        # Single-sided downward-facing ceiling plane over the front half (z >= 2.5 to fz) so
+        # reverse.png has a closed ceiling while overhead key light still hits the back wall & counter.
+        fz = room.front
+        body.plate([(left, height, 2.5), (right, height, 2.5), (right, height, fz), (left, height, fz)], "door-frame", (0, -1, 0))
+        # Dress the front wall behind cam_main (reverse.png): matching wainscot, dado rail, skirting,
+        # pilasters, crown cornice, vinyl display shelf, framed concert poster & gold record plaque.
+        add_box(body, (left, 0.0, fz - 0.035), (right, rail, fz), "wainscot")
+        add_box(body, (left, 0.0, fz - 0.060), (right, skirting, fz), "skirting", bevel=0.006)
+        add_box(body, (left, rail - 0.04, fz - 0.082), (right, rail + 0.055, fz), "rail", bevel=0.010)
+        add_box(body, (left, height - 0.14, fz - 0.10), (right, height, fz), "mahogany", bevel=0.008)
+        for px in (-4.4, -1.5, 1.5, 4.4):
+            add_box(body, (px - 0.075, rail, fz - 0.06), (px + 0.075, height - 0.12, fz), "mahogany", bevel=0.008)
+        # 1. Left: framed gig poster matching the shop's LIVE aesthetic
+        add_box(body, (-3.45, 1.48, fz - 0.045), (-2.45, 2.62, fz), "mahogany", bevel=0.008)
+        add_box(body, (-3.37, 1.56, fz - 0.052), (-2.53, 2.54, fz - 0.034), "poster")
+        add_box(body, (-3.29, 2.26, fz - 0.058), (-2.61, 2.46, fz - 0.046), "flyer-paper")
+        add_box(body, (-3.25, 1.72, fz - 0.058), (-2.65, 2.18, fz - 0.046), "sign-gold")
+        add_box(body, (-3.05, 1.80, fz - 0.064), (-2.85, 2.10, fz - 0.052), "door-frame")
+        # 2. Centre: wooden vinyl & sheet-music display ledges with sleeves
+        for sy in (1.42, 2.02):
+            add_box(body, (-1.18, sy, fz - 0.14), (1.18, sy + 0.045, fz), "rail", bevel=0.006)
+            add_box(body, (-1.18, sy + 0.04, fz - 0.14), (1.18, sy + 0.075, fz - 0.11), "mahogany", bevel=0.004)
+            for idx_s, sx in enumerate((-0.82, -0.28, 0.28, 0.82)):
+                col_s = ("price-tag", "poster", "flyer-paper", "sign-gold")[(idx_s + (1 if sy > 1.8 else 0)) % 4]
+                add_box(body, (sx - 0.20, sy + 0.045, fz - 0.105), (sx + 0.20, sy + 0.44, fz - 0.07), col_s, bevel=0.004)
+                add_box(body, (sx - 0.14, sy + 0.18, fz - 0.112), (sx + 0.14, sy + 0.34, fz - 0.10), "door-frame")
+        # 3. Right: framed gold vinyl plaque & vintage flyer
+        add_box(body, (2.35, 1.56, fz - 0.045), (3.15, 2.54, fz), "mahogany", bevel=0.008)
+        add_box(body, (2.42, 1.63, fz - 0.052), (3.08, 2.47, fz - 0.036), "green-door")
+        add_lathe(body, (2.75, 2.12, fz - 0.058), [(0.22, 0.0), (0.22, 0.008), (0.0, 0.008)], "sign-gold", sides=16, axis="z")
+        add_lathe(body, (2.75, 2.12, fz - 0.062), [(0.07, 0.0), (0.07, 0.006), (0.0, 0.006)], "price-tag", sides=12, axis="z")
+        add_box(body, (2.56, 1.72, fz - 0.060), (2.94, 1.82, fz - 0.048), "brass", bevel=0.003)
 
     def walls(self) -> None:
         """The dark blue back wall, stepped Victorian crown cornice and picture rail, vertical

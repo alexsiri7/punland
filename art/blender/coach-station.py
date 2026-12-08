@@ -582,10 +582,10 @@ class CoachStation:
         room.floor([(-14, wall), (14, wall), (14, FRONT), (-14, FRONT)], "pavement")
         road = -KERB
 
-        # Foreground road surface + dashed lane markings (outside walkable area)
+        # Foreground road surface + dashed lane markings (extended across forecourt for reverse.png)
         road_body = room.body()
         road_body.plate(
-            [(-30, road, FRONT), (30, road, FRONT), (30, road, 6), (-30, road, 6)], "road", UP
+            [(-30, road, FRONT), (30, road, FRONT), (30, road, 15.8), (-30, road, 15.8)], "road", UP
         )
         for rx in (-4.4, -2.6, -0.8, 1.0, 2.8, 4.6):
             road_body.plate(
@@ -1050,7 +1050,67 @@ class CoachStation:
         far_tower(-18.0, -10.5, 11.2, -64.0, -58.0, crown=True, spire=2.6)
         far_tower(-7.5, 0.5, 12.6, -66.0, -60.0, crown=True, spire=3.2)
         far_tower(3.5, 11.0, 10.8, -64.5, -58.5, crown=True, spire=2.2)
+        # Flanking mid-ground city blocks behind the right & left yard walls (visible in closeup-cop.png!)
+        for bx0, bx1, bh, bz0, bz1 in (
+            (9.0, 15.5, 6.2, -14.5, -10.0),
+            (15.2, 22.0, 5.4, -12.5, -8.2),
+            (-16.0, -9.5, 5.8, -14.0, -9.8),
+        ):
+            self.room.far(city, box((bx0, -KERB, bz0), (bx1, bh, bz1)))
+            # Warm dusk windows visible over the station yard wall in closeup-cop.png
+            for wy in (2.2, 3.8):
+                if wy + 0.9 < bh:
+                    for wx in (bx0 + 1.1, bx0 + 2.9, bx0 + 4.7):
+                        if wx + 0.7 < bx1:
+                            add_beveled_box(city, (wx, wy, bz1 - 0.02), (wx + 0.65, wy + 0.95, bz1 + 0.08), "glass-warm", bevel=0.0)
+        # Dusk sky backdrop behind the station skyline (visible over yard wall in closeup-cop.png)
+        for part, y0, y1 in (("horizon-clay", -2.0, 5.5), ("haze-violet", 5.5, 12.5), ("dusk-blue", 12.5, 34.0)):
+            city.plate([(-90, y0, -88.0), (90, y0, -88.0), (90, y1, -88.0), (-90, y1, -88.0)], part, (0, 0, 1))
         city.finish("city")
+
+        # Opposite side of the Coach Station forecourt road (z >= 15.5, behind both cam_main and overview)
+        opp = self.room.body()
+        road = -KERB
+        opp.plate([(-30, 0.0, 15.6), (30, 0.0, 15.6), (30, 0.0, 17.8), (-30, 0.0, 17.8)], "pavement", UP)
+        add_beveled_box(opp, (-30, road, 15.5), (30, 0.01, 15.72), "kerb", bevel=0.01)
+        # Station-approach brick boundary wall with stone coping & iron railings
+        add_beveled_box(opp, (-24.0, 0.0, 17.4), (24.0, 1.35, 17.72), "brick", bevel=0.01)
+        add_beveled_box(opp, (-24.0, 1.32, 17.34), (24.0, 1.48, 17.78), "stone-trim", bevel=0.01)
+        add_beveled_box(opp, (-24.0, 2.38, 17.50), (24.0, 2.46, 17.62), "iron", bevel=0.005)
+        for rx in range(-22, 23, 2):
+            add_beveled_box(opp, (rx - 0.04, 1.45, 17.52), (rx + 0.04, 2.42, 17.60), "iron", bevel=0.0)
+        # Opposite Art-Deco Punland city terraces & warm dusk windows behind the yard wall
+        for bx0, bx1, bh, wall_mat, lit_set in (
+            (-19.0, -11.2, 8.2, "hall", (0, 2)),
+            (-11.2, -3.4, 9.4, "brick-shade", (1, 3)),
+            (-3.4, 4.2, 8.6, "hall-recess", (0, 1, 2)),
+            (4.2, 12.0, 9.8, "hall", (0, 3)),
+            (12.0, 20.0, 8.0, "brick", (1, 2)),
+        ):
+            zf = 20.2
+            add_beveled_box(opp, (bx0, 0.0, zf), (bx1, bh, zf + 5.0), wall_mat, bevel=0.01)
+            add_beveled_box(opp, (bx0 - 0.08, bh - 0.30, zf - 0.16), (bx1 + 0.08, bh + 0.12, zf + 0.08), "stone-trim", bevel=0.01)
+            cx_b = 0.5 * (bx0 + bx1)
+            add_beveled_box(opp, (cx_b - 1.6, bh, zf + 0.8), (cx_b + 1.6, bh + 1.3, zf + 3.2), "pilaster", bevel=0.01)
+            cols = 3
+            cw = (bx1 - bx0 - 1.0) / cols
+            for row_i, wy0 in enumerate((3.4, 5.6)):
+                if wy0 + 1.35 > bh - 0.45:
+                    continue
+                for col_i in range(cols):
+                    wx0 = bx0 + 0.65 + col_i * cw
+                    wx1 = wx0 + cw - 0.55
+                    w_mat = "glass-warm" if (row_i * 2 + col_i) in lit_set else "wall-deep"
+                    add_beveled_box(opp, (wx0 - 0.08, wy0 - 0.08, zf - 0.10), (wx1 + 0.08, wy0 + 1.38, zf + 0.02), "stone-trim", bevel=0.0)
+                    add_beveled_box(opp, (wx0, wy0, zf - 0.12), (wx1, wy0 + 1.30, zf - 0.04), w_mat, bevel=0.0)
+        # Station forecourt lamp posts across the road
+        for lx in (-9.0, 0.0, 9.0):
+            add_beveled_box(opp, (lx - 0.09, 0.0, 15.92), (lx + 0.09, 4.1, 16.10), "iron", bevel=0.008)
+            add_ellipsoid(opp, (lx, 4.35, 16.01), (0.22, 0.24, 0.22), "bulb", u_segs=8, v_segs=5)
+        # Dusk sky backdrop behind the opposite buildings (z = 52, facing -Z)
+        for part, y0, y1 in (("horizon-clay", -2.0, 5.0), ("haze-violet", 5.0, 10.5), ("dusk-blue", 10.5, 42.0)):
+            opp.plate([(-70, y0, 52.0), (-70, y1, 52.0), (70, y1, 52.0), (70, y0, 52.0)], part, (0, 0, -1))
+        opp.finish("opposite-street")
 
         # 5. Architectural stepped Art-Deco wall pilasters (one tiny localized mesh per pier!)
         pilaster_cols = (68, 258, 448, 956)
