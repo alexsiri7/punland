@@ -1178,22 +1178,6 @@
       }
     },
     {
-      "id": "object/coop-apples",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/coop-apples.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/coop-goods",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/coop-goods.glb",
-        "placeholder": false
-      }
-    },
-    {
       "id": "object/wine-bottle",
       "kind": "object",
       "model3d": {
@@ -1247,6 +1231,22 @@
       "model3d": {
         "file": "models/objects/placeholder.glb",
         "placeholder": true
+      }
+    },
+    {
+      "id": "object/coop-apples",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/coop-apples.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/coop-goods",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/coop-goods.glb",
+        "placeholder": false
       }
     }
   ]

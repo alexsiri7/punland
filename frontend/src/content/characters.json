@@ -1057,7 +1057,8 @@
               ]
             }
           ],
-          "line": "A guitar that works. Caw! I agree: you can play."
+          "line": "A guitar that works. Caw! I agree: you can play.",
+          "useItem": "guitar"
         }
       ]
     },
