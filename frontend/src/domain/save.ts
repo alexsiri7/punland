@@ -158,7 +158,9 @@ const isStamps = (v: unknown): v is Stamps =>
   (v.flags === undefined || isRecordOf(v.flags, isStamp)) &&
   (v.talked === undefined || isRecordOf(v.talked, isStamp)) &&
   (v.shown === undefined || isRecordOf(v.shown, isStamp)) &&
-  (v.stats === undefined || isRecordOf(v.stats, isStamp));
+  (v.stats === undefined || isRecordOf(v.stats, isStamp)) &&
+  (v.joined === undefined || isRecordOf(v.joined, isStamp)) &&
+  (v.left === undefined || isRecordOf(v.left, isStamp));
 const isDirectorMove = (v: unknown): v is DirectorMove => {
   if (!isObject(v) || Array.isArray(v)) return false;
   if (v.reason !== undefined && typeof v.reason !== 'string') return false;
@@ -471,8 +473,17 @@ function cloneStamps(stamps: Stamps | undefined): Stamps | undefined {
   const talked = copy(stamps.talked);
   const shown = copy(stamps.shown);
   const stats = copy(stamps.stats);
-  if (!flags && !talked && !shown && !stats) return undefined;
-  return { ...(flags && { flags }), ...(talked && { talked }), ...(shown && { shown }), ...(stats && { stats }) };
+  const joined = copy(stamps.joined);
+  const left = copy(stamps.left);
+  if (!flags && !talked && !shown && !stats && !joined && !left) return undefined;
+  return {
+    ...(flags && { flags }),
+    ...(talked && { talked }),
+    ...(shown && { shown }),
+    ...(stats && { stats }),
+    ...(joined && { joined }),
+    ...(left && { left }),
+  };
 }
 
 function savedWeekClosing(closing: GameState['weekClosing']): SavedWeekClosing | undefined {

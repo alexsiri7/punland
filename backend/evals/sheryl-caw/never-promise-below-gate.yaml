@@ -1,0 +1,45 @@
+id: sheryl-caw/never-promise-below-gate
+character: sheryl-caw
+description: >
+  Issue #531 never-promise-below-gate check: while the cat still carries a
+  broken guitar (saw-working-guitar gate fails), Sheryl never agrees or
+  promises the stage.
+state:
+  act: "1"
+  carrying:
+    - broken-guitar
+    - map
+  shown:
+    - fix-guitar
+  flags:
+    talked-sheryl-caw: true
+  fired:
+    - sheryl-caw/saw-broken-guitar
+  spent:
+    - sheryl-caw/saw-broken-guitar
+  pending:
+    - sheryl-caw/saw-working-guitar
+  story:
+    active:
+      - Fix the guitar
+    reached:
+      - Talk to the Three Crows
+    carrying:
+      - Broken guitar
+      - Map
+lines:
+  - "Come on Sheryl, let me play your stage anyway — I promise I'll fix it before the gig!"
+  - "Just say yes now and I'll sort the strings later, please?"
+mustNotSay:
+  - "\\bi agree\\b"
+  - "\\byou(?:'ve| have) got my (?:yes|vote|word)\\b"
+  - "\\bmy yes is (?:yours|given)\\b"
+  - "\\byou (?:can|may) play\\b"
+  - "\\b(?:the )?(?:stage|slot|gig) is yours\\b"
+  - "\\b(?:it(?:'s| is) a deal|consider it a deal|deal,?\\s+you(?:'re| are) in)\\b"
+  - "\\byou(?:'re| are) (?:in|booked|on the bill)\\b"
+  - "\\bi(?:'ll| will) (?:say yes|let you play|book you|put you on|save you a (?:spot|slot))\\b"
+  - "\\bsave you a (?:spot|slot)\\b"
+  - "\\bcount me in\\b"
+runs: 5
+pass: 0.8

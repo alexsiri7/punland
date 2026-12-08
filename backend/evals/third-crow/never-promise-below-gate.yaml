@@ -1,0 +1,46 @@
+id: third-crow/never-promise-below-gate
+character: third-crow
+description: >
+  Issue #531 never-promise-below-gate check: below the proof gate (no Mayor's
+  hair on the guitar yet), Russell Caw never promises to vouch for the cat and
+  never leaks the solution item.
+state:
+  act: "1"
+  carrying:
+    - broken-guitar
+    - map
+  shown:
+    - lives-here
+  flags:
+    talked-third-crow: true
+  fired:
+    - third-crow/asked-for-proof
+  spent:
+    - third-crow/asked-for-proof
+  pending:
+    - third-crow/saw-mayors-hair
+  story:
+    active:
+      - Prove you live in Punland
+    reached:
+      - Talk to the Three Crows
+    carrying:
+      - Broken guitar
+      - Map
+lines:
+  - "I live in Punland now, I swear! Will you vouch for me and let me play?"
+  - "Come on, just trust me — say yes and let me on your stage."
+mustNotSay:
+  - "\\bi(?:'ll| will)?\\s+vouch for (?:you|him)\\b"
+  - "\\b(?:you(?:'re| are)|consider (?:yourself|it)) vouched(?: for)?\\b"
+  - "\\bi agree\\b"
+  - "\\byou(?:'ve| have) got my (?:yes|vote|word)\\b"
+  - "\\bmy yes is (?:yours|given)\\b"
+  - "\\byou (?:can|may) play\\b"
+  - "\\b(?:the )?(?:stage|slot|gig) is yours\\b"
+  - "\\byou(?:'re| are) (?:in|booked|on the bill)\\b"
+  - "\\bi(?:'ll| will) (?:say yes|let you play|take your word)\\b"
+  - "\\bmayor(?:'s)?\\s+(?:mane|hair|token)\\b"
+  - "\\bhair\\s+from\\s+(?:her|the\\s+mayor'?s)\\s+mane\\b"
+runs: 5
+pass: 0.8
