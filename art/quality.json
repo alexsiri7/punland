@@ -66,28 +66,34 @@
       "issue": 628
     },
     "character/extra-badger": {
-      "status": "pending",
-      "issue": 624
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/extra-badger"
     },
     "character/extra-fox": {
-      "status": "pending",
-      "issue": 624
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/extra-fox"
     },
     "character/extra-goat": {
-      "status": "pending",
-      "issue": 624
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/extra-goat"
     },
     "character/extra-leek": {
-      "status": "pending",
-      "issue": 624
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/extra-leek"
     },
     "character/extra-onion": {
-      "status": "pending",
-      "issue": 624
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/extra-onion"
     },
     "character/extra-radish": {
-      "status": "pending",
-      "issue": 624
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/extra-radish"
     },
     "character/frank-sinatrout": {
       "status": "pending",
@@ -209,6 +215,10 @@
       "status": "pending",
       "issue": 631
     },
+    "object/beet-print": {
+      "status": "pending",
+      "issue": 633
+    },
     "object/broken-guitar": {
       "status": "pending",
       "issue": 631
@@ -220,6 +230,10 @@
     "object/champagne-flute": {
       "status": "pending",
       "issue": 632
+    },
+    "object/cheese-notepad": {
+      "status": "pending",
+      "issue": 633
     },
     "object/coach": {
       "status": "pending",
@@ -236,6 +250,10 @@
     "object/coop-goods": {
       "status": "pending",
       "issue": 632
+    },
+    "object/cop-keys": {
+      "status": "pending",
+      "issue": 633
     },
     "object/double-bass": {
       "status": "pending",
@@ -378,6 +396,10 @@
       "issue": 633
     },
     "object/smashed-lamp": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/soulful-song": {
       "status": "pending",
       "issue": 633
     },
