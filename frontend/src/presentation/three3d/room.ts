@@ -1814,12 +1814,12 @@ export class Room {
       this.holding.delete(who);
       if (was.carried) was.carried.visible = this.carriedShown(who, was.carried);
     }
-    // Standing or walking, a holder carries what it holds with its arms up (#496, #542).
-    this.actors.get(who)?.hold(Boolean(holder && object));
+    // Standing or walking, a holder carries what it holds with its arms up (#496, #542, #582).
+    const shortName = model?.split('/').pop() ?? null;
+    this.actors.get(who)?.hold(Boolean(holder && object), shortName === 'tray');
     if (!holder || !object) return;
     applyPropState(object, state) ?? (state !== undefined ? applyPropState(object) : null);
     holder.updateMatrixWorld(true);
-    const shortName = model?.split('/').pop() ?? null;
     const frontHeld = isFrontHeld(object, model);
     const hand = frontHeld ? null : (holder.getObjectByName('anchor_hand_r') ?? null);
     const back = holder.getObjectByName('anchor_back');
@@ -1885,6 +1885,18 @@ export class Room {
     const entry = this.placedProps.get(at);
     if (!entry) return null;
     return stateNodesOf(entry.object).map((v) => v.name);
+  }
+
+  /** The floor point (in the room's `units`) under `place_<at>`, or null if the scene has no such node (#582). */
+  placePoint(at: string): FloorPoint | null {
+    const anchor = this.model?.getObjectByName(`${PLACE_PREFIX}${at}`);
+    if (!anchor) return null;
+    anchor.updateWorldMatrix(true, false);
+    const pos = anchor.getWorldPosition(new Vector3());
+    if (this.units === 'metres') return { x: pos.x, y: pos.z };
+    const ground = this.groundBelow({ x: pos.x, y: pos.z }) ?? new Vector3(pos.x, 0, pos.z);
+    const ndc = ground.project(this.camera);
+    return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
   }
 
   /** What stands on `place_<at>` now (for tests). */

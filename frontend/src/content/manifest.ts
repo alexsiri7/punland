@@ -72,9 +72,11 @@ export interface Manifest {
  * and patrol stops (alongside `seat`), and `state` on `hold` effects and patrol stops
  * (`hold: { object, state }` or `hold` + `state`). And 58 knowledge spread around town
  * (`Knowledge.spread`: holders and pointers picked per game, `refer-<knowledge>` triggers); 57 is
- * other work in flight.
+ * other work in flight. And 59 table service (#582, reserved as 1.57 before 1.58 landed):
+ * customer `orders`, `place` and `consumeMs` on placements and patrol stops, and server `serves`
+ * (`from`, `tables`, `back`, `tray`, `capacity`).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 58 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 59 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

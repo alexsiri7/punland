@@ -1281,6 +1281,12 @@ export type HotspotTarget =
       entity: CharacterId | ObjectId;
       at: FloorPoint;
       patrol?: Patrol;
+      /**
+       * Table or bar service config (schema 1.59, #582): instead of fixed patrol rounds, this
+       * server picks open customer orders from `from` to `tables`, else clears empties to `back`,
+       * else stands at `at`.
+       */
+      serves?: Serves;
       pose?: Pose;
       /**
        * The seat of the room's scene it sits on (schema 1.39), with `pose: sit`, a seated clip
@@ -1301,6 +1307,20 @@ export type HotspotTarget =
        */
       via?: HotspotId;
       faces?: Facing;
+      /**
+       * Table or bar place paired with this character's seat or leaning spot (schema 1.59, #582);
+       * defaults to `seat` (`seat_<id>` -> `place_<id>`) when omitted on a seated character.
+       */
+      place?: PlaceId;
+      /**
+       * Objects this customer orders once seated or leaning at the bar (schema 1.59, #582), e.g.
+       * `["pint", "plate-of-chips"]`.
+       */
+      orders?: ObjectId[];
+      /**
+       * Time in ms for each ordered prop to go `full -> half -> empty` (schema 1.59, #582).
+       */
+      consumeMs?: number;
     }
   /** A part of the scene, such as a door or a board. */
   | { node: string };
@@ -1359,6 +1379,15 @@ export interface PatrolStop {
    */
   seat?: SeatId;
   /**
+   * Table or bar place paired with this stop's seat or leaning spot (schema 1.59, #582); defaults
+   * to `seat` (`seat_<id>` -> `place_<id>`) when omitted on a seated stop.
+   */
+  place?: PlaceId;
+  /** Objects this customer orders on arriving at this stop (schema 1.59, #582). */
+  orders?: ObjectId[];
+  /** Time in ms for each ordered prop to go `full -> half -> empty` (schema 1.59, #582). */
+  consumeMs?: number;
+  /**
    * Object held on arrival: an object id, or `{ object, state? }` to pick a `state_<name>`
    * variant (schema 1.56, #598).
    */
@@ -1378,7 +1407,83 @@ export interface PatrolStop {
 }
 
 /**
- * A character that comes and goes (scenes spec, "Townsfolk come and go"): it walks in from `from`
+ * A service station (`from` or `back`) in a server's `serves` config (schema 1.59, #582): either a
+ * bare `PlaceId` (resolved from the scene's `place_<id>` node) or an explicit floor stop.
+ */
+export type ServicePoint = PlaceId | ServiceStop;
+
+export interface ServiceStop {
+  at: FloorPoint;
+  place?: PlaceId;
+  faces?: Facing;
+}
+
+/**
+ * One table or bar place a server looks after (schema 1.59, #582): a bare `PlaceId`, or a place
+ * paired with the floor point where the server stands to serve and clear it.
+ */
+export type ServiceTable = PlaceId | TableStop;
+
+export interface TableStop {
+  place: PlaceId;
+  at: FloorPoint;
+  faces?: Facing;
+}
+
+/**
+ * Table or bar service config on a server character (schema 1.59, #582): instead of fixed rounds,
+ * the server deterministically picks open customer orders from `from` to `tables`, else clears
+ * empties from `tables` to `back`, else stands at its idle spot (`at`).
+ */
+export interface Serves {
+  /** Hatch or bar station where orders are picked up. */
+  from: ServicePoint;
+  /** Table or bar places (`place_<id>` nodes) served by this character. */
+  tables: ServiceTable[];
+  /** Station where empties are returned; defaults to `from` when omitted. */
+  back?: ServicePoint;
+  /** Optional tray object id (e.g. `tray`, model `object/tray`) carried on service trips. */
+  tray?: ObjectId;
+  /** Maximum items carried per trip (defaults to 2 with `tray`, 1 without). */
+  capacity?: number;
+}
+
+/** The `PlaceId` named by a `ServicePoint`, if any. */
+export function servicePointPlace(point: ServicePoint): PlaceId | undefined {
+  return typeof point === 'string' ? point : point.place;
+}
+
+/** The explicit floor point of a `ServicePoint`, if any. */
+export function servicePointAt(point: ServicePoint): FloorPoint | undefined {
+  return typeof point === 'string' ? undefined : point.at;
+}
+
+/** The explicit facing of a `ServicePoint`, if any. */
+export function servicePointFaces(point: ServicePoint): Facing | undefined {
+  return typeof point === 'string' ? undefined : point.faces;
+}
+
+/** The `PlaceId` of a `ServiceTable` entry. */
+export function serviceTablePlace(table: ServiceTable): PlaceId {
+  return typeof table === 'string' ? table : table.place;
+}
+
+/** The explicit floor point of a `ServiceTable` entry, if any. */
+export function serviceTableAt(table: ServiceTable): FloorPoint | undefined {
+  return typeof table === 'string' ? undefined : table.at;
+}
+
+/** The explicit facing of a `ServiceTable` entry, if any. */
+export function serviceTableFaces(table: ServiceTable): Facing | undefined {
+  return typeof table === 'string' ? undefined : table.faces;
+}
+
+/** Maps a customer's seat or explicit `place` to its table/bar `PlaceId` (`seat_<id>` -> `place_<id>`). */
+export function seatPlace(seat?: SeatId, place?: PlaceId): PlaceId | undefined {
+  return place ?? seat;
+}
+
+/** A character that comes and goes (scenes spec, "Townsfolk come and go"): it walks in from `from`
  * (a door, on the room's 3D floor) to where it stands, stays about `stayMs` (VISIT_STAY_MS when
  * left out), walking its rounds if it has a patrol, walks back out to `from`, and is away about
  * `awayMs` (VISIT_AWAY_MS) before it comes again. It never leaves while the player deals with it.
