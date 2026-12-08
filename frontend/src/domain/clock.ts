@@ -25,6 +25,10 @@ export interface Stamps {
   shown?: Record<string, Stamp>;
   /** Last time each stat went up (via `changeStat` with `by > 0` or a band member's `raises`). */
   stats?: Record<string, Stamp>;
+  /** When each character last joined the band, for their settling-in grace (#608). */
+  joined?: Record<string, Stamp>;
+  /** When each character last left the band (#608). */
+  left?: Record<string, Stamp>;
 }
 
 /** Minimal state shape needed to take or read a clock stamp. */
