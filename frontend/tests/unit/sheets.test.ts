@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type ContentFiles, loadContent, readContent, validateContent } from '../../src/content';
+import { type ContentFiles, loadContent, readContent, SUPPORTED_SCHEMA, validateContent } from '../../src/content';
 import { sameConditions } from '../../src/content/sheets';
 
 // Character sheet validation (#524): every packaged backend sheet's `when`s are parsed by
@@ -327,5 +327,61 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
       field: 'triggers[1].notYet[1].text',
       message: 'contains digits; describe what is needed in words, never as numbers',
     });
+  });
+
+  it('supports schema 1.53 in SUPPORTED_SCHEMA', () => {
+    expect(SUPPORTED_SCHEMA.major).toBe(1);
+    expect(SUPPORTED_SCHEMA.minor).toBeGreaterThanOrEqual(53);
+  });
+
+  it('validates act-aware situation, knowsText, mustNotReveal and knowledge.acts on sheets (#532)', () => {
+    const valid = withEdit('characters/cop.json', (sheet) => {
+      sheet.situation = [
+        { when: [{ act: '1' }], text: 'You are on a stakeout on the High Street.' },
+        { when: [{ act: '2' }, { world: 'street' }], text: 'You are checking the inbox.' },
+        { text: 'You always wear your badge.' },
+      ];
+      sheet.knowsText = [
+        { when: [{ act: '1' }], text: 'The music lot go to The Three Crows.' },
+        { when: [{ flag: 'crows-marked' }], text: 'The cat already has the pub on his map.' },
+      ];
+      sheet.mustNotReveal = [
+        { when: [{ act: '1' }], text: 'the way to The Three Crows in words' },
+      ];
+      sheet.knowledge[0].acts = ['1'];
+    });
+    expect(validateContent(valid)).toEqual([]);
+
+    const badWhen = withEdit('characters/cop.json', (sheet) => {
+      sheet.situation = [{ when: [{ act: '99' }], text: 'Somewhere unknown.' }];
+      sheet.knowsText = [{ when: [{ bogus: true }], text: 'Bad condition.' }];
+      sheet.mustNotReveal = [{ when: [{ has: 'no-such-item' }], text: 'Secret.' }];
+    });
+    expect(validateContent(badWhen)).toEqual([
+      { file: 'characters/cop.json', field: 'situation[0].when[0].act', message: '"99" is not a known act' },
+      {
+        file: 'characters/cop.json',
+        field: 'knowsText[0].when[0]',
+        message: expect.stringMatching(/must have exactly one of/),
+      },
+      {
+        file: 'characters/cop.json',
+        field: 'mustNotReveal[0].when[0].has',
+        message: '"no-such-item" is not a known item',
+      },
+    ]);
+
+    const badShapes = withEdit('characters/cop.json', (sheet) => {
+      sheet.situation = 'not-a-list';
+      sheet.knowsText = [{ text: '   ' }];
+      sheet.mustNotReveal = [{}];
+      sheet.knowledge[0].acts = ['99'];
+    });
+    expect(validateContent(badShapes)).toEqual([
+      { file: 'characters/cop.json', field: 'situation', message: 'must be a list' },
+      { file: 'characters/cop.json', field: 'knowsText[0].text', message: 'is empty' },
+      { file: 'characters/cop.json', field: 'mustNotReveal[0].text', message: 'is missing' },
+      { file: 'characters/cop.json', field: 'knowledge[0].acts[0]', message: '"99" is not a known act' },
+    ]);
   });
 });

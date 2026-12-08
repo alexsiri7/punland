@@ -10,6 +10,8 @@ Every new scene, character, prop or piece of UI follows [`docs/design/STYLE.md`]
 - Bebas Neue for in-world signs and titles, Inter for the UI. Both are self-hosted, never Google Fonts, because of the CSP.
 - Each room is one 3D scene model, `frontend/public/models/scenes/<room>.glb`, seen from its `cam_main` in a 1280 × 640 view, with the UI bar 160 px under it. Every model file follows the asset contract in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) section 8. The room SVGs in `docs/design/rooms/` are the 2D reference art the placeholder rooms are laid out from.
 
+Every model that ships meets the quality bar in [`docs/design/MODEL_QUALITY.md`](docs/design/MODEL_QUALITY.md) before it ships: look at its previews and at it in the game, then add it to `art/quality.json` as `passed` with its previews folder (`tests/unit/model-quality.test.ts` fails a registry model without an entry). No box heads, hands or feet.
+
 Take colours from `src/presentation/theme.ts` and the CSS variables, not new hex values. The opening pub is **The Three Crows**. The protagonist is **Paws Anka**, a placeholder name chosen 2026-10-24 that may change: it lives only in `frontend/src/content/protagonist.ts`, so read it from there and don't build anything that depends on the exact name.
 
 ## Stack

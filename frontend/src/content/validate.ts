@@ -51,6 +51,7 @@ import {
   type ItemId,
   insidePolygon,
   type Knowledge,
+  type KnowledgeCommon,
   type KnowledgeId,
   MEMORIES_PER_SONG,
   type Memory,
@@ -799,7 +800,31 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
             }
             return answer as QuestionId | GoalId;
           });
-    const common = k.get('common').optional((f) => f.boolean());
+    const commonField = k.get('common');
+    let common: KnowledgeCommon | undefined;
+    if (commonField.present) {
+      if (typeof commonField.value === 'boolean') {
+        common = commonField.value;
+      } else if (isObject(commonField.value)) {
+        const extra = Object.keys(commonField.value).filter((key) => key !== 'acts');
+        if (extra.length > 0) {
+          commonField.problem(`unknown field "${extra[0]}"; expected only "acts"`);
+        }
+        const commonActsList = commonField.get('acts').optional((f) => f.list((a) => a.id('act', known.act)));
+        common = commonActsList !== undefined ? { acts: commonActsList } : {};
+      } else {
+        commonField.problem('must be true, false, or { acts?: ActId[] }');
+      }
+    }
+    const actsField = k.get('acts');
+    const acts = actsField.optional((f) => f.list((a) => a.id('act', known.act)));
+    if (acts !== undefined && acts.length > 0) {
+      if (typeof common === 'object') {
+        actsField.problem('use either common.acts or acts, not both');
+      } else if (common !== true) {
+        actsField.problem('goes only with common knowledge');
+      }
+    }
     const effects = k.get('effects').optional((f) =>
       readEffects(f, known, (e, effect) => {
         if (HOTSPOT_ONLY.some((kind) => kind in effect)) e.problem("goes only in a hotspot's interactions");
@@ -814,6 +839,7 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
       fact: k.get('fact').text(),
       line,
       ...(common !== undefined && { common }),
+      ...(acts !== undefined && acts.length > 0 && { acts }),
       ...(effects !== undefined && effects.length > 0 && { effects }),
       ...(useItems !== undefined && useItems.length > 0 && { useItems }),
       ...(memory !== undefined && { memory }),

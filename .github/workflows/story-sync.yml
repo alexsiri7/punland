@@ -1,0 +1,124 @@
+name: Story sync from Annie
+
+# Exports the game bundle from Annie (GET /api/projects/<id>/game/export) via scripts/story-sync.mjs,
+# writes it according to .annie-bundle, and opens or updates one PR from story/annie-sync to main
+# when files changed, with auto-merge enabled so it lands once CI is green.
+#
+# Secrets:
+#   ANNIE_PROJECT_ID   Annie GAME project id (shared with annie-snapshots.yml).
+#   ANNIE_API_TOKEN    Annie API token (or ANNIE_EXPORT_TOKEN if ANNIE_API_TOKEN is scoped only
+#                      to snapshots; Annie's /game/export route requires a game-export token).
+#   STORY_SYNC_TOKEN   Optional fine-grained PAT (contents: write, pull-requests: write on this
+#                      repo). Falls back to GITHUB_TOKEN, though PRs opened with GITHUB_TOKEN
+#                      do not trigger CI workflows.
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [annie-export]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: story-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ANNIE_URL: https://annie.interstellarai.net
+      ANNIE_API_TOKEN: ${{ secrets.ANNIE_EXPORT_TOKEN || secrets.ANNIE_API_TOKEN }}
+      ANNIE_PROJECT_ID: ${{ secrets.ANNIE_PROJECT_ID }}
+      GH_TOKEN: ${{ secrets.STORY_SYNC_TOKEN || github.token }}
+      SYNC_BRANCH: story/annie-sync
+    steps:
+      - name: Check Annie configuration and open sync PR
+        id: check
+        run: |
+          if [ -z "$ANNIE_API_TOKEN" ] || [ -z "$ANNIE_PROJECT_ID" ]; then
+            echo "::notice::ANNIE_API_TOKEN or ANNIE_PROJECT_ID is not set: skipping story sync"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Look up an open PR from story/annie-sync. If this fails, abort rather than assuming
+          # none exists (which would reset an open PR's branch from main).
+          pr_json=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$SYNC_BRANCH" --base main --state open --json number,url)
+          pr_number=$(jq -r '.[0].number // empty' <<< "$pr_json")
+          pr_url=$(jq -r '.[0].url // empty' <<< "$pr_json")
+
+          echo "run=true" >> "$GITHUB_OUTPUT"
+          echo "pr_number=$pr_number" >> "$GITHUB_OUTPUT"
+          echo "pr_url=$pr_url" >> "$GITHUB_OUTPUT"
+          if [ -n "$pr_number" ]; then
+            echo "ref=$SYNC_BRANCH" >> "$GITHUB_OUTPUT"
+            echo "Found open sync PR #$pr_number ($pr_url); building on $SYNC_BRANCH"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+            echo "No open sync PR; starting fresh from main"
+          fi
+
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: steps.check.outputs.run == 'true'
+        with:
+          ref: ${{ steps.check.outputs.ref }}
+          token: ${{ secrets.STORY_SYNC_TOKEN || github.token }}
+          fetch-depth: 1
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        if: steps.check.outputs.run == 'true'
+        with:
+          node-version: lts/*
+
+      - name: Sync game bundle from Annie
+        if: steps.check.outputs.run == 'true'
+        run: node scripts/story-sync.mjs
+
+      - name: Commit, push, and open or update PR
+        if: steps.check.outputs.run == 'true'
+        env:
+          PR_NUMBER: ${{ steps.check.outputs.pr_number }}
+          PR_URL: ${{ steps.check.outputs.pr_url }}
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No story changes from Annie; nothing to push."
+            exit 0
+          fi
+
+          git status --short
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B "$SYNC_BRANCH"
+          git commit \
+            -m "Story sync from Annie ($(date -u +%F))" \
+            -m "Synced from Annie by .github/workflows/story-sync.yml."
+
+          if [ -n "$PR_NUMBER" ]; then
+            git push origin "HEAD:refs/heads/$SYNC_BRANCH"
+          else
+            git push --force origin "HEAD:refs/heads/$SYNC_BRANCH"
+            pr_body=$(cat <<'EOF'
+          Game content exported from Annie and written according to `.annie-bundle` by `.github/workflows/story-sync.yml`.
+
+          While this PR is open, subsequent sync runs commit on top of `story/annie-sync` so fix-up commits stay intact.
+          EOF
+            )
+            PR_URL=$(gh pr create \
+              --repo "$GITHUB_REPOSITORY" \
+              --base main \
+              --head "$SYNC_BRANCH" \
+              --title "Story sync from Annie" \
+              --body "$pr_body")
+            echo "Opened PR: $PR_URL"
+          fi
+
+          gh pr merge "$PR_URL" --auto --squash

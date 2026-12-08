@@ -39,6 +39,15 @@ class MustSay:
 
 
 @dataclass(frozen=True)
+class SheetPart:
+    """An act-aware part of a character's sheet (`situation`, `knowsText`, `mustNotReveal`),
+    included in the prompt only while every condition of `when` holds (#532)."""
+
+    text: str
+    when: tuple[dict, ...] = ()
+
+
+@dataclass(frozen=True)
 class Brief:
     """What the character knows while every condition of `when` holds."""
 
@@ -106,6 +115,8 @@ class Knowledge:
     line: str
     # The character's own (in its `knows`), not only common knowledge it can give.
     own: bool = False
+    # When set, limits common knowledge to these acts (schema 1.53, #532).
+    acts: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -123,6 +134,10 @@ class Character:
     knowledge: tuple[Knowledge, ...] = ()
     # Every question of the game, by id: its words.
     questions: dict[str, str] | None = None
+    # Act-aware sheet parts (schema 1.53, #532), included while their `when` holds.
+    situation: tuple[SheetPart, ...] = ()
+    knows_text: tuple[SheetPart, ...] = ()
+    must_not_reveal: tuple[SheetPart, ...] = ()
 
 
 def _text(data: dict, key: str, source: str) -> str:
@@ -142,6 +157,13 @@ def _when(entry: dict, source: str) -> tuple[dict, ...]:
         except ValueError as exc:
             raise ValueError(f"{source}: invalid condition in 'when': {exc}") from exc
     return tuple(when)
+
+
+def _sheet_parts(data: dict, key: str, source: str) -> tuple[SheetPart, ...]:
+    entries = data.get(key, [])
+    if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+        raise ValueError(f"{source}: {key!r} must be a list of objects")
+    return tuple(SheetPart(text=_text(e, "text", source), when=_when(e, source)) for e in entries)
 
 
 def _brief(data: dict, source: str) -> tuple[Brief, ...]:
@@ -226,6 +248,7 @@ def _knowledge(data: dict, source: str) -> tuple[Knowledge, ...]:
         knowledge_id = _text(entry, "id", source)
         if not TRIGGER_ID.match(knowledge_id) or any(k.id == knowledge_id for k in items):
             raise ValueError(f"{source}: knowledge id {knowledge_id!r} must be a unique id")
+        acts = _ids(entry, "acts", source) if "acts" in entry else ()
         items.append(
             Knowledge(
                 id=knowledge_id,
@@ -233,6 +256,7 @@ def _knowledge(data: dict, source: str) -> tuple[Knowledge, ...]:
                 fact=_text(entry, "fact", source),
                 line=_text(entry, "line", source),
                 own=entry.get("own") is True,
+                acts=acts,
             )
         )
     return tuple(items)
@@ -415,6 +439,9 @@ def character_from(data: dict, character_id: str, source: str) -> Character:
         goals=_goals(data, source),
         knowledge=_knowledge(data, source),
         questions=_questions(data, source),
+        situation=_sheet_parts(data, "situation", source),
+        knows_text=_sheet_parts(data, "knowsText", source),
+        must_not_reveal=_sheet_parts(data, "mustNotReveal", source),
     )
 
 
