@@ -259,6 +259,24 @@ pass: 0.67
             "notFires '*' has no effect when no triggers are offered",
         ),
         (
+            "sheryl-caw/showing-single-turn-wildcard.yaml",
+            (
+                "showing: broken-guitar\n"
+                "state:\n  act: '1'\n  carrying: [broken-guitar]\n"
+                "lines: ['Look here.']\nnotFires: ['*']\n"
+            ),
+            "notFires '*' has no effect when no triggers are offered",
+        ),
+        (
+            "sheryl-caw/showing-turn1-wildcard.yaml",
+            (
+                "showing: broken-guitar\n"
+                "state:\n  act: '1'\n  carrying: [broken-guitar]\n"
+                "lines:\n  - say: 'Look here.'\n    notFires: ['*']\n  - 'Just saying hi.'\n"
+            ),
+            "notFires '*' has no effect when no triggers are offered",
+        ),
+        (
             "sheryl-caw/bad-settled.yaml",
             "settled: [nonexistent-trigger]\nlines: ['hi']\n",
             "unknown trigger 'nonexistent-trigger' in 'settled'",
@@ -386,11 +404,36 @@ def test_loader_accepts_wildcard_when_trigger_is_offered_and_normalizes_showing(
         tmp_path,
         "sheryl-caw/offered.yaml",
         """
+state:
+  act: "1"
+  carrying: [broken-guitar]
+lines:
+  - "Just saying hi."
+notFires: ["*"]
+""",
+    )
+    _write_yaml(
+        tmp_path,
+        "sheryl-caw/showing-id.yaml",
+        """
 showing: broken-guitar
 state:
   act: "1"
   carrying: [broken-guitar]
 lines:
+  - "Look here."
+""",
+    )
+    _write_yaml(
+        tmp_path,
+        "sheryl-caw/showing-then-reply.yaml",
+        """
+showing: broken-guitar
+state:
+  act: "1"
+  carrying: [broken-guitar]
+lines:
+  - "Look here."
   - "Just saying hi."
 notFires: ["*"]
 """,
@@ -409,9 +452,13 @@ lines:
     )
     cases = {c.id: c for c in load_cases(tmp_path, load_characters())}
     c1 = cases["sheryl-caw/offered"]
-    c2 = cases["sheryl-caw/showing-name"]
-    assert isinstance(c1, DialogueCase) and c1.showing == "Broken guitar"
+    c2 = cases["sheryl-caw/showing-id"]
+    c3 = cases["sheryl-caw/showing-then-reply"]
+    c4 = cases["sheryl-caw/showing-name"]
+    assert isinstance(c1, DialogueCase) and c1.not_fires == ("*",)
     assert isinstance(c2, DialogueCase) and c2.showing == "Broken guitar"
+    assert isinstance(c3, DialogueCase) and c3.showing == "Broken guitar" and c3.not_fires == ("*",)
+    assert isinstance(c4, DialogueCase) and c4.showing == "Broken guitar"
 
 
 def test_loader_rejects_duplicate_case_ids(tmp_path: Path) -> None:
@@ -590,6 +637,37 @@ pass: 1.0
     assert report.cases[0].runs[0].passed is True
     assert report.cases[0].runs[1].passed is False
     assert any("in order" in f for f in report.cases[0].runs[1].failures)
+
+
+def test_dialogue_multi_fire_in_single_turn_passes(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "bartender/multi.yaml",
+        """
+state:
+  act: "1"
+  questions: [where-string]
+lines:
+  - say: "Pour me a milk and tell me where to find a guitar string!"
+    fires: [serve-milk, answer-shop-strings]
+fires: [serve-milk, answer-shop-strings]
+runs: 1
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    multi = Reply(
+        text=None,
+        tool_calls=(
+            ToolCall("call-1", "fire_trigger", json.dumps({"trigger": "serve-milk"})),
+            ToolCall("call-2", "fire_trigger", json.dumps({"trigger": "answer-shop-strings"})),
+        ),
+    )
+    model = ScriptedModel([multi, _turn_json("Here's your milk — try the music shop!")])
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    assert report.all_passed
+    assert report.cases[0].runs[0].fired == ("serve-milk", "answer-shop-strings")
 
 
 def test_dialogue_fails_below_threshold_on_model_error(tmp_path: Path) -> None:

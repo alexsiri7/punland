@@ -274,8 +274,8 @@ async def _run_dialogue_once(
             case.state,
             showing=case.showing if idx == 0 else None,
         )
-        answer, fired_raw, reason = await answer_turn(
-            capped, prompt, opening=False, character=character.id
+        answer, fired_raw, choices, reason = await answer_turn(
+            capped, prompt, opening=prompt.opening, character=character.id
         )
         if capped.hit_cap:
             return None
@@ -287,12 +287,7 @@ async def _run_dialogue_once(
             turn_results.append(TurnResult(say=turn.say, line="", fired=turn_fired, reason=reason))
             continue
 
-        conclude_fired = (
-            fired_raw
-            if isinstance(fired_raw, str) or fired_raw is None
-            else (turn_fired[0] if turn_fired else None)
-        )
-        conv, outcome = conclude(conv, prompt, answer, conclude_fired)
+        conv, outcome = conclude(conv, prompt, answer, turn_fired, choices)
         line = outcome.line
         turn_results.append(TurnResult(say=turn.say, line=line, fired=turn_fired, reason=reason))
 
