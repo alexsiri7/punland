@@ -95,9 +95,10 @@ const BETWEEN_RAYS = 0.5;
  * dusk sky above, warm ground bounce below). Fitting the shadow map to that, and not to the whole
  * scene with its distant sky or a span that fits every room, keeps its texels small, and the normal
  * bias of a couple of texels keeps lit surfaces from shadowing themselves in stripes, most on the
- * walls the light only grazes.
+ * walls the light only grazes. Gives the key light, which a following camera moves along with it
+ * (Room.followPlayer), so the shadows cover what it sees wherever it pans.
  */
-export function light(scene: Scene, view?: PerspectiveCamera): void {
+export function light(scene: Scene, view?: PerspectiveCamera): DirectionalLight {
   scene.add(new HemisphereLight(SKY_FILL, GROUND_FILL, AMBIENT));
   const key = new DirectionalLight(KEY_TINT, KEY);
   key.position.set(-6, 9, 2);
@@ -122,6 +123,7 @@ export function light(scene: Scene, view?: PerspectiveCamera): void {
     key.shadow.normalBias = (2 * Math.max(seen.max.x - seen.min.x, seen.max.y - seen.min.y)) / SHADOW_MAP;
   }
   scene.add(key);
+  return key;
 }
 
 /**

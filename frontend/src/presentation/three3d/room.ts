@@ -1,5 +1,6 @@
 import {
   Box3,
+  DirectionalLight,
   CanvasTexture,
   Color,
   DoubleSide,
@@ -325,6 +326,12 @@ export class Room {
   readonly camera: PerspectiveCamera;
   /** Where a following camera is from `cam_main`, along the ground; zero for a fixed one. */
   private readonly follow = new Vector3();
+  /**
+   * The key light, its shadows fitted to what `cam_main` sees, and where it stands: a following
+   * camera moves it by `follow` too, so the shadows reach wherever the view pans.
+   */
+  private readonly key: DirectionalLight;
+  private readonly keyHome: Vector3;
   /** Whether the room's own view moved in the last frame. */
   private moved = false;
   /**
@@ -474,7 +481,8 @@ export class Room {
       this.initBandSign(model);
     }
     this.scene.updateMatrixWorld(true);
-    light(this.scene, this.camera);
+    this.key = light(this.scene, this.camera);
+    this.keyHome = this.key.position.clone();
     this.particles = new RoomParticles(roomId, model);
     this.scene.add(this.particles.group);
   }
@@ -1596,6 +1604,10 @@ export class Room {
     const next = at.lerp(target, k).sub(home);
     if (next.distanceToSquared(this.follow) < 1e-10) return;
     this.follow.copy(next);
+    this.key.position.copy(this.keyHome).add(this.follow);
+    this.key.target.position.copy(this.follow);
+    this.key.updateMatrixWorld();
+    this.key.target.updateMatrixWorld();
     this.moved = true;
   }
 
