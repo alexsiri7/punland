@@ -1,4 +1,4 @@
-import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshToonMaterial, Raycaster, Vector3 } from 'three';
+import { BoxGeometry, Color, Group, type Material, Mesh, MeshBasicMaterial, MeshToonMaterial, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { describe, expect, it } from 'vitest';
@@ -58,7 +58,7 @@ describe('merging a model’s flat colours', () => {
     // The parts stay, undrawn, where rays meet them.
     expect(wall.parent).toBe(model);
     expect(frame.parent).toBe(door);
-    expect((wall.material as MeshBasicMaterial).visible).toBe(false);
+    expect((wall.material as Material).visible).toBe(false);
   });
 
   it('keeps each merged part where it stood', () => {

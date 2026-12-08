@@ -269,10 +269,6 @@ export function coloured(model: Object3D): void {
         colors[i + 2] = b;
       }
       geometry.setAttribute('color', new BufferAttribute(colors, 3));
-      for (const [name, targets] of Object.entries(geometry.morphAttributes)) {
-        if (name === 'color') delete geometry.morphAttributes[name];
-        void targets;
-      }
       done.set(geometry, colour);
       object.geometry = geometry;
     }
