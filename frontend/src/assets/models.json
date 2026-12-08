@@ -1138,6 +1138,14 @@
       }
     },
     {
+      "id": "scene/rehearsal-room",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/rehearsal-room.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "scene/timeline",
       "kind": "scene",
       "model3d": {

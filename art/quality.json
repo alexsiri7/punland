@@ -666,6 +666,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/pub"
     },
+    "scene/rehearsal-room": {
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/rehearsal-room"
+    },
     "scene/timeline": {
       "status": "pending",
       "issue": 636
