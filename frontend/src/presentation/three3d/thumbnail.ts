@@ -8,6 +8,13 @@ import type { Models } from './models';
  * flyers) and flat ones (song sheets, hair) read clearly in their inventory tile.
  */
 const VIEW_DIRECTION = new Vector3(-0.45, 0.55, 1).normalize();
+/** A face, as on the band page's photos (#608): from the front, a little to the side and above. */
+const FACE_DIRECTION = new Vector3(-0.2, 0.12, 1).normalize();
+/** The top of a character that is its face and head: its big toon head, with the shoulders' tops. */
+const FACE_SHARE = 0.36;
+
+/** How a thumbnail frames its model: whole, as the bag shows items, or just the face of a character. */
+export type Framing = 'whole' | 'face';
 const UP = new Vector3(0, 1, 0);
 const FOV = 30;
 /** Margin around the framed prop so it breathes inside the square slot tile. */
@@ -37,13 +44,13 @@ export class Thumbnails {
     this.factory = factory ?? new OffscreenRenderer(getDocument);
   }
 
-  render(model: ModelId, size: number): Promise<string | null> {
+  render(model: ModelId, size: number, framing: Framing = 'whole'): Promise<string | null> {
     if (this.disposed) return Promise.resolve(null);
     const px = Math.max(1, Math.round(size));
-    const key = `${model}@${px}`;
+    const key = framing === 'whole' ? `${model}@${px}` : `${model}@${px}/${framing}`;
     const cached = this.cache.get(key);
     if (cached) return cached;
-    const pending = this.build(model, px);
+    const pending = this.build(model, px, framing);
     this.cache.set(key, pending);
     return pending;
   }
@@ -54,10 +61,10 @@ export class Thumbnails {
     this.factory.dispose();
   }
 
-  private async build(model: ModelId, size: number): Promise<string | null> {
+  private async build(model: ModelId, size: number, framing: Framing): Promise<string | null> {
     const instance = await this.models.instance(model);
     if (this.disposed || !instance) return null;
-    const camera = frameModel(instance);
+    const camera = framing === 'face' ? frameFace(instance) : frameModel(instance);
     if (!camera) return null;
     const scene = new Scene();
     scene.add(instance);
@@ -70,15 +77,30 @@ export class Thumbnails {
   }
 }
 
+/** Frames the face of a character, the top of `model`, inside a square camera from the front (#608). */
+export function frameFace(model: Object3D): PerspectiveCamera | null {
+  model.updateMatrixWorld(true);
+  const whole = new Box3().setFromObject(model);
+  if (whole.isEmpty()) return null;
+  const top = whole.max.y - (whole.max.y - whole.min.y) * FACE_SHARE;
+  const box = new Box3(new Vector3(whole.min.x, top, whole.min.z), whole.max.clone());
+  return frameBox(box, FACE_DIRECTION, 1.02);
+}
+
 /** Frames `model` whole inside a square camera from the fixed three-quarter angle. */
 export function frameModel(model: Object3D): PerspectiveCamera | null {
   model.updateMatrixWorld(true);
   const box = new Box3().setFromObject(model);
   if (box.isEmpty()) return null;
+  return frameBox(box, VIEW_DIRECTION, PADDING);
+}
+
+/** A square camera from `direction` (towards it) that holds `box` whole, `padding` round it. */
+function frameBox(box: Box3, direction: Vector3, padding: number): PerspectiveCamera | null {
   const center = box.getCenter(new Vector3());
   const sphere = box.getBoundingSphere(new Sphere());
   if (sphere.radius === 0) return null;
-  const forward = VIEW_DIRECTION.clone().negate();
+  const forward = direction.clone().negate();
   const right = new Vector3().crossVectors(forward, UP).normalize();
   const up = new Vector3().crossVectors(right, forward).normalize();
   const tanHalfFov = Math.tan((FOV * Math.PI) / 360);
@@ -89,15 +111,15 @@ export function frameModel(model: Object3D): PerspectiveCamera | null {
       for (const z of [box.min.z, box.max.z]) {
         corner.set(x, y, z).sub(center);
         const span = Math.max(Math.abs(corner.dot(right)), Math.abs(corner.dot(up)));
-        const closer = corner.dot(VIEW_DIRECTION);
-        distance = Math.max(distance, closer + (span * PADDING) / tanHalfFov);
+        const closer = corner.dot(direction);
+        distance = Math.max(distance, closer + (span * padding) / tanHalfFov);
       }
     }
   }
   const near = Math.max(0.001, distance - sphere.radius * 2);
   const far = distance + sphere.radius * 2;
   const camera = new PerspectiveCamera(FOV, 1, near, far);
-  camera.position.copy(center).addScaledVector(VIEW_DIRECTION, distance);
+  camera.position.copy(center).addScaledVector(direction, distance);
   camera.lookAt(center);
   camera.updateMatrixWorld();
   return camera;

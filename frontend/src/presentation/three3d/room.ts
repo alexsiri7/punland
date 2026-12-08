@@ -35,6 +35,11 @@ import { type Mirror, makeMirrors } from './mirror';
 import type { Models } from './models';
 import { isPerformanceClip, type PerformanceClip, type PerformanceSource, RoomParticles } from './particles';
 
+/** The feed's four photo frames on the fence (art/blender/feed.py): their centres across and up, and a face's size. */
+const PAGE_FRAME_XS = [-1.675, -0.625, 0.425, 1.475] as const;
+const PAGE_FRAME_Y = 1.39;
+const PAGE_FACE_SIZE = 0.42;
+
 /**
  * A mirror shot (Room.mirrorShot), in the player's heights: how far behind their face, to the side
  * and above it the camera is; how far from their reflected face toward their own it aims; its lens.
@@ -410,6 +415,17 @@ export class Room {
     texture: CanvasTexture | null;
   } | null = null;
   private bandName: string | null = null;
+  /** The feed's follower line and its four photo frames, drawn from the band's page (#608). */
+  private page: {
+    node: Object3D;
+    center: Vector3;
+    width: number;
+    height: number;
+    z: number;
+    frames: readonly Vector3[];
+    meshes: Mesh<PlaneGeometry, MeshBasicMaterial>[];
+  } | null = null;
+  private pageKey = '';
   private disposed = false;
 
   /** What each hotspot is drawn as: the model it places, or its scene model's `hit_<node>`. */
@@ -472,6 +488,7 @@ export class Room {
       this.initGlowShimmers(model);
       this.initAmbientProps(model);
       this.initBandSign(model);
+      this.initPage(model);
     }
     this.scene.updateMatrixWorld(true);
     light(this.scene, this.camera);
@@ -2383,6 +2400,101 @@ export class Room {
         });
       }
     }
+  }
+
+  /** Finds the feed scene's `follower-sub` line and the photo frames on its fence (`art/blender/feed.py`). */
+  private initPage(model: Object3D): void {
+    const node = model.getObjectByName('follower-sub');
+    if (!node) return;
+    model.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(node);
+    if (box.isEmpty()) return;
+    const size = box.getSize(new Vector3());
+    // The frames' fronts, found by a ray from in front of each one, so they follow the model.
+    const ray = new Raycaster();
+    const frames: Vector3[] = [];
+    for (const x of PAGE_FRAME_XS) {
+      ray.set(new Vector3(x, PAGE_FRAME_Y, box.max.z + 4), new Vector3(0, 0, -1));
+      const hit = ray.intersectObject(model, true).find((at) => at.object.visible);
+      if (hit) frames.push(new Vector3(x, PAGE_FRAME_Y, hit.point.z + 0.012));
+    }
+    this.page = {
+      node,
+      center: box.getCenter(new Vector3()),
+      width: Math.max(size.x * 1.3, 2.4),
+      height: Math.max(size.y * 1.6, 0.22),
+      z: box.max.z + 0.006,
+      frames,
+      meshes: [],
+    };
+  }
+
+  /**
+   * Draws the band's page on the feed (#608): its follower line, and a face in each photo frame
+   * (`faces` are image URLs, the band's in order; a frame without one keeps its empty "+").
+   */
+  async setPage(page: { followers: number; posts: number }, faces: readonly (string | null)[]): Promise<void> {
+    const at = this.page;
+    if (!at || typeof document === 'undefined') return;
+    const key = JSON.stringify([page.followers, page.posts, faces]);
+    if (key === this.pageKey) return;
+    this.pageKey = key;
+    for (const mesh of at.meshes.splice(0)) {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+      mesh.material.map?.dispose();
+      mesh.material.dispose();
+    }
+    const add = (canvas: HTMLCanvasElement, width: number, height: number, center: Vector3, name: string) => {
+      const texture = new CanvasTexture(canvas);
+      texture.colorSpace = SRGBColorSpace;
+      texture.minFilter = LinearFilter;
+      texture.magFilter = LinearFilter;
+      const material = new MeshBasicMaterial({ map: texture, transparent: true, toneMapped: false });
+      const mesh = new Mesh(new PlaneGeometry(width, height), material);
+      mesh.name = name;
+      mesh.position.copy(center);
+      this.scene.add(mesh);
+      at.meshes.push(mesh);
+    };
+    const line = document.createElement('canvas');
+    line.width = 1024;
+    line.height = 96;
+    const ctx = line.getContext('2d');
+    if (ctx) {
+      at.node.visible = false;
+      const label = `${page.followers} ${page.followers === 1 ? 'FOLLOWER' : 'FOLLOWERS'} · ${page.posts} ${page.posts === 1 ? 'POST' : 'POSTS'}`;
+      ctx.font = '400 64px "Bebas Neue", sans-serif';
+      ctx.fillStyle = palette.mutedText;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, line.width / 2, line.height / 2 + 3);
+      add(line, at.width, (at.width * line.height) / line.width, new Vector3(at.center.x, at.center.y, at.z), 'follower-text');
+    }
+    const loads = at.frames.map(async (center, slot) => {
+      const face = faces[slot];
+      if (!face) return;
+      const image = new Image();
+      image.src = face;
+      try {
+        await image.decode();
+      } catch {
+        return;
+      }
+      {
+        if (this.disposed || this.pageKey !== key) return;
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const draw = canvas.getContext('2d');
+        if (!draw) return;
+        draw.fillStyle = palette.signGold;
+        draw.fillRect(0, 0, 256, 256);
+        draw.drawImage(image, 0, 0, 256, 256);
+        add(canvas, PAGE_FACE_SIZE, PAGE_FACE_SIZE, center, `page-face-${slot}`);
+      }
+    });
+    await Promise.all(loads);
   }
 
   /** Whether a ray through `screen` hits the feed's `band-name` banner (schema 1.50, #602). */

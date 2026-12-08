@@ -1,9 +1,9 @@
 import { picturesOf } from '../assets/pictures';
 import { sounds } from '../assets/sounds';
-import { type CharacterId, DOOR_MS, type Expression, type FloorPoint, type Pose, placedAt, stageClip } from '../domain';
+import { type CharacterId, DOOR_MS, type Expression, type FloorPoint, type ModelId, type Pose, placedAt, stageClip, statValue } from '../domain';
 import { hiddenOnBegin } from '../rules';
 import { createWebAudio } from '../presentation/audio';
-import type { AnimationName, Renderer, SceneEntity, SceneView } from '../presentation/renderer';
+import type { AnimationName, BandPage, Renderer, SceneEntity, SceneView } from '../presentation/renderer';
 import { SCENE_WIDTH } from '../presentation/theme';
 import { type DevStore, type DialogueBackend, mountUi } from '../presentation/ui';
 import { animate, ONCE_MS } from './animation';
@@ -85,7 +85,25 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       wears: [...(state.worn ?? [])],
     },
     ...(state.bandName !== undefined && { bandName: state.bandName }),
+    page: bandPage(session),
   };
+}
+
+/** The feed scene's photo frames: four (art/blender/feed.py). */
+export const PAGE_FACES = 4;
+
+/**
+ * The band's page as the feed scene shows it (#608): the followers, the songs written as its
+ * posts, and the faces of the band, the player's first and then each member's, as many as fit.
+ */
+export function bandPage(session: Pick<GameSession, 'content' | 'state'>): BandPage {
+  const { content, state } = session;
+  const followers = statValue(content, state, 'followers');
+  const members = state.band.flatMap(({ character }): ModelId[] => {
+    const model = Object.hasOwn(content.characters, character) ? content.characters[character]!.model : undefined;
+    return model ? [model] : [];
+  });
+  return { followers, posts: state.songsWritten, faces: [content.protagonist.model, ...members].slice(0, PAGE_FACES) };
 }
 
 /**
@@ -164,6 +182,15 @@ export async function playGame(
       hide();
     }, contactMs);
   };
+  // The band's page follows the followers, the songs and who is in the band (#608).
+  let page = JSON.stringify(bandPage(session));
+  session.subscribe(() => {
+    const now = bandPage(session);
+    const key = JSON.stringify(now);
+    if (key === page) return;
+    page = key;
+    renderer.setPage?.(now);
+  });
   session.subscribe((event) => {
     if (event.type === 'zoomed') renderer.setZoom(event.hotspot, event.dolly);
     else if (event.type === 'expressed') renderer.setExpression(event.who, event.expression);
