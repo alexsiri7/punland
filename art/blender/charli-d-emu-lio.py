@@ -45,6 +45,9 @@ COLOURS = {
     "eyes": "#F2EFE8",         # bright energetic teenage eyes
     "pupils": "#15141C",       # dark pupils
     "eye-shine": "#FFE3A0",    # ring-light catchlight in her eyes
+    "eyelids": "#5D534B",      # expressive emu eyelids (face.ts)
+    "brows": "#3D3732",        # expressive arched brows (face.ts)
+    "mouth": "#1F1D22",        # bill parting grin (face.ts)
 }
 
 HEIGHT = 1.72
@@ -327,27 +330,27 @@ def _oval_ring(
 def add_ring_light_stand(body: Body) -> None:
     """Glowing tripod ring light on a stand right beside Charli (`skin='root'`, grounded at y=0),
     angled slightly toward her with a mounted smartphone recording her dance challenge!"""
-    sx_c, sz_c = -0.56, 0.22
+    sx_c, sz_c = -0.58, 0.30
     hub_y = 0.42
     top_y = 1.26
 
-    # Three angled tripod legs grounded cleanly at y = 0.0!
+    # Three angled tripod legs grounded cleanly at y = 0.0
     for i in range(3):
         ang = math.radians(30 + 120 * i)
         fx = sx_c + 0.175 * math.cos(ang)
         fz = sz_c + 0.175 * math.sin(ang)
-        _add_tube(body, [(fx, 0.008, fz), (sx_c, hub_y, sz_c)], [0.011, 0.013], "stand", "root", sides=6)
-        _add_ellipsoid(body, (fx, 0.009, fz), 0.014, 0.009, 0.014, "stand-metal", "root", segs=6, rings=4)
+        _add_tube(body, [(fx, 0.008, fz), (sx_c, hub_y, sz_c)], [0.011, 0.013], "stand", "root", sides=6, smooth=False)
+        _add_ellipsoid(body, (fx, 0.009, fz), 0.014, 0.009, 0.014, "stand-metal", "root", segs=6, rings=3, smooth=False)
 
     # Central telescoping tripod pole + height-lock collars
-    _add_tube(body, [(sx_c, hub_y - 0.05, sz_c), (sx_c, top_y, sz_c)], [0.016, 0.012], "stand", "root", sides=7)
-    _add_tube(body, [(sx_c, hub_y - 0.01, sz_c), (sx_c, hub_y + 0.04, sz_c)], [0.024, 0.022], "stand-metal", "root", sides=7)
-    _add_tube(body, [(sx_c, 0.86, sz_c), (sx_c, 0.90, sz_c)], [0.020, 0.020], "stand-metal", "root", sides=7)
+    _add_tube(body, [(sx_c, hub_y - 0.05, sz_c), (sx_c, top_y, sz_c)], [0.016, 0.012], "stand", "root", sides=6, smooth=False)
+    _add_tube(body, [(sx_c, hub_y - 0.01, sz_c), (sx_c, hub_y + 0.04, sz_c)], [0.024, 0.022], "stand-metal", "root", sides=6, smooth=False)
+    _add_tube(body, [(sx_c, 0.86, sz_c), (sx_c, 0.90, sz_c)], [0.020, 0.020], "stand-metal", "root", sides=6, smooth=False)
 
-    # Large circular glowing ring light (angled ~28 deg toward Charli!)
+    # Large circular glowing ring light (angled toward Charli)
     ring_y = top_y + 0.165
     ring_r = 0.155
-    yaw = math.radians(-30)  # angled slightly inward toward Charli (+X)
+    yaw = math.radians(-26)
     cy, sy = math.cos(yaw), math.sin(yaw)
 
     def _ring_pt(theta: float, r: float, dz: float = 0.0) -> Point:
@@ -355,146 +358,164 @@ def add_ring_light_stand(body: Body) -> None:
         ly = r * math.sin(theta)
         return (sx_c + lx * cy + dz * sy, ring_y + ly, sz_c - lx * sy + dz * cy)
 
-    # Back dark-chrome ring housing + glowing front LED ring + Spray-teal rim halo!
     n_seg = 15
     back_pts = [_ring_pt(2.0 * math.pi * i / (n_seg - 1), ring_r, dz=-0.012) for i in range(n_seg)]
     front_pts = [_ring_pt(2.0 * math.pi * i / (n_seg - 1), ring_r, dz=0.008) for i in range(n_seg)]
-    _add_tube(body, back_pts, [0.018] * n_seg, "stand", "root", sides=6)
-    _add_tube(body, front_pts, [0.016] * n_seg, "ring-glow", "root", sides=6)
+    _add_tube(body, back_pts, [0.018] * n_seg, "stand", "root", sides=5, smooth=False)
+    _add_tube(body, front_pts, [0.016] * n_seg, "ring-glow", "root", sides=5, smooth=False)
 
-    # Tiny smartphone mounted on flexible goose-neck right in the center of the ring light!
-    _add_tube(body, [(sx_c, top_y + 0.01, sz_c), (sx_c, ring_y - 0.025, sz_c)], [0.008, 0.007], "stand-metal", "root", sides=5)
+    _add_tube(body, [(sx_c, top_y + 0.01, sz_c), (sx_c, ring_y - 0.025, sz_c)], [0.008, 0.007], "stand-metal", "root", sides=5, smooth=False)
     _add_box(body, (sx_c, ring_y, sz_c), 0.032, 0.056, 0.008, "stand", "root", yaw=yaw)
     _add_box(body, (sx_c + 0.005 * sy, ring_y, sz_c + 0.005 * cy), 0.026, 0.048, 0.004, "hoodie-trim", "root", yaw=yaw)
-    # Glowing Poster-red REC dot on the phone!
-    _add_ellipsoid(body, (sx_c + 0.010 * sy, ring_y + 0.034, sz_c + 0.010 * cy), 0.007, 0.007, 0.005, "hoodie-red", "root", segs=6, rings=3)
+    _add_ellipsoid(body, (sx_c + 0.010 * sy, ring_y + 0.034, sz_c + 0.010 * cy), 0.007, 0.007, 0.005, "hoodie-red", "root", segs=5, rings=3, smooth=False)
 
 
 def add_emu_head_and_neck(body: Body) -> None:
-    """Long slender S-curved emu neck (pale slate-blue skin + shaggy grey-brown feathers),
-    narrow expressive emu head with fluffy shaggy hair-tuft, bright hyper eyes, and flat emu bill!"""
-    # Long slender emu neck curving gently forward!
+    """Graceful S-curved emu neck (pale slate-blue skin + shaggy feathered mane), angular
+    expressive emu head with layered shaggy crest, full face.ts materials, and sculpted bill."""
+    # Graceful S-curved emu neck
     neck_pts = [
-        (0.0, 1.275, 0.018),
-        (0.0, 1.355, 0.026),
-        (0.0, 1.445, 0.045),
-        (0.0, 1.525, 0.064),
-        (0.0, 1.575, 0.070),
+        (0.0, 1.275, 0.016),
+        (0.0, 1.345, 0.008),
+        (0.0, 1.430, 0.028),
+        (0.0, 1.515, 0.060),
+        (0.0, 1.575, 0.072),
     ]
     neck_skin = blend((1.28, "chest"), (1.42, "neck"), (1.55, "head"), soft=0.05)
-    _add_tube(body, neck_pts, [0.066, 0.050, 0.044, 0.046, 0.052], "emu-skin", neck_skin, sides=8)
-    # Shaggy feathered collar tufts along back & base of neck (authentic emu plumage!)
+    _add_tube(body, neck_pts, [0.064, 0.048, 0.042, 0.044, 0.050], "emu-skin", neck_skin, sides=8, smooth=False)
+    # Shaggy feathered mane along back & base of neck (authentic emu plumage)
     _add_tube(
         body,
-        [(0.0, 1.290, -0.022), (0.0, 1.385, -0.006), (0.0, 1.485, 0.018), (0.0, 1.565, 0.025)],
-        [0.052, 0.040, 0.036, 0.038],
+        [(0.0, 1.290, -0.024), (0.0, 1.375, -0.022), (0.0, 1.475, 0.008), (0.0, 1.565, 0.028)],
+        [0.054, 0.042, 0.036, 0.038],
         "emu-feather",
         neck_skin,
         sides=7,
+        smooth=False,
     )
 
-    # Expressive slender emu head
+    # Angular faceted emu head with cheekbone & brow plane
     head_rings = [
-        _oval_ring(1.555, 0.052, 0.066, 0.072, n=14),
-        _oval_ring(1.605, 0.066, 0.082, 0.074, n=14),
-        _oval_ring(1.655, 0.064, 0.078, 0.068, n=14),
-        _oval_ring(1.690, 0.044, 0.052, 0.060, n=14),
+        _oval_ring(1.555, 0.050, 0.066, 0.072, n=10),
+        _oval_ring(1.605, 0.068, 0.084, 0.074, n=10),
+        _oval_ring(1.655, 0.064, 0.078, 0.068, n=10),
+        _oval_ring(1.690, 0.042, 0.050, 0.060, n=10),
     ]
-    _add_loft(body, head_rings, "emu-feather", "head")
+    _add_loft(body, head_rings, "emu-feather", "head", smooth=False)
 
-    # Iconic wild, fluffy shaggy EMU CROWN HAIR-TUFT bouncing up to HEIGHT = 1.72!
+    # Swept layered shaggy emu crown hair-tuft reaching HEIGHT = 1.72
     tuft_specs = [
-        ((0.000, 1.675, 0.064), (0.004, HEIGHT, 0.052), 0.028, "emu-dark"),
-        ((-0.026, 1.665, 0.058), (-0.058, 1.712, 0.045), 0.022, "emu-feather"),
-        ((0.026, 1.665, 0.058), (0.058, 1.708, 0.048), 0.022, "emu-feather"),
-        ((0.000, 1.665, 0.030), (0.000, 1.695, -0.032), 0.026, "emu-dark"),
-        ((-0.022, 1.645, 0.020), (-0.052, 1.640, -0.025), 0.020, "emu-feather"),
-        ((0.022, 1.645, 0.020), (0.052, 1.640, -0.025), 0.020, "emu-feather"),
+        ((0.000, 1.675, 0.066), (0.004, HEIGHT, 0.050), 0.028, "emu-dark"),
+        ((-0.024, 1.665, 0.060), (-0.064, 1.714, 0.042), 0.024, "emu-feather"),
+        ((0.024, 1.665, 0.060), (0.064, 1.710, 0.044), 0.024, "emu-feather"),
+        ((0.000, 1.668, 0.032), (0.000, 1.702, -0.038), 0.028, "emu-dark"),
+        ((-0.022, 1.648, 0.022), (-0.058, 1.646, -0.032), 0.022, "emu-feather"),
+        ((0.022, 1.648, 0.022), (0.058, 1.646, -0.032), 0.022, "emu-feather"),
+        ((0.000, 1.676, 0.088), (0.012, 1.706, 0.112), 0.018, "emu-dark"),
     ]
     for p0, p1, r0, mat in tuft_specs:
-        _add_tube(body, [p0, p1], [r0, 0.006], mat, "head", sides=6)
+        _add_tube(body, [p0, p1], [r0, 0.005], mat, "head", sides=5, smooth=False)
 
-    # Broad flat dark-slate emu bill (slightly parted in a joyful energetic smile!)
-    _add_ellipsoid(body, (0.0, 1.610, 0.168), 0.036, 0.015, 0.056, "beak", "head", segs=8, rings=5, tilt_x=0.06)
-    _add_ellipsoid(body, (0.0, 1.584, 0.156), 0.030, 0.011, 0.046, "beak", "head", segs=8, rings=4, tilt_x=-0.16)
+    # Broad sculpted dark-slate emu bill + dark `mouth` parting grin!
+    _add_ellipsoid(body, (0.0, 1.610, 0.168), 0.036, 0.015, 0.056, "beak", "head", segs=8, rings=4, tilt_x=0.06, smooth=False)
+    _add_ellipsoid(body, (0.0, 1.584, 0.156), 0.030, 0.011, 0.046, "beak", "head", segs=8, rings=4, tilt_x=-0.16, smooth=False)
+    _add_tube(
+        body,
+        [(-0.028, 1.598, 0.136), (-0.016, 1.593, 0.172), (0.0, 1.592, 0.188), (0.016, 1.593, 0.172), (0.028, 1.598, 0.136)],
+        [0.004, 0.005, 0.005, 0.005, 0.004],
+        "mouth",
+        "head",
+        sides=4,
+        smooth=False,
+    )
 
-    # Big bright hyper teenage emu eyes + expressive brows!
+    # Big bright hyper teenage emu eyes with `eyelids`, `brows`, `eyes`, `pupils`, `eye-shine`!
     for sx in (1, -1):
         ex, ey, ez = sx * 0.044, 1.628, 0.128
-        _add_ellipsoid(body, (ex, ey, ez), 0.019, 0.022, 0.013, "eyes", "head", segs=8, rings=5, tilt_y=-sx * 0.42)
-        _add_ellipsoid(body, (ex + sx * 0.002, ey, ez + 0.009), 0.011, 0.012, 0.007, "pupils", "head", segs=7, rings=4, tilt_y=-sx * 0.42)
-        _add_ellipsoid(body, (ex + sx * 0.005, ey + 0.007, ez + 0.013), 0.004, 0.004, 0.003, "eye-shine", "head", segs=5, rings=3)
-        _add_tube(body, [(sx * 0.022, 1.656, 0.132), (sx * 0.048, 1.662, 0.124), (sx * 0.066, 1.652, 0.106)], [0.005, 0.006, 0.004], "emu-dark", "head", sides=5)
+        _add_ellipsoid(body, (ex, ey, ez), 0.019, 0.022, 0.013, "eyes", "head", segs=8, rings=5, tilt_y=-sx * 0.42, smooth=False)
+        _add_ellipsoid(body, (ex, ey + 0.011, ez + 0.004), 0.021, 0.010, 0.014, "eyelids", "head", segs=7, rings=4, tilt_y=-sx * 0.42, smooth=False)
+        _add_ellipsoid(body, (ex + sx * 0.002, ey - 0.001, ez + 0.009), 0.011, 0.012, 0.007, "pupils", "head", segs=6, rings=4, tilt_y=-sx * 0.42, smooth=False)
+        _add_ellipsoid(body, (ex + sx * 0.005, ey + 0.006, ez + 0.013), 0.004, 0.004, 0.003, "eye-shine", "head", segs=5, rings=3, smooth=False)
+        _add_tube(body, [(sx * 0.020, 1.656, 0.134), (sx * 0.046, 1.664, 0.126), (sx * 0.068, 1.654, 0.106)], [0.005, 0.0065, 0.004], "brows", "head", sides=5, smooth=False)
 
 
 def add_cropped_hoodie_and_emu_body(body: Body) -> None:
-    """Shaggy grey-brown plump emu torso & feathery tail bustle wearing a trendy cropped
-    Poster-violet streetwear hoodie with Spray-teal drawstrings and folded hood!"""
-    # Shaggy feathered lower emu body & plump hips peeking below the cropped hoodie!
+    """Organic pear-tapered shaggy emu torso & layered feathery skirt/tail bustle (zero boxy cutoff!)
+    wearing a trendy cropped Poster-violet streetwear hoodie with Spray-teal drawstrings & hood."""
+    # Organic rounded-keel tapered emu lower plumage (no harsh horizontal box cut!)
     emu_levels = [
-        (0.815, 0.125, 0.135, -0.025),
-        (0.915, 0.148, 0.156, -0.022),
-        (1.035, 0.140, 0.142, -0.010),
-        (1.135, 0.125, 0.122, 0.002),
+        (0.755, 0.056, 0.064, -0.020),  # rounded feathered keel/belly bottom
+        (0.815, 0.118, 0.128, -0.024),  # tapered under-hip curve
+        (0.915, 0.154, 0.162, -0.022),  # plump feathered emu hips
+        (1.035, 0.144, 0.146, -0.010),  # mid torso under crop hem
+        (1.135, 0.126, 0.122, 0.002),
     ]
-    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=14) for y, rx, rz, zo in emu_levels], "emu-feather", TORSO_SKIN)
+    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=12) for y, rx, rz, zo in emu_levels], "emu-feather", TORSO_SKIN, smooth=False)
+
+    # Shaggy layered downward-pointing emu plumage tufts around lower hips so silhouette reads shaggy & organic
+    for i in range(10):
+        ang = 2.0 * math.pi * i / 10
+        tx = 0.142 * math.sin(ang)
+        tz = -0.020 + 0.148 * math.cos(ang)
+        mat_t = "emu-dark" if i % 2 == 0 else "emu-feather"
+        _add_tube(
+            body,
+            [(tx * 0.92, 0.945, tz * 0.92), (tx * 1.04, 0.845, tz * 1.04), (tx * 0.94, 0.775, tz * 0.94)],
+            [0.036, 0.032, 0.010],
+            mat_t,
+            "hips",
+            sides=5,
+            smooth=False,
+        )
 
     # Shaggy drooping emu tail bustle ("feathery skirt" at the back!)
     for tx, ty, tz, rad, mat in (
-        (0.0, 0.855, -0.175, 0.078, "emu-feather"),
-        (-0.055, 0.835, -0.158, 0.056, "emu-dark"),
-        (0.055, 0.835, -0.158, 0.056, "emu-dark"),
-        (0.0, 0.785, -0.228, 0.058, "emu-dark"),
+        (0.0, 0.860, -0.178, 0.078, "emu-feather"),
+        (-0.058, 0.838, -0.160, 0.056, "emu-dark"),
+        (0.058, 0.838, -0.160, 0.056, "emu-dark"),
+        (0.0, 0.785, -0.232, 0.058, "emu-dark"),
     ):
-        _add_ellipsoid(body, (tx, ty, tz), rad, rad * 1.15, rad * 0.95, mat, "tail_1", segs=8, rings=5, tilt_x=0.35)
+        _add_ellipsoid(body, (tx, ty, tz), rad, rad * 1.15, rad * 0.95, mat, "tail_1", segs=7, rings=4, tilt_x=0.35, smooth=False)
 
-    # === TRENDY CROPPED POSTER-VIOLET STREETWEAR HOODIE (cropped crisp at y = 1.07!) ===
+    # === TRENDY CROPPED POSTER-VIOLET STREETWEAR HOODIE (cropped crisp at y = 1.07) ===
     hoodie_levels = [
-        (1.068, 0.162, 0.146, 0.000),  # crisp cropped boxy hem!
-        (1.150, 0.160, 0.142, 0.006),
-        (1.245, 0.154, 0.134, 0.012),
+        (1.068, 0.166, 0.148, 0.000),
+        (1.150, 0.162, 0.144, 0.006),
+        (1.245, 0.156, 0.136, 0.012),
         (1.310, 0.118, 0.106, 0.016),
         (1.340, 0.082, 0.078, 0.020),
     ]
-    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=14) for y, rx, rz, zo in hoodie_levels], "hoodie", TORSO_SKIN)
+    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=12) for y, rx, rz, zo in hoodie_levels], "hoodie", TORSO_SKIN, smooth=False)
 
-    # Spray-teal sporty bottom ribbed trim + chest stripe across cropped hoodie!
-    _add_loft(
-        body,
-        [_oval_ring(1.055, 0.158, 0.142, 0.000, n=14), _oval_ring(1.080, 0.164, 0.148, 0.000, n=14)],
-        "hoodie-trim",
-        TORSO_SKIN,
-    )
-    _add_loft(
-        body,
-        [_oval_ring(1.185, 0.161, 0.143, 0.008, n=14), _oval_ring(1.215, 0.160, 0.142, 0.010, n=14)],
-        "hoodie-trim",
-        TORSO_SKIN,
-    )
+    # Spray-teal sporty bottom ribbed trim + chest stripe across cropped hoodie
+    _add_loft(body, [_oval_ring(1.055, 0.160, 0.144, 0.000, n=12), _oval_ring(1.080, 0.168, 0.150, 0.000, n=12)], "hoodie-trim", TORSO_SKIN, smooth=False)
+    _add_loft(body, [_oval_ring(1.185, 0.163, 0.145, 0.008, n=12), _oval_ring(1.215, 0.162, 0.144, 0.010, n=12)], "hoodie-trim", TORSO_SKIN, smooth=False)
 
-    # Bouncy Spray-teal hoodie drawstrings swinging from the collar + cozy draped hood behind neck!
+    # Bouncy Spray-teal hoodie drawstrings with aglets + cozy draped hood behind neck
     for sx in (1, -1):
         _add_tube(
             body,
-            [(sx * 0.042, 1.318, 0.092), (sx * 0.056, 1.225, 0.146), (sx * 0.068, 1.155, 0.152)],
-            [0.007, 0.006, 0.008],
+            [(sx * 0.042, 1.318, 0.094), (sx * 0.056, 1.225, 0.148), (sx * 0.068, 1.155, 0.154)],
+            [0.007, 0.006, 0.009],
             "hoodie-trim",
             TORSO_SKIN,
             sides=5,
+            smooth=False,
         )
     _add_tube(
         body,
-        [(-0.085, 1.320, 0.042), (-0.095, 1.330, -0.052), (0.0, 1.320, -0.108), (0.095, 1.330, -0.052), (0.085, 1.320, 0.042)],
-        [0.026, 0.036, 0.042, 0.036, 0.026],
+        [(-0.085, 1.320, 0.042), (-0.095, 1.330, -0.052), (0.0, 1.320, -0.110), (0.095, 1.330, -0.052), (0.085, 1.320, 0.042)],
+        [0.026, 0.038, 0.044, 0.038, 0.026],
         "hoodie",
         blend((1.25, "chest"), (1.35, "neck"), soft=0.04),
-        sides=7,
+        sides=6,
+        smooth=False,
     )
 
 
 def add_dancing_wings_lanky_legs_and_huge_trainers(body: Body) -> None:
-    """Baggy cropped-hoodie sleeves with fluttering emu wings raised mid-dance, plus long lanky
-    emu legs in striped white crew socks and HUGE chunky platform streetwear trainers!"""
+    """Baggy cropped-hoodie sleeves with sculpted emu wing-hands (thumb + primary dance feathers),
+    feathered drumstick thighs tapering to scaly shins, striped socks & sculpted chunky trainers."""
     for side, sx in SIDES.items():
         sh = Vector(mirror(BIPED.arm[0], sx))
         el = Vector(mirror(BIPED.arm[1], sx))
@@ -504,21 +525,25 @@ def add_dancing_wings_lanky_legs_and_huge_trainers(body: Body) -> None:
         u_arm = f"upper_arm_{side}"
         f_arm = f"forearm_{side}"
         hand_b = f"hand_{side}"
+        sleeve_skin = blend((el.y, u_arm), (sh.y + 0.02, "chest"), axis=1, soft=0.04)
 
-        # Oversized baggy streetwear hoodie sleeves with Spray-teal ribbed cuffs
-        _add_ellipsoid(body, tuple(sh), 0.056, 0.056, 0.054, "hoodie", blend((0.0, "chest"), (0.04, u_arm)), segs=8, rings=5)
-        _add_tube(body, [tuple(sh), tuple(el)], [0.052, 0.048], "hoodie", u_arm, sides=8)
+        _add_ellipsoid(body, tuple(sh), 0.058, 0.058, 0.054, "hoodie", sleeve_skin, segs=7, rings=4, smooth=False)
+        _add_tube(body, [tuple(sh), tuple(sh.lerp(el, 0.5)), tuple(el)], [0.054, 0.050, 0.048], "hoodie", sleeve_skin, sides=7, smooth=False)
         cuff_a = el.lerp(wr, 0.78)
-        _add_tube(body, [tuple(el), tuple(cuff_a)], [0.046, 0.042], "hoodie", f_arm, sides=8)
-        _add_tube(body, [tuple(cuff_a), tuple(wr)], [0.038, 0.036], "hoodie-trim", f_arm, sides=8)
+        _add_tube(body, [tuple(el), tuple(el.lerp(cuff_a, 0.5)), tuple(cuff_a)], [0.048, 0.045, 0.042], "hoodie", f_arm, sides=7, smooth=False)
+        _add_tube(body, [tuple(cuff_a), tuple(wr)], [0.038, 0.036], "hoodie-trim", f_arm, sides=7, smooth=False)
 
-        # Cute fluttering shaggy grey-brown emu wingtips popping out mid-dance!
-        palm = wr.lerp(ft, 0.48)
-        _add_ellipsoid(body, tuple(palm), 0.028, 0.034, 0.024, "emu-feather", hand_b, segs=7, rings=4)
+        # Sculpted fluttering emu wing-hand: palm + thumb-pinion + 3 layered dance primary feathers
+        palm = wr.lerp(ft, 0.45)
         w_dir = (ft - wr).normalized()
-        for off_x, flen, mat in ((-0.016, 0.068, "emu-dark"), (0.0, 0.082, "emu-feather"), (0.016, 0.065, "emu-dark")):
+        _add_ellipsoid(body, tuple(palm), 0.030, 0.034, 0.024, "emu-feather", hand_b, segs=7, rings=4, smooth=False)
+        # Opposable thumb-pinion
+        t0 = palm + Vector((-sx * 0.018, 0.004, 0.006))
+        t1 = palm + Vector((-sx * 0.042, 0.032, 0.024))
+        _add_tube(body, [tuple(t0), tuple(t1)], [0.011, 0.005], "emu-feather", hand_b, sides=5, smooth=False)
+        for off_x, flen, mat in ((-0.018, 0.072, "emu-dark"), (0.0, 0.088, "emu-feather"), (0.018, 0.068, "emu-dark")):
             fb = palm + Vector((sx * off_x, 0, 0))
-            _add_tube(body, [tuple(fb), tuple(fb + w_dir * flen + Vector((sx * off_x * 1.4, 0, 0)))], [0.011, 0.004], mat, hand_b, sides=5)
+            _add_tube(body, [tuple(fb), tuple(fb + w_dir * flen + Vector((sx * off_x * 1.4, 0, 0)))], [0.012, 0.004], mat, hand_b, sides=5, smooth=False)
 
         # === LANKY EMU LEGS IN STRIPED CREW SOCKS ===
         hip = Vector(mirror(BIPED.leg[0], sx))
@@ -529,56 +554,52 @@ def add_dancing_wings_lanky_legs_and_huge_trainers(body: Body) -> None:
         shin_b = f"shin_{side}"
         foot_b = f"foot_{side}"
 
-        # Feathered upper emu drumstick tapering to lanky scaly leg!
-        mid_thigh = hip.lerp(knee, 0.42)
-        _add_tube(body, [tuple(hip + Vector((0, 0.04, 0))), tuple(mid_thigh)], [0.066, 0.042], "emu-feather", thigh_b, sides=8)
-        _add_tube(body, [tuple(mid_thigh), tuple(knee)], [0.034, 0.026], "emu-leg", thigh_b, sides=8)
-        # Long lanky shin down to crew sock top!
+        mid_thigh = hip.lerp(knee, 0.46)
+        _add_tube(body, [tuple(hip + Vector((0, 0.05, 0))), tuple(hip.lerp(mid_thigh, 0.5)), tuple(mid_thigh)], [0.074, 0.058, 0.038], "emu-feather", thigh_b, sides=7, smooth=False)
+        _add_tube(body, [tuple(mid_thigh), tuple(knee)], [0.032, 0.026], "emu-leg", thigh_b, sides=7, smooth=False)
         sock_top = knee.lerp(ank, 0.52)
-        _add_tube(body, [tuple(knee), tuple(sock_top)], [0.025, 0.022], "emu-leg", shin_b, sides=8)
-        # White athletic crew sock with Spray-teal & Poster-violet sport stripes!
-        _add_tube(body, [tuple(sock_top), tuple(ank + Vector((0, -0.02, 0)))], [0.030, 0.032], "sock", shin_b, sides=8)
+        _add_tube(body, [tuple(knee), tuple(sock_top)], [0.025, 0.022], "emu-leg", shin_b, sides=7, smooth=False)
+        _add_tube(body, [tuple(sock_top), tuple(ank + Vector((0, -0.02, 0)))], [0.031, 0.033], "sock", shin_b, sides=7, smooth=False)
         stripe_y = sock_top.lerp(ank, 0.16)
-        _add_tube(body, [tuple(stripe_y + Vector((0, 0.010, 0))), tuple(stripe_y + Vector((0, -0.010, 0)))], [0.032, 0.032], "hoodie-trim", shin_b, sides=8)
+        _add_tube(body, [tuple(stripe_y + Vector((0, 0.010, 0))), tuple(stripe_y + Vector((0, -0.010, 0)))], [0.033, 0.033], "hoodie-trim", shin_b, sides=7, smooth=False)
 
-        # === HUGE CHUNKY PLATFORM STREETWEAR TRAINERS (iconic silhouette, grounded cleanly at y = 0.0!) ===
+        # === SCULPTED CHUNKY PLATFORM STREETWEAR TRAINERS (sculpted heel/forefoot pods + arch!) ===
         fx, fz = ank.x + sx * 0.008, ank.z + 0.048
-        # Thick oversized chunky white platform sole (y = 0.000 -> 0.055!)
-        _add_loft(
-            body,
-            [
-                _oval_ring(0.000, 0.072, 0.148, fz, fx, n=12),
-                _oval_ring(0.028, 0.076, 0.156, fz + 0.004, fx, n=12),
-                _oval_ring(0.056, 0.070, 0.146, fz, fx, n=12),
-            ],
+        # Sculpted chunky sole: rear heel pod + forefoot pod + raised arch bridge (flush at y = 0.0!)
+        body.hull(
+            [(fx + s * w, y, fz + z) for y in (0.000, 0.056) for w, z in ((0.068, -0.148), (0.074, -0.024)) for s in (-1, 1)],
             "sock",
             foot_b,
         )
-        # Sculpted dark streetwear trainer upper + puffy tongue
+        body.hull(
+            [(fx + s * w, y, fz + z) for y in (0.000, 0.052) for w, z in ((0.074, 0.022), (0.076, 0.100), (0.056, 0.152), (0.024, 0.162)) for s in (-1, 1)],
+            "sock",
+            foot_b,
+        )
+        body.hull(
+            [(fx + s * 0.064, y, fz + z) for y in (0.018, 0.054) for z in (-0.030, 0.028) for s in (-1, 1)],
+            "sock",
+            foot_b,
+        )
+        # Sculpted dark streetwear trainer upper + puffy tongue + heel pull tab
         _add_loft(
             body,
             [
-                _oval_ring(0.054, 0.066, 0.138, fz - 0.004, fx, n=12),
-                _oval_ring(0.105, 0.058, 0.114, fz - 0.012, fx, n=12),
-                _oval_ring(0.136, 0.044, 0.068, fz - 0.036, fx, n=12),
+                _oval_ring(0.052, 0.066, 0.138, fz - 0.004, fx, n=10),
+                _oval_ring(0.105, 0.058, 0.114, fz - 0.012, fx, n=10),
+                _oval_ring(0.136, 0.044, 0.068, fz - 0.036, fx, n=10),
             ],
             "shoe-body",
             foot_b,
+            smooth=False,
         )
-        # Vibrant Spray-teal toe bumper + Poster-violet heel counter + Poster-red side swoosh accent!
-        _add_ellipsoid(body, (fx, 0.082, fz + 0.102), 0.054, 0.032, 0.044, "hoodie-trim", foot_b, segs=8, rings=4)
-        _add_ellipsoid(body, (fx, 0.094, fz - 0.098), 0.054, 0.036, 0.038, "hoodie", foot_b, segs=8, rings=4)
-        _add_box(body, (fx + sx * 0.060, 0.082, fz + 0.010), 0.009, 0.014, 0.046, "hoodie-red", foot_b, yaw=sx * 0.08, pitch=0.14)
-        # Crisp white trainer laces across the chunky vamp
+        # Vibrant Spray-teal toe bumper + Poster-violet heel counter + heel pull tab + Poster-red side swoosh
+        _add_ellipsoid(body, (fx, 0.080, fz + 0.104), 0.054, 0.032, 0.044, "hoodie-trim", foot_b, segs=7, rings=4, smooth=False)
+        _add_ellipsoid(body, (fx, 0.094, fz - 0.098), 0.054, 0.036, 0.038, "hoodie", foot_b, segs=7, rings=4, smooth=False)
+        _add_box(body, (fx, 0.138, fz - 0.102), 0.016, 0.018, 0.008, "hoodie-trim", foot_b, pitch=-0.25)
+        _add_box(body, (fx + sx * 0.062, 0.082, fz + 0.010), 0.009, 0.014, 0.048, "hoodie-red", foot_b, yaw=sx * 0.08, pitch=0.14)
         for lz_off, ly_off in ((0.028, 0.122), (0.054, 0.112), (0.078, 0.102)):
-            _add_tube(
-                body,
-                [(fx - 0.028, ly_off, fz + lz_off), (fx + 0.028, ly_off, fz + lz_off)],
-                [0.006, 0.006],
-                "sock",
-                foot_b,
-                sides=5,
-            )
+            _add_tube(body, [(fx - 0.028, ly_off, fz + lz_off), (fx + 0.028, ly_off, fz + lz_off)], [0.006, 0.006], "sock", foot_b, sides=5, smooth=False)
 
 
 def build(out_path: str, preview_dir: str | None) -> None:

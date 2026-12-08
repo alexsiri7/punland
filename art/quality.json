@@ -2,40 +2,47 @@
   "$comment": "Each shipped model's quality pass (docs/design/MODEL_QUALITY.md). pending: waiting on the issue named; passed: looked at against the bar on that date, previews in that folder. frontend/tests/unit/model-quality.test.ts checks every registry model has an entry.",
   "models": {
     "character/baa-no": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/baa-no"
     },
     "character/bartender": {
       "status": "pending",
       "issue": 626
     },
     "character/bob-marrow": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bob-marrow"
     },
     "character/bouncer": {
       "status": "pending",
       "issue": 625
     },
     "character/broody-mars": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/broody-mars"
     },
     "character/bruce-sproutsteen": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bruce-sproutsteen"
     },
     "character/bug-walker": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bug-walker"
     },
     "character/charli-d-emu-lio": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/charli-d-emu-lio"
     },
     "character/cluck-berry": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/cluck-berry"
     },
     "character/cop": {
       "status": "pending",
@@ -46,16 +53,18 @@
       "issue": 626
     },
     "character/dolly-partridge": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/dolly-partridge"
     },
     "character/edgar-caw": {
       "status": "pending",
       "issue": 626
     },
     "character/egg-sheeran": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/egg-sheeran"
     },
     "character/eggy-pop": {
       "status": "pending",

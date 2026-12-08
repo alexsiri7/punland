@@ -54,6 +54,7 @@ COLOURS = {
     "eyes": "#EAE6DE",           # warm ivory sclera
     "pupils": "#16161A",         # dark ink pupils
     "eye-shine": "#FFE3A0",      # warm catchlight
+    "eyelids": "#3B5735",        # leafy sprout upper eyelids (face.ts)
     "brows": "#253827",          # deep leafy determined brows
     "mouth": "#2A1C1A",          # warm wry smile
 }
@@ -373,8 +374,8 @@ def _add_sprout_leaf(
     cx, cy, cz = centre
     th0 = math.radians(theta_deg)
     half_arc = math.radians(arc_deg * 0.5)
-    nu = 4
-    nv = 4
+    nu = 3
+    nv = 3
 
     bm = body.bm
     outer_grid: list[list[bmesh.types.BMVert]] = []
@@ -442,34 +443,34 @@ def _add_sprout_leaf(
         faces.append(bm.faces.new((outer_grid[iv][0], outer_grid[iv + 1][0], inner_grid[iv + 1][0], inner_grid[iv][0])))
         faces.append(bm.faces.new((outer_grid[iv + 1][nu], outer_grid[iv][nu], inner_grid[iv][nu], inner_grid[iv + 1][nu])))
 
-    _assign_part_and_skin(body, faces, part, skin, smooth=True)
+    _assign_part_and_skin(body, faces, part, skin, smooth=False)
 
 
 def add_sprout_head(body: Body) -> None:
-    """Round, layered Brussels sprout head with overlapping cabbage leaves, red bandana, and rocker face."""
+    """Sculpted leafy Brussels sprout head with proud overlapping cupped cabbage leaves,
+    red bandana, and expressive working-class rocker face (all 6 face.ts materials)."""
     head_c = (0.0, 0.968, 0.008)
     rx, ry, rz = 0.172, 0.178, 0.168
 
-    # Core rounded Brussels sprout bulb (slightly egg-shaped, slightly narrower at crown)
+    # Core Brussels sprout bulb (tapered stem base, faceted organic cabbage lobing)
     sprout_rings = []
-    n = 16
+    n = 12
     levels = [
-        (-0.172, 0.055, 0.052, 0.000),
-        (-0.148, 0.118, 0.114, 0.002),
-        (-0.105, 0.156, 0.152, 0.006),
-        (-0.045, 0.174, 0.170, 0.010),
+        (-0.172, 0.052, 0.050, 0.000),
+        (-0.148, 0.114, 0.110, 0.002),
+        (-0.105, 0.156, 0.150, 0.006),
+        (-0.045, 0.174, 0.168, 0.010),
         (0.018, 0.174, 0.168, 0.010),
-        (0.082, 0.158, 0.154, 0.006),
-        (0.132, 0.124, 0.120, 0.000),
-        (0.165, 0.072, 0.070, -0.004),
-        (0.182, 0.022, 0.022, -0.005),
+        (0.082, 0.156, 0.152, 0.006),
+        (0.132, 0.120, 0.116, 0.000),
+        (0.165, 0.068, 0.066, -0.004),
+        (0.182, 0.020, 0.020, -0.005),
     ]
     for dy, lx, lz, dz in levels:
         ring_pts = []
         for i in range(n):
             ang = 2.0 * math.pi * i / n
-            # Very subtle organic cabbage-leaf lobing around circumference
-            lobe = 1.0 + 0.022 * math.cos(5.0 * ang + 0.3)
+            lobe = 1.0 + 0.032 * math.cos(5.0 * ang + 0.3)
             ring_pts.append(
                 (
                     head_c[0] + lx * lobe * math.cos(ang),
@@ -478,33 +479,32 @@ def add_sprout_head(body: Body) -> None:
                 )
             )
         sprout_rings.append(ring_pts)
-    _add_loft(body, sprout_rings, "sprout-main", "head", smooth=True)
+    _add_loft(body, sprout_rings, "sprout-main", "head", smooth=False)
 
     # Pale fibrous stalk collar connecting sprout into T-shirt neckline
     stalk_rings = [
-        _oval_ring(0.768, 0.068, 0.064, 0.006, n=14),
-        _oval_ring(0.795, 0.062, 0.058, 0.007, n=14),
-        _oval_ring(0.822, 0.072, 0.068, 0.008, n=14),
+        _oval_ring(0.768, 0.068, 0.064, 0.006, n=10),
+        _oval_ring(0.795, 0.062, 0.058, 0.007, n=10),
+        _oval_ring(0.822, 0.072, 0.068, 0.008, n=10),
     ]
-    _add_loft(body, stalk_rings, "sprout-light", blend((0.77, "neck"), (0.81, "head"), soft=0.025), smooth=True)
+    _add_loft(body, stalk_rings, "sprout-light", blend((0.77, "neck"), (0.81, "head"), soft=0.025), smooth=False)
 
-    # Sculpted overlapping outer Brussels-sprout leaves cupping sides, cheeks & back!
-    # Keep front face clear (-48..+48 deg in front) so eyes and smile read super cleanly.
+    # Boldly flared cupped Brussels-sprout outer leaves so the leafy vegetable silhouette reads at 256 px!
     leaves_spec = [
-        # Left & right cheek/temple cupping leaves
-        (82, 1.48, 86, 0.095, 0.011, "sprout-dark", -0.05),
-        (-82, 1.48, 86, 0.095, 0.011, "sprout-dark", -0.05),
+        # Lower cheek/jaw cupping outer leaves (flared proud in front/side silhouette!)
+        (78, 1.50, 86, 0.175, 0.013, "sprout-dark", -0.08),
+        (-78, 1.50, 86, 0.175, 0.013, "sprout-dark", -0.08),
         # Back-side overlapping outer leaves
-        (132, 1.56, 88, 0.115, 0.012, "sprout-main", -0.02),
-        (-132, 1.56, 88, 0.115, 0.012, "sprout-main", -0.02),
+        (132, 1.58, 88, 0.185, 0.014, "sprout-main", -0.03),
+        (-132, 1.58, 88, 0.185, 0.014, "sprout-main", -0.03),
         # Rear centre broad outer leaf
-        (180, 1.58, 92, 0.120, 0.012, "sprout-dark", -0.04),
-        # Upper crown inner heart leaves peeking out ABOVE the bandana
-        (25, 0.72, 74, 0.085, 0.010, "sprout-light", 0.78),
-        (-30, 0.72, 74, 0.085, 0.010, "sprout-light", 0.78),
-        (105, 0.74, 82, 0.095, 0.010, "sprout-light", 0.76),
-        (-105, 0.74, 82, 0.095, 0.010, "sprout-light", 0.76),
-        (180, 0.70, 84, 0.095, 0.010, "sprout-main", 0.78),
+        (180, 1.60, 92, 0.180, 0.014, "sprout-dark", -0.05),
+        # Upper crown inner heart leaves peeking proudly ABOVE the bandana
+        (28, 0.78, 76, 0.165, 0.012, "sprout-light", 0.74),
+        (-30, 0.78, 76, 0.165, 0.012, "sprout-light", 0.74),
+        (106, 0.78, 82, 0.175, 0.012, "sprout-light", 0.72),
+        (-106, 0.78, 82, 0.175, 0.012, "sprout-light", 0.72),
+        (180, 0.74, 84, 0.165, 0.012, "sprout-main", 0.74),
     ]
     for theta, span, arc, flare, thk, mat, ytilt in leaves_spec:
         _add_sprout_leaf(
@@ -523,72 +523,58 @@ def add_sprout_head(body: Body) -> None:
             y_tilt=ytilt,
         )
 
-    # Subtle layered inner sprout bud fold at crown (organic layered leaves, not a flat knob)
-    for theta_c, mat_c in ((0, "sprout-light"), (125, "sprout-main"), (-125, "sprout-light")):
+    # Layered inner sprout bud crown petals rising crisply to HEIGHT = 1.18
+    for theta_c, mat_c in ((0, "sprout-light"), (120, "sprout-main"), (-120, "sprout-light")):
         _add_sprout_leaf(
             body,
             head_c,
             theta_deg=theta_c,
             rx=rx * 0.94,
-            ry=ry * 1.045,
+            ry=ry * 1.05,
             rz=rz * 0.94,
-            height_span=0.52,
+            height_span=0.56,
             arc_deg=110,
-            flare=0.05,
-            thickness=0.011,
+            flare=0.14,
+            thickness=0.012,
             part=mat_c,
             skin="head",
-            y_tilt=0.98,
+            y_tilt=0.96,
         )
 
     # === RED BANDANA tied tightly around Bruce's brow ===
     band_y = 1.045
     band_rings = []
-    band_n = 16
+    band_n = 14
     band_profile = [
-        (-0.028, 1.07, 0.016),
-        (-0.016, 1.12, 0.014),
-        (0.000, 1.14, 0.012),
-        (0.016, 1.11, 0.010),
-        (0.028, 1.05, 0.008),
+        (-0.028, 1.09, 0.016),
+        (-0.012, 1.15, 0.014),
+        (0.012, 1.13, 0.010),
+        (0.028, 1.07, 0.008),
     ]
     for dy, rad_k, z_dip in band_profile:
         r_pts = []
         for i in range(band_n):
             ang = 2.0 * math.pi * i / band_n
-            # Bandana tilts slightly lower at the back of the head (classic rocker tie)
             back_drop = -0.028 * max(0.0, -math.sin(ang))
-            # Radius of sprout at this height
             y_local = (band_y + dy + back_drop) - head_c[1]
             lat_k = math.sqrt(max(0.18, 1.0 - (y_local / (ry * 1.04)) ** 2))
             bx = head_c[0] + rx * lat_k * rad_k * math.cos(ang)
             bz = head_c[2] + z_dip * 0.4 + rz * lat_k * rad_k * math.sin(ang)
             r_pts.append((bx, band_y + dy + back_drop, bz))
         band_rings.append(r_pts)
-    _add_loft(body, band_rings, "bandana", "head", cap_bottom=True, cap_top=True, smooth=True)
+    _add_loft(body, band_rings, "bandana", "head", cap_bottom=True, cap_top=True, smooth=False)
 
     # Cream bandana paisley-dot accents along front & sides
     for deg in (-62, -32, 0, 32, 62, 110, -110):
         ang = math.radians(deg)
-        bx = math.sin(ang) * 0.172
-        bz = head_c[2] + 0.005 + math.cos(ang) * 0.169
+        bx = math.sin(ang) * 0.175
+        bz = head_c[2] + 0.005 + math.cos(ang) * 0.172
         by = band_y - 0.008 * max(0.0, -math.cos(ang))
-        _add_ellipsoid(
-            body,
-            (bx, by, bz),
-            0.010,
-            0.010,
-            0.008,
-            "bandana-trim",
-            "head",
-            segs=8,
-            rings=5,
-            tilt_y=ang,
-        )
+        _add_ellipsoid(body, (bx, by, bz), 0.010, 0.010, 0.008, "bandana-trim", "head", segs=6, rings=4, tilt_y=ang, smooth=False)
 
-    # Bandana knot at the back-left of the sprout + two fluttering triangular tails!
-    knot_pos = (0.042, 1.015, -0.175)
-    _add_ellipsoid(body, knot_pos, 0.028, 0.024, 0.024, "bandana", "head", segs=10, rings=7)
+    # Bandana knot at the back-left + two fluttering triangular tails
+    knot_pos = (0.042, 1.015, -0.178)
+    _add_ellipsoid(body, knot_pos, 0.028, 0.024, 0.024, "bandana", "head", segs=7, rings=4, smooth=False)
     for sign, yaw_t, drop_len in ((1, 0.32, 0.135), (-1, -0.22, 0.115)):
         tail_pts = [
             (knot_pos[0] + sign * 0.010, knot_pos[1] - 0.004, knot_pos[2] - 0.005),
@@ -596,74 +582,27 @@ def add_sprout_head(body: Body) -> None:
             (knot_pos[0] + sign * 0.056, knot_pos[1] - drop_len * 0.80, knot_pos[2] - 0.068),
             (knot_pos[0] + sign * 0.064, knot_pos[1] - drop_len, knot_pos[2] - 0.082),
         ]
-        _add_tube(body, tail_pts, [0.014, 0.022, 0.016, 0.004], "bandana", "head", sides=8)
-        # Small cream dot near tail end
-        _add_ellipsoid(
-            body,
-            (knot_pos[0] + sign * 0.046, knot_pos[1] - drop_len * 0.62, knot_pos[2] - 0.064),
-            0.007,
-            0.007,
-            0.007,
-            "bandana-trim",
-            "head",
-            segs=6,
-            rings=4,
-            tilt_y=yaw_t,
-        )
+        _add_tube(body, tail_pts, [0.014, 0.022, 0.016, 0.004], "bandana", "head", sides=5, smooth=False)
+        _add_ellipsoid(body, (knot_pos[0] + sign * 0.046, knot_pos[1] - drop_len * 0.62, knot_pos[2] - 0.064), 0.007, 0.007, 0.007, "bandana-trim", "head", segs=5, rings=3, tilt_y=yaw_t, smooth=False)
 
-    # === FACE (expressive working-class rocker eyes, brows, cheeky smirk) ===
+    # === FACE (all 6 face.ts materials: eyes, pupils, eye-shine, eyelids, brows, mouth) ===
     for sx in (1, -1):
-        # Eye sclera recessed nicely onto the front sprout curve
         eye_x = sx * 0.056
         eye_y = 0.968
         eye_z = 0.164
-        _add_ellipsoid(
-            body,
-            (eye_x, eye_y, eye_z),
-            0.026,
-            0.028,
-            0.016,
-            "eyes",
-            "head",
-            segs=12,
-            rings=8,
-            tilt_y=-sx * 0.24,
-        )
-        # Pupil
-        _add_ellipsoid(
-            body,
-            (eye_x + sx * 0.002, eye_y - 0.001, eye_z + 0.012),
-            0.014,
-            0.015,
-            0.009,
-            "pupils",
-            "head",
-            segs=10,
-            rings=6,
-            tilt_y=-sx * 0.24,
-        )
-        # Catchlight
-        _add_ellipsoid(
-            body,
-            (eye_x + sx * 0.008, eye_y + 0.007, eye_z + 0.018),
-            0.005,
-            0.005,
-            0.004,
-            "eye-shine",
-            "head",
-            segs=6,
-            rings=4,
-        )
-        # Thick leafy expressive eyebrows angled slightly determined/confident
+        _add_ellipsoid(body, (eye_x, eye_y, eye_z), 0.026, 0.028, 0.016, "eyes", "head", segs=8, rings=5, tilt_y=-sx * 0.24, smooth=False)
+        _add_ellipsoid(body, (eye_x, eye_y + 0.016, eye_z + 0.004), 0.028, 0.012, 0.016, "eyelids", "head", segs=7, rings=4, tilt_y=-sx * 0.24, smooth=False)
+        _add_ellipsoid(body, (eye_x + sx * 0.002, eye_y - 0.002, eye_z + 0.012), 0.014, 0.015, 0.009, "pupils", "head", segs=7, rings=4, tilt_y=-sx * 0.24, smooth=False)
+        _add_ellipsoid(body, (eye_x + sx * 0.008, eye_y + 0.006, eye_z + 0.018), 0.005, 0.005, 0.004, "eye-shine", "head", segs=5, rings=3, smooth=False)
         brow_pts = [
-            (sx * 0.028, 1.002, 0.175),
-            (sx * 0.056, 1.008, 0.174),
-            (sx * 0.088, 1.001, 0.158),
+            (sx * 0.028, 1.004, 0.176),
+            (sx * 0.056, 1.010, 0.175),
+            (sx * 0.088, 1.002, 0.158),
         ]
-        _add_tube(body, brow_pts, [0.009, 0.011, 0.008], "brows", "head", sides=7)
+        _add_tube(body, brow_pts, [0.009, 0.011, 0.008], "brows", "head", sides=5, smooth=False)
 
-    # Small rounded sprout-bud nose
-    _add_ellipsoid(body, (0.0, 0.935, 0.178), 0.018, 0.014, 0.016, "sprout-light", "head", segs=10, rings=6)
+    # Sculpted sprout-bud nose
+    _add_ellipsoid(body, (0.0, 0.935, 0.178), 0.018, 0.014, 0.016, "sprout-light", "head", segs=7, rings=4, smooth=False)
 
     # Warm confident crooked rocker grin
     mouth_pts = [
@@ -672,76 +611,70 @@ def add_sprout_head(body: Body) -> None:
         (0.012, 0.886, 0.175),
         (0.046, 0.897, 0.161),
     ]
-    _add_tube(body, mouth_pts, [0.005, 0.008, 0.008, 0.005], "mouth", "head", sides=7)
+    _add_tube(body, mouth_pts, [0.005, 0.008, 0.008, 0.005], "mouth", "head", sides=5, smooth=False)
 
 
 def add_torso_and_denim(body: Body) -> None:
-    """Compact sturdy torso: white T-shirt tucked into indigo jeans, leather belt & brass buckle,
-    and an open faded-blue denim jacket with chest pockets, folded collar, and brass studs."""
-    # === WHITE T-SHIRT (core torso) ===
+    """Compact sturdy torso with tapered waist, white T-shirt tucked into indigo jeans,
+    leather belt & brass buckle, and tailored open denim jacket with collar lapels & back yoke."""
     tee_rings = [
-        _oval_ring(0.455, 0.128, 0.106, 0.000, n=18),
-        _oval_ring(0.520, 0.136, 0.112, 0.003, n=18),
-        _oval_ring(0.595, 0.148, 0.118, 0.005, n=18),
-        _oval_ring(0.675, 0.156, 0.116, 0.004, n=18),
-        _oval_ring(0.735, 0.144, 0.102, 0.003, n=18),
-        _oval_ring(0.772, 0.082, 0.072, 0.005, n=18),
+        _oval_ring(0.455, 0.126, 0.104, 0.000, n=12),
+        _oval_ring(0.520, 0.132, 0.108, 0.003, n=12),
+        _oval_ring(0.595, 0.148, 0.118, 0.005, n=12),
+        _oval_ring(0.675, 0.158, 0.118, 0.004, n=12),
+        _oval_ring(0.735, 0.144, 0.102, 0.003, n=12),
+        _oval_ring(0.772, 0.082, 0.072, 0.005, n=12),
     ]
-    _add_loft(body, tee_rings, "tee", TORSO_SKIN, smooth=True)
+    _add_loft(body, tee_rings, "tee", TORSO_SKIN, smooth=False)
 
-    # T-shirt crew-neck ribbing collar
     crew_rings = [
-        _oval_ring(0.758, 0.086, 0.076, 0.006, n=16),
-        _oval_ring(0.772, 0.082, 0.074, 0.007, n=16),
-        _oval_ring(0.782, 0.075, 0.068, 0.007, n=16),
+        _oval_ring(0.758, 0.086, 0.076, 0.006, n=12),
+        _oval_ring(0.772, 0.082, 0.074, 0.007, n=12),
+        _oval_ring(0.782, 0.075, 0.068, 0.007, n=12),
     ]
-    _add_loft(body, crew_rings, "tee", blend((0.74, "chest"), (0.78, "neck"), soft=0.025), smooth=True)
+    _add_loft(body, crew_rings, "tee", blend((0.74, "chest"), (0.78, "neck"), soft=0.025), smooth=False)
 
-    # === PELVIS / INDIGO WORK JEANS WAIST ===
     jeans_rings = [
-        _oval_ring(0.355, 0.124, 0.102, -0.004, n=18),
-        _oval_ring(0.405, 0.136, 0.112, -0.002, n=18),
-        _oval_ring(0.455, 0.136, 0.112, 0.000, n=18),
-        _oval_ring(0.482, 0.134, 0.110, 0.000, n=18),
+        _oval_ring(0.355, 0.122, 0.100, -0.004, n=12),
+        _oval_ring(0.405, 0.136, 0.112, -0.002, n=12),
+        _oval_ring(0.455, 0.134, 0.110, 0.000, n=12),
+        _oval_ring(0.482, 0.132, 0.108, 0.000, n=12),
     ]
-    _add_loft(body, jeans_rings, "jeans", TORSO_SKIN, smooth=True)
+    _add_loft(body, jeans_rings, "jeans", TORSO_SKIN, smooth=False)
 
-    # Born-in-the-USA red bandana/hanky tucked out of back-right jeans pocket!
+    # Born-in-the-USA red bandana/hanky tucked out of back-right jeans pocket
     hanky_pts = [
         (-0.075, 0.450, -0.106),
         (-0.084, 0.405, -0.118),
         (-0.092, 0.358, -0.122),
         (-0.088, 0.325, -0.118),
     ]
-    _add_tube(body, hanky_pts, [0.020, 0.024, 0.018, 0.005], "bandana", "hips", sides=7)
+    _add_tube(body, hanky_pts, [0.020, 0.024, 0.018, 0.005], "bandana", "hips", sides=5, smooth=False)
 
-    # === LEATHER BELT & BRASS BUCKLE ===
+    # Leather belt & brass buckle
     belt_rings = [
-        _oval_ring(0.464, 0.141, 0.117, 0.001, n=20),
-        _oval_ring(0.490, 0.141, 0.117, 0.001, n=20),
+        _oval_ring(0.464, 0.139, 0.115, 0.001, n=12),
+        _oval_ring(0.490, 0.139, 0.115, 0.001, n=12),
     ]
-    _add_loft(body, belt_rings, "belt", TORSO_SKIN, smooth=True)
-    # Brass rectangular buckle at front centre
-    _add_box(body, (0.0, 0.477, 0.120), 0.026, 0.017, 0.008, "brass", TORSO_SKIN, bevel=0.003, smooth=True)
+    _add_loft(body, belt_rings, "belt", TORSO_SKIN, smooth=False)
+    _add_box(body, (0.0, 0.477, 0.120), 0.026, 0.017, 0.008, "brass", TORSO_SKIN, bevel=0.003, smooth=False)
     _add_box(body, (0.0, 0.477, 0.124), 0.013, 0.009, 0.005, "belt", TORSO_SKIN, smooth=False)
 
-    # === OPEN FADED BLUE DENIM JACKET SHELL ===
-    # Open V-gap down the front so the crisp white T-shirt and belt buckle show clearly!
+    # === OPEN FADED BLUE DENIM JACKET SHELL with waist taper & tailored V-shoulders ===
     bm = body.bm
     jacket_levels = [
-        (0.490, 0.146, 0.122, 0.000, 32),   # jacket hem above belt
-        (0.545, 0.153, 0.126, 0.002, 30),
-        (0.615, 0.163, 0.130, 0.004, 28),
-        (0.685, 0.172, 0.128, 0.003, 27),
-        (0.742, 0.160, 0.114, 0.001, 28),   # shoulder line
-        (0.774, 0.100, 0.084, -0.002, 32),  # collar base
+        (0.490, 0.144, 0.120, 0.000, 34),
+        (0.548, 0.148, 0.122, 0.002, 31),
+        (0.618, 0.164, 0.130, 0.004, 28),
+        (0.688, 0.176, 0.130, 0.003, 27),
+        (0.742, 0.162, 0.114, 0.001, 28),
+        (0.774, 0.100, 0.084, -0.002, 32),
     ]
-    n_arc = 18
+    n_arc = 14
     outer_rows = []
     inner_rows = []
     thk = 0.010
     for y, jrx, jrz, z_off, gap_deg in jacket_levels:
-        # Angle measured from +Z front (0 deg): sweep from +gap_deg around back (180) to 360-gap_deg
         a_start = math.radians(gap_deg)
         a_end = math.radians(360.0 - gap_deg)
         o_row = []
@@ -760,58 +693,38 @@ def add_torso_and_denim(body: Body) -> None:
         for i in range(n_arc):
             jfaces.append(bm.faces.new((outer_rows[r][i], outer_rows[r][i + 1], outer_rows[r + 1][i + 1], outer_rows[r + 1][i])))
             jfaces.append(bm.faces.new((inner_rows[r][i + 1], inner_rows[r][i], inner_rows[r + 1][i], inner_rows[r + 1][i + 1])))
-    # Bottom hem, top neckline, and front vertical plackets
     for i in range(n_arc):
         jfaces.append(bm.faces.new((outer_rows[0][i + 1], outer_rows[0][i], inner_rows[0][i], inner_rows[0][i + 1])))
         jfaces.append(bm.faces.new((outer_rows[-1][i], outer_rows[-1][i + 1], inner_rows[-1][i + 1], inner_rows[-1][i])))
     for r in range(len(jacket_levels) - 1):
         jfaces.append(bm.faces.new((outer_rows[r][0], outer_rows[r + 1][0], inner_rows[r + 1][0], inner_rows[r][0])))
         jfaces.append(bm.faces.new((outer_rows[r + 1][-1], outer_rows[r][-1], inner_rows[r][-1], inner_rows[r + 1][-1])))
-    _assign_part_and_skin(body, jfaces, "denim", TORSO_SKIN, smooth=True)
+    _assign_part_and_skin(body, jfaces, "denim", TORSO_SKIN, smooth=False)
 
-    # Folded turned-down denim jacket collar
+    # Curved denim jacket back yoke band & waistband hem trim hugging the jacket contour cleanly
+    yoke_pts = [(0.172 * math.sin(a), 0.712, 0.003 + 0.130 * math.cos(a)) for a in (math.radians(125 + 110 * i / 6) for i in range(7))]
+    _add_tube(body, yoke_pts, [0.007] * len(yoke_pts), "denim-cuff", "chest", sides=4, smooth=False)
+    hem_pts = [(0.146 * math.sin(a), 0.496, 0.000 + 0.122 * math.cos(a)) for a in (math.radians(115 + 130 * i / 6) for i in range(7))]
+    _add_tube(body, hem_pts, [0.007] * len(hem_pts), "denim-cuff", "hips", sides=4, smooth=False)
+
+    # Crisp angular folded denim jacket collar & pointed collar lapels
     collar_pts = []
-    for i in range(13):
-        ang = math.radians(38.0 + (284.0 * i / 12.0))
+    for i in range(11):
+        ang = math.radians(38.0 + (284.0 * i / 10.0))
         collar_pts.append((0.106 * math.sin(ang), 0.774 - 0.010 * max(0.0, math.cos(ang)), -0.002 + 0.094 * math.cos(ang)))
-    _add_tube(body, collar_pts, [0.016] * len(collar_pts), "denim", blend((0.74, "chest"), (0.78, "neck"), soft=0.025), sides=8)
+    _add_tube(body, collar_pts, [0.016] * len(collar_pts), "denim-cuff", blend((0.74, "chest"), (0.78, "neck"), soft=0.025), sides=6, smooth=False)
 
     # Denim jacket chest flap pockets + brass buttons along front plackets
     for sx in (1, -1):
-        # Chest pocket box
-        _add_box(
-            body,
-            (sx * 0.092, 0.652, 0.112),
-            0.026,
-            0.028,
-            0.008,
-            "denim",
-            TORSO_SKIN,
-            yaw=sx * 0.34,
-            bevel=0.003,
-            smooth=True,
-        )
-        # Pocket flap with brass stud
-        _add_box(
-            body,
-            (sx * 0.093, 0.674, 0.116),
-            0.028,
-            0.009,
-            0.009,
-            "denim-cuff",
-            TORSO_SKIN,
-            yaw=sx * 0.34,
-            bevel=0.002,
-            smooth=True,
-        )
-        _add_ellipsoid(body, (sx * 0.095, 0.672, 0.123), 0.005, 0.005, 0.004, "brass", TORSO_SKIN, segs=6, rings=4)
-        # Front placket brass buttons (3 per side)
+        _add_box(body, (sx * 0.094, 0.652, 0.114), 0.026, 0.028, 0.008, "denim", TORSO_SKIN, yaw=sx * 0.34, smooth=False)
+        _add_box(body, (sx * 0.095, 0.674, 0.118), 0.028, 0.009, 0.009, "denim-cuff", TORSO_SKIN, yaw=sx * 0.34, smooth=False)
+        _add_ellipsoid(body, (sx * 0.097, 0.672, 0.125), 0.005, 0.005, 0.004, "brass", TORSO_SKIN, segs=5, rings=3, smooth=False)
         for by, bz in ((0.695, 0.118), (0.618, 0.123), (0.540, 0.118)):
-            _add_ellipsoid(body, (sx * 0.072, by, bz), 0.006, 0.006, 0.005, "brass", TORSO_SKIN, segs=6, rings=4)
+            _add_ellipsoid(body, (sx * 0.072, by, bz), 0.006, 0.006, 0.005, "brass", TORSO_SKIN, segs=5, rings=3, smooth=False)
 
 
 def add_arms(body: Body) -> None:
-    """Rolled-up denim sleeves to the elbows + thick pale-denim cuffs + sturdy green sprout forearms & hands."""
+    """Rolled-up denim sleeves + thick pale-denim cuffs + sculpted sprout forearms & 4-finger+thumb hands."""
     for side, sx in SIDES.items():
         sh = Vector(mirror(BIPED.arm[0], sx))
         el = Vector(mirror(BIPED.arm[1], sx))
@@ -821,57 +734,34 @@ def add_arms(body: Body) -> None:
         u_arm = f"upper_arm_{side}"
         f_arm = f"forearm_{side}"
         hand_b = f"hand_{side}"
+        sleeve_skin = blend((el.y, u_arm), (sh.y + 0.02, "chest"), axis=1, soft=0.04)
 
-        # Shoulder cap in denim
-        _add_ellipsoid(body, tuple(sh), 0.048, 0.046, 0.046, "denim", blend((0.0, "chest"), (0.04, u_arm)), segs=12, rings=8)
-
-        # Upper denim sleeve (shoulder to just above elbow)
+        _add_ellipsoid(body, tuple(sh), 0.050, 0.048, 0.046, "denim", sleeve_skin, segs=7, rings=4, smooth=False)
         sleeve_end = sh.lerp(el, 0.88)
-        _add_tube(
-            body,
-            [tuple(sh), tuple(sh.lerp(el, 0.45)), tuple(sleeve_end)],
-            [0.046, 0.045, 0.044],
-            "denim",
-            u_arm,
-            sides=10,
-        )
+        _add_tube(body, [tuple(sh), tuple(sh.lerp(el, 0.45)), tuple(sleeve_end)], [0.046, 0.045, 0.044], "denim", sleeve_skin, sides=7, smooth=False)
 
-        # Thick rolled-up pale-denim cuff right around elbow!
         cuff_a = sh.lerp(el, 0.78)
         cuff_b = el.lerp(wr, 0.14)
-        _add_tube(
-            body,
-            [tuple(cuff_a), tuple(el), tuple(cuff_b)],
-            [0.052, 0.055, 0.051],
-            "denim-cuff",
-            u_arm,
-            sides=10,
-        )
+        _add_tube(body, [tuple(cuff_a), tuple(el), tuple(cuff_b)], [0.052, 0.055, 0.051], "denim-cuff", u_arm, sides=7, smooth=False)
 
-        # Sturdy green sprout forearm extending seamlessly from rolled cuff into palm
-        palm = wr.lerp(ft, 0.48)
-        _add_tube(
-            body,
-            [tuple(el), tuple(el.lerp(wr, 0.50)), tuple(wr), tuple(palm)],
-            [0.036, 0.033, 0.027, 0.025],
-            "sprout-skin",
-            f_arm,
-            sides=10,
-        )
+        palm = wr.lerp(ft, 0.45)
+        hand_dir = (ft - wr).normalized()
+        _add_tube(body, [tuple(el), tuple(el.lerp(wr, 0.50)), tuple(wr), tuple(palm)], [0.036, 0.032, 0.026, 0.024], "sprout-skin", f_arm, sides=7, smooth=False)
 
-        # Expressive mitten/hand gripping or relaxed
-        _add_ellipsoid(body, tuple(palm), 0.033, 0.025, 0.036, "sprout-skin", hand_b, segs=10, rings=7)
-        # Thumb
-        thumb_base = palm + Vector((-sx * 0.022, 0.008, 0.012))
-        thumb_tip = palm + Vector((-sx * 0.034, -0.006, 0.028))
-        _add_tube(body, [tuple(thumb_base), tuple(thumb_tip)], [0.012, 0.009], "sprout-skin", hand_b, sides=7)
-        # Curled fingers pad
-        finger_pos = wr.lerp(ft, 0.84) + Vector((0.0, -0.010, 0.004))
-        _add_ellipsoid(body, tuple(finger_pos), 0.026, 0.016, 0.022, "sprout-skin", hand_b, segs=8, rings=6)
+        # Sculpted faceted sprout hand: angular palm + opposable thumb + 3 articulated working fingers!
+        _add_ellipsoid(body, tuple(palm), 0.030, 0.022, 0.032, "sprout-skin", hand_b, segs=7, rings=4, smooth=False)
+        thumb_base = palm + Vector((-sx * 0.020, 0.008, 0.010))
+        thumb_tip = palm + Vector((-sx * 0.036, -0.008, 0.034))
+        _add_tube(body, [tuple(thumb_base), tuple(thumb_tip)], [0.011, 0.008], "sprout-skin", hand_b, sides=5, smooth=False)
+        for dx_f, flen in ((-0.018, 0.92), (0.0, 1.04), (0.018, 0.90)):
+            f0 = palm + Vector((dx_f, 0.002, 0.018))
+            f1 = palm + hand_dir * (0.038 * flen) + Vector((dx_f * 0.9, -0.014, 0.024))
+            _add_tube(body, [tuple(f0), tuple(f1)], [0.010, 0.007], "sprout-skin", hand_b, sides=5, smooth=False)
 
 
 def add_legs_and_boots(body: Body) -> None:
-    """Faded indigo jeans with turn-up cuffs + heavy brown leather porter work boots grounded at y=0."""
+    """Faded indigo jeans with cuffs + sculpted heavy leather work boots with lugged heel,
+    instep arch, toe cap, laces & brass eyelets grounded at y=0."""
     for side, sx in SIDES.items():
         hip = Vector(mirror(BIPED.leg[0], sx))
         knee = Vector(mirror(BIPED.leg[1], sx))
@@ -880,78 +770,75 @@ def add_legs_and_boots(body: Body) -> None:
         thigh_b = f"thigh_{side}"
         shin_b = f"shin_{side}"
         foot_b = f"foot_{side}"
+        leg_skin = blend((0.0, foot_b), (ank.y + 0.02, shin_b), (knee.y, thigh_b), (hip.y + 0.02, "hips"), axis=1, soft=0.04)
 
-        # Jeans thigh
-        _add_tube(
-            body,
-            [tuple(hip + Vector((0, 0.02, 0))), tuple(hip.lerp(knee, 0.5)), tuple(knee)],
-            [0.068, 0.060, 0.055],
-            "jeans",
-            thigh_b,
-            sides=12,
-        )
-        # Jeans shin down to boot top
         cuff_y = ank + Vector((0, 0.048, 0))
         _add_tube(
             body,
-            [tuple(knee), tuple(knee.lerp(cuff_y, 0.55)), tuple(cuff_y)],
-            [0.055, 0.051, 0.050],
+            [tuple(hip + Vector((0, 0.02, 0))), tuple(hip.lerp(knee, 0.5)), tuple(knee), tuple(knee.lerp(cuff_y, 0.55)), tuple(cuff_y)],
+            [0.068, 0.060, 0.054, 0.051, 0.049],
             "jeans",
-            shin_b,
-            sides=12,
+            leg_skin,
+            sides=7,
+            smooth=False,
         )
-        # Rolled lighter-denim jeans cuff above work boot
-        _add_tube(
-            body,
-            [tuple(cuff_y + Vector((0, 0.016, 0))), tuple(cuff_y - Vector((0, 0.014, 0)))],
-            [0.055, 0.055],
-            "denim-cuff",
-            shin_b,
-            sides=12,
-        )
+        _add_tube(body, [tuple(cuff_y + Vector((0, 0.016, 0))), tuple(cuff_y - Vector((0, 0.014, 0)))], [0.055, 0.055], "denim-cuff", shin_b, sides=7, smooth=False)
 
-        # === HEAVY LEATHER WORK BOOT (grounded cleanly at y = 0.0) ===
+        # === SCULPTED HEAVY LEATHER WORK BOOT (separate lugged heel + fore-sole + toe cap) ===
         bx = ank.x
-        # Boot ankle shaft
         shaft_rings = [
-            _oval_ring(0.052, 0.046, 0.050, ank.z + 0.008, bx, n=12),
-            _oval_ring(0.095, 0.044, 0.046, ank.z + 0.004, bx, n=12),
+            _oval_ring(0.052, 0.046, 0.050, ank.z + 0.008, bx, n=10),
+            _oval_ring(0.095, 0.044, 0.046, ank.z + 0.004, bx, n=10),
         ]
-        _add_loft(body, shaft_rings, "boot", foot_b, smooth=True)
+        _add_loft(body, shaft_rings, "boot", foot_b, smooth=False)
 
-        # Boot foot vamp & rounded toe box
+        # Lugged heel block + fore-sole with crisp instep arch cutout (both flush at y = 0.000)
+        heel_pts = [
+            (bx + s * w, y, z)
+            for y in (0.000, 0.024)
+            for w, z in ((0.048, -0.052), (0.050, -0.006))
+            for s in (-1, 1)
+        ]
+        body.hull(heel_pts, "boot-sole", foot_b)
+        foresole_pts = [
+            (bx + s * w, y, z)
+            for y in (0.000, 0.020)
+            for w, z in ((0.050, 0.016), (0.053, 0.060), (0.044, 0.124), (0.016, 0.140))
+            for s in (-1, 1)
+        ]
+        body.hull(foresole_pts, "boot-sole", foot_b)
+        body.hull([(bx + s * 0.044, y, z) for y in (0.012, 0.022) for z in (-0.010, 0.020) for s in (-1, 1)], "boot-sole", foot_b)
+
         boot_pts = [
-            (bx - 0.046, 0.020, -0.048), (bx + 0.046, 0.020, -0.048),
-            (bx - 0.050, 0.020, 0.050),  (bx + 0.050, 0.020, 0.050),
-            (bx - 0.042, 0.020, 0.122),  (bx + 0.042, 0.020, 0.122),
+            (bx - 0.045, 0.022, -0.048), (bx + 0.045, 0.022, -0.048),
+            (bx - 0.049, 0.020, 0.052),  (bx + 0.049, 0.020, 0.052),
+            (bx - 0.041, 0.020, 0.120),  (bx + 0.041, 0.020, 0.120),
             (bx, 0.024, 0.135),
             (bx - 0.042, 0.068, -0.042), (bx + 0.042, 0.068, -0.042),
             (bx - 0.045, 0.068, 0.045),  (bx + 0.045, 0.068, 0.045),
             (bx - 0.036, 0.058, 0.112),  (bx + 0.036, 0.058, 0.112),
             (bx, 0.052, 0.128),
         ]
-        faces = body.hull(boot_pts, "boot", foot_b)
-        for f in faces:
-            f.smooth = True
-
-        # Thick dark rubber lug sole with bottom sitting flush at y = 0.000
-        sole_pts = [
-            (bx - 0.050, 0.000, -0.052), (bx + 0.050, 0.000, -0.052),
-            (bx - 0.054, 0.000, 0.052),  (bx + 0.054, 0.000, 0.052),
-            (bx - 0.045, 0.000, 0.126),  (bx + 0.045, 0.000, 0.126),
-            (bx, 0.000, 0.139),
-            (bx - 0.049, 0.022, -0.050), (bx + 0.049, 0.022, -0.050),
-            (bx - 0.053, 0.022, 0.052),  (bx + 0.053, 0.022, 0.052),
-            (bx - 0.044, 0.022, 0.124),  (bx + 0.044, 0.022, 0.124),
-            (bx, 0.022, 0.137),
+        body.hull(boot_pts, "boot", foot_b)
+        # Reinforced scuffed leather work-boot toe cap
+        toecap_pts = [
+            (bx + s * w, y, z)
+            for (w, y, z) in (
+                (0.046, 0.021, 0.072),
+                (0.041, 0.021, 0.122),
+                (0.014, 0.025, 0.137),
+                (0.040, 0.062, 0.074),
+                (0.034, 0.058, 0.114),
+                (0.012, 0.052, 0.130),
+            )
+            for s in (-1, 1)
         ]
-        body.hull(sole_pts, "boot-sole", foot_b)
+        body.hull(toecap_pts, "belt", foot_b)
 
-        # Boot laces + brass eyelets on front instep
         for ly, lz in ((0.064, 0.048), (0.076, 0.042), (0.088, 0.038)):
             _add_box(body, (bx, ly, lz), 0.022, 0.004, 0.004, "tag-cream", foot_b)
             for esx in (-1, 1):
-                _add_ellipsoid(body, (bx + esx * 0.022, ly, lz), 0.004, 0.004, 0.004, "brass", foot_b, segs=6, rings=4)
+                _add_ellipsoid(body, (bx + esx * 0.022, ly, lz), 0.004, 0.004, 0.004, "brass", foot_b, segs=5, rings=3, smooth=False)
 
 
 def add_luggage_trolley(body: Body) -> None:

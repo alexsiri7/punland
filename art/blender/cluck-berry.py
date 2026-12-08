@@ -46,7 +46,9 @@ COLOURS = {
     "eyes": "#EAE6DE",         # warm ivory sclera
     "pupils": "#18181E",       # ink pupils
     "eye-shine": "#FFE3A0",    # 50s stage catchlight
+    "eyelids": "#86322A",      # rust-red cockerel upper eyelids (face.ts)
     "brows": "#4A1E1C",        # expressive showman brows
+    "mouth": "#2A1C1A",        # grinning beak parting line (face.ts)
 }
 
 HEIGHT = 1.64
@@ -327,147 +329,166 @@ def _oval_ring(
 
 
 def add_cockerel_head_and_pompadour(body: Body) -> None:
-    """Red-and-gold cockerel head with golden neck hackles, tall crimson comb slicked into a
-    glorious 50s rock-and-roll pompadour, grinning golden beak, and twin wattles."""
-    # Golden hackle-feathered cockerel neck
+    """Angular faceted red-and-gold cockerel head with layered golden neck hackles, tall crimson
+    pompadour comb, grinning golden beak with `mouth`, `eyelids`, and twin wattles."""
     neck_rings = [
-        _oval_ring(1.160, 0.072, 0.066, 0.008, n=12),
-        _oval_ring(1.225, 0.062, 0.058, 0.012, n=12),
-        _oval_ring(1.285, 0.064, 0.062, 0.016, n=12),
+        _oval_ring(1.160, 0.072, 0.066, 0.008, n=10),
+        _oval_ring(1.225, 0.062, 0.058, 0.012, n=10),
+        _oval_ring(1.285, 0.064, 0.062, 0.016, n=10),
     ]
-    _add_loft(body, neck_rings, "feather-gold", blend((1.16, "chest"), (1.22, "neck"), (1.28, "head"), soft=0.03))
+    _add_loft(body, neck_rings, "feather-gold", blend((1.16, "chest"), (1.22, "neck"), (1.28, "head"), soft=0.03), smooth=False)
 
-    # Golden scalloped hackle collar feathers fanning slightly at base of neck
-    for deg in (-150, -110, -70, 70, 110, 150, 180):
+    # Lush golden scalloped hackle collar feathers fanning around neck base
+    for deg in (-160, -125, -90, -55, 55, 90, 125, 160, 180):
         ang = math.radians(deg)
         _add_tube(
             body,
-            [(0.064 * math.sin(ang), 1.245, 0.012 + 0.060 * math.cos(ang)),
-             (0.088 * math.sin(ang), 1.175, 0.010 + 0.082 * math.cos(ang))],
-            [0.018, 0.006],
+            [(0.062 * math.sin(ang), 1.248, 0.012 + 0.058 * math.cos(ang)),
+             (0.092 * math.sin(ang), 1.174, 0.010 + 0.086 * math.cos(ang))],
+            [0.020, 0.005],
             "feather-gold",
             blend((1.16, "chest"), (1.23, "neck"), soft=0.03),
-            sides=6,
+            sides=5,
+            smooth=False,
         )
 
-    # Rust-red cockerel head
+    # Angular sculpted rust-red cockerel head with brow & cheek planes
     head_rings = [
-        _oval_ring(1.285, 0.068, 0.072, 0.020, n=14),
-        _oval_ring(1.335, 0.088, 0.094, 0.020, n=14),
-        _oval_ring(1.390, 0.090, 0.096, 0.016, n=14),
-        _oval_ring(1.445, 0.078, 0.084, 0.010, n=14),
-        _oval_ring(1.478, 0.048, 0.054, 0.004, n=14),
+        _oval_ring(1.285, 0.068, 0.072, 0.020, n=10),
+        _oval_ring(1.335, 0.092, 0.096, 0.020, n=10),
+        _oval_ring(1.390, 0.090, 0.096, 0.016, n=10),
+        _oval_ring(1.445, 0.076, 0.082, 0.010, n=10),
+        _oval_ring(1.478, 0.046, 0.052, 0.004, n=10),
     ]
-    _add_loft(body, head_rings, "feather-red", "head")
+    _add_loft(body, head_rings, "feather-red", "head", smooth=False)
 
-    # === TALL CRIMSON COMB SLICKED INTO A 1950s ROCK-AND-ROLL POMPADOUR (reaches HEIGHT = 1.64!) ===
-    # Sweeping glossy forward-crested wave pompadour sculpted like a comb + classic 50s quiff!
+    # === TALL CRIMSON COMB SLICKED INTO A 1950s ROCK-AND-ROLL POMPADOUR (reaches HEIGHT = 1.64) ===
     pomp_pts = [
-        (0.0, 1.460, -0.078),
-        (0.0, 1.525, -0.040),
-        (0.0, 1.585, 0.018),
-        (0.0, 1.615, 0.085),
-        (0.0, 1.572, 0.132),
-        (0.0, 1.515, 0.125),
+        (0.0, 1.460, -0.080),
+        (0.0, 1.528, -0.042),
+        (0.0, 1.588, 0.018),
+        (0.0, 1.616, 0.088),
+        (0.0, 1.572, 0.136),
+        (0.0, 1.515, 0.126),
     ]
-    _add_tube(body, pomp_pts, [0.024, 0.036, 0.046, 0.048, 0.036, 0.016], "comb", "head", sides=8)
-    # Subtle scalloped comb-ridge notches along the top crest of the pompadour (up to 1.64 m!)
-    for cz, cy, ry_n in ((0.080, 1.622, 0.020), (0.035, 1.618, 0.022), (-0.012, 1.585, 0.020), (-0.052, 1.535, 0.018)):
-        _add_ellipsoid(body, (0.0, cy, cz), 0.016, ry_n, 0.024, "comb", "head", segs=7, rings=4)
-    # Slicked-back side feather wings framing his temples (ducktail / Elvis-Chuck Berry side sweep!)
+    _add_tube(body, pomp_pts, [0.024, 0.038, 0.048, 0.050, 0.036, 0.015], "comb", "head", sides=7, smooth=False)
+    for cz, cy, ry_n in ((0.082, 1.622, 0.020), (0.035, 1.618, 0.022), (-0.012, 1.585, 0.020), (-0.052, 1.535, 0.018)):
+        _add_ellipsoid(body, (0.0, cy, cz), 0.016, ry_n, 0.024, "comb", "head", segs=6, rings=4, smooth=False)
+    # Slicked-back golden rock'n'roll ducktail side feather wings
     for sx in (1, -1):
         _add_tube(
             body,
-            [(sx * 0.078, 1.430, 0.055), (sx * 0.095, 1.445, 0.000), (sx * 0.082, 1.425, -0.068), (sx * 0.025, 1.410, -0.102)],
-            [0.018, 0.024, 0.022, 0.014],
+            [(sx * 0.078, 1.430, 0.055), (sx * 0.098, 1.448, 0.000), (sx * 0.084, 1.425, -0.068), (sx * 0.025, 1.410, -0.104)],
+            [0.018, 0.026, 0.024, 0.014],
             "feather-gold",
             "head",
-            sides=6,
+            sides=5,
+            smooth=False,
         )
 
-    # === GRINNING GOLDEN COCKEREL BEAK + LONG CRIMSON WATTLES ===
-    _add_tube(body, [(0.0, 1.358, 0.098), (0.0, 1.352, 0.155), (0.0, 1.340, 0.194)], [0.028, 0.016, 0.004], "beak", "head", sides=7)
-    _add_tube(body, [(0.0, 1.334, 0.095), (0.0, 1.324, 0.145), (0.0, 1.320, 0.172)], [0.020, 0.012, 0.003], "beak", "head", sides=7)
+    # === GRINNING GOLDEN COCKEREL BEAK + DARK `mouth` PARTING SEAM + TWIN WATTLES ===
+    _add_tube(body, [(0.0, 1.360, 0.098), (0.0, 1.354, 0.156), (0.0, 1.340, 0.198)], [0.029, 0.017, 0.004], "beak", "head", sides=6, smooth=False)
+    _add_tube(body, [(0.0, 1.334, 0.095), (0.0, 1.324, 0.145), (0.0, 1.320, 0.174)], [0.020, 0.012, 0.003], "beak", "head", sides=6, smooth=False)
+    _add_tube(
+        body,
+        [(-0.024, 1.344, 0.112), (-0.012, 1.337, 0.150), (0.0, 1.336, 0.168), (0.012, 1.337, 0.150), (0.024, 1.344, 0.112)],
+        [0.004, 0.0045, 0.0045, 0.0045, 0.004],
+        "mouth",
+        "head",
+        sides=4,
+        smooth=False,
+    )
     for sx in (1, -1):
-        _add_ellipsoid(body, (sx * 0.018, 1.298, 0.108), 0.014, 0.028, 0.014, "comb", "head", segs=7, rings=4, tilt_z=-sx * 0.12)
+        _add_ellipsoid(body, (sx * 0.018, 1.298, 0.108), 0.014, 0.028, 0.014, "comb", "head", segs=6, rings=4, tilt_z=-sx * 0.12, smooth=False)
 
-    # === CHARISMATIC SHOWMAN EYES ===
+    # === CHARISMATIC SHOWMAN EYES (full face.ts set including `eyelids`) ===
     for sx in (1, -1):
         ex, ey, ez = sx * 0.048, 1.384, 0.094
-        _add_ellipsoid(body, (ex, ey, ez), 0.020, 0.022, 0.014, "eyes", "head", segs=8, rings=5, tilt_y=-sx * 0.35)
-        _add_ellipsoid(body, (ex + sx * 0.002, ey, ez + 0.010), 0.011, 0.012, 0.007, "pupils", "head", segs=7, rings=4, tilt_y=-sx * 0.35)
-        _add_ellipsoid(body, (ex + sx * 0.005, ey + 0.006, ez + 0.014), 0.004, 0.004, 0.003, "eye-shine", "head", segs=5, rings=3)
+        _add_ellipsoid(body, (ex, ey, ez), 0.020, 0.022, 0.014, "eyes", "head", segs=8, rings=5, tilt_y=-sx * 0.35, smooth=False)
+        _add_ellipsoid(body, (ex, ey + 0.011, ez + 0.004), 0.022, 0.010, 0.014, "eyelids", "head", segs=7, rings=4, tilt_y=-sx * 0.35, smooth=False)
+        _add_ellipsoid(body, (ex + sx * 0.002, ey - 0.001, ez + 0.010), 0.011, 0.012, 0.007, "pupils", "head", segs=6, rings=4, tilt_y=-sx * 0.35, smooth=False)
+        _add_ellipsoid(body, (ex + sx * 0.005, ey + 0.006, ez + 0.014), 0.004, 0.004, 0.003, "eye-shine", "head", segs=5, rings=3, smooth=False)
         brow_pts = [
-            (sx * 0.024, 1.408, 0.102),
-            (sx * 0.050, 1.416, 0.096),
-            (sx * 0.076, 1.408, 0.078),
+            (sx * 0.024, 1.409, 0.102),
+            (sx * 0.050, 1.418, 0.096),
+            (sx * 0.076, 1.409, 0.078),
         ]
-        _add_tube(body, brow_pts, [0.005, 0.0065, 0.0045], "brows", "head", sides=5)
+        _add_tube(body, brow_pts, [0.005, 0.0068, 0.0045], "brows", "head", sides=5, smooth=False)
 
 
 def add_tabard_and_bowtie(body: Body) -> None:
-    """Crisp cream shirt + sleek black 50s bow tie under a teal Co-op staff tabard with cream
-    edging, side ties, chest name badge, and twin checkout pockets."""
-    # Crisp cream 50s shirt core
+    """Crisp cream shirt + sleek black 50s bow tie under a tailored teal Co-op staff tabard
+    with clean waist taper and high back hem so his sickle tail feathers NEVER clip it!"""
     shirt_rings = [
-        _oval_ring(0.740, 0.120, 0.094, 0.000, n=12),
-        _oval_ring(0.900, 0.126, 0.098, 0.004, n=12),
-        _oval_ring(1.060, 0.142, 0.106, 0.006, n=12),
+        _oval_ring(0.740, 0.118, 0.092, 0.000, n=12),
+        _oval_ring(0.900, 0.122, 0.096, 0.004, n=12),
+        _oval_ring(1.060, 0.144, 0.108, 0.006, n=12),
         _oval_ring(1.145, 0.116, 0.090, 0.008, n=12),
         _oval_ring(1.180, 0.076, 0.068, 0.010, n=12),
     ]
-    _add_loft(body, shirt_rings, "shirt", TORSO_SKIN)
+    _add_loft(body, shirt_rings, "shirt", TORSO_SKIN, smooth=False)
 
-    # Folded shirt collar + classic showman BLACK BOW TIE!
+    # Folded shirt collar + classic showman BLACK BOW TIE
     for sx in (1, -1):
-        _add_tube(body, [(sx * 0.022, 1.178, 0.068), (sx * 0.062, 1.160, 0.076)], [0.012, 0.010], "shirt", blend((1.12, "chest"), (1.18, "neck"), soft=0.025), sides=6)
-        # Left & right bow-tie wings
+        _add_tube(body, [(sx * 0.022, 1.178, 0.068), (sx * 0.064, 1.158, 0.078)], [0.012, 0.010], "shirt", blend((1.12, "chest"), (1.18, "neck"), soft=0.025), sides=5, smooth=False)
         _add_box(body, (sx * 0.032, 1.158, 0.088), 0.028, 0.016, 0.009, "bowtie", TORSO_SKIN, yaw=sx * 0.25, roll=-sx * 0.15)
-    _add_ellipsoid(body, (0.0, 1.158, 0.092), 0.012, 0.013, 0.010, "bowtie", TORSO_SKIN, segs=6, rings=4)
+    _add_ellipsoid(body, (0.0, 1.158, 0.092), 0.012, 0.013, 0.010, "bowtie", TORSO_SKIN, segs=6, rings=4, smooth=False)
 
-    # Dark 50s trouser pelvis
+    # Dark 50s trouser pelvis with sleek belt
     pelvis_rings = [
         _oval_ring(0.620, 0.124, 0.098, -0.006, n=12),
-        _oval_ring(0.715, 0.130, 0.102, -0.003, n=12),
+        _oval_ring(0.715, 0.132, 0.104, -0.003, n=12),
         _oval_ring(0.805, 0.122, 0.094, 0.000, n=12),
     ]
-    _add_loft(body, pelvis_rings, "trousers", TORSO_SKIN)
+    _add_loft(body, pelvis_rings, "trousers", TORSO_SKIN, smooth=False)
 
-    # === TEAL CO-OP TABARD (front & back apron-vest panels with cream trim + side tie straps!) ===
-    # Front tabard panel + back tabard panel connected over shoulders!
+    # === TAILORED TEAL CO-OP TABARD (cinched waist, back hem arched cleanly ABOVE his sickle tail!) ===
+    def _tabard_ring(y: float, rx: float, rz: float, zo: float, back_lift: float = 0.0) -> list[Point]:
+        n = 14
+        pts = []
+        for i in range(n):
+            ang = 2.0 * math.pi * i / n
+            ca, sa = math.cos(ang), math.sin(ang)
+            # Lift back hem smoothly above the tail feathers (sa < 0 is -Z back!)
+            dy_lift = back_lift * (max(0.0, -sa) ** 1.4)
+            pts.append((rx * ca, y + dy_lift, zo + rz * sa))
+        return pts
+
     tab_rings = [
-        _oval_ring(0.675, 0.136, 0.112, 0.000, n=14),
-        _oval_ring(0.790, 0.136, 0.112, 0.002, n=14),
-        _oval_ring(0.920, 0.140, 0.114, 0.005, n=14),
-        _oval_ring(1.045, 0.148, 0.116, 0.007, n=14),
-        _oval_ring(1.132, 0.112, 0.098, 0.007, n=14),
+        _tabard_ring(0.680, 0.138, 0.114, 0.000, back_lift=0.095),  # arches neatly OVER tail root at y=0.72!
+        _tabard_ring(0.790, 0.132, 0.108, 0.002, back_lift=0.032),  # tailored 50s waist cinch
+        _tabard_ring(0.920, 0.142, 0.114, 0.005, back_lift=0.008),
+        _tabard_ring(1.045, 0.152, 0.118, 0.007, back_lift=0.000),  # broad rock'n'roll chest
+        _tabard_ring(1.132, 0.112, 0.098, 0.007, back_lift=0.000),
     ]
-    _add_loft(body, tab_rings, "tabard", TORSO_SKIN)
+    _add_loft(body, tab_rings, "tabard", TORSO_SKIN, smooth=False)
 
-    # Cream tabard bottom hem trim + V-neck collar piping + side waist-tie ribbons!
+    # Cream tabard bottom hem trim following the arched hem cleanly
     _add_loft(
         body,
-        [_oval_ring(0.668, 0.139, 0.115, 0.000, n=14), _oval_ring(0.686, 0.139, 0.115, 0.000, n=14)],
+        [
+            _tabard_ring(0.674, 0.141, 0.117, 0.000, back_lift=0.095),
+            _tabard_ring(0.692, 0.140, 0.116, 0.000, back_lift=0.095),
+        ],
         "tabard-trim",
         TORSO_SKIN,
+        smooth=False,
     )
     for sx in (1, -1):
-        # V-neck trim border showing off the bow tie!
-        _add_tube(body, [(0.0, 1.078, 0.118), (sx * 0.068, 1.135, 0.096)], [0.009, 0.009], "tabard-trim", TORSO_SKIN, sides=5)
-        # Front Co-op tabard pocket
+        _add_tube(body, [(0.0, 1.078, 0.120), (sx * 0.068, 1.135, 0.098)], [0.009, 0.009], "tabard-trim", TORSO_SKIN, sides=5, smooth=False)
         _add_box(body, (sx * 0.064, 0.768, 0.116), 0.036, 0.040, 0.010, "tabard-trim", TORSO_SKIN, yaw=sx * 0.25)
-        # Side tabard tie knot
-        _add_ellipsoid(body, (sx * 0.142, 0.835, 0.005), 0.012, 0.014, 0.018, "tabard-trim", TORSO_SKIN, segs=6, rings=4)
+        # Side tabard tie knot + little ribbon ends
+        _add_ellipsoid(body, (sx * 0.138, 0.835, 0.005), 0.012, 0.014, 0.018, "tabard-trim", TORSO_SKIN, segs=5, rings=4, smooth=False)
+        _add_tube(body, [(sx * 0.140, 0.830, 0.005), (sx * 0.154, 0.785, 0.012)], [0.007, 0.004], "tabard-trim", TORSO_SKIN, sides=4, smooth=False)
 
-    # Co-op cream chest name badge on left chest
-    _add_box(body, (0.068, 1.028, 0.115), 0.026, 0.014, 0.005, "tabard-trim", TORSO_SKIN, yaw=0.28)
-    # Spare yellow price-sticker roll peeking out of right tabard pocket!
-    _add_tube(body, [(-0.072, 0.812, 0.116), (-0.048, 0.812, 0.120)], [0.018, 0.018], "sticker-roll", TORSO_SKIN, sides=8)
+    # Co-op cream chest name badge + spare yellow sticker roll in right pocket
+    _add_box(body, (0.068, 1.028, 0.118), 0.028, 0.015, 0.005, "tabard-trim", TORSO_SKIN, yaw=0.28)
+    _add_tube(body, [(-0.072, 0.812, 0.116), (-0.048, 0.812, 0.120)], [0.018, 0.018], "sticker-roll", TORSO_SKIN, sides=8, smooth=False)
 
 
 def add_arms_and_pricing_gun(body: Body) -> None:
-    """Rolled-up cream shirt sleeves, rust-red & gold cockerel wing-forearms, and a chunky
-    Co-op retail pricing gun held diagonally like a guitar!"""
+    """Smoothly blended rolled-up cream shirt sleeves, sculpted rust-red & gold cockerel
+    wing-hands (with thumb + layered primary feathers), and a sculpted retro Co-op pricing gun!"""
     for side, sx in SIDES.items():
         sh = Vector(mirror(BIPED.arm[0], sx))
         el = Vector(mirror(BIPED.arm[1], sx))
@@ -477,45 +498,66 @@ def add_arms_and_pricing_gun(body: Body) -> None:
         u_arm = f"upper_arm_{side}"
         f_arm = f"forearm_{side}"
         hand_b = f"hand_{side}"
+        sleeve_skin = blend((el.y, u_arm), (sh.y + 0.02, "chest"), axis=1, soft=0.04)
 
-        # Rolled-up crisp cream shirt sleeves to elbows
-        _add_ellipsoid(body, tuple(sh), 0.046, 0.046, 0.044, "shirt", blend((0.0, "chest"), (0.04, u_arm)), segs=8, rings=5)
-        _add_tube(body, [tuple(sh), tuple(sh.lerp(el, 0.5)), tuple(el)], [0.044, 0.040, 0.042], "shirt", u_arm, sides=8)
-        # Thick rolled sleeve cuff right at elbow
-        _add_tube(body, [tuple(sh.lerp(el, 0.82)), tuple(el.lerp(wr, 0.12))], [0.048, 0.046], "shirt", u_arm, sides=8)
+        _add_ellipsoid(body, tuple(sh + Vector((-sx * 0.010, 0.004, 0.0))), 0.048, 0.048, 0.046, "shirt", sleeve_skin, segs=7, rings=4, smooth=False)
+        _add_tube(body, [tuple(sh), tuple(sh.lerp(el, 0.5)), tuple(el)], [0.045, 0.041, 0.042], "shirt", sleeve_skin, sides=7, smooth=False)
+        _add_tube(body, [tuple(sh.lerp(el, 0.80)), tuple(el.lerp(wr, 0.12))], [0.049, 0.046], "shirt", u_arm, sides=7, smooth=False)
 
-        # Rust-red feathered cockerel forearm & gold-tipped wing-hand
+        # Rust-red feathered cockerel forearm & sculpted gold-tipped wing-hand with thumb-pinion!
         palm = wr.lerp(ft, 0.45)
-        _add_tube(body, [tuple(el), tuple(el.lerp(wr, 0.5)), tuple(wr), tuple(palm)], [0.032, 0.028, 0.024, 0.025], "feather-red", f_arm, sides=8)
-        _add_ellipsoid(body, tuple(palm), 0.028, 0.024, 0.032, "feather-red", hand_b, segs=7, rings=5)
-        # Golden-tipped wing fingers
         w_dir = (ft - wr).normalized()
-        for dy_f in (0.012, 0.0, -0.012):
-            _add_tube(body, [tuple(palm + Vector((0, dy_f, 0))), tuple(palm + w_dir * 0.068 + Vector((0, dy_f, 0)))], [0.010, 0.004], "feather-gold", hand_b, sides=5)
+        _add_tube(body, [tuple(el), tuple(el.lerp(wr, 0.5)), tuple(wr), tuple(palm)], [0.034, 0.028, 0.024, 0.025], "feather-red", f_arm, sides=7, smooth=False)
+        _add_ellipsoid(body, tuple(palm), 0.028, 0.024, 0.032, "feather-red", hand_b, segs=7, rings=4, smooth=False)
+        # Sculpted opposable thumb-feather
+        t0 = palm + Vector((-sx * 0.012, 0.014, 0.006))
+        t1 = palm + Vector((-sx * 0.028, 0.034, 0.022))
+        _add_tube(body, [tuple(t0), tuple(t1)], [0.010, 0.005], "feather-gold", hand_b, sides=5, smooth=False)
+        # 3 fanned golden-tipped primary wing-fingers
+        for dy_f, flen in ((0.014, 0.94), (0.0, 1.06), (-0.014, 0.92)):
+            _add_tube(body, [tuple(palm + Vector((0, dy_f, 0))), tuple(palm + w_dir * (0.068 * flen) + Vector((0, dy_f, 0)))], [0.010, 0.004], "feather-gold", hand_b, sides=5, smooth=False)
 
-    # === CHUNKY CO-OP PRICING GUN HELD LIKE AN ELECTRIC GUITAR (skinned to hand_r!) ===
-    # Positioned diagonally across Cluck Berry's waist from right strumming hand (-X) up toward left fretting hand (+X)!
-    # Right hand palm is near (-0.130, 0.880, 0.220), left hand palm near (+0.130, 0.880, 0.220)
-    gun_c = Vector((-0.020, 0.890, 0.238))
-    # Main coral-red chunky pricing-gun chassis tilted slightly upward toward left hand like a guitar!
-    _add_box(body, tuple(gun_c + Vector((-0.030, -0.012, 0.0))), 0.115, 0.048, 0.028, "gun-body", "hand_r", roll=0.22)
-    # Extended "guitar-neck" pricing barrel reaching smoothly into his left hand!
-    _add_box(body, tuple(gun_c + Vector((0.120, 0.022, 0.0))), 0.088, 0.026, 0.024, "gun-body", "hand_r", roll=0.22)
-    # Pistol grip handle + silver squeeze trigger cradled in his right hand!
-    _add_box(body, tuple(gun_c + Vector((-0.115, -0.062, 0.0))), 0.026, 0.056, 0.024, "gun-body", "hand_r", roll=-0.28)
-    _add_box(body, tuple(gun_c + Vector((-0.082, -0.055, 0.0))), 0.014, 0.040, 0.014, "gun-metal", "hand_r", roll=-0.20)
-    # Iconic big round yellow PRICE-STICKER ROLL mounted on top of the pricing gun!
-    roll_c = gun_c + Vector((-0.018, 0.055, 0.0))
-    _add_tube(body, [tuple(roll_c - Vector((0, 0, 0.020))), tuple(roll_c + Vector((0, 0, 0.020)))], [0.048, 0.048], "sticker-roll", "hand_r", sides=10)
-    _add_tube(body, [tuple(roll_c - Vector((0, 0, 0.024))), tuple(roll_c + Vector((0, 0, 0.024)))], [0.018, 0.018], "gun-metal", "hand_r", sides=8)
-    # Silver roller nozzle + dangling yellow price sticker tag sticking off the tip!
-    _add_box(body, tuple(gun_c + Vector((0.208, 0.042, 0.0))), 0.018, 0.020, 0.020, "gun-metal", "hand_r", roll=0.22)
-    _add_box(body, tuple(gun_c + Vector((0.238, 0.040, 0.0))), 0.022, 0.012, 0.018, "sticker-roll", "hand_r", roll=-0.12)
+    # === SCULPTED RETRO CO-OP PRICING GUN HELD LIKE AN ELECTRIC GUITAR (beveled chassis + spoked reel) ===
+    gun_c = Vector((-0.020, 0.892, 0.238))
+    roll_g = 0.22
+    cr, sr = math.cos(roll_g), math.sin(roll_g)
+
+    def _gp(lx: float, ly: float, lz: float) -> Point:
+        return (gun_c.x + lx * cr - ly * sr, gun_c.y + lx * sr + ly * cr, gun_c.z + lz)
+
+    # Chamfered contoured retro pricing-gun body (replaces raw box!)
+    gun_profile = [
+        (-0.140, 0.024, -0.044, 0.028),
+        (-0.080, 0.028, -0.050, 0.046),
+        (0.040, 0.028, -0.038, 0.044),
+        (0.095, 0.024, -0.026, 0.028),
+        (0.205, 0.020, -0.020, 0.022),
+    ]
+    gun_rings = [
+        [
+            _gp(x, yt, -hw * 0.72), _gp(x, yt * 0.6 + yb * 0.4, -hw),
+            _gp(x, yb, -hw * 0.72), _gp(x, yb, hw * 0.72),
+            _gp(x, yt * 0.6 + yb * 0.4, hw), _gp(x, yt, hw * 0.72),
+        ]
+        for x, hw, yb, yt in gun_profile
+    ]
+    _add_loft(body, gun_rings, "gun-body", "hand_r", smooth=False)
+
+    # Angled contoured pistol grip + curved silver squeeze trigger + trigger guard
+    _add_tube(body, [_gp(-0.095, -0.025, 0.0), _gp(-0.118, -0.072, 0.0), _gp(-0.132, -0.112, 0.0)], [0.022, 0.024, 0.020], "gun-body", "hand_r", sides=6, smooth=False)
+    _add_tube(body, [_gp(-0.055, -0.026, 0.0), _gp(-0.072, -0.068, 0.0), _gp(-0.088, -0.095, 0.0)], [0.011, 0.012, 0.010], "gun-metal", "hand_r", sides=5, smooth=False)
+    # Iconic round yellow price-sticker reel + silver hub + feed strip
+    roll_c = gun_c + Vector((-0.018, 0.056, 0.0))
+    _add_tube(body, [tuple(roll_c - Vector((0, 0, 0.020))), tuple(roll_c + Vector((0, 0, 0.020)))], [0.048, 0.048], "sticker-roll", "hand_r", sides=10, smooth=False)
+    _add_tube(body, [tuple(roll_c - Vector((0, 0, 0.024))), tuple(roll_c + Vector((0, 0, 0.024)))], [0.018, 0.018], "gun-metal", "hand_r", sides=7, smooth=False)
+    # Silver roller nozzle + curling yellow price-tag tongue at tip
+    _add_tube(body, [_gp(0.208, 0.002, -0.020), _gp(0.208, 0.002, 0.020)], [0.018, 0.018], "gun-metal", "hand_r", sides=7, smooth=False)
+    _add_box(body, _gp(0.238, -0.006, 0.0), 0.022, 0.008, 0.018, "sticker-roll", "hand_r", roll=-0.16)
 
 
 def add_legs_tail_and_brogues(body: Body) -> None:
-    """Charcoal-slate 50s pleated trousers, two-tone black-and-cream rock-and-roll brogues grounded
-    at y=0, and dramatic arcing dark-teal cockerel sickle tail plumes!"""
+    """Tailored charcoal-slate 50s trousers with cuffs, sleek two-tone black-and-cream rock'n'roll
+    brogues with distinct heel/instep arch, and arcing dark-teal cockerel sickle tail plumes!"""
     for side, sx in SIDES.items():
         hip = Vector(mirror(BIPED.leg[0], sx))
         knee = Vector(mirror(BIPED.leg[1], sx))
@@ -524,23 +566,39 @@ def add_legs_tail_and_brogues(body: Body) -> None:
         thigh_b = f"thigh_{side}"
         shin_b = f"shin_{side}"
         foot_b = f"foot_{side}"
+        leg_skin = blend((0.0, foot_b), (ank.y + 0.02, shin_b), (knee.y, thigh_b), (hip.y + 0.02, "hips"), axis=1, soft=0.04)
 
-        _add_tube(body, [tuple(hip + Vector((0, 0.02, 0))), tuple(hip.lerp(knee, 0.5)), tuple(knee)], [0.064, 0.054, 0.048], "trousers", thigh_b, sides=8)
-        _add_tube(body, [tuple(knee), tuple(knee.lerp(ank, 0.5)), tuple(ank + Vector((0, -0.012, 0)))], [0.048, 0.044, 0.042], "trousers", shin_b, sides=8)
+        _add_tube(
+            body,
+            [tuple(hip + Vector((0, 0.02, 0))), tuple(hip.lerp(knee, 0.5)), tuple(knee), tuple(knee.lerp(ank, 0.5)), tuple(ank + Vector((0, 0.016, 0))), tuple(ank + Vector((0, -0.006, 0)))],
+            [0.066, 0.056, 0.048, 0.045, 0.043, 0.046],
+            "trousers",
+            leg_skin,
+            sides=7,
+            smooth=False,
+        )
 
-        # Two-tone 50s saddle brogues grounded flush at y = 0.000
+        # Two-tone 50s saddle brogues with separate heel block, instep arch, black heel counter & wingtip toe!
         bx = ank.x
+        # Separate heel block & fore-sole flush at y = 0.000
+        body.hull([(bx + s * w, y, z) for y in (0.000, 0.022) for w, z in ((0.038, -0.052), (0.040, -0.008)) for s in (-1, 1)], "bowtie", foot_b)
+        body.hull([(bx + s * w, y, z) for y in (0.000, 0.016) for w, z in ((0.041, 0.014), (0.044, 0.072), (0.030, 0.132), (0.012, 0.149)) for s in (-1, 1)], "bowtie", foot_b)
+        body.hull([(bx + s * 0.034, y, z) for y in (0.010, 0.018) for z in (-0.012, 0.018) for s in (-1, 1)], "bowtie", foot_b)
+
+        # Sleek black heel counter
+        body.hull(
+            [(bx + s * w, y, z) for (w, y, z) in ((0.038, 0.020, -0.048), (0.040, 0.018, -0.004), (0.034, 0.074, -0.040), (0.036, 0.068, -0.004)) for s in (-1, 1)],
+            "bowtie",
+            foot_b,
+        )
         # Cream midfoot saddle
         mid_pts = [
-            (bx - 0.038, 0.016, -0.046), (bx + 0.038, 0.016, -0.046),
+            (bx - 0.040, 0.016, -0.008), (bx + 0.040, 0.016, -0.008),
             (bx - 0.042, 0.016, 0.072),  (bx + 0.042, 0.016, 0.072),
-            (bx - 0.034, 0.072, -0.040), (bx + 0.034, 0.072, -0.040),
+            (bx - 0.035, 0.068, -0.006), (bx + 0.035, 0.068, -0.006),
             (bx - 0.036, 0.056, 0.068),  (bx + 0.036, 0.056, 0.068),
         ]
-        faces = body.hull(mid_pts, "shirt", foot_b)
-        for f in faces:
-            f.smooth = True
-
+        body.hull(mid_pts, "shirt", foot_b)
         # Sleek black wingtip toe-cap
         toe_pts = [
             (bx - 0.040, 0.016, 0.065), (bx + 0.040, 0.016, 0.065),
@@ -550,39 +608,27 @@ def add_legs_tail_and_brogues(body: Body) -> None:
             (bx - 0.022, 0.038, 0.124), (bx + 0.022, 0.038, 0.124),
             (bx, 0.032, 0.140),
         ]
-        tfaces = body.hull(toe_pts, "bowtie", foot_b)
-        for f in tfaces:
-            f.smooth = True
+        body.hull(toe_pts, "bowtie", foot_b)
+        # Crisp black laces over cream saddle
+        for ly, lz in ((0.064, 0.032), (0.058, 0.048)):
+            _add_box(body, (bx, ly, lz), 0.018, 0.0035, 0.0035, "bowtie", foot_b)
 
-        # Dark sole flush at y = 0.000
-        sole_pts = [
-            (bx - 0.040, 0.000, -0.050), (bx + 0.040, 0.000, -0.050),
-            (bx - 0.044, 0.000, 0.070),  (bx + 0.044, 0.000, 0.070),
-            (bx - 0.030, 0.000, 0.132),  (bx + 0.030, 0.000, 0.132),
-            (bx, 0.000, 0.149),
-            (bx - 0.039, 0.018, -0.048), (bx + 0.039, 0.018, -0.048),
-            (bx - 0.043, 0.018, 0.070),  (bx + 0.043, 0.018, 0.070),
-            (bx - 0.029, 0.018, 0.131),  (bx + 0.029, 0.018, 0.131),
-            (bx, 0.018, 0.147),
-        ]
-        body.hull(sole_pts, "bowtie", foot_b)
-
-    # === DRAMATIC ARCING DARK-TEAL COCKEREL SICKLE TAIL PLUMES ===
+    # === DRAMATIC ARCING DARK-TEAL COCKEREL SICKLE TAIL PLUMES (emerging cleanly below arched back hem!) ===
     tail_plumes = [
-        (0.000, 0.160, 0.285, 0.085, "tail-teal"),
-        (0.036, 0.140, 0.255, 0.065, "tail-hi"),
-        (-0.036, 0.140, 0.255, 0.065, "tail-hi"),
-        (0.064, 0.100, 0.215, 0.035, "tail-teal"),
-        (-0.064, 0.100, 0.215, 0.035, "tail-teal"),
+        (0.000, 0.155, 0.285, 0.078, "tail-teal"),
+        (0.036, 0.136, 0.255, 0.060, "tail-hi"),
+        (-0.036, 0.136, 0.255, 0.060, "tail-hi"),
+        (0.064, 0.096, 0.215, 0.030, "tail-teal"),
+        (-0.064, 0.096, 0.215, 0.030, "tail-teal"),
     ]
     for tx, peak_up, reach_back, tip_drop, mat_t in tail_plumes:
         pts = [
-            (tx * 0.25, 0.720, -0.105),
-            (tx * 0.55, 0.720 + peak_up, -0.105 - reach_back * 0.52),
-            (tx * 0.85, 0.720 + peak_up * 0.78, -0.105 - reach_back * 0.85),
-            (tx, 0.720 + tip_drop, -0.105 - reach_back),
+            (tx * 0.25, 0.708, -0.105),
+            (tx * 0.55, 0.708 + peak_up, -0.105 - reach_back * 0.52),
+            (tx * 0.85, 0.708 + peak_up * 0.78, -0.105 - reach_back * 0.85),
+            (tx, 0.708 + tip_drop, -0.105 - reach_back),
         ]
-        _add_tube(body, pts, [0.026, 0.024, 0.018, 0.005], mat_t, "tail_1", sides=6)
+        _add_tube(body, pts, [0.026, 0.024, 0.018, 0.005], mat_t, "tail_1", sides=5, smooth=False)
 
 
 def build(out_path: str, preview_dir: str | None) -> None:
