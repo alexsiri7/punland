@@ -71,6 +71,7 @@ import {
   isSeatedPose,
   isShowNight,
   isTownClockPaused,
+  routineAt,
   isValidSongScore,
   playsOf,
   memorable,
@@ -295,6 +296,10 @@ export function isPresent(content: Content, state: GameState, hotspot: Hotspot):
     return Boolean(state.composing?.memories) === isKnowledge && (state.composing?.candidates.includes(hotspot.memory) ?? false);
   }
   if (state.away?.includes(hotspot.id)) return false;
+  if (hotspot.routine !== undefined && 'entity' in hotspot.target) {
+    // A character with a daily routine is where its routine puts it, and nowhere else (#685).
+    if (routineAt(content, state, hotspot.target.entity)?.room !== hotspot.routine) return false;
+  }
   return allHold(content, state, hotspot.presentWhen);
 }
 
@@ -712,7 +717,23 @@ function tick(
   ) {
     return walked;
   }
-  return stepTownClock(walked, dtMs);
+  return routineComings(content, walked, stepTownClock(walked, dtMs), events);
+}
+
+/**
+ * As the town clock moves on, the routine characters of the room come in or go out (#685): their
+ * hotspots shown or hidden (and, with a door, walked through it by the app).
+ */
+function routineComings(content: Content, before: GameState, after: GameState, events: GameEvent[]): GameState {
+  if (after.townMinute === before.townMinute || !content.routines) return after;
+  const room = Object.hasOwn(content.rooms, after.room) ? content.rooms[after.room]! : undefined;
+  for (const h of room?.hotspots ?? []) {
+    if (h.routine === undefined) continue;
+    const was = isPresent(content, before, h);
+    const is = isPresent(content, after, h);
+    if (was !== is) events.push({ type: is ? 'hotspotShown' : 'hotspotHidden', hotspot: h.id });
+  }
+  return after;
 }
 
 /** Advance the town clock by `dtMs`, accumulating sub-minute remainders without floating-point drift. */
@@ -1562,6 +1583,9 @@ export function pointsTo(content: Content, state: GameState, character: string, 
  * town" when no room has it.
  */
 export function whereIs(content: Content, state: GameState, character: string): string {
+  // A character with a daily routine is wherever its routine puts it right now (#685).
+  const now = routineAt(content, state, character);
+  if (now && Object.hasOwn(content.rooms, now.room)) return content.rooms[now.room]!.place.name.replace(/^The /, 'the ');
   const rooms = Object.values(content.rooms).filter((room) =>
     room.hotspots.some((h) => 'entity' in h.target && h.target.entity === character),
   );

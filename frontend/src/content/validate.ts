@@ -137,6 +137,8 @@ import {
   type WeeksConfig,
   type WeekUnit,
   withMemories,
+  withRoutineVisitors,
+  errandPatrol,
   type World,
   type WorldId,
 } from '../domain';
@@ -363,7 +365,7 @@ export function readContent(files: ContentFiles): ContentResult {
   if (issues.length > 0 || startRoom === undefined || acts.length === 0) return { content: null, issues, warnings };
   // A room that writes a song gets a hotspot for each of its candidates (domain/song.ts).
   return {
-    content: withMemories({
+    content: withMemories(withRoutineVisitors({
       worlds,
       rooms,
       items,
@@ -382,7 +384,7 @@ export function readContent(files: ContentFiles): ContentResult {
       says,
       ...(weeks !== undefined && { weeks }),
       ...(routines !== undefined && { routines }),
-    }),
+    })),
     issues: [],
     warnings,
   };
@@ -1096,6 +1098,9 @@ function readRoutines(
         door = doorId as HotspotId;
       }
       const errand = slot.get('errand').optional((f) => f.text());
+      if (errand !== undefined && targetRoom && !errandPatrol(targetRoom, errand)) {
+        slot.get('errand').warn(`names no hotspot of "${room}" with a patrol, so the character stands by the door`);
+      }
       const when = slot.get('when').optional((f) => conditions(f, known));
       const jitter = slot.get('jitter').optional((f) => {
         const n = f.number();

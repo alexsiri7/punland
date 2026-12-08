@@ -387,6 +387,29 @@ The game SHALL keep `townMinute` (0–1439, starting at morning `09:00`), steppe
 - WHEN a character has daily routine slots in `content/routines.json`
 - THEN `routineAt` deterministically returns the matching slot's room, door, errand and progress for the current `townMinute`, `day`, `weekSeed` and conditions, or null when off-screen
 
+### Requirement: Characters move between rooms on their routines
+A character with a daily routine SHALL be in a room only while its routine puts it there, and nowhere between slots. Each routine room without a hotspot for it SHALL get one made from the character's defaults, walking the patrol of the hotspot its slot's `errand` names and coming and going by the slot's door. As the clock passes a slot's end it SHALL walk out by its door, and `whereIs` SHALL name the room its routine puts it in now.
+
+#### Scenario: One character, made from its defaults
+- WHEN a room in a character's routine has no hotspot for it
+- THEN the room has one with the character's name that talks with it, walks the slot's errand and uses the slot's door
+
+#### Scenario: One place at a time
+- WHEN the town clock is in a character's slot for a room
+- THEN its hotspot is in that room and in no other
+
+#### Scenario: Walking out at the end of a slot
+- WHEN the clock passes the end of a character's slot while the player is in its room
+- THEN its hotspot is hidden and it walks out through its door
+
+#### Scenario: Found mid-errand
+- WHEN the player comes into a room part way through a character's slot there
+- THEN it is already at the stop of its errand that far round, walking on from there
+
+#### Scenario: Pointers name the live room
+- WHEN a pointer line or AI fact names where a routine character is
+- THEN it names the room its routine puts the character in now
+
 ### Requirement: Townsfolk come and go
 A character's placement MAY have a `visit`: a point on the room's 3D floor it comes in from and goes out to, and how long it stays and is away. Such a character SHALL be in the room or away by chance as the room is shown, walk in from its point, stay (on its rounds if it has a patrol), walk back out and be away a while, and again. While it is away its hotspot is not in the room. It is for townsfolk, never a character the story needs; who is away is not saved.
 

@@ -32,6 +32,7 @@ export {
   routinesInRoom,
   slotWindow,
 } from './routine';
+export { errandPatrol, pathFrom, routineHotspot, withRoutineVisitors } from './visitors';
 export { allHold, holds, type Placed, placeOf, rankOf, rankingsOf } from './conditions';
 export {
   characterDealNotYet,

@@ -42,6 +42,7 @@ import {
   type ObjectId,
   openCustomerOrder,
   paceIn,
+  pathFrom,
   type Patrol,
   type PatrolClip,
   type Patroller,
@@ -62,6 +63,7 @@ import {
   releaseSeats,
   removeServer,
   resolvePatrolPath,
+  routineAt,
   type RoomProp,
   SEATED_CLIPS,
   type SeatedClip,
@@ -1246,9 +1248,15 @@ export function patrols(
           continue;
         }
         if (!content.characters[h.target.entity]) continue;
-        const { patrol, visit, serves } = h.target;
-        const spot = walk.to(h.target.at);
+        const { visit, serves } = h.target;
+        // A routine visitor found part way through its errand walks on from there (#685).
+        const now = h.routine !== undefined && h.target.patrol ? routineAt(content, state, h.target.entity) : null;
+        const patrol = now && h.target.patrol ? { ...h.target.patrol, path: pathFrom(h.target.patrol.path, now.progress) } : h.target.patrol;
+        const first = now && patrol ? patrol.path[0] : undefined;
+        const firstAt = first === undefined ? undefined : 'from' in first ? undefined : 'at' in first ? first.at : first;
+        const spot = walk.to(firstAt ?? h.target.at);
         const built = patrol ? buildPatrol(patrol, h.target.entity, spot, 0) : null;
+        if (firstAt !== undefined) renderer.moveEntity(h.id, firstAt, firstAt, 0);
         let doorId: string | undefined;
         let comes: Visitor | null = null;
         if (group) {
