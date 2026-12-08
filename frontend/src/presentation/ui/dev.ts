@@ -47,10 +47,14 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
   const goals = doc.createElement('section');
   goals.className = 'dev-goals';
   goals.setAttribute('aria-label', 'Dev: objectives');
+  const aiLabLink = doc.createElement('a');
+  aiLabLink.className = 'dev-ai-lab-link';
+  aiLabLink.href = '?ai-lab';
+  aiLabLink.textContent = 'AI Lab →';
   /** The lists, one panel under the button that scrolls. */
   const lists = doc.createElement('div');
   lists.className = 'dev-lists';
-  lists.append(items, places, goals);
+  lists.append(aiLabLink, items, places, goals);
   element.append(toggle, lists, npc);
 
   let on = store.on();

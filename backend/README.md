@@ -73,6 +73,13 @@ Another game's are the `characters/<id>.json` its bundle's manifest lists, read 
 - Conversations are kept per player and character in the `conversations` table (a bundle
   game's character under `<game>/<character>`), next to the save;
   `DELETE /saves` (New game) clears them. Without a usable database they are kept in memory.
+- Dev-only AI lab routes (`POST /dialogue/prompt` and `POST /dialogue/evaluate`, allowed only for
+  dev-site sessions or local `PUNLAND_TEST_LOGIN=1` servers outside production; 403 on production):
+  `/dialogue/prompt` takes the same body as `/dialogue/turn` plus stateless `history` and `settled`
+  and returns the exact `messages` and `tools` `conversation.prepare` builds without calling the
+  model or storing anything; `/dialogue/evaluate` takes `raw_text` and `tool_calls` from an
+  on-device model and runs them through `parse_answer`, `fired_triggers`, and `conclude`/`scripted`
+  so device replies are judged by the same rules as server replies.
 
 ## Limits
 
