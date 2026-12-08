@@ -48,7 +48,10 @@ COLOURS = {
     "eyes": "#F4EFE6",           # warm off-white sclera (consistent with cast)
     "pupils": "#16161A",         # dark ink pupils
     "eye-shine": "#FFE3A0",      # STYLE.md Bulb: warm upper-left eye catchlight
-    "moustache": "#2A1C1A",      # STYLE.md Ink: lush walrus moustache & earnest brows
+    "eyelids": "#A23A30",        # face.ts: upper lids matching beetroot-deep
+    "brows": "#2A1C1A",          # face.ts: earnest bobby brows
+    "mouth": "#2A1C1A",          # face.ts: tucked smile beneath the walrus moustache
+    "moustache": "#2A1C1A",      # STYLE.md Ink: lush walrus moustache
 }
 
 #: Metres, to the tips of the leaves; the registry's `height` for character/cop.
@@ -630,13 +633,20 @@ def build_body(body: Body) -> None:
 
 def beetroot_bulb(body: Body) -> None:
     """Single seamless continuous crimson beetroot loft from the gently-curving taproot tip up
-    through the plump turnip belly, subtle waist cinch, proud constable chest, and cheeks into
-    the custodian helmet — ZERO seam anywhere on the beetroot body!"""
+    through the plump turnip belly, subtle root-skin ridges, waist cinch, proud constable chest,
+    and cheeks into the custodian helmet — ZERO seam anywhere on the beetroot body!"""
     segs = 18
-    rings = [
-        [bulb_surface(y, 2 * math.pi * i / segs) for i in range(segs)]
-        for y, _, _, _, _ in BULB_PROFILE
-    ]
+    rings = []
+    for y, _, _, _, _ in BULB_PROFILE:
+        # Subtle organic vertical beetroot skin ridges on the flanks & back (clean on front face/chest)
+        env = max(0.0, math.sin(math.pi * max(0.0, min(1.0, (y - 0.28) / 0.56))))
+        row = []
+        for i in range(segs):
+            ang = 2 * math.pi * i / segs
+            front_mask = 1.0 - max(0.0, math.cos(ang)) ** 1.5
+            ridge = 0.0024 * env * front_mask * math.cos(6.0 * ang)
+            row.append(bulb_surface(y, ang, offset=ridge))
+        rings.append(row)
     add_loft(
         body,
         rings,
@@ -719,7 +729,7 @@ def face(body: Body) -> None:
                 ri.append(tuple(eye_c + tx * lx + up * ly + fwd * (lz - 0.0022)))
             lid_o.append(ro)
             lid_i.append(ri)
-        add_solid_sheet(body, lid_o, lid_i, "beetroot-deep", BULB_SKIN, smooth=True, include_inner=False)
+        add_solid_sheet(body, lid_o, lid_i, "eyelids", BULB_SKIN, smooth=True, include_inner=False)
 
         # Proud, naturally arched thick bobby eyebrows
         brow_pts = []
@@ -732,7 +742,7 @@ def face(body: Body) -> None:
             brow_pts.append(tuple(eye_c + tx * bx + up * by + fwd * bz))
             thick = 1.0 - 0.30 * (u * u) + 0.10 * max(0.0, inward)
             brow_rads.append((0.0058 * thick, 0.0068 * thick))
-        add_curved_tube(body, brow_pts, brow_rads, "moustache", BULB_SKIN, sides=5)
+        add_curved_tube(body, brow_pts, brow_rads, "brows", BULB_SKIN, sides=5)
 
     # 2. Cute plump sculpted beetroot nose nestled snugly right above the moustache bridge
     nose_c = Vector(bulb_surface(0.715, 0.0, offset=0.008))
@@ -791,6 +801,14 @@ def face(body: Body) -> None:
             smooth=True,
             up_hint=(0.0, 1.0, 0.0),
         )
+
+    # 4. Small earnest mouth tucked just under the moustache bridge (for face.ts expressions)
+    mouth_pts = [
+        bulb_surface(0.658, math.radians(-8.5), offset=0.006),
+        bulb_surface(0.654, math.radians(0.0), offset=0.008),
+        bulb_surface(0.658, math.radians(8.5), offset=0.006),
+    ]
+    add_curved_tube(body, mouth_pts, [0.0024, 0.0030, 0.0024], "mouth", BULB_SKIN, sides=3)
 
 
 def uniform(body: Body) -> None:
@@ -1381,18 +1399,18 @@ def arm(body: Body, side: str, x: int) -> None:
         v_segs=3,
     )
 
-    # Single seamless smooth-lofted crisp white bobby gloved hand
+    # Sculpted crisp white bobby gloved hand: palm + three curled fingers + articulated thumb
+    palm_mid = wrist.lerp(tip, 0.34) + Vector((0.001 * x, 0.0, 0.004))
+    knuckle_p = wrist.lerp(tip, 0.58) + Vector((-0.001 * x, 0.0, 0.006))
     hand_spine = [
         tuple(wrist + Vector((0.001 * x, -0.008, 0.004))),
-        tuple(wrist.lerp(tip, 0.32) + Vector((0.001 * x, 0.0, 0.004))),
-        tuple(wrist.lerp(tip, 0.62) + Vector((-0.001 * x, 0.0, 0.007))),
-        tuple(wrist.lerp(tip, 0.88) + Vector((-0.008 * x, 0.0, 0.006))),
+        tuple(palm_mid),
+        tuple(knuckle_p),
     ]
     hand_rads = [
         (0.021, 0.022),
-        (0.025, 0.031),
-        (0.022, 0.029),
-        (0.014, 0.020),
+        (0.024, 0.030),
+        (0.020, 0.027),
     ]
     add_curved_tube(
         body,
@@ -1404,8 +1422,23 @@ def arm(body: Body, side: str, x: int) -> None:
         cap_start=False,
         smooth=True,
         up_hint=(x * 1.0, 0.0, 0.0),
-        pole_end=tuple(tip + Vector((-0.012 * x, -0.004, 0.004))),
+        pole_end=tuple(knuckle_p + Vector((-0.003 * x, -0.008, 0.003))),
     )
+    for z_off, y_len, r_base in ((0.016, 0.034, 0.0092), (0.000, 0.038, 0.0095), (-0.016, 0.032, 0.0088)):
+        f0 = knuckle_p + Vector((0.002 * x, 0.004, z_off))
+        f1 = knuckle_p + Vector((-0.003 * x, -y_len * 0.52, z_off * 0.96 + 0.003))
+        f2 = knuckle_p + Vector((-0.011 * x, -y_len, z_off * 0.88 + 0.004))
+        add_curved_tube(
+            body,
+            [tuple(f0), tuple(f1), tuple(f2)],
+            [r_base, r_base * 0.86, r_base * 0.62],
+            "gloves",
+            h_bone,
+            sides=4,
+            smooth=True,
+            up_hint=(x * 1.0, 0.0, 0.0),
+            pole_end=tuple(f2 + Vector((-0.003 * x, -0.004, 0.0))),
+        )
 
     # Articulated sculpted white-gloved thumb sweeping cleanly forward & gently inward
     palm_c = wrist.lerp(tip, 0.36)
@@ -1417,13 +1450,13 @@ def arm(body: Body, side: str, x: int) -> None:
     add_curved_tube(
         body,
         thumb_spine,
-        [0.0135, 0.0125, 0.0098],
+        [0.0125, 0.0115, 0.0090],
         "gloves",
         h_bone,
         sides=6,
         cap_start=False,
         smooth=True,
-        pole_end=tuple(palm_c + Vector((-0.017 * x, -0.031, 0.040))),
+        pole_end=tuple(palm_c + Vector((-0.017 * x, -0.030, 0.040))),
     )
 
 

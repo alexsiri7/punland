@@ -55,7 +55,8 @@ COLOURS = {
     "eyes": "#F4EFE6",            # pub.svg: warm off-white sclera
     "pupils": "#16161A",          # pub.svg: dark ink pupils & beak line
     "eye-shine": "#FFE3A0",       # STYLE.md Bulb: warm upper-left catchlight
-    "eyelids": "#26272E",         # STYLE.md Slot: darkest local plumage for lids & brows
+    "eyelids": "#26272E",         # STYLE.md Slot: darkest local plumage for lids
+    "brows": "#26272E",           # face.ts: darkest local plumage for expressive brows
     "apron": "#D9CDB4",           # STYLE.md Flyer paper: warm canvas bib apron (pub.svg)
     "apron-straps": "#C9C0AE",    # pub.svg: straps, waistband, trim, pocket, back bow
     "apron-piping": "#8A5A34",    # STYLE.md/pub.svg warm oak tan: subtle pocket piping & stitch
@@ -70,14 +71,18 @@ PLUMAGE = {
         "plumage-sheen": "#6E6478",  # STYLE.md Haze violet: her violet sheen
         "pearls": "#F4EFE6",  # a string of pearls
         "bow": "#C8483B",  # STYLE.md Poster red: the bow by her crest
+        "shawl": "#564A64",  # rich dusk-plum feathered shawl collar
+        "shawl-trim": "#E3C58A",  # sign-gold clasp pin
     },
     "edgar": {
         "feathers": "#2E3A52",  # STYLE.md Dusk blue: blue-black plumage
         "plumage-sheen": "#3A3C46",
         "flight-feathers": "#26272E",
         "spectacles": "#E3C58A",  # STYLE.md Sign gold: round wire spectacles
-        "lenses": "#A9A6B2",  # glass, catching the light
         "bow": "#5FA39A",  # STYLE.md Spray teal: bow tie
+        "waistcoat": "#26272E",  # tailored poet's charcoal waistcoat
+        "waistcoat-lapel": "#3A3C46",  # crisp satin-slate lapels & hem trim
+        "buttons": "#E3C58A",  # brass waistcoat buttons
     },
     "russell": {
         "feathers": "#5E5A62",  # STYLE.md Pavement: grey, weathered plumage
@@ -85,6 +90,8 @@ PLUMAGE = {
         "flight-feathers": "#3A3C46",
         "cap": "#6E4628",  # oak brown flat cap
         "cap-band": "#4A3A30",  # its band and peak's underside
+        "scarf": "#6E4038",  # STYLE.md Brick: rugged knit pub scarf
+        "scarf-stripe": "#C99A54",  # STYLE.md Lamp amber: woven scarf stripes
     },
 }[CROW]
 COLOURS = {**COLOURS, **PLUMAGE}
@@ -510,6 +517,7 @@ def torso_surface_point(y: float, angle_from_front: float, offset: float = 0.0) 
 
 def build_body(body: Body) -> None:
     body_and_head(body)
+    neck_hackles(body)
     beak(body)
     eyes_and_brows(body)
     if CROW != "russell":
@@ -519,6 +527,39 @@ def build_body(body: Body) -> None:
         wing(body, side, x)
         leg(body, side, x)
     tail(body)
+
+
+def neck_hackles(body: Body) -> None:
+    """Staggered corvid throat & breast ruff feathers breaking up the chest contour with crisp
+    feathered planes (matching the perched crow's craftsmanship)."""
+    hackle_skin = blend((0.0, "chest"), (1.08, "neck"), (1.20, "head"), soft=0.04)
+    specs = [
+        (-62.0, 1.132, 0.068),
+        (-42.0, 1.140, 0.078),
+        (-21.0, 1.146, 0.086),
+        (0.0, 1.148, 0.090),
+        (21.0, 1.146, 0.086),
+        (42.0, 1.140, 0.078),
+        (62.0, 1.132, 0.068),
+    ]
+    for deg, y_top, drop in specs:
+        ang = math.radians(deg)
+        p0 = torso_surface_point(y_top, ang, -0.004)
+        p1 = torso_surface_point(y_top - drop * 0.52, ang, 0.0065)
+        p2 = torso_surface_point(y_top - drop, ang, 0.0025)
+        add_feather_blade(
+            body,
+            [p0, p1, p2],
+            widths=[0.018, 0.023, 0.009],
+            thicknesses=[0.0048, 0.0058, 0.0024],
+            normal_dir=(math.sin(ang), 0.14, math.cos(ang)),
+            part="feathers",
+            skin=hackle_skin,
+            sides=4,
+            smooth=True,
+            root_taper=True,
+            tip_extend=0.006,
+        )
 
 
 def body_and_head(body: Body) -> None:
@@ -610,7 +651,7 @@ def beak(body: Body) -> None:
         body,
         seam_pts,
         [0.0038, 0.0031, 0.0019, 0.0031, 0.0038],
-        "pupils",
+        "claws",
         "head",
         sides=4,
     )
@@ -723,7 +764,7 @@ def eyes_and_brows(body: Body) -> None:
             bz = 0.0165 * math.sqrt(max(0.15, 1.0 - 0.55 * u * u)) + 0.003
             brow_pts.append(tuple(eye_c + tx_vec * bx + up_vec * by + fwd_vec * bz))
             brow_rads.append((0.0036 * (1.0 - 0.3 * u * u), 0.0042 * (1.0 - 0.3 * u * u)))
-        add_curved_tube(body, brow_pts, brow_rads, "eyelids", "head", sides=4)
+        add_curved_tube(body, brow_pts, brow_rads, "brows", "head", sides=4)
 
 
 def crest(body: Body) -> None:
@@ -788,42 +829,161 @@ def ring(centre: Vector, right: Vector, up: Vector, radius: float, n: int = 14) 
 
 
 def accessories(body: Body) -> None:
-    """What tells the three apart at a glance: Sheryl's pearls and red bow, Edgar's spectacles
-    and bow tie, Russell's flat cap."""
+    """Distinct silhouettes and garments that tell the three crows apart at game size:
+    - Sheryl: draped plum shawl-capelet with gold clasp, string of pearls, and red crest bow.
+    - Edgar: open-frame gold spectacles (showing his eyes), teal bow tie, and tailored poet's waistcoat.
+    - Russell: sculpted faceted flat cap and chunky brick-red pub scarf with amber stripes."""
     if CROW == "sheryl":
-        # Pearls round the base of her neck, a little loose at the front.
+        # Draped feathered plum shawl-capelet over her shoulders, giving a sleek stylish collar silhouette.
+        shawl_skin = blend((0.0, "chest"), (1.06, "neck"), soft=0.045)
+        rows_o, rows_i = [], []
+        n_u = 16
+        for r_t, y_base, lift in ((0.0, 1.115, 0.008), (0.5, 1.035, 0.015), (1.0, 0.945, 0.019)):
+            ro, ri = [], []
+            for iu in range(n_u):
+                ang = 2.0 * math.pi * iu / n_u
+                # Gentle dip in front & back (V-drape) and lift over shoulders
+                v_dip = 0.042 * (abs(math.cos(ang)) ** 1.4) * r_t
+                y_pt = y_base - v_dip
+                ro.append(torso_surface_point(y_pt, ang, lift))
+                ri.append(torso_surface_point(y_pt, ang, max(0.001, lift - 0.010)))
+            rows_o.append(ro)
+            rows_i.append(ri)
+        add_solid_sheet(body, rows_o, rows_i, "shawl", shawl_skin, smooth=True, close_u=True)
+        # Gold shawl brooch pin at front V-point
+        brooch = torso_surface_point(0.985, 0.0, 0.022)
+        add_ellipsoid(body, brooch, (0.014, 0.014, 0.006), "shawl-trim", "chest", u_segs=8, v_segs=4)
+
+        # Pearls round the base of her neck, resting cleanly above the shawl collar.
         n = 16
         for i in range(n):
             ang = 2 * math.pi * i / n
-            drop = 0.018 * (1 + math.cos(ang)) / 2
-            add_ellipsoid(body, torso_surface_point(1.128 - drop, ang, 0.010), (0.0105, 0.0105, 0.0105), "pearls", "neck", u_segs=8, v_segs=4)
-        # A red bow pinned at the left of her crest.
+            drop = 0.022 * (1 + math.cos(ang)) / 2
+            add_ellipsoid(body, torso_surface_point(1.132 - drop, ang, 0.012), (0.0105, 0.0105, 0.0105), "pearls", "neck", u_segs=8, v_segs=4)
+        # Sculpted red ribbon bow pinned at the left of her crest, with two small fluttering tails.
         for side in (-1, 1):
-            add_ellipsoid(body, (0.062 + side * 0.032, 1.436, 0.020), (0.036, 0.021, 0.010), "bow", "head", u_segs=8, v_segs=4, rot_xyz=(0.0, 0.0, side * 25.0))
+            add_ellipsoid(body, (0.062 + side * 0.030, 1.436, 0.020), (0.034, 0.020, 0.010), "bow", "head", u_segs=8, v_segs=4, rot_xyz=(0.0, 0.0, side * 24.0))
+            add_curved_tube(
+                body,
+                [(0.062 + side * 0.008, 1.430, 0.020), (0.062 + side * 0.022, 1.402, 0.016), (0.062 + side * 0.032, 1.380, 0.012)],
+                [(0.009, 0.003), (0.011, 0.003), (0.007, 0.002)],
+                "bow",
+                "head",
+                sides=4,
+            )
         add_ellipsoid(body, (0.062, 1.436, 0.026), (0.014, 0.014, 0.012), "bow", "head", u_segs=8, v_segs=4)
+
     elif CROW == "edgar":
-        # Round wire spectacles over his eyes, a bridge over the beak and arms back to his temples.
+        # Open-frame round wire spectacles so his expressive eyes & blinks stay completely readable!
         for x in SIDES.values():
             yaw = math.radians(x * 24.0)
             right = Vector((math.cos(yaw), 0.0, -math.sin(yaw)))
             forward = Vector((math.sin(yaw), 0.0, math.cos(yaw)))
-            centre = Vector((x * 0.060, 1.360, 0.112)) + forward * 0.024
-            add_curved_tube(body, ring(centre, right, Vector((0, 1, 0)), 0.031), [0.0042] * 15, "spectacles", "head", sides=4, cap_start=False, cap_end=False)
-            add_ellipsoid(body, tuple(centre - forward * 0.002), (0.028, 0.028, 0.002), "lenses", "head", u_segs=10, v_segs=3, rot_xyz=(0.0, x * 24.0, 0.0))
-            hinge = centre + right * (x * 0.031)
-            add_curved_tube(body, [tuple(hinge), (x * 0.118, 1.366, 0.040), (x * 0.122, 1.358, -0.030)], [0.0035] * 3, "spectacles", "head", sides=4)
-        add_curved_tube(body, [(-0.030, 1.372, 0.150), (0.0, 1.382, 0.166), (0.030, 1.372, 0.150)], [0.0038] * 3, "spectacles", "head", sides=4)
-        # A bow tie at his throat.
-        knot = torso_surface_point(1.150, 0.0, 0.010)
+            centre = Vector((x * 0.060, 1.360, 0.112)) + forward * 0.025
+            add_curved_tube(body, ring(centre, right, Vector((0, 1, 0)), 0.032), [0.0044] * 15, "spectacles", "head", sides=4, cap_start=False, cap_end=False)
+            hinge = centre + right * (x * 0.032)
+            add_curved_tube(body, [tuple(hinge), (x * 0.120, 1.366, 0.040), (x * 0.124, 1.358, -0.032)], [0.0036] * 3, "spectacles", "head", sides=4)
+        add_curved_tube(body, [(-0.030, 1.372, 0.150), (0.0, 1.382, 0.166), (0.030, 1.372, 0.150)], [0.0040] * 3, "spectacles", "head", sides=4)
+        # Crisp poet's bow tie at his throat.
+        knot = torso_surface_point(1.150, 0.0, 0.012)
         for side in (-1, 1):
-            add_ellipsoid(body, (knot[0] + side * 0.030, knot[1], knot[2] - 0.004), (0.030, 0.019, 0.010), "bow", "neck", u_segs=8, v_segs=4, rot_xyz=(0.0, side * -10.0, 0.0))
-        add_ellipsoid(body, knot, (0.011, 0.012, 0.010), "bow", "neck", u_segs=8, v_segs=4)
+            add_ellipsoid(body, (knot[0] + side * 0.031, knot[1], knot[2] - 0.004), (0.032, 0.019, 0.010), "bow", "neck", u_segs=8, v_segs=4, rot_xyz=(0.0, side * -10.0, 0.0))
+        add_ellipsoid(body, knot, (0.012, 0.012, 0.010), "bow", "neck", u_segs=8, v_segs=4)
+
+        # Tailored charcoal poet's waistcoat hugging his slim torso: notched front V-neck,
+        # pointed bottom waistcoat hem, crisp satin-slate lapels, and 3 brass buttons.
+        vest_o, vest_i = [], []
+        n_v = 15
+        for y_v, lift, v_open_deg in (
+            (1.030, 0.010, 44.0),
+            (0.935, 0.011, 20.0),
+            (0.820, 0.011, 4.0),
+            (0.710, 0.011, 4.0),
+            (0.625, 0.012, 14.0),
+        ):
+            ro, ri = [], []
+            a0 = math.radians(v_open_deg)
+            a1 = 2.0 * math.pi - a0
+            for ic in range(n_v):
+                ang = a0 + (a1 - a0) * ic / (n_v - 1)
+                # Pointed waistcoat front tips dipping slightly at hem
+                front_k = max(0.0, math.cos(ang))
+                y_pt = y_v - (0.024 * front_k if y_v < 0.65 else 0.0)
+                ro.append(torso_surface_point(y_pt, ang, lift))
+                ri.append(torso_surface_point(y_pt, ang, -0.003))
+            vest_o.append(ro)
+            vest_i.append(ri)
+        add_solid_sheet(body, vest_o, vest_i, "waistcoat", TORSO_SKIN, smooth=True, close_u=False)
+        # Crisp waistcoat lapel rims framing the V-neck
+        for sx in (-1, 1):
+            lapel_pts = [
+                torso_surface_point(1.032, sx * math.radians(44.0), 0.014),
+                torso_surface_point(0.950, sx * math.radians(24.0), 0.015),
+                torso_surface_point(0.865, sx * math.radians(8.0), 0.015),
+            ]
+            add_curved_tube(body, lapel_pts, [(0.011, 0.0045)] * 3, "waistcoat-lapel", "chest", sides=4, up_hint=(0.0, 0.0, 1.0))
+        # Three gleaming brass waistcoat buttons down the front placket
+        for by in (0.855, 0.775, 0.695):
+            bp = torso_surface_point(by, 0.0, 0.015)
+            add_ellipsoid(body, bp, (0.0095, 0.0095, 0.005), "buttons", TORSO_SKIN, u_segs=6, v_segs=3)
+
     else:
-        # A flat cap pulled down over his crown, its peak over his brow.
-        add_ellipsoid(body, (0.0, 1.430, 0.012), (0.128, 0.048, 0.134), "cap", "head", u_segs=14, v_segs=6, rot_xyz=(-8.0, 0.0, 0.0))
-        add_ellipsoid(body, (0.0, 1.412, 0.016), (0.124, 0.016, 0.124), "cap-band", "head", u_segs=14, v_segs=4, rot_xyz=(-8.0, 0.0, 0.0))
-        add_ellipsoid(body, (0.0, 1.414, 0.128), (0.092, 0.011, 0.060), "cap", "head", u_segs=12, v_segs=4, rot_xyz=(-14.0, 0.0, 0.0))
-        add_ellipsoid(body, (0.0, 1.466, 0.020), (0.012, 0.008, 0.012), "cap-band", "head", u_segs=8, v_segs=3)
+        # Sculpted faceted flat cap (proper peaked newsboy crown, band, and stiff angled visor)
+        cap_rings = []
+        c_segs = 14
+        for y_c, rx, rz, cz, tilt_z in (
+            (1.404, 0.118, 0.118, 0.014, 0.000),
+            (1.422, 0.132, 0.138, 0.020, 0.008),
+            (1.448, 0.136, 0.146, 0.024, 0.012),
+            (1.468, 0.114, 0.122, 0.020, 0.006),
+            (1.478, 0.068, 0.072, 0.016, 0.000),
+        ):
+            cap_rings.append([
+                (rx * math.sin(2 * math.pi * k / c_segs), y_c - tilt_z * math.cos(2 * math.pi * k / c_segs), cz + rz * math.cos(2 * math.pi * k / c_segs))
+                for k in range(c_segs)
+            ])
+        add_loft(body, cap_rings, "cap", "head", cap_start=True, cap_end=True, pole_end=(0.0, 1.482, 0.016), smooth=True)
+        # Cap sweatband & top button
+        band_pts = [
+            (0.122 * math.sin(2 * math.pi * k / 14), 1.406 - 0.006 * math.cos(2 * math.pi * k / 14), 0.015 + 0.122 * math.cos(2 * math.pi * k / 14))
+            for k in range(15)
+        ]
+        add_curved_tube(body, band_pts, [0.0085] * len(band_pts), "cap-band", "head", sides=4, up_hint=(0.0, 1.0, 0.0))
+        add_ellipsoid(body, (0.0, 1.483, 0.018), (0.013, 0.006, 0.013), "cap-band", "head", u_segs=8, v_segs=3)
+        # Stiff flat-cap visor peak projecting cleanly over his brows
+        peak_o, peak_i = [], []
+        for r_t, rad_f, drop in ((0.0, 0.116, 0.0), (0.5, 0.158, 0.010), (1.0, 0.190, 0.024)):
+            ro, ri = [], []
+            for iu in range(9):
+                ang = math.radians(-68.0 + 136.0 * iu / 8)
+                s, c = math.sin(ang), math.cos(ang)
+                rad = 0.118 + (rad_f - 0.118) * (max(0.0, c) ** 0.7)
+                y_p = 1.404 - drop * (max(0.0, c) ** 1.1)
+                ro.append((rad * s, y_p + 0.005, 0.016 + rad * c))
+                ri.append((rad * s, y_p - 0.004, 0.016 + rad * c))
+            peak_o.append(ro)
+            peak_i.append(ri)
+        add_solid_sheet(body, peak_o, peak_i, "cap", "head", smooth=False)
+
+        # Chunky brick-red knit pub scarf wrapped snugly around his thick neck with one hanging end
+        scarf_skin = blend((0.0, "chest"), (1.10, "neck"), soft=0.04)
+        sc_segs = 16
+        sc_pts = [
+            torso_surface_point(1.132 - 0.018 * math.cos(2 * math.pi * k / sc_segs), 2 * math.pi * k / sc_segs, 0.018)
+            for k in range(sc_segs + 1)
+        ]
+        add_curved_tube(body, sc_pts, [(0.026, 0.020)] * len(sc_pts), "scarf", scarf_skin, sides=6, up_hint=(0.0, 1.0, 0.0))
+        # Hanging front scarf tail over his left breast with woven amber stripes
+        tail_pts = [
+            torso_surface_point(1.110, math.radians(24.0), 0.024),
+            torso_surface_point(1.010, math.radians(26.0), 0.022),
+            torso_surface_point(0.910, math.radians(28.0), 0.020),
+            torso_surface_point(0.835, math.radians(28.0), 0.018),
+            torso_surface_point(0.790, math.radians(28.0), 0.016),
+        ]
+        # Build scarf tail with amber stripe near its hem
+        add_curved_tube(body, tail_pts[:4], [(0.036, 0.010)] * 4, "scarf", TORSO_SKIN, sides=4, up_hint=(0.0, 0.0, 1.0))
+        add_curved_tube(body, tail_pts[3:], [(0.037, 0.011), (0.035, 0.010)], "scarf-stripe", TORSO_SKIN, sides=4, up_hint=(0.0, 0.0, 1.0))
 
 
 def wing(body: Body, side: str, x: int) -> None:
@@ -930,31 +1090,31 @@ def wing(body: Body, side: str, x: int) -> None:
         tip_extend=0.007,
     )
 
-    # 4. Five broad, silky rounded-tip dusk-blue primary flight feathers (cohesive feather fan,
-    # never thin spikes even on the far wing in idle/talk/walk!)
+    # 4. Five broad, closely overlapping sculpted primary flight feathers forming a cohesive
+    # rounded avian wing-hand fan (no comb-teeth gaps even in 3/4 and walk!)
     primaries = [
         # (z_root, z_tip_off, length, width, x_layer, tip_flare_x)
-        (0.036, 0.005, 0.146, 0.028, 0.016, 0.002),
-        (0.012, -0.005, 0.182, 0.030, 0.012, -0.001),
-        (-0.014, -0.015, 0.204, 0.031, 0.007, -0.004),
-        (-0.040, -0.026, 0.188, 0.030, 0.002, -0.007),
-        (-0.064, -0.036, 0.160, 0.027, -0.003, -0.010),
+        (0.034, -0.004, 0.138, 0.034, 0.014, -0.002),
+        (0.012, -0.014, 0.172, 0.036, 0.010, -0.005),
+        (-0.010, -0.024, 0.192, 0.037, 0.006, -0.008),
+        (-0.034, -0.034, 0.178, 0.036, 0.002, -0.010),
+        (-0.056, -0.042, 0.150, 0.033, -0.002, -0.012),
     ]
     for z_root, z_tip, length, w_val, x_layer, flare_x in primaries:
-        p0 = wrist + Vector((x_layer * x, 0.045, z_root))
-        p1 = wrist + Vector(((x_layer + 0.006) * x, -length * 0.45, z_root + z_tip * 0.45))
+        p0 = wrist + Vector((x_layer * x, 0.046, z_root))
+        p1 = wrist + Vector(((x_layer + 0.004) * x, -length * 0.45, z_root + z_tip * 0.48))
         p2 = wrist + Vector(((x_layer + flare_x) * x, -length, z_root + z_tip))
         add_feather_blade(
             body,
             [tuple(p0), tuple(p1), tuple(p2)],
-            widths=[w_val * 0.90, w_val, w_val * 0.46],
-            thicknesses=[0.007, 0.006, 0.003],
+            widths=[w_val * 0.92, w_val, w_val * 0.56],
+            thicknesses=[0.010, 0.009, 0.0045],
             normal_dir=(x * 0.94, 0.0, 0.28),
             part="flight-feathers",
             skin=primary_skin,
             sides=4,
             smooth=True,
-            tip_extend=0.008,
+            tip_extend=0.009,
         )
 
 
@@ -1120,20 +1280,20 @@ def tail(body: Body) -> None:
     ]
     for sx0, sx1, lscale, y_lay, part in feathers:
         dir_vec = (t2 - t0) * lscale
-        p0 = t0 + Vector((sx0, y_lay, 0.015))
-        p1 = t0 + dir_vec * 0.45 + Vector((sx0 + (sx1 - sx0) * 0.45, y_lay + 0.008, -0.006))
-        p2 = t0 + dir_vec + Vector((sx1, y_lay - 0.006, -0.010))
+        p0 = t0 + Vector((sx0, y_lay + 0.006, 0.022))
+        p1 = t0 + dir_vec * 0.45 + Vector((sx0 + (sx1 - sx0) * 0.45, y_lay + 0.014, -0.006))
+        p2 = t0 + dir_vec + Vector((sx1, y_lay - 0.004, -0.012))
         add_feather_blade(
             body,
             [tuple(p0), tuple(p1), tuple(p2)],
-            widths=[0.030, 0.043, 0.024],
-            thicknesses=[0.014, 0.012, 0.006],
+            widths=[0.034, 0.046, 0.028],
+            thicknesses=[0.018, 0.016, 0.009],
             normal_dir=(0.0, 0.86, -0.50),
             part=part,
             skin=tail_skin,
             sides=4,
             smooth=True,
-            tip_extend=0.009,
+            tip_extend=0.011,
         )
 
 
