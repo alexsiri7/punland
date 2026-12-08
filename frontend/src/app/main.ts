@@ -14,7 +14,16 @@ import { createRenderer, preloadRenderer } from './renderers';
 import { GameSession } from './session';
 import { signInGate } from './signin';
 import { initTitleScreen, refuseGame } from './title';
-import { devStore } from './dev';
+import { type DevCharacterAi, createDevCharacterAi, devStore } from './dev';
+import type { DialogueBackend } from '../presentation/ui';
+
+/** Dev-only Character AI controller (null in production web and production app builds). */
+const devAi: DevCharacterAi | undefined = __DRAFTS__ ? createDevCharacterAi(__DRAFTS__) : undefined;
+
+function createDialogue(options: { game: string | null; annie?: { project: string; token: string } }): DialogueBackend {
+  const server = new BackendDialogue(options);
+  return __DRAFTS__ && devAi ? devAi.wrap(server, options) : server;
+}
 
 /** Live 3D dusk title backdrop, disposed before the main game renderer mounts. */
 let titleBackdrop: { destroy(): void; registry: Registry } | null = null;
@@ -85,7 +94,7 @@ const NO_SAVES: SaveStore = { load: async () => null, save: async () => {}, clea
  * Plays `game` from `start`, past the title screen and with no saves (a Play from Annie), or
  * refuses it when the start is not in the game.
  */
-async function playFrom(game: Game, start: DraftStart, container: HTMLElement, dialogue: BackendDialogue): Promise<void> {
+async function playFrom(game: Game, start: DraftStart, container: HTMLElement, dialogue: DialogueBackend): Promise<void> {
   destroyTitleBackdrop();
   const state = startState(game.content, start);
   if ('problem' in state) return refuseGame(document, [state.problem]);
@@ -93,14 +102,14 @@ async function playFrom(game: Game, start: DraftStart, container: HTMLElement, d
   document.querySelector<HTMLElement>('#title-screen')?.setAttribute('hidden', '');
   container.hidden = false;
   const session = new GameSession(game.content, state.state, NO_SAVES);
-  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start), devStore());
+  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start), devStore(__DRAFTS__, undefined, devAi));
 }
 
 /** The title screen for `game`: New game, or Continue its save. */
 /** Who is playing: set by boot once the player has signed in, before anything is offered. */
 let player: Session | null = null;
 
-async function offer(game: Game, container: HTMLElement, dialogue: BackendDialogue): Promise<void> {
+async function offer(game: Game, container: HTMLElement, dialogue: DialogueBackend): Promise<void> {
   const { content, registry } = game;
   if (!player) throw new Error('offered a game before sign-in');
   // This browser's copy is the account's own, so a shared browser never shows one player's game to another.
@@ -117,7 +126,7 @@ async function offer(game: Game, container: HTMLElement, dialogue: BackendDialog
       const session = new GameSession(content, save ? fromSave(save, content) : newGame(content), store);
       session.save();
       // A new game begins with its act's onStart; a resumed one doesn't play it again.
-      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore());
+      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore(__DRAFTS__, undefined, devAi));
     },
   });
 }
@@ -132,7 +141,7 @@ async function playDraft(read: DraftResult, container: HTMLElement): Promise<voi
   if ('problems' in read) return refuseGame(document, read.problems);
   const loaded = await gameFromFiles(read.draft.files, new URL(location.href));
   if ('problems' in loaded) return refuseGame(document, loaded.problems);
-  await playFrom(loaded.game, read.draft.start, container, new BackendDialogue({ game: dialogueGame(loaded.game) }));
+  await playFrom(loaded.game, read.draft.start, container, createDialogue({ game: dialogueGame(loaded.game) }));
 }
 
 /**
@@ -173,7 +182,7 @@ async function playFromAnnie(
   if ('problems' in read) return refuse(read.problems, read.reconnect ? connect : undefined);
   const loaded = await gameFromFiles(read.files, new URL(location.href));
   if ('problems' in loaded) return refuse(loaded.problems);
-  const dialogue = new BackendDialogue({ game: dialogueGame(loaded.game), annie: { project: link.project, token } });
+  const dialogue = createDialogue({ game: dialogueGame(loaded.game), annie: { project: link.project, token } });
   if (link.start) {
     newGameButton.hidden = true;
     return playFrom(loaded.game, link.start, container, dialogue);
@@ -264,7 +273,7 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
   }
   const game = await chooseGame(newGameButton);
   if (!game) return;
-  await offer(game, container, new BackendDialogue({ game: dialogueGame(game) }));
+  await offer(game, container, createDialogue({ game: dialogueGame(game) }));
 }
 
 const container = document.querySelector<HTMLElement>('#game');

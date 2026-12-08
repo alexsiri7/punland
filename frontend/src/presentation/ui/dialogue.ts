@@ -176,7 +176,12 @@ export function createDialoguePanel(
   showButton.setAttribute('aria-controls', 'dialogue-show-tray');
   showButton.setAttribute('aria-expanded', 'false');
   showButton.hidden = true;
-  actions.append(leave, showButton);
+  // Dev-only badge showing which model answered this turn (and why it fell back); always hidden in production.
+  const sourceBadge = doc.createElement('span');
+  sourceBadge.className = 'dialogue-source';
+  sourceBadge.setAttribute('role', 'status');
+  sourceBadge.hidden = true;
+  actions.append(leave, showButton, sourceBadge);
   const showTray = doc.createElement('div');
   showTray.className = 'dialogue-show-tray';
   showTray.id = 'dialogue-show-tray';
@@ -250,11 +255,19 @@ export function createDialoguePanel(
     );
   };
 
+  const clearSource = () => {
+    sourceBadge.hidden = true;
+    sourceBadge.textContent = '';
+    sourceBadge.classList.remove('fallback');
+    delete sourceBadge.dataset.model;
+  };
+
   const close = () => {
     conversation += 1;
     scripted = false;
     isOver = false;
     closeTray();
+    clearSource();
     voice.stop();
     panel.hidden = true;
   };
@@ -300,6 +313,16 @@ export function createDialoguePanel(
     // No turn at all is the backend out of reach.
     const turn: DialogueTurn = answer ?? { line: '', options: [], ended: true, reason: 'offline' };
     const reason = turn.reason ?? undefined;
+    if (turn.source) {
+      sourceBadge.textContent = turn.source.fallback
+        ? `${turn.source.model} (fallback: ${turn.source.fallback})`
+        : turn.source.model;
+      sourceBadge.classList.toggle('fallback', Boolean(turn.source.fallback));
+      sourceBadge.dataset.model = turn.source.model;
+      sourceBadge.hidden = false;
+    } else {
+      clearSource();
+    }
     on.turn?.(character, turn);
     const who = name.textContent ?? '';
     const sub = (text: string) => withBandName(text, session.state.bandName);
@@ -379,6 +402,7 @@ export function createDialoguePanel(
     line.textContent = openingLine ? withBandName(openingLine, session.state.bandName) : '…';
     line.hidden = false;
     note.hidden = true;
+    clearSource();
     panel.classList.remove('over');
     options.replaceChildren();
     field.disabled = true;

@@ -2,8 +2,9 @@
  * Android on-device (AICore / Gemini Nano 4) provider via Capacitor's `@capacitor/local-llm`.
  *
  * Feature-detects native Android Capacitor runtime; on the web it reports `"app only"`.
- * Loads `@capacitor/local-llm` behind a runtime dynamic import (and `Capacitor.Plugins.LocalLLM`
- * fallback) so the build works cleanly before issue #700 adds Capacitor to the project.
+ * Dynamically imports `@capacitor/local-llm` so web bundles never pull it in eagerly, and calls
+ * the plugin's real v2 API (`systemAvailability`, `download`, `prompt` with `instructions` and
+ * `options: { temperature, maximumOutputTokens }`) with compatibility fallbacks for test mocks.
  */
 
 import {
@@ -19,14 +20,20 @@ import {
 /** Known AICore / Gemini Nano prompt window in tokens. */
 export const ANDROID_NANO_CONTEXT_WINDOW = 4096;
 
+/** Maximum output tokens accepted by `@capacitor/local-llm` on Android (1..256). */
+export const ANDROID_NANO_MAX_OUTPUT_TOKENS = 256;
+
 export interface LocalLlmPluginLike {
+  systemAvailability?(): Promise<{ status?: string; available?: boolean } | string>;
   getAvailability?(): Promise<{ status?: string; available?: boolean } | string>;
   download?(): Promise<void>;
   prompt(options: {
     prompt: string;
-    systemInstruction?: string;
-    temperature?: number;
-    maxTokens?: number;
+    instructions?: string;
+    options?: {
+      temperature?: number;
+      maximumOutputTokens?: number;
+    };
   }): Promise<{ text?: string; response?: string } | string>;
 }
 
@@ -43,8 +50,6 @@ export interface AndroidProviderOptions {
   contextWindow?: number;
 }
 
-const PLUGIN_PACKAGE = '@capacitor/local-llm';
-
 function defaultGetCapacitor(): CapacitorGlobalLike | undefined {
   return (globalThis as { Capacitor?: CapacitorGlobalLike }).Capacitor;
 }
@@ -52,19 +57,15 @@ function defaultGetCapacitor(): CapacitorGlobalLike | undefined {
 async function defaultImportPlugin(cap?: CapacitorGlobalLike): Promise<LocalLlmPluginLike | null> {
   if (cap?.Plugins?.LocalLLM) return cap.Plugins.LocalLLM;
   try {
-    // Variable specifier with @vite-ignore keeps Vite from failing when Capacitor is not installed yet (#700).
-    const mod = (await import(/* @vite-ignore */ PLUGIN_PACKAGE)) as {
-      LocalLLM?: LocalLlmPluginLike;
-      default?: LocalLlmPluginLike;
-    };
-    return mod.LocalLLM ?? mod.default ?? null;
+    const mod = await import('@capacitor/local-llm');
+    return (mod.LocalLLM as LocalLlmPluginLike | undefined) ?? null;
   } catch {
     return null;
   }
 }
 
 function formatConversationPrompt(messages: readonly ChatMessage[]): {
-  systemInstruction: string;
+  instructions: string;
   prompt: string;
 } {
   const systemParts: string[] = [];
@@ -79,8 +80,9 @@ function formatConversationPrompt(messages: readonly ChatMessage[]): {
     }
   }
   return {
-    systemInstruction: systemParts.join('\n\n'),
-    prompt: turns.join('\n'),
+    instructions: systemParts.join('\n\n'),
+    // `@capacitor/local-llm` requires a non-blank prompt string.
+    prompt: turns.join('\n').trim() || 'Begin the conversation.',
   };
 }
 
@@ -112,11 +114,12 @@ export function createAndroidProvider(options: AndroidProviderOptions = {}): Dia
       if (!plugin) {
         return { state: 'unavailable', label: 'not available (@capacitor/local-llm not installed)' };
       }
-      if (typeof plugin.getAvailability !== 'function') {
+      const checkFn = plugin.systemAvailability ?? plugin.getAvailability;
+      if (typeof checkFn !== 'function') {
         return { state: 'available', label: 'ready', contextWindow };
       }
       try {
-        const res = await plugin.getAvailability();
+        const res = await checkFn.call(plugin);
         const status =
           typeof res === 'string'
             ? res
@@ -131,7 +134,7 @@ export function createAndroidProvider(options: AndroidProviderOptions = {}): Dia
         if (status === 'downloadable') {
           return { state: 'downloadable', label: 'not available (downloadable)', contextWindow };
         }
-        if (status === 'downloading') {
+        if (status === 'downloading' || status === 'notready') {
           return { state: 'downloading', label: 'not available (downloading)', contextWindow };
         }
         return { state: 'unavailable', label: `not available (${status})`, contextWindow };
@@ -168,13 +171,15 @@ export function createAndroidProvider(options: AndroidProviderOptions = {}): Dia
       if (input.estimatedTokens > contextWindow) {
         throw new ContextWindowExceededError(input.estimatedTokens, contextWindow);
       }
-      const { systemInstruction, prompt } = formatConversationPrompt(input.messages);
+      const { instructions, prompt } = formatConversationPrompt(input.messages);
       const start = now();
       const response = await plugin.prompt({
         prompt,
-        ...(systemInstruction ? { systemInstruction } : {}),
-        temperature: 0.7,
-        maxTokens: 512,
+        ...(instructions ? { instructions } : {}),
+        options: {
+          temperature: 0.7,
+          maximumOutputTokens: ANDROID_NANO_MAX_OUTPUT_TOKENS,
+        },
       });
       const totalMs = Math.max(0, Math.round(now() - start));
       const rawText =
