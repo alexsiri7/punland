@@ -78,10 +78,11 @@ test('Seeing a character\'s state', async ({ page }) => {
     },
   }));
   await startOutsidePub(page);
-  await page.getByRole('button', { name: /^Dev mode/ }).click();
   await enterPub(page);
   await clickHotspot(page, content.bartender);
   await expect(conversation(page)).toBeVisible({ timeout: 20_000 });
+  // Dev mode goes on once she talks: its lists would cover the bartender in the bigger pub.
+  await page.getByRole('button', { name: /^Dev mode/ }).click();
   const state = page.getByRole('region', { name: 'Dev: character state' });
   await expect(state).toContainText('You are the bartender of The Three Crows.');
   await expect(state).toContainText('lives-here');

@@ -20,6 +20,8 @@ test('Naming and renaming the band on the feed banner persists across reload', a
     room: 'feed',
     act: '2',
     goals: [],
+    // The page is already made: its first visit adds the opening's followers.
+    flags: { 'page-made': true },
     stats: { followers: 42, musicians: 0, practice: 0, instruments: 0 },
   });
   await page.goto('/');

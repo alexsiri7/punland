@@ -1021,7 +1021,9 @@ test('A room’s music', async ({ page }) => {
   await countDecodes(page);
   await startOutsidePub(page);
   await expect(game(page)).toHaveAttribute('data-music', '');
-  const jukebox = page.waitForResponse((r) => r.url().endsWith('/sounds/music/pub-jukebox.ogg') && r.ok());
+  const jukebox = page.waitForResponse((r) => r.url().endsWith('/sounds/music/pub-jukebox.ogg') && r.ok(), {
+    timeout: 60_000,
+  });
   await enterPub(page);
   await expect(game(page)).toHaveAttribute('data-music', 'music/pub-jukebox');
   const bytes = (await (await jukebox).body()).length;

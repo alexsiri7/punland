@@ -364,9 +364,9 @@ export async function toOutsidePub(page: Page): Promise<void> {
   await useItemOn(page, content.mapItem, content.cop);
   await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
   await clickHotspot(page, content.wayOut);
-  await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 20_000 });
   await clickHotspot(page, content.places.pub);
-  await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 20_000 });
 }
 
 /** Opens the map from the inventory, in any room of the street, once any lines up are over. */

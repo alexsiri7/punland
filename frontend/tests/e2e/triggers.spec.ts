@@ -157,6 +157,9 @@ test('Edgar hears a song the cat swears is his own, and agrees', async ({ page }
   await expectReached(page, 'convince-edgar');
 });
 
+/** Everything Russell's goal holds but the proof itself: the approval, the job and the address. */
+const russellsOtherGoals = ['get-approval', 'do-chores', 'hired', 'get-job', 'get-address'];
+
 test('Russell sees the Mayor\'s approval, and vouches for the cat', async ({ page }) => {
   // Requirement: Objectives and triggers. Shown the Mayor's approval once the cat has a job and a
   // room in town, Russell Caw's trigger reaches proof that the cat lives here, and with it his goal.
@@ -168,7 +171,7 @@ test('Russell sees the Mayor\'s approval, and vouches for the cat', async ({ pag
       [/look/i, "The Mayor's seal, a job and a key? Fine: I'll vouch for you.", 'saw-approval'],
     ]),
   );
-  await inThePub(page, ['guitar', 'mayors-approval', 'gutter-lane-key'], { 'room-rented': true }, ['hired']);
+  await inThePub(page, ['guitar', 'mayors-approval', 'gutter-lane-key'], { 'room-rented': true }, russellsOtherGoals);
   await clickHotspot(page, content.thirdCrow);
   await say(page, 'I live here now, honest.');
   await expect(conversation(page)).toContainText("I don't vouch for tourists.");
@@ -197,7 +200,7 @@ test('Without the AI, the Mayor\'s approval shown to Russell', async ({ page }) 
   // has a job and a room in town, sets off his trigger: he vouches for the cat.
   test.setTimeout(90_000);
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
-  await inThePub(page, ['guitar', 'mayors-approval', 'gutter-lane-key'], { 'room-rented': true }, ['hired']);
+  await inThePub(page, ['guitar', 'mayors-approval', 'gutter-lane-key'], { 'room-rented': true }, russellsOtherGoals);
   await useItemOn(page, content.mayorsApproval, content.thirdCrow);
   await expect(game(page)).toHaveAttribute('data-say', /vouch for you/i, { timeout: 15_000 });
   await expectReached(page, 'convince-russell');

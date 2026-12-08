@@ -251,7 +251,10 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   await expect(conversation(page)).toBeHidden();
   await expect(game(page)).toHaveAttribute('data-close-up', '', { timeout: 15_000 });
   await expect(page.locator('.hotspots')).not.toHaveAttribute('inert');
-  await clickHotspot(page, content.secondCrow);
+  // Russell, back on his stool after his rounds, sits in front of Edgar in the bigger pub: Edgar's
+  // own button, from the keyboard.
+  await edgar.focus();
+  await page.keyboard.press('Enter');
   await expect(conversation(page)).toHaveAccessibleName(content.secondCrow);
   await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
   expect(asked).toEqual(['sheryl-caw', 'second-crow']);
