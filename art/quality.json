@@ -1,0 +1,497 @@
+{
+  "$comment": "Each shipped model's quality pass (docs/design/MODEL_QUALITY.md). pending: waiting on the issue named; passed: looked at against the bar on that date, previews in that folder. frontend/tests/unit/model-quality.test.ts checks every registry model has an entry.",
+  "models": {
+    "character/baa-no": {
+      "status": "pending",
+      "issue": 627
+    },
+    "character/bartender": {
+      "status": "pending",
+      "issue": 626
+    },
+    "character/bob-marrow": {
+      "status": "pending",
+      "issue": 627
+    },
+    "character/bouncer": {
+      "status": "pending",
+      "issue": 625
+    },
+    "character/broody-mars": {
+      "status": "pending",
+      "issue": 627
+    },
+    "character/bruce-sproutsteen": {
+      "status": "pending",
+      "issue": 627
+    },
+    "character/bug-walker": {
+      "status": "pending",
+      "issue": 627
+    },
+    "character/charli-d-emu-lio": {
+      "status": "pending",
+      "issue": 627
+    },
+    "character/cluck-berry": {
+      "status": "pending",
+      "issue": 627
+    },
+    "character/cop": {
+      "status": "pending",
+      "issue": 626
+    },
+    "character/crow": {
+      "status": "pending",
+      "issue": 626
+    },
+    "character/dolly-partridge": {
+      "status": "pending",
+      "issue": 627
+    },
+    "character/edgar-caw": {
+      "status": "pending",
+      "issue": 626
+    },
+    "character/egg-sheeran": {
+      "status": "pending",
+      "issue": 627
+    },
+    "character/eggy-pop": {
+      "status": "pending",
+      "issue": 628
+    },
+    "character/elvis-parsley": {
+      "status": "pending",
+      "issue": 628
+    },
+    "character/extra-badger": {
+      "status": "pending",
+      "issue": 624
+    },
+    "character/extra-fox": {
+      "status": "pending",
+      "issue": 624
+    },
+    "character/extra-goat": {
+      "status": "pending",
+      "issue": 624
+    },
+    "character/extra-leek": {
+      "status": "pending",
+      "issue": 624
+    },
+    "character/extra-onion": {
+      "status": "pending",
+      "issue": 624
+    },
+    "character/extra-radish": {
+      "status": "pending",
+      "issue": 624
+    },
+    "character/frank-sinatrout": {
+      "status": "pending",
+      "issue": 628
+    },
+    "character/gordon-ram-sey": {
+      "status": "pending",
+      "issue": 628
+    },
+    "character/hare-styles": {
+      "status": "pending",
+      "issue": 628
+    },
+    "character/henny-lennox": {
+      "status": "pending",
+      "issue": 628
+    },
+    "character/husk": {
+      "status": "pending",
+      "issue": 628
+    },
+    "character/jimi-hendricks": {
+      "status": "pending",
+      "issue": 628
+    },
+    "character/kale-ie-jenner": {
+      "status": "pending",
+      "issue": 629
+    },
+    "character/kim-kar-dachshund": {
+      "status": "pending",
+      "issue": 629
+    },
+    "character/kurt-cobbain": {
+      "status": "pending",
+      "issue": 629
+    },
+    "character/mariah-carrot": {
+      "status": "pending",
+      "issue": 629
+    },
+    "character/mayor": {
+      "status": "pending",
+      "issue": 626
+    },
+    "character/melonia": {
+      "status": "pending",
+      "issue": 629
+    },
+    "character/ozzy-owlsbourne": {
+      "status": "pending",
+      "issue": 629
+    },
+    "character/pew-die-pie": {
+      "status": "pending",
+      "issue": 629
+    },
+    "character/pidge-hilton": {
+      "status": "pending",
+      "issue": 629
+    },
+    "character/pike-turner": {
+      "status": "pending",
+      "issue": 630
+    },
+    "character/protagonist": {
+      "status": "pending",
+      "issue": 626
+    },
+    "character/rabbit-librarian": {
+      "status": "pending",
+      "issue": 625
+    },
+    "character/rival": {
+      "status": "pending",
+      "issue": 626
+    },
+    "character/russell-caw": {
+      "status": "pending",
+      "issue": 626
+    },
+    "character/sheryl-caw": {
+      "status": "pending",
+      "issue": 626
+    },
+    "character/shop-owner": {
+      "status": "pending",
+      "issue": 626
+    },
+    "character/snoop-hog": {
+      "status": "pending",
+      "issue": 630
+    },
+    "character/song-master": {
+      "status": "pending",
+      "issue": 626
+    },
+    "character/starchy": {
+      "status": "pending",
+      "issue": 630
+    },
+    "character/tina-turnip": {
+      "status": "pending",
+      "issue": 630
+    },
+    "character/tuna-turner": {
+      "status": "pending",
+      "issue": 630
+    },
+    "object/bar-cloth": {
+      "status": "pending",
+      "issue": 632
+    },
+    "object/basket": {
+      "status": "pending",
+      "issue": 632
+    },
+    "object/bass-guitar": {
+      "status": "pending",
+      "issue": 631
+    },
+    "object/broken-guitar": {
+      "status": "pending",
+      "issue": 631
+    },
+    "object/cap-and-glasses": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/champagne-flute": {
+      "status": "pending",
+      "issue": 632
+    },
+    "object/coach": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/comic-rack": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/coop-apples": {
+      "status": "pending",
+      "issue": 632
+    },
+    "object/coop-goods": {
+      "status": "pending",
+      "issue": 632
+    },
+    "object/double-bass": {
+      "status": "pending",
+      "issue": 631
+    },
+    "object/drum-kit": {
+      "status": "pending",
+      "issue": 631
+    },
+    "object/electric-guitar": {
+      "status": "pending",
+      "issue": 631
+    },
+    "object/empty-glass": {
+      "status": "pending",
+      "issue": 632
+    },
+    "object/fallen-frame": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/flyer": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/followers-10": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/followers-100": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/followers-1000": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/glass-of-milk": {
+      "status": "pending",
+      "issue": 632
+    },
+    "object/glass-tray": {
+      "status": "pending",
+      "issue": 632
+    },
+    "object/guitar": {
+      "status": "pending",
+      "issue": 631
+    },
+    "object/guitar-stand": {
+      "status": "pending",
+      "issue": 631
+    },
+    "object/hand-drums": {
+      "status": "pending",
+      "issue": 631
+    },
+    "object/incognito-glasses": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/jimi-guitar": {
+      "status": "pending",
+      "issue": 631
+    },
+    "object/keyboard-stand": {
+      "status": "pending",
+      "issue": 631
+    },
+    "object/mane-string": {
+      "status": "pending",
+      "issue": 631
+    },
+    "object/map": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/map-pin": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/master-song": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/mayors-approval": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/mayors-rosette": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/microphone": {
+      "status": "pending",
+      "issue": 631
+    },
+    "object/mop": {
+      "status": "pending",
+      "issue": 632
+    },
+    "object/overturned-chair": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/own-song": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/pawn-ticket": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/pint": {
+      "status": "pending",
+      "issue": 632
+    },
+    "object/plate": {
+      "status": "pending",
+      "issue": 632
+    },
+    "object/plate-of-chips": {
+      "status": "pending",
+      "issue": 632
+    },
+    "object/plate-of-stew": {
+      "status": "pending",
+      "issue": 632
+    },
+    "object/ranking-board": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/repair-ticket": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/scattered-sheet-music": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/smashed-lamp": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/supermeow": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/tambourine": {
+      "status": "pending",
+      "issue": 631
+    },
+    "object/toppled-music-stand": {
+      "status": "pending",
+      "issue": 633
+    },
+    "object/tray": {
+      "status": "pending",
+      "issue": 632
+    },
+    "object/trumpet": {
+      "status": "pending",
+      "issue": 631
+    },
+    "object/ukulele": {
+      "status": "pending",
+      "issue": 631
+    },
+    "object/wine-bottle": {
+      "status": "pending",
+      "issue": 632
+    },
+    "object/wine-glass": {
+      "status": "pending",
+      "issue": 632
+    },
+    "scene/bathroom": {
+      "status": "pending",
+      "issue": 634
+    },
+    "scene/burrow-library": {
+      "status": "pending",
+      "issue": 635
+    },
+    "scene/co-op": {
+      "status": "pending",
+      "issue": 635
+    },
+    "scene/coach-station": {
+      "status": "pending",
+      "issue": 634
+    },
+    "scene/detectives-office": {
+      "status": "pending",
+      "issue": 635
+    },
+    "scene/dream": {
+      "status": "pending",
+      "issue": 635
+    },
+    "scene/feed": {
+      "status": "pending",
+      "issue": 636
+    },
+    "scene/flat": {
+      "status": "pending",
+      "issue": 635
+    },
+    "scene/high-street": {
+      "status": "pending",
+      "issue": 634
+    },
+    "scene/holding-pen": {
+      "status": "pending",
+      "issue": 635
+    },
+    "scene/inbox": {
+      "status": "pending",
+      "issue": 636
+    },
+    "scene/kitchen": {
+      "status": "pending",
+      "issue": 634
+    },
+    "scene/map": {
+      "status": "pending",
+      "issue": 636
+    },
+    "scene/mayors-office": {
+      "status": "pending",
+      "issue": 635
+    },
+    "scene/music-shop": {
+      "status": "pending",
+      "issue": 634
+    },
+    "scene/opening": {
+      "status": "pending",
+      "issue": 634
+    },
+    "scene/photo-booth": {
+      "status": "pending",
+      "issue": 636
+    },
+    "scene/pub": {
+      "status": "pending",
+      "issue": 634
+    },
+    "scene/timeline": {
+      "status": "pending",
+      "issue": 636
+    },
+    "scene/trending": {
+      "status": "pending",
+      "issue": 636
+    }
+  }
+}
