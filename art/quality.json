@@ -437,6 +437,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/star-shades"
     },
+    "object/strings-rack-full": {
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/strings-rack-full"
+    },
     "object/supermeow": {
       "status": "pending",
       "issue": 633

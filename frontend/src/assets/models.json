@@ -906,6 +906,14 @@
       }
     },
     {
+      "id": "object/strings-rack-full",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/strings-rack-full.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/supermeow",
       "kind": "object",
       "model3d": {
