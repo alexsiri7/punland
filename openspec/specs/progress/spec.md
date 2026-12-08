@@ -406,6 +406,7 @@ When `content/weeks.json` sets `unit` to `"days"` (schema 1.51; default `"steps"
 - THEN the week's remaining days do not decrease
 - AND WHEN the player completes 6 interactions or outcomes with `endDay`
 - THEN the show becomes due and playing the show closes the week
+- AND once its news is dismissed the show night ends as a day does, and the next week starts the next morning with all 6 days
 
 #### Scenario: Respecting from and until gates
 - GIVEN weeks gated by `from` and `until`

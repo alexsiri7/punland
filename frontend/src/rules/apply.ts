@@ -3023,11 +3023,15 @@ function finalizeWeekClose(
 
   // Raise week and stamp it, record the saved result BEFORE showing the news screen.
   const { weekClosing: _, ...withoutClosing } = state;
+  const days = content.weeks?.unit === 'days';
   const raised: GameState = {
     ...withoutClosing,
     week: week + 1,
     weekStartStep: state.steps,
-    weekStartDay: state.day ?? 0,
+    // Counting days, the show is the last day's evening: that day ends once the news is dismissed, and
+    // the next week starts the following morning with all its days (#604). Not counting days, as before.
+    weekStartDay: days ? (state.day ?? 0) + 1 : (state.day ?? 0),
+    ...(days && { dayPending: 'end' as const }),
     weekResults: [...(state.weekResults ?? []), result],
   };
 
