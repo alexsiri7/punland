@@ -19,6 +19,9 @@ const INTERIORS = ['pub', 'music-shop', 'holding-pen', 'mayors-office', 'flat', 
 const REACH = 40;
 /** The share of rays that may pass the set: through a window, where the evening sky shows. */
 const THROUGH_WINDOWS = 0.03;
+/** The 27 m pub (#672) has three tall windows on its back wall: a close-up on a regular sat by
+ * one shows a little more of the evening over the rooftops. */
+const THROUGH: Record<string, number> = { pub: 0.05 };
 
 /** A floor point as content writes it: `{x, z}` in metres or `{x, y}` in scene pixels. */
 type Written = { x: number; y: number } | { x: number; z: number };
@@ -81,7 +84,7 @@ describe('a closed set', () => {
         );
         room.setCloseUp(hotspot.id);
         room.animate(CUT_MS);
-        expect(missed(room)).toBeLessThanOrEqual(THROUGH_WINDOWS);
+        expect(missed(room)).toBeLessThanOrEqual(THROUGH[id] ?? THROUGH_WINDOWS);
       });
   }
 });
