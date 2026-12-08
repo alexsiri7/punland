@@ -219,6 +219,8 @@ const pose = (camera: PerspectiveCamera): Pose => ({
  */
 /** A hovered material's colour: its own, brighter by a factor and a touch lighter, hue kept. */
 function lift(material: MeshToonMaterial, color: Color, brighter: number): void {
+  // A merged part's colours are on its vertices, under a white material: brighter scales them all.
+  if (material.vertexColors) return void material.color.copy(color).multiplyScalar(brighter + HOVER_LIGHTER);
   material.color.copy(color).multiplyScalar(brighter).offsetHSL(0, 0, HOVER_LIGHTER);
 }
 
