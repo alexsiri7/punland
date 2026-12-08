@@ -30,6 +30,7 @@ NONCE = "a-nonce-of-sixteen-or-more"
 PROD = "https://punland.interstellarai.net"
 APP = "https://localhost"
 DEV = "https://punland-dev.pages.dev"
+DEV_APP = "https://dev.punland.app"
 SAVE = {"version": 1, "room": "pub-interior", "savedAt": "2026-12-03T12:00:00.000Z"}
 
 
@@ -500,11 +501,52 @@ def test_id_token_sign_in_refuses_bad_tokens(token) -> None:
         assert sign_in_idtoken(client, token()).status_code == 401
 
 
-def test_id_token_sign_in_refuses_dev_and_unknown_origins() -> None:
-    with app_client(collaborators=annie({"1234567890"})) as client:
-        assert sign_in_idtoken(client, google_token(), origin=DEV).status_code == 403
+def test_id_token_sign_in_issues_dev_session_for_collaborator_and_refuses_others(
+    tmp_path: Path,
+) -> None:
+    # Requirement: Sign-in in the Android app (dev variant uses DEV_APP origin -> site=dev).
+    calls: list[str] = []
+    with app_client(tmp_path, collaborators=annie({"1234567890"}, calls)) as client:
+        # Unknown origin is always refused.
         assert (
             sign_in_idtoken(client, google_token(), origin="https://evil.example").status_code
+            == 403
+        )
+        # Collaborator signing in from the dev Android app (or dev site) gets a dev session.
+        dev_res = sign_in_idtoken(client, google_token(), origin=DEV_APP)
+        assert dev_res.status_code == 200
+        dev_session = dev_res.json()
+        assert dev_session["site"] == "dev"
+        assert calls == ["1234567890"]
+        # Dev app session works on dev-only routes and keeps dev saves apart from prod.
+        assert (
+            client.put("/saves", headers=bearer(dev_session, DEV_APP), json=SAVE).status_code == 204
+        )
+        assert (
+            client.post(
+                "/dialogue/prompt",
+                headers=bearer(dev_session, DEV_APP),
+                json={"character": "bartender", "reply": "Hi."},
+            ).status_code
+            == 200
+        )
+        # Non-collaborator is refused with DEV_ONLY on dev origins.
+        stranger = sign_in_idtoken(client, google_token(sub="not-a-collab"), origin=DEV_APP)
+        assert stranger.status_code == 403
+        assert stranger.json()["detail"] == auth.DEV_ONLY
+        stranger_web_dev = sign_in_idtoken(client, google_token(sub="not-a-collab"), origin=DEV)
+        assert stranger_web_dev.status_code == 403
+        assert stranger_web_dev.json()["detail"] == auth.DEV_ONLY
+        # Prod app origin stays site=prod (no collaborator check) and has separate saves.
+        prod_app = sign_in_idtoken(client, google_token(), origin=APP)
+        assert prod_app.status_code == 200 and prod_app.json()["site"] == "prod"
+        assert client.get("/saves", headers=bearer(prod_app.json(), APP)).status_code == 204
+        assert (
+            client.post(
+                "/dialogue/prompt",
+                headers=bearer(prod_app.json(), APP),
+                json={"character": "bartender", "reply": "Hi."},
+            ).status_code
             == 403
         )
         # Allowed with no Origin header as well (e.g. non-WebView native client), always site=prod.

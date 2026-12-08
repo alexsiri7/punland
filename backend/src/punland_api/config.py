@@ -7,12 +7,14 @@ from .limits import CLOUDFLARE_RANGES
 
 # The production site, its Cloudflare Pages preview deployments (<hash>.punland.pages.dev and
 # <branch>.punland.pages.dev), the dev site (the Pages project punland-dev, built from main),
-# and the Android Capacitor app (https://localhost, treated as production, never dev).
+# the production Android Capacitor app (https://localhost, treated as production, never dev),
+# and the dev Android Capacitor app (https://dev.punland.app, treated as dev).
 DEFAULT_ORIGINS = (
     "https://punland.interstellarai.net",
     "https://punland.pages.dev",
     "https://punland-dev.pages.dev",
     "https://localhost",
+    "https://dev.punland.app",
 )
 DEFAULT_ORIGIN_REGEX = r"https://[a-z0-9-]+\.punland\.pages\.dev"
 DEFAULT_DIALOGUE_MODEL = "anthropic/claude-haiku-5-5"
@@ -20,8 +22,11 @@ DAILY_MODEL_CALLS = 1000
 CLIENT_MODEL_CALLS = 300
 MAX_SAVES = 10_000
 MAX_STORAGE_MB = 50
-# The dev site: sign-in there is for Annie's collaborators only (auth.py).
-DEV_ORIGINS = ("https://punland-dev.pages.dev",)
+# The dev site and dev Android app: sign-in there is for Annie's collaborators only (auth.py).
+DEV_ORIGINS = (
+    "https://punland-dev.pages.dev",
+    "https://dev.punland.app",
+)
 # Per Google account (auth.py): AI dialogue turns a day, save writes (a burst, then a minute),
 # the largest save, and save slots.
 ACCOUNT_TURNS_PER_DAY = 100

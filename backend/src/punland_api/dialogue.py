@@ -249,6 +249,8 @@ class PromptRequest(TurnRequest):
 
     history: list[HistoryEntry] = Field(default_factory=list, max_length=HISTORY_LIMIT)
     settled: list[Annotated[str, Field(max_length=80)]] | None = Field(default=None, max_length=100)
+    # When True, read the stored conversation from DialogueStore instead of `history`/`settled`.
+    use_store: bool = False
 
 
 class PromptResponse(BaseModel):
@@ -274,6 +276,10 @@ class EvaluateRequest(PromptRequest):
 
     raw_text: str = Field(default="", max_length=16_000)
     tool_calls: list[RawToolCall] = Field(default_factory=list, max_length=10)
+    # Dev-only game play (#702): when True, read the conversation from DialogueStore under its lock
+    # and persist the concluded turn if the device model's output parsed cleanly (never on parse
+    # failure, so a fallback to /dialogue/turn sees the unmodified conversation).
+    record: bool = False
 
 
 class EvaluateResponse(BaseModel):
@@ -337,6 +343,93 @@ async def _load_turn_context(
     return game, character, world_says, game_hints
 
 
+def _conversation_key(body: TurnRequest, game: str, character: Character) -> str:
+    return (
+        annie_sheets.conversation_key(character.id)
+        if body.annie is not None
+        else conversation_key(game, character.id)
+    )
+
+
+def _evaluate_reply(
+    body: EvaluateRequest,
+    character: Character,
+    conv: Conversation,
+    world_says: tuple[Says, ...],
+    game_hints: tuple[HintLadder, ...],
+) -> tuple[EvaluateResponse, Conversation, bool]:
+    prompt = prepare(
+        character,
+        conv,
+        body.reply,
+        frozenset(body.carrying),
+        body.state,
+        body.showing,
+        world_says,
+        fired=body.fired,
+        hints=game_hints,
+    )
+    tool_calls = tuple(
+        ToolCall(
+            id=f"lab_{i}",
+            name=call.name,
+            arguments=(
+                call.arguments if isinstance(call.arguments, str) else json.dumps(call.arguments)
+            ),
+        )
+        for i, call in enumerate(body.tool_calls)
+    )
+    reply = Reply(text=body.raw_text, tool_calls=tool_calls)
+    fired_actions = fired_triggers(reply, prompt.offered) if prompt.offered else []
+    accepted_ids = {action.call.id for action in fired_actions}
+    rejected = [
+        f"{call.name}({call.arguments})" for call in tool_calls if call.id not in accepted_ids
+    ]
+    answer = parse_answer(body.raw_text, opening=prompt.opening) if body.raw_text else None
+    fired_ids = tuple(action.trigger.id for action in fired_actions)
+    choices = {
+        action.trigger.id: action.choice for action in fired_actions if action.choice is not None
+    } or None
+
+    if answer is not None:
+        after_conv, outcome = conclude(conv, prompt, answer, fired_ids, choices)
+        reason: Fallback | None = None
+    elif fired_actions:
+        fallback_line = " ".join(a.trigger.line for a in fired_actions if a.trigger.line)
+        if fallback_line:
+            after_conv, outcome = conclude(
+                conv,
+                prompt,
+                Answer(line=fallback_line, options=AFTER_FIRING),
+                fired_ids,
+                choices,
+            )
+        else:
+            after_conv, outcome = scripted(character, conv, prompt)
+            outcome = replace(outcome, fired=fired_ids, choices=choices)
+        reason = "unavailable"
+    else:
+        after_conv, outcome = scripted(character, conv, prompt)
+        reason = "unavailable"
+
+    turn_answer = TurnAnswer.of(outcome, reason)
+    if body.record:
+        turn_answer.debug = debug_of(prompt, by_model=answer is not None)
+
+    response = EvaluateResponse(
+        parsed=answer is not None,
+        outcome=turn_answer,
+        fired=list(fired_ids),
+        choices=choices,
+        rejected_tool_calls=rejected,
+        offered=[t.id for t in prompt.offered],
+        opening=prompt.opening,
+        history=_history_entries(after_conv),
+        settled=list(after_conv.settled) if after_conv.settled is not None else None,
+    )
+    return response, after_conv, answer is not None
+
+
 def router(
     model: Model,
     characters: dict[str, Character],
@@ -365,11 +458,7 @@ def router(
         allowed = allowance.take(account.id)
         if not allowed:
             log.warning("dialogue answered without the model: turns for the day are used up")
-        key = (
-            annie_sheets.conversation_key(character.id)
-            if body.annie is not None
-            else conversation_key(game, character.id)
-        )
+        key = _conversation_key(body, game, character)
         async with store.lock(player, key):
             conv = await store.get(player, key)
             prompt = prepare(
@@ -410,10 +499,14 @@ def router(
         """Dev-only: the exact chat messages and tools for a turn, without calling the model."""
         dev_only(account, allow_local=allow_local_dev)
         annie_on_dev_only(body.annie, account)
-        _, character, world_says, game_hints = await _load_turn_context(
+        game, character, world_says, game_hints = await _load_turn_context(
             body, characters, says, hints, bundles, annie
         )
-        conv = _conversation_from(body)
+        if body.use_store:
+            key = _conversation_key(body, game, character)
+            conv = await store.get(account.player(), key)
+        else:
+            conv = _conversation_from(body)
         prompt = prepare(
             character,
             conv,
@@ -439,78 +532,26 @@ def router(
         """Dev-only: run a device model's raw output through parse_answer and fired_triggers."""
         dev_only(account, allow_local=allow_local_dev)
         annie_on_dev_only(body.annie, account)
-        _, character, world_says, game_hints = await _load_turn_context(
+        game, character, world_says, game_hints = await _load_turn_context(
             body, characters, says, hints, bundles, annie
         )
-        conv = _conversation_from(body)
-        prompt = prepare(
-            character,
-            conv,
-            body.reply,
-            frozenset(body.carrying),
-            body.state,
-            body.showing,
-            world_says,
-            fired=body.fired,
-            hints=game_hints,
-        )
-        tool_calls = tuple(
-            ToolCall(
-                id=f"lab_{i}",
-                name=call.name,
-                arguments=(
-                    call.arguments
-                    if isinstance(call.arguments, str)
-                    else json.dumps(call.arguments)
-                ),
-            )
-            for i, call in enumerate(body.tool_calls)
-        )
-        reply = Reply(text=body.raw_text, tool_calls=tool_calls)
-        fired_actions = fired_triggers(reply, prompt.offered) if prompt.offered else []
-        accepted_ids = {action.call.id for action in fired_actions}
-        rejected = [
-            f"{call.name}({call.arguments})" for call in tool_calls if call.id not in accepted_ids
-        ]
-        answer = parse_answer(body.raw_text, opening=prompt.opening) if body.raw_text else None
-        fired_ids = tuple(action.trigger.id for action in fired_actions)
-        choices = {
-            action.trigger.id: action.choice
-            for action in fired_actions
-            if action.choice is not None
-        } or None
-
-        if answer is not None:
-            after_conv, outcome = conclude(conv, prompt, answer, fired_ids, choices)
-            reason: Fallback | None = None
-        elif fired_actions:
-            fallback_line = " ".join(a.trigger.line for a in fired_actions if a.trigger.line)
-            if fallback_line:
-                after_conv, outcome = conclude(
-                    conv,
-                    prompt,
-                    Answer(line=fallback_line, options=AFTER_FIRING),
-                    fired_ids,
-                    choices,
+        if body.record:
+            player = account.player()
+            key = _conversation_key(body, game, character)
+            async with store.lock(player, key):
+                conv = await store.get(player, key)
+                response, after_conv, parsed = _evaluate_reply(
+                    body, character, conv, world_says, game_hints
                 )
-            else:
-                after_conv, outcome = scripted(character, conv, prompt)
-                outcome = replace(outcome, fired=fired_ids, choices=choices)
-            reason = "unavailable"
+                if parsed:
+                    await store.put(player, key, after_conv)
+                return response
+        if body.use_store:
+            key = _conversation_key(body, game, character)
+            conv = await store.get(account.player(), key)
         else:
-            after_conv, outcome = scripted(character, conv, prompt)
-            reason = "unavailable"
-
-        return EvaluateResponse(
-            parsed=answer is not None,
-            outcome=TurnAnswer.of(outcome, reason),
-            fired=list(fired_ids),
-            choices=choices,
-            rejected_tool_calls=rejected,
-            offered=[t.id for t in prompt.offered],
-            opening=prompt.opening,
-            history=_history_entries(after_conv),
-            settled=list(after_conv.settled) if after_conv.settled is not None else None,
-        )
+            conv = _conversation_from(body)
+        response, _, _ = _evaluate_reply(body, character, conv, world_says, game_hints)
+        return response
 
     return api

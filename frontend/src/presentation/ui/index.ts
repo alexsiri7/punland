@@ -27,7 +27,7 @@ import { createWeekResultsView } from './weekResults';
 import { createWorldSwitcher, type WorldSwitcher } from './worlds';
 
 export type { DialogueBackend } from './dialogue';
-export type { DevStore } from './dev';
+export type { CharacterAiOption, CharacterAiStore, DevStore } from './dev';
 
 export interface Ui {
   /** The renderer has drawn the session's room and takes input there: lay the room's controls over it. */

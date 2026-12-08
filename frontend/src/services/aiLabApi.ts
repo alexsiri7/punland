@@ -23,8 +23,11 @@ export interface LabPromptRequest {
   state?: GameFacts;
   showing?: string;
   fired?: string;
+  annie?: { project: string; token: string };
   history: readonly HistoryEntry[];
   settled?: readonly string[] | null;
+  /** When true, read the conversation from the backend DialogueStore instead of `history`/`settled`. */
+  use_store?: boolean;
 }
 
 export interface LabPromptResponse {
@@ -39,6 +42,8 @@ export interface LabPromptResponse {
 export interface LabEvaluateRequest extends LabPromptRequest {
   raw_text: string;
   tool_calls: readonly RawToolCall[];
+  /** When true, read from and (on clean parse) persist the concluded turn in the backend DialogueStore. */
+  record?: boolean;
 }
 
 export interface LabEvaluateResponse {

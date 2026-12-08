@@ -25,9 +25,10 @@ class RecordingModel:
 
     async def __call__(
         self, messages: list[dict], tools: list[dict] | None = None, **_: object
-    ) -> Reply:
+    ) -> Reply | str:
         self.calls.append((messages, tools))
-        return Reply(text=json.dumps({"line": "Evening, kid.", "options": OPTIONS}))
+        text = json.dumps({"line": "Evening, kid.", "options": OPTIONS})
+        return Reply(text=text) if tools is not None else text
 
 
 def test_dev_only_routes_refuse_production_and_unauthenticated_requests() -> None:
@@ -278,3 +279,113 @@ def test_evaluate_reports_unparseable_output_and_opening_turn() -> None:
     assert op["opening"] is True
     assert op["outcome"]["line"] == ""
     assert [o["text"] for o in op["outcome"]["options"]] == OPTIONS
+
+
+def test_use_store_and_record_keep_conversation_consistent_across_device_and_server_turns() -> None:
+    # Requirement: Dev-only character AI toggle (#702).
+    # Device turns use /dialogue/prompt (use_store=True) and /dialogue/evaluate (record=True) so
+    # DialogueStore stays consistent across mixed device and server turns, while unparseable device
+    # output leaves the store untouched for a clean server fallback.
+    model = RecordingModel()
+    client = TestClient(create_app(settings(environment="production"), model=model, rules=[]))
+
+    # Production sessions are refused even with use_store/record.
+    assert (
+        client.post(
+            "/dialogue/prompt",
+            headers=PROD,
+            json={"character": "bartender", "reply": "Hi.", "use_store": True},
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            "/dialogue/evaluate",
+            headers=PROD,
+            json={
+                "character": "bartender",
+                "reply": "Hi.",
+                "raw_text": json.dumps({"line": "Hey.", "options": OPTIONS}),
+                "record": True,
+            },
+        ).status_code
+        == 403
+    )
+
+    # Turn 1 (device): prompt from store, then record valid device reply.
+    p1 = client.post(
+        "/dialogue/prompt",
+        headers=DEV,
+        json={"character": "bartender", "reply": "First device turn.", "use_store": True},
+    )
+    assert p1.status_code == 200
+    assert model.calls == []
+
+    e1 = client.post(
+        "/dialogue/evaluate",
+        headers=DEV,
+        json={
+            "character": "bartender",
+            "reply": "First device turn.",
+            "raw_text": json.dumps({"line": "Device answer one.", "options": OPTIONS}),
+            "record": True,
+        },
+    )
+    assert e1.status_code == 200
+    e1_body = e1.json()
+    assert e1_body["parsed"] is True
+    assert e1_body["outcome"]["line"] == "Device answer one."
+    assert e1_body["outcome"]["debug"]["by_model"] is True
+    assert model.calls == []
+
+    # Turn 2 (server): /dialogue/turn sees Turn 1 from DialogueStore.
+    t2 = client.post(
+        "/dialogue/turn",
+        headers=DEV,
+        json={"character": "bartender", "reply": "Second server turn."},
+    )
+    assert t2.status_code == 200
+    assert len(model.calls) == 1
+    server_msgs, _ = model.calls[0]
+    assert {"role": "user", "content": "First device turn."} in server_msgs
+    assert {"role": "assistant", "content": "Device answer one."} in server_msgs
+    assert server_msgs[-1] == {"role": "user", "content": "Second server turn."}
+
+    # Turn 3 (device): prompt(use_store=True) sees both Turn 1 (device) and Turn 2 (server).
+    p3 = client.post(
+        "/dialogue/prompt",
+        headers=DEV,
+        json={"character": "bartender", "reply": "Third turn.", "use_store": True},
+    )
+    assert p3.status_code == 200
+    p3_msgs = p3.json()["messages"]
+    assert {"role": "user", "content": "First device turn."} in p3_msgs
+    assert {"role": "assistant", "content": "Device answer one."} in p3_msgs
+    assert {"role": "user", "content": "Second server turn."} in p3_msgs
+    assert {"role": "assistant", "content": "Evening, kid."} in p3_msgs
+    assert p3_msgs[-1] == {"role": "user", "content": "Third turn."}
+
+    # Unparseable device output with record=True must NOT pollute DialogueStore.
+    bad3 = client.post(
+        "/dialogue/evaluate",
+        headers=DEV,
+        json={
+            "character": "bartender",
+            "reply": "Third turn.",
+            "raw_text": "not json at all",
+            "record": True,
+        },
+    )
+    assert bad3.status_code == 200
+    assert bad3.json()["parsed"] is False
+
+    # Server fallback for Turn 3 sees the clean history (no duplicate "Third turn.").
+    fallback3 = client.post(
+        "/dialogue/turn",
+        headers=DEV,
+        json={"character": "bartender", "reply": "Third turn."},
+    )
+    assert fallback3.status_code == 200
+    assert len(model.calls) == 2
+    fallback_msgs, _ = model.calls[1]
+    assert fallback_msgs.count({"role": "user", "content": "Third turn."}) == 1

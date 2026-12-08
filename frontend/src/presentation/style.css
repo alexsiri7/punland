@@ -1300,6 +1300,31 @@ body {
   color: var(--sign-gold);
 }
 
+/* Dev-only badge showing which model answered this turn (and why it fell back); hidden in production. */
+.dialogue-source {
+  display: inline-flex;
+  align-items: center;
+  max-width: calc(360px * var(--s));
+  padding: calc(4px * var(--s)) calc(9px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(999px * var(--s));
+  background: var(--slot);
+  color: var(--muted-text);
+  font: 500 calc(12px * var(--s)) / 1.25 var(--font-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dialogue-source.fallback {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+}
+
+.dialogue-source[hidden] {
+  display: none;
+}
+
 /* Carried-item picker opened by Show in the conversation panel (dialogue spec, "Showing a character an item"). */
 .dialogue-show-tray {
   position: absolute;
@@ -2197,8 +2222,16 @@ body {
   grid-row: 5;
   justify-self: start;
   align-self: end;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
+}
+
+.ui.phone .dialogue-source {
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
 }
 
 .ui.phone .dialogue-show-tray {
@@ -2444,10 +2477,67 @@ body {
 }
 
 .dev-lists[hidden],
+.dev-ai[hidden],
 .dev-items[hidden],
 .dev-places[hidden],
 .dev-goals[hidden],
 .dev-npc[hidden] {
+  display: none;
+}
+
+.dev-ai {
+  margin-bottom: calc(12px * var(--s));
+  padding-bottom: calc(10px * var(--s));
+  border-bottom: 1px solid var(--divider);
+}
+
+.dev-ai-options li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(4px * var(--s)) calc(6px * var(--s));
+  margin-bottom: calc(4px * var(--s));
+}
+
+.dev-ai-options label.disabled {
+  color: var(--label-text);
+  opacity: 0.7;
+}
+
+.dev-ai-reason {
+  color: var(--label-text);
+  font-size: calc(11px * var(--s));
+}
+
+.dev-ai-load {
+  padding: calc(2px * var(--s)) calc(7px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(4px * var(--s));
+  background: var(--slot);
+  color: var(--ui-text);
+  font: 500 calc(11px * var(--s)) / 1.2 var(--font-ui);
+  cursor: pointer;
+}
+
+.dev-ai-load:hover:not(:disabled),
+.dev-ai-load:focus-visible {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+}
+
+.dev-ai-load:disabled {
+  color: var(--label-text);
+  cursor: wait;
+}
+
+.dev-ai-status {
+  margin: calc(6px * var(--s)) 0 0;
+  color: var(--muted-text);
+  font-size: calc(11px * var(--s));
+  line-height: 1.3;
+}
+
+.dev-ai-status[hidden] {
   display: none;
 }
 

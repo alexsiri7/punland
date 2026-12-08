@@ -567,7 +567,7 @@ A goal or deal MAY have hints in steps, each unlocked after a number of story st
 - AND picking it has the hint-giver say the highest unlocked hint step as a canned line
 
 ### Requirement: Dev-only prompt inspection and device reply evaluation
-On dev-site sessions and local development servers only (never on the production site), the backend SHALL expose stateless routes to build the exact chat messages and tool definitions for a dialogue turn without calling a model or storing conversation state (`POST /dialogue/prompt`), and to run a device model's raw output and tool calls through the same `parse_answer`, `fired_triggers`, and `conclude` rules as server turns (`POST /dialogue/evaluate`). Production-site sessions SHALL be refused.
+On dev sessions and local development servers only (never production), the backend SHALL expose `POST /dialogue/prompt` to build the exact chat messages and tools without calling a model, and `POST /dialogue/evaluate` to judge a device reply through `parse_answer`, `fired_triggers`, and `conclude`. Both SHALL be stateless by default, and MAY read (`use_store: true`) and record cleanly parsed turns (`record: true`) in `DialogueStore`. Production sessions SHALL be refused.
 
 #### Scenario: Building a prompt without calling the model
 - GIVEN a dev-site session or local development server
@@ -580,3 +580,26 @@ On dev-site sessions and local development servers only (never on the production
 - WHEN a client posts a device model's raw output and tool calls to `POST /dialogue/evaluate`
 - THEN the backend runs `parse_answer` and `fired_triggers` against that turn's offered triggers, returns whether the JSON parsed, the cleaned line, options, mood, gesture, accepted triggers, rejected tool calls, and updated stateless history, without storing anything
 - AND unparseable raw output sets `parsed` to false and returns the scripted fallback with `reason` `"unavailable"`
+
+#### Scenario: Recording device turns in the conversation store during dev play
+- GIVEN a dev-site or dev Android app session playing the game with a device model
+- WHEN a turn requests `POST /dialogue/prompt` with `use_store: true` and posts a valid device reply to `POST /dialogue/evaluate` with `record: true`
+- THEN the backend persists the concluded turn in `DialogueStore` so subsequent server or device turns see the full conversation history
+- AND an unparseable device reply with `record: true` leaves `DialogueStore` unchanged so a fallback `POST /dialogue/turn` runs cleanly
+
+### Requirement: Dev-only character AI toggle
+In dev mode on the dev site, dev Android app, and local builds only (never production), the game SHALL offer a `localStorage`-backed "Character AI" setting (Server, Browser, WebGPU Gemma, On-device), disabling unavailable options with their reason. Device turns SHALL run `/dialogue/prompt` → device model → `/dialogue/evaluate`, falling back to `/dialogue/turn` on failure with a small dev-only model/fallback badge on the dialogue panel.
+
+#### Scenario: Playing a turn with a selected device model
+- GIVEN dev mode is available and the tester selects an available device model under "Character AI"
+- WHEN the player talks to a character
+- THEN the turn runs through `/dialogue/prompt`, the device model, and `/dialogue/evaluate` (recording history), applies the result identically to a server turn, and shows a dev-only badge naming that device model on the dialogue panel
+
+#### Scenario: Falling back to the server when a device model fails
+- GIVEN a device model is selected under "Character AI"
+- WHEN the device model is unavailable, throws an error, times out, or emits unparseable output on a turn
+- THEN that turn falls back to `/dialogue/turn` on the server and the dialogue panel shows a dev-only badge naming Server and why the device model fell back
+
+#### Scenario: Never offered in production builds
+- GIVEN a production web build or production Android app build
+- THEN the Character AI setting, device dialogue client, and dev-only dialogue badge are not present

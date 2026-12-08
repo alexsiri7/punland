@@ -220,11 +220,15 @@ describe('model providers', () => {
     const web = createAndroidProvider({ getCapacitor: () => undefined });
     expect(await web.checkAvailability()).toEqual({ state: 'app-only', label: 'app only' });
 
+    const calls: unknown[] = [];
     const native = createAndroidProvider({
       getCapacitor: () => ({ isNativePlatform: () => true, getPlatform: () => 'android' }),
       importPlugin: async () => ({
-        getAvailability: async () => ({ status: 'available' }),
-        prompt: async () => ({ text: '{"line": "Purr.", "options": ["A", "B", "C"]}' }),
+        systemAvailability: async () => ({ status: 'available' }),
+        prompt: async (opts) => {
+          calls.push(opts);
+          return { text: '{"line": "Purr.", "options": ["A", "B", "C"]}' };
+        },
       }),
     });
     const avail = await native.checkAvailability();
@@ -238,6 +242,22 @@ describe('model providers', () => {
       estimatedTokens: 50,
     });
     expect(out.rawText).toContain('Purr.');
+    expect(calls).toEqual([
+      {
+        prompt: 'Cat: Hi!',
+        instructions: 'You are a cat.',
+        options: { temperature: 0.7, maximumOutputTokens: 256 },
+      },
+    ]);
+
+    const downloading = createAndroidProvider({
+      getCapacitor: () => ({ isNativePlatform: () => true, getPlatform: () => 'android' }),
+      importPlugin: async () => ({
+        systemAvailability: async () => ({ status: 'notready' }),
+        prompt: async () => ({ text: '' }),
+      }),
+    });
+    expect((await downloading.checkAvailability()).state).toBe('downloading');
   });
 });
 
