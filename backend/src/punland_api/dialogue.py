@@ -7,9 +7,10 @@ from its published bundle (bundles.py), and a game played from Annie on the dev 
 Annie project and token, whose export holds its sheets (annie.py). The browser never sends a sheet.
 """
 
+import json
 import logging
 from dataclasses import replace
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 import httpx
 from fastapi import APIRouter, HTTPException
@@ -22,7 +23,9 @@ from .auth import DEV, Account, SignedIn
 from .bundles import GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
 from .characters import TUNE_STORY, Character, HintLadder, Says
 from .conversation import (
+    HISTORY_LIMIT,
     Answer,
+    Conversation,
     Outcome,
     Prompt,
     after_firing,
@@ -36,7 +39,7 @@ from .conversation import (
 from .dialogue_store import DialogueStore, TurnAllowance
 from .facts import GameFacts, with_names
 from .limits import BudgetSpent
-from .model import Model, Reply
+from .model import Model, Reply, ToolCall
 
 # The longest reply a player may type (PUNLAND_REPLY_MAX_CHARS); the game's input has the same.
 REPLY_MAX = config.REPLY_MAX_CHARS
@@ -55,6 +58,12 @@ def annie_on_dev_only(annie: "AnnieRef | None", account: Account) -> None:
     """A game from Annie is played on the dev site, by its collaborators; no other site."""
     if annie is not None and account.site != DEV:
         raise HTTPException(status_code=403, detail="games from Annie play on the dev site")
+
+
+def dev_only(account: Account, *, allow_local: bool = False) -> None:
+    """Dev-only routes run on dev-site sessions (or local dev with test_login); never production."""
+    if account.site != DEV and not allow_local:
+        raise HTTPException(status_code=403, detail="dev site or local only")
 
 
 class TurnRequest(BaseModel):
@@ -227,6 +236,107 @@ async def answer_turn(
     return None, fired, choices, reason
 
 
+class HistoryEntry(BaseModel):
+    """One turn in a stateless history sent to /dialogue/prompt or /dialogue/evaluate."""
+
+    speaker: Literal["cat", "character", "engine"]
+    text: str = Field(max_length=2000)
+    past: bool = False
+
+
+class PromptRequest(TurnRequest):
+    """Turn request plus the stateless conversation so far, for dev-only prompt & evaluation."""
+
+    history: list[HistoryEntry] = Field(default_factory=list, max_length=HISTORY_LIMIT)
+    settled: list[Annotated[str, Field(max_length=80)]] | None = Field(default=None, max_length=100)
+
+
+class PromptResponse(BaseModel):
+    """The exact chat messages and tool definitions the backend would send to the model."""
+
+    messages: list[dict[str, Any]]
+    tools: list[dict[str, Any]]
+    offered: list[str]
+    opening: bool
+    done: bool
+    settled: list[str] | None = None
+
+
+class RawToolCall(BaseModel):
+    """A tool call produced by a device model, in the same shape the tool schema asks for."""
+
+    name: str = Field(max_length=80)
+    arguments: str | dict[str, Any] = Field(default_factory=dict)
+
+
+class EvaluateRequest(PromptRequest):
+    """A device model's raw output for a turn, evaluated with the server's dialogue rules."""
+
+    raw_text: str = Field(default="", max_length=16_000)
+    tool_calls: list[RawToolCall] = Field(default_factory=list, max_length=10)
+
+
+class EvaluateResponse(BaseModel):
+    """What the game would do with a device model's raw reply, without storing anything."""
+
+    parsed: bool
+    outcome: TurnAnswer
+    fired: list[str]
+    choices: dict[str, str] | None = None
+    rejected_tool_calls: list[str]
+    offered: list[str]
+    opening: bool
+    history: list[HistoryEntry]
+    settled: list[str] | None = None
+
+
+def _conversation_from(body: PromptRequest) -> Conversation:
+    return Conversation(
+        history=tuple(
+            {
+                "speaker": entry.speaker,
+                "text": entry.text,
+                **({"past": True} if entry.past else {}),
+            }
+            for entry in body.history
+        ),
+        settled=tuple(body.settled) if body.settled is not None else None,
+    )
+
+
+def _history_entries(conv: Conversation) -> list[HistoryEntry]:
+    return [
+        HistoryEntry(
+            speaker=entry["speaker"],
+            text=entry["text"],
+            past=bool(entry.get("past", False)),
+        )
+        for entry in conv.history
+    ]
+
+
+async def _load_turn_context(
+    body: TurnRequest,
+    characters: dict[str, Character],
+    says: tuple[Says, ...],
+    hints: tuple[HintLadder, ...],
+    bundles: BundleSheets,
+    annie: AnnieSheets,
+) -> tuple[str, Character, tuple[Says, ...], tuple[HintLadder, ...]]:
+    game = body.game or TUNE_STORY
+    if body.annie is not None:
+        sheets, world_says, game_hints = await annie.load_all(body.annie.project, body.annie.token)
+    elif game == TUNE_STORY:
+        sheets, world_says, game_hints = characters, says, hints
+    else:
+        sheets, world_says, game_hints = await bundles.load_all(game)
+    character = sheets.get(body.character)
+    if character is None:
+        raise HTTPException(status_code=404, detail="unknown character")
+    with_names(body.state, {cid: sheet.name for cid, sheet in sheets.items()})
+    return game, character, world_says, game_hints
+
+
 def router(
     model: Model,
     characters: dict[str, Character],
@@ -236,6 +346,8 @@ def router(
     annie: AnnieSheets,
     says: tuple[Says, ...] = (),
     hints: tuple[HintLadder, ...] = (),
+    *,
+    allow_local_dev: bool = False,
 ) -> APIRouter:
     api = APIRouter()
 
@@ -246,19 +358,9 @@ def router(
         # day's turns are counted per account, whichever site or slot.
         annie_on_dev_only(body.annie, account)
         player = account.player()
-        game = body.game or TUNE_STORY
-        if body.annie is not None:
-            sheets, world_says, game_hints = await annie.load_all(
-                body.annie.project, body.annie.token
-            )
-        elif game == TUNE_STORY:
-            sheets, world_says, game_hints = characters, says, hints
-        else:
-            sheets, world_says, game_hints = await bundles.load_all(game)
-        character = sheets.get(body.character)
-        if character is None:
-            raise HTTPException(status_code=404, detail="unknown character")
-        with_names(body.state, {cid: sheet.name for cid, sheet in sheets.items()})
+        game, character, world_says, game_hints = await _load_turn_context(
+            body, characters, says, hints, bundles, annie
+        )
         # Past the account's turns for the day, the conversation goes on scripted (no model).
         allowed = allowance.take(account.id)
         if not allowed:
@@ -302,5 +404,113 @@ def router(
             if account.site == DEV:
                 result.debug = debug_of(prompt, by_model=answer is not None)
             return result
+
+    @api.post("/dialogue/prompt", response_model_exclude_none=True)
+    async def build_prompt(body: PromptRequest, account: SignedIn) -> PromptResponse:
+        """Dev-only: the exact chat messages and tools for a turn, without calling the model."""
+        dev_only(account, allow_local=allow_local_dev)
+        annie_on_dev_only(body.annie, account)
+        _, character, world_says, game_hints = await _load_turn_context(
+            body, characters, says, hints, bundles, annie
+        )
+        conv = _conversation_from(body)
+        prompt = prepare(
+            character,
+            conv,
+            body.reply,
+            frozenset(body.carrying),
+            body.state,
+            body.showing,
+            world_says,
+            fired=body.fired,
+            hints=game_hints,
+        )
+        return PromptResponse(
+            messages=prompt.messages,
+            tools=[fire_tool(prompt.offered)] if prompt.offered else [],
+            offered=[t.id for t in prompt.offered],
+            opening=prompt.opening,
+            done=prompt.done,
+            settled=list(prompt.settled) if prompt.settled is not None else None,
+        )
+
+    @api.post("/dialogue/evaluate", response_model_exclude_none=True)
+    async def evaluate(body: EvaluateRequest, account: SignedIn) -> EvaluateResponse:
+        """Dev-only: run a device model's raw output through parse_answer and fired_triggers."""
+        dev_only(account, allow_local=allow_local_dev)
+        annie_on_dev_only(body.annie, account)
+        _, character, world_says, game_hints = await _load_turn_context(
+            body, characters, says, hints, bundles, annie
+        )
+        conv = _conversation_from(body)
+        prompt = prepare(
+            character,
+            conv,
+            body.reply,
+            frozenset(body.carrying),
+            body.state,
+            body.showing,
+            world_says,
+            fired=body.fired,
+            hints=game_hints,
+        )
+        tool_calls = tuple(
+            ToolCall(
+                id=f"lab_{i}",
+                name=call.name,
+                arguments=(
+                    call.arguments
+                    if isinstance(call.arguments, str)
+                    else json.dumps(call.arguments)
+                ),
+            )
+            for i, call in enumerate(body.tool_calls)
+        )
+        reply = Reply(text=body.raw_text, tool_calls=tool_calls)
+        fired_actions = fired_triggers(reply, prompt.offered) if prompt.offered else []
+        accepted_ids = {action.call.id for action in fired_actions}
+        rejected = [
+            f"{call.name}({call.arguments})" for call in tool_calls if call.id not in accepted_ids
+        ]
+        answer = parse_answer(body.raw_text, opening=prompt.opening) if body.raw_text else None
+        fired_ids = tuple(action.trigger.id for action in fired_actions)
+        choices = {
+            action.trigger.id: action.choice
+            for action in fired_actions
+            if action.choice is not None
+        } or None
+
+        if answer is not None:
+            after_conv, outcome = conclude(conv, prompt, answer, fired_ids, choices)
+            reason: Fallback | None = None
+        elif fired_actions:
+            fallback_line = " ".join(a.trigger.line for a in fired_actions if a.trigger.line)
+            if fallback_line:
+                after_conv, outcome = conclude(
+                    conv,
+                    prompt,
+                    Answer(line=fallback_line, options=AFTER_FIRING),
+                    fired_ids,
+                    choices,
+                )
+            else:
+                after_conv, outcome = scripted(character, conv, prompt)
+                outcome = replace(outcome, fired=fired_ids, choices=choices)
+            reason = "unavailable"
+        else:
+            after_conv, outcome = scripted(character, conv, prompt)
+            reason = "unavailable"
+
+        return EvaluateResponse(
+            parsed=answer is not None,
+            outcome=TurnAnswer.of(outcome, reason),
+            fired=list(fired_ids),
+            choices=choices,
+            rejected_tool_calls=rejected,
+            offered=[t.id for t in prompt.offered],
+            opening=prompt.opening,
+            history=_history_entries(after_conv),
+            settled=list(after_conv.settled) if after_conv.settled is not None else None,
+        )
 
     return api

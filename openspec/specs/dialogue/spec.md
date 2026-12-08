@@ -565,3 +565,18 @@ A goal or deal MAY have hints in steps, each unlocked after a number of story st
 - GIVEN the AI is unavailable, a hint step is unlocked for an open goal or deal, and the player talks to a hint-giver
 - THEN the conversation offers "Ask: any ideas about <goal>?"
 - AND picking it has the hint-giver say the highest unlocked hint step as a canned line
+
+### Requirement: Dev-only prompt inspection and device reply evaluation
+On dev-site sessions and local development servers only (never on the production site), the backend SHALL expose stateless routes to build the exact chat messages and tool definitions for a dialogue turn without calling a model or storing conversation state (`POST /dialogue/prompt`), and to run a device model's raw output and tool calls through the same `parse_answer`, `fired_triggers`, and `conclude` rules as server turns (`POST /dialogue/evaluate`). Production-site sessions SHALL be refused.
+
+#### Scenario: Building a prompt without calling the model
+- GIVEN a dev-site session or local development server
+- WHEN a client posts a character, game state, reply and conversation history to `POST /dialogue/prompt`
+- THEN the backend answers with the exact chat messages and tool definitions `POST /dialogue/turn` would send to the model, without calling the model, spending turn allowance, or storing history
+- AND a production-site session calling the route is refused with 403
+
+#### Scenario: Evaluating a device model reply through the server's rules
+- GIVEN a dev-site session or local development server
+- WHEN a client posts a device model's raw output and tool calls to `POST /dialogue/evaluate`
+- THEN the backend runs `parse_answer` and `fired_triggers` against that turn's offered triggers, returns whether the JSON parsed, the cleaned line, options, mood, gesture, accepted triggers, rejected tool calls, and updated stateless history, without storing anything
+- AND unparseable raw output sets `parsed` to false and returns the scripted fallback with `reason` `"unavailable"`
