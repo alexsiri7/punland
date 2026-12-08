@@ -30,27 +30,29 @@ from lib.rig import torso as torso_skin
 
 COLOURS = {
     "cob-main": "#D2AE54",     # warm muted dusk butter-corn yellow
-    "cob-kernel": "#E2C36E",   # plump raised golden corn kernels
+    "cob-kernel": "#E3C56F",   # crisp faceted golden corn kernels
     "cob-shade": "#AF893D",    # deep kernel crevices & cob stem
     "husk-blonde": "#CFC282",  # lank dried-blonde grunge corn-husk hair
-    "husk-green": "#7D8B56",   # muted olive-husk underside & lower leaf veins
+    "husk-green": "#6C7D4B",   # muted olive-husk collar leaves & outer husks
     "cardigan": "#5A6C50",     # moth-eaten 90s moss-olive knit cardigan
-    "cardigan-rib": "#47573F", # darker ribbed placket, cuffs & cardigan pocket trim
+    "cardigan-rib": "#45553D", # darker ribbed placket, lapels, cuffs & pocket trim
     "moth-hole": "#2B2D35",    # dark moth-eaten holes showing undershirt depth
     "button": "#3D2B24",       # mismatched dark horn cardigan buttons
     "tee-dark": "#3A3C46",     # faded charcoal grunge undershirt
     "tee-stripe": "#C8C2B4",   # faded cream stripe across grunge tee
     "jeans": "#475B75",        # faded worn 90s blue denim jeans
+    "jeans-dark": "#35455A",   # cuffed hem & shadow seam accent
     "fray": "#C9C5BD",         # frayed pale denim threads around knee rips
     "sneaker": "#2A2B33",      # battered black canvas high-top uppers
     "rubber": "#DCD6C8",       # scuffed cream rubber toe-caps, laces & foxing
     "sole": "#1E1F25",         # dark sneaker outsole
-    "eyes": "#EAE6DE",         # warm ivory sclera
-    "pupils": "#18181E",       # tired ink pupils
-    "eye-shine": "#FFE3A0",    # faint catchlight
-    "lid": "#BA9643",          # heavy sulking half-closed eyelids
-    "brows": "#544728",        # low sceptical brows & subtle chin silk stubble
-    "mouth": "#3A2822",        # dry unimpressed flat frown
+    "eyes": "#EAE6DE",         # warm ivory sclera (face.ts)
+    "pupils": "#18181E",       # tired ink pupils (face.ts)
+    "eye-shine": "#FFE3A0",    # faint catchlight (face.ts)
+    "eyelids": "#BA9643",      # heavy sulking half-closed eyelids (face.ts)
+    "brows": "#544728",        # low sceptical brows (face.ts)
+    "stubble": "#7D6B3C",      # scraggly corn-silk chin stubble (separate from brows!)
+    "mouth": "#3A2822",        # dry unimpressed flat frown (face.ts)
 }
 
 HEIGHT = 1.56
@@ -67,17 +69,17 @@ BIPED = Biped(
     arm=(
         (0.165, 1.095, 0.010),  # slouched cardigan shoulder
         (0.205, 0.900, 0.022),  # elbow
-        (0.168, 0.735, 0.068),  # wrist tucked close to cardigan pocket
-        (0.145, 0.675, 0.088),  # fingertip
+        (0.172, 0.735, 0.068),  # wrist near cardigan pocket
+        (0.150, 0.668, 0.092),  # fingertip
     ),
     leg=(
         (0.080, 0.710, -0.005), # hip
         (0.086, 0.390, 0.016),  # knee (ripped jeans!)
         (0.088, 0.085, -0.010), # ankle
-        (0.088, 0.020, 0.130),  # Chuck Taylor toe
+        (0.088, 0.020, 0.130),  # high-top sneaker toe
     ),
     back=(0.0, 1.040, -0.135),
-    hand=(0.155, 0.705, 0.078),
+    hand=(0.160, 0.702, 0.080),
 )
 
 TORSO_SKIN = torso_skin(BIPED, soft=0.065)
@@ -267,13 +269,56 @@ def _add_tube(
     )
 
 
+def _add_box(
+    body: Body,
+    centre: Point,
+    hx: float,
+    hy: float,
+    hz: float,
+    part: str,
+    skin: Skin | None,
+    yaw: float = 0.0,
+    pitch: float = 0.0,
+    roll: float = 0.0,
+    smooth: bool = False,
+) -> list[bmesh.types.BMFace]:
+    cx, cy, cz = centre
+    cyw, syw = math.cos(yaw), math.sin(yaw)
+    cpt, spt = math.cos(pitch), math.sin(pitch)
+    crl, srl = math.cos(roll), math.sin(roll)
+
+    def _xf(lx: float, ly: float, lz: float) -> Point:
+        x1 = lx * crl - ly * srl
+        y1 = lx * srl + ly * crl
+        y2 = y1 * cpt - lz * spt
+        z2 = y1 * spt + lz * cpt
+        x3 = x1 * cyw + z2 * syw
+        z3 = -x1 * syw + z2 * cyw
+        return (cx + x3, cy + y2, cz + z3)
+
+    bm = body.bm
+    corners = [
+        bm.verts.new(blender(_xf(sx * hx, sy * hy, sz * hz)))
+        for sx in (-1, 1)
+        for sy in (-1, 1)
+        for sz in (-1, 1)
+    ]
+    quad_idx = [
+        (0, 2, 6, 4), (1, 5, 7, 3),
+        (0, 1, 3, 2), (4, 6, 7, 5),
+        (0, 4, 5, 1), (2, 3, 7, 6),
+    ]
+    faces = [bm.faces.new([corners[i] for i in q]) for q in quad_idx]
+    return _assign_part_and_skin(body, faces, part, skin, smooth=smooth)
+
+
 def _oval_ring(
     y: float,
     rx: float,
     rz: float,
     z_off: float = 0.0,
     x_off: float = 0.0,
-    n: int = 14,
+    n: int = 12,
 ) -> list[Point]:
     n = min(n, 14)
     return [
@@ -294,9 +339,8 @@ def _add_husk_blade(
     part: str,
     skin: Skin,
 ) -> None:
-    """Create a flat, lank, tapered corn-husk ribbon hanging like straight 90s grunge hair."""
+    """Create an angular, lank, tapered corn-husk ribbon hanging like straight 90s grunge hair."""
     vecs = [Vector(p) for p in spine_pts]
-    bm = body.bm
     rings: list[list[Point]] = []
     for idx, (pt, w) in enumerate(zip(vecs, widths)):
         if idx == 0:
@@ -305,159 +349,173 @@ def _add_husk_blade(
             tang = (vecs[-1] - vecs[-2]).normalized()
         else:
             tang = (vecs[idx + 1] - vecs[idx - 1]).normalized()
-        # Outward radial direction from cob axis (0, pt.y, 0.015)
         rad_out = Vector((pt.x, 0.0, pt.z - 0.015))
         if rad_out.length < 1e-4:
             rad_out = Vector((1.0, 0.0, 0.0))
         else:
             rad_out.normalize()
-        # Ribbon width runs tangent to the head circumference
         side_dir = tang.cross(rad_out)
         if side_dir.length < 1e-4:
             side_dir = Vector((1.0, 0.0, 0.0))
         else:
             side_dir.normalize()
         nrm = side_dir.cross(tang).normalized()
-        # 6-point flat lenticular blade cross-section
         p_l = pt - side_dir * w
-        p_r = pt + side_dir * w
         p_f1 = pt - side_dir * (w * 0.48) + nrm * thick
         p_f2 = pt + side_dir * (w * 0.48) + nrm * thick
+        p_r = pt + side_dir * w
         p_b2 = pt + side_dir * (w * 0.48) - nrm * thick
         p_b1 = pt - side_dir * (w * 0.48) - nrm * thick
         rings.append([(q.x, q.y, q.z) for q in (p_l, p_f1, p_f2, p_r, p_b2, p_b1)])
-    _add_loft(body, rings, part, skin, cap_bottom=True, cap_top=True, smooth=True)
+    _add_loft(body, rings, part, skin, cap_bottom=True, cap_top=True, smooth=False)
 
 
 def add_corn_head_and_husks(body: Body) -> None:
-    """Yellow corn-on-the-cob head with plump kernel rows, lank dried-blonde husk curtains parted
-    down the middle like 90s grunge hair, and a bored, heavy-lidded sulking expression."""
+    """Sculpted angular yellow corn-on-the-cob head with flush geometric tiled kernel rows,
+    peeling green husk collar leaves at the neck, lank centre-parted dried-blonde grunge husk
+    hair, heavy-lidded sulking eyes (full `face.ts` contract), and separate corn-silk stubble."""
     # Cob stem neck
     neck_rings = [
-        _oval_ring(1.135, 0.072, 0.068, 0.014, n=12),
-        _oval_ring(1.195, 0.074, 0.070, 0.018, n=12),
-        _oval_ring(1.245, 0.088, 0.084, 0.020, n=12),
+        _oval_ring(1.135, 0.070, 0.066, 0.014, n=10),
+        _oval_ring(1.195, 0.072, 0.068, 0.018, n=10),
+        _oval_ring(1.245, 0.086, 0.082, 0.020, n=10),
     ]
-    _add_loft(body, neck_rings, "cob-shade", blend((1.14, "chest"), (1.19, "neck"), (1.24, "head"), soft=0.03))
+    _add_loft(body, neck_rings, "cob-shade", blend((1.14, "chest"), (1.19, "neck"), (1.24, "head"), soft=0.03), smooth=False)
 
-    # Tall rounded cylindrical-tapered yellow corn cob head (y = 1.23 .. 1.545)
+    # Peeling green corn-husk collar leaves flaring out neatly around his neck above the tee!
+    collar_skin = blend((1.14, "chest"), (1.21, "neck"), soft=0.03)
+    for deg in (-145, -80, -32, 32, 80, 145):
+        a = math.radians(deg)
+        sa, ca = math.sin(a), math.cos(a)
+        _add_husk_blade(
+            body,
+            [
+                (0.068 * sa, 1.152, 0.014 + 0.064 * ca),
+                (0.098 * sa, 1.196, 0.016 + 0.092 * ca),
+                (0.118 * sa, 1.236, 0.016 + 0.110 * ca),
+            ],
+            [0.024, 0.030, 0.008],
+            0.006,
+            "husk-green",
+            collar_skin,
+        )
+
+    # Angular sculpted yellow corn-cob head with subtle stepped kernel-band contour (y = 1.23 .. 1.552)
     cob_levels = [
-        (1.230, 0.082, 0.078, 0.020),
-        (1.275, 0.104, 0.100, 0.022),
-        (1.345, 0.112, 0.108, 0.022),
-        (1.425, 0.110, 0.106, 0.018),
-        (1.488, 0.096, 0.092, 0.014),
-        (1.530, 0.068, 0.066, 0.010),
-        (1.552, 0.026, 0.026, 0.008),
+        (1.230, 0.076, 0.074, 0.020),  # tapered cob chin
+        (1.272, 0.100, 0.098, 0.022),  # angular jaw
+        (1.345, 0.112, 0.108, 0.022),  # cheekbones
+        (1.425, 0.110, 0.106, 0.018),  # brow
+        (1.488, 0.094, 0.090, 0.014),  # upper cob taper
+        (1.532, 0.066, 0.064, 0.010),  # cob crown taper
+        (1.554, 0.026, 0.026, 0.008),  # cob tip
     ]
-    cob_rings = [_oval_ring(y, rx, rz, z_off, n=14) for y, rx, rz, z_off in cob_levels]
-    _add_loft(body, cob_rings, "cob-main", "head")
+    cob_rings = [_oval_ring(y, rx, rz, z_off, n=12) for y, rx, rz, z_off in cob_levels]
+    _add_loft(body, cob_rings, "cob-main", "head", smooth=False)
 
-    # Sculpted plump corn-kernel bands around forehead, cheeks & crown so the cob texture pops!
-    # Keep eye/mouth zone clear so facial expression reads crisply.
+    # Clean, flush, tiled rectangular corn-kernel rows across forehead, crown & cheeks (NO pimple balls on chin!)
     kernel_rows = [
-        (1.472, 0.102, 0.098, 0.015, [-150, -110, -70, -30, 10, 50, 90, 130, 170]),
-        (1.430, 0.111, 0.107, 0.018, [-145, -105, -65, -20, 20, 65, 105, 145, 180]),
-        (1.385, 0.113, 0.109, 0.020, [-150, -110, -75, 75, 110, 150, 180]),
-        (1.335, 0.112, 0.108, 0.022, [-145, -105, -70, 70, 105, 145, 180]),
-        (1.288, 0.106, 0.102, 0.022, [-140, -100, -60, -25, 25, 60, 100, 140, 180]),
+        (1.505, 0.082, 0.078, 0.012, [-140, -100, -60, -22, 22, 60, 100, 140, 180], 0.016, 0.014),
+        (1.466, 0.101, 0.097, 0.015, [-145, -105, -65, -24, 0, 24, 65, 105, 145, 180], 0.017, 0.014),
+        (1.430, 0.110, 0.106, 0.018, [-140, -100, -62, -26, 0, 26, 62, 100, 140, 180], 0.017, 0.014),
+        (1.388, 0.112, 0.108, 0.020, [-145, -108, -74, 74, 108, 145, 180], 0.017, 0.014),
+        (1.342, 0.111, 0.107, 0.022, [-145, -108, -74, 74, 108, 145, 180], 0.017, 0.014),
+        (1.298, 0.104, 0.100, 0.022, [-140, -104, -68, 68, 104, 140, 180], 0.016, 0.013),
     ]
-    for ky, krx, krz, kz0, degs in kernel_rows:
+    for ky, krx, krz, kz0, degs, kw, kh in kernel_rows:
         for deg in degs:
             ang = math.radians(deg)
-            px = krx * math.sin(ang)
-            pz = kz0 + krz * math.cos(ang)
-            _add_ellipsoid(
-                body,
-                (px, ky, pz),
-                0.019,
-                0.016,
-                0.014,
-                "cob-kernel",
-                "head",
-                segs=6,
-                rings=4,
-                tilt_y=-ang,
-            )
+            # Sit flush on the cob surface (slight 0.005 m proud faceted pillow, not a round wart!)
+            px = (krx - 0.002) * math.sin(ang)
+            pz = kz0 + (krz - 0.002) * math.cos(ang)
+            _add_box(body, (px, ky, pz), kw, kh, 0.007, "cob-kernel", "head", yaw=ang)
 
-    # === LANK BLONDE CORN-HUSK GRUNGE HAIR (centre-parted curtain blades hanging to shoulders!) ===
+    # === LANK BLONDE CORN-HUSK GRUNGE HAIR (angular centre-parted curtain blades!) ===
     husk_skin = blend((1.12, "chest"), (1.26, "head"), soft=0.06)
 
-    # Centre-part crown ridge where the husks split left & right
     _add_tube(
         body,
-        [(0.0, 1.540, 0.052), (0.0, 1.560, 0.010), (0.0, 1.545, -0.042)],
-        [0.018, 0.022, 0.020],
+        [(0.0, 1.542, 0.052), (0.0, 1.560, 0.010), (0.0, 1.546, -0.042)],
+        [0.016, 0.020, 0.018],
         "husk-blonde",
         "head",
-        sides=6,
+        sides=5,
+        smooth=False,
     )
 
-    # Front-curtain lank grunge husk locks framing his face (one straggly lock dipping near right eye!)
     husk_blades = [
-        # Right front straggly curtain (dips coolly past right brow/temple!)
-        ([(-0.008, 1.552, 0.038), (-0.068, 1.515, 0.088), (-0.112, 1.395, 0.106), (-0.128, 1.255, 0.095), (-0.118, 1.155, 0.082)],
-         [0.028, 0.040, 0.042, 0.032, 0.010], "husk-blonde"),
+        # Right front straggly curtain dipping past right temple/cheek
+        ([(-0.008, 1.552, 0.038), (-0.072, 1.515, 0.088), (-0.116, 1.392, 0.104), (-0.132, 1.250, 0.092), (-0.116, 1.148, 0.078)],
+         [0.028, 0.042, 0.044, 0.034, 0.009], "husk-blonde"),
         # Left front curtain
-        ([(0.008, 1.552, 0.038), (0.072, 1.518, 0.082), (0.118, 1.400, 0.096), (0.132, 1.265, 0.085), (0.122, 1.168, 0.072)],
-         [0.028, 0.040, 0.042, 0.032, 0.010], "husk-blonde"),
-        # Stray wispy grunge lock drooping over right forehead
-        ([(-0.005, 1.545, 0.056), (-0.042, 1.495, 0.112), (-0.064, 1.425, 0.122)],
-         [0.016, 0.020, 0.006], "husk-blonde"),
+        ([(0.008, 1.552, 0.038), (0.076, 1.518, 0.082), (0.122, 1.398, 0.094), (0.136, 1.260, 0.082), (0.120, 1.162, 0.070)],
+         [0.028, 0.042, 0.044, 0.034, 0.009], "husk-blonde"),
+        # Messy iconic grunge bang drooping diagonally over right forehead
+        ([(-0.006, 1.545, 0.056), (-0.045, 1.495, 0.114), (-0.074, 1.420, 0.124)],
+         [0.016, 0.022, 0.006], "husk-blonde"),
+        # Second wispy strand on left brow
+        ([(0.010, 1.544, 0.054), (0.056, 1.498, 0.106), (0.082, 1.438, 0.114)],
+         [0.014, 0.018, 0.005], "husk-blonde"),
         # Mid-side hanging husk curtains (left & right)
-        ([(0.015, 1.552, 0.005), (0.105, 1.500, 0.025), (0.145, 1.365, 0.020), (0.152, 1.215, 0.010), (0.138, 1.115, 0.005)],
-         [0.030, 0.044, 0.048, 0.036, 0.012], "husk-blonde"),
-        ([(-0.015, 1.552, 0.005), (-0.105, 1.500, 0.025), (-0.145, 1.365, 0.020), (-0.152, 1.215, 0.010), (-0.138, 1.115, 0.005)],
-         [0.030, 0.044, 0.048, 0.036, 0.012], "husk-blonde"),
-        # Rear-side greenish-blonde outer husk leaves draping down back of shoulders
-        ([(0.015, 1.545, -0.025), (0.095, 1.485, -0.055), (0.125, 1.340, -0.085), (0.122, 1.190, -0.095), (0.108, 1.090, -0.088)],
-         [0.030, 0.046, 0.050, 0.040, 0.014], "husk-green"),
-        ([(-0.015, 1.545, -0.025), (-0.095, 1.485, -0.055), (-0.125, 1.340, -0.085), (-0.122, 1.190, -0.095), (-0.108, 1.090, -0.088)],
-         [0.030, 0.046, 0.050, 0.040, 0.014], "husk-green"),
-        # Back-centre full straight grunge curtain (blonde outer + sage under-layer)
-        ([(0.000, 1.548, -0.032), (0.000, 1.475, -0.098), (0.000, 1.320, -0.125), (0.000, 1.170, -0.122), (0.000, 1.075, -0.105)],
-         [0.038, 0.056, 0.062, 0.048, 0.016], "husk-blonde"),
+        ([(0.015, 1.552, 0.005), (0.110, 1.498, 0.024), (0.150, 1.362, 0.018), (0.156, 1.210, 0.008), (0.138, 1.105, 0.004)],
+         [0.030, 0.046, 0.050, 0.038, 0.011], "husk-blonde"),
+        ([(-0.015, 1.552, 0.005), (-0.110, 1.498, 0.024), (-0.150, 1.362, 0.018), (-0.156, 1.210, 0.008), (-0.138, 1.105, 0.004)],
+         [0.030, 0.046, 0.050, 0.038, 0.011], "husk-blonde"),
+        # Rear-side greenish-olive outer husk leaves draping down back of shoulders
+        ([(0.015, 1.545, -0.025), (0.098, 1.482, -0.058), (0.128, 1.335, -0.088), (0.124, 1.185, -0.098), (0.106, 1.080, -0.090)],
+         [0.030, 0.048, 0.052, 0.042, 0.013], "husk-green"),
+        ([(-0.015, 1.545, -0.025), (-0.098, 1.482, -0.058), (-0.128, 1.335, -0.088), (-0.124, 1.185, -0.098), (-0.106, 1.080, -0.090)],
+         [0.030, 0.048, 0.052, 0.042, 0.013], "husk-green"),
+        # Back-centre full straight grunge curtain
+        ([(0.000, 1.548, -0.032), (0.000, 1.472, -0.100), (0.000, 1.318, -0.128), (0.000, 1.168, -0.124), (0.000, 1.068, -0.106)],
+         [0.040, 0.060, 0.064, 0.050, 0.015], "husk-blonde"),
     ]
     for pts, widths, mat in husk_blades:
         _add_husk_blade(body, pts, widths, 0.009, mat, husk_skin)
 
-    # === SULKING HEAVY-LIDDED 90s GRUNGE FACE ===
+    # === SULKING HEAVY-LIDDED 90s GRUNGE FACE (full face.ts material contract!) ===
     for sx in (1, -1):
         ex, ey, ez = sx * 0.042, 1.375, 0.118
         _add_ellipsoid(body, (ex, ey, ez), 0.020, 0.018, 0.012, "eyes", "head", segs=8, rings=5, tilt_y=-sx * 0.25)
-        # Heavy bored half-closed upper eyelid
-        _add_ellipsoid(body, (ex, ey + 0.008, ez + 0.005), 0.023, 0.012, 0.014, "lid", "head", segs=8, rings=5, tilt_y=-sx * 0.25)
-        # Pupil + faint catchlight
+        # Heavy bored half-closed upper eyelid (`eyelids` for face.ts!)
+        _add_ellipsoid(body, (ex, ey + 0.008, ez + 0.005), 0.023, 0.012, 0.014, "eyelids", "head", segs=8, rings=4, tilt_y=-sx * 0.25)
         _add_ellipsoid(body, (ex + sx * 0.001, ey - 0.002, ez + 0.009), 0.010, 0.010, 0.006, "pupils", "head", segs=7, rings=4, tilt_y=-sx * 0.25)
         _add_ellipsoid(body, (ex + sx * 0.004, ey + 0.002, ez + 0.013), 0.0035, 0.0035, 0.003, "eye-shine", "head", segs=5, rings=3)
-        # Low, flat, slightly sceptical eyebrows
         brow_pts = [
-            (sx * 0.020, 1.396, 0.128),
-            (sx * 0.044, 1.400, 0.125),
-            (sx * 0.068, 1.394, 0.112),
+            (sx * 0.020, 1.398, 0.128),
+            (sx * 0.044, 1.402, 0.125),
+            (sx * 0.068, 1.395, 0.112),
         ]
-        _add_tube(body, brow_pts, [0.005, 0.006, 0.0045], "brows", "head", sides=5)
+        _add_tube(body, brow_pts, [0.005, 0.0065, 0.0045], "brows", "head", sides=5, smooth=False)
 
-    # Small cob nose
-    _add_ellipsoid(body, (0.0, 1.348, 0.130), 0.012, 0.011, 0.012, "cob-main", "head", segs=7, rings=4)
+    # Angular sculpted cob nose bridge
+    _add_tube(
+        body,
+        [(0.0, 1.372, 0.124), (0.0, 1.346, 0.136), (0.0, 1.338, 0.128)],
+        [0.008, 0.012, 0.008],
+        "cob-main",
+        "head",
+        sides=5,
+        smooth=False,
+    )
 
-    # Flat unimpressed grunge frown
+    # Flat unimpressed grunge frown (`mouth` for face.ts)
     mouth_pts = [
         (-0.028, 1.312, 0.118),
         (-0.008, 1.316, 0.126),
         (0.012, 1.316, 0.126),
         (0.028, 1.311, 0.118),
     ]
-    _add_tube(body, mouth_pts, [0.004, 0.0055, 0.0055, 0.004], "mouth", "head", sides=6)
+    _add_tube(body, mouth_pts, [0.004, 0.0055, 0.0055, 0.004], "mouth", "head", sides=5, smooth=False)
 
-    # Subtle scraggly corn-silk chin stubble tuft
-    _add_ellipsoid(body, (0.0, 1.288, 0.118), 0.018, 0.010, 0.009, "brows", "head", segs=6, rings=4)
+    # Subtle scraggly corn-silk chin stubble (`stubble` — separate from `brows`!)
+    _add_box(body, (0.0, 1.286, 0.114), 0.014, 0.007, 0.006, "stubble", "head")
 
 
 def add_cardigan_and_tee(body: Body) -> None:
-    """Faded striped grunge T-shirt under an oversized, slouchy, moth-eaten moss-green knit
-    cardigan with ribbed placket, sagging pockets, mismatched horn buttons, and moth holes."""
-    # === FADED STRIPED CHARCOAL/CREAM GRUNGE UNDERSHIRT ===
+    """Faded striped grunge T-shirt under an oversized, slouchy, angular moth-eaten moss-green
+    knit cardigan with folded V-neck lapels, ribbed hem, sagging patch pockets, mismatched horn
+    buttons, and recessed moth holes."""
     tee_levels = [
         (0.750, 0.122, 0.094, 0.000),
         (0.865, 0.125, 0.096, 0.002),
@@ -466,14 +524,11 @@ def add_cardigan_and_tee(body: Body) -> None:
         (1.135, 0.126, 0.092, 0.012),
         (1.170, 0.080, 0.072, 0.014),
     ]
-    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=12) for y, rx, rz, zo in tee_levels], "tee-dark", TORSO_SKIN)
+    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=12) for y, rx, rz, zo in tee_levels], "tee-dark", TORSO_SKIN, smooth=False)
 
-    # Faded cream grunge chest stripe on tee
-    stripe_rings = [
-        _oval_ring(0.955, 0.135, 0.103, 0.006, n=12),
-        _oval_ring(1.015, 0.140, 0.105, 0.008, n=12),
-    ]
-    _add_loft(body, stripe_rings, "tee-stripe", TORSO_SKIN)
+    # Faded twin cream grunge stripes across tee
+    for y0, y1, rx, rz, zo in ((0.960, 1.005, 0.138, 0.105, 0.007), (0.865, 0.895, 0.129, 0.100, 0.003)):
+        _add_loft(body, [_oval_ring(y0, rx, rz, zo, n=12), _oval_ring(y1, rx, rz, zo, n=12)], "tee-stripe", TORSO_SKIN, smooth=False)
 
     # Jeans pelvis beneath cardigan hem
     pelvis_rings = [
@@ -481,22 +536,21 @@ def add_cardigan_and_tee(body: Body) -> None:
         _oval_ring(0.750, 0.128, 0.098, -0.004, n=12),
         _oval_ring(0.825, 0.124, 0.094, -0.002, n=12),
     ]
-    _add_loft(body, pelvis_rings, "jeans", TORSO_SKIN)
+    _add_loft(body, pelvis_rings, "jeans", TORSO_SKIN, smooth=False)
 
-    # === OVERSIZED MOTH-EATEN MOSS-GREEN KNIT CARDIGAN ===
-    # Slouchy, hangs down past hips, deep V-neck front opening
+    # Oversized slouchy moss-green knit cardigan (crisp facets, wider slouch at hem & shoulders!)
     bm = body.bm
     card_levels = [
-        (0.655, 0.154, 0.122, -0.004, 24),  # loose slouchy cardigan hem
-        (0.755, 0.148, 0.118, -0.002, 20),
-        (0.875, 0.144, 0.114, 0.002, 18),
-        (0.995, 0.154, 0.118, 0.007, 22),
-        (1.095, 0.160, 0.116, 0.010, 30),   # wide slouchy cardigan shoulders
-        (1.158, 0.104, 0.088, 0.010, 38),
+        (0.648, 0.160, 0.126, -0.004, 24),  # loose slouchy cardigan hem
+        (0.755, 0.152, 0.120, -0.002, 20),
+        (0.875, 0.146, 0.114, 0.002, 18),
+        (0.995, 0.156, 0.118, 0.007, 22),
+        (1.095, 0.164, 0.118, 0.010, 30),   # dropped slouchy cardigan shoulders
+        (1.158, 0.106, 0.088, 0.010, 38),
     ]
-    n_arc = 14
+    n_arc = 12
     outer_rows, inner_rows = [], []
-    thk = 0.012
+    thk = 0.013
     for y, crx, crz, z_off, gap_deg in card_levels:
         a_start = math.radians(gap_deg)
         a_end = math.radians(360.0 - gap_deg)
@@ -520,25 +574,34 @@ def add_cardigan_and_tee(body: Body) -> None:
     for r in range(len(card_levels) - 1):
         cfaces.append(bm.faces.new((outer_rows[r][0], outer_rows[r + 1][0], inner_rows[r + 1][0], inner_rows[r][0])))
         cfaces.append(bm.faces.new((outer_rows[r + 1][-1], outer_rows[r][-1], inner_rows[r][-1], inner_rows[r + 1][-1])))
-    _assign_part_and_skin(body, cfaces, "cardigan", TORSO_SKIN, smooth=True)
+    _assign_part_and_skin(body, cfaces, "cardigan", TORSO_SKIN, smooth=False)
 
-    # Ribbed cardigan front V-placket + mismatched buttons + sagging hip pockets
+    # Darker ribbed bottom hem trim around cardigan
+    hem_pts = [
+        (0.163 * math.sin(a), 0.654, -0.004 + 0.129 * math.cos(a))
+        for a in (math.radians(24 + 312 * i / 14) for i in range(15))
+    ]
+    _add_tube(body, hem_pts, [0.015] * len(hem_pts), "cardigan-rib", TORSO_SKIN, sides=5, smooth=False)
+
+    # Folded ribbed cardigan shawl-collar / V-placket + structured sagging knit pockets!
     for sx in (1, -1):
         placket_pts = [
-            (sx * 0.064, 0.665, 0.114),
-            (sx * 0.052, 0.875, 0.114),
-            (sx * 0.068, 1.040, 0.114),
-            (sx * 0.072, 1.150, 0.078),
+            (sx * 0.066, 0.658, 0.118),
+            (sx * 0.054, 0.875, 0.116),
+            (sx * 0.070, 1.040, 0.116),
+            (sx * 0.076, 1.152, 0.078),
+            (sx * 0.048, 1.162, -0.036),
         ]
-        _add_tube(body, placket_pts, [0.013, 0.013, 0.013, 0.012], "cardigan-rib", TORSO_SKIN, sides=6)
-        # Sagging knit hip pocket
-        _add_ellipsoid(body, (sx * 0.104, 0.745, 0.088), 0.036, 0.042, 0.016, "cardigan-rib", TORSO_SKIN, segs=7, rings=4, tilt_y=-sx * 0.55)
+        _add_tube(body, placket_pts, [0.015, 0.015, 0.016, 0.015, 0.014], "cardigan-rib", TORSO_SKIN, sides=5, smooth=False)
+        # Sagging knit hip patch pocket with folded ribbed top welt
+        _add_box(body, (sx * 0.112, 0.742, 0.088), 0.036, 0.044, 0.012, "cardigan-rib", TORSO_SKIN, yaw=sx * 0.62)
+        _add_box(body, (sx * 0.114, 0.784, 0.090), 0.038, 0.008, 0.014, "cardigan", TORSO_SKIN, yaw=sx * 0.62)
 
-    # 3 dark horn buttons down left placket (leaving bottom undone/missing for authentic grunge look!)
-    for by, bz in ((0.960, 0.123), (0.870, 0.123), (0.780, 0.121)):
-        _add_ellipsoid(body, (0.055, by, bz), 0.008, 0.008, 0.006, "button", TORSO_SKIN, segs=6, rings=4)
+    # 3 dark horn buttons down left placket (bottom undone for grunge slouch)
+    for by, bz in ((0.960, 0.126), (0.870, 0.126), (0.780, 0.124)):
+        _add_ellipsoid(body, (0.056, by, bz), 0.009, 0.009, 0.006, "button", TORSO_SKIN, segs=6, rings=3, smooth=False)
 
-    # === MOTH-EATEN HOLES on cardigan (flush dark recessed spots!) ===
+    # Moth-eaten holes flush on cardigan
     def _card_surface(sy: float, deg: float) -> Point:
         ang = math.radians(deg)
         for (y0, rx0, rz0, z0, _), (y1, rx1, rz1, z1, _) in zip(card_levels[:-1], card_levels[1:]):
@@ -550,30 +613,64 @@ def add_cardigan_and_tee(body: Body) -> None:
                 return (rx * math.sin(ang), sy, zo + rz * math.cos(ang))
         return (0.0, sy, 0.12)
 
-    moth_holes = [
+    for my, deg, rx_h, ry_h in (
         (0.715, -44, 0.015, 0.011),
         (0.915, 58, 0.012, 0.010),
         (1.020, -48, 0.013, 0.009),
         (0.790, 145, 0.016, 0.012),
         (0.985, -135, 0.014, 0.011),
-    ]
-    for my, deg, rx_h, ry_h in moth_holes:
+    ):
         _add_ellipsoid(
             body,
             _card_surface(my, deg),
             rx_h,
             ry_h,
-            0.006,
+            0.005,
             "moth-hole",
             TORSO_SKIN,
             segs=6,
-            rings=4,
+            rings=3,
             tilt_y=-math.radians(deg),
+            smooth=False,
         )
 
 
+def _add_hand(body: Body, wr: Vector, ft: Vector, sx: int, hand_b: str) -> None:
+    """Sculpted angular hand with palm, distinct thumb, and relaxed curled grunge fingers."""
+    fwd = (ft - wr).normalized()
+    side_v = Vector((sx, 0.0, 0.0))
+    back_v = fwd.cross(side_v).normalized()
+    side_v = back_v.cross(fwd).normalized()
+    palm = wr.lerp(ft, 0.46)
+
+    palm_pts = [
+        tuple(wr + side_v * (a * 0.017) + back_v * (b * 0.022))
+        for a in (-1, 1)
+        for b in (-1, 1)
+    ] + [
+        tuple(palm + fwd * 0.014 + side_v * (a * 0.016) + back_v * (b * 0.026))
+        for a in (-1, 1)
+        for b in (-1, 1)
+    ]
+    body.hull(palm_pts, "cob-main", hand_b)
+
+    # Distinct thumb extending forward/inward
+    tb = wr.lerp(palm, 0.60) + back_v * 0.024 - side_v * (sx * 0.008)
+    tm = tb + fwd * 0.022 + back_v * 0.014
+    te = tm + fwd * 0.016 + back_v * 0.006 - side_v * (sx * 0.008)
+    _add_tube(body, [tuple(tb), tuple(tm), tuple(te)], [0.009, 0.0075, 0.005], "cob-main", hand_b, sides=5, smooth=False)
+
+    # 3 crisp relaxed fingers slightly curled inward
+    for idx, f_off in enumerate((-0.016, 0.0, 0.016)):
+        fb = palm + fwd * 0.012 + back_v * f_off
+        flen = 0.036 if idx == 1 else 0.031
+        fm = fb + fwd * (flen * 0.58) - side_v * (sx * 0.006)
+        fe = fb + fwd * flen - side_v * (sx * 0.018)
+        _add_tube(body, [tuple(fb), tuple(fm), tuple(fe)], [0.0075, 0.0062, 0.0042], "cob-main", hand_b, sides=5, smooth=False)
+
+
 def add_arms(body: Body) -> None:
-    """Slouchy oversized moss-green cardigan sleeves (too long, bunched at wrists) + yellow corn hands."""
+    """Slouchy oversized moss-green cardigan sleeves (bunched over wrists) + sculpted corn hands."""
     for side, sx in SIDES.items():
         sh = Vector(mirror(BIPED.arm[0], sx))
         el = Vector(mirror(BIPED.arm[1], sx))
@@ -584,32 +681,22 @@ def add_arms(body: Body) -> None:
         f_arm = f"forearm_{side}"
         hand_b = f"hand_{side}"
 
-        # Dropped slouchy knit shoulder
-        _add_ellipsoid(body, tuple(sh), 0.052, 0.050, 0.050, "cardigan", blend((0.0, "chest"), (0.04, u_arm)), segs=8, rings=5)
+        _add_ellipsoid(body, tuple(sh), 0.054, 0.050, 0.052, "cardigan", blend((0.0, "chest"), (0.04, u_arm)), segs=7, rings=4, smooth=False)
+        _add_tube(body, [tuple(sh), tuple(sh.lerp(el, 0.5)), tuple(el)], [0.052, 0.048, 0.046], "cardigan", u_arm, sides=7, smooth=False)
 
-        # Baggy knit upper sleeve
-        _add_tube(body, [tuple(sh), tuple(sh.lerp(el, 0.5)), tuple(el)], [0.050, 0.048, 0.046], "cardigan", u_arm, sides=8)
-
-        # Moth-hole patch on right elbow!
         if side == "r":
-            _add_ellipsoid(body, tuple(el + Vector((-0.036, 0.0, -0.022))), 0.014, 0.016, 0.010, "moth-hole", u_arm, segs=6, rings=4)
+            _add_ellipsoid(body, tuple(el + Vector((-0.036, 0.0, -0.022))), 0.014, 0.016, 0.009, "moth-hole", u_arm, segs=6, rings=3, smooth=False)
 
-        # Baggy knit forearm sleeve extending right over wrist
-        cuff_pos = el.lerp(wr, 0.88)
-        _add_tube(body, [tuple(el), tuple(el.lerp(cuff_pos, 0.5)), tuple(cuff_pos)], [0.046, 0.044, 0.045], "cardigan", f_arm, sides=8)
-        # Stretched ribbed cuff bunched over wrist
-        _add_tube(body, [tuple(cuff_pos), tuple(wr.lerp(ft, 0.18))], [0.043, 0.040], "cardigan-rib", f_arm, sides=8)
+        cuff_pos = el.lerp(wr, 0.86)
+        _add_tube(body, [tuple(el), tuple(el.lerp(cuff_pos, 0.5)), tuple(cuff_pos)], [0.046, 0.044, 0.046], "cardigan", f_arm, sides=7, smooth=False)
+        _add_tube(body, [tuple(cuff_pos), tuple(wr.lerp(ft, 0.14))], [0.044, 0.040], "cardigan-rib", f_arm, sides=7, smooth=False)
 
-        # Yellow cob-skin hands peeking casually out of too-long cardigan sleeves
-        palm = wr.lerp(ft, 0.52)
-        _add_tube(body, [tuple(wr), tuple(palm)], [0.024, 0.025], "cob-main", hand_b, sides=7)
-        _add_ellipsoid(body, tuple(palm), 0.024, 0.028, 0.020, "cob-main", hand_b, segs=7, rings=5)
-        _add_tube(body, [tuple(palm), tuple(wr.lerp(ft, 0.94))], [0.020, 0.012], "cob-main", hand_b, sides=6)
+        _add_hand(body, wr, ft, sx, hand_b)
 
 
 def add_ripped_jeans_and_sneakers(body: Body) -> None:
-    """Baggy faded 90s ripped jeans with frayed horizontal knee tears showing yellow cob knees +
-    scuffed black-and-cream canvas high-top sneakers grounded flush at y=0."""
+    """Baggy faded 90s ripped jeans with frayed horizontal knee tears, cuffed ankle folds, and
+    battered angular black-and-cream canvas high-top sneakers grounded flush at y=0."""
     for side, sx in SIDES.items():
         hip = Vector(mirror(BIPED.leg[0], sx))
         knee = Vector(mirror(BIPED.leg[1], sx))
@@ -619,66 +706,65 @@ def add_ripped_jeans_and_sneakers(body: Body) -> None:
         shin_b = f"shin_{side}"
         foot_b = f"foot_{side}"
 
-        # Relaxed baggy 90s jeans thigh
         _add_tube(
             body,
             [tuple(hip + Vector((0, 0.02, 0))), tuple(hip.lerp(knee, 0.5)), tuple(knee)],
             [0.068, 0.062, 0.058],
             "jeans",
             thigh_b,
-            sides=8,
+            sides=7,
+            smooth=False,
         )
-        # Baggy shin with slight slouch over high-top sneakers
         _add_tube(
             body,
-            [tuple(knee), tuple(knee.lerp(ank, 0.5)), tuple(ank + Vector((0, 0.015, 0)))],
-            [0.058, 0.054, 0.056],
+            [tuple(knee), tuple(knee.lerp(ank, 0.5)), tuple(ank + Vector((0, 0.022, 0)))],
+            [0.058, 0.054, 0.058],
             "jeans",
             shin_b,
-            sides=8,
+            sides=7,
+            smooth=False,
+        )
+        # Baggy cuffed denim hem resting over high-top collar
+        _add_tube(
+            body,
+            [tuple(ank + Vector((0, 0.024, 0))), tuple(ank + Vector((0, 0.008, 0)))],
+            [0.060, 0.058],
+            "jeans-dark",
+            shin_b,
+            sides=7,
+            smooth=False,
         )
 
-        # === SIGNATURE RIPPED KNEE TEARS (big tear on left knee, smaller slash on right knee!) ===
+        # Signature ripped knee tears showing yellow cob knee + crisp frayed denim threads
         rip_y = knee.y + (0.008 if sx == 1 else -0.018)
         rip_h = 0.024 if sx == 1 else 0.016
         rip_w = 0.044 if sx == 1 else 0.034
-        # Yellow cob knee peeking through the rip
-        _add_ellipsoid(
-            body,
-            (knee.x, rip_y, knee.z + 0.052),
-            rip_w,
-            rip_h,
-            0.014,
-            "cob-main",
-            shin_b,
-            segs=8,
-            rings=5,
-        )
-        # Pale frayed horizontal denim threads across the rip top & bottom edges!
-        for dy_f in (-rip_h * 0.85, 0.0, rip_h * 0.85):
+        _add_box(body, (knee.x, rip_y, knee.z + 0.052), rip_w, rip_h, 0.010, "cob-main", shin_b)
+        for dy_f in (-rip_h * 0.90, 0.0, rip_h * 0.90):
             _add_tube(
                 body,
-                [(knee.x - rip_w * 0.92, rip_y + dy_f, knee.z + 0.058), (knee.x + rip_w * 0.92, rip_y + dy_f, knee.z + 0.058)],
+                [(knee.x - rip_w * 0.95, rip_y + dy_f, knee.z + 0.058), (knee.x + rip_w * 0.95, rip_y + dy_f, knee.z + 0.058)],
                 [0.004, 0.004],
                 "fray",
                 shin_b,
-                sides=5,
+                sides=4,
+                smooth=False,
             )
 
-        # === BATTERED BLACK-AND-CREAM CANVAS HIGH-TOP SNEAKERS (grounded flush at y=0.000) ===
+        # Battered angular black-and-cream canvas high-top sneakers (grounded flush at y=0.000)
         bx = ank.x
-        # High-top black canvas upper
         upper_pts = [
             (bx - 0.042, 0.022, -0.048), (bx + 0.042, 0.022, -0.048),
             (bx - 0.045, 0.022, 0.068),  (bx + 0.045, 0.022, 0.068),
-            (bx - 0.040, 0.095, -0.040), (bx + 0.040, 0.095, -0.040),
-            (bx - 0.042, 0.062, 0.058),  (bx + 0.042, 0.062, 0.058),
+            (bx - 0.040, 0.098, -0.040), (bx + 0.040, 0.098, -0.040),
+            (bx - 0.042, 0.064, 0.058),  (bx + 0.042, 0.064, 0.058),
         ]
-        faces = body.hull(upper_pts, "sneaker", foot_b)
-        for f in faces:
-            f.smooth = True
+        body.hull(upper_pts, "sneaker", foot_b)
 
-        # Classic cream rubber shell toe-cap!
+        # Iconic cream ankle patch on inner side of high-top!
+        _add_ellipsoid(body, (bx - sx * 0.042, 0.072, -0.006), 0.004, 0.015, 0.015, "rubber", foot_b, segs=6, rings=3, smooth=False)
+
+        # Classic faceted cream rubber shell toe-cap
         toe_pts = [
             (bx - 0.044, 0.020, 0.064), (bx + 0.044, 0.020, 0.064),
             (bx - 0.036, 0.020, 0.128), (bx + 0.036, 0.020, 0.128),
@@ -687,16 +773,14 @@ def add_ripped_jeans_and_sneakers(body: Body) -> None:
             (bx - 0.028, 0.046, 0.122), (bx + 0.028, 0.046, 0.122),
             (bx, 0.040, 0.138),
         ]
-        tfaces = body.hull(toe_pts, "rubber", foot_b)
-        for f in tfaces:
-            f.smooth = True
+        body.hull(toe_pts, "rubber", foot_b)
 
-        # Thick cream vulcanised foxing midsole + dark outsole flush at y = 0.000
+        # Vulcanised cream midsole + dark outsole flush at y = 0.000
         mid_pts = [
-            (bx - 0.046, 0.006, -0.052), (bx + 0.046, 0.006, -0.052),
-            (bx - 0.048, 0.006, 0.068),  (bx + 0.048, 0.006, 0.068),
-            (bx - 0.039, 0.006, 0.132),  (bx + 0.039, 0.006, 0.132),
-            (bx, 0.006, 0.147),
+            (bx - 0.046, 0.007, -0.052), (bx + 0.046, 0.007, -0.052),
+            (bx - 0.048, 0.007, 0.068),  (bx + 0.048, 0.007, 0.068),
+            (bx - 0.039, 0.007, 0.132),  (bx + 0.039, 0.007, 0.132),
+            (bx, 0.007, 0.147),
             (bx - 0.045, 0.024, -0.050), (bx + 0.045, 0.024, -0.050),
             (bx - 0.047, 0.024, 0.068),  (bx + 0.047, 0.024, 0.068),
             (bx - 0.038, 0.024, 0.130),  (bx + 0.038, 0.024, 0.130),
@@ -718,7 +802,7 @@ def add_ripped_jeans_and_sneakers(body: Body) -> None:
 
         # Cream laces across vamp
         for ly, lz in ((0.054, 0.056), (0.068, 0.046), (0.082, 0.036)):
-            _add_tube(body, [(bx - 0.022, ly, lz), (bx + 0.022, ly, lz)], [0.004, 0.004], "rubber", foot_b, sides=5)
+            _add_tube(body, [(bx - 0.022, ly, lz), (bx + 0.022, ly, lz)], [0.004, 0.004], "rubber", foot_b, sides=4, smooth=False)
 
 
 def build(out_path: str, preview_dir: str | None) -> None:

@@ -589,7 +589,8 @@ class Kitchen:
         """`floor` round the walkable area, and red quarry tiles over it out past the camera."""
         room, body, wall = self.room, self.body, self.wall
         room.floor([(self.left, wall), (self.right, wall), (self.right, FRONT), (self.left, FRONT)], "grout")
-        body.plate([(self.left, 0, FRONT), (self.right, 0, FRONT), (self.right, 0, 2.6), (self.left, 0, 2.6)], "grout", UP)
+        fz = room.front
+        body.plate([(self.left, 0, FRONT), (self.right, 0, FRONT), (self.right, 0, fz), (self.left, 0, fz)], "grout", UP)
         tile, gap = 0.5, 0.014
         z, row = wall, 0
         while z < 2.6:
@@ -603,6 +604,22 @@ class Kitchen:
                 )
                 x, col = x + tile, col + 1
             z, row = z + tile, row + 1
+        # Carry quarry tiles behind cam_main for reverse.png
+        big = 0.85
+        z_ext, r_ext = 2.6, 0
+        while z_ext < fz - 0.02:
+            z1 = min(fz, z_ext + big)
+            x_ext, c_ext = self.left, 0
+            while x_ext < self.right - 0.02:
+                x1 = min(self.right, x_ext + big)
+                tone = "quarry" if (r_ext + c_ext) % 2 == 0 else "quarry-alt"
+                body.plate(
+                    [(x_ext + gap, 0.002, z_ext + gap), (x1 - gap, 0.002, z_ext + gap), (x1 - gap, 0.002, z1 - gap), (x_ext + gap, 0.002, z1 - gap)],
+                    tone,
+                    UP,
+                )
+                x_ext, c_ext = x1, c_ext + 1
+            z_ext, r_ext = z1, r_ext + 1
         # A rubber mat in front of the sink.
         add_box(body, (1.6, 0.0, wall + 0.78), (2.8, 0.012, wall + 1.3), "iron-mid", bevel=0.005)
         for k in range(6):
@@ -625,7 +642,9 @@ class Kitchen:
                 add_box(body, (x + 0.008, y + 0.008, wall + 0.012), (x + w - 0.008, y + h - 0.008, wall + 0.02), tone)
                 x += w
             y, row = y + h, row + 1
-        add_box(body, (self.left, tiled, wall), (self.right, tiled + 0.06, wall + 0.04), "tile-cap", bevel=0.01)
+        # Break tile cap cleanly at the BAR swing door opening (-4.30..-3.26) so it doesn't cross open doorway
+        add_box(body, (self.left, tiled, wall), (-4.32, tiled + 0.06, wall + 0.04), "tile-cap", bevel=0.01)
+        add_box(body, (-3.24, tiled, wall), (self.right, tiled + 0.06, wall + 0.04), "tile-cap", bevel=0.01)
         add_box(body, (self.left, 0.0, wall), (self.right, 0.12, wall + 0.03), "skirting")
         room.shell(body, self.left, self.right, wall, CEILING, "plaster", floor="grout", ceiling="ceiling")
         parts = {
@@ -640,14 +659,41 @@ class Kitchen:
         trim = {key: parts[key] for key in ("wainscot", "rail", "skirting")}
         room.dress(body, self.left, wall, 1.0, trim, 1.0, 0.12)
         room.dress(body, self.right, wall, -1.0, parts, 1.0, 0.12, pictures=(1.2,), poster=2.6)
-        # Matching green wainscot, wooden dado rail, skirting and framed prints on the front wall behind cam_main
+        # Matching green wainscot, wooden dado rail, skirting, copper pipes & kitchen dressing on the front wall behind cam_main
         fz = room.front
         add_box(body, (self.left, 0.0, fz - 0.03), (self.right, 0.12, fz), "skirting")
         add_box(body, (self.left, 0.12, fz - 0.02), (self.right, 1.0, fz), "wainscot")
-        add_box(body, (self.left, 0.98, fz - 0.05), (self.right, 1.06, fz), "rail", bevel=0.008)
-        for px in (-2.2, 0.0, 2.2):
-            add_box(body, (px - 0.42, 1.48, fz - 0.045), (px + 0.42, 2.18, fz), "frame", bevel=0.008)
-            add_box(body, (px - 0.34, 1.56, fz - 0.052), (px + 0.34, 2.10, fz - 0.038), "photo")
+        add_box(body, (self.left, 0.98, fz - 0.06), (self.right, 1.06, fz), "rail", bevel=0.008)
+        # Front-wall cornice beam & copper plumbing runs matching the back wall
+        add_box(body, (self.left, CEILING - 0.14, fz - 0.08), (self.right, CEILING, fz), "wood-dark", bevel=0.008)
+        for py, pcol in ((2.94, "copper"), (3.03, "copper-dark")):
+            add_tube(body, [(self.left + 0.2, py, fz - 0.045), (self.right - 0.2, py, fz - 0.045)], 0.016, pcol, sides=8)
+        # 1. Left: framed kitchen chalkboard menu with chalk lines & ledge
+        add_box(body, (-3.15, 1.48, fz - 0.05), (-1.75, 2.38, fz), "wood-dark", bevel=0.010)
+        add_box(body, (-3.06, 1.57, fz - 0.056), (-1.84, 2.29, fz - 0.036), "iron")
+        for ly, lw, lcol in ((2.16, 0.92, "sign-gold"), (1.98, 0.80, "cream"), (1.84, 0.72, "cream"), (1.70, 0.84, "poster-mark")):
+            add_box(body, (-2.96, ly, fz - 0.062), (-2.96 + lw, ly + 0.032, fz - 0.052), lcol)
+        add_box(body, (-3.12, 1.44, fz - 0.11), (-1.78, 1.50, fz), "wood-mid", bevel=0.006)
+        # 2. Centre: wall-mounted oak shelf with canisters and hanging brass rail with copper pans
+        add_box(body, (-0.95, 1.98, fz - 0.24), (0.95, 2.04, fz), "shelf", bevel=0.008)
+        for bx in (-0.75, 0.75):
+            add_box(body, (bx - 0.03, 1.82, fz - 0.20), (bx + 0.03, 1.98, fz), "wood-dark", bevel=0.005)
+        for kx, h_j, col_j in ((-0.62, 0.24, "cream"), (-0.25, 0.20, "copper"), (0.18, 0.26, "porcelain-shade"), (0.58, 0.19, "poster")):
+            add_lathe(body, kx, fz - 0.12, [(2.04, 0.07), (2.04 + h_j, 0.072), (2.04 + h_j + 0.03, 0.058)], col_j, sides=10)
+        add_tube(body, [(-0.82, 1.78, fz - 0.08), (0.82, 1.78, fz - 0.08)], 0.014, "brass", sides=8)
+        for cx in (-0.52, 0.0, 0.52):
+            add_tube(body, [(cx, 1.78, fz - 0.08), (cx, 1.52, fz - 0.08)], 0.010, "iron", sides=6)
+            add_ellipsoid(body, (cx, 1.38, fz - 0.08), (0.16, 0.16, 0.035), "copper", u_segs=12, v_segs=6)
+        # 3. Right: framed kitchen notice board with pinned order memos & poster
+        add_box(body, (1.75, 1.48, fz - 0.05), (3.15, 2.38, fz), "frame", bevel=0.010)
+        add_box(body, (1.84, 1.57, fz - 0.056), (3.06, 2.29, fz - 0.036), "wood-mid")
+        for mx, my, mw, mh, mcol in (
+            (1.94, 1.92, 0.44, 0.28, "cream"),
+            (2.48, 1.86, 0.48, 0.34, "poster"),
+            (2.02, 1.62, 0.52, 0.24, "poster-mark"),
+            (2.64, 1.64, 0.32, 0.18, "cream"),
+        ):
+            add_box(body, (mx, my, fz - 0.064), (mx + mw, my + mh, fz - 0.052), mcol)
 
     def ceiling(self) -> None:
         """Dark ceiling joists with moulded wall cornice and stepped timber corbels."""
@@ -655,8 +701,9 @@ class Kitchen:
         # Stepped cornice along the top of the back wall
         add_box(body, (self.left, CEILING - 0.14, wall), (self.right, CEILING, wall + 0.08), "wood-dark", bevel=0.008)
         add_box(body, (self.left, CEILING - 0.18, wall), (self.right, CEILING - 0.12, wall + 0.05), "wood-mid", bevel=0.006)
-        for z in (self.wall + 0.6, self.wall + 2.4, self.wall + 4.2):
-            add_box(body, (self.left, CEILING - 0.22, z), (self.right, CEILING, z + 0.24), "beam", bevel=0.01)
+        for z in (self.wall + 0.6, self.wall + 2.4, self.wall + 4.2, self.wall + 6.4, self.wall + 8.6):
+            if z < self.room.front - 0.3:
+                add_box(body, (self.left, CEILING - 0.22, z), (self.right, CEILING, z + 0.24), "beam", bevel=0.01)
         # Timber corbel brackets supporting the front-to-back joists along the back wall
         for bx in (-4.4, -2.0, 0.2, 2.8, 4.7):
             add_extrude_x(

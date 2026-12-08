@@ -291,23 +291,45 @@ class Room:
                 into = (inward * out[0], inward * out[1])
                 body.hull(side.box(s, y, (min(into), max(into))), parts[key])
 
-        whole = (0.0, self.front - back)
-        piece(whole, (0.0, rail), (0.0, 0.032), "wainscot")
-        piece(whole, (rail - 0.04, rail + 0.06), (0.0, 0.08), "rail")
-        piece(whole, (0.0, skirting), (0.0, 0.06), "skirting")
+        end = self.front - back
+        spans = ((0.0, max(0.0, door - 0.09)), (min(end, door + 1.09), end)) if door is not None else ((0.0, end),)
+        for span in spans:
+            if span[1] - span[0] > 0.01:
+                piece(span, (0.0, rail), (0.0, 0.032), "wainscot")
+                piece(span, (rail - 0.04, rail + 0.04), (0.0, 0.068), "rail")
+                piece(span, (rail + 0.02, rail + 0.06), (0.0, 0.082), "rail")
+                piece(span, (0.0, skirting), (0.0, 0.056), "skirting")
+                piece(span, (skirting - 0.025, skirting), (0.0, 0.064), "skirting")
         if door is not None:
             width, high = 1.0, 2.15
-            piece((door - 0.09, door + width + 0.09), (0.0, high + 0.09), (0.0, 0.07), "door-frame")
-            piece((door, door + width), (0.0, high), (0.0, 0.075), "door")
-            piece((door + 0.12, door + width - 0.12), (1.15, high - 0.15), (0.075, 0.09), "door-panel")
-            piece((door + 0.12, door + width - 0.12), (0.2, 1.0), (0.075, 0.09), "door-panel")
-            piece((door + width - 0.16, door + width - 0.1), (1.0, 1.08), (0.075, 0.12), "handle")
-        for at in pictures:
-            piece((at, at + 0.7), (1.55, 2.35), (0.0, 0.04), "frame")
-            piece((at + 0.07, at + 0.63), (1.62, 2.28), (0.04, 0.05), "picture")
+            piece((door - 0.09, door + width + 0.09), (0.0, high + 0.09), (0.0, 0.072), "door-frame")
+            piece((door - 0.12, door + width + 0.12), (high + 0.07, high + 0.13), (0.0, 0.095), "door-frame")
+            piece((door, door + width), (0.0, high), (0.0, 0.078), "door")
+            piece((door + 0.12, door + width - 0.12), (1.15, high - 0.15), (0.078, 0.092), "door-panel")
+            piece((door + 0.12, door + width - 0.12), (0.2, 1.0), (0.078, 0.092), "door-panel")
+            piece((door + width - 0.16, door + width - 0.1), (1.0, 1.08), (0.078, 0.125), "handle")
+        art_dark = "door-frame" if "door-frame" in parts else ("wainscot" if "wainscot" in parts else "frame")
+        art_accent = "poster" if "poster" in parts else ("rail" if "rail" in parts else "frame")
+        art_light = "poster-mark" if "poster-mark" in parts else "picture"
+        for idx, at in enumerate(pictures):
+            # Stepped outer frame, inner mat, and subtle stylized skyline/stage print silhouette
+            piece((at, at + 0.72), (1.54, 2.36), (0.0, 0.042), "frame")
+            piece((at + 0.05, at + 0.67), (1.59, 2.31), (0.042, 0.048), "picture")
+            piece((at + 0.10, at + 0.62), (1.64, 2.26), (0.048, 0.052), art_dark)
+            if idx % 2 == 0:
+                piece((at + 0.12, at + 0.60), (1.96, 2.24), (0.052, 0.055), art_accent)
+                piece((at + 0.14, at + 0.28), (1.66, 2.02), (0.052, 0.056), art_light)
+                piece((at + 0.30, at + 0.44), (1.66, 2.12), (0.052, 0.056), art_light)
+                piece((at + 0.46, at + 0.58), (1.66, 1.94), (0.052, 0.056), art_light)
+            else:
+                piece((at + 0.12, at + 0.60), (1.66, 1.92), (0.052, 0.055), art_accent)
+                piece((at + 0.24, at + 0.48), (1.94, 2.20), (0.052, 0.056), art_light)
+                piece((at + 0.18, at + 0.54), (1.74, 1.82), (0.052, 0.057), art_light)
         if poster is not None:
-            piece((poster, poster + 0.6), (1.4, 2.25), (0.0, 0.02), "poster")
-            piece((poster + 0.06, poster + 0.54), (1.75, 1.85), (0.02, 0.025), "poster-mark")
+            piece((poster, poster + 0.62), (1.4, 2.26), (0.0, 0.022), "poster")
+            piece((poster + 0.05, poster + 0.57), (1.98, 2.16), (0.022, 0.027), "poster-mark")
+            piece((poster + 0.08, poster + 0.54), (1.68, 1.80), (0.022, 0.027), "poster-mark")
+            piece((poster + 0.12, poster + 0.50), (1.50, 1.56), (0.022, 0.027), "poster-mark")
 
     @property
     def in_metres(self) -> bool:
@@ -414,8 +436,9 @@ class Room:
         high = Vector(max(p[i] for p in points) for i in range(3))
         if top is not None:
             high.y = min(high.y, top)
-        # The leaf's face toward the room, before its handle and trim, which the doorway fills.
-        face_at = min(p.dot(out) for p in map(Vector, points))
+        # The leaf's span along `out` (away from the room): min is its frontmost face, max its back.
+        depths = [p.dot(out) for p in map(Vector, points)]
+        face_at, back_at = min(depths), max(depths)
         across = Vector((abs(out.z), 0.0, abs(out.x)))
         low -= across * margin
         high += across * margin + Vector((0.0, margin, 0.0))
@@ -474,8 +497,9 @@ class Room:
         mesh.materials.append(self.materials[beyond])
         bm = bmesh.new()
         bm.from_mesh(mesh)
-        # Just behind where the leaf's face was, so the wall it was set into never shows through.
-        behind = face_at + 0.004
+        # Just in front of the leaf's back face so it stays behind recessed glazing & raised panels
+        # when shut, yet stands proud of the back wall behind it when the door swings open.
+        behind = back_at - 0.002 if back_at - face_at > 0.004 else face_at + 0.004
         across = Vector((-out.z, 0.0, out.x))
         a, b = sorted((c.dot(across) for c in corners))[::3]
         quad = [across * u + out * behind + Vector((0, y, 0)) for u, y in ((a, low.y), (b, low.y), (b, high.y), (a, high.y))]
@@ -685,6 +709,9 @@ class Room:
         interior's. Run after the export: it swaps the materials for toon ones."""
         os.makedirs(folder, exist_ok=True)
         stage()
+        for obj in bpy.data.objects:
+            if obj.name.startswith("proxy_"):
+                obj.hide_render = True
         player = self.place("characters/protagonist.glb", self.content["start"])
         cam = bpy.data.objects["cam_main"]
         render(os.path.join(folder, "scene.png"), cam, SCENE_WIDTH, SCENE_HEIGHT)
@@ -720,6 +747,8 @@ class Room:
                 if slot.material.name not in tooned:
                     tooned.add(slot.material.name)
                     toon(slot.material)
+            if obj.name.startswith("worn_") or obj.name == "carried_guitar":
+                obj.hide_render = True
             if obj.parent is None:
                 root = obj
                 obj.location = blender(self.ground(at))

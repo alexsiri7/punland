@@ -73,17 +73,17 @@ def _surface_pos(u: float, v: float) -> Vector:
     s = u / half          # -1 .. +1 (left to right)
     t = v / HEIGHT        #  0 ..  1 (bottom to top)
 
-    # Smooth convex arch + right-edge roll-off starting past the headline's final letter ("S")
-    # so all five letters of "SONGS" glow evenly while the right margin carries a crisp shade band.
-    right_roll = max(0.0, s - 0.36)
-    z_bow = -0.0072 * (s * s) * (0.78 + 0.22 * (1.0 - t)) - 0.024 * (right_roll ** 2.4)
+    # Gentle convex arch + subtle right-edge roll-off so the entire front face ("SONGS" and
+    # copy) stays cleanly lit by the upper-left key light while preserving an organic 3D paper bow.
+    right_roll = max(0.0, s - 0.55)
+    z_bow = -0.0042 * (s * s) * (0.82 + 0.18 * (1.0 - t)) - 0.0065 * (right_roll ** 2.0)
 
-    # Graceful vertical S-wave: softer upper forward pitch keeps headline lit while giving a
-    # fluid organic curve from side & three-quarter angles.
+    # Graceful vertical S-wave: subtle forward pitch keeps the whole poster readable and lively
+    # from side & three-quarter angles without self-shadowing the front text.
     z_wave = (
-        -0.0115 * math.sin(math.pi * t)
-        + 0.0085 * (t * t * (0.4 + 0.6 * t))
-        - 0.0036 * math.sin(2.0 * math.pi * t)
+        -0.0062 * math.sin(math.pi * t)
+        + 0.0048 * (t * t * (0.4 + 0.6 * t))
+        - 0.0020 * math.sin(2.0 * math.pi * t)
     )
 
     x = u * (1.0 - 0.011 * (s * s))
@@ -763,14 +763,14 @@ def build_masking_tape(body: Body) -> None:
     cx = -0.020
     half_paper = THICKNESS / 2
 
-    # Clean U-wrap profile relative to the top paper edge (v = HEIGHT):
+    # Clean U-wrap profile relative to the top paper edge (v = HEIGHT), clearly proud of the sheet:
     wrap_profile = [
-        (-0.0138, half_paper + 0.0005),   # front adhered bottom edge
-        (-0.0042, half_paper + 0.0006),   # front mid adhered
-        (+0.0012, half_paper + 0.0012),   # front corner clearing top paper rim
-        (+0.0038, +0.0000),               # snug rounded crest arching cleanly over top edge
-        (+0.0010, -half_paper - 0.0016),  # back corner clearing top paper rim
-        (-0.0112, -half_paper - 0.0036),  # back flap draping loosely down behind flyer
+        (-0.0145, half_paper + 0.0016),   # front adhered bottom edge
+        (-0.0045, half_paper + 0.0017),   # front mid adhered
+        (+0.0014, half_paper + 0.0020),   # front corner clearing top paper rim
+        (+0.0040, +0.0000),               # snug rounded crest arching cleanly over top edge
+        (+0.0012, -half_paper - 0.0020),  # back corner clearing top paper rim
+        (-0.0115, -half_paper - 0.0038),  # back flap draping loosely down behind flyer
     ]
 
     n_a = 5

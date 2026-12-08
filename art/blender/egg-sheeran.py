@@ -51,7 +51,9 @@ COLOURS = {
     "eyes": "#EAE6DE",         # warm ivory sclera
     "pupils": "#18181E",       # friendly ink pupils
     "eye-shine": "#FFE3A0",    # sweet catchlight
+    "eyelids": "#AE6031",      # warm ginger chick eyelids (face.ts)
     "brows": "#8A4123",        # soft ginger brows
+    "mouth": "#2A1C1A",        # cheerful chick beak smile line (face.ts)
 }
 
 HEIGHT = 1.12
@@ -332,48 +334,48 @@ def _oval_ring(
 
 
 def add_chick_head_and_glasses(body: Body) -> None:
-    """Round fluffy ginger chick head, messy Ed Sheeran ginger mop tuft, big chunky dark-rimmed
-    glasses, sweet friendly eyes, and cheerful little beak."""
-    # Round egg-shaped ginger chick head sitting cozily on shoulders
+    """Sculpted faceted egg-shaped ginger chick head, layered tousled Ed Sheeran ginger mop,
+    chunky dark-rimmed glasses, full face.ts materials (`eyelids`, `mouth`), and singing beak."""
     head_rings = [
-        _oval_ring(0.745, 0.112, 0.106, 0.008, n=14),
-        _oval_ring(0.805, 0.148, 0.142, 0.012, n=14),
-        _oval_ring(0.885, 0.162, 0.155, 0.012, n=14),
-        _oval_ring(0.960, 0.152, 0.145, 0.008, n=14),
-        _oval_ring(1.022, 0.118, 0.114, 0.004, n=14),
-        _oval_ring(1.060, 0.068, 0.066, 0.000, n=14),
+        _oval_ring(0.745, 0.112, 0.106, 0.008, n=12),
+        _oval_ring(0.805, 0.150, 0.144, 0.012, n=12),
+        _oval_ring(0.885, 0.164, 0.156, 0.012, n=12),
+        _oval_ring(0.960, 0.152, 0.145, 0.008, n=12),
+        _oval_ring(1.022, 0.118, 0.114, 0.004, n=12),
+        _oval_ring(1.060, 0.068, 0.066, 0.000, n=12),
     ]
-    _add_loft(body, head_rings, "ginger", "head")
+    _add_loft(body, head_rings, "ginger", "head", smooth=False)
 
     # Soft lighter-apricot fluffy cheek puffs
     for sx in (1, -1):
-        _add_ellipsoid(body, (sx * 0.125, 0.855, 0.088), 0.044, 0.036, 0.038, "ginger-light", "head", segs=8, rings=5)
+        _add_ellipsoid(body, (sx * 0.125, 0.855, 0.088), 0.044, 0.036, 0.038, "ginger-light", "head", segs=7, rings=4, smooth=False)
 
-    # === MESSY TOUSLED GINGER CHICK MOP (reaching HEIGHT = 1.12!) ===
+    # === LAYERED MESSY TOUSLED GINGER CHICK MOP (reaching HEIGHT = 1.12) ===
     mop_tufts = [
-        # Scruffy forward fringe swoops & crown locks
-        [(0.000, 1.045, 0.015), (-0.025, 1.105, 0.055), (-0.065, 1.070, 0.115)],
-        [(0.015, 1.050, 0.010), (0.045, 1.115, 0.042), (0.088, 1.078, 0.102)],
-        [(-0.015, 1.052, -0.010), (0.005, 1.118, 0.005), (0.018, 1.102, 0.075)],
-        [(0.035, 1.040, -0.025), (0.088, 1.095, -0.022), (0.128, 1.042, 0.015)],
-        [(-0.035, 1.040, -0.025), (-0.088, 1.095, -0.022), (-0.128, 1.042, 0.015)],
-        [(0.000, 1.040, -0.040), (0.000, 1.088, -0.085), (0.000, 1.028, -0.125)],
-        [(0.045, 1.025, -0.045), (0.092, 1.055, -0.085), (0.108, 0.990, -0.112)],
-        [(-0.045, 1.025, -0.045), (-0.092, 1.055, -0.085), (-0.108, 0.990, -0.112)],
+        [(0.000, 1.045, 0.018), (-0.025, 1.108, 0.062), (-0.068, 1.062, 0.126)],
+        [(0.015, 1.050, 0.014), (0.048, 1.116, 0.050), (0.092, 1.068, 0.112)],
+        [(-0.015, 1.052, -0.008), (0.006, 1.118, 0.010), (0.016, 1.088, 0.105)],
+        [(0.035, 1.040, -0.022), (0.094, 1.096, -0.018), (0.142, 1.032, 0.022)],
+        [(-0.035, 1.040, -0.022), (-0.094, 1.096, -0.018), (-0.142, 1.032, 0.022)],
+        [(0.000, 1.040, -0.038), (0.000, 1.092, -0.088), (0.000, 1.022, -0.132)],
+        [(0.045, 1.025, -0.042), (0.098, 1.058, -0.085), (0.118, 0.985, -0.118)],
+        [(-0.045, 1.025, -0.042), (-0.098, 1.058, -0.085), (-0.118, 0.985, -0.118)],
+        # Extra tousled front fringe locks sweeping right above glasses
+        [(-0.058, 1.035, 0.052), (-0.096, 1.042, 0.112), (-0.114, 0.992, 0.128)],
+        [(0.058, 1.035, 0.052), (0.098, 1.044, 0.112), (0.116, 0.994, 0.128)],
     ]
     for pts in mop_tufts:
-        _add_tube(body, pts, [0.030, 0.026, 0.008], "ginger-mop", "head", sides=6)
+        _add_tube(body, pts, [0.032, 0.028, 0.007], "ginger-mop", "head", sides=5, smooth=False)
 
-    # === SWEET EYES + BIG CHUNKY DARK-FRAMED GLASSES ===
+    # === SWEET EYES (`eyes`, `eyelids`, `pupils`, `eye-shine`, `brows`) + CHUNKY DARK GLASSES ===
     for sx in (1, -1):
         ex, ey, ez = sx * 0.056, 0.902, 0.154
-        _add_ellipsoid(body, (ex, ey, ez), 0.025, 0.027, 0.016, "eyes", "head", segs=9, rings=5, tilt_y=-sx * 0.22)
-        _add_ellipsoid(body, (ex + sx * 0.002, ey, ez + 0.011), 0.014, 0.015, 0.008, "pupils", "head", segs=8, rings=4, tilt_y=-sx * 0.22)
-        _add_ellipsoid(body, (ex + sx * 0.006, ey + 0.007, ez + 0.016), 0.005, 0.005, 0.004, "eye-shine", "head", segs=5, rings=3)
-        # Friendly earnest ginger brows
-        _add_tube(body, [(sx * 0.026, 0.946, 0.162), (sx * 0.058, 0.952, 0.158), (sx * 0.092, 0.942, 0.140)], [0.005, 0.007, 0.005], "brows", "head", sides=5)
+        _add_ellipsoid(body, (ex, ey, ez), 0.025, 0.027, 0.016, "eyes", "head", segs=8, rings=5, tilt_y=-sx * 0.22, smooth=False)
+        _add_ellipsoid(body, (ex, ey + 0.015, ez + 0.005), 0.027, 0.011, 0.016, "eyelids", "head", segs=7, rings=4, tilt_y=-sx * 0.22, smooth=False)
+        _add_ellipsoid(body, (ex + sx * 0.002, ey - 0.001, ez + 0.011), 0.014, 0.015, 0.008, "pupils", "head", segs=7, rings=4, tilt_y=-sx * 0.22, smooth=False)
+        _add_ellipsoid(body, (ex + sx * 0.006, ey + 0.007, ez + 0.016), 0.005, 0.005, 0.004, "eye-shine", "head", segs=5, rings=3, smooth=False)
+        _add_tube(body, [(sx * 0.026, 0.946, 0.162), (sx * 0.058, 0.952, 0.158), (sx * 0.092, 0.942, 0.140)], [0.005, 0.007, 0.005], "brows", "head", sides=5, smooth=False)
 
-        # BIG chunky oversized rounded-square dark frames right around each eye!
         gx, gy, gz = sx * 0.058, 0.902, 0.174
         yaw_g = -sx * 0.16
         cyw, syw = math.cos(yaw_g), math.sin(yaw_g)
@@ -381,98 +383,102 @@ def add_chick_head_and_glasses(body: Body) -> None:
         n_f = 12
         for i in range(n_f + 1):
             ang = 2.0 * math.pi * i / n_f
-            # Squircle shape (Ed Sheeran's signature big dark glasses!)
             ca, sa = math.cos(ang), math.sin(ang)
             lx = 0.046 * math.copysign(abs(ca) ** 0.72, ca)
             ly = 0.042 * math.copysign(abs(sa) ** 0.72, sa)
             frame_pts.append((gx + lx * cyw, gy + ly, gz - lx * syw))
-        _add_tube(body, frame_pts, [0.0075] * len(frame_pts), "glasses", "head", sides=6)
+        _add_tube(body, frame_pts, [0.0075] * len(frame_pts), "glasses", "head", sides=5, smooth=False)
+        _add_tube(body, [(gx + sx * 0.045, gy + 0.010, gz - 0.008), (sx * 0.156, gy + 0.010, 0.035)], [0.006, 0.006], "glasses", "head", sides=5, smooth=False)
 
-        # Temple arms going back into ginger fluff
-        _add_tube(body, [(gx + sx * 0.045, gy + 0.010, gz - 0.008), (sx * 0.156, gy + 0.010, 0.035)], [0.006, 0.006], "glasses", "head", sides=5)
+    _add_tube(body, [(-0.014, 0.910, 0.178), (0.0, 0.912, 0.180), (0.014, 0.910, 0.178)], [0.0065, 0.0065, 0.0065], "glasses", "head", sides=5, smooth=False)
 
-    # Chunky bridge connecting big glasses
-    _add_tube(body, [(-0.014, 0.910, 0.178), (0.0, 0.912, 0.180), (0.014, 0.910, 0.178)], [0.0065, 0.0065, 0.0065], "glasses", "head", sides=5)
-
-    # Small cheerful singing chick beak!
-    _add_tube(body, [(0.0, 0.862, 0.156), (0.0, 0.858, 0.194), (0.0, 0.852, 0.214)], [0.022, 0.014, 0.004], "beak", "head", sides=7)
-    _add_tube(body, [(0.0, 0.844, 0.154), (0.0, 0.838, 0.186), (0.0, 0.836, 0.200)], [0.017, 0.010, 0.003], "beak", "head", sides=7)
+    # Small cheerful singing chick beak + dark `mouth` parting seam!
+    _add_tube(body, [(0.0, 0.864, 0.156), (0.0, 0.860, 0.194), (0.0, 0.852, 0.216)], [0.023, 0.014, 0.004], "beak", "head", sides=6, smooth=False)
+    _add_tube(body, [(0.0, 0.844, 0.154), (0.0, 0.838, 0.186), (0.0, 0.836, 0.200)], [0.017, 0.010, 0.003], "beak", "head", sides=6, smooth=False)
+    _add_tube(
+        body,
+        [(-0.020, 0.851, 0.166), (-0.010, 0.846, 0.190), (0.0, 0.845, 0.202), (0.010, 0.846, 0.190), (0.020, 0.851, 0.166)],
+        [0.0035, 0.004, 0.004, 0.004, 0.0035],
+        "mouth",
+        "head",
+        sides=4,
+        smooth=False,
+    )
 
 
 def add_round_body_tabard_and_guitar(body: Body) -> None:
     """Round egg-shaped body in a teal Co-op staff tabard with badge, short denim jeans, and
-    a tiny acoustic folk guitar slung diagonally across his back on a woven strap."""
-    # Round egg-shaped chick torso wearing the teal Co-op tabard!
+    a crisp figure-8 acoustic folk guitar mounted cleanly above his chick tail (zero clipping!)."""
     tab_levels = [
-        (0.380, 0.152, 0.136, -0.006),
+        (0.380, 0.150, 0.134, -0.006),
         (0.470, 0.172, 0.152, -0.002),
-        (0.575, 0.176, 0.154, 0.002),
+        (0.575, 0.178, 0.156, 0.002),
         (0.675, 0.160, 0.140, 0.005),
         (0.750, 0.118, 0.108, 0.008),
     ]
-    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=14) for y, rx, rz, zo in tab_levels], "tabard", TORSO_SKIN)
+    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=12) for y, rx, rz, zo in tab_levels], "tabard", TORSO_SKIN, smooth=False)
 
-    # Cream Co-op tabard hem trim + front pocket + name badge
-    _add_loft(
-        body,
-        [_oval_ring(0.376, 0.155, 0.139, -0.006, n=14), _oval_ring(0.394, 0.156, 0.140, -0.006, n=14)],
-        "tabard-trim",
-        TORSO_SKIN,
-    )
-    _add_box(body, (0.072, 0.655, 0.140), 0.028, 0.015, 0.006, "tabard-trim", TORSO_SKIN, yaw=0.32)
-    _add_box(body, (0.000, 0.458, 0.156), 0.068, 0.044, 0.010, "tabard-trim", TORSO_SKIN)
+    # Cream Co-op tabard hem trim + curved front pocket + collar piping + name badge
+    _add_loft(body, [_oval_ring(0.376, 0.153, 0.137, -0.006, n=12), _oval_ring(0.394, 0.154, 0.138, -0.006, n=12)], "tabard-trim", TORSO_SKIN, smooth=False)
+    _add_box(body, (0.072, 0.655, 0.142), 0.028, 0.015, 0.006, "tabard-trim", TORSO_SKIN, yaw=0.32)
+    _add_box(body, (0.000, 0.458, 0.156), 0.068, 0.044, 0.009, "tabard-trim", TORSO_SKIN)
 
-    # Woven cream guitar strap crossing diagonally over his left shoulder (+X) down to right hip (-X)!
+    # Woven cream guitar strap crossing cleanly over left shoulder (+X) to right hip (-X)
     strap_front = [
-        (0.088, 0.740, 0.098),
-        (0.045, 0.640, 0.156),
+        (0.088, 0.742, 0.098),
+        (0.045, 0.642, 0.156),
         (-0.025, 0.525, 0.160),
-        (-0.115, 0.435, 0.115),
-        (-0.148, 0.415, 0.015),
+        (-0.112, 0.435, 0.116),
+        (-0.148, 0.420, 0.015),
     ]
-    _add_tube(body, strap_front, [0.013] * len(strap_front), "tabard-trim", TORSO_SKIN, sides=6)
+    _add_tube(body, strap_front, [0.013] * len(strap_front), "tabard-trim", TORSO_SKIN, sides=5, smooth=False)
 
-    # Pelvis in dark jeans below tabard hem
     pelvis_rings = [
         _oval_ring(0.305, 0.132, 0.116, -0.006, n=12),
         _oval_ring(0.382, 0.148, 0.132, -0.006, n=12),
     ]
-    _add_loft(body, pelvis_rings, "jeans", TORSO_SKIN)
+    _add_loft(body, pelvis_rings, "jeans", TORSO_SKIN, smooth=False)
 
-    # === TINY 3/4-SCALE ACOUSTIC FOLK GUITAR SLUNG DIAGONALLY ON HIS BACK (`skin="chest"`) ===
-    # Anchored cleanly on his back (z = -0.175), tilted diagonally so headstock peeks jauntily over his left shoulder!
-    gc = Vector((0.000, 0.565, -0.188))
-    tilt = 0.56  # ~32 deg diagonal sling across his back
+    # === CRISP FIGURE-8 3/4-SCALE ACOUSTIC FOLK GUITAR SLUNG HIGH ON HIS BACK (clears tail completely!) ===
+    gc = Vector((0.008, 0.618, -0.186))
+    tilt = 0.56
     ct, st = math.cos(tilt), math.sin(tilt)
 
     def _g(lx: float, ly: float, lz: float) -> Point:
-        # Local guitar coords: lx = across bout, ly = along neck (up-left), lz = thickness (-Z away from back)
         rx = lx * ct - ly * st
         ry = lx * st + ly * ct
         return (gc.x + rx, gc.y + ry, gc.z + lz)
 
-    # Lower bout + upper bout figure-8 acoustic body (cedar back/sides + warm spruce top facing -Z!)
-    _add_ellipsoid(body, _g(0.0, -0.065, -0.024), 0.105, 0.098, 0.032, "guitar-wood", "chest", segs=10, rings=5, tilt_z=tilt)
-    _add_ellipsoid(body, _g(0.0, 0.062, -0.024), 0.078, 0.074, 0.030, "guitar-wood", "chest", segs=10, rings=5, tilt_z=tilt)
-    # Warm spruce soundboard face facing out (-Z)
-    _add_ellipsoid(body, _g(0.0, -0.065, -0.048), 0.098, 0.090, 0.010, "guitar-top", "chest", segs=10, rings=4, tilt_z=tilt)
-    _add_ellipsoid(body, _g(0.0, 0.062, -0.048), 0.072, 0.068, 0.010, "guitar-top", "chest", segs=10, rings=4, tilt_z=tilt)
-    # Dark soundhole & bridge facing out (-Z)
-    _add_ellipsoid(body, _g(0.0, 0.022, -0.056), 0.028, 0.028, 0.006, "guitar-dark", "chest", segs=8, rings=4, tilt_z=tilt)
-    _add_box(body, _g(0.0, -0.078, -0.058), 0.036, 0.009, 0.006, "guitar-dark", "chest", roll=tilt)
-    # Guitar neck & headstock peeking jauntily above his left shoulder!
-    _add_box(body, _g(0.0, 0.210, -0.032), 0.017, 0.125, 0.014, "guitar-wood", "chest", roll=tilt)
-    _add_box(body, _g(0.0, 0.205, -0.044), 0.014, 0.120, 0.005, "guitar-dark", "chest", roll=tilt)
-    _add_box(body, _g(0.0, 0.360, -0.032), 0.026, 0.042, 0.012, "guitar-wood", "chest", roll=tilt)
-    # Little tuning pegs on headstock
+    # True figure-8 acoustic body silhouette (replaces overlapping round balls!)
+    half_outline = [
+        (0.000, -0.158), (0.056, -0.150), (0.096, -0.118), (0.106, -0.065),
+        (0.088, -0.018), (0.064, 0.012),  # waist pinch
+        (0.080, 0.056), (0.074, 0.102), (0.042, 0.132), (0.000, 0.138),
+    ]
+    full_outline = list(half_outline) + [(-x, y) for x, y in reversed(half_outline[1:-1])]
+    g_back = [_g(x, y, 0.014) for x, y in full_outline]
+    g_mid = [_g(x, y, -0.036) for x, y in full_outline]
+    g_front = [_g(x * 0.96, y * 0.96, -0.044) for x, y in full_outline]
+    _add_loft(body, [g_back, g_mid], "guitar-wood", "chest", cap_bottom=True, cap_top=False, smooth=False)
+    _add_loft(body, [g_mid, g_front], "guitar-top", "chest", cap_bottom=False, cap_top=True, smooth=False)
+
+    # Soundhole & bridge facing out (-Z)
+    _add_ellipsoid(body, _g(0.0, 0.025, -0.048), 0.028, 0.028, 0.006, "guitar-dark", "chest", segs=8, rings=3, tilt_z=tilt, smooth=False)
+    _add_box(body, _g(0.0, -0.076, -0.050), 0.038, 0.009, 0.006, "guitar-dark", "chest", roll=tilt)
+    # Guitar neck, fretboard, strings & headstock peeking jauntily above his left shoulder
+    _add_box(body, _g(0.0, 0.228, -0.026), 0.017, 0.118, 0.014, "guitar-wood", "chest", roll=tilt)
+    _add_box(body, _g(0.0, 0.224, -0.038), 0.014, 0.114, 0.005, "guitar-dark", "chest", roll=tilt)
+    _add_box(body, _g(0.0, 0.372, -0.026), 0.026, 0.042, 0.012, "guitar-wood", "chest", roll=tilt)
+    for sx_st in (-0.008, 0.0, 0.008):
+        _add_tube(body, [_g(sx_st * 1.6, -0.072, -0.053), _g(sx_st, 0.336, -0.044)], [0.002, 0.002], "tabard-trim", "chest", sides=4, smooth=False)
     for s_peg in (-1, 1):
-        for py in (0.342, 0.362, 0.382):
-            _add_ellipsoid(body, _g(s_peg * 0.032, py, -0.032), 0.006, 0.006, 0.006, "tin-metal", "chest", segs=5, rings=3)
+        for py in (0.354, 0.374, 0.394):
+            _add_ellipsoid(body, _g(s_peg * 0.032, py, -0.026), 0.006, 0.006, 0.006, "tin-metal", "chest", segs=5, rings=3, smooth=False)
 
 
 def add_arms_and_bean_tin(body: Body) -> None:
-    """Short casual grey T-shirt sleeves, fluffy ginger wing-arms, with his right wing holding a
-    tin of Co-op baked beans ready to stack."""
+    """Short casual grey T-shirt sleeves, sculpted ginger chick wing-hands (palm + thumb +
+    3 feathered wing-fingers), right wing holding a tin of Co-op baked beans."""
     for side, sx in SIDES.items():
         sh = Vector(mirror(BIPED.arm[0], sx))
         el = Vector(mirror(BIPED.arm[1], sx))
@@ -482,27 +488,35 @@ def add_arms_and_bean_tin(body: Body) -> None:
         u_arm = f"upper_arm_{side}"
         f_arm = f"forearm_{side}"
         hand_b = f"hand_{side}"
+        sleeve_skin = blend((el.y, u_arm), (sh.y + 0.02, "chest"), axis=1, soft=0.04)
 
-        # Casual short grey T-shirt sleeve
-        _add_ellipsoid(body, tuple(sh), 0.044, 0.044, 0.042, "tee", blend((0.0, "chest"), (0.04, u_arm)), segs=8, rings=5)
-        _add_tube(body, [tuple(sh), tuple(sh.lerp(el, 0.72))], [0.042, 0.038], "tee", u_arm, sides=8)
+        _add_ellipsoid(body, tuple(sh), 0.046, 0.045, 0.044, "tee", sleeve_skin, segs=7, rings=4, smooth=False)
+        _add_tube(body, [tuple(sh), tuple(sh.lerp(el, 0.72))], [0.043, 0.039], "tee", sleeve_skin, sides=7, smooth=False)
 
-        # Fluffy ginger chick wing-forearm & hand
-        palm = wr.lerp(ft, 0.45)
-        _add_tube(body, [tuple(sh.lerp(el, 0.68)), tuple(el), tuple(wr), tuple(palm)], [0.030, 0.028, 0.024, 0.025], "ginger", f_arm, sides=8)
-        _add_ellipsoid(body, tuple(palm), 0.028, 0.024, 0.032, "ginger-light", hand_b, segs=7, rings=5)
+        palm = wr.lerp(ft, 0.44)
+        w_dir = (ft - wr).normalized()
+        _add_tube(body, [tuple(sh.lerp(el, 0.68)), tuple(el), tuple(wr), tuple(palm)], [0.032, 0.029, 0.024, 0.024], "ginger", f_arm, sides=7, smooth=False)
+        # Sculpted chick wing-hand: palm + thumb-pinion + 3 fanned primary wing-fingers!
+        _add_ellipsoid(body, tuple(palm), 0.027, 0.022, 0.030, "ginger-light", hand_b, segs=7, rings=4, smooth=False)
+        t0 = palm + Vector((-sx * 0.014, 0.010, 0.006))
+        t1 = palm + Vector((-sx * 0.032, 0.024, 0.026))
+        _add_tube(body, [tuple(t0), tuple(t1)], [0.010, 0.005], "ginger-light", hand_b, sides=5, smooth=False)
+        for dy_f, flen in ((0.012, 0.92), (0.0, 1.05), (-0.012, 0.90)):
+            f0 = palm + Vector((0, dy_f, 0.010))
+            f1 = palm + w_dir * (0.044 * flen) + Vector((-sx * 0.006, dy_f, 0.014))
+            _add_tube(body, [tuple(f0), tuple(f1)], [0.009, 0.0045], "ginger", hand_b, sides=5, smooth=False)
 
-        # Single tin of Co-op baked beans held in his RIGHT wing-hand (`side == "r"`)!
+        # Single tin of Co-op baked beans held in his RIGHT wing-hand (`side == "r"`)
         if side == "r":
-            tc = palm + Vector((0.005, 0.025, 0.024))
-            _add_tube(body, [tuple(tc - Vector((0, 0.042, 0))), tuple(tc + Vector((0, 0.042, 0)))], [0.030, 0.030], "tin-beans", hand_b, sides=10)
-            _add_tube(body, [tuple(tc + Vector((0, 0.038, 0))), tuple(tc + Vector((0, 0.046, 0)))], [0.031, 0.031], "tin-metal", hand_b, sides=10)
-            _add_tube(body, [tuple(tc - Vector((0, 0.046, 0))), tuple(tc - Vector((0, 0.038, 0)))], [0.031, 0.031], "tin-metal", hand_b, sides=10)
+            tc = palm + Vector((0.006, 0.026, 0.026))
+            _add_tube(body, [tuple(tc - Vector((0, 0.042, 0))), tuple(tc + Vector((0, 0.042, 0)))], [0.030, 0.030], "tin-beans", hand_b, sides=8, smooth=False)
+            _add_tube(body, [tuple(tc + Vector((0, 0.038, 0))), tuple(tc + Vector((0, 0.046, 0)))], [0.031, 0.031], "tin-metal", hand_b, sides=8, smooth=False)
+            _add_tube(body, [tuple(tc - Vector((0, 0.046, 0))), tuple(tc - Vector((0, 0.038, 0)))], [0.031, 0.031], "tin-metal", hand_b, sides=8, smooth=False)
 
 
 def add_legs_tail_and_crate(body: Body) -> None:
-    """Short jeans legs, scuffed trainers grounded flush at y=0, fluffy ginger chick tail puff,
-    and a Co-op supermarket crate brimming with labelled tins resting on the floor beside him."""
+    """Short tapered jeans with cuffs, sculpted dusk-brown sneakers (heel/arch/toe bumper/laces),
+    fluffy chick tail puff clear of his back guitar, and Co-op crate clear of his sit/walk stride."""
     for side, sx in SIDES.items():
         hip = Vector(mirror(BIPED.leg[0], sx))
         knee = Vector(mirror(BIPED.leg[1], sx))
@@ -511,12 +525,24 @@ def add_legs_tail_and_crate(body: Body) -> None:
         thigh_b = f"thigh_{side}"
         shin_b = f"shin_{side}"
         foot_b = f"foot_{side}"
+        leg_skin = blend((0.0, foot_b), (ank.y + 0.02, shin_b), (knee.y, thigh_b), (hip.y + 0.02, "hips"), axis=1, soft=0.04)
 
-        _add_tube(body, [tuple(hip + Vector((0, 0.02, 0))), tuple(knee)], [0.058, 0.048], "jeans", thigh_b, sides=8)
-        _add_tube(body, [tuple(knee), tuple(ank + Vector((0, 0.008, 0)))], [0.048, 0.042], "jeans", shin_b, sides=8)
+        _add_tube(
+            body,
+            [tuple(hip + Vector((0, 0.02, 0))), tuple(hip.lerp(knee, 0.5)), tuple(knee), tuple(knee.lerp(ank, 0.6)), tuple(ank + Vector((0, 0.018, 0)))],
+            [0.058, 0.050, 0.046, 0.043, 0.045],
+            "jeans",
+            leg_skin,
+            sides=7,
+            smooth=False,
+        )
 
-        # Scuffed dusk-brown trainers with cream soles flush at y = 0.000
+        # Sculpted dusk-brown sneakers with separate heel/forefoot cream sole, rubber toe cap & laces!
         bx = ank.x
+        body.hull([(bx + s * w, y, z) for y in (0.000, 0.022) for w, z in ((0.040, -0.046), (0.042, -0.006)) for s in (-1, 1)], "sole", foot_b)
+        body.hull([(bx + s * w, y, z) for y in (0.000, 0.020) for w, z in ((0.043, 0.014), (0.046, 0.056), (0.036, 0.114), (0.014, 0.128)) for s in (-1, 1)], "sole", foot_b)
+        body.hull([(bx + s * 0.038, y, z) for y in (0.010, 0.020) for z in (-0.010, 0.018) for s in (-1, 1)], "sole", foot_b)
+
         upper_pts = [
             (bx - 0.040, 0.018, -0.042), (bx + 0.040, 0.018, -0.042),
             (bx - 0.044, 0.018, 0.052),  (bx + 0.044, 0.018, 0.052),
@@ -527,31 +553,23 @@ def add_legs_tail_and_crate(body: Body) -> None:
             (bx - 0.026, 0.044, 0.104),  (bx + 0.026, 0.044, 0.104),
             (bx, 0.038, 0.118),
         ]
-        faces = body.hull(upper_pts, "sneaker", foot_b)
-        for f in faces:
-            f.smooth = True
+        body.hull(upper_pts, "sneaker", foot_b)
+        # Cream rubber sneaker toe bumper & laces
+        body.hull(
+            [(bx + s * w, y, z) for (w, y, z) in ((0.038, 0.019, 0.088), (0.034, 0.019, 0.114), (0.012, 0.022, 0.126), (0.032, 0.048, 0.090), (0.024, 0.042, 0.108), (0.010, 0.038, 0.120)) for s in (-1, 1)],
+            "sole",
+            foot_b,
+        )
+        for ly, lz in ((0.064, 0.038), (0.056, 0.056), (0.048, 0.072)):
+            _add_box(body, (bx, ly, lz), 0.016, 0.0035, 0.0035, "sole", foot_b)
 
-        sole_pts = [
-            (bx - 0.042, 0.000, -0.044), (bx + 0.042, 0.000, -0.044),
-            (bx - 0.046, 0.000, 0.052),  (bx + 0.046, 0.000, 0.052),
-            (bx - 0.036, 0.000, 0.114),  (bx + 0.036, 0.000, 0.114),
-            (bx, 0.000, 0.127),
-            (bx - 0.041, 0.020, -0.043), (bx + 0.041, 0.020, -0.043),
-            (bx - 0.045, 0.020, 0.052),  (bx + 0.045, 0.020, 0.052),
-            (bx - 0.035, 0.020, 0.113),  (bx + 0.035, 0.020, 0.113),
-            (bx, 0.020, 0.125),
-        ]
-        body.hull(sole_pts, "sole", foot_b)
+    # Fluffy little ginger chick tail puff tucked cleanly BELOW the acoustic guitar (zero clipping!)
+    _add_ellipsoid(body, (0.0, 0.365, -0.152), 0.042, 0.032, 0.044, "ginger-light", "tail_1", segs=7, rings=4, tilt_x=0.30, smooth=False)
 
-    # Fluffy little ginger chick tail puff
-    _add_ellipsoid(body, (0.0, 0.395, -0.165), 0.044, 0.036, 0.052, "ginger-light", "tail_1", segs=8, rings=5, tilt_x=0.35)
-
-    # === CO-OP SUPERMARKET STOCKING CRATE OF TINS ON THE FLOOR BESIDE HIS RIGHT FOOT (`skin="root"`) ===
-    cx, cz = -0.340, 0.105
+    # === CO-OP SUPERMARKET STOCKING CRATE OF TINS (placed clear of sit & walk stride!) ===
+    cx, cz = -0.395, 0.085
     chx, chy, chz = 0.135, 0.088, 0.108
-    # Solid crate floor flush at y = 0.000 + four crisp slatted crate walls!
     _add_box(body, (cx, 0.012, cz), chx, 0.012, chz, "crate", "root", yaw=0.14)
-    # Front/back walls (2 horizontal slats each) & left/right walls + corner posts
     for sy in (0.055, 0.132):
         _add_box(body, (cx, sy, cz + chz - 0.010), chx, 0.024, 0.010, "crate", "root", yaw=0.14)
         _add_box(body, (cx, sy, cz - chz + 0.010), chx, 0.024, 0.010, "crate", "root", yaw=0.14)
@@ -561,7 +579,6 @@ def add_legs_tail_and_crate(body: Body) -> None:
         for sz_c in (-1, 1):
             _add_box(body, (cx + sx_c * (chx - 0.012), chy, cz + sz_c * (chz - 0.012)), 0.014, chy, 0.014, "crate", "root", yaw=0.14)
 
-    # 6 colourful supermarket tins stacked cleanly inside the crate (peeking proudly over the top rim!)
     tins = [
         (-0.072, -0.042, 0.118, "tin-beans"),
         (0.000, -0.042, 0.118, "tin-beans"),
@@ -569,15 +586,14 @@ def add_legs_tail_and_crate(body: Body) -> None:
         (-0.072, 0.042, 0.118, "tin-corn"),
         (0.000, 0.042, 0.118, "tin-beans"),
         (0.072, 0.042, 0.118, "tin-soup"),
-        # Second-tier bonus tins stacked on top!
         (-0.036, 0.000, 0.214, "tin-beans"),
         (0.040, -0.010, 0.214, "tin-corn"),
     ]
     for dx, dz, ty, mat in tins:
         tx_t = cx + dx * math.cos(0.14) + dz * math.sin(0.14)
         tz_t = cz - dx * math.sin(0.14) + dz * math.cos(0.14)
-        _add_tube(body, [(tx_t, ty - 0.048, tz_t), (tx_t, ty + 0.048, tz_t)], [0.030, 0.030], mat, "root", sides=8)
-        _add_tube(body, [(tx_t, ty + 0.045, tz_t), (tx_t, ty + 0.052, tz_t)], [0.031, 0.031], "tin-metal", "root", sides=8)
+        _add_tube(body, [(tx_t, ty - 0.048, tz_t), (tx_t, ty + 0.048, tz_t)], [0.030, 0.030], mat, "root", sides=8, smooth=False)
+        _add_tube(body, [(tx_t, ty + 0.045, tz_t), (tx_t, ty + 0.052, tz_t)], [0.031, 0.031], "tin-metal", "root", sides=8, smooth=False)
 
 
 def build(out_path: str, preview_dir: str | None) -> None:

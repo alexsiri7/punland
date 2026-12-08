@@ -34,9 +34,11 @@ COLOURS = {
     "fur": "#C98A6C",           # STYLE.md Horizon clay: warm hound coat (music-shop.svg)
     "muzzle": "#A86E54",        # music-shop.svg: deeper warm tan snout & hooded upper eyelids
     "nose": "#26272E",          # STYLE.md Slot: sleek dark hound nose
-    "mouth": "#2A1C1A",         # STYLE.md Ink: crisp smirk line & upper lash rim
+    "mouth": "#2A1C1A",         # STYLE.md Ink: crisp smirk line
+    "eyelids": "#2A1C1A",       # face.ts: crisp dark upper lash & lid line
+    "brows": "#5A332D",         # face.ts: expressive mahogany eyebrows
     "ears": "#6E4038",          # STYLE.md Brick: rich mahogany drop ears & tail tip
-    "quiff": "#5A332D",         # STYLE.md Brick shade: slicked rockabilly pompadour, hair & brows
+    "quiff": "#5A332D",         # STYLE.md Brick shade: slicked rockabilly pompadour & hair
     "eyes": "#F4EFE6",          # warm off-white sclera
     "pupils": "#16161A",        # dark ink pupils
     "eye-shine": "#FFE3A0",     # STYLE.md Bulb: warm upper-left eye catchlight
@@ -847,7 +849,7 @@ def eyes_and_brows(body: Body) -> None:
             dome_r2 = (lx / 0.033) ** 2 + (ly / 0.027) ** 2
             lz_surf = 0.0167 * math.sqrt(max(0.08, 1.0 - min(0.92, dome_r2)))
             lash_pts.append(tuple(eye_c + tx_vec * lx + up_vec * ly + fwd_vec * (lz_surf + 0.0044)))
-        add_curved_tube(body, lash_pts, [0.0024, 0.0034, 0.0038, 0.0034, 0.0024], "mouth", "head", sides=4)
+        add_curved_tube(body, lash_pts, [0.0026, 0.0038, 0.0042, 0.0038, 0.0026], "eyelids", "head", sides=4)
 
         # Bold expressive mahogany eyebrows: right brow steady/cool, left brow cocked in smug arch
         brow_pts = []
@@ -863,7 +865,7 @@ def eyes_and_brows(body: Body) -> None:
             brow_pts.append(tuple(eye_c + tx_vec * bx + up_vec * by + fwd_vec * bz))
             taper = 1.0 - 0.32 * (u * u)
             brow_rads.append((0.0052 * taper, 0.0046 * taper))
-        add_curved_tube(body, brow_pts, brow_rads, "quiff", "head", sides=4)
+        add_curved_tube(body, brow_pts, brow_rads, "brows", "head", sides=4)
 
 
 def ear(body: Body, side: str, x: int) -> None:
@@ -1342,16 +1344,13 @@ def arm(body: Body, side: str, x: int) -> None:
     snap_cuff = wrist + Vector((0.038 * x, 0.020, -0.005))
     add_ellipsoid(body, tuple(snap_cuff), (0.0028, 0.0042, 0.0042), "hardware", f_bone, u_segs=6, v_segs=2)
 
-    # Cohesive sculpted stylized canine paw/hand (clean tapered palm + nestled curved fingers + thumb)
+    # Sculpted stylized canine hand: wrist -> tapered palm -> three slightly curled fingers + thumb
     hand_skin = blend((0.0, h_bone), (wrist.y + 0.004, f_bone), soft=0.018)
     wx, wy, wz = wrist
     hand_stations = [
-        (0.000, 0.014, 0.000, 0.021, 0.022),
-        (-0.002, -0.012, 0.003, 0.020, 0.029),
-        (-0.004, -0.038, 0.006, 0.019, 0.031),
-        (-0.010, -0.062, 0.006, 0.015, 0.027),
-        (-0.020, -0.080, 0.004, 0.011, 0.020),
-        (-0.024, -0.089, 0.002, 0.006, 0.011),
+        (0.000, 0.014, 0.000, 0.020, 0.021),
+        (-0.002, -0.014, 0.003, 0.019, 0.028),
+        (-0.005, -0.044, 0.006, 0.017, 0.028),
     ]
     hand_rings: list[list[Point]] = []
     for dx, dy, dz, hx, hz in hand_stations:
@@ -1366,20 +1365,35 @@ def arm(body: Body, side: str, x: int) -> None:
         hand_skin,
         cap_start=True,
         cap_end=True,
-        pole_end=(wx - x * 0.024, wy - 0.093, wz + 0.002),
+        pole_end=(wx - x * 0.008, wy - 0.052, wz + 0.006),
         smooth=True,
     )
 
-    th0 = (wx - x * 0.008, wy - 0.022, wz + 0.022)
-    th1 = (wx - x * 0.015, wy - 0.042, wz + 0.034)
-    th2 = (wx - x * 0.018, wy - 0.058, wz + 0.030)
+    knuckle = Vector((wx - x * 0.005, wy - 0.044, wz + 0.006))
+    for z_off, y_len, r_base in ((0.015, 0.042, 0.0084), (0.000, 0.047, 0.0088), (-0.015, 0.039, 0.0078)):
+        f0 = knuckle + Vector((0.002 * x, 0.004, z_off))
+        f1 = knuckle + Vector((-0.005 * x, -y_len * 0.54, z_off * 0.94 + 0.002))
+        f2 = knuckle + Vector((-0.014 * x, -y_len, z_off * 0.86 + 0.002))
+        add_curved_tube(
+            body,
+            [tuple(f0), tuple(f1), tuple(f2)],
+            [r_base, r_base * 0.85, r_base * 0.56],
+            "fur",
+            h_bone,
+            sides=4,
+            smooth=True,
+        )
+
+    th0 = (wx - x * 0.008, wy - 0.020, wz + 0.022)
+    th1 = (wx - x * 0.016, wy - 0.040, wz + 0.034)
+    th2 = (wx - x * 0.020, wy - 0.056, wz + 0.031)
     add_curved_tube(
         body,
         [th0, th1, th2],
-        [0.0115, 0.0098, 0.0070],
+        [0.0110, 0.0094, 0.0068],
         "fur",
         h_bone,
-        sides=6,
+        sides=5,
         smooth=True,
     )
 

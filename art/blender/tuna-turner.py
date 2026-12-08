@@ -1,8 +1,9 @@
 """Tuna Turner, Queen of Rock 'n' Sole: a fierce, glamorous bluefin tuna rockstar diva with
-towering spiky auburn-gold rock hair, sleek silver-blue scales, expressive singing eyes and red
-lips, a shimmering tiered gold-and-amber fringed mini-dress, gold cuff bracelets, long athletic
-stage legs in crimson stiletto heels, and a sweeping crescent bluefin tail fin. About 1.56 m to
-the peaks of her teased rockstar mane.
+an angular sculpted bluefin snout and gill plates, towering feathered spiky auburn-gold 80s
+rock hair blades, expressive smoky singing eyes and refined crimson lips, a shimmering tiered
+gold-and-amber fringed mini-dress with faceted tassels, gold cuff bracelets, webbed pectoral
+fin hands gripping a stage microphone, sculpted athletic stage legs in strappy crimson stiletto
+heels, and a sweeping crescent bluefin tail fin with gold finlets. About 1.56 m tall.
 
     blender -b --factory-startup --python art/blender/tuna-turner.py -- \\
         --out frontend/public/models/characters/tuna-turner.glb \\
@@ -84,6 +85,31 @@ BIPED = Biped(
 )
 
 TORSO_SKIN = torso_skin(BIPED, soft=0.055)
+
+
+def smoothstep(edge0: float, edge1: float, x: float) -> float:
+    if edge0 == edge1:
+        return 0.0 if x < edge0 else 1.0
+    t = max(0.0, min(1.0, (x - edge0) / (edge1 - edge0)))
+    return t * t * (3.0 - 2.0 * t)
+
+
+def mini_dress_skin(p: Vector) -> dict[str, float]:
+    """Fringed mini-dress skinning: upper bodice follows spine/chest, while the lower skirt &
+    fringe tiers below hip level drape smoothly over the thighs on the front/sides so sitting
+    (`sit`) and walking (`walk`) have zero leg poke-through."""
+    if p.y >= 0.785:
+        return TORSO_SKIN(p)
+    front = smoothstep(-0.03, 0.04, p.z)
+    leg_t = smoothstep(0.785, 0.600, p.y) * (0.14 + 0.84 * front)
+    side_l = smoothstep(-0.075, 0.075, p.x)
+    side_r = 1.0 - side_l
+    w: dict[str, float] = {"hips": max(0.02, 1.0 - leg_t)}
+    if side_l > 1e-4:
+        w["thigh_l"] = leg_t * side_l
+    if side_r > 1e-4:
+        w["thigh_r"] = leg_t * side_r
+    return w
 
 
 def rigid_skin_at(skin: Skin, point: Point) -> Skin:
@@ -293,7 +319,7 @@ def add_blade(
     part: str,
     skin: Skin | None,
     *,
-    tip_extend: float = 0.010,
+    tip_extend: float = 0.012,
     smooth: bool = False,
 ) -> list[bmesh.types.BMFace]:
     pts = [Vector(p) for p in spine]
@@ -338,12 +364,12 @@ def build_body(body: Body) -> None:
 
 
 def fringed_dress_and_torso(body: Body) -> None:
-    """Tailored shimmering gold-and-amber fringed rockstar mini-dress over sleek bluefin shoulders."""
-    # Upper bare bluefin neck & collarbone above the asymmetric rockstar bodice
+    """Tailored shimmering gold-and-amber fringed rockstar mini-dress with crisp faceted
+    fringe tassels over sleek bluefin shoulders, belted waist & gold choker."""
     neck_profile = [
         (1.060, 0.142, 0.096, -0.094),
         (1.135, 0.130, 0.090, -0.088),
-        (1.195, 0.078, 0.070, -0.068),
+        (1.195, 0.076, 0.068, -0.066),
     ]
     segs = 18
     n_rings = [
@@ -352,15 +378,15 @@ def fringed_dress_and_torso(body: Body) -> None:
     ]
     add_loft(body, n_rings, "tuna-blue", blend((1.05, "chest"), (1.18, "neck"), soft=0.04), smooth=True)
 
-    # Smooth hourglass cocktail/stage mini-dress (y = 0.56 to 1.08)
+    # Smooth hourglass stage mini-dress (y = 0.565..1.085) with open bottom & hip pelvis cap!
     dress_profile = [
         (0.565, 0.174, 0.136, -0.136),  # flared mini-dress hem
-        (0.640, 0.162, 0.126, -0.126),  # lower hip
+        (0.640, 0.164, 0.128, -0.128),  # lower hip flex ring
         (0.735, 0.154, 0.118, -0.118),  # hip curve
         (0.845, 0.116, 0.092, -0.092),  # cinched rockstar waist
-        (0.955, 0.146, 0.118, -0.102),  # sculpted bodice bust
+        (0.955, 0.148, 0.118, -0.102),  # sculpted bodice bust
         (1.045, 0.154, 0.110, -0.100),  # sweetheart bodice top
-        (1.085, 0.144, 0.096, -0.094),  # upper neckline trim
+        (1.085, 0.142, 0.096, -0.094),  # upper neckline trim
     ]
     d_rings: list[list[Point]] = []
     for y, hw, fz, bz in dress_profile:
@@ -368,8 +394,7 @@ def fringed_dress_and_torso(body: Body) -> None:
         for i in range(segs):
             a = 2 * math.pi * i / segs
             ca, sa = math.cos(a), math.sin(a)
-            # Gentle sweetheart neckline dip at front center
-            y_mod = y - (0.022 * max(0.0, sa) ** 2 if y > 1.03 else 0.0)
+            y_mod = y - (0.024 * max(0.0, sa) ** 2 if y > 1.03 else 0.0)
             z = fz * sa if sa >= 0 else -bz * sa
             ring.append((hw * ca, y_mod, z))
         d_rings.append(ring)
@@ -377,109 +402,134 @@ def fringed_dress_and_torso(body: Body) -> None:
         body,
         d_rings,
         "dress",
-        TORSO_SKIN,
+        mini_dress_skin,
+        cap_start=False,
         smooth=True,
         row_parts={0: "dress-gold", 1: "dress", 2: "dress-gold", 4: "dress-dark", 5: "dress-gold"},
     )
+    # Pelvis plug inside hips so hollow skirt never gaps from below
+    add_ellipsoid(body, (0.0, 0.725, -0.004), (0.134, 0.056, 0.100), "dress-dark", "hips", u_segs=12, v_segs=5)
 
-    # Diagonal gold stage shoulder straps hugging collarbone
+    # Flush contoured flat gold bodice shoulder straps hugging her collarbone
     for sx in (-1, 1):
-        add_curved_tube(
+        add_blade(
             body,
             [
-                (sx * 0.088, 1.055, 0.096),
-                (sx * 0.118, 1.132, 0.030),
-                (sx * 0.112, 1.125, -0.055),
-                (sx * 0.085, 1.045, -0.095),
+                (sx * 0.088, 1.058, 0.095),
+                (sx * 0.114, 1.132, 0.028),
+                (sx * 0.108, 1.124, -0.054),
+                (sx * 0.084, 1.048, -0.094),
             ],
-            [0.011, 0.012, 0.012, 0.011],
+            [0.011, 0.012, 0.012, 0.010],
+            [0.005, 0.005, 0.005, 0.005],
+            (sx * 0.3, 0.9, 0.2),
             "dress-gold",
             blend((1.02, "chest"), (1.16, "neck"), soft=0.04),
-            sides=6,
-            smooth=True,
+            tip_extend=0.004,
+            smooth=False,
         )
 
-    # Delicate tapered fringe strands hugging the lower skirt hem and hip tier
+    # Crisp angular flat-faceted tiered gold fringe tassels hugging the skirt (and moving with sit!)
     for tier_y, rx, rz, length, part in (
-        (0.610, 0.168, 0.132, 0.072, "dress-gold"),
-        (0.735, 0.156, 0.120, 0.064, "dress"),
+        (0.618, 0.172, 0.134, 0.080, "dress-gold"),
+        (0.735, 0.158, 0.122, 0.072, "dress"),
     ):
-        n_tassels = 18
+        n_tassels = 16
         for k in range(n_tassels):
-            a = 2 * math.pi * k / n_tassels + (0.18 if tier_y > 0.7 else 0.0)
+            a = 2 * math.pi * k / n_tassels + (0.20 if tier_y > 0.7 else 0.0)
             ca, sa = math.cos(a), math.sin(a)
             p0 = (rx * ca, tier_y, rz * sa)
-            p1 = (rx * 1.04 * ca, tier_y - length * 0.55, rz * 1.04 * sa)
-            p2 = (rx * 1.07 * ca, tier_y - length, rz * 1.07 * sa)
-            add_curved_tube(
+            p1 = (rx * 1.05 * ca, tier_y - length * 0.55, rz * 1.05 * sa)
+            p2 = (rx * 1.09 * ca, tier_y - length, rz * 1.09 * sa)
+            add_blade(
                 body,
                 [p0, p1, p2],
-                [0.0085, 0.007, 0.0025],
+                [0.014, 0.012, 0.004],
+                [0.005, 0.004, 0.002],
+                (ca, 0.0, sa),
                 part,
-                TORSO_SKIN,
-                sides=5,
-                smooth=True,
+                rigid_skin_at(mini_dress_skin, p0),
+                tip_extend=0.010,
+                smooth=False,
             )
 
-    # Tailored dark rockstar waist belt with crisp gold buckle
-    belt_pts = [
-        (0.122 * math.cos(a), 0.845, 0.098 * math.sin(a))
-        for a in (2 * math.pi * i / 18 for i in range(18))
-    ]
-    add_curved_tube(body, belt_pts + [belt_pts[0]], [0.014] * 19, "dress-dark", TORSO_SKIN, sides=6, cap_start=False, cap_end=False, smooth=True)
-    # Crisp rectangular gold buckle frame at front center
+    # Tailored dark rockstar waist belt with crisp gold buckle & prong
+    belt_pts = [(0.122 * math.cos(a), 0.845, 0.098 * math.sin(a)) for a in (2 * math.pi * i / 18 for i in range(18))]
+    add_curved_tube(body, belt_pts + [belt_pts[0]], [(0.008, 0.015)] * 19, "dress-dark", TORSO_SKIN, sides=6, cap_start=False, cap_end=False, smooth=False)
     b_skin = rigid_skin_at(TORSO_SKIN, (0.0, 0.845, 0.106))
-    for bx in (-0.020, 0.020):
+    for bx in (-0.021, 0.021):
         add_curved_tube(body, [(bx, 0.824, 0.106), (bx, 0.866, 0.106)], [0.006, 0.006], "dress-gold", b_skin, sides=4, smooth=False)
     for by in (0.824, 0.866):
-        add_curved_tube(body, [(-0.020, by, 0.106), (0.020, by, 0.106)], [0.006, 0.006], "dress-gold", b_skin, sides=4, smooth=False)
+        add_curved_tube(body, [(-0.021, by, 0.106), (0.021, by, 0.106)], [0.006, 0.006], "dress-gold", b_skin, sides=4, smooth=False)
     # Chunky gold necklace choker
-    choker_pts = [
-        (0.084 * math.cos(a), 1.192, 0.074 * math.sin(a) + 0.008)
-        for a in (2 * math.pi * i / 16 for i in range(16))
-    ]
-    add_curved_tube(body, choker_pts + [choker_pts[0]], [0.009] * 17, "dress-gold", "neck", sides=5, cap_start=False, cap_end=False, smooth=True)
+    choker_pts = [(0.082 * math.cos(a), 1.192, 0.072 * math.sin(a) + 0.008) for a in (2 * math.pi * i / 16 for i in range(16))]
+    add_curved_tube(body, choker_pts + [choker_pts[0]], [0.0095] * 17, "dress-gold", "neck", sides=6, cap_start=False, cap_end=False, smooth=False)
 
 
 def tuna_head_and_face(body: Body) -> None:
-    """Sleek streamlined bluefin tuna head with metallic silver lower cheeks/chin, fierce smoky-
-    lidded eyes (`eyes`, `pupils`, `eye-shine`, `eyelids`, `brows`), and bold singing crimson
-    lipstick lips (`mouth`)."""
+    """Sleek streamlined angular bluefin tuna head with crisp dorsal snout ridge, sculpted
+    metallic-silver gill-cover plates (`operculum`), fierce smoky-lidded diva eyes (`eyes`,
+    `pupils`, `eye-shine`, `eyelids`, `brows`), and refined crimson singing lips (`mouth`)."""
     head_skin = blend((1.16, "chest"), (1.21, "neck"), (1.26, "head"), soft=0.035)
+    # Streamlined tapered bluefin snout & angular cheekbones!
     profile = [
-        (1.180, 0.076, 0.072, -0.068, 0.010),
-        (1.225, 0.088, 0.102, -0.078, 0.016),
-        (1.268, 0.102, 0.154, -0.088, 0.022),  # sleek protruding bluefin snout!
-        (1.312, 0.104, 0.146, -0.092, 0.020),  # eye & cheek plane
-        (1.356, 0.094, 0.118, -0.088, 0.014),  # brow under wild mane
+        (1.180, 0.074, 0.072, -0.068, 0.010),
+        (1.225, 0.086, 0.108, -0.078, 0.016),
+        (1.268, 0.102, 0.172, -0.088, 0.024),  # sleek pointed bluefin tuna snout!
+        (1.312, 0.104, 0.152, -0.092, 0.020),  # angular eye & cheek plane
+        (1.356, 0.094, 0.118, -0.088, 0.014),  # brow under feathered mane
         (1.392, 0.068, 0.084, -0.068, 0.006),  # crown inside rockstar mane
     ]
     segs = 14
     rings = [
         [
-            (rx * math.cos(a) * (0.84 if math.sin(a) > 0.5 else 1.0), y, (fz if math.sin(a) >= 0 else -bz) * math.sin(a) + z_off)
+            (rx * math.cos(a) * (0.76 if math.sin(a) > 0.55 else 1.0), y, (fz if math.sin(a) >= 0 else -bz) * math.sin(a) + z_off)
             for a in (2 * math.pi * i / segs for i in range(segs))
         ]
         for y, rx, fz, bz, z_off in profile
     ]
     add_loft(body, rings, "tuna-blue", head_skin, smooth=True, row_parts={0: "tuna-mid", 1: "tuna-silver"})
 
-    # Silver lower cheek & chin contour
-    add_ellipsoid(body, (0.0, 1.258, 0.108), (0.078, 0.038, 0.068), "tuna-silver", "head", u_segs=8, v_segs=4)
+    # Sculpted silver-blue gill-cover plates (operculum) framing both tuna cheeks!
+    for sx in (1, -1):
+        body.hull(
+            [
+                (sx * 0.094, 1.304, 0.056),
+                (sx * 0.110, 1.280, 0.016),
+                (sx * 0.100, 1.230, -0.014),
+                (sx * 0.082, 1.222, 0.044),
+                (sx * 0.080, 1.284, 0.012),
+                (sx * 0.076, 1.232, -0.012),
+            ],
+            "tuna-silver",
+            head_skin,
+        )
+        add_curved_tube(
+            body,
+            [(sx * 0.104, 1.298, 0.002), (sx * 0.106, 1.258, -0.016), (sx * 0.088, 1.220, -0.002)],
+            [0.0038, 0.0042, 0.0032],
+            "tuna-fin",
+            head_skin,
+            sides=4,
+            smooth=False,
+        )
 
-    # Bold singing crimson lipstick lips wrapping cleanly around the tuna snout (`mouth`)
+    # Silver lower cheek & chin contour
+    add_ellipsoid(body, (0.0, 1.256, 0.118), (0.072, 0.036, 0.072), "tuna-silver", "head", u_segs=8, v_segs=4)
+
+    # Refined glamorous singing crimson lipstick lips hugging the sleek tuna snout (`mouth`)
     add_curved_tube(
         body,
-        [(-0.052, 1.266, 0.148), (-0.020, 1.276, 0.178), (0.0, 1.272, 0.184), (0.020, 1.276, 0.178), (0.052, 1.266, 0.148)],
-        [0.006, 0.012, 0.010, 0.012, 0.006],
+        [(-0.044, 1.266, 0.164), (-0.018, 1.275, 0.194), (0.0, 1.272, 0.200), (0.018, 1.275, 0.194), (0.044, 1.266, 0.164)],
+        [0.005, 0.009, 0.008, 0.009, 0.005],
         "mouth",
         "head",
         sides=6,
     )
     add_curved_tube(
         body,
-        [(-0.048, 1.254, 0.146), (-0.018, 1.250, 0.174), (0.0, 1.248, 0.180), (0.018, 1.250, 0.174), (0.048, 1.254, 0.146)],
-        [0.005, 0.010, 0.012, 0.010, 0.005],
+        [(-0.040, 1.257, 0.162), (-0.016, 1.253, 0.190), (0.0, 1.251, 0.196), (0.016, 1.253, 0.190), (0.040, 1.257, 0.162)],
+        [0.0045, 0.0085, 0.0095, 0.0085, 0.0045],
         "mouth",
         "head",
         sides=6,
@@ -487,33 +537,31 @@ def tuna_head_and_face(body: Body) -> None:
 
     # Fierce expressive diva eyes (`eyes`, `pupils`, `eye-shine`, `eyelids`, `brows`)
     for sx in (1, -1):
-        ex, ey, ez = sx * 0.064, 1.318, 0.122
+        ex, ey, ez = sx * 0.064, 1.318, 0.126
         yaw = sx * 28.0
         add_ellipsoid(body, (ex, ey, ez), (0.028, 0.026, 0.015), "eyes", "head", u_segs=10, v_segs=5, rot_xyz=(0.0, yaw, 0.0))
         px, pz = ex + sx * 0.005, ez + 0.012
         add_ellipsoid(body, (px, ey, pz), (0.014, 0.015, 0.008), "pupils", "head", u_segs=8, v_segs=4, rot_xyz=(0.0, yaw, 0.0))
         add_ellipsoid(body, (px - 0.004, ey + 0.006, pz + 0.006), (0.005, 0.006, 0.0035), "eye-shine", "head", u_segs=6, v_segs=3, rot_xyz=(0.0, yaw, 0.0))
-        # Smoky dusk-blue lid & fierce winged lash (`eyelids`)
         add_curved_tube(
             body,
             [
                 (ex - sx * 0.024, ey + 0.014, ez + 0.014),
                 (ex, ey + 0.022, ez + 0.016),
                 (ex + sx * 0.026, ey + 0.018, ez + 0.008),
-                (ex + sx * 0.042, ey + 0.028, ez - 0.004),
+                (ex + sx * 0.044, ey + 0.030, ez - 0.004),
             ],
-            [0.005, 0.007, 0.007, 0.003],
+            [0.005, 0.0075, 0.007, 0.003],
             "eyelids",
             "head",
             sides=4,
         )
-        # Confident arched diva brows (`brows`)
         add_curved_tube(
             body,
             [
-                (ex - sx * 0.018, ey + 0.032, ez + 0.014),
-                (ex + sx * 0.006, ey + 0.042, ez + 0.008),
-                (ex + sx * 0.030, ey + 0.034, ez - 0.006),
+                (ex - sx * 0.018, ey + 0.033, ez + 0.014),
+                (ex + sx * 0.006, ey + 0.044, ez + 0.008),
+                (ex + sx * 0.032, ey + 0.035, ez - 0.006),
             ],
             [0.0045, 0.006, 0.0035],
             "brows",
@@ -523,59 +571,51 @@ def tuna_head_and_face(body: Body) -> None:
 
 
 def spiky_rockstar_mane(body: Body) -> None:
-    """Lush, sculpted Tina Turner 1980s teased rockstar lion's mane: smooth layered auburn and
-    honey-gold sweeping curls and feathered crown waves (matching the sculpted mane quality of
-    the existing cast) rising up to HEIGHT = 1.56 m."""
-    # Smooth voluminous teased hair core hugging crown, temples & nape
-    add_ellipsoid(body, (0.004, 1.396, -0.018), (0.146, 0.114, 0.134), "hair-base", "head", u_segs=14, v_segs=7, smooth=True)
-    add_ellipsoid(body, (-0.010, 1.434, 0.006), (0.118, 0.072, 0.108), "hair-gold", "head", u_segs=12, v_segs=6, rot_xyz=(0.0, 0.0, 8.0), smooth=True)
-    add_ellipsoid(body, (0.000, 1.298, -0.068), (0.152, 0.110, 0.098), "hair-base", "head", u_segs=12, v_segs=6, smooth=True)
+    """Fierce, angular 1980s Tina Turner feathered rockstar lion's mane: sculpted hair volume
+    crowned with 20 sharp, layered feathered hair-lock blades fanning dramatically upward and
+    outward up to HEIGHT = 1.56 m (NO lumpy sausage tubes!)."""
+    # Sculpted layered hair core hugging crown, temples & nape (lush rockstar volume!)
+    add_ellipsoid(body, (0.004, 1.394, -0.018), (0.156, 0.112, 0.132), "hair-base", "head", u_segs=14, v_segs=7, smooth=True)
+    add_ellipsoid(body, (-0.008, 1.434, 0.006), (0.124, 0.074, 0.108), "hair-gold", "head", u_segs=12, v_segs=6, rot_xyz=(0.0, 0.0, 8.0), smooth=True)
+    add_ellipsoid(body, (0.000, 1.298, -0.068), (0.162, 0.110, 0.098), "hair-base", "head", u_segs=12, v_segs=6, smooth=True)
 
-    # Smooth sculpted sweeping 80s teased curls: (start, mid1, mid2, tip, r_base, r_mid, part)
-    curls = [
-        # Towering teased crown curls reaching HEIGHT = 1.56 m
-        ((-0.020, 1.430, 0.015), (-0.010, 1.495, 0.032), (0.025, 1.538, 0.024), (0.052, 1.555, 0.005), 0.044, 0.036, "hair-hi"),
-        ((0.045, 1.425, -0.005), (0.088, 1.480, 0.005), (0.120, 1.515, -0.008), (0.135, 1.505, -0.028), 0.042, 0.032, "hair-gold"),
-        ((-0.065, 1.422, 0.004), (-0.110, 1.475, 0.016), (-0.140, 1.505, 0.006), (-0.152, 1.492, -0.012), 0.042, 0.032, "hair-gold"),
-        ((0.015, 1.438, -0.048), (0.032, 1.502, -0.072), (0.048, 1.535, -0.102), (0.056, 1.520, -0.124), 0.044, 0.034, "hair-base"),
-        ((-0.048, 1.435, -0.046), (-0.074, 1.498, -0.068), (-0.092, 1.525, -0.096), (-0.096, 1.508, -0.118), 0.044, 0.034, "hair-base"),
-        # Feathered sweeping rock bangs framing forehead
-        ((-0.062, 1.402, 0.068), (-0.012, 1.416, 0.112), (0.042, 1.404, 0.116), (0.082, 1.385, 0.096), 0.034, 0.026, "hair-hi"),
-        ((0.035, 1.412, 0.068), (0.082, 1.406, 0.098), (0.118, 1.384, 0.088), (0.136, 1.356, 0.066), 0.032, 0.024, "hair-gold"),
-        # Full cascading rock-shag side waves curving gracefully outward & down past jaw
-        ((0.105, 1.385, 0.022), (0.168, 1.372, 0.032), (0.196, 1.335, 0.018), (0.205, 1.298, -0.006), 0.042, 0.032, "hair-hi"),
-        ((-0.105, 1.385, 0.022), (-0.168, 1.374, 0.032), (-0.196, 1.338, 0.018), (-0.205, 1.300, -0.006), 0.042, 0.032, "hair-hi"),
-        ((0.112, 1.335, -0.006), (0.172, 1.298, -0.010), (0.192, 1.242, -0.024), (0.184, 1.192, -0.042), 0.044, 0.034, "hair-gold"),
-        ((-0.112, 1.335, -0.006), (-0.172, 1.298, -0.010), (-0.192, 1.242, -0.024), (-0.184, 1.192, -0.042), 0.044, 0.034, "hair-gold"),
-        ((0.098, 1.275, -0.035), (0.145, 1.225, -0.045), (0.158, 1.168, -0.056), (0.148, 1.125, -0.066), 0.040, 0.030, "hair-base"),
-        ((-0.098, 1.275, -0.035), (-0.145, 1.225, -0.045), (-0.158, 1.168, -0.056), (-0.148, 1.125, -0.066), 0.040, 0.030, "hair-base"),
-        # Back-of-head layered flowing rock mane
-        ((0.000, 1.385, -0.095), (0.000, 1.355, -0.155), (0.000, 1.290, -0.182), (0.000, 1.225, -0.178), 0.052, 0.042, "hair-gold"),
-        ((0.072, 1.355, -0.085), (0.112, 1.310, -0.138), (0.128, 1.245, -0.158), (0.118, 1.182, -0.152), 0.046, 0.036, "hair-base"),
-        ((-0.072, 1.355, -0.085), (-0.112, 1.310, -0.138), (-0.128, 1.245, -0.158), (-0.118, 1.182, -0.152), 0.046, 0.036, "hair-base"),
-        ((0.040, 1.268, -0.095), (0.064, 1.212, -0.138), (0.072, 1.152, -0.148), (0.062, 1.105, -0.138), 0.042, 0.032, "hair-gold"),
-        ((-0.040, 1.268, -0.095), (-0.064, 1.212, -0.138), (-0.072, 1.152, -0.148), (-0.062, 1.105, -0.138), 0.042, 0.032, "hair-gold"),
+    # Sharp angular feathered hair-lock blades overlapping tightly into a lush wild 80s mane!
+    locks = [
+        # Towering spiky teased crown spikes reaching HEIGHT = 1.56 m!
+        ([(-0.020, 1.425, 0.016), (-0.008, 1.494, 0.032), (0.026, 1.538, 0.022), (0.052, 1.552, 0.002)], [0.032, 0.054, 0.038, 0.012], [0.016, 0.014, 0.010, 0.004], (0.0, 0.3, 1.0), "hair-hi"),
+        ([(0.044, 1.420, -0.004), (0.090, 1.480, 0.006), (0.124, 1.516, -0.008), (0.142, 1.504, -0.028)], [0.030, 0.052, 0.036, 0.011], [0.015, 0.013, 0.009, 0.004], (0.3, 0.4, 0.85), "hair-gold"),
+        ([(-0.062, 1.418, 0.004), (-0.110, 1.476, 0.016), (-0.142, 1.506, 0.004), (-0.158, 1.492, -0.014)], [0.030, 0.052, 0.036, 0.011], [0.015, 0.013, 0.009, 0.004], (-0.3, 0.4, 0.85), "hair-gold"),
+        ([(0.016, 1.432, -0.048), (0.034, 1.502, -0.074), (0.052, 1.536, -0.106), (0.062, 1.518, -0.130)], [0.032, 0.054, 0.038, 0.012], [0.016, 0.014, 0.010, 0.004], (0.2, 0.7, -0.6), "hair-base"),
+        ([(-0.046, 1.430, -0.046), (-0.074, 1.498, -0.070), (-0.096, 1.526, -0.100), (-0.104, 1.506, -0.124)], [0.032, 0.054, 0.038, 0.012], [0.016, 0.014, 0.010, 0.004], (-0.2, 0.7, -0.6), "hair-base"),
+        # Sweeping feathered rock bangs across forehead
+        ([(-0.066, 1.398, 0.068), (-0.010, 1.416, 0.116), (0.046, 1.404, 0.120), (0.092, 1.384, 0.098)], [0.026, 0.044, 0.032, 0.010], [0.014, 0.012, 0.008, 0.004], (0.0, 0.7, 0.7), "hair-hi"),
+        ([(0.034, 1.408, 0.068), (0.086, 1.406, 0.100), (0.128, 1.382, 0.088), (0.148, 1.350, 0.064)], [0.024, 0.040, 0.028, 0.009], [0.014, 0.012, 0.008, 0.004], (0.5, 0.6, 0.6), "hair-gold"),
+        # Lush cascading feathered 80s rock-shag side wings (overlapping tightly, no spider gaps!)
+        ([(0.096, 1.388, 0.022), (0.156, 1.376, 0.028), (0.188, 1.334, 0.012), (0.194, 1.288, -0.010)], [0.036, 0.060, 0.044, 0.014], [0.018, 0.015, 0.010, 0.005], (0.55, 0.45, 0.70), "hair-hi"),
+        ([(-0.096, 1.388, 0.022), (-0.156, 1.378, 0.028), (-0.188, 1.336, 0.012), (-0.194, 1.290, -0.010)], [0.036, 0.060, 0.044, 0.014], [0.018, 0.015, 0.010, 0.005], (-0.55, 0.45, 0.70), "hair-hi"),
+        ([(0.104, 1.338, -0.006), (0.166, 1.298, -0.012), (0.188, 1.236, -0.028), (0.178, 1.182, -0.048)], [0.038, 0.062, 0.046, 0.014], [0.018, 0.015, 0.010, 0.005], (0.75, 0.25, 0.60), "hair-gold"),
+        ([(-0.104, 1.338, -0.006), (-0.166, 1.298, -0.012), (-0.188, 1.236, -0.028), (-0.178, 1.182, -0.048)], [0.038, 0.062, 0.046, 0.014], [0.018, 0.015, 0.010, 0.005], (-0.75, 0.25, 0.60), "hair-gold"),
+        ([(0.094, 1.276, -0.035), (0.144, 1.224, -0.046), (0.160, 1.160, -0.058), (0.150, 1.114, -0.068)], [0.032, 0.054, 0.038, 0.012], [0.016, 0.013, 0.009, 0.004], (0.85, 0.2, -0.4), "hair-base"),
+        ([(-0.094, 1.276, -0.035), (-0.144, 1.224, -0.046), (-0.160, 1.160, -0.058), (-0.150, 1.114, -0.068)], [0.032, 0.054, 0.038, 0.012], [0.016, 0.013, 0.009, 0.004], (-0.85, 0.2, -0.4), "hair-base"),
+        # Back-of-head sweeping layered rock mane blades
+        ([(0.000, 1.384, -0.092), (0.000, 1.352, -0.156), (0.000, 1.284, -0.188), (0.000, 1.212, -0.182)], [0.036, 0.064, 0.046, 0.014], [0.018, 0.015, 0.010, 0.005], (0.0, 0.3, -1.0), "hair-gold"),
+        ([(0.072, 1.352, -0.084), (0.114, 1.306, -0.140), (0.132, 1.238, -0.162), (0.122, 1.170, -0.156)], [0.032, 0.056, 0.040, 0.012], [0.016, 0.013, 0.009, 0.004], (0.4, 0.3, -0.85), "hair-base"),
+        ([(-0.072, 1.352, -0.084), (-0.114, 1.306, -0.140), (-0.132, 1.238, -0.162), (-0.122, 1.170, -0.156)], [0.032, 0.056, 0.040, 0.012], [0.016, 0.013, 0.009, 0.004], (-0.4, 0.3, -0.85), "hair-base"),
+        ([(0.042, 1.266, -0.094), (0.066, 1.208, -0.140), (0.076, 1.142, -0.152), (0.066, 1.092, -0.140)], [0.028, 0.048, 0.034, 0.010], [0.014, 0.012, 0.008, 0.004], (0.2, 0.1, -0.95), "hair-gold"),
+        ([(-0.042, 1.266, -0.094), (-0.066, 1.208, -0.140), (-0.076, 1.142, -0.152), (-0.066, 1.092, -0.140)], [0.028, 0.048, 0.034, 0.010], [0.014, 0.012, 0.008, 0.004], (-0.2, 0.1, -0.95), "hair-gold"),
     ]
-    for p0, p1, p2, p3, rb, rm, part in curls:
-        add_curved_tube(
-            body,
-            [p0, p1, p2, p3],
-            [(rb * 0.9, rb * 0.7), (rm, rm * 0.78), (rm * 0.65, rm * 0.55), (0.007, 0.006)],
-            part,
-            "head",
-            sides=7,
-            smooth=True,
-        )
+    for spine_pts, ws, ths, n_dir, part in locks:
+        add_blade(body, spine_pts, ws, ths, n_dir, part, "head", tip_extend=0.018, smooth=False)
 
 
 def fin_arm(body: Body, side: str, x_sign: int) -> None:
     """Sleek athletic metallic-blue tuna arm with rounded shoulder cap, chunky gold stage cuff
-    bracelet, sickle pectoral fin hand, and classic stage microphone in her right hand."""
+    bracelet, sculpted webbed sickle pectoral fin hand (with thumb-fin!), and stage microphone
+    gripped cleanly in her right hand."""
     sh, el, wr, tip = (Vector(mirror(p, x_sign)) for p in BIPED.arm)
     upper_b, fore_b, hand_b = f"upper_arm_{side}", f"forearm_{side}", f"hand_{side}"
 
     arm_skin = blend((0.0, hand_b), (wr.y, fore_b), (el.y, upper_b), (sh.y + 0.02, "chest"), axis=1, soft=0.045)
-    # Rounded bluefin shoulder deltoid blending smoothly into torso
     add_ellipsoid(
         body,
         tuple(sh + Vector((-0.018 * x_sign, 0.004, 0.0))),
@@ -589,63 +629,86 @@ def fin_arm(body: Body, side: str, x_sign: int) -> None:
     add_curved_tube(
         body,
         [tuple(sh), tuple(sh.lerp(el, 0.5)), tuple(el), tuple(cuff), tuple(wr)],
-        [0.036, 0.031, 0.028, 0.034, 0.025],
+        [0.036, 0.031, 0.028, 0.035, 0.026],
         "tuna-mid",
         arm_skin,
         sides=8,
         row_parts={3: "dress-gold"},
     )
-    # Sleek sickle bluefin pectoral fin hand
-    for df, scale in ((-0.012, 0.85), (0.0, 1.05), (0.012, 0.82)):
-        f0 = wr + Vector((df * 0.5 * x_sign, 0.0, 0.004))
-        f2 = tip + Vector((df * 1.3 * x_sign, 0.0, 0.008 * scale))
-        f1 = f0.lerp(f2, 0.5) + Vector((0.008 * x_sign, 0.0, 0.0))
+    # Sculpted WEBBED sickle bluefin pectoral fin hand (contoured fin palm + thumb-fin + fin-rays!)
+    palm_c = wr.lerp(tip, 0.44)
+    add_blade(
+        body,
+        [tuple(wr), tuple(palm_c), tuple(tip + Vector((0.0, 0.010, 0.004)))],
+        widths=[0.020, 0.032, 0.020],
+        thicknesses=[0.011, 0.008, 0.004],
+        normal_dir=(x_sign * 0.85, 0.1, 0.5),
+        part="tuna-blue",
+        skin=hand_b,
+        tip_extend=0.006,
+        smooth=False,
+    )
+    # Distinct forward thumb-fin wrapping around microphone on right hand
+    th_tip = palm_c + Vector((-x_sign * 0.018, -0.006, 0.032))
+    add_blade(
+        body,
+        [tuple(wr + Vector((-x_sign * 0.005, -0.004, 0.012))), tuple(th_tip)],
+        widths=[0.009, 0.005],
+        thicknesses=[0.006, 0.003],
+        normal_dir=(x_sign * 0.6, 0.2, 0.75),
+        part="tuna-fin",
+        skin=hand_b,
+        tip_extend=0.006,
+        smooth=False,
+    )
+    for df, z_off, scale in ((-0.013, -0.008, 0.84), (0.0, 0.004, 1.05), (0.013, 0.016, 0.84)):
+        f0 = wr + Vector((df * 0.4 * x_sign, 0.0, z_off * 0.4))
+        f2 = tip + Vector((df * 1.2 * x_sign, -0.006 * scale, z_off * 1.15))
+        f1 = f0.lerp(f2, 0.5) + Vector((0.007 * x_sign, 0.0, 0.0))
         add_blade(
             body,
             [tuple(f0), tuple(f1), tuple(f2)],
-            widths=[0.010, 0.016, 0.006],
-            thicknesses=[0.006, 0.005, 0.003],
+            widths=[0.007, 0.010, 0.004],
+            thicknesses=[0.007, 0.006, 0.003],
             normal_dir=(x_sign * 0.85, 0.1, 0.5),
             part="tuna-fin",
             skin=hand_b,
-            tip_extend=0.010,
-            smooth=True,
+            tip_extend=0.008,
+            smooth=False,
         )
 
-    # Classic rockstar stage microphone held in her right hand (-X)
+    # Classic rockstar stage microphone gripped cleanly in her right hand (-X)
     if side == "r":
-        grip_c = wr.lerp(tip, 0.45) + Vector((0.0, 0.0, 0.015))
+        grip_c = palm_c + Vector((0.004, 0.002, 0.018))
         mic_dir = Vector((0.28, 0.58, 0.76)).normalized()
-        m_bot = grip_c - mic_dir * 0.065
-        m_top = grip_c + mic_dir * 0.095
-        add_curved_tube(body, [tuple(m_bot), tuple(grip_c), tuple(m_top)], [0.010, 0.012, 0.015], "dress-dark", hand_b, sides=8, smooth=True)
-        # Gold collar ring
-        m_ring = grip_c + mic_dir * 0.092
-        add_curved_tube(body, [tuple(m_ring), tuple(m_ring + mic_dir * 0.012)], [0.017, 0.018], "dress-gold", hand_b, sides=8, smooth=True)
-        # Metallic silver mesh ball grille
-        m_ball = grip_c + mic_dir * 0.125
-        add_ellipsoid(body, tuple(m_ball), (0.028, 0.028, 0.028), "tuna-silver", hand_b, u_segs=10, v_segs=6, smooth=True)
+        m_bot = grip_c - mic_dir * 0.068
+        m_top = grip_c + mic_dir * 0.098
+        add_curved_tube(body, [tuple(m_bot), tuple(grip_c), tuple(m_top)], [0.010, 0.012, 0.016], "dress-dark", hand_b, sides=8, smooth=True)
+        m_ring = grip_c + mic_dir * 0.094
+        add_curved_tube(body, [tuple(m_ring), tuple(m_ring + mic_dir * 0.014)], [0.018, 0.019], "dress-gold", hand_b, sides=8, smooth=False)
+        m_ball = grip_c + mic_dir * 0.128
+        add_ellipsoid(body, tuple(m_ball), (0.029, 0.029, 0.029), "tuna-silver", hand_b, u_segs=10, v_segs=6, smooth=True)
 
 
 def stage_leg_and_heel(body: Body, side: str, x_sign: int) -> None:
-    """Long athletic metallic-blue stage legs in fierce crimson stiletto heels resting cleanly on y = 0."""
+    """Sculpted athletic metallic-blue stage legs (thigh -> knee -> calf -> ankle!) in fierce
+    strappy crimson stiletto heels resting cleanly on y = 0."""
     hip, knee, ankle, toe = (Vector(mirror(p, x_sign)) for p in BIPED.leg)
     thigh_b, shin_b, foot_b = f"thigh_{side}", f"shin_{side}", f"foot_{side}"
 
-    leg_skin = blend((ankle.y, foot_b), (knee.y, shin_b), (hip.y, thigh_b), soft=0.05)
+    leg_skin = blend((0.0, foot_b), (ankle.y + 0.02, shin_b), (knee.y, thigh_b), (hip.y + 0.02, "hips"), axis=1, soft=0.05)
+    calf = knee.lerp(ankle, 0.36) + Vector((0.0, 0.0, -0.010))
     add_curved_tube(
         body,
-        [tuple(hip + Vector((0.0, 0.02, 0.0))), tuple(hip.lerp(knee, 0.5)), tuple(knee), tuple(knee.lerp(ankle, 0.55)), tuple(ankle)],
-        [0.052, 0.044, 0.036, 0.030, 0.023],
+        [tuple(hip + Vector((0.0, 0.02, 0.0))), tuple(hip.lerp(knee, 0.5)), tuple(knee), tuple(calf), tuple(ankle)],
+        [0.054, 0.045, 0.034, 0.039, 0.022],
         "tuna-mid",
         leg_skin,
         sides=8,
     )
 
     fx = ankle.x
-    # Sleek crimson stiletto heel post touching y = 0
     add_curved_tube(body, [(fx, 0.056, -0.036), (fx, 0.000, -0.044)], [0.012, 0.007], "heels", foot_b, sides=5, smooth=False)
-    # Front sole touching y = 0
     sole_pts = [
         (fx + sx * w, y, z)
         for y in (0.000, 0.012)
@@ -653,7 +716,6 @@ def stage_leg_and_heel(body: Body, side: str, x_sign: int) -> None:
         for sx in (-1, 1)
     ]
     body.hull(sole_pts, "sole", foot_b)
-    # Crimson stage pump upper
     pump_pts = [
         (fx + sx * w, y, z)
         for (w, y, z) in (
@@ -669,30 +731,46 @@ def stage_leg_and_heel(body: Body, side: str, x_sign: int) -> None:
         for sx in (-1, 1)
     ]
     body.hull(pump_pts, "heels", foot_b)
+    # Strappy rockstar ankle strap with tiny gold buckle
+    strap_pts = [(fx + 0.026 * math.cos(a), 0.086, -0.008 + 0.026 * math.sin(a)) for a in (2 * math.pi * i / 12 for i in range(12))]
+    add_curved_tube(body, strap_pts + [strap_pts[0]], [0.0055] * 13, "heels", foot_b, sides=5, cap_start=False, cap_end=False)
+    add_ellipsoid(body, (fx + x_sign * 0.028, 0.086, -0.008), (0.005, 0.007, 0.007), "dress-gold", foot_b, u_segs=6, v_segs=3, smooth=False)
 
 
 def crescent_tuna_tail(body: Body) -> None:
-    """Signature lunate/crescent bluefin tuna tail fin sweeping proudly behind her gold fringe dress!"""
+    """Signature lunate/crescent bluefin tuna tail fin with authentic dorsal & ventral yellow-gold
+    tuna finlets sweeping proudly behind her gold fringe dress!"""
     t0, t1, t2 = (Vector(p) for p in TAIL)
     tail_skin = blend((0.60, "tail_2"), (0.67, "tail_1"), (0.72, "hips"), axis=1, soft=0.05)
 
-    # Tapered bluefin caudal peduncle with tiny yellow-gold finlets!
     add_curved_tube(body, [(0.0, 0.725, -0.095), tuple(t0), tuple(t1), tuple(t2)], [0.042, 0.032, 0.022, 0.014], "tuna-blue", tail_skin, sides=7)
-    for frac in (0.35, 0.65):
+    # Authentic bluefin tuna yellow-gold dorsal AND ventral finlets!
+    for frac in (0.34, 0.66):
         fp = t0.lerp(t2, frac)
-        add_ellipsoid(body, (0.0, fp.y + 0.022, fp.z), (0.007, 0.012, 0.014), "dress-gold", tail_skin, u_segs=5, v_segs=3, smooth=False)
+        for sign_y in (1, -1):
+            add_blade(
+                body,
+                [(0.0, fp.y + sign_y * 0.014, fp.z), (0.0, fp.y + sign_y * 0.036, fp.z - 0.018)],
+                [0.012, 0.004],
+                [0.005, 0.002],
+                (1.0, 0.0, 0.0),
+                "dress-gold",
+                tail_skin,
+                tip_extend=0.006,
+                smooth=False,
+            )
 
     # Sweeping vertical crescent bluefin caudal lobes!
-    for dy, dz in ((0.145, -0.068), (-0.135, -0.058)):
+    for dy, dz in ((0.152, -0.072), (-0.142, -0.062)):
         add_blade(
             body,
             [tuple(t2), tuple(t2 + Vector((0.0, dy * 0.55, dz * 0.45))), tuple(t2 + Vector((0.0, dy, dz)))],
-            widths=[0.014, 0.032, 0.010],
+            widths=[0.016, 0.036, 0.011],
             thicknesses=[0.010, 0.008, 0.004],
             normal_dir=(1.0, 0.0, 0.0),
             part="tuna-fin",
             skin=tail_skin,
-            tip_extend=0.018,
+            tip_extend=0.020,
         )
 
 

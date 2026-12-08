@@ -30,7 +30,7 @@ from lib.rig import torso as torso_skin
 
 COLOURS = {
     "carrot": "#C96A3B",       # rich muted dusk-orange carrot
-    "carrot-ring": "#9A4A28",  # subtle recessed carrot skin ridges
+    "carrot-ring": "#9A4A28",  # recessed carrot root growth rings
     "leaf-main": "#3E5E44",    # STYLE.md Leaf: voluminous green blow-dry frond waves
     "leaf-light": "#61845C",   # highlighted outer blow-dry frond curls
     "leaf-dark": "#29402E",    # deep underside frond shadows
@@ -41,12 +41,13 @@ COLOURS = {
     "sparkle": "#F0ECE2",      # gleaming crystal/diamond gown sequins & mic band
     "mic-mesh": "#B9B8C2",     # silver microphone grille head
     "shoe-sole": "#26272E",    # dark heel sole
-    "eyes": "#EAE6DE",         # warm ivory sclera
-    "pupils": "#1A1820",       # deep ink pupils
-    "eye-shine": "#FFE3A0",    # warm stage catchlight
-    "lid": "#9C6E49",          # warm golden-bronze diva eyeshadow lid
-    "brows": "#2E211E",        # sculpted dramatic lashes & brows
-    "lips": "#A83640",         # glossy ruby diva lips
+    "eyes": "#EAE6DE",         # warm ivory sclera (face.ts)
+    "pupils": "#1A1820",       # deep ink pupils (face.ts)
+    "eye-shine": "#FFE3A0",    # warm stage catchlight (face.ts)
+    "eyelids": "#9C6E49",      # warm golden-bronze diva eyeshadow lid (face.ts)
+    "brows": "#2E211E",        # high arched diva brows (face.ts)
+    "lashes": "#1A171C",       # sweeping winged eyeliner/lashes (separate from brows!)
+    "mouth": "#B23542",        # glossy ruby diva lips (face.ts)
 }
 
 HEIGHT = 1.70
@@ -61,10 +62,10 @@ BIPED = Biped(
         (0.0, HEIGHT, -0.010), # crown (top of leafy green blow-dry)
     ),
     arm=(
-        (0.128, 1.138, 0.005),  # shoulder
-        (0.205, 0.990, 0.055),  # diva elbow lifted gracefully
-        (0.148, 1.115, 0.160),  # wrist raised toward chest/chin (right hand holds mic!)
-        (0.100, 1.158, 0.200),  # fingertip
+        (0.130, 1.138, 0.005),  # shoulder
+        (0.215, 0.985, 0.060),  # diva elbow lifted gracefully out
+        (0.195, 1.095, 0.185),  # wrist raised out in front (mic stays clear of chest in talk!)
+        (0.165, 1.142, 0.232),  # fingertip
     ),
     leg=(
         (0.068, 0.700, 0.000),  # hip inside mermaid gown
@@ -73,10 +74,46 @@ BIPED = Biped(
         (0.072, 0.016, 0.118),  # stiletto toe
     ),
     back=(0.0, 1.070, -0.120),
-    hand=(0.130, 1.138, 0.185),
+    hand=(0.180, 1.120, 0.210),
 )
 
 TORSO_SKIN = torso_skin(BIPED, soft=0.065)
+
+
+def _smoothstep(edge0: float, edge1: float, val: float) -> float:
+    t = max(0.0, min(1.0, (val - edge0) / (edge1 - edge0)))
+    return t * t * (3.0 - 2.0 * t)
+
+
+def gown_skin(p: Vector) -> dict[str, float]:
+    """Smooth mermaid gown skinning so walking and sitting move the skirt cleanly with the legs
+    without bare knees ever poking through the front of the dress."""
+    y = p.y
+    if y >= 0.700:
+        return TORSO_SKIN(p)
+    # Blend from hips -> thighs -> shins smoothly down the mermaid skirt!
+    thigh_t = _smoothstep(0.700, 0.440, y)
+    shin_t = _smoothstep(0.410, 0.180, y)
+    side_l = _smoothstep(-0.085, 0.085, p.x)
+    side_r = 1.0 - side_l
+    hip_w = 1.0 - 0.88 * thigh_t
+    leg_w = 0.88 * thigh_t
+    th_w = leg_w * (1.0 - 0.65 * shin_t)
+    sh_w = leg_w * (0.65 * shin_t)
+    weights: dict[str, float] = {}
+    if hip_w > 1e-4:
+        weights["hips"] = hip_w
+    if side_l > 1e-4:
+        if th_w > 1e-4:
+            weights["thigh_l"] = th_w * side_l
+        if sh_w > 1e-4:
+            weights["shin_l"] = sh_w * side_l
+    if side_r > 1e-4:
+        if th_w > 1e-4:
+            weights["thigh_r"] = th_w * side_r
+        if sh_w > 1e-4:
+            weights["shin_r"] = sh_w * side_r
+    return weights
 
 
 def _ensure_slot(body: Body, part: str) -> int:
@@ -269,170 +306,211 @@ def _oval_ring(
     rz: float,
     z_off: float = 0.0,
     x_off: float = 0.0,
-    n: int = 14,
+    n: int = 12,
+    pleat: float = 0.0,
+    pleat_freq: int = 7,
 ) -> list[Point]:
     n = min(n, 14)
-    return [
-        (
-            x_off + rx * math.cos(2.0 * math.pi * i / n),
-            y,
-            z_off + rz * math.sin(2.0 * math.pi * i / n),
-        )
-        for i in range(n)
-    ]
+    pts: list[Point] = []
+    for i in range(n):
+        ang = 2.0 * math.pi * i / n
+        s = 1.0 + pleat * math.cos(pleat_freq * ang) if pleat else 1.0
+        pts.append((x_off + rx * s * math.cos(ang), y, z_off + rz * s * math.sin(ang)))
+    return pts
+
+
+def _add_frond_wave(
+    body: Body,
+    spine: Sequence[Point],
+    widths: Sequence[float],
+    thick: float,
+    normal_hint: Point,
+    part: str,
+    skin: Skin,
+) -> None:
+    """Angular feathered leafy carrot-frond wave blade for Mariah's voluminous 90s blow-dry."""
+    pts = [Vector(p) for p in spine]
+    nh = Vector(normal_hint).normalized()
+    rings: list[list[Point]] = []
+    for idx, (pt, w) in enumerate(zip(pts, widths)):
+        if idx == 0:
+            t_vec = (pts[1] - pts[0]).normalized()
+        elif idx == len(pts) - 1:
+            t_vec = (pts[-1] - pts[-2]).normalized()
+        else:
+            t_vec = (pts[idx + 1] - pts[idx - 1]).normalized()
+        n_vec = nh - t_vec * nh.dot(t_vec)
+        if n_vec.length < 1e-4:
+            alt = Vector((0.0, 0.0, 1.0)) if abs(t_vec.z) < 0.85 else Vector((1.0, 0.0, 0.0))
+            n_vec = alt - t_vec * alt.dot(t_vec)
+        n_vec.normalize()
+        s_vec = t_vec.cross(n_vec).normalized()
+        # Faceted diamond/leaf cross-section with crisp central rib
+        rings.append([
+            tuple(pt - s_vec * w),
+            tuple(pt - s_vec * (w * 0.35) + n_vec * thick),
+            tuple(pt + s_vec * (w * 0.35) + n_vec * thick),
+            tuple(pt + s_vec * w),
+            tuple(pt + s_vec * (w * 0.35) - n_vec * thick),
+            tuple(pt - s_vec * (w * 0.35) - n_vec * thick),
+        ])
+    _add_loft(body, rings, part, skin, cap_bottom=True, cap_top=True, smooth=False)
 
 
 def add_carrot_head_and_blowdry(body: Body) -> None:
-    """Tall tapered orange carrot upper body & head with subtle root ridges, glamorous diva face,
-    and an enormous sculpted 90s leafy green blow-dry hair wave."""
-    # Upper carrot chest/neck/head continuous graceful organic taper (wider at carrot crown, tapering down!)
-    # Classic carrot: plump rounded shoulders at the top (y=1.42..1.48), narrowing gently down through face & neck
-    # into the strapless sweetheart gown bodice!
+    """Sculpted angular orange carrot upper body & head with tapered carrot crown shoulders,
+    flush recessed root growth rings, full `face.ts` diva make-up, and an enormous feathered
+    leafy-green 90s blow-dry frond hairstyle reaching HEIGHT = 1.70."""
     carrot_skin = blend((1.08, "chest"), (1.22, "neck"), (1.30, "head"), soft=0.045)
+    # Authentic angular carrot silhouette: broad sculpted shoulders at top (y=1.45), tapering smoothly
+    # through cheekbones & pointed jawline into a slender collarbone & strapless bodice!
     carrot_rings = [
-        _oval_ring(1.095, 0.112, 0.092, 0.005, n=14),  # inside sweetheart bodice
-        _oval_ring(1.175, 0.102, 0.086, 0.006, n=14),  # upper chest / collarbone
-        _oval_ring(1.245, 0.082, 0.076, 0.008, n=14),  # carrot neck
-        _oval_ring(1.310, 0.098, 0.092, 0.010, n=14),  # lower cheek
-        _oval_ring(1.385, 0.114, 0.106, 0.010, n=14),  # face mid (widest carrot shoulder)
-        _oval_ring(1.455, 0.118, 0.108, 0.006, n=14),  # carrot brow/shoulder
-        _oval_ring(1.500, 0.095, 0.088, 0.002, n=14),  # carrot flat crown
-        _oval_ring(1.522, 0.048, 0.045, 0.000, n=14),  # leaf stem crown base
+        _oval_ring(1.095, 0.112, 0.092, 0.005, n=12),  # inside sweetheart bodice
+        _oval_ring(1.175, 0.096, 0.082, 0.006, n=12),  # slender collarbone
+        _oval_ring(1.242, 0.068, 0.064, 0.008, n=12),  # slender carrot neck
+        _oval_ring(1.298, 0.084, 0.082, 0.012, n=12),  # sculpted jawline
+        _oval_ring(1.372, 0.112, 0.104, 0.012, n=12),  # high diva cheekbones
+        _oval_ring(1.454, 0.122, 0.110, 0.006, n=12),  # broad iconic carrot crown shoulder
+        _oval_ring(1.500, 0.098, 0.090, 0.002, n=12),  # carrot flat crown bevel
+        _oval_ring(1.524, 0.048, 0.046, 0.000, n=12),  # leafy frond stem base
     ]
-    _add_loft(body, carrot_rings, "carrot", carrot_skin)
+    _add_loft(body, carrot_rings, "carrot", carrot_skin, smooth=True)
 
-    # Subtle horizontal carrot root-ridge accent bands on cheeks/neck/back
+    # Flush sculpted horizontal carrot root growth-ring inlays on sides & back
     for ry, rrx, rrz, ang_a, ang_b in (
-        (1.215, 0.093, 0.084, 35, 110),
-        (1.215, 0.093, 0.084, -110, -35),
-        (1.285, 0.092, 0.088, 125, 235),
-        (1.340, 0.108, 0.100, 62, 130),
-        (1.340, 0.108, 0.100, -130, -62),
-        (1.425, 0.117, 0.107, 130, 230),
+        (1.225, 0.076, 0.070, 58, 128),
+        (1.225, 0.076, 0.070, -128, -58),
+        (1.285, 0.081, 0.078, 125, 235),
+        (1.345, 0.105, 0.097, 72, 134),
+        (1.345, 0.105, 0.097, -134, -72),
+        (1.428, 0.118, 0.107, 125, 235),
     ):
-        pts = []
-        for i in range(5):
-            a = math.radians(ang_a + (ang_b - ang_a) * i / 4.0)
-            pts.append((rrx * math.sin(a), ry, 0.008 + rrz * math.cos(a)))
-        _add_tube(body, pts, [0.0045] * len(pts), "carrot-ring", carrot_skin, sides=5)
+        pts = [
+            (rrx * math.sin(math.radians(ang_a + (ang_b - ang_a) * i / 4.0)), ry, 0.009 + rrz * math.cos(math.radians(ang_a + (ang_b - ang_a) * i / 4.0)))
+            for i in range(5)
+        ]
+        _add_tube(body, pts, [0.0032] * 5, "carrot-ring", carrot_skin, sides=4, smooth=False)
 
-    # === ENORMOUS 90s DIVA BLOW-DRY GREEN LEAFY TOP ===
-    # Voluminous parted green frond curls sweeping skyward at crown (up to y=1.70), billowing out wide
-    # around temples, and cascading lushly down behind her shoulders!
-    # Crown stem collar
-    _add_ellipsoid(body, (0.0, 1.526, 0.000), 0.072, 0.036, 0.068, "leaf-dark", "head", segs=10, rings=5)
+    # === ENORMOUS 90s DIVA BLOW-DRY GREEN LEAFY CARROT-FROND HAIR (up to HEIGHT = 1.70!) ===
+    _add_ellipsoid(body, (0.0, 1.526, 0.000), 0.074, 0.036, 0.068, "leaf-dark", "head", segs=8, rings=4, smooth=False)
 
-    # Lush blow-dry curls (pairs + asymmetric diva side-part wave!)
-    blowdry_curls = [
-        # High sweeping diva side-part crest (left-to-right glamour wave reaching HEIGHT=1.70!)
-        ([(0.025, 1.525, 0.020), (-0.015, 1.635, 0.045), (-0.085, 1.665, 0.035), (-0.165, 1.590, 0.005), (-0.185, 1.445, -0.028), (-0.155, 1.320, -0.045)],
-         [0.042, 0.056, 0.058, 0.052, 0.044, 0.022], "leaf-light"),
-        # Opposite high voluminous wave billowing out on +X
-        ([(-0.010, 1.525, 0.018), (0.055, 1.638, 0.038), (0.135, 1.640, 0.022), (0.195, 1.545, -0.008), (0.205, 1.405, -0.035), (0.165, 1.280, -0.052)],
-         [0.042, 0.056, 0.058, 0.052, 0.042, 0.020], "leaf-main"),
-        # Crown top-peak volume plumes (reaches 1.70 m cleanly!)
-        ([(0.000, 1.525, -0.010), (0.025, 1.655, -0.005), (0.095, 1.660, -0.045), (0.155, 1.540, -0.085), (0.155, 1.365, -0.095)],
-         [0.045, 0.056, 0.054, 0.048, 0.028], "leaf-main"),
-        ([(0.000, 1.525, -0.010), (-0.045, 1.650, -0.012), (-0.118, 1.640, -0.050), (-0.172, 1.520, -0.085), (-0.165, 1.345, -0.098)],
-         [0.045, 0.055, 0.052, 0.046, 0.026], "leaf-light"),
-        # Full cascading back waves draping over shoulders
-        ([(0.000, 1.530, -0.025), (0.000, 1.615, -0.092), (0.000, 1.475, -0.140), (0.000, 1.295, -0.138), (0.000, 1.155, -0.115)],
-         [0.048, 0.062, 0.064, 0.056, 0.030], "leaf-dark"),
-        ([(0.045, 1.520, -0.025), (0.095, 1.575, -0.095), (0.120, 1.425, -0.128), (0.110, 1.255, -0.125), (0.095, 1.135, -0.105)],
-         [0.040, 0.052, 0.054, 0.046, 0.024], "leaf-main"),
-        ([(-0.045, 1.520, -0.025), (-0.095, 1.575, -0.095), (-0.120, 1.425, -0.128), (-0.110, 1.255, -0.125), (-0.095, 1.135, -0.105)],
-         [0.040, 0.052, 0.054, 0.046, 0.024], "leaf-main"),
-        # Feathered frond tips curling playfully forward near cheeks
-        ([(0.125, 1.555, 0.035), (0.162, 1.470, 0.055), (0.142, 1.385, 0.062)],
-         [0.032, 0.028, 0.014], "leaf-light"),
-        ([(-0.125, 1.555, 0.035), (-0.162, 1.470, 0.055), (-0.142, 1.385, 0.062)],
-         [0.032, 0.028, 0.014], "leaf-light"),
-    ]
     hair_skin = blend((1.15, "chest"), (1.28, "head"), soft=0.07)
-    for pts, rads, mat in blowdry_curls:
-        _add_tube(body, pts, rads, mat, hair_skin, sides=7)
+    frond_waves = [
+        # High sweeping diva side-part crest billowing right (reaches HEIGHT = 1.70!)
+        ([(0.025, 1.525, 0.022), (-0.015, 1.648, 0.045), (-0.095, 1.682, 0.032), (-0.178, 1.595, 0.000), (-0.205, 1.445, -0.032), (-0.165, 1.295, -0.052)],
+         [0.042, 0.068, 0.074, 0.064, 0.052, 0.018], 0.020, (0.0, 0.2, 1.0), "leaf-light"),
+        # Opposite voluminous blow-dry frond wave billowing left (+X)
+        ([(-0.010, 1.525, 0.018), (0.062, 1.650, 0.038), (0.148, 1.652, 0.020), (0.210, 1.545, -0.010), (0.218, 1.400, -0.040), (0.172, 1.265, -0.058)],
+         [0.042, 0.068, 0.072, 0.062, 0.050, 0.018], 0.020, (0.0, 0.2, 1.0), "leaf-main"),
+        # Secondary feathered frond crests peaking cleanly at HEIGHT = 1.70
+        ([(0.000, 1.528, -0.010), (0.032, 1.675, -0.008), (0.110, 1.672, -0.050), (0.172, 1.535, -0.092), (0.165, 1.350, -0.102)],
+         [0.044, 0.066, 0.064, 0.056, 0.022], 0.018, (0.3, 0.4, 0.85), "leaf-main"),
+        ([(0.000, 1.528, -0.010), (-0.048, 1.672, -0.012), (-0.128, 1.652, -0.052), (-0.186, 1.515, -0.092), (-0.175, 1.335, -0.105)],
+         [0.044, 0.064, 0.062, 0.054, 0.020], 0.018, (-0.3, 0.4, 0.85), "leaf-light"),
+        # Full cascading back leafy waves draping over shoulders
+        ([(0.000, 1.530, -0.025), (0.000, 1.622, -0.096), (0.000, 1.470, -0.145), (0.000, 1.290, -0.142), (0.000, 1.135, -0.118)],
+         [0.052, 0.076, 0.078, 0.068, 0.024], 0.020, (0.0, 0.0, -1.0), "leaf-dark"),
+        ([(0.045, 1.520, -0.025), (0.102, 1.578, -0.098), (0.128, 1.420, -0.132), (0.116, 1.245, -0.128), (0.098, 1.120, -0.108)],
+         [0.042, 0.060, 0.062, 0.052, 0.020], 0.018, (0.4, 0.0, -0.9), "leaf-main"),
+        ([(-0.045, 1.520, -0.025), (-0.102, 1.578, -0.098), (-0.128, 1.420, -0.132), (-0.116, 1.245, -0.128), (-0.098, 1.120, -0.108)],
+         [0.042, 0.060, 0.062, 0.052, 0.020], 0.018, (-0.4, 0.0, -0.9), "leaf-main"),
+        # Feathered frond tips curling forward near cheekbones
+        ([(0.128, 1.555, 0.036), (0.172, 1.468, 0.058), (0.148, 1.380, 0.064)],
+         [0.034, 0.036, 0.010], 0.012, (0.7, 0.0, 0.7), "leaf-light"),
+        ([(-0.128, 1.555, 0.036), (-0.172, 1.468, 0.058), (-0.148, 1.380, 0.064)],
+         [0.034, 0.036, 0.010], 0.012, (-0.7, 0.0, 0.7), "leaf-light"),
+    ]
+    for pts, widths, thk, nrm, mat in frond_waves:
+        _add_frond_wave(body, pts, widths, thk, nrm, mat, hair_skin)
 
-    # === GLAMOROUS DIVA FACE (sultry winged eyes, golden lids, dramatic brows, parted ruby lips) ===
+    # === GLAMOROUS DIVA FACE (clean full face.ts material contract!) ===
     for sx in (1, -1):
-        ex, ey, ez = sx * 0.044, 1.396, 0.102
-        # Sclera
-        _add_ellipsoid(body, (ex, ey, ez), 0.020, 0.021, 0.014, "eyes", "head", segs=10, rings=6, tilt_y=-sx * 0.30)
-        # Golden-bronze diva eyeshadow upper lid (sultry half-closed glam look)
-        _add_ellipsoid(body, (ex, ey + 0.010, ez + 0.005), 0.022, 0.011, 0.014, "lid", "head", segs=8, rings=5, tilt_y=-sx * 0.30)
-        # Pupil + catchlight
-        _add_ellipsoid(body, (ex + sx * 0.002, ey - 0.002, ez + 0.010), 0.011, 0.012, 0.007, "pupils", "head", segs=8, rings=5, tilt_y=-sx * 0.30)
-        _add_ellipsoid(body, (ex + sx * 0.005, ey + 0.004, ez + 0.014), 0.004, 0.004, 0.003, "eye-shine", "head", segs=6, rings=4)
-        # Sweeping winged eyeliner / lashes
+        ex, ey, ez = sx * 0.044, 1.396, 0.104
+        _add_ellipsoid(body, (ex, ey, ez), 0.020, 0.021, 0.014, "eyes", "head", segs=8, rings=5, tilt_y=-sx * 0.28)
+        # Golden-bronze diva eyeshadow upper lid (`eyelids` for face.ts!)
+        _add_ellipsoid(body, (ex, ey + 0.010, ez + 0.005), 0.023, 0.012, 0.014, "eyelids", "head", segs=8, rings=4, tilt_y=-sx * 0.28)
+        _add_ellipsoid(body, (ex + sx * 0.002, ey - 0.002, ez + 0.010), 0.011, 0.012, 0.007, "pupils", "head", segs=7, rings=4, tilt_y=-sx * 0.28)
+        _add_ellipsoid(body, (ex + sx * 0.005, ey + 0.004, ez + 0.014), 0.004, 0.004, 0.003, "eye-shine", "head", segs=5, rings=3)
+        # Sweeping winged eyeliner / lashes (`lashes` — separate from `brows`!)
         lash_pts = [
             (sx * 0.024, ey + 0.008, ez + 0.014),
             (sx * 0.046, ey + 0.012, ez + 0.012),
-            (sx * 0.074, ey + 0.018, ez - 0.002),
+            (sx * 0.076, ey + 0.020, ez - 0.002),
         ]
-        _add_tube(body, lash_pts, [0.0035, 0.005, 0.003], "brows", "head", sides=5)
-        # High arched diva brow
+        _add_tube(body, lash_pts, [0.0035, 0.005, 0.0025], "lashes", "head", sides=4, smooth=False)
+        # High arched diva brow (`brows` for face.ts!)
         brow_pts = [
-            (sx * 0.022, 1.430, 0.112),
-            (sx * 0.048, 1.440, 0.106),
-            (sx * 0.072, 1.428, 0.088),
+            (sx * 0.022, 1.430, 0.114),
+            (sx * 0.048, 1.442, 0.108),
+            (sx * 0.074, 1.428, 0.088),
         ]
-        _add_tube(body, brow_pts, [0.004, 0.0055, 0.0035], "brows", "head", sides=5)
-        # Dangling diamond-and-gold diva chandelier earrings!
-        _add_ellipsoid(body, (sx * 0.114, 1.356, 0.006), 0.007, 0.009, 0.007, "gold", "head", segs=6, rings=4)
-        _add_ellipsoid(body, (sx * 0.118, 1.330, 0.006), 0.010, 0.016, 0.010, "sparkle", "head", segs=6, rings=4)
+        _add_tube(body, brow_pts, [0.004, 0.0055, 0.0035], "brows", "head", sides=4, smooth=False)
+        # Dangling faceted diamond-and-gold chandelier earrings
+        _add_ellipsoid(body, (sx * 0.116, 1.356, 0.008), 0.008, 0.010, 0.008, "gold", "head", segs=6, rings=3, smooth=False)
+        _add_ellipsoid(body, (sx * 0.120, 1.328, 0.008), 0.011, 0.018, 0.011, "sparkle", "head", segs=6, rings=3, smooth=False)
 
-    # Delicate sculpted carrot nose
-    _add_ellipsoid(body, (0.0, 1.368, 0.116), 0.011, 0.010, 0.012, "carrot", "head", segs=8, rings=5)
+    # Delicate angular sculpted carrot nose
+    _add_tube(body, [(0.0, 1.384, 0.112), (0.0, 1.364, 0.124), (0.0, 1.356, 0.116)], [0.007, 0.010, 0.007], "carrot", "head", sides=5, smooth=False)
 
-    # Full glossy ruby diva lips parted mid whistle-register note!
-    _add_tube(body, [(-0.024, 1.336, 0.104), (0.0, 1.341, 0.113), (0.024, 1.336, 0.104)], [0.005, 0.008, 0.005], "lips", "head", sides=6)
-    _add_tube(body, [(-0.022, 1.333, 0.104), (0.0, 1.324, 0.112), (0.022, 1.333, 0.104)], [0.005, 0.008, 0.005], "lips", "head", sides=6)
-    _add_ellipsoid(body, (0.0, 1.333, 0.107), 0.011, 0.005, 0.005, "pupils", "head", segs=6, rings=4)
+    # Full glossy sculpted ruby diva lips (`mouth` for face.ts — NO `pupils` inside mouth!)
+    _add_tube(body, [(-0.026, 1.335, 0.104), (-0.010, 1.342, 0.114), (0.000, 1.339, 0.115), (0.010, 1.342, 0.114), (0.026, 1.335, 0.104)], [0.005, 0.009, 0.008, 0.009, 0.005], "mouth", "head", sides=5)
+    _add_tube(body, [(-0.024, 1.332, 0.104), (-0.008, 1.322, 0.114), (0.008, 1.322, 0.114), (0.024, 1.332, 0.104)], [0.005, 0.010, 0.010, 0.005], "mouth", "head", sides=5)
 
 
 def add_sparkly_gown(body: Body) -> None:
-    """Floor-length wine-crimson sparkly mermaid diva gown with sweetheart bodice, gold sash,
-    and gleaming crystal/gold sequin studs all down the skirt."""
-    gown_skin = blend((0.35, "thigh_l"), (0.72, "hips"), (0.90, "spine"), (1.08, "chest"), soft=0.07)
-    # Wait: left/right legs move independently during walk, so keep lower skirt smoothly weighted
-    # to hips (like dresses on Dolly/Melonia/Tuna) so skirt never tears in the middle!
-    dress_skin = blend((0.72, "hips"), (0.90, "spine"), (1.08, "chest"), soft=0.07)
-
-    # Continuous sculpted hourglass-to-mermaid gown from floor flare (y=0.035) to sweetheart bodice (y=1.13)
+    """Floor-length wine-crimson sparkly mermaid diva gown with pleated floor train, structured
+    sweetheart bodice, gold waist sash with trailing ribbons, and faceted diamond/gold sequins.
+    Skinned cleanly with `gown_skin` so walking and sitting never clip legs through the dress."""
+    # Continuous sculpted hourglass-to-mermaid gown with pleated hem folds!
     gown_levels = [
-        (0.032, 0.235, 0.215, -0.022),  # dramatic flared mermaid floor train!
-        (0.145, 0.195, 0.175, -0.015),
-        (0.285, 0.140, 0.124, -0.006),  # mermaid pinch near knees
-        (0.450, 0.128, 0.108, -0.003),
-        (0.620, 0.148, 0.118, -0.004),  # sculpted hips
-        (0.750, 0.142, 0.112, -0.002),
-        (0.895, 0.104, 0.086, 0.002),   # cinched waist
-        (1.015, 0.124, 0.098, 0.006),   # bust
-        (1.115, 0.126, 0.098, 0.006),   # strapless bodice top
+        (0.036, 0.240, 0.220, -0.020, 0.065),  # dramatic pleated mermaid floor train!
+        (0.145, 0.200, 0.180, -0.012, 0.045),
+        (0.285, 0.146, 0.132, -0.002, 0.022),  # mermaid pinch near knees
+        (0.450, 0.136, 0.118, 0.002, 0.000),
+        (0.620, 0.152, 0.124, -0.002, 0.000),  # sculpted hips
+        (0.750, 0.144, 0.114, -0.002, 0.000),
+        (0.895, 0.104, 0.086, 0.002, 0.000),   # cinched waist
+        (1.015, 0.126, 0.100, 0.006, 0.000),   # bust
+        (1.115, 0.128, 0.100, 0.006, 0.000),   # strapless bodice top
     ]
-    gown_rings = [_oval_ring(y, rx, rz, z_off, n=14) for y, rx, rz, z_off in gown_levels]
-    _add_loft(body, gown_rings, "gown", dress_skin, cap_bottom=True, cap_top=True)
+    gown_rings = [_oval_ring(y, rx, rz, z_off, n=14, pleat=pl, pleat_freq=7) for y, rx, rz, z_off, pl in gown_levels]
+    _add_loft(body, gown_rings, "gown", gown_skin, cap_bottom=True, cap_top=True, smooth=True)
 
-    # Sweetheart neckline satin trim along bodice top
+    # Satin mermaid hem lining band
+    _add_loft(
+        body,
+        [
+            _oval_ring(0.032, 0.244, 0.224, -0.020, n=14, pleat=0.065, pleat_freq=7),
+            _oval_ring(0.058, 0.236, 0.216, -0.018, n=14, pleat=0.058, pleat_freq=7),
+        ],
+        "gown-trim",
+        gown_skin,
+        cap_bottom=True,
+        cap_top=False,
+        smooth=False,
+    )
+
+    # Structured sweetheart neckline satin trim along bodice top
     sweet_pts = []
     for i in range(13):
         ang = math.radians(-105.0 + 210.0 * i / 12.0)
-        # Dip slightly in centre front (ang=0) for classic sweetheart curve!
-        dip = -0.022 * math.exp(-((ang / 0.35) ** 2)) + 0.010 * math.exp(-(((abs(ang) - 0.55) / 0.35) ** 2))
-        sweet_pts.append((0.128 * math.sin(ang), 1.116 + dip, 0.006 + 0.100 * math.cos(ang)))
-    _add_tube(body, sweet_pts, [0.011] * len(sweet_pts), "gown-trim", "chest", sides=6)
+        dip = -0.024 * math.exp(-((ang / 0.35) ** 2)) + 0.012 * math.exp(-(((abs(ang) - 0.55) / 0.35) ** 2))
+        sweet_pts.append((0.130 * math.sin(ang), 1.116 + dip, 0.006 + 0.102 * math.cos(ang)))
+    _add_tube(body, sweet_pts, [0.012] * len(sweet_pts), "gown-trim", "chest", sides=5, smooth=False)
 
-    # Glittering gold waist sash + dramatic bow knot on left hip
+    # Glittering gold waist sash + dramatic bow knot & trailing ribbon tails on left hip!
     sash_rings = [
-        _oval_ring(0.875, 0.110, 0.092, 0.002, n=14),
-        _oval_ring(0.916, 0.110, 0.092, 0.002, n=14),
+        _oval_ring(0.874, 0.110, 0.092, 0.002, n=12),
+        _oval_ring(0.918, 0.110, 0.092, 0.002, n=12),
     ]
-    _add_loft(body, sash_rings, "gold", dress_skin)
-    _add_ellipsoid(body, (0.095, 0.895, 0.055), 0.024, 0.020, 0.020, "gold", dress_skin, segs=7, rings=4)
+    _add_loft(body, sash_rings, "gold", TORSO_SKIN, smooth=False)
+    _add_ellipsoid(body, (0.096, 0.896, 0.056), 0.026, 0.022, 0.020, "gold", TORSO_SKIN, segs=6, rings=3, smooth=False)
+    _add_tube(body, [(0.106, 0.885, 0.062), (0.156, 0.765, 0.062), (0.172, 0.640, 0.052)], [0.013, 0.016, 0.007], "gold", gown_skin, sides=5, smooth=False)
+    _add_tube(body, [(0.088, 0.885, 0.078), (0.128, 0.785, 0.104), (0.146, 0.690, 0.102)], [0.011, 0.014, 0.006], "gold", gown_skin, sides=5, smooth=False)
 
-    # Helper to place every sequin flush on the exact interpolated mermaid gown surface!
     def _gown_surface(sy: float, deg: float) -> Point:
         ang = math.radians(deg)
-        for (y0, rx0, rz0, z0), (y1, rx1, rz1, z1) in zip(gown_levels[:-1], gown_levels[1:]):
+        for (y0, rx0, rz0, z0, _), (y1, rx1, rz1, z1, _) in zip(gown_levels[:-1], gown_levels[1:]):
             if y0 <= sy <= y1:
                 t = (sy - y0) / max(y1 - y0, 1e-6)
                 rx = rx0 + t * (rx1 - rx0)
@@ -441,27 +519,67 @@ def add_sparkly_gown(body: Body) -> None:
                 return (rx * math.sin(ang), sy, zo + rz * math.cos(ang))
         return (0.0, sy, 0.10)
 
-    # Shimmering crystal & gold sequin studs hugging bodice & mermaid skirt!
+    # Faceted shimmering crystal & gold diamond sequin studs hugging bodice & mermaid skirt
     sequin_specs = [
-        # Bodice sparkle
         (1.060, -32, "sparkle"), (1.045, 0, "gold"), (1.060, 32, "sparkle"),
         (0.985, -18, "gold"), (0.985, 22, "sparkle"),
-        # Hip & thigh sparkle cascade
         (0.765, -45, "sparkle"), (0.720, -8, "gold"), (0.755, 36, "sparkle"),
         (0.610, -38, "gold"), (0.575, 8, "sparkle"), (0.620, 48, "gold"),
         (0.445, -26, "sparkle"), (0.425, 26, "gold"),
-        # Mermaid flare hem sparkles (front + sides + back)
         (0.220, -40, "sparkle"), (0.175, 5, "gold"), (0.210, 42, "sparkle"),
         (0.095, -52, "gold"), (0.088, 25, "sparkle"), (0.105, 65, "gold"),
         (0.650, 180, "sparkle"), (0.420, -145, "gold"), (0.210, 145, "sparkle"),
     ]
     for sy, deg, mat in sequin_specs:
-        _add_ellipsoid(body, _gown_surface(sy, deg), 0.009, 0.009, 0.008, mat, dress_skin, segs=6, rings=4)
+        _add_ellipsoid(body, _gown_surface(sy, deg), 0.010, 0.010, 0.008, mat, gown_skin, segs=5, rings=3, smooth=False)
+
+
+def _add_gloved_hand(body: Body, wr: Vector, ft: Vector, sx: int, hand_b: str, gripping: bool) -> Vector:
+    """Sculpted angular opera-gloved hand with thumb and graceful diva fingers."""
+    fwd = (ft - wr).normalized()
+    up = Vector((0.0, 1.0, 0.0))
+    side_v = fwd.cross(up)
+    if side_v.length < 1e-4:
+        side_v = Vector((1.0, 0.0, 0.0))
+    else:
+        side_v.normalize()
+    up = side_v.cross(fwd).normalized()
+    palm = wr.lerp(ft, 0.45)
+
+    palm_pts = [
+        tuple(wr + side_v * (a * 0.018) + up * (b * 0.013))
+        for a in (-1, 1)
+        for b in (-1, 1)
+    ] + [
+        tuple(palm + fwd * 0.018 + side_v * (a * 0.022) + up * (b * 0.013))
+        for a in (-1, 1)
+        for b in (-1, 1)
+    ]
+    body.hull(palm_pts, "glove", hand_b)
+
+    # Distinct gloved thumb
+    t_b = wr.lerp(palm, 0.55) - side_v * (sx * 0.016) + up * 0.006
+    t_m = t_b + fwd * 0.018 - side_v * (sx * 0.012) + up * 0.014
+    t_e = t_m + fwd * 0.014 + up * 0.012
+    _add_tube(body, [tuple(t_b), tuple(t_m), tuple(t_e)], [0.008, 0.0068, 0.0042], "glove", hand_b, sides=5, smooth=False)
+
+    # Graceful gloved fingers (wrapped around mic handle on right, poised expressively on left)
+    for idx, f_off in enumerate((-0.014, 0.0, 0.014)):
+        fb = palm + fwd * 0.014 + side_v * f_off
+        if gripping:
+            fm = fb + fwd * 0.020 + up * 0.006
+            fe = fm + fwd * 0.005 - side_v * (sx * 0.014) + up * 0.014
+        else:
+            flen = 0.042 if idx == 1 else 0.036
+            fm = fb + fwd * (flen * 0.55) + side_v * (f_off * 0.5) + up * 0.006
+            fe = fb + fwd * flen + side_v * (f_off * 1.3) + up * 0.002
+        _add_tube(body, [tuple(fb), tuple(fm), tuple(fe)], [0.0068, 0.0056, 0.0036], "glove", hand_b, sides=5, smooth=False)
+    return palm
 
 
 def add_arms_and_microphone(body: Body) -> None:
-    """Orange carrot upper arms, long dark-plum opera gloves, and Mariah's own gleaming
-    gold-and-silver stage microphone held gracefully in her right hand."""
+    """Orange carrot upper arms, long dark-plum opera gloves with sculpted hands, and Mariah's
+    gleaming gold-and-silver stage microphone held gracefully in her right hand."""
     for side, sx in SIDES.items():
         sh = Vector(mirror(BIPED.arm[0], sx))
         el = Vector(mirror(BIPED.arm[1], sx))
@@ -472,79 +590,60 @@ def add_arms_and_microphone(body: Body) -> None:
         f_arm = f"forearm_{side}"
         hand_b = f"hand_{side}"
 
-        # Bare slender orange carrot shoulder & upper arm down to mid-bicep
         glove_start = sh.lerp(el, 0.55)
-        _add_ellipsoid(body, tuple(sh), 0.036, 0.036, 0.036, "carrot", blend((0.0, "chest"), (0.04, u_arm)), segs=8, rings=5)
-        _add_tube(body, [tuple(sh), tuple(glove_start)], [0.033, 0.028], "carrot", u_arm, sides=8)
+        _add_ellipsoid(body, tuple(sh), 0.036, 0.036, 0.036, "carrot", blend((0.0, "chest"), (0.04, u_arm)), segs=7, rings=4, smooth=False)
+        _add_tube(body, [tuple(sh), tuple(glove_start)], [0.033, 0.028], "carrot", u_arm, sides=7, smooth=False)
+        _add_tube(body, [tuple(glove_start), tuple(sh.lerp(el, 0.63))], [0.032, 0.032], "gold", u_arm, sides=7, smooth=False)
+        _add_tube(body, [tuple(glove_start), tuple(el)], [0.029, 0.027], "glove", u_arm, sides=7, smooth=False)
+        _add_tube(body, [tuple(el), tuple(el.lerp(wr, 0.5)), tuple(wr)], [0.027, 0.023, 0.019], "glove", f_arm, sides=7, smooth=False)
 
-        # Gold bangle cuff at top of opera glove
-        _add_tube(body, [tuple(glove_start), tuple(sh.lerp(el, 0.63))], [0.032, 0.032], "gold", u_arm, sides=8)
+        palm = _add_gloved_hand(body, wr, ft, sx, hand_b, gripping=(side == "r"))
 
-        # Sleek dark-plum diva opera glove covering lower upper-arm, elbow, forearm & hand
-        _add_tube(body, [tuple(glove_start), tuple(el)], [0.029, 0.027], "glove", u_arm, sides=8)
-        palm = wr.lerp(ft, 0.45)
-        _add_tube(body, [tuple(el), tuple(el.lerp(wr, 0.5)), tuple(wr), tuple(palm)], [0.027, 0.024, 0.020, 0.021], "glove", f_arm, sides=8)
-        _add_ellipsoid(body, tuple(palm), 0.023, 0.025, 0.026, "glove", hand_b, segs=8, rings=5)
-        # Delicate gloved fingertips
-        _add_tube(body, [tuple(palm), tuple(wr.lerp(ft, 0.90))], [0.018, 0.010], "glove", hand_b, sides=6)
-
-        # === MARIAH'S OWN STAGE MICROPHONE in her RIGHT hand (`side == "r"`, `sx == -1`) ===
+        # Mariah's gleaming gold-and-silver stage microphone in her RIGHT hand (`side == "r"`)
         if side == "r":
-            # Tilted gracefully up toward her lips so she's ready to hit her whistle register!
-            mic_dir = Vector((0.32, 0.88, 0.35)).normalized()
+            mic_dir = Vector((0.26, 0.90, 0.35)).normalized()
             mic_bot = palm - mic_dir * 0.095
             mic_mid = palm + mic_dir * 0.055
             mic_top = palm + mic_dir * 0.115
-            # Sparkling gold mic handle
-            _add_tube(body, [tuple(mic_bot), tuple(palm), tuple(mic_mid)], [0.011, 0.014, 0.018], "gold", hand_b, sides=8)
-            # Diamond crystal ring around grille collar
-            _add_tube(body, [tuple(mic_mid), tuple(palm + mic_dir * 0.070)], [0.022, 0.022], "sparkle", hand_b, sides=8)
-            # Silver mesh microphone sphere head
-            _add_ellipsoid(body, tuple(mic_top), 0.030, 0.032, 0.030, "mic-mesh", hand_b, segs=10, rings=6)
-            # Gold equatorial accent band on mic head
-            _add_ellipsoid(body, tuple(mic_top), 0.032, 0.006, 0.032, "gold", hand_b, segs=10, rings=4)
+            _add_tube(body, [tuple(mic_bot), tuple(palm), tuple(mic_mid)], [0.011, 0.014, 0.019], "gold", hand_b, sides=7, smooth=False)
+            _add_tube(body, [tuple(mic_mid), tuple(palm + mic_dir * 0.070)], [0.023, 0.023], "sparkle", hand_b, sides=7, smooth=False)
+            _add_ellipsoid(body, tuple(mic_top), 0.031, 0.033, 0.031, "mic-mesh", hand_b, segs=8, rings=5, smooth=False)
+            _add_ellipsoid(body, tuple(mic_top), 0.033, 0.006, 0.033, "gold", hand_b, segs=8, rings=3, smooth=False)
 
 
 def add_legs_and_heels(body: Body) -> None:
-    """Slender legs inside mermaid skirt + glittering gold stiletto heels grounded flush at y=0."""
+    """Slender ankles tucked cleanly inside the floor-length mermaid gown + glittering gold
+    stiletto heels peeking out flush at y = 0 (no bare knees poking through the gown!)."""
     for side, sx in SIDES.items():
-        hip = Vector(mirror(BIPED.leg[0], sx))
-        knee = Vector(mirror(BIPED.leg[1], sx))
         ank = Vector(mirror(BIPED.leg[2], sx))
-
-        thigh_b = f"thigh_{side}"
         shin_b = f"shin_{side}"
         foot_b = f"foot_{side}"
 
-        _add_tube(body, [tuple(hip), tuple(knee)], [0.044, 0.034], "carrot", thigh_b, sides=7)
-        _add_tube(body, [tuple(knee), tuple(ank)], [0.033, 0.024], "carrot", shin_b, sides=7)
+        # Lower ankle stub inside hem so knees never clip through the floor-length mermaid gown!
+        _add_tube(body, [(ank.x, 0.135, ank.z), tuple(ank)], [0.024, 0.020], "carrot", shin_b, sides=6, smooth=False)
 
-        # Gold stiletto heel peeking under the mermaid gown hem, flush at y = 0.000
         bx = ank.x
         shoe_pts = [
-            (bx - 0.026, 0.012, -0.028), (bx + 0.026, 0.012, -0.028),
-            (bx - 0.032, 0.012, 0.048),  (bx + 0.032, 0.012, 0.048),
-            (bx - 0.020, 0.012, 0.118),  (bx + 0.020, 0.012, 0.118),
-            (bx, 0.014, 0.132),
-            (bx - 0.022, 0.042, -0.024), (bx + 0.022, 0.042, -0.024),
+            (bx - 0.026, 0.014, -0.028), (bx + 0.026, 0.014, -0.028),
+            (bx - 0.032, 0.014, 0.048),  (bx + 0.032, 0.014, 0.048),
+            (bx - 0.020, 0.014, 0.118),  (bx + 0.020, 0.014, 0.118),
+            (bx, 0.015, 0.134),
+            (bx - 0.022, 0.044, -0.024), (bx + 0.022, 0.044, -0.024),
             (bx - 0.026, 0.038, 0.048),  (bx + 0.026, 0.038, 0.048),
             (bx, 0.028, 0.126),
         ]
-        faces = body.hull(shoe_pts, "gold", foot_b)
-        for f in faces:
-            f.smooth = True
+        body.hull(shoe_pts, "gold", foot_b)
 
-        # Sole flush at y = 0.000 + stiletto heel post
         sole_pts = [
             (bx - 0.028, 0.000, 0.044), (bx + 0.028, 0.000, 0.044),
             (bx - 0.018, 0.000, 0.120), (bx + 0.018, 0.000, 0.120),
-            (bx, 0.000, 0.134),
-            (bx - 0.028, 0.014, 0.044), (bx + 0.028, 0.014, 0.044),
-            (bx - 0.018, 0.014, 0.120), (bx + 0.018, 0.014, 0.120),
-            (bx, 0.014, 0.134),
+            (bx, 0.000, 0.136),
+            (bx - 0.028, 0.015, 0.044), (bx + 0.028, 0.015, 0.044),
+            (bx - 0.018, 0.015, 0.120), (bx + 0.018, 0.015, 0.120),
+            (bx, 0.015, 0.136),
         ]
         body.hull(sole_pts, "shoe-sole", foot_b)
-        _add_tube(body, [(bx, 0.000, -0.022), (bx, 0.026, -0.022)], [0.008, 0.012], "gold", foot_b, sides=6)
+        _add_tube(body, [(bx, 0.000, -0.022), (bx, 0.032, -0.022)], [0.008, 0.012], "gold", foot_b, sides=6, smooth=False)
 
 
 def build(out_path: str, preview_dir: str | None) -> None:
@@ -561,7 +660,7 @@ def build(out_path: str, preview_dir: str | None) -> None:
 
     body.finish("mariah-carrot", rig.object)
 
-    style = Style(stride=0.78, knee=0.80, waddle=3.0, head=(3.5, -4.0, 2.5))
+    style = Style(stride=0.68, knee=0.72, waddle=2.8, head=(3.5, -4.0, 2.5))
     clips(rig, BIPED, style)
     sit_clip(rig, BIPED, style)
 

@@ -463,7 +463,7 @@ def partridge_body_and_head(body: Body) -> None:
         soft=0.055,
     )
 
-    segs = 16
+    segs = 14
     rings: list[list[Point]] = []
     for y, hw, fz, bz in profile:
         ring: list[Point] = []
@@ -473,7 +473,7 @@ def partridge_body_and_head(body: Body) -> None:
             z = fz * sa if sa >= 0 else -bz * sa
             ring.append((hw * ca, y, z))
         rings.append(ring)
-    add_loft(body, rings, "plumage", full_skin, smooth=True)
+    add_loft(body, rings, "plumage", full_skin, smooth=False)
 
     # Warm buff-cream speckled partridge breast bib peeking above & around the apron bib
     bib_profile = [
@@ -489,11 +489,10 @@ def partridge_body_and_head(body: Body) -> None:
             (hw * math.sin(a), y, fz * math.cos(a))
             for a in (math.radians(-62 + 124 * k / 6) for k in range(7))
         ])
-    # Solid curved shield for the cream chest bib
     inner_bib = [[(p[0] * 0.85, p[1], p[2] - 0.020) for p in row] for row in bib_rings]
-    add_solid_sheet(body, bib_rings, inner_bib, "breast", full_skin, smooth=True)
+    add_solid_sheet(body, bib_rings, inner_bib, "breast", full_skin, smooth=False)
 
-    # Warm russet-buff cheek blushes (flush against her partridge cheeks!)
+    # Warm russet-buff cheek blushes (flush against her partridge cheeks)
     for sx in (1, -1):
         add_ellipsoid(
             body,
@@ -501,9 +500,10 @@ def partridge_body_and_head(body: Body) -> None:
             (0.040, 0.036, 0.042),
             "face-buff",
             "head",
-            u_segs=8,
+            u_segs=7,
             v_segs=4,
             rot_xyz=(0.0, sx * 25.0, 0.0),
+            smooth=False,
         )
         # Subtle partridge flank scallop barring patches on lower back sides
         for dy in (0.64, 0.72, 0.80):
@@ -516,6 +516,7 @@ def partridge_body_and_head(body: Body) -> None:
                 u_segs=6,
                 v_segs=3,
                 rot_xyz=(0.0, sx * -20.0, 0.0),
+                smooth=False,
             )
 
 
@@ -627,83 +628,86 @@ def partridge_face_and_beak(body: Body) -> None:
 
 
 def blonde_feather_bouffant(body: Body) -> None:
-    """Towering golden-blonde feather bouffant ('hair as big as her heart'): grand sculpted
-    beehive updo built from cohesive sweeping blonde feather waves hugging her head & nape,
-    crowned with a soft sunlit top wave and a dusty-rose ribbon band."""
-    # Main towering sculptural bouffant dome rising proudly from y = 1.20 to y = 1.452!
+    """Towering golden-blonde feather bouffant ('hair as big as her heart'): grand faceted
+    beehive updo built from cohesive sweeping blonde feather waves hugging her head & nape
+    seamlessly, crowned with a sunlit top swirl and dusty-rose ribbon bow."""
     dome_profile = [
-        # (y, rx, fz, bz, z_off)
-        (1.195, 0.136, 0.125, -0.124, 0.002),  # wide curled base hugging forehead & nape
-        (1.248, 0.168, 0.148, -0.148, -0.002), # full voluminous bouffant swell
-        (1.305, 0.178, 0.155, -0.158, -0.008), # broadest iconic country-star beehive tier
-        (1.362, 0.160, 0.140, -0.146, -0.014), # upper sculpted bouffant tier
-        (1.410, 0.124, 0.110, -0.118, -0.018), # lush rounded crown wave
-        (1.442, 0.078, 0.072, -0.076, -0.018), # top swirl
-        (1.456, 0.034, 0.032, -0.034, -0.018), # soft peak
+        (1.195, 0.140, 0.125, -0.128, 0.002),
+        (1.248, 0.172, 0.150, -0.152, -0.002),
+        (1.305, 0.180, 0.156, -0.160, -0.008),
+        (1.362, 0.162, 0.140, -0.148, -0.014),
+        (1.410, 0.124, 0.110, -0.118, -0.018),
+        (1.442, 0.078, 0.072, -0.076, -0.018),
+        (1.456, 0.034, 0.032, -0.034, -0.018),
     ]
-    segs = 16
+    segs = 14
     rings: list[list[Point]] = []
     for y, rx, fz, bz, z_off in dome_profile:
         ring: list[Point] = []
         for i in range(segs):
             a = 2 * math.pi * i / segs
             ca, sa = math.cos(a), math.sin(a)
-            wave = 1.0 + 0.04 * math.cos(6 * a)
+            wave = 1.0 + 0.045 * math.cos(6 * a)
             z = (fz * sa if sa >= 0 else -bz * sa) * wave + z_off
             ring.append((rx * ca * wave, y, z))
         rings.append(ring)
-    add_loft(body, rings, "bouffant", "head", smooth=True)
+    add_loft(body, rings, "bouffant", "head", smooth=False)
 
-    # Full rounded back-of-head blonde hair curtain hugging the nape smoothly (zero floating gaps!)
-    nape_profile = [
-        (1.055, 0.118, -0.118),
-        (1.115, 0.145, -0.142),
-        (1.185, 0.158, -0.148),
-        (1.250, 0.162, -0.144),
+    # Sweeping tapered blonde feather curl cascade down the nape (blends organically, no blocky shelf!)
+    nape_curls = [
+        (0.000, -0.148, -0.138, 0.068, "bouffant-warm"),
+        (-0.068, -0.132, -0.118, 0.058, "bouffant"),
+        (0.068, -0.132, -0.118, 0.058, "bouffant"),
+        (-0.124, -0.088, -0.068, 0.050, "bouffant-warm"),
+        (0.124, -0.088, -0.068, 0.050, "bouffant-warm"),
     ]
-    n_outer: list[list[Point]] = []
-    n_inner: list[list[Point]] = []
-    for y, rx, bz in nape_profile:
-        o_r: list[Point] = []
-        i_r: list[Point] = []
-        for k in range(9):
-            ang = math.radians(78.0 + 204.0 * k / 8)  # wraps around left side -> back -> right side
-            sa, ca = math.sin(ang), math.cos(ang)
-            ox = rx * sa
-            oz = (-bz) * ca + 0.005
-            o_r.append((ox, y, oz))
-            i_r.append((ox * 0.78, y, oz * 0.78))
-        n_outer.append(o_r)
-        n_inner.append(i_r)
-    add_solid_sheet(body, n_outer, n_inner, "bouffant-warm", "head", smooth=True)
+    for cx, cz_top, cz_bot, w_curl, mat_c in nape_curls:
+        add_feather_blade(
+            body,
+            [
+                (cx * 0.90, 1.248, cz_top),
+                (cx * 1.04, 1.175, cz_top - 0.014),
+                (cx * 1.00, 1.095, cz_bot),
+                (cx * 0.85, 1.048, cz_bot + 0.022),
+            ],
+            widths=[w_curl * 0.85, w_curl, w_curl * 0.90, w_curl * 0.55],
+            thicknesses=[0.024, 0.026, 0.022, 0.012],
+            normal_dir=(cx * 3.0, -0.1, -1.0),
+            part=mat_c,
+            skin="head",
+            tip_extend=0.010,
+            smooth=False,
+        )
 
     # Dusty-rose ribbon headband nestled cleanly around the lower bouffant
     band_pts = [
-        (0.156 * math.cos(a), 1.242 - 0.015 * math.sin(a), 0.146 * math.sin(a) - 0.002)
-        for a in (2 * math.pi * i / 16 for i in range(16))
+        (0.160 * math.cos(a), 1.242 - 0.015 * math.sin(a), 0.148 * math.sin(a) - 0.002)
+        for a in (2 * math.pi * i / 14 for i in range(14))
     ]
     add_curved_tube(
         body,
         band_pts + [band_pts[0]],
-        [0.012] * 17,
+        [0.012] * 15,
         "apron",
         "head",
-        sides=6,
+        sides=5,
         cap_start=False,
         cap_end=False,
+        smooth=False,
     )
-    # Cute rose ribbon bow perched jauntily on the left side of the bouffant band
-    add_ellipsoid(body, (0.142, 1.248, 0.056), (0.022, 0.018, 0.014), "apron-trim", "head", u_segs=6, v_segs=4)
+    # Rose ribbon bow perched jauntily on the left side of the bouffant band
+    add_ellipsoid(body, (0.146, 1.248, 0.056), (0.022, 0.018, 0.014), "apron-trim", "head", u_segs=6, v_segs=4, smooth=False)
     for dy, dz, rot in ((0.022, 0.014, 24.0), (-0.016, -0.016, -28.0)):
         add_ellipsoid(
             body,
-            (0.154, 1.248 + dy, 0.056 + dz),
+            (0.158, 1.248 + dy, 0.056 + dz),
             (0.016, 0.030, 0.018),
             "apron",
             "head",
             u_segs=6,
             v_segs=4,
             rot_xyz=(rot, 18.0, 12.0),
+            smooth=False,
         )
 
     # Lush swept front blonde feather bangs framing her brow & cheeks
@@ -716,6 +720,7 @@ def blonde_feather_bouffant(body: Body) -> None:
         part="bouffant-hi",
         skin="head",
         tip_extend=0.014,
+        smooth=False,
     )
     add_feather_blade(
         body,
@@ -726,16 +731,17 @@ def blonde_feather_bouffant(body: Body) -> None:
         part="bouffant-warm",
         skin="head",
         tip_extend=0.012,
+        smooth=False,
     )
 
-    # Big bouncy curled side feather locks hugging her cheeks cleanly!
+    # Big bouncy curled side feather locks hugging her cheeks cleanly
     for sx in (1, -1):
         add_feather_blade(
             body,
             [
                 (sx * 0.138, 1.265, 0.040),
-                (sx * 0.166, 1.195, 0.034),
-                (sx * 0.156, 1.115, 0.044),
+                (sx * 0.168, 1.195, 0.034),
+                (sx * 0.158, 1.115, 0.044),
                 (sx * 0.122, 1.062, 0.056),
             ],
             widths=[0.034, 0.046, 0.040, 0.022],
@@ -744,35 +750,36 @@ def blonde_feather_bouffant(body: Body) -> None:
             part="bouffant-warm",
             skin="head",
             tip_extend=0.012,
+            smooth=False,
         )
 
-    # Lush sculpted golden top-crest swirl (clean silhouette, zero horn-tufts!)
+    # Sculpted golden top-crest swirl
     add_ellipsoid(
         body,
         (0.012, 1.402, 0.020),
         (0.116, 0.052, 0.105),
         "bouffant-hi",
         "head",
-        u_segs=10,
-        v_segs=5,
+        u_segs=9,
+        v_segs=4,
         rot_xyz=(-10.0, 8.0, 6.0),
+        smooth=False,
     )
 
 
 def pink_waitress_apron(body: Body) -> None:
-    """Muted dusty-rose pink diner/pub waitress apron with crisp ruffled white hem, front scalloped
-    pocket, bib straps, waistband, and charming back bow."""
-    # Skirt wrapping around the front & sides with generous clearance for sitting/walking
+    """Muted dusty-rose pink diner/pub waitress apron with crisp ruffled white hem, ruffled white
+    bib wings, front scalloped pocket, waistband, and charming back bow."""
     rows = 5
     cols = 11
     outer_skirt: list[list[Point]] = []
     inner_skirt: list[list[Point]] = []
     skirt_profile = [
-        (0.760, 0.246, 0.214),  # waist top
-        (0.690, 0.264, 0.230),  # upper hip flare
-        (0.610, 0.272, 0.236),  # round belly sweep
-        (0.530, 0.268, 0.232),  # lower apron curve (clears bent thighs in sit!)
-        (0.478, 0.266, 0.230),  # crisp ruffled white lower hem!
+        (0.760, 0.244, 0.212),  # cinched waist
+        (0.690, 0.264, 0.230),
+        (0.610, 0.274, 0.238),
+        (0.530, 0.270, 0.234),
+        (0.478, 0.270, 0.234),  # ruffled white lower hem
     ]
     for r, (y, rx, rz) in enumerate(skirt_profile):
         o_row: list[Point] = []
@@ -802,7 +809,7 @@ def pink_waitress_apron(body: Body) -> None:
         row_parts={3: "apron-white"},
     )
 
-    # Apron bib standing cleanly proud of her round partridge breast (zero chest Z-clipping!)
+    # Apron bib standing cleanly proud of her round partridge breast + white shoulder-bib ruffles!
     bib_outer: list[list[Point]] = []
     bib_inner: list[list[Point]] = []
     bib_rows = [
@@ -832,6 +839,24 @@ def pink_waitress_apron(body: Body) -> None:
         smooth=True,
         rim_part="apron-trim",
     )
+    # Crisp white country-diner ruffle trim along the left & right edges of her apron bib!
+    for sx in (1, -1):
+        add_feather_blade(
+            body,
+            [
+                (sx * 0.096, 0.958, 0.178),
+                (sx * 0.128, 0.895, 0.208),
+                (sx * 0.148, 0.822, 0.218),
+                (sx * 0.152, 0.760, 0.208),
+            ],
+            widths=[0.014, 0.020, 0.020, 0.014],
+            thicknesses=[0.008, 0.009, 0.009, 0.007],
+            normal_dir=(sx * 0.4, 0.0, 0.92),
+            part="apron-white",
+            skin=TORSO_SKIN,
+            tip_extend=0.004,
+            smooth=False,
+        )
 
     # Neck halter straps curving from top corners of the bib around her shoulders/neck
     for sx in (1, -1):
@@ -927,7 +952,7 @@ def partridge_wing(body: Body, side: str, x_sign: int) -> None:
         v_segs=5,
     )
 
-    # Sculpted curved wing arm body (oval blade cross-section)
+    # Sculpted curved wing arm body (faceted blade cross-section + thumb alula feather!)
     mid_u = sh.lerp(el, 0.5)
     mid_f = el.lerp(wr, 0.5)
     add_curved_tube(
@@ -936,8 +961,25 @@ def partridge_wing(body: Body, side: str, x_sign: int) -> None:
         [(0.046, 0.066), (0.040, 0.064), (0.036, 0.062), (0.030, 0.056), (0.024, 0.048)],
         "plumage",
         wing_skin,
-        sides=8,
+        sides=7,
         up_hint=(0.0, 0.0, 1.0),
+        smooth=False,
+    )
+    # Distinct articulated thumb-alula feather at leading wrist edge
+    add_feather_blade(
+        body,
+        [
+            tuple(wr + Vector((0.008 * x_sign, 0.016, 0.032))),
+            tuple(wr + Vector((0.004 * x_sign, -0.020, 0.064))),
+            tuple(wr + Vector((-0.006 * x_sign, -0.048, 0.072))),
+        ],
+        widths=[0.013, 0.016, 0.008],
+        thicknesses=[0.008, 0.007, 0.004],
+        normal_dir=(x_sign * 0.9, 0.0, 0.4),
+        part="plumage-dark",
+        skin=hand_b,
+        tip_extend=0.008,
+        smooth=False,
     )
 
     # Layered chestnut covert feathers along the mid-wing
@@ -954,6 +996,7 @@ def partridge_wing(body: Body, side: str, x_sign: int) -> None:
             part="plumage-dark" if k % 2 == 0 else "plumage",
             skin=wing_skin,
             tip_extend=0.008,
+            smooth=False,
         )
 
     # 5 primary wingtip flight feathers fanning cleanly down from the wrist
@@ -976,6 +1019,7 @@ def partridge_wing(body: Body, side: str, x_sign: int) -> None:
             part="plumage-deep" if k % 2 == 0 else "plumage-dark",
             skin=hand_b,
             tip_extend=0.010,
+            smooth=False,
         )
 
 
@@ -1072,39 +1116,39 @@ def avian_leg(body: Body, side: str, x_sign: int) -> None:
         sides=8,
     )
 
-    # Slender avian amber shank from knee -> hock -> foot ball
+    # Sturdy sculpted amber avian shank with ankle/hock joint articulation (reads crisply at 256 px!)
     shank_skin = blend((ball.y, foot_b), (hock.y, shin_b), (knee.y, thigh_b), soft=0.035)
     add_curved_tube(
         body,
-        [tuple(knee.lerp(hock, 0.35)), tuple(hock), tuple(ball)],
-        [0.019, 0.015, 0.014],
+        [tuple(knee.lerp(hock, 0.35)), tuple(hock), tuple(hock.lerp(ball, 0.5)), tuple(ball)],
+        [0.023, 0.020, 0.017, 0.018],
         "legs",
         shank_skin,
         sides=6,
+        smooth=False,
     )
 
     # Foot ball pad resting on ground
     bx, bz = ball.x, ball.z
-    add_ellipsoid(body, (bx, 0.016, bz), (0.022, 0.016, 0.024), "legs", foot_b, u_segs=6, v_segs=4)
+    add_ellipsoid(body, (bx, 0.018, bz), (0.026, 0.018, 0.028), "legs", foot_b, u_segs=6, v_segs=4, smooth=False)
 
     # Three front toes + rear hallux toe resting cleanly on y = 0
-    for angle_deg, length in ((-24.0, 0.095), (0.0, 0.108), (24.0, 0.095)):
+    for angle_deg, length in ((-26.0, 0.098), (0.0, 0.114), (26.0, 0.098)):
         rad = math.radians(angle_deg)
         dx, dz = math.sin(rad) * length, math.cos(rad) * length
-        t0 = (bx, 0.013, bz + 0.008)
-        t1 = (bx + dx * 0.55, 0.011, bz + dz * 0.55)
-        t2 = (bx + dx, 0.009, bz + dz)
-        add_curved_tube(body, [t0, t1, t2], [0.011, 0.0095, 0.0075], "legs", foot_b, sides=6, up_hint=(0.0, 1.0, 0.0))
-        # Dark keratin claw touching y = 0
+        t0 = (bx, 0.015, bz + 0.008)
+        t1 = (bx + dx * 0.55, 0.013, bz + dz * 0.55)
+        t2 = (bx + dx, 0.011, bz + dz)
+        add_curved_tube(body, [t0, t1, t2], [0.013, 0.011, 0.0085], "legs", foot_b, sides=5, up_hint=(0.0, 1.0, 0.0), smooth=False)
         c_tip = (bx + dx * 1.18, 0.001, bz + dz * 1.18)
-        add_curved_tube(body, [t2, c_tip], [0.0062, 0.0015], "claws", foot_b, sides=5, up_hint=(0.0, 1.0, 0.0))
+        add_curved_tube(body, [t2, c_tip], [0.007, 0.0018], "claws", foot_b, sides=5, up_hint=(0.0, 1.0, 0.0), smooth=False)
 
     # Rear hallux toe
-    r0 = (bx, 0.013, bz - 0.008)
-    r1 = (bx, 0.010, bz - 0.042)
-    r2 = (bx, 0.001, bz - 0.062)
-    add_curved_tube(body, [r0, r1], [0.010, 0.0075], "legs", foot_b, sides=6, up_hint=(0.0, 1.0, 0.0))
-    add_curved_tube(body, [r1, r2], [0.006, 0.0015], "claws", foot_b, sides=5, up_hint=(0.0, 1.0, 0.0))
+    r0 = (bx, 0.015, bz - 0.008)
+    r1 = (bx, 0.011, bz - 0.044)
+    r2 = (bx, 0.001, bz - 0.066)
+    add_curved_tube(body, [r0, r1], [0.012, 0.0085], "legs", foot_b, sides=5, up_hint=(0.0, 1.0, 0.0), smooth=False)
+    add_curved_tube(body, [r1, r2], [0.007, 0.0018], "claws", foot_b, sides=5, up_hint=(0.0, 1.0, 0.0), smooth=False)
 
 
 def partridge_tail(body: Body) -> None:

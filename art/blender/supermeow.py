@@ -324,10 +324,29 @@ def build() -> Body:
     add_box(body, (kcx - 0.016, gy - 0.002, gz1 + 0.0008), (kcx - 0.012, gy + 0.002, gz1 + 0.0016), "ink")
     add_box(body, (kcx + 0.012, gy - 0.002, gz1 + 0.0008), (kcx + 0.016, gy + 0.002, gz1 + 0.0016), "ink")
 
-    # 5. Back cover vintage ad layout (-Z face) so turnaround-back reads cleanly
-    add_box(body, (-hw + 0.014, 0.195, zb - 0.0014), (hw - 0.014, H - 0.018, zb), "teal")
-    add_box(body, (-hw + 0.018, 0.080, zb - 0.0014), (hw - 0.018, 0.180, zb), "sunburst")
-    add_box(body, (-hw + 0.018, 0.020, zb - 0.0014), (-hw + 0.068, 0.056, zb), "ink")
+    # 5. Vintage comic back-cover ad layout (-Z face) + stacked paper page grooves on right edge
+    # Subtle inner page ridges along the open right edge (+X)
+    for pz in (-0.0022, 0.0, 0.0022):
+        add_box(body, (hw - 0.001, 0.004, pz - 0.0004), (hw + 0.0008, H - 0.004, pz + 0.0004), "paper")
+    # Back cover framed vintage novelty ad: teal border, red top banner, sunburst starburst & barcode
+    add_box(body, (-hw + 0.012, 0.014, zb - 0.0010), (hw - 0.012, H - 0.014, zb), "teal")
+    add_box(body, (-hw + 0.018, 0.020, zb - 0.0016), (hw - 0.018, H - 0.020, zb - 0.0008), "paper")
+    add_box(body, (-hw + 0.024, 0.205, zb - 0.0024), (hw - 0.024, H - 0.028, zb - 0.0014), "masthead")
+    add_box(body, (-hw + 0.036, 0.218, zb - 0.0030), (hw - 0.036, 0.230, zb - 0.0022), "title-gold")
+    # Starburst ad medallion in centre of back cover
+    star_b = [
+        (0.0 + (0.042 if k % 2 == 0 else 0.024) * math.cos(k * math.pi / 6), 0.138 + (0.042 if k % 2 == 0 else 0.024) * math.sin(k * math.pi / 6))
+        for k in range(12)
+    ]
+    add_poly_slab(body, star_b, zb - 0.0026, zb - 0.0014, "sunburst")
+    add_box(body, (-0.024, 0.132, zb - 0.0032), (0.024, 0.144, zb - 0.0024), "masthead")
+    # Vintage coupon lines & bottom-left barcode box
+    for cy in (0.078, 0.066):
+        add_box(body, (-0.056, cy, zb - 0.0024), (0.056, cy + 0.005, zb - 0.0014), "ink")
+    add_box(body, (-hw + 0.024, 0.026, zb - 0.0024), (-hw + 0.072, 0.056, zb - 0.0014), "paper-edge")
+    for bx in range(6):
+        x = -hw + 0.028 + bx * 0.007
+        add_box(body, (x, 0.030, zb - 0.0030), (x + 0.0035, 0.052, zb - 0.0022), "ink")
 
     return body
 
