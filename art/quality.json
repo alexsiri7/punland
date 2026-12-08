@@ -141,20 +141,24 @@
       "previews": "docs/screenshots/blender/jimi-hendricks"
     },
     "character/kale-ie-jenner": {
-      "status": "pending",
-      "issue": 629
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/kale-ie-jenner"
     },
     "character/kim-kar-dachshund": {
-      "status": "pending",
-      "issue": 629
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/kim-kar-dachshund"
     },
     "character/kurt-cobbain": {
-      "status": "pending",
-      "issue": 629
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/kurt-cobbain"
     },
     "character/mariah-carrot": {
-      "status": "pending",
-      "issue": 629
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/mariah-carrot"
     },
     "character/mayor": {
       "status": "passed",
@@ -162,20 +166,24 @@
       "previews": "docs/screenshots/blender/mayor"
     },
     "character/melonia": {
-      "status": "pending",
-      "issue": 629
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/melonia"
     },
     "character/ozzy-owlsbourne": {
-      "status": "pending",
-      "issue": 629
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/ozzy-owlsbourne"
     },
     "character/pew-die-pie": {
-      "status": "pending",
-      "issue": 629
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/pew-die-pie"
     },
     "character/pidge-hilton": {
-      "status": "pending",
-      "issue": 629
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/pidge-hilton"
     },
     "character/pike-turner": {
       "status": "pending",

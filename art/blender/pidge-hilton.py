@@ -23,7 +23,7 @@ import bmesh
 from mathutils import Vector
 
 from lib.build import Body, Point, Skin, blend, blender, gltf
-from lib.clips import Style, clips, sit_clip
+from lib.clips import PILOT_LEG, REST_ARMS, Style, clips, idle_pose, sit_clip
 from lib.export import arguments, empty_scene, export_glb
 from lib.palette import material
 from lib.rig import SIDES, Biped, anchors, armature, mirror
@@ -31,6 +31,7 @@ from lib.rig import torso as torso_skin
 
 COLOURS = {
     "pidge-grey": "#959CA8",   # plump dove-grey pigeon plumage
+    "pidge-light": "#B4BAC6",  # soft light dove-grey chest/crown highlight
     "pidge-dark": "#4B505E",   # iconic dark charcoal pigeon wing bars & tail band
     "irid-green": "#4E9A8A",   # shimmering iridescent Spray-teal green pigeon neck sheen
     "irid-violet": "#8A7FA8",  # shimmering iridescent Poster-violet pigeon neck sheen
@@ -38,13 +39,18 @@ COLOURS = {
     "cere": "#EAE6DE",         # authentic pale white pigeon cere + pearl necklace
     "feet": "#C86F74",         # classic pink pigeon feet perched on velvet stool
     "shades": "#231B2E",       # huge oversized glamorous smoked sunglasses lenses
-    "shades-glint": "#7E6F9A", # violet screen-glow reflection across big sunglasses
+    "shades-glint": "#8C7CAA", # violet screen-glow reflection across big sunglasses
     "gold": "#E3C58A",         # STYLE.md Sign gold: sunglasses frames, tiara, stool legs & handbag clasp
     "handbag": "#C47088",      # chic quilted dusty-rose designer mini handbag
+    "handbag-trim": "#9E4F66", # deeper dusty-rose handbag piping & gusset
     "velvet": "#7D3750",       # plush burgundy-rose velvet hotel stool cushion
     "velvet-dark": "#562236",  # deep velvet piping & base trim
-    "eyes": "#EAE6DE",         # Pidge Hilton's own eyes (tracked by face.ts)
-    "pupils": "#15141C",       # Pidge Hilton's own pupils (tracked by face.ts)
+    "eyes": "#EAE6DE",         # Pidge Hilton's own eyes (face.ts)
+    "pupils": "#15141C",       # Pidge Hilton's own pupils (face.ts)
+    "eye-shine": "#FFE3A0",    # warm glint (face.ts)
+    "eyelids": "#7D8594",      # dove eyelids behind shades (face.ts)
+    "brows": "#4B505E",        # glamorous arched brows peeking over shades (face.ts)
+    "mouth": "#24222A",        # subtle beak parting line (face.ts)
     "mini-eye": "#EAE6DE",     # distinct material name for the tiny handbag pigeon (NOT "eyes"!)
     "mini-pupil": "#15141C",   # distinct material name for the tiny handbag pigeon (NOT "pupils"!)
 }
@@ -63,9 +69,9 @@ BIPED = Biped(
     ),
     arm=(
         (0.185, STOOL_TOP + 0.720, 0.008), # shoulder
-        (0.265, STOOL_TOP + 0.560, 0.068), # elbow (glamorous handbag-carrying wing crook!)
-        (0.245, STOOL_TOP + 0.545, 0.178), # wrist (left wing holds tiny handbag + tiny pigeon!)
-        (0.215, STOOL_TOP + 0.565, 0.245), # wingtip
+        (0.270, STOOL_TOP + 0.560, 0.068), # elbow (glamorous handbag-carrying wing crook!)
+        (0.250, STOOL_TOP + 0.545, 0.180), # wrist (left wing holds tiny handbag + tiny pigeon!)
+        (0.220, STOOL_TOP + 0.565, 0.248), # wingtip
     ),
     leg=(
         (0.082, STOOL_TOP + 0.335, -0.004),# hip
@@ -75,7 +81,7 @@ BIPED = Biped(
     ),
     back=(0.0, STOOL_TOP + 0.680, -0.155),
     tail=((0.0, STOOL_TOP + 0.335, -0.155), (0.0, STOOL_TOP + 0.235, -0.275), (0.0, STOOL_TOP + 0.165, -0.365)),
-    hand=(0.230, STOOL_TOP + 0.555, 0.212),
+    hand=(0.235, STOOL_TOP + 0.555, 0.214),
 )
 
 TORSO_SKIN = torso_skin(BIPED, soft=0.06)
@@ -126,18 +132,24 @@ def _add_loft(
     cap_bottom: bool = True,
     cap_top: bool = True,
     smooth: bool = True,
+    row_parts: dict[int, str] | None = None,
 ) -> list[bmesh.types.BMFace]:
     bm = body.bm
     vert_rings = [[bm.verts.new(blender(p)) for p in r] for r in rings]
     n = len(vert_rings[0])
     faces: list[bmesh.types.BMFace] = []
-    for r0, r1 in zip(vert_rings[:-1], vert_rings[1:]):
+    overrides: list[tuple[bmesh.types.BMFace, str]] = []
+    for r_idx, (r0, r1) in enumerate(zip(vert_rings[:-1], vert_rings[1:])):
+        r_part = row_parts.get(r_idx, part) if row_parts else part
         for i in range(n):
             j = (i + 1) % n
             try:
-                faces.append(bm.faces.new((r0[i], r0[j], r1[j], r1[i])))
+                f = bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
             except ValueError:
-                pass
+                continue
+            faces.append(f)
+            if r_part != part:
+                overrides.append((f, r_part))
     if cap_bottom and len(vert_rings[0]) >= 3:
         try:
             faces.append(bm.faces.new(list(reversed(vert_rings[0]))))
@@ -148,7 +160,10 @@ def _add_loft(
             faces.append(bm.faces.new(list(vert_rings[-1])))
         except ValueError:
             pass
-    return _assign_part_and_skin(body, faces, part, skin, smooth=smooth)
+    _assign_part_and_skin(body, faces, part, skin, smooth=smooth)
+    for f, p_name in overrides:
+        f.material_index = _ensure_slot(body, p_name)
+    return faces
 
 
 def _add_ellipsoid(
@@ -314,7 +329,7 @@ def _oval_ring(
     rz: float,
     z_off: float = 0.0,
     x_off: float = 0.0,
-    n: int = 14,
+    n: int = 12,
 ) -> list[Point]:
     n = min(n, 14)
     return [
@@ -329,159 +344,156 @@ def _oval_ring(
 
 def add_velvet_stool(body: Body) -> None:
     """Plush burgundy-velvet & Sign-gold boutique hotel stool (`skin='root'`, y=0..STOOL_TOP)
-    for the heiress of the Pidge-on Hilton!"""
-    # Four sleek splayed Sign-gold brass legs grounded cleanly at y = 0.0!
+    with crisply faceted velvet cushion, braided gold trim, tapered brass legs & stretcher ring."""
     for i in range(4):
         ang = math.radians(45 + 90 * i)
         ca, sa = math.cos(ang), math.sin(ang)
-        _add_tube(
-            body,
-            [(0.235 * ca, 0.008, 0.235 * sa), (0.175 * ca, 0.265, 0.175 * sa)],
-            [0.013, 0.016],
-            "gold",
-            "root",
-            sides=6,
-        )
-        _add_ellipsoid(body, (0.235 * ca, 0.009, 0.235 * sa), 0.016, 0.009, 0.016, "velvet-dark", "root", segs=6, rings=4)
+        _add_tube(body, [(0.235 * ca, 0.008, 0.235 * sa), (0.175 * ca, 0.265, 0.175 * sa)], [0.013, 0.017], "gold", "root", sides=6, smooth=False)
+        _add_ellipsoid(body, (0.235 * ca, 0.010, 0.235 * sa), 0.017, 0.010, 0.017, "velvet-dark", "root", segs=6, rings=3, smooth=False)
 
-    # Circular Sign-gold brass footrest stretcher ring connecting the 4 legs!
     ring_pts = [(0.208 * math.cos(2.0 * math.pi * i / 12), 0.125, 0.208 * math.sin(2.0 * math.pi * i / 12)) for i in range(13)]
-    _add_tube(body, ring_pts, [0.011] * len(ring_pts), "gold", "root", sides=6)
+    _add_tube(body, ring_pts, [0.011] * len(ring_pts), "gold", "root", sides=5, smooth=False)
 
-    # Plush rounded burgundy-velvet tufted stool seat cushion + Sign-gold braided trim band!
     cushion_levels = [
         (0.250, 0.228, 0.228, 0.0),
-        (0.285, 0.255, 0.255, 0.0),
-        (0.345, 0.258, 0.258, 0.0),
-        (STOOL_TOP, 0.228, 0.228, 0.0),
+        (0.285, 0.256, 0.256, 0.0),
+        (0.348, 0.260, 0.260, 0.0),
+        (STOOL_TOP, 0.230, 0.230, 0.0),
     ]
-    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=14) for y, rx, rz, zo in cushion_levels], "velvet", "root")
-    _add_loft(
-        body,
-        [_oval_ring(0.258, 0.246, 0.246, 0.0, n=14), _oval_ring(0.280, 0.256, 0.256, 0.0, n=14)],
-        "gold",
-        "root",
-    )
-    _add_loft(
-        body,
-        [_oval_ring(0.352, 0.260, 0.260, 0.0, n=14), _oval_ring(0.366, 0.252, 0.252, 0.0, n=14)],
-        "velvet-dark",
-        "root",
-    )
+    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=12) for y, rx, rz, zo in cushion_levels], "velvet", "root", smooth=False)
+    _add_loft(body, [_oval_ring(0.256, 0.248, 0.248, 0.0, n=12), _oval_ring(0.280, 0.258, 0.258, 0.0, n=12)], "gold", "root", smooth=False)
+    _add_loft(body, [_oval_ring(0.352, 0.262, 0.262, 0.0, n=12), _oval_ring(0.368, 0.254, 0.254, 0.0, n=12)], "velvet-dark", "root", smooth=False)
 
 
 def add_pigeon_head_shades_and_tiara(body: Body) -> None:
-    """Dove-grey pigeon head with shimmering iridescent green-violet neck plumage, pearl
-    necklace, dainty pigeon beak & pale cere, HUGE oversized glamorous gold-rimmed butterfly
-    sunglasses, and a petite Sign-gold heiress tiara!"""
+    """Graceful S-curved iridescent rock-dove neck, pearl necklace, sculpted dove-grey pigeon head,
+    dainty beak & pale cere with `mouth` line, full `face.ts` eye & arched brow materials,
+    HUGE faceted butterfly diva sunglasses, and a dainty multi-pointed Sign-gold heiress tiara."""
     y0 = STOOL_TOP
     neck_skin = blend((y0 + 0.78, "chest"), (y0 + 0.85, "neck"), (y0 + 0.92, "head"), soft=0.03)
 
-    # === SHIMMERING IRIDESCENT GREEN-VIOLET PIGEON NECK (iconic rock-dove iridescence!) ===
+    # Continuous graceful S-curved rock-dove neck with layered iridescent emerald-teal & orchid-violet bands!
+    neck_levels = [
+        (y0 + 0.750, 0.136, 0.128, 0.018),
+        (y0 + 0.805, 0.112, 0.106, 0.024),
+        (y0 + 0.858, 0.094, 0.090, 0.030),
+        (y0 + 0.902, 0.084, 0.084, 0.034),
+        (y0 + 0.932, 0.080, 0.082, 0.034),
+    ]
     _add_loft(
         body,
-        [_oval_ring(y0 + 0.755, 0.132, 0.125, 0.018, n=14), _oval_ring(y0 + 0.825, 0.104, 0.100, 0.024, n=14)],
+        [_oval_ring(y, rx, rz, zo, n=12) for y, rx, rz, zo in neck_levels],
         "irid-green",
         neck_skin,
-    )
-    _add_loft(
-        body,
-        [_oval_ring(y0 + 0.820, 0.106, 0.102, 0.024, n=14), _oval_ring(y0 + 0.885, 0.088, 0.086, 0.028, n=14)],
-        "irid-violet",
-        neck_skin,
-    )
-    _add_loft(
-        body,
-        [_oval_ring(y0 + 0.880, 0.088, 0.086, 0.028, n=14), _oval_ring(y0 + 0.930, 0.082, 0.082, 0.032, n=14)],
-        "irid-green",
-        neck_skin,
+        smooth=False,
+        row_parts={1: "irid-violet", 2: "irid-green", 3: "pidge-grey"},
     )
 
-    # Glamorous heiress pearl necklace nestled on her shimmering green-violet neck!
-    for i in range(10):
-        ang = math.radians(-85 + 170 * i / 9)
-        px = 0.118 * math.sin(ang)
-        pz = 0.022 + 0.116 * math.cos(ang)
-        py = y0 + 0.795 - 0.018 * math.cos(ang)
-        _add_ellipsoid(body, (px, py, pz), 0.014, 0.014, 0.014, "cere", "chest", segs=6, rings=4)
+    # Glamorous heiress pearl necklace nestled on her shimmering iridescent neck
+    for i in range(11):
+        ang = math.radians(-92 + 184 * i / 10)
+        px = 0.122 * math.sin(ang)
+        pz = 0.022 + 0.118 * math.cos(ang)
+        py = y0 + 0.794 - 0.020 * math.cos(ang)
+        _add_ellipsoid(body, (px, py, pz), 0.014, 0.014, 0.014, "cere", "chest", segs=6, rings=3, smooth=False)
 
-    # Rounded plump dove-grey pigeon head
+    # Angular sculpted dove-grey pigeon head
     head_rings = [
-        _oval_ring(y0 + 0.915, 0.076, 0.082, 0.034, n=14),
-        _oval_ring(y0 + 0.968, 0.094, 0.102, 0.036, n=14),
-        _oval_ring(y0 + 1.022, 0.092, 0.100, 0.032, n=14),
-        _oval_ring(y0 + 1.064, 0.072, 0.078, 0.026, n=14),
-        _oval_ring(y0 + 1.084, 0.036, 0.040, 0.024, n=14),
+        _oval_ring(y0 + 0.918, 0.076, 0.084, 0.034, n=12),
+        _oval_ring(y0 + 0.968, 0.094, 0.104, 0.036, n=12),
+        _oval_ring(y0 + 1.022, 0.092, 0.100, 0.032, n=12),
+        _oval_ring(y0 + 1.064, 0.070, 0.076, 0.026, n=12),
+        _oval_ring(y0 + 1.084, 0.036, 0.040, 0.024, n=12),
     ]
-    _add_loft(body, head_rings, "pidge-grey", "head")
+    _add_loft(body, head_rings, "pidge-grey", "head", smooth=False)
 
-    # Dainty Sign-gold heiress tiara perched atop her head (reaches HEIGHT = 1.48!)
+    # Dainty multi-pointed Sign-gold heiress tiara with tiny pearl tips (reaches HEIGHT = 1.48!)
     tiara_pts = [
-        (-0.048, y0 + 1.065, 0.048),
-        (-0.032, y0 + 1.082, 0.068),
+        (-0.052, y0 + 1.064, 0.046),
+        (-0.034, y0 + 1.082, 0.068),
         (0.000, y0 + 1.088, 0.076),
-        (0.032, y0 + 1.082, 0.068),
-        (0.048, y0 + 1.065, 0.048),
+        (0.034, y0 + 1.082, 0.068),
+        (0.052, y0 + 1.064, 0.046),
     ]
-    _add_tube(body, tiara_pts, [0.007] * 5, "gold", "head", sides=5)
-    for tx, ty_top, tz in ((0.0, HEIGHT, 0.078), (-0.028, HEIGHT - 0.014, 0.068), (0.028, HEIGHT - 0.014, 0.068)):
-        _add_tube(body, [(tx, y0 + 1.082, tz), (tx, ty_top, tz)], [0.010, 0.004], "gold", "head", sides=5)
+    _add_tube(body, tiara_pts, [0.007] * 5, "gold", "head", sides=5, smooth=False)
+    for tx, ty_top, tz in ((0.0, HEIGHT - 0.006, 0.078), (-0.030, HEIGHT - 0.018, 0.068), (0.030, HEIGHT - 0.018, 0.068)):
+        _add_tube(body, [(tx, y0 + 1.082, tz), (tx, ty_top, tz)], [0.010, 0.004], "gold", "head", sides=4, smooth=False)
+        _add_ellipsoid(body, (tx, ty_top + 0.005, tz), 0.006, 0.006, 0.006, "cere", "head", segs=5, rings=3, smooth=False)
 
-    # Dainty dark pigeon beak + classic pale white pigeon cere at the base!
-    _add_tube(
-        body,
-        [(0.0, y0 + 0.965, 0.132), (0.0, y0 + 0.958, 0.180), (0.0, y0 + 0.950, 0.214)],
-        [0.020, 0.013, 0.004],
-        "beak",
-        "head",
-        sides=7,
-    )
-    _add_ellipsoid(body, (0.0, y0 + 0.976, 0.145), 0.018, 0.012, 0.014, "cere", "head", segs=7, rings=4)
+    # Dainty sculpted dark pigeon beak + classic pale white pigeon cere + `mouth` parting line!
+    beak_top = [
+        (-0.016, y0 + 0.964, 0.130), (0.016, y0 + 0.964, 0.130),
+        (0.0, y0 + 0.980, 0.132),
+        (-0.010, y0 + 0.958, 0.184), (0.010, y0 + 0.958, 0.184),
+        (0.0, y0 + 0.966, 0.186),
+        (0.0, y0 + 0.946, 0.220),
+    ]
+    body.hull(beak_top, "beak", "head")
+    beak_bot = [
+        (-0.013, y0 + 0.952, 0.130), (0.013, y0 + 0.952, 0.130),
+        (-0.008, y0 + 0.946, 0.180), (0.008, y0 + 0.946, 0.180),
+        (0.0, y0 + 0.944, 0.205),
+    ]
+    body.hull(beak_bot, "beak", "head")
+    _add_ellipsoid(body, (0.0, y0 + 0.978, 0.146), 0.020, 0.012, 0.015, "cere", "head", segs=7, rings=4, smooth=False)
+    _add_tube(body, [(-0.012, y0 + 0.958, 0.146), (0.0, y0 + 0.954, 0.172), (0.012, y0 + 0.958, 0.146)], [0.0035, 0.004, 0.0035], "mouth", "head", sides=4, smooth=False)
 
-    # Pidge Hilton's own eyes positioned cleanly behind the huge sunglasses (keeps face.ts happy!)
+    # Full face.ts eye & brow materials (glamorous arched brows peeking cleanly over her butterfly shades!)
     for sx in (1, -1):
         ex, ey, ez = sx * 0.048, y0 + 1.005, 0.120
         _add_ellipsoid(body, (ex, ey, ez), 0.015, 0.016, 0.010, "eyes", "head", segs=7, rings=4, tilt_y=-sx * 0.30)
-        _add_ellipsoid(body, (ex, ey, ez + 0.008), 0.008, 0.009, 0.005, "pupils", "head", segs=6, rings=4)
+        _add_ellipsoid(body, (ex, ey + 0.008, ez + 0.003), 0.016, 0.009, 0.011, "eyelids", "head", segs=7, rings=3, tilt_y=-sx * 0.30)
+        _add_ellipsoid(body, (ex, ey, ez + 0.008), 0.008, 0.009, 0.005, "pupils", "head", segs=6, rings=3)
+        _add_ellipsoid(body, (ex + sx * 0.003, ey + 0.004, ez + 0.011), 0.003, 0.003, 0.0025, "eye-shine", "head", segs=5, rings=3)
+        # Glamorous arched brows peeking expressively right above the huge shades (`brows`!)
+        _add_tube(
+            body,
+            [(sx * 0.022, y0 + 1.052, 0.122), (sx * 0.056, y0 + 1.062, 0.114), (sx * 0.088, y0 + 1.050, 0.092)],
+            [0.005, 0.006, 0.004],
+            "brows",
+            "head",
+            sides=4,
+            smooth=False,
+        )
 
-    # === HUGE OVERSIZED GLAMOROUS BUTTERFLY SUNGLASSES (signature Paris/Pidge Hilton silhouette!) ===
+    # HUGE oversized faceted gold-rimmed butterfly diva sunglasses
     for sx in (1, -1):
-        gx, gy, gz = sx * 0.064, y0 + 1.005, 0.146
-        _add_ellipsoid(body, (gx, gy, gz), 0.056, 0.044, 0.013, "gold", "head", segs=9, rings=5, tilt_y=-sx * 0.25, tilt_z=sx * 0.12)
-        _add_ellipsoid(body, (gx, gy, gz + 0.005), 0.050, 0.038, 0.011, "shades", "head", segs=9, rings=5, tilt_y=-sx * 0.25, tilt_z=sx * 0.12)
-        _add_ellipsoid(body, (gx + sx * 0.012, gy + 0.014, gz + 0.012), 0.022, 0.009, 0.004, "shades-glint", "head", segs=6, rings=3, tilt_y=-sx * 0.25, tilt_z=sx * 0.12)
-        _add_tube(body, [(sx * 0.112, y0 + 1.014, 0.130), (sx * 0.102, y0 + 1.016, 0.036)], [0.007, 0.005], "gold", "head", sides=5)
-    _add_tube(body, [(-0.025, y0 + 1.012, 0.156), (0.0, y0 + 1.016, 0.162), (0.025, y0 + 1.012, 0.156)], [0.007, 0.008, 0.007], "gold", "head", sides=5)
+        gx, gy, gz = sx * 0.064, y0 + 1.006, 0.148
+        _add_ellipsoid(body, (gx, gy, gz), 0.058, 0.044, 0.012, "gold", "head", segs=8, rings=4, tilt_y=-sx * 0.25, tilt_z=sx * 0.16, smooth=False)
+        _add_box(body, (gx + sx * 0.048, gy + 0.026, gz - 0.012), 0.014, 0.008, 0.006, "gold", "head", yaw=-sx * 0.25, roll=sx * 0.32)
+        _add_ellipsoid(body, (gx, gy, gz + 0.005), 0.051, 0.038, 0.010, "shades", "head", segs=8, rings=4, tilt_y=-sx * 0.25, tilt_z=sx * 0.16, smooth=False)
+        _add_box(body, (gx + sx * 0.012, gy + 0.014, gz + 0.014), 0.022, 0.008, 0.002, "shades-glint", "head", yaw=-sx * 0.25, roll=sx * 0.24)
+        _add_tube(body, [(sx * 0.114, y0 + 1.016, 0.130), (sx * 0.102, y0 + 1.016, 0.036)], [0.007, 0.005], "gold", "head", sides=4, smooth=False)
+    _add_tube(body, [(-0.025, y0 + 1.012, 0.158), (0.0, y0 + 1.016, 0.164), (0.025, y0 + 1.012, 0.158)], [0.007, 0.008, 0.007], "gold", "head", sides=4, smooth=False)
 
 
 def add_plump_pigeon_torso(body: Body) -> None:
-    """Plump, regal, puffed-chest dove-grey pigeon torso with shimmering iridescent chest collar
-    and classic banded grey-and-charcoal fan tail."""
+    """Plump, regal, puffed-chest dove-grey pigeon torso with crisp feather planes and a 5-feather
+    banded grey-and-charcoal fan tail."""
     y0 = STOOL_TOP
     torso_levels = [
         (y0 + 0.245, 0.096, 0.100, -0.022),
         (y0 + 0.305, 0.156, 0.152, -0.022),
-        (y0 + 0.430, 0.196, 0.188, -0.014),  # wonderfully plump pigeon belly!
-        (y0 + 0.585, 0.204, 0.196, 0.004),   # proud puffed-out pigeon breast!
+        (y0 + 0.430, 0.198, 0.190, -0.014),
+        (y0 + 0.585, 0.208, 0.200, 0.006),   # proud puffed-out pigeon breast!
         (y0 + 0.725, 0.174, 0.164, 0.014),
-        (y0 + 0.785, 0.130, 0.122, 0.018),
+        (y0 + 0.785, 0.132, 0.124, 0.018),
     ]
-    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=14) for y, rx, rz, zo in torso_levels], "pidge-grey", TORSO_SKIN)
+    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=12) for y, rx, rz, zo in torso_levels], "pidge-grey", TORSO_SKIN, smooth=True)
 
-    # Classic banded pigeon tail fanning out cleanly behind her on the velvet stool!
-    for tx, tz_len in ((0.0, 0.225), (0.048, 0.205), (-0.048, 0.205)):
-        p0 = (tx * 0.35, y0 + 0.335, -0.150)
-        pm = (tx * 0.75, y0 + 0.260, -0.150 - tz_len * 0.62)
-        p1 = (tx, y0 + 0.215, -0.150 - tz_len)
-        _add_tube(body, [p0, pm], [0.036, 0.032], "pidge-grey", "tail_1", sides=6)
-        _add_tube(body, [pm, p1], [0.032, 0.014], "pidge-dark", "tail_1", sides=6)
+    # Classic 5-feather banded rock-dove fan tail behind her on the velvet stool!
+    for tx, tz_len in ((0.0, 0.235), (0.042, 0.218), (-0.042, 0.218), (0.082, 0.192), (-0.082, 0.192)):
+        p0 = (tx * 0.32, y0 + 0.335, -0.150)
+        pm = (tx * 0.74, y0 + 0.258, -0.150 - tz_len * 0.62)
+        p1 = (tx, y0 + 0.212, -0.150 - tz_len)
+        _add_tube(body, [p0, pm], [0.030, 0.026], "pidge-grey", "tail_1", sides=5, smooth=False)
+        _add_tube(body, [pm, p1], [0.026, 0.012], "pidge-dark", "tail_1", sides=5, smooth=False)
 
 
 def add_wings_handbag_with_mini_pigeon_and_feet(body: Body) -> None:
-    """Dove-grey pigeon wings with classic double charcoal wing bars, her left wing carrying a
-    tiny quilted dusty-rose designer handbag WITH AN EVEN TINIER PIGEON PEEKING OUT OF IT
-    (using 'mini-eye'/'mini-pupil' materials so face.ts never confuses them!), and classic pink
-    pigeon toes perched atop the velvet stool."""
+    """Dove-grey pigeon wings with flush double charcoal rock-dove wing bars & layered primary
+    feathers, left wing carrying a sculpted quilted dusty-rose couture handbag WITH AN EVEN TINIER
+    PIGEON (wearing mini tiara & shades!) peeking out, and pink pigeon toes perched on the stool."""
     for side, sx in SIDES.items():
         sh = Vector(mirror(BIPED.arm[0], sx))
         el = Vector(mirror(BIPED.arm[1], sx))
@@ -492,68 +504,88 @@ def add_wings_handbag_with_mini_pigeon_and_feet(body: Body) -> None:
         f_arm = f"forearm_{side}"
         hand_b = f"hand_{side}"
 
-        # Plump grey pigeon wing with classic double dark charcoal wing-bar stripes!
-        _add_ellipsoid(body, tuple(sh), 0.062, 0.066, 0.060, "pidge-grey", blend((0.0, "chest"), (0.04, u_arm)), segs=8, rings=5)
-        _add_tube(body, [tuple(sh), tuple(el)], [0.056, 0.046], "pidge-grey", u_arm, sides=8)
-        # Double charcoal rock-dove wing bars across upper wing!
-        for t_bar in (0.40, 0.68):
-            bp = sh.lerp(el, t_bar)
-            _add_ellipsoid(body, tuple(bp), 0.058, 0.015, 0.056, "pidge-dark", u_arm, segs=8, rings=4)
+        _add_ellipsoid(body, tuple(sh), 0.062, 0.066, 0.060, "pidge-grey", blend((0.0, "chest"), (0.04, u_arm)), segs=7, rings=4, smooth=False)
+        # Sculpted upper wing with integrated double charcoal rock-dove wing bars!
+        p1 = sh.lerp(el, 0.34)
+        p2 = sh.lerp(el, 0.48)
+        p3 = sh.lerp(el, 0.64)
+        p4 = sh.lerp(el, 0.78)
+        _add_tube(body, [tuple(sh), tuple(p1)], [0.056, 0.052], "pidge-grey", u_arm, sides=7, smooth=False)
+        _add_tube(body, [tuple(p1), tuple(p2)], [0.055, 0.053], "pidge-dark", u_arm, sides=7, smooth=False)
+        _add_tube(body, [tuple(p2), tuple(p3)], [0.050, 0.048], "pidge-grey", u_arm, sides=7, smooth=False)
+        _add_tube(body, [tuple(p3), tuple(p4)], [0.051, 0.049], "pidge-dark", u_arm, sides=7, smooth=False)
+        _add_tube(body, [tuple(p4), tuple(el)], [0.047, 0.045], "pidge-grey", u_arm, sides=7, smooth=False)
 
         palm = wr.lerp(ft, 0.48)
-        _add_tube(body, [tuple(el), tuple(wr), tuple(palm)], [0.044, 0.030, 0.028], "pidge-grey", f_arm, sides=8)
-        _add_ellipsoid(body, tuple(palm), 0.030, 0.026, 0.036, "pidge-dark", hand_b, segs=7, rings=5)
+        _add_tube(body, [tuple(el), tuple(wr), tuple(palm)], [0.044, 0.030, 0.028], "pidge-grey", f_arm, sides=7, smooth=False)
+        _add_ellipsoid(body, tuple(palm), 0.030, 0.026, 0.036, "pidge-dark", hand_b, segs=6, rings=4, smooth=False)
 
         w_dir = (ft - wr).normalized()
-        for dy_f, flen in ((0.012, 0.078), (0.0, 0.092), (-0.012, 0.075)):
-            fb = palm + Vector((0, dy_f * 0.5, 0))
-            _add_tube(body, [tuple(fb), tuple(fb + w_dir * flen + Vector((0, dy_f, 0)))], [0.012, 0.004], "pidge-dark", hand_b, sides=5)
+        alula = wr.lerp(palm, 0.5) + Vector((-sx * 0.012, 0.018, 0.008))
+        _add_tube(body, [tuple(alula), tuple(alula + w_dir * 0.045 + Vector((-sx * 0.010, 0.018, 0.0)))], [0.010, 0.004], "pidge-grey", hand_b, sides=4, smooth=False)
+        for dy_f, flen in ((0.016, 0.082), (0.004, 0.098), (-0.008, 0.090), (-0.020, 0.072)):
+            fb = palm + Vector((0, dy_f * 0.45, 0))
+            _add_tube(body, [tuple(fb), tuple(fb + w_dir * flen + Vector((0, dy_f, 0)))], [0.013, 0.003], "pidge-dark", hand_b, sides=5, smooth=False)
 
-        # === TINY DESIGNER HANDBAG WITH AN EVEN TINIER PIGEON IN IT (`side == "l"`, left wing!) ===
+        # === SCULPTED COUTURE HANDBAG WITH EVEN TINIER BABY PIGEON (`side == "l"`, left wing) ===
         if side == "l":
-            # Hang chic handbag neatly from her left wrist crook!
-            hb = wr + Vector((0.042, -0.155, 0.028))
-            # Sign-gold arched designer tote handles looping right over her left wrist!
+            hb = wr + Vector((0.044, -0.155, 0.028))
             for sz_h in (-0.034, 0.034):
                 _add_tube(
                     body,
                     [
-                        (hb.x - 0.045, hb.y + 0.052, hb.z + sz_h),
-                        (hb.x - 0.035, hb.y + 0.145, hb.z + sz_h * 0.7),
+                        (hb.x - 0.045, hb.y + 0.056, hb.z + sz_h),
+                        (hb.x - 0.035, hb.y + 0.148, hb.z + sz_h * 0.7),
                         (wr.x + 0.012, wr.y + 0.018, wr.z + sz_h * 0.4),
-                        (hb.x + 0.042, hb.y + 0.138, hb.z + sz_h * 0.7),
-                        (hb.x + 0.045, hb.y + 0.052, hb.z + sz_h),
+                        (hb.x + 0.042, hb.y + 0.140, hb.z + sz_h * 0.7),
+                        (hb.x + 0.045, hb.y + 0.056, hb.z + sz_h),
                     ],
-                    [0.006, 0.006, 0.006, 0.006, 0.006],
+                    [0.006] * 5,
                     "gold",
                     hand_b,
                     sides=5,
+                    smooth=False,
                 )
-            # Quilted dusty-rose mini designer tote bag body + Sign-gold buckle clasp!
-            _add_box(body, tuple(hb), 0.078, 0.064, 0.052, "handbag", hand_b, yaw=0.18, smooth=True)
-            _add_box(body, (hb.x, hb.y + 0.060, hb.z), 0.082, 0.010, 0.056, "gold", hand_b, yaw=0.18)
-            _add_box(body, (hb.x + 0.010, hb.y + 0.015, hb.z + 0.054), 0.016, 0.014, 0.006, "gold", hand_b, yaw=0.18)
+            # Sculpted trapezoidal couture dusty-rose designer tote (wider base, tailored top!)
+            bag_rings = [
+                _oval_ring(hb.y - 0.066, 0.088, 0.058, hb.z, hb.x, n=8),
+                _oval_ring(hb.y - 0.012, 0.084, 0.056, hb.z, hb.x, n=8),
+                _oval_ring(hb.y + 0.056, 0.074, 0.048, hb.z, hb.x, n=8),
+            ]
+            _add_loft(body, bag_rings, "handbag", hand_b, smooth=False)
+            # Couture deeper-rose base trim + Sign-gold frame & turn-lock clasp
+            _add_loft(
+                body,
+                [_oval_ring(hb.y - 0.070, 0.090, 0.060, hb.z, hb.x, n=8), _oval_ring(hb.y - 0.050, 0.089, 0.059, hb.z, hb.x, n=8)],
+                "handbag-trim",
+                hand_b,
+                smooth=False,
+            )
+            _add_loft(
+                body,
+                [_oval_ring(hb.y + 0.054, 0.078, 0.052, hb.z, hb.x, n=8), _oval_ring(hb.y + 0.066, 0.076, 0.050, hb.z, hb.x, n=8)],
+                "gold",
+                hand_b,
+                smooth=False,
+            )
+            _add_box(body, (hb.x + 0.008, hb.y + 0.015, hb.z + 0.056), 0.018, 0.015, 0.006, "gold", hand_b, yaw=0.14)
 
-            # === EVEN TINIER BABY PIGEON PEEKING HAPPILY OUT OF THE TINY HANDBAG!! ===
+            # === EVEN TINIER BABY PIGEON PEEKING HAPPILY OUT OF THE HANDBAG ===
             # Uses 'mini-eye' & 'mini-pupil' (NEVER 'eyes'/'pupils') so face.ts only animates Pidge!
             mp = hb + Vector((0.006, 0.078, 0.006))
-            # Plump tiny baby-pigeon body + iridescent mini green-violet neckband!
-            _add_ellipsoid(body, (mp.x, mp.y - 0.008, mp.z), 0.042, 0.036, 0.040, "pidge-grey", hand_b, segs=8, rings=5)
-            _add_ellipsoid(body, (mp.x, mp.y + 0.022, mp.z + 0.004), 0.032, 0.016, 0.030, "irid-green", hand_b, segs=7, rings=4)
-            # Tiny dove-grey baby-pigeon head!
-            mh = mp + Vector((0.0, 0.052, 0.008))
-            _add_ellipsoid(body, tuple(mh), 0.032, 0.032, 0.034, "pidge-grey", hand_b, segs=8, rings=5)
-            # Tiny dark beak + mini white cere!
-            _add_tube(body, [tuple(mh + Vector((0, -0.002, 0.030))), tuple(mh + Vector((0, -0.006, 0.056)))], [0.009, 0.003], "beak", hand_b, sides=5)
-            _add_ellipsoid(body, tuple(mh + Vector((0, 0.005, 0.032))), 0.008, 0.005, 0.006, "cere", hand_b, segs=5, rings=3)
-            # Tiny miniature sunglasses & tiny adorable mini-eyes!
+            _add_ellipsoid(body, (mp.x, mp.y - 0.008, mp.z), 0.044, 0.036, 0.042, "pidge-grey", hand_b, segs=7, rings=4, smooth=False)
+            _add_ellipsoid(body, (mp.x, mp.y + 0.022, mp.z + 0.004), 0.034, 0.016, 0.032, "irid-green", hand_b, segs=7, rings=3, smooth=False)
+            mh = mp + Vector((0.0, 0.054, 0.008))
+            _add_ellipsoid(body, tuple(mh), 0.034, 0.034, 0.036, "pidge-grey", hand_b, segs=7, rings=4, smooth=False)
+            _add_tube(body, [tuple(mh + Vector((0, -0.002, 0.030))), tuple(mh + Vector((0, -0.006, 0.060)))], [0.010, 0.003], "beak", hand_b, sides=5, smooth=False)
+            _add_ellipsoid(body, tuple(mh + Vector((0, 0.006, 0.033))), 0.009, 0.006, 0.007, "cere", hand_b, segs=5, rings=3, smooth=False)
             for msx in (-1, 1):
-                _add_ellipsoid(body, tuple(mh + Vector((msx * 0.018, 0.008, 0.024))), 0.008, 0.008, 0.006, "mini-eye", hand_b, segs=6, rings=3)
-                _add_ellipsoid(body, tuple(mh + Vector((msx * 0.018, 0.008, 0.029))), 0.004, 0.004, 0.004, "mini-pupil", hand_b, segs=5, rings=3)
-            # Tiny Sign-gold mini-tiara matching its mom's!
-            _add_ellipsoid(body, tuple(mh + Vector((0, 0.032, 0.006))), 0.014, 0.009, 0.012, "gold", hand_b, segs=6, rings=3)
+                _add_ellipsoid(body, tuple(mh + Vector((msx * 0.018, 0.008, 0.026))), 0.009, 0.009, 0.006, "mini-eye", hand_b, segs=5, rings=3, smooth=False)
+                _add_ellipsoid(body, tuple(mh + Vector((msx * 0.018, 0.008, 0.031))), 0.005, 0.005, 0.004, "mini-pupil", hand_b, segs=5, rings=3, smooth=False)
+            # Tiny matching Sign-gold mini-tiara!
+            _add_tube(body, [tuple(mh + Vector((-0.014, 0.030, 0.014))), tuple(mh + Vector((0.0, 0.044, 0.016))), tuple(mh + Vector((0.014, 0.030, 0.014)))], [0.005, 0.007, 0.005], "gold", hand_b, sides=4, smooth=False)
 
-        # === PLUMP PIGEON THIGHS & CLASSIC PINK PIGEON FEET PERCHED ON THE VELVET STOOL ===
+        # Plump pigeon thighs & pink pigeon toes perched cleanly on STOOL_TOP
         hip = Vector(mirror(BIPED.leg[0], sx))
         knee = Vector(mirror(BIPED.leg[1], sx))
         ank = Vector(mirror(BIPED.leg[2], sx))
@@ -562,18 +594,48 @@ def add_wings_handbag_with_mini_pigeon_and_feet(body: Body) -> None:
         shin_b = f"shin_{side}"
         foot_b = f"foot_{side}"
 
-        _add_tube(body, [tuple(hip + Vector((0, 0.04, 0))), tuple(knee)], [0.062, 0.036], "pidge-grey", thigh_b, sides=8)
-        _add_tube(body, [tuple(knee), (ank.x, STOOL_TOP + 0.016, ank.z)], [0.022, 0.016], "feet", shin_b, sides=7)
-        for sp_x, tlen in ((-0.026, 0.082), (0.000, 0.096), (0.026, 0.082)):
-            _add_tube(
-                body,
-                [(ank.x, STOOL_TOP + 0.014, ank.z), (ank.x + sp_x, STOOL_TOP + 0.008, ank.z + tlen)],
-                [0.011, 0.005],
-                "feet",
-                foot_b,
-                sides=5,
-            )
-        _add_tube(body, [(ank.x, STOOL_TOP + 0.014, ank.z), (ank.x, STOOL_TOP + 0.008, ank.z - 0.048)], [0.010, 0.005], "feet", foot_b, sides=5)
+        _add_tube(body, [tuple(hip + Vector((0, 0.04, 0))), tuple(knee)], [0.062, 0.036], "pidge-grey", thigh_b, sides=7, smooth=False)
+        _add_tube(body, [tuple(knee), (ank.x, STOOL_TOP + 0.016, ank.z)], [0.022, 0.016], "feet", shin_b, sides=6, smooth=False)
+        for sp_x, tlen in ((-0.028, 0.084), (0.000, 0.098), (0.028, 0.084)):
+            _add_tube(body, [(ank.x, STOOL_TOP + 0.014, ank.z), (ank.x + sp_x, STOOL_TOP + 0.008, ank.z + tlen)], [0.011, 0.005], "feet", foot_b, sides=5, smooth=False)
+        _add_tube(body, [(ank.x, STOOL_TOP + 0.014, ank.z), (ank.x, STOOL_TOP + 0.008, ank.z - 0.050)], [0.010, 0.005], "feet", foot_b, sides=5, smooth=False)
+
+
+def _stool_perched_sit_clips(rig, style: Style) -> None:
+    """Keep all 47 clip names (`sit`, `sit_down`, `stand_up`) with Pidge settled regally on her
+    velvet hotel stool (pink feet staying cleanly planted on STOOL_TOP)."""
+    k = BIPED.leg_length / PILOT_LEG
+    hx, hy, hz = style.head
+    rest = idle_pose(k, style)
+    regal = {
+        **REST_ARMS,
+        "hips": {"move": (0.0, -0.020, -0.006), "turn": (-2, 4, 0)},
+        "thigh_l": {"turn": (-12, 0, 0)},
+        "shin_l": {"turn": (20, 0, 0)},
+        "foot_l": {"turn": (-8, 0, 0)},
+        "thigh_r": {"turn": (-12, 0, 0)},
+        "shin_r": {"turn": (20, 0, 0)},
+        "foot_r": {"turn": (-8, 0, 0)},
+        "spine": {"turn": (-4, -2, 0)},
+        "chest": {"turn": (-3, -2, 0)},
+        "upper_arm_l": {"turn": (4, 0, 8)},
+        "forearm_l": {"turn": (-12, 0, 0)},
+        "upper_arm_r": {"turn": (6, 0, -10)},
+        "forearm_r": {"turn": (-16, 0, 0)},
+    }
+    first = {**regal, "head": {"turn": (hx - 3, hy + 4, hz + 3)}, "tail_1": {"turn": (4, 0, 4)}}
+    mid = {**regal, "hips": {"move": (0.0, -0.010, -0.003), "turn": (-1, 2, 0)}, "head": {"turn": (hx, hy, hz)}}
+    rig.clip("sit_down", {0: rest, 10: mid, 20: first})
+    rig.clip("stand_up", {0: first, 8: mid, 18: rest})
+    rig.clip(
+        "sit",
+        {
+            0: first,
+            30: {**regal, "chest": {"turn": (-1, 3, 0)}, "head": {"turn": (hx + 1, hy + 11, hz + 4)}, "tail_1": {"turn": (6, 0, -4)}},
+            60: {**regal, "chest": {"turn": (-4, -4, 0)}, "head": {"turn": (hx - 3, hy - 8, hz - 3)}, "tail_1": {"turn": (2, 0, 5)}},
+            96: first,
+        },
+    )
 
 
 def build(out_path: str, preview_dir: str | None) -> None:
@@ -590,9 +652,10 @@ def build(out_path: str, preview_dir: str | None) -> None:
 
     body.finish("pidge-hilton", rig.object)
 
-    style = Style(stride=0.72, knee=0.80, waddle=5.0, head=(3.5, -5.0, 4.0))
+    style = Style(stride=0.45, knee=0.55, waddle=3.5, head=(3.5, -5.0, 4.0))
     clips(rig, BIPED, style)
     sit_clip(rig, BIPED, style)
+    _stool_perched_sit_clips(rig, style)
 
     export_glb(out_path)
     if preview_dir:
