@@ -160,7 +160,7 @@ def build_props(room: Room, wall: float) -> None:
             # Storybook cover + visible cream page block
             st.hull(box((rx + dx - 0.115, tier_y + 0.04, rz + dz - 0.055), (rx + dx + 0.115, tier_y + 0.39, rz + dz + 0.055)), col)
             st.hull(box((rx + dx - 0.095, tier_y + 0.06, rz + dz - 0.04), (rx + dx + 0.095, tier_y + 0.405, rz + dz + 0.04)), "cream")
-    st_sign = room.sign("stories-lbl", "STORIES", "gold", 0.115, (rx, 1.94, rz + 0.06), spacing=1.18)
+    st_sign = room.sign("stories-lbl", "STORIES", "red-dark", 0.115, (rx, 1.94, rz + 0.06), spacing=1.18)
     room.hotspot("stories", st.finish("stories"), st_sign, strict=False)
 
     # 4. `hit_suggested`: chaotic all-directions pointed-arrow "SUGGESTED" signpost on far right

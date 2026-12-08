@@ -11,16 +11,16 @@ from .scene import FRONT, UP, Room, box, ellipse, rect, rounded
 
 #: Shared Online World palette (#352: indie dusk + screen glow).
 ONLINE_COLOURS: dict[str, str] = {
-    "hall-floor": "#26272E",
-    "floor-edge": "#3A3C46",
-    "scroll-track": "#34363F",
+    "hall-floor": "#A9A6B2",
+    "floor-edge": "#8E8B98",
+    "scroll-track": "#8E879C",
     "scroll-thumb": "#5FA39A",
     "screen-glow": "#64B5AB",
     "chrome-dark": "#1C1D22",
     "chrome-mid": "#26272E",
     "chrome-light": "#3A3C46",
-    "void": "#222129",
-    "void-wall": "#2A2933",
+    "void": "#E8E4DC",
+    "void-wall": "#D9CDB4",
     "teal": "#5FA39A",
     "teal-dark": "#3E6F69",
     "violet": "#8A7FA8",
@@ -47,6 +47,12 @@ ONLINE_COLOURS: dict[str, str] = {
     "spam-blue": "#36547A",
     "spam-pink": "#C9827C",
     "velvet": "#7E2E2B",
+    # A bright screen (Alex 2026-12-08: the online world was too dark): the scrolling posts
+    # far behind are pale cards on the light screen, darker as they come nearer.
+    "depth-0": "#6E6A82",
+    "depth-1": "#E8E4DC",
+    "depth-2": "#D9CDB4",
+    "depth-3": "#A9A6B2",
 }
 
 #: Standard fallback content for Online World rooms not yet exported from Annie.

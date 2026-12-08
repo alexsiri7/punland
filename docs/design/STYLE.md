@@ -98,7 +98,7 @@ Swapping a room's look means replacing its glb at the same path, with no code or
 The online world is Punland's social media built as a place you walk around in, where every room is a visual pun on an app word.
 
 - **Same style, different light.** Indie dusk still holds: flat shapes, two tones, hard shadows, no outlines, and the grain overlay. What changes is the light. The street is "warm against cool" (cool city, warm shop light). Online flips it: rooms are lit by **screen glow** — cool spray teal `#5FA39A` and poster violet `#8A7FA8` light pools — with warm sign gold `#E3C58A` saved for the band's own things (its name, its posts, its likes). Use the palette's existing tokens; no new hex values.
-- **No sky, no city.** Behind every online room is the dark void of a screen (`#1C1D22` → `#26272E`), with the depth ramp made of things scrolling away — posts, hearts, and notification dots — floating in 3 or 4 flat layers just as the street uses buildings.
+- **No sky, no city.** Behind every online room is a bright screen: flyer paper and UI-text cream walls (`#D9CDB4`, `#E8E4DC`) over a muted lavender floor (`#A9A6B2`), with the depth ramp made of things scrolling away — pale posts, hearts, and notification dots — floating in 3 or 4 flat layers just as the street uses buildings. (The owner, 2026-12-08: the dark void read as too dark.) Signs standing against the screen use dark inks (wood shade, poster red shade, UI ground), not gold.
 - **Floors are UI.** The player walks on app chrome: a scroll bar, a tab bar, or a text field. Exits between online rooms are the app's tab icons, built as large low-poly objects standing on the floor:
   - **House** — the band's page (`feed`, the online start room)
   - **Trough** — The feed (`timeline`, the hub)

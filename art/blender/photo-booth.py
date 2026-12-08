@@ -59,7 +59,7 @@ def build_backdrop(room: Room, wall: float) -> None:
         for wy in (0.78, 1.18):
             if wy < top - 0.22:
                 bd.hull(box((wx - 0.10, wy, bz + 0.055), (wx + 0.10, wy + 0.16, bz + 0.072)), "gold")
-    lbl = room.sign("backdrop-lbl", "PUNLAND SKYLINE", "gold", 0.14, (-0.10, 2.34, bz + 0.068), spacing=1.2)
+    lbl = room.sign("backdrop-lbl", "PUNLAND SKYLINE", "chrome-dark", 0.14, (-0.10, 2.34, bz + 0.068), spacing=1.2)
     room.hotspot("backdrop", bd.finish("backdrop"), lbl, strict=False)
 
 
