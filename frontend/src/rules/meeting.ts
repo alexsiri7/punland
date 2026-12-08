@@ -139,16 +139,18 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
       if (holds && now < atLeast) setStat(condition.stat, atLeast);
       else if (!holds && now >= atLeast) setStat(condition.stat, atLeast - 1);
     } else if ('highest' in condition) {
-      // On a tie the stat listed first is highest: one listed before another beats it by drawing level.
-      const { among } = condition;
+      // With `tie: 'first'` (default) an earlier-listed stat wins a tie; with `tie: 'recent'` beat strictly so stamps can't overturn it.
+      const { among, tie } = condition;
       const at = among.indexOf(condition.highest);
       const value = (id: string) => statValue(content, s, id);
       if (holds) {
-        const top = Math.max(...among.map((id, i) => (id === condition.highest ? -Infinity : value(id) + (i < at ? 1 : 0))));
+        const top = Math.max(
+          ...among.map((id, i) => (id === condition.highest ? -Infinity : value(id) + (tie === 'recent' || i < at ? 1 : 0))),
+        );
         if (value(condition.highest) < top) setStat(condition.highest, top);
-      } else if (highestOf(content, s, among) === condition.highest) {
+      } else if (highestOf(content, s, among, tie) === condition.highest) {
         const rival = among.find((id) => id !== condition.highest)!;
-        setStat(rival, value(condition.highest) + (among.indexOf(rival) < at ? 0 : 1));
+        setStat(rival, value(condition.highest) + (tie === 'recent' || among.indexOf(rival) >= at ? 1 : 0));
       }
     } else if ('goal' in condition) {
       // A goal of the act being played, or of one that is over.

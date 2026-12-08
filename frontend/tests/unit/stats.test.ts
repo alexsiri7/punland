@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { GameSession } from '../../src/app/session';
 import { startState } from '../../src/app/draft';
-import { validateContent } from '../../src/content';
-import { type Content, fromSave, gameFacts, type GameState, newGame, statValue, toSave } from '../../src/domain';
+import { loadContent, SUPPORTED_SCHEMA, validateContent } from '../../src/content';
+import { type Content, fromSave, gameFacts, type GameState, isSaveGame, newGame, statValue, toSave } from '../../src/domain';
 import { createProgress } from '../../src/presentation/ui/progress';
 import { allHold, apply } from '../../src/rules';
 import { edited, files } from './fixtures/content';
@@ -112,7 +112,9 @@ describe('the stat conditions', () => {
     for (const when of [
       [{ stat: 'total', atLeast: { stat: 'dog', plus: 1 } }],
       [{ highest: 'lyrics', among: ['music', 'looks', 'lyrics'] }],
+      [{ highest: 'lyrics', among: ['music', 'looks', 'lyrics'], tie: 'recent' }],
       [{ not: { highest: 'music', among: ['music', 'looks'] } }],
+      [{ not: { highest: 'music', among: ['music', 'looks'], tie: 'recent' } }],
       [{ not: { stat: 'dog', atLeast: { stat: 'total' } } }],
     ]) {
       const game = withWhen(when);
@@ -191,6 +193,202 @@ describe('the content check', () => {
       'hotspots[2].interactions[0].when[1].among: must include "fame", the stat it says is highest',
       'hotspots[2].interactions[0].when[2].atLeast.minus: is not part of a stat offset',
       'hotspots[2].interactions[0].when[2].atLeast.stat: "nope" is not a known stat',
+    ]);
+  });
+
+  it('supports schema 1.54 in SUPPORTED_SCHEMA', () => {
+    expect(SUPPORTED_SCHEMA.major).toBe(1);
+    expect(SUPPORTED_SCHEMA.minor).toBeGreaterThanOrEqual(54);
+  });
+});
+
+// Issue #539: Computed amounts for `changeStat` (schema 1.54).
+describe('computed changeStat amounts (#539)', () => {
+  it('computes stat * times + plus, defaults times=1 and plus=0, and caps at max', () => {
+    const content = edited({
+      stats: (file) =>
+        (file.stats = [
+          ...STATS,
+          { id: 'musicians', name: 'Musicians', start: 0 },
+          { id: 'postGain', name: 'Post gain', start: 30, hidden: true },
+        ]),
+      'rooms/street': (room) => {
+        const sign = room.hotspots.find((h: { id: string }) => h.id === 'sign');
+        sign.interactions = [
+          {
+            verb: 'look',
+            effects: [
+              // gig: musicians(2) * 15 + 20 = 50
+              { changeStat: 'music', by: { stat: 'musicians', times: 15, plus: 20 } },
+              // capped: postGain(30) * 2 + 10 = 70 -> capped at 40
+              { changeStat: 'looks', by: { stat: 'postGain', times: 2, plus: 10, max: 40 } },
+              // repost (times omitted -> defaults to 1): postGain(30)
+              { changeStat: 'fame', by: { stat: 'postGain' } },
+            ],
+          },
+        ];
+      },
+    });
+    const base = {
+      ...newGame(content),
+      room: 'street',
+      at: { x: 420, y: 550 },
+      band: [
+        { character: 'busker', instrument: 'guitar' },
+        { character: 'bartender', instrument: 'drums' },
+      ],
+    };
+    const { state, events } = look(content, base);
+    expect(state.stats.music).toBe(4 + 50);
+    expect(state.stats.looks).toBe(4 + 40);
+    expect(state.stats.fame).toBe(30);
+    expect(events.filter((e) => e.type === 'statChanged')).toContainEqual({ type: 'statChanged', stat: 'music', value: 54 });
+    expect(events.filter((e) => e.type === 'statChanged')).toContainEqual({ type: 'statChanged', stat: 'total', value: 54 + 44 + 1 });
+  });
+
+  it('allows a computed (sumOf) stat as the source and skips raise stamp when amount <= 0', () => {
+    // total = music(4) + looks(4) + lyrics(1) = 9
+    const content = game([
+      { changeStat: 'fame', by: { stat: 'total', times: 3, plus: 1 } },
+      { changeStat: 'lyrics', by: { stat: 'total', times: 0 } },
+      { changeStat: 'dog', by: { stat: 'total', times: -1 } },
+    ]);
+    const { state } = look(content);
+    expect(state.stats.fame).toBe(28); // 9 * 3 + 1
+    expect(state.stats.lyrics).toBe(1); // +0
+    expect(state.stats.dog).toBe(1); // 10 - 9
+    expect(state.stamps?.stats?.fame?.step).toBe(1);
+    expect(state.stamps?.stats?.lyrics).toBeUndefined();
+    expect(state.stamps?.stats?.dog).toBeUndefined();
+  });
+
+  it('validator accepts valid computed amounts (including sumOf source) and refuses unknown stats or bad fields', () => {
+    const check = (effects: unknown[]) => {
+      const copy = structuredClone(files);
+      copy['content/stats.json'].stats = STATS;
+      copy['content/rooms/street.json'].hotspots[2].interactions[0].effects = effects;
+      return validateContent(copy).map((p) => `${p.field}: ${p.message}`);
+    };
+    expect(
+      check([
+        { changeStat: 'fame', by: { stat: 'total', times: 2, plus: 5, max: 100 } },
+        { changeStat: 'music', by: { stat: 'lyrics' } },
+      ]),
+    ).toEqual([]);
+    expect(
+      check([
+        { changeStat: 'fame', by: { stat: 'nope', times: '2', plus: 1, min: 0 } },
+        { changeStat: 'music', by: 'lots' },
+      ]),
+    ).toEqual([
+      'hotspots[2].interactions[0].effects[0].by.min: is not part of a stat amount',
+      'hotspots[2].interactions[0].effects[0].by.stat: "nope" is not a known stat',
+      'hotspots[2].interactions[0].effects[0].by.times: must be a number',
+      'hotspots[2].interactions[0].effects[1].by: must be a number or { stat, times?, plus?, max? }',
+    ]);
+  });
+});
+
+// Issue #540: `highest` ties go to the most recent gain (schema 1.54).
+describe('highest tie: recent (#540)', () => {
+  it('breaks ties in favour of the most recently raised stat, falling back to first listed when unraised', () => {
+    const content = edited({
+      stats: (file) =>
+        (file.stats = [
+          { id: 'fame', name: 'Fame', start: 0 },
+          { id: 'lyrics', name: 'Lyrics', start: 0, hidden: true },
+          { id: 'looks', name: 'Looks', start: 0, hidden: true },
+          { id: 'music', name: 'Music', start: 0, hidden: true },
+        ]),
+      'rooms/street': (room) => {
+        const sign = room.hotspots.find((h: { id: string }) => h.id === 'sign');
+        sign.interactions = [
+          { verb: 'look', when: [{ flag: 'do-looks' }], effects: [{ changeStat: 'looks', by: 5 }] },
+          { verb: 'look', when: [{ flag: 'drop-looks' }], effects: [{ changeStat: 'looks', by: -1 }] },
+          { verb: 'look', effects: [{ changeStat: 'lyrics', by: 5 }, { set: 'do-looks', to: true }] },
+        ];
+      },
+    });
+    const among = ['lyrics', 'looks', 'music'];
+    let s: GameState = { ...newGame(content), room: 'street', at: { x: 420, y: 550 } };
+
+    // None raised yet (all 0): first listed wins even with tie: 'recent'.
+    expect(allHold(content, s, [{ highest: 'lyrics', among, tie: 'recent' }] as never)).toBe(true);
+    expect(allHold(content, s, [{ highest: 'looks', among, tie: 'recent' }] as never)).toBe(false);
+
+    // Step 1: raise lyrics to 5.
+    s = look(content, s).state;
+    expect(s.stamps?.stats?.lyrics?.step).toBe(1);
+    expect(allHold(content, s, [{ highest: 'lyrics', among, tie: 'recent' }] as never)).toBe(true);
+
+    // Step 2: raise looks to 5 (now tied 5-5; looks was raised more recently!).
+    s = look(content, s).state;
+    expect(s.stamps?.stats?.looks?.step).toBe(2);
+    expect(allHold(content, s, [{ highest: 'looks', among, tie: 'recent' }] as never)).toBe(true);
+    expect(allHold(content, s, [{ highest: 'lyrics', among, tie: 'recent' }] as never)).toBe(false);
+    // Default / explicit tie: 'first' still picks lyrics (listed first).
+    expect(allHold(content, s, [{ highest: 'lyrics', among }] as never)).toBe(true);
+    expect(allHold(content, s, [{ highest: 'lyrics', among, tie: 'first' }] as never)).toBe(true);
+
+    // Save and reload preserves stat raise stamps and tie-break result.
+    const saved = { ...toSave(s, content), savedAt: '2026-12-08T00:00:00Z' };
+    expect(isSaveGame(saved)).toBe(true);
+    const loaded = fromSave(saved, content);
+    expect(loaded.stamps?.stats?.looks?.step).toBe(2);
+    expect(loaded.stamps?.stats?.lyrics?.step).toBe(1);
+    expect(allHold(content, loaded, [{ highest: 'looks', among, tie: 'recent' }] as never)).toBe(true);
+    expect(gameFacts(content, loaded).stamps?.stats?.looks?.step).toBe(2);
+
+    // Old save without stamps loads cleanly and falls back to first listed.
+    const oldSave = { ...saved };
+    delete oldSave.stamps;
+    const fromOld = fromSave(oldSave, content);
+    expect(fromOld.stamps).toBeUndefined();
+    expect('stats' in (gameFacts(content, fromOld).stamps ?? {})).toBe(false);
+    expect(allHold(content, fromOld, [{ highest: 'lyrics', among, tie: 'recent' }] as never)).toBe(true);
+    expect(allHold(content, fromOld, [{ highest: 'looks', among, tie: 'recent' }] as never)).toBe(false);
+  });
+
+  it('counts band join raises as stat raises for tie: recent', () => {
+    const copy = structuredClone(files);
+    copy['content/stats.json'].stats = [
+      { id: 'fame', name: 'Fame', start: 0 },
+      { id: 'lyrics', name: 'Lyrics', start: 0, hidden: true },
+      { id: 'looks', name: 'Looks', start: 0, hidden: true },
+    ];
+    copy['content/instruments.json'] = { instruments: [{ id: 'guitar', name: 'Guitar' }] };
+    copy['content/characters.json'].characters.find((c: { id: string }) => c.id === 'busker').plays = [
+      { instrument: 'guitar', skill: 3, raises: [{ stat: 'looks', by: 3 }] },
+    ];
+    const streetSign = copy['content/rooms/street.json'].hotspots.find((h: { id: string }) => h.id === 'sign');
+    streetSign.interactions = [
+      { verb: 'look', when: [{ flag: 'recruit' }], effects: [{ join: 'busker', as: 'guitar' }] },
+      { verb: 'look', effects: [{ changeStat: 'lyrics', by: 3 }, { set: 'recruit', to: true }] },
+    ];
+    expect(validateContent(copy)).toEqual([]);
+    const c = loadContent(copy);
+    let s: GameState = { ...newGame(c), room: 'street', at: { x: 420, y: 550 } };
+    // Step 1: raise lyrics to 3.
+    s = look(c, s).state;
+    expect(s.stamps?.stats?.lyrics?.step).toBe(1);
+    // Step 2: busker joins, raising looks to 3.
+    s = look(c, s).state;
+    expect(s.stats.looks).toBe(3);
+    expect(s.stamps?.stats?.looks?.step).toBe(2);
+    expect(allHold(c, s, [{ highest: 'looks', among: ['lyrics', 'looks'], tie: 'recent' }] as never)).toBe(true);
+    expect(allHold(c, s, [{ highest: 'lyrics', among: ['lyrics', 'looks'], tie: 'recent' }] as never)).toBe(false);
+  });
+
+  it('validator accepts tie: first/recent and refuses any other value', () => {
+    const copy = structuredClone(files);
+    copy['content/stats.json'].stats = STATS;
+    copy['content/rooms/street.json'].hotspots[2].interactions[0].when = [
+      { highest: 'looks', among: ['lyrics', 'looks'], tie: 'recent' },
+      { highest: 'looks', among: ['lyrics', 'looks'], tie: 'first' },
+      { highest: 'looks', among: ['lyrics', 'looks'], tie: 'latest' },
+    ];
+    expect(validateContent(copy).map((p) => `${p.field}: ${p.message}`)).toEqual([
+      'hotspots[2].interactions[0].when[2].tie: must be "first" or "recent"',
     ]);
   });
 });

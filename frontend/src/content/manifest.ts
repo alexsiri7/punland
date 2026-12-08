@@ -61,9 +61,11 @@ export interface Manifest {
  * `day`, `showNight` and `dayOver` conditions, and `ago` with `of: "day"`; and 53 act-aware
  * character sheets (#532): `situation`, `knowsText` and `mustNotReveal` (`[{ when?, text }]`)
  * alongside the plain legacy `sheet`, plus act-limited common knowledge (`Knowledge.acts` /
- * `Knowledge.common: { acts }`, and `acts` on sheet `knowledge` entries).
+ * `Knowledge.common: { acts }`, and `acts` on sheet `knowledge` entries); and 54 computed stat
+ * amounts, recent tie-breaks, and score-row names (#539, #540, #541): `changeStat.by` as
+ * `{ stat, times?, plus?, max? }`, `highest.tie` (`"first"` | `"recent"`), and `ScoreRow.name`.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 53 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 54 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

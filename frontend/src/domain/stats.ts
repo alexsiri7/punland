@@ -1,12 +1,15 @@
 import type { BandMember } from './band';
-import type { Content, StatId, StatOffset } from './content';
+import type { ComputedStatAmount, Content, HighestTie, StatId, StatOffset } from './content';
 import type { GameState } from './state';
 
 /** The career stat whose value is derived from the current band size (#606). */
 export const MUSICIANS_STAT = 'musicians';
 
-/** Minimal state shape needed to read a stat value. */
-type StatState = Pick<GameState, 'stats'> & { band?: readonly BandMember[] | undefined };
+/** Minimal state shape needed to read a stat value or resolve `highest` ties. */
+type StatState = Pick<GameState, 'stats'> & {
+  band?: readonly BandMember[] | undefined;
+  stamps?: GameState['stamps'];
+};
 
 /** Whether `content` defines a non-sum `musicians` stat that tracks band size. */
 export function hasMusiciansStat(content: Pick<Content, 'stats'>): boolean {
@@ -31,12 +34,44 @@ export function statAmount(content: Pick<Content, 'stats'>, state: StatState, am
   return typeof amount === 'number' ? amount : statValue(content, state, amount.stat) + (amount.plus ?? 0);
 }
 
-/** Which stat of `among` is highest now: on a tie, the one listed first (schema 1.22). */
-export function highestOf(content: Pick<Content, 'stats'>, state: StatState, among: readonly string[]): string | undefined {
-  let best: { id: string; value: number } | undefined;
+/**
+ * Evaluates a `changeStat.by` amount (progress spec, "Career stats", schema 1.54, #539):
+ * a fixed number, or `stat × (times ?? 1) + (plus ?? 0)`, capped at `max` when given.
+ * A computed (`sumOf`) stat or `musicians` may be the source.
+ */
+export function changeStatAmount(
+  content: Pick<Content, 'stats'>,
+  state: StatState,
+  by: number | ComputedStatAmount,
+): number {
+  if (typeof by === 'number') return by;
+  const raw = statValue(content, state, by.stat) * (by.times ?? 1) + (by.plus ?? 0);
+  return by.max !== undefined ? Math.min(raw, by.max) : raw;
+}
+
+/**
+ * Which stat of `among` is highest now (schema 1.22, 1.54):
+ * - `tie: 'first'` (default): on a tie, the one listed first in `among`.
+ * - `tie: 'recent'` (#540): on a tie, the one raised most recently (`state.stamps?.stats?.[id]?.step`);
+ *   if none of the tied stats was ever raised (or they tie on the same step), the one listed first.
+ */
+export function highestOf(
+  content: Pick<Content, 'stats'>,
+  state: StatState,
+  among: readonly string[],
+  tie: HighestTie = 'first',
+): string | undefined {
+  const raisedAt = (id: string): number => {
+    const stats = state.stamps?.stats;
+    return stats && Object.hasOwn(stats, id) ? stats[id]!.step : -1;
+  };
+  let best: { id: string; value: number; step: number } | undefined;
   for (const id of among) {
     const value = statValue(content, state, id);
-    if (!best || value > best.value) best = { id, value };
+    const step = tie === 'recent' ? raisedAt(id) : -1;
+    if (!best || value > best.value || (tie === 'recent' && value === best.value && step > best.step)) {
+      best = { id, value, step };
+    }
   }
   return best?.id;
 }

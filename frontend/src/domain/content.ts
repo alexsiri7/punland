@@ -141,6 +141,8 @@ export interface ScoreRow {
   when?: Condition[];
   /** A fixed score, or a stat's value plus `plus`. */
   value: number | StatOffset;
+  /** Overrides the entry's `name` while this row is the one in force (schema 1.54, #541). */
+  name?: string;
 }
 
 /**
@@ -368,6 +370,21 @@ export interface StatOffset {
   stat: StatId;
   plus?: number;
 }
+
+/**
+ * A computed `changeStat.by` amount (progress spec, "Career stats", schema 1.54, #539):
+ * `stat × (times ?? 1) + (plus ?? 0)`, capped at `max` when given. A `sumOf` stat may be the source.
+ */
+export interface ComputedStatAmount {
+  stat: StatId;
+  times?: number;
+  plus?: number;
+  max?: number;
+}
+
+/** How a `highest` condition breaks ties among equal top stats (schema 1.54, #540). */
+export const HIGHEST_TIES = ['first', 'recent'] as const;
+export type HighestTie = (typeof HIGHEST_TIES)[number];
 
 /** A part of the story (progress spec, "Acts"): it ends when all its top-level goals are reached. */
 export interface Act {
@@ -795,10 +812,11 @@ export type Condition =
   /** The stat is at least `atLeast`: a number, or another stat plus an offset (schema 1.21). */
   | { stat: StatId; atLeast: number | StatOffset }
   /**
-   * The stat is at least each other stat of `among` (schema 1.22). On a tie the one listed first in
-   * `among` is the highest, so exactly one of them is at any time.
+   * The stat is at least each other stat of `among` (schema 1.22). On a tie, with `tie: 'first'`
+   * (default) the one listed first in `among` wins; with `tie: 'recent'` (schema 1.54, #540) the
+   * one raised most recently wins (or the first listed if none was ever raised).
    */
-  | { highest: StatId; among: readonly StatId[] }
+  | { highest: StatId; among: readonly StatId[]; tie?: HighestTie }
   /** The act is being played. */
   | { act: ActId }
   /** The goal of the current act is reached. */
@@ -901,8 +919,8 @@ export type Effect =
    * Content writes only `showRanking`; a board hotspot's look gives its `size`.
    */
   | { showRanking: RankingId; size?: number }
-  /** Adds `by` to the stat; `by` may be negative. */
-  | { changeStat: StatId; by: number }
+  /** Adds `by` (a fixed number, or a computed amount from another stat, schema 1.54) to the stat; may be negative. */
+  | { changeStat: StatId; by: number | ComputedStatAmount }
   /**
    * The character joins the band playing `as`, an instrument they play (or `$choice` inside a
    * `choose: { from: 'plays' }` deal's `gives.effects`, schema 1.47), and what it raises is added
