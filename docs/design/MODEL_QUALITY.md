@@ -60,6 +60,19 @@ The townsfolk extras as they were on 2026-12-08 (`extras/lineup.png`) are what t
 - Dressed enough to read as a lived-in place, with the depth ramp on the far pieces.
 - The closed set holds from every close-up (`closeup-<character>.png`, `reverse.png`).
 
+## Shipping order: Punland first, Annie last
+
+The owner's rule (2026-12-08): **never point Annie at a model until it is live on -dev**, because
+-dev plays Annie's live export and a missing model stops him playtesting. So, in this order:
+
+1. The model's PR (script, glb, previews, registry entry, `art/quality.json` entry) merges to
+   Punland's `main`.
+2. The dev site's Pages build of that commit (`punland-dev`) finishes, and the model is served there:
+   its path is in the dev site's `/models/index.json` and the glb itself loads.
+3. Only then does anyone change Annie to use it (a character's or object's model, a location's scene).
+
+A quality pass that keeps a model's id and contract changes nothing in Annie, so it needs no step 3.
+
 ## What to look at before passing a model
 
 1. The previews from its script's `--previews`: the turnaround, the clip frames, the shot from its
