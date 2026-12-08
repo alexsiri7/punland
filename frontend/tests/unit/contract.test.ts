@@ -81,6 +81,7 @@ describe('the asset contract', () => {
     },
     { rule: 'origin: base', kind: 'character', model: moved(CHARACTER, [0, 0.5, 0]) },
     { rule: 'origin: base', kind: 'object', model: moved(OBJECT, [1, 0, 0]) },
+    { rule: 'origin: base', kind: 'object', model: moved(OBJECT, [0, -0.5, 0]) },
     { rule: 'origin: bounds', kind: 'object', model: { ...OBJECT, boxes: [] } },
     { rule: 'origin: floor', kind: 'scene', model: moved(scene(), [0, 0.5, 0], (name) => name === 'floor') },
     { rule: 'origin: scene', kind: 'scene', model: moved(scene(), [0, 0, -1], (name) => name === 'floor') },
@@ -111,6 +112,10 @@ describe('the asset contract', () => {
 
   it('passes a valid object', () => {
     expect(checkModel(glb(OBJECT), 'object', 'models/objects/crate.glb')).toEqual([]);
+  });
+
+  it('passes an object modelled at shelf height above its floor origin', () => {
+    expect(checkModel(glb(moved(OBJECT, [0, 0.9, 0])), 'object', 'models/objects/shelf-prop.glb')).toEqual([]);
   });
 
   it.each([

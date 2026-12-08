@@ -66,6 +66,8 @@ export interface Manifest {
  * `{ stat, times?, plus?, max? }`, `highest.tie` (`"first"` | `"recent"`), and `ScoreRow.name`;
  * and 55 hint ladders (#553): `Goal.hints` and `Deal.hints` (`[{ after: { steps?, asks? }, text }]`)
  * and `Character.givesHints: true`, unlocking steps by story steps since shown or asks to hint-givers.
+ * Legacy `onGoal` on characters and `goal` on character sheets are ignored with a warning (#533),
+ * so Annie should stop exporting them.
  */
 export const SUPPORTED_SCHEMA = { major: 1, minor: 55 } as const;
 

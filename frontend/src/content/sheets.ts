@@ -79,7 +79,6 @@ export interface CharacterSheet {
   situation?: Brief[];
   knowsText?: Brief[];
   mustNotReveal?: Brief[];
-  goal?: string;
   must_say?: SheetMustSay[];
   brief?: SheetBrief[];
   player_objective?: string;
@@ -118,7 +117,8 @@ export function readSheet(
   const situation = readSheetParts(file.get('situation'), known, readConditions);
   const knowsText = readSheetParts(file.get('knowsText'), known, readConditions);
   const mustNotReveal = readSheetParts(file.get('mustNotReveal'), known, readConditions);
-  const goal = file.get('goal').optional((f) => f.text());
+  const goal = file.get('goal');
+  if (goal.present) goal.warn('goal is no longer supported and is ignored');
   const player_objective = file.get('player_objective').optional((f) => f.text());
 
   const must_say = file.get('must_say').optional((list) =>
@@ -301,7 +301,6 @@ export function readSheet(
     ...(situation !== undefined && { situation }),
     ...(knowsText !== undefined && { knowsText }),
     ...(mustNotReveal !== undefined && { mustNotReveal }),
-    ...(goal !== undefined && { goal }),
     ...(must_say !== undefined && { must_say }),
     ...(brief !== undefined && { brief }),
     ...(player_objective !== undefined && { player_objective }),

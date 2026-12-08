@@ -48,7 +48,6 @@ LINE = json.dumps(
     {
         "line": "Try the High Street, kid.",
         "options": ["Thanks.", "Tell me more.", "See you."],
-        "goal_reached": False,
     }
 )
 
@@ -57,7 +56,6 @@ BARTENDER = Character(
     name="Bartender",
     sheet="You are the bartender of The Three Crows.",
     canned="Busy night, kid.",
-    goal=None,
     gives_hints=True,
 )
 
@@ -66,7 +64,6 @@ SHERYL = Character(
     name="Sheryl Caw",
     sheet="You are Sheryl Caw.",
     canned="Bring me a working guitar.",
-    goal=None,
     gives_hints=False,
 )
 
@@ -167,7 +164,6 @@ def test_deal_hint_ladders_only_active_while_stated_or_ready() -> None:
         name="Russell Caw",
         sheet="You are Russell Caw.",
         canned="Prove you live here.",
-        goal=None,
         deals=(
             Deal(
                 id="vouch",

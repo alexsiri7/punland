@@ -83,7 +83,6 @@ test('Hint without the AI: bartender offers unlocked hint steps and advances on 
   await stubDialogue(page, () => ({
     line: 'Busy night, kid.',
     options: [],
-    goal_reached: false,
     ended: true,
     reason: 'unavailable',
   }));

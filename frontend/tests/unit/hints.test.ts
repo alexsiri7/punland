@@ -351,11 +351,10 @@ describe('hint ladders (schema 1.55, #553)', () => {
       resolvers.shift()!({
         line: '',
         options: [
-          { text: 'Ask about: Fix the guitar', reaches_goal: false },
-          { text: 'How is business?', reaches_goal: false },
-          { text: 'Just looking.', reaches_goal: false },
+          { text: 'Ask about: Fix the guitar' },
+          { text: 'How is business?' },
+          { text: 'Just looking.' },
         ],
-        goal_reached: false,
         ended: false,
       });
       await Promise.resolve();
@@ -368,12 +367,7 @@ describe('hint ladders (schema 1.55, #553)', () => {
       expect(sentFacts.at(-1)?.hint_asks).toEqual({ guitar: 1 });
       resolvers.shift()!({
         line: 'Good question.',
-        options: [
-          { text: 'Ask about: Fix the guitar', reaches_goal: false },
-          { text: 'Okay.', reaches_goal: false },
-          { text: 'Bye.', reaches_goal: false },
-        ],
-        goal_reached: false,
+        options: [{ text: 'Ask about: Fix the guitar' }, { text: 'Okay.' }, { text: 'Bye.' }],
         ended: false,
       });
       await Promise.resolve();
@@ -387,7 +381,6 @@ describe('hint ladders (schema 1.55, #553)', () => {
       resolvers.shift()!({
         line: 'Busy night.',
         options: [],
-        goal_reached: false,
         ended: true,
         reason: 'unavailable',
       });

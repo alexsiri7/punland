@@ -168,8 +168,8 @@ describe('character animation', () => {
   });
 
   it('has a character listen to the player in a chat, and talk with its mood while its own line is up', async () => {
-    const answer: DialogueTurn = { line: 'Of course!', options: [], goal_reached: false, ended: false, mood: 'smug', gesture: null };
-    const opening: DialogueTurn = { line: '', options: [{ text: 'A job?', reaches_goal: false }], goal_reached: false, ended: false };
+    const answer: DialogueTurn = { line: 'Of course!', options: [], ended: false, mood: 'smug', gesture: null };
+    const opening: DialogueTurn = { line: '', options: [{ text: 'A job?' }], ended: false };
     await start(newGame(content), content, async (reply) => (reply === null ? opening : answer));
     game.dispatch({ type: 'activate', hotspot: 'door' });
     await walk();

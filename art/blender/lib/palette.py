@@ -16,13 +16,21 @@ def linear(hex_colour: str) -> tuple[float, float, float, float]:
     return (*(channel(c) for c in rgb), 1.0)
 
 
-def material(name: str, hex_colour: str) -> bpy.types.Material:
-    """The part's material, named after it, with `hex_colour` as its base colour."""
+def material(name: str, hex_colour: str, alpha: float = 1.0) -> bpy.types.Material:
+    """The part's material, named after it, with `hex_colour` as its base colour.
+    Set `alpha < 1.0` for transparent glass/glow materials (glTF `alphaMode: BLEND`)."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     bsdf = next(node for node in mat.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
-    bsdf.inputs["Base Color"].default_value = linear(hex_colour)
+    r, g, b, _ = linear(hex_colour)
+    bsdf.inputs["Base Color"].default_value = (r, g, b, 1.0)
     bsdf.inputs["Metallic"].default_value = 0.0
     bsdf.inputs["Roughness"].default_value = 1.0
-    mat.diffuse_color = linear(hex_colour)
+    if alpha < 1.0:
+        bsdf.inputs["Alpha"].default_value = alpha
+        if hasattr(mat, "blend_method"):
+            mat.blend_method = "BLEND"
+        if hasattr(mat, "surface_render_method"):
+            mat.surface_render_method = "BLENDED"
+    mat.diffuse_color = (r, g, b, alpha)
     return mat

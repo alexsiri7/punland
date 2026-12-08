@@ -25,11 +25,10 @@ test.use({ actionTimeout: 15_000 });
 
 type Json = Record<string, any>;
 
-const OPTIONS = ['Okay.', 'Tell me more.', 'See you.'].map((text) => ({ text, reaches_goal: false }));
+const OPTIONS = ['Okay.', 'Tell me more.', 'See you.'].map((text) => ({ text }));
 const withoutTheModel = (line: string, reason: 'unavailable' | 'turns' | 'budget') => () => ({
   line,
   options: [],
-  goal_reached: false,
   ended: true,
   reason,
 });
@@ -209,7 +208,6 @@ test('Elvis Parsley RECRUIT deal shows notYet offline before ready and works off
   await stubDialogue(page, () => ({
     line: 'Busy tuning up, kid.',
     options: [],
-    goal_reached: false,
     ended: true,
     reason: 'unavailable',
   }));
@@ -242,11 +240,10 @@ test('Elvis Parsley RECRUIT deal works with stubbed AI choosing an instrument', 
   // returning `fired: ['give:join']` and `choices: { 'give:join': 'vocals' }`.
   test.setTimeout(90_000);
   await stubDialogue(page, (body) => {
-    if (body.reply === null) return { line: '', options: OPTIONS, goal_reached: false, ended: false };
+    if (body.reply === null) return { line: '', options: OPTIONS, ended: false };
     return {
       line: 'Vocals? All right, kid — count me in!',
       options: OPTIONS,
-      goal_reached: false,
       ended: false,
       fired: ['give:join'],
       choices: { 'give:join': 'vocals' },
@@ -267,11 +264,10 @@ test('Multi-fire (#536) and deals in play (#546): model reveal+give, Show, offli
   // Requirement: Up to 3 fires per reply in order (#536) + Deals in play (#546).
   test.setTimeout(120_000);
   await stubDialogue(page, (body) => {
-    if (body.reply === null) return { line: '', options: OPTIONS, goal_reached: false, ended: false };
+    if (body.reply === null) return { line: '', options: OPTIONS, ended: false };
     return {
       line: 'Three yeses to play, prove you live here, and here is my trust.',
       options: OPTIONS,
-      goal_reached: false,
       ended: false,
       fired: ['give:rules', 'reveal:vouch', 'give:rosette'],
     };
@@ -298,7 +294,6 @@ test('Deals in play (#546) offline Ask -> Show and Say faces without the AI', as
   await stubDialogue(page, () => ({
     line: 'Prove yourself first.',
     options: [],
-    goal_reached: false,
     ended: true,
     reason: 'unavailable',
   }));
@@ -336,23 +331,22 @@ test('Show mid-chat completes an engine show-deal with the AI stubbed', async ({
       ...(body.showing !== undefined && { showing: body.showing }),
       ...(body.fired !== undefined && { fired: body.fired }),
     });
-    if (body.reply === null && !body.showing) return { line: '', options: OPTIONS, goal_reached: false, ended: false };
+    if (body.reply === null && !body.showing) return { line: '', options: OPTIONS, ended: false };
     if (body.reply === 'What would it take?') {
       return {
         line: 'Show me proof you live here, then we talk.',
         options: OPTIONS,
-        goal_reached: false,
         ended: false,
         fired: ['reveal:vouch'],
       };
     }
     if (body.showing === 'Map') {
-      return { line: 'A map will not prove you belong here.', options: OPTIONS, goal_reached: false, ended: false };
+      return { line: 'A map will not prove you belong here.', options: OPTIONS, ended: false };
     }
     if (body.showing === 'Guitar') {
-      return { line: 'A real working guitar! Consider yourself vouched for.', options: OPTIONS, goal_reached: false, ended: false };
+      return { line: 'A real working guitar! Consider yourself vouched for.', options: OPTIONS, ended: false };
     }
-    return { line: 'Prove yourself first.', options: OPTIONS, goal_reached: false, ended: false };
+    return { line: 'Prove yourself first.', options: OPTIONS, ended: false };
   });
   await openPubBundle(page, { items: ['guitar', 'map'], goals: ['arrival', 'go-crows', 'meet-crows'] });
 

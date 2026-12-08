@@ -490,6 +490,14 @@
       }
     },
     {
+      "id": "object/butter-dish",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/butter-dish.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/cap-and-glasses",
       "kind": "object",
       "model3d": {
@@ -502,6 +510,14 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/champagne-flute.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/cheese-bell",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/cheese-bell.glb",
         "placeholder": false
       }
     },
@@ -782,6 +798,14 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/own-song.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/pantry",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/pantry.glb",
         "placeholder": false
       }
     },

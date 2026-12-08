@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BackendDialogue } from '../../src/services/dialogue';
 
-const turn = { line: 'Evening.', options: [{ text: 'Hi.', reaches_goal: false }], goal_reached: false, ended: false };
+const turn = { line: 'Evening.', options: [{ text: 'Hi.' }], ended: false };
 
 describe('BackendDialogue', () => {
   it('posts the turn for the player and the game, with what the cat carries, and returns the answer', async () => {
@@ -56,7 +56,7 @@ describe('BackendDialogue', () => {
     // Dialogue spec, "Never silent while a character holds what you need": the panel says why.
     const answering = (respond: () => Promise<Response>) =>
       new BackendDialogue({ game: null, base: '', headers: () => ({ Authorization: 'Bearer t1' }), fetch: respond }).turn('bartender', 'Hi.', []);
-    const none = (reason: string) => ({ line: '', options: [], goal_reached: false, ended: true, reason });
+    const none = (reason: string) => ({ line: '', options: [], ended: true, reason });
     expect(await answering(() => Promise.reject(new TypeError('offline')))).toEqual(none('offline'));
     expect(await answering(async () => new Response('', { status: 404 }))).toEqual(none('offline'));
     expect(await answering(async () => new Response('', { status: 429 }))).toEqual(none('busy'));
@@ -68,5 +68,20 @@ describe('BackendDialogue', () => {
     expect(await answering(async () => new Response(unknownReason, { status: 200 }))).toEqual(none('offline'));
     const budget = { ...turn, ended: true, reason: 'budget' };
     expect(await answering(async () => new Response(JSON.stringify(budget), { status: 200 }))).toEqual(budget);
+    const badGoalReached = JSON.stringify({ ...turn, goal_reached: 'no' });
+    expect(await answering(async () => new Response(badGoalReached, { status: 200 }))).toEqual(none('offline'));
+    const badReachesGoal = JSON.stringify({ ...turn, options: [{ text: 'Hi.', reaches_goal: 1 }] });
+    expect(await answering(async () => new Response(badReachesGoal, { status: 200 }))).toEqual(none('offline'));
+  });
+
+  it('treats legacy goal_reached and reaches_goal fields as optional on the wire', async () => {
+    const withLegacy = { line: 'Evening.', options: [{ text: 'Hi.', reaches_goal: false }], goal_reached: false, ended: false };
+    const dialogue = new BackendDialogue({
+      game: null,
+      base: '',
+      headers: () => ({ Authorization: 'Bearer t1' }),
+      fetch: async () => new Response(JSON.stringify(withLegacy), { status: 200 }),
+    });
+    expect(await dialogue.turn('bartender', null, [])).toEqual(turn);
   });
 });
