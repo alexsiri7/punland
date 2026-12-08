@@ -182,6 +182,12 @@ export interface Memory {
   tags: string[];
 }
 
+/**
+ * Common-knowledge setting on a knowledge item: `true` (all acts, or limited by `Knowledge.acts`),
+ * `false` (not common), or `{ acts?: ActId[] }` (common only in those acts; schema 1.53, #532).
+ */
+export type KnowledgeCommon = boolean | { acts?: ActId[] };
+
 export interface Knowledge {
   id: KnowledgeId;
   /**
@@ -193,7 +199,10 @@ export interface Knowledge {
   fact: string;
   /** What the character says giving it without the model's words. */
   line: string;
-  common?: boolean;
+  /** Whether every character (unless in its `doesNotKnow`) can give this item; may take `{ acts?: ActId[] }` (schema 1.53, #532). */
+  common?: KnowledgeCommon;
+  /** When `common` is `true`, limits common knowledge to these acts (schema 1.53, #532). */
+  acts?: ActId[];
   effects?: Effect[];
   /**
    * Using one of these items on a character with the item in its own `knows`, while it answers an
@@ -209,6 +218,22 @@ export interface Knowledge {
    * at random for each game, and a few of the rest know who does and point the player to them.
    */
   spread?: Spread;
+}
+
+/** Whether a knowledge item is common knowledge (either `common: true` or `common: { acts? }`). */
+export function isCommonKnowledge(knowledge: Knowledge): boolean {
+  return knowledge.common === true || (typeof knowledge.common === 'object' && knowledge.common !== null);
+}
+
+/** The acts a common knowledge item is limited to, or `undefined` when it applies in every act. */
+export function commonActs(knowledge: Knowledge): readonly ActId[] | undefined {
+  if (typeof knowledge.common === 'object' && knowledge.common !== null) {
+    return knowledge.common.acts && knowledge.common.acts.length > 0 ? knowledge.common.acts : undefined;
+  }
+  if (knowledge.common === true) {
+    return knowledge.acts && knowledge.acts.length > 0 ? knowledge.acts : undefined;
+  }
+  return undefined;
 }
 
 /**

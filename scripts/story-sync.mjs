@@ -1,0 +1,323 @@
+#!/usr/bin/env node
+// Fetches a Punland game bundle from Annie (GET /api/projects/<id>/game/export) and writes
+// its files into the repository according to `.annie-bundle`, pruning stale files of bundle
+// extensions (e.g. `.json`) from directory-mapped folders.
+//
+// Usage:
+//   ANNIE_API_TOKEN=... ANNIE_PROJECT_ID=... node scripts/story-sync.mjs [--repo <dir>]
+//
+// Optional environment variables:
+//   ANNIE_URL   Base URL for Annie (default: https://annie.interstellarai.net)
+
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+export const DEFAULT_ANNIE_URL = 'https://annie.interstellarai.net';
+
+function toPosix(relPath) {
+  return relPath.split(path.sep).join('/');
+}
+
+/**
+ * Parses `.annie-bundle` text into ordered `{ prefix, dest }` mappings.
+ * Lines starting with `#` and trailing `#` comments are ignored.
+ */
+export function parseBundleMap(text) {
+  const pairs = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.split('#')[0].trim();
+    if (!line) continue;
+    const parts = line.split(/\s+/);
+    if (parts.length !== 2) {
+      throw new Error(`.annie-bundle: expected '<bundle-prefix> <repo-path>', got: ${raw.trimEnd()}`);
+    }
+    pairs.push({ prefix: parts[0], dest: parts[1] });
+  }
+  if (pairs.length === 0) {
+    throw new Error('.annie-bundle: no mappings');
+  }
+  return pairs;
+}
+
+/** Reads and parses `<repoDir>/.annie-bundle`. */
+export function loadBundleMap(repoDir) {
+  const mapPath = path.join(repoDir, '.annie-bundle');
+  return parseBundleMap(readFileSync(mapPath, 'utf8'));
+}
+
+/**
+ * Returns the first matching mapping `{ prefix, dest, rel }` for `bundlePath`,
+ * or `null` if no prefix matches (e.g. `manifest.json`).
+ */
+export function matchTarget(pairs, bundlePath) {
+  for (const pair of pairs) {
+    const { prefix, dest } = pair;
+    if (bundlePath === prefix || (prefix.endsWith('/') && bundlePath.startsWith(prefix))) {
+      return { prefix, dest, rel: dest + bundlePath.slice(prefix.length) };
+    }
+  }
+  return null;
+}
+
+/** Resolves symlinks on the deepest existing ancestor of `absPath`, or returns `null` on a dangling symlink. */
+function resolveCanonical(absPath) {
+  const tail = [];
+  let current = path.resolve(absPath);
+  while (true) {
+    try {
+      const real = realpathSync(current);
+      return tail.length === 0 ? real : path.resolve(real, ...tail.reverse());
+    } catch (err) {
+      if (err?.code !== 'ENOENT') throw err;
+      try {
+        if (lstatSync(current).isSymbolicLink()) return null;
+      } catch (lstatErr) {
+        if (lstatErr?.code !== 'ENOENT') throw lstatErr;
+      }
+      const parent = path.dirname(current);
+      if (parent === current) return path.resolve(current, ...tail.reverse());
+      tail.push(path.basename(current));
+      current = parent;
+    }
+  }
+}
+
+function isStrictlyInside(parentDir, candidatePath) {
+  const rel = path.relative(parentDir, candidatePath);
+  return Boolean(rel) && rel !== '.' && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
+/**
+ * Resolves repo-relative `relPath` inside `realRepo`, refusing any path that escapes
+ * the repository, points to the repository root, enters `.git`, or traverses a dangling symlink.
+ */
+export function resolveInside(realRepo, relPath) {
+  if (
+    typeof relPath !== 'string' ||
+    relPath === '' ||
+    relPath.includes('\0') ||
+    relPath.includes('\\') ||
+    path.isAbsolute(relPath)
+  ) {
+    return null;
+  }
+  const realDest = resolveCanonical(path.resolve(realRepo, relPath));
+  if (realDest === null) return null;
+  if (!isStrictlyInside(realRepo, realDest)) return null;
+  const segments = path.relative(realRepo, realDest).split(path.sep);
+  if (segments[0] === '.git' || segments.includes('.git')) return null;
+  return realDest;
+}
+
+function isExistingSymlink(absPath) {
+  try {
+    return lstatSync(absPath).isSymbolicLink();
+  } catch (err) {
+    if (err?.code === 'ENOENT') return false;
+    throw err;
+  }
+}
+
+function walkPrune(realRepo, dir, writtenAbs, extensions, deleted) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isSymbolicLink()) continue;
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === '.git') continue;
+      walkPrune(realRepo, fullPath, writtenAbs, extensions, deleted);
+    } else if (entry.isFile()) {
+      const ext = path.extname(entry.name);
+      if (!extensions.has(ext)) continue;
+      if (writtenAbs.has(realpathSync(fullPath))) continue;
+      unlinkSync(fullPath);
+      deleted.push(toPosix(path.relative(realRepo, fullPath)));
+    }
+  }
+}
+
+/**
+ * Writes `bundle` (`{ files: [{ path, content, encoding? }] }`) into `repoDir` according
+ * to `<repoDir>/.annie-bundle`, then prunes stale files of bundle extensions from
+ * directory-mapped folders. Validates all entries and paths before writing anything.
+ */
+export function writeBundle(bundle, repoDir, options = {}) {
+  const log = options.log ?? (() => {});
+  if (!bundle || typeof bundle !== 'object' || !Array.isArray(bundle.files) || bundle.files.length === 0) {
+    throw new Error('bundle has no files');
+  }
+
+  const realRepo = realpathSync(repoDir);
+  const pairs = options.pairs ?? loadBundleMap(realRepo);
+
+  // Validate directory mapping roots upfront.
+  const dirRoots = new Map();
+  for (const { prefix, dest } of pairs) {
+    if (!prefix.endsWith('/')) continue;
+    const root = resolveInside(realRepo, dest);
+    if (root === null) {
+      throw new Error(`.annie-bundle: ${dest} is outside the repo`);
+    }
+    dirRoots.set(prefix, root);
+  }
+
+  // Validate every entry and resolve destinations before touching the filesystem.
+  const planned = [];
+  const skipped = [];
+  for (const entry of bundle.files) {
+    if (
+      !entry ||
+      typeof entry !== 'object' ||
+      typeof entry.path !== 'string' ||
+      typeof entry.content !== 'string' ||
+      (entry.encoding !== undefined && entry.encoding !== 'utf8')
+    ) {
+      throw new Error(`bundle file not understood: ${String(entry?.path).slice(0, 80)}`);
+    }
+    const matched = matchTarget(pairs, entry.path);
+    if (matched === null) {
+      skipped.push(entry.path);
+      continue;
+    }
+    const destAbs = resolveInside(realRepo, matched.rel);
+    if (destAbs === null) {
+      throw new Error(`bundle path escapes the repo: ${entry.path}`);
+    }
+    if (matched.prefix.endsWith('/')) {
+      const dirRoot = dirRoots.get(matched.prefix);
+      if (!isStrictlyInside(dirRoot, destAbs)) {
+        throw new Error(`bundle path escapes the repo: ${entry.path}`);
+      }
+    }
+    if (isExistingSymlink(path.resolve(realRepo, matched.rel)) || isExistingSymlink(destAbs)) {
+      throw new Error(`bundle path targets a symlink: ${entry.path}`);
+    }
+    planned.push({
+      rel: toPosix(path.relative(realRepo, destAbs)),
+      destAbs,
+      content: entry.content,
+    });
+  }
+
+  const writtenAbs = new Set();
+  const extensions = new Set();
+  const written = [];
+  for (const item of planned) {
+    mkdirSync(path.dirname(item.destAbs), { recursive: true });
+    writeFileSync(item.destAbs, item.content, 'utf8');
+    const canonical = realpathSync(item.destAbs);
+    writtenAbs.add(canonical);
+    const ext = path.extname(canonical);
+    if (ext) extensions.add(ext);
+    written.push(item.rel);
+    log(item.rel);
+  }
+
+  const deleted = [];
+  const prunedRoots = new Set();
+  for (const { prefix } of pairs) {
+    if (!prefix.endsWith('/')) continue;
+    const root = dirRoots.get(prefix);
+    if (prunedRoots.has(root)) continue;
+    prunedRoots.add(root);
+    if (!existsSync(root) || !lstatSync(root).isDirectory()) continue;
+    walkPrune(realRepo, root, writtenAbs, extensions, deleted);
+  }
+  deleted.sort();
+  for (const rel of deleted) {
+    log(`deleted ${rel}`);
+  }
+
+  return { written, deleted, skipped };
+}
+
+/**
+ * Fetches the exported game bundle from Annie without following redirects.
+ * Throws on non-200 responses with Annie's error message.
+ */
+export async function fetchBundle({
+  annieUrl = DEFAULT_ANNIE_URL,
+  projectId,
+  token,
+  fetchImpl = globalThis.fetch,
+}) {
+  if (!projectId) throw new Error('ANNIE_PROJECT_ID is required');
+  if (!token) throw new Error('ANNIE_API_TOKEN is required');
+
+  const base = annieUrl.replace(/\/+$/, '');
+  const url = `${base}/api/projects/${encodeURIComponent(projectId)}/game/export`;
+  const response = await fetchImpl(url, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+    redirect: 'manual',
+  });
+
+  if (response.status !== 200) {
+    const raw = await response.text().catch(() => '');
+    let reason = '';
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.error === 'string' && parsed.error.trim()) {
+        reason = parsed.error.trim();
+      }
+    } catch {
+      // Response body was not JSON; fall back to raw text.
+    }
+    if (!reason) {
+      reason = raw.trim().slice(0, 1500) || `HTTP ${response.status}`;
+    }
+    throw new Error(`Annie refused game export (HTTP ${response.status}): ${reason}`);
+  }
+
+  let bundle;
+  try {
+    bundle = await response.json();
+  } catch {
+    throw new Error('Annie returned invalid JSON for game export');
+  }
+  if (!bundle || typeof bundle !== 'object' || !Array.isArray(bundle.files)) {
+    throw new Error('Annie game export response has no files list');
+  }
+  return bundle;
+}
+
+function parseCliArgs(argv) {
+  let repoDir = process.cwd();
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--repo') {
+      const next = argv[i + 1];
+      if (!next) throw new Error('--repo requires a directory path');
+      repoDir = next;
+      i++;
+    } else {
+      throw new Error(`Unknown argument: ${argv[i]}`);
+    }
+  }
+  return { repoDir };
+}
+
+async function main() {
+  const { repoDir } = parseCliArgs(process.argv.slice(2));
+  const annieUrl = process.env.ANNIE_URL || DEFAULT_ANNIE_URL;
+  const projectId = process.env.ANNIE_PROJECT_ID;
+  const token = process.env.ANNIE_API_TOKEN;
+
+  const bundle = await fetchBundle({ annieUrl, projectId, token });
+  writeBundle(bundle, repoDir, { log: (line) => console.log(line) });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((err) => {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  });
+}

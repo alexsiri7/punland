@@ -372,7 +372,7 @@ def trigger_by_id(
     if found is None and trigger_id.startswith(ANSWER_PREFIX):
         kid = trigger_id[len(ANSWER_PREFIX) :]
         for k in character.knowledge:
-            if k.id == kid:
+            if k.id == kid and (facts is None or knowledge_active(k, facts)):
                 found = Trigger(id=trigger_id, condition=k.fact, line=k.line)
                 break
     if found is None and trigger_id.startswith(REFER_PREFIX):
@@ -594,6 +594,17 @@ def referrals(
     return out
 
 
+def knowledge_active(k: Knowledge, facts: GameFacts) -> bool:
+    """Whether a knowledge item on the character's sheet applies in the current act (#532).
+
+    A character's own knowledge always applies; common knowledge with `acts` applies only while
+    `facts.act` is one of those acts.
+    """
+    if k.own or not k.acts:
+        return True
+    return facts.act is not None and facts.act in k.acts
+
+
 def answers(character: Character, facts: GameFacts | None) -> list[tuple[Knowledge, Trigger]]:
     """The knowledge items the character can give now, each with its trigger: not known yet, and
     answering one of the cat's open questions or objectives (as the engine's `answers`)."""
@@ -601,7 +612,11 @@ def answers(character: Character, facts: GameFacts | None) -> list[tuple[Knowled
         return []
     out = []
     for k in character.knowledge:
-        if k.id in facts.known or (k.spread and k.id not in facts.holds):
+        if (
+            k.id in facts.known
+            or not knowledge_active(k, facts)
+            or (k.spread and k.id not in facts.holds)
+        ):
             continue
         asked = asked_of(character, facts, k)
         if not asked:
@@ -781,6 +796,22 @@ def conclude(
     )
 
 
+def sheet_text(character: Character, facts: GameFacts) -> str:
+    """The character's sheet for this game state: its base `sheet` plus any `situation`,
+    `knowsText` and `mustNotReveal` parts whose `when` conditions hold (#532)."""
+    parts = [character.sheet]
+    situations = [p.text for p in character.situation if all_hold(facts, p.when)]
+    if situations:
+        parts.append("\n".join(situations))
+    knows = [p.text for p in character.knows_text if all_hold(facts, p.when)]
+    if knows:
+        parts.append(f"What you know: {' '.join(knows)}")
+    must_not = [p.text for p in character.must_not_reveal if all_hold(facts, p.when)]
+    if must_not:
+        parts.append(f"What you must not reveal: {' '.join(must_not)}")
+    return "\n\n".join(parts)
+
+
 def build_messages(
     character: Character,
     conv: Conversation,
@@ -801,7 +832,7 @@ def build_messages(
     band = facts.band_name
     sub = lambda text: with_band_name(text, band, quoted=True)  # noqa: E731
     system = [
-        sub(character.sheet),
+        sub(sheet_text(character, facts)),
         THE_CAT,
         "Stay in character; say one or two short sentences.",
         PUNS,
@@ -921,7 +952,7 @@ def npc_model(character: Character, conv: Conversation, facts: GameFacts) -> lis
             + ". You don't know the answer: never invent one. Say so, or who might know."
         )
     lines.extend(objectives_prompt(character, facts, can))
-    told = [k for k in character.knowledge if k.id in facts.known]
+    told = [k for k in character.knowledge if k.id in facts.known and knowledge_active(k, facts)]
     if told:
         lines.append(
             "You, or someone, already told the cat: "

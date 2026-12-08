@@ -93,8 +93,8 @@ describe('knowledge spread around town', () => {
   it("lets this game's holder give it, closing the question and running its effects", () => {
     const c = given();
     const state = talk(c, townWhere(c, 'bartender'), 'bartender');
-    expect(canGive(c, 'bartender', item(c), state)).toBe(true);
-    expect(canGive(c, 'busker', item(c), state)).toBe(false);
+    expect(canGive(c, 'bartender', item(c), state.act, state)).toBe(true);
+    expect(canGive(c, 'busker', item(c), state.act, state)).toBe(false);
     // Without a game, nobody but the characters with it in their knows can give it.
     expect(canGive(c, 'bartender', item(c))).toBe(false);
     expect(offers(c, state, 'bartender')).toContainEqual({ kind: 'say', trigger: 'answer-mayor-office', text: 'Ask: Where do I find the Mayor?' });

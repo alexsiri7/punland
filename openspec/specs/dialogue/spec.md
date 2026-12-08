@@ -14,7 +14,7 @@ A cutscene SHALL be able to start a chat with a character (`chat`): from there u
 - THEN each line shows in the conversation panel in turn, close up on the cop, and the panel closes when the cutscene ends
 
 ### Requirement: The prompt from the NPC model
-An improvising character SHALL be told its own goals that hold, the cat's open questions it can answer with what it may say, the open questions it can't answer, and what the cat already knows from its knowledge (docs/CONVERSATIONS.md, "How the prompt is built"). The browser SHALL name questions and knowledge only by id; their words come from the character's sheet.
+An improvising character SHALL be told its holding goals, open questions it can or can't answer, and what the cat knows (docs/CONVERSATIONS.md). The browser SHALL name questions and knowledge only by id; their words come from the sheet. A character's situation, what it knows and what it must not reveal MAY each carry conditions; only the parts whose conditions hold SHALL be in its prompt. Common knowledge MAY be limited to acts.
 
 #### Scenario: An open question the character can answer
 - GIVEN the cat has an open question that the character's knowledge answers
@@ -28,6 +28,14 @@ An improvising character SHALL be told its own goals that hold, the cat's open q
 #### Scenario: Already told
 - GIVEN the cat knows an item of the character's knowledge
 - THEN the character is told it was told already, and it is not offered again
+
+#### Scenario: Act-aware sheet parts
+- GIVEN a character sheet with `situation` for act 1 and act 3
+- THEN only the entry whose `when` holds is in its prompt
+
+#### Scenario: Act-limited common knowledge
+- GIVEN common knowledge limited to act 1
+- THEN an act 2 character is not offered it and does not get it as already told
 
 ### Requirement: Showing a character an item
 In a conversation the player SHALL be able to show any carried item at any turn. Showing is a fact of the game: a trigger or deal that takes the item fires at once without the AI's judgement, and the character voices its reaction (its line without the AI). Using an item on a character in the room that no interaction or trigger of the character takes SHALL open the character's conversation with the item shown.

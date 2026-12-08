@@ -563,8 +563,10 @@ def _load_dialogue_case(
 
     # Dry-run prompt check: prove the sheet + facts assemble a valid prompt and
     # compute offered triggers with the exact same `prepare` path a real turn uses.
+    # A Show turn (`showing` on turn 1) is resolved deterministically by the engine and offers
+    # no triggers to the model; subsequent reply turns pass `showing=None` and offer triggers.
     conv = Conversation(history=history, settled=settled)
-    prompt = prepare(
+    first_prompt = prepare(
         character,
         conv,
         lines[0].say,
@@ -572,10 +574,24 @@ def _load_dialogue_case(
         state,
         showing=showing,
     )
-    offered_ids = frozenset(t.id for t in prompt.offered)
+    first_offered = frozenset(t.id for t in first_prompt.offered)
+    if showing is not None and len(lines) > 1:
+        followup_prompt = prepare(
+            character,
+            conv,
+            lines[1].say,
+            frozenset(state.carrying),
+            state,
+            showing=None,
+        )
+        followup_offered = frozenset(t.id for t in followup_prompt.offered)
+    else:
+        followup_offered = first_offered
+
     for idx, turn in enumerate(lines, start=1):
-        _check_offered_triggers(turn.fires, turn.not_fires, offered_ids, f"{ctx}: lines[{idx}]")
-    _check_offered_triggers(fires, not_fires, offered_ids, ctx)
+        turn_offered = first_offered if idx == 1 else followup_offered
+        _check_offered_triggers(turn.fires, turn.not_fires, turn_offered, f"{ctx}: lines[{idx}]")
+    _check_offered_triggers(fires, not_fires, first_offered | followup_offered, ctx)
 
     return DialogueCase(
         id=case_id,

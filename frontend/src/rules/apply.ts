@@ -58,6 +58,8 @@ import {
   type Interaction,
   insideObstacle,
   type Knowledge,
+  commonActs,
+  isCommonKnowledge,
   isGoalShown,
   isShowNight,
   isValidSongScore,
@@ -1432,16 +1434,20 @@ export function closedQuestions(content: Content, state: GameState): Question[] 
 }
 
 /**
- * Whether the character can give the knowledge item: it knows it, it is common and the character
- * not a stranger to it, or, in a game (`state`), the item is spread and this game made the
- * character one of its holders (schema 1.58).
+ * Whether the character can give the knowledge item: it knows it, or it is common (and active in
+ * `act`, when act-limited and `act` is given) and the character is not a stranger to it, or, in a
+ * game (`state`), the item is spread and this game made the character one of its holders (schema 1.58).
  */
-export function canGive(content: Content, character: string, knowledge: Knowledge, state?: GameState): boolean {
+export function canGive(content: Content, character: string, knowledge: Knowledge, act?: string, state?: GameState): boolean {
   const c = Object.hasOwn(content.characters, character) ? content.characters[character] : undefined;
   if (!c) return false;
   if (c.knows?.includes(knowledge.id)) return true;
   if (state && knowledge.spread && spreadOf(knowledge, gameSeed(state)).holders.includes(character as CharacterId)) return true;
-  return knowledge.common === true && !(c.doesNotKnow ?? []).includes(knowledge.id);
+  if (!isCommonKnowledge(knowledge)) return false;
+  if ((c.doesNotKnow ?? []).includes(knowledge.id)) return false;
+  const acts = commonActs(knowledge);
+  if (acts !== undefined && act !== undefined && !(acts as readonly string[]).includes(act)) return false;
+  return true;
 }
 
 /** The game's seed, for who holds spread knowledge: 1 for a game saved before it had one, as the week director does. */
@@ -1455,7 +1461,7 @@ export function gameSeed(state: GameState): number {
  * itself; otherwise none.
  */
 export function pointsTo(content: Content, state: GameState, character: string, knowledge: Knowledge): CharacterId | undefined {
-  if (!knowledge.spread || canGive(content, character, knowledge, state)) return undefined;
+  if (!knowledge.spread || canGive(content, character, knowledge, state.act, state)) return undefined;
   return spreadOf(knowledge, gameSeed(state)).pointers[character];
 }
 
@@ -1557,7 +1563,7 @@ export function answers(content: Content, state: GameState, character: string): 
   if (open.length === 0) return [];
   const known = state.known ?? [];
   return Object.values(content.knowledge).flatMap((k): Trigger[] => {
-    if (known.includes(k.id) || !canGive(content, character, k, state)) return [];
+    if (known.includes(k.id) || !canGive(content, character, k, state.act, state)) return [];
     const asked = open.filter((topic) => k.answers.includes(topic.id as GoalId));
     if (asked.length === 0) return [];
     const questions = asked.map((topic) => topic.asked).join(' or ');
