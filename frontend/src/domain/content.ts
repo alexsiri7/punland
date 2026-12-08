@@ -203,10 +203,45 @@ export interface Knowledge {
   useItems?: ItemId[];
   /** When set, this knowledge item is a dream memory that can be woven into a song (schema 1.48). */
   memory?: Memory;
+  /**
+   * Knowledge spread around town at random (schema 1.58, docs/CONVERSATIONS.md "Knowledge spread
+   * around town"): besides the characters with it in their `knows`, a few of `among` hold it, picked
+   * at random for each game, and a few of the rest know who does and point the player to them.
+   */
+  spread?: Spread;
 }
+
+/**
+ * Who in town may know a knowledge item (schema 1.58). Each game picks, from its seed, `holders` of
+ * `among` who can give it as if it were in their `knows`, then `pointers` of the rest who can't but
+ * know one of those who can: asked, they name them (a `refer-<knowledge>` trigger). The others
+ * shrug, as any character without the answer does.
+ */
+export interface Spread {
+  /** The townsfolk who might know, e.g. the people on the street. Each listed once. */
+  among: CharacterId[];
+  /** How many of them know it in a game: at least 1, at most all of them. */
+  holders: number;
+  /** How many of the rest know who knows (none when left out). */
+  pointers?: number;
+  /**
+   * What a pointer says without the AI, `{name}` the character who knows and `{where}` where they
+   * are to be found (the name of a room they stand in). Left out, DEFAULT_REFER.
+   */
+  refer?: string;
+}
+
+/** The placeholder in a spread's `refer` for the character who knows. */
+export const REFER_NAME = '{name}';
+/** The placeholder in a spread's `refer` for where that character is to be found. */
+export const REFER_WHERE = '{where}';
+/** What a pointer says without the AI, when the spread has no `refer` of its own. */
+export const DEFAULT_REFER = "Couldn't tell you myself. But {name} might know. Try {where}.";
 
 /** A character's trigger that gives a knowledge item, while it answers an open question or goal: `answer-<knowledge>`. */
 export const ANSWER_PREFIX = 'answer-';
+/** A pointer's trigger that names who knows a spread knowledge item it can't give: `refer-<knowledge>`. */
+export const REFER_PREFIX = 'refer-';
 
 /**
  * A conversation (docs/CONVERSATIONS.md, dialogue spec "Conversations as graphs"): a graph of

@@ -46,6 +46,11 @@ export interface SheetKnowledge {
   fact: string;
   line: string;
   own?: boolean;
+  /**
+   * Spread knowledge (schema 1.58): the character is one of the item's `among`, and gives it only in
+   * a game that made it a holder (the turn's `holds`); otherwise it may point to one (`refers`).
+   */
+  spread?: boolean;
 }
 
 export interface SheetQuestion {
@@ -208,7 +213,8 @@ export function readSheet(
       const fact = entry.get('fact').text();
       const line = entry.get('line').text();
       const own = entry.get('own').optional((f) => f.boolean());
-      return { id: knowledgeId, answers, fact, line, ...(own !== undefined && { own }) };
+      const spread = entry.get('spread').optional((f) => f.boolean());
+      return { id: knowledgeId, answers, fact, line, ...(own !== undefined && { own }), ...(spread !== undefined && { spread }) };
     });
   });
 

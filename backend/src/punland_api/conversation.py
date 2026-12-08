@@ -375,6 +375,12 @@ def trigger_by_id(
             if k.id == kid:
                 found = Trigger(id=trigger_id, condition=k.fact, line=k.line)
                 break
+    if found is None and trigger_id.startswith(REFER_PREFIX):
+        kid = trigger_id[len(REFER_PREFIX) :]
+        for k in character.knowledge:
+            if k.id == kid and k.spread:
+                found = Trigger(id=trigger_id, condition=k.fact)
+                break
     if found is None:
         return None
     if facts is not None and f"{character.id}/{found.id}" in facts.fired:
@@ -536,11 +542,56 @@ def offered_triggers(character: Character, facts: GameFacts | None) -> tuple[Tri
                         line=deal.line,
                     )
                 )
-    return own + tuple(trigger for _, trigger in answers(character, facts)) + tuple(deal_tools)
+    return (
+        own
+        + tuple(trigger for _, trigger in answers(character, facts))
+        + tuple(trigger for _, _, trigger in referrals(character, facts))
+        + tuple(deal_tools)
+    )
 
 
 # A character's trigger that gives a knowledge item (the engine's ANSWER_PREFIX).
 ANSWER_PREFIX = "answer-"
+# A pointer's trigger that names who knows a spread knowledge item (the engine's REFER_PREFIX).
+REFER_PREFIX = "refer-"
+
+
+def referrals(
+    character: Character, facts: GameFacts | None
+) -> list[tuple[Knowledge, str, Trigger]]:
+    """The spread knowledge items the character can point the cat to a holder of now (schema 1.58),
+    each with the holder's name and its trigger: in its sheet as spread, not held by it, not known
+    yet, answering one of the cat's open questions or objectives, and not pointed to already."""
+    if facts is None or not facts.refers or not (facts.questions or facts.objectives):
+        return []
+    out = []
+    for referral in facts.refers:
+        k = next((k for k in character.knowledge if k.id == referral.knowledge and k.spread), None)
+        name = facts._names.get(referral.to)
+        if k is None or name is None or k.id in facts.known or k.id in facts.holds:
+            continue
+        trigger_id = f"{REFER_PREFIX}{k.id}"
+        if f"{character.id}/{trigger_id}" in facts.fired:
+            continue
+        asked = asked_of(character, facts, k)
+        if not asked:
+            continue
+        said = " or ".join(asked)
+        out.append(
+            (
+                k,
+                name,
+                Trigger(
+                    id=trigger_id,
+                    condition=(
+                        f"the cat has asked you {said}, or as good as; you don't know that "
+                        f"yourself, but you have told him {name} does and he should ask {name}"
+                    ),
+                    line=f"Couldn't tell you myself. But {name} might know.",
+                ),
+            )
+        )
+    return out
 
 
 def answers(character: Character, facts: GameFacts | None) -> list[tuple[Knowledge, Trigger]]:
@@ -550,7 +601,7 @@ def answers(character: Character, facts: GameFacts | None) -> list[tuple[Knowled
         return []
     out = []
     for k in character.knowledge:
-        if k.id in facts.known:
+        if k.id in facts.known or (k.spread and k.id not in facts.holds):
             continue
         asked = asked_of(character, facts, k)
         if not asked:
@@ -848,6 +899,16 @@ def npc_model(character: Character, conv: Conversation, facts: GameFacts) -> lis
         )
         lines.extend(f"- {' or '.join(asked_of(character, facts, k))}: {k.fact}" for k, _ in can)
     answered = {q for k, _ in can for q in k.answers}
+    refer = referrals(character, facts)
+    if refer:
+        lines.append(
+            "The cat has questions you can't answer yourself, but you know who can. Once he asks "
+            "one (or as good as), say so, name who to ask, and set off its refer trigger as you do:"
+        )
+        lines.extend(
+            f"- {' or '.join(asked_of(character, facts, k))}: ask {name}" for k, name, _ in refer
+        )
+        answered |= {q for k, _, _ in refer for q in k.answers}
     cannot = [
         character.questions[q]
         for q in facts.questions

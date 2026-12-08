@@ -145,6 +145,23 @@ A new content file, `content/knowledge.json`, holds two lists:
   3. The knowledge item's `effects` run: the map is marked, goals open, flags are set. They go through `runEffects`, so a `reachGoal` among them runs the goal's `onReach` (Phase 1).
   4. `GameState.known` keeps the item.
 
+**Knowledge spread around town (schema 1.58).** A knowledge item that isn't common can be `spread` among townsfolk, so the people on the street differ from game to game:
+
+```jsonc
+"spread": {
+  "among": ["snoop-hog", "tina-turnip", "dolly-partridge", "melonia"],  // who might know
+  "holders": 1,                                                          // how many of them know it, this game
+  "pointers": 2,                                                         // how many of the rest know who does
+  "refer": "Not me, sugar. {name} would know. Try {where}."              // optional; {name} the holder, {where} their room's place name
+}
+```
+
+- The game's seed (`GameState.weekSeed`, saved) picks the holders and pointers (domain/spread.ts), so a save keeps its town.
+- A **holder** gives the item as if it were in its `knows`: answer trigger, "Ask:" offer, effects.
+- A **pointer** gets a `refer-<knowledge>` trigger while a question the item answers is open: it names the holder and where they are, with the model's words or the `refer` line offline. Nothing becomes known, and the goals panel adds "Try <name>." to the question.
+- Anyone else in `among` shrugs, as any character without the answer does.
+- The backend gets `holds` and `refers` (ids) for the character talked to; Annie's export puts a spread item on each `among` character's sheet with `spread: true`, and the backend names the holder from its sheet.
+
 **Offline fallback, per question.** Without the AI, a character who knows the answer to an open question offers it as a choice, "Ask: Where do I find the Mayor?". Picking it says the item's `line`, in that character's voice or a per-NPC override, and runs the same effects. A character who doesn't know says its personality's shrug line. The game stays playable with no AI, and the answer is written once, on the knowledge item.
 
 **How the prompt is built.** For an improv turn, the backend builds the prompt from parts. It no longer uses hand-written briefs:

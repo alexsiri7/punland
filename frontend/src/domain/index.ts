@@ -64,6 +64,7 @@ export {
   type WeeksConfig,
   type WeekUnit,
 } from './weeks';
+export { hasSpread, type SpreadNow, spreadOf } from './spread';
 export { type Settled, settled } from './settled';
 export {
   BAND_BANNER_DEFAULT,
@@ -86,6 +87,10 @@ export {
   type AgoTarget,
   ANNOUNCE_BUTTONS,
   ANSWER_PREFIX,
+  DEFAULT_REFER,
+  REFER_NAME,
+  REFER_PREFIX,
+  REFER_WHERE,
   type AnnounceTarget,
   type Brief,
   type Character,
@@ -154,6 +159,7 @@ export {
   type Instrument,
   type InstrumentId,
   type Knowledge,
+  type Spread,
   type KnowledgeId,
   type Memory,
   type ModelId,

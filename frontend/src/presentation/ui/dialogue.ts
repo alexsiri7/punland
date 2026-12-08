@@ -383,7 +383,7 @@ export function createDialoguePanel(
     showButton.disabled = true;
     const { state } = session;
     const ids = (questions: { id: string }[] | undefined) => questions?.map((q) => q.id) ?? [];
-    const objectives = { open: session.openGoals?.() ?? [], helps: session.helpsWith?.(character) ?? [] };
+    const objectives = { open: session.openGoals?.() ?? [], helps: session.helpsWith?.(character) ?? [], character };
     const facts = gameFacts(
       session.content,
       state,

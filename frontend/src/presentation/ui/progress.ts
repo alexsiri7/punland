@@ -272,13 +272,18 @@ export function createProgress(doc: Document, session: Session): Progress {
   let asked = '';
   const renderAsks = () => {
     const open = session.openQuestions?.() ?? [];
-    const ids = open.map((q) => q.id).join('\n');
+    // A referral (schema 1.58) names who to ask next: "Try Dolly Partridge."
+    const lead = (id: string) => {
+      const names = session.referredTo?.(id) ?? [];
+      return names.length > 0 ? ` Try ${names.join(' or ')}.` : '';
+    };
+    const ids = open.map((q) => `${q.id}${lead(q.id)}`).join('\n');
     if (ids === asked) return;
     asked = ids;
     asks.replaceChildren(
       ...open.map((q) => {
         const entry = doc.createElement('li');
-        entry.textContent = `Ask around: ${withBandName(q.text, session.state.bandName)}`;
+        entry.textContent = `Ask around: ${withBandName(q.text, session.state.bandName)}${lead(q.id)}`;
         return entry;
       }),
     );

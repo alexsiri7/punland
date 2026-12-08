@@ -58,9 +58,11 @@ export interface Manifest {
  * `songsWritten` count in state/save, `songs` (`atLeast`/`atMost`) condition, and `compose.onWritten`;
  * and 51 days in a week (#604): `weeks.unit` (`"days"` | `"steps"`), `weeks.day` (`endLine`, `sleep`,
  * `morningLine`, `fadeMs`, `onEnd`, `onMorning`, `startWith`), `startDay` and `endDay` effects,
- * `day`, `showNight` and `dayOver` conditions, and `ago` with `of: "day"`.
+ * `day`, `showNight` and `dayOver` conditions, and `ago` with `of: "day"`; and 58 knowledge spread
+ * around town (`Knowledge.spread`: holders and pointers picked per game, `refer-<knowledge>` triggers).
+ * Minors 52 to 57 are taken by other work in flight.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 51 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 58 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

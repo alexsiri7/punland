@@ -52,6 +52,8 @@ import {
   insidePolygon,
   type Knowledge,
   type KnowledgeId,
+  REFER_NAME,
+  type Spread,
   MEMORIES_PER_SONG,
   type Memory,
   isSimplePolygon,
@@ -806,6 +808,7 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
       }),
     );
     const useItems = k.get('useItems').optional((f) => f.list((item) => item.id('item', known.item)));
+    const spread = k.get('spread').optional((f) => readSpread(f, known, common === true));
     const lineField = k.get('line');
     const line = memory !== undefined && !lineField.present ? memory.reminisce : named(lineField.text(), known);
     return {
@@ -817,9 +820,49 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
       ...(effects !== undefined && effects.length > 0 && { effects }),
       ...(useItems !== undefined && useItems.length > 0 && { useItems }),
       ...(memory !== undefined && { memory }),
+      ...(spread !== undefined && { spread }),
     };
   });
   return { questions, knowledge: Object.fromEntries(items.map((k) => [k.id, k])) };
+}
+
+/**
+ * A knowledge item's `spread` (schema 1.58, docs/CONVERSATIONS.md "Knowledge spread around town"):
+ * townsfolk listed once each, `holders` a whole number from 1 to their count, `pointers` a whole
+ * number no more than the rest of them, and a `refer` line that names `{name}`. Not with `common`.
+ */
+function readSpread(field: Field, known: Known, common: boolean): Spread {
+  if (!field.object()) return { among: [], holders: 0 };
+  if (common) field.problem('goes only with knowledge that is not common: common knowledge is everyone\'s already');
+  const seen = new Set<string>();
+  const among = field.get('among').list((entry) => {
+    const id = entry.id('character', known.character);
+    if (seen.has(id)) entry.problem(`lists "${id}" twice`);
+    seen.add(id);
+    return id;
+  });
+  const whole = (f: Field, min: number, max: number, what: string): number => {
+    const value = f.number();
+    if (typeof f.value === 'number' && !(Number.isInteger(value) && value >= min && value <= max)) {
+      f.problem(`must be a whole number from ${min} to ${max}: ${what}`);
+    }
+    return value;
+  };
+  const holders = whole(field.get('holders'), 1, Math.max(1, among.length), 'how many of `among` know it');
+  const pointers = field
+    .get('pointers')
+    .optional((f) => whole(f, 0, Math.max(0, among.length - holders), 'how many of the rest of `among` know who knows'));
+  const refer = field.get('refer').optional((f) => {
+    const text = named(f.text(), known);
+    if (isString(f.value) && !text.includes(REFER_NAME)) f.problem(`must name the character who knows as ${REFER_NAME}`);
+    return text;
+  });
+  return {
+    among,
+    holders,
+    ...(pointers !== undefined && { pointers }),
+    ...(refer !== undefined && { refer }),
+  };
 }
 
 /** content/instruments.json: the instruments band members can play, ids unique, each with the stage loop it is played with, if any. */

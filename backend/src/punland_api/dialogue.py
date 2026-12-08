@@ -35,7 +35,7 @@ from .conversation import (
     scripted,
 )
 from .dialogue_store import DialogueStore, TurnAllowance
-from .facts import GameFacts
+from .facts import GameFacts, with_names
 from .limits import BudgetSpent
 from .model import Model, Reply
 
@@ -259,6 +259,7 @@ def router(
         character = sheets.get(body.character)
         if character is None:
             raise HTTPException(status_code=404, detail="unknown character")
+        with_names(body.state, {cid: sheet.name for cid, sheet in sheets.items()})
         # Past the account's turns for the day, the conversation goes on scripted (no model).
         allowed = allowance.take(account.id)
         if not allowed:
