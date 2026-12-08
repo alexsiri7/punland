@@ -587,8 +587,9 @@
       "previews": "docs/screenshots/blender/wine-glass"
     },
     "scene/bark-flat": {
-      "status": "pending",
-      "issue": 636
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bark-flat"
     },
     "scene/bathroom": {
       "status": "passed",
