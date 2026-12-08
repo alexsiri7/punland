@@ -17,8 +17,9 @@
       "previews": "docs/screenshots/blender/bob-marrow"
     },
     "character/bouncer": {
-      "status": "pending",
-      "issue": 625
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bouncer"
     },
     "character/broody-mars": {
       "status": "passed",
@@ -196,8 +197,9 @@
       "previews": "docs/screenshots/blender/protagonist"
     },
     "character/rabbit-librarian": {
-      "status": "pending",
-      "issue": 625
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/rabbit-librarian"
     },
     "character/rival": {
       "status": "passed",
