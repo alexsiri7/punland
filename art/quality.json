@@ -260,8 +260,9 @@
       "previews": "docs/screenshots/blender/bass-guitar"
     },
     "object/beet-print": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/beet-print"
     },
     "object/broken-guitar": {
       "status": "passed",
@@ -279,8 +280,9 @@
       "previews": "docs/screenshots/blender/butter-dish"
     },
     "object/cap-and-glasses": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/cap-and-glasses"
     },
     "object/champagne-flute": {
       "status": "passed",
@@ -293,8 +295,9 @@
       "previews": "docs/screenshots/blender/cheese-bell"
     },
     "object/cheese-notepad": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/cheese-notepad"
     },
     "object/clothes-rail": {
       "status": "passed",
@@ -302,12 +305,14 @@
       "previews": "docs/screenshots/blender/clothes-rail"
     },
     "object/coach": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/coach"
     },
     "object/comic-rack": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/comic-rack"
     },
     "object/coop-apples": {
       "status": "passed",
@@ -320,8 +325,9 @@
       "previews": "docs/screenshots/blender/coop-goods"
     },
     "object/cop-keys": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/cop-keys"
     },
     "object/double-bass": {
       "status": "passed",
@@ -344,24 +350,29 @@
       "previews": "docs/screenshots/blender/empty-glass"
     },
     "object/fallen-frame": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/fallen-frame"
     },
     "object/flyer": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/flyer"
     },
     "object/followers-10": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/followers-10"
     },
     "object/followers-100": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/followers-100"
     },
     "object/followers-1000": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/followers-1000"
     },
     "object/glass-of-milk": {
       "status": "passed",
@@ -389,8 +400,9 @@
       "previews": "docs/screenshots/blender/hand-drums"
     },
     "object/incognito-glasses": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/incognito-glasses"
     },
     "object/jimi-guitar": {
       "status": "passed",
@@ -413,24 +425,29 @@
       "previews": "docs/screenshots/blender/mane-string"
     },
     "object/map": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/map-item"
     },
     "object/map-pin": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/map-pin"
     },
     "object/master-song": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/master-song"
     },
     "object/mayors-approval": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/mayors-approval"
     },
     "object/mayors-rosette": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/mayors-rosette"
     },
     "object/microphone": {
       "status": "passed",
@@ -443,12 +460,14 @@
       "previews": "docs/screenshots/blender/mop"
     },
     "object/overturned-chair": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/overturned-chair"
     },
     "object/own-song": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/own-song"
     },
     "object/pantry": {
       "status": "passed",
@@ -456,8 +475,9 @@
       "previews": "docs/screenshots/blender/pantry"
     },
     "object/pawn-ticket": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/pawn-ticket"
     },
     "object/pint": {
       "status": "passed",
@@ -480,16 +500,19 @@
       "previews": "docs/screenshots/blender/plate-of-stew"
     },
     "object/ranking-board": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/ranking-board"
     },
     "object/repair-ticket": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/repair-ticket"
     },
     "object/scattered-sheet-music": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/scattered-sheet-music"
     },
     "object/sequin-scarf": {
       "status": "passed",
@@ -497,12 +520,14 @@
       "previews": "docs/screenshots/blender/sequin-scarf"
     },
     "object/smashed-lamp": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/smashed-lamp"
     },
     "object/soulful-song": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/soulful-song"
     },
     "object/star-shades": {
       "status": "passed",
@@ -515,8 +540,9 @@
       "previews": "docs/screenshots/blender/strings-rack-full"
     },
     "object/supermeow": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/supermeow"
     },
     "object/tambourine": {
       "status": "passed",
@@ -524,8 +550,9 @@
       "previews": "docs/screenshots/blender/tambourine"
     },
     "object/toppled-music-stand": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/toppled-music-stand"
     },
     "object/tray": {
       "status": "passed",
