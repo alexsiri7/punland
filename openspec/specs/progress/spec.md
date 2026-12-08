@@ -18,11 +18,15 @@ The game SHALL save progress automatically, for the signed-in Google account (ac
 - THEN the save is kept in the browser only, and players already saved on the backend keep saving there
 
 ### Requirement: Career stats
-The game SHALL track career stats, at least followers, musicians, practice and instruments, and show them to the player.
+The game SHALL track career stats, at least followers, musicians, practice and instruments, and show them to the player. A `changeStat` MAY add an amount worked out from another stat (times a factor, plus an offset, up to a cap), so rewards grow with the band, the slot or a post's gain.
 
 #### Scenario: A stat changes
 - WHEN a story event changes a stat
 - THEN the new value is shown and saved
+
+#### Scenario: A stat changes by a computed amount
+- WHEN a `changeStat` adds an amount worked out from another stat with a factor, offset and cap
+- THEN the target stat rises by that computed amount, capped at the maximum
 
 ### Requirement: Hidden stats
 A stat MAY be hidden (schema 1.19). A hidden stat SHALL change, be saved and be read by conditions like any other, and SHALL never be shown to the player.
@@ -50,13 +54,19 @@ A stat condition SHALL compare a stat with a number, or with another stat plus a
 - THEN it holds once the first is ahead of the other, and not while they are level
 
 ### Requirement: The highest stat
-A condition `{ highest, among }` (schema 1.22) SHALL hold while that stat is at least every other stat of `among`. On a tie, the stat listed first in `among` SHALL count as highest, so exactly one of them is highest at any time.
+A condition `{ highest, among }` (schema 1.22) SHALL hold while that stat is at least every other stat of `among`. On a tie, the stat listed first in `among` SHALL count as highest, so exactly one of them is highest at any time. With `tie: recent`, of stats tied for highest the one raised most recently SHALL count as highest; if none of them was ever raised, the first listed.
 
 #### Scenario: A tie
 - WHEN two stats of `among` are level and higher than the rest
 - THEN only the one listed first counts as highest
+
+#### Scenario: A tie broken by the most recent gain
+- GIVEN two stats of `among` that are level and higher than the rest
+- WHEN the second listed was raised more recently than the first
+- THEN with `tie: recent`, the second listed counts as highest
+
 ### Requirement: Rankings
-The story SHALL be able to rank the player among others, such as the charts of musicians, as content data (`content/rankings.json`). An entry's score SHALL be the first of its score rows whose conditions hold: a fixed number, or a stat plus an amount; while none holds, the entry is off the chart. Entries SHALL be placed by score, highest first, a tie going to the entry listed first. A `rank` condition SHALL hold while an entry is placed at a given place or better.
+The story SHALL rank the player among others as content data (`content/rankings.json`). An entry's score SHALL be the first score row whose conditions hold: a number, or a stat plus an amount; while none holds, it is off the chart. A score row MAY give the entry another name while it is the row in force. Entries SHALL be placed by score, highest first, ties to the first listed. A `rank` condition SHALL hold while an entry is at a given place or better.
 
 #### Scenario: Overtaking on the charts
 - GIVEN a rival whose score is the player's stat plus 50 until a flag is set
@@ -67,6 +77,11 @@ The story SHALL be able to rank the player among others, such as the charts of m
 #### Scenario: A tie on the charts
 - WHEN two entries have the same score
 - THEN the one listed first is placed higher
+
+#### Scenario: An entry's name changes with its score row
+- GIVEN a ranking entry whose active score row gives a different name
+- WHEN the chart is opened
+- THEN the board shows the score row's name instead of the entry's default name
 
 ### Requirement: Ranking boards
 A hotspot SHALL be able to be a board of a ranking (`board`; `size`, ten places unless it says): looking at it SHALL play its own look, if any, then show the chart as things stand, the player's line below the top places when lower. A `showRanking` effect SHALL show a chart, the effects after it waiting until the player closes it. While a chart is open the room SHALL take no other input.

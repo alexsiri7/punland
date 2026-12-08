@@ -5,6 +5,7 @@ import {
   ANSWER_PREFIX,
   candidatePoses,
   candidateSpots,
+  changeStatAmount,
   type CharacterId,
   CHOICE_TOKEN,
   type Command,
@@ -1785,9 +1786,9 @@ function runEffects(
       const all = rankOf(content, next, ranking);
       const top = all.slice(0, effect.size ?? BOARD_SIZE);
       const own = all.find(({ entry }) => entry.player);
-      const places = [...top, ...(own && !top.includes(own) ? [own] : [])].map(({ entry, place }) => ({
+      const places = [...top, ...(own && !top.includes(own) ? [own] : [])].map(({ entry, name, place }) => ({
         place,
-        name: withBandName(entry.name, next.bandName),
+        name: withBandName(name, next.bandName),
         ...(entry.player && { player: true as const }),
       }));
       const board = {
@@ -2010,7 +2011,7 @@ function run(
       stamps: withStamp(state.stamps, 'flags', effect.set, stampNow(content, state)),
     };
   }
-  if ('changeStat' in effect) return changeStat(content, state, effect.changeStat, effect.by, events);
+  if ('changeStat' in effect) return changeStat(content, state, effect.changeStat, changeStatAmount(content, state, effect.by), events);
   if ('join' in effect) return join(content, state, effect.join, effect.as, events);
   if ('leave' in effect) return leaveBand(content, state, effect.leave, events);
   if ('reachGoal' in effect) return reachGoal(content, state, effect.reachGoal, events, []);
