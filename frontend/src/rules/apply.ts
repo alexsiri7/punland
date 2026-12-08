@@ -65,6 +65,7 @@ import {
   commonActs,
   isCommonKnowledge,
   isGoalShown,
+  isSeatedPose,
   isShowNight,
   isValidSongScore,
   playsOf,
@@ -2101,6 +2102,7 @@ function run(
       who,
       model: object ? object.model : null,
       ...('hold' in effect && object && { object: effect.hold }),
+      ...('hold' in effect && effect.state !== undefined && { state: effect.state }),
     });
     return state;
   }
@@ -3196,8 +3198,8 @@ function obstacles(content: Content, state: GameState): FloorPoint[][] {
  * it stands now, a seated character's bigger, over its knees and the seat's front (#495).
  */
 function standingOn(state: GameState, h: Hotspot, space: WalkSpace): FloorPoint[] {
-  const target = h.target as { at: FloorPoint; pose?: string };
-  const seated = target.pose === 'sit' && !Object.hasOwn(state.placed, `${state.room}/${h.id}`);
+  const target = h.target as { at: FloorPoint; pose?: string; seat?: string };
+  const seated = (isSeatedPose(target.pose) || target.seat !== undefined) && !Object.hasOwn(state.placed, `${state.room}/${h.id}`);
   return footprint(space.to(placedAt(state, state.room, h.id, target.at)), seated ? SEATED_FOOTPRINT : 1);
 }
 

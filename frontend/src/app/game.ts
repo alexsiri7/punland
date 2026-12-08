@@ -1,6 +1,16 @@
 import { picturesOf } from '../assets/pictures';
 import { sounds } from '../assets/sounds';
-import { type CharacterId, DOOR_MS, type Expression, type FloorPoint, type ModelId, type Pose, placedAt, stageClip, statValue } from '../domain';
+import {
+  type CharacterId,
+  DOOR_MS,
+  type Expression,
+  type FloorPoint,
+  type ModelId,
+  type Pose,
+  placedAt,
+  stageClip,
+  statValue,
+} from '../domain';
 import { hiddenOnBegin } from '../rules';
 import { createWebAudio } from '../presentation/audio';
 import type { AnimationName, BandPage, Renderer, SceneEntity, SceneView } from '../presentation/renderer';
@@ -65,15 +75,19 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       const moved = Object.hasOwn(state.placed, `${state.room}/${h.id}`);
       const faces = target.faces !== undefined && target.faces !== 'camera' && !moved ? target.faces : undefined;
       // A song's candidate in a dream is drawn no bigger than the player, a coach too.
-      // On a seat of the scene (schema 1.39), unless a `move` took it from there: seated on it.
+      // On a seat of the scene (schema 1.39), unless a `move` took it from there: seated on it,
+      // optionally playing a seated clip (`eat`, `drink`, `chat`, `laugh`, schema 1.56).
       const seat = target.seat !== undefined && !moved ? target.seat : undefined;
+      const seatedClip = !moved ? target.clip : undefined;
+      const restPose = seatedClip ?? (seat !== undefined ? (pose ?? ('sit' as const)) : pose);
       return {
         hotspot: h.id,
         model,
         at,
         visible,
         ...(h.memory !== undefined && { fit: true as const }),
-        ...(seat !== undefined ? { pose: 'sit' as const, seat } : pose !== undefined && { pose }),
+        ...(restPose !== undefined && { pose: restPose }),
+        ...(seat !== undefined && { seat }),
         ...(faces && seat === undefined && { faces }),
       };
     }),
@@ -207,7 +221,7 @@ export async function playGame(
         clearTransientHold();
         explicitPlayerHold = event.model !== null;
       }
-      renderer.hold(event.who, event.model);
+      renderer.hold(event.who, event.model, event.state);
     } else if (event.type === 'roomChanged') {
       clearTransientHold();
       explicitPlayerHold = false;

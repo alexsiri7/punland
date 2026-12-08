@@ -19,14 +19,15 @@ test('Naming and renaming the band on the feed banner persists across reload', a
     room: 'feed',
     act: 'act-2',
     goals: [],
-    stats: { followers: 0, musicians: 0, practice: 0, instruments: 0 },
+    stats: { followers: 42, musicians: 0, practice: 0, instruments: 0 },
   });
   await page.goto('/');
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'feed');
   await expect(page.locator('.ui-bar-hint')).toContainText('Click the banner to name the band.');
   const banner = page.locator('[data-band-banner]');
-  await expect(banner).toHaveAttribute('data-banner-text', '[BAND NAME]');
+  await expect(banner).toHaveAttribute('data-banner-text', 'the band');
+  await expect(banner).toHaveAttribute('data-banner-sub', '42 FOLLOWERS · 0 POSTS');
 
   // Click directly on the 3D `[BAND NAME]` banner on the feed canvas (pointer-through hits canvas).
   const box = await banner.boundingBox();

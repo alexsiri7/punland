@@ -32,7 +32,7 @@ export interface SceneView {
   player: { model: ModelId; at: FloorPoint; visible: boolean; carries?: readonly string[]; wears?: readonly string[] };
   /** The player's chosen band name when set, drawn on the feed's `band-name` sign (schema 1.50). */
   bandName?: string;
-  /** The band's page as the feed scene shows it (#608): its follower count and the band's faces. */
+  /** The band's page as the feed scene shows it (#608): its follower count, posts and the band's faces. */
   page?: BandPage;
 }
 
@@ -309,11 +309,11 @@ export interface Renderer {
    * close-up, what the close-up draws there, a floor point still as the room's camera sees it. */
   pick(screen: ScenePoint, options?: PickOptions): Pick;
   /**
-   * Updates the feed scene's `band-name` sign to show `name`, or restores the default
-   * `[BAND NAME]` sign when null (schema 1.50, #602).
+   * Updates the feed scene's `band-name` sign using `{band}` substitution (`"the band"` fallback
+   * when null, schema 1.50 / 1.56).
    */
   setBandName?(name: string | null): void;
-  /** The feed scene's band page: follower count and the band's faces in its photo frames (#608). */
+  /** The feed scene's band page: follower count, posts and the band's faces in its photo frames (#608). */
   setPage?(page: BandPage): void;
   /**
    * Projected bounds of the feed scene's `band-name` banner in scene pixels, or null when the

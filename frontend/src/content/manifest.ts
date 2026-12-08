@@ -67,8 +67,12 @@ export interface Manifest {
  * and 55 hint ladders (#553): `Goal.hints` and `Deal.hints` (`[{ after: { steps?, asks? }, text }]`)
  * and `Character.givesHints: true`, unlocking steps by story steps since shown or asks to hint-givers.
  * Legacy `onGoal` on characters and `goal` on character sheets are ignored with a warning (#533),
- * so Annie should stop exporting them. And 58 knowledge spread around town (`Knowledge.spread`:
- * holders and pointers picked per game, `refer-<knowledge>` triggers); 56 and 57 are other work in flight.
+ * so Annie should stop exporting them. And 56 living places round 2 (#598): `presentWhen` on
+ * `Room.props`, seated `eat`/`drink`/`chat`/`laugh` clips on placements (`pose` or seated `clip`)
+ * and patrol stops (alongside `seat`), and `state` on `hold` effects and patrol stops
+ * (`hold: { object, state }` or `hold` + `state`). And 58 knowledge spread around town
+ * (`Knowledge.spread`: holders and pointers picked per game, `refer-<knowledge>` triggers); 57 is
+ * other work in flight.
  */
 export const SUPPORTED_SCHEMA = { major: 1, minor: 58 } as const;
 

@@ -1317,3 +1317,92 @@ test('Clicks on a static target win over a passing patroller', async ({ page }) 
   await clickHotspot(page, /keeper/i);
   await expect(game(page)).toHaveAttribute('data-say', 'You clicked the patroller.', { timeout: 15_000 });
 });
+
+test('Conditional room props toggle on presentWhen and seated extras play drink over sit', async ({ page }) => {
+  // Requirement: Props on places and states (presentWhen) & Sitting and poses (seated clips, schema 1.56, #598).
+  test.slow();
+  const json: Record<string, unknown> = {
+    'content/worlds.json': { worlds: [{ id: 'w', name: 'World', start: 'pub' }] },
+    'content/items.json': { start: [], items: {} },
+    'content/characters.json': {
+      protagonist: { model: 'character/protagonist' },
+      characters: [{ id: 'regular', name: 'Regular', model: 'character/regular' }],
+    },
+    'content/objects.json': { objects: [{ id: 'pint', name: 'Pint', model: 'object/pint' }] },
+    'content/stats.json': { stats: [] },
+    'content/acts.json': { acts: [{ id: '1', name: 'Act 1', goals: [{ id: 'g', name: 'Goal' }] }] },
+    'content/rooms/pub.json': {
+      world: 'w',
+      model: 'scene/pub',
+      label: 'THE THREE CROWS',
+      place: { verb: 'Inside', name: 'The Three Crows' },
+      hint: 'Closing time soon.',
+      start: { x: -2.0, z: -0.6 },
+      walkable: [
+        { x: -3.8, z: -1.9 },
+        { x: 3.8, z: -1.9 },
+        { x: 3.2, z: 0 },
+        { x: -3.2, z: 0 },
+      ],
+      props: [
+        { object: 'pint', at: 'banquette-1', state: 'full', presentWhen: [{ not: { flag: 'closing' } }] },
+        { object: 'pint', at: 'banquette-1', state: 'empty', presentWhen: [{ flag: 'closing' }] },
+        { object: 'pint', at: 'banquette-2', state: 'full', presentWhen: [{ not: { flag: 'closing' } }] },
+      ],
+      hotspots: [
+        {
+          id: 'door',
+          name: 'Last orders',
+          verb: 'Call',
+          target: { node: 'door' },
+          walkTo: { x: -3.2, z: -1.4 },
+          interactions: [{ verb: 'look', effects: [{ set: 'closing', to: true }, { say: 'Closing up.' }] }],
+        },
+        {
+          id: 'regular',
+          name: 'Regular',
+          verb: 'Look at',
+          target: { entity: 'regular', at: { x: -2.6, z: -3.1 }, seat: 'banquette-1', pose: 'drink' },
+          walkTo: { x: -2.3, z: -1.8 },
+          interactions: [{ verb: 'look', effects: [{ say: 'Sipping quietly.' }] }],
+        },
+      ],
+    },
+    'assets/models.json': {
+      models: [
+        { id: 'scene/pub', kind: 'scene', model3d: { file: 'models/scenes/pub.glb', placeholder: false } },
+        { id: 'character/protagonist', kind: 'character', model3d: { file: 'models/characters/protagonist.glb', placeholder: false } },
+        { id: 'character/regular', kind: 'character', model3d: { file: 'models/characters/regular.glb', placeholder: false } },
+        { id: 'object/pint', kind: 'object', model3d: { file: 'models/objects/pint.glb', placeholder: false } },
+      ],
+    },
+  };
+  const version = `${SUPPORTED_SCHEMA.major}.${SUPPORTED_SCHEMA.minor}`;
+  const closingPub: Bundle = {
+    manifest: manifest('closing-pub', 'Closing Pub', version, 'w', json),
+    json,
+    models: {
+      'models/scenes/pub.glb': 'models/scenes/pub.glb',
+      'models/characters/protagonist.glb': 'models/characters/protagonist.glb',
+      'models/characters/regular.glb': 'models/characters/extra-leek.glb',
+      'models/objects/pint.glb': 'models/objects/pint.glb',
+    },
+  };
+  await serveBundle(page, 'closing-pub', closingPub);
+  await page.goto(bundleUrl('closing-pub'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'pub');
+
+  // Seated regular loops `drink` over `sit`, and both full pints appear before closing.
+  await expect(game(page)).toHaveAttribute('data-clips', /\bregular:sit\+drink\b/, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute(
+    'data-props',
+    'banquette-1:pint:full banquette-2:pint:full',
+    { timeout: 15_000 },
+  );
+
+  // Triggering `closing = true` swaps banquette-1 to empty and removes banquette-2.
+  await clickHotspot(page, /last orders/i);
+  await expect(game(page)).toHaveAttribute('data-say', 'Closing up.', { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-props', 'banquette-1:pint:empty', { timeout: 15_000 });
+});

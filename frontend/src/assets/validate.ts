@@ -2,6 +2,7 @@ import {
   type Content,
   type Effect,
   type FloorPoint,
+  heldOf,
   isPatrolStop,
   type ModelId,
   modelFileProblem,
@@ -67,6 +68,7 @@ export function validateAssets(json: unknown, content: Content, files: ModelFile
     const glb = glbFile(scene.model3d.file, files);
     if (glb) issues.push(...sceneIssues(id, room, content, glb, `public/${scene.model3d.file}`, registry, files, objectStates));
   }
+  issues.push(...nonRoomHoldStateIssues(content, registry, files, objectStates));
 
   for (const entry of Object.values(registry)) issues.push(...modelFileIssues(entry, files));
   return issues;
@@ -247,6 +249,9 @@ function propsOf(room: Room) {
         places.push({ place: effect.at, field: `${at}[${i}].at` });
         placeStateRefs.push({ place: effect.at, state: effect.propState, field: `${at}[${i}].propState` });
       }
+      if ('hold' in effect && effect.state !== undefined) {
+        objectStateRefs.push({ object: effect.hold, state: effect.state, field: `${at}[${i}].state` });
+      }
       if ('compose' in effect && effect.onWritten) {
         checkEffects(effect.onWritten, `${at}[${i}].onWritten`);
       }
@@ -278,12 +283,65 @@ function propsOf(room: Room) {
           places.push({ place: stop.propState.at, field: `${path}.propState.at` });
           placeStateRefs.push({ place: stop.propState.at, state: stop.propState.state, field: `${path}.propState.state` });
         }
+        const held = heldOf(stop);
+        if (held?.state !== undefined) {
+          const stateField =
+            typeof stop.hold === 'object' && stop.hold.state !== undefined ? `${path}.hold.state` : `${path}.state`;
+          objectStateRefs.push({ object: held.object, state: held.state, field: stateField });
+        }
       });
     }
     hotspot.interactions.forEach((interaction, i) => checkEffects(interaction.effects, `${at}.interactions[${i}].effects`));
   }
   room.onStart?.forEach((reaction, i) => checkEffects(reaction.effects, `onStart[${i}].effects`));
   return { places, objectStateRefs, placeStateRefs, objectsAtPlace };
+}
+
+/** Validates `state_<name>` on `hold` effects outside room files (conversations, characters, acts, watches, items, knowledge; schema 1.56, #598). */
+function nonRoomHoldStateIssues(
+  content: Content,
+  registry: Registry,
+  files: ModelFiles,
+  objectStates: Map<string, { states: Set<string>; file: string } | null>,
+): AssetIssue[] {
+  const issues: AssetIssue[] = [];
+  const checkEffects = (list: readonly Effect[] | undefined, file: string, at: string) => {
+    list?.forEach((effect, i) => {
+      if ('hold' in effect && effect.state !== undefined) {
+        const info = statesForObject(effect.hold, content, registry, files, objectStates);
+        if (info && !info.states.has(effect.state)) {
+          issues.push({
+            file,
+            field: `${at}[${i}].state`,
+            message: `"${effect.state}" is not a state of ${info.file}: it has no node "state_${effect.state}"`,
+          });
+        }
+      }
+      if ('compose' in effect && effect.onWritten) checkEffects(effect.onWritten, file, `${at}[${i}].onWritten`);
+    });
+  };
+  for (const [id, conv] of Object.entries(content.conversations)) {
+    const file = `content/conversations/${id}.json`;
+    for (const node of Object.values(conv.nodes)) {
+      if (node.type === 'action') checkEffects(node.effects, file, `nodes[id=${node.id}].effects`);
+      else if (node.type === 'improv') {
+        node.outcomes?.forEach((o, i) => checkEffects(o.effects, file, `nodes[id=${node.id}].outcomes[${i}].effects`));
+        checkEffects(node.fallback?.effects, file, `nodes[id=${node.id}].fallback.effects`);
+      }
+    }
+  }
+  for (const act of content.acts) {
+    checkEffects(act.onStart, 'content/acts.json', `acts[id=${act.id}].onStart`);
+    for (const goal of act.goals) {
+      goal.onReach?.forEach((r, i) =>
+        checkEffects(r.effects, 'content/acts.json', `acts[id=${act.id}].goals[id=${goal.id}].onReach[${i}].effects`),
+      );
+    }
+  }
+  for (const watch of content.watches) {
+    checkEffects(watch.effects, 'content/watches.json', `watches[id=${watch.id}].effects`);
+  }
+  return issues;
 }
 
 /** Every seat the room's content names, by its field: placements', stops' and `sit` effects' in its hotspots and cutscenes. */
