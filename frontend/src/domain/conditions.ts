@@ -8,7 +8,7 @@ import { isDayOver, isShowNight } from './weeks';
 /** An entry of a ranking, placed: 1 is the top. */
 export interface Placed {
   entry: RankingEntry;
-  /** Display name from the score row in force, or `entry.name` if that row gives none (schema 1.52, #541). */
+  /** Display name from the score row in force, or `entry.name` if that row gives none (schema 1.54, #541). */
   name: string;
   score: number;
   place: number;

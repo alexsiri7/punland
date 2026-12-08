@@ -271,7 +271,8 @@ describe('TS <-> Python condition parity fixture', () => {
       }
       if (c.facts.stamps?.stats !== undefined) {
         const sent = gameFacts(content, state, [], [], {}, rankingsOf(content, state));
-        expect(sent.stamps?.stats).toEqual(c.facts.stamps.stats);
+        if (Object.keys(c.facts.stamps.stats).length > 0) expect(sent.stamps?.stats).toEqual(c.facts.stamps.stats);
+        else expect('stats' in (sent.stamps ?? {})).toBe(false);
       }
     },
   );

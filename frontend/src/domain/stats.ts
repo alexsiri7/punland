@@ -35,7 +35,7 @@ export function statAmount(content: Pick<Content, 'stats'>, state: StatState, am
 }
 
 /**
- * Evaluates a `changeStat.by` amount (progress spec, "Career stats", schema 1.52, #539):
+ * Evaluates a `changeStat.by` amount (progress spec, "Career stats", schema 1.54, #539):
  * a fixed number, or `stat × (times ?? 1) + (plus ?? 0)`, capped at `max` when given.
  * A computed (`sumOf`) stat or `musicians` may be the source.
  */
@@ -50,7 +50,7 @@ export function changeStatAmount(
 }
 
 /**
- * Which stat of `among` is highest now (schema 1.22, 1.52):
+ * Which stat of `among` is highest now (schema 1.22, 1.54):
  * - `tie: 'first'` (default): on a tie, the one listed first in `among`.
  * - `tie: 'recent'` (#540): on a tie, the one raised most recently (`state.stamps?.stats?.[id]?.step`);
  *   if none of the tied stats was ever raised (or they tie on the same step), the one listed first.

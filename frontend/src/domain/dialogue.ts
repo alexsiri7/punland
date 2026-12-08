@@ -173,6 +173,9 @@ export function gameFacts(
   const shown = act ? goalTree(act).filter((placed) => isGoalShown(state, placed)) : [];
   const itemName = (id: string) => (Object.hasOwn(content.items, id) ? content.items[id]!.name : id);
   const deals = dealFacts(content, state);
+  const statStamps = Object.fromEntries(
+    Object.entries(state.stamps?.stats ?? {}).map(([k, s]) => [k, cloneStamp(s)]),
+  );
   return {
     carrying: [...state.inventory.carried],
     wearing: [...(state.worn ?? [])],
@@ -230,9 +233,7 @@ export function gameFacts(
       shown: Object.fromEntries(
         Object.entries(state.stamps?.shown ?? {}).map(([k, s]) => [k, cloneStamp(s)]),
       ),
-      stats: Object.fromEntries(
-        Object.entries(state.stamps?.stats ?? {}).map(([k, s]) => [k, cloneStamp(s)]),
-      ),
+      ...(Object.keys(statStamps).length > 0 && { stats: statStamps }),
     },
     ...(Object.keys(deals).length > 0 && { deals }),
   };

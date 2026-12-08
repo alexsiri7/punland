@@ -291,7 +291,7 @@ def test_band_name_and_songs_in_chat_context_and_sheets() -> None:
 
 
 def test_sheet_with_highest_recent_tie() -> None:
-    # Requirement: The highest stat (progress spec, schema 1.52, #540).
+    # Requirement: The highest stat (progress spec, schema 1.54, #540).
     sheet = character_from(
         {
             "name": "Critic",

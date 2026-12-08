@@ -141,7 +141,7 @@ export interface ScoreRow {
   when?: Condition[];
   /** A fixed score, or a stat's value plus `plus`. */
   value: number | StatOffset;
-  /** Overrides the entry's `name` while this row is the one in force (schema 1.52, #541). */
+  /** Overrides the entry's `name` while this row is the one in force (schema 1.54, #541). */
   name?: string;
 }
 
@@ -184,6 +184,12 @@ export interface Memory {
   tags: string[];
 }
 
+/**
+ * Common-knowledge setting on a knowledge item: `true` (all acts, or limited by `Knowledge.acts`),
+ * `false` (not common), or `{ acts?: ActId[] }` (common only in those acts; schema 1.53, #532).
+ */
+export type KnowledgeCommon = boolean | { acts?: ActId[] };
+
 export interface Knowledge {
   id: KnowledgeId;
   /**
@@ -195,7 +201,10 @@ export interface Knowledge {
   fact: string;
   /** What the character says giving it without the model's words. */
   line: string;
-  common?: boolean;
+  /** Whether every character (unless in its `doesNotKnow`) can give this item; may take `{ acts?: ActId[] }` (schema 1.53, #532). */
+  common?: KnowledgeCommon;
+  /** When `common` is `true`, limits common knowledge to these acts (schema 1.53, #532). */
+  acts?: ActId[];
   effects?: Effect[];
   /**
    * Using one of these items on a character with the item in its own `knows`, while it answers an
@@ -205,6 +214,22 @@ export interface Knowledge {
   useItems?: ItemId[];
   /** When set, this knowledge item is a dream memory that can be woven into a song (schema 1.48). */
   memory?: Memory;
+}
+
+/** Whether a knowledge item is common knowledge (either `common: true` or `common: { acts? }`). */
+export function isCommonKnowledge(knowledge: Knowledge): boolean {
+  return knowledge.common === true || (typeof knowledge.common === 'object' && knowledge.common !== null);
+}
+
+/** The acts a common knowledge item is limited to, or `undefined` when it applies in every act. */
+export function commonActs(knowledge: Knowledge): readonly ActId[] | undefined {
+  if (typeof knowledge.common === 'object' && knowledge.common !== null) {
+    return knowledge.common.acts && knowledge.common.acts.length > 0 ? knowledge.common.acts : undefined;
+  }
+  if (knowledge.common === true) {
+    return knowledge.acts && knowledge.acts.length > 0 ? knowledge.acts : undefined;
+  }
+  return undefined;
 }
 
 /** A character's trigger that gives a knowledge item, while it answers an open question or goal: `answer-<knowledge>`. */
@@ -347,7 +372,7 @@ export interface StatOffset {
 }
 
 /**
- * A computed `changeStat.by` amount (progress spec, "Career stats", schema 1.52, #539):
+ * A computed `changeStat.by` amount (progress spec, "Career stats", schema 1.54, #539):
  * `stat × (times ?? 1) + (plus ?? 0)`, capped at `max` when given. A `sumOf` stat may be the source.
  */
 export interface ComputedStatAmount {
@@ -357,7 +382,7 @@ export interface ComputedStatAmount {
   max?: number;
 }
 
-/** How a `highest` condition breaks ties among equal top stats (schema 1.52, #540). */
+/** How a `highest` condition breaks ties among equal top stats (schema 1.54, #540). */
 export const HIGHEST_TIES = ['first', 'recent'] as const;
 export type HighestTie = (typeof HIGHEST_TIES)[number];
 
@@ -788,7 +813,7 @@ export type Condition =
   | { stat: StatId; atLeast: number | StatOffset }
   /**
    * The stat is at least each other stat of `among` (schema 1.22). On a tie, with `tie: 'first'`
-   * (default) the one listed first in `among` wins; with `tie: 'recent'` (schema 1.52, #540) the
+   * (default) the one listed first in `among` wins; with `tie: 'recent'` (schema 1.54, #540) the
    * one raised most recently wins (or the first listed if none was ever raised).
    */
   | { highest: StatId; among: readonly StatId[]; tie?: HighestTie }
@@ -894,7 +919,7 @@ export type Effect =
    * Content writes only `showRanking`; a board hotspot's look gives its `size`.
    */
   | { showRanking: RankingId; size?: number }
-  /** Adds `by` (a fixed number, or a computed amount from another stat, schema 1.52) to the stat; may be negative. */
+  /** Adds `by` (a fixed number, or a computed amount from another stat, schema 1.54) to the stat; may be negative. */
   | { changeStat: StatId; by: number | ComputedStatAmount }
   /**
    * The character joins the band playing `as`, an instrument they play (or `$choice` inside a

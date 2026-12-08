@@ -196,13 +196,13 @@ describe('the content check', () => {
     ]);
   });
 
-  it('supports schema 1.52 in SUPPORTED_SCHEMA', () => {
+  it('supports schema 1.54 in SUPPORTED_SCHEMA', () => {
     expect(SUPPORTED_SCHEMA.major).toBe(1);
-    expect(SUPPORTED_SCHEMA.minor).toBeGreaterThanOrEqual(52);
+    expect(SUPPORTED_SCHEMA.minor).toBeGreaterThanOrEqual(54);
   });
 });
 
-// Issue #539: Computed amounts for `changeStat` (schema 1.52).
+// Issue #539: Computed amounts for `changeStat` (schema 1.54).
 describe('computed changeStat amounts (#539)', () => {
   it('computes stat * times + plus, defaults times=1 and plus=0, and caps at max', () => {
     const content = edited({
@@ -289,7 +289,7 @@ describe('computed changeStat amounts (#539)', () => {
   });
 });
 
-// Issue #540: `highest` ties go to the most recent gain (schema 1.52).
+// Issue #540: `highest` ties go to the most recent gain (schema 1.54).
 describe('highest tie: recent (#540)', () => {
   it('breaks ties in favour of the most recently raised stat, falling back to first listed when unraised', () => {
     const content = edited({
@@ -344,6 +344,7 @@ describe('highest tie: recent (#540)', () => {
     delete oldSave.stamps;
     const fromOld = fromSave(oldSave, content);
     expect(fromOld.stamps).toBeUndefined();
+    expect('stats' in (gameFacts(content, fromOld).stamps ?? {})).toBe(false);
     expect(allHold(content, fromOld, [{ highest: 'lyrics', among, tie: 'recent' }] as never)).toBe(true);
     expect(allHold(content, fromOld, [{ highest: 'looks', among, tie: 'recent' }] as never)).toBe(false);
   });
