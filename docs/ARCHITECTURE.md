@@ -36,13 +36,13 @@ frontend/src/
   rules/         pure: commands -> (state, events); tick (walking); interactions, conditions, effects
   content/       JSON content + loaders/validators -> domain Content (worlds, rooms, items, characters, objects); a bundle's manifest
   assets/        model registry: entity id -> its 3D model (glb + metadata) + validators
-  services/      infrastructure: api.ts, auth.ts (OAuth redirect in the browser; native Credential Manager ID-token flow via `@capgo/capacitor-social-login` inside Capacitor), save stores (local, backend), player id, storage, dialogue client, bundle fetches
+  services/      infrastructure: api.ts, auth.ts (OAuth redirect in the browser; native Credential Manager ID-token flow via `@capgo/capacitor-social-login` inside Capacitor), save stores (local, backend), player id, storage, dialogue client, bundle fetches, AI lab providers (aiProvider.ts, aiLabApi.ts, providerServer/Chrome/WebGpu/Android.ts)
   presentation/
     renderer.ts  the Renderer interface and its types (no engine imports)
-    ui/          DOM overlay: UI bar, action line, speech, hotspot buttons, inventory, world switcher, dialogue panel
+    ui/          DOM overlay: UI bar, action line, speech, hotspot buttons, inventory, world switcher, dialogue panel, dev-only AI lab view (aiLab.ts)
     theme.ts     design tokens (palette, fonts, sizes); fonts.ts; style.css
     three3d/     the 3D renderer: the ONLY folder that imports `three` (from B2)
-  app/           composition root: main.ts boot, the game to play (games.ts: built in or a bundle), title screen, GameSession, data-* mirror, autosave wiring, renderer choice
+  app/           composition root: main.ts boot, the game to play (games.ts: built in or a bundle), title screen, GameSession, data-* mirror, autosave wiring, renderer choice, dev-only AI lab (aiLab.ts)
 frontend/capacitor.config.ts  Capacitor config (`net.interstellarai.punland`, `https://localhost`, Google provider only)
 frontend/android/             Capacitor Android shell (sensorLandscape, immersive fullscreen, keep-screen-on, env-driven release signing & versioning); synced by `npm run build:app` (`PUNLAND_APP=1`, `__APP__`)
 ```

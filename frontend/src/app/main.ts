@@ -226,13 +226,15 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
   }
   // An Annie link's token leaves the address before anything else, sign-in's trip to Google included.
   if (!__APP__) keepAnnieToken();
-  // Skip mounting the title backdrop on direct-play links (?room=, #draft=, or #annie= with start).
+  // Skip mounting the title backdrop on direct-play links (?room=, ?ai-lab, #draft=, or #annie= with start).
+  const aiLabRequested = __DRAFTS__ && searchParams.has('ai-lab');
   const annieFromHash = __APP__ ? null : readAnnieLink(location.hash);
   const skipsTitle =
-    !__APP__ &&
-    (searchParams.has('room') ||
-      (__DRAFTS__ && new URLSearchParams(location.hash.replace(/^#/, '')).has('draft')) ||
-      (annieFromHash !== null && !('problem' in annieFromHash) && annieFromHash.start !== null));
+    aiLabRequested ||
+    (!__APP__ &&
+      (searchParams.has('room') ||
+        (__DRAFTS__ && new URLSearchParams(location.hash.replace(/^#/, '')).has('draft')) ||
+        (annieFromHash !== null && !('problem' in annieFromHash) && annieFromHash.start !== null)));
   if (!skipsTitle && (__APP__ || !searchParams.has('bundle'))) {
     showTitleBackdrop(builtInGame().registry);
   }
@@ -240,6 +242,17 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
   player = await signInGate(document);
   if (!player) {
     newGameButton.hidden = true;
+    return;
+  }
+  if (aiLabRequested) {
+    destroyTitleBackdrop();
+    newGameButton.hidden = true;
+    document.querySelector<HTMLElement>('#title-screen')?.setAttribute('hidden', '');
+    container.hidden = false;
+    container.classList.add('ai-lab-host');
+    document.title = 'AI Lab — Tune Story';
+    const { mountAiLab } = await import('./aiLab');
+    mountAiLab(container, builtInGame().content);
     return;
   }
   const annie = __APP__ ? null : (readAnnieLink(location.hash) ?? rememberedAnnieLink(__DEV_SITE__, location.search, safeStorage()));
