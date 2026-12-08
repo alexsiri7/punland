@@ -618,9 +618,8 @@
       "issue": 635
     },
     "scene/high-street": {
-      "status": "passed",
-      "date": "2026-12-08",
-      "previews": "docs/screenshots/blender/high-street"
+      "status": "pending",
+      "issue": 634
     },
     "scene/holding-pen": {
       "status": "pending",
