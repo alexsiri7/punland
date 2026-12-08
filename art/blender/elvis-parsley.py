@@ -458,19 +458,20 @@ def build_body(body: Body) -> None:
 
 
 def jumpsuit_torso(body: Body) -> None:
-    """Athletic tapered white Vegas jumpsuit torso: narrow waist, broad crooner chest, hip flare."""
+    """Athletic tapered white Vegas jumpsuit torso: narrow waist, proud crooner barrel chest,
+    broad shoulders, and clean hip contour."""
     profile = [
         # (y, half_width, front_z, back_z)
-        (0.675, 0.146, 0.095, -0.098),  # hip seat base
-        (0.745, 0.150, 0.104, -0.102),  # hips
-        (0.835, 0.130, 0.098, -0.092),  # tailored Vegas waist under belt
-        (0.925, 0.146, 0.108, -0.096),  # lower ribcage
-        (1.020, 0.172, 0.122, -0.104),  # expanding crooner chest
-        (1.115, 0.194, 0.125, -0.106),  # broad Vegas shoulders
-        (1.182, 0.174, 0.105, -0.094),  # upper shoulder slope
-        (1.225, 0.102, 0.072, -0.068),  # collar neckline
+        (0.675, 0.148, 0.104, -0.102),  # hip seat base
+        (0.745, 0.152, 0.112, -0.106),  # hips
+        (0.835, 0.134, 0.106, -0.098),  # tailored Vegas waist under belt
+        (0.925, 0.150, 0.120, -0.104),  # lower ribcage
+        (1.020, 0.176, 0.134, -0.112),  # expanding crooner barrel chest!
+        (1.115, 0.196, 0.136, -0.114),  # broad Vegas shoulders
+        (1.182, 0.174, 0.112, -0.098),  # upper shoulder slope
+        (1.225, 0.102, 0.076, -0.072),  # collar neckline
     ]
-    segs = 14
+    segs = 16
     rings: list[list[Point]] = []
     for y, hw, fz, bz in profile:
         ring: list[Point] = []
@@ -478,7 +479,6 @@ def jumpsuit_torso(body: Body) -> None:
             a = 2 * math.pi * i / segs
             ca, sa = math.cos(a), math.sin(a)
             z = fz * sa if sa >= 0 else -bz * sa
-            # Slight angular flattening on chest/back for crisp toon planes
             x = hw * ca
             ring.append((x, y, z))
         rings.append(ring)
@@ -491,36 +491,40 @@ def high_collar_and_vneck(body: Body) -> None:
     # Deep V-neck green parsley stalk chest insert standing slightly proud of jumpsuit front
     chest_skin = TORSO_SKIN
     v_pts = [
-        (0.0, 0.995, 0.124),
-        (0.058, 1.150, 0.125),
-        (-0.058, 1.150, 0.125),
-        (0.068, 1.225, 0.092),
-        (-0.068, 1.225, 0.092),
-        (0.0, 1.225, 0.104),
-        (0.0, 1.100, 0.134),
-        (0.0, 1.050, 0.105),
+        (0.0, 0.995, 0.136),
+        (0.058, 1.150, 0.136),
+        (-0.058, 1.150, 0.136),
+        (0.068, 1.225, 0.096),
+        (-0.068, 1.225, 0.096),
+        (0.0, 1.225, 0.108),
+        (0.0, 1.100, 0.145),
+        (0.0, 1.050, 0.115),
     ]
     body.hull(v_pts, "parsley", chest_skin)
 
-    # Ribbed stem ridges + tiny chest parsley leaf peeking from the open V-neck
+    # Ribbed stem ridges + curled chest parsley leaf sprig peeking from the open V-neck
     for dx in (-0.018, 0.0, 0.018):
         add_curved_tube(
             body,
-            [(dx * 0.5, 1.02, 0.125), (dx, 1.12, 0.129), (dx * 0.9, 1.23, 0.094)],
+            [(dx * 0.5, 1.02, 0.136), (dx, 1.12, 0.140), (dx * 0.9, 1.23, 0.098)],
             [0.006, 0.008, 0.007],
             "stem",
             chest_skin,
             sides=5,
         )
-    add_leaf_blade(
-        body,
-        [(0.010, 1.115, 0.120), (0.028, 1.150, 0.132), (0.036, 1.170, 0.138)],
-        widths=[0.011, 0.020, 0.006],
-        thicknesses=[0.005, 0.005, 0.003],
-        normal_dir=(0.2, 0.3, 0.9),
-        part="leaf",
-        skin="chest",
-    )
+    for (lx, ly, lz, w_l, mat_l) in (
+        (0.028, 1.150, 0.142, 0.022, "leaf"),
+        (-0.022, 1.128, 0.144, 0.018, "leaf"),
+    ):
+        add_leaf_blade(
+            body,
+            [(lx * 0.3, ly - 0.032, lz - 0.012), (lx, ly, lz), (lx * 1.25, ly + 0.022, lz + 0.006)],
+            widths=[w_l * 0.5, w_l, w_l * 0.35],
+            thicknesses=[0.005, 0.005, 0.003],
+            normal_dir=(0.2, 0.3, 0.9),
+            part=mat_l,
+            skin="chest",
+        )
 
     # Tall popped Elvis collar wrapping from front-left lapel around the back to front-right lapel
     # Angles: from +52 deg (front-left of V-neck) around the back (+180) to +308 deg (front-right)
@@ -575,27 +579,27 @@ def high_collar_and_vneck(body: Body) -> None:
     # Folded white front lapel tabs framing the V-neck
     for sx in (1, -1):
         lapel = [
-            (sx * 0.016, 0.995, 0.118),
-            (sx * 0.072, 1.148, 0.132),
-            (sx * 0.118, 1.175, 0.120),
-            (sx * 0.096, 1.075, 0.128),
-            (sx * 0.014, 0.995, 0.108),
-            (sx * 0.066, 1.145, 0.114),
-            (sx * 0.108, 1.170, 0.106),
+            (sx * 0.016, 0.995, 0.130),
+            (sx * 0.074, 1.148, 0.142),
+            (sx * 0.120, 1.175, 0.130),
+            (sx * 0.098, 1.075, 0.138),
+            (sx * 0.014, 0.995, 0.118),
+            (sx * 0.068, 1.145, 0.124),
+            (sx * 0.110, 1.170, 0.116),
         ]
         body.hull(lapel, "jumpsuit-trim", "chest")
 
 
 def vegas_belt_and_studs(body: Body) -> None:
-    """Showy white-and-gold Vegas belt with ornate oval gold buckle, side medallions, and geometric
-    chest rhinestones."""
+    """Showy white-and-gold Vegas belt snug against the waist with ornate oval gold buckle,
+    side medallions, and geometric chest rhinestones."""
     belt_y = 0.842
     belt_skin = rigid_skin_at(TORSO_SKIN, (0.0, belt_y, 0.0))
 
-    # Wide Vegas belt band
-    segs = 14
+    # Wide fitted Vegas belt band hugging the waist cleanly (no floating side gap!)
+    segs = 16
     rings: list[list[Point]] = []
-    for dy, rx, rz in ((-0.036, 0.140, 0.108), (0.0, 0.144, 0.112), (0.036, 0.140, 0.108)):
+    for dy, rx, rz in ((-0.036, 0.141, 0.112), (0.0, 0.144, 0.115), (0.036, 0.141, 0.112)):
         rings.append([
             (rx * math.cos(a), belt_y + dy, rz * math.sin(a))
             for a in (2 * math.pi * i / segs for i in range(segs))
@@ -605,28 +609,28 @@ def vegas_belt_and_studs(body: Body) -> None:
     # Gold upper & lower belt edging rims
     for dy in (-0.037, 0.037):
         rim_pts = [
-            (0.143 * math.cos(a), belt_y + dy, 0.111 * math.sin(a))
+            (0.143 * math.cos(a), belt_y + dy, 0.114 * math.sin(a))
             for a in (2 * math.pi * i / segs for i in range(segs))
         ]
-        add_curved_tube(body, rim_pts + [rim_pts[0]], [0.006] * (segs + 1), "gold", belt_skin, sides=4, cap_start=False, cap_end=False)
+        add_curved_tube(body, rim_pts + [rim_pts[0]], [0.0055] * (segs + 1), "gold", belt_skin, sides=4, cap_start=False, cap_end=False)
 
     # Big showy Vegas buckle in front
-    add_ellipsoid(body, (0.0, belt_y, 0.114), (0.056, 0.044, 0.016), "gold", belt_skin, u_segs=8, v_segs=4, smooth=False)
-    add_ellipsoid(body, (0.0, belt_y, 0.126), (0.026, 0.022, 0.008), "gem-red", belt_skin, u_segs=6, v_segs=3, smooth=False)
+    add_ellipsoid(body, (0.0, belt_y, 0.118), (0.056, 0.044, 0.015), "gold", belt_skin, u_segs=8, v_segs=4, smooth=False)
+    add_ellipsoid(body, (0.0, belt_y, 0.130), (0.026, 0.022, 0.008), "gem-red", belt_skin, u_segs=6, v_segs=3, smooth=False)
 
     # Side gold medallions along the belt
     for deg in (-65, -35, 35, 65, 115, -115):
         rad = math.radians(deg)
         mx = 0.145 * math.sin(rad)
-        mz = 0.113 * math.cos(rad)
-        add_ellipsoid(body, (mx, belt_y, mz), (0.018, 0.020, 0.010), "amber", belt_skin, u_segs=6, v_segs=3, rot_xyz=(0.0, deg, 0.0), smooth=False)
+        mz = 0.116 * math.cos(rad)
+        add_ellipsoid(body, (mx, belt_y, mz), (0.018, 0.020, 0.009), "amber", belt_skin, u_segs=6, v_segs=3, rot_xyz=(0.0, deg, 0.0), smooth=False)
 
     # Hanging gold belt chain loops at the front hips
     for sx in (1, -1):
         add_curved_tube(
             body,
-            [(sx * 0.045, belt_y - 0.025, 0.112), (sx * 0.088, belt_y - 0.068, 0.106), (sx * 0.125, belt_y - 0.025, 0.072)],
-            [0.006, 0.007, 0.006],
+            [(sx * 0.045, belt_y - 0.025, 0.116), (sx * 0.088, belt_y - 0.068, 0.110), (sx * 0.125, belt_y - 0.025, 0.076)],
+            [0.0055, 0.0065, 0.0055],
             "gold",
             belt_skin,
             sides=4,
@@ -635,18 +639,18 @@ def vegas_belt_and_studs(body: Body) -> None:
 
     # Geometric Vegas chest studs along the V-chevron
     stud_coords = [
-        (0.095, 1.115, 0.122, "gold"),
-        (0.118, 1.070, 0.118, "gem-red"),
-        (0.085, 1.035, 0.124, "gold"),
-        (0.062, 0.990, 0.120, "gem-teal"),
-        (0.110, 0.960, 0.112, "gold"),
+        (0.095, 1.115, 0.134, "gold"),
+        (0.118, 1.070, 0.128, "gem-red"),
+        (0.085, 1.035, 0.135, "gold"),
+        (0.062, 0.990, 0.130, "gem-teal"),
+        (0.110, 0.960, 0.122, "gold"),
     ]
     for sx in (1, -1):
         for x, y, z, mat_name in stud_coords:
             add_ellipsoid(
                 body,
                 (sx * x, y, z),
-                (0.011, 0.011, 0.008),
+                (0.011, 0.011, 0.007),
                 mat_name,
                 rigid_skin_at(TORSO_SKIN, (sx * x, y, z)),
                 u_segs=6,
@@ -656,91 +660,110 @@ def vegas_belt_and_studs(body: Body) -> None:
 
 
 def parsley_head_and_face(body: Body) -> None:
-    """Tall organic ribbed parsley stalk neck expanding into an angular botanical parsley head,
-    framed by curled parsley sideburn fronds (with subtly wilting lower tips) and a crooked crooner
-    smirk."""
+    """Richly fluted botanical parsley stalk neck expanding into an angular sculpted parsley head
+    (strong Elvis jaw, cheekbones, chin cleft), framed by LUSH RUFFLED MULTI-LOBED PARSLEY LEAF
+    CLUSTERS on the temples, sideburns and back crown, plus a crooked crooner smirk."""
     head_skin = blend((1.20, "chest"), (1.26, "neck"), (1.31, "head"), soft=0.04)
 
-    # Continuous ribbed stalk neck + angular parsley head loft
+    # Continuous fluted botanical stalk neck + fuller 3D angular parsley head loft!
     profile = [
         # (y, rx, fz, bz, z_off)
-        (1.180, 0.056, 0.056, -0.052, 0.010),  # stalk base inside collar
-        (1.235, 0.052, 0.054, -0.050, 0.012),  # slender stalk neck
-        (1.285, 0.062, 0.064, -0.056, 0.014),  # jawline base
-        (1.335, 0.092, 0.098, -0.076, 0.016),  # angular Elvis jaw & chin
-        (1.390, 0.106, 0.106, -0.088, 0.014),  # cheekbones
-        (1.455, 0.108, 0.104, -0.094, 0.010),  # brow & temples
-        (1.515, 0.094, 0.090, -0.086, 0.004),  # upper forehead under quiff
-        (1.555, 0.062, 0.060, -0.060, -0.002), # crown inside pompadour
+        (1.180, 0.058, 0.060, -0.054, 0.010),  # stalk base inside collar
+        (1.235, 0.054, 0.058, -0.052, 0.012),  # fluted stalk neck
+        (1.285, 0.068, 0.072, -0.062, 0.014),  # strong Elvis jawline base
+        (1.335, 0.098, 0.110, -0.086, 0.016),  # angular Elvis jaw & proud chin
+        (1.390, 0.110, 0.114, -0.098, 0.014),  # sculpted cheekbones
+        (1.455, 0.112, 0.110, -0.102, 0.010),  # brow & temples
+        (1.515, 0.098, 0.094, -0.092, 0.004),  # upper forehead under quiff
+        (1.555, 0.064, 0.064, -0.064, -0.002),  # crown inside pompadour
     ]
-    segs = 12
+    segs = 18
     rings: list[list[Point]] = []
     for y, rx, fz, bz, z_off in profile:
         ring: list[Point] = []
         for i in range(segs):
             a = 2 * math.pi * i / segs
             ca, sa = math.cos(a), math.sin(a)
-            # Subtle botanical celery/parsley ribbing on stalk & cheeks
-            rib = 1.0 + 0.04 * math.cos(6 * a)
+            # Crisp botanical celery/parsley stalk fluting (stronger on neck & temples!)
+            rib_amp = 0.075 if y < 1.32 else 0.045
+            rib = 1.0 + rib_amp * math.cos(8 * a)
             z = (fz * sa if sa >= 0 else -bz * sa) * rib + z_off
             x = rx * ca * rib
             ring.append((x, y, z))
         rings.append(ring)
     add_loft(body, rings, "parsley", head_skin, smooth=True)
 
-    # Sculpted angular Elvis chin cleft / nose ridge
+    # Prominent dark-green botanical stalk ribs running smoothly up his neck into jaw
+    for deg in (-55, -20, 20, 55, 140, -140):
+        a = math.radians(deg)
+        sa, ca = math.sin(a), math.cos(a)
+        add_curved_tube(
+            body,
+            [(0.056 * sa, 1.190, 0.010 + 0.056 * ca), (0.054 * sa, 1.245, 0.012 + 0.056 * ca), (0.070 * sa, 1.298, 0.014 + 0.070 * ca)],
+            [0.0055, 0.005, 0.0045],
+            "stem",
+            head_skin,
+            sides=4,
+        )
+
+    # Sculpted angular Elvis nose bridge & confident chin prominence
     body.hull(
         [
-            (0.0, 1.388, 0.128),
-            (0.016, 1.384, 0.106),
-            (-0.016, 1.384, 0.106),
-            (0.012, 1.432, 0.112),
-            (-0.012, 1.432, 0.112),
-            (0.0, 1.372, 0.112),
+            (0.0, 1.388, 0.136),
+            (0.017, 1.384, 0.112),
+            (-0.017, 1.384, 0.112),
+            (0.013, 1.434, 0.118),
+            (-0.013, 1.434, 0.118),
+            (0.0, 1.372, 0.120),
         ],
         "parsley",
         "head",
     )
+    add_ellipsoid(body, (0.0, 1.322, 0.110), (0.036, 0.022, 0.022), "parsley", "head", u_segs=8, v_segs=4)
 
-    # Curled parsley sideburn leaves + back crown fronds (botanical parsley silhouette!)
-    sideburn_fronds = [
-        # (x_sign, y_base, z_base, dx, dy, dz, width, part)
-        (1, 1.445, 0.015, 0.065, 0.020, 0.025, 0.032, "leaf"),
-        (1, 1.395, 0.020, 0.072, -0.018, 0.032, 0.034, "leaf"),
-        (1, 1.350, 0.015, 0.062, -0.048, 0.022, 0.026, "wilt"),  # wilting edge tip!
-        (-1, 1.445, 0.015, -0.065, 0.020, 0.025, 0.032, "leaf"),
-        (-1, 1.395, 0.020, -0.072, -0.018, 0.032, 0.034, "leaf"),
-        (-1, 1.350, 0.015, -0.064, -0.042, 0.020, 0.026, "leaf"),
-    ]
-    for sx, yb, zb, dx, dy, dz, w, part in sideburn_fronds:
-        p0 = (sx * 0.088, yb, zb)
-        p1 = (sx * 0.088 + dx * 0.55, yb + dy * 0.45 + 0.008, zb + dz * 0.6)
-        p2 = (sx * 0.088 + dx, yb + dy, zb + dz)
-        add_leaf_blade(
-            body,
-            [p0, p1, p2],
-            widths=[w * 0.5, w, w * 0.45],
-            thicknesses=[0.010, 0.009, 0.004],
-            normal_dir=(sx * 0.3, 0.3, 0.9),
-            part=part,
-            skin="head",
-            tip_extend=0.014,
-        )
+    # LUSH MULTI-LOBED CURLED PARSLEY SIDEBURN CLUSTERS (real botanical sprig texture, not cardboard fins!)
+    for sx in (1, -1):
+        sideburn_fronds = [
+            # (yb, zb, dx, dy, dz, w, part) — upper, mid & lower ruffled triple-lobe parsley sprigs
+            (1.462, 0.024, 0.058, 0.026, 0.032, 0.034, "leaf"),
+            (1.434, 0.004, 0.072, 0.012, 0.008, 0.036, "parsley"),
+            (1.404, 0.026, 0.068, -0.014, 0.036, 0.036, "leaf"),
+            (1.376, -0.006, 0.074, -0.022, 0.004, 0.032, "stem"),
+            (1.362, 0.024, 0.060, -0.032, 0.028, 0.028, "wilt" if sx == 1 else "leaf"),
+            (1.392, -0.026, 0.058, -0.014, -0.018, 0.026, "leaf"),
+        ]
+        for yb, zb, dx, dy, dz, w, part in sideburn_fronds:
+            p0 = (sx * 0.090, yb, zb)
+            p1 = (sx * (0.090 + dx * 0.55), yb + dy * 0.45 + 0.010, zb + dz * 0.6)
+            p2 = (sx * (0.090 + dx), yb + dy, zb + dz)
+            add_leaf_blade(
+                body,
+                [p0, p1, p2],
+                widths=[w * 0.55, w, w * 0.48],
+                thicknesses=[0.011, 0.010, 0.004],
+                normal_dir=(sx * 0.35, 0.35, 0.85),
+                part=part,
+                skin="head",
+                tip_extend=0.014,
+            )
 
-    # Back parsley leaf crown cluster framing the back of the head cleanly above the high collar
+    # Lush multi-tiered back parsley crown cluster framing the back of the head cleanly above the collar
     back_fronds = [
-        (-0.065, 1.445, -0.070, -0.055, 0.045, -0.050, "leaf"),
-        (0.000, 1.455, -0.082, 0.000, 0.055, -0.062, "parsley"),
-        (0.065, 1.445, -0.070, 0.055, 0.045, -0.050, "leaf"),
-        (-0.055, 1.415, -0.064, -0.052, 0.012, -0.036, "wilt"),  # wilting edge clearing collar!
-        (0.055, 1.415, -0.064, 0.052, 0.015, -0.036, "leaf"),
+        (-0.072, 1.460, -0.068, -0.062, 0.048, -0.058, "leaf"),
+        (-0.032, 1.472, -0.084, -0.028, 0.056, -0.068, "parsley"),
+        (0.000, 1.462, -0.088, 0.000, 0.060, -0.072, "leaf"),
+        (0.032, 1.472, -0.084, 0.028, 0.056, -0.068, "parsley"),
+        (0.072, 1.460, -0.068, 0.062, 0.048, -0.058, "leaf"),
+        (-0.058, 1.418, -0.068, -0.058, 0.016, -0.044, "wilt"),
+        (0.000, 1.415, -0.078, 0.000, 0.018, -0.054, "stem"),
+        (0.058, 1.418, -0.068, 0.058, 0.016, -0.044, "leaf"),
     ]
     for bx, by, bz, dx, dy, dz, part in back_fronds:
         add_leaf_blade(
             body,
             [(bx, by, bz), (bx + dx * 0.5, by + dy * 0.5, bz + dz * 0.55), (bx + dx, by + dy, bz + dz)],
-            widths=[0.018, 0.032, 0.014],
-            thicknesses=[0.010, 0.009, 0.004],
+            widths=[0.020, 0.034, 0.015],
+            thicknesses=[0.011, 0.010, 0.004],
             normal_dir=(0.0, 0.4, -0.9),
             part=part,
             skin="head",
@@ -748,11 +771,10 @@ def parsley_head_and_face(body: Body) -> None:
         )
 
     # Expressive cocked crooner brows just above the gold shades rim
-    # Left brow arched rakishly higher; right brow cool & level
     add_curved_tube(
         body,
-        [(0.016, 1.458, 0.114), (0.046, 1.472, 0.112), (0.078, 1.464, 0.098)],
-        [0.006, 0.008, 0.005],
+        [(0.016, 1.460, 0.120), (0.048, 1.476, 0.118), (0.080, 1.466, 0.102)],
+        [0.006, 0.0085, 0.005],
         "brows",
         "head",
         sides=5,
@@ -760,8 +782,8 @@ def parsley_head_and_face(body: Body) -> None:
     )
     add_curved_tube(
         body,
-        [(-0.016, 1.456, 0.114), (-0.046, 1.464, 0.112), (-0.078, 1.456, 0.098)],
-        [0.006, 0.008, 0.005],
+        [(-0.016, 1.458, 0.120), (-0.048, 1.466, 0.118), (-0.080, 1.458, 0.102)],
+        [0.006, 0.0085, 0.005],
         "brows",
         "head",
         sides=5,
@@ -772,12 +794,12 @@ def parsley_head_and_face(body: Body) -> None:
     add_curved_tube(
         body,
         [
-            (-0.036, 1.344, 0.110),
-            (-0.010, 1.341, 0.118),
-            (0.018, 1.348, 0.117),
-            (0.044, 1.362, 0.106),
+            (-0.038, 1.346, 0.116),
+            (-0.010, 1.343, 0.126),
+            (0.018, 1.350, 0.124),
+            (0.046, 1.365, 0.112),
         ],
-        [0.0045, 0.0060, 0.0062, 0.0045],
+        [0.0045, 0.0062, 0.0065, 0.0045],
         "mouth",
         "head",
         sides=5,
@@ -974,47 +996,30 @@ def arm_and_leaf_hand(body: Body, side: str, x_sign: int) -> None:
         row_parts={4: "gold"},
     )
 
-    # Green parsley stalk wrist emerging from the flared cuff
-    palm = wr.lerp(tip, 0.45)
+    # Green parsley stalk wrist emerging from the flared cuff + sculpted botanical hand!
+    palm = wr.lerp(tip, 0.44)
     add_curved_tube(
         body,
-        [tuple(wr), tuple(palm)],
-        [0.020, 0.024],
-        "stem",
+        [tuple(wr), tuple(palm), tuple(palm + (tip - wr).normalized() * 0.022)],
+        [(0.020, 0.018), (0.027, 0.020), (0.024, 0.016)],
+        "parsley",
         hand_b,
-        sides=6,
+        sides=8,
+        row_parts={0: "stem"},
     )
-    add_ellipsoid(body, tuple(palm), (0.026, 0.030, 0.020), "parsley", hand_b, u_segs=7, v_segs=4)
 
-    # 3 crisp parsley-leaf fingers + thumb
+    # 4 gracefully curved parsley-leaf fingers + opposable thumb (organic, not 3 flat prongs!)
     dir_down = (tip - wr).normalized()
-    for df, z_off, w_f in ((-0.016, 0.008, 0.012), (0.0, 0.010, 0.014), (0.016, 0.004, 0.012)):
+    for df, z_off, flen in ((-0.018, 0.004, 0.048), (-0.006, 0.009, 0.056), (0.006, 0.008, 0.054), (0.017, 0.002, 0.044)):
         f0 = palm + Vector((df * x_sign, -0.012, z_off))
-        f1 = f0 + dir_down * 0.032 + Vector((df * 0.5 * x_sign, 0.0, 0.008))
-        f2 = f1 + dir_down * 0.028 + Vector((0.0, 0.0, 0.006))
-        add_leaf_blade(
-            body,
-            [tuple(f0), tuple(f1), tuple(f2)],
-            widths=[w_f * 0.6, w_f, w_f * 0.45],
-            thicknesses=[0.006, 0.005, 0.003],
-            normal_dir=(0.2 * x_sign, 0.0, 0.98),
-            part="leaf",
-            skin=hand_b,
-            tip_extend=0.006,
-        )
-    # Thumb
-    t0 = palm + Vector((-0.018 * x_sign, 0.002, 0.016))
-    t1 = t0 + Vector((-0.016 * x_sign, -0.020, 0.020))
-    add_leaf_blade(
-        body,
-        [tuple(t0), tuple(t1)],
-        widths=[0.010, 0.008],
-        thicknesses=[0.006, 0.004],
-        normal_dir=(0.0, 0.2, 0.98),
-        part="parsley",
-        skin=hand_b,
-        tip_extend=0.006,
-    )
+        f1 = f0 + dir_down * (flen * 0.55) + Vector((-0.004 * x_sign, 0.0, 0.012))
+        f2 = f1 + dir_down * (flen * 0.45) + Vector((-0.006 * x_sign, 0.0, 0.014))
+        add_curved_tube(body, [tuple(f0), tuple(f1), tuple(f2)], [0.0072, 0.0062, 0.0038], "leaf", hand_b, sides=5)
+    # Opposable thumb
+    t0 = palm + Vector((-0.020 * x_sign, 0.000, 0.014))
+    t1 = t0 + Vector((-0.016 * x_sign, -0.018, 0.018))
+    t2 = t1 + Vector((-0.008 * x_sign, -0.014, 0.012))
+    add_curved_tube(body, [tuple(t0), tuple(t1), tuple(t2)], [0.0082, 0.0068, 0.0042], "parsley", hand_b, sides=5)
 
 
 def flared_leg_and_suede_shoe(body: Body, side: str, x_sign: int) -> None:
@@ -1087,51 +1092,56 @@ def flared_leg_and_suede_shoe(body: Body, side: str, x_sign: int) -> None:
             sides=4,
         )
 
-    # Iconic pointed blue suede shoe resting flat on y = 0
+    # SCULPTED POINTED BLUE SUEDE ROCK'N'ROLL LOAFERS resting flat on y = 0
     fx = ankle.x
-    # Sole & low rock'n'roll Cuban heel (y = 0.0 to 0.018)
-    sole_pts = [
-        (fx + sx * w, y, z)
-        for y in (0.0, 0.016)
-        for w, z in (
-            (0.036, -0.056),
-            (0.044, 0.005),
-            (0.046, 0.082),
-            (0.026, 0.148),
-        )
-        for sx in (-1, 1)
+    sh_segs = 10
+    # Contoured outsole with distinct Cuban heel step (y = 0.0 to 0.020)
+    sole_stations = [
+        (0.000, 0.046, 0.156, -0.056),
+        (0.012, 0.047, 0.157, -0.057),
+        (0.020, 0.045, 0.153, -0.055),
     ]
-    body.hull(sole_pts, "sole", foot_b)
+    sole_rings = []
+    for y, w, fz, bz in sole_stations:
+        cz, rz = 0.5 * (fz + bz), 0.5 * (fz - bz)
+        sole_rings.append([
+            (fx + w * (0.64 if math.cos(2 * math.pi * i / sh_segs) > 0.65 else 0.96) * math.sin(2 * math.pi * i / sh_segs), y, cz + rz * math.cos(2 * math.pi * i / sh_segs))
+            for i in range(sh_segs)
+        ])
+    add_loft(body, sole_rings, "sole", foot_b, smooth=False)
 
-    # Blue suede upper body
-    upper_pts = [
-        (fx + sx * w, y, z)
-        for (w, y, z) in (
-            (0.034, 0.016, -0.054),
-            (0.042, 0.016, 0.008),
-            (0.044, 0.016, 0.084),
-            (0.022, 0.016, 0.150),
-            (0.030, 0.070, -0.042),
-            (0.036, 0.072, 0.016),
-            (0.036, 0.052, 0.082),
-            (0.016, 0.032, 0.144),
-        )
-        for sx in (-1, 1)
+    # Sculpted blue suede loafer vamp & tapered pointed toe box
+    shoe_stations = [
+        (0.019, 0.043, 0.152, -0.054),
+        (0.032, 0.044, 0.148, -0.055),
+        (0.048, 0.041, 0.122, -0.050),
+        (0.066, 0.037, 0.074, -0.044),
+        (0.080, 0.032, 0.036, -0.038),
     ]
-    body.hull(upper_pts, "suede", foot_b)
+    shoe_rings = []
+    for y, w, fz, bz in shoe_stations:
+        cz, rz = 0.5 * (fz + bz), 0.5 * (fz - bz)
+        shoe_rings.append([
+            (fx + w * (0.62 if math.cos(2 * math.pi * i / sh_segs) > 0.65 else 0.95) * math.sin(2 * math.pi * i / sh_segs), y, cz + rz * math.cos(2 * math.pi * i / sh_segs))
+            for i in range(sh_segs)
+        ])
+    add_loft(body, shoe_rings, "suede", foot_b, smooth=True)
 
-    # Darker blue suede toe-cap accent
-    cap_pts = [
-        (fx + sx * w, y, z)
-        for (w, y, z) in (
-            (0.038, 0.017, 0.095),
-            (0.022, 0.017, 0.153),
-            (0.031, 0.044, 0.095),
-            (0.015, 0.031, 0.147),
-        )
-        for sx in (-1, 1)
+    # Darker blue suede pointed toe-cap + gold Elvis loafer horsebit buckle bar across vamp!
+    cap_stations = [
+        (0.020, 0.040, 0.155, 0.095),
+        (0.031, 0.038, 0.150, 0.095),
+        (0.042, 0.031, 0.128, 0.096),
     ]
-    body.hull(cap_pts, "suede-trim", foot_b)
+    cap_rings = []
+    for y, w, fz, bz in cap_stations:
+        cz, rz = 0.5 * (fz + bz), 0.5 * (fz - bz)
+        cap_rings.append([
+            (fx + w * (0.60 if math.cos(2 * math.pi * i / 8) > 0.5 else 0.94) * math.sin(2 * math.pi * i / 8), y, cz + rz * math.cos(2 * math.pi * i / 8))
+            for i in range(8)
+        ])
+    add_loft(body, cap_rings, "suede-trim", foot_b, smooth=True)
+    add_curved_tube(body, [(fx - 0.022, 0.062, 0.074), (fx, 0.066, 0.080), (fx + 0.022, 0.062, 0.074)], [0.004, 0.005, 0.004], "gold", foot_b, sides=4, smooth=False)
 
 
 def main() -> None:

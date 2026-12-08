@@ -58,12 +58,14 @@
       "issue": 627
     },
     "character/eggy-pop": {
-      "status": "pending",
-      "issue": 628
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/eggy-pop"
     },
     "character/elvis-parsley": {
-      "status": "pending",
-      "issue": 628
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/elvis-parsley"
     },
     "character/extra-badger": {
       "status": "pending",
@@ -90,28 +92,34 @@
       "issue": 624
     },
     "character/frank-sinatrout": {
-      "status": "pending",
-      "issue": 628
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/frank-sinatrout"
     },
     "character/gordon-ram-sey": {
-      "status": "pending",
-      "issue": 628
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/gordon-ram-sey"
     },
     "character/hare-styles": {
-      "status": "pending",
-      "issue": 628
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/hare-styles"
     },
     "character/henny-lennox": {
-      "status": "pending",
-      "issue": 628
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/henny-lennox"
     },
     "character/husk": {
-      "status": "pending",
-      "issue": 628
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/husk"
     },
     "character/jimi-hendricks": {
-      "status": "pending",
-      "issue": 628
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/jimi-hendricks"
     },
     "character/kale-ie-jenner": {
       "status": "pending",
