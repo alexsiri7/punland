@@ -418,6 +418,50 @@ export async function playGame(
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
     session.dispatch({ type: 'skip' });
   });
+  // The arrow keys walk the cat the way they point on screen, Shift to run, unless the player is
+  // typing or something over the room holds the input. Only a key going down or up dispatches,
+  // so holding one costs nothing a frame; letting go of them all stops him.
+  const ARROWS: Record<string, FloorPoint> = {
+    ArrowLeft: { x: -1, y: 0 },
+    ArrowRight: { x: 1, y: 0 },
+    ArrowUp: { x: 0, y: -1 },
+    ArrowDown: { x: 0, y: 1 },
+  };
+  const held = new Set<string>();
+  const steer = (run: boolean) => {
+    let x = 0;
+    let y = 0;
+    for (const key of held) [x, y] = [x + ARROWS[key]!.x, y + ARROWS[key]!.y];
+    session.dispatch({ type: 'walkToward', toward: { x, y }, ...(run && (x !== 0 || y !== 0) ? { run } : {}) });
+  };
+  const typing = (target: EventTarget | null) => {
+    const element = target as HTMLElement | null;
+    return !!element && (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT' || element.isContentEditable);
+  };
+  canvas.ownerDocument.addEventListener('keydown', (event) => {
+    if (!Object.hasOwn(ARROWS, event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.defaultPrevented || typing(event.target) || talking() || ui.locked?.()) return;
+    event.preventDefault();
+    if (event.repeat && held.has(event.key)) return;
+    held.add(event.key);
+    renderer.setHover?.(null);
+    ui.walked();
+    steer(event.shiftKey);
+  });
+  canvas.ownerDocument.addEventListener('keyup', (event) => {
+    if (!held.delete(event.key)) return;
+    steer(event.shiftKey);
+  });
+  // Keys let go of while the page is not looked at never come up: nothing is held any more.
+  const letGo = () => {
+    if (held.size === 0) return;
+    held.clear();
+    steer(false);
+  };
+  canvas.ownerDocument.defaultView?.addEventListener('blur', letGo);
+  session.subscribe((event) => {
+    if (event.type === 'roomChanged') held.clear();
+  });
   // A finger lifting off leaves the canvas: the tapped hotspot stays named.
   canvas.addEventListener('pointermove', (event) => {
     if (event.pointerType === 'touch') return;
