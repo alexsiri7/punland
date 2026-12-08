@@ -22,6 +22,7 @@ questions only by id.
 
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from importlib.resources import files
 
@@ -84,6 +85,28 @@ class Trigger:
 
 
 @dataclass(frozen=True)
+class HintStep:
+    """One step in a goal's or deal's hint ladder (dialogue spec, 'Hints', schema 1.55, #553)."""
+
+    text: str
+    after_steps: int | None = None
+    after_asks: int | None = None
+
+
+@dataclass(frozen=True)
+class HintLadder:
+    """A goal's or deal's hint ladder, read from content/acts.json or content/characters.json."""
+
+    id: str
+    name: str
+    steps: tuple[HintStep, ...]
+    act: str | None = None
+    deal_owner: str | None = None
+    deal_id: str | None = None
+    reaches: str | None = None
+
+
+@dataclass(frozen=True)
 class Deal:
     """A deal's texts and `notYet` gates, read from `content/characters.json` (or a sheet)."""
 
@@ -95,6 +118,8 @@ class Deal:
     done: str | None = None
     choices: tuple[str, ...] = ()
     show: tuple[str, ...] = ()
+    reaches: str | None = None
+    hints: tuple[HintStep, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -141,6 +166,8 @@ class Character:
     situation: tuple[SheetPart, ...] = ()
     knows_text: tuple[SheetPart, ...] = ()
     must_not_reveal: tuple[SheetPart, ...] = ()
+    # Whether this character gives hints from open goals'/deals' hint ladders (schema 1.55, #553).
+    gives_hints: bool = False
 
 
 def _text(data: dict, key: str, source: str) -> str:
@@ -200,6 +227,37 @@ def _not_yet(entry: dict, source: str) -> tuple[NotYet, ...]:
     if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
         raise ValueError(f"{source}: 'notYet' must be a list of objects")
     return tuple(NotYet(text=_text(e, "text", source), when=_when(e, source)) for e in entries)
+
+
+def _nonneg_int(data: dict, key: str, source: str) -> int:
+    value = data.get(key)
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError(f"{source}: {key!r} must be a non-negative integer")
+    return value
+
+
+def _hints(
+    entry: dict, source: str, sub: Callable[[str], str] | None = None
+) -> tuple[HintStep, ...]:
+    entries = entry.get("hints", [])
+    if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+        raise ValueError(f"{source}: 'hints' must be a list of objects")
+    steps: list[HintStep] = []
+    for item in entries:
+        after = item.get("after")
+        if not isinstance(after, dict):
+            raise ValueError(f"{source}: hint 'after' must be an object")
+        extra = [k for k in after if k not in ("steps", "asks")]
+        if extra:
+            raise ValueError(f"{source}: unknown hint 'after' field(s): {', '.join(sorted(extra))}")
+        if "steps" not in after and "asks" not in after:
+            raise ValueError(f"{source}: hint 'after' must give 'steps', 'asks' or both")
+        after_steps = _nonneg_int(after, "steps", source) if "steps" in after else None
+        after_asks = _nonneg_int(after, "asks", source) if "asks" in after else None
+        raw_text = _text(item, "text", source)
+        text = sub(raw_text) if sub is not None else raw_text
+        steps.append(HintStep(text=text, after_steps=after_steps, after_asks=after_asks))
+    return tuple(steps)
 
 
 def _triggers(data: dict, source: str) -> tuple[Trigger, ...]:
@@ -316,6 +374,8 @@ def _deals(data: dict, source: str, trigger_ids: frozenset[str]) -> tuple[Deal, 
                 done=_text(entry, "done", source) if "done" in entry else None,
                 choices=choices,
                 show=show,
+                reaches=_text(entry, "reaches", source) if "reaches" in entry else None,
+                hints=_hints(entry, source),
             )
         )
     return tuple(deals)
@@ -394,10 +454,109 @@ def deals_from_content(data: object, source: str) -> dict[str, tuple[Deal, ...]]
                     done=sub(_text(entry, "done", source)) if "done" in entry else None,
                     choices=choices,
                     show=show,
+                    reaches=_text(entry, "reaches", source) if "reaches" in entry else None,
+                    hints=_hints(entry, source, sub),
                 )
             )
         by_char[char_id] = tuple(deals)
     return by_char
+
+
+def gives_hints_from_content(data: object, source: str) -> frozenset[str]:
+    """Read which characters have `givesHints: true` from `content/characters.json` (#553)."""
+    if not isinstance(data, dict):
+        raise ValueError(f"{source}: must be a JSON object")
+    characters = data.get("characters", [])
+    if not isinstance(characters, list) or not all(isinstance(c, dict) for c in characters):
+        raise ValueError(f"{source}: 'characters' must be a list of objects")
+    givers: set[str] = set()
+    for char in characters:
+        if "givesHints" not in char:
+            continue
+        raw = char["givesHints"]
+        if not isinstance(raw, bool):
+            raise ValueError(f"{source}: 'givesHints' must be a boolean")
+        if raw:
+            givers.add(_text(char, "id", source))
+    return frozenset(givers)
+
+
+def attach_gives_hints(
+    characters: dict[str, Character],
+    hint_givers: frozenset[str],
+) -> dict[str, Character]:
+    """Mark characters listed in `hint_givers` as `gives_hints=True`."""
+    if not hint_givers:
+        return characters
+    out = dict(characters)
+    for char_id in hint_givers:
+        char = out.get(char_id)
+        if char is not None and not char.gives_hints:
+            out[char_id] = replace(char, gives_hints=True)
+    return out
+
+
+def acts_hints_from_content(
+    data: object, source: str
+) -> tuple[tuple[HintLadder, ...], dict[str, str]]:
+    """Read every goal's hint ladder and goal id->name map from `content/acts.json` (#553)."""
+    if not isinstance(data, dict):
+        raise ValueError(f"{source}: must be a JSON object")
+    acts = data.get("acts", [])
+    if not isinstance(acts, list) or not all(isinstance(a, dict) for a in acts):
+        raise ValueError(f"{source}: 'acts' must be a list of objects")
+    ladders: list[HintLadder] = []
+    names: dict[str, str] = {}
+
+    def walk(goals: object, act_id: str) -> None:
+        if not isinstance(goals, list):
+            return
+        for goal in goals:
+            if not isinstance(goal, dict):
+                continue
+            goal_id = _text(goal, "id", source)
+            goal_name = _text(goal, "name", source)
+            names[goal_id] = goal_name
+            steps = _hints(goal, source)
+            if steps:
+                ladders.append(HintLadder(id=goal_id, name=goal_name, steps=steps, act=act_id))
+            if "goals" in goal:
+                walk(goal["goals"], act_id)
+
+    for act in acts:
+        act_id = _text(act, "id", source)
+        walk(act.get("goals", []), act_id)
+    return tuple(ladders), names
+
+
+def collect_hints(
+    goal_hints: tuple[HintLadder, ...],
+    characters: dict[str, Character],
+    goal_names: dict[str, str] | None = None,
+) -> tuple[HintLadder, ...]:
+    """Combine goal hint ladders with deal hint ladders across all loaded characters (#553)."""
+    out = list(goal_hints)
+    seen_deals = {(h.deal_owner, h.deal_id) for h in out if h.deal_owner is not None}
+    for char_id, char in characters.items():
+        for deal in char.deals:
+            if not deal.hints or (char_id, deal.id) in seen_deals:
+                continue
+            seen_deals.add((char_id, deal.id))
+            target_id = deal.reaches or f"{char_id}/{deal.id}"
+            label = (
+                goal_names.get(deal.reaches) if goal_names and deal.reaches else None
+            ) or deal.asks
+            out.append(
+                HintLadder(
+                    id=target_id,
+                    name=label,
+                    steps=deal.hints,
+                    deal_owner=char_id,
+                    deal_id=deal.id,
+                    reaches=deal.reaches,
+                )
+            )
+    return tuple(out)
 
 
 def attach_deals(
@@ -427,6 +586,8 @@ def character_from(data: dict, character_id: str, source: str) -> Character:
     """The character a sheet's JSON describes; ValueError if it isn't a valid sheet."""
     if not isinstance(data, dict):
         raise ValueError(f"{source}: must be a JSON object")
+    if "givesHints" in data and not isinstance(data["givesHints"], bool):
+        raise ValueError(f"{source}: 'givesHints' must be a boolean")
     triggers = _triggers(data, source)
     return Character(
         id=character_id,
@@ -446,6 +607,7 @@ def character_from(data: dict, character_id: str, source: str) -> Character:
         situation=_sheet_parts(data, "situation", source),
         knows_text=_sheet_parts(data, "knowsText", source),
         must_not_reveal=_sheet_parts(data, "mustNotReveal", source),
+        gives_hints=data.get("givesHints") is True,
     )
 
 
@@ -481,4 +643,18 @@ def load_characters() -> dict[str, Character]:
     if content.is_file():
         data = json.loads(content.read_text(encoding="utf-8"))
         characters = attach_deals(characters, deals_from_content(data, "characters.json"))
+        characters = attach_gives_hints(
+            characters, gives_hints_from_content(data, "characters.json")
+        )
     return characters
+
+
+def load_hints(characters: dict[str, Character]) -> tuple[HintLadder, ...]:
+    """Tune Story's goal and deal hint ladders, packaged with the backend if present (#553)."""
+    goal_hints: tuple[HintLadder, ...] = ()
+    goal_names: dict[str, str] = {}
+    acts_entry = files("punland_api") / "content" / "acts.json"
+    if acts_entry.is_file():
+        data = json.loads(acts_entry.read_text(encoding="utf-8"))
+        goal_hints, goal_names = acts_hints_from_content(data, "acts.json")
+    return collect_hints(goal_hints, characters, goal_names)

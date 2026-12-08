@@ -32,7 +32,7 @@ The backend talks to the frontend through two endpoints only: `/saves` (`GET`, `
 
 ```
 frontend/src/
-  domain/        pure model: ids, geometry, GameState, Content types, inventory/journey state functions, conditions (conditions.ts), deals (deals.ts)
+  domain/        pure model: ids, geometry, GameState, Content types, inventory/journey state functions, conditions (conditions.ts), deals (deals.ts), hints (hints.ts)
   rules/         pure: commands -> (state, events); tick (walking); interactions, conditions, effects
   content/       JSON content + loaders/validators -> domain Content (worlds, rooms, items, characters, objects); a bundle's manifest
   assets/        model registry: entity id -> its 3D model (glb + metadata) + validators

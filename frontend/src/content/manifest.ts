@@ -63,10 +63,12 @@ export interface Manifest {
  * alongside the plain legacy `sheet`, plus act-limited common knowledge (`Knowledge.acts` /
  * `Knowledge.common: { acts }`, and `acts` on sheet `knowledge` entries); and 54 computed stat
  * amounts, recent tie-breaks, and score-row names (#539, #540, #541): `changeStat.by` as
- * `{ stat, times?, plus?, max? }`, `highest.tie` (`"first"` | `"recent"`), and `ScoreRow.name`.
+ * `{ stat, times?, plus?, max? }`, `highest.tie` (`"first"` | `"recent"`), and `ScoreRow.name`;
+ * and 55 hint ladders (#553): `Goal.hints` and `Deal.hints` (`[{ after: { steps?, asks? }, text }]`)
+ * and `Character.givesHints: true`, unlocking steps by story steps since shown or asks to hint-givers.
  * Legacy `onGoal` on characters and `goal` on character sheets are ignored with a warning (#533),
  * so Annie should stop exporting them. And 58 knowledge spread around town (`Knowledge.spread`:
- * holders and pointers picked per game, `refer-<knowledge>` triggers); 55 to 57 are other work in flight.
+ * holders and pointers picked per game, `refer-<knowledge>` triggers); 56 and 57 are other work in flight.
  */
 export const SUPPORTED_SCHEMA = { major: 1, minor: 58 } as const;
 

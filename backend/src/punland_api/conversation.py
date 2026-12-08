@@ -26,7 +26,17 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from . import config
-from .characters import Character, Deal, Knowledge, NotYet, Says, Trigger
+from .characters import (
+    Character,
+    Deal,
+    HintLadder,
+    HintStep,
+    Knowledge,
+    NotYet,
+    Says,
+    Trigger,
+    collect_hints,
+)
 from .facts import DealFact, GameFacts, Objective, all_hold
 from .model import Reply, ToolCall
 
@@ -365,6 +375,7 @@ def prepare(
     showing: str | None = None,
     says: tuple[Says, ...] = (),
     fired: str | None = None,
+    hints: tuple[HintLadder, ...] = (),
 ) -> Prompt:
     reply = reply.strip() if reply is not None else None
     showing = showing.strip() if showing else None
@@ -396,6 +407,7 @@ def prepare(
             showing,
             says,
             just_fired=just_fired,
+            hints=hints,
         ),
         offered=offered,
         settled=settled,
@@ -728,6 +740,7 @@ def build_messages(
     showing: str | None = None,
     says: tuple[Says, ...] = (),
     just_fired: Trigger | None = None,
+    hints: tuple[HintLadder, ...] = (),
 ) -> list[dict[str, Any]]:
     # The game's facts, or, from a game that sends only what the cat carries, just that.
     facts = facts or GameFacts(carrying=sorted(carrying))
@@ -753,7 +766,10 @@ def build_messages(
         if must.unless_carrying not in facts.carrying and all_hold(facts, must.when)
     )
     system.extend(deals_brief(character, facts, just_fired=just_fired))
-    system.extend(npc_model(character, conv, facts))
+    active_hints = unlocked_hints(character, facts, hints)
+    hinted_ids = frozenset(ladder.id for ladder, _, _ in active_hints)
+    system.extend(npc_model(character, conv, facts, hinted=hinted_ids))
+    system.extend(hints_brief(character, facts, hints))
     if just_fired is not None:
         said = f' Say this, in your own words: "{sub(just_fired.line)}"' if just_fired.line else ""
         system.append(
@@ -800,7 +816,12 @@ STATE_ITEMS = 40
 STATE_MAX_CHARS = 4000
 
 
-def npc_model(character: Character, conv: Conversation, facts: GameFacts) -> list[str]:
+def npc_model(
+    character: Character,
+    conv: Conversation,
+    facts: GameFacts,
+    hinted: frozenset[str] = frozenset(),
+) -> list[str]:
     """The character's own goals, and the cat's open questions: those it can answer, with what it
     may say, those it can't, and what it already told him (docs/CONVERSATIONS.md, "How the prompt
     is built")."""
@@ -836,7 +857,7 @@ def npc_model(character: Character, conv: Conversation, facts: GameFacts) -> lis
             + "; ".join(f'"{text}"' for text in cannot)
             + ". You don't know the answer: never invent one. Say so, or who might know."
         )
-    lines.extend(objectives_prompt(character, facts, can))
+    lines.extend(objectives_prompt(character, facts, can, hinted=hinted))
     told = [k for k in character.knowledge if k.id in facts.known and knowledge_active(k, facts)]
     if told:
         lines.append(
@@ -855,7 +876,10 @@ def npc_model(character: Character, conv: Conversation, facts: GameFacts) -> lis
 
 
 def objectives_prompt(
-    character: Character, facts: GameFacts, can: list[tuple[Knowledge, Trigger]]
+    character: Character,
+    facts: GameFacts,
+    can: list[tuple[Knowledge, Trigger]],
+    hinted: frozenset[str] = frozenset(),
 ) -> list[str]:
     """The cat's open objectives the character can help with beyond what it knows (its triggers
     reach them: the game says which), and those it can't help with, so it never invents a way.
@@ -866,7 +890,10 @@ def objectives_prompt(
     for o in objectives_of(character, facts):
         if o.id in answered:
             continue
-        (by_trigger if o.id in helps else cannot).append(f'"{o.name}"')
+        if o.id in helps:
+            by_trigger.append(f'"{o.name}"')
+        elif o.id not in hinted:
+            cannot.append(f'"{o.name}"')
     lines = []
     if by_trigger:
         lines.append(
@@ -882,6 +909,95 @@ def objectives_prompt(
             "asks, shrug it off, or say who might know."
         )
     return lines
+
+
+def hint_step_unlocked(step: HintStep, elapsed_steps: int, asks: int) -> bool:
+    """Whether one hint step has unlocked from story steps since shown or asks to hint-givers."""
+    return (step.after_steps is not None and elapsed_steps >= step.after_steps) or (
+        step.after_asks is not None and asks >= step.after_asks
+    )
+
+
+def highest_unlocked_hint(
+    steps: tuple[HintStep, ...], elapsed_steps: int, asks: int
+) -> HintStep | None:
+    """The highest-indexed unlocked step in `steps`, or None if none is unlocked yet."""
+    best: HintStep | None = None
+    for step in steps:
+        if hint_step_unlocked(step, elapsed_steps, asks):
+            best = step
+    return best
+
+
+def unlocked_hints(
+    character: Character,
+    facts: GameFacts | None,
+    hints: tuple[HintLadder, ...] = (),
+) -> list[tuple[HintLadder, str, HintStep]]:
+    """The highest unlocked hint step for each open goal or deal visible to `character` (#553).
+
+    Non-hint-givers (`character.gives_hints is False`) never receive any hints.
+    """
+    if not character.gives_hints or facts is None:
+        return []
+    all_ladders = collect_hints(hints, {character.id: character})
+    if not all_ladders:
+        return []
+    objective_names = {o.id: o.name for o in facts.objectives}
+    seen: set[str] = set()
+    out: list[tuple[HintLadder, str, HintStep]] = []
+    for ladder in all_ladders:
+        if ladder.id in seen:
+            continue
+        if ladder.deal_owner is None:
+            if ladder.act is not None and facts.act is not None and ladder.act != facts.act:
+                continue
+            if ladder.id in facts.goals:
+                continue
+            if ladder.id not in facts.shown and ladder.id not in objective_names:
+                continue
+            stamp = facts.stamps.shown.get(ladder.id)
+            elapsed = max(0, facts.steps - (stamp.step if stamp is not None else 0))
+            asks = facts.hint_asks.get(ladder.id, 0)
+            label = objective_names.get(ladder.id, ladder.name)
+        else:
+            deal_fact = next(
+                (d for d in facts.deals.get(ladder.deal_owner, ()) if d.id == ladder.deal_id),
+                None,
+            )
+            if deal_fact is None or deal_fact.state not in ("stated", "ready"):
+                continue
+            if ladder.reaches and ladder.reaches in facts.goals:
+                continue
+            deal_key = f"{ladder.deal_owner}/{ladder.deal_id}"
+            stamp = (
+                facts.stamps.shown.get(ladder.reaches) if ladder.reaches else None
+            ) or facts.stamps.stated.get(deal_key)
+            elapsed = max(0, facts.steps - (stamp.step if stamp is not None else 0))
+            asks = facts.hint_asks.get(ladder.id, 0)
+            label = (
+                objective_names.get(ladder.reaches)
+                if ladder.reaches and ladder.reaches in objective_names
+                else ladder.name
+            )
+        step = highest_unlocked_hint(ladder.steps, elapsed, asks)
+        if step is not None:
+            seen.add(ladder.id)
+            out.append((ladder, label, step))
+    return out
+
+
+def hints_brief(
+    character: Character,
+    facts: GameFacts,
+    hints: tuple[HintLadder, ...] = (),
+) -> list[str]:
+    """Prompt lines for a hint-giver: 'If he seems stuck on <goal>, you may say: <text>' (#553)."""
+    sub = lambda text: with_band_name(text, facts.band_name, quoted=True)  # noqa: E731
+    return [
+        f"If he seems stuck on {sub(label)}, you may say: {sub(step.text)}"
+        for _, label, step in unlocked_hints(character, facts, hints)
+    ]
 
 
 def deals_brief(

@@ -550,3 +550,18 @@ A deal MAY let the player choose what it gives from what the character plays; th
 - GIVEN a character with a `repeat` deal
 - WHEN the deal is given
 - THEN it does not move to done and can be given again
+
+### Requirement: Hints
+A goal or deal MAY have hints in steps, each unlocked after a number of story steps since the goal appeared or after asking about it; characters that give hints SHALL be told the steps reached, and give them in conversation or without the AI. Only the last step MAY name the solution item.
+
+#### Scenario: Steps and asks reach a hint-giver's prompt
+- GIVEN an open goal or deal with step 1 after 5 story steps and step 2 after 2 asks, and a character with `givesHints`
+- WHEN 5 story steps pass after the goal appeared
+- THEN the hint-giver's prompt includes step 1 as "If he seems stuck on <goal>, you may say: <text>"
+- AND WHEN the player asks a hint-giver about the goal twice
+- THEN the hint-giver's prompt includes step 2 instead, while non-hint-givers never get hints
+
+#### Scenario: Hint without the AI
+- GIVEN the AI is unavailable, a hint step is unlocked for an open goal or deal, and the player talks to a hint-giver
+- THEN the conversation offers "Ask: any ideas about <goal>?"
+- AND picking it has the hint-giver say the highest unlocked hint step as a canned line
