@@ -67,7 +67,14 @@ def toon(mat: bpy.types.Material) -> None:
         mix.inputs["Fac"].default_value = alpha
         tree.links.new(transparent.outputs["BSDF"], mix.inputs[1])
         tree.links.new(emission.outputs["Emission"], mix.inputs[2])
-        tree.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+        # Blender 4.2+/5.x (EEVEE Next) dropped `mat.shadow_method = "NONE"`; route shadow rays
+        # straight to Transparent BSDF so transparent glass matches three3d/models.ts (`castShadow = false`).
+        light_path = tree.nodes.new("ShaderNodeLightPath")
+        no_shadow = tree.nodes.new("ShaderNodeMixShader")
+        tree.links.new(light_path.outputs["Is Shadow Ray"], no_shadow.inputs["Fac"])
+        tree.links.new(mix.outputs["Shader"], no_shadow.inputs[1])
+        tree.links.new(transparent.outputs["BSDF"], no_shadow.inputs[2])
+        tree.links.new(no_shadow.outputs["Shader"], out.inputs["Surface"])
         if hasattr(mat, "blend_method"):
             mat.blend_method = "BLEND"
         if hasattr(mat, "surface_render_method"):
@@ -87,11 +94,6 @@ def toon(mat: bpy.types.Material) -> None:
         mat.use_backface_culling = True
         return
 
-    diffuse = tree.nodes.new("ShaderNodeBsdfDiffuse")
-    diffuse.inputs["Color"].default_value = (1, 1, 1, 1)
-    to_rgb = tree.nodes.new("ShaderNodeShaderToRGB")
-    tree.links.new(diffuse.outputs["BSDF"], to_rgb.inputs["Shader"])
-
     geom = tree.nodes.new("ShaderNodeNewGeometry")
     dot_nl = tree.nodes.new("ShaderNodeVectorMath")
     dot_nl.operation = "DOT_PRODUCT"
@@ -99,31 +101,49 @@ def toon(mat: bpy.types.Material) -> None:
     dot_nl.inputs[1].default_value = (l_dir.x, l_dir.y, l_dir.z)
     tree.links.new(geom.outputs["Normal"], dot_nl.inputs[0])
 
-    ramp_key = tree.nodes.new("ShaderNodeValToRGB")
-    ramp_key.color_ramp.interpolation = "CONSTANT"
-    ramp_key.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
-    ramp_key.color_ramp.elements[1].position = 0.02
-    ramp_key.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
-    tree.links.new(to_rgb.outputs["Color"], ramp_key.inputs["Fac"])
+    if alpha < 0.999:
+        # Transparent glass never receives cast-shadow stripes from opaque liquid inside it
+        # (matching three3d/models.ts where props do not receiveShadow): drive two-tone ramp from N·L.
+        ramp_glass = tree.nodes.new("ShaderNodeValToRGB")
+        ramp_glass.color_ramp.interpolation = "CONSTANT"
+        ramp_glass.color_ramp.elements[0].color = (0.52, 0.52, 0.52, 1.0)
+        ramp_glass.color_ramp.elements[1].position = 0.02
+        ramp_glass.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
+        tree.links.new(dot_nl.outputs["Value"], ramp_glass.inputs["Fac"])
+        key_out = ramp_glass.outputs["Color"]
+    else:
+        diffuse = tree.nodes.new("ShaderNodeBsdfDiffuse")
+        diffuse.inputs["Color"].default_value = (1, 1, 1, 1)
+        to_rgb = tree.nodes.new("ShaderNodeShaderToRGB")
+        tree.links.new(diffuse.outputs["BSDF"], to_rgb.inputs["Shader"])
 
-    ramp_nl = tree.nodes.new("ShaderNodeValToRGB")
-    ramp_nl.color_ramp.interpolation = "CONSTANT"
-    ramp_nl.color_ramp.elements[0].color = (0.52, 0.52, 0.52, 1.0)
-    ramp_nl.color_ramp.elements[1].position = 0.02
-    ramp_nl.color_ramp.elements[1].color = (0.0, 0.0, 0.0, 1.0)
-    tree.links.new(dot_nl.outputs["Value"], ramp_nl.inputs["Fac"])
+        ramp_key = tree.nodes.new("ShaderNodeValToRGB")
+        ramp_key.color_ramp.interpolation = "CONSTANT"
+        ramp_key.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
+        # Diffuse BSDF outputs `dot_nl / pi` (Lambertian albedo = 1), so match `ramp_nl`'s 0.02 threshold.
+        ramp_key.color_ramp.elements[1].position = 0.02 / math.pi
+        ramp_key.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
+        tree.links.new(to_rgb.outputs["Color"], ramp_key.inputs["Fac"])
 
-    key_val = tree.nodes.new("ShaderNodeMath")
-    key_val.operation = "MAXIMUM"
-    tree.links.new(ramp_key.outputs["Color"], key_val.inputs[0])
-    tree.links.new(ramp_nl.outputs["Color"], key_val.inputs[1])
+        ramp_nl = tree.nodes.new("ShaderNodeValToRGB")
+        ramp_nl.color_ramp.interpolation = "CONSTANT"
+        ramp_nl.color_ramp.elements[0].color = (0.52, 0.52, 0.52, 1.0)
+        ramp_nl.color_ramp.elements[1].position = 0.02
+        ramp_nl.color_ramp.elements[1].color = (0.0, 0.0, 0.0, 1.0)
+        tree.links.new(dot_nl.outputs["Value"], ramp_nl.inputs["Fac"])
+
+        key_val = tree.nodes.new("ShaderNodeMath")
+        key_val.operation = "MAXIMUM"
+        tree.links.new(ramp_key.outputs["Color"], key_val.inputs[0])
+        tree.links.new(ramp_nl.outputs["Color"], key_val.inputs[1])
+        key_out = key_val.outputs["Value"]
 
     key_scaled = tree.nodes.new("ShaderNodeMix")
     key_scaled.data_type = "RGBA"
     key_scaled.blend_type = "MULTIPLY"
     key_scaled.inputs["Factor"].default_value = 1.0
     key_scaled.inputs["A"].default_value = (0.78, 0.75, 0.70, 1.0)
-    tree.links.new(key_val.outputs["Value"], key_scaled.inputs["B"])
+    tree.links.new(key_out, key_scaled.inputs["B"])
 
     sep = tree.nodes.new("ShaderNodeSeparateXYZ")
     tree.links.new(geom.outputs["Normal"], sep.inputs["Vector"])
@@ -192,6 +212,12 @@ def stage() -> None:
     scene.collection.objects.link(sun)
     for mat in bpy.data.materials:
         toon(mat)
+    # Match three3d/models.ts (`object.castShadow = !list.every((m) => m.transparent)`): disable
+    # shadow map casting on glass-only meshes so highlights & walls don't cast stripes in EEVEE Next.
+    for obj in bpy.data.objects:
+        if obj.type == "MESH" and obj.data.materials:
+            if all(getattr(m, "surface_render_method", None) == "BLENDED" for m in obj.data.materials if m):
+                obj.visible_shadow = False
 
 
 def ground(size: float = 4.0) -> bpy.types.Object:
