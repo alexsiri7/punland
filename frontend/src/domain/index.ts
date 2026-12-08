@@ -199,6 +199,9 @@ export {
   STAGE_CLIPS,
   type StageClip,
   type ComputedStat,
+  type ComputedStatAmount,
+  HIGHEST_TIES,
+  type HighestTie,
   type ScoreRow,
   type Stat,
   type StatId,
@@ -230,7 +233,7 @@ export {
 } from './geometry';
 export type { InventoryState } from './inventory';
 export type { JourneyState, Place } from './journey';
-export { hasMusiciansStat, highestOf, MUSICIANS_STAT, statAmount, statValue, sumsOf } from './stats';
+export { changeStatAmount, hasMusiciansStat, highestOf, MUSICIANS_STAT, statAmount, statValue, sumsOf } from './stats';
 export { type WalkSpace, walkSpace } from './walkspace';
 export {
   EASE_IN_S,

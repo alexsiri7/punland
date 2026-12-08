@@ -61,9 +61,11 @@ export interface Manifest {
  * `day`, `showNight` and `dayOver` conditions, and `ago` with `of: "day"`; and 53 act-aware
  * character sheets (#532): `situation`, `knowsText` and `mustNotReveal` (`[{ when?, text }]`)
  * alongside the plain legacy `sheet`, plus act-limited common knowledge (`Knowledge.acts` /
- * `Knowledge.common: { acts }`, and `acts` on sheet `knowledge` entries); and 58 knowledge spread around town (`Knowledge.spread`:
- * holders and pointers picked per game, `refer-<knowledge>` triggers). Minors 54 to 57 are taken by
- * other work in flight.
+ * `Knowledge.common: { acts }`, and `acts` on sheet `knowledge` entries); and 54 computed stat
+ * amounts, recent tie-breaks, and score-row names (#539, #540, #541): `changeStat.by` as
+ * `{ stat, times?, plus?, max? }`, `highest.tie` (`"first"` | `"recent"`), and `ScoreRow.name`;
+ * and 58 knowledge spread around town (`Knowledge.spread`: holders and pointers picked per game,
+ * `refer-<knowledge>` triggers). Minors 55 to 57 are taken by other work in flight.
  */
 export const SUPPORTED_SCHEMA = { major: 1, minor: 58 } as const;
 

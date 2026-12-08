@@ -8,6 +8,8 @@ import { isDayOver, isShowNight } from './weeks';
 /** An entry of a ranking, placed: 1 is the top. */
 export interface Placed {
   entry: RankingEntry;
+  /** Display name from the score row in force, or `entry.name` if that row gives none (schema 1.54, #541). */
+  name: string;
   score: number;
   place: number;
 }
@@ -20,7 +22,7 @@ export interface Placed {
 export function rankOf(content: Content, state: GameState, ranking: Ranking): Placed[] {
   const scored = ranking.entries.flatMap((entry) => {
     const row = entry.score.find(({ when }) => allHold(content, state, when));
-    return row ? [{ entry, score: statAmount(content, state, row.value) }] : [];
+    return row ? [{ entry, name: row.name ?? entry.name, score: statAmount(content, state, row.value) }] : [];
   });
   // Array sort is stable: a tie keeps the order the entries are listed in.
   return scored.sort((a, b) => b.score - a.score).map((placed, i) => ({ ...placed, place: i + 1 }));
@@ -62,7 +64,7 @@ export function holds(content: Content, state: GameState, condition: Condition, 
   if ('gathered' in condition) return state.journey.gathered.includes(condition.gathered);
   if ('flag' in condition) return state.flags[condition.flag] === (condition.is ?? true);
   if ('stat' in condition) return statValue(content, state, condition.stat) >= statAmount(content, state, condition.atLeast);
-  if ('highest' in condition) return highestOf(content, state, condition.among) === condition.highest;
+  if ('highest' in condition) return highestOf(content, state, condition.among, condition.tie) === condition.highest;
   if ('act' in condition) return state.act === condition.act;
   // A goal reached in an act that is over still counts (#479).
   if ('goal' in condition) return state.goals.includes(condition.goal) || (state.pastGoals ?? []).includes(condition.goal);

@@ -80,6 +80,36 @@ describe('rankOf', () => {
     expect(order(charts, fed)[0]).toBe('paws 1000');
     expect(allHold(charts, fed, [{ rank: 'charts', entry: 'paws', atMost: 1 } as Condition])).toBe(true);
   });
+
+  // Issue #541: ScoreRow.name overrides the entry's name while that row is in force.
+  it('uses ScoreRow.name while that row is in force, falling back to entry.name', () => {
+    const dynamic = {
+      id: 'charts',
+      name: 'Charts',
+      entries: [
+        {
+          id: 'dog',
+          name: 'Elvis Parsley',
+          score: [
+            { when: [{ flag: 'poached-bark' }], value: 150, name: 'Elvis Parsley (with Bark Anthony)' },
+            { value: 100 },
+          ],
+        },
+        { id: 'paws', name: 'Paws', player: true, score: [{ value: { stat: 'fame' } }] },
+      ],
+    };
+    const c = given([dynamic]);
+    const base = { ...newGame(c), stats: { fame: 50, skill: 1 } };
+    expect(rankOf(c, base, c.rankings.charts!).map(({ entry, name, place }) => ({ id: entry.id, name, place }))).toEqual([
+      { id: 'dog', name: 'Elvis Parsley', place: 1 },
+      { id: 'paws', name: 'Paws', place: 2 },
+    ]);
+    const poached = { ...base, flags: { 'poached-bark': true } };
+    expect(rankOf(c, poached, c.rankings.charts!).map(({ entry, name, place }) => ({ id: entry.id, name, place }))).toEqual([
+      { id: 'dog', name: 'Elvis Parsley (with Bark Anthony)', place: 1 },
+      { id: 'paws', name: 'Paws', place: 2 },
+    ]);
+  });
 });
 
 describe('the rank condition', () => {
@@ -150,6 +180,30 @@ describe('rankChanged', () => {
     });
     expect(moved(play(noPlayer, inPub(noPlayer, 0), { type: 'activate', hotspot: 'bar' }))).toEqual([]);
   });
+
+  // Issue #541: changing a ScoreRow's name without changing place does not fire rankChanged.
+  it('is unaffected when a score row name changes without changing place', () => {
+    const withRowName = {
+      id: 'charts',
+      name: 'Charts',
+      entries: [
+        {
+          id: 'dog',
+          name: 'Elvis Parsley',
+          score: [
+            { when: [{ flag: 'poached-bark' }], value: 150, name: 'Elvis Parsley (with Bark Anthony)' },
+            { value: 120 },
+          ],
+        },
+        { id: 'paws', name: 'Paws', player: true, score: [{ value: { stat: 'fame' } }] },
+      ],
+    };
+    const c = given([withRowName], (copy) => {
+      const bar = copy['content/rooms/pub.json'].hotspots.find((h: { id: string }) => h.id === 'bar');
+      bar.interactions.unshift({ verb: 'look', effects: [{ set: 'poached-bark', to: true }] });
+    });
+    expect(moved(play(c, inPub(c, 50), { type: 'activate', hotspot: 'bar' }))).toEqual([]);
+  });
 });
 
 describe('rankings.json', () => {
@@ -209,6 +263,36 @@ describe('rankings.json', () => {
       { file: 'content/rooms/pub.json', field: 'hotspots[1].interactions[0].when[0].rank', message: '"missing" is not a known ranking' },
       { file: 'content/rooms/pub.json', field: 'hotspots[1].interactions[0].when[1].entry', message: '"z" is not an entry of the ranking "charts"' },
       { file: 'content/rooms/pub.json', field: 'hotspots[1].interactions[0].when[2].atMost', message: 'must be a place: a whole number from 1' },
+    ]);
+  });
+
+  it('accepts optional ScoreRow.name and refuses empty or non-string ScoreRow.name (#541)', () => {
+    const copy = structuredClone(files);
+    copy['content/rankings.json'] = {
+      rankings: [
+        {
+          id: 'charts',
+          name: 'Charts',
+          entries: [
+            {
+              id: 'dog',
+              name: 'Elvis Parsley',
+              score: [
+                { when: [{ flag: 'poached' }], value: 150, name: 'Elvis Parsley (with Bark Anthony)' },
+                { value: 100 },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    expect(validateContent(copy)).toEqual([]);
+
+    copy['content/rankings.json'].rankings[0].entries[0].score[0].name = '   ';
+    copy['content/rankings.json'].rankings[0].entries[0].score[1].name = 42;
+    expect(validateContent(copy).map((p) => `${p.field}: ${p.message}`)).toEqual([
+      'rankings[0].entries[0].score[0].name: is empty',
+      'rankings[0].entries[0].score[1].name: must be a string',
     ]);
   });
 });

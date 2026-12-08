@@ -3,7 +3,7 @@ only under conditions (dialogue spec, "What the character knows now").
 
 The conditions are the engine's (frontend/src/rules/apply.ts `holds`), as content writes them:
 has, wearing, pickedUp, gathered, flag (with an optional `is`), stat (atLeast a number or another
-stat plus `plus`), highest (among, the first listed winning a tie), act, goal, shown, visited,
+stat plus `plus`), highest (among, optional `tie`: "first" or "recent"), act, goal, shown, visited,
 world, known, talked, inBand, bandHas (with an optional `skill`), bandSize (atLeast, atMost),
 bandNamed (true), songs (atLeast, atMost), rank (ranking, entry, atMost), ago (flag/talked/shown,
 steps, optional `of`), week (atLeast, atMost), day (atLeast, atMost), showNight, dayOver, any and
@@ -86,8 +86,9 @@ class Stamps(BaseModel):
     flags: dict[Id, Stamp] = Field(default_factory=dict)
     talked: dict[Id, Stamp] = Field(default_factory=dict)
     shown: dict[Id, Stamp] = Field(default_factory=dict)
+    stats: dict[Id, Stamp] = Field(default_factory=dict)
 
-    @field_validator("flags", "talked", "shown")
+    @field_validator("flags", "talked", "shown", "stats")
     @classmethod
     def _not_too_many_stamps(cls, value: dict) -> dict:
         if len(value) > MANY:
@@ -288,12 +289,14 @@ def check_condition(condition: object) -> None:
         if not _is_amount(condition.get("atLeast")):
             raise ValueError("'stat' condition 'atLeast' must be a number or {stat, plus?}")
     elif kind == "highest":
-        _check_keys(condition, {"highest", "among"})
+        _check_keys(condition, {"highest", "among", "tie"})
         among = condition.get("among")
         if not isinstance(condition["highest"], str) or not (
             isinstance(among, list) and all(isinstance(s, str) for s in among)
         ):
             raise ValueError("'highest' condition must name a stat and a list of stats 'among'")
+        if "tie" in condition and condition["tie"] not in ("first", "recent"):
+            raise ValueError("'highest' condition 'tie' must be 'first' or 'recent'")
     elif kind == "bandHas":
         _check_keys(condition, {"bandHas", "skill"})
         if not isinstance(condition["bandHas"], str):
@@ -421,7 +424,10 @@ def holds(facts: GameFacts, condition: object) -> bool:
             return False
         return facts.stats.get(condition["stat"], 0) >= at_least
     if "highest" in condition:
-        return _highest(facts, condition.get("among")) == condition["highest"]
+        tie = condition.get("tie", "first")
+        if tie not in ("first", "recent"):
+            return False
+        return _highest(facts, condition.get("among"), tie) == condition["highest"]
     if "act" in condition:
         return facts.act == condition["act"]
     if "goal" in condition:
@@ -541,17 +547,26 @@ def _amount(facts: GameFacts, amount: object) -> float | None:
     return None
 
 
-def _highest(facts: GameFacts, among: object) -> str | None:
-    """The stat of `among` with the highest value; on a tie the one listed first."""
+def _highest(facts: GameFacts, among: object, tie: str = "first") -> str | None:
+    """Highest stat in `among`; on a tie, first listed or most recently raised."""
     if not isinstance(among, list):
         return None
-    best: tuple[str, float] | None = None
+    best: tuple[str, float, int] | None = None
     for stat in among:
         if not isinstance(stat, str):
             return None
         value = facts.stats.get(stat, 0)
-        if best is None or value > best[1]:
-            best = (stat, value)
+        if tie == "recent":
+            stamp = facts.stamps.stats.get(stat)
+            step = stamp.step if stamp is not None else -1
+        else:
+            step = -1
+        if (
+            best is None
+            or value > best[1]
+            or (tie == "recent" and value == best[1] and step > best[2])
+        ):
+            best = (stat, value, step)
     return best[0] if best else None
 
 

@@ -125,6 +125,64 @@
     "expected": true
   },
   {
+    "facts": {
+      "stats": { "lyrics": 4, "looks": 4, "music": 1 },
+      "stamps": { "stats": { "lyrics": { "step": 2 }, "looks": { "step": 5 } } }
+    },
+    "condition": { "highest": "looks", "among": ["lyrics", "looks", "music"], "tie": "recent" },
+    "expected": true
+  },
+  {
+    "facts": {
+      "stats": { "lyrics": 4, "looks": 4, "music": 1 },
+      "stamps": { "stats": { "lyrics": { "step": 2 }, "looks": { "step": 5 } } }
+    },
+    "condition": { "highest": "lyrics", "among": ["lyrics", "looks", "music"], "tie": "recent" },
+    "expected": false
+  },
+  {
+    "facts": {
+      "stats": { "lyrics": 4, "looks": 4, "music": 1 },
+      "stamps": { "stats": { "lyrics": { "step": 2 }, "looks": { "step": 5 } } }
+    },
+    "condition": { "highest": "lyrics", "among": ["lyrics", "looks", "music"], "tie": "first" },
+    "expected": true
+  },
+  {
+    "facts": { "stats": { "lyrics": 4, "looks": 4, "music": 1 } },
+    "condition": { "highest": "lyrics", "among": ["lyrics", "looks", "music"], "tie": "recent" },
+    "expected": true
+  },
+  {
+    "facts": { "stats": { "lyrics": 4, "looks": 4, "music": 1 } },
+    "condition": { "highest": "looks", "among": ["lyrics", "looks", "music"], "tie": "recent" },
+    "expected": false
+  },
+  {
+    "facts": {
+      "stats": { "lyrics": 4, "looks": 4, "music": 1 },
+      "stamps": { "stats": { "looks": { "step": 0 } } }
+    },
+    "condition": { "highest": "looks", "among": ["lyrics", "looks", "music"], "tie": "recent" },
+    "expected": true
+  },
+  {
+    "facts": {
+      "stats": { "lyrics": 4, "looks": 4, "music": 1 },
+      "stamps": { "stats": { "lyrics": { "step": 3 }, "looks": { "step": 3 } } }
+    },
+    "condition": { "highest": "lyrics", "among": ["lyrics", "looks", "music"], "tie": "recent" },
+    "expected": true
+  },
+  {
+    "facts": {
+      "stats": { "lyrics": 5, "looks": 4, "music": 1 },
+      "stamps": { "stats": { "lyrics": { "step": 1 }, "looks": { "step": 9 } } }
+    },
+    "condition": { "highest": "lyrics", "among": ["lyrics", "looks", "music"], "tie": "recent" },
+    "expected": true
+  },
+  {
     "facts": { "act": "1" },
     "condition": { "act": "1" },
     "expected": true
