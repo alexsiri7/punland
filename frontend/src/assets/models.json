@@ -634,6 +634,14 @@
       }
     },
     {
+      "id": "object/incognito-glasses",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/incognito-glasses.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/jimi-guitar",
       "kind": "object",
       "model3d": {
