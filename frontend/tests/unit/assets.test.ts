@@ -212,9 +212,9 @@ describe('the model registry', () => {
     {
       point: 'an exit into the room',
       edit: (rooms) =>
-        Object.assign(hotspotIn(rooms, 'pub', 'door').interactions[3]!.effects[0]!, { at: off(rooms, 'opening', 705, 150) }),
+        Object.assign(hotspotIn(rooms, 'pub', 'door').interactions[5]!.effects[1]!, { at: off(rooms, 'opening', 705, 150) }),
       file: 'pub',
-      field: 'hotspots[id=door].interactions[3].effects[0].at',
+      field: 'hotspots[id=door].interactions[5].effects[1].at',
     },
   ])("reports $point that misses the floor of the room's scene file", ({ edit, file, field }) => {
     const given = structuredClone(content) as Content;
