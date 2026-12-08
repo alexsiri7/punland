@@ -42,7 +42,8 @@ describe('a draft played from Annie', () => {
     const start = startState(content, { act: second });
     // The goals of the acts before it on its path are reached (#479), and nothing else is set.
     const pastGoals = goalTree(content.acts[0]!).map(({ goal }) => goal.id);
-    expect(start).toEqual({ state: { ...fresh.state, act: second, pastGoals } });
+    // Each new game draws its own week seed.
+    expect(start).toEqual({ state: { ...fresh.state, act: second, pastGoals, weekSeed: expect.any(Number) } });
     expect(startState(content, { act: second, room: 'pub' })).toMatchObject({ state: { act: second, room: 'pub', goals: [], flags: {} } });
     expect(startState(content, { act: 'nope' })).toEqual({ problem: 'act: "nope" is not an act of this game' });
   });
@@ -126,7 +127,9 @@ describe('a draft played from Annie', () => {
     });
 
     it('the dream with the guitar: the flag set and the guitar in the bag', () => {
-      const start = startState(content, { room: 'dream', cutscene: 2 });
+      // The dream's cutscene for the lesson with the guitar in the bag (its place among the dream's cutscenes is the story's).
+      const withGuitar = content.rooms.dream!.onStart!.findIndex((o) => o.when?.some((c) => 'has' in c && c.has === 'guitar'));
+      const start = startState(content, { room: 'dream', cutscene: withGuitar });
       expect(start).toMatchObject({
         state: { flags: { 'lesson-dreaming': true }, inventory: { carried: expect.arrayContaining(['guitar']), pickedUp: expect.arrayContaining(['guitar']) } },
       });
