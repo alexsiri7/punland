@@ -1296,6 +1296,11 @@ export type HotspotTarget =
        */
       seat?: SeatId;
       /**
+       * Candidate seats of the room's scene (schema 1.60, #583): claims an unclaimed seat on
+       * arrival (or adjacent seats for a `visit.with` group); cannot be combined with `seat`.
+       */
+      seats?: SeatId[];
+      /**
        * Seated upper-body loop played over `sit` while resting on a seat or with `pose: sit`
        * (schema 1.56, #598): `eat`, `drink`, `chat` or `laugh`.
        */
@@ -1334,11 +1339,16 @@ export type HotspotTarget =
  */
 export interface Patrol {
   /**
-   * Floor points in the room's units, each on the room's 3D floor, or stops: a point where it does
-   * something of its own. Between points on the walkable floor it walks round the dents; to and
-   * from one off it (behind a counter) it goes straight.
+   * Floor points, stops, or seeded `{ pick, from }` pools (schema 1.60, #583) in the room's units.
+   * Between points on the walkable floor it walks round the dents; to and from one off it (behind
+   * a counter) it goes straight.
    */
-  path: PatrolPoint[];
+  path: PatrolEntry[];
+  /**
+   * Errand mode (schema 1.60, #583): walk the stops once per visit instead of looping, then leave
+   * (for a visitor) or stand idle at the final stop.
+   */
+  once?: true;
   pauseMs?: number;
   /**
    * What it does at each point while it stands there, as a clip of the asset contract
@@ -1361,6 +1371,47 @@ export type Facing = FloorPoint | 'camera';
 export type PatrolPoint = FloorPoint | PatrolStop;
 
 /**
+ * A seeded stop pool inside a patrol or errand (schema 1.60, #583): deterministically picks `pick`
+ * distinct stops from `from` per visit (seeded from the clock, no `Math.random`).
+ */
+export interface PatrolPool {
+  pick: number;
+  from: PatrolPoint[];
+  /** Optional held-prop state progression applied to the picked stops in order (e.g. `['some', 'full']`). */
+  heldStates?: PropState[];
+}
+
+/** One entry in `Patrol.path`: a bare point, a stop, or a seeded stop pool. */
+export type PatrolEntry = PatrolPoint | PatrolPool;
+
+/** Single-occupancy queue configuration on a patrol/errand stop (schema 1.60, #583). */
+export interface QueueConfig {
+  /** Optional queue id to share one line across stops; defaults to the stop's floor coordinates. */
+  id?: string;
+  /** Minimum spacing between queued characters in metres on the floor (defaults to `KEEP_APART_M`). */
+  spacing?: number;
+  /** Maximum characters in the queue (front + waiting); unlimited when left out. */
+  max?: number;
+  /** Optional floor direction vector the line extends along behind the front stop. */
+  behind?: FloorPoint;
+  /** Optional cashier/attendant character id who responds when the front shopper arrives. */
+  cashier?: CharacterId;
+  /** Clip the cashier plays in response (defaults to `'take'`). */
+  cashierClip?: PatrolClip;
+}
+
+/** A responder character who plays a clip when a character arrives at a stop (schema 1.60, #583). */
+export interface StopCounterpart {
+  character: CharacterId;
+  clip: PatrolClip;
+}
+
+/** Whether a `PatrolEntry` is a seeded `{ pick, from }` stop pool. */
+export function isPatrolPool(entry: PatrolEntry): entry is PatrolPool {
+  return 'pick' in entry && 'from' in entry;
+}
+
+/**
  * A point of a character's rounds where it does something of its own: plays its own `clip` there
  * instead of the patrol's, turned to where it `faces` (schema 1.38: a floor point anywhere on the
  * room's 3D floor, or the camera; the back of the room when left out), and on arriving picks up an
@@ -1378,6 +1429,25 @@ export interface PatrolStop {
    * up first (`stand_up`). Not with a non-seated `clip`.
    */
   seat?: SeatId;
+  /**
+   * Candidate seats of the room's scene (schema 1.60, #583): claims an unclaimed seat at this
+   * stop; cannot be combined with `seat` or a non-seated `clip`.
+   */
+  seats?: SeatId[];
+  /** Per-stop pause duration in ms, overriding `patrol.pauseMs` (schema 1.60, #583). */
+  pauseMs?: number;
+  /**
+   * Updates the `state_<name>` variant of the object currently held by this character (schema
+   * 1.60, #583), e.g. `'some'` or `'full'`, or `'next'` to step to the next state node.
+   */
+  heldState?: PropState | 'next';
+  /**
+   * Single-occupancy queue at this stop (schema 1.60, #583): taken one at a time while others
+   * wait in line behind it spaced by `KEEP_APART_M` and facing it.
+   */
+  queue?: true | QueueConfig;
+  /** Optional responder character who plays a clip (e.g. cashier `take`) when this stop is reached (schema 1.60, #583). */
+  counterpart?: StopCounterpart;
   /**
    * Table or bar place paired with this stop's seat or leaning spot (schema 1.59, #582); defaults
    * to `seat` (`seat_<id>` -> `place_<id>`) when omitted on a seated stop.
@@ -1499,6 +1569,11 @@ export interface Visit {
   via?: HotspotId;
   stayMs?: number;
   awayMs?: number;
+  /**
+   * Companion characters who arrive and leave together with this character as a group (schema
+   * 1.60, #583): seated at adjacent table seats or bar spots, facing each other with idle chatter.
+   */
+  with?: CharacterId[];
 }
 
 /**
@@ -1642,6 +1717,11 @@ export interface Room {
   /** The floor, a polygon whose edges don't cross: the player walks in straight lines inside it, round its dents. */
   walkable: FloorPoint[];
   hotspots: Hotspot[];
+  /**
+   * Groups of adjacent seats (a table's seats or neighbouring bar stools, schema 1.60, #583) that
+   * `visit.with` groups can claim together.
+   */
+  seatGroups?: SeatId[][];
   /**
    * Props standing on `place_<id>` nodes of the room's scene when entered (schema 1.45, #581):
    * presentation only (not saved; reset on room re-entry).

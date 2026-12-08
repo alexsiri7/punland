@@ -1,4 +1,4 @@
-import type { Expression, FloorPoint, FloorUnits, ModelId, PlaceId, PropState, Rect, RoomCamera } from '../domain';
+import type { Expression, FloorPoint, FloorUnits, ModelId, PlaceId, PropState, Rect, RoomCamera, SeatId } from '../domain';
 
 /** A point in scene pixels (1280 x 640 for the room, with the UI bar under it). */
 export interface ScenePoint {
@@ -281,6 +281,16 @@ export interface Renderer {
    * (schema 1.59, #582), or null when the scene lacks the node or the renderer cannot tell.
    */
   placePoint?(at: PlaceId): FloorPoint | null;
+  /**
+   * The floor coordinates (in the view's `units`) of the room scene's `seat_<seat>` node
+   * (schema 1.60, #583), or null when the scene lacks the node or the renderer cannot tell.
+   */
+  seatPoint?(seat: SeatId): FloorPoint | null;
+  /**
+   * The state names (`<name>` of `state_<name>` children) of the object currently held by `who`,
+   * in node order, or null when holding nothing or unknown (schema 1.60, #583).
+   */
+  heldStates?(who: 'player' | string): readonly PropState[] | null;
   /**
    * The items the player carries now: of their `carried_<item>` nodes only these are drawn, as
    * the view's `player.carries`, so mending the guitar puts the mended one on his back.

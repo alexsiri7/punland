@@ -47,11 +47,13 @@ export class FakeRenderer implements Renderer {
   private at: FloorPoint = { x: 0, y: 0 };
   private readonly frames = new Set<(dtMs: number) => void>();
   private readonly placed = new Map<string, string>();
+  private readonly heldModels = new Map<string, string>();
 
   constructor(
     private readonly bounds: BoundsTable = fixtureBounds,
     private readonly modelStates: Readonly<Record<string, readonly string[]>> = {},
     private readonly placePoints: Readonly<Record<string, FloorPoint>> = {},
+    private readonly seatPoints: Readonly<Record<string, FloorPoint>> = {},
   ) {}
 
   async mount(container: HTMLElement): Promise<void> {
@@ -67,6 +69,7 @@ export class FakeRenderer implements Renderer {
     this.view = view;
     this.at = view.player.at;
     this.placed.clear();
+    this.heldModels.clear();
   }
 
   setPlayer(at: FloorPoint, facing: 'left' | 'right'): void {
@@ -119,6 +122,8 @@ export class FakeRenderer implements Renderer {
   }
 
   hold(who: string, model: string | null, state?: string): void {
+    if (model === null) this.heldModels.delete(who);
+    else this.heldModels.set(who, model);
     this.calls.push(state === undefined ? { method: 'hold', who, model } : { method: 'hold', who, model, state });
   }
 
@@ -142,6 +147,16 @@ export class FakeRenderer implements Renderer {
   placePoint(at: string): FloorPoint | null {
     const pt = this.placePoints[at];
     return pt ? { ...pt } : null;
+  }
+
+  seatPoint(seat: string): FloorPoint | null {
+    const pt = this.seatPoints[seat];
+    return pt ? { ...pt } : null;
+  }
+
+  heldStates(who: string): readonly string[] | null {
+    const model = this.heldModels.get(who);
+    return model !== undefined ? (this.modelStates[model] ?? null) : null;
   }
 
   setWorn(items: readonly string[]): void {
