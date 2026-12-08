@@ -142,12 +142,13 @@ export interface GameFacts {
   weekActionsLeft?: number;
   /** Whether a day end is pending (the day's action has been taken; #604), for `dayOver` conditions; omitted when false. */
   dayOver?: boolean;
-  /** Clock stamps when flags were set, characters talked to, goals shown, and deals stated (#538, #553). */
+  /** Clock stamps when flags were set, characters talked to, goals shown, deals stated, and stats raised (#538, #540, #553). */
   stamps?: {
     flags?: Record<string, Stamp>;
     talked?: Record<string, Stamp>;
     shown?: Record<string, Stamp>;
     stated?: Record<string, Stamp>;
+    stats?: Record<string, Stamp>;
   };
   /** Count of asks to any hint-giver per goal or deal target id (schema 1.55, #553); omitted when empty. */
   hint_asks?: Record<string, number>;
@@ -182,6 +183,9 @@ export function gameFacts(
   );
   const statedStamps = Object.fromEntries(
     Object.entries(state.stamps?.stated ?? {}).map(([k, s]) => [k, cloneStamp(s)]),
+  );
+  const statStamps = Object.fromEntries(
+    Object.entries(state.stamps?.stats ?? {}).map(([k, s]) => [k, cloneStamp(s)]),
   );
   return {
     carrying: [...state.inventory.carried],
@@ -241,6 +245,7 @@ export function gameFacts(
         Object.entries(state.stamps?.shown ?? {}).map(([k, s]) => [k, cloneStamp(s)]),
       ),
       ...(Object.keys(statedStamps).length > 0 && { stated: statedStamps }),
+      ...(Object.keys(statStamps).length > 0 && { stats: statStamps }),
     },
     ...(Object.keys(hintAsks).length > 0 && { hint_asks: hintAsks }),
     ...(Object.keys(deals).length > 0 && { deals }),

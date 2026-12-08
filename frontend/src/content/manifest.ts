@@ -61,9 +61,11 @@ export interface Manifest {
  * `day`, `showNight` and `dayOver` conditions, and `ago` with `of: "day"`; and 53 act-aware
  * character sheets (#532): `situation`, `knowsText` and `mustNotReveal` (`[{ when?, text }]`)
  * alongside the plain legacy `sheet`, plus act-limited common knowledge (`Knowledge.acts` /
- * `Knowledge.common: { acts }`, and `acts` on sheet `knowledge` entries); and 55 hint ladders
- * (#553): `Goal.hints` and `Deal.hints` (`[{ after: { steps?, asks? }, text }]`) and
- * `Character.givesHints: true`, unlocking steps by story steps since shown or asks to hint-givers.
+ * `Knowledge.common: { acts }`, and `acts` on sheet `knowledge` entries); and 54 computed stat
+ * amounts, recent tie-breaks, and score-row names (#539, #540, #541): `changeStat.by` as
+ * `{ stat, times?, plus?, max? }`, `highest.tie` (`"first"` | `"recent"`), and `ScoreRow.name`;
+ * and 55 hint ladders (#553): `Goal.hints` and `Deal.hints` (`[{ after: { steps?, asks? }, text }]`)
+ * and `Character.givesHints: true`, unlocking steps by story steps since shown or asks to hint-givers.
  */
 export const SUPPORTED_SCHEMA = { major: 1, minor: 55 } as const;
 

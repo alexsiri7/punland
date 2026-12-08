@@ -114,6 +114,73 @@ describe('a board hotspot', () => {
       { place: 3, name: 'The Alley Cats' },
     ]);
   });
+
+  // Issue #541: ScoreRow.name overrides entry name on board and showRanking, with {protagonist}/{band} substitution.
+  it('shows ScoreRow.name when in force on board and showRanking, applying {protagonist} and {band}', () => {
+    const c = given((copy) => {
+      copy['content/characters.json'].protagonist.name = 'Paws Anka';
+      copy['content/rankings.json'] = {
+        rankings: [
+          {
+            id: 'charts',
+            name: 'Charts',
+            entries: [
+              {
+                id: 'dog',
+                name: 'Elvis Parsley',
+                score: [
+                  { when: [{ flag: 'poached-bark' }], value: 150, name: 'Elvis Parsley (with Bark Anthony)' },
+                  { value: 120 },
+                ],
+              },
+              {
+                id: 'paws',
+                name: '{protagonist}',
+                player: true,
+                score: [
+                  { when: [{ flag: 'headlining' }], value: 200, name: '{protagonist} & {band}' },
+                  { value: 80 },
+                ],
+              },
+            ],
+          },
+        ],
+      };
+      Object.assign(sign(copy), { board: 'charts' });
+      copy['content/rooms/street.json'].hotspots[0].interactions = [
+        { verb: 'look', effects: [{ showRanking: 'charts' }] },
+      ];
+    });
+
+    // Default rows in force: entry names shown.
+    const initial = play(c, start(c), { type: 'activate', hotspot: 'sign' });
+    expect(initial.state.board?.places).toEqual([
+      { place: 1, name: 'Elvis Parsley' },
+      { place: 2, name: 'Paws Anka', player: true },
+    ]);
+
+    // Flag switches both rows: row names override entry names, with {protagonist}/{band} substitution.
+    const switched = play(
+      c,
+      { ...start(c), flags: { 'poached-bark': true, headlining: true } },
+      { type: 'activate', hotspot: 'sign' },
+    );
+    expect(switched.state.board?.places).toEqual([
+      { place: 1, name: 'Paws Anka & the band', player: true },
+      { place: 2, name: 'Elvis Parsley (with Bark Anthony)' },
+    ]);
+
+    // Named band + showRanking effect.
+    const viaEffect = play(
+      c,
+      { ...start(c), flags: { 'poached-bark': true, headlining: true }, bandName: 'The Alley Cats' },
+      { type: 'activate', hotspot: c.rooms.street!.hotspots[0]!.id },
+    );
+    expect(viaEffect.state.board?.places).toEqual([
+      { place: 1, name: 'Paws Anka & The Alley Cats', player: true },
+      { place: 2, name: 'Elvis Parsley (with Bark Anthony)' },
+    ]);
+  });
 });
 
 describe('showRanking', () => {
