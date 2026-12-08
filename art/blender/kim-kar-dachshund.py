@@ -24,17 +24,18 @@ import bmesh
 from mathutils import Vector
 
 from lib.build import Body, Point, Skin, blend, blender, gltf
-from lib.clips import Style, clips, sit_clip
+from lib.clips import PILOT_LEG, REST_ARMS, Style, clips, idle_pose, sit_clip
 from lib.export import arguments, empty_scene, export_glb
 from lib.palette import material
 from lib.rig import SIDES, Biped, anchors, armature, mirror
 from lib.rig import torso as torso_skin
 
 COLOURS = {
-    "fur-black": "#292734",   # glossy black dachshund coat & floppy ears (lifted slightly for dark Online readability)
-    "fur-tan": "#B87A45",     # warm rich dachshund tan markings (muzzle, brows, chest, paws, belly)
+    "fur-black": "#292734",   # glossy black dachshund coat & floppy ears
+    "fur-tan": "#B87A45",     # warm rich dachshund tan markings (muzzle, chest, paws, belly)
     "nose": "#121116",        # shiny wet black dog nose
-    "coat": "#3E2E46",        # glamorous muted dusk-plum satin coat (online violet-dusk family)
+    "coat": "#43314C",        # glamorous muted dusk-plum satin coat (online violet-dusk family)
+    "coat-lapel": "#5A4468",  # lighter satin coat lapel & train edge highlight
     "faux-fur": "#E2D7C6",    # plush creamy-champagne faux-fur collar, cuffs & sweeping trim
     "gold": "#E3C58A",        # STYLE.md Sign gold: sunglasses frames, waist belt buckle & jewelry
     "shades": "#1B1A26",      # oversized dark glossy diva sunglasses lenses
@@ -45,8 +46,12 @@ COLOURS = {
     "ped-edge": "#3A3C46",    # STYLE.md Slot edge: stepped pedestal base
     "tick-blue": "#4D89A8",   # muted dusk-cerulean Verified blue-tick rosette
     "tick-white": "#E8E4DC",  # STYLE.md UI text: verification checkmark
-    "eyes": "#EAE6DE",        # sclera behind shades (used by face.ts)
-    "pupils": "#15141A",      # dark pupils (used by face.ts)
+    "eyes": "#EAE6DE",        # sclera behind shades (face.ts)
+    "pupils": "#15141A",      # dark pupils (face.ts)
+    "eye-shine": "#FFE3A0",   # catchlight behind shades (face.ts)
+    "eyelids": "#333042",     # upper lids behind shades (face.ts)
+    "brows": "#C4834A",       # iconic dachshund tan eyebrow pips peeking above shades (face.ts)
+    "mouth": "#2A1C1A",       # confident diva smirk on muzzle (face.ts)
 }
 
 PED_TOP = 0.240
@@ -63,9 +68,9 @@ BIPED = Biped(
     ),
     arm=(
         (0.140, PED_TOP + 0.835, 0.072), # shoulder
-        (0.228, PED_TOP + 0.680, 0.115), # elbow (chic posing angle)
-        (0.185, PED_TOP + 0.690, 0.230), # wrist (left paw holds glowing selfie phone!)
-        (0.155, PED_TOP + 0.725, 0.275), # fingertips / paw tip
+        (0.232, PED_TOP + 0.680, 0.118), # elbow (chic posing angle)
+        (0.205, PED_TOP + 0.700, 0.238), # wrist (left paw holds glowing selfie phone!)
+        (0.180, PED_TOP + 0.735, 0.285), # fingertips / paw tip
     ),
     leg=(
         (0.076, PED_TOP + 0.440, 0.068), # hip (front standing legs on pedestal)
@@ -75,11 +80,11 @@ BIPED = Biped(
     ),
     back=(0.0, PED_TOP + 0.785, -0.045),
     tail=(
-        (0.0, PED_TOP + 0.340, -0.105),  # start of impossibly long draped sausage-dog back!
-        (0.0, PED_TOP + 0.245, -0.320),  # far end of draped glossy back on pedestal
-        (0.0, PED_TOP + 0.385, -0.455),  # curled "con-tail" sweeping proudly upward
+        (0.0, PED_TOP + 0.280, -0.390),  # curled "con-tail" root at far end of sausage back
+        (0.0, PED_TOP + 0.365, -0.468),  # mid upturned tail
+        (0.0, PED_TOP + 0.480, -0.450),  # stylish tail tip
     ),
-    hand=(0.170, PED_TOP + 0.708, 0.252),
+    hand=(0.192, PED_TOP + 0.718, 0.262),
 )
 
 TORSO_SKIN = torso_skin(BIPED, soft=0.06)
@@ -318,7 +323,7 @@ def _oval_ring(
     rz: float,
     z_off: float = 0.0,
     x_off: float = 0.0,
-    n: int = 14,
+    n: int = 12,
 ) -> list[Point]:
     n = min(n, 14)
     return [
@@ -331,292 +336,419 @@ def _oval_ring(
     ]
 
 
+def _add_ear_flap(
+    body: Body,
+    spine: Sequence[Point],
+    widths: Sequence[float],
+    thick: float,
+    sx: int,
+    part: str,
+    skin: Skin,
+) -> None:
+    """Flat sculpted velvety dachshund ear flap with tapered tip (not a sausage tube!)."""
+    pts = [Vector(p) for p in spine]
+    rings: list[list[Point]] = []
+    out_n = Vector((sx * 0.92, 0.0, 0.38)).normalized()
+    for idx, (pt, w) in enumerate(zip(pts, widths)):
+        if idx == 0:
+            t_vec = (pts[1] - pts[0]).normalized()
+        elif idx == len(pts) - 1:
+            t_vec = (pts[-1] - pts[-2]).normalized()
+        else:
+            t_vec = (pts[idx + 1] - pts[idx - 1]).normalized()
+        n_vec = out_n - t_vec * out_n.dot(t_vec)
+        n_vec.normalize()
+        # Ear blade width spans front-to-back along Z
+        f_vec = t_vec.cross(n_vec).normalized()
+        rings.append([
+            tuple(pt - f_vec * w),
+            tuple(pt - f_vec * (w * 0.45) + n_vec * thick),
+            tuple(pt + f_vec * (w * 0.45) + n_vec * thick),
+            tuple(pt + f_vec * w),
+            tuple(pt + f_vec * (w * 0.45) - n_vec * thick),
+            tuple(pt - f_vec * (w * 0.45) - n_vec * thick),
+        ])
+    _add_loft(body, rings, part, skin, cap_bottom=True, cap_top=True, smooth=False)
+
+
+def _add_paw(body: Body, center: Vector, scale: float, part: str, skin: Skin, raised: bool = False) -> None:
+    """Sculpted angular dachshund paw with distinct palm pad and 3 defined toes."""
+    cx, cy, cz = center
+    # Sculpted paw heel/arch
+    paw_pts = [
+        (cx - 0.026 * scale, cy - 0.016 * scale, cz - 0.028 * scale),
+        (cx + 0.026 * scale, cy - 0.016 * scale, cz - 0.028 * scale),
+        (cx - 0.032 * scale, cy - 0.016 * scale, cz + 0.024 * scale),
+        (cx + 0.032 * scale, cy - 0.016 * scale, cz + 0.024 * scale),
+        (cx - 0.022 * scale, cy + 0.018 * scale, cz - 0.024 * scale),
+        (cx + 0.022 * scale, cy + 0.018 * scale, cz - 0.024 * scale),
+        (cx - 0.026 * scale, cy + 0.014 * scale, cz + 0.022 * scale),
+        (cx + 0.026 * scale, cy + 0.014 * scale, cz + 0.022 * scale),
+    ]
+    body.hull(paw_pts, part, skin)
+    # 3 crisp sculpted front paw toes
+    for tx, tlen in ((-0.020, 0.030), (0.0, 0.036), (0.020, 0.030)):
+        t0 = (cx + tx * scale, cy - 0.004 * scale, cz + 0.018 * scale)
+        t1 = (cx + tx * 1.15 * scale, cy - (0.004 if raised else 0.010) * scale, cz + (0.018 + tlen) * scale)
+        _add_tube(body, [t0, t1], [0.011 * scale, 0.008 * scale], part, skin, sides=5, smooth=False)
+
+
 def add_trending_pedestal(body: Body) -> None:
-    """Extra-long oval dark-UI chrome Trending pedestal (`skin='root'`, y=0..0.240) built to
-    support her famously long draped sausage-dog body, with Spray-teal rim and scalloped
-    Verified Blue-Tick Rosette on the front face (+Z)."""
+    """Extra-long oval dark-UI chrome Trending pedestal (`skin='root'`, y=0..0.240) with crisp
+    faceted bevels, Spray-teal rim, and Verified Blue-Tick Rosette on the front face (+Z)."""
     z_mid = -0.105
     _add_loft(
         body,
-        [_oval_ring(0.000, 0.305, 0.425, z_mid, n=14), _oval_ring(0.055, 0.295, 0.415, z_mid, n=14)],
+        [
+            _oval_ring(0.000, 0.305, 0.425, z_mid, n=14),
+            _oval_ring(0.044, 0.298, 0.418, z_mid, n=14),
+            _oval_ring(0.058, 0.274, 0.394, z_mid, n=14),
+        ],
         "ped-edge",
         "root",
+        smooth=False,
     )
     _add_loft(
         body,
-        [_oval_ring(0.055, 0.268, 0.388, z_mid, n=14), _oval_ring(0.218, 0.262, 0.380, z_mid, n=14)],
+        [
+            _oval_ring(0.058, 0.268, 0.388, z_mid, n=14),
+            _oval_ring(0.214, 0.262, 0.380, z_mid, n=14),
+        ],
         "pedestal",
         "root",
+        smooth=False,
     )
     _add_loft(
         body,
-        [_oval_ring(0.218, 0.276, 0.396, z_mid, n=14), _oval_ring(PED_TOP, 0.268, 0.388, z_mid, n=14)],
+        [
+            _oval_ring(0.214, 0.278, 0.398, z_mid, n=14),
+            _oval_ring(PED_TOP - 0.004, 0.276, 0.396, z_mid, n=14),
+            _oval_ring(PED_TOP, 0.266, 0.386, z_mid, n=14),
+        ],
         "screen",
         "root",
+        smooth=False,
     )
 
-    # Verified Blue-Tick Rosette on front face (+Z)
     rz_front = z_mid + 0.388
     rc = (0.0, 0.136, rz_front + 0.004)
-    _add_ellipsoid(body, rc, 0.064, 0.064, 0.016, "tick-blue", "root", segs=10, rings=5)
+    _add_ellipsoid(body, rc, 0.062, 0.062, 0.015, "tick-blue", "root", segs=8, rings=4, smooth=False)
     for i in range(8):
         ang = 2.0 * math.pi * i / 8
         _add_ellipsoid(
             body,
-            (rc[0] + 0.056 * math.cos(ang), rc[1] + 0.056 * math.sin(ang), rc[2] - 0.002),
-            0.022,
-            0.022,
-            0.013,
+            (rc[0] + 0.055 * math.cos(ang), rc[1] + 0.055 * math.sin(ang), rc[2] - 0.002),
+            0.020,
+            0.020,
+            0.012,
             "tick-blue",
             "root",
             segs=6,
-            rings=4,
+            rings=3,
+            smooth=False,
         )
     for sx in (-1, 1):
-        _add_box(body, (sx * 0.026, 0.056, rz_front + 0.006), 0.016, 0.044, 0.006, "tick-blue", "root", roll=sx * 0.18)
+        _add_box(body, (sx * 0.026, 0.056, rz_front + 0.005), 0.015, 0.042, 0.006, "tick-blue", "root", roll=sx * 0.18)
     _add_tube(
         body,
         [(-0.028, 0.138, rz_front + 0.019), (-0.006, 0.114, rz_front + 0.021), (0.034, 0.160, rz_front + 0.019)],
         [0.008, 0.009, 0.008],
         "tick-white",
         "root",
-        sides=6,
+        sides=5,
+        smooth=False,
     )
 
 
 def add_dachshund_head_and_shades(body: Body) -> None:
-    """Glossy black-and-tan dachshund head with long elegant snout, tan eyebrow dots, tan cheeks,
-    long velvety floppy ears, and oversized gold-rimmed diva sunglasses!"""
+    """Angular glossy black-and-tan dachshund head with tapered sculpted snout, tan eyebrow pips
+    (`brows`), confident smirk (`mouth`), flat velvety floppy ear flaps, full `face.ts` eye
+    materials, and oversized faceted gold-rimmed cat-eye diva sunglasses."""
     y0 = PED_TOP
-    # Sleek glossy black neck with warm tan throat patch
+    # Sleek glossy black neck
     _add_loft(
         body,
         [
-            _oval_ring(y0 + 0.895, 0.066, 0.064, 0.082, n=12),
-            _oval_ring(y0 + 0.960, 0.056, 0.056, 0.088, n=12),
-            _oval_ring(y0 + 1.025, 0.064, 0.066, 0.095, n=12),
+            _oval_ring(y0 + 0.895, 0.066, 0.064, 0.082, n=10),
+            _oval_ring(y0 + 0.960, 0.054, 0.054, 0.088, n=10),
+            _oval_ring(y0 + 1.025, 0.064, 0.066, 0.095, n=10),
         ],
         "fur-black",
         blend((y0 + 0.90, "chest"), (y0 + 0.96, "neck"), (y0 + 1.02, "head"), soft=0.025),
+        smooth=False,
     )
 
-    # Smooth domed glossy black dachshund cranium (reaches HEIGHT = 1.44!)
+    # Angular sculpted dachshund cranium (reaches HEIGHT = 1.44 cleanly!)
     head_rings = [
-        _oval_ring(y0 + 1.015, 0.068, 0.078, 0.098, n=14),
-        _oval_ring(y0 + 1.068, 0.086, 0.098, 0.096, n=14),
-        _oval_ring(y0 + 1.125, 0.088, 0.098, 0.090, n=14),
-        _oval_ring(y0 + 1.175, 0.072, 0.080, 0.084, n=14),
-        _oval_ring(HEIGHT, 0.034, 0.040, 0.082, n=14),
+        _oval_ring(y0 + 1.012, 0.066, 0.076, 0.098, n=10),
+        _oval_ring(y0 + 1.068, 0.088, 0.098, 0.096, n=10),
+        _oval_ring(y0 + 1.125, 0.088, 0.098, 0.090, n=10),
+        _oval_ring(y0 + 1.176, 0.068, 0.078, 0.084, n=10),
+        _oval_ring(HEIGHT, 0.032, 0.038, 0.082, n=10),
     ]
-    _add_loft(body, head_rings, "fur-black", "head")
+    _add_loft(body, head_rings, "fur-black", "head", smooth=False)
 
-    # Iconic long sleek dachshund snout (glossy black bridge + warm tan muzzle sides & chin!)
+    # Sculpted angular long dachshund snout (faceted hull: upper black bridge + tan muzzle jaw!)
+    snout_top_pts = [
+        (-0.048, y0 + 1.074, 0.168), (0.048, y0 + 1.074, 0.168),
+        (-0.042, y0 + 1.124, 0.172), (0.042, y0 + 1.124, 0.172),
+        (-0.032, y0 + 1.066, 0.258), (0.032, y0 + 1.066, 0.258),
+        (-0.024, y0 + 1.098, 0.258), (0.024, y0 + 1.098, 0.258),
+        (-0.018, y0 + 1.060, 0.312), (0.018, y0 + 1.060, 0.312),
+        (-0.015, y0 + 1.080, 0.312), (0.015, y0 + 1.080, 0.312),
+    ]
+    body.hull(snout_top_pts, "fur-black", "head")
+
+    # Warm tan lower muzzle, tapered chin & defined cheek planes
+    muzzle_tan_pts = [
+        (-0.056, y0 + 1.044, 0.156), (0.056, y0 + 1.044, 0.156),
+        (-0.052, y0 + 1.078, 0.162), (0.052, y0 + 1.078, 0.162),
+        (-0.034, y0 + 1.036, 0.246), (0.034, y0 + 1.036, 0.246),
+        (-0.032, y0 + 1.068, 0.252), (0.032, y0 + 1.068, 0.252),
+        (-0.018, y0 + 1.036, 0.298), (0.018, y0 + 1.036, 0.298),
+        (-0.016, y0 + 1.062, 0.304), (0.016, y0 + 1.062, 0.304),
+    ]
+    body.hull(muzzle_tan_pts, "fur-tan", "head")
+
+    # Confident diva smirk (`mouth` for face.ts!) along the tan muzzle
     _add_tube(
         body,
-        [(0.0, y0 + 1.095, 0.175), (0.0, y0 + 1.078, 0.250), (0.0, y0 + 1.064, 0.305)],
-        [0.052, 0.038, 0.025],
-        "fur-black",
+        [
+            (-0.030, y0 + 1.050, 0.254),
+            (-0.012, y0 + 1.046, 0.288),
+            (0.012, y0 + 1.046, 0.288),
+            (0.030, y0 + 1.052, 0.254),
+        ],
+        [0.004, 0.005, 0.005, 0.004],
+        "mouth",
         "head",
-        sides=8,
+        sides=5,
+        smooth=False,
     )
-    # Warm tan lower muzzle & cheeks + confident diva smirk
-    _add_tube(
-        body,
-        [(0.0, y0 + 1.066, 0.168), (0.0, y0 + 1.055, 0.242), (0.0, y0 + 1.046, 0.292)],
-        [0.046, 0.033, 0.020],
-        "fur-tan",
-        "head",
-        sides=8,
-    )
-    for sx in (1, -1):
-        _add_ellipsoid(body, (sx * 0.056, y0 + 1.072, 0.156), 0.028, 0.024, 0.030, "fur-tan", "head", segs=7, rings=4)
-        # Signature dachshund tan eyebrow pips peeking above the sunglasses!
-        _add_ellipsoid(body, (sx * 0.036, y0 + 1.148, 0.174), 0.014, 0.010, 0.008, "fur-tan", "head", segs=6, rings=4)
 
-    # Shiny wet black button nose at the tip of the long snout
-    _add_ellipsoid(body, (0.0, y0 + 1.070, 0.318), 0.020, 0.015, 0.016, "nose", "head", segs=8, rings=5)
+    # Shiny faceted black button nose at the tip of her long snout
+    nose_pts = [
+        (-0.019, y0 + 1.064, 0.312), (0.019, y0 + 1.064, 0.312),
+        (-0.016, y0 + 1.084, 0.314), (0.016, y0 + 1.084, 0.314),
+        (-0.013, y0 + 1.064, 0.332), (0.013, y0 + 1.064, 0.332),
+        (0.0, y0 + 1.080, 0.336), (0.0, y0 + 1.056, 0.326),
+    ]
+    body.hull(nose_pts, "nose", "head")
 
-    # Long, velvety, glossy black FLOPPY DACHSHUND EARS framing her face!
+    # Flat sculpted velvety FLOPPY DACHSHUND EAR FLAPS framing her face (not tubes!)
     for sx in (1, -1):
-        ear_pts = [
-            (sx * 0.076, y0 + 1.140, 0.078),
-            (sx * 0.112, y0 + 1.082, 0.088),
-            (sx * 0.122, y0 + 1.005, 0.098),
-            (sx * 0.108, y0 + 0.935, 0.104),
-        ]
-        _add_tube(body, ear_pts, [0.024, 0.040, 0.044, 0.028], "fur-black", "head", sides=8)
-        # Warm tan ear-lining peek on inner edge
-        _add_tube(
+        _add_ear_flap(
             body,
-            [(sx * 0.092, y0 + 1.078, 0.100), (sx * 0.100, y0 + 0.990, 0.110)],
-            [0.018, 0.018],
+            [
+                (sx * 0.078, y0 + 1.148, 0.082),
+                (sx * 0.114, y0 + 1.082, 0.092),
+                (sx * 0.128, y0 + 1.000, 0.104),
+                (sx * 0.116, y0 + 0.922, 0.112),
+            ],
+            [0.036, 0.056, 0.060, 0.034],
+            0.012,
+            sx,
+            "fur-black",
+            "head",
+        )
+        # Warm tan ear-lining peek on inner face of floppy ear
+        _add_ear_flap(
+            body,
+            [
+                (sx * 0.104, y0 + 1.072, 0.096),
+                (sx * 0.114, y0 + 0.992, 0.106),
+                (sx * 0.106, y0 + 0.935, 0.112),
+            ],
+            [0.036, 0.042, 0.022],
+            0.006,
+            sx,
             "fur-tan",
             "head",
-            sides=6,
         )
-        # Tiny Sign-gold hoop earrings glinting beneath her floppy ears!
-        _add_ellipsoid(body, (sx * 0.114, y0 + 0.945, 0.126), 0.012, 0.016, 0.012, "gold", "head", segs=6, rings=4)
+        # Faceted Sign-gold hoop earrings glinting beneath her floppy ears
+        hc = Vector((sx * 0.122, y0 + 0.936, 0.132))
+        hoop = [(hc.x + sx * 0.004 * math.cos(a), hc.y + 0.020 * math.sin(a), hc.z + 0.020 * math.cos(a)) for a in (2.0 * math.pi * i / 10 for i in range(11))]
+        _add_tube(body, hoop, [0.0045] * len(hoop), "gold", "head", sides=4, smooth=False)
 
-    # Eyes positioned cleanly behind the oversized diva sunglasses (keeps face.ts happy)
+    # Full face.ts eye & brow materials (brows = iconic tan dachshund eyebrow pips above shades!)
     for sx in (1, -1):
         ex, ey, ez = sx * 0.044, y0 + 1.116, 0.174
-        _add_ellipsoid(body, (ex, ey, ez), 0.015, 0.016, 0.010, "eyes", "head", segs=7, rings=4, tilt_y=-sx * 0.25)
+        _add_ellipsoid(body, (ex, ey, ez), 0.016, 0.016, 0.010, "eyes", "head", segs=7, rings=4, tilt_y=-sx * 0.25)
+        _add_ellipsoid(body, (ex, ey + 0.008, ez + 0.003), 0.017, 0.009, 0.011, "eyelids", "head", segs=7, rings=3, tilt_y=-sx * 0.25)
         _add_ellipsoid(body, (ex, ey, ez + 0.008), 0.008, 0.009, 0.005, "pupils", "head", segs=6, rings=4)
+        _add_ellipsoid(body, (ex + sx * 0.003, ey + 0.004, ez + 0.011), 0.003, 0.003, 0.0025, "eye-shine", "head", segs=5, rings=3)
+        # Signature dachshund tan eyebrow pips (`brows`!) peeking expressively above the shades!
+        _add_ellipsoid(body, (sx * 0.038, y0 + 1.154, 0.176), 0.017, 0.011, 0.009, "brows", "head", segs=6, rings=4, tilt_z=sx * 0.18, smooth=False)
 
-    # === OVERSIZED GLAMOROUS CAT-EYE DIVA SUNGLASSES ===
+    # Oversized angular faceted cat-eye diva sunglasses
     for sx in (1, -1):
-        gx, gy, gz = sx * 0.056, y0 + 1.118, 0.198
-        # Gold outer cat-eye bezel
-        _add_ellipsoid(body, (gx, gy, gz), 0.044, 0.033, 0.012, "gold", "head", segs=8, rings=4, tilt_y=-sx * 0.24, tilt_z=sx * 0.14)
-        # Dark glossy smoked lens
-        _add_ellipsoid(body, (gx, gy, gz + 0.004), 0.039, 0.028, 0.010, "shades", "head", segs=8, rings=4, tilt_y=-sx * 0.24, tilt_z=sx * 0.14)
-        # Chic subtle violet screen-glow glint across top edge of lens
-        _add_ellipsoid(body, (gx + sx * 0.010, gy + 0.010, gz + 0.011), 0.018, 0.007, 0.004, "shades-tint", "head", segs=6, rings=3, tilt_y=-sx * 0.24, tilt_z=sx * 0.14)
-        # Sleek gold temple arm going back over ear root
-        _add_tube(body, [(sx * 0.094, y0 + 1.124, 0.186), (sx * 0.098, y0 + 1.132, 0.095)], [0.006, 0.005], "gold", "head", sides=5)
-    # Gold nose bridge
-    _add_tube(body, [(-0.024, y0 + 1.124, 0.205), (0.0, y0 + 1.128, 0.212), (0.024, y0 + 1.124, 0.205)], [0.006, 0.007, 0.006], "gold", "head", sides=5)
+        gx, gy, gz = sx * 0.056, y0 + 1.120, 0.200
+        # Sculpted cat-eye gold bezel with flared outer wingtip
+        _add_ellipsoid(body, (gx, gy, gz), 0.048, 0.034, 0.011, "gold", "head", segs=8, rings=4, tilt_y=-sx * 0.24, tilt_z=sx * 0.20, smooth=False)
+        _add_box(body, (gx + sx * 0.042, gy + 0.022, gz - 0.008), 0.014, 0.007, 0.006, "gold", "head", yaw=-sx * 0.24, roll=sx * 0.35)
+        # Dark smoked cat-eye lens + crisp violet screen-glow glint
+        _add_ellipsoid(body, (gx, gy, gz + 0.004), 0.042, 0.028, 0.009, "shades", "head", segs=8, rings=4, tilt_y=-sx * 0.24, tilt_z=sx * 0.20, smooth=False)
+        _add_box(body, (gx + sx * 0.010, gy + 0.010, gz + 0.012), 0.018, 0.006, 0.002, "shades-tint", "head", yaw=-sx * 0.24, roll=sx * 0.28)
+        # Gold temple arm back to ear root
+        _add_tube(body, [(sx * 0.098, y0 + 1.132, 0.186), (sx * 0.096, y0 + 1.134, 0.095)], [0.006, 0.005], "gold", "head", sides=5, smooth=False)
+    _add_tube(body, [(-0.022, y0 + 1.124, 0.206), (0.0, y0 + 1.128, 0.214), (0.022, y0 + 1.124, 0.206)], [0.006, 0.007, 0.006], "gold", "head", sides=5, smooth=False)
 
 
 def add_couture_torso_and_long_back(body: Body) -> None:
-    """Glamorous belted fur-trimmed diva coat ("faux, she insists") over her upright chest/waist,
-    flowing seamlessly into her FAMOUSLY LONG glossy black-and-tan sausage-dog back draped all the
-    way across the Trending pedestal to her curled 'con-tail' and perched hind paws!"""
+    """Glamorous angular belted fur-trimmed diva coat over her upright waist, sweeping seamlessly
+    into her famously long glossy black-and-tan sausage-dog back draped across the oval pedestal,
+    with hind paws planted firmly on `PED_TOP` (`skin='root'`) and wagging curled 'con-tail'."""
     y0 = PED_TOP
 
-    # Upright hourglass diva torso in belted dusk-plum satin coat
+    # Upright tailored hourglass diva coat (crisp facets + flared couture peplum hem)
     coat_levels = [
-        (y0 + 0.405, 0.158, 0.148, 0.042),  # glamorous flared hips
+        (y0 + 0.400, 0.164, 0.152, 0.040),  # flared couture hem
         (y0 + 0.515, 0.132, 0.118, 0.056),  # low waist
-        (y0 + 0.625, 0.104, 0.096, 0.064),  # cinched hourglass waist!
-        (y0 + 0.765, 0.134, 0.118, 0.072),  # tailored bust/chest
-        (y0 + 0.875, 0.132, 0.112, 0.078),  # shoulders
+        (y0 + 0.625, 0.102, 0.094, 0.064),  # cinched hourglass waist
+        (y0 + 0.765, 0.136, 0.118, 0.072),  # tailored bust/chest
+        (y0 + 0.878, 0.134, 0.112, 0.078),  # sharp structured shoulders
         (y0 + 0.930, 0.078, 0.074, 0.084),  # neckline
     ]
-    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=14) for y, rx, rz, zo in coat_levels], "coat", TORSO_SKIN)
+    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=12) for y, rx, rz, zo in coat_levels], "coat", TORSO_SKIN, smooth=False)
 
-    # Warm tan dachshund chest V-patch peeking at coat neckline
-    _add_ellipsoid(body, (0.0, y0 + 0.865, 0.172), 0.042, 0.054, 0.026, "fur-tan", TORSO_SKIN, segs=8, rings=5)
+    # Tailored satin coat lapels framing her warm tan chest V-patch!
+    _add_ellipsoid(body, (0.0, y0 + 0.858, 0.168), 0.044, 0.058, 0.028, "fur-tan", TORSO_SKIN, segs=7, rings=4, smooth=False)
+    for sx in (1, -1):
+        lapel_pts = [
+            (sx * 0.018, y0 + 0.755, 0.180),
+            (sx * 0.064, y0 + 0.845, 0.174),
+            (sx * 0.082, y0 + 0.900, 0.156),
+            (sx * 0.036, y0 + 0.905, 0.152),
+            (sx * 0.016, y0 + 0.755, 0.164),
+            (sx * 0.060, y0 + 0.845, 0.158),
+        ]
+        body.hull(lapel_pts, "coat-lapel", TORSO_SKIN)
 
-    # Cinched Sign-gold couture waist belt + buckle!
+    # Cinched Sign-gold couture waist belt + crisp rectangular designer buckle
     _add_loft(
         body,
-        [_oval_ring(y0 + 0.602, 0.114, 0.104, 0.064, n=14), _oval_ring(y0 + 0.646, 0.112, 0.102, 0.064, n=14)],
+        [_oval_ring(y0 + 0.600, 0.113, 0.104, 0.064, n=12), _oval_ring(y0 + 0.648, 0.111, 0.102, 0.064, n=12)],
         "gold",
         TORSO_SKIN,
+        smooth=False,
     )
-    _add_box(body, (0.0, y0 + 0.624, 0.168), 0.026, 0.028, 0.010, "gold", TORSO_SKIN)
+    _add_box(body, (0.0, y0 + 0.624, 0.170), 0.028, 0.026, 0.010, "gold", TORSO_SKIN)
+    _add_box(body, (0.0, y0 + 0.624, 0.176), 0.014, 0.014, 0.005, "coat", TORSO_SKIN)
 
-    # PLUSH CREAM FAUX-FUR SHAWL COLLAR ("faux, she insists!") wrapping luxuriously around shoulders!
+    # Plush sculpted multi-faceted faux-fur shawl stole collar ("faux, she insists!")
     collar_pts = [
-        (-0.042, y0 + 0.815, 0.174),
-        (-0.128, y0 + 0.878, 0.125),
-        (-0.145, y0 + 0.905, 0.045),
-        (-0.082, y0 + 0.922, -0.025),
-        (0.000, y0 + 0.928, -0.042),
-        (0.082, y0 + 0.922, -0.025),
-        (0.145, y0 + 0.905, 0.045),
-        (0.128, y0 + 0.878, 0.125),
-        (0.042, y0 + 0.815, 0.174),
+        (-0.042, y0 + 0.805, 0.178),
+        (-0.128, y0 + 0.878, 0.126),
+        (-0.152, y0 + 0.912, 0.042),
+        (-0.086, y0 + 0.930, -0.028),
+        (0.000, y0 + 0.936, -0.046),
+        (0.086, y0 + 0.930, -0.028),
+        (0.152, y0 + 0.912, 0.042),
+        (0.128, y0 + 0.878, 0.126),
+        (0.042, y0 + 0.805, 0.178),
     ]
     _add_tube(
         body,
         collar_pts,
-        [0.032, 0.048, 0.056, 0.056, 0.058, 0.056, 0.056, 0.048, 0.032],
+        [0.032, 0.050, 0.058, 0.058, 0.062, 0.058, 0.058, 0.050, 0.032],
         "faux-fur",
         blend((y0 + 0.82, "chest"), (y0 + 0.93, "neck"), soft=0.04),
-        sides=8,
+        sides=7,
+        smooth=False,
     )
 
-    # Plush vertical faux-fur coat front placket + sweeping faux-fur hem trim!
+    # Vertical faux-fur coat front trim hugging the flared skirt + crisp hem fur band
     _add_tube(
         body,
-        [(0.0, y0 + 0.805, 0.178), (0.0, y0 + 0.655, 0.166), (0.0, y0 + 0.435, 0.190)],
-        [0.028, 0.022, 0.030],
+        [(0.0, y0 + 0.602, 0.160), (0.0, y0 + 0.515, 0.174), (0.0, y0 + 0.415, 0.192)],
+        [0.020, 0.024, 0.028],
         "faux-fur",
         TORSO_SKIN,
-        sides=7,
+        sides=6,
+        smooth=False,
     )
     _add_loft(
         body,
-        [_oval_ring(y0 + 0.378, 0.168, 0.158, 0.040, n=14), _oval_ring(y0 + 0.428, 0.164, 0.154, 0.042, n=14)],
+        [
+            _oval_ring(y0 + 0.376, 0.174, 0.162, 0.038, n=12),
+            _oval_ring(y0 + 0.428, 0.168, 0.156, 0.040, n=12),
+        ],
         "faux-fur",
         "hips",
+        smooth=False,
     )
 
-    # === HER FAMOUSLY LONG GLOSSY BLACK-AND-TAN SAUSAGE-DOG BACK DRAPED ACROSS THE PEDESTAL! ===
-    # Sweeps smoothly from her hips backward all the way to the rear of the pedestal ("from here to... there")!
+    # === FAMOUSLY LONG GLOSSY BLACK-AND-TAN SAUSAGE-DOG BACK DRAPED ACROSS THE PEDESTAL ===
+    # Rear haunches & hind legs stay firmly anchored to `root` so walking/idle never floats them off PED_TOP!
     def _long_back_skin(p: Point) -> dict[str, float]:
         z = p[2]
-        if z > -0.02:
+        if z > -0.04:
             return {"hips": 1.0}
-        if z > -0.22:
-            t = (-0.02 - z) / 0.20
-            return {"hips": 1.0 - t, "tail_1": t}
-        if z > -0.38:
-            t = (-0.22 - z) / 0.16
-            return {"tail_1": 1.0 - t, "tail_2": t}
-        return {"tail_2": 1.0}
+        if z > -0.24:
+            t = (-0.04 - z) / 0.20
+            return {"hips": 1.0 - t, "root": t}
+        return {"root": 1.0}
 
     back_pts = [
         (0.0, y0 + 0.415, 0.015),
-        (0.0, y0 + 0.365, -0.070),
-        (0.0, y0 + 0.295, -0.165),
-        (0.0, y0 + 0.255, -0.265),
-        (0.0, y0 + 0.235, -0.365),
-        (0.0, y0 + 0.218, -0.425),
+        (0.0, y0 + 0.365, -0.072),
+        (0.0, y0 + 0.296, -0.168),
+        (0.0, y0 + 0.256, -0.268),
+        (0.0, y0 + 0.236, -0.368),
+        (0.0, y0 + 0.220, -0.432),
     ]
-    # Glossy black long sausage-dog body
-    _add_tube(body, back_pts, [0.118, 0.116, 0.114, 0.112, 0.104, 0.072], "fur-black", _long_back_skin, sides=8)
+    _add_tube(body, back_pts, [0.118, 0.116, 0.114, 0.112, 0.104, 0.070], "fur-black", _long_back_skin, sides=8, smooth=False)
 
-    # Warm tan sausage-dog underbelly strip running along the bottom of her long draped back
+    # Warm tan sausage-dog underbelly strip
     belly_pts = [(0.0, py - 0.068, pz) for _, py, pz in back_pts[1:-1]]
-    _add_tube(body, belly_pts, [0.064, 0.066, 0.066, 0.056], "fur-tan", _long_back_skin, sides=7)
+    _add_tube(body, belly_pts, [0.064, 0.066, 0.066, 0.054], "fur-tan", _long_back_skin, sides=7, smooth=False)
 
-    # Flowing dusk-plum fur-trimmed coat train draped smoothly along her long back!
+    # Flowing dusk-plum couture coat train draped neatly along her long back + faux-fur trim cuff!
     train_pts = [
-        (0.0, y0 + 0.420, 0.015),
-        (0.0, y0 + 0.370, -0.075),
-        (0.0, y0 + 0.312, -0.175),
-        (0.0, y0 + 0.282, -0.255),
+        (0.0, y0 + 0.422, 0.015),
+        (0.0, y0 + 0.372, -0.075),
+        (0.0, y0 + 0.314, -0.175),
+        (0.0, y0 + 0.284, -0.255),
     ]
-    _add_tube(body, train_pts, [0.126, 0.122, 0.118, 0.106], "coat", _long_back_skin, sides=8)
-    # Fluffy faux-fur trim cuff wrapping cleanly around the trailing edge of the coat train!
+    _add_tube(body, train_pts, [0.128, 0.124, 0.120, 0.108], "coat", _long_back_skin, sides=8, smooth=False)
     _add_tube(
         body,
-        [(-0.095, y0 + 0.225, -0.245), (-0.088, y0 + 0.325, -0.255), (0.0, y0 + 0.355, -0.262), (0.088, y0 + 0.325, -0.255), (0.095, y0 + 0.225, -0.245)],
+        [(-0.102, y0 + 0.224, -0.244), (-0.092, y0 + 0.328, -0.256), (0.0, y0 + 0.360, -0.264), (0.092, y0 + 0.328, -0.256), (0.102, y0 + 0.224, -0.244)],
         [0.026, 0.032, 0.034, 0.032, 0.026],
         "faux-fur",
         _long_back_skin,
         sides=7,
+        smooth=False,
     )
 
-    # Adorable stubby glossy black-and-tan HIND DACHSHUND LEGS & PAWS perched at the back of the pedestal!
+    # Stubby glossy black-and-tan HIND DACHSHUND LEGS & SCULPTED PAWS firmly planted on PED_TOP!
     for sx in (1, -1):
-        _add_ellipsoid(body, (sx * 0.095, y0 + 0.160, -0.355), 0.050, 0.072, 0.062, "fur-black", "tail_2", segs=8, rings=5)
+        _add_ellipsoid(body, (sx * 0.095, y0 + 0.165, -0.355), 0.052, 0.074, 0.064, "fur-black", "root", segs=8, rings=5, smooth=False)
         _add_tube(
             body,
-            [(sx * 0.102, y0 + 0.115, -0.365), (sx * 0.110, y0 + 0.042, -0.350)],
+            [(sx * 0.102, y0 + 0.118, -0.366), (sx * 0.110, y0 + 0.038, -0.348)],
             [0.032, 0.024],
             "fur-tan",
-            "tail_2",
+            "root",
             sides=7,
+            smooth=False,
         )
-        _add_ellipsoid(body, (sx * 0.114, y0 + 0.026, -0.318), 0.030, 0.022, 0.046, "fur-tan", "tail_2", segs=7, rings=4)
+        _add_paw(body, Vector((sx * 0.112, y0 + 0.016, -0.324)), 0.92, "fur-tan", "root")
 
-    # Sleek, glossy black-and-tan upturned "CON-TAIL" curling stylishly at the far end!
+    # Sleek glossy black upturned "CON-TAIL" curling stylishly at the far end (rigged to tail_1/tail_2!)
+    tail_skin = blend((-0.44, "tail_2"), (-0.39, "tail_1"), axis=2, soft=0.04)
     tail_pts = [
-        (0.0, y0 + 0.245, -0.430),
-        (0.0, y0 + 0.320, -0.485),
+        (0.0, y0 + 0.245, -0.424),
+        (0.0, y0 + 0.320, -0.484),
         (0.0, y0 + 0.425, -0.490),
-        (0.0, y0 + 0.488, -0.455),
+        (0.0, y0 + 0.490, -0.452),
     ]
-    _add_tube(body, tail_pts, [0.028, 0.024, 0.018, 0.010], "fur-black", "tail_2", sides=7)
+    _add_tube(body, tail_pts, [0.028, 0.024, 0.018, 0.009], "fur-black", tail_skin, sides=6, smooth=False)
 
 
 def add_arms_phone_and_front_legs(body: Body) -> None:
-    """Fur-cuffed coat sleeves, left paw holding a glowing Spray-teal selfie smartphone,
-    right paw poised with diva flair, and glossy black-and-tan front legs on the pedestal."""
+    """Tailored fur-cuffed coat sleeves, sculpted tan dachshund front paws with toes (left paw
+    holding a glowing Spray-teal selfie smartphone), and glossy black-and-tan front legs on PED_TOP."""
     for side, sx in SIDES.items():
         sh = Vector(mirror(BIPED.arm[0], sx))
         el = Vector(mirror(BIPED.arm[1], sx))
@@ -627,26 +759,33 @@ def add_arms_phone_and_front_legs(body: Body) -> None:
         f_arm = f"forearm_{side}"
         hand_b = f"hand_{side}"
 
-        # Tailored dusk-plum coat sleeve + plush faux-fur wrist cuff!
-        _add_ellipsoid(body, tuple(sh), 0.052, 0.052, 0.050, "coat", blend((0.0, "chest"), (0.04, u_arm)), segs=8, rings=5)
-        _add_tube(body, [tuple(sh), tuple(el)], [0.046, 0.038], "coat", u_arm, sides=8)
-        cuff_start = el.lerp(wr, 0.72)
-        _add_tube(body, [tuple(el), tuple(cuff_start)], [0.036, 0.032], "coat", f_arm, sides=8)
-        _add_tube(body, [tuple(cuff_start), tuple(wr)], [0.044, 0.046], "faux-fur", f_arm, sides=8)
+        _add_ellipsoid(body, tuple(sh), 0.052, 0.052, 0.050, "coat", blend((0.0, "chest"), (0.04, u_arm)), segs=7, rings=4, smooth=False)
+        _add_tube(body, [tuple(sh), tuple(el)], [0.046, 0.038], "coat", u_arm, sides=7, smooth=False)
+        cuff_start = el.lerp(wr, 0.70)
+        _add_tube(body, [tuple(el), tuple(cuff_start)], [0.036, 0.032], "coat", f_arm, sides=7, smooth=False)
+        _add_tube(body, [tuple(cuff_start), tuple(wr)], [0.046, 0.048], "faux-fur", f_arm, sides=7, smooth=False)
 
-        # Cute warm-tan dachshund front paw!
-        palm = wr.lerp(ft, 0.55)
-        _add_ellipsoid(body, tuple(palm), 0.028, 0.026, 0.034, "fur-tan", hand_b, segs=7, rings=5)
+        # Sculpted warm-tan dachshund paw with toes & thumb-dewclaw
+        palm = wr.lerp(ft, 0.52)
+        _add_paw(body, palm, 0.90, "fur-tan", hand_b, raised=True)
+        _add_tube(
+            body,
+            [tuple(palm + Vector((-sx * 0.018, 0.006, 0.004))), tuple(palm + Vector((-sx * 0.028, 0.018, 0.022)))],
+            [0.009, 0.006],
+            "fur-tan",
+            hand_b,
+            sides=5,
+            smooth=False,
+        )
 
-        # === GLOWING SELFIE SMARTPHONE held aloft in her LEFT paw (`side == "l"`)! ===
+        # Glowing selfie smartphone held aloft in her LEFT paw (`side == "l"`)
         if side == "l":
-            pc = palm + Vector((0.010, 0.048, 0.030))
-            _add_box(body, tuple(pc), 0.038, 0.068, 0.008, "phone", hand_b, yaw=-0.38, pitch=0.18)
-            _add_box(body, tuple(pc + Vector((-0.004, 0.002, -0.007))), 0.032, 0.058, 0.003, "screen", hand_b, yaw=-0.38, pitch=0.18)
-            # Gold triple camera bump on back of phone facing viewer (+Z)
-            _add_box(body, tuple(pc + Vector((0.012, 0.036, 0.008))), 0.015, 0.018, 0.005, "gold", hand_b, yaw=-0.38, pitch=0.18)
+            pc = palm + Vector((0.014, 0.050, 0.026))
+            _add_box(body, tuple(pc), 0.038, 0.068, 0.008, "phone", hand_b, yaw=-0.40, pitch=0.16)
+            _add_box(body, tuple(pc + Vector((-0.004, 0.002, -0.007))), 0.032, 0.058, 0.003, "screen", hand_b, yaw=-0.40, pitch=0.16)
+            _add_box(body, tuple(pc + Vector((0.012, 0.036, 0.008))), 0.015, 0.018, 0.005, "gold", hand_b, yaw=-0.40, pitch=0.16)
 
-        # === GLOSSY BLACK & TAN FRONT LEGS STANDING ON PED_TOP ===
+        # Glossy black-and-tan front legs & sculpted paws standing cleanly on PED_TOP
         hip = Vector(mirror(BIPED.leg[0], sx))
         knee = Vector(mirror(BIPED.leg[1], sx))
         ank = Vector(mirror(BIPED.leg[2], sx))
@@ -655,10 +794,46 @@ def add_arms_phone_and_front_legs(body: Body) -> None:
         shin_b = f"shin_{side}"
         foot_b = f"foot_{side}"
 
-        _add_tube(body, [tuple(hip + Vector((0, 0.03, 0))), tuple(knee)], [0.058, 0.044], "fur-black", thigh_b, sides=8)
-        _add_tube(body, [tuple(knee), (ank.x, PED_TOP + 0.026, ank.z)], [0.038, 0.028], "fur-tan", shin_b, sides=8)
-        # Cute dachshund front paw firmly planted on PED_TOP
-        _add_ellipsoid(body, (ank.x, PED_TOP + 0.028, ank.z + 0.032), 0.036, 0.028, 0.056, "fur-tan", foot_b, segs=8, rings=5)
+        _add_tube(body, [tuple(hip + Vector((0, 0.03, 0))), tuple(knee)], [0.058, 0.044], "fur-black", thigh_b, sides=7, smooth=False)
+        _add_tube(body, [tuple(knee), (ank.x, PED_TOP + 0.024, ank.z)], [0.038, 0.027], "fur-tan", shin_b, sides=7, smooth=False)
+        _add_paw(body, Vector((ank.x, PED_TOP + 0.016, ank.z + 0.028)), 1.05, "fur-tan", foot_b)
+
+
+def _pedestal_sit_clips(rig, style: Style) -> None:
+    """Keep all 47 clip names (`sit`, `sit_down`, `stand_up`) with Kim settled gracefully on her
+    Trending pedestal (front & hind paws planted, diva pose & wagging con-tail)."""
+    k = BIPED.leg_length / PILOT_LEG
+    hx, hy, hz = style.head
+    rest = idle_pose(k, style)
+    poised = {
+        **REST_ARMS,
+        "hips": {"move": (0.0, -0.016, 0.0), "turn": (0, -4, 0)},
+        "thigh_l": {"turn": (-6, 0, 0)},
+        "shin_l": {"turn": (10, 0, 0)},
+        "foot_l": {"turn": (-4, 0, 0)},
+        "thigh_r": {"turn": (-6, 0, 0)},
+        "shin_r": {"turn": (10, 0, 0)},
+        "foot_r": {"turn": (-4, 0, 0)},
+        "spine": {"turn": (-4, 2, 0)},
+        "chest": {"turn": (-3, 2, 0)},
+        "upper_arm_l": {"turn": (-5, 0, 8)},
+        "forearm_l": {"turn": (-12, 0, 0)},
+        "upper_arm_r": {"turn": (4, 0, -10)},
+        "forearm_r": {"turn": (-14, 0, 0)},
+    }
+    first = {**poised, "head": {"turn": (hx - 2, hy + 4, hz + 3)}, "tail_1": {"turn": (4, 0, 8)}, "tail_2": {"turn": (0, 0, 10)}}
+    mid = {**poised, "hips": {"move": (0.0, -0.008, 0.0), "turn": (0, -2, 0)}, "head": {"turn": (hx, hy, hz)}}
+    rig.clip("sit_down", {0: rest, 10: mid, 20: first})
+    rig.clip("stand_up", {0: first, 8: mid, 18: rest})
+    rig.clip(
+        "sit",
+        {
+            0: first,
+            30: {**poised, "chest": {"turn": (-1, 5, 0)}, "head": {"turn": (hx + 2, hy + 10, hz + 4)}, "tail_1": {"turn": (2, 0, -8)}, "tail_2": {"turn": (0, 0, -10)}},
+            60: {**poised, "chest": {"turn": (-4, -3, 0)}, "head": {"turn": (hx - 2, hy - 8, hz - 2)}, "tail_1": {"turn": (5, 0, 9)}, "tail_2": {"turn": (0, 0, 12)}},
+            96: first,
+        },
+    )
 
 
 def build(out_path: str, preview_dir: str | None) -> None:
@@ -675,9 +850,10 @@ def build(out_path: str, preview_dir: str | None) -> None:
 
     body.finish("kim-kar-dachshund", rig.object)
 
-    style = Style(stride=0.65, knee=0.75, waddle=4.0, head=(3.0, -5.5, 4.0))
+    style = Style(stride=0.45, knee=0.55, waddle=3.0, head=(3.0, -5.5, 4.0))
     clips(rig, BIPED, style)
     sit_clip(rig, BIPED, style)
+    _pedestal_sit_clips(rig, style)
 
     export_glb(out_path)
     if preview_dir:
