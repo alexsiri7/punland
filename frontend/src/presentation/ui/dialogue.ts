@@ -358,7 +358,10 @@ export function createDialoguePanel(
       on.ended?.();
     }
     const replies = over ? [] : turn.options.map((option) => [sub(option.text), () => void reply(option.text)] as const);
-    const shows = offered.map((offer) => [sub(offerText(offer)), () => pick(offer)] as const);
+    // With the AI too, a deal's face stays in reach as a button (#608): "Will you join my band?"
+    // asked of a musician, and Ask to join once they are ready, not left to free typing.
+    const faces = over || reason ? [] : (session.offers?.(character) ?? []).filter((offer) => offer.kind === 'deal' && offer.joins === true);
+    const shows = [...offered, ...faces].map((offer) => [sub(offerText(offer)), () => pick(offer)] as const);
     options.replaceChildren(...[...replies, ...shows].map(([text, onClick], i) => button(text, onClick, i)));
     field.disabled = false;
     send.disabled = false;
