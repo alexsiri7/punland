@@ -1614,6 +1614,492 @@ def disguise(body: Body) -> None:
     body.hull(bridge, "frames", skin="head")
 
 
+# ---------------------------------------------------------------------------
+# Act 2 wearable looks (#613): star-shades, sequin-scarf, leather-jacket.
+# Each sits cleanly on Paws without clashing with the others or `disguise`,
+# and is reused by its bag object script and `clothes-rail.py`.
+# ---------------------------------------------------------------------------
+
+#: Star shades colours (#613): STYLE.md Sign gold rims & dark UI-ground lenses.
+STAR_SHADES = {
+    "star-gold": "#E3C58A",
+    "star-lens": "#1C1D22",
+}
+
+#: Sequin scarf colours (#613): dusk rose-pink weave with Sign-gold & bulb-gold sequins.
+SEQUIN_SCARF = {
+    "scarf-pink": "#B96F7C",
+    "scarf-gold": "#E3C58A",
+    "scarf-sparkle": "#FFE3A0",
+}
+
+#: Leather biker jacket colours (#613): black leather (matching baa-no's biker palette) + silver zips.
+LEATHER_JACKET = {
+    "leather": "#26272E",
+    "leather-lapel": "#1C1D22",
+    "silver": "#B8BCC8",
+}
+
+
+def _identity(p: Point) -> Point:
+    return (p[0], p[1], p[2])
+
+
+def _add_box_prism(
+    body: Body,
+    a: Point,
+    b: Point,
+    half_w: float,
+    half_t: float,
+    part: str,
+    skin: Skin | None,
+    up_hint: tuple[float, float, float] = (0.0, 0.0, 1.0),
+    place: Callable[[Point], Point] = _identity,
+) -> None:
+    """Crisp flat-shaded rectangular bar from `a` to `b` (12 tris)."""
+    va, vb = Vector(a), Vector(b)
+    t_vec = vb - va
+    if t_vec.length < 1e-6:
+        return
+    t_vec.normalize()
+    hint = Vector(up_hint).normalized()
+    if abs(t_vec.dot(hint)) > 0.92:
+        hint = Vector((1.0, 0.0, 0.0))
+    n_vec = (hint - t_vec * hint.dot(t_vec)).normalized()
+    w_vec = t_vec.cross(n_vec).normalized()
+    rings = []
+    for p in (va, vb):
+        rings.append(
+            [
+                place(tuple(p + w_vec * half_w + n_vec * half_t)),
+                place(tuple(p + w_vec * half_w - n_vec * half_t)),
+                place(tuple(p - w_vec * half_w - n_vec * half_t)),
+                place(tuple(p - w_vec * half_w + n_vec * half_t)),
+            ]
+        )
+    add_loft(body, rings, part, skin, cap_start=True, cap_end=True, smooth=False)
+
+
+def star_shades(
+    body: Body,
+    place: Callable[[Point], Point] = _identity,
+    skinned: bool = True,
+    with_temples: bool = True,
+) -> None:
+    """Big rock-star sunglasses (`worn_star-shades`, #613): 5-pointed gold star rims with dark
+    lenses, sitting cleanly on his eyes and just ahead of `worn_cap-and-glasses` so both can be
+    worn together with zero clashing."""
+    ox, oy, oz = HEAD_ORIGIN
+    skin: Skin | None = "head" if skinned else None
+    ey, ez = oy + 0.110, oz + 0.1295
+    outer_r, inner_r = 0.047, 0.024
+    hole_scale = 0.75
+    depth = 0.0075
+
+    def star_ring_2d(scale: float, tilt_rad: float) -> list[tuple[float, float]]:
+        pts = []
+        for k in range(10):
+            r = (outer_r if k % 2 == 0 else inner_r) * scale
+            ang = math.pi / 2 + tilt_rad + 2 * math.pi * k / 10
+            pts.append((r * math.cos(ang), r * math.sin(ang)))
+        return pts
+
+    bm = body.bm
+    for side in (-1, 1):
+        cx = side * 0.051
+        yaw = math.radians(side * 12.0)
+        cy_a, sy_a = math.cos(yaw), math.sin(yaw)
+        tilt = math.radians(-side * 10.0)
+
+        def frame_pt(u: float, v: float, w: float) -> Point:
+            return place((cx + u * cy_a + w * sy_a, ey + v, ez - u * sy_a + w * cy_a))
+
+        outer_2d = star_ring_2d(1.0, tilt)
+        inner_2d = star_ring_2d(hole_scale, tilt)
+
+        # Watertight 5-pointed star rim (40 quads = 80 tris per eye)
+        vo_b = [bm.verts.new(blender(frame_pt(u, v, 0.0))) for u, v in outer_2d]
+        vo_f = [bm.verts.new(blender(frame_pt(u, v, depth))) for u, v in outer_2d]
+        vi_b = [bm.verts.new(blender(frame_pt(u, v, 0.0))) for u, v in inner_2d]
+        vi_f = [bm.verts.new(blender(frame_pt(u, v, depth))) for u, v in inner_2d]
+        rim_faces: list[bmesh.types.BMFace] = []
+        n = 10
+        for k in range(n):
+            j = (k + 1) % n
+            rim_faces.append(bm.faces.new((vo_f[k], vo_f[j], vi_f[j], vi_f[k])))
+            rim_faces.append(bm.faces.new((vi_b[k], vi_b[j], vo_b[j], vo_b[k])))
+            rim_faces.append(bm.faces.new((vo_b[k], vo_b[j], vo_f[j], vo_f[k])))
+            rim_faces.append(bm.faces.new((vi_f[k], vi_f[j], vi_b[j], vi_b[k])))
+        _assign_part_and_skin(body, rim_faces, "star-gold", skin, smooth=False, recalc_normals=True)
+
+        # Dark solid star lens nested cleanly inside the gold rim
+        lens_2d = star_ring_2d(hole_scale * 1.04, tilt)
+        vl_f = [bm.verts.new(blender(frame_pt(u, v, depth * 0.72))) for u, v in lens_2d]
+        vl_b = [bm.verts.new(blender(frame_pt(u, v, depth * 0.28))) for u, v in lens_2d]
+        vc_f = bm.verts.new(blender(frame_pt(0.0, 0.0, depth * 0.78)))
+        vc_b = bm.verts.new(blender(frame_pt(0.0, 0.0, depth * 0.22)))
+        lens_faces: list[bmesh.types.BMFace] = []
+        for k in range(n):
+            j = (k + 1) % n
+            lens_faces.append(bm.faces.new((vc_f, vl_f[k], vl_f[j])))
+            lens_faces.append(bm.faces.new((vc_b, vl_b[j], vl_b[k])))
+            lens_faces.append(bm.faces.new((vl_b[k], vl_b[j], vl_f[j], vl_f[k])))
+        _assign_part_and_skin(body, lens_faces, "star-lens", skin, smooth=False, recalc_normals=True)
+
+        # Gold temple arms running cleanly outside the disguise glasses' arms to behind his ears
+        if with_temples:
+            hinge_raw = (
+                cx + (side * outer_r * 0.88) * cy_a + (depth * 0.45) * sy_a,
+                ey + 0.008,
+                ez - (side * outer_r * 0.88) * sy_a + (depth * 0.45) * cy_a,
+            )
+            temple_raw = head_surface_point(0.114, side * math.radians(84.0), offset=0.012)
+            ear_raw = head_surface_point(0.104, side * math.radians(118.0), offset=0.009)
+            _add_box_prism(body, hinge_raw, temple_raw, 0.0032, 0.0024, "star-gold", skin, (0.0, 1.0, 0.0), place)
+            _add_box_prism(body, temple_raw, ear_raw, 0.0030, 0.0022, "star-gold", skin, (0.0, 1.0, 0.0), place)
+
+    # Gold arched nose bridge connecting the two stars
+    b_l = (0.020, ey + 0.007, ez + depth * 0.5)
+    b_m = (0.0, ey + 0.011, ez + depth * 0.85)
+    b_r = (-0.020, ey + 0.007, ez + depth * 0.5)
+    _add_box_prism(body, b_l, b_m, 0.0034, 0.0028, "star-gold", skin, (0.0, 0.0, 1.0), place)
+    _add_box_prism(body, b_m, b_r, 0.0034, 0.0028, "star-gold", skin, (0.0, 0.0, 1.0), place)
+
+
+def add_sequin_diamond(
+    body: Body,
+    center: Point,
+    normal: Point,
+    up: Point,
+    size: float,
+    lift: float,
+    part: str,
+    skin: Skin | None,
+    place: Callable[[Point], Point] = _identity,
+) -> None:
+    """A crisp faceted 4-sided diamond sequin (4 tris) catching the two-tone toon ramp."""
+    c = Vector(center)
+    n_vec = Vector(normal).normalized()
+    u_raw = Vector(up)
+    u_vec = (u_raw - n_vec * u_raw.dot(n_vec)).normalized()
+    r_vec = u_vec.cross(n_vec).normalized()
+    bm = body.bm
+    p_ring = [
+        place(tuple(c + u_vec * size)),
+        place(tuple(c + r_vec * (size * 0.82))),
+        place(tuple(c - u_vec * size)),
+        place(tuple(c - r_vec * (size * 0.82))),
+    ]
+    apex = place(tuple(c + n_vec * lift))
+    vr = [bm.verts.new(blender(p)) for p in p_ring]
+    va = bm.verts.new(blender(apex))
+    faces = [
+        bm.faces.new((vr[0], vr[1], va)),
+        bm.faces.new((vr[1], vr[2], va)),
+        bm.faces.new((vr[2], vr[3], va)),
+        bm.faces.new((vr[3], vr[0], va)),
+    ]
+    _assign_part_and_skin(body, faces, part, skin, smooth=False, recalc_normals=True)
+
+
+def sequin_scarf(
+    body: Body,
+    place: Callable[[Point], Point] = _identity,
+    skinned: bool = True,
+) -> None:
+    """Long glittery sequin scarf (`worn_sequin-scarf`, #613) in dusk rose-pink and sign-gold,
+    wrapped once round the neck with both fringed ends hanging down the front of the hoodie,
+    clearing both the hoodie and the open leather jacket."""
+    neck_skin: Skin | None = blend((0.0, "chest"), (1.105, "neck"), soft=0.03) if skinned else None
+    t_skin: Skin | None = TORSO_SKIN if skinned else None
+
+    # 1. Lush faceted neck wrap hugging outside the hoodie collar & above the leather jacket lapels
+    n_segs = 14
+    wrap_pts: list[Point] = []
+    wrap_rads: list[tuple[float, float]] = []
+    for i in range(n_segs + 1):
+        ang = 2 * math.pi * (i % n_segs) / n_segs
+        ca, sa = math.cos(ang), math.sin(ang)
+        # Slightly lower at front where tails cross; higher at sides/back to sit cleanly on collar
+        y = 1.096 - 0.020 * ca + 0.008 * (1.0 - ca) * 0.5
+        rx = 0.104 + 0.006 * (1.0 - abs(ca))
+        rz = 0.088 + 0.012 * max(0.0, ca)
+        zc = 0.028
+        wrap_pts.append(place((rx * sa, y, zc + rz * ca)))
+        wrap_rads.append((0.024 + 0.005 * max(0.0, ca), 0.016))
+    add_curved_tube(
+        body,
+        wrap_pts,
+        wrap_rads,
+        "scarf-pink",
+        neck_skin,
+        sides=5,
+        cap_start=False,
+        cap_end=False,
+        smooth=False,
+        up_hint=(0.0, 1.0, 0.0),
+    )
+
+    # Faceted gold & bright-sparkle sequins studded around the front & sides of the neck wrap
+    for idx, deg in enumerate((-70.0, -45.0, -22.0, 0.0, 22.0, 45.0, 70.0)):
+        ang = math.radians(deg)
+        ca, sa = math.cos(ang), math.sin(ang)
+        y = 1.096 - 0.020 * ca + (0.007 if idx % 2 == 0 else -0.006)
+        rx = 0.104 + 0.006 * (1.0 - abs(ca)) + 0.015
+        rz = 0.088 + 0.012 * max(0.0, ca) + 0.015
+        pt = (rx * sa, y, 0.028 + rz * ca)
+        part = "scarf-sparkle" if idx % 3 == 0 else "scarf-gold"
+        add_sequin_diamond(body, pt, (sa, 0.15, ca), (0.0, 1.0, 0.0), 0.012, 0.0055, part, neck_skin, place)
+
+    # 2. Both hanging front ends draping down the front of the hoodie (and over open jacket edges)
+    tail_specs = (
+        # (side, y_top, y_bot, base_deg, end_deg, base_lift)
+        (1, 1.072, 0.720, 14.0, 17.0, 0.034),   # left hanging end (slightly shorter)
+        (-1, 1.066, 0.675, -13.0, -18.0, 0.036),  # right hanging end (crosses slightly over, longer)
+    )
+    for side, y_top, y_bot, d0, d1, lift0 in tail_specs:
+        rows_o: list[list[Point]] = []
+        rows_i: list[list[Point]] = []
+        centers: list[tuple[Point, float, float]] = []
+        n_rows = 6
+        for r in range(n_rows):
+            t = r / (n_rows - 1)
+            y = y_top + (y_bot - y_top) * t
+            ang_deg = d0 + (d1 - d0) * t + side * 2.5 * math.sin(t * math.pi)
+            ang = math.radians(ang_deg)
+            half_ang = math.radians(10.5 + 3.0 * t)
+            lift = lift0 + 0.004 * math.sin(t * math.pi)
+            th = 0.0065
+            ro, ri = [], []
+            for u in (-1.0, 0.0, 1.0):
+                a_u = ang + u * half_ang
+                bulge = 0.003 * (1.0 - u * u)
+                ro.append(place(hoodie_surface_point(y, a_u, lift + bulge)))
+                ri.append(place(hoodie_surface_point(y, a_u, lift + bulge - th)))
+            rows_o.append(ro)
+            rows_i.append(ri)
+            centers.append((hoodie_surface_point(y, ang, lift + 0.003), ang, t))
+        add_solid_sheet(body, rows_o, rows_i, "scarf-pink", t_skin, smooth=False)
+
+        # Glittery alternating gold & bulb-sparkle sequins cascading down each scarf tail
+        for r_idx in range(1, n_rows):
+            y0 = y_top + (y_bot - y_top) * ((r_idx - 0.5) / (n_rows - 1))
+            t_mid = (r_idx - 0.5) / (n_rows - 1)
+            ang_mid = math.radians(d0 + (d1 - d0) * t_mid + side * 2.5 * math.sin(t_mid * math.pi))
+            lift_m = lift0 + 0.004 * math.sin(t_mid * math.pi) + 0.0035
+            for s_off, part_s in ((-0.009, "scarf-gold"), (0.009, "scarf-sparkle")):
+                if (r_idx + (1 if s_off > 0 else 0) + (1 if side > 0 else 0)) % 2 != 0:
+                    continue
+                p_seq = hoodie_surface_point(y0, ang_mid + s_off * 6.0, lift_m)
+                add_sequin_diamond(
+                    body,
+                    p_seq,
+                    (math.sin(ang_mid), 0.05, math.cos(ang_mid)),
+                    (0.0, 1.0, 0.0),
+                    0.0105,
+                    0.0045,
+                    part_s,
+                    t_skin,
+                    place,
+                )
+
+        # Gold fringe tassels along the bottom edge of each tail (4 per end)
+        ang_end = math.radians(d1)
+        half_end = math.radians(12.5)
+        for k in range(4):
+            u = -0.82 + 1.64 * k / 3
+            a_f = ang_end + u * half_end
+            top_f = hoodie_surface_point(y_bot + 0.004, a_f, lift0 - 0.002)
+            bot_f = hoodie_surface_point(y_bot - 0.042, a_f, lift0 - 0.004)
+            _add_box_prism(body, top_f, bot_f, 0.0032, 0.0028, "scarf-gold", t_skin, (0.0, 0.0, 1.0), place)
+
+
+def leather_jacket(
+    body: Body,
+    place: Callable[[Point], Point] = _identity,
+    skinned: bool = True,
+) -> None:
+    """Black leather biker jacket with silver zips (`worn_leather-jacket`, #613), worn open over
+    the slate hoodie so the hood still shows behind the collar, covering the hoodie's torso and
+    arms and deforming identically with the arms in every clip."""
+    t_skin: Skin | None = TORSO_SKIN if skinned else None
+    chest_skin: Skin | None = "chest" if skinned else None
+
+    # 1. Open biker jacket torso shell (solid cloth sheet wrapping left -> back -> right)
+    #    Open front V leaves the slate hoodie front & drawstrings visible; upper back tucks
+    #    cleanly beneath the draped hoodie hood so the hood sits naturally over the collar!
+    torso_rows = [
+        # (y, open_deg, front_side_off, back_off)
+        (0.625, 25.0, 0.023, 0.015),  # bottom waist belt hem (clears kangaroo pocket!)
+        (0.700, 24.0, 0.024, 0.015),  # lower hip (clears hoodie pocket cleanly!)
+        (0.800, 24.0, 0.023, 0.015),  # waist
+        (0.905, 26.0, 0.021, 0.014),  # mid chest
+        (1.000, 31.0, 0.019, 0.010),  # upper chest (tucking under draped back hood)
+        (1.062, 37.0, 0.015, 0.006),  # shoulder / collar base under back hood
+    ]
+    n_cols = 11
+    j_outer: list[list[Point]] = []
+    j_inner: list[list[Point]] = []
+    thickness = 0.0065
+    for y, open_deg, fs_off, bk_off in torso_rows:
+        open_rad = math.radians(open_deg)
+        ro, ri = [], []
+        for ic in range(n_cols):
+            # Sweep from +open_rad (left front edge) around +pi (back) to 2*pi - open_rad (right front)
+            u = ic / (n_cols - 1)
+            ang = open_rad + (2 * math.pi - 2 * open_rad) * u
+            # Blend offset between front/sides and back
+            back_w = max(0.0, -math.cos(ang)) ** 2
+            off = fs_off * (1.0 - back_w) + bk_off * back_w
+            # Dip upper back collar slightly under the back hood cowl
+            y_adj = y - (0.022 * back_w if y > 0.99 else 0.0)
+            ro.append(place(hoodie_surface_point(y_adj, ang, off)))
+            ri.append(place(hoodie_surface_point(y_adj, ang, off - thickness)))
+        j_outer.append(ro)
+        j_inner.append(ri)
+
+    add_solid_sheet(
+        body,
+        j_outer,
+        j_inner,
+        "leather",
+        t_skin,
+        smooth=False,
+        inner_part="leather-lapel",
+        row_parts={0: "leather-lapel"},  # crisp darker leather waist hem band
+    )
+
+    # 2. Classic folded notched biker lapels & side collar (framing the open front, clearing back hood)
+    for side in (-1, 1):
+        # Upper collar wing rising along side of neck
+        c_top_in = hoodie_surface_point(1.078, side * math.radians(52.0), 0.013)
+        c_top_out = hoodie_surface_point(1.068, side * math.radians(74.0), 0.021)
+        c_mid_in = hoodie_surface_point(1.015, side * math.radians(32.0), 0.020)
+        c_mid_out = hoodie_surface_point(1.005, side * math.radians(60.0), 0.027)
+        c_bot_in = hoodie_surface_point(0.875, side * math.radians(25.0), 0.020)
+        c_bot_out = hoodie_surface_point(0.925, side * math.radians(52.0), 0.026)
+
+        lapel_o = [
+            [place(c_top_in), place(c_top_out)],
+            [place(c_mid_in), place(c_mid_out)],
+            [place(c_bot_in), place(c_bot_out)],
+        ]
+        lapel_i = [
+            [
+                place(hoodie_surface_point(1.078, side * math.radians(52.0), 0.007)),
+                place(hoodie_surface_point(1.068, side * math.radians(74.0), 0.014)),
+            ],
+            [
+                place(hoodie_surface_point(1.015, side * math.radians(32.0), 0.013)),
+                place(hoodie_surface_point(1.005, side * math.radians(60.0), 0.019)),
+            ],
+            [
+                place(hoodie_surface_point(0.875, side * math.radians(25.0), 0.014)),
+                place(hoodie_surface_point(0.925, side * math.radians(52.0), 0.019)),
+            ],
+        ]
+        add_solid_sheet(body, lapel_o, lapel_i, "leather-lapel", chest_skin, smooth=False)
+
+        # Silver snap stud on each biker lapel point
+        stud_p = hoodie_surface_point(0.992, side * math.radians(54.0), 0.028)
+        stud_b = hoodie_surface_point(0.992, side * math.radians(54.0), 0.023)
+        _add_box_prism(body, stud_b, stud_p, 0.0055, 0.0055, "silver", chest_skin, (0.0, 1.0, 0.0), place)
+
+        # Shoulder epaulet strip + silver snap stud
+        ep_in = (side * 0.098, 1.095, 0.022)
+        ep_out = (side * 0.148, 1.078, 0.022)
+        _add_box_prism(body, ep_in, ep_out, 0.013, 0.0045, "leather-lapel", chest_skin, (0.0, 1.0, 0.0), place)
+        _add_box_prism(
+            body,
+            (side * 0.104, 1.096, 0.022),
+            (side * 0.104, 1.103, 0.022),
+            0.0045,
+            0.0045,
+            "silver",
+            chest_skin,
+            (0.0, 0.0, 1.0),
+            place,
+        )
+
+        # Vertical silver front opening zip running along the open jacket edge
+        z_bot = hoodie_surface_point(0.638, side * math.radians(25.5), 0.0245)
+        z_mid = hoodie_surface_point(0.775, side * math.radians(24.5), 0.0250)
+        z_top = hoodie_surface_point(0.895, side * math.radians(26.5), 0.0235)
+        _add_box_prism(body, z_bot, z_mid, 0.0042, 0.0028, "silver", t_skin, (0.0, 0.0, 1.0), place)
+        _add_box_prism(body, z_mid, z_top, 0.0042, 0.0028, "silver", t_skin, (0.0, 0.0, 1.0), place)
+
+        # Slanted silver hip zip pocket
+        hp0 = hoodie_surface_point(0.705, side * math.radians(40.0), 0.0255)
+        hp1 = hoodie_surface_point(0.768, side * math.radians(60.0), 0.0250)
+        _add_box_prism(body, hp0, hp1, 0.0036, 0.0026, "silver", t_skin, (0.0, 0.0, 1.0), place)
+
+    # Diagonal silver chest biker zip pocket on his left chest (+X)
+    cz0 = hoodie_surface_point(0.878, math.radians(36.0), 0.0235)
+    cz1 = hoodie_surface_point(0.930, math.radians(56.0), 0.0230)
+    _add_box_prism(body, cz0, cz1, 0.0038, 0.0028, "silver", chest_skin, (0.0, 0.0, 1.0), place)
+
+    # Small silver biker belt buckle on his right waist hem (-X)
+    bk0 = hoodie_surface_point(0.654, math.radians(-28.0), 0.0255)
+    bk1 = hoodie_surface_point(0.654, math.radians(-40.0), 0.0255)
+    _add_box_prism(body, bk0, bk1, 0.011, 0.0042, "silver", t_skin, (0.0, 0.0, 1.0), place)
+
+    # 3. Leather sleeves covering the hoodie's arms with identical bone weights so they deform
+    #    cleanly with the arms in every clip (idle, walk, talk, pickup, use, sit, strum, ...).
+    for side, x in SIDES.items():
+        shoulder, elbow, wrist, _tip = (Vector(mirror(p, x)) for p in BIPED.arm)
+        u_bone = f"upper_arm_{side}"
+        f_bone = f"forearm_{side}"
+        h_bone = f"hand_{side}"
+        j_arm_skin: Skin | None = (
+            blend(
+                (0.0, h_bone),
+                (wrist.y - 0.02, f_bone),
+                (elbow.y, u_bone),
+                (shoulder.y + 0.015, "chest"),
+                soft=0.055,
+            )
+            if skinned
+            else None
+        )
+
+        s_root = shoulder + Vector((-0.036 * x, 0.006, -0.004))
+        s_cap = shoulder + Vector((0.005 * x, 0.005, 0.0))
+        u_mid = shoulder.lerp(elbow, 0.48) + Vector((0.005 * x, 0.0, -0.003))
+        e_hi = shoulder.lerp(elbow, 0.88) + Vector((0.004 * x, 0.0, -0.002))
+        f_mid = elbow.lerp(wrist, 0.48) + Vector((0.002 * x, 0.0, 0.003))
+        cuff_top = wrist + Vector((0.0, 0.022, 0.001))
+        cuff_bot = wrist + Vector((0.0, -0.022, 0.002))
+
+        j_spine = [place(tuple(p)) for p in (s_root, s_cap, u_mid, e_hi, f_mid, cuff_top, cuff_bot)]
+        j_radii = [
+            (0.054, 0.058),
+            (0.058, 0.061),
+            (0.054, 0.056),
+            (0.051, 0.053),
+            (0.053, 0.055),
+            (0.052, 0.054),
+            (0.045, 0.046),
+        ]
+        add_curved_tube(
+            body,
+            j_spine,
+            j_radii,
+            "leather",
+            j_arm_skin,
+            sides=8,
+            cap_start=True,
+            cap_end=True,
+            smooth=False,
+            up_hint=(0.0, 0.0, 1.0),
+            row_parts={5: "leather-lapel", 6: "leather-lapel"},
+        )
+
+        # Silver biker cuff zip on outer forearm
+        cz_a = cuff_bot + Vector((0.046 * x, 0.014, 0.006))
+        cz_b = cuff_top + Vector((0.052 * x, 0.056, 0.004))
+        _add_box_prism(body, tuple(cz_a), tuple(cz_b), 0.0036, 0.0028, "silver", j_arm_skin, (0.0, 0.0, 1.0), place)
+
+
 def on_his_back(p: Point) -> Point:
     """A point of the guitar's own frame (the soundboard facing +Z, the neck up +Y) slung across
     his back. Positive tilt (+24 deg) sends the neck (+ly) toward +X (his LEFT shoulder, matching
@@ -1995,12 +2481,28 @@ def main() -> None:
     broken_guitar(mended, whole=True)
     # Left out of the previews, which show him as he starts, with the broken one.
     mended.finish("carried_guitar", rig.object).hide_render = True
-    # The disguise (#484), drawn only while he wears object/cap-and-glasses (the engine's
-    # `worn_<item>` nodes), so hidden in the previews but those of it.
+    # The disguise (#484) and Act 2 wearable looks (#613), drawn only while he wears their items
+    # (the engine's `worn_<item>` nodes), so hidden in the base previews.
     worn = Body({part: material(part, hex_colour) for part, hex_colour in DISGUISE.items()})
     disguise(worn)
     worn = worn.finish("worn_cap-and-glasses", rig.object)
     worn.hide_render = True
+
+    worn_shades_body = Body({part: material(part, hex_colour) for part, hex_colour in STAR_SHADES.items()})
+    star_shades(worn_shades_body)
+    worn_shades = worn_shades_body.finish("worn_star-shades", rig.object)
+    worn_shades.hide_render = True
+
+    worn_scarf_body = Body({part: material(part, hex_colour) for part, hex_colour in SEQUIN_SCARF.items()})
+    sequin_scarf(worn_scarf_body)
+    worn_scarf = worn_scarf_body.finish("worn_sequin-scarf", rig.object)
+    worn_scarf.hide_render = True
+
+    worn_jacket_body = Body({part: material(part, hex_colour) for part, hex_colour in LEATHER_JACKET.items()})
+    leather_jacket(worn_jacket_body)
+    worn_jacket = worn_jacket_body.finish("worn_leather-jacket", rig.object)
+    worn_jacket.hide_render = True
+
     anchors(rig, BIPED)
     clips(rig, BIPED)
     sit_clip(rig, BIPED)
@@ -2019,13 +2521,36 @@ def main() -> None:
 
         from lib.preview import frames, turnaround
 
-        worn.hide_render = False
+        all_worn = (worn, worn_shades, worn_scarf, worn_jacket)
+
+        def show_only(*active) -> None:
+            for obj in all_worn:
+                obj.hide_render = obj not in active
+
+        show_only(worn)
         folder = os.path.join(os.path.abspath(args.previews), "disguise")
         os.makedirs(folder, exist_ok=True)
         rig.play(bpy.data.actions["idle"], 0)
         turnaround(rig.object, folder, HEIGHT)
         for clip in ("idle", "talk", "walk"):
             frames(rig, folder, HEIGHT, clip)
+
+        # Each Act 2 look alone, all three together, and all three with the disguise (#613).
+        look_sets = (
+            ("star-shades", (worn_shades,), ()),
+            ("sequin-scarf", (worn_scarf,), ()),
+            ("leather-jacket", (worn_jacket,), ("walk", "talk", "pickup", "use")),
+            ("all-looks", (worn_shades, worn_scarf, worn_jacket), ()),
+            ("all-looks-with-disguise", (worn, worn_shades, worn_scarf, worn_jacket), ()),
+        )
+        for name, active, look_clips in look_sets:
+            show_only(*active)
+            look_dir = os.path.join(os.path.abspath(args.previews), name)
+            os.makedirs(look_dir, exist_ok=True)
+            rig.play(bpy.data.actions["idle"], 0)
+            turnaround(rig.object, look_dir, HEIGHT)
+            for clip in look_clips:
+                frames(rig, look_dir, HEIGHT, clip)
 
 
 if __name__ == "__main__":
