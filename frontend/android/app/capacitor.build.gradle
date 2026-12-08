@@ -8,6 +8,7 @@ android {
 }
 
 dependencies {
+    implementation project(':capacitor-local-llm')
     implementation project(':capgo-capacitor-social-login')
 
 }

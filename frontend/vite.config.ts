@@ -62,6 +62,8 @@ export function gzipModels(): Plugin {
 /**
  * Compile-time flags for the build:
  * - PUNLAND_APP=1: the native Android app, playing the built-in game only (no Annie, no drafts).
+ * - PUNLAND_APP=1 PUNLAND_APP_DEV=1: the dev Android app, still the built-in game only (no Annie),
+ *   with dev-only tools on (__DRAFTS__: dev mode, Character AI toggle, ?ai-lab).
  * - PUNLAND_DEV_SITE=1: the dev site (Pages project punland-dev), live from Annie once connected.
  * - #draft= links play only off the production site, its branch previews, and the app: on the dev
  *   site, and in CI and local builds (no Pages build), where the e2e tests use them.
@@ -71,7 +73,9 @@ export function buildFlags(env: NodeJS.ProcessEnv = process.env): {
   __DEV_SITE__: boolean;
   __DRAFTS__: boolean;
 } {
-  if (env.PUNLAND_APP === '1') return { __APP__: true, __DEV_SITE__: false, __DRAFTS__: false };
+  if (env.PUNLAND_APP === '1') {
+    return { __APP__: true, __DEV_SITE__: false, __DRAFTS__: env.PUNLAND_APP_DEV === '1' };
+  }
   const devSite = env.PUNLAND_DEV_SITE === '1';
   return {
     __APP__: false,

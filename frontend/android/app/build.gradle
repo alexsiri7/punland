@@ -34,6 +34,16 @@ android {
             }
         }
     }
+    flavorDimensions.add("variant")
+    productFlavors {
+        prod {
+            dimension = "variant"
+        }
+        dev {
+            dimension = "variant"
+            applicationIdSuffix = ".dev"
+        }
+    }
     buildTypes {
         release {
             if (keystorePath) {

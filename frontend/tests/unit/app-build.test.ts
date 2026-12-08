@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { capacitorConfig, DEV_APP_HOSTNAME } from '../../capacitor.config';
 import { apiBase, PROD_API } from '../../src/services/api';
 import { buildFlags, devSiteCsp } from '../../vite.config';
 
@@ -18,6 +19,41 @@ describe('app build flags', () => {
       __DEV_SITE__: false,
       __DRAFTS__: false,
     });
+  });
+
+  it('enables dev tools (__DRAFTS__) for the dev Android app build (PUNLAND_APP=1 PUNLAND_APP_DEV=1) without Annie', () => {
+    expect(buildFlags({ PUNLAND_APP: '1', PUNLAND_APP_DEV: '1' })).toEqual({
+      __APP__: true,
+      __DEV_SITE__: false,
+      __DRAFTS__: true,
+    });
+    // Dev app build still does not widen CSP for Annie.
+    const dir = mkdtempSync(join(tmpdir(), 'punland-csp-devapp-'));
+    try {
+      const headers = "/*\n  Content-Security-Policy: default-src 'none'; connect-src 'self' https://punland-api.interstellarai.net\n";
+      const file = join(dir, '_headers');
+      writeFileSync(file, headers);
+      const plugin = devSiteCsp({ PUNLAND_APP: '1', PUNLAND_APP_DEV: '1' });
+      const writeBundle = typeof plugin.writeBundle === 'function' ? plugin.writeBundle : plugin.writeBundle?.handler;
+      writeBundle?.call({} as never, { dir } as never, {} as never);
+      expect(readFileSync(file, 'utf8')).toBe(headers);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('gives the dev Android app its own applicationId, appName, and dev WebView hostname', () => {
+    const prod = capacitorConfig({});
+    expect(prod.appId).toBe('net.interstellarai.punland');
+    expect(prod.appName).toBe('Punland');
+    expect(prod.server?.androidScheme).toBe('https');
+    expect(prod.server?.hostname).toBeUndefined();
+
+    const dev = capacitorConfig({ PUNLAND_APP_DEV: '1' });
+    expect(dev.appId).toBe('net.interstellarai.punland.dev');
+    expect(dev.appName).toBe('Punland Dev');
+    expect(dev.server?.androidScheme).toBe('https');
+    expect(dev.server?.hostname).toBe(DEV_APP_HOSTNAME);
   });
 
   it('keeps existing web build flags unchanged when PUNLAND_APP is not set', () => {
