@@ -111,6 +111,15 @@ export function isFrontHeld(object: Object3D, model?: string | null): boolean {
 const CARRIED = 'carried_';
 /** The name of the player's node for an item they wear: `worn_<item>`, drawn only while it is worn. */
 const WORN = 'worn_';
+
+/**
+ * Whether `node` is the player's `carried_<item>` or `worn_<item>` node itself, not one of its
+ * parts: a glTF node of several materials loads as a group whose meshes are named after it
+ * (`worn_star-shades_1`, `worn_star-shades_2`), and those parts must stay drawn under it.
+ */
+function isNamedNode(node: Object3D, prefix: string): boolean {
+  return node.name.startsWith(prefix) && !node.parent?.name.startsWith(prefix);
+}
 /** The prefix of a scene's prop placement anchors: `place_<id>` (schema 1.45, #581). */
 const PLACE_PREFIX = 'place_';
 /** The prefix of an object model's state variants: `state_<name>` (schema 1.45, #581). */
@@ -1901,7 +1910,7 @@ export class Room {
     this.carries = new Set(items);
     const held = this.holding.get('player')?.carried ?? null;
     this.player?.traverse((node) => {
-      if (node.name.startsWith(CARRIED)) node.visible = node !== held && this.carriedShown('player', node);
+      if (isNamedNode(node, CARRIED)) node.visible = node !== held && this.carriedShown('player', node);
     });
   }
 
@@ -1912,7 +1921,7 @@ export class Room {
   setWorn(items: readonly string[]): void {
     this.wears = new Set(items);
     this.player?.traverse((node) => {
-      if (node.name.startsWith(WORN)) node.visible = this.wears.has(node.name.slice(WORN.length));
+      if (isNamedNode(node, WORN)) node.visible = this.wears.has(node.name.slice(WORN.length));
     });
   }
 
