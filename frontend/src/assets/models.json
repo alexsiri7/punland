@@ -810,6 +810,14 @@
       }
     },
     {
+      "id": "object/pantry-closed",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/pantry-closed.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/pawn-ticket",
       "kind": "object",
       "model3d": {

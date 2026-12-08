@@ -476,6 +476,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/pantry"
     },
+    "object/pantry-closed": {
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/pantry-closed"
+    },
     "object/pawn-ticket": {
       "status": "passed",
       "date": "2026-12-08",
