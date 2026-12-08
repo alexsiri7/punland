@@ -138,10 +138,20 @@ def hardware(body: Body) -> None:
         for i in range(6):
             add_ellipsoid(body, standing((-0.025 + 0.010 * i, py, DEPTH + 0.0115)), (0.0028, 0.0028, 0.0015), "chrome", None, u_segs=5, v_segs=2)
     plate(body, [(-0.034, BRIDGE_Y - 0.012), (0.034, BRIDGE_Y - 0.012), (0.034, BRIDGE_Y + 0.012), (-0.034, BRIDGE_Y + 0.012)], DEPTH, 0.010, "chrome")
+    # Six individual bridge saddle bars
+    for i in range(6):
+        sx = -0.0125 + 0.005 * i
+        plate(body, [(sx - 0.0018, BRIDGE_Y - 0.004), (sx + 0.0018, BRIDGE_Y - 0.004), (sx + 0.0018, BRIDGE_Y + 0.005), (sx - 0.0018, BRIDGE_Y + 0.005)], DEPTH + 0.010, 0.003, "strings")
+    # 3-way chrome/cream toggle selector switch on the upper treble bout
+    add_curved_tube(body, [standing((-0.095, 0.305, DEPTH)), standing((-0.095, 0.305, DEPTH + 0.006))], [0.0085, 0.0075], "chrome", None, sides=8, cap_start=False)
+    add_curved_tube(body, [standing((-0.095, 0.305, DEPTH + 0.005)), standing((-0.092, 0.312, DEPTH + 0.017))], [0.0025, 0.0042], "pickguard", None, sides=6)
     for kx, ky in ((0.104, 0.126), (0.115, 0.080), (0.078, 0.058)):
         add_curved_tube(body, [standing((kx, ky, DEPTH)), standing((kx, ky, DEPTH + 0.014))], [0.011, 0.010], "pickups", None, sides=8, cap_start=False)
         add_ellipsoid(body, standing((kx, ky, DEPTH + 0.015)), (0.009, 0.009, 0.003), "chrome", None, u_segs=8, v_segs=2)
     add_curved_tube(body, [standing((0.127, 0.035, DEPTH * 0.5)), standing((0.136, 0.025, DEPTH * 0.5))], [0.007, 0.007], "chrome", None, sides=6)
+    # Chrome strap buttons on the upper horn tip and bottom bout
+    add_curved_tube(body, [standing((0.100, 0.415, DEPTH * 0.5)), standing((0.105, 0.428, DEPTH * 0.5))], [0.004, 0.0065], "chrome", None, sides=6)
+    add_curved_tube(body, [standing((0.0, 0.002, DEPTH * 0.5)), standing((0.0, -0.006, DEPTH * 0.5))], [0.004, 0.0065], "chrome", None, sides=6)
 
 
 def neck(body: Body) -> list[Point]:
@@ -161,21 +171,31 @@ def neck(body: Body) -> list[Point]:
     add_loft(body, rings, "electric-neck", None, smooth=False)
     board = [(HEEL_Y + 0.02, 0.023), (NUT_Y, 0.019)]
     plate(body, [(-board[0][1], board[0][0]), (board[0][1], board[0][0]), (board[1][1], board[1][0]), (-board[1][1], board[1][0])], BOARD_Z - 0.006, 0.006, "fretboard")
-    for k in range(1, 12):
+    # Cream bone nut at NUT_Y
+    plate(body, [(-0.0195, NUT_Y - 0.003), (0.0195, NUT_Y - 0.003), (0.0195, NUT_Y + 0.003), (-0.0195, NUT_Y + 0.003)], BOARD_Z, 0.0035, "pickguard")
+    fret_ys = [NUT_Y]
+    for k in range(1, 14):
         fy = NUT_Y - (NUT_Y - BRIDGE_Y) * (1 - 2 ** (-k / 12))
         if fy < HEEL_Y + 0.025:
             break
+        fret_ys.append(fy)
         hw = 0.019 + 0.004 * (NUT_Y - fy) / (NUT_Y - HEEL_Y)
         add_curved_tube(body, [standing((-hw, fy, BOARD_Z + 0.0005)), standing((hw, fy, BOARD_Z + 0.0005))], [0.0013, 0.0013], "chrome", None, sides=3)
+    for dot_fret in (3, 5, 7, 9, 12):
+        if dot_fret < len(fret_ys):
+            dy = 0.5 * (fret_ys[dot_fret - 1] + fret_ys[dot_fret])
+            add_ellipsoid(body, standing((0.0, dy, BOARD_Z + 0.0006)), (0.0028, 0.0028, 0.0009), "pickguard", None, u_segs=6, v_segs=2)
     # The headstock: a six-a-side blade swept to his left (+x), angled back a little.
     head = [(-0.018, NUT_Y), (0.020, NUT_Y), (0.038, NUT_Y + 0.030), (0.040, HEAD_Y - 0.010), (0.022, HEAD_Y), (-0.006, HEAD_Y - 0.004), (-0.020, NUT_Y + 0.040)]
     plate(body, head, BOARD_Z - 0.016, 0.012, "electric-neck")
     ends = []
     for i in range(6):
         py = NUT_Y + 0.016 + 0.014 * i
+        post_x = 0.026 - 0.002 * i
+        add_curved_tube(body, [standing((post_x, py, BOARD_Z - 0.004)), standing((post_x, py, BOARD_Z + 0.005))], [0.0028, 0.0026], "chrome", None, sides=5)
         add_curved_tube(body, [standing((0.036, py, BOARD_Z - 0.010)), standing((0.056, py, BOARD_Z - 0.010))], [0.0025, 0.0025], "chrome", None, sides=4)
         add_ellipsoid(body, standing((0.060, py, BOARD_Z - 0.010)), (0.006, 0.004, 0.003), "chrome", None, u_segs=5, v_segs=2)
-        ends.append(standing((0.026 - 0.002 * i, py, BOARD_Z - 0.003)))
+        ends.append(standing((post_x, py, BOARD_Z + 0.003)))
     return ends
 
 
@@ -206,6 +226,10 @@ def main() -> None:
     hardware(body)
     strings(body, neck(body))
     guitar = body.finish("electric-guitar")
+    low = min(v.co.z for v in guitar.data.vertices)
+    if low < 0.0:
+        for v in guitar.data.vertices:
+            v.co.z -= low
     # The back of the body at its waist.
     anchor("anchor_grip", standing((0.0, 0.205, 0.0)), roll=ROLL)
     export_glb(os.path.abspath(args.out))
