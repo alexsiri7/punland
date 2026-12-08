@@ -70,6 +70,8 @@ COLOURS = {
     "rug-red": "#8E3A34",
     "rug-gold": "#D4A85A",
     "rug-teal": "#3F6B66",
+    "ink": "#221A17",
+    "wood-ring": "#8A6242",
 }
 
 #: Fallback layout metadata used until Annie exports frontend/src/content/rooms/burrow-library.json.
@@ -258,6 +260,7 @@ class BurrowLibrary:
     def build_all(self) -> None:
         self.floor_and_dome_shell()
         self.ceiling_roots()
+        self.side_and_reverse_dressing()
         self.hanging_lanterns()
         self.body.finish("burrow-shell")
 
@@ -335,7 +338,7 @@ class BurrowLibrary:
             z1 = -3.70 + 1.22 * (u1 * u1)
             add_tube(body, [(x0, 0.12, z0 + 0.06), (x1, 0.12, z1 + 0.06)], 0.13, "earth-mid", sides=6, smooth=False)
 
-        # Worn burrow stepping flagstones across the compacted earthen floor
+        # Worn burrow stepping flagstones across the compacted earthen floor (extending into reverse view)
         stones = [
             (-2.30, -1.25, 0.34, 0.24, "flagstone-a"),
             (-1.60, -1.05, 0.38, 0.26, "flagstone-b"),
@@ -347,17 +350,37 @@ class BurrowLibrary:
             (2.45, -0.45, 0.35, 0.25, "flagstone-b"),
             (-0.90, -2.05, 0.34, 0.22, "flagstone-b"),
             (0.45, -2.15, 0.38, 0.24, "flagstone-a"),
+            # Forward stepping stones leading toward the reverse reading nook
+            (-1.45, 0.95, 0.40, 0.28, "flagstone-a"),
+            (-0.20, 1.35, 0.44, 0.30, "flagstone-b"),
+            (1.25, 1.15, 0.38, 0.26, "flagstone-a"),
+            (-2.10, 2.40, 0.42, 0.28, "flagstone-b"),
+            (-0.65, 2.85, 0.45, 0.30, "flagstone-a"),
+            (0.95, 2.65, 0.40, 0.28, "flagstone-b"),
+            (2.35, 2.30, 0.38, 0.26, "flagstone-a"),
+            (-1.20, 4.35, 0.44, 0.30, "flagstone-a"),
+            (0.35, 4.65, 0.46, 0.32, "flagstone-b"),
+            (1.90, 4.25, 0.40, 0.28, "flagstone-a"),
+            (-0.40, 6.20, 0.48, 0.32, "flagstone-b"),
         ]
         for sx, sz, rx, rz, tone in stones:
             add_lathe(body, sx, sz, [(0.001, rx), (0.008, rx * 0.94)], tone, sides=7, smooth=False, scale_z=rz / rx)
 
-        # Cozy concentric oval woven library rug in the reading center!
+        # Cozy concentric oval braided library rug in the reading center with scalloped outer trim!
         rcx, rcz = -0.25, -1.05
-        add_lathe(body, rcx, rcz, [(0.002, 1.38), (0.011, 1.36)], "rug-red", sides=22, smooth=False, scale_z=0.66)
-        add_lathe(body, rcx, rcz, [(0.011, 1.18), (0.014, 1.17)], "rug-gold", sides=22, smooth=False, scale_z=0.66)
-        add_lathe(body, rcx, rcz, [(0.014, 1.06), (0.016, 1.05)], "rug-teal", sides=20, smooth=False, scale_z=0.66)
-        add_lathe(body, rcx, rcz, [(0.016, 0.62), (0.018, 0.61)], "rug-gold", sides=18, smooth=False, scale_z=0.66)
-        add_lathe(body, rcx, rcz, [(0.018, 0.48), (0.020, 0.47)], "rug-red", sides=16, smooth=False, scale_z=0.66)
+        add_lathe(body, rcx, rcz, [(0.001, 1.44), (0.007, 1.43)], "root-dark", sides=26, smooth=False, scale_z=0.66)
+        add_lathe(body, rcx, rcz, [(0.002, 1.38), (0.011, 1.36)], "rug-red", sides=24, smooth=False, scale_z=0.66)
+        add_lathe(body, rcx, rcz, [(0.011, 1.18), (0.014, 1.17)], "rug-gold", sides=24, smooth=False, scale_z=0.66)
+        add_lathe(body, rcx, rcz, [(0.014, 1.06), (0.016, 1.05)], "rug-teal", sides=22, smooth=False, scale_z=0.66)
+        add_lathe(body, rcx, rcz, [(0.016, 0.72), (0.0175, 0.71)], "rug-red", sides=20, smooth=False, scale_z=0.66)
+        add_lathe(body, rcx, rcz, [(0.0175, 0.62), (0.019, 0.61)], "rug-gold", sides=18, smooth=False, scale_z=0.66)
+        add_lathe(body, rcx, rcz, [(0.019, 0.48), (0.020, 0.47)], "rug-red", sides=16, smooth=False, scale_z=0.66)
+        # Subtle woven radial fringe stitches along the rug rim
+        for fi in range(18):
+            a = 2 * math.pi * fi / 18
+            fx = rcx + 1.44 * math.cos(a)
+            fz = rcz + 1.44 * 0.66 * math.sin(a)
+            add_box(body, (fx - 0.035, 0.002, fz - 0.018), (fx + 0.035, 0.008, fz + 0.018), "paper", rot_y_deg=-math.degrees(a))
 
     # --- 2. Thick gnarled tree roots lacing across the subterranean dome ceiling ---
 
@@ -404,6 +427,100 @@ class BurrowLibrary:
         for pts, rads, tone in root_paths:
             add_tube(body, pts, rads, tone, sides=8, smooth=True)
 
+        # Repeating vaulted burrow timber/root ribs running all the way back to the front wall
+        # so reverse.png and close-ups feel like a real vaulted underground warren!
+        fz = self.room.front
+        for z_rib, tone in ((0.4, "root-dark"), (2.8, "root-mid"), (5.4, "root-dark"), (fz - 0.35, "root-dark")):
+            rib_pts = []
+            for ix in range(9):
+                u = -1.0 + 2.0 * ix / 8.0
+                rx = u * 5.65
+                ry = 3.25 - 0.88 * (u * u)
+                rib_pts.append((rx, ry, z_rib))
+            add_tube(body, rib_pts, [0.16, 0.14, 0.12, 0.11, 0.11, 0.11, 0.12, 0.14, 0.16], tone, sides=7, smooth=True)
+            # Vertical root pillars anchoring each ceiling arch rib down to the burrow floor
+            for sx in (-5.58, 5.58):
+                add_tube(body, [(sx, 0.0, z_rib), (sx * 0.99, 1.25, z_rib), (sx, 2.40, z_rib)], [0.18, 0.14, 0.15], tone, sides=7, smooth=True)
+
+    def side_and_reverse_dressing(self) -> None:
+        """Dresses the side walls and the front wall behind cam_main (seen in closeup-rabbit-librarian
+        and reverse.png) with recessed burrow bookshelves, a cozy reading nook (round oak table +
+        stools), glowing amber wall lanterns, and a carved 'QUIET IN THE WARREN' plaque."""
+        body = self.body
+        fz = self.room.front
+        book_tones = ("book-red", "book-teal", "book-violet", "book-ochre", "book-green", "book-navy", "paper")
+
+        # Side-wall carved earthen wainscoting ledges & recessed wooden bookcases along right & left walls
+        for sx, inward in ((LEFT_X + 0.04, 1.0), (RIGHT_X - 0.04, -1.0)):
+            x0, x1 = (sx, sx + 0.16) if inward > 0 else (sx - 0.16, sx)
+            add_box(body, (x0, 0.0, -2.6), (x1, 0.22, fz), "earth-mid")
+            # Built-in wooden side bookcase mid-room + glowing wall lantern
+            bx0, bx1 = (sx, sx + 0.34) if inward > 0 else (sx - 0.34, sx)
+            add_box(body, (bx0, 0.0, 1.05), (bx1, 2.05, 2.55), "shelf-wood")
+            add_box(body, (bx0, 0.14, 1.15), (bx1, 1.92, 2.45), "shelf-back")
+            for ti in range(4):
+                sy = 0.22 + ti * 0.42
+                add_box(body, (bx0, sy, 1.12), (bx1, sy + 0.04, 2.48), "root-warm")
+                for bi in range(8):
+                    bz = 1.22 + bi * 0.15
+                    bh = 0.22 + 0.06 * ((bi * 3 + ti) % 3)
+                    tx0 = sx + 0.08 if inward > 0 else sx - 0.30
+                    tx1 = sx + 0.30 if inward > 0 else sx - 0.08
+                    add_box(body, (tx0, sy + 0.04, bz), (tx1, sy + 0.04 + bh, bz + 0.11), book_tones[(bi + ti) % len(book_tones)])
+            # Warm wall lantern beside the side bookcase
+            lx = sx + inward * 0.24
+            add_lathe(body, lx, 3.35, [(1.65, 0.08), (1.76, 0.11), (1.88, 0.08)], "lamp-amber", sides=8)
+            add_lathe(body, lx, 3.35, [(1.88, 0.11), (1.94, 0.04)], "iron", sides=8)
+
+        # Front wall (facing -Z toward reverse.png): warm earthen wall face, arched wooden reading
+        # bookcase, 'QUIET IN THE WARREN' carved plaque, flanking amber lanterns & reading table!
+        add_box(body, (LEFT_X, 0.0, fz - 0.10), (RIGHT_X, 0.22, fz), "earth-mid")
+        # Three built-in wooden alcoves along the reverse wall (center grand + two flanks)
+        for cx_r, w_r, h_r, n_t in ((-2.75, 1.45, 2.15, 4), (0.0, 2.10, 2.38, 5), (2.75, 1.45, 2.15, 4)):
+            hw = w_r * 0.5
+            # Open-front bookcase carcass: left jamb, right jamb, base plinth, back recess & crown
+            add_box(body, (cx_r - hw - 0.08, 0.0, fz - 0.38), (cx_r - hw, h_r + 0.06, fz), "shelf-wood")
+            add_box(body, (cx_r + hw, 0.0, fz - 0.38), (cx_r + hw + 0.08, h_r + 0.06, fz), "shelf-wood")
+            add_box(body, (cx_r - hw - 0.08, 0.0, fz - 0.38), (cx_r + hw + 0.08, 0.18, fz), "shelf-wood")
+            add_box(body, (cx_r - hw, 0.16, fz - 0.08), (cx_r + hw, h_r, fz - 0.02), "shelf-back")
+            add_box(body, (cx_r - hw - 0.12, h_r + 0.04, fz - 0.44), (cx_r + hw + 0.12, h_r + 0.15, fz), "root-mid")
+            tier_h = (h_r - 0.22) / n_t
+            for ti in range(n_t):
+                sy = 0.18 + ti * tier_h
+                add_box(body, (cx_r - hw, sy, fz - 0.36), (cx_r + hw, sy + 0.04, fz - 0.04), "root-warm")
+                bx = cx_r - hw + 0.08
+                idx_b = ti * 5
+                while bx < cx_r + hw - 0.12:
+                    bw = 0.07 + 0.03 * (idx_b % 3)
+                    bh = min(tier_h - 0.08, 0.22 + 0.07 * (idx_b % 3))
+                    add_box(body, (bx, sy + 0.04, fz - 0.33), (bx + bw, sy + 0.04 + bh, fz - 0.10), book_tones[idx_b % len(book_tones)])
+                    bx += bw + 0.025
+                    idx_b += 1
+
+        # Carved wooden library motto plaque over the center reverse bookcase
+        add_box(body, (-1.35, 2.54, fz - 0.22), (1.35, 3.00, fz - 0.04), "root-dark")
+        add_box(body, (-1.28, 2.60, fz - 0.24), (1.28, 2.94, fz - 0.14), "shelf-wood")
+        self.room.sign("burrow-front-title", "QUIET IN THE WARREN", "sign-gold", 0.145, (0.0, 2.81, fz - 0.255), turn=(0.0, 180.0, 0.0), spacing=1.08)
+        self.room.sign("burrow-front-sub", "NO CHEWING THE SPINES", "paper", 0.085, (0.0, 2.66, fz - 0.255), turn=(0.0, 180.0, 0.0), spacing=1.08)
+
+        # Two warm glowing amber wall lanterns flanking the center reverse bookcase
+        for lx in (-1.52, 1.52):
+            add_tube(body, [(lx, 2.15, fz - 0.04), (lx, 2.15, fz - 0.34)], 0.018, "iron", sides=6)
+            add_lathe(body, lx, fz - 0.34, [(1.84, 0.09), (1.96, 0.125), (2.10, 0.09)], "lamp-amber", sides=10)
+            add_lathe(body, lx, fz - 0.34, [(1.90, 0.055), (2.02, 0.068)], "glass-warm", sides=8)
+            add_lathe(body, lx, fz - 0.34, [(2.10, 0.125), (2.17, 0.045)], "iron", sides=10)
+
+        # Cozy round oak reading table, open book, warm reading candle & two wooden stools near front wall
+        tx, tz = 0.0, fz - 1.55
+        add_lathe(body, tx, tz, [(0.0, 0.34), (0.08, 0.14), (0.68, 0.11), (0.72, 0.28)], "root-dark", sides=12)
+        add_lathe(body, tx, tz, [(0.72, 0.72), (0.77, 0.74), (0.79, 0.70)], "root-warm", sides=16)
+        add_box(body, (tx - 0.24, 0.79, tz - 0.16), (tx + 0.16, 0.825, tz + 0.14), "paper", rot_y_deg=12.0)
+        add_lathe(body, tx + 0.32, tz - 0.08, [(0.79, 0.06), (0.83, 0.04), (0.95, 0.032)], "paper", sides=8)
+        add_lathe(body, tx + 0.32, tz - 0.08, [(0.95, 0.025), (1.02, 0.015)], "glass-warm", sides=8)
+        for st_x in (-1.05, 1.05):
+            add_lathe(body, st_x, tz, [(0.0, 0.18), (0.05, 0.12), (0.44, 0.10)], "root-mid", sides=10)
+            add_lathe(body, st_x, tz, [(0.44, 0.24), (0.49, 0.25)], "root-warm", sides=12)
+
     # --- 3. Warm hanging amber glass lanterns suspended from ceiling roots ---
 
     def hanging_lanterns(self) -> None:
@@ -441,34 +558,49 @@ class BurrowLibrary:
     # --- 4. Left side: Root-framed dirt-arch exit (`hit_exit`) & descending earthen stairs (`hit_stairs`) ---
 
     def rabbit_hole_exit_and_stairs(self) -> None:
-        # A) Root-framed earthen arch tunnel mouth & warm dusk rabbit-hole glow (`hit_exit`)
+        # A) Root-framed earthen arch tunnel mouth & layered dusk Punland view outside (`hit_exit`)
         ex = self.room.body()
         ax, az = -3.72, -2.25
         arch_rx, arch_ry = 0.78, 1.18
         arch_cy = 0.92  # top of arch at y = 2.10 m!
-        # Deep arched tunnel surround & warm dusk glow receding up toward Punland surface
+        # Deep arched tunnel surround receding up toward Punland surface (curved arch barrel — NO
+        # protruding rectangular posts sticking above the root arch!)
         arch_pts = []
-        for i in range(13):
-            a = math.radians(-12.0 + 204.0 * i / 12)
+        for i in range(15):
+            a = math.radians(-10.0 + 200.0 * i / 14)
             px = ax + arch_rx * math.cos(a)
             py = max(0.0, arch_cy + arch_ry * math.sin(a))
-            # Slightly angled toward center-right (+24 deg) so the arch faces into the room!
             pz = az + 0.35 * (px - ax)
             arch_pts.append((px, py, pz))
-        # Thick gnarled framing roots wrapping all around the dirt arch!
-        add_tube(ex, arch_pts, 0.135, "root-dark", sides=8, smooth=True)
-        # Second outer tangled root halo & moss tufts
-        outer_pts = [(p[0] - 0.08, p[1] + 0.07, p[2] + 0.06) for p in arch_pts]
-        add_tube(ex, outer_pts, 0.085, "root-mid", sides=7, smooth=True)
-        for mx, my, mz in ((-4.35, 0.18, -2.50), (-3.05, 0.16, -1.95), (-4.25, 1.55, -2.42)):
-            add_lathe(ex, mx, mz, [(my, 0.16), (my + 0.07, 0.12), (my + 0.11, 0.05)], "moss", sides=8)
+        # Curved dark earthen tunnel barrel lining the arch cleanly behind the roots
+        bm = ex.bm
+        front_ring = [bm.verts.new(blender(p)) for p in arch_pts]
+        back_ring = [bm.verts.new(blender((p[0] - 0.16, p[1] + 0.04, p[2] - 0.56))) for p in arch_pts]
+        t_faces = []
+        for i in range(len(arch_pts) - 1):
+            t_faces.append(bm.faces.new((front_ring[i], back_ring[i], back_ring[i + 1], front_ring[i + 1])))
+        _paint(ex, t_faces, "earth-deep", smooth=True, recalc=False, facing=(0.0, -0.3, 1.0))
 
-        # Warm glowing dusk sky / rabbit-hole daylight peeking down inside the arch (`exit-glow` + `dusk-sky`)
-        add_box(ex, (ax - 0.68, 0.72, az - 0.62), (ax + 0.62, 2.02, az - 0.42), "dusk-sky", rot_y_deg=20.0, pivot=(ax, 1.2, az))
-        add_box(ex, (ax - 0.62, 0.72, az - 0.56), (ax + 0.56, 1.48, az - 0.36), "exit-glow", rot_y_deg=20.0, pivot=(ax, 1.2, az))
-        # Dark arched earthen tunnel walls flanking the exit glow
-        add_box(ex, (ax - 0.86, 0.0, az - 0.70), (ax - 0.62, 2.15, az + 0.15), "earth-deep", rot_y_deg=20.0, pivot=(ax, 1.0, az))
-        add_box(ex, (ax + 0.56, 0.0, az - 0.70), (ax + 0.80, 2.15, az + 0.15), "earth-deep", rot_y_deg=20.0, pivot=(ax, 1.0, az))
+        # Thick gnarled framing roots wrapping organically all around the dirt arch!
+        add_tube(ex, arch_pts, 0.135, "root-dark", sides=8, smooth=True)
+        outer_pts = [(p[0] - 0.07, p[1] + 0.07, p[2] + 0.06) for p in arch_pts]
+        add_tube(ex, outer_pts, 0.085, "root-mid", sides=7, smooth=True)
+        # Moss tufts grounded cleanly at the foot of the arch roots (none floating mid-air!)
+        for mx, my, mz in ((-4.38, 0.04, -2.42), (-3.02, 0.04, -1.94), (-4.42, 0.24, -2.35)):
+            add_lathe(ex, mx, mz, [(my, 0.15), (my + 0.06, 0.11), (my + 0.10, 0.05)], "moss", sides=8)
+
+        # Layered dusk twilight & Punland hillside/rooftop silhouette peeking through the rabbit hole!
+        # Keep the backdrop neatly bounded INSIDE the arch curve so nothing sticks out past the roots.
+        add_box(ex, (ax - 0.62, 0.70, az - 0.72), (ax + 0.56, 1.98, az - 0.64), "dusk-sky", rot_y_deg=20.0, pivot=(ax, 1.2, az))
+        add_box(ex, (ax - 0.62, 0.70, az - 0.65), (ax + 0.56, 1.38, az - 0.58), "exit-glow", rot_y_deg=20.0, pivot=(ax, 1.2, az))
+        # Depth-ramp Punland rooftops & glowing dusk window outside the burrow
+        add_box(ex, (ax - 0.50, 0.85, az - 0.57), (ax - 0.12, 1.50, az - 0.51), "depth-2", rot_y_deg=20.0, pivot=(ax, 1.2, az))
+        add_box(ex, (ax + 0.02, 0.85, az - 0.57), (ax + 0.44, 1.62, az - 0.51), "depth-1", rot_y_deg=20.0, pivot=(ax, 1.2, az))
+        add_box(ex, (ax + 0.14, 1.28, az - 0.51), (ax + 0.24, 1.40, az - 0.48), "glass-warm", rot_y_deg=20.0, pivot=(ax, 1.2, az))
+        add_box(ex, (ax - 0.34, 1.22, az - 0.51), (ax - 0.24, 1.32, az - 0.48), "lamp-amber", rot_y_deg=20.0, pivot=(ax, 1.2, az))
+        # Rolling mossy hillside crest at the mouth of the rabbit hole
+        add_lathe(ex, ax - 0.22, az - 0.46, [(0.82, 0.38), (0.98, 0.24), (1.06, 0.08)], "moss", sides=10, scale_z=0.35)
+        add_lathe(ex, ax + 0.24, az - 0.46, [(0.82, 0.34), (0.94, 0.20), (1.01, 0.06)], "moss", sides=10, scale_z=0.35)
 
         self.room.hotspot("exit", ex.finish("rabbit-hole-exit"), strict=False)
 
@@ -512,14 +644,18 @@ class BurrowLibrary:
             add_box(sh, (cx - hw - 0.07, 0.0, cz - 0.14), (cx - hw + 0.02, height + 0.08, cz + 0.16), "shelf-wood", rot_y_deg=yaw, pivot=piv)
             add_box(sh, (cx + hw - 0.02, 0.0, cz - 0.14), (cx + hw + 0.07, height + 0.08, cz + 0.16), "shelf-wood", rot_y_deg=yaw, pivot=piv)
             add_box(sh, (cx - hw - 0.10, height, cz - 0.14), (cx + hw + 0.10, height + 0.12, cz + 0.20), "root-mid", rot_y_deg=yaw, pivot=piv)
+            add_box(sh, (cx - hw - 0.13, height + 0.11, cz - 0.14), (cx + hw + 0.13, height + 0.16, cz + 0.23), "root-warm", rot_y_deg=yaw, pivot=piv)
+            # Brass section nameplate centred on the top frieze of each bookcase
+            add_box(sh, (cx - 0.22, height + 0.02, cz + 0.19), (cx + 0.22, height + 0.095, cz + 0.22), "brass", rot_y_deg=yaw, pivot=piv)
             # Base earthen plinth
             add_box(sh, (cx - hw - 0.06, 0.0, cz - 0.12), (cx + hw + 0.06, 0.16, cz + 0.18), "shelf-wood", rot_y_deg=yaw, pivot=piv)
 
-            # Horizontal shelves + packed rows of colourful books (some slightly leaning for cozy character!)
+            # Horizontal shelves + packed rows of colourful books (with gold spine bands & leaning tomes!)
             tier_h = (height - 0.22) / n_tiers
             for ti in range(n_tiers):
                 sy = 0.16 + ti * tier_h
                 add_box(sh, (cx - hw, sy, cz - 0.22), (cx + hw, sy + 0.040, cz + 0.14), "shelf-wood", rot_y_deg=yaw, pivot=piv)
+                add_box(sh, (cx - hw, sy + 0.028, cz + 0.12), (cx + hw, sy + 0.046, cz + 0.155), "root-warm", rot_y_deg=yaw, pivot=piv)
 
                 # Pack books across the shelf width
                 bx = cx - hw + 0.05
@@ -548,6 +684,16 @@ class BurrowLibrary:
                         rot_z_deg=tilt,
                         pivot=(wx, sy + 0.040, wz + 0.02),
                     )
+                    # Gold spine band on every 3rd hardcover volume for crisp toon detail
+                    if b_seed % 3 == 0 and tilt == 0.0:
+                        add_box(
+                            sh,
+                            (wx - bw * 0.48, sy + 0.040 + bh * 0.70, wz + bd * 0.5 + 0.014),
+                            (wx + bw * 0.48, sy + 0.040 + bh * 0.78, wz + bd * 0.5 + 0.028),
+                            "sign-gold",
+                            rot_y_deg=yaw,
+                            pivot=(wx, sy + 0.040, wz + 0.02),
+                        )
                     bx += bw + (0.022 if tilt > 0 else 0.008)
 
         # Vintage wooden rolling library ladder leaning against the left side of the grand center shelf!
@@ -593,28 +739,52 @@ class BurrowLibrary:
             rx1, rz1 = dx + 0.88 * math.cos(a), dz + 0.52 * math.sin(a)
             add_tube(dk, [(rx0, 0.24, rz0), (0.5 * (rx0 + rx1), 0.09, 0.5 * (rz0 + rz1)), (rx1, 0.02, rz1)], [0.09, 0.07, 0.035], "root-mid", sides=6)
 
-        # Thick polished wood-ring slab tabletop resting on top of the stump (y = 0.80 .. 0.88)
+        # Thick polished wood-ring slab tabletop resting on top of the stump (y = 0.80 .. 0.885)
         add_lathe(dk, dx, dz, [(0.80, 0.72), (0.86, 0.74), (0.88, 0.70)], "root-mid", sides=18, scale_z=0.60, rib_amp=0.03, rib_freq=5)
         add_lathe(dk, dx, dz, [(0.875, 0.66), (0.885, 0.65)], "root-warm", sides=18, scale_z=0.59)
+        # Subtle concentric tree growth rings carved onto the polished stump desk surface
+        add_lathe(dk, dx, dz, [(0.884, 0.50), (0.887, 0.49)], "wood-ring", sides=16, scale_z=0.58)
+        add_lathe(dk, dx, dz, [(0.886, 0.34), (0.889, 0.33)], "root-warm", sides=16, scale_z=0.58)
 
-        # Classic emerald-green BANKER'S LAMP on the left side of the desk (leaves Bunny Holly unobstructed!)
-        lx, lz = dx - 0.46, dz + 0.10
-        add_lathe(dk, lx, lz, [(0.885, 0.085), (0.915, 0.072), (0.930, 0.032)], "brass", sides=12)
-        add_tube(dk, [(lx, 0.92, lz), (lx, 1.18, lz - 0.02), (lx + 0.02, 1.24, lz + 0.04)], 0.013, "brass", sides=8)
-        # Curved green glass banker's shade hood
-        add_box(dk, (lx - 0.13, 1.18, lz - 0.04), (lx + 0.14, 1.28, lz + 0.11), "banker-green", rot_y_deg=-18.0, pivot=(lx, 1.22, lz))
+        # Classic sculpted emerald-green BANKER'S LAMP on the RIGHT side of the desk so Bunny Holly's
+        # face is 100% unobstructed in closeup-rabbit-librarian.png (sightline comes from the left)!
+        lx, lz = dx + 0.44, dz + 0.04
+        add_lathe(dk, lx, lz, [(0.885, 0.088), (0.905, 0.082), (0.925, 0.056), (0.940, 0.028)], "brass", sides=12)
+        add_tube(dk, [(lx, 0.935, lz), (lx + 0.02, 1.12, lz - 0.03), (lx - 0.01, 1.21, lz + 0.01)], [0.014, 0.012, 0.011], "brass", sides=8)
+        # Sculpted faceted arch banker's lamp hood (curved emerald glass trough, NOT a raw cube!)
+        shade_pts = []
+        for si in range(7):
+            a = math.radians(-15.0 + 210.0 * si / 6.0)
+            shade_pts.append((lx - 0.01, 1.17 + 0.068 * math.sin(a), lz + 0.02 + 0.068 * math.cos(a)))
+        # Extrude the emerald glass hood along X with brass end-caps
+        bm_d = dk.bm
+        s_l = [bm_d.verts.new(blender((p[0] - 0.12, p[1], p[2]))) for p in shade_pts]
+        s_r = [bm_d.verts.new(blender((p[0] + 0.12, p[1], p[2]))) for p in shade_pts]
+        sh_faces = []
+        for si in range(len(shade_pts) - 1):
+            sh_faces.append(bm_d.faces.new((s_l[si], s_r[si], s_r[si + 1], s_l[si + 1])))
+        _paint(dk, sh_faces, "banker-green", smooth=True, recalc=False, facing=(0.0, 1.0, 0.4))
+        for cap_x in (lx - 0.13, lx + 0.11):
+            add_box(dk, (cap_x - 0.012, 1.16, lz - 0.045), (cap_x + 0.012, 1.235, lz + 0.085), "brass")
         # Warm glowing bulb tucked underneath the emerald shade (`bulb` is self-lit in look.ts!)
-        add_lathe(dk, lx, lz + 0.03, [(1.14, 0.032), (1.17, 0.042), (1.20, 0.030)], "bulb", sides=10)
-        # Brass pull-chain dangling from the banker's lamp
-        add_tube(dk, [(lx + 0.04, 1.18, lz + 0.02), (lx + 0.04, 1.04, lz + 0.03)], 0.004, "brass", sides=5)
+        add_lathe(dk, lx - 0.01, lz + 0.02, [(1.13, 0.028), (1.16, 0.042), (1.19, 0.030)], "bulb", sides=10)
+        # Brass pull-chain & tassel dangling beside the stem
+        add_tube(dk, [(lx - 0.05, 1.16, lz + 0.02), (lx - 0.05, 1.04, lz + 0.025)], 0.004, "brass", sides=5)
+        add_lathe(dk, lx - 0.05, lz + 0.025, [(1.015, 0.012), (1.040, 0.006)], "brass", sides=6)
 
-        # Stacked overdue library books, inkwell & cream ledger on the right side of the desk!
-        add_box(dk, (dx + 0.16, 0.885, dz - 0.10), (dx + 0.44, 0.935, dz + 0.12), "book-red", rot_y_deg=12.0)
-        add_box(dk, (dx + 0.18, 0.935, dz - 0.08), (dx + 0.42, 0.980, dz + 0.10), "book-teal", rot_y_deg=-8.0)
-        add_box(dk, (dx + 0.20, 0.980, dz - 0.06), (dx + 0.40, 1.018, dz + 0.08), "book-ochre", rot_y_deg=5.0)
-        # Open cream library ledger + dark iron inkwell in front center of desk
-        add_box(dk, (dx - 0.14, 0.885, dz - 0.12), (dx + 0.12, 0.905, dz + 0.10), "paper", rot_y_deg=-4.0)
-        add_lathe(dk, dx + 0.08, dz + 0.15, [(0.885, 0.028), (0.925, 0.024), (0.945, 0.014)], "iron", sides=8)
+        # Stacked overdue library books on the left side of the desk (low, keeping sightline clean!)
+        add_box(dk, (dx - 0.46, 0.888, dz - 0.08), (dx - 0.18, 0.934, dz + 0.12), "book-red", rot_y_deg=-10.0)
+        add_box(dk, (dx - 0.44, 0.934, dz - 0.06), (dx - 0.20, 0.976, dz + 0.10), "book-teal", rot_y_deg=8.0)
+        add_box(dk, (dx - 0.42, 0.976, dz - 0.04), (dx - 0.22, 1.010, dz + 0.08), "book-ochre", rot_y_deg=-4.0)
+        # Open ruled cream library ledger, brass bell & iron inkwell with white feather quill!
+        add_box(dk, (dx - 0.13, 0.888, dz - 0.11), (dx + 0.15, 0.908, dz + 0.11), "paper", rot_y_deg=-3.0)
+        for li in range(4):
+            add_box(dk, (dx - 0.10, 0.908, dz - 0.07 + li * 0.045), (dx + 0.12, 0.912, dz - 0.06 + li * 0.045), "ink", rot_y_deg=-3.0)
+        # Brass service bell
+        add_lathe(dk, dx - 0.16, dz + 0.20, [(0.888, 0.055), (0.910, 0.048), (0.942, 0.026), (0.955, 0.010)], "brass", sides=10)
+        # Inkwell & curved feather quill
+        add_lathe(dk, dx + 0.18, dz + 0.16, [(0.888, 0.030), (0.928, 0.024), (0.948, 0.015)], "iron", sides=8)
+        add_tube(dk, [(dx + 0.18, 0.93, dz + 0.16), (dx + 0.23, 1.05, dz + 0.14), (dx + 0.28, 1.14, dz + 0.11)], [0.005, 0.014, 0.004], "paper", sides=5)
 
         self.room.hotspot("desk", dk.finish("stump-desk"), strict=False)
 

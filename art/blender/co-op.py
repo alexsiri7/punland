@@ -47,6 +47,7 @@ COLOURS = {
     "beam": "#3A2C22",
     # Co-op fascia, door & signage
     "coop-green": "#24473A",
+    "coop-mullion": "#24473A",
     "coop-teal": "#5FA39A",
     "door-frame": "#2A1C1A",
     "window-glow": "#E8B566",
@@ -274,33 +275,81 @@ class CoOp:
         self.room.dress(self.body, LEFT_X, BACK_Z, 1.0, dress_parts, rail=1.05, skirting=0.14, pictures=(1.8, 4.2), poster=6.5)
         self.room.dress(self.body, RIGHT_X, BACK_Z, -1.0, dress_parts, rail=1.05, skirting=0.14, pictures=(1.8, 4.2), poster=6.5)
 
-        # Front wall wainscot & "FREE RANGE, FAIR PRICES" poster on front wall for reverse shot
+        # Vintage Co-op poster graphics inside both side walls' framed prints (no blank white squares!)
+        for sx, inward in ((LEFT_X, 1.0), (RIGHT_X, -1.0)):
+            x_face = sx + inward * 0.058
+            x_art = sx + inward * 0.064
+            for f_i, z_off in enumerate((1.8, 4.2)):
+                pz0, pz1 = BACK_Z + z_off + 0.11, BACK_Z + z_off + 0.59
+                add_box(self.body, (x_face, 2.08, pz0), (x_art, 2.24, pz1), "coop-green" if f_i == 0 else "poster-red")
+                add_box(self.body, (x_face, 1.72, pz0 + 0.06), (x_art, 2.04, pz1 - 0.06), "sign-gold" if f_i == 0 else "coop-teal")
+                add_box(self.body, (x_face, 1.65, pz0 + 0.10), (x_art, 1.69, pz1 - 0.10), "ink")
+            # Warm shop wall sconces along side walls
+            for sc_z in (BACK_Z + 3.0, BACK_Z + 5.6):
+                lx = sx + inward * 0.18
+                add_lathe(self.body, lx, sc_z, [(2.02, 0.045), (2.10, 0.105), (2.15, 0.040)], "lamp-shade", sides=10)
+                add_ellipsoid(self.body, (lx, 2.00, sc_z), (0.045, 0.052, 0.045), "bulb", segs=8, rings=4)
+
+        # Front wall (facing -Z toward reverse.png): full wainscot with fielded panels, pilasters,
+        # frieze + sign-gold trim, twin warm shopfront dusk windows flanking the 'FREE RANGE' sign,
+        # community noticeboard & stacked wooden delivery crates!
         fz = self.room.front
         add_box(self.body, (LEFT_X, 0.0, fz - 0.04), (RIGHT_X, 1.05, fz), "wainscot")
         add_box(self.body, (LEFT_X, 1.02, fz - 0.10), (RIGHT_X, 1.11, fz), "rail")
-        add_box(self.body, (-1.2, 1.45, fz - 0.06), (1.2, 2.45, fz - 0.01), "coop-green")
-        add_box(self.body, (-1.12, 1.53, fz - 0.075), (1.12, 2.37, fz - 0.05), "cream")
-        self.room.sign("front-poster-1", "FREE RANGE", "coop-green", 0.22, (0.0, 2.08, fz - 0.085), turn=(0, 180, 0))
-        self.room.sign("front-poster-2", "FAIR PRICES", "poster-red", 0.22, (0.0, 1.76, fz - 0.085), turn=(0, 180, 0))
+        add_box(self.body, (LEFT_X, 0.0, fz - 0.075), (RIGHT_X, 0.14, fz), "skirting")
+        add_box(self.body, (LEFT_X, CEIL_Y - 0.24, fz - 0.15), (RIGHT_X, CEIL_Y - 0.08, fz), "coop-green")
+        add_box(self.body, (LEFT_X, CEIL_Y - 0.28, fz - 0.09), (RIGHT_X, CEIL_Y - 0.23, fz), "sign-gold")
+        for px in (-9.25, -6.8, -4.4, -1.85, 1.85, 4.4, 6.8, 9.25, 11.7):
+            add_box(self.body, (px - 0.08, 0.0, fz - 0.10), (px + 0.08, CEIL_Y - 0.24, fz), "wall-deep")
+        for wx0 in (-9.0, -7.8, -6.5, -5.5, -4.1, -2.9, -1.5, 0.1, 2.1, 3.3, 4.7, 5.8, 7.1, 8.2, 9.6, 10.7, 12.0):
+            add_box(self.body, (wx0, 0.20, fz - 0.065), (wx0 + 0.92, 0.90, fz - 0.04), "wood-dark")
+            add_box(self.body, (wx0 + 0.05, 0.25, fz - 0.085), (wx0 + 0.87, 0.85, fz - 0.06), "wood-mid")
+        # Central framed Co-op poster on front wall
+        add_box(self.body, (-1.28, 1.44, fz - 0.07), (1.28, 2.48, fz - 0.01), "wood-dark")
+        add_box(self.body, (-1.20, 1.50, fz - 0.08), (1.20, 2.42, fz - 0.04), "coop-green")
+        add_box(self.body, (-1.12, 1.56, fz - 0.09), (1.12, 2.36, fz - 0.06), "cream")
+        self.room.sign("front-poster-1", "FREE RANGE", "coop-green", 0.22, (0.0, 2.10, fz - 0.098), turn=(0, 180, 0))
+        self.room.sign("front-poster-2", "FAIR PRICES", "poster-red", 0.22, (0.0, 1.78, fz - 0.098), turn=(0, 180, 0))
+        # Twin glowing High Street shopfront windows flanking the center poster (reverse.png)
+        for wx in (-3.15, 3.15):
+            add_box(self.body, (wx - 0.88, 1.32, fz - 0.12), (wx + 0.88, 2.66, fz), "door-frame")
+            add_box(self.body, (wx - 0.94, 1.26, fz - 0.20), (wx + 0.94, 1.34, fz), "wood-light")
+            add_box(self.body, (wx - 0.78, 1.42, fz - 0.13), (wx + 0.78, 2.56, fz - 0.08), "window-glow")
+            # Mullion grid across each shopfront window
+            add_box(self.body, (wx - 0.03, 1.42, fz - 0.15), (wx + 0.03, 2.56, fz - 0.10), "door-frame")
+            add_box(self.body, (wx - 0.78, 1.96, fz - 0.15), (wx + 0.78, 2.02, fz - 0.10), "door-frame")
+            # Hanging shopfront egg/produce display crate on the sill
+            add_box(self.body, (wx - 0.42, 1.34, fz - 0.34), (wx + 0.42, 1.52, fz - 0.14), "wood-mid")
+        # Stacked wooden delivery crates & community chalkboard stand tucked against front wall
+        for cx_c, cy_c, cz_c in ((-1.10, 0.0, fz - 0.56), (-0.42, 0.0, fz - 0.56), (-0.76, 0.34, fz - 0.54), (0.85, 0.0, fz - 0.56)):
+            add_box(self.body, (cx_c - 0.28, cy_c, cz_c - 0.22), (cx_c + 0.28, cy_c + 0.34, cz_c + 0.22), "wood-mid")
+            add_box(self.body, (cx_c - 0.24, cy_c + 0.04, cz_c - 0.24), (cx_c + 0.24, cy_c + 0.14, cz_c - 0.21), "wood-light")
+            add_box(self.body, (cx_c - 0.24, cy_c + 0.20, cz_c - 0.24), (cx_c + 0.24, cy_c + 0.30, cz_c - 0.21), "wood-light")
 
-        # Checkerboard supermarket tiles with subtle grout lines across floor
+        # Checkerboard supermarket tiles with subtle grout lines across the ENTIRE floor (to front wall!)
+        z_tile_max = int(math.ceil((fz + 0.20) / 0.95))
         for ix in range(-11, 14):
-            for iz in range(-4, 0):
-                tx0, tx1 = ix * 0.95, ix * 0.95 + 0.935
-                tz0, tz1 = iz * 0.95 - 0.20, iz * 0.95 + 0.735
+            for iz in range(-4, z_tile_max):
+                tx0, tx1 = max(LEFT_X, ix * 0.95), min(RIGHT_X, ix * 0.95 + 0.935)
+                tz0, tz1 = max(BACK_Z, iz * 0.95 - 0.20), min(fz, iz * 0.95 + 0.735)
+                if tx1 <= tx0 or tz1 <= tz0:
+                    continue
                 if (ix + iz) % 2 == 0:
                     add_box(self.body, (tx0, 0.001, tz0), (tx1, 0.004, tz1), "tile-b")
-                add_box(self.body, (tx1, 0.001, tz0), (tx1 + 0.015, 0.0045, tz1 + 0.015), "tile-grout")
-                add_box(self.body, (tx0, 0.001, tz1), (tx1 + 0.015, 0.0045, tz1 + 0.015), "tile-grout")
+                if tx1 < RIGHT_X:
+                    add_box(self.body, (tx1, 0.001, tz0), (min(RIGHT_X, tx1 + 0.015), 0.0045, min(fz, tz1 + 0.015)), "tile-grout")
+                if tz1 < fz:
+                    add_box(self.body, (tx0, 0.001, tz1), (min(RIGHT_X, tx1 + 0.015), 0.0045, min(fz, tz1 + 0.015)), "tile-grout")
 
-        # Deep exposed timber ceiling beams & flared green-enamel pendant shop lamps with brass galleries
+        # Deep exposed timber ceiling beams & flared green-enamel pendant shop lamps positioned
+        # cleanly over the shopping aisles so they NEVER occlude the HIGH STREET or MANAGER signs!
         for bx in (-4.0, -1.35, 1.35, 4.0):
             add_box(self.body, (bx - 0.10, CEIL_Y - 0.22, BACK_Z), (bx + 0.10, CEIL_Y, fz), "beam")
-        for lx, lz in ((-2.75, -2.0), (2.75, -2.0)):
-            add_cyl_y(self.body, lx, 2.90, CEIL_Y, lz, 0.014, "cord", sides=6)
-            add_lathe(self.body, lx, lz, [(2.86, 0.055), (2.94, 0.040)], "brass", sides=12)
-            add_lathe(self.body, lx, lz, [(2.71, 0.27), (2.77, 0.24), (2.86, 0.06)], "lamp-shade", sides=14)
-            add_ellipsoid(self.body, (lx, 2.69, lz), (0.082, 0.072, 0.082), "bulb", segs=10, rings=5)
+        for lx, lz in ((-1.75, -1.85), (1.95, -1.85)):
+            add_cyl_y(self.body, lx, 2.98, CEIL_Y, lz, 0.014, "cord", sides=6)
+            add_lathe(self.body, lx, lz, [(2.94, 0.055), (3.02, 0.040)], "brass", sides=12)
+            add_lathe(self.body, lx, lz, [(2.80, 0.26), (2.86, 0.23), (2.94, 0.06)], "lamp-shade", sides=14)
+            add_ellipsoid(self.body, (lx, 2.78, lz), (0.078, 0.068, 0.078), "bulb", segs=10, rings=5)
 
     def exit_door(self) -> None:
         """Left-wall High Street exit door (`hit_door`) with warm dusk glass & EXIT sign."""
@@ -311,8 +360,9 @@ class CoOp:
         add_box(door, (x0 - 0.13, 2.38, z), (x1 + 0.13, 2.46, z + 0.15), "wood-dark")
         add_box(door, (x0, 0.02, z + 0.02), (x1, 2.28, z + 0.12), "coop-green")
         add_box(door, (x0 + 0.14, 1.16, z + 0.11), (x1 - 0.14, 2.12, z + 0.14), "window-glow")
-        add_box(door, (0.5 * (x0 + x1) - 0.025, 1.16, z + 0.13), (0.5 * (x0 + x1) + 0.025, 2.12, z + 0.155), "coop-green")
-        add_box(door, (x0 + 0.14, 1.62, z + 0.13), (x1 - 0.14, 1.66, z + 0.155), "coop-green")
+        # Separate material slot on proud mullions so room.leaf's doorway quad stays behind the leaf slab!
+        add_box(door, (0.5 * (x0 + x1) - 0.025, 1.16, z + 0.13), (0.5 * (x0 + x1) + 0.025, 2.12, z + 0.155), "coop-mullion")
+        add_box(door, (x0 + 0.14, 1.62, z + 0.13), (x1 - 0.14, 1.66, z + 0.155), "coop-mullion")
         add_box(door, (x0 + 0.14, 0.18, z + 0.11), (x1 - 0.14, 0.96, z + 0.145), "cream")
         add_box(door, (x0 + 0.20, 0.24, z + 0.135), (x1 - 0.20, 0.90, z + 0.16), "coop-teal")
         # Brass push bar, kickplate & coir doormat
@@ -354,22 +404,44 @@ class CoOp:
         x0, x1 = -2.65, -1.15
         z_back, z_front = -2.10, -1.48
         y_top = 0.85
-        # Carcass, brass kickplate, twin fielded cream panels & overhanging bullnose counter top
+        # Carcass, brass kickplate, twin fielded beadboard panels, corner guards & bullnose top
         add_box(till, (x0, 0.0, z_back), (x1, y_top - 0.06, z_front), "coop-green")
         add_box(till, (x0 - 0.01, 0.0, z_front - 0.01), (x1 + 0.01, 0.09, z_front + 0.02), "brass")
+        for cx_g in (x0, x1):
+            add_box(till, (cx_g - 0.018, 0.0, z_front - 0.018), (cx_g + 0.018, y_top - 0.05, z_front + 0.018), "brass")
         for px0, px1 in ((x0 + 0.08, x0 + 0.70), (x0 + 0.80, x1 - 0.08)):
             add_box(till, (px0, 0.14, z_front - 0.01), (px1, y_top - 0.15, z_front + 0.022), "wood-dark")
-            add_box(till, (px0 + 0.04, 0.18, z_front + 0.018), (px1 - 0.04, y_top - 0.19, z_front + 0.036), "cream")
+            add_box(till, (px0 + 0.035, 0.175, z_front + 0.016), (px1 - 0.035, y_top - 0.185, z_front + 0.032), "wood-mid")
+            # Warm beadboard vertical flutes inside each checkout panel (replaces giant flat gray slabs!)
+            for fi in range(4):
+                fx_b = px0 + 0.11 + fi * 0.135
+                if fx_b < px1 - 0.06:
+                    add_box(till, (fx_b - 0.008, 0.19, z_front + 0.028), (fx_b + 0.008, y_top - 0.20, z_front + 0.040), "wood-dark")
+            # Brass top molding trim strip
+            add_box(till, (px0 + 0.02, y_top - 0.17, z_front + 0.020), (px1 - 0.02, y_top - 0.145, z_front + 0.042), "sign-gold")
         add_box(till, (x0 - 0.05, y_top - 0.06, z_back - 0.04), (x1 + 0.05, y_top, z_front + 0.06), "counter-top")
         # Dark rubber checkout conveyor belt + wooden next-customer divider
         add_box(till, (x0 + 0.10, y_top, z_back + 0.12), (x0 + 0.92, y_top + 0.025, z_front - 0.12), "belt")
         add_box(till, (x0 + 0.58, y_top + 0.025, z_back + 0.18), (x0 + 0.64, y_top + 0.055, z_front - 0.18), "sign-gold")
-        # Vintage supermarket till on the right side of the checkout
+        # Detailed vintage Co-op cash register (brass-trimmed drawer, keypad rows, teal display, paper receipt)
         tx, tz = x1 - 0.28, 0.5 * (z_back + z_front)
-        add_box(till, (tx - 0.19, y_top, tz - 0.16), (tx + 0.19, y_top + 0.11, tz + 0.16), "till")
-        add_box(till, (tx - 0.16, y_top + 0.11, tz - 0.14), (tx + 0.16, y_top + 0.25, tz + 0.08), "till-dark")
-        add_box(till, (tx - 0.12, y_top + 0.25, tz - 0.12), (tx + 0.12, y_top + 0.36, tz - 0.04), "till")
-        add_box(till, (tx - 0.09, y_top + 0.27, tz - 0.045), (tx + 0.09, y_top + 0.34, tz - 0.03), "coop-teal")
+        add_box(till, (tx - 0.20, y_top, tz - 0.17), (tx + 0.20, y_top + 0.10, tz + 0.17), "till-dark")
+        add_box(till, (tx - 0.18, y_top + 0.015, tz + 0.165), (tx + 0.18, y_top + 0.085, tz + 0.182), "till")
+        add_box(till, (tx - 0.05, y_top + 0.038, tz + 0.178), (tx + 0.05, y_top + 0.062, tz + 0.202), "brass")
+        add_box(till, (tx - 0.17, y_top + 0.10, tz - 0.15), (tx + 0.17, y_top + 0.25, tz + 0.09), "till")
+        add_box(till, (tx - 0.18, y_top + 0.095, tz - 0.155), (tx + 0.18, y_top + 0.115, tz + 0.105), "brass")
+        # Slanted numeric keypad buttons
+        for kr in range(3):
+            for kc in range(4):
+                kx = tx - 0.105 + kc * 0.070
+                ky = y_top + 0.13 + kr * 0.036
+                kz = tz + 0.125 - kr * 0.025
+                add_box(till, (kx - 0.022, ky, kz - 0.014), (kx + 0.022, ky + 0.020, kz + 0.014), "cream" if kc < 3 else "poster-red")
+        # Upper price display hood + teal screen + curled cream receipt paper
+        add_box(till, (tx - 0.13, y_top + 0.25, tz - 0.13), (tx + 0.13, y_top + 0.37, tz - 0.03), "till-dark")
+        add_box(till, (tx - 0.10, y_top + 0.275, tz - 0.035), (tx + 0.10, y_top + 0.345, tz - 0.018), "coop-teal")
+        add_box(till, (tx - 0.11, y_top + 0.355, tz - 0.135), (tx + 0.11, y_top + 0.375, tz - 0.025), "brass")
+        add_box(till, (tx + 0.07, y_top + 0.25, tz - 0.02), (tx + 0.13, y_top + 0.36, tz + 0.01), "cream")
         # Sculpted tin of cat food & curved milk bottle waiting on the conveyor!
         add_lathe(till, x0 + 0.20, tz, [(y_top + 0.025, 0.044), (y_top + 0.115, 0.044)], "cat-food", sides=10)
         add_lathe(till, x0 + 0.20, tz, [(y_top + 0.05, 0.046), (y_top + 0.09, 0.046)], "cream", sides=10)
@@ -478,14 +550,19 @@ class CoOp:
                 for ex in (x0 + 0.22, x0 + 0.38, x0 + 0.84, x0 + 1.02):
                     add_lathe(sh, ex, z_front - 0.22, [(0.35, 0.020), (0.38, 0.045), (0.43, 0.042), (0.47, 0.022), (0.485, 0.004)], "egg", sides=12)
 
-        # Scattered golden straw wisps on the floor right in front of the egg shelves!
+        # Scattered crossed golden straw wisps on the floor right in front of the egg shelves!
         straw_bits = [
-            (-0.62, -3.28, 0.26, 0.03), (-0.20, -3.15, 0.22, 0.025), (0.18, -3.35, 0.28, 0.03),
-            (0.85, -3.22, 0.24, 0.028), (1.28, -3.10, 0.22, 0.025), (1.62, -3.32, 0.25, 0.03),
-            (-0.40, -3.02, 0.18, 0.024), (1.05, -2.98, 0.20, 0.025),
+            (-0.62, -3.28, 0.24, 0.016), (-0.54, -3.23, 0.18, 0.014),
+            (-0.20, -3.15, 0.22, 0.015), (-0.12, -3.20, 0.16, 0.014),
+            (0.18, -3.35, 0.26, 0.016), (0.85, -3.22, 0.24, 0.016),
+            (0.92, -3.16, 0.18, 0.014), (1.28, -3.10, 0.22, 0.015),
+            (1.62, -3.32, 0.24, 0.016), (-0.40, -3.02, 0.18, 0.014),
+            (1.05, -2.98, 0.20, 0.015),
         ]
         for idx, (sx, sz, sw, sd) in enumerate(straw_bits):
-            add_box(sh, (sx - sw * 0.5, 0.004, sz - sd * 0.5), (sx + sw * 0.5, 0.018, sz + sd * 0.5), "straw" if idx % 2 == 0 else "straw-dark")
+            mat_s = "straw" if idx % 2 == 0 else "straw-dark"
+            add_box(sh, (sx - sw * 0.5, 0.004, sz - sd * 0.5), (sx + sw * 0.5, 0.014, sz + sd * 0.5), mat_s)
+            add_box(sh, (sx - sd * 0.8, 0.008, sz - sw * 0.30), (sx + sd * 0.8, 0.018, sz + sw * 0.30), "straw-dark" if idx % 2 == 0 else "straw")
 
         # "FREE RANGE, FAIR PRICES" framed poster with bevelled trim between door and shelving
         add_box(sh, (-2.88, 1.48, BACK_Z + 0.02), (-1.92, 2.32, BACK_Z + 0.09), "wood-dark")
@@ -508,13 +585,24 @@ class CoOp:
         add_box(prod, (x0 + 0.08, 0.14, z_front - 0.01), (x1 - 0.08, 0.78, z_front + 0.022), "wood-dark")
         add_box(prod, (x0 + 0.13, 0.19, z_front + 0.018), (x1 - 0.13, 0.73, z_front + 0.036), "wood-light")
         add_box(prod, (x0 - 0.04, 0.88, z_back), (x1 + 0.04, 0.96, z_front + 0.05), "wood-dark")
-        # Three empty slatted wooden produce crates sitting sadly empty on top
+        # Three empty slatted wooden produce crates sitting sadly empty on top (dark shadow interiors
+        # & crisp price-ticket clips + hanging brass produce scale!)
         for cx in (x0 + 0.19, x0 + 0.50, x0 + 0.81):
-            add_box(prod, (cx - 0.13, 0.95, z_back + 0.14), (cx + 0.13, 0.98, z_front - 0.10), "wood-light")
+            add_box(prod, (cx - 0.13, 0.95, z_back + 0.14), (cx + 0.13, 0.98, z_front - 0.10), "wood-dark")
             for ox in (-0.12, 0.12):
-                add_box(prod, (cx + ox - 0.012, 0.98, z_back + 0.14), (cx + ox + 0.012, 1.13, z_front - 0.10), "wood-light")
-            for sy_s in (0.99, 1.07):
-                add_box(prod, (cx - 0.13, sy_s, z_front - 0.12), (cx + 0.13, sy_s + 0.045, z_front - 0.095), "wood-light")
+                add_box(prod, (cx + ox - 0.014, 0.98, z_back + 0.14), (cx + ox + 0.014, 1.15, z_front - 0.10), "wood-light")
+            add_box(prod, (cx - 0.13, 0.98, z_back + 0.14), (cx + 0.13, 1.14, z_back + 0.165), "wood-mid")
+            for sy_s in (0.99, 1.075):
+                add_box(prod, (cx - 0.13, sy_s, z_front - 0.12), (cx + 0.13, sy_s + 0.048, z_front - 0.095), "wood-light")
+            # Little cream chalkboard tag clipped to each empty crate
+            add_box(prod, (cx - 0.045, 1.01, z_front - 0.096), (cx + 0.045, 1.075, z_front - 0.084), "cream")
+        # Hanging brass produce scale suspended below the signboard (clear of the lettering!)
+        sc_x, sc_z = x1 - 0.10, z_back + 0.42
+        add_box(prod, (sc_x - 0.016, 1.44, z_back + 0.10), (sc_x + 0.016, 1.47, sc_z + 0.02), "brass")
+        add_cyl_y(prod, sc_x, 1.32, 1.45, sc_z, 0.008, "brass", sides=6)
+        add_lathe(prod, sc_x, sc_z, [(1.24, 0.055), (1.29, 0.062), (1.33, 0.050)], "brass", sides=10)
+        add_cyl_y(prod, sc_x, 1.14, 1.24, sc_z, 0.006, "cord", sides=6)
+        add_lathe(prod, sc_x, sc_z, [(1.11, 0.04), (1.13, 0.105), (1.155, 0.115)], "brass", sides=12)
         # Overhead signboard on twin wooden posts reading "FRESH PRODUCE: PLEASE ASK THE PRODUCE"
         for px in (x0 + 0.10, x1 - 0.10):
             add_box(prod, (px - 0.028, 0.92, z_back + 0.06), (px + 0.028, 1.98, z_back + 0.13), "wood-dark")
@@ -538,19 +626,26 @@ class CoOp:
             add_box(bak, (px0, 0.14, z_front - 0.01), (px1, y_top - 0.15, z_front + 0.022), "wood-dark")
             add_box(bak, (px0 + 0.04, 0.18, z_front + 0.018), (px1 - 0.04, y_top - 0.19, z_front + 0.036), "wood-light")
         add_box(bak, (x0 - 0.05, y_top - 0.05, z_back - 0.04), (x1 + 0.05, y_top, z_front + 0.06), "counter-top")
-        # Brass-framed pastry showcase with side brass posts
-        add_box(bak, (x0 + 0.06, y_top, z_front - 0.04), (x1 - 0.06, y_top + 0.34, z_front), "glass")
-        add_box(bak, (x0 + 0.05, y_top + 0.33, z_back + 0.10), (x1 - 0.05, y_top + 0.37, z_front + 0.02), "brass")
-        for sx in (x0 + 0.06, x1 - 0.06):
-            add_box(bak, (sx - 0.018, y_top, z_front - 0.04), (sx + 0.018, y_top + 0.35, z_front + 0.01), "brass")
-        # Golden baked sourdough boules & cream-iced buns inside bakery display
+        # Open brass-framed pastry showcase (slender brass posts, bottom rail & top sneeze-guard
+        # canopy — NO solid opaque front wall hiding all the fresh sourdough loaves and buns!)
+        add_box(bak, (x0 + 0.05, y_top, z_front - 0.045), (x1 - 0.05, y_top + 0.035, z_front + 0.01), "brass")
+        add_box(bak, (x0 + 0.05, y_top + 0.34, z_back + 0.12), (x1 - 0.05, y_top + 0.38, z_front + 0.02), "brass")
+        add_box(bak, (x0 + 0.08, y_top + 0.365, z_back + 0.15), (x1 - 0.08, y_top + 0.385, z_front - 0.01), "glass")
+        for sx in (x0 + 0.06, 0.5 * (x0 + x1), x1 - 0.06):
+            add_box(bak, (sx - 0.018, y_top, z_front - 0.04), (sx + 0.018, y_top + 0.36, z_front + 0.01), "brass")
+            add_box(bak, (sx - 0.018, y_top, z_back + 0.12), (sx + 0.018, y_top + 0.36, z_back + 0.16), "brass")
+        # Raised stepped wooden parchment bakery tray so loaves & iced buns shine clearly!
+        add_box(bak, (x0 + 0.12, y_top, z_back + 0.16), (x1 - 0.12, y_top + 0.055, z_front - 0.10), "wood-dark")
+        add_box(bak, (x0 + 0.15, y_top + 0.052, z_back + 0.19), (x1 - 0.15, y_top + 0.065, z_front - 0.13), "cream")
+        # Golden baked sourdough boules & cream-iced buns prominently displayed inside the showcase
+        tray_y = y_top + 0.062
         for bx in (x0 + 0.28, x0 + 0.62, x0 + 0.96, x0 + 1.24):
-            cz = 0.5 * (z_back + z_front)
-            add_lathe(bak, bx, cz, [(y_top, 0.105), (y_top + 0.06, 0.125), (y_top + 0.13, 0.105), (y_top + 0.175, 0.05), (y_top + 0.19, 0.01)], "bread", sides=12)
-            add_lathe(bak, bx, cz, [(y_top + 0.15, 0.075), (y_top + 0.18, 0.04), (y_top + 0.195, 0.01)], "bread-crust", sides=10)
+            cz = 0.5 * (z_back + z_front) - 0.02
+            add_lathe(bak, bx, cz, [(tray_y, 0.105), (tray_y + 0.065, 0.128), (tray_y + 0.14, 0.105), (tray_y + 0.185, 0.05), (tray_y + 0.20, 0.01)], "bread", sides=12)
+            add_lathe(bak, bx, cz, [(tray_y + 0.155, 0.078), (tray_y + 0.188, 0.042), (tray_y + 0.205, 0.01)], "bread-crust", sides=10)
             # Small iced pastry bun perched in front of each loaf
-            add_lathe(bak, bx, cz + 0.18, [(y_top, 0.055), (y_top + 0.05, 0.060), (y_top + 0.08, 0.03)], "bread", sides=10)
-            add_lathe(bak, bx, cz + 0.18, [(y_top + 0.065, 0.048), (y_top + 0.085, 0.025)], "cream", sides=10)
+            add_lathe(bak, bx, cz + 0.18, [(tray_y, 0.056), (tray_y + 0.052, 0.062), (tray_y + 0.085, 0.03)], "bread", sides=10)
+            add_lathe(bak, bx, cz + 0.18, [(tray_y + 0.068, 0.050), (tray_y + 0.090, 0.026)], "cream", sides=10)
         sign_b = self.room.sign("bakery-sign", "BAKERY", "sign-gold", 0.14, (0.5 * (x0 + x1), 0.52, z_front + 0.045))
         self.room.hotspot("bakery", bak.finish("bakery"), sign_b, strict=False)
 
@@ -588,11 +683,11 @@ class CoOp:
             if LEFT_X < bx < RIGHT_X:
                 add_box(body, (bx - 0.10, CEIL_Y - 0.22, BACK_Z), (bx + 0.10, CEIL_Y, fz), "beam")
         for lx in (-8.0, 7.9, 12.3):
-            lz = -2.0
-            add_cyl_y(body, lx, 2.90, CEIL_Y, lz, 0.014, "cord", sides=6)
-            add_lathe(body, lx, lz, [(2.86, 0.055), (2.94, 0.040)], "brass", sides=12)
-            add_lathe(body, lx, lz, [(2.71, 0.27), (2.77, 0.24), (2.86, 0.06)], "lamp-shade", sides=14)
-            add_ellipsoid(body, (lx, 2.69, lz), (0.082, 0.072, 0.082), "bulb", segs=10, rings=5)
+            lz = -1.85
+            add_cyl_y(body, lx, 2.98, CEIL_Y, lz, 0.014, "cord", sides=6)
+            add_lathe(body, lx, lz, [(2.94, 0.055), (3.02, 0.040)], "brass", sides=12)
+            add_lathe(body, lx, lz, [(2.80, 0.26), (2.86, 0.23), (2.94, 0.06)], "lamp-shade", sides=14)
+            add_ellipsoid(body, (lx, 2.78, lz), (0.078, 0.068, 0.078), "bulb", segs=10, rings=5)
         # Fielded wainscot panels along the new stretches of back wall.
         for wx0, wx1 in ((-9.3, -8.4), (-6.5, -5.0), (8.75, 9.0), (12.2, 12.9)):
             add_box(body, (wx0, 0.22, BACK_Z + 0.04), (wx1, 0.90, BACK_Z + 0.065), "wood-dark")
