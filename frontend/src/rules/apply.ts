@@ -454,7 +454,8 @@ const INPUT = new Set<Command['type']>(['walk', 'activate', 'select', 'combine',
 function step(content: Content, state: GameState, command: Command, events: GameEvent[]): GameState {
   if ((state.cue || state.hidden) && INPUT.has(command.type)) return state;
   // While a song is being written, the player only deals with its candidates, and waits once they are in.
-  if (state.composing && INPUT.has(command.type)) {
+  // Walking stays free (by click or keys), so the player can reach candidates further off in a big room.
+  if (state.composing && INPUT.has(command.type) && !(command.type === 'walk' && !state.composing.asked)) {
     if (command.type !== 'activate' || state.composing.asked) return state;
     const hotspot = presentHotspot(content, state, command.hotspot);
     if (hotspot?.memory === undefined) return state;

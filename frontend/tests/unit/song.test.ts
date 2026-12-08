@@ -146,12 +146,16 @@ describe('the dream', () => {
     expect(state.composing?.candidates).toEqual(['busker', 'bartender']);
   });
 
-  it('takes only picks while the song is written, and a pick again drops it', () => {
+  it('takes only picks and walks while the song is written, and a pick again drops it', () => {
     const content = songContent();
     const { state } = intoTheDream(content);
-    for (const command of [{ type: 'walk', to: { x: 200, y: 550 } }, activate('flyer'), { type: 'enterWorld', world: 'street' }] as Command[]) {
+    for (const command of [activate('flyer'), { type: 'enterWorld', world: 'street' }] as Command[]) {
       expect(apply(content, state, command).state).toBe(state);
     }
+    // Walking stays free, so the player can reach picks further off (worlds spec, "Walking while the song is written").
+    const walking = apply(content, state, { type: 'walk', to: { x: 200, y: 550 } }).state;
+    expect(walking.walk).not.toBeNull();
+    expect(walking.composing).toEqual(state.composing);
     const once = apply(content, state, activate('memory:busker'));
     expect(once.events).toEqual([{ type: 'songPicked', hotspot: 'memory:busker', entity: 'busker', picked: true }]);
     expect(once.state.composing?.picks).toEqual(['busker']);
