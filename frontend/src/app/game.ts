@@ -5,6 +5,7 @@ import {
   DOOR_MS,
   type Expression,
   type FloorPoint,
+  isVisitingHotspot,
   type ModelId,
   type Pose,
   placedAt,
@@ -77,9 +78,11 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       // A song's candidate in a dream is drawn no bigger than the player, a coach too.
       // On a seat of the scene (schema 1.39), unless a `move` took it from there: seated on it,
       // optionally playing a seated clip (`eat`, `drink`, `chat`, `laugh`, schema 1.56). Visiting
-      // characters sit via `app/patrol.ts` once present so away visitors never start seated.
-      const seat = target.seat !== undefined && !moved && target.visit === undefined ? target.seat : undefined;
-      const seatedClip = !moved && target.visit === undefined ? target.clip : undefined;
+      // characters (including `visit.with` companions) sit via `app/patrol.ts` once present so
+      // away visitors never start seated.
+      const visiting = isVisitingHotspot(current, h);
+      const seat = target.seat !== undefined && !moved && !visiting ? target.seat : undefined;
+      const seatedClip = !moved && !visiting ? target.clip : undefined;
       const restPose = seatedClip ?? (seat !== undefined ? (pose ?? ('sit' as const)) : pose);
       return {
         hotspot: h.id,

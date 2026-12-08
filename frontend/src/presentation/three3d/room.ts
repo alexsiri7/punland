@@ -1908,6 +1908,23 @@ export class Room {
     return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
   }
 
+  /** The floor point (in the room's `units`) of `seat_<seat>`, or null if the scene has no such node (#583). */
+  seatPoint(seat: string): FloorPoint | null {
+    const place = this.seatOf(seat);
+    if (!place) return null;
+    if (this.units === 'metres') return { x: place.at.x, y: place.at.z };
+    const ground = this.groundBelow({ x: place.at.x, y: place.at.z }) ?? new Vector3(place.at.x, 0, place.at.z);
+    const ndc = ground.project(this.camera);
+    return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
+  }
+
+  /** The ordered `state_<name>` variants of the object currently held by `who`, or null if holding nothing (#583). */
+  heldStates(who: string): readonly string[] | null {
+    const entry = this.holding.get(who);
+    if (!entry) return null;
+    return stateNodesOf(entry.object).map((v) => v.name);
+  }
+
   /** What stands on `place_<at>` now (for tests). */
   propAt(at: string): { object: Object3D; model: string; state: string | null } | null {
     return this.placedProps.get(at) ?? null;

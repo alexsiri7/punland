@@ -333,6 +333,14 @@ export class Three3dRenderer implements Renderer {
     return this.room?.placePoint(at) ?? null;
   }
 
+  seatPoint(seat: string): FloorPoint | null {
+    return this.room?.seatPoint(seat) ?? null;
+  }
+
+  heldStates(who: 'player' | string): readonly PropState[] | null {
+    return this.room?.heldStates(who) ?? null;
+  }
+
   setCarried(items: readonly string[]): void {
     this.carries = items;
     this.changed();
