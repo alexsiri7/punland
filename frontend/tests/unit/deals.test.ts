@@ -787,20 +787,35 @@ describe('deals in play (#546): reveal, Show, Say, Ask, settledness, save', () =
 describe('deal options for RECRUIT and FAVOUR (#552): choose and repeat', () => {
   const content = loadDeals();
 
+  // Dialogue spec, "Deals in play": a musician not ready to join is still asked, and says what it still wants (#608).
+  it('asks a musician to join before they are ready: the character says what it still wants', () => {
+    const elvisJoin = dealOf(content, 'elvis', 'join');
+    const low = stateAt(content, { talking: 'elvis', stats: { fame: 100, skill: 1 } });
+    const asked = apply(content, low, { type: 'offer', character: 'elvis', deal: 'join', action: 'ask' });
+    const expected = dealNotYet(content, low, elvisJoin) ?? elvisJoin.asks;
+    expect(asked.events).toContainEqual(expect.objectContaining({ type: 'said', line: expected, by: 'elvis' }));
+    expect(asked.state.band).toEqual([]);
+    expect(dealState(content, asked.state, 'elvis', elvisJoin)).toBe('stated');
+    // Asking for a give face that is not on offer does nothing.
+    expect(apply(content, low, { type: 'offer', character: 'elvis', deal: 'join', action: 'give', choice: 'bass' }).state).toBe(low);
+  });
+
   it('recruits Elvis on any of his three instruments (model and offline) and allows re-recruitment after leaving', () => {
     const elvisJoin = dealOf(content, 'elvis', 'join');
-    // Below threshold: stated, no join offers.
+    // Below threshold: stated, no join offers, but the player can still ask him to join (#608).
     const low = stateAt(content, { talking: 'elvis', stats: { fame: 100, skill: 1 } });
     expect(dealState(content, low, 'elvis', elvisJoin)).toBe('stated');
-    expect(offers(content, low, 'elvis')).toEqual([]);
+    expect(offers(content, low, 'elvis')).toEqual([
+      { kind: 'deal', deal: 'join', action: 'ask', text: 'Ask: will you join my band?', joins: true },
+    ]);
 
     // At threshold: ready, offline offers all 3 instruments.
     const ready = stateAt(content, { talking: 'elvis', stats: { fame: 400, skill: 1 } });
     expect(dealState(content, ready, 'elvis', elvisJoin)).toBe('ready');
     expect(offers(content, ready, 'elvis')).toEqual([
-      { kind: 'deal', deal: 'join', action: 'give', choice: 'guitar', text: 'Ask to join: on guitar' },
-      { kind: 'deal', deal: 'join', action: 'give', choice: 'bass', text: 'Ask to join: on bass' },
-      { kind: 'deal', deal: 'join', action: 'give', choice: 'vocals', text: 'Ask to join: on vocals' },
+      { kind: 'deal', deal: 'join', action: 'give', choice: 'guitar', text: 'Ask to join: on guitar', joins: true },
+      { kind: 'deal', deal: 'join', action: 'give', choice: 'bass', text: 'Ask to join: on bass', joins: true },
+      { kind: 'deal', deal: 'join', action: 'give', choice: 'vocals', text: 'Ask to join: on vocals', joins: true },
     ]);
 
     // Offline pick joins on bass and moves deal to done while inBand.
@@ -880,6 +895,25 @@ describe('multi-fire in frontend dialogue panel and service (#536)', () => {
       });
     expect(await make(multi).turn('third-crow', 'Can I play?', [])).toEqual(multi);
     expect(await make(withChoice).turn('elvis', 'Join on bass!', [])).toEqual(withChoice);
+  });
+
+  // Dialogue spec, "Deals in play": with the AI answering, the join question is a button too (#608).
+  it('offers "Ask: will you join my band?" as a button while the AI answers', async () => {
+    const content = loadDeals();
+    const session = new GameSession(content, stateAt(content, { stats: { fame: 100, skill: 1 } }), { save: async () => {} });
+    const panel = createDialoguePanel(
+      document,
+      session,
+      {
+        turn: async () => ({ line: 'Thank you very much.', options: [{ text: 'Nice quiff.', reaches_goal: false }], goal_reached: false, ended: false }),
+      },
+      { left: () => {} },
+    );
+    document.body.append(panel.element);
+    session.dispatch({ type: 'begin', talk: 'elvis' as never });
+    const texts = () => [...panel.element.querySelectorAll('.dialogue-options button')].map((b) => b.textContent);
+    await vi.waitFor(() => expect(texts()).toEqual(['1Nice quiff.', '2Ask: will you join my band?']));
+    panel.element.remove();
   });
 
   it('dispatches multiple fired actions in order in createDialoguePanel', async () => {

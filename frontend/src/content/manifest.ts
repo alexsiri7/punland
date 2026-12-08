@@ -67,9 +67,10 @@ export interface Manifest {
  * and 55 hint ladders (#553): `Goal.hints` and `Deal.hints` (`[{ after: { steps?, asks? }, text }]`)
  * and `Character.givesHints: true`, unlocking steps by story steps since shown or asks to hint-givers.
  * Legacy `onGoal` on characters and `goal` on character sheets are ignored with a warning (#533),
- * so Annie should stop exporting them.
+ * so Annie should stop exporting them. And 58 knowledge spread around town (`Knowledge.spread`:
+ * holders and pointers picked per game, `refer-<knowledge>` triggers); 56 and 57 are other work in flight.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 55 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 58 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

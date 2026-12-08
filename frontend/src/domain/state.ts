@@ -5,6 +5,7 @@ import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
 import type { Composing, Met, Song } from './song';
 import { MUSICIANS_STAT } from './stats';
+import { hasSpread } from './spread';
 import { randomWeekSeed, type WeekClosing, type WeekResult, weeksActive } from './weeks';
 
 /** Who says a line: the protagonist, or a character by id. */
@@ -185,7 +186,10 @@ export interface GameState {
    * reaction or conversation to finish (#604). Saved so a reload during an open chat still plays it.
    */
   dayPending?: 'start' | 'end';
-  /** Deterministic seed for the offline week director fallback (#571). Saved. */
+  /**
+   * The game's seed (#571): for the offline week director fallback, and who in town holds spread
+   * knowledge (schema 1.58, domain/spread.ts). Saved.
+   */
   weekSeed?: number;
   /** Results of closed weeks, saved before being shown so reloads never rerun effects (#570, #571). */
   weekResults?: WeekResult[];
@@ -204,7 +208,7 @@ export function newGame(content: Content, weekSeed?: number): GameState {
   );
   const flags: Record<string, FlagValue> = {};
   const active = weeksActive(content, { act: act.id, flags });
-  const seed = content.weeks ? (weekSeed ?? randomWeekSeed()) : undefined;
+  const seed = content.weeks || hasSpread(content) ? (weekSeed ?? randomWeekSeed()) : undefined;
   return {
     room: content.start.room,
     at: { ...room.start },

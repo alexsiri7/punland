@@ -125,6 +125,23 @@ The player SHALL have open questions, from game state or an `ask` effect, listed
 - WHEN one character has given a knowledge item
 - THEN no character offers it again, and the questions it answers stay closed
 
+### Requirement: Knowledge spread around town
+A knowledge item that is not common MAY be `spread` (schema 1.58). From the game's seed, each game SHALL pick `holders` of its `among`, who give it as if it were in their `knows`, and `pointers` of the rest, who instead name a holder and where to find them, once a game. A save SHALL keep the same picks.
+
+#### Scenario: Someone on the street knows
+- GIVEN a spread item and a character this game made one of its holders
+- WHEN the player asks it the question the item answers
+- THEN the character gives the item as any character with it in its `knows` would
+
+#### Scenario: Someone knows who knows
+- GIVEN a spread item and a character this game made one of its pointers
+- WHEN the player asks it the question, with the AI or by the "Ask: <question>" offer without it
+- THEN the character says it doesn't know, naming the holder and where to find them, the question stays open, and the goals panel lists "Try <holder>." by it
+
+#### Scenario: Most people shrug
+- GIVEN a spread item and one of its `among` characters that this game made neither holder nor pointer
+- THEN it can't give the item and is offered no referral
+
 ### Requirement: Asking about an objective
 Every shown goal not reached SHALL be a topic the player can ask any character about, unless its `ask` is `false`, until it is reached. A character SHALL be able to help with it when it can give a knowledge item that `answers` the goal, or a trigger of its reaches or adds the goal or one under it; a character that can't SHALL be told so, and SHALL NOT invent a way.
 
@@ -517,12 +534,17 @@ A deal SHALL be stated and given through the character in a conversation, or wit
 - THEN the panel offers Ask while unrevealed, Show for a ready engine-judged deal, and Say for a ready model-judged deal, and picking each face plays the reveal or give with its authored line
 
 ### Requirement: Deals with a choice
-A deal MAY let the player choose what it gives from what the character plays; the character SHALL agree to the choice in conversation, or the player SHALL be able to pick it without the AI. A repeatable deal SHALL be able to be given again.
+A deal MAY let the player choose what it gives from what the character plays; the character SHALL agree to the choice in conversation, or the player SHALL be able to pick it without the AI. With or without the AI, the panel SHALL offer such a band deal as buttons: "Ask: will you join my band?" until it is ready, answered with the deal's reveal or its first holding `notYet`, then "Ask to join: on <instrument>". A repeatable deal SHALL be able to be given again.
 
 #### Scenario: Recruiting a musician on a chosen instrument
 - GIVEN a musician character with a `choose` deal drawn from what they play
 - WHEN the model agrees with an instrument choice, or the player picks "Ask to join: on <instrument>" without the AI
 - THEN the musician joins the band on that chosen instrument
+
+#### Scenario: Asking a musician to join
+- GIVEN a musician character with a `choose` band deal that is not ready yet, in a conversation where the AI answers
+- WHEN the player picks "Ask: will you join my band?"
+- THEN the musician says the deal's first holding `notYet` text and does not join, and once the deal is ready the panel offers "Ask to join: on <instrument>"
 
 #### Scenario: A repeatable deal
 - GIVEN a character with a `repeat` deal

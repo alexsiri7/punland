@@ -142,6 +142,9 @@ class Knowledge:
     own: bool = False
     # When set, limits common knowledge to these acts (schema 1.53, #532).
     acts: tuple[str, ...] = ()
+    # Spread knowledge (schema 1.58): the character gives it only in a game that made it a holder
+    # (the turn's `holds`), and may name a holder instead (`refers`).
+    spread: bool = False
 
 
 @dataclass(frozen=True)
@@ -315,6 +318,7 @@ def _knowledge(data: dict, source: str) -> tuple[Knowledge, ...]:
                 line=_text(entry, "line", source),
                 own=entry.get("own") is True,
                 acts=acts,
+                spread=entry.get("spread") is True,
             )
         )
     return tuple(items)

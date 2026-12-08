@@ -3,6 +3,11 @@ import {
   allHold,
   type GoalId,
   ANSWER_PREFIX,
+  DEFAULT_REFER,
+  REFER_NAME,
+  REFER_PREFIX,
+  REFER_WHERE,
+  spreadOf,
   candidatePoses,
   candidateSpots,
   changeStatAmount,
@@ -26,6 +31,7 @@ import {
   DEAL_GIVE_PREFIX,
   DEAL_REVEAL_PREFIX,
   dealCanGive,
+  dealNotYet,
   dealState,
   DOLLY_MS,
   DOOR_MS,
@@ -1158,6 +1164,9 @@ function interact(
  * item whose conditions hold and that does more than `say`, or a trigger of its that may fire with the item as its `useItem`), and ask for the item a
  * trigger of its gives, when that trigger has no `useItem` and may fire now.
  */
+/** The player's question to a musician with a band deal (choose: plays), while it is not ready to give (#608). */
+export const JOIN_QUESTION = 'Ask: will you join my band?';
+
 export function offers(content: Content, state: GameState, character: string): Offer[] {
   const hotspots = roomOf(content, state.room).hotspots.filter(
     (h) => 'entity' in h.target && h.target.entity === character && isPresent(content, state, h),
@@ -1200,15 +1209,18 @@ export function offers(content: Content, state: GameState, character: string): O
   // "Ask to join: on <instrument>" when choose:plays, and Ask/Say for requires-only engine deals.
   const dealOffers: Offer[] = deals.flatMap((deal): Offer[] => {
     const ds = dealState(content, state, character, deal);
+    const joins = deal.choose?.from === 'plays';
     if (ds === 'unrevealed') {
-      return [{ kind: 'deal', deal: deal.id, action: 'reveal', text: 'Ask: what would it take?' }];
+      return [{ kind: 'deal', deal: deal.id, action: 'reveal', ...(joins ? { text: JOIN_QUESTION, joins: true as const } : { text: 'Ask: what would it take?' }) }];
     }
+    // A band deal not ready yet is still asked (#608): the character says what it still wants.
+    if (ds === 'stated' && joins) return [{ kind: 'deal', deal: deal.id, action: 'ask', text: JOIN_QUESTION, joins: true }];
     if (ds !== 'ready') return [];
     if (deal.choose?.from === 'plays') {
       const plays = Object.hasOwn(content.characters, character) ? (content.characters[character]!.plays ?? []) : [];
       return plays.map(({ instrument }): Offer => {
         const label = Object.hasOwn(content.instruments, instrument) ? content.instruments[instrument]!.name : instrument;
-        return { kind: 'deal', deal: deal.id, action: 'give', choice: instrument, text: `Ask to join: on ${label.toLowerCase()}` };
+        return { kind: 'deal', deal: deal.id, action: 'give', choice: instrument, text: `Ask to join: on ${label.toLowerCase()}`, joins: true };
       });
     }
     if (deal.judge === 'model' && deal.say !== undefined) {
@@ -1317,6 +1329,12 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
   if (picked.kind === 'deal') {
     const deal = dealsOf(content, command.character).find((d) => d.id === picked.deal);
     if (!deal) return after;
+    if (picked.action === 'ask') {
+      // Not ready yet: the character says what it still wants, its first holding notYet (#608).
+      const text = dealNotYet(content, state, deal) ?? deal.asks;
+      const line: Effect[] = [{ say: text, by: command.character as CharacterId }];
+      return runEffects(content, talkedTo(content, after, command.character), exchange([...line, ...tail]), null, events, 0, 0, state);
+    }
     return picked.action === 'reveal'
       ? revealDeal(content, after, command.character, deal, true, events, tail, state)
       : giveDeal(content, after, command.character, deal, true, events, picked.choice, tail, state);
@@ -1438,7 +1456,7 @@ export function triggersOf(content: Content, state: GameState, character: string
   const conversation = at && Object.hasOwn(content.conversations, at.conversation) ? content.conversations[at.conversation] : undefined;
   const node = conversation?.character === character ? conversation.nodes[at!.node] : undefined;
   const outcomes = node?.type === 'improv' ? (node.outcomes ?? []).map((o) => outcomeTrigger(conversation!.id, o)) : [];
-  return [...own, ...outcomes, ...answers(content, state, character)];
+  return [...own, ...outcomes, ...answers(content, state, character), ...referrals(content, state, character)];
 }
 
 /**
@@ -1465,17 +1483,57 @@ export function closedQuestions(content: Content, state: GameState): Question[] 
 
 /**
  * Whether the character can give the knowledge item: it knows it, or it is common (and active in
- * `act`, when act-limited and `act` is given) and the character is not a stranger to it.
+ * `act`, when act-limited and `act` is given) and the character is not a stranger to it, or, in a
+ * game (`state`), the item is spread and this game made the character one of its holders (schema 1.58).
  */
-export function canGive(content: Content, character: string, knowledge: Knowledge, act?: string): boolean {
+export function canGive(content: Content, character: string, knowledge: Knowledge, act?: string, state?: GameState): boolean {
   const c = Object.hasOwn(content.characters, character) ? content.characters[character] : undefined;
   if (!c) return false;
   if (c.knows?.includes(knowledge.id)) return true;
+  if (state && knowledge.spread && spreadOf(knowledge, gameSeed(state)).holders.includes(character as CharacterId)) return true;
   if (!isCommonKnowledge(knowledge)) return false;
   if ((c.doesNotKnow ?? []).includes(knowledge.id)) return false;
   const acts = commonActs(knowledge);
   if (acts !== undefined && act !== undefined && !(acts as readonly string[]).includes(act)) return false;
   return true;
+}
+
+/** The game's seed, for who holds spread knowledge: 1 for a game saved before it had one, as the week director does. */
+export function gameSeed(state: GameState): number {
+  return state.weekSeed ?? 1;
+}
+
+/**
+ * Who the character would send the player to for the knowledge item, in this game (schema 1.58):
+ * the holder it names when the game made it one of the item's pointers and it can't give the item
+ * itself; otherwise none.
+ */
+export function pointsTo(content: Content, state: GameState, character: string, knowledge: Knowledge): CharacterId | undefined {
+  if (!knowledge.spread || canGive(content, character, knowledge, state.act, state)) return undefined;
+  return spreadOf(knowledge, gameSeed(state)).pointers[character];
+}
+
+/**
+ * Where a character is to be found, in words for a pointer's line: the place name of the first room
+ * with a hotspot on it (present now, if one is), "The" made "the" ("the High Street"); "around
+ * town" when no room has it.
+ */
+export function whereIs(content: Content, state: GameState, character: string): string {
+  const rooms = Object.values(content.rooms).filter((room) =>
+    room.hotspots.some((h) => 'entity' in h.target && h.target.entity === character),
+  );
+  const present = rooms.find((room) =>
+    room.hotspots.some((h) => 'entity' in h.target && h.target.entity === character && allHold(content, state, h.presentWhen)),
+  );
+  const room = present ?? rooms[0];
+  if (!room) return 'around town';
+  return room.place.name.replace(/^The /, 'the ');
+}
+
+/** A pointer's line for the knowledge item: its spread's `refer`, or DEFAULT_REFER, naming who knows and where. */
+function referLine(content: Content, state: GameState, knowledge: Knowledge, holder: CharacterId): string {
+  const name = Object.hasOwn(content.characters, holder) ? content.characters[holder]!.name : holder;
+  return (knowledge.spread?.refer ?? DEFAULT_REFER).replaceAll(REFER_NAME, name).replaceAll(REFER_WHERE, whereIs(content, state, holder));
 }
 
 /**
@@ -1553,7 +1611,7 @@ export function answers(content: Content, state: GameState, character: string): 
   if (open.length === 0) return [];
   const known = state.known ?? [];
   return Object.values(content.knowledge).flatMap((k): Trigger[] => {
-    if (known.includes(k.id) || !canGive(content, character, k, state.act)) return [];
+    if (known.includes(k.id) || !canGive(content, character, k, state.act, state)) return [];
     const asked = open.filter((topic) => k.answers.includes(topic.id as GoalId));
     if (asked.length === 0) return [];
     const questions = asked.map((topic) => topic.asked).join(' or ');
@@ -1569,6 +1627,56 @@ export function answers(content: Content, state: GameState, character: string): 
         onFire: [{ effects: [{ learn: k.id }] }],
         line: k.line,
         ...(useItem !== undefined && { useItem }),
+        ask: asked[0]!.ask,
+      },
+    ];
+  });
+}
+
+/**
+ * Who the player was told knows the answer to `topic`, a question or goal, by name (schema 1.58):
+ * the holder each referral taken for an item answering it named, while that item isn't known. The
+ * goals panel lists them by the question, "Try Dolly Partridge".
+ */
+export function referredTo(content: Content, state: GameState, topic: string): string[] {
+  const known = state.known ?? [];
+  const names = new Set<string>();
+  for (const k of Object.values(content.knowledge)) {
+    if (!k.spread || known.includes(k.id) || !k.answers.includes(topic as GoalId)) continue;
+    const { pointers } = spreadOf(k, gameSeed(state));
+    for (const [pointer, holder] of Object.entries(pointers)) {
+      if (!state.fired.includes(firedKey(pointer, `${REFER_PREFIX}${k.id}`))) continue;
+      names.add(Object.hasOwn(content.characters, holder) ? content.characters[holder]!.name : holder);
+    }
+  }
+  return [...names];
+}
+
+/**
+ * The character's referrals now, as triggers (`refer-<knowledge>`, schema 1.58): one for each spread
+ * item not known yet that it can't give but whose holder it knows, while the item answers one of the
+ * player's open questions or goals. Taken, the character names who knows and where (its line, or
+ * the model's words); nothing else happens, and each is taken once a game, as any trigger.
+ */
+export function referrals(content: Content, state: GameState, character: string): Trigger[] {
+  const open = openTopics(content, state);
+  if (open.length === 0) return [];
+  const known = state.known ?? [];
+  return Object.values(content.knowledge).flatMap((k): Trigger[] => {
+    if (known.includes(k.id)) return [];
+    const holder = pointsTo(content, state, character, k);
+    if (holder === undefined) return [];
+    const asked = open.filter((topic) => k.answers.includes(topic.id as GoalId));
+    if (asked.length === 0) return [];
+    const questions = asked.map((topic) => topic.asked).join(' or ');
+    const line = referLine(content, state, k, holder);
+    const name = Object.hasOwn(content.characters, holder) ? content.characters[holder]!.name : holder;
+    return [
+      {
+        id: `${REFER_PREFIX}${k.id}`,
+        condition: `the cat has asked you ${questions}, or as good as; you don't know that yourself, but you know ${name} does and have told him to ask ${name}, found at ${whereIs(content, state, holder)}`,
+        onFire: [{ effects: [] }],
+        line,
         ask: asked[0]!.ask,
       },
     ];
