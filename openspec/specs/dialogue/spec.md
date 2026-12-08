@@ -118,7 +118,7 @@ The player SHALL have open questions, from game state or an `ask` effect, listed
 - THEN no character offers it again, and the questions it answers stay closed
 
 ### Requirement: Knowledge spread around town
-A knowledge item that is not common MAY be spread (`spread`, schema 1.58): each game SHALL pick, from the game's seed, `holders` of its `among` characters who can give it as if it were in their `knows`, and `pointers` of the rest who can't but know one of those holders. Asked a question the item answers, a pointer SHALL name that holder and where they are found, without the item becoming known, once a game; the goals panel SHALL add "Try <name>." to the question. The same save SHALL keep the same holders and pointers.
+A knowledge item that is not common MAY be `spread` (schema 1.58). From the game's seed, each game SHALL pick `holders` of its `among`, who give it as if it were in their `knows`, and `pointers` of the rest, who instead name a holder and where to find them, once a game. A save SHALL keep the same picks.
 
 #### Scenario: Someone on the street knows
 - GIVEN a spread item and a character this game made one of its holders
