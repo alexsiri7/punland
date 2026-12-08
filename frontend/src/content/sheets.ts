@@ -1,4 +1,4 @@
-import type { Brief, Character, CharacterId, Condition, GoalId, InstrumentId, ItemId, KnowledgeId, QuestionId } from '../domain';
+import type { ActId, Brief, Character, CharacterId, Condition, GoalId, InstrumentId, ItemId, KnowledgeId, QuestionId } from '../domain';
 import type { Field, Known } from './validate';
 
 /**
@@ -46,6 +46,7 @@ export interface SheetKnowledge {
   fact: string;
   line: string;
   own?: boolean;
+  acts?: ActId[];
 }
 
 export interface SheetQuestion {
@@ -73,6 +74,9 @@ export interface CharacterSheet {
   name: string;
   sheet: string;
   canned: string;
+  situation?: Brief[];
+  knowsText?: Brief[];
+  mustNotReveal?: Brief[];
   goal?: string;
   must_say?: SheetMustSay[];
   brief?: SheetBrief[];
@@ -108,6 +112,9 @@ export function readSheet(
   const name = file.get('name').text();
   const sheet = file.get('sheet').text();
   const canned = file.get('canned').text();
+  const situation = readSheetParts(file.get('situation'), known, readConditions);
+  const knowsText = readSheetParts(file.get('knowsText'), known, readConditions);
+  const mustNotReveal = readSheetParts(file.get('mustNotReveal'), known, readConditions);
   const goal = file.get('goal').optional((f) => f.text());
   const player_objective = file.get('player_objective').optional((f) => f.text());
 
@@ -208,7 +215,15 @@ export function readSheet(
       const fact = entry.get('fact').text();
       const line = entry.get('line').text();
       const own = entry.get('own').optional((f) => f.boolean());
-      return { id: knowledgeId, answers, fact, line, ...(own !== undefined && { own }) };
+      const acts = entry.get('acts').optional((f) => f.list((a) => a.id('act', known.act)));
+      return {
+        id: knowledgeId,
+        answers,
+        fact,
+        line,
+        ...(own !== undefined && { own }),
+        ...(acts !== undefined && { acts }),
+      };
     });
   });
 
@@ -279,6 +294,9 @@ export function readSheet(
     name,
     sheet,
     canned,
+    ...(situation !== undefined && { situation }),
+    ...(knowsText !== undefined && { knowsText }),
+    ...(mustNotReveal !== undefined && { mustNotReveal }),
     ...(goal !== undefined && { goal }),
     ...(must_say !== undefined && { must_say }),
     ...(brief !== undefined && { brief }),
@@ -330,6 +348,18 @@ function checkTriggersMatch(
       file.get('triggers').problem(`is missing trigger "${expected.id}" from content/characters.json`);
     }
   }
+}
+
+/** Reads an act-aware sheet part list (`situation`, `knowsText`, `mustNotReveal`: `[{ when?, text }]`, schema 1.53). */
+function readSheetParts(field: Field, known: Known, readConditions: ReadConditions): Brief[] | undefined {
+  return field.optional((list) =>
+    list.list((entry): Brief => {
+      if (!entry.object()) return { text: '' };
+      const text = entry.get('text').text();
+      const when = entry.get('when').optional((f) => readConditions(f, known, true));
+      return { text, ...(when !== undefined && { when }) };
+    }),
+  );
 }
 
 /** Reads `notYet: [{ when?, text }]` on a sheet trigger or deal (unified with schema 1.46). */
