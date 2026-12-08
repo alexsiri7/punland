@@ -49,8 +49,6 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
-      - name: Build the game for the app and sync it into the Android project
-        run: npm run build:app
       - name: Version
         run: |
           echo "VERSION_CODE=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
@@ -63,17 +61,28 @@ jobs:
           if [ -z "$KEYSTORE_B64" ]; then echo "No upload key secrets yet: building unsigned/debug only."; exit 0; fi
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.p12"
           echo "KEYSTORE_PATH=$RUNNER_TEMP/upload.p12" >> "$GITHUB_ENV"
-      - name: Debug APK
-        working-directory: frontend/android
-        run: ./gradlew assembleDebug --stacktrace
-      - name: Signed release APK and AAB
+      # Each variant needs its own web build synced in first: the prod app (Punland) and the
+      # dev app (Punland Dev, net.interstellarai.punland.dev, with dev mode and the AI lab).
+      - name: Punland (prod) debug APK
+        run: npm run build:app && (cd android && ./gradlew assembleProdDebug --stacktrace)
+      - name: Punland (prod) signed APK and AAB
         if: env.KEYSTORE_PATH != ''
         working-directory: frontend/android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease bundleRelease --stacktrace
+        run: ./gradlew assembleProdRelease bundleProdRelease --stacktrace
+      - name: Punland Dev debug APK
+        run: npm run build:app:dev && (cd android && ./gradlew assembleDevDebug --stacktrace)
+      - name: Punland Dev signed APK
+        if: env.KEYSTORE_PATH != ''
+        working-directory: frontend/android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleDevRelease --stacktrace
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: punland-android-${{ env.VERSION_NAME }}
