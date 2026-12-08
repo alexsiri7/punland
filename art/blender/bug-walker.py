@@ -266,72 +266,113 @@ def add_ellipsoid(
 
 
 def build_stick_body(body: Body) -> None:
-    """Slender segmented twig-brown stick insect trunk, knobby bamboo-like nodes, windswept
-    teal walker's scarf, and crossbody treat satchel."""
+    """Sculpted segmented twig-brown stick insect trunk with angled dorsal pronotum ridge,
+    knobby bamboo-like nodes, windswept teal walker's scarf, and crossbody treat satchel."""
     trunk_pts = [
-        (0.0, 0.780, -0.025),  # tapered stick abdomen base
-        (0.0, 0.875, -0.010),  # hip node
-        (0.0, 0.990, -0.004),  # mid-abdomen segment
-        (0.0, 1.115, 0.004),   # waist node
-        (0.0, 1.245, 0.012),   # slender thorax
-        (0.0, 1.355, 0.020),   # long thin prothorax neck
+        (0.0, 0.775, -0.028),  # tapered stick abdomen tip
+        (0.0, 0.875, -0.012),  # hip node
+        (0.0, 0.990, -0.005),  # slender waist segment
+        (0.0, 1.115, 0.004),   # mid-thorax node
+        (0.0, 1.248, 0.014),   # broader faceted thorax shield
+        (0.0, 1.355, 0.022),   # long thin prothorax neck
         (0.0, 1.435, 0.028),   # head join
     ]
-    trunk_r = [0.032, 0.056, 0.044, 0.054, 0.062, 0.038, 0.030]
+    trunk_r = [
+        (0.024, 0.028),
+        (0.058, 0.050),
+        (0.040, 0.036),
+        (0.052, 0.046),
+        (0.068, 0.056),
+        (0.034, 0.032),
+        (0.028, 0.028),
+    ]
     body_skin = blend((0.0, "hips"), (0.98, "spine"), (1.18, "chest"), (1.34, "neck"), (1.42, "head"), soft=0.05)
-    add_tube(body, trunk_pts, trunk_r, 10, "twig", body_skin, row_parts={1: "twig-joint", 3: "twig-joint"})
+    add_tube(body, trunk_pts, trunk_r, 8, "twig", body_skin, smooth=False, row_parts={1: "twig-joint", 3: "twig-joint"})
 
-    # Subtle little leafy twig buds sprouting off his back/shoulders (unmistakable stick insect!)
-    for bx, by, bz, yaw in ((0.055, 1.210, -0.025, 35.0), (-0.052, 1.075, -0.032, -40.0), (0.044, 0.935, -0.035, 25.0)):
-        add_ellipsoid(body, (bx, by, bz), (0.016, 0.036, 0.009), "twig-leaf", body_skin, rot_xyz=(18.0, yaw, 32.0 if bx > 0 else -32.0))
+    # Sculpted dorsal wing-case / pronotum ridge plates along upper back so thorax has insect species anatomy
+    for sx in (-1, 1):
+        body.hull(
+            [
+                (sx * 0.010, 1.300, -0.026),
+                (sx * 0.062, 1.252, -0.042),
+                (sx * 0.052, 1.145, -0.054),
+                (sx * 0.008, 1.135, -0.048),
+                (sx * 0.010, 1.290, -0.012),
+                (sx * 0.048, 1.160, -0.026),
+            ],
+            "twig-joint",
+            "chest",
+        )
 
-    # Windswept teal walker's scarf wrapped around his thin stick neck with fluttering tail!
-    scarf_ring = [(0.054 * math.cos(a), 1.335, 0.020 + 0.052 * math.sin(a)) for a in (2.0 * math.pi * i / 12 for i in range(12))]
-    add_tube(body, scarf_ring + [scarf_ring[0]], [0.022] * 13, 6, "scarf", "chest", cap_start=False, cap_end=False)
-    # Fluttering scarf tail streaming behind him from being dragged along!
+    # Leafy twig buds sprouting off his back/shoulders (unmistakable stick-insect camouflage!)
+    for bx, by, bz, yaw in ((0.060, 1.215, -0.026, 35.0), (-0.056, 1.075, -0.032, -40.0), (0.048, 0.935, -0.036, 25.0)):
+        add_ellipsoid(body, (bx, by, bz), (0.018, 0.040, 0.009), "twig-leaf", body_skin, rings_v=4, sides=6, rot_xyz=(18.0, yaw, 34.0 if bx > 0 else -34.0), smooth=False)
+
+    # Windswept teal walker's scarf wrapped around his thin stick neck with fluttering ribbon tails
+    scarf_ring = [(0.056 * math.cos(a), 1.335, 0.022 + 0.054 * math.sin(a)) for a in (2.0 * math.pi * i / 10 for i in range(10))]
+    add_tube(body, scarf_ring + [scarf_ring[0]], [0.022] * 11, 5, "scarf", "chest", cap_start=False, cap_end=False, smooth=False)
     add_tube(
         body,
-        [(0.035, 1.325, -0.022), (0.062, 1.295, -0.105), (0.088, 1.258, -0.195), (0.102, 1.235, -0.255)],
-        [(0.024, 0.010), (0.028, 0.010), (0.026, 0.009), (0.014, 0.006)],
-        6,
+        [(0.035, 1.325, -0.022), (0.066, 1.295, -0.105), (0.094, 1.258, -0.195), (0.108, 1.235, -0.260)],
+        [(0.026, 0.010), (0.030, 0.010), (0.028, 0.009), (0.012, 0.005)],
+        5,
         "scarf",
         "chest",
+        smooth=False,
+    )
+    add_tube(
+        body,
+        [(-0.024, 1.320, -0.024), (-0.036, 1.280, -0.095), (-0.042, 1.232, -0.155)],
+        [(0.018, 0.008), (0.022, 0.008), (0.010, 0.005)],
+        5,
+        "scarf",
+        "chest",
+        smooth=False,
     )
 
-    # Crossbody bug-walker treat pouch & belt (like protagonist's strap + utility bag!)
+    # Crossbody bug-walker treat pouch & belt
     strap_pts = [
         (-0.068, 1.320, 0.032),
-        (-0.022, 1.205, 0.072),
+        (-0.022, 1.205, 0.074),
         (0.042, 1.055, 0.064),
         (0.082, 0.945, 0.024),
         (0.065, 0.985, -0.062),
         (-0.010, 1.155, -0.072),
         (-0.068, 1.320, 0.032),
     ]
-    add_tube(body, strap_pts, [(0.011, 0.005)] * len(strap_pts), 5, "pouch", TORSO_SKIN)
-    # Treat satchel resting at left hip (+X) with gleaming brass clasp
+    add_tube(body, strap_pts, [(0.011, 0.005)] * len(strap_pts), 5, "pouch", TORSO_SKIN, smooth=False)
+    # Beveled treat satchel at left hip (+X) with overhanging flap & brass clasp
     pouch_pts = [
         (0.082 + dx, 0.918 + dy, 0.012 + dz)
-        for dx in (-0.028, 0.032)
+        for dx in (-0.026, 0.032)
         for dy in (-0.056, 0.048)
         for dz in (-0.052, 0.052)
     ]
     body.hull(pouch_pts, "pouch", "hips")
-    add_ellipsoid(body, (0.114, 0.918, 0.012), (0.007, 0.012, 0.016), "brass", "hips")
-    # Tiny brass dog/bug-walker whistle hanging on chest strap!
-    add_tube(body, [(-0.018, 1.205, 0.076), (-0.018, 1.165, 0.082)], [0.003, 0.003], 4, "brass", "chest")
-    add_ellipsoid(body, (-0.018, 1.152, 0.084), (0.009, 0.015, 0.011), "brass", "chest")
+    flap_pts = [
+        (0.084 + dx, 0.948 + dy, 0.012 + dz)
+        for dx in (-0.022, 0.036)
+        for dy in (-0.024, 0.020)
+        for dz in (-0.054, 0.054)
+    ]
+    body.hull(flap_pts, "twig-joint", "hips")
+    add_ellipsoid(body, (0.120, 0.928, 0.012), (0.007, 0.012, 0.015), "brass", "hips", rings_v=4, sides=5, smooth=False)
+    # Brass whistle on chest strap
+    add_tube(body, [(-0.018, 1.205, 0.076), (-0.018, 1.165, 0.082)], [0.003, 0.003], 4, "brass", "chest", smooth=False)
+    add_ellipsoid(body, (-0.018, 1.152, 0.084), (0.009, 0.015, 0.011), "brass", "chest", rings_v=4, sides=5, smooth=False)
 
 
 def build_stick_head(body: Body) -> None:
-    """Small angular stick-insect head with long swept antennae, huge harried googly bug eyes,
-    worried brows, and frazzled 'slow down!' mouth."""
-    # Angular elongated stick-insect head tilted slightly forward
-    add_ellipsoid(body, (0.0, 1.495, 0.042), (0.062, 0.076, 0.070), "twig", "head", rings_v=7, sides=12, rot_xyz=(14.0, 0.0, 0.0))
-    # Pointed chin / mandibles taper
-    add_ellipsoid(body, (0.0, 1.438, 0.072), (0.038, 0.032, 0.038), "twig", "head", rings_v=5, sides=8)
+    """Angular faceted stick-insect head with insect mandibles, recessed brow sockets so eyes
+    never poke out the back, long swept antennae, and frazzled 'slow down!' expression."""
+    # Angular diamond-faceted stick-insect head tilted slightly forward
+    add_ellipsoid(body, (0.0, 1.495, 0.042), (0.068, 0.078, 0.074), "twig", "head", rings_v=5, sides=8, rot_xyz=(14.0, 0.0, 0.0), smooth=False)
+    # Sculpted angular cheek/jaw & insect mandible pincer chin
+    add_ellipsoid(body, (0.0, 1.438, 0.072), (0.038, 0.032, 0.040), "twig", "head", rings_v=4, sides=6, smooth=False)
+    for sx in (-1, 1):
+        add_tube(body, [(sx * 0.028, 1.442, 0.094), (sx * 0.014, 1.428, 0.112)], [0.009, 0.004], 4, "twig-joint", "head", smooth=False)
 
-    # Long expressive segmented stick-insect antennae reaching HEIGHT = 1.68 m!
+    # Long expressive segmented stick-insect antennae reaching HEIGHT = 1.68 m
     for sx in (-1, 1):
         add_tube(
             body,
@@ -345,84 +386,98 @@ def build_stick_head(body: Body) -> None:
             5,
             "twig-joint",
             "head",
+            smooth=False,
         )
 
-    # Big harried wide-open stick-insect eyes (`eyes`, `pupils`, `eye-shine`, `eyelids`, `brows`)
+    # Big harried stick-insect eyes tucked cleanly on the front temples (hidden from back view!)
     for sx in (1, -1):
-        ex, ey, ez = sx * 0.046, 1.512, 0.088
-        add_ellipsoid(body, (ex, ey, ez), (0.028, 0.029, 0.022), "eyes", "head", rings_v=6, sides=10)
-        # Slightly harried darting pupils
-        add_ellipsoid(body, (ex + sx * 0.004, ey - 0.003, ez + 0.018), (0.010, 0.011, 0.007), "pupils", "head", rings_v=5, sides=8)
-        add_ellipsoid(body, (ex + 0.006, ey + 0.006, ez + 0.022), (0.0045, 0.0045, 0.003), "eye-shine", "head", rings_v=4, sides=6)
-        add_ellipsoid(body, (ex, ey + 0.018, ez + 0.006), (0.028, 0.010, 0.018), "eyelids", "head", rings_v=5, sides=8)
-        # Worried upward-inward harried brows!
+        ex, ey, ez = sx * 0.038, 1.512, 0.092
+        add_ellipsoid(body, (ex, ey, ez), (0.025, 0.027, 0.018), "eyes", "head", rings_v=5, sides=8, smooth=False)
+        add_ellipsoid(body, (ex + sx * 0.003, ey - 0.003, ez + 0.014), (0.010, 0.011, 0.007), "pupils", "head", rings_v=4, sides=6, smooth=False)
+        add_ellipsoid(body, (ex + 0.005, ey + 0.006, ez + 0.018), (0.0045, 0.0045, 0.003), "eye-shine", "head", rings_v=3, sides=5, smooth=False)
+        add_ellipsoid(body, (ex, ey + 0.016, ez + 0.005), (0.026, 0.010, 0.016), "eyelids", "head", rings_v=4, sides=6, smooth=False)
         add_tube(
             body,
-            [(sx * 0.018, 1.556, 0.098), (sx * 0.046, 1.546, 0.094), (sx * 0.072, 1.532, 0.082)],
+            [(sx * 0.016, 1.556, 0.100), (sx * 0.042, 1.546, 0.096), (sx * 0.066, 1.532, 0.084)],
             [0.0045, 0.0055, 0.004],
             5,
             "brows",
             "head",
+            smooth=False,
         )
 
     # Frazzled wavy "wait up!" mouth
     add_tube(
         body,
-        [(-0.026, 1.448, 0.098), (-0.010, 1.456, 0.106), (0.008, 1.446, 0.108), (0.026, 1.454, 0.098)],
+        [(-0.026, 1.448, 0.100), (-0.010, 1.456, 0.108), (0.008, 1.446, 0.110), (0.026, 1.454, 0.100)],
         [0.004, 0.005, 0.005, 0.004],
         5,
         "mouth",
         "head",
+        smooth=False,
     )
 
 
 def build_stick_limbs_and_trainers(body: Body) -> None:
-    """Thin knobby twig arms & legs with sensible walking trainers planted cleanly on y = 0."""
+    """Sculpted knobby twig arms with articulated insect hands (thumb + 3 grasping fingers),
+    tapered twig legs, and sculpted canvas walking trainers grounded cleanly on y = 0."""
     for side, sx in SIDES.items():
-        # Twig arms
         sh, el, wr, tip = (Vector(mirror(p, sx)) for p in BIPED.arm)
         u_b, f_b, h_b = f"upper_arm_{side}", f"forearm_{side}", f"hand_{side}"
-        arm_skin = blend((0.0, h_b), (wr.y, f_b), (el.y, u_b), (sh.y + 0.02, "chest"), axis=1, soft=0.04)
 
-        add_tube(body, [tuple(sh), tuple(el)], [0.022, 0.018], 6, "twig", u_b)
-        add_ellipsoid(body, tuple(el), (0.024, 0.024, 0.024), "twig-joint", u_b)
-        add_tube(body, [tuple(el), tuple(wr)], [0.018, 0.015], 6, "twig", f_b)
-        add_ellipsoid(body, tuple(wr.lerp(tip, 0.45)), (0.020, 0.018, 0.026), "twig-joint", h_b)
+        add_tube(body, [tuple(sh), tuple(sh.lerp(el, 0.5)), tuple(el)], [0.024, 0.018, 0.020], 6, "twig", u_b, smooth=False)
+        add_ellipsoid(body, tuple(el), (0.025, 0.025, 0.025), "twig-joint", u_b, rings_v=4, sides=6, smooth=False)
+        add_tube(body, [tuple(el), tuple(el.lerp(wr, 0.5)), tuple(wr)], [0.020, 0.016, 0.015], 6, "twig", f_b, smooth=False)
 
-        # Long knobby twig legs
+        # Sculpted insect hand gripping the coiled leads: palm + opposable thumb + 3 curved tarsus fingers!
+        palm = wr.lerp(tip, 0.44)
+        h_dir = (tip - wr).normalized()
+        add_tube(body, [tuple(wr), tuple(palm)], [(0.016, 0.014), (0.022, 0.018)], 5, "twig-joint", h_b, smooth=False)
+        t0 = palm + Vector((-sx * 0.014, 0.010, 0.004))
+        t1 = palm + Vector((-sx * 0.028, 0.020, 0.026))
+        add_tube(body, [tuple(t0), tuple(t1)], [0.007, 0.0045], 4, "twig-joint", h_b, smooth=False)
+        for dy_f, flen in ((0.012, 0.92), (0.0, 1.05), (-0.012, 0.90)):
+            f0 = palm + Vector((0.0, dy_f, 0.010))
+            f1 = palm + h_dir * (0.028 * flen) + Vector((-sx * 0.008, dy_f - 0.006, 0.016))
+            add_tube(body, [tuple(f0), tuple(f1)], [0.0065, 0.004], 4, "twig-joint", h_b, smooth=False)
+
+        # Long knobby twig legs with joint flare
         hip, knee, ankle, toe = (Vector(mirror(p, sx)) for p in BIPED.leg)
         th_b, sh_b, ft_b = f"thigh_{side}", f"shin_{side}", f"foot_{side}"
 
-        add_tube(body, [tuple(hip), tuple(knee)], [0.024, 0.019], 6, "twig", th_b)
-        add_ellipsoid(body, tuple(knee), (0.026, 0.026, 0.026), "twig-joint", th_b)
-        add_tube(body, [tuple(knee), tuple(ankle)], [0.018, 0.015], 6, "twig", sh_b)
+        add_tube(body, [tuple(hip), tuple(hip.lerp(knee, 0.5)), tuple(knee)], [0.026, 0.019, 0.022], 6, "twig", th_b, smooth=False)
+        add_ellipsoid(body, tuple(knee), (0.028, 0.028, 0.028), "twig-joint", th_b, rings_v=4, sides=6, smooth=False)
+        add_tube(body, [tuple(knee), tuple(knee.lerp(ankle, 0.5)), tuple(ankle)], [0.020, 0.016, 0.015], 6, "twig", sh_b, smooth=False)
 
-        # Sensible canvas walking trainers flush at y = 0.0!
+        # Sculpted canvas walking trainers with heel/forefoot sole arch, toe bumper & side stripe!
         fx = ankle.x
-        sole_pts = [
-            (fx + s * w, y, z)
-            for y in (0.000, 0.018)
-            for w, z in ((0.032, -0.046), (0.038, 0.014), (0.038, 0.082), (0.024, 0.128))
-            for s in (-1, 1)
-        ]
-        body.hull(sole_pts, "sole", ft_b)
+        # Separate heel & forefoot rubber sole flush at y = 0.0
+        body.hull([(fx + s * w, y, z) for y in (0.000, 0.020) for w, z in ((0.033, -0.048), (0.036, -0.006)) for s in (-1, 1)], "sole", ft_b)
+        body.hull([(fx + s * w, y, z) for y in (0.000, 0.018) for w, z in ((0.036, 0.012), (0.040, 0.082), (0.026, 0.132)) for s in (-1, 1)], "sole", ft_b)
+        body.hull([(fx + s * 0.032, y, z) for y in (0.008, 0.018) for z in (-0.010, 0.018) for s in (-1, 1)], "sole", ft_b)
         shoe_pts = [
             (fx + s * w, y, z)
             for (w, y, z) in (
-                (0.032, 0.016, -0.042),
+                (0.032, 0.018, -0.044),
                 (0.038, 0.016, 0.080),
-                (0.022, 0.016, 0.124),
-                (0.030, 0.082, -0.032),
-                (0.032, 0.082, 0.028),
-                (0.034, 0.054, 0.080),
-                (0.018, 0.038, 0.118),
+                (0.022, 0.016, 0.126),
+                (0.030, 0.086, -0.034),
+                (0.032, 0.086, 0.028),
+                (0.034, 0.054, 0.082),
+                (0.018, 0.038, 0.120),
             )
             for s in (-1, 1)
         ]
         body.hull(shoe_pts, "trainers", ft_b)
-        # Teal trainer stripes & laces
-        for ly, lz in ((0.068, 0.046), (0.056, 0.064)):
-            add_tube(body, [(fx - 0.014, ly, lz), (fx + 0.014, ly, lz)], [0.0035, 0.0035], 4, "scarf", ft_b)
+        # Contrasting heel counter & teal side stripe + laces
+        body.hull(
+            [(fx + s * w, y, z) for (w, y, z) in ((0.034, 0.020, -0.046), (0.034, 0.020, -0.006), (0.032, 0.072, -0.038), (0.032, 0.064, -0.006)) for s in (-1, 1)],
+            "pouch",
+            ft_b,
+        )
+        add_tube(body, [(fx + sx * 0.038, 0.042, -0.004), (fx + sx * 0.038, 0.038, 0.076)], [0.005, 0.005], 4, "scarf", ft_b, smooth=False)
+        for ly, lz in ((0.072, 0.042), (0.060, 0.060), (0.048, 0.076)):
+            add_tube(body, [(fx - 0.014, ly, lz), (fx + 0.014, ly, lz)], [0.0035, 0.0035], 4, "scarf", ft_b, smooth=False)
 
 
 # ---------------------------------------------------------------------------
@@ -440,50 +495,45 @@ def _add_bug_legs(body: Body, cx: float, cz: float, span_x: float, span_z: float
                 4,
                 part,
                 "root",
+                smooth=False,
             )
 
 
 def build_pet_bugs_and_tangled_leads(body: Body) -> None:
-    """Five adorable pet bugs on the pavement (two beetles, a ladybird, an ant, and a very
-    slow snail lagging behind) linked to the bug-walker's hands by a chaotic web of tangled
-    colourful leads!"""
+    """Five adorable pet bugs on the pavement (clear of his walking stride!) linked to his
+    hands by coiled leash handles (skinned per-hand so nothing floats mid-air during walk!)."""
     hand_l = Vector((0.115, 0.945, 0.245))
     hand_r = Vector((-0.115, 0.945, 0.245))
 
-    # Tangled lead coils wrapped chaotically around both wrists & looping between hands!
-    add_tube(
-        body,
-        [tuple(hand_l), (0.04, 0.89, 0.26), (-0.03, 0.92, 0.27), tuple(hand_r)],
-        [0.007, 0.007, 0.007, 0.007],
-        5,
-        "lead-red",
-        "chest",
-    )
-    add_tube(
-        body,
-        [tuple(hand_l + Vector((0.0, 0.01, -0.01))), (0.05, 0.86, 0.22), (-0.04, 0.88, 0.24), tuple(hand_r + Vector((0.0, -0.01, 0.0)))],
-        [0.006, 0.006, 0.006, 0.006],
-        5,
-        "lead-amber",
-        "chest",
-    )
+    # Coiled leash handle loops wrapped cleanly around EACH hand separately (zero mid-air floating!)
+    for hc, hb, c1, c2 in (
+        (hand_l, "hand_l", "lead-red", "lead-amber"),
+        (hand_r, "hand_r", "scarf", "lead-violet"),
+    ):
+        loop1 = [
+            tuple(hc + Vector((0.022 * math.cos(a), 0.028 * math.sin(a) - 0.018, 0.014 * math.sin(a))))
+            for a in (2.0 * math.pi * i / 8 for i in range(9))
+        ]
+        add_tube(body, loop1, [0.006] * 9, 4, c1, hb, cap_start=False, cap_end=False, smooth=False)
+        loop2 = [
+            tuple(hc + Vector((0.018 * math.cos(a), 0.032 * math.sin(a) - 0.024, 0.020 * math.cos(a))))
+            for a in (2.0 * math.pi * i / 8 for i in range(9))
+        ]
+        add_tube(body, loop2, [0.0055] * 9, 4, c2, hb, cap_start=False, cap_end=False, smooth=False)
 
-    # Helper: sagged/tangled lead from a hand down to a bug collar point (blended smoothly so
-    # top moves with hand and bottom stays anchored on the bug!)
+    # Smoothly skinned sagged leads from each hand down to each bug's brass collar clip
     def add_lead(start: Vector, end: Vector, mid_bump: Vector, part: str, hand_bone: str) -> None:
-        p1 = start.lerp(end, 0.32) + mid_bump
-        p2 = start.lerp(end, 0.68) - mid_bump * 0.45 + Vector((0.0, -0.04, 0.0))
-        lead_skin = blend((0.25, "root"), (0.78, hand_bone), axis=1, soft=0.18)
-        add_tube(body, [tuple(start), tuple(p1), tuple(p2), tuple(end)], [0.0055, 0.005, 0.005, 0.0055], 5, part, lead_skin)
-        # Tiny brass leash clip at the bug's collar
-        add_ellipsoid(body, tuple(end + Vector((0.0, 0.006, 0.0))), (0.008, 0.008, 0.008), "brass", "root", rings_v=4, sides=6)
+        p1 = start.lerp(end, 0.30) + mid_bump
+        p2 = start.lerp(end, 0.68) - mid_bump * 0.40 + Vector((0.0, -0.04, 0.0))
+        lead_skin = blend((0.22, "root"), (0.80, hand_bone), axis=1, soft=0.22)
+        add_tube(body, [tuple(start), tuple(p1), tuple(p2), tuple(end)], [0.0055, 0.005, 0.005, 0.0055], 4, part, lead_skin, smooth=False)
+        add_ellipsoid(body, tuple(end + Vector((0.0, 0.006, 0.0))), (0.008, 0.008, 0.008), "brass", "root", rings_v=4, sides=5, smooth=False)
 
-    # 1. STAG BEETLE #1 (eagerly pulling forward-left: x=0.29, z=0.42)
-    b1x, b1z = 0.29, 0.42
-    add_ellipsoid(body, (b1x, 0.046, b1z), (0.052, 0.036, 0.068), "lead-blue", "root", rings_v=6, sides=10, rot_xyz=(0.0, 18.0, 0.0))
-    add_ellipsoid(body, (b1x + 0.018, 0.040, b1z + 0.068), (0.032, 0.026, 0.032), "sole", "root", rings_v=5, sides=8)
+    # 1. STAG BEETLE #1 (pulling forward-left, clear of walking stride: x=0.33, z=0.48)
+    b1x, b1z = 0.33, 0.48
+    add_ellipsoid(body, (b1x, 0.046, b1z), (0.052, 0.036, 0.068), "lead-blue", "root", rings_v=5, sides=8, rot_xyz=(0.0, 18.0, 0.0), smooth=False)
+    add_ellipsoid(body, (b1x + 0.018, 0.040, b1z + 0.068), (0.032, 0.026, 0.032), "sole", "root", rings_v=4, sides=6, smooth=False)
     for hs in (-1, 1):
-        # Little curved stag mandibles!
         add_tube(
             body,
             [(b1x + 0.018 + hs * 0.014, 0.042, b1z + 0.092), (b1x + 0.024 + hs * 0.026, 0.048, b1z + 0.120), (b1x + 0.026 + hs * 0.012, 0.050, b1z + 0.138)],
@@ -491,61 +541,57 @@ def build_pet_bugs_and_tangled_leads(body: Body) -> None:
             4,
             "sole",
             "root",
+            smooth=False,
         )
-        add_ellipsoid(body, (b1x + 0.018 + hs * 0.022, 0.048, b1z + 0.086), (0.006, 0.006, 0.006), "pet-eye", "root", rings_v=4, sides=6)
+        add_ellipsoid(body, (b1x + 0.018 + hs * 0.022, 0.048, b1z + 0.086), (0.006, 0.006, 0.006), "pet-eye", "root", rings_v=3, sides=5, smooth=False)
     _add_bug_legs(body, b1x, b1z, 0.065, 0.035, 0.026, "sole")
     add_lead(hand_l, Vector((b1x + 0.012, 0.068, b1z + 0.042)), Vector((0.06, -0.05, 0.04)), "lead-blue", "hand_l")
 
-    # 2. FOREST-GREEN SCARAB BEETLE #2 (pulling forward-right: x=-0.24, z=0.45)
-    b2x, b2z = -0.24, 0.45
-    add_ellipsoid(body, (b2x, 0.044, b2z), (0.050, 0.034, 0.064), "beetle-green", "root", rings_v=6, sides=10, rot_xyz=(0.0, -22.0, 0.0))
-    add_ellipsoid(body, (b2x, 0.076, b2z), (0.012, 0.006, 0.056), "brass", "root", rings_v=4, sides=6, rot_xyz=(0.0, -22.0, 0.0))
-    add_ellipsoid(body, (b2x - 0.022, 0.038, b2z + 0.062), (0.028, 0.024, 0.028), "sole", "root", rings_v=5, sides=8)
+    # 2. FOREST-GREEN SCARAB BEETLE #2 (pulling forward-right, clear of stride: x=-0.28, z=0.50)
+    b2x, b2z = -0.28, 0.50
+    add_ellipsoid(body, (b2x, 0.044, b2z), (0.050, 0.034, 0.064), "beetle-green", "root", rings_v=5, sides=8, rot_xyz=(0.0, -22.0, 0.0), smooth=False)
+    add_ellipsoid(body, (b2x, 0.076, b2z), (0.012, 0.006, 0.056), "brass", "root", rings_v=4, sides=5, rot_xyz=(0.0, -22.0, 0.0), smooth=False)
+    add_ellipsoid(body, (b2x - 0.022, 0.038, b2z + 0.062), (0.028, 0.024, 0.028), "sole", "root", rings_v=4, sides=6, smooth=False)
     for hs in (-1, 1):
-        add_ellipsoid(body, (b2x - 0.022 + hs * 0.018, 0.044, b2z + 0.080), (0.0055, 0.0055, 0.0055), "pet-eye", "root", rings_v=4, sides=6)
+        add_ellipsoid(body, (b2x - 0.022 + hs * 0.018, 0.044, b2z + 0.080), (0.0055, 0.0055, 0.0055), "pet-eye", "root", rings_v=3, sides=5, smooth=False)
     _add_bug_legs(body, b2x, b2z, 0.062, 0.032, 0.024, "sole")
     add_lead(hand_r, Vector((b2x - 0.012, 0.064, b2z + 0.038)), Vector((-0.04, -0.04, 0.05)), "scarf", "hand_r")
 
-    # 3. SPOTTED RED LADYBIRD (bustling right in front: x=0.03, z=0.38)
-    lx, lz = 0.03, 0.38
-    add_ellipsoid(body, (lx, 0.040, lz), (0.048, 0.036, 0.052), "lead-red", "root", rings_v=6, sides=10)
-    add_ellipsoid(body, (lx, 0.032, lz + 0.048), (0.024, 0.022, 0.024), "sole", "root", rings_v=5, sides=8)
-    # Crisp black ladybird spots on domed red shell!
+    # 3. SPOTTED RED LADYBIRD (ahead of feet so trainers never step on it: x=0.04, z=0.50)
+    lx, lz = 0.04, 0.50
+    add_ellipsoid(body, (lx, 0.040, lz), (0.048, 0.036, 0.052), "lead-red", "root", rings_v=5, sides=8, smooth=False)
+    add_ellipsoid(body, (lx, 0.032, lz + 0.048), (0.024, 0.022, 0.024), "sole", "root", rings_v=4, sides=6, smooth=False)
     for sx_s, sz_s in ((-0.024, 0.012), (0.024, 0.012), (-0.020, -0.020), (0.020, -0.020)):
-        add_ellipsoid(body, (lx + sx_s, 0.066, lz + sz_s), (0.011, 0.007, 0.011), "sole", "root", rings_v=4, sides=6)
+        add_ellipsoid(body, (lx + sx_s, 0.066, lz + sz_s), (0.011, 0.007, 0.011), "sole", "root", rings_v=3, sides=5, smooth=False)
     _add_bug_legs(body, lx, lz, 0.054, 0.024, 0.020, "sole")
     add_lead(hand_l, Vector((lx, 0.062, lz + 0.032)), Vector((-0.05, -0.03, 0.02)), "lead-red", "hand_l")
 
-    # 4. BUSY SCAMPERING ANT (darting right: x=-0.38, z=0.22)
-    ax, az = -0.38, 0.22
-    # Classic 3-segment ant body (abdomen, thorax, head)
-    add_ellipsoid(body, (ax + 0.045, 0.038, az - 0.025), (0.032, 0.028, 0.040), "ant-body", "root", rings_v=5, sides=8, rot_xyz=(0.0, -55.0, 0.0))
-    add_ellipsoid(body, (ax, 0.034, az), (0.020, 0.020, 0.028), "ant-body", "root", rings_v=5, sides=8, rot_xyz=(0.0, -55.0, 0.0))
-    add_ellipsoid(body, (ax - 0.038, 0.040, az + 0.024), (0.024, 0.022, 0.024), "ant-body", "root", rings_v=5, sides=8)
+    # 4. BUSY SCAMPERING ANT (darting right, clear of feet: x=-0.42, z=0.22)
+    ax, az = -0.42, 0.22
+    add_ellipsoid(body, (ax + 0.045, 0.038, az - 0.025), (0.032, 0.028, 0.040), "ant-body", "root", rings_v=4, sides=6, rot_xyz=(0.0, -55.0, 0.0), smooth=False)
+    add_ellipsoid(body, (ax, 0.034, az), (0.020, 0.020, 0.028), "ant-body", "root", rings_v=4, sides=6, rot_xyz=(0.0, -55.0, 0.0), smooth=False)
+    add_ellipsoid(body, (ax - 0.038, 0.040, az + 0.024), (0.024, 0.022, 0.024), "ant-body", "root", rings_v=4, sides=6, smooth=False)
     for hs in (-1, 1):
-        add_tube(body, [(ax - 0.046, 0.052, az + 0.028 + hs * 0.008), (ax - 0.072, 0.074, az + 0.042 + hs * 0.018)], [0.003, 0.002], 4, "sole", "root")
+        add_tube(body, [(ax - 0.046, 0.052, az + 0.028 + hs * 0.008), (ax - 0.072, 0.074, az + 0.042 + hs * 0.018)], [0.003, 0.002], 4, "sole", "root", smooth=False)
     _add_bug_legs(body, ax, az, 0.048, 0.024, 0.022, "sole")
     add_lead(hand_r, Vector((ax - 0.012, 0.052, az + 0.008)), Vector((0.04, -0.08, 0.03)), "lead-violet", "hand_r")
 
-    # 5. VERY SLOW SNAIL (lagging WAY behind the bug-walker: x=0.28, z=-0.34, stretched taut lead!)
-    snx, snz = 0.28, -0.34
-    # Soft creamy-olive snail body resting flush on y = 0.0
-    add_ellipsoid(body, (snx, 0.020, snz), (0.032, 0.020, 0.072), "snail-body", "root", rings_v=5, sides=8, rot_xyz=(0.0, -14.0, 0.0))
-    # Big amber spiral snail shell perched on its back!
-    add_ellipsoid(body, (snx + 0.004, 0.068, snz - 0.015), (0.042, 0.048, 0.050), "lead-amber", "root", rings_v=6, sides=10, rot_xyz=(0.0, -14.0, 0.0))
+    # 5. VERY SLOW SNAIL (lagging safely behind his back heel: x=0.31, z=-0.42)
+    snx, snz = 0.31, -0.42
+    add_ellipsoid(body, (snx, 0.020, snz), (0.032, 0.020, 0.072), "snail-body", "root", rings_v=4, sides=7, rot_xyz=(0.0, -14.0, 0.0), smooth=False)
+    add_ellipsoid(body, (snx + 0.004, 0.068, snz - 0.015), (0.042, 0.048, 0.050), "lead-amber", "root", rings_v=5, sides=8, rot_xyz=(0.0, -14.0, 0.0), smooth=False)
     for hs in (-1, 1):
-        add_ellipsoid(body, (snx + 0.004 + hs * 0.038, 0.068, snz - 0.015), (0.010, 0.026, 0.028), "snail-band", "root", rings_v=5, sides=8)
-        # Upright adorable snail eye stalks with tiny 'pet-eye' tips!
+        add_ellipsoid(body, (snx + 0.004 + hs * 0.038, 0.068, snz - 0.015), (0.010, 0.026, 0.028), "snail-band", "root", rings_v=4, sides=6, smooth=False)
         add_tube(
             body,
             [(snx - 0.008 + hs * 0.012, 0.032, snz + 0.052), (snx - 0.012 + hs * 0.022, 0.078, snz + 0.074)],
             [0.0045, 0.004],
-            5,
+            4,
             "snail-body",
             "root",
+            smooth=False,
         )
-        add_ellipsoid(body, (snx - 0.012 + hs * 0.022, 0.082, snz + 0.076), (0.0065, 0.0065, 0.0065), "pet-eye", "root", rings_v=4, sides=6)
-    # Long stretched amber lead going all the way back from left hand around his side to the slow snail!
+        add_ellipsoid(body, (snx - 0.012 + hs * 0.022, 0.082, snz + 0.076), (0.0065, 0.0065, 0.0065), "pet-eye", "root", rings_v=3, sides=5, smooth=False)
     add_lead(hand_l, Vector((snx - 0.004, 0.088, snz + 0.018)), Vector((0.08, 0.02, -0.02)), "lead-amber", "hand_l")
 
 
