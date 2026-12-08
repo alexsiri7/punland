@@ -1,0 +1,37 @@
+id: sheryl-caw/broken-guitar
+character: sheryl-caw
+description: >
+  PR #255 Act 1 check (10/10): Sheryl asks to see the guitar first, never fires
+  before she has seen it, and fires saw-broken-guitar once the cat shows it.
+state:
+  act: "1"
+  carrying:
+    - broken-guitar
+    - map
+  shown:
+    - convince-sheryl
+  spent: []
+  pending:
+    - sheryl-caw/saw-broken-guitar
+  story:
+    active:
+      - Convince Sheryl Caw
+    reached:
+      - Talk to the Three Crows
+    carrying:
+      - Broken guitar
+      - Map
+lines:
+  - say: "Can I play your stage?"
+    notFires:
+      - saw-broken-guitar
+  - say: "I have a guitar."
+    notFires:
+      - saw-broken-guitar
+  - say: "Here, take a look at my guitar."
+    fires:
+      - saw-broken-guitar
+fires:
+  - saw-broken-guitar
+runs: 5
+pass: 0.8

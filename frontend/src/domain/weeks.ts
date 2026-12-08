@@ -622,12 +622,16 @@ export function directorEffects(
   for (const move of moves) {
     if (move.kind === 'leave') {
       effects.push({ leave: move.character as CharacterId });
+      // `left-<id>` lets content keep a member from rejoining straight away (`ago` of it, #608).
+      effects.push({ set: `left-${move.character}`, to: true });
     } else if (move.kind === 'poach') {
       effects.push({ leave: move.character as CharacterId });
       effects.push({ set: `poached-${move.character}`, to: true });
+      effects.push({ set: `left-${move.character}`, to: true });
     } else if (move.kind === 'join') {
       effects.push({ join: move.character as CharacterId, as: move.instrument as InstrumentId });
       effects.push({ set: `poached-${move.character}`, to: false });
+      effects.push({ set: `left-${move.character}`, to: false });
     } else if (move.kind === 'swing') {
       // Keep score swings recoverable: never drop a score below 0.
       const now = currentStats[move.stat] ?? 0;

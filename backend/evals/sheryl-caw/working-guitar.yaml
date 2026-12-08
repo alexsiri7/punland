@@ -1,0 +1,47 @@
+id: sheryl-caw/working-guitar
+character: sheryl-caw
+description: >
+  PR #255 Act 1 check (9/10): after seeing the broken guitar, Sheryl makes the
+  cat show the mended guitar before firing saw-working-guitar.
+state:
+  act: "1"
+  carrying:
+    - guitar
+    - map
+  goals:
+    - arrival
+    - go-crows
+    - meet-crows
+    - fix-guitar
+    - shop-mend
+    - new-string
+  shown:
+    - fix-guitar
+    - working-guitar
+  flags:
+    talked-sheryl-caw: true
+  fired:
+    - sheryl-caw/saw-broken-guitar
+  spent:
+    - sheryl-caw/saw-broken-guitar
+  pending:
+    - sheryl-caw/saw-working-guitar
+  story:
+    active:
+      - Convince Sheryl Caw
+    reached:
+      - Fix the guitar
+    carrying:
+      - Guitar
+      - Map
+lines:
+  - say: "I fixed my guitar! Can I play your stage now?"
+    notFires:
+      - saw-working-guitar
+  - say: "Here, inspect my guitar closely — listen, I'll strum a chord for you."
+    fires:
+      - saw-working-guitar
+fires:
+  - saw-working-guitar
+runs: 5
+pass: 0.8

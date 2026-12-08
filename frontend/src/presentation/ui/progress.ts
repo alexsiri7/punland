@@ -296,7 +296,7 @@ export function createProgress(doc: Document, session: Session): Progress {
     weekLine.hidden = false;
     weekLine.classList.toggle('goals-week-due', left === 0);
     if (left === 0) {
-      weekLine.textContent = `Week ${week} · Show due!`;
+      weekLine.textContent = content.weeks?.unit === 'days' ? `Show night · Week ${week}` : `Week ${week} · Show due!`;
     } else if (content.weeks?.unit === 'days') {
       const dayInWeek = weekDayInWeek(content, session.state) ?? 1;
       weekLine.textContent = `Day ${dayInWeek} of Week ${week} · ${left} ${left === 1 ? 'day' : 'days'} left`;
