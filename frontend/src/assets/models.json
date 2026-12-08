@@ -466,6 +466,14 @@
       }
     },
     {
+      "id": "object/beet-print",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/beet-print.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/broken-guitar",
       "kind": "object",
       "model3d": {
@@ -486,6 +494,14 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/champagne-flute.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/cheese-notepad",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/cheese-notepad.glb",
         "placeholder": false
       }
     },
@@ -518,6 +534,14 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/coop-goods.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/cop-keys",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/cop-keys.glb",
         "placeholder": false
       }
     },
@@ -798,6 +822,14 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/smashed-lamp.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/soulful-song",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/soulful-song.glb",
         "placeholder": false
       }
     },
