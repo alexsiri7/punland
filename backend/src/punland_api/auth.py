@@ -298,6 +298,11 @@ class GoogleSignIn(BaseModel):
     nonce: str = Field(min_length=16, max_length=128)
 
 
+class GoogleIdTokenSignIn(BaseModel):
+    credential: str = Field(min_length=1, max_length=CREDENTIAL_MAX, repr=False)
+    nonce: str = Field(min_length=16, max_length=128)
+
+
 class TestSignIn(BaseModel):
     sub: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_.-]+$")
     name: str = Field(default="Test player", max_length=60)
@@ -380,3 +385,29 @@ async def sign_in(
     if site == DEV and not await auth.collaborators.allowed(credential):
         raise HTTPException(403, DEV_ONLY)
     return _session(auth, Account(sub=identity.sub, site=site), identity.name, identity.email)
+
+
+@router.post("/auth/google/idtoken")
+async def sign_in_idtoken(
+    body: GoogleIdTokenSignIn,
+    request: Request,
+    origin: Annotated[str | None, Header()] = None,
+) -> Session:
+    """Trades a Google ID token (native Android Credential Manager) for a production session.
+
+    Checks the ID token with the same verification as `/auth/google` (signature, `aud` = the
+    existing web client id, `iss`, `exp`, `nonce`, verified email) and always answers with a
+    production session (`site=prod`). Never issues a dev-site session.
+    """
+    auth = _auth(request)
+    if not auth.configured or auth.client_id is None:
+        raise HTTPException(503, "sign-in is not set up")
+    if origin is not None and (origin not in auth.sites or origin in auth.dev_origins):
+        raise HTTPException(403, "sign-in is not open to this site")
+    try:
+        identity = await verify_google(body.credential, auth.client_id, auth.keys, body.nonce)
+    except Unavailable as error:
+        raise HTTPException(503, "sign-in is unavailable") from error
+    except InvalidToken as error:
+        raise HTTPException(401, "not a valid Google sign-in") from error
+    return _session(auth, Account(sub=identity.sub, site=PROD), identity.name, identity.email)

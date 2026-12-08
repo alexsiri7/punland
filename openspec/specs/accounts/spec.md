@@ -7,7 +7,7 @@ Who is playing: every player signs in with Google before playing, so saves follo
 ## Requirements
 
 ### Requirement: Sign-in to play
-The game SHALL ask the player to sign in with Google before anything can be played, on the production site and on the dev site alike. The game SHALL key the player's save and conversations to the Google account's stable id (`sub`), never to its email, and SHALL store neither the email nor the name. While sign-in is not set up, the game SHALL say so instead of offering anything to play.
+The game SHALL ask the player to sign in with Google before anything can be played, on the production site, in the Android app, and on the dev site alike. The game SHALL key the player's save and conversations to the Google account's stable id (`sub`), never to its email, and SHALL store neither the email nor the name. While sign-in is not set up, the game SHALL say so instead of offering anything to play.
 
 #### Scenario: Signing in
 - WHEN a player opens the game and signs in with Google
@@ -24,6 +24,17 @@ The game SHALL ask the player to sign in with Google before anything can be play
 #### Scenario: Sign-in not set up
 - WHEN the backend has no Google client id
 - THEN the title screen says sign-in isn't set up yet, and offers nothing to play
+
+### Requirement: Sign-in in the Android app
+In the Android app, the game SHALL sign in natively via Android Credential Manager using the backend's web client id and a nonce, and exchange the ID token at `POST /auth/google/idtoken` for a production session (`site=prod`). The backend SHALL verify the ID token and allow `https://localhost` for production sessions only, never as the dev site.
+
+#### Scenario: Signing in from the Android app
+- WHEN a player signs in with Google inside the Android app with a valid ID token and matching nonce
+- THEN the backend returns a production session (`site=prod`) for that Google account, sharing saves with the production site
+
+#### Scenario: Invalid ID token refused
+- WHEN `POST /auth/google/idtoken` receives a token with the wrong audience, wrong nonce, expired timestamp or invalid signature
+- THEN the backend refuses the request with 401 and issues no session
 
 ### Requirement: Signing out
 The game SHALL let a signed-in player sign out from the title screen; this browser then keeps none of that account's game.
