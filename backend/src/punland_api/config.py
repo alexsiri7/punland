@@ -6,11 +6,13 @@ from dataclasses import dataclass, field
 from .limits import CLOUDFLARE_RANGES
 
 # The production site, its Cloudflare Pages preview deployments (<hash>.punland.pages.dev and
-# <branch>.punland.pages.dev), and the dev site (the Pages project punland-dev, built from main).
+# <branch>.punland.pages.dev), the dev site (the Pages project punland-dev, built from main),
+# and the Android Capacitor app (https://localhost, treated as production, never dev).
 DEFAULT_ORIGINS = (
     "https://punland.interstellarai.net",
     "https://punland.pages.dev",
     "https://punland-dev.pages.dev",
+    "https://localhost",
 )
 DEFAULT_ORIGIN_REGEX = r"https://[a-z0-9-]+\.punland\.pages\.dev"
 DEFAULT_DIALOGUE_MODEL = "anthropic/claude-haiku-5-5"

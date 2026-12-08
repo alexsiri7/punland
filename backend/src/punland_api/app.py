@@ -37,6 +37,7 @@ def default_rules() -> list[limits.Rule]:
         limits.Rule(frozenset({"GET"}), "/saves", limits.RateLimiter(30, 30)),
         limits.Rule(frozenset({"POST"}), "/saves/import", limits.RateLimiter(5, 5)),
         limits.Rule(frozenset({"POST"}), "/auth/google", limits.RateLimiter(10, 10)),
+        limits.Rule(frozenset({"POST"}), "/auth/google/idtoken", limits.RateLimiter(10, 10)),
     ]
 
 
