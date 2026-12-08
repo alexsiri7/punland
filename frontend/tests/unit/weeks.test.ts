@@ -6,6 +6,7 @@ import {
   DEFAULT_MIN_BAND,
   DEFAULT_SCORE_BANDS,
   directorBounds,
+  directorEffects,
   fallbackDirector,
   fromSave,
   type GameState,
@@ -641,5 +642,85 @@ describe('the week director (#571)', () => {
     expect(afterJoin.band).toHaveLength(1);
     expect(afterJoin.stats.musicians).toBe(1);
     expect(gameFacts(c, afterJoin).stats.musicians).toBe(1);
+  });
+});
+
+// Requirement: The week director
+describe('A new member settles in (#608)', () => {
+  const dayFiles = () =>
+    weekFiles((j) => {
+      j['content/weeks.json'].unit = 'days';
+      const elvis = j['content/characters.json'].characters.find((ch: Json) => ch.id === 'elvis');
+      elvis.personality = { caresAbout: ['sparkle'], dislikes: [], happyWhen: [{ flag: 'never' }] };
+    });
+
+  it('a member who just joined is happy and cannot leave, even with unmet terms', () => {
+    const c = loadContent(dayFiles());
+    const s0 = newGame(c);
+    const s: GameState = {
+      ...s0,
+      day: 3,
+      weekStartDay: 0,
+      week: 1,
+      steps: 40,
+      band: [{ character: 'elvis', instrument: 'drums' }],
+      stamps: { joined: { elvis: { step: 30, day: 3 } } },
+    };
+    expect(memberMoodOf(c, s, 'elvis').mood).toBe('happy');
+    expect(memberMoodOf(c, s, 'elvis').settling).toBe(true);
+    const input = gatherDirectorInput(c, s, 1);
+    expect(input.legalMoves.leave).toEqual([]);
+    expect(input.legalMoves.poach).toEqual([]);
+  });
+
+  it('after settling in, unmet terms make the member restless and free to leave', () => {
+    const c = loadContent(dayFiles());
+    const s0 = newGame(c);
+    const s: GameState = {
+      ...s0,
+      day: 5,
+      week: 1,
+      steps: 80,
+      band: [{ character: 'elvis', instrument: 'drums' }],
+      stamps: { joined: { elvis: { step: 30, day: 3 } }, talked: { elvis: { step: 70, day: 5 } } },
+    };
+    const mood = memberMoodOf(c, s, 'elvis');
+    expect(mood.settling).toBe(false);
+    expect(mood.mood).toBe('unhappy');
+    expect(mood.neglected).toBe(false);
+    expect(gatherDirectorInput(c, s, 1).legalMoves.leave).toEqual(['elvis']);
+  });
+
+  it('counts neglect in days when weeks count days, not in conversations', () => {
+    const c = loadContent(
+      weekFiles((j) => {
+        j['content/weeks.json'].unit = 'days';
+      }),
+    );
+    const s0 = newGame(c);
+    const base: GameState = {
+      ...s0,
+      week: 1,
+      band: [{ character: 'elvis', instrument: 'drums' }],
+      stamps: { joined: { elvis: { step: 0, day: 0 } }, talked: { elvis: { step: 0, day: 2 } } },
+    };
+    // Many steps the same day: not neglected.
+    expect(memberMoodOf(c, { ...base, day: 2, steps: 100 }, 'elvis').neglected).toBe(false);
+    // Three days without a word: neglected.
+    expect(memberMoodOf(c, { ...base, day: 5, steps: 101 }, 'elvis').neglected).toBe(true);
+  });
+
+  it('joining stamps the member, and a director departure sets left-<id> for rejoin gates', () => {
+    const c = loadContent(
+      weekFiles((j) => {
+        const elvis = j['content/rooms/street.json'].hotspots.find((h: Json) => h.id === 'elvis');
+        elvis.interactions = [{ verb: 'talk', effects: [{ join: 'elvis', as: 'drums' }] }];
+      }),
+    );
+    const s = { ...newGame(c), day: 2 };
+    const joined = play(c, s, { type: 'activate', hotspot: 'elvis' });
+    expect(joined.state.band.map((m) => m.character)).toEqual(['elvis']);
+    expect(joined.state.stamps?.joined?.elvis).toBeDefined();
+    expect(directorEffects([{ kind: 'leave', character: 'elvis' }])).toContainEqual({ set: 'left-elvis', to: true });
   });
 });

@@ -453,6 +453,13 @@ At each week's results the game SHALL offer the director only the moves its rule
 - THEN the seeded random fallback chooses legal moves within the same bounds and writes canned news
 - AND the same game seed and week always produce the same fallback result
 
+#### Scenario: A new member settles in
+- GIVEN a musician joined the band less than two days ago (when weeks count days)
+- WHEN the week director's moves are gathered
+- THEN that member counts as happy, whatever their terms or the chart, and can neither leave nor be poached
+- AND once settled, neglect counts days without talking to them, not conversations
+- AND a member who left is not brought back by the director for two days, and content can gate a rejoin on the `left-<id>` flag the director sets
+
 ### Requirement: Act 1: the first show
 Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree to let the cat perform, each for its own condition. Its goals SHALL be a tree that grows as the cat learns what he has to do.
 
