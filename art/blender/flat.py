@@ -61,6 +61,7 @@ COLOURS = {
     "lamp-amber": "#C99A54",
     "door-frame": "#2A1C1A",
     "green-door": "#2F4A36",
+    "door-field": "#2F4A36",
     "door-panel": "#23382F",
     "door-bevel": "#3E5E44",
     "brass": "#C9A86A",
@@ -95,6 +96,8 @@ COLOURS = {
 #: The back wall's left extent (past the left view edge) and right corner x (metres).
 LEFT_PX = -260
 RIGHT_CORNER_X = 4.46
+#: Closed-set left wall x (metres): past room.sides(wall)[0] so key-light shadows stay off-frame.
+SHELL_LEFT = -8.6
 #: The top of the back wall, above the view. There is no ceiling: the renderer's key light
 #: shines down from above it, and a ceiling would throw the whole room into its shadow.
 TOP_PX = -120
@@ -478,6 +481,8 @@ class Flat:
         self.ground()
         self.walls()
         self.body.finish("flat")
+        self._part_mesh("shell", self.shell)
+        self._part_mesh("scroll-stand", self._scroll_stand)
         self._part_mesh("rug", self._rug)
         self.outside()
         self.door()
@@ -511,11 +516,13 @@ class Flat:
         z, row = wall, 0
         plank_d = 0.42
         x_max = self.wall_right + 0.02
-        while z < 3.2:
-            z_next = z + plank_d
+        fz = room.front
+        body.plate([(SHELL_LEFT, 0, FRONT), (x_max, 0, FRONT), (x_max, 0, fz), (SHELL_LEFT, 0, fz)], "boards", UP)
+        while z < fz:
+            z_next = min(z + plank_d, fz)
             # Alternate subtle dark/warm boards across a staggered joint pattern.
             offset = (row * 1.37) % 2.4
-            x = -7.5 + offset
+            x = SHELL_LEFT + offset
             idx = row
             while x < x_max - 0.05:
                 plank_w = 2.1 + 0.55 * ((idx * 3 + row) % 3)
@@ -548,10 +555,10 @@ class Flat:
             # Long seam along the room
             body.plate(
                 [
-                    (-7.5, 0.0022, z_next - 0.009),
+                    (SHELL_LEFT, 0.0022, z_next - 0.009),
                     (x_max, 0.0022, z_next - 0.009),
                     (x_max, 0.0022, z_next + 0.009),
-                    (-7.5, 0.0022, z_next + 0.009),
+                    (SHELL_LEFT, 0.0022, z_next + 0.009),
                 ],
                 "board-seams",
                 UP,
@@ -724,9 +731,8 @@ class Flat:
             sx += 0.56
 
         # Right-side return corner wall (matching flat.svg's shaded corner, clearing walkable TR)
-        # Runs from back-right corner forward to z = 1.2, angled slightly outward so walkable
-        # corner TR (x = 4.228, z = -2.061) has >30 cm clearance.
-        rc_z0, rc_z1 = wall, 1.4
+        # Runs from back-right corner all the way to the closed-set front wall behind cam_main.
+        rc_z0, rc_z1 = wall, self.room.front
         rc_x0, rc_x1 = self.wall_right, self.wall_right + 0.22
         add_bevel_box(
             body,
@@ -892,6 +898,174 @@ class Flat:
                 segs=1,
             )
             pz = pz1 + 0.14
+
+        # Subtle vertical wallpaper stripes on the right return wall
+        sz = wall + 0.24
+        while sz < rc_z1 - 0.20:
+            sz1 = min(sz + 0.24, rc_z1 - 0.04)
+            body.plate(
+                [
+                    (rc_x0 - 0.002, stripe_bot, sz),
+                    (rc_x0 - 0.002, stripe_bot, sz1),
+                    (rc_x0 - 0.002, stripe_top, sz1),
+                    (rc_x0 - 0.002, stripe_top, sz),
+                ],
+                "wall-stripe",
+                (-1, 0, 0),
+            )
+            sz += 0.56
+
+    def shell(self) -> None:
+        """Airtight closed-set enclosure (#232) and dressing for the side and front walls so
+        close-ups and reverse.png read as the same lived-in Victorian music flat with zero sky."""
+        room, wall, body = self.room, self.wall, self.body
+        left_min, _ = room.sides(wall)
+        if SHELL_LEFT > left_min:
+            raise ValueError(f"left wall {SHELL_LEFT} is inside {left_min}")
+        rc = self.wall_right
+        fz = room.front
+        wy_top = self.wainscot_y
+        cornice_y = self.lens.at(640, 2, wall).y
+        pic_rail_y = cornice_y - 0.34
+        stripe_top = self.lens.at(640, 14, wall).y
+        stripe_bot = wy_top + 0.05
+
+        # Back wall extension to SHELL_LEFT + left wall + tall front wall (no ceiling over the room
+        # so the key light illuminates the interior; front wall raised to 6.6 m behind cam_main so
+        # reverse.png shows zero void while overview.png keeps an open look inside).
+        add_bevel_box(body, (SHELL_LEFT - 0.22, 0.0, wall - 0.28), (self.wall_left + 0.02, self.wall_top, wall), "wall", bevel=0.0, segs=0)
+        add_bevel_box(body, (SHELL_LEFT - 0.22, 0.0, wall - 0.28), (SHELL_LEFT, self.wall_top, fz + 0.22), "wall-side", bevel=0.0, segs=0)
+        add_bevel_box(body, (SHELL_LEFT - 0.22, self.wall_top, 2.5), (SHELL_LEFT, 6.6, fz + 0.22), "wall-side", bevel=0.0, segs=0)
+        add_bevel_box(body, (rc, self.wall_top, 2.5), (rc + 0.22, 6.6, fz + 0.22), "wall-side", bevel=0.0, segs=0)
+        add_bevel_box(body, (SHELL_LEFT - 0.22, 0.0, fz), (rc + 0.22, 6.6, fz + 0.22), "wall", bevel=0.0, segs=0)
+        add_bevel_box(body, (SHELL_LEFT - 0.22, -0.20, wall - 0.28), (rc + 0.22, -0.002, fz + 0.22), "boards", bevel=0.0, segs=0)
+
+        # Left wall trim: wainscot, dado rail, skirting, cornice, picture rail & stripes
+        add_bevel_box(body, (SHELL_LEFT, 0.0, wall), (SHELL_LEFT + 0.024, wy_top, fz), "wainscot", bevel=0.0, segs=0)
+        add_bevel_box(body, (SHELL_LEFT, wy_top - 0.02, wall), (SHELL_LEFT + 0.064, wy_top + 0.045, fz), "rail", bevel=0.006, segs=1)
+        add_bevel_box(body, (SHELL_LEFT, 0.0, wall), (SHELL_LEFT + 0.052, 0.13, fz), "skirting", bevel=0.005, segs=1)
+        add_bevel_box(body, (SHELL_LEFT, cornice_y - 0.08, wall), (SHELL_LEFT + 0.12, cornice_y + 0.06, fz), "cornice", bevel=0.0, segs=0)
+        add_bevel_box(body, (SHELL_LEFT, pic_rail_y - 0.02, wall), (SHELL_LEFT + 0.03, pic_rail_y + 0.018, fz), "rail", bevel=0.005, segs=1)
+
+        # Front wall (facing -Z toward reverse.png): full wainscot, panels, dado, skirting, stripes,
+        # picture rail & crown cornice matching the back wall.
+        add_bevel_box(body, (SHELL_LEFT, 0.0, fz - 0.024), (rc, wy_top, fz), "wainscot", bevel=0.0, segs=0)
+        add_bevel_box(body, (SHELL_LEFT, wy_top - 0.02, fz - 0.068), (rc, wy_top + 0.048, fz), "rail", bevel=0.008, segs=1)
+        add_bevel_box(body, (SHELL_LEFT, 0.0, fz - 0.055), (rc, 0.13, fz), "skirting", bevel=0.006, segs=1)
+        add_bevel_box(body, (SHELL_LEFT, cornice_y - 0.08, fz - 0.12), (rc, cornice_y + 0.06, fz), "cornice", bevel=0.0, segs=0)
+        add_bevel_box(body, (SHELL_LEFT, cornice_y - 0.11, fz - 0.05), (rc, cornice_y - 0.078, fz), "cornice-trim", bevel=0.006, segs=1)
+        add_bevel_box(body, (SHELL_LEFT, pic_rail_y - 0.022, fz - 0.032), (rc, pic_rail_y + 0.018, fz), "rail", bevel=0.006, segs=1)
+
+        px = SHELL_LEFT + 0.25
+        while px + 0.72 < rc - 0.15:
+            px1 = px + 0.68
+            add_bevel_box(body, (px, 0.165, fz - 0.036), (px1, wy_top - 0.065, fz - 0.020), "wainscot-inset", bevel=0.005, segs=1)
+            add_bevel_box(body, (px + 0.05, 0.215, fz - 0.044), (px1 - 0.05, wy_top - 0.115, fz - 0.026), "wainscot", bevel=0.007, segs=1)
+            px = px1 + 0.14
+
+        sx = SHELL_LEFT + 0.25
+        while sx < rc - 0.15:
+            sx1 = min(sx + 0.24, rc - 0.04)
+            body.plate(
+                [(sx, stripe_bot, fz - 0.004), (sx, stripe_top, fz - 0.004), (sx1, stripe_top, fz - 0.004), (sx1, stripe_bot, fz - 0.004)],
+                "wall-stripe",
+                (0, 0, -1),
+            )
+            sx += 0.56
+
+        # Front wall centerpiece: framed vintage conservatory notice with hanging wires & flanking
+        # framed concert prints + brass sconces (visible in reverse.png)
+        fx0, fx1, fy0, fy1 = -1.25, 1.25, 1.62, 2.52
+        add_bevel_box(body, (fx0, fy0, fz - 0.048), (fx1, fy1, fz), "piano-dark", bevel=0.008, segs=1)
+        add_bevel_box(body, (fx0 + 0.06, fy0 + 0.06, fz - 0.052), (fx1 - 0.06, fy1 - 0.06, fz - 0.035), "brass", bevel=0.004, segs=1)
+        add_bevel_box(body, (fx0 + 0.09, fy0 + 0.09, fz - 0.054), (fx1 - 0.09, fy1 - 0.09, fz - 0.042), "paper", bevel=0.0, segs=0)
+        add_bevel_box(body, (fx0 + 0.24, 2.02, fz - 0.058), (fx1 - 0.24, 2.045, fz - 0.052), "rug-main", bevel=0.0, segs=0)
+        for wx in (fx0 + 0.28, fx1 - 0.28):
+            add_curved_tube(body, [(wx, pic_rail_y - 0.01, fz - 0.018), (wx, fy1 - 0.01, fz - 0.018)], [0.004, 0.004], "cord", sides=4, smooth=False)
+        room.sign("flat-front-title", "THE SONG MASTER", "ink", 0.16, (0.0, 2.23, fz - 0.058), turn=(0.0, 180.0, 0.0), spacing=1.12)
+        room.sign("flat-front-sub", "LESSONS BY APPOINTMENT", "rug-main", 0.105, (0.0, 1.84, fz - 0.058), turn=(0.0, 180.0, 0.0), spacing=1.08)
+
+        # Flanking framed gold-record / concert prints & warm brass wall sconces on the front wall
+        for side_x, accent in ((-2.65, "book-teal"), (2.65, "rug-main")):
+            px0, px1, py0, py1 = side_x - 0.44, side_x + 0.44, 1.56, 2.58
+            add_bevel_box(body, (px0, py0, fz - 0.042), (px1, py1, fz), "piano-dark", bevel=0.007, segs=1)
+            add_bevel_box(body, (px0 + 0.05, py0 + 0.05, fz - 0.046), (px1 - 0.05, py1 - 0.05, fz - 0.032), "paper", bevel=0.0, segs=0)
+            add_bevel_box(body, (px0 + 0.11, py0 + 0.18, fz - 0.050), (px1 - 0.11, py1 - 0.14, fz - 0.044), accent, bevel=0.0, segs=0)
+            add_lathe(body, (side_x, 0.5 * (py0 + py1) + 0.02, fz - 0.052), [(0.0, 0.18), (0.008, 0.18)], "gold", segs=16, axis="z", smooth=True)
+            add_lathe(body, (side_x, 0.5 * (py0 + py1) + 0.02, fz - 0.056), [(0.0, 0.05), (0.006, 0.05)], "felt-red", segs=12, axis="z", smooth=True)
+            for wx in (px0 + 0.14, px1 - 0.14):
+                add_curved_tube(body, [(wx, pic_rail_y - 0.01, fz - 0.018), (wx, py1 - 0.01, fz - 0.018)], [0.0035, 0.0035], "cord", sides=4, smooth=False)
+            # Brass wall sconce beside each print
+            sc_x = side_x + (0.78 if side_x < 0 else -0.78)
+            add_lathe(body, (sc_x, 2.02, fz - 0.02), [(0.0, 0.055), (0.022, 0.045)], "brass", segs=12, axis="z", smooth=True)
+            add_curved_tube(body, [(sc_x, 2.02, fz - 0.02), (sc_x, 1.98, fz - 0.11), (sc_x, 2.08, fz - 0.14)], [0.010, 0.009, 0.008], "brass", sides=6)
+            add_lathe(body, (sc_x, 2.08, fz - 0.14), [(0.0, 0.032), (0.08, 0.056), (0.14, 0.048)], "bulb", segs=12, smooth=True)
+
+        # Low walnut waiting bench & sheet-music stack against the front wall
+        bx0, bx1, bz0, bz1 = -1.40, 1.40, fz - 0.56, fz - 0.08
+        add_bevel_box(body, (bx0, 0.44, bz0), (bx1, 0.50, bz1), "piano-warm", bevel=0.009, segs=1)
+        add_bevel_box(body, (bx0 + 0.08, 0.49, bz0 + 0.04), (bx1 - 0.08, 0.56, bz1 - 0.04), "rug-main", bevel=0.014, segs=2)
+        for lx in (bx0 + 0.12, bx1 - 0.12):
+            for lz in (bz0 + 0.07, bz1 - 0.07):
+                add_curved_tube(body, [(lx, 0.0, lz), (lx, 0.45, lz)], [0.022, 0.028], "piano-dark", sides=8)
+        # Resting folio stack on the bench
+        add_bevel_box(body, (0.55, 0.56, bz0 + 0.10), (0.95, 0.59, bz1 - 0.10), "book-teal", bevel=0.004, segs=1)
+        add_bevel_box(body, (0.58, 0.59, bz0 + 0.12), (0.92, 0.615, bz1 - 0.12), "paper", bevel=0.003, segs=1)
+
+        # Extra right-return-wall dressing (visible in closeup-song-master.png and reverse.png):
+        # framed vintage musical print + brass wall sconce forward of right_poster
+        rpz0, rpz1, rpy0, rpy1 = -1.75, -1.05, 1.62, 2.48
+        add_bevel_box(body, (rc - 0.038, rpy0, rpz0), (rc, rpy1, rpz1), "piano-dark", bevel=0.006, segs=1)
+        add_bevel_box(body, (rc - 0.042, rpy0 + 0.05, rpz0 + 0.05), (rc - 0.028, rpy1 - 0.05, rpz1 - 0.05), "paper", bevel=0.0, segs=0)
+        for staff_i in range(5):
+            sy_l = 1.92 + staff_i * 0.042
+            add_bevel_box(body, (rc - 0.046, sy_l, rpz0 + 0.12), (rc - 0.041, sy_l + 0.010, rpz1 - 0.12), "ink", bevel=0.0, segs=0)
+        add_bevel_box(body, (rc - 0.046, rpy1 - 0.18, rpz0 + 0.10), (rc - 0.041, rpy1 - 0.09, rpz1 - 0.10), "dusk", bevel=0.0, segs=0)
+        for wz in (rpz0 + 0.12, rpz1 - 0.12):
+            add_curved_tube(body, [(rc - 0.016, pic_rail_y - 0.01, wz), (rc - 0.016, rpy1 - 0.01, wz)], [0.003, 0.003], "cord", sides=4, smooth=False)
+        # Warm brass wall sconce on right wall between the two framed prints (clear of right_poster)
+        add_lathe(body, (rc - 0.02, 2.02, -2.02), [(0.0, 0.05), (0.022, 0.042)], "brass", segs=10, axis="x", smooth=True)
+        add_curved_tube(body, [(rc - 0.02, 2.02, -2.02), (rc - 0.11, 1.98, -2.02), (rc - 0.14, 2.07, -2.02)], [0.009, 0.008, 0.007], "brass", sides=6)
+        add_lathe(body, (rc - 0.14, 2.07, -2.02), [(0.0, 0.028), (0.075, 0.050), (0.13, 0.044)], "bulb", segs=12, smooth=True)
+
+    def _scroll_stand(self) -> None:
+        """Turned brass-banded mahogany stand tucked in the far-left nook beside the green door,
+        holding rolled parchment music scrolls and a vintage wooden cane."""
+        body, wall = self.body, self.wall
+        cx = self.door_l - 0.30
+        cz = wall + 0.24
+        add_lathe(
+            body,
+            (cx, 0.0, cz),
+            [(0.0, 0.13), (0.03, 0.14), (0.07, 0.115), (0.50, 0.128), (0.54, 0.142), (0.56, 0.130)],
+            "piano-trim",
+            segs=14,
+            smooth=True,
+        )
+        # Brass reinforcing bands
+        for by in (0.14, 0.44):
+            add_lathe(body, (cx, by, cz), [(0.0, 0.126), (0.022, 0.128)], "brass", segs=14, smooth=True)
+        # Rolled sheet-music scrolls & a slender dark walking cane leaning out of the stand
+        for dx, dz, h_top, tilt_x, tilt_z, part in (
+            (-0.04, -0.02, 0.80, -0.06, 0.03, "paper"),
+            (0.03, -0.03, 0.74, 0.05, -0.02, "paper-bright"),
+            (-0.01, 0.04, 0.77, 0.02, 0.05, "book-teal"),
+        ):
+            add_curved_tube(body, [(cx + dx * 0.5, 0.15, cz + dz * 0.5), (cx + dx + tilt_x, h_top, cz + dz + tilt_z)], [0.024, 0.024], part, sides=10)
+        # Dark curved-hook cane
+        add_curved_tube(
+            body,
+            [
+                (cx + 0.02, 0.12, cz + 0.01),
+                (cx + 0.08, 0.86, cz + 0.04),
+                (cx + 0.10, 0.94, cz + 0.04),
+                (cx + 0.15, 0.95, cz + 0.04),
+                (cx + 0.17, 0.89, cz + 0.04),
+            ],
+            [0.012, 0.013, 0.013, 0.013, 0.011],
+            "piano-dark",
+            sides=8,
+        )
 
     def _wainscot_panels_back(self, x_start: float, x_end: float, y0: float, y1: float) -> None:
         """Evenly spaced Victorian fielded wainscoting panels along the back wall."""
@@ -1532,12 +1706,13 @@ class Flat:
                     bevel=0.007,
                     segs=1,
                 )
-                # Raised central green fielded panel face
+                # Raised central green fielded panel face (separate material slot so room.leaf's
+                # doorway backing sits behind the main leaf slab rather than proud of it)
                 add_bevel_box(
                     door,
                     (px0 + 0.056, py0 + 0.062, leaf_z + 0.008),
                     (px1 - 0.056, py1 - 0.062, leaf_z + 0.022),
-                    "green-door",
+                    "door-field",
                     bevel=0.007,
                     segs=1,
                 )
