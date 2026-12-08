@@ -37,18 +37,7 @@ export const files: Record<string, any> = {
   'content/characters.json': {
     protagonist: { model: 'character/protagonist' },
     characters: [
-      {
-        id: 'bartender',
-        name: 'Bartender',
-        model: 'character/bartender',
-        onGoal: [
-          {
-            when: [{ act: 'one' }, { not: { goal: 'job' } }],
-            effects: [{ changeStat: 'fame', by: 10 }, { reachGoal: 'job' }],
-          },
-          { when: [{ act: 'two' }], effects: [{ reachGoal: 'gig' }] },
-        ],
-      },
+      { id: 'bartender', name: 'Bartender', model: 'character/bartender' },
       { id: 'busker', name: 'Busker', model: 'character/busker' },
     ],
   },

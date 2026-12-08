@@ -149,7 +149,7 @@ describe('the #game mirror', () => {
   it('follows the act as it changes', () => {
     const { game } = session({ ...newGame(content), room: 'pub', goals: ['guitar'] });
     createMirror(container, game).shown();
-    game.dispatch({ type: 'dialogueResult', character: 'bartender', goalReached: true });
+    game.dispatch({ type: 'devGoal', goal: 'job', reached: true });
     expect(container.dataset.act).toBe('two');
   });
 

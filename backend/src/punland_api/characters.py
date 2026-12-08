@@ -125,7 +125,6 @@ class Character:
     name: str
     sheet: str
     canned: str
-    goal: str | None
     must_say: tuple[MustSay, ...] = ()
     brief: tuple[Brief, ...] = ()
     player_objective: str | None = None
@@ -430,7 +429,6 @@ def character_from(data: dict, character_id: str, source: str) -> Character:
         name=_text(data, "name", source),
         sheet=_text(data, "sheet", source),
         canned=_text(data, "canned", source),
-        goal=_text(data, "goal", source) if "goal" in data else None,
         must_say=_must_say(data, source),
         brief=_brief(data, source),
         player_objective=(

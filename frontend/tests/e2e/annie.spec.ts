@@ -46,7 +46,7 @@ test('Playing a conversation from Annie with its sheet', async ({ page }) => {
   const turns: Json[] = [];
   await stubDialogue(page, (body) => {
     turns.push(body);
-    return { line: 'What can I get you?', options: [], goal_reached: false, ended: false };
+    return { line: 'What can I get you?', options: [], ended: false };
   });
   await page.goto('/#annie=p1&token=annie_pat_ok&room=pub&talk=bartender');
   await expect(conversation(page)).toContainText('What can I get you?');
