@@ -518,8 +518,9 @@
       "issue": 634
     },
     "scene/paws-room": {
-      "status": "pending",
-      "issue": 636
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/paws-room"
     },
     "scene/photo-booth": {
       "status": "pending",
