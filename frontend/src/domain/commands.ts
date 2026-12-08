@@ -35,6 +35,12 @@ export type Command =
   /** A floor click; the rules clamp it to the floor. `run` on a double click. */
   | { type: 'walk'; to: FloorPoint; run?: boolean }
   /**
+   * The arrow keys: walks the way `toward` points on screen (x right, y down; each -1, 0 or 1), as
+   * far as the floor goes straight that way, round nothing; `{x: 0, y: 0}` stops a walk of the
+   * player's own (one that goes to no hotspot). `run` with Shift.
+   */
+  | { type: 'walkToward'; toward: FloorPoint; run?: boolean }
+  /**
    * Walks to the hotspot, then runs its interaction, or uses the selected item on it. `near`: where
    * the character of a hotspot with a patrol is now, on its rounds (room units): the player walks
    * up beside it there instead of to the hotspot's `walkTo`.

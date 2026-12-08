@@ -449,7 +449,7 @@ function syncWeeks(content: Content, before: GameState, next: GameState, events:
 }
 
 /** What the player does, which waits while a cutscene's `wait` counts down. */
-const INPUT = new Set<Command['type']>(['walk', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'begin', 'openBandName']);
+const INPUT = new Set<Command['type']>(['walk', 'walkToward', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'begin', 'openBandName']);
 
 function step(content: Content, state: GameState, command: Command, events: GameEvent[]): GameState {
   if ((state.cue || state.hidden) && INPUT.has(command.type)) return state;
@@ -477,6 +477,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const target = space.from(nearestFree(space.to(command.to), floor, around));
       return walkTo(select(state, null, events), target, null, events, command.run);
     }
+    case 'walkToward':
+      return walkToward(content, state, command.toward, events, command.run);
     case 'activate': {
       const hotspot = presentHotspot(content, state, command.hotspot);
       if (!hotspot) return state;
@@ -3242,6 +3244,50 @@ function walkingIn(content: Content, room: string): { floor: FloorPoint[]; space
   const { walkable, units } = roomOf(content, room);
   const space = walkSpace(units);
   return { floor: walkable.map((p) => space.to(p)), space, units };
+}
+
+/**
+ * The arrow keys (`walkToward`): the player walks the way `toward` points in the room's walk space
+ * (as the camera sees the floor: x right, y down the screen), to the farthest point straight that
+ * way that stays on the floor and clear of what stands on it. A diagonal blocked at once slides
+ * along whichever of its two ways is open. No way at all, or `{0, 0}`: a walk of the player's own
+ * stops where they are; one to a hotspot goes on.
+ */
+function walkToward(content: Content, state: GameState, toward: FloorPoint, events: GameEvent[], run?: boolean): GameState {
+  const stop = () => (state.walk && state.walk.then === null ? walkTo(state, state.at, null, events) : state);
+  const length = Math.hypot(toward.x, toward.y);
+  if (length < 1e-9) return stop();
+  const { floor, space } = walkingIn(content, state.room);
+  if (floor.length < 3) return stop();
+  const from = space.to(state.at);
+  const around = obstacles(content, state).filter((o) => !insideObstacle(from, o));
+  // As far as the floor reaches: no further than across its bounds.
+  const xs = floor.map((p) => p.x);
+  const ys = floor.map((p) => p.y);
+  const span = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 1;
+  const farthest = (dx: number, dy: number): { at: FloorPoint; far: number } => {
+    const along = (d: number) => ({ x: from.x + dx * d, y: from.y + dy * d });
+    // A straight way out of a point is blocked from some distance on, and stays blocked: halve it.
+    let [near, far] = [0, span];
+    if (segmentFree(from, along(far), floor, around)) near = far;
+    else for (let i = 0; i < 24 && far - near > 0.5; i++) {
+      const mid = (near + far) / 2;
+      if (segmentFree(from, along(mid), floor, around)) near = mid;
+      else far = mid;
+    }
+    return { at: along(near), far: near };
+  };
+  const unit = (dx: number, dy: number) => farthest(dx / Math.hypot(dx, dy), dy / Math.hypot(dx, dy));
+  let best = unit(toward.x, toward.y);
+  /** Less than this far (in walk space) is no way at all. */
+  const MIN_STEP = 2;
+  if (best.far < MIN_STEP && toward.x !== 0 && toward.y !== 0) {
+    const across = unit(toward.x, 0);
+    const down = unit(0, toward.y);
+    best = across.far >= down.far ? across : down;
+  }
+  if (best.far < MIN_STEP) return stop();
+  return walkTo(select(state, null, events), space.from(best.at), null, events, run);
 }
 
 function walkTo(

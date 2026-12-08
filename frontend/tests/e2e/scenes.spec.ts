@@ -320,6 +320,23 @@ test('Walking', async ({ page }) => {
     .toBeLessThan(24);
 });
 
+test('Walking with the arrow keys', async ({ page }) => {
+  // Requirement: Click to walk. The arrow keys walk the cat too, the way they point on screen,
+  // while one is held, and he stops when it is let go.
+  await arrive(page);
+  const from = (await playerPosition(page))!;
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(async () => from.x - (await playerPosition(page))!.x, { timeout: 10_000 }).toBeGreaterThan(30);
+  await page.keyboard.up('ArrowLeft');
+  await expect(game(page)).toHaveAttribute('data-player-animation', 'idle', { timeout: 10_000 });
+  const stopped = (await playerPosition(page))!;
+  await page.waitForTimeout(500);
+  expect(await playerPosition(page)).toEqual(stopped);
+  await page.keyboard.down('ArrowUp');
+  await expect.poll(async () => stopped.y - (await playerPosition(page))!.y, { timeout: 10_000 }).toBeGreaterThan(5);
+  await page.keyboard.up('ArrowUp');
+});
+
 test('The player sits on the bench, and stands to walk off', async ({ page }) => {
   // Requirement: The player sits (#502). The coach station's bench is a seat: Sit on walks the
   // cat to it and sits him down (data-player-animation sit); a click on the floor stands him up

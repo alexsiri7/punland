@@ -40,6 +40,8 @@ export interface Ui {
   pointedBandName?(): void;
   /** Whether the game waits for the player now: a phone held upright, asked to be turned sideways. */
   paused(): boolean;
+  /** Whether something over the room holds the player's input: a conversation, a picture, a chart, the inspector, a prompt or the credits. */
+  locked?(): boolean;
 }
 
 /**
@@ -163,17 +165,18 @@ export function mountUi(
   // In a conversation, or a cutscene's chat, the room's buttons, the inventory and the worlds
   // can't be reached, by pointer or keyboard: only the conversation panel and Leave are played.
   // Nor while the picture view, a ranking's chart, the 3D item inspector, or the finale credits overlay is open.
+  const isLocked = () =>
+    session.state.talking !== undefined ||
+    session.state.chat !== undefined ||
+    picture.open() ||
+    board.open() ||
+    weekResults.open() ||
+    bandName.open() ||
+    inspector.open() ||
+    credits.open();
   renderer.frame(() => {
     const naming = bandName.open();
-    const locked =
-      session.state.talking !== undefined ||
-      session.state.chat !== undefined ||
-      picture.open() ||
-      board.open() ||
-      weekResults.open() ||
-      naming ||
-      inspector.open() ||
-      credits.open();
+    const locked = isLocked();
     conversation.element.toggleAttribute('inert', naming);
     inventory.element.toggleAttribute('inert', locked);
     if (locked) inventory.close();
@@ -212,6 +215,7 @@ export function mountUi(
       bar.hoverBandName();
     },
     paused: () => turn.showing(),
+    locked: isLocked,
   };
 }
 
