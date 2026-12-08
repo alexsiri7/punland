@@ -253,16 +253,18 @@
       "issue": 632
     },
     "object/bass-guitar": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bass-guitar"
     },
     "object/beet-print": {
       "status": "pending",
       "issue": 633
     },
     "object/broken-guitar": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/broken-guitar"
     },
     "object/busking-pitch": {
       "status": "passed",
@@ -317,16 +319,19 @@
       "issue": 633
     },
     "object/double-bass": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/double-bass"
     },
     "object/drum-kit": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/drum-kit"
     },
     "object/electric-guitar": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/electric-guitar"
     },
     "object/empty-glass": {
       "status": "pending",
@@ -361,28 +366,33 @@
       "issue": 632
     },
     "object/guitar": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/guitar"
     },
     "object/guitar-stand": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/guitar-stand"
     },
     "object/hand-drums": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/hand-drums"
     },
     "object/incognito-glasses": {
       "status": "pending",
       "issue": 633
     },
     "object/jimi-guitar": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/jimi-guitar"
     },
     "object/keyboard-stand": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/keyboard-stand"
     },
     "object/leather-jacket": {
       "status": "passed",
@@ -390,8 +400,9 @@
       "previews": "docs/screenshots/blender/leather-jacket"
     },
     "object/mane-string": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/mane-string"
     },
     "object/map": {
       "status": "pending",
@@ -414,8 +425,9 @@
       "issue": 633
     },
     "object/microphone": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/microphone"
     },
     "object/mop": {
       "status": "pending",
@@ -494,8 +506,9 @@
       "issue": 633
     },
     "object/tambourine": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/tambourine"
     },
     "object/toppled-music-stand": {
       "status": "pending",
@@ -506,12 +519,14 @@
       "issue": 632
     },
     "object/trumpet": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/trumpet"
     },
     "object/ukulele": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/ukulele"
     },
     "object/wine-bottle": {
       "status": "pending",

@@ -162,6 +162,9 @@ def hardware(body: Body) -> None:
             "pickups",
         )
     plate(body, [(-0.036, BRIDGE_Y - 0.014), (0.036, BRIDGE_Y - 0.014), (0.036, BRIDGE_Y + 0.012), (-0.036, BRIDGE_Y + 0.012)], TOP, 0.009, "chrome")
+    # 5-way pickup selector blade switch on lower pickguard edge (clear of bridge pickup)
+    plate(body, [(0.044, 0.132), (0.052, 0.135), (0.047, 0.160), (0.039, 0.157)], guard, 0.003, "pickups")
+    add_curved_tube(body, [standing((0.045, 0.146, guard + 0.002)), standing((0.049, 0.151, guard + 0.013))], [0.0024, 0.0040], "pickguard", None, sides=5)
     # The whammy bar, out of the bridge and swept down past the knobs.
     add_curved_tube(
         body,
@@ -175,6 +178,9 @@ def hardware(body: Body) -> None:
         add_curved_tube(body, [standing((kx, ky, TOP)), standing((kx, ky, TOP + 0.012))], [0.009, 0.008], "pickups", None, sides=8, cap_start=False)
         add_ellipsoid(body, standing((kx, ky, TOP + 0.013)), (0.0075, 0.0075, 0.0025), "chrome", None, u_segs=8, v_segs=2)
     add_curved_tube(body, [standing((0.050, 0.040, TOP)), standing((0.050, 0.040, TOP + 0.004))], [0.008, 0.008], "chrome", None, sides=6)
+    # Chrome strap buttons on upper horn tip and bottom bout
+    add_curved_tube(body, [standing((0.125, 0.440, DEPTH * 0.5)), standing((0.132, 0.454, DEPTH * 0.5))], [0.004, 0.0065], "chrome", None, sides=6)
+    add_curved_tube(body, [standing((0.0, 0.002, DEPTH * 0.5)), standing((0.0, -0.006, DEPTH * 0.5))], [0.004, 0.0065], "chrome", None, sides=6)
 
 
 def stickers(body: Body) -> None:
@@ -211,12 +217,20 @@ def neck(body: Body) -> list[Point]:
         )
     add_loft(body, rings, "jimi-neck", None, smooth=False)
     plate(body, [(-0.024, HEEL_Y + 0.02), (0.024, HEEL_Y + 0.02), (0.020, NUT_Y), (-0.020, NUT_Y)], BOARD_Z - 0.006, 0.006, "fretboard")
+    # Cream bone nut at NUT_Y
+    plate(body, [(-0.0205, NUT_Y - 0.003), (0.0205, NUT_Y - 0.003), (0.0205, NUT_Y + 0.003), (-0.0205, NUT_Y + 0.003)], BOARD_Z, 0.0035, "pickguard")
+    fret_ys = [NUT_Y]
     for k in range(1, 15):
         fy = NUT_Y - (NUT_Y - BRIDGE_Y) * (1 - 2 ** (-k / 12))
         if fy < HEEL_Y + 0.025:
             break
+        fret_ys.append(fy)
         hw = 0.020 + 0.004 * (NUT_Y - fy) / (NUT_Y - HEEL_Y)
         add_curved_tube(body, [standing((-hw, fy, BOARD_Z + 0.0005)), standing((hw, fy, BOARD_Z + 0.0005))], [0.0013, 0.0013], "chrome", None, sides=3)
+    for dot_fret in (3, 5, 7, 9, 12):
+        if dot_fret < len(fret_ys):
+            dy = 0.5 * (fret_ys[dot_fret - 1] + fret_ys[dot_fret])
+            add_ellipsoid(body, standing((0.0, dy, BOARD_Z + 0.0006)), (0.0028, 0.0028, 0.0009), "pickguard", None, u_segs=6, v_segs=2)
     head = [
         (0.020, NUT_Y), (-0.022, NUT_Y), (-0.040, NUT_Y + 0.030), (-0.048, NUT_Y + 0.090),
         (-0.040, HEAD_Y - 0.004), (-0.018, HEAD_Y), (0.002, HEAD_Y - 0.020), (0.010, NUT_Y + 0.070),
@@ -262,6 +276,10 @@ def main() -> None:
     stickers(body)
     strings(body, neck(body))
     guitar = body.finish("jimi-guitar")
+    low = min(v.co.z for v in guitar.data.vertices)
+    if low < 0.0:
+        for v in guitar.data.vertices:
+            v.co.z -= low
     # The back of the body at its waist.
     anchor("anchor_grip", standing((0.0, 0.230, 0.0)), roll=ROLL)
     export_glb(os.path.abspath(args.out))
