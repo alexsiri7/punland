@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, Object3D, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
+import { BoxGeometry, DirectionalLight, Group, Mesh, Object3D, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { FloorPoint, ModelId, RoomCamera } from '../../src/domain';
 import type { SceneView } from '../../src/presentation/renderer';
@@ -115,6 +115,21 @@ describe('a camera that follows the player', () => {
     // In the frame, at the edge of the middle 40%.
     expect(head.x).toBeGreaterThan(SCENE_WIDTH / 2);
     expect(head.x).toBeLessThan(SCENE_WIDTH * 0.75);
+  });
+
+  it('takes the key light and its shadows along with it', async () => {
+    const r = await street({ x: 0, y: -1 }, { follow: true, bounds: { minX: -10, maxX: 10 } });
+    const key = r.scene.children.find((o): o is DirectionalLight => o instanceof DirectionalLight)!;
+    const home = key.position.clone();
+    const aim = key.target.getWorldPosition(new Vector3());
+    r.placePlayer({ x: 14, y: -1 });
+    r.animate(FOLLOW_MS * 20);
+    const moved = position(r).x;
+    expect(moved).toBeGreaterThan(5);
+    // The light keeps its direction, moved along with the view, so its shadow map covers what it sees.
+    expect(key.position.x - home.x).toBeCloseTo(moved);
+    expect(key.position.y).toBeCloseTo(home.y);
+    expect(key.target.getWorldPosition(new Vector3()).x - aim.x).toBeCloseTo(moved);
   });
 
   it('stops at its bounds', async () => {

@@ -1,4 +1,4 @@
-import type { ActId, Brief, Character, CharacterId, Condition, GoalId, InstrumentId, ItemId, KnowledgeId, QuestionId } from '../domain';
+import type { ActId, Brief, Character, CharacterId, Condition, GoalId, HintStep, InstrumentId, ItemId, KnowledgeId, QuestionId } from '../domain';
 import type { Field, Known } from './validate';
 
 /**
@@ -47,6 +47,11 @@ export interface SheetKnowledge {
   line: string;
   own?: boolean;
   acts?: ActId[];
+  /**
+   * Spread knowledge (schema 1.58): the character is one of the item's `among`, and gives it only in
+   * a game that made it a holder (the turn's `holds`); otherwise it may point to one (`refers`).
+   */
+  spread?: boolean;
 }
 
 export interface SheetQuestion {
@@ -67,6 +72,7 @@ export interface SheetDeal {
   notYet?: Brief[];
   done?: string;
   choices?: InstrumentId[];
+  hints?: HintStep[];
 }
 
 export interface CharacterSheet {
@@ -74,10 +80,10 @@ export interface CharacterSheet {
   name: string;
   sheet: string;
   canned: string;
+  givesHints?: boolean;
   situation?: Brief[];
   knowsText?: Brief[];
   mustNotReveal?: Brief[];
-  goal?: string;
   must_say?: SheetMustSay[];
   brief?: SheetBrief[];
   player_objective?: string;
@@ -112,10 +118,12 @@ export function readSheet(
   const name = file.get('name').text();
   const sheet = file.get('sheet').text();
   const canned = file.get('canned').text();
+  const givesHints = file.get('givesHints').optional((f) => f.boolean());
   const situation = readSheetParts(file.get('situation'), known, readConditions);
   const knowsText = readSheetParts(file.get('knowsText'), known, readConditions);
   const mustNotReveal = readSheetParts(file.get('mustNotReveal'), known, readConditions);
-  const goal = file.get('goal').optional((f) => f.text());
+  const goal = file.get('goal');
+  if (goal.present) goal.warn('goal is no longer supported and is ignored');
   const player_objective = file.get('player_objective').optional((f) => f.text());
 
   const must_say = file.get('must_say').optional((list) =>
@@ -216,6 +224,7 @@ export function readSheet(
       const line = entry.get('line').text();
       const own = entry.get('own').optional((f) => f.boolean());
       const acts = entry.get('acts').optional((f) => f.list((a) => a.id('act', known.act)));
+      const spread = entry.get('spread').optional((f) => f.boolean());
       return {
         id: knowledgeId,
         answers,
@@ -223,6 +232,7 @@ export function readSheet(
         line,
         ...(own !== undefined && { own }),
         ...(acts !== undefined && { acts }),
+        ...(spread !== undefined && { spread }),
       };
     });
   });
@@ -294,10 +304,10 @@ export function readSheet(
     name,
     sheet,
     canned,
+    ...(givesHints !== undefined && { givesHints }),
     ...(situation !== undefined && { situation }),
     ...(knowsText !== undefined && { knowsText }),
     ...(mustNotReveal !== undefined && { mustNotReveal }),
-    ...(goal !== undefined && { goal }),
     ...(must_say !== undefined && { must_say }),
     ...(brief !== undefined && { brief }),
     ...(player_objective !== undefined && { player_objective }),

@@ -214,6 +214,12 @@ export interface Knowledge {
   useItems?: ItemId[];
   /** When set, this knowledge item is a dream memory that can be woven into a song (schema 1.48). */
   memory?: Memory;
+  /**
+   * Knowledge spread around town at random (schema 1.58, docs/CONVERSATIONS.md "Knowledge spread
+   * around town"): besides the characters with it in their `knows`, a few of `among` hold it, picked
+   * at random for each game, and a few of the rest know who does and point the player to them.
+   */
+  spread?: Spread;
 }
 
 /** Whether a knowledge item is common knowledge (either `common: true` or `common: { acts? }`). */
@@ -232,8 +238,37 @@ export function commonActs(knowledge: Knowledge): readonly ActId[] | undefined {
   return undefined;
 }
 
+/**
+ * Who in town may know a knowledge item (schema 1.58). Each game picks, from its seed, `holders` of
+ * `among` who can give it as if it were in their `knows`, then `pointers` of the rest who can't but
+ * know one of those who can: asked, they name them (a `refer-<knowledge>` trigger). The others
+ * shrug, as any character without the answer does.
+ */
+export interface Spread {
+  /** The townsfolk who might know, e.g. the people on the street. Each listed once. */
+  among: CharacterId[];
+  /** How many of them know it in a game: at least 1, at most all of them. */
+  holders: number;
+  /** How many of the rest know who knows (none when left out). */
+  pointers?: number;
+  /**
+   * What a pointer says without the AI, `{name}` the character who knows and `{where}` where they
+   * are to be found (the name of a room they stand in). Left out, DEFAULT_REFER.
+   */
+  refer?: string;
+}
+
+/** The placeholder in a spread's `refer` for the character who knows. */
+export const REFER_NAME = '{name}';
+/** The placeholder in a spread's `refer` for where that character is to be found. */
+export const REFER_WHERE = '{where}';
+/** What a pointer says without the AI, when the spread has no `refer` of its own. */
+export const DEFAULT_REFER = "Couldn't tell you myself. But {name} might know. Try {where}.";
+
 /** A character's trigger that gives a knowledge item, while it answers an open question or goal: `answer-<knowledge>`. */
 export const ANSWER_PREFIX = 'answer-';
+/** A pointer's trigger that names who knows a spread knowledge item it can't give: `refer-<knowledge>`. */
+export const REFER_PREFIX = 'refer-';
 
 /**
  * A conversation (docs/CONVERSATIONS.md, dialogue spec "Conversations as graphs"): a graph of
@@ -451,6 +486,25 @@ export interface Goal {
    * (a parent goal, or one nobody could help with).
    */
   ask?: string | false;
+  /**
+   * Hint ladder for this goal (dialogue spec, "Hints", schema 1.55, #553): steps unlocked after
+   * story steps since the goal appeared or repeated asks to hint-givers.
+   */
+  hints?: HintStep[];
+}
+
+/** When a hint step unlocks: story steps since shown and/or asks to any hint-giver (#553). */
+export interface HintAfter {
+  /** Story steps (actions taken) since the goal or deal appeared (#538, #553). */
+  steps?: number;
+  /** Number of asks about the goal/deal put to any hint-giver (#553). */
+  asks?: number;
+}
+
+/** One step in a goal's or deal's hint ladder (dialogue spec, "Hints", schema 1.55, #553). */
+export interface HintStep {
+  after: HintAfter;
+  text: string;
 }
 
 /** The player's words asking a character about an open goal (its `ask`, else "Ask about: <name>"). */
@@ -558,11 +612,6 @@ export interface Entity {
 export interface Character extends Entity {
   id: CharacterId;
   /**
-   * When a conversation with the character reaches its goal, the effects of the first reaction
-   * whose conditions hold run. No `goTo`, `goBack`, `pickUp` or `talk`: those go only in a hotspot's interactions.
-   */
-  onGoal?: Reaction[];
-  /**
    * What the player is trying to do, as the character is told it in a conversation (dialogue
    * spec, "Objectives and triggers"), e.g. "get a slot to play on your stage". For the backend.
    */
@@ -591,6 +640,8 @@ export interface Character extends Entity {
   onQuit?: Effect[];
   /** Light personality read by the week director (schema 1.49, #571, #572). */
   personality?: CharacterPersonality;
+  /** Whether this character gives hints from open goals' and deals' hint ladders (schema 1.55, #553). */
+  givesHints?: true;
 }
 
 /** Light personality for a band musician read by the week director (schema 1.49, #571, #572). */
@@ -652,7 +703,7 @@ export interface Trigger {
   notYet?: Brief[];
   /**
    * When it fires, the effects of the first reaction whose conditions hold run. No `goTo`,
-   * `goBack`, `pickUp` or `talk`, as in `onGoal`.
+   * `goBack`, `pickUp` or `talk`.
    */
   onFire: Reaction[];
   /** What the character says as it fires, in its own words in a conversation, as written when it fires without one. */
@@ -730,6 +781,8 @@ export interface Deal {
   choose?: DealChoose;
   /** Repeatable deal: after giving, does not move to `done` (once by default). */
   repeat?: true;
+  /** Hint ladder for this deal (dialogue spec, "Hints", schema 1.55, #553). */
+  hints?: HintStep[];
 }
 
 /** A reusable prop, e.g. the Song Master's flyer. */

@@ -2,7 +2,7 @@ import { BasicShadowMap, Color, Matrix4, WebGLRenderer } from 'three';
 import type { Registry } from '../../assets/registry';
 import type { Expression, FloorPoint, ModelId, PlaceId, PropState, Rect } from '../../domain';
 import { holds, PHONE_LANDSCAPE, phoneBand } from '../layout';
-import type { AnimationName, Pick, PickOptions, Renderer, ScenePoint, SceneView } from '../renderer';
+import type { AnimationName, BandPage, Pick, PickOptions, Renderer, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
 import { type InspectorHandle, mountModelInspector } from './inspector';
 import { Models } from './models';
@@ -18,6 +18,8 @@ export const TARGET = 44;
  * with the toon materials and the shadow map on a phone GPU.
  */
 const MAX_PIXEL_RATIO = 2;
+/** The size the band page's portraits are rendered at (#608). */
+const PAGE_FACE_PX = 256;
 /**
  * The shortest time between two drawn frames while something moves: 60 a second, so a 120 Hz
  * phone screen doesn't draw the room twice as often for nothing.
@@ -65,8 +67,7 @@ export class Three3dRenderer implements Renderer {
   private wears: readonly string[] = [];
   /** The player's chosen band name when set, drawn on the feed's `band-name` sign (schema 1.50). */
   private bandName: string | null = null;
-  /** The band's live follower count, drawn on the feed's `follower-sub` sign (schema 1.56, #598). */
-  private followers = 0;
+  private page: BandPage | null = null;
   /** Each holder's latest `hold`: a model still loading for an older one is not put in its hands. */
   private readonly holdAsked = new Map<string, object>();
   /** Each place's latest `placeProp`: keeps the newest request and any state updates while loading. */
@@ -165,7 +166,7 @@ export class Three3dRenderer implements Renderer {
     this.carries = view.player.carries ?? null;
     this.wears = view.player.wears ?? [];
     this.bandName = view.bandName ?? null;
-    this.followers = view.followers ?? 0;
+    this.page = view.page ?? null;
     this.room?.dispose();
     this.room = null;
     this.placeAsked.clear();
@@ -181,8 +182,8 @@ export class Three3dRenderer implements Renderer {
     room.setBand(this.band);
     room.setCloseUp(this.closeUp);
     room.setBandName(this.bandName);
-    room.setFollowers(this.followers);
     this.room = room;
+    this.drawPage();
     this.undrawnMs = 0;
     this.changed();
     this.drawnAt = -Infinity;
@@ -346,10 +347,22 @@ export class Three3dRenderer implements Renderer {
     this.room?.setBandName(name);
   }
 
-  setFollowers(count: number): void {
-    this.followers = count;
-    this.changed();
-    this.room?.setFollowers(count);
+  setPage(page: BandPage): void {
+    this.page = page;
+    this.drawPage();
+  }
+
+  /** The band's page on the room's feed, its faces rendered as portraits first (#608). */
+  private drawPage(): void {
+    const page = this.page;
+    const room = this.room;
+    if (!page || !room) return;
+    void Promise.all(page.faces.map((model) => this.thumbnails.render(model, PAGE_FACE_PX, 'face'))).then((faces) => {
+      if (this.room !== room || this.page !== page) return;
+      return room.setPage(page, faces).then(() => {
+        if (this.room === room) this.changed();
+      });
+    });
   }
 
   bandNameBounds(): Rect | null {

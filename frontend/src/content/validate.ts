@@ -45,6 +45,8 @@ import {
   type HeldProp,
   HIGHEST_TIES,
   type HighestTie,
+  type HintAfter,
+  type HintStep,
   type Hotspot,
   type HotspotId,
   type HotspotTarget,
@@ -58,6 +60,8 @@ import {
   type Knowledge,
   type KnowledgeCommon,
   type KnowledgeId,
+  REFER_NAME,
+  type Spread,
   MEMORIES_PER_SONG,
   type Memory,
   isSimplePolygon,
@@ -269,7 +273,8 @@ export function readContent(files: ContentFiles): ContentResult {
   const worlds = readWorlds(worldsFile, known);
   const { items, start } = readItems(itemsFile, known);
   const characters: Record<string, Character> = readEntities(charactersFile.get('characters'), 'character', (entry) => {
-    const onGoal = entry.get('onGoal').optional((field) => field.list((reaction) => readReaction(reaction, known)));
+    const onGoal = entry.get('onGoal');
+    if (onGoal.present) onGoal.warn('onGoal is no longer supported and is ignored');
     const playerObjective = entry.get('playerObjective').optional((field) => field.text());
     const briefs = entry.get('briefs').optional((field) => field.list((brief) => readBrief(brief, known)));
     const triggers = entry.get('triggers').optional((field) => readTriggers(field, known));
@@ -285,8 +290,8 @@ export function readContent(files: ContentFiles): ContentResult {
     const stays = entry.get('stays').optional((field) => conditions(field, known));
     const onQuit = entry.get('onQuit').optional((field) => readEffects(field, known));
     const personality = entry.get('personality').optional((field) => readPersonality(field, known));
+    const givesHints = entry.get('givesHints').optional((field) => field.boolean());
     return {
-      ...(onGoal !== undefined && { onGoal }),
       ...(playerObjective !== undefined && { playerObjective }),
       ...(briefs !== undefined && { briefs }),
       ...(triggers !== undefined && { triggers }),
@@ -297,6 +302,7 @@ export function readContent(files: ContentFiles): ContentResult {
       ...(stays !== undefined && { stays }),
       ...(onQuit !== undefined && { onQuit }),
       ...(personality !== undefined && { personality }),
+      ...(givesHints === true && { givesHints: true as const }),
     };
   });
   for (const { id, field } of sheetFiles) {
@@ -646,6 +652,7 @@ function readDeals(list: Field, characterId: CharacterId, triggerIds: ReadonlySe
     }
 
     const done = entry.get('done').optional((field) => named(field.text(), known));
+    const hints = entry.get('hints').optional((field) => readHints(field, known));
 
     // Qualities rule (#545): asks and notYet name no item from show/requires-has and hold no digits.
     const forbiddenIds = new Set<string>([...(show ?? []), ...requiredHasItems(requires)]);
@@ -685,7 +692,50 @@ function readDeals(list: Field, characterId: CharacterId, triggerIds: ReadonlySe
       ...(when !== undefined && { when }),
       ...(choose !== undefined && { choose }),
       ...(repeat === true && { repeat: true as const }),
+      ...(hints !== undefined && { hints }),
     };
+  });
+}
+
+/**
+ * A goal's or deal's hint ladder (dialogue spec, "Hints", schema 1.55, #553): each step has
+ * `after: { steps?, asks? }` (non-negative integers, at least one required) and `text`. Digits in
+ * `text` warn; item-name checking on non-final steps is a lint for Annie, not an engine error.
+ */
+function readHints(list: Field, known: Known): HintStep[] {
+  const nonNegInt = (f: Field): number => {
+    const value = f.number();
+    if (typeof f.value === 'number' && !(Number.isInteger(value) && value >= 0)) {
+      f.problem('must be a whole number, 0 or more');
+    }
+    return value;
+  };
+  return list.list((entry): HintStep => {
+    if (!entry.object()) return { after: {}, text: '' };
+    const afterField = entry.get('after');
+    let after: HintAfter = {};
+    if (afterField.object()) {
+      const steps = afterField.get('steps').optional(nonNegInt);
+      const asks = afterField.get('asks').optional(nonNegInt);
+      for (const key of Object.keys(afterField.value as Record<string, unknown>)) {
+        if (key !== 'steps' && key !== 'asks') {
+          afterField.get(key).problem('must be "steps" or "asks"');
+        }
+      }
+      if (!afterField.get('steps').present && !afterField.get('asks').present) {
+        afterField.problem('must give steps, asks or both');
+      }
+      after = {
+        ...(steps !== undefined && { steps }),
+        ...(asks !== undefined && { asks }),
+      };
+    }
+    const textField = entry.get('text');
+    const text = named(textField.text(), known);
+    if (typeof textField.value === 'string' && /\d/.test(text)) {
+      textField.warn('contains digits; write hints in words, never as numbers');
+    }
+    return { after, text };
   });
 }
 
@@ -838,6 +888,7 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
       }),
     );
     const useItems = k.get('useItems').optional((f) => f.list((item) => item.id('item', known.item)));
+    const spread = k.get('spread').optional((f) => readSpread(f, known, common === true || typeof common === 'object'));
     const lineField = k.get('line');
     const line = memory !== undefined && !lineField.present ? memory.reminisce : named(lineField.text(), known);
     return {
@@ -850,9 +901,49 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
       ...(effects !== undefined && effects.length > 0 && { effects }),
       ...(useItems !== undefined && useItems.length > 0 && { useItems }),
       ...(memory !== undefined && { memory }),
+      ...(spread !== undefined && { spread }),
     };
   });
   return { questions, knowledge: Object.fromEntries(items.map((k) => [k.id, k])) };
+}
+
+/**
+ * A knowledge item's `spread` (schema 1.58, docs/CONVERSATIONS.md "Knowledge spread around town"):
+ * townsfolk listed once each, `holders` a whole number from 1 to their count, `pointers` a whole
+ * number no more than the rest of them, and a `refer` line that names `{name}`. Not with `common`.
+ */
+function readSpread(field: Field, known: Known, common: boolean): Spread {
+  if (!field.object()) return { among: [], holders: 0 };
+  if (common) field.problem('goes only with knowledge that is not common: common knowledge is everyone\'s already');
+  const seen = new Set<string>();
+  const among = field.get('among').list((entry) => {
+    const id = entry.id('character', known.character);
+    if (seen.has(id)) entry.problem(`lists "${id}" twice`);
+    seen.add(id);
+    return id;
+  });
+  const whole = (f: Field, min: number, max: number, what: string): number => {
+    const value = f.number();
+    if (typeof f.value === 'number' && !(Number.isInteger(value) && value >= min && value <= max)) {
+      f.problem(`must be a whole number from ${min} to ${max}: ${what}`);
+    }
+    return value;
+  };
+  const holders = whole(field.get('holders'), 1, Math.max(1, among.length), 'how many of `among` know it');
+  const pointers = field
+    .get('pointers')
+    .optional((f) => whole(f, 0, Math.max(0, among.length - holders), 'how many of the rest of `among` know who knows'));
+  const refer = field.get('refer').optional((f) => {
+    const text = named(f.text(), known);
+    if (isString(f.value) && !text.includes(REFER_NAME)) f.problem(`must name the character who knows as ${REFER_NAME}`);
+    return text;
+  });
+  return {
+    among,
+    holders,
+    ...(pointers !== undefined && { pointers }),
+    ...(refer !== undefined && { refer }),
+  };
 }
 
 /** content/instruments.json: the instruments band members can play, ids unique, each with the stage loop it is played with, if any. */
@@ -1352,6 +1443,7 @@ function readActs(file: Field, known: Known): Act[] {
       field.problem('must be the words to ask with, or false');
       return false;
     });
+    const hints = goal.get('hints').optional((field) => readHints(field, known));
     return {
       id,
       name,
@@ -1360,6 +1452,7 @@ function readActs(file: Field, known: Known): Act[] {
       ...(opens !== undefined && { opens }),
       ...(onReach !== undefined && { onReach }),
       ...(ask !== undefined && { ask }),
+      ...(hints !== undefined && { hints }),
     };
   };
   /** Each goal's `opens` in the act being read: they must name goals of that same act. */
@@ -2483,7 +2576,7 @@ function readEffect(effect: Field, known: Known): Effect {
     case 'zoom': {
       const zoom = effect.get('zoom');
       const id = zoom.text();
-      // Outside a room's file (a character's onGoal), any room's hotspot may be the one.
+      // Outside a room's file (e.g. a trigger's onFire or a goal's onReach), any room's hotspot may be the one.
       if (id === 'player') return { zoom: 'player' };
       if (known.hotspot && id && !known.hotspot.has(id)) zoom.problem(`is not a hotspot of this room or "player"`);
       return { zoom: id as HotspotId };

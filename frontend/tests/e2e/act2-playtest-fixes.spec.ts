@@ -78,7 +78,6 @@ test('Offline scripted talk shows the line just said with Leave instead of lost 
   await stubDialogue(page, () => ({
     line: '',
     options: [],
-    goal_reached: false,
     ended: true,
     reason: 'unavailable',
   }));

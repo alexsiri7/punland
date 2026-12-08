@@ -36,7 +36,9 @@ export interface DialogueOptions {
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 const isOption = (value: unknown): boolean =>
-  isObject(value) && typeof value.text === 'string' && typeof value.reaches_goal === 'boolean';
+  isObject(value) &&
+  typeof value.text === 'string' &&
+  (value.reaches_goal === undefined || typeof value.reaches_goal === 'boolean');
 
 const isFired = (value: unknown): boolean =>
   value === undefined ||
@@ -55,7 +57,7 @@ function isDialogueTurn(value: unknown): value is DialogueTurn {
     typeof value.line === 'string' &&
     Array.isArray(value.options) &&
     value.options.every(isOption) &&
-    typeof value.goal_reached === 'boolean' &&
+    (value.goal_reached === undefined || typeof value.goal_reached === 'boolean') &&
     typeof value.ended === 'boolean' &&
     isFired(value.fired) &&
     isChoices(value.choices) &&
@@ -65,7 +67,7 @@ function isDialogueTurn(value: unknown): value is DialogueTurn {
 
 /** A turn for when the backend gave none: no line (the panel says one), ended, and why. */
 function noTurn(reason: FallbackReason): DialogueTurn {
-  return { line: '', options: [], goal_reached: false, ended: true, reason };
+  return { line: '', options: [], ended: true, reason };
 }
 
 export class BackendDialogue {
@@ -117,9 +119,11 @@ export class BackendDialogue {
       const turn: unknown = await res.json();
       if (!isDialogueTurn(turn)) return noTurn('offline');
       // A mood or gesture the game doesn't play is left out (the backend drops them too).
-      const { mood, gesture, ...rest } = turn;
+      // Legacy `goal_reached` / `reaches_goal` compatibility shims are optional on the wire and dropped here.
+      const { mood, gesture, goal_reached: _, options, ...rest } = turn as DialogueTurn & { goal_reached?: boolean };
       return {
         ...rest,
+        options: options.map(({ text }) => ({ text })),
         ...(typeof mood === 'string' && (MOODS as readonly string[]).includes(mood) && { mood }),
         ...(typeof gesture === 'string' && (GESTURES as readonly string[]).includes(gesture) && { gesture }),
       };

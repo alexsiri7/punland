@@ -10,7 +10,6 @@ Today one story moment is written in several places, each in a different form:
 - **Hotspot interactions:** `say` lists, with `talk` to open the AI panel and `chat` to put a cutscene's lines in it.
 - **Room cutscenes:** `onStart` reactions.
 - **Characters' improv:** `playerObjective`, `briefs` and `triggers`, with a `useItem` per trigger as the way forward without the AI.
-- **A character's `onGoal`.**
 - **The "offers"** that PR 284 adds to a conversation the AI did not answer.
 
 Each moment that can happen more than one way was copied into each form. "All three crows agree" had about 12 copies. Phase 1 removes those copies for consequences of a goal. This design removes the rest by making each moment one thing: a **conversation**. A conversation is a graph of scripted lines, player choices, AI improv turns and effects. It plays in the room, as a cutscene, or in the chat window.
@@ -43,7 +42,7 @@ Each node has an `id` that is unique in its conversation. `next` names a node of
 | `choice` | `options: [{ text, when?, next }]` | Offers the options whose conditions hold, numbered, as the panel does today. With none, it goes to the first option without `when`, or ends. |
 | `action` | `effects`, `next` | Runs the effects through `runEffects`: every effect of today, `reachGoal` with its `onReach` included. A `goTo` ends the conversation, as it does now. |
 | `branch` | `if: Condition[]`, `then`, `else` | Goes on to `then` when every condition holds, otherwise to `else`. |
-| `improv` | `persona`, `knows`, `mustNotReveal`, `brief: [{ text, when? }]`, `mustSay`, `goal`, `escalation`, `outcomes`, `fallback`, `canned`, `turnLimit` | AI turns with the character (below). |
+| `improv` | `persona`, `knows`, `mustNotReveal`, `brief: [{ text, when? }]`, `mustSay`, `outcomes`, `fallback`, `canned`, `turnLimit` | AI turns with the character (below). |
 
 ### Improv nodes and their outcomes
 
@@ -144,6 +143,23 @@ A new content file, `content/knowledge.json`, holds two lists:
   2. The question closes.
   3. The knowledge item's `effects` run: the map is marked, goals open, flags are set. They go through `runEffects`, so a `reachGoal` among them runs the goal's `onReach` (Phase 1).
   4. `GameState.known` keeps the item.
+
+**Knowledge spread around town (schema 1.58).** A knowledge item that isn't common can be `spread` among townsfolk, so the people on the street differ from game to game:
+
+```jsonc
+"spread": {
+  "among": ["snoop-hog", "tina-turnip", "dolly-partridge", "melonia"],  // who might know
+  "holders": 1,                                                          // how many of them know it, this game
+  "pointers": 2,                                                         // how many of the rest know who does
+  "refer": "Not me, sugar. {name} would know. Try {where}."              // optional; {name} the holder, {where} their room's place name
+}
+```
+
+- The game's seed (`GameState.weekSeed`, saved) picks the holders and pointers (domain/spread.ts), so a save keeps its town.
+- A **holder** gives the item as if it were in its `knows`: answer trigger, "Ask:" offer, effects.
+- A **pointer** gets a `refer-<knowledge>` trigger while a question the item answers is open: it names the holder and where they are, with the model's words or the `refer` line offline. Nothing becomes known, and the goals panel adds "Try <name>." to the question.
+- Anyone else in `among` shrugs, as any character without the answer does.
+- The backend gets `holds` and `refers` (ids) for the character talked to; Annie's export puts a spread item on each `among` character's sheet with `spread: true`, and the backend names the holder from its sheet.
 
 **Offline fallback, per question.** Without the AI, a character who knows the answer to an open question offers it as a choice, "Ask: Where do I find the Mayor?". Picking it says the item's `line`, in that character's voice or a per-NPC override, and runs the same effects. A character who doesn't know says its personality's shrug line. The game stays playable with no AI, and the answer is written once, on the knowledge item.
 

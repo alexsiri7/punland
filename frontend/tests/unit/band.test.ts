@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { startState } from '../../src/app/draft';
-import { sceneView } from '../../src/app/game';
+import { bandPage, PAGE_FACES, sceneView } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
 import { loadContent, validateContent } from '../../src/content';
 import { type Content, fromSave, gameFacts, type GameState, isSaveGame, newGame, toSave } from '../../src/domain';
@@ -361,5 +361,38 @@ describe('playing on stage', () => {
         { character: 'bartender', instrument: 'drums' },
       ]),
     ).toEqual({ busker: 'trumpet', bartender: undefined });
+  });
+});
+
+describe("the band's page", () => {
+  // The feed's band page shows the band's faces in its photo frames and its followers (#608).
+  const game = loadContent(
+    bandFiles((json) => {
+      json['content/stats.json'].stats.push({ id: 'followers', name: 'Followers', start: 0 });
+    }),
+  );
+
+  it("shows the player's face, then each member's, and the followers and songs", () => {
+    const state: GameState = {
+      ...newGame(game),
+      band: [{ character: 'busker', instrument: 'guitar' }],
+      stats: { ...newGame(game).stats, followers: 40 },
+      songsWritten: 2,
+    };
+    expect(bandPage({ content: game, state })).toEqual({
+      followers: 40,
+      posts: 2,
+      faces: ['character/protagonist', 'character/busker'],
+    });
+  });
+
+  it('fills no more frames than the page has', () => {
+    const band = Array.from({ length: 6 }, () => ({ character: 'busker', instrument: 'guitar' }));
+    expect(bandPage({ content: game, state: { ...newGame(game), band } }).faces).toHaveLength(PAGE_FACES);
+  });
+
+  it('counts no followers in a game without them', () => {
+    const plain = loadContent(bandFiles());
+    expect(bandPage({ content: plain, state: newGame(plain) }).followers).toBe(0);
   });
 });

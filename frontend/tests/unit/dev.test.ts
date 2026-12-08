@@ -113,9 +113,8 @@ describe('dev mode (ui)', () => {
     dev.turn('busker', {
       line: 'Evening.',
       options: [],
-      goal_reached: false,
       ended: false,
-      debug: { brief: 'You are a busker.', goal_open: true, goal_reached: false, attempts: 2, reaching: 0, conceding: false, offered: ['tip'], settled: [], done: false, by_model: true },
+      debug: { brief: 'You are a busker.', offered: ['tip'], settled: [], done: false, by_model: true },
     });
     const npc = dev.element.querySelector<HTMLElement>('.dev-npc')!;
     expect(npc.hidden).toBe(false);

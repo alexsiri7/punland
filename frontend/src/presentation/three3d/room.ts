@@ -1,5 +1,6 @@
 import {
   Box3,
+  DirectionalLight,
   CanvasTexture,
   Color,
   DoubleSide,
@@ -34,6 +35,11 @@ import { light } from './look';
 import { type Mirror, makeMirrors } from './mirror';
 import type { Models } from './models';
 import { isPerformanceClip, type PerformanceClip, type PerformanceSource, RoomParticles } from './particles';
+
+/** The feed's four photo frames on the fence (art/blender/feed.py): their centres across and up, and a face's size. */
+const PAGE_FRAME_XS = [-1.675, -0.625, 0.425, 1.475] as const;
+const PAGE_FRAME_Y = 1.39;
+const PAGE_FACE_SIZE = 0.42;
 
 /**
  * A mirror shot (Room.mirrorShot), in the player's heights: how far behind their face, to the side
@@ -325,6 +331,12 @@ export class Room {
   readonly camera: PerspectiveCamera;
   /** Where a following camera is from `cam_main`, along the ground; zero for a fixed one. */
   private readonly follow = new Vector3();
+  /**
+   * The key light, its shadows fitted to what `cam_main` sees, and where it stands: a following
+   * camera moves it by `follow` too, so the shadows reach wherever the view pans.
+   */
+  private readonly key: DirectionalLight;
+  private readonly keyHome: Vector3;
   /** Whether the room's own view moved in the last frame. */
   private moved = false;
   /**
@@ -409,18 +421,19 @@ export class Room {
     mesh: Mesh<PlaneGeometry, MeshBasicMaterial> | null;
     texture: CanvasTexture | null;
   } | null = null;
-  /** Dynamic follower-count subtitle on the feed's `follower-sub` node (schema 1.56, #598). */
-  private followerSign: {
-    node: Object3D;
-    center: Vector3;
-    planeWidth: number;
-    planeHeight: number;
-    z: number;
-    mesh: Mesh<PlaneGeometry, MeshBasicMaterial> | null;
-    texture: CanvasTexture | null;
-  } | null = null;
   private bandSignText = '';
   private followerSubText = '';
+  /** The feed's follower line and its four photo frames, drawn from the band's page (#608). */
+  private page: {
+    node: Object3D;
+    center: Vector3;
+    width: number;
+    height: number;
+    z: number;
+    frames: readonly Vector3[];
+    meshes: Mesh<PlaneGeometry, MeshBasicMaterial>[];
+  } | null = null;
+  private pageKey = '';
   private disposed = false;
 
   /** What each hotspot is drawn as: the model it places, or its scene model's `hit_<node>`. */
@@ -483,10 +496,11 @@ export class Room {
       this.initGlowShimmers(model);
       this.initAmbientProps(model);
       this.initBandSign(model);
-      this.initFollowerSign(model);
+      this.initPage(model);
     }
     this.scene.updateMatrixWorld(true);
-    light(this.scene, this.camera);
+    this.key = light(this.scene, this.camera);
+    this.keyHome = this.key.position.clone();
     this.particles = new RoomParticles(roomId, model);
     this.scene.add(this.particles.group);
   }
@@ -568,7 +582,10 @@ export class Room {
       node.visible = [...room.nodes].some(([id, n]) => n === node && !room.hidden.has(id));
     }
     room.setBandName(view.bandName ?? null);
-    room.setFollowers(view.followers ?? 0);
+    if (room.page) {
+      room.page.node.visible = false;
+      room.followerSubText = formatBandSub(view.page?.followers ?? 0, view.page?.posts ?? 0);
+    }
     return room;
   }
 
@@ -581,7 +598,7 @@ export class Room {
   dispose(): void {
     this.disposed = true;
     this.disposeBandSignMesh();
-    this.disposeFollowerSignMesh();
+    this.disposePageMeshes();
     this.setHover(null);
     this.particles.dispose();
     for (const mat of this.hoverClones) mat.dispose();
@@ -1611,6 +1628,10 @@ export class Room {
     const next = at.lerp(target, k).sub(home);
     if (next.distanceToSquared(this.follow) < 1e-10) return;
     this.follow.copy(next);
+    this.key.position.copy(this.keyHome).add(this.follow);
+    this.key.target.position.copy(this.follow);
+    this.key.updateMatrixWorld();
+    this.key.target.updateMatrixWorld();
     this.moved = true;
   }
 
@@ -2315,28 +2336,6 @@ export class Room {
     };
   }
 
-  /** Finds the feed scene's `follower-sub` sign node (`art/blender/feed.py`) for live follower counts. */
-  private initFollowerSign(model: Object3D): void {
-    const node = model.getObjectByName('follower-sub');
-    if (!node) return;
-    model.updateMatrixWorld(true);
-    const box = new Box3().setFromObject(node);
-    if (box.isEmpty()) return;
-    const center = box.getCenter(new Vector3());
-    const size = box.getSize(new Vector3());
-    const planeWidth = Math.max(size.x * 1.25, 3.2);
-    const planeHeight = Math.max(size.y * 1.4, 0.22);
-    this.followerSign = {
-      node,
-      center,
-      planeWidth,
-      planeHeight,
-      z: box.max.z + 0.006,
-      mesh: null,
-      texture: null,
-    };
-  }
-
   private disposeBandSignMesh(): void {
     if (!this.bandSign?.mesh) return;
     this.bandSign.mesh.removeFromParent();
@@ -2347,14 +2346,14 @@ export class Room {
     this.bandSign.texture = null;
   }
 
-  private disposeFollowerSignMesh(): void {
-    if (!this.followerSign?.mesh) return;
-    this.followerSign.mesh.removeFromParent();
-    this.followerSign.mesh.geometry.dispose();
-    this.followerSign.mesh.material.dispose();
-    this.followerSign.texture?.dispose();
-    this.followerSign.mesh = null;
-    this.followerSign.texture = null;
+  private disposePageMeshes(): void {
+    if (!this.page) return;
+    for (const mesh of this.page.meshes.splice(0)) {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+      mesh.material.map?.dispose();
+      mesh.material.dispose();
+    }
   }
 
   /**
@@ -2427,82 +2426,108 @@ export class Room {
     }
   }
 
-  /**
-   * Draws live follower count on the feed scene's `follower-sub` sign, hiding the static
-   * `0 FOLLOWERS · 0 POSTS` mesh (schema 1.56, #598).
-   */
-  setFollowers(count: number): void {
-    const label = formatBandSub(count);
-    this.followerSubText = label;
-    const sign = this.followerSign;
-    if (!sign) return;
-    sign.node.visible = false;
-    const renderCanvas = (): HTMLCanvasElement | null => {
-      if (typeof document === 'undefined') return null;
-      const canvas = document.createElement('canvas');
-      canvas.width = 1024;
-      canvas.height = 96;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return null;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const maxWidth = canvas.width - 48;
-      let fontSize = 62;
-      const fontFor = (px: number) => `400 ${px}px "Bebas Neue", sans-serif`;
-      ctx.font = fontFor(fontSize);
-      const measured = ctx.measureText(label).width;
-      if (measured > maxWidth && measured > 0) {
-        fontSize = Math.max(24, Math.floor((fontSize * maxWidth) / measured));
-        ctx.font = fontFor(fontSize);
-      }
-      ctx.fillStyle = palette.mutedText;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, canvas.width / 2, canvas.height / 2 + 2);
-      return canvas;
+  /** Finds the feed scene's `follower-sub` line and the photo frames on its fence (`art/blender/feed.py`). */
+  private initPage(model: Object3D): void {
+    const node = model.getObjectByName('follower-sub');
+    if (!node) return;
+    model.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(node);
+    if (box.isEmpty()) return;
+    const size = box.getSize(new Vector3());
+    // The frames' fronts, found by a ray from in front of each one, so they follow the model.
+    const ray = new Raycaster();
+    const frames: Vector3[] = [];
+    for (const x of PAGE_FRAME_XS) {
+      ray.set(new Vector3(x, PAGE_FRAME_Y, box.max.z + 4), new Vector3(0, 0, -1));
+      const hit = ray.intersectObject(model, true).find((at) => at.object.visible);
+      if (hit) frames.push(new Vector3(x, PAGE_FRAME_Y, hit.point.z + 0.012));
+    }
+    node.visible = false;
+    this.page = {
+      node,
+      center: box.getCenter(new Vector3()),
+      width: Math.max(size.x * 1.3, 2.4),
+      height: Math.max(size.y * 1.6, 0.22),
+      z: box.max.z + 0.006,
+      frames,
+      meshes: [],
     };
+  }
 
-    const applyTexture = (canvas: HTMLCanvasElement) => {
-      if (this.disposed || this.followerSubText !== label || !this.followerSign) return;
-      this.disposeFollowerSignMesh();
+  /**
+   * Draws the band's page on the feed (#608, #598): its live follower and post line (hiding the
+   * static `follower-sub` mesh), and a face in each photo frame (`faces` are image URLs, the
+   * band's in order; a frame without one keeps its empty "+").
+   */
+  async setPage(page: { followers: number; posts: number }, faces: readonly (string | null)[]): Promise<void> {
+    const at = this.page;
+    if (!at) return;
+    const label = formatBandSub(page.followers, page.posts);
+    this.followerSubText = label;
+    at.node.visible = false;
+    if (typeof document === 'undefined') return;
+    const key = JSON.stringify([page.followers, page.posts, faces]);
+    if (key === this.pageKey) return;
+    this.pageKey = key;
+    this.disposePageMeshes();
+    const add = (canvas: HTMLCanvasElement, width: number, height: number, center: Vector3, name: string) => {
       const texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;
       texture.minFilter = LinearFilter;
       texture.magFilter = LinearFilter;
-      texture.needsUpdate = true;
-      const geometry = new PlaneGeometry(sign.planeWidth, sign.planeHeight);
       const material = new MeshBasicMaterial({ map: texture, transparent: true, toneMapped: false });
-      const mesh = new Mesh(geometry, material);
-      mesh.name = 'follower-sub-text';
-      const parent = sign.node.parent ?? this.scene;
-      parent.updateMatrixWorld(true);
-      const worldPos = new Vector3(sign.center.x, sign.center.y, sign.z);
-      mesh.position.copy(parent.worldToLocal(worldPos));
-      parent.add(mesh);
-      sign.mesh = mesh;
-      sign.texture = texture;
+      const mesh = new Mesh(new PlaneGeometry(width, height), material);
+      mesh.name = name;
+      mesh.position.copy(center);
+      this.scene.add(mesh);
+      at.meshes.push(mesh);
     };
-
-    const canvas = renderCanvas();
-    if (canvas) {
-      applyTexture(canvas);
-      if (typeof document !== 'undefined' && document.fonts?.ready) {
-        void document.fonts.ready.then(() => {
-          if (this.disposed || this.followerSubText !== label) return;
-          const refreshed = renderCanvas();
-          if (refreshed) applyTexture(refreshed);
-        });
-      }
+    const line = document.createElement('canvas');
+    line.width = 1024;
+    line.height = 96;
+    const ctx = line.getContext('2d');
+    if (ctx) {
+      ctx.font = '400 64px "Bebas Neue", sans-serif';
+      ctx.fillStyle = palette.mutedText;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, line.width / 2, line.height / 2 + 3);
+      add(line, at.width, (at.width * line.height) / line.width, new Vector3(at.center.x, at.center.y, at.z), 'follower-text');
     }
+    const loads = at.frames.map(async (center, slot) => {
+      const face = faces[slot];
+      if (!face) return;
+      const image = new Image();
+      image.src = face;
+      try {
+        await image.decode();
+      } catch {
+        return;
+      }
+      {
+        if (this.disposed || this.pageKey !== key) return;
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const draw = canvas.getContext('2d');
+        if (!draw) return;
+        draw.fillStyle = palette.signGold;
+        draw.fillRect(0, 0, 256, 256);
+        draw.drawImage(image, 0, 0, 256, 256);
+        add(canvas, PAGE_FACE_SIZE, PAGE_FACE_SIZE, center, `page-face-${slot}`);
+      }
+    });
+    await Promise.all(loads);
   }
 
   /** What the feed scene's banner signs currently display (for tests). */
   get feedSign(): { band: string; sub: string; bandNodeVisible: boolean; subNodeVisible: boolean } | null {
-    if (!this.bandSign && !this.followerSign) return null;
+    if (!this.bandSign && !this.page) return null;
     return {
       band: this.bandSignText,
       sub: this.followerSubText,
       bandNodeVisible: this.bandSign?.node.visible ?? false,
-      subNodeVisible: this.followerSign?.node.visible ?? false,
+      subNodeVisible: this.page?.node.visible ?? false,
     };
   }
 

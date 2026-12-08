@@ -846,7 +846,7 @@ test('Stopping to talk', async ({ page }) => {
   // it, and it stays while they talk; afterwards it walks on from there.
   test.slow();
   await serveBundle(page, 'lighthouse', keeperOnRounds());
-  await stubDialogue(page, () => ({ line: 'Mind the tide.', options: [], goal_reached: false, ended: false }));
+  await stubDialogue(page, () => ({ line: 'Mind the tide.', options: [], ended: false }));
   await page.goto(bundleUrl('lighthouse'));
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
@@ -901,7 +901,7 @@ test('Coming in', async ({ page }) => {
   test.slow();
   // Rolled 0.95 of its round: away, for the last 3 s of its time away.
   await keeperVisiting(page, { stayMs: 57_000, awayMs: 3000 }, 0.95);
-  await stubDialogue(page, () => ({ line: 'Mind the tide.', options: [], goal_reached: false, ended: false }));
+  await stubDialogue(page, () => ({ line: 'Mind the tide.', options: [], ended: false }));
   await page.goto(bundleUrl('lighthouse'));
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
@@ -929,7 +929,7 @@ test('Not while talking', async ({ page }) => {
   // player talks with it: it stays through the conversation, and leaves only after.
   test.slow();
   await keeperVisiting(page, { stayMs: 4000, awayMs: 600_000 }, 0);
-  await stubDialogue(page, () => ({ line: 'Mind the tide.', options: [], goal_reached: false, ended: false }));
+  await stubDialogue(page, () => ({ line: 'Mind the tide.', options: [], ended: false }));
   await page.goto(bundleUrl('lighthouse'));
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'jetty');

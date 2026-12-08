@@ -7,6 +7,7 @@ import {
   type GameEvent,
   type GameFacts,
   gameFacts,
+  matchedHintTopics,
   type MemorySongPick,
   type Offer,
   type ShowMatch,
@@ -94,7 +95,7 @@ export const OFFERS_NOTE = 'You can still show or ask for what you need.';
 
 /** An offer's button text: showing an item, asking for one, or taking a deal's offline face. */
 export function offerText(offer: Offer): string {
-  if (offer.kind === 'say' || offer.kind === 'deal') return offer.text;
+  if (offer.kind === 'say' || offer.kind === 'deal' || offer.kind === 'hint') return offer.text;
   return offer.kind === 'show' ? `Show: ${offer.name}` : `Ask for: ${offer.name}`;
 }
 
@@ -105,8 +106,7 @@ export function offerText(offer: Offer): string {
  * While it is open the rules refuse the player's other input, so clicks elsewhere in the room do
  * nothing: only the panel and Leave are played. The backend answers every turn, with a canned
  * line of the character's and the reason when the AI didn't answer; a reply that
- * sets off one of the character's triggers dispatches `trigger`, one that
- * reaches the conversation's goal dispatches `dialogueResult`, and one that ends it dispatches
+ * sets off one of the character's triggers dispatches `trigger`, and one that ends it dispatches
  * `leave` (the room is the player's again, the last line staying up until they walk, with "The
  * conversation is over." under it) and goes to `on.ended`. A turn the AI didn't answer says why
  * under the line (FALLBACK_NOTES) and offers what the character still holds for the player
@@ -277,6 +277,7 @@ export function createDialoguePanel(
   const pick = (offer: Offer) => {
     close();
     if (offer.kind === 'show') session.dispatch({ type: 'offer', character, item: offer.item });
+    else if (offer.kind === 'hint') session.dispatch({ type: 'offer', character, hint: offer.target });
     else if (offer.kind === 'deal') {
       session.dispatch({
         type: 'offer',
@@ -297,7 +298,7 @@ export function createDialoguePanel(
     showingItem = false,
   ) => {
     // No turn at all is the backend out of reach.
-    const turn: DialogueTurn = answer ?? { line: '', options: [], goal_reached: false, ended: true, reason: 'offline' };
+    const turn: DialogueTurn = answer ?? { line: '', options: [], ended: true, reason: 'offline' };
     const reason = turn.reason ?? undefined;
     on.turn?.(character, turn);
     const who = name.textContent ?? '';
@@ -321,7 +322,6 @@ export function createDialoguePanel(
       const choice = turn.choices?.[trigger];
       session.dispatch({ type: 'trigger', character, trigger, ...(choice !== undefined && { choice }) });
     }
-    if (turn.goal_reached) session.dispatch({ type: 'dialogueResult', character, goalReached: true });
     fellBackLine = false;
     if (reason && !alreadyEnded) {
       // The improv node's own fallback, once (docs/CONVERSATIONS.md): its line, and maybe the rest
@@ -358,7 +358,10 @@ export function createDialoguePanel(
       on.ended?.();
     }
     const replies = over ? [] : turn.options.map((option) => [sub(option.text), () => void reply(option.text)] as const);
-    const shows = offered.map((offer) => [sub(offerText(offer)), () => pick(offer)] as const);
+    // With the AI too, a deal's face stays in reach as a button (#608): "Will you join my band?"
+    // asked of a musician, and Ask to join once they are ready, not left to free typing.
+    const faces = over || reason ? [] : (session.offers?.(character) ?? []).filter((offer) => offer.kind === 'deal' && offer.joins === true);
+    const shows = [...offered, ...faces].map((offer) => [sub(offerText(offer)), () => pick(offer)] as const);
     options.replaceChildren(...[...replies, ...shows].map(([text, onClick], i) => button(text, onClick, i)));
     field.disabled = false;
     send.disabled = false;
@@ -381,9 +384,14 @@ export function createDialoguePanel(
     field.disabled = true;
     send.disabled = true;
     showButton.disabled = true;
+    if (text !== null && Object.hasOwn(session.content.characters, character) && session.content.characters[character]?.givesHints === true) {
+      for (const target of matchedHintTopics(session.content, session.state, text)) {
+        session.dispatch({ type: 'askHint', character, target });
+      }
+    }
     const { state } = session;
     const ids = (questions: { id: string }[] | undefined) => questions?.map((q) => q.id) ?? [];
-    const objectives = { open: session.openGoals?.() ?? [], helps: session.helpsWith?.(character) ?? [] };
+    const objectives = { open: session.openGoals?.() ?? [], helps: session.helpsWith?.(character) ?? [], character };
     const facts = gameFacts(
       session.content,
       state,
@@ -399,7 +407,7 @@ export function createDialoguePanel(
     // Offline with a fired reaction: play the reaction's own line in the character's voice.
     const effective =
       offline && show?.line
-        ? { ...(turn ?? { line: '', options: [], goal_reached: false, ended: true, reason: 'offline' as const }), line: show.line }
+        ? { ...(turn ?? { line: '', options: [], ended: true, reason: 'offline' as const }), line: show.line }
         : turn;
     answered(effective, alreadyEnded, show?.line !== undefined, openingLine, show !== undefined);
     // Without the AI and with nothing fired, the cat still says why the item does nothing here.

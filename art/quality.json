@@ -222,6 +222,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/busking-pitch"
     },
+    "object/butter-dish": {
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/butter-dish"
+    },
     "object/cap-and-glasses": {
       "status": "pending",
       "issue": 633
@@ -229,6 +234,11 @@
     "object/champagne-flute": {
       "status": "pending",
       "issue": 632
+    },
+    "object/cheese-bell": {
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/cheese-bell"
     },
     "object/cheese-notepad": {
       "status": "pending",
@@ -372,6 +382,11 @@
       "status": "pending",
       "issue": 633
     },
+    "object/pantry": {
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/pantry"
+    },
     "object/pawn-ticket": {
       "status": "pending",
       "issue": 633
@@ -421,6 +436,11 @@
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/star-shades"
+    },
+    "object/strings-rack-full": {
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/strings-rack-full"
     },
     "object/supermeow": {
       "status": "pending",

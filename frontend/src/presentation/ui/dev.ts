@@ -23,7 +23,7 @@ export interface DevTools {
  * away (`devItem`); the places on the map, ticked while shown, and ticking or unticking one meets
  * its conditions or unmeets one (`devPlace`); the act's objectives as a tree, ticked while reached,
  * and ticking one reaches it as the game would (`devGoal`); and while the player talks with a character, what the backend says the
- * character was told and holds that turn (its brief, goal, attempts and triggers), with its
+ * character was told and holds that turn (its brief and triggers), with its
  * triggers' state in the game.
  */
 export function createDevTools(doc: Document, session: Session, store: DevStore): DevTools {
@@ -141,8 +141,6 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
     );
     if (debug) {
       facts.append(
-        ...row('Goal', debug.goal_open ? 'open' : debug.goal_reached ? 'reached' : 'none'),
-        ...row('Attempts', `${debug.attempts}, offering ${debug.reaching} that reach it${debug.conceding ? ', conceding' : ''}`),
         ...row('Triggers offered to the model', debug.offered.join(', ') || '—'),
         ...row('Triggers spent (backend)', debug.settled === null ? 'not sent' : debug.settled.join(', ') || '—'),
         ...row('Objective done', debug.done ? 'yes' : 'no'),

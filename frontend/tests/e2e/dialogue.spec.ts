@@ -2,16 +2,13 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
   arrive,
-  bundleUrl,
   clickHotspot,
   content,
   conversation,
   enterPub,
   game,
   inventoryItem,
-  lighthouse,
   playerPosition,
-  serveBundle,
   skipCrowsExplaining,
   startOutsidePub,
   stubDialogue,
@@ -20,8 +17,7 @@ import {
 
 // Acceptance tests for openspec/specs/dialogue/spec.md, from the player's side. The backend
 // is stubbed, so these cover the conversation panel (#8); the backend's own part of
-// "Escalating options", "Coming back", "AI unavailable" and "Limit reached" is in
-// backend/tests/test_dialogue.py.
+// "Coming back", "AI unavailable" and "Limit reached" is in backend/tests/test_dialogue.py.
 
 test.use({ actionTimeout: 5_000 });
 
@@ -30,8 +26,7 @@ const OPTIONS = ['Got any work going?', 'Nice pub.', 'Who plays here?'];
 function reply(line: string, extra: Partial<DialogueTurn> = {}): DialogueTurn {
   return {
     line,
-    options: OPTIONS.map((text) => ({ text, reaches_goal: false })),
-    goal_reached: false,
+    options: OPTIONS.map((text) => ({ text })),
     ended: false,
     ...extra,
   };
@@ -110,31 +105,6 @@ test('Typing a reply', async ({ page }) => {
   await expect(conversation(page)).toContainText('I play the kazoo.');
   await expect(conversation(page)).toContainText('A kazoo. Bold.');
   expect(replies).toEqual([null, 'I play the kazoo.']);
-});
-
-test('Reaching the goal', async ({ page }) => {
-  // The close-up is drawn in software WebGL in CI: slower frames.
-  test.slow();
-  // Requirement: Conversation goals. A reply that reaches the goal runs the related puzzle step.
-  // Tune Story's characters decide through triggers now, so a fixture game's keeper has the goal.
-  await serveBundle(
-    page,
-    'lighthouse',
-    lighthouse((json) => {
-      json['content/characters.json'].characters[0].onGoal = [{ effects: [{ say: 'Go on, light it.', by: 'keeper' }, { reachGoal: 'light' }] }];
-    }),
-  );
-  await stubDialogue(page, (body) =>
-    body.reply ? reply('Fine. Start Friday.', { options: [], goal_reached: true, ended: true }) : reply(''),
-  );
-  await page.goto(bundleUrl('lighthouse'));
-  await page.getByRole('button', { name: 'New game' }).click();
-  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
-  await expect.poll(() => playerPosition(page)).not.toBeNull();
-  await clickHotspot(page, /keeper/i);
-  await conversation(page).getByRole('button', { name: OPTIONS[0] }).click();
-  await expect(conversation(page)).toContainText('Fine. Start Friday.');
-  await expect(game(page)).toHaveAttribute('data-say', 'Go on, light it.');
 });
 
 test('Talking to the beetroot cop', async ({ page }) => {

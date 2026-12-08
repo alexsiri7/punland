@@ -444,7 +444,10 @@ describe('living places round 2 runtime (rules & app)', () => {
     session.dispatch({ type: 'activate', hotspot: 'regular' });
     await stepFrames(2000);
     expect(renderer.calls).toContainEqual({ method: 'hold', who: 'player', model: 'object/basket', state: 'empty' });
-    expect(renderer.calls).toContainEqual({ method: 'setFollowers', count: 5 });
+    expect(renderer.calls).toContainEqual({
+      method: 'setPage',
+      page: { followers: 5, posts: 0, faces: ['character/protagonist'] },
+    });
 
     // Patrol: seated eat clip plays without turning away, then holds basket empty -> some -> putDown preserving 'some'.
     await stepFrames(15_000);
@@ -470,7 +473,7 @@ describe('living places round 2 runtime (rules & app)', () => {
     const content = loadContent(contentFiles);
     const state: GameState = { ...newGame(content), stats: { followers: 17 } };
     const view = sceneView(new GameSession(content, state, { save: async () => {} }));
-    expect(view.followers).toBe(17);
+    expect(view.page?.followers).toBe(17);
     expect(view.entities.find((e) => e.hotspot === 'regular')).toMatchObject({ seat: 'stool-1', pose: 'chat' });
   });
 });
@@ -683,7 +686,7 @@ describe('living places round 2 in 3D (seated clips, held basket state, co-op do
     expect(Math.abs(leaf.rotation.y)).toBeGreaterThan(1.4);
   });
 
-  it('hides static [BAND NAME] and 0 FOLLOWERS · 0 POSTS on feed.glb, showing {band} fallback and live followers', async () => {
+  it('hides static [BAND NAME] and 0 FOLLOWERS · 0 POSTS on feed.glb, showing {band} fallback and live page stats', async () => {
     const feedScene = await loadGlb('models/scenes/feed.glb');
     const player = await loadGlb('models/characters/protagonist.glb');
     const r = await Room.build(
@@ -693,7 +696,7 @@ describe('living places round 2 in 3D (seated clips, held basket state, co-op do
         units: 'metres',
         entities: [{ hotspot: 'page', node: 'page', visible: true }],
         player: { model: 'character/protagonist', at: { x: -2, y: -0.4 }, visible: true },
-        followers: 0,
+        page: { followers: 0, posts: 0, faces: ['character/protagonist'] },
       } as unknown as SceneView,
       fakeModels({
         'scene/feed': () => feedScene,
@@ -704,29 +707,29 @@ describe('living places round 2 in 3D (seated clips, held basket state, co-op do
     // Unnamed: uses withBandName fallback ("the band") and hides both static meshes.
     expect(r.feedSign).toEqual({
       band: 'THE BAND',
-      sub: '0 FOLLOWERS',
+      sub: '0 FOLLOWERS · 0 POSTS',
       bandNodeVisible: false,
       subNodeVisible: false,
     });
 
-    // Updating band name and followers updates both lines live.
+    // Updating band name and page stats updates both lines live.
     r.setBandName('The Alley Cats');
-    r.setFollowers(1);
+    await r.setPage({ followers: 1, posts: 0 }, []);
     expect(r.feedSign).toEqual({
       band: 'THE ALLEY CATS',
-      sub: '1 FOLLOWER',
+      sub: '1 FOLLOWER · 0 POSTS',
       bandNodeVisible: false,
       subNodeVisible: false,
     });
 
-    r.setFollowers(250);
-    expect(r.feedSign?.sub).toBe('250 FOLLOWERS');
+    await r.setPage({ followers: 250, posts: 3 }, []);
+    expect(r.feedSign?.sub).toBe('250 FOLLOWERS · 3 POSTS');
 
     // Clearing band name reverts to "THE BAND", never the static "[BAND NAME]" mesh.
     r.setBandName(null);
     expect(r.feedSign).toEqual({
       band: 'THE BAND',
-      sub: '250 FOLLOWERS',
+      sub: '250 FOLLOWERS · 3 POSTS',
       bandNodeVisible: false,
       subNodeVisible: false,
     });

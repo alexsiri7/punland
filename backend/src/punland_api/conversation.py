@@ -1,9 +1,5 @@
 """The rules of a conversation with a character, apart from HTTP and storage.
 
-The app, not the model, decides how many suggested replies reach a conversation's goal:
-none at first, one after ONE_OPTION_FROM replies, all three after ALL_OPTIONS_FROM. The
-model is told which of its replies those are, and picking one reaches the goal.
-
 A turn is prepare (the prompt for the model), the model's answer, then conclude (the
 conversation after the turn and what the player sees). Neither changes the conversation
 it is given. The prompt tells the model the character's `must_say` lines that hold for
@@ -30,7 +26,17 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from . import config
-from .characters import Character, Deal, Knowledge, NotYet, Says, Trigger
+from .characters import (
+    Character,
+    Deal,
+    HintLadder,
+    HintStep,
+    Knowledge,
+    NotYet,
+    Says,
+    Trigger,
+    collect_hints,
+)
 from .facts import DealFact, GameFacts, Objective, all_hold
 from .model import Reply, ToolCall
 
@@ -39,8 +45,6 @@ MAX_FIRES = 3
 DEAL_REVEAL_PREFIX = "reveal:"
 DEAL_GIVE_PREFIX = "give:"
 
-ONE_OPTION_FROM = 3
-ALL_OPTIONS_FROM = 6
 HISTORY_LIMIT = 40
 # Each model call is sent only the last HISTORY_SENT exchanges (a reply and its answer), so a long
 # conversation costs no more per turn than a short one; a character's line is at most LINE_MAX
@@ -68,7 +72,7 @@ GESTURES = ("nod", "headshake", "shrug", "point", "wave", "clap", "look")
 ANSWER_FORMAT = (
     "Answer only with JSON: "
     '{"line": "<what you say>", "options": ["<reply>", "<reply>", "<reply>"], '
-    '"goal_reached": false, "mood": "<how you feel>", "gesture": "<what you do>"}. '
+    '"mood": "<how you feel>", "gesture": "<what you do>"}. '
     f"The mood is one of {', '.join(MOODS)}; the gesture, which you may leave out, is one of "
     f"{', '.join(GESTURES)}. The options are three short replies the cat could say next. "
     "Write the line and the options as plain spoken words, as said out loud: no markdown, no "
@@ -85,25 +89,18 @@ OPENING_FORMAT = (
 @dataclass(frozen=True)
 class Option:
     text: str
-    reaches_goal: bool
 
 
 @dataclass(frozen=True)
 class Conversation:
     # Each entry a speaker and text; one from before what is settled last changed has "past": True.
     history: tuple[dict[str, Any], ...] = ()
-    attempts: int = 0
-    goal_reached: bool = False
-    offered: tuple[Option, ...] = ()
     # The character's spent triggers as of the last turn; None in conversations from before.
     settled: tuple[str, ...] | None = None
 
     def to_state(self) -> dict[str, Any]:
         state: dict[str, Any] = {
             "history": [dict(entry) for entry in self.history],
-            "attempts": self.attempts,
-            "goal_reached": self.goal_reached,
-            "offered": [{"text": o.text, "reaches_goal": o.reaches_goal} for o in self.offered],
         }
         if self.settled is not None:
             state["settled"] = list(self.settled)
@@ -119,13 +116,7 @@ class Conversation:
                     "text": e["text"],
                     **({"past": True} if e.get("past") else {}),
                 }
-                for e in state["history"]
-            ),
-            attempts=int(state["attempts"]),
-            goal_reached=bool(state["goal_reached"]),
-            offered=tuple(
-                Option(text=str(o["text"]), reaches_goal=bool(o["reaches_goal"]))
-                for o in state["offered"]
+                for e in state.get("history", ())
             ),
             settled=tuple(str(t) for t in settled) if isinstance(settled, list) else None,
         )
@@ -152,11 +143,6 @@ def with_band_name(text: str, band_name: str | None, *, quoted: bool = False) ->
 @dataclass(frozen=True)
 class Prompt:
     reply: str | None
-    goal_open: bool
-    picked: Option | None
-    conceding: bool
-    attempts: int
-    reaching: int
     messages: list[dict[str, Any]]
     # The triggers the model may set off this turn.
     offered: tuple[Trigger, ...] = ()
@@ -185,7 +171,6 @@ class Prompt:
 class Answer:
     line: str
     options: tuple[str, str, str]
-    goal_reached: bool
     # How the character shows what it feels as it says the line: one of MOODS and GESTURES, or None.
     mood: str | None = None
     gesture: str | None = None
@@ -204,7 +189,6 @@ class FiredAction:
 class Outcome:
     line: str
     options: tuple[Option, ...]
-    goal_reached: bool
     ended: bool
     # Up to MAX_FIRES triggers/deals the model set off this turn, in order (#536).
     fired: tuple[str, ...] = ()
@@ -228,16 +212,11 @@ def canned(
     `notYet` line is shown rather than only the canned line.
     """
     raw = settled_canned(character) if done else (not_yet or character.canned)
-    return Outcome(line=with_band_name(raw, band_name), options=(), goal_reached=False, ended=True)
+    return Outcome(line=with_band_name(raw, band_name), options=(), ended=True)
 
 
 def settled_canned(character: Character) -> str:
     return f"{character.name} is busy just now. Come back for a chat later."
-
-
-# The scripted conversation, for when the model can't be asked (dialogue spec, Spending limits):
-# the character's canned line and one reply that wins it over, so the story never gets stuck.
-SCRIPTED_REPLY = "Please. It would mean a lot to me."
 
 
 def show_fact(showing: str, reply: str | None = None) -> str:
@@ -258,13 +237,12 @@ def _cat_history_entry(prompt: Prompt) -> dict[str, Any] | None:
 def scripted(
     character: Character, conv: Conversation, prompt: "Prompt"
 ) -> tuple[Conversation, Outcome]:
-    """A turn without the model: canned, then a reply that reaches the goal if one is open.
+    """A turn without the model: canned/notYet line, or a just-fired trigger/deal's line.
 
-    With no goal open, the canned line ends the conversation as before. With one open, the
-    character says its canned line and offers SCRIPTED_REPLY, which reaches the goal; picking it
-    (or any reply already offered that reaches it) reaches the goal with no model call either.
-    When the engine already fired a trigger on this turn (from Show), its line stands in and the
-    chat stays open while the character still has an open goal or unspent triggers.
+    When the engine already fired a trigger or deal on this turn (from Show), its line stands in
+    and the chat stays open while the character still has unspent triggers or deals left.
+    Otherwise the canned (or stated deal `notYet`) line is returned with `ended=True`, and the
+    game panel offers what the character can still do without the AI.
     """
     conv = with_past(conv, prompt.settled)
     cat_entry = _cat_history_entry(prompt)
@@ -274,47 +252,13 @@ def scripted(
         if cat_entry is not None:
             history.append(cat_entry)
         history.append({"speaker": "character", "text": fired_line})
-        offered = (Option(text=SCRIPTED_REPLY, reaches_goal=True),) if prompt.goal_open else ()
-        keep_open = prompt.goal_open or prompt.triggers_left
-        after = replace(
-            conv,
-            history=tuple(history[-HISTORY_LIMIT:]),
-            attempts=prompt.attempts,
-            offered=offered,
-        )
+        after = replace(conv, history=tuple(history[-HISTORY_LIMIT:]))
         return after, Outcome(
             line=fired_line,
-            options=offered,
-            goal_reached=False,
-            ended=not keep_open,
+            options=(),
+            ended=not prompt.triggers_left,
         )
-    if not prompt.goal_open:
-        return conv, canned(character, prompt.done, prompt.not_yet_line, prompt.band_name)
-    history = list(conv.history)
-    if cat_entry is not None:
-        history.append(cat_entry)
-    if prompt.conceding:
-        line = f"{character.name} gives in. All right, then."
-        history.append({"speaker": "character", "text": line})
-        after = replace(
-            conv, history=tuple(history[-HISTORY_LIMIT:]), goal_reached=True, offered=()
-        )
-        return after, Outcome(line=line, options=(), goal_reached=True, ended=True)
-    canned_line = with_band_name(character.canned, prompt.band_name)
-    history.append({"speaker": "character", "text": canned_line})
-    offered = (Option(text=SCRIPTED_REPLY, reaches_goal=True),)
-    after = replace(
-        conv, history=tuple(history[-HISTORY_LIMIT:]), attempts=prompt.attempts, offered=offered
-    )
-    return after, Outcome(line=canned_line, options=offered, goal_reached=False, ended=False)
-
-
-def goal_options(attempts: int) -> int:
-    if attempts >= ALL_OPTIONS_FROM:
-        return 3
-    if attempts >= ONE_OPTION_FROM:
-        return 1
-    return 0
+    return conv, canned(character, prompt.done, prompt.not_yet_line, prompt.band_name)
 
 
 def _item_key(text: str) -> str:
@@ -375,6 +319,12 @@ def trigger_by_id(
             if k.id == kid and (facts is None or knowledge_active(k, facts)):
                 found = Trigger(id=trigger_id, condition=k.fact, line=k.line)
                 break
+    if found is None and trigger_id.startswith(REFER_PREFIX):
+        kid = trigger_id[len(REFER_PREFIX) :]
+        for k in character.knowledge:
+            if k.id == kid and k.spread:
+                found = Trigger(id=trigger_id, condition=k.fact)
+                break
     if found is None:
         return None
     if facts is not None and f"{character.id}/{found.id}" in facts.fired:
@@ -425,15 +375,11 @@ def prepare(
     showing: str | None = None,
     says: tuple[Says, ...] = (),
     fired: str | None = None,
+    hints: tuple[HintLadder, ...] = (),
 ) -> Prompt:
-    goal_open = character.goal is not None and not conv.goal_reached
     reply = reply.strip() if reply is not None else None
     showing = showing.strip() if showing else None
     just_fired = trigger_by_id(character, fired, facts=facts, showing=showing)
-    picked = next((o for o in conv.offered if o.text == reply), None)
-    conceding = goal_open and picked is not None and picked.reaches_goal
-    attempts = conv.attempts + 1 if reply is not None and goal_open else conv.attempts
-    n = goal_options(attempts) if goal_open and not conceding else 0
     # The opening turn has no line of the character's, and a Show turn is resolved deterministically
     # by the engine, so the model is only offered triggers on ordinary reply turns.
     offered = (
@@ -450,18 +396,10 @@ def prepare(
     prompt_conv = conv if just_fired is not None else with_past(conv, settled)
     return Prompt(
         reply=reply,
-        goal_open=goal_open,
-        picked=picked,
-        conceding=conceding,
-        attempts=attempts,
-        reaching=n,
         messages=build_messages(
             character,
             prompt_conv,
             reply,
-            goal_open,
-            n,
-            conceding,
             carrying,
             facts,
             offered,
@@ -469,6 +407,7 @@ def prepare(
             showing,
             says,
             just_fired=just_fired,
+            hints=hints,
         ),
         offered=offered,
         settled=settled,
@@ -536,11 +475,56 @@ def offered_triggers(character: Character, facts: GameFacts | None) -> tuple[Tri
                         line=deal.line,
                     )
                 )
-    return own + tuple(trigger for _, trigger in answers(character, facts)) + tuple(deal_tools)
+    return (
+        own
+        + tuple(trigger for _, trigger in answers(character, facts))
+        + tuple(trigger for _, _, trigger in referrals(character, facts))
+        + tuple(deal_tools)
+    )
 
 
 # A character's trigger that gives a knowledge item (the engine's ANSWER_PREFIX).
 ANSWER_PREFIX = "answer-"
+# A pointer's trigger that names who knows a spread knowledge item (the engine's REFER_PREFIX).
+REFER_PREFIX = "refer-"
+
+
+def referrals(
+    character: Character, facts: GameFacts | None
+) -> list[tuple[Knowledge, str, Trigger]]:
+    """The spread knowledge items the character can point the cat to a holder of now (schema 1.58),
+    each with the holder's name and its trigger: in its sheet as spread, not held by it, not known
+    yet, answering one of the cat's open questions or objectives, and not pointed to already."""
+    if facts is None or not facts.refers or not (facts.questions or facts.objectives):
+        return []
+    out = []
+    for referral in facts.refers:
+        k = next((k for k in character.knowledge if k.id == referral.knowledge and k.spread), None)
+        name = facts._names.get(referral.to)
+        if k is None or name is None or k.id in facts.known or k.id in facts.holds:
+            continue
+        trigger_id = f"{REFER_PREFIX}{k.id}"
+        if f"{character.id}/{trigger_id}" in facts.fired:
+            continue
+        asked = asked_of(character, facts, k)
+        if not asked:
+            continue
+        said = " or ".join(asked)
+        out.append(
+            (
+                k,
+                name,
+                Trigger(
+                    id=trigger_id,
+                    condition=(
+                        f"the cat has asked you {said}, or as good as; you don't know that "
+                        f"yourself, but you have told him {name} does and he should ask {name}"
+                    ),
+                    line=f"Couldn't tell you myself. But {name} might know.",
+                ),
+            )
+        )
+    return out
 
 
 def knowledge_active(k: Knowledge, facts: GameFacts) -> bool:
@@ -561,7 +545,11 @@ def answers(character: Character, facts: GameFacts | None) -> list[tuple[Knowled
         return []
     out = []
     for k in character.knowledge:
-        if k.id in facts.known or not knowledge_active(k, facts):
+        if (
+            k.id in facts.known
+            or not knowledge_active(k, facts)
+            or (k.spread and k.id not in facts.holds)
+        ):
             continue
         asked = asked_of(character, facts, k)
         if not asked:
@@ -704,11 +692,7 @@ def conclude(
     choices: dict[str, str] | None = None,
 ) -> tuple[Conversation, Outcome]:
     conv = with_past(conv, prompt.settled)
-    reply = prompt.reply
     cat_entry = _cat_history_entry(prompt)
-    goal_reached = prompt.conceding or (
-        prompt.goal_open and reply is not None and prompt.picked is None and answer.goal_reached
-    )
     history = list(conv.history)
     # Opening: the character says nothing until the cat has spoken or shown an item.
     line = answer.line if cat_entry is not None else ""
@@ -716,24 +700,12 @@ def conclude(
         history.append(cat_entry)
         history.append({"speaker": "character", "text": line})
 
-    offered: tuple[Option, ...] = ()
-    if not goal_reached:
-        offered = tuple(
-            Option(text=text, reaches_goal=i >= 3 - prompt.reaching)
-            for i, text in enumerate(answer.options)
-        )
-    after = replace(
-        conv,
-        history=tuple(history[-HISTORY_LIMIT:]),
-        attempts=prompt.attempts,
-        goal_reached=conv.goal_reached or goal_reached,
-        offered=offered,
-    )
+    offered = tuple(Option(text=text) for text in answer.options)
+    after = replace(conv, history=tuple(history[-HISTORY_LIMIT:]))
     return after, Outcome(
         line=line,
         options=offered,
-        goal_reached=goal_reached,
-        ended=goal_reached,
+        ended=False,
         fired=fired,
         choices=choices or None,
         mood=answer.mood if line else None,
@@ -761,9 +733,6 @@ def build_messages(
     character: Character,
     conv: Conversation,
     reply: str | None,
-    goal_open: bool,
-    n: int,
-    conceding: bool,
     carrying: frozenset[str] = frozenset(),
     facts: GameFacts | None = None,
     offered: tuple[Trigger, ...] = (),
@@ -771,6 +740,7 @@ def build_messages(
     showing: str | None = None,
     says: tuple[Says, ...] = (),
     just_fired: Trigger | None = None,
+    hints: tuple[HintLadder, ...] = (),
 ) -> list[dict[str, Any]]:
     # The game's facts, or, from a game that sends only what the cat carries, just that.
     facts = facts or GameFacts(carrying=sorted(carrying))
@@ -796,24 +766,10 @@ def build_messages(
         if must.unless_carrying not in facts.carrying and all_hold(facts, must.when)
     )
     system.extend(deals_brief(character, facts, just_fired=just_fired))
-    system.extend(npc_model(character, conv, facts))
-    if goal_open:
-        system.append(f"The cat wants you to {sub(character.goal or '')}.")
-        if conceding:
-            goal = sub(character.goal or "")
-            system.append(f"The cat's reply wins you over: agree to {goal} now.")
-        elif n:
-            system.append(
-                f"Exactly the last {n} of your 3 suggested replies would make you agree; "
-                "the others must not."
-            )
-        else:
-            system.append("None of your 3 suggested replies may make you agree.")
-        if reply is not None and not conceding:
-            system.append(
-                "Set goal_reached to true only if the cat's last reply would genuinely "
-                "make you agree."
-            )
+    active_hints = unlocked_hints(character, facts, hints)
+    hinted_ids = frozenset(ladder.id for ladder, _, _ in active_hints)
+    system.extend(npc_model(character, conv, facts, hinted=hinted_ids))
+    system.extend(hints_brief(character, facts, hints))
     if just_fired is not None:
         said = f' Say this, in your own words: "{sub(just_fired.line)}"' if just_fired.line else ""
         system.append(
@@ -860,7 +816,12 @@ STATE_ITEMS = 40
 STATE_MAX_CHARS = 4000
 
 
-def npc_model(character: Character, conv: Conversation, facts: GameFacts) -> list[str]:
+def npc_model(
+    character: Character,
+    conv: Conversation,
+    facts: GameFacts,
+    hinted: frozenset[str] = frozenset(),
+) -> list[str]:
     """The character's own goals, and the cat's open questions: those it can answer, with what it
     may say, those it can't, and what it already told him (docs/CONVERSATIONS.md, "How the prompt
     is built")."""
@@ -875,6 +836,16 @@ def npc_model(character: Character, conv: Conversation, facts: GameFacts) -> lis
         )
         lines.extend(f"- {' or '.join(asked_of(character, facts, k))}: {k.fact}" for k, _ in can)
     answered = {q for k, _ in can for q in k.answers}
+    refer = referrals(character, facts)
+    if refer:
+        lines.append(
+            "The cat has questions you can't answer yourself, but you know who can. Once he asks "
+            "one (or as good as), say so, name who to ask, and set off its refer trigger as you do:"
+        )
+        lines.extend(
+            f"- {' or '.join(asked_of(character, facts, k))}: ask {name}" for k, name, _ in refer
+        )
+        answered |= {q for k, _, _ in refer for q in k.answers}
     cannot = [
         character.questions[q]
         for q in facts.questions
@@ -886,7 +857,7 @@ def npc_model(character: Character, conv: Conversation, facts: GameFacts) -> lis
             + "; ".join(f'"{text}"' for text in cannot)
             + ". You don't know the answer: never invent one. Say so, or who might know."
         )
-    lines.extend(objectives_prompt(character, facts, can))
+    lines.extend(objectives_prompt(character, facts, can, hinted=hinted))
     told = [k for k in character.knowledge if k.id in facts.known and knowledge_active(k, facts)]
     if told:
         lines.append(
@@ -905,7 +876,10 @@ def npc_model(character: Character, conv: Conversation, facts: GameFacts) -> lis
 
 
 def objectives_prompt(
-    character: Character, facts: GameFacts, can: list[tuple[Knowledge, Trigger]]
+    character: Character,
+    facts: GameFacts,
+    can: list[tuple[Knowledge, Trigger]],
+    hinted: frozenset[str] = frozenset(),
 ) -> list[str]:
     """The cat's open objectives the character can help with beyond what it knows (its triggers
     reach them: the game says which), and those it can't help with, so it never invents a way.
@@ -916,7 +890,10 @@ def objectives_prompt(
     for o in objectives_of(character, facts):
         if o.id in answered:
             continue
-        (by_trigger if o.id in helps else cannot).append(f'"{o.name}"')
+        if o.id in helps:
+            by_trigger.append(f'"{o.name}"')
+        elif o.id not in hinted:
+            cannot.append(f'"{o.name}"')
     lines = []
     if by_trigger:
         lines.append(
@@ -932,6 +909,95 @@ def objectives_prompt(
             "asks, shrug it off, or say who might know."
         )
     return lines
+
+
+def hint_step_unlocked(step: HintStep, elapsed_steps: int, asks: int) -> bool:
+    """Whether one hint step has unlocked from story steps since shown or asks to hint-givers."""
+    return (step.after_steps is not None and elapsed_steps >= step.after_steps) or (
+        step.after_asks is not None and asks >= step.after_asks
+    )
+
+
+def highest_unlocked_hint(
+    steps: tuple[HintStep, ...], elapsed_steps: int, asks: int
+) -> HintStep | None:
+    """The highest-indexed unlocked step in `steps`, or None if none is unlocked yet."""
+    best: HintStep | None = None
+    for step in steps:
+        if hint_step_unlocked(step, elapsed_steps, asks):
+            best = step
+    return best
+
+
+def unlocked_hints(
+    character: Character,
+    facts: GameFacts | None,
+    hints: tuple[HintLadder, ...] = (),
+) -> list[tuple[HintLadder, str, HintStep]]:
+    """The highest unlocked hint step for each open goal or deal visible to `character` (#553).
+
+    Non-hint-givers (`character.gives_hints is False`) never receive any hints.
+    """
+    if not character.gives_hints or facts is None:
+        return []
+    all_ladders = collect_hints(hints, {character.id: character})
+    if not all_ladders:
+        return []
+    objective_names = {o.id: o.name for o in facts.objectives}
+    seen: set[str] = set()
+    out: list[tuple[HintLadder, str, HintStep]] = []
+    for ladder in all_ladders:
+        if ladder.id in seen:
+            continue
+        if ladder.deal_owner is None:
+            if ladder.act is not None and facts.act is not None and ladder.act != facts.act:
+                continue
+            if ladder.id in facts.goals:
+                continue
+            if ladder.id not in facts.shown and ladder.id not in objective_names:
+                continue
+            stamp = facts.stamps.shown.get(ladder.id)
+            elapsed = max(0, facts.steps - (stamp.step if stamp is not None else 0))
+            asks = facts.hint_asks.get(ladder.id, 0)
+            label = objective_names.get(ladder.id, ladder.name)
+        else:
+            deal_fact = next(
+                (d for d in facts.deals.get(ladder.deal_owner, ()) if d.id == ladder.deal_id),
+                None,
+            )
+            if deal_fact is None or deal_fact.state not in ("stated", "ready"):
+                continue
+            if ladder.reaches and ladder.reaches in facts.goals:
+                continue
+            deal_key = f"{ladder.deal_owner}/{ladder.deal_id}"
+            stamp = (
+                facts.stamps.shown.get(ladder.reaches) if ladder.reaches else None
+            ) or facts.stamps.stated.get(deal_key)
+            elapsed = max(0, facts.steps - (stamp.step if stamp is not None else 0))
+            asks = facts.hint_asks.get(ladder.id, 0)
+            label = (
+                objective_names.get(ladder.reaches)
+                if ladder.reaches and ladder.reaches in objective_names
+                else ladder.name
+            )
+        step = highest_unlocked_hint(ladder.steps, elapsed, asks)
+        if step is not None:
+            seen.add(ladder.id)
+            out.append((ladder, label, step))
+    return out
+
+
+def hints_brief(
+    character: Character,
+    facts: GameFacts,
+    hints: tuple[HintLadder, ...] = (),
+) -> list[str]:
+    """Prompt lines for a hint-giver: 'If he seems stuck on <goal>, you may say: <text>' (#553)."""
+    sub = lambda text: with_band_name(text, facts.band_name, quoted=True)  # noqa: E731
+    return [
+        f"If he seems stuck on {sub(label)}, you may say: {sub(step.text)}"
+        for _, label, step in unlocked_hints(character, facts, hints)
+    ]
 
 
 def deals_brief(
@@ -1283,7 +1349,6 @@ def parse_answer(text: str, opening: bool = False) -> Answer | None:
     return Answer(
         line=trim_line(plain(line)),
         options=(replies[0], replies[1], replies[2]),
-        goal_reached=data.get("goal_reached") is True,
         mood=mood if mood in MOODS else None,
         gesture=gesture if gesture in GESTURES else None,
     )

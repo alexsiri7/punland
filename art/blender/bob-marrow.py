@@ -1,8 +1,8 @@
 """Bob Marrow (#332), laid-back reggae busker on High Street: a long striped green marrow
 (big courgette) with dreadlocked vines spilling from under a slouchy knitted red-gold-green
 tam hat, mellow half-lidded eyes, slender vine limbs in worn leather sandals, strumming a
-battered gaffer-taped ukulele across his front, with an open velvet-lined busking case
-holding scattered coins on the pavement beside him. About 1.52 m tall.
+battered gaffer-taped ukulele across his front. About 1.52 m tall. His busking pitch is its own
+object (Alex, 2026-12-08), not part of him.
 
     blender -b --factory-startup --python art/blender/bob-marrow.py -- \\
         --out frontend/public/models/characters/bob-marrow.glb \\
@@ -43,10 +43,6 @@ COLOURS = {
     "uke-hole": "#26272E",      # soundhole interior
     "uke-tape": "#A9A6B2",      # STYLE.md Muted text: battered gaffer-tape patch on uke
     "strings": "#E8E4DC",       # ukulele strings & tuning pegs
-    "case-outer": "#3A3C46",    # STYLE.md Slot edge: open hardshell busking case
-    "case-lining": "#7D3936",   # muted crimson velvet lining inside busking case
-    "coin-gold": "#E3C58A",     # STYLE.md Sign gold: coins & brass clasps
-    "coin-copper": "#B6734C",   # warm copper coins
     "sandal-sole": "#2F2D35",   # STYLE.md Road: worn sandal sole
     "eyes": "#E8E4DC",          # STYLE.md UI text: mellow warm ivory eyes
     "pupils": "#16161A",        # dark ink pupils
@@ -760,92 +756,6 @@ def build_legs_and_sandals(body: Body) -> None:
         )
 
 
-def build_busking_case(body: Body) -> None:
-    """Open velvet-lined ukulele/guitar busking case resting on the pavement beside Bob's
-    right foot (skinned to static 'root' bone), holding scattered gold and copper coins."""
-    cx, cz = -0.345, 0.215
-    yaw = math.radians(28.0)  # angled nicely toward passers-by in front
-    cy_, sy_ = math.cos(yaw), math.sin(yaw)
-
-    def case_pt(lx: float, ly: float, lz: float) -> Point:
-        # lx: along length of case, lz: across width, ly: up
-        wx = cx + lx * cy_ + lz * sy_
-        wz = cz - lx * sy_ + lz * cy_
-        return (wx, ly, wz)
-
-    # Bottom tray shell (length 0.44m, width 0.24m, height 0.075m)
-    tray_outline = [
-        (-0.22, -0.055),
-        (-0.18, -0.105),
-        (-0.07, -0.120),
-        (0.08, -0.105),
-        (0.21, -0.065),
-        (0.22, 0.065),
-        (0.08, 0.105),
-        (-0.07, 0.120),
-        (-0.18, 0.105),
-        (-0.22, 0.055),
-    ]
-    r_bot = [case_pt(x, 0.000, z) for x, z in tray_outline]
-    r_top = [case_pt(x, 0.072, z) for x, z in tray_outline]
-    add_loft(body, [r_bot, r_top], "case-outer", "root", cap_start=True, cap_end=False, smooth=False)
-
-    # Crimson velvet lining bed inside top rim
-    r_rim_in = [case_pt(x * 0.86, 0.072, z * 0.84) for x, z in tray_outline]
-    r_bed = [case_pt(x * 0.82, 0.056, z * 0.80) for x, z in tray_outline]
-    add_loft(body, [r_top, r_rim_in, r_bed], "case-lining", "root", cap_start=False, cap_end=True, smooth=False)
-
-    # Propped-open hinged lid rising up at back edge (z = -0.112), tilted back ~102 deg
-    # Positive thickness points forward (+Z) toward the viewer; negative points behind (-Z).
-    lid_angle = math.radians(102.0)
-    hinge_z = -0.112
-    hinge_y = 0.072
-
-    def lid_pt(lx: float, dz_from_hinge: float, front_offset: float) -> Point:
-        dy = math.sin(lid_angle) * dz_from_hinge - math.cos(lid_angle) * front_offset
-        dz = math.cos(lid_angle) * dz_from_hinge + math.sin(lid_angle) * front_offset
-        return case_pt(lx, hinge_y + dy, hinge_z + dz)
-
-    lid_outline = [
-        (-0.21, 0.00),
-        (-0.17, 0.21),
-        (-0.06, 0.23),
-        (0.08, 0.21),
-        (0.20, 0.16),
-        (0.21, 0.00),
-    ]
-    l_back = [lid_pt(x, d, -0.028) for x, d in lid_outline]
-    l_front = [lid_pt(x, d, 0.004) for x, d in lid_outline]
-    add_loft(body, [l_back, l_front], "case-outer", "root", cap_start=True, cap_end=False, smooth=False)
-    l_velvet = [lid_pt(x * 0.88, 0.015 + d * 0.86, 0.008) for x, d in lid_outline]
-    add_loft(body, [l_front, l_velvet], "case-lining", "root", cap_start=False, cap_end=True, smooth=False)
-
-    # Brass clasps on front edge of bottom tray
-    for lx in (-0.11, 0.11):
-        clasp_pts = [
-            case_pt(lx + dx, 0.048 + dy, 0.106 + dz)
-            for dx in (-0.014, 0.014)
-            for dy in (-0.014, 0.014)
-            for dz in (-0.008, 0.010)
-        ]
-        body.hull(clasp_pts, "coin-gold", "root")
-
-    # Scattered coins gleaming clearly on the crimson velvet bed
-    coins = [
-        (-0.11, -0.01, 0.020, "coin-gold"),
-        (-0.05, 0.04, 0.018, "coin-copper"),
-        (0.01, -0.03, 0.021, "coin-gold"),
-        (0.07, 0.03, 0.019, "coin-gold"),
-        (0.13, -0.01, 0.017, "coin-copper"),
-        (-0.01, 0.02, 0.019, "coin-copper"),
-        (0.04, 0.05, 0.018, "coin-gold"),
-    ]
-    for lx, lz, rad, mat in coins:
-        c0 = [case_pt(lx + rad * math.cos(2 * math.pi * i / 8), 0.056, lz + rad * math.sin(2 * math.pi * i / 8)) for i in range(8)]
-        c1 = [case_pt(lx + rad * math.cos(2 * math.pi * i / 8), 0.068, lz + rad * math.sin(2 * math.pi * i / 8)) for i in range(8)]
-        add_loft(body, [c0, c1], mat, "root", cap_start=True, cap_end=True, smooth=False)
-
-
 def build_character() -> tuple[object, object]:
     materials = {name: material(name, hex_colour) for name, hex_colour in COLOURS.items()}
     body = Body(materials)
@@ -855,7 +765,6 @@ def build_character() -> tuple[object, object]:
     build_face(body)
     build_arms_and_ukulele(body)
     build_legs_and_sandals(body)
-    build_busking_case(body)
 
     rig = armature("bob-marrow-rig", BIPED)
     mesh_obj = body.finish("bob-marrow", rig.object)

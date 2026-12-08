@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type ContentFiles, loadContent, validateContent } from '../../src/content';
+import { type ContentFiles, loadContent, readContent, validateContent } from '../../src/content';
 import { PROTAGONIST } from '../../src/content/protagonist';
 
 // Content is checked as it loads (architecture spec, "Validated content"): each problem names
@@ -40,13 +40,13 @@ const written = (room: Json, pixels: { x: number; y: number }, metres = { x: 0, 
   'z' in room.start ? metres : pixels;
 const roomFile = (path: string): Json => files[path] as Json;
 /**
- * Gives the first character an `onGoal` (what its conversation reaching its goal does) and returns
- * it: no character of today's content has one since the bartender's moved to triggers.
+ * Gives the first character a trigger with two `onFire` reactions and returns them, for testing
+ * reaction effect validation.
  */
-const onGoal = (file: Json): [Json, Json] => {
+const onFire = (file: Json): [Json, Json] => {
   const effects = () => [{ set: 'kitchen-job', to: true }, { changeStat: 'followers', by: 10 }, { say: 'Fine.', by: 'third-crow' }, { reachGoal: 'lives-here' }];
   const reactions: [Json, Json] = [{ effects: effects() }, { effects: effects() }];
-  file.characters[0].onGoal = reactions;
+  file.characters[0].triggers = [{ id: 'test-trigger', condition: 'something happens', onFire: reactions }];
   return reactions;
 };
 
@@ -62,6 +62,21 @@ describe('content validation', () => {
       say: `Excuse me, officer! I'm ${PROTAGONIST.name}, and I'm going to be a star!`,
     });
     expect(rooms.map?.hint).toBe(`Punland from above. Only the places ${PROTAGONIST.name} knows about are marked.`);
+  });
+
+  it('ignores a stray legacy onGoal on a character with a warning so old bundles still load', () => {
+    const copy = structuredClone(files);
+    (copy[CHARACTERS] as Json).characters[0].onGoal = [{ effects: [{ say: 'Old goal.' }] }];
+    const result = readContent(copy);
+    expect(result.issues).toEqual([]);
+    expect(result.content).not.toBeNull();
+    expect(result.warnings).toContainEqual(
+      expect.objectContaining({
+        file: CHARACTERS,
+        field: 'characters[0].onGoal',
+        message: expect.stringMatching(/ignored/i),
+      }),
+    );
   });
 
   it('has a backend sheet for every character the player can talk to', () => {
@@ -784,43 +799,43 @@ describe('content validation', () => {
     {
       problem: 'an unknown goal to reach',
       file: CHARACTERS,
-      edit: (file) => (onGoal(file)[1].effects[3].reachGoal = 'encore'),
-      field: 'characters[0].onGoal[1].effects[3].reachGoal',
+      edit: (file) => (onFire(file)[1].effects[3].reachGoal = 'encore'),
+      field: 'characters[0].triggers[0].onFire[1].effects[3].reachGoal',
       message: /"encore" is not a known goal/,
     },
     {
       problem: 'an unknown goal to add',
       file: CHARACTERS,
-      edit: (file) => (onGoal(file)[1].effects[3] = { addGoal: 'encore' }),
-      field: 'characters[0].onGoal[1].effects[3].addGoal',
+      edit: (file) => (onFire(file)[1].effects[3] = { addGoal: 'encore' }),
+      field: 'characters[0].triggers[0].onFire[1].effects[3].addGoal',
       message: /"encore" is not a known goal/,
     },
     {
       problem: 'a move of something no hotspot places',
       file: CHARACTERS,
-      edit: (file) => (onGoal(file)[1].effects[3] = { move: 'bandstand', to: { x: 1, y: 2 } }),
-      field: 'characters[0].onGoal[1].effects[3].move',
+      edit: (file) => (onFire(file)[1].effects[3] = { move: 'bandstand', to: { x: 1, y: 2 } }),
+      field: 'characters[0].triggers[0].onFire[1].effects[3].move',
       message: /must be "player" or a hotspot that places a character or object/,
     },
     {
       problem: 'a move with no point to go to',
       file: CHARACTERS,
-      edit: (file) => (onGoal(file)[1].effects[3] = { move: 'player' }),
-      field: 'characters[0].onGoal[1].effects[3].to',
+      edit: (file) => (onFire(file)[1].effects[3] = { move: 'player' }),
+      field: 'characters[0].triggers[0].onFire[1].effects[3].to',
       message: /./,
     },
     {
       problem: 'an unknown stat to change',
       file: CHARACTERS,
-      edit: (file) => (onGoal(file)[0].effects[1].changeStat = 'fame'),
-      field: 'characters[0].onGoal[0].effects[1].changeStat',
+      edit: (file) => (onFire(file)[0].effects[1].changeStat = 'fame'),
+      field: 'characters[0].triggers[0].onFire[0].effects[1].changeStat',
       message: /"fame" is not a known stat/,
     },
     {
-      problem: 'a pickup when a conversation reaches its goal',
+      problem: 'a pickup in a trigger reaction',
       file: CHARACTERS,
-      edit: (file) => (onGoal(file)[0].effects[0] = { pickUp: 'guitar' }),
-      field: 'characters[0].onGoal[0].effects[0]',
+      edit: (file) => (onFire(file)[0].effects[0] = { pickUp: 'guitar' }),
+      field: 'characters[0].triggers[0].onFire[0].effects[0]',
       message: /goes only in a hotspot's interactions/,
     },
     {

@@ -22,6 +22,7 @@ import {
   offers,
   openGoals,
   openQuestions,
+  referredTo,
   rankingsOf,
 } from '../rules';
 import type { SaveStore } from '../services/save';
@@ -81,6 +82,10 @@ export class GameSession {
 
   openQuestions(): Question[] {
     return openQuestions(this.content, this.current);
+  }
+
+  referredTo(question: string): string[] {
+    return referredTo(this.content, this.current, question);
   }
 
   closedQuestions(): Question[] {

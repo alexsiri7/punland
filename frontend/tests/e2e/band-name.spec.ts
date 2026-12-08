@@ -27,7 +27,7 @@ test('Naming and renaming the band on the feed banner persists across reload', a
   await expect(page.locator('.ui-bar-hint')).toContainText('Click the banner to name the band.');
   const banner = page.locator('[data-band-banner]');
   await expect(banner).toHaveAttribute('data-banner-text', 'the band');
-  await expect(banner).toHaveAttribute('data-banner-sub', '42 FOLLOWERS');
+  await expect(banner).toHaveAttribute('data-banner-sub', '42 FOLLOWERS · 0 POSTS');
 
   // Click directly on the 3D `[BAND NAME]` banner on the feed canvas (pointer-through hits canvas).
   const box = await banner.boundingBox();

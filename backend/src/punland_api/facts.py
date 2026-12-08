@@ -18,7 +18,7 @@ import math
 import unicodedata
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, PrivateAttr, field_validator
 
 Id = Annotated[str, Field(max_length=64)]
 # A goal's or an item's name, as the game shows it.
@@ -40,6 +40,14 @@ class Story(BaseModel):
     carrying: list[Name] = Field(default_factory=list, max_length=MANY)
     # What of it the cat wears (a disguise, schema 1.36).
     wearing: list[Name] = Field(default_factory=list, max_length=MANY)
+
+
+class Referral(BaseModel):
+    """A spread knowledge item the character can't give but whose holder it knows (schema 1.58):
+    the item and the holder, by id. The holder's name comes from its sheet, never the browser."""
+
+    knowledge: Id
+    to: Id
 
 
 class Objective(BaseModel):
@@ -78,9 +86,10 @@ class Stamps(BaseModel):
     flags: dict[Id, Stamp] = Field(default_factory=dict)
     talked: dict[Id, Stamp] = Field(default_factory=dict)
     shown: dict[Id, Stamp] = Field(default_factory=dict)
+    stated: dict[Annotated[str, Field(max_length=130)], Stamp] = Field(default_factory=dict)
     stats: dict[Id, Stamp] = Field(default_factory=dict)
 
-    @field_validator("flags", "talked", "shown", "stats")
+    @field_validator("flags", "talked", "shown", "stated", "stats")
     @classmethod
     def _not_too_many_stamps(cls, value: dict) -> dict:
         if len(value) > MANY:
@@ -142,6 +151,12 @@ class GameFacts(BaseModel):
     # them the character can help with by its triggers. A knowledge item answers one by its id.
     objectives: list[Objective] = Field(default_factory=list, max_length=MANY)
     helps: list[Id] = Field(default_factory=list, max_length=MANY)
+    # Spread knowledge (schema 1.58): the items this game made the character a holder of, which it
+    # gives as its own, and those it points to a holder of instead.
+    holds: list[Id] = Field(default_factory=list, max_length=MANY)
+    refers: list[Referral] = Field(default_factory=list, max_length=MANY)
+    # The referred holders' names, by id, filled from their sheets by the turn (never sent).
+    _names: dict[str, str] = PrivateAttr(default_factory=dict)
     # Who is in the band, what each plays in it and how well.
     band: list[BandMember] = Field(default_factory=list, max_length=MANY)
     # The player's chosen band name (schema 1.50, #602); None while unnamed.
@@ -159,6 +174,10 @@ class GameFacts(BaseModel):
     stamps: Stamps = Field(default_factory=Stamps)
     # Engine-derived deal states per character id (schema 1.47); empty when no character has deals.
     deals: dict[Id, Annotated[list[DealFact], Field(max_length=MANY)]] = Field(default_factory=dict)
+    # Count of asks to any hint-giver per goal/deal target id (schema 1.55, #553).
+    hint_asks: dict[Annotated[str, Field(max_length=130)], Annotated[int, Field(ge=0)]] = Field(
+        default_factory=dict
+    )
 
     @field_validator("band_name", mode="before")
     @classmethod
@@ -176,7 +195,7 @@ class GameFacts(BaseModel):
             raise ValueError("band_name contains disallowed characters")
         return cleaned
 
-    @field_validator("flags", "stats", "rankings", "deals")
+    @field_validator("flags", "stats", "rankings", "deals", "hint_asks")
     @classmethod
     def _not_too_many(cls, value: dict) -> dict:
         if len(value) > MANY:
@@ -575,3 +594,10 @@ def _stamp_of(facts: GameFacts, target: dict) -> Stamp | None:
 
 def all_hold(facts: GameFacts, conditions: tuple[dict, ...]) -> bool:
     return all(holds(facts, c) for c in conditions)
+
+
+def with_names(facts: GameFacts | None, names: dict[str, str]) -> GameFacts | None:
+    """The facts with the names of the holders their referrals name, from those sheets."""
+    if facts is not None:
+        facts._names = {r.to: names[r.to] for r in facts.refers if r.to in names}
+    return facts

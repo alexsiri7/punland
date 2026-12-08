@@ -166,10 +166,10 @@ def test_no_game_is_tune_story() -> None:
     site = Site()
     model = FakeModel()
     client = bundle_client(model, site)
-    bouncer = load_characters()["bouncer"].sheet
-    for body in [{"character": "bouncer"}, {"game": "tune-story", "character": "bouncer"}]:
+    cop = load_characters()["cop"].sheet
+    for body in [{"character": "cop"}, {"game": "tune-story", "character": "cop"}]:
         assert post(client, body).status_code == 200
-        assert bouncer in system_prompt(model)
+        assert cop in system_prompt(model)
     assert site.requested == []
 
 

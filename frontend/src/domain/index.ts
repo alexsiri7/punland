@@ -12,6 +12,17 @@ export {
   type DealState,
   dealState,
 } from './deals';
+export {
+  dealHintLabel,
+  highestUnlockedHint,
+  hintAskPrompt,
+  hintPlanLine,
+  hintPlanLines,
+  hintStepUnlocked,
+  matchedHintTopics,
+  type UnlockedHint,
+  unlockedHints,
+} from './hints';
 export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, gameFacts, type Objectives, type Offer } from './dialogue';
 export {
   buildCannedNews,
@@ -64,6 +75,7 @@ export {
   type WeeksConfig,
   type WeekUnit,
 } from './weeks';
+export { hasSpread, type SpreadNow, spreadOf } from './spread';
 export { type Settled, settled } from './settled';
 export {
   BAND_BANNER_DEFAULT,
@@ -87,6 +99,10 @@ export {
   type AgoTarget,
   ANNOUNCE_BUTTONS,
   ANSWER_PREFIX,
+  DEFAULT_REFER,
+  REFER_NAME,
+  REFER_PREFIX,
+  REFER_WHERE,
   type AnnounceTarget,
   type Brief,
   type Character,
@@ -138,6 +154,8 @@ export {
   type FlagValue,
   type Goal,
   type GoalId,
+  type HintAfter,
+  type HintStep,
   firedKey,
   goalAsk,
   goalTree,
@@ -161,6 +179,7 @@ export {
   type Instrument,
   type InstrumentId,
   type Knowledge,
+  type Spread,
   type KnowledgeCommon,
   type KnowledgeId,
   commonActs,

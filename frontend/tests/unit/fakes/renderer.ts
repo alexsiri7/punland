@@ -31,7 +31,7 @@ export type RendererCall =
   | { method: 'setCarried'; items: readonly string[] }
   | { method: 'setWorn'; items: readonly string[] }
   | { method: 'setBandName'; name: string | null }
-  | { method: 'setFollowers'; count: number };
+  | { method: 'setPage'; page: { followers: number; posts: number; faces: readonly string[] } };
 
 /**
  * A renderer for jsdom (docs/ARCHITECTURE.md, section 5): it draws nothing and records what it
@@ -150,8 +150,8 @@ export class FakeRenderer implements Renderer {
     this.calls.push({ method: 'setBandName', name });
   }
 
-  setFollowers(count: number): void {
-    this.calls.push({ method: 'setFollowers', count });
+  setPage(page: { followers: number; posts: number; faces: readonly string[] }): void {
+    this.calls.push({ method: 'setPage', page });
   }
 
   setFacing(hotspot: string, toward: FloorPoint | 'camera' | null): void {

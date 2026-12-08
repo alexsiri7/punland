@@ -74,8 +74,6 @@ export type Command =
    * optional ground velocities in m/s) that the player smoothly steers clear of (#521).
    */
   | { type: 'tick'; dtMs: number; others?: readonly OtherWalker[] }
-  /** From the dialogue panel, when a reply reaches the conversation's goal. */
-  | { type: 'dialogueResult'; character: string; goalReached: boolean }
   /**
    * From the dialogue panel: the character the player is talking to set off one of its triggers or
    * deals (`reveal:<deal>` / `give:<deal>`). The rules run it only if it is the character's, its
@@ -96,17 +94,28 @@ export type Command =
    * `item`, asks for what a trigger gives, or takes a deal's offline face (Ask / Say / Ask to join).
    * The rules end the conversation and run it only if it is one of `offers` for the character now.
    */
-  | { type: 'offer'; character: string; item: string; trigger?: undefined; deal?: undefined }
-  | { type: 'offer'; character: string; trigger: string; item?: undefined; deal?: undefined }
+  | { type: 'offer'; character: string; item: string; trigger?: undefined; deal?: undefined; hint?: undefined }
+  | { type: 'offer'; character: string; trigger: string; item?: undefined; deal?: undefined; hint?: undefined }
   | {
       type: 'offer';
       character: string;
       deal: string;
-      action: 'reveal' | 'give';
+      action: 'reveal' | 'give' | 'ask';
       choice?: string;
       item?: undefined;
       trigger?: undefined;
+      hint?: undefined;
     }
+  | {
+      type: 'offer';
+      character: string;
+      hint: string;
+      item?: undefined;
+      trigger?: undefined;
+      deal?: undefined;
+    }
+  /** From the dialogue panel: the player asked a hint-giver about an open goal or deal (schema 1.55, #553). */
+  | { type: 'askHint'; character: string; target: string }
   /** From the conversation panel: the AI couldn't answer a turn of an improv node, whose fallback, if it has one, plays once. */
   | { type: 'fallback'; character: string }
   /** The player closes a ranking's chart; what waited for it goes on. */

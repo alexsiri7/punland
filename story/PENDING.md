@@ -132,8 +132,7 @@ the pub, all listed last sync, are now in the game. What remains:
   placeholder (`placeholderName: true` in `frontend/src/content/protagonist.ts`, its unit
   test, and `CLAUDE.md`, which is the owner's to change).
 - **The bouncer.** Canon: he guards The Three Crows and is talked past. The game has no
-  bouncer in any room; a leftover backend brief (`bouncer.json`) makes him a badger at
-  "the stairs down to tonight's open mic".
+  bouncer in any room.
 
 ## Decided in the game, open in Annie (kept in canon as the game's decision)
 

@@ -110,7 +110,6 @@ ELVIS = character_from(
 LINE = {
     "line": "All three of us must agree, and you'll have to prove you live here.",
     "options": ["Got it.", "How?", "Bye."],
-    "goal_reached": False,
 }
 
 
@@ -458,7 +457,6 @@ def test_deal_states_drive_prompt_tools_reveal_line_not_yet_and_settledness(
             {
                 "line": "Hey.",
                 "options": ("a", "b", "c"),
-                "goal_reached": False,
                 "mood": None,
                 "gesture": None,
             },
@@ -523,7 +521,6 @@ def test_show_deal_just_fired_tells_model_and_reacts_offline(
         name="Russell Caw",
         sheet="You are Russell Caw.",
         canned="No vouching.",
-        goal=None,
         deals=(
             Deal(
                 id="vouch",

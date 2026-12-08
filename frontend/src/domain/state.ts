@@ -5,6 +5,7 @@ import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
 import type { Composing, Met, Song } from './song';
 import { MUSICIANS_STAT } from './stats';
+import { hasSpread } from './spread';
 import { randomWeekSeed, type WeekClosing, type WeekResult, weeksActive } from './weeks';
 
 /** Who says a line: the protagonist, or a character by id. */
@@ -168,8 +169,10 @@ export interface GameState {
   board?: { ranking: string; name: string; places: ChartPlace[]; effects: Effect[]; hotspot: string | null };
   /** Story steps taken by the player (#538). Saved. */
   steps: number;
-  /** Clock stamps for flags set, goals shown, and stats raised (#538). Saved. */
+  /** Clock stamps for flags set, goals shown, deals stated, and stats raised (#538, #553). Saved. */
   stamps?: Stamps;
+  /** How many times the player asked any hint-giver about each goal or deal target id (#553). Saved. */
+  hintAsks?: Record<string, number>;
   /** Current week number: 0 before weeks begin, 1+ while weeks run (#570). Saved. */
   week?: number;
   /** Story step (`steps`) when the current week started (#570). Saved. */
@@ -183,7 +186,10 @@ export interface GameState {
    * reaction or conversation to finish (#604). Saved so a reload during an open chat still plays it.
    */
   dayPending?: 'start' | 'end';
-  /** Deterministic seed for the offline week director fallback (#571). Saved. */
+  /**
+   * The game's seed (#571): for the offline week director fallback, and who in town holds spread
+   * knowledge (schema 1.58, domain/spread.ts). Saved.
+   */
   weekSeed?: number;
   /** Results of closed weeks, saved before being shown so reloads never rerun effects (#570, #571). */
   weekResults?: WeekResult[];
@@ -202,7 +208,7 @@ export function newGame(content: Content, weekSeed?: number): GameState {
   );
   const flags: Record<string, FlagValue> = {};
   const active = weeksActive(content, { act: act.id, flags });
-  const seed = content.weeks ? (weekSeed ?? randomWeekSeed()) : undefined;
+  const seed = content.weeks || hasSpread(content) ? (weekSeed ?? randomWeekSeed()) : undefined;
   return {
     room: content.start.room,
     at: { ...room.start },

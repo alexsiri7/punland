@@ -18,14 +18,19 @@ from dataclasses import dataclass
 
 import httpx
 
-from .bundles import CHARACTERS_FILE, KEY_MAX, MAX_SHEETS, SAYS_FILE, SHEET_FILE
+from .bundles import ACTS_FILE, CHARACTERS_FILE, KEY_MAX, MAX_SHEETS, SAYS_FILE, SHEET_FILE
 from .characters import (
     Character,
     Deal,
+    HintLadder,
     Says,
+    acts_hints_from_content,
     attach_deals,
+    attach_gives_hints,
     character_from,
+    collect_hints,
     deals_from_content,
+    gives_hints_from_content,
     says_from,
 )
 
@@ -52,6 +57,7 @@ def conversation_key(character: str) -> str:
 class _Entry:
     sheets: dict[str, Character]
     says: tuple[Says, ...]
+    hints: tuple[HintLadder, ...]
     read_at: float
 
 
@@ -73,19 +79,25 @@ class AnnieSheets:
         self._locks: dict[tuple[str, str], asyncio.Lock] = {}
 
     async def load(self, project: str, token: str) -> tuple[dict[str, Character], tuple[Says, ...]]:
+        sheets, says, _ = await self.load_all(project, token)
+        return sheets, says
+
+    async def load_all(
+        self, project: str, token: str
+    ) -> tuple[dict[str, Character], tuple[Says, ...], tuple[HintLadder, ...]]:
         key = (project, hashlib.sha256(token.encode()).hexdigest())
         async with self._locks.setdefault(key, asyncio.Lock()):
             entry = self._cache.get(key)
             if entry is not None and self._clock() - entry.read_at < self._ttl:
-                return entry.sheets, entry.says
-            sheets, says = await self._read(project, token)
+                return entry.sheets, entry.says, entry.hints
+            sheets, says, hints = await self._read(project, token)
             self._cache.pop(key, None)
             while len(self._cache) >= MAX_ENTRIES:
                 oldest = next(iter(self._cache))
                 del self._cache[oldest]
                 self._locks.pop(oldest, None)
-            self._cache[key] = _Entry(sheets, says, self._clock())
-            return sheets, says
+            self._cache[key] = _Entry(sheets, says, hints, self._clock())
+            return sheets, says, hints
 
     async def characters(self, project: str, token: str) -> dict[str, Character]:
         sheets, _ = await self.load(project, token)
@@ -93,7 +105,7 @@ class AnnieSheets:
 
     async def _read(
         self, project: str, token: str
-    ) -> tuple[dict[str, Character], tuple[Says, ...]]:
+    ) -> tuple[dict[str, Character], tuple[Says, ...], tuple[HintLadder, ...]]:
         url = f"{self._origin}/api/projects/{project}/game/export"
         try:
             async with httpx.AsyncClient(transport=self._transport, timeout=10) as client:
@@ -101,26 +113,29 @@ class AnnieSheets:
                 async with client.stream("GET", url, headers=headers) as res:
                     if res.status_code != 200:
                         log.warning("annie %s: export answered %s", project, res.status_code)
-                        return {}, ()
+                        return {}, (), ()
                     body = bytearray()
                     async for chunk in res.aiter_bytes():
                         body += chunk
                         if len(body) > MAX_BYTES:
                             log.warning("annie %s: export too large", project)
-                            return {}, ()
+                            return {}, (), ()
         except httpx.HTTPError as exc:
             log.warning("annie %s unavailable: %s", project, type(exc).__name__)
-            return {}, ()
+            return {}, (), ()
         try:
             export = json.loads(body)
         except ValueError:
             log.warning("annie %s: export is not JSON", project)
-            return {}, ()
+            return {}, (), ()
         files = export.get("files") if isinstance(export, dict) else None
         if not isinstance(files, list):
-            return {}, ()
+            return {}, (), ()
         sheets: dict[str, Character] = {}
         deals_by_char: dict[str, tuple[Deal, ...]] = {}
+        hint_givers: frozenset[str] = frozenset()
+        goal_hints: tuple[HintLadder, ...] = ()
+        goal_names: dict[str, str] = {}
         says: tuple[Says, ...] = ()
         for file in files:
             if not isinstance(file, dict) or not isinstance(file.get("content"), str):
@@ -134,7 +149,17 @@ class AnnieSheets:
                 continue
             if path == CHARACTERS_FILE:
                 try:
-                    deals_by_char = deals_from_content(json.loads(file["content"]), path)
+                    char_data = json.loads(file["content"])
+                    deals_by_char = deals_from_content(char_data, path)
+                    hint_givers = gives_hints_from_content(char_data, path)
+                except ValueError as exc:
+                    log.warning("annie %s: %s skipped: %s", project, path, exc)
+                continue
+            if path == ACTS_FILE:
+                try:
+                    goal_hints, goal_names = acts_hints_from_content(
+                        json.loads(file["content"]), path
+                    )
                 except ValueError as exc:
                     log.warning("annie %s: %s skipped: %s", project, path, exc)
                 continue
@@ -153,4 +178,6 @@ class AnnieSheets:
                 )
             except ValueError as exc:
                 log.warning("annie %s: %s skipped: %s", project, path, exc)
-        return attach_deals(sheets, deals_by_char), says
+        sheets = attach_gives_hints(attach_deals(sheets, deals_by_char), hint_givers)
+        hints = collect_hints(goal_hints, sheets, goal_names)
+        return sheets, says, hints

@@ -13,7 +13,7 @@ from starlette.concurrency import run_in_threadpool
 from . import __version__, auth, dialogue, dialogue_store, director, limits, saves, song, usage
 from .annie import AnnieSheets
 from .bundles import BundleSheets
-from .characters import Says, load_characters, load_says
+from .characters import HintLadder, Says, load_characters, load_hints, load_says
 from .collaborators import Collaborators
 from .config import Settings
 from .model import Model, model_from_settings
@@ -76,6 +76,7 @@ def create_app(
     collaborators: Collaborators | None = None,
     exchange: auth.Exchange | None = None,
     says: tuple[Says, ...] | None = None,
+    hints: tuple[HintLadder, ...] | None = None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
     quota = saves.StorageQuota(settings.max_saves, settings.max_storage_bytes)
@@ -192,6 +193,7 @@ def create_app(
     )
     characters = load_characters()
     world_says = load_says() if says is None else says
+    game_hints = load_hints(characters) if hints is None else hints
     store = dialogue_store.DialogueStore(
         lambda: getattr(app.state, "saves_engine", None), quota=quota
     )
@@ -199,7 +201,7 @@ def create_app(
     bundles = bundles or BundleSheets()
     annie = annie or AnnieSheets()
     app.include_router(
-        dialogue.router(budgeted, characters, store, turns, bundles, annie, world_says)
+        dialogue.router(budgeted, characters, store, turns, bundles, annie, world_says, game_hints)
     )
     app.include_router(song.router(budgeted, characters, store, turns, bundles, annie))
     app.include_router(director.router(budgeted, turns, world_says))

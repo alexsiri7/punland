@@ -195,6 +195,8 @@ describe('{band} text substitution and band naming rules', () => {
     expect(formatBandSub(1)).toBe('1 FOLLOWER');
     expect(formatBandSub(42)).toBe('42 FOLLOWERS');
     expect(formatBandSub(-5)).toBe('0 FOLLOWERS');
+    expect(formatBandSub(42, 0)).toBe('42 FOLLOWERS · 0 POSTS');
+    expect(formatBandSub(1, 1)).toBe('1 FOLLOWER · 1 POST');
   });
 
   it('opens prompt via openBandName and nameBand, validates, renames, cancels and runs trailing effects', () => {

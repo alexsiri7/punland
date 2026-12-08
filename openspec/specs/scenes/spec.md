@@ -799,8 +799,8 @@ With dev mode on, the game SHALL also list the places on the map that show only 
 - THEN the place is on the map to go to, and the objective is reached, with the objectives it opens shown
 
 ### Requirement: Dev mode shows a character's state
-With dev mode on, while the player talks with a character, the game SHALL show what the backend says the character was told and holds that turn (its brief, goal, the player's attempts, the triggers offered and spent, whether the model answered), and its triggers' state in the game. The backend SHALL send it to the dev site only.
+With dev mode on, while the player talks with a character, the game SHALL show what the backend says the character was told and holds that turn (its brief, the triggers offered and spent, whether the model answered), and its triggers' state in the game. The backend SHALL send it to the dev site only.
 
 #### Scenario: Seeing a character's state
 - WHEN dev mode is on and the player talks with a character on the dev site
-- THEN the character's brief, goal, attempts and triggers are shown beside the conversation
+- THEN the character's brief and triggers are shown beside the conversation

@@ -49,17 +49,33 @@ GLOW_MATERIALS = {
 
 def toon(mat: bpy.types.Material) -> None:
     """Makes `mat` match browser look.ts: two-step toon ramp + indie-dusk hemisphere fill,
-    with unlit pass-through for self-lit bulbs, glowing windows, and online UI accents."""
+    with unlit pass-through for self-lit bulbs, glowing windows, and online UI accents, and
+    alpha blending for transparent glass materials."""
     tree = mat.node_tree
     bsdf = next(node for node in tree.nodes if node.type == "BSDF_PRINCIPLED")
     base = tuple(bsdf.inputs["Base Color"].default_value)
+    alpha = float(bsdf.inputs["Alpha"].default_value) if "Alpha" in bsdf.inputs else 1.0
     is_glow = mat.name.split(".")[0] in GLOW_MATERIALS
     for node in list(tree.nodes):
         tree.nodes.remove(node)
 
     emission = tree.nodes.new("ShaderNodeEmission")
     out = tree.nodes.new("ShaderNodeOutputMaterial")
-    tree.links.new(emission.outputs["Emission"], out.inputs["Surface"])
+    if alpha < 0.999:
+        transparent = tree.nodes.new("ShaderNodeBsdfTransparent")
+        mix = tree.nodes.new("ShaderNodeMixShader")
+        mix.inputs["Fac"].default_value = alpha
+        tree.links.new(transparent.outputs["BSDF"], mix.inputs[1])
+        tree.links.new(emission.outputs["Emission"], mix.inputs[2])
+        tree.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+        if hasattr(mat, "blend_method"):
+            mat.blend_method = "BLEND"
+        if hasattr(mat, "surface_render_method"):
+            mat.surface_render_method = "BLENDED"
+        if hasattr(mat, "shadow_method"):
+            mat.shadow_method = "NONE"
+    else:
+        tree.links.new(emission.outputs["Emission"], out.inputs["Surface"])
 
     if is_glow:
         emission.inputs["Color"].default_value = (

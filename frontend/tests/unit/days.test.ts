@@ -478,10 +478,25 @@ describe('startDay, endDay, day-end sequence, and unit: days (#604)', () => {
     expect(directed.events.some((e) => e.type === 'weekClosed' && e.week === 1)).toBe(true);
     const dismissed = apply(content, directed.state, { type: 'dismissWeekResults' });
     expect(dismissed.state.week).toBe(2);
-    expect(dismissed.state.day).toBe(7); // cumulative!
-    expect(dismissed.state.weekStartDay).toBe(7);
-    expect(weekActionsLeft(content, dismissed.state)).toBe(6);
-    expect(weekDayInWeek(content, dismissed.state)).toBe(1);
+    // The show was day 7's evening: that day ends, and week 2 starts on the morning of day 8 with all six days.
+    expect(dismissed.events.some((e) => e.type === 'dayEnded' && e.day === 8)).toBe(true);
+    state = dismissed.state;
+    for (let i = 0; i < 2000 && state.cue; i++) state = apply(content, state, { type: 'tick', dtMs: 50 }).state;
+    expect(state.day).toBe(8); // cumulative!
+    expect(state.weekStartDay).toBe(8);
+    expect(weekActionsLeft(content, state)).toBe(6);
+    expect(weekDayInWeek(content, state)).toBe(1);
+
+    // Week 2 gets the full six days too: five big actions leave one, the sixth makes the show due on day 14.
+    for (let i = 0; i < 5; i++) {
+      const r = play(content, state, { type: 'activate', hotspot: 'practice' });
+      state = r.state;
+      expect(r.events.some((e) => e.type === 'weekShowDue')).toBe(false);
+    }
+    expect(weekActionsLeft(content, state)).toBe(1);
+    const last = play(content, state, { type: 'activate', hotspot: 'practice' });
+    expect(last.state.day).toBe(14);
+    expect(last.events.some((e) => e.type === 'weekShowDue' && e.week === 2)).toBe(true);
   });
 
   it('only one day action per day: dayOver holds while dayPending is end and refuses a second endDay deal/trigger/interaction', () => {
@@ -766,13 +781,15 @@ describe('startDay, endDay, day-end sequence, and unit: days (#604)', () => {
     const directed = apply(content, show.state, { type: 'weekDirected', week: 1, proposal: null });
     const dismissed = apply(content, directed.state, { type: 'dismissWeekResults' });
     expect(dismissed.state.week).toBe(2);
-    expect(dismissed.state.day).toBe(3);
+    expect(dismissed.state.day).toBe(4); // the show night ended: week 2's first morning
     expect(weekActionsLeft(content, dismissed.state)).toBe(2);
     expect(holds(content, dismissed.state, { showNight: true })).toBe(false);
 
-    const musicBeforeWeek2Practice = dismissed.state.stats.music!;
-    const week2Practice = play(content, dismissed.state, { type: 'activate', hotspot: 'practice' });
-    expect(week2Practice.state.day).toBe(4);
+    let morning = dismissed.state;
+    for (let i = 0; i < 2000 && morning.cue; i++) morning = apply(content, morning, { type: 'tick', dtMs: 50 }).state;
+    const musicBeforeWeek2Practice = morning.stats.music!;
+    const week2Practice = play(content, morning, { type: 'activate', hotspot: 'practice' });
+    expect(week2Practice.state.day).toBe(5);
     expect(week2Practice.state.stats.music).toBe(musicBeforeWeek2Practice + 2);
     expect(weekActionsLeft(content, week2Practice.state)).toBe(1);
   });
@@ -1073,7 +1090,7 @@ describe('HUD and mirror for weeks.unit: days (#604)', () => {
     expect(weekEl.textContent).toBe('Day 1 of Week 2 · 2 days left');
     expect(weekEl.classList.contains('goals-week-due')).toBe(false);
     expect(container.dataset.week).toBe('2');
-    expect(container.dataset.day).toBe('3');
+    expect(container.dataset.day).toBe('4');
     expect(container.dataset.weekActionsLeft).toBe('2');
   });
 

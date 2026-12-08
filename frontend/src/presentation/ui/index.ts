@@ -315,7 +315,10 @@ function createRoomControls(
     const current = session.state.bandName;
     bannerButton.setAttribute('aria-label', current ? `Rename band: ${current}` : 'Name band');
     bannerButton.dataset.bannerText = withBandName('{band}', current);
-    bannerButton.dataset.bannerSub = formatBandSub(statValue(session.content, session.state, 'followers'));
+    bannerButton.dataset.bannerSub = formatBandSub(
+      statValue(session.content, session.state, 'followers'),
+      session.state.songsWritten,
+    );
   };
   const placeBanner = () => {
     const rect = renderer.bandNameBounds?.() ?? null;
@@ -418,7 +421,7 @@ function createRoomControls(
       hotspots.press(event.hotspot, event.picked);
     } else if (event.type === 'worldUnlocked') {
       showWorlds();
-    } else if (event.type === 'bandNamed' || event.type === 'statChanged') {
+    } else if (event.type === 'bandNamed' || event.type === 'statChanged' || event.type === 'songComposed') {
       syncBannerLabel();
     }
   });
