@@ -15,13 +15,18 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+evals = [
+  "pyyaml>=5.1",
+]
 dev = [
   "pytest",
   "ruff",
+  "pyyaml>=5.1",
 ]
 
 [project.scripts]
 punland-api = "punland_api.main:run"
+punland-evals = "punland_api.evals.cli:main"
 
 [build-system]
 requires = ["hatchling"]

@@ -1053,12 +1053,12 @@ describe('HUD and mirror for weeks.unit: days (#604)', () => {
     expect(container.dataset.day).toBe('2');
     expect(container.dataset.weekActionsLeft).toBe('1');
 
-    // 2nd endDay -> Show due!
+    // 2nd endDay -> Show night
     session.dispatch({ type: 'activate', hotspot: 'practice' });
     for (let i = 0; i < 2000 && (session.state.walk || session.state.cue); i++) {
       session.dispatch({ type: 'tick', dtMs: 50 });
     }
-    expect(weekEl.textContent).toBe('Week 1 · Show due!');
+    expect(weekEl.textContent).toBe('Show night · Week 1');
     expect(weekEl.classList.contains('goals-week-due')).toBe(true);
     expect(container.dataset.day).toBe('3');
     expect(container.dataset.weekActionsLeft).toBe('0');
