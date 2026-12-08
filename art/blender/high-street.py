@@ -26,7 +26,8 @@ from mathutils import Vector
 
 from lib.build import Body, Point, blender
 from lib.export import arguments, empty_scene, export_glb
-from lib.scene import FRONT, UP, Room, border, box, rect
+from lib.preview import render
+from lib.scene import FRONT, SCENE_HEIGHT, SCENE_WIDTH, UP, Room, border, box, rect
 
 # STYLE.md's indie-dusk palette, plus warm/cool architectural tones harmonious with opening.py
 # and docs/design/rooms/high-street.svg.
@@ -462,7 +463,9 @@ def main() -> None:
     room.camera()
     export_glb(os.path.abspath(args.out), cameras=True)
     if args.previews:
-        room.previews(os.path.abspath(args.previews))
+        folder = os.path.abspath(args.previews)
+        room.previews(folder)
+        street.co_op_previews(folder)
 
 
 class HighStreet:
@@ -2200,7 +2203,7 @@ class HighStreet:
         # The Co-op's own storefront (`hit_co-op`), the supermarket the player walks into.
         self._shopfront(
             "co-op", right_face, right_face + half, "THE CO-OP", "coop-fascia", "sign-gold",
-            "grocer", door_left=True, lit_upstairs=(False, True),
+            "grocer", door_left=True, lit_upstairs=(False, True), door_leaf=True,
         )
         self._shopfront(
             "bakery", right_face + half, right_face + BLOCK_WIDTH, "BUN INTENDED", "shopfront", "sign-gold",
@@ -2239,9 +2242,11 @@ class HighStreet:
         *,
         door_left: bool,
         lit_upstairs: tuple[bool, bool],
+        door_leaf: bool = False,
     ) -> None:
-        """One shopfront between `x0` and `x1` (metres along the buildings' fronts), drawn in the
-        art's pixels at the wall, as the music shop is: `hit_<id>`."""
+        """One shopfront between `x0` and `x1` (metres along the buildings' fronts), laid out in
+        wall-plane metres scaled by `px_m` so far-off-centre shopfronts keep crisp, undistorted
+        proportions: `hit_<id>`."""
         lens, wall = self.lens, self.wall
         px_m = lens.metres(wall)
         left = 640 + x0 / px_m
@@ -2249,63 +2254,106 @@ class HighStreet:
         width = right - left
         body = self.room.body()
 
+        def wx(px: float) -> float:
+            return (px - 640.0) * px_m
+
+        def wy(py: float) -> float:
+            return lens.at(640.0, py, wall).y
+
+        def wall_box(
+            target: Body,
+            x: float,
+            y: float,
+            w: float,
+            h: float,
+            out: float,
+            depth: float,
+            part: str,
+            bevel: float = 0.01,
+        ) -> None:
+            z_front = wall + out
+            add_bevel_box(target, (wx(x), wy(y + h), z_front - depth), (wx(x + w), wy(y), z_front), part, bevel)
+
+        def wall_chamfer(
+            target: Body,
+            x: float,
+            y: float,
+            w: float,
+            h: float,
+            out: float,
+            depth: float,
+            part: str,
+            bevel: float = 0.008,
+        ) -> None:
+            z_front = wall + out
+            add_chamfer_box(target, (wx(x), wy(y + h), z_front - depth), (wx(x + w), wy(y), z_front), part, bevel)
+
         # Stone pilasters each side, with capitals under the cornice.
         for px in (left + 2, right - 26):
-            self.px_chamfer(body, px, 166, 24, 352, 0.060, 0.07, "stucco-trim", bevel=0.008)
-            self.px_box(body, px - 3, 158, 30, 12, 0.080, 0.09, "cornice", bevel=0.008)
-        self.px_box(body, left - 4, 146, width + 8, 14, 0.100, 0.115, "cornice", bevel=0.010)
-        self.px_box(body, left - 2, 140, width + 4, 7, 0.085, 0.09, "cornice-deep", bevel=0.006)
+            wall_chamfer(body, px, 166, 24, 352, 0.060, 0.07, "stucco-trim", bevel=0.008)
+            wall_box(body, px - 3, 158, 30, 12, 0.080, 0.09, "cornice", bevel=0.008)
+        wall_box(body, left - 4, 146, width + 8, 14, 0.100, 0.115, "cornice", bevel=0.010)
+        wall_box(body, left - 2, 140, width + 4, 7, 0.085, 0.09, "cornice-deep", bevel=0.006)
 
         # Fascia board, gold-lined, with the shop's name.
-        self.px_box(body, left + 26, 170, width - 52, 56, 0.072, 0.075, fascia_part, bevel=0.008)
-        self.px_box(body, left + 30, 172, width - 60, 3, 0.088, 0.016, "sign-gold", bevel=0.002)
-        self.px_box(body, left + 30, 221, width - 60, 3, 0.088, 0.016, "sign-gold", bevel=0.002)
+        wall_box(body, left + 26, 170, width - 52, 56, 0.072, 0.075, fascia_part, bevel=0.008)
+        wall_box(body, left + 30, 172, width - 60, 3, 0.088, 0.016, "sign-gold", bevel=0.002)
+        wall_box(body, left + 30, 221, width - 60, 3, 0.088, 0.016, "sign-gold", bevel=0.002)
         letters = self.room.sign(
             f"{id}-sign",
             name,
             letter_part,
             26.0 * px_m,
-            tuple(lens.at((left + right) / 2, 198, wall + 0.090)),
+            (wx((left + right) / 2), wy(198), wall + 0.090),
             spacing=1.25,
         )
 
         # The door, half glazed, at one end; the display window over a stall riser fills the rest.
-        door_w = 86
+        # Wide enough (~0.75 m clear leaf) for townsfolk to walk smoothly in and out.
+        door_w = 120
         door_x = left + 30 if door_left else right - 30 - door_w
         win_x0 = left + 30 + (door_w + 12 if door_left else 0)
         win_x1 = right - 30 - (0 if door_left else door_w + 12)
-        self.px_box(body, door_x - 4, 236, door_w + 8, 10, 0.070, 0.07, fascia_part, bevel=0.006)
-        self.px_box(body, door_x - 4, 236, 10, 270, 0.070, 0.07, fascia_part, bevel=0.006)
-        self.px_box(body, door_x + door_w - 6, 236, 10, 270, 0.070, 0.07, fascia_part, bevel=0.006)
-        self.px_box(body, door_x + 6, 246, door_w - 12, 260, 0.030, 0.030, "shopfront-deep", bevel=0.006)
-        self.px_box(body, door_x + 14, 256, door_w - 28, 112, 0.036, 0.010, "window-glow", bevel=0.003)
-        self.px_box(body, door_x + door_w / 2 - 2, 256, 4, 112, 0.040, 0.008, "frame", bevel=0.002)
-        self.px_box(body, door_x + 14, 384, door_w - 28, 104, 0.036, 0.010, fascia_part, bevel=0.005)
-        self.px_box(body, door_x + 22, 392, door_w - 44, 88, 0.040, 0.008, "shopfront-deep", bevel=0.004)
-        self.px_box(body, door_x + 10, 372, door_w - 20, 6, 0.040, 0.008, "brass", bevel=0.002)
-        knob = lens.at(door_x + (door_w - 20 if door_left else 18), 382, wall + 0.05)
-        add_ellipsoid(body, (knob.x, knob.y, knob.z), (0.03, 0.03, 0.025), "brass", u_segs=8, v_segs=5)
-        self.px_box(body, door_x - 8, 505, door_w + 16, 13, 0.090, 0.095, "step", bevel=0.008)
+        door_body = self.room.body() if door_leaf else body
+        wall_box(door_body, door_x - 4, 236, door_w + 8, 10, 0.070, 0.07, fascia_part, bevel=0.006)
+        wall_box(door_body, door_x - 4, 236, 10, 270, 0.070, 0.07, fascia_part, bevel=0.006)
+        wall_box(door_body, door_x + door_w - 6, 236, 10, 270, 0.070, 0.07, fascia_part, bevel=0.006)
+        wall_box(door_body, door_x + 6, 246, door_w - 12, 260, 0.030, 0.030, "shopfront-deep", bevel=0.006)
+        wall_box(door_body, door_x + 14, 256, door_w - 28, 112, 0.036, 0.010, "window-glow", bevel=0.003)
+        wall_box(door_body, door_x + door_w / 2 - 2, 256, 4, 112, 0.040, 0.008, "frame", bevel=0.002)
+        wall_box(door_body, door_x + 14, 310, door_w - 28, 4, 0.040, 0.008, "frame", bevel=0.002)
+        wall_box(door_body, door_x + 14, 384, door_w - 28, 104, 0.036, 0.010, fascia_part, bevel=0.005)
+        wall_box(door_body, door_x + 22, 392, door_w - 44, 88, 0.040, 0.008, "shopfront-deep", bevel=0.004)
+        wall_box(door_body, door_x + 10, 372, door_w - 20, 6, 0.040, 0.008, "brass", bevel=0.002)
+        wall_box(door_body, door_x + 10, 494, door_w - 20, 9, 0.036, 0.006, "brass", bevel=0.002)
+        knob_x = wx(door_x + (door_w - 20 if door_left else 18))
+        add_ellipsoid(door_body, (knob_x, wy(382), wall + 0.05), (0.03, 0.03, 0.025), "brass", u_segs=8, v_segs=5)
+        wall_box(door_body, door_x - 8, 505, door_w + 16, 13, 0.090, 0.095, "step", bevel=0.008)
 
         # Display window: lit back, frame, transom bar, sill and the riser under it.
         z_back = wall + 0.018
-        a = lens.at(win_x0, 244, z_back)
-        b = lens.at(win_x1, 452, z_back)
-        body.plate([(a.x, b.y, z_back), (b.x, b.y, z_back), (b.x, a.y, z_back), (a.x, a.y, z_back)],
+        ax, ay = wx(win_x0), wy(244)
+        bx, by = wx(win_x1), wy(452)
+        body.plate([(ax, by, z_back), (bx, by, z_back), (bx, ay, z_back), (ax, ay, z_back)],
                    "window-glow", (0, 0, 1))
-        self.px_box(body, win_x0 - 6, 238, win_x1 - win_x0 + 12, 8, 0.076, 0.06, "frame", bevel=0.006)
-        self.px_box(body, win_x0 - 6, 238, 8, 220, 0.076, 0.06, "frame", bevel=0.006)
-        self.px_box(body, win_x1 - 2, 238, 8, 220, 0.076, 0.06, "frame", bevel=0.006)
-        self.px_box(body, win_x0, 268, win_x1 - win_x0, 4, 0.070, 0.014, "frame", bevel=0.003)
-        self.px_box(body, win_x0 - 10, 452, win_x1 - win_x0 + 20, 10, 0.110, 0.09, "sill", bevel=0.010)
-        self.px_box(body, win_x0 - 6, 462, win_x1 - win_x0 + 12, 43, 0.060, 0.04, fascia_part, bevel=0.006)
-        self.px_box(body, win_x0 + 4, 468, win_x1 - win_x0 - 8, 31, 0.066, 0.010, "shopfront-deep", bevel=0.005)
-        self.px_box(body, left, 505, width, 13, 0.070, 0.075, "step", bevel=0.008)
+        wall_box(body, win_x0 - 6, 238, win_x1 - win_x0 + 12, 8, 0.076, 0.06, "frame", bevel=0.006)
+        wall_box(body, win_x0 - 6, 238, 8, 220, 0.076, 0.06, "frame", bevel=0.006)
+        wall_box(body, win_x1 - 2, 238, 8, 220, 0.076, 0.06, "frame", bevel=0.006)
+        wall_box(body, win_x0, 268, win_x1 - win_x0, 4, 0.070, 0.014, "frame", bevel=0.003)
+        wall_box(body, win_x0 - 10, 452, win_x1 - win_x0 + 20, 10, 0.110, 0.09, "sill", bevel=0.010)
+        wall_box(body, win_x0 - 6, 462, win_x1 - win_x0 + 12, 43, 0.060, 0.04, fascia_part, bevel=0.006)
+        wall_box(body, win_x0 + 4, 468, win_x1 - win_x0 - 8, 31, 0.066, 0.010, "shopfront-deep", bevel=0.005)
+        wall_box(body, left, 505, width, 13, 0.070, 0.075, "step", bevel=0.008)
         self._goods(body, goods, win_x0, win_x1)
         lamps = self.part(f"{id}-lamps")
         for lx in (left + width * 0.25, left + width * 0.75):
             self._gooseneck_lamp(lx, 166, target=lamps)
-        self.room.hotspot(id, body.finish(id), letters, strict=False)
+        if door_leaf:
+            door_obj = door_body.finish(f"{id}-door")
+            self.room.hotspot(id, body.finish(id), door_obj, letters, strict=False)
+            self.room.leaf(door_obj, ["shopfront-deep"])
+        else:
+            self.room.hotspot(id, body.finish(id), letters, strict=False)
 
         # First floor: two sash windows, one lit.
         upper = self.part(f"{id}-upstairs")
@@ -2313,22 +2361,44 @@ class HighStreet:
             cx = left + width * (0.3 if k == 0 else 0.7)
             self._upstairs_sash_window(cx - 43, 30, 86, 100, lit=lit, curtains=lit, target=upper)
 
+    def co_op_previews(self, folder: str) -> None:
+        """Panned `cam_main` previews of the Co-op storefront (`co-op.png` and `co-op-open.png`),
+        as the following camera sees it along the High Street."""
+        import bpy
+
+        right_face = self.lens.at(ROW_RIGHT, 518, self.wall).x + SIDE_PAVEMENT + SIDE_ROAD + 0.65
+        centre_x = right_face + BLOCK_WIDTH / 4
+        cam = bpy.data.objects["cam_main"]
+        orig_x = cam.location.x
+        cam.location.x = centre_x
+        player = self.room.place("characters/protagonist.glb", {"x": centre_x - 0.5, "z": -0.5})
+        render(os.path.join(folder, "co-op.png"), cam, SCENE_WIDTH, SCENE_HEIGHT)
+        leaf = bpy.data.objects.get("leaf_co-op")
+        if leaf is not None:
+            leaf.rotation_euler.z += math.pi / 2
+            render(os.path.join(folder, "co-op-open.png"), cam, SCENE_WIDTH, SCENE_HEIGHT)
+            leaf.rotation_euler.z -= math.pi / 2
+        for obj in [player, *player.children_recursive]:
+            bpy.data.objects.remove(obj)
+        cam.location.x = orig_x
+
     def _goods(self, body: Body, goods: str, win_x0: float, win_x1: float) -> None:
         """What a shop's window shows, in shallow relief in front of its lit back (the block is
         solid behind it), between the pixel columns `win_x0` and `win_x1`."""
         lens, wall = self.lens, self.wall
+        px_m = lens.metres(wall)
         back, front = wall + 0.022, wall + 0.072
-        a, b = lens.at(win_x0, 452, back), lens.at(win_x1, 272, back)
-        span = b.x - a.x
-        floor_y, top_y = a.y, b.y
+        ax, bx = (win_x0 - 640.0) * px_m, (win_x1 - 640.0) * px_m
+        floor_y, top_y = lens.at(640.0, 452.0, wall).y, lens.at(640.0, 272.0, wall).y
+        span = bx - ax
         if goods == "charity":
             # A rail of second-hand clothes on hangers.
             rail_y = top_y - 0.08
-            add_tube(body, [(a.x + 0.08, rail_y, front - 0.02), (b.x - 0.08, rail_y, front - 0.02)], 0.012, "brass", sides=6, up_hint=(0, 1, 0))
+            add_tube(body, [(ax + 0.08, rail_y, front - 0.02), (bx - 0.08, rail_y, front - 0.02)], 0.012, "brass", sides=6, up_hint=(0, 1, 0))
             parts = ("poster-red", "spray-teal", "curtain", "poster-violet", "coop-cream")
             n = 5
             for k in range(n):
-                cx = a.x + span * (k + 0.5) / n
+                cx = ax + span * (k + 0.5) / n
                 add_tube(body, [(cx, rail_y, front - 0.02), (cx, rail_y - 0.07, front - 0.02)], 0.006, "iron", sides=4, up_hint=(0, 0, 1))
                 long = 0.95 if k % 2 == 0 else 0.62
                 # A garment: a tapered hull, shoulders to hem.
@@ -2346,62 +2416,62 @@ class HighStreet:
             n = max(2, int(span / 0.62))
             w = span / n
             for k in range(n):
-                cx = a.x + w * (k + 0.5)
-                add_bevel_box(body, (cx - w * 0.44, floor_y, back), (cx + w * 0.44, floor_y + 0.82, front - 0.02), "coop-cream", bevel=0.012)
+                cx = ax + w * (k + 0.5)
+                add_chamfer_box(body, (cx - w * 0.44, floor_y, back), (cx + w * 0.44, floor_y + 0.82, front - 0.02), "coop-cream", bevel=0.012)
                 add_tube(body, [(cx, floor_y + 0.40, front - 0.025), (cx, floor_y + 0.40, front - 0.005)], w * 0.34, "iron", sides=14, up_hint=(0, 1, 0))
                 add_tube(body, [(cx, floor_y + 0.40, front - 0.01), (cx, floor_y + 0.40, front)], w * 0.26, "dark-pane", sides=14, up_hint=(0, 1, 0))
-                add_bevel_box(body, (cx - w * 0.36, floor_y + 0.70, front - 0.02), (cx + w * 0.36, floor_y + 0.76, front - 0.012), "spray-teal", bevel=0.003)
+                add_chamfer_box(body, (cx - w * 0.36, floor_y + 0.70, front - 0.02), (cx + w * 0.36, floor_y + 0.76, front - 0.012), "spray-teal", bevel=0.003)
             # A shelf of soap boxes along the top.
-            add_bevel_box(body, (a.x + 0.05, top_y - 0.26, back), (b.x - 0.05, top_y - 0.22, front - 0.02), "iron", bevel=0.004)
+            add_chamfer_box(body, (ax + 0.05, top_y - 0.26, back), (bx - 0.05, top_y - 0.22, front - 0.02), "iron", bevel=0.004)
             for k in range(int(span / 0.3)):
-                cx = a.x + 0.2 + k * 0.3
-                add_bevel_box(body, (cx - 0.08, top_y - 0.22, back), (cx + 0.08, top_y - 0.04 - 0.05 * (k % 2), front - 0.03), ("poster-red", "spray-teal", "sign-gold")[k % 3], bevel=0.006)
+                cx = ax + 0.2 + k * 0.3
+                add_chamfer_box(body, (cx - 0.08, top_y - 0.22, back), (cx + 0.08, top_y - 0.04 - 0.05 * (k % 2), front - 0.03), ("poster-red", "spray-teal", "sign-gold")[k % 3], bevel=0.006)
         elif goods == "grocer":
-            # Shelves of tins, cereal boxes and bread, under a hanging OFFERS card.
-            for k, shelf_y in enumerate((floor_y + 0.30, floor_y + 0.72, floor_y + 1.12)):
-                add_bevel_box(body, (a.x + 0.05, shelf_y - 0.035, back), (b.x - 0.05, shelf_y, front - 0.01), "frame", bevel=0.006)
+            # Shelves of tins, cereal boxes and bread, cleanly beneath a hanging OFFERS card.
+            for k, shelf_y in enumerate((floor_y + 0.28, floor_y + 0.62, floor_y + 0.94)):
+                add_chamfer_box(body, (ax + 0.05, shelf_y - 0.035, back), (bx - 0.05, shelf_y, front - 0.01), "frame", bevel=0.006)
                 n = int(span / 0.16)
                 for j in range(n):
-                    cx = a.x + 0.12 + (span - 0.24) * (j + 0.5) / n
+                    cx = ax + 0.12 + (span - 0.24) * (j + 0.5) / n
                     if k == 2:
                         if j % 2 == 0:
-                            add_ellipsoid(body, (cx, shelf_y + 0.06, back + 0.03), (0.07, 0.055, 0.03), "curtain", u_segs=8, v_segs=5)
+                            add_ellipsoid(body, (cx, shelf_y + 0.055, back + 0.03), (0.07, 0.052, 0.028), "curtain", u_segs=8, v_segs=5)
                     elif k == 1:
                         part = ("poster-red", "sign-gold", "spray-teal", "coop-cream")[j % 4]
-                        add_bevel_box(body, (cx - 0.055, shelf_y, back), (cx + 0.055, shelf_y + 0.22 + 0.03 * (j % 2), front - 0.025), part, bevel=0.005)
+                        add_chamfer_box(body, (cx - 0.055, shelf_y, back), (cx + 0.055, shelf_y + 0.22 + 0.03 * (j % 2), front - 0.025), part, bevel=0.005)
                     else:
                         part = ("spray-teal", "poster-red", "coop-cream")[j % 3]
-                        add_bevel_box(body, (cx - 0.045, shelf_y, back), (cx + 0.045, shelf_y + 0.12, front - 0.02), part, bevel=0.006)
-            add_bevel_box(body, (a.x + 0.02, floor_y, back), (b.x - 0.02, floor_y + 0.26, front - 0.005), "coop-fascia", bevel=0.01)
-            mid = (a.x + b.x) * 0.5
-            add_bevel_box(body, (mid - 0.32, top_y - 0.22, front - 0.02), (mid + 0.32, top_y - 0.04, front - 0.01), "coop-cream", bevel=0.004)
-            add_bevel_box(body, (mid - 0.26, top_y - 0.16, front - 0.01), (mid + 0.26, top_y - 0.10, front - 0.005), "poster-red", bevel=0.003)
+                        add_chamfer_box(body, (cx - 0.045, shelf_y, back), (cx + 0.045, shelf_y + 0.12, front - 0.02), part, bevel=0.006)
+            add_chamfer_box(body, (ax + 0.02, floor_y, back), (bx - 0.02, floor_y + 0.24, front - 0.005), "coop-fascia", bevel=0.01)
+            mid = (ax + bx) * 0.5
+            add_chamfer_box(body, (mid - 0.32, top_y - 0.18, front - 0.02), (mid + 0.32, top_y - 0.02, front - 0.01), "coop-cream", bevel=0.004)
+            add_chamfer_box(body, (mid - 0.26, top_y - 0.13, front - 0.01), (mid + 0.26, top_y - 0.07, front - 0.005), "poster-red", bevel=0.003)
         elif goods == "chippy":
             # A glass-fronted hot counter with the fryers behind, and a menu board above.
-            add_bevel_box(body, (a.x + 0.04, floor_y, back), (b.x - 0.04, floor_y + 0.40, front - 0.005), "strings", bevel=0.012)
-            add_bevel_box(body, (a.x + 0.10, floor_y + 0.08, front - 0.006), (b.x - 0.10, floor_y + 0.32, front), "window-inner", bevel=0.005)
-            add_bevel_box(body, (a.x + 0.02, floor_y + 0.40, back), (b.x - 0.02, floor_y + 0.45, front), "brass", bevel=0.006)
+            add_chamfer_box(body, (ax + 0.04, floor_y, back), (bx - 0.04, floor_y + 0.40, front - 0.005), "strings", bevel=0.012)
+            add_chamfer_box(body, (ax + 0.10, floor_y + 0.08, front - 0.006), (bx - 0.10, floor_y + 0.32, front), "window-inner", bevel=0.005)
+            add_chamfer_box(body, (ax + 0.02, floor_y + 0.40, back), (bx - 0.02, floor_y + 0.45, front), "brass", bevel=0.006)
             for k in range(3):
-                cx = a.x + span * (k + 0.5) / 3
-                add_bevel_box(body, (cx - span / 8, floor_y + 0.45, back), (cx + span / 8, floor_y + 0.62, front - 0.03), "strings", bevel=0.008)
-                add_bevel_box(body, (cx - span / 10, floor_y + 0.62, back), (cx + span / 10, floor_y + 0.66, front - 0.035), "iron", bevel=0.004)
-            add_bevel_box(body, (a.x + span * 0.12, top_y - 0.58, back), (b.x - span * 0.12, top_y - 0.08, back + 0.02), "iron-dark", bevel=0.008)
+                cx = ax + span * (k + 0.5) / 3
+                add_chamfer_box(body, (cx - span / 8, floor_y + 0.45, back), (cx + span / 8, floor_y + 0.62, front - 0.03), "strings", bevel=0.008)
+                add_chamfer_box(body, (cx - span / 10, floor_y + 0.62, back), (cx + span / 10, floor_y + 0.66, front - 0.035), "iron", bevel=0.004)
+            add_chamfer_box(body, (ax + span * 0.12, top_y - 0.58, back), (bx - span * 0.12, top_y - 0.08, back + 0.02), "iron-dark", bevel=0.008)
             for k in range(4):
                 ly = top_y - 0.18 - k * 0.1
-                add_bevel_box(body, (a.x + span * 0.18, ly - 0.018, back + 0.02), (a.x + span * (0.58 - 0.08 * (k % 2)), ly + 0.018, back + 0.026), "coop-cream", bevel=0.003)
-                add_bevel_box(body, (b.x - span * 0.3, ly - 0.018, back + 0.02), (b.x - span * 0.18, ly + 0.018, back + 0.026), "sign-gold", bevel=0.003)
+                add_chamfer_box(body, (ax + span * 0.18, ly - 0.018, back + 0.02), (ax + span * (0.58 - 0.08 * (k % 2)), ly + 0.018, back + 0.026), "coop-cream", bevel=0.003)
+                add_chamfer_box(body, (bx - span * 0.3, ly - 0.018, back + 0.02), (bx - span * 0.18, ly + 0.018, back + 0.026), "sign-gold", bevel=0.003)
         elif goods == "bakery":
             # Tiered shelves of loaves and buns.
             for k, shelf_y in enumerate((floor_y + 0.28, floor_y + 0.70, floor_y + 1.10)):
-                add_bevel_box(body, (a.x + 0.05, shelf_y - 0.035, back), (b.x - 0.05, shelf_y, front - 0.01), "guitar", bevel=0.006)
+                add_chamfer_box(body, (ax + 0.05, shelf_y - 0.035, back), (bx - 0.05, shelf_y, front - 0.01), "guitar", bevel=0.006)
                 n = int(span / 0.24)
                 for j in range(n):
-                    cx = a.x + 0.12 + (span - 0.24) * (j + 0.5) / n
+                    cx = ax + 0.12 + (span - 0.24) * (j + 0.5) / n
                     if (j + k) % 3 == 2:
                         add_ellipsoid(body, (cx, shelf_y + 0.055, back + 0.03), (0.07, 0.055, 0.03), "curtain-fold", u_segs=8, v_segs=5)
                     else:
                         add_ellipsoid(body, (cx, shelf_y + 0.065, back + 0.03), (0.10, 0.065, 0.03), "curtain", u_segs=8, v_segs=5)
-            add_bevel_box(body, (a.x + 0.02, floor_y, back), (b.x - 0.02, floor_y + 0.24, front - 0.005), "guitar", bevel=0.01)
+            add_chamfer_box(body, (ax + 0.02, floor_y, back), (bx - 0.02, floor_y + 0.24, front - 0.005), "guitar", bevel=0.01)
 
     def _alley_lamp(self, body: Body, x: float, z: float) -> None:
         """Classic Victorian cast-iron street lamp standing down a side street."""
@@ -2694,7 +2764,7 @@ class HighStreet:
         # Opposite side of Punland High Street (z >= 15.5, behind both cam_main and overview) for reverse.png
         opp = room.body()
         opp.plate([(-30, 0.0, 15.6), (30, 0.0, 15.6), (30, 0.0, 17.8), (-30, 0.0, 17.8)], "pavement", UP)
-        add_bevel_box(opp, (-30, road, 15.5), (30, 0.01, 15.72), "kerb", bevel=0.01)
+        opp.hull(box((-30, road, 15.5), (30, 0.01, 15.72)), "kerb")
         for bx0, bx1, bh, wall_mat, shop_mat, lit_set in (
             (-18.5, -11.5, 7.8, "side-brick", "shopfront-deep", (0, 2)),
             (-11.5, -4.8, 8.6, "stucco", "fascia", (1, 2)),
@@ -2704,15 +2774,15 @@ class HighStreet:
             (15.6, 22.0, 8.2, "brick", "fascia", (0, 2)),
         ):
             zf = 17.6
-            add_bevel_box(opp, (bx0, 0.0, zf), (bx1, bh, zf + 4.8), wall_mat, bevel=0.01)
-            add_bevel_box(opp, (bx0 - 0.06, 3.1, zf - 0.14), (bx1 + 0.06, 3.32, zf + 0.05), "cornice", bevel=0.01)
-            add_bevel_box(opp, (bx0 - 0.08, bh - 0.24, zf - 0.18), (bx1 + 0.08, bh + 0.08, zf + 0.08), "cornice", bevel=0.012)
-            add_bevel_box(opp, (bx0 + 0.1, bh, zf + 0.4), (bx1 - 0.1, bh + 1.1, zf + 3.6), "roof-slate", bevel=0.01)
-            add_bevel_box(opp, (bx0 + 0.9, bh + 0.6, zf + 1.2), (bx0 + 1.7, bh + 2.1, zf + 2.0), "brick", bevel=0.01)
+            opp.hull(box((bx0, 0.0, zf), (bx1, bh, zf + 4.8)), wall_mat)
+            opp.hull(box((bx0 - 0.06, 3.1, zf - 0.14), (bx1 + 0.06, 3.32, zf + 0.05)), "cornice")
+            opp.hull(box((bx0 - 0.08, bh - 0.24, zf - 0.18), (bx1 + 0.08, bh + 0.08, zf + 0.08)), "cornice")
+            opp.hull(box((bx0 + 0.1, bh, zf + 0.4), (bx1 - 0.1, bh + 1.1, zf + 3.6)), "roof-slate")
+            opp.hull(box((bx0 + 0.9, bh + 0.6, zf + 1.2), (bx0 + 1.7, bh + 2.1, zf + 2.0)), "brick")
             # Ground-floor shopfront & glowing display windows
-            add_bevel_box(opp, (bx0 + 0.18, 0.0, zf - 0.10), (bx1 - 0.18, 3.05, zf + 0.02), shop_mat, bevel=0.01)
-            add_bevel_box(opp, (bx0 + 0.48, 0.65, zf - 0.13), (bx1 - 0.48, 2.42, zf - 0.06), "window-glow", bevel=0.005)
-            add_bevel_box(opp, (bx0 + 0.48, 2.58, zf - 0.13), (bx1 - 0.48, 2.86, zf - 0.06), "sign-gold", bevel=0.004)
+            opp.hull(box((bx0 + 0.18, 0.0, zf - 0.10), (bx1 - 0.18, 3.05, zf + 0.02)), shop_mat)
+            opp.hull(box((bx0 + 0.48, 0.65, zf - 0.13), (bx1 - 0.48, 2.42, zf - 0.06)), "window-glow")
+            opp.hull(box((bx0 + 0.48, 2.58, zf - 0.13), (bx1 - 0.48, 2.86, zf - 0.06)), "sign-gold")
             cols = 3
             cw = (bx1 - bx0 - 0.8) / cols
             for row_i, wy0 in enumerate((3.85, 5.85)):
@@ -2722,13 +2792,13 @@ class HighStreet:
                     wx0 = bx0 + 0.55 + col_i * cw
                     wx1 = wx0 + cw - 0.45
                     w_mat = "window-glow" if (row_i * 2 + col_i) in lit_set else "dark-pane"
-                    add_bevel_box(opp, (wx0 - 0.08, wy0 - 0.08, zf - 0.10), (wx1 + 0.08, wy0 + 1.38, zf + 0.02), "window-frame", bevel=0.006)
-                    add_bevel_box(opp, (wx0, wy0, zf - 0.12), (wx1, wy0 + 1.30, zf - 0.04), w_mat, bevel=0.004)
-                    add_bevel_box(opp, (wx0 - 0.12, wy0 - 0.14, zf - 0.16), (wx1 + 0.12, wy0 - 0.04, zf + 0.02), "sill", bevel=0.006)
+                    opp.hull(box((wx0 - 0.08, wy0 - 0.08, zf - 0.10), (wx1 + 0.08, wy0 + 1.38, zf + 0.02)), "window-frame")
+                    opp.hull(box((wx0, wy0, zf - 0.12), (wx1, wy0 + 1.30, zf - 0.04)), w_mat)
+                    opp.hull(box((wx0 - 0.12, wy0 - 0.14, zf - 0.16), (wx1 + 0.12, wy0 - 0.04, zf + 0.02)), "sill")
         for lx in (-8.5, 0.0, 8.5):
             add_tube(opp, [(lx, 0.0, 16.0), (lx, 3.9, 16.0)], [0.085, 0.052], "iron", sides=6)
-            add_bevel_box(opp, (lx - 0.15, 3.9, 15.85), (lx + 0.15, 4.35, 16.15), "bulb", bevel=0.01)
-            add_bevel_box(opp, (lx - 0.21, 4.35, 15.79), (lx + 0.21, 4.50, 16.21), "iron", bevel=0.01)
+            opp.hull(box((lx - 0.15, 3.9, 15.85), (lx + 0.15, 4.35, 16.15)), "bulb")
+            opp.hull(box((lx - 0.21, 4.35, 15.79), (lx + 0.21, 4.50, 16.21)), "iron")
         for part, y0, y1 in (("horizon", -2.0, 4.5), ("haze", 4.5, 9.5), ("dusk", 9.5, 38.0)):
             opp.plate([(-60, y0, 48.0), (-60, y1, 48.0), (60, y1, 48.0), (60, y0, 48.0)], part, (0, 0, -1))
         opp.finish("opposite-street")
