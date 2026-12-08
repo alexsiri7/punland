@@ -73,6 +73,10 @@ import {
   type PropState,
   type PropStateChange,
   type RoomProp,
+  type Serves,
+  type ServicePoint,
+  type ServiceTable,
+  serviceTablePlace,
   type Visit,
   PATROL_CLIPS,
   PERFORMANCES,
@@ -1822,6 +1826,12 @@ function readTarget(target: Field, known: Known): HotspotTarget {
   if (patrol !== undefined && known.object.has(id) && !known.character.has(id)) {
     target.get('patrol').problem('is a character\'s rounds: only a hotspot that places a character has one');
   }
+  const serves = target.get('serves').optional((field) => readServes(field, known));
+  if (serves !== undefined && known.object.has(id) && !known.character.has(id)) {
+    target.get('serves').problem('is how a server serves tables: only a hotspot that places a character has one');
+  } else if (serves !== undefined && patrol !== undefined) {
+    target.get('serves').problem('replaces fixed rounds, so not with patrol');
+  }
   const visit = target.get('visit').optional((field) => readVisit(field, known));
   if (visit !== undefined && known.object.has(id) && !known.character.has(id)) {
     target.get('visit').problem("is a character's coming and going: only a hotspot that places a character has one");
@@ -1841,16 +1851,28 @@ function readTarget(target: Field, known: Known): HotspotTarget {
   if (faces !== undefined && known.object.has(id) && !known.character.has(id)) {
     facesField.problem("is where a character looks: only a hotspot that places a character has one");
   }
+  const place = target.get('place').optional(readPlace);
+  if (place !== undefined && known.object.has(id) && !known.character.has(id)) {
+    target.get('place').problem('is a table or bar place for a customer: only a hotspot that places a character has one');
+  }
+  const orders = readOrders(target, known, seat !== undefined || place !== undefined);
+  if (orders.orders !== undefined && known.object.has(id) && !known.character.has(id)) {
+    target.get('orders').problem('is what a customer orders: only a hotspot that places a character has one');
+  }
   return {
     entity: id as CharacterId | ObjectId,
     at,
     ...(patrol !== undefined && { patrol }),
+    ...(serves !== undefined && { serves }),
     ...(seat !== undefined && { seat }),
     ...(pose !== undefined && { pose }),
     ...(clip !== undefined && { clip }),
     ...(visit !== undefined && { visit }),
     ...(via !== undefined && { via }),
     ...(faces !== undefined && { faces }),
+    ...(place !== undefined && { place }),
+    ...(orders.orders !== undefined && { orders: orders.orders }),
+    ...(orders.consumeMs !== undefined && { consumeMs: orders.consumeMs }),
   };
 }
 
@@ -1952,6 +1974,8 @@ function readPatrolStop(field: Field, known: Known): PatrolStop {
   if (seat !== undefined && clip !== undefined && !isSeatedClip(clip)) {
     field.get('seat').problem('sits there, so not at a stop with a clip');
   }
+  const place = field.get('place').optional(readPlace);
+  const orders = readOrders(field, known, seat !== undefined || place !== undefined);
   const putAwayField = field.get('putAway');
   if (putAwayField.present && putAwayField.value !== true) putAwayField.problem('must be true');
   else if (putAwayField.present && hold !== undefined) {
@@ -1976,12 +2000,121 @@ function readPatrolStop(field: Field, known: Known): PatrolStop {
     ...(clip !== undefined && { clip }),
     ...(faces !== undefined && { faces }),
     ...(seat !== undefined && { seat }),
+    ...(place !== undefined && { place }),
+    ...(orders.orders !== undefined && { orders: orders.orders }),
+    ...(orders.consumeMs !== undefined && { consumeMs: orders.consumeMs }),
     ...(hold !== undefined && { hold }),
     ...(state !== undefined && { state }),
     ...(putAwayField.value === true && { putAway: true as const }),
     ...(putDown !== undefined && { putDown }),
     ...(pickUp !== undefined && { pickUp }),
     ...(propState !== undefined && { propState }),
+  };
+}
+
+/** Customer `orders` and `consumeMs` on a character placement or patrol stop (schema 1.59, #582). */
+function readOrders(
+  field: Field,
+  known: Known,
+  hasPlace: boolean,
+): { orders?: ObjectId[]; consumeMs?: number } {
+  const ordersField = field.get('orders');
+  const orders = ordersField.optional((list) => list.list((item) => item.id('object', known.object)));
+  if (ordersField.present && Array.isArray(ordersField.value) && ordersField.value.length === 0) {
+    ordersField.problem('must have at least one object id');
+  }
+  if (orders !== undefined && !hasPlace) {
+    ordersField.problem('requires seat or place so the server knows which place to serve');
+  }
+  const consumeField = field.get('consumeMs');
+  const consumeMs = consumeField.optional((f) => {
+    const value = f.number();
+    if (typeof f.value === 'number' && !(value > 0)) f.problem('must be more than 0');
+    return value;
+  });
+  if (consumeMs !== undefined && orders === undefined) {
+    consumeField.problem('goes only with orders');
+  }
+  return {
+    ...(orders !== undefined && { orders }),
+    ...(consumeMs !== undefined && { consumeMs }),
+  };
+}
+
+/** A service station (`from` or `back`) of `serves`: a bare `PlaceId` or `{ at, place?, faces? }` (schema 1.59, #582). */
+function readServicePoint(field: Field, known: Known): ServicePoint {
+  if (typeof field.value === 'string') return readPlace(field);
+  if (!field.object()) return '';
+  const at = field.get('at').checked((f) => f.point(known.units)) ?? NOWHERE;
+  const place = field.get('place').optional(readPlace);
+  const facesField = field.get('faces');
+  const faces = facesField.optional((f): Facing =>
+    f.value === 'camera' ? 'camera' : typeof f.value === 'string' ? NOWHERE : (f.checked((p) => p.point(known.units)) ?? NOWHERE),
+  );
+  if (typeof facesField.value === 'string' && facesField.value !== 'camera') {
+    facesField.problem('must be a floor point or "camera"');
+  }
+  return {
+    at,
+    ...(place !== undefined && { place }),
+    ...(faces !== undefined && { faces }),
+  };
+}
+
+/** One entry of `serves.tables`: a bare `PlaceId` or `{ place, at, faces? }` (schema 1.59, #582). */
+function readServiceTable(field: Field, known: Known): ServiceTable {
+  if (typeof field.value === 'string') return readPlace(field);
+  if (!field.object()) return '';
+  const place = readPlace(field.get('place'));
+  const at = field.get('at').checked((f) => f.point(known.units)) ?? NOWHERE;
+  const facesField = field.get('faces');
+  const faces = facesField.optional((f): Facing =>
+    f.value === 'camera' ? 'camera' : typeof f.value === 'string' ? NOWHERE : (f.checked((p) => p.point(known.units)) ?? NOWHERE),
+  );
+  if (typeof facesField.value === 'string' && facesField.value !== 'camera') {
+    facesField.problem('must be a floor point or "camera"');
+  }
+  return {
+    place,
+    at,
+    ...(faces !== undefined && { faces }),
+  };
+}
+
+/** Table or bar service configuration (`serves`, schema 1.59, #582). */
+function readServes(field: Field, known: Known): Serves | undefined {
+  if (!field.object()) return undefined;
+  const from = readServicePoint(field.get('from'), known);
+  const tablesField = field.get('tables');
+  const tables = tablesField.checked((list) => list.list((entry) => readServiceTable(entry, known))) ?? [];
+  if (tablesField.present && Array.isArray(tablesField.value) && tablesField.value.length === 0) {
+    tablesField.problem('must have at least one table place');
+  }
+  const seen = new Set<PlaceId>();
+  tables.forEach((entry, i) => {
+    const place = serviceTablePlace(entry);
+    if (!place) return;
+    if (seen.has(place)) {
+      tablesField.elements[i]?.problem(`place "${place}" is listed more than once`);
+    }
+    seen.add(place);
+  });
+  const back = field.get('back').optional((f) => readServicePoint(f, known));
+  const tray = field.get('tray').optional((f) => f.id('object', known.object));
+  const capacityField = field.get('capacity');
+  const capacity = capacityField.optional((f) => {
+    const value = f.number();
+    if (typeof f.value === 'number' && (!Number.isInteger(value) || value < 1)) {
+      f.problem('must be a whole number of at least 1');
+    }
+    return value;
+  });
+  return {
+    from,
+    tables,
+    ...(back !== undefined && { back }),
+    ...(tray !== undefined && { tray }),
+    ...(capacity !== undefined && { capacity }),
   };
 }
 

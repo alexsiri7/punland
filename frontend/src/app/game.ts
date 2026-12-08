@@ -76,9 +76,10 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       const faces = target.faces !== undefined && target.faces !== 'camera' && !moved ? target.faces : undefined;
       // A song's candidate in a dream is drawn no bigger than the player, a coach too.
       // On a seat of the scene (schema 1.39), unless a `move` took it from there: seated on it,
-      // optionally playing a seated clip (`eat`, `drink`, `chat`, `laugh`, schema 1.56).
-      const seat = target.seat !== undefined && !moved ? target.seat : undefined;
-      const seatedClip = !moved ? target.clip : undefined;
+      // optionally playing a seated clip (`eat`, `drink`, `chat`, `laugh`, schema 1.56). Visiting
+      // characters sit via `app/patrol.ts` once present so away visitors never start seated.
+      const seat = target.seat !== undefined && !moved && target.visit === undefined ? target.seat : undefined;
+      const seatedClip = !moved && target.visit === undefined ? target.clip : undefined;
       const restPose = seatedClip ?? (seat !== undefined ? (pose ?? ('sit' as const)) : pose);
       return {
         hotspot: h.id,

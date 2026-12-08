@@ -277,6 +277,11 @@ export interface Renderer {
    */
   propStates?(at: PlaceId): readonly PropState[] | null;
   /**
+   * The floor coordinates (in the view's `units`) under the room scene's `place_<at>` node
+   * (schema 1.59, #582), or null when the scene lacks the node or the renderer cannot tell.
+   */
+  placePoint?(at: PlaceId): FloorPoint | null;
+  /**
    * The items the player carries now: of their `carried_<item>` nodes only these are drawn, as
    * the view's `player.carries`, so mending the guitar puts the mended one on his back.
    */

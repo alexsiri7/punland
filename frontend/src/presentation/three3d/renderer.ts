@@ -329,6 +329,10 @@ export class Three3dRenderer implements Renderer {
     return this.room?.propStates(at) ?? null;
   }
 
+  placePoint(at: PlaceId): FloorPoint | null {
+    return this.room?.placePoint(at) ?? null;
+  }
+
   setCarried(items: readonly string[]): void {
     this.carries = items;
     this.changed();

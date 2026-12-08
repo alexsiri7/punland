@@ -358,6 +358,13 @@ A scene MAY have `place_<id>` nodes and an object `state_<name>` children (first
 - WHEN a room's `props` entry has `presentWhen` conditions
 - THEN the prop is placed only while all conditions hold, and is removed or replaced if conditions change while in the room
 
+### Requirement: Table service
+A customer with `orders` (`consumeMs`, `place` or `seat`) opens an order once seated or leaning. A server with `serves` (`from`, `tables`, `back`, `tray?`) SHALL deliver open orders in arrival order (`give`), else clear empties, else idle; leaving cancels open orders, talk pauses, `move` takes over.
+
+#### Scenario: Serving and clearing
+- WHEN two customers order, eat and finish
+- THEN the server serves them in order and clears the empties
+
 ### Requirement: Townsfolk come and go
 A character's placement MAY have a `visit`: a point on the room's 3D floor it comes in from and goes out to, and how long it stays and is away. Such a character SHALL be in the room or away by chance as the room is shown, walk in from its point, stay (on its rounds if it has a patrol), walk back out and be away a while, and again. While it is away its hotspot is not in the room. It is for townsfolk, never a character the story needs; who is away is not saved.
 

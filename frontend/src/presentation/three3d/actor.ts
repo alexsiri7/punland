@@ -116,6 +116,8 @@ export class Actor {
   private gesturing: AnimationClip | null = null;
   /** Whether it holds something (`hold`): standing or walking, its upper half carries it with arms up. */
   private holding = false;
+  /** Whether the held item is a serving tray (`object/tray`), preferring `carry_tray` over `carry`. */
+  private holdingTray = false;
   /** How fast it goes over the ground now, in m/s; null while it isn't being moved (walk and run play at their own rate). */
   private pace: number | null = null;
   /** Its hip height in metres, its walk's stride, measured as it is built (0 if it has no `hips` bone). */
@@ -276,7 +278,7 @@ export class Actor {
     const asked = this.upperAsked ? this.find(this.upperAsked) : null;
     if (asked) return asked;
     if (this.holding && (base.name === 'idle' || base.name === 'walk' || base.name === 'run')) {
-      return this.find('carry') ?? this.find('idle') ?? base;
+      return (this.holdingTray ? this.find('carry_tray') : null) ?? this.find('carry') ?? this.find('idle') ?? base;
     }
     return base;
   }
@@ -368,10 +370,12 @@ export class Actor {
     this.upperClip = clip;
   }
 
-  /** Whether it holds something (a `hold`): standing or walking, its upper half carries it (`carry`, else `idle`) with arms up rather than hanging or swinging. */
-  hold(holding: boolean): void {
-    if (holding === this.holding) return;
+  /** Whether it holds something (a `hold`): standing or walking, its upper half carries it (`carry_tray` for a tray, else `carry`, else `idle`) with arms up rather than hanging or swinging. */
+  hold(holding: boolean, tray = false): void {
+    const nextTray = holding && tray;
+    if (holding === this.holding && nextTray === this.holdingTray) return;
     this.holding = holding;
+    this.holdingTray = nextTray;
     this.layUpper(FADE_S);
   }
 

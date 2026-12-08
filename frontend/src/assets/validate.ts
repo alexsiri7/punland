@@ -8,6 +8,13 @@ import {
   modelFileProblem,
   patrolStop,
   type Room,
+  seatPlace,
+  servicePointAt,
+  servicePointFaces,
+  servicePointPlace,
+  serviceTableAt,
+  serviceTableFaces,
+  serviceTablePlace,
 } from '../domain';
 import { checkModel, offFloor } from './contract';
 import { type Glb, readGlb } from './glb';
@@ -289,7 +296,48 @@ function propsOf(room: Room) {
             typeof stop.hold === 'object' && stop.hold.state !== undefined ? `${path}.hold.state` : `${path}.state`;
           objectStateRefs.push({ object: held.object, state: held.state, field: stateField });
         }
+        // Table service customer stop place (schema 1.59, #582): explicit `place`, or `seat` -> `place_<seat>` when ordering.
+        if (stop.place !== undefined) {
+          places.push({ place: stop.place, field: `${path}.place` });
+        } else if (stop.orders !== undefined) {
+          const mapped = seatPlace(stop.seat, stop.place);
+          if (mapped !== undefined) places.push({ place: mapped, field: `${path}.seat` });
+        }
       });
+      // Table service placement place (schema 1.59, #582): explicit `place`, or `seat` -> `place_<seat>` when ordering.
+      if (hotspot.target.place !== undefined) {
+        places.push({ place: hotspot.target.place, field: `${at}.target.place` });
+      } else if (hotspot.target.orders !== undefined) {
+        const mapped = seatPlace(hotspot.target.seat, hotspot.target.place);
+        if (mapped !== undefined) places.push({ place: mapped, field: `${at}.target.seat` });
+      }
+      // Table service server `serves` places (schema 1.59, #582).
+      const serves = hotspot.target.serves;
+      if (serves !== undefined) {
+        const fromPlace = servicePointPlace(serves.from);
+        if (fromPlace !== undefined) {
+          places.push({
+            place: fromPlace,
+            field: typeof serves.from === 'string' ? `${at}.target.serves.from` : `${at}.target.serves.from.place`,
+          });
+        }
+        serves.tables.forEach((entry, i) => {
+          const tablePlace = serviceTablePlace(entry);
+          places.push({
+            place: tablePlace,
+            field: typeof entry === 'string' ? `${at}.target.serves.tables[${i}]` : `${at}.target.serves.tables[${i}].place`,
+          });
+        });
+        if (serves.back !== undefined) {
+          const backPlace = servicePointPlace(serves.back);
+          if (backPlace !== undefined) {
+            places.push({
+              place: backPlace,
+              field: typeof serves.back === 'string' ? `${at}.target.serves.back` : `${at}.target.serves.back.place`,
+            });
+          }
+        }
+      }
     }
     hotspot.interactions.forEach((interaction, i) => checkEffects(interaction.effects, `${at}.interactions[${i}].effects`));
   }
@@ -391,6 +439,26 @@ function floorPoints(id: string, room: Room, content: Content): (FloorPoint & { 
       }
       if (hotspot.target.visit?.from) {
         points.push({ ...hotspot.target.visit.from, file, field: `hotspots[id=${hotspot.id}].target.visit.from` });
+      }
+      const serves = hotspot.target.serves;
+      if (serves !== undefined) {
+        const base = `hotspots[id=${hotspot.id}].target.serves`;
+        const fromAt = servicePointAt(serves.from);
+        if (fromAt) points.push({ ...fromAt, file, field: `${base}.from.at` });
+        const fromFaces = servicePointFaces(serves.from);
+        if (fromFaces !== undefined && fromFaces !== 'camera') points.push({ ...fromFaces, file, field: `${base}.from.faces` });
+        serves.tables.forEach((entry, i) => {
+          const tableAt = serviceTableAt(entry);
+          if (tableAt) points.push({ ...tableAt, file, field: `${base}.tables[${i}].at` });
+          const tableFaces = serviceTableFaces(entry);
+          if (tableFaces !== undefined && tableFaces !== 'camera') points.push({ ...tableFaces, file, field: `${base}.tables[${i}].faces` });
+        });
+        if (serves.back !== undefined) {
+          const backAt = servicePointAt(serves.back);
+          if (backAt) points.push({ ...backAt, file, field: `${base}.back.at` });
+          const backFaces = servicePointFaces(serves.back);
+          if (backFaces !== undefined && backFaces !== 'camera') points.push({ ...backFaces, file, field: `${base}.back.faces` });
+        }
       }
     }
   }

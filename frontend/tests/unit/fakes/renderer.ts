@@ -51,6 +51,7 @@ export class FakeRenderer implements Renderer {
   constructor(
     private readonly bounds: BoundsTable = fixtureBounds,
     private readonly modelStates: Readonly<Record<string, readonly string[]>> = {},
+    private readonly placePoints: Readonly<Record<string, FloorPoint>> = {},
   ) {}
 
   async mount(container: HTMLElement): Promise<void> {
@@ -136,6 +137,11 @@ export class FakeRenderer implements Renderer {
   propStates(at: string): readonly string[] | null {
     const model = this.placed.get(at);
     return model !== undefined ? (this.modelStates[model] ?? null) : null;
+  }
+
+  placePoint(at: string): FloorPoint | null {
+    const pt = this.placePoints[at];
+    return pt ? { ...pt } : null;
   }
 
   setWorn(items: readonly string[]): void {
