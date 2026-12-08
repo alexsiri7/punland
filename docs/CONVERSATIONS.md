@@ -10,7 +10,6 @@ Today one story moment is written in several places, each in a different form:
 - **Hotspot interactions:** `say` lists, with `talk` to open the AI panel and `chat` to put a cutscene's lines in it.
 - **Room cutscenes:** `onStart` reactions.
 - **Characters' improv:** `playerObjective`, `briefs` and `triggers`, with a `useItem` per trigger as the way forward without the AI.
-- **A character's `onGoal`.**
 - **The "offers"** that PR 284 adds to a conversation the AI did not answer.
 
 Each moment that can happen more than one way was copied into each form. "All three crows agree" had about 12 copies. Phase 1 removes those copies for consequences of a goal. This design removes the rest by making each moment one thing: a **conversation**. A conversation is a graph of scripted lines, player choices, AI improv turns and effects. It plays in the room, as a cutscene, or in the chat window.
@@ -43,7 +42,7 @@ Each node has an `id` that is unique in its conversation. `next` names a node of
 | `choice` | `options: [{ text, when?, next }]` | Offers the options whose conditions hold, numbered, as the panel does today. With none, it goes to the first option without `when`, or ends. |
 | `action` | `effects`, `next` | Runs the effects through `runEffects`: every effect of today, `reachGoal` with its `onReach` included. A `goTo` ends the conversation, as it does now. |
 | `branch` | `if: Condition[]`, `then`, `else` | Goes on to `then` when every condition holds, otherwise to `else`. |
-| `improv` | `persona`, `knows`, `mustNotReveal`, `brief: [{ text, when? }]`, `mustSay`, `goal`, `escalation`, `outcomes`, `fallback`, `canned`, `turnLimit` | AI turns with the character (below). |
+| `improv` | `persona`, `knows`, `mustNotReveal`, `brief: [{ text, when? }]`, `mustSay`, `outcomes`, `fallback`, `canned`, `turnLimit` | AI turns with the character (below). |
 
 ### Improv nodes and their outcomes
 

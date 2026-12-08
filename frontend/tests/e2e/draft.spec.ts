@@ -45,7 +45,7 @@ test('Playing a cutscene from Annie', async ({ page }) => {
 test('Playing a conversation from Annie', async ({ page }) => {
   // Requirement: Playing a draft. A draft played at a conversation starts in its room with the
   // conversation open, and the room's cutscene does not run.
-  await stubDialogue(page, () => ({ line: 'What can I get you?', options: [], goal_reached: false, ended: false }));
+  await stubDialogue(page, () => ({ line: 'What can I get you?', options: [], ended: false }));
   await page.goto(draftUrl({ room: 'pub', talk: 'bartender' }));
   await expect(game(page)).toHaveAttribute('data-scene', 'pub');
   await expect(conversation(page)).toContainText('What can I get you?');

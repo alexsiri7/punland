@@ -426,7 +426,8 @@ def test_a_conversation_stored_before_settled_existed_still_loads() -> None:
     }
     conv = Conversation.from_state(state)
     assert conv.settled is None
-    assert conv.to_state() == state
+    assert conv.history == ({"speaker": "cat", "text": "Hi"},)
+    assert conv.to_state() == {"history": [{"speaker": "cat", "text": "Hi"}]}
 
 
 def test_the_canned_line_after_the_objective_asks_for_nothing(

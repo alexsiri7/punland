@@ -73,7 +73,6 @@ export interface CharacterSheet {
   name: string;
   sheet: string;
   canned: string;
-  goal?: string;
   must_say?: SheetMustSay[];
   brief?: SheetBrief[];
   player_objective?: string;
@@ -108,7 +107,8 @@ export function readSheet(
   const name = file.get('name').text();
   const sheet = file.get('sheet').text();
   const canned = file.get('canned').text();
-  const goal = file.get('goal').optional((f) => f.text());
+  const goal = file.get('goal');
+  if (goal.present) goal.warn('goal is no longer supported and is ignored');
   const player_objective = file.get('player_objective').optional((f) => f.text());
 
   const must_say = file.get('must_say').optional((list) =>
@@ -279,7 +279,6 @@ export function readSheet(
     name,
     sheet,
     canned,
-    ...(goal !== undefined && { goal }),
     ...(must_say !== undefined && { must_say }),
     ...(brief !== undefined && { brief }),
     ...(player_objective !== undefined && { player_objective }),

@@ -228,7 +228,7 @@ def test_band_name_and_songs_in_chat_context_and_sheets() -> None:
             "name": "Bartender",
             "sheet": "You run The Three Crows and watch {band} climb.",
             "canned": "Come back once {band} is ready.",
-            "goal": "book {band} for Friday night",
+            "player_objective": "book {band} for Friday night",
             "brief": [
                 {
                     "line": "Ask what {band} is going to be called.",
@@ -261,7 +261,7 @@ def test_band_name_and_songs_in_chat_context_and_sheets() -> None:
     unnamed_prompt = prepare(sheet, Conversation(), "Hi.", facts=unnamed).messages[0]["content"]
     assert "watch the band climb." in unnamed_prompt
     assert "Ask what the band is going to be called." in unnamed_prompt
-    assert "The cat wants you to book the band for Friday night." in unnamed_prompt
+    assert "What the cat is trying to do: book the band for Friday night." in unnamed_prompt
     assert "The cat's band is called:" not in unnamed_prompt
     assert [t.id for t in offered_triggers(sheet, unnamed)] == []
     assert canned(sheet, band_name=None).line == "Come back once the band is ready."
@@ -277,7 +277,7 @@ def test_band_name_and_songs_in_chat_context_and_sheets() -> None:
     assert 'watch "The Alley Cats" climb.' in named_prompt
     assert '"The Alley Cats" already has a name and a fresh song!' in named_prompt
     assert 'Give "The Alley Cats" a slot on the bill.' in named_prompt
-    assert 'The cat wants you to book "The Alley Cats" for Friday night.' in named_prompt
+    assert 'What the cat is trying to do: book "The Alley Cats" for Friday night.' in named_prompt
     assert 'the cat asks what "The Alley Cats" should do next' in named_prompt
     assert [t.id for t in offered_triggers(sheet, named_with_song)] == ["next-task"]
     # Non-AI player-facing canned line stays unquoted.

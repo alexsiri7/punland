@@ -22,7 +22,7 @@ from punland_api.conversation import Conversation, prepare
 from punland_api.facts import GameFacts
 from punland_api.model import ModelUnusable, Reply, RequestyModel, ToolCall
 
-ANSWER = {"line": "Evening, kid.", "options": ["Hi.", "Milk?", "Bye."], "goal_reached": False}
+ANSWER = {"line": "Evening, kid.", "options": ["Hi.", "Milk?", "Bye."]}
 
 
 class Model:

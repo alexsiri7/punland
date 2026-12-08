@@ -58,7 +58,9 @@ export interface Manifest {
  * `songsWritten` count in state/save, `songs` (`atLeast`/`atMost`) condition, and `compose.onWritten`;
  * and 51 days in a week (#604): `weeks.unit` (`"days"` | `"steps"`), `weeks.day` (`endLine`, `sleep`,
  * `morningLine`, `fadeMs`, `onEnd`, `onMorning`, `startWith`), `startDay` and `endDay` effects,
- * `day`, `showNight` and `dayOver` conditions, and `ago` with `of: "day"`.
+ * `day`, `showNight` and `dayOver` conditions, and `ago` with `of: "day"`. Legacy `onGoal` on
+ * characters and `goal` on character sheets are now ignored with a warning (#533), so Annie should
+ * stop exporting them.
  */
 export const SUPPORTED_SCHEMA = { major: 1, minor: 51 } as const;
 

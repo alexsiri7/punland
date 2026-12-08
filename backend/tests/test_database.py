@@ -22,7 +22,7 @@ from punland_api.conversation import Conversation
 
 PLAYER = signed_in()
 SAVE = {"version": 1, "room": "pub-interior"}
-SAID = Conversation(history=({"speaker": "player", "text": "Hello"},) * 3, attempts=3)
+SAID = Conversation(history=({"speaker": "player", "text": "Hello"},) * 3)
 
 
 def too_many() -> sa.exc.OperationalError:
@@ -229,6 +229,6 @@ def test_the_dialogue_answers_while_the_database_is_full(
         monkeypatch.setattr(dialogue_store, "_load", full)
         monkeypatch.setattr(saves, "upsert", full)
         res = client.post(
-            "/dialogue/turn", headers=PLAYER, json={"character": "bouncer", "reply": None}
+            "/dialogue/turn", headers=PLAYER, json={"character": "cop", "reply": None}
         )
         assert res.status_code == 200

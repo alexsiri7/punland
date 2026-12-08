@@ -1,6 +1,6 @@
 """The Bouncer (`character/bouncer`): the big, slow-talking badger in a tight black T-shirt
-guarding the stairs down to The Holding Pen's open mic (`story/annie/character/the-bouncer.md`,
-`backend/tests/fixtures/characters/bouncer.json`). Broad-shouldered barrel chest, classic
+guarding the stairs down to The Holding Pen's open mic (`story/annie/character/the-bouncer.md`).
+Broad-shouldered barrel chest, classic
 black-and-white striped European badger mask, white-tipped rounded ears, coiled security earpiece,
 tight black bouncer tee with gold badge bar, heavy belt & combat boots, holding a guest-list
 clipboard in his left paw. About 1.76 m tall.

@@ -146,7 +146,7 @@ test("A bundle's characters talk from its sheets", async ({ page }) => {
   const asked: unknown[] = [];
   await stubDialogue(page, (body) => {
     asked.push(body);
-    return { line: 'Mind the lamp.', options: [{ text: 'Sorry.', reaches_goal: false }], goal_reached: false, ended: false };
+    return { line: 'Mind the lamp.', options: [{ text: 'Sorry.' }], ended: false };
   });
   await serveBundle(page, 'lighthouse', lighthouse());
   await page.goto(bundleUrl('lighthouse'));
