@@ -2,13 +2,15 @@ import { isSaveGame } from '../domain/save';
 import { apiBase } from '../services/api';
 import {
   accountSaveKey,
+  authConfig,
   authHeaders,
+  clearNativeSignIn,
   completeSignIn,
   currentSession,
-  authConfig,
+  isNativeAuth,
   type Session,
+  signIn,
   signOut,
-  startSignIn,
   testSignIn,
 } from '../services/auth';
 import { decline, declined, importLegacy, legacyGame } from '../services/player';
@@ -57,7 +59,19 @@ export async function signInGate(doc: Document = document): Promise<Session | nu
   if (answer && 'failed' in answer) say(ui, answer.failed);
   const id = clientId;
   ui.signIn.hidden = false;
-  ui.signIn.addEventListener('click', () => startSignIn(id, view.location));
+  ui.signIn.addEventListener('click', () => {
+    if (ui.signIn.disabled) return;
+    ui.signIn.disabled = true;
+    void signIn(id, view.location).then((result) => {
+      if (result && 'session' in result) {
+        view.location.reload();
+        return;
+      }
+      ui.signIn.disabled = false;
+      if (result && 'refused' in result) devOnly(ui);
+      else if (result && 'failed' in result) say(ui, result.failed);
+    });
+  });
   return null;
 }
 
@@ -111,6 +125,10 @@ function signedIn(ui: Ui, session: Session, view: Window): void {
   ui.signedIn.hidden = false;
   ui.signOut.addEventListener('click', () => {
     signOut();
+    if (isNativeAuth()) {
+      void clearNativeSignIn().finally(() => view.location.reload());
+      return;
+    }
     view.location.reload();
   });
 }

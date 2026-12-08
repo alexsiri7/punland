@@ -18,7 +18,7 @@ export function devSiteCsp(env: NodeJS.ProcessEnv = process.env): Plugin {
     name: 'dev-site-csp',
     apply: 'build',
     writeBundle(options) {
-      if (env.CF_PAGES === '1' && env.PUNLAND_DEV_SITE !== '1') return;
+      if (env.PUNLAND_APP === '1' || (env.CF_PAGES === '1' && env.PUNLAND_DEV_SITE !== '1')) return;
       const file = join(options.dir ?? 'dist', '_headers');
       const headers = readFileSync(file, 'utf8');
       const widened = headers.replace(
@@ -59,14 +59,35 @@ export function gzipModels(): Plugin {
   };
 }
 
+/**
+ * Compile-time flags for the build:
+ * - PUNLAND_APP=1: the native Android app, playing the built-in game only (no Annie, no drafts).
+ * - PUNLAND_DEV_SITE=1: the dev site (Pages project punland-dev), live from Annie once connected.
+ * - #draft= links play only off the production site, its branch previews, and the app: on the dev
+ *   site, and in CI and local builds (no Pages build), where the e2e tests use them.
+ */
+export function buildFlags(env: NodeJS.ProcessEnv = process.env): {
+  __APP__: boolean;
+  __DEV_SITE__: boolean;
+  __DRAFTS__: boolean;
+} {
+  if (env.PUNLAND_APP === '1') return { __APP__: true, __DEV_SITE__: false, __DRAFTS__: false };
+  const devSite = env.PUNLAND_DEV_SITE === '1';
+  return {
+    __APP__: false,
+    __DEV_SITE__: devSite,
+    __DRAFTS__: env.CF_PAGES !== '1' || devSite,
+  };
+}
+
+const flags = buildFlags();
+
 export default defineConfig({
   plugins: [devSiteCsp(), gzipModels()],
-  // The dev site (Pages project punland-dev) plays the game live from Annie once connected (app/annie.ts).
-  // #draft= links play only off the production site and its branch previews: on the dev site, and in
-  // CI and local builds (no Pages build), where the e2e tests use them.
   define: {
-    __DEV_SITE__: JSON.stringify(process.env.PUNLAND_DEV_SITE === '1'),
-    __DRAFTS__: JSON.stringify(process.env.CF_PAGES !== '1' || process.env.PUNLAND_DEV_SITE === '1'),
+    __APP__: JSON.stringify(flags.__APP__),
+    __DEV_SITE__: JSON.stringify(flags.__DEV_SITE__),
+    __DRAFTS__: JSON.stringify(flags.__DRAFTS__),
   },
   build: {
     outDir: 'dist',

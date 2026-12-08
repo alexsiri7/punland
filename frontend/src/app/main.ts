@@ -49,6 +49,7 @@ function showTitleBackdrop(registry: Registry): void {
  * fails on page load, and a bundle that fails is refused on the title screen, with no New game.
  */
 async function chooseGame(newGameButton: HTMLButtonElement): Promise<Game | null> {
+  if (__APP__) return builtInGame();
   const bundle = new URLSearchParams(location.search).get('bundle');
   if (bundle === null) return builtInGame();
   newGameButton.disabled = true;
@@ -216,7 +217,7 @@ function safeStorage(): Storage | null {
 async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): Promise<void> {
   const searchParams = new URLSearchParams(location.search);
   // ?model=<id>: one of the built-in game's models on its own, for the snapshot job (model-view.ts).
-  const model = searchParams.get('model');
+  const model = __APP__ ? null : searchParams.get('model');
   if (model) {
     newGameButton.hidden = true;
     // Its own chunk, with the engine: the title screen loads no Three.js (renderers.ts).
@@ -224,14 +225,15 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
     return viewModel(container, builtInGame().registry, model);
   }
   // An Annie link's token leaves the address before anything else, sign-in's trip to Google included.
-  keepAnnieToken();
+  if (!__APP__) keepAnnieToken();
   // Skip mounting the title backdrop on direct-play links (?room=, #draft=, or #annie= with start).
-  const annieFromHash = readAnnieLink(location.hash);
+  const annieFromHash = __APP__ ? null : readAnnieLink(location.hash);
   const skipsTitle =
-    searchParams.has('room') ||
-    (__DRAFTS__ && new URLSearchParams(location.hash.replace(/^#/, '')).has('draft')) ||
-    (annieFromHash !== null && !('problem' in annieFromHash) && annieFromHash.start !== null);
-  if (!skipsTitle && !searchParams.has('bundle')) {
+    !__APP__ &&
+    (searchParams.has('room') ||
+      (__DRAFTS__ && new URLSearchParams(location.hash.replace(/^#/, '')).has('draft')) ||
+      (annieFromHash !== null && !('problem' in annieFromHash) && annieFromHash.start !== null));
+  if (!skipsTitle && (__APP__ || !searchParams.has('bundle'))) {
     showTitleBackdrop(builtInGame().registry);
   }
   // Nothing is played before sign-in (accounts spec).
@@ -240,9 +242,9 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
     newGameButton.hidden = true;
     return;
   }
-  const annie = readAnnieLink(location.hash) ?? rememberedAnnieLink(__DEV_SITE__, location.search, safeStorage());
+  const annie = __APP__ ? null : (readAnnieLink(location.hash) ?? rememberedAnnieLink(__DEV_SITE__, location.search, safeStorage()));
   if (annie) return playFromAnnie(annie, container, newGameButton);
-  const draft = __DRAFTS__ ? await readDraft(location.hash) : null;
+  const draft = !__APP__ && __DRAFTS__ ? await readDraft(location.hash) : null;
   if (draft) {
     newGameButton.hidden = true;
     return playDraft(draft, container);
@@ -256,6 +258,6 @@ const container = document.querySelector<HTMLElement>('#game');
 const newGameButton = document.querySelector<HTMLButtonElement>('#new-game');
 if (!container || !newGameButton) throw new Error('#game container or New game missing');
 // On a phone the browser's bars take much of a screen held sideways: the first tap (New game,
-// Continue, or the room) puts the game full screen.
-fullscreenOnFirstTap(document);
+// Continue, or the room) puts the game full screen. The native Android app runs immersive already.
+if (!__APP__) fullscreenOnFirstTap(document);
 void boot(container, newGameButton);
