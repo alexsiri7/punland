@@ -36,13 +36,15 @@ frontend/src/
   rules/         pure: commands -> (state, events); tick (walking); interactions, conditions, effects
   content/       JSON content + loaders/validators -> domain Content (worlds, rooms, items, characters, objects); a bundle's manifest
   assets/        model registry: entity id -> its 3D model (glb + metadata) + validators
-  services/      infrastructure: api.ts, save stores (local, backend), player id, storage, dialogue client, bundle fetches
+  services/      infrastructure: api.ts, auth.ts (OAuth redirect in the browser; native Credential Manager ID-token flow via `@capgo/capacitor-social-login` inside Capacitor), save stores (local, backend), player id, storage, dialogue client, bundle fetches, AI lab & dev character AI providers (aiProvider.ts, aiLabApi.ts, deviceDialogue.ts, providerServer/Chrome/WebGpu/Android.ts)
   presentation/
     renderer.ts  the Renderer interface and its types (no engine imports)
-    ui/          DOM overlay: UI bar, action line, speech, hotspot buttons, inventory, world switcher, dialogue panel
+    ui/          DOM overlay: UI bar, action line, speech, hotspot buttons, inventory, world switcher, dialogue panel (with dev-only model/fallback badge), dev panel (dev.ts: items, map, objectives, NPC state, Character AI toggle), dev-only AI lab view (aiLab.ts)
     theme.ts     design tokens (palette, fonts, sizes); fonts.ts; style.css
     three3d/     the 3D renderer: the ONLY folder that imports `three` (from B2)
-  app/           composition root: main.ts boot, the game to play (games.ts: built in or a bundle), title screen, GameSession, data-* mirror, autosave wiring, renderer choice
+  app/           composition root: main.ts boot, the game to play (games.ts: built in or a bundle), title screen, GameSession, data-* mirror, autosave wiring, renderer choice, dev store & Character AI wiring (dev.ts), dev-only AI lab (aiLab.ts)
+frontend/capacitor.config.ts  Capacitor config (`net.interstellarai.punland` / `https://localhost` for prod; `net.interstellarai.punland.dev` / `https://dev.punland.app` when `PUNLAND_APP_DEV=1`)
+frontend/android/             Capacitor Android shell (`prod` and `dev` Gradle product flavors, `@capacitor/local-llm`, sensorLandscape, immersive fullscreen, keep-screen-on, minSdk 28, env-driven release signing & versioning); synced by `npm run build:app` (`PUNLAND_APP=1`) and `npm run build:app:dev` (`PUNLAND_APP=1 PUNLAND_APP_DEV=1`)
 ```
 
 **Allowed imports.** A layer may import itself and the layers in its row, nothing else.
@@ -476,7 +478,7 @@ A sound that loops loops seamlessly and lasts at least 20 s; a one-shot never lo
 | Domain | `tests/unit/walk.test.ts`, `tests/unit/game-save.test.ts` | Pure. Floor geometry, and `isSaveGame`/`toSave`/`fromSave`. |
 | Rules | `tests/unit/rules.test.ts`, `tests/unit/rules.acceptance.test.ts` | Pure. Every command and effect, plus the "Playing without a renderer" script. |
 | Content and registry | `tests/unit/content.test.ts`, `tests/unit/assets.test.ts`, `tests/unit/models.acceptance.test.ts`, `tests/unit/contract.test.ts`, `tests/unit/placeholders.test.ts` | The validators, against the real files and broken copies, with the glb contract over every `model3d` file and broken fixtures for each of its rules (`tests/fixtures/models/glb.ts`). The placeholders match their script. |
-| App and session | `tests/unit/session.test.ts`, `tests/unit/game.test.ts` | The session: the `data-*` mirror and autosave. The app: a game played with the fake renderer (`tests/unit/fakes/renderer.ts`). |
+| App and session | `tests/unit/session.test.ts`, `tests/unit/game.test.ts`, `tests/unit/app-build.test.ts`, `tests/unit/auth.test.ts` | The session: the `data-*` mirror and autosave. The app: a game played with the fake renderer (`tests/unit/fakes/renderer.ts`), the app build flags (`__APP__`), `apiBase()`, and web vs native auth flow selection. |
 | Fixture content | `tests/unit/fixtures/content.ts` | Small content of its own, with the fake renderer's hotspot bounds, for the rules, session, app, UI, animation and renderer swap tests, so a story edit fails only the tests about the real content. |
 | Renderer swap | `tests/unit/renderer.acceptance.test.ts` | The architecture spec, "Swapping the renderer": the same route with two renderers behind the interface (B7). |
 | Behaviour | `tests/e2e/*.spec.ts` | Unchanged public interface, played with the 3D renderer. |

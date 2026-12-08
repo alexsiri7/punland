@@ -28,7 +28,9 @@ KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 KID = "test-key"
 NONCE = "a-nonce-of-sixteen-or-more"
 PROD = "https://punland.interstellarai.net"
+APP = "https://localhost"
 DEV = "https://punland-dev.pages.dev"
+DEV_APP = "https://dev.punland.app"
 SAVE = {"version": 1, "room": "pub-interior", "savedAt": "2026-12-03T12:00:00.000Z"}
 
 
@@ -104,6 +106,13 @@ def app_client(tmp_path: Path | None = None, collaborators: Collaborators | None
 def sign_in(client: TestClient, token: str, origin: str = PROD, nonce: str = NONCE):
     return client.post(
         "/auth/google", headers={"Origin": origin}, json={"code": token, "nonce": nonce}
+    )
+
+
+def sign_in_idtoken(client: TestClient, token: str, origin: str | None = APP, nonce: str = NONCE):
+    headers = {"Origin": origin} if origin is not None else {}
+    return client.post(
+        "/auth/google/idtoken", headers=headers, json={"credential": token, "nonce": nonce}
     )
 
 
@@ -454,3 +463,101 @@ def test_chat_turns_are_limited_per_account() -> None:
         assert len(calls) == 2
         client.post("/dialogue/turn", headers=signed_in("other"), json={"character": "cop"})
         assert len(calls) == 3
+
+
+# Requirement: Sign-in in the Android app (POST /auth/google/idtoken).
+
+
+def test_signing_in_with_id_token_gives_a_prod_session_and_shares_saves(tmp_path: Path) -> None:
+    with app_client(tmp_path) as client:
+        web = sign_in(client, google_token()).json()
+        assert client.put("/saves", headers=bearer(web), json=SAVE).status_code == 204
+        res = sign_in_idtoken(client, google_token(), origin=APP)
+        assert res.status_code == 200
+        app_session = res.json()
+        assert app_session["site"] == "prod"
+        assert app_session["name"] == "Paws" and app_session["email"] == "cat@example.com"
+        assert app_session["account"] == web["account"]
+        # App origin https://localhost is treated as prod (never dev) and resumes the same save.
+        assert client.get("/saves", headers=bearer(app_session, APP)).json() == SAVE
+        assert client.get("/saves", headers=bearer(app_session, DEV)).status_code == 401
+
+
+@pytest.mark.parametrize(
+    "token",
+    [
+        pytest.param(lambda: google_token(aud="someone-else.apps.googleusercontent.com"), id="aud"),
+        pytest.param(lambda: google_token(nonce="another-nonce-entirely"), id="nonce"),
+        pytest.param(lambda: google_token(nonce=None), id="no-nonce"),
+        pytest.param(lambda: google_token(exp=int(time.time()) - 600), id="expired"),
+        pytest.param(lambda: google_token(iss="https://evil.example"), id="iss"),
+        pytest.param(lambda: google_token(kid_header="unknown-key"), id="kid"),
+        pytest.param(lambda: google_token(email_verified=False), id="unverified"),
+        pytest.param(lambda: "not.a.jwt", id="garbage"),
+    ],
+)
+def test_id_token_sign_in_refuses_bad_tokens(token) -> None:
+    with app_client() as client:
+        assert sign_in_idtoken(client, token()).status_code == 401
+
+
+def test_id_token_sign_in_issues_dev_session_for_collaborator_and_refuses_others(
+    tmp_path: Path,
+) -> None:
+    # Requirement: Sign-in in the Android app (dev variant uses DEV_APP origin -> site=dev).
+    calls: list[str] = []
+    with app_client(tmp_path, collaborators=annie({"1234567890"}, calls)) as client:
+        # Unknown origin is always refused.
+        assert (
+            sign_in_idtoken(client, google_token(), origin="https://evil.example").status_code
+            == 403
+        )
+        # Collaborator signing in from the dev Android app (or dev site) gets a dev session.
+        dev_res = sign_in_idtoken(client, google_token(), origin=DEV_APP)
+        assert dev_res.status_code == 200
+        dev_session = dev_res.json()
+        assert dev_session["site"] == "dev"
+        assert calls == ["1234567890"]
+        # Dev app session works on dev-only routes and keeps dev saves apart from prod.
+        assert (
+            client.put("/saves", headers=bearer(dev_session, DEV_APP), json=SAVE).status_code == 204
+        )
+        assert (
+            client.post(
+                "/dialogue/prompt",
+                headers=bearer(dev_session, DEV_APP),
+                json={"character": "bartender", "reply": "Hi."},
+            ).status_code
+            == 200
+        )
+        # Non-collaborator is refused with DEV_ONLY on dev origins.
+        stranger = sign_in_idtoken(client, google_token(sub="not-a-collab"), origin=DEV_APP)
+        assert stranger.status_code == 403
+        assert stranger.json()["detail"] == auth.DEV_ONLY
+        stranger_web_dev = sign_in_idtoken(client, google_token(sub="not-a-collab"), origin=DEV)
+        assert stranger_web_dev.status_code == 403
+        assert stranger_web_dev.json()["detail"] == auth.DEV_ONLY
+        # Prod app origin stays site=prod (no collaborator check) and has separate saves.
+        prod_app = sign_in_idtoken(client, google_token(), origin=APP)
+        assert prod_app.status_code == 200 and prod_app.json()["site"] == "prod"
+        assert client.get("/saves", headers=bearer(prod_app.json(), APP)).status_code == 204
+        assert (
+            client.post(
+                "/dialogue/prompt",
+                headers=bearer(prod_app.json(), APP),
+                json={"character": "bartender", "reply": "Hi."},
+            ).status_code
+            == 403
+        )
+        # Allowed with no Origin header as well (e.g. non-WebView native client), always site=prod.
+        res = sign_in_idtoken(client, google_token(), origin=None)
+        assert res.status_code == 200 and res.json()["site"] == "prod"
+
+
+def test_id_token_sign_in_unavailable_when_unset_or_google_down() -> None:
+    for missing in ("google_client_id", "google_client_secret", "session_secret"):
+        with TestClient(create_app(settings(**{missing: None}))) as client:
+            assert sign_in_idtoken(client, google_token()).status_code == 503
+    app = create_app(settings(), keys=auth.GoogleKeys(fetch=google_down), exchange=fake_exchange)
+    with TestClient(app) as client:
+        assert sign_in_idtoken(client, google_token()).status_code == 503

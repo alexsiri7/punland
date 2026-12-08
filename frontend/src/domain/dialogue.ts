@@ -39,6 +39,20 @@ export interface DialogueTurn {
    */
   mood?: Mood | null;
   gesture?: Gesture | null;
+  /**
+   * Dev-only provenance for which model answered this turn (issue #702).
+   * Omitted in production builds and default server play; shown as a small dev-only badge on the
+   * dialogue panel when a device model is selected or fell back to the server.
+   */
+  source?: TurnSource;
+}
+
+/** Which model answered a dialogue turn, and why a selected device model fell back to the server. */
+export interface TurnSource {
+  /** Short label of the model that answered (e.g. "Browser", "WebGPU Gemma", "On-device", "Server"). */
+  readonly model: string;
+  /** Present when a device model was selected but fell back to the server for this turn. */
+  readonly fallback?: string;
 }
 
 /** What a character was told and holds in a turn (the backend's TurnDebug), for the dev site's dev mode. */

@@ -74,9 +74,16 @@ export interface Manifest {
  * (`Knowledge.spread`: holders and pointers picked per game, `refer-<knowledge>` triggers); 57 is
  * other work in flight. And 59 table service (#582, reserved as 1.57 before 1.58 landed):
  * customer `orders`, `place` and `consumeMs` on placements and patrol stops, and server `serves`
- * (`from`, `tables`, `back`, `tray`, `capacity`).
+ * (`from`, `tables`, `back`, `tray`, `capacity`). And 60 errands, queues and groups (#583):
+ * one-shot errands (`Patrol.once`), seeded `{ pick, from }` stop pools (`heldStates`), stop
+ * `heldState`, `pauseMs`, `queue`, `counterpart`, free-seat pools (`seats`, `Room.seatGroups`),
+ * and group visits (`visit.with`) with seated/bar facing and idle chatter. And 61 town clock and
+ * daily routines (#684): `GameState.townMinute` / `SaveGame.townMinute` (morning start, ticked in
+ * rooms and on travel, paused in chat and cutscenes, reset on `startDay`/`endDay`), optional
+ * `content/routines.json` (per character, day slots of `from`, `to`, `room`, `via`/`door`,
+ * `errand`, `when` and optional `jitter`), and pure `domain/routine.ts` (`routineAt`).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 59 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 61 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

@@ -14,7 +14,16 @@ import { createRenderer, preloadRenderer } from './renderers';
 import { GameSession } from './session';
 import { signInGate } from './signin';
 import { initTitleScreen, refuseGame } from './title';
-import { devStore } from './dev';
+import { type DevCharacterAi, createDevCharacterAi, devStore } from './dev';
+import type { DialogueBackend } from '../presentation/ui';
+
+/** Dev-only Character AI controller (null in production web and production app builds). */
+const devAi: DevCharacterAi | undefined = __DRAFTS__ ? createDevCharacterAi(__DRAFTS__) : undefined;
+
+function createDialogue(options: { game: string | null; annie?: { project: string; token: string } }): DialogueBackend {
+  const server = new BackendDialogue(options);
+  return __DRAFTS__ && devAi ? devAi.wrap(server, options) : server;
+}
 
 /** Live 3D dusk title backdrop, disposed before the main game renderer mounts. */
 let titleBackdrop: { destroy(): void; registry: Registry } | null = null;
@@ -49,6 +58,7 @@ function showTitleBackdrop(registry: Registry): void {
  * fails on page load, and a bundle that fails is refused on the title screen, with no New game.
  */
 async function chooseGame(newGameButton: HTMLButtonElement): Promise<Game | null> {
+  if (__APP__) return builtInGame();
   const bundle = new URLSearchParams(location.search).get('bundle');
   if (bundle === null) return builtInGame();
   newGameButton.disabled = true;
@@ -84,7 +94,7 @@ const NO_SAVES: SaveStore = { load: async () => null, save: async () => {}, clea
  * Plays `game` from `start`, past the title screen and with no saves (a Play from Annie), or
  * refuses it when the start is not in the game.
  */
-async function playFrom(game: Game, start: DraftStart, container: HTMLElement, dialogue: BackendDialogue): Promise<void> {
+async function playFrom(game: Game, start: DraftStart, container: HTMLElement, dialogue: DialogueBackend): Promise<void> {
   destroyTitleBackdrop();
   const state = startState(game.content, start);
   if ('problem' in state) return refuseGame(document, [state.problem]);
@@ -92,14 +102,14 @@ async function playFrom(game: Game, start: DraftStart, container: HTMLElement, d
   document.querySelector<HTMLElement>('#title-screen')?.setAttribute('hidden', '');
   container.hidden = false;
   const session = new GameSession(game.content, state.state, NO_SAVES);
-  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start), devStore());
+  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start), devStore(__DRAFTS__, undefined, devAi));
 }
 
 /** The title screen for `game`: New game, or Continue its save. */
 /** Who is playing: set by boot once the player has signed in, before anything is offered. */
 let player: Session | null = null;
 
-async function offer(game: Game, container: HTMLElement, dialogue: BackendDialogue): Promise<void> {
+async function offer(game: Game, container: HTMLElement, dialogue: DialogueBackend): Promise<void> {
   const { content, registry } = game;
   if (!player) throw new Error('offered a game before sign-in');
   // This browser's copy is the account's own, so a shared browser never shows one player's game to another.
@@ -116,7 +126,7 @@ async function offer(game: Game, container: HTMLElement, dialogue: BackendDialog
       const session = new GameSession(content, save ? fromSave(save, content) : newGame(content), store);
       session.save();
       // A new game begins with its act's onStart; a resumed one doesn't play it again.
-      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore());
+      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore(__DRAFTS__, undefined, devAi));
     },
   });
 }
@@ -131,7 +141,7 @@ async function playDraft(read: DraftResult, container: HTMLElement): Promise<voi
   if ('problems' in read) return refuseGame(document, read.problems);
   const loaded = await gameFromFiles(read.draft.files, new URL(location.href));
   if ('problems' in loaded) return refuseGame(document, loaded.problems);
-  await playFrom(loaded.game, read.draft.start, container, new BackendDialogue({ game: dialogueGame(loaded.game) }));
+  await playFrom(loaded.game, read.draft.start, container, createDialogue({ game: dialogueGame(loaded.game) }));
 }
 
 /**
@@ -172,7 +182,7 @@ async function playFromAnnie(
   if ('problems' in read) return refuse(read.problems, read.reconnect ? connect : undefined);
   const loaded = await gameFromFiles(read.files, new URL(location.href));
   if ('problems' in loaded) return refuse(loaded.problems);
-  const dialogue = new BackendDialogue({ game: dialogueGame(loaded.game), annie: { project: link.project, token } });
+  const dialogue = createDialogue({ game: dialogueGame(loaded.game), annie: { project: link.project, token } });
   if (link.start) {
     newGameButton.hidden = true;
     return playFrom(loaded.game, link.start, container, dialogue);
@@ -216,7 +226,7 @@ function safeStorage(): Storage | null {
 async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): Promise<void> {
   const searchParams = new URLSearchParams(location.search);
   // ?model=<id>: one of the built-in game's models on its own, for the snapshot job (model-view.ts).
-  const model = searchParams.get('model');
+  const model = __APP__ ? null : searchParams.get('model');
   if (model) {
     newGameButton.hidden = true;
     // Its own chunk, with the engine: the title screen loads no Three.js (renderers.ts).
@@ -224,14 +234,17 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
     return viewModel(container, builtInGame().registry, model);
   }
   // An Annie link's token leaves the address before anything else, sign-in's trip to Google included.
-  keepAnnieToken();
-  // Skip mounting the title backdrop on direct-play links (?room=, #draft=, or #annie= with start).
-  const annieFromHash = readAnnieLink(location.hash);
+  if (!__APP__) keepAnnieToken();
+  // Skip mounting the title backdrop on direct-play links (?room=, ?ai-lab, #draft=, or #annie= with start).
+  const aiLabRequested = __DRAFTS__ && searchParams.has('ai-lab');
+  const annieFromHash = __APP__ ? null : readAnnieLink(location.hash);
   const skipsTitle =
-    searchParams.has('room') ||
-    (__DRAFTS__ && new URLSearchParams(location.hash.replace(/^#/, '')).has('draft')) ||
-    (annieFromHash !== null && !('problem' in annieFromHash) && annieFromHash.start !== null);
-  if (!skipsTitle && !searchParams.has('bundle')) {
+    aiLabRequested ||
+    (!__APP__ &&
+      (searchParams.has('room') ||
+        (__DRAFTS__ && new URLSearchParams(location.hash.replace(/^#/, '')).has('draft')) ||
+        (annieFromHash !== null && !('problem' in annieFromHash) && annieFromHash.start !== null)));
+  if (!skipsTitle && (__APP__ || !searchParams.has('bundle'))) {
     showTitleBackdrop(builtInGame().registry);
   }
   // Nothing is played before sign-in (accounts spec).
@@ -240,22 +253,33 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
     newGameButton.hidden = true;
     return;
   }
-  const annie = readAnnieLink(location.hash) ?? rememberedAnnieLink(__DEV_SITE__, location.search, safeStorage());
+  if (aiLabRequested) {
+    destroyTitleBackdrop();
+    newGameButton.hidden = true;
+    document.querySelector<HTMLElement>('#title-screen')?.setAttribute('hidden', '');
+    container.hidden = false;
+    container.classList.add('ai-lab-host');
+    document.title = 'AI Lab — Tune Story';
+    const { mountAiLab } = await import('./aiLab');
+    mountAiLab(container, builtInGame().content);
+    return;
+  }
+  const annie = __APP__ ? null : (readAnnieLink(location.hash) ?? rememberedAnnieLink(__DEV_SITE__, location.search, safeStorage()));
   if (annie) return playFromAnnie(annie, container, newGameButton);
-  const draft = __DRAFTS__ ? await readDraft(location.hash) : null;
+  const draft = !__APP__ && __DRAFTS__ ? await readDraft(location.hash) : null;
   if (draft) {
     newGameButton.hidden = true;
     return playDraft(draft, container);
   }
   const game = await chooseGame(newGameButton);
   if (!game) return;
-  await offer(game, container, new BackendDialogue({ game: dialogueGame(game) }));
+  await offer(game, container, createDialogue({ game: dialogueGame(game) }));
 }
 
 const container = document.querySelector<HTMLElement>('#game');
 const newGameButton = document.querySelector<HTMLButtonElement>('#new-game');
 if (!container || !newGameButton) throw new Error('#game container or New game missing');
 // On a phone the browser's bars take much of a screen held sideways: the first tap (New game,
-// Continue, or the room) puts the game full screen.
-fullscreenOnFirstTap(document);
+// Continue, or the room) puts the game full screen. The native Android app runs immersive already.
+if (!__APP__) fullscreenOnFirstTap(document);
 void boot(container, newGameButton);

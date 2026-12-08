@@ -31,12 +31,15 @@ def default_rules() -> list[limits.Rule]:
     """Requests one client address can make to each route: a burst, then so many a minute."""
     return [
         limits.Rule(frozenset({"POST"}), "/dialogue/turn", limits.RateLimiter(20, 20)),
+        limits.Rule(frozenset({"POST"}), "/dialogue/prompt", limits.RateLimiter(60, 60)),
+        limits.Rule(frozenset({"POST"}), "/dialogue/evaluate", limits.RateLimiter(60, 60)),
         limits.Rule(frozenset({"POST"}), "/song/compose", limits.RateLimiter(5, 5)),
         limits.Rule(frozenset({"POST"}), "/week/direct", limits.RateLimiter(5, 5)),
         limits.Rule(frozenset({"PUT", "DELETE"}), "/saves", limits.RateLimiter(30, 30)),
         limits.Rule(frozenset({"GET"}), "/saves", limits.RateLimiter(30, 30)),
         limits.Rule(frozenset({"POST"}), "/saves/import", limits.RateLimiter(5, 5)),
         limits.Rule(frozenset({"POST"}), "/auth/google", limits.RateLimiter(10, 10)),
+        limits.Rule(frozenset({"POST"}), "/auth/google/idtoken", limits.RateLimiter(10, 10)),
     ]
 
 
@@ -201,7 +204,17 @@ def create_app(
     bundles = bundles or BundleSheets()
     annie = annie or AnnieSheets()
     app.include_router(
-        dialogue.router(budgeted, characters, store, turns, bundles, annie, world_says, game_hints)
+        dialogue.router(
+            budgeted,
+            characters,
+            store,
+            turns,
+            bundles,
+            annie,
+            world_says,
+            game_hints,
+            allow_local_dev=settings.test_login and settings.environment != "production",
+        )
     )
     app.include_router(song.router(budgeted, characters, store, turns, bundles, annie))
     app.include_router(director.router(budgeted, turns, world_says))

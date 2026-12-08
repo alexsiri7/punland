@@ -5,6 +5,8 @@ import {
   DOOR_MS,
   type Expression,
   type FloorPoint,
+  isTownClockPaused,
+  isVisitingHotspot,
   type ModelId,
   type Pose,
   placedAt,
@@ -77,9 +79,11 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       // A song's candidate in a dream is drawn no bigger than the player, a coach too.
       // On a seat of the scene (schema 1.39), unless a `move` took it from there: seated on it,
       // optionally playing a seated clip (`eat`, `drink`, `chat`, `laugh`, schema 1.56). Visiting
-      // characters sit via `app/patrol.ts` once present so away visitors never start seated.
-      const seat = target.seat !== undefined && !moved && target.visit === undefined ? target.seat : undefined;
-      const seatedClip = !moved && target.visit === undefined ? target.clip : undefined;
+      // characters (including `visit.with` companions) sit via `app/patrol.ts` once present so
+      // away visitors never start seated.
+      const visiting = isVisitingHotspot(current, h);
+      const seat = target.seat !== undefined && !moved && !visiting ? target.seat : undefined;
+      const seatedClip = !moved && !visiting ? target.clip : undefined;
       const restPose = seatedClip ?? (seat !== undefined ? (pose ?? ('sit' as const)) : pose);
       return {
         hotspot: h.id,
@@ -506,7 +510,7 @@ export async function playGame(
   });
   renderer.frame((dtMs) => {
     // While a phone held upright is asked to be turned sideways, the game waits.
-    if ((session.state.walk || session.state.cue) && !ui.paused()) {
+    if ((session.state.walk || session.state.cue || !isTownClockPaused(session.state)) && !ui.paused()) {
       const others = session.state.walk && !session.state.cue ? rounds.walkers(session.state.walk.then?.hotspot) : undefined;
       session.dispatch({ type: 'tick', dtMs, ...(others && others.length > 0 ? { others } : {}) });
     }

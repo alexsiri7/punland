@@ -1,17 +1,23 @@
 // Sign-in with Google (accounts spec). Nothing is played before it.
 //
-// The page goes to Google's OpenID Connect sign-in (the authorization-code flow), so no Google
-// script ever runs on this page and the CSP needs no Google origin: it is a top-level navigation.
-// Google sends the browser back to /auth/callback?code=…&state=… (the one address registered with
-// the OAuth client, per site); that page (public/auth/callback.html) moves the answer into the
-// fragment of the game's page at once. The code, with the nonce this page made up, goes to the
-// backend (POST /auth/google), which trades it with the client secret for Google's ID token,
-// checks it, and answers with its own session, sent back as `Authorization: Bearer` on every save
-// and chat turn. The session is kept in localStorage; nothing of Google's is kept.
+// In the browser, the page goes to Google's OpenID Connect sign-in (the authorization-code flow),
+// so no Google script ever runs on this page and the CSP needs no Google origin: it is a top-level
+// navigation. Google sends the browser back to /auth/callback?code=…&state=… (the one address
+// registered with the OAuth client, per site); that page (public/auth/callback.html) moves the
+// answer into the fragment of the game's page at once. The code, with the nonce this page made up,
+// goes to the backend (POST /auth/google), which trades it with the client secret for Google's ID
+// token, checks it, and answers with its own session, sent back as `Authorization: Bearer` on every
+// save and chat turn.
+//
+// In the native Capacitor app (Android), Google blocks OAuth inside embedded WebViews, so sign-in
+// uses Android Credential Manager via `@capgo/capacitor-social-login` to obtain a Google ID token
+// for the same web client id with a fresh nonce, and trades it at POST /auth/google/idtoken for
+// the same production session. The session is kept in localStorage; nothing of Google's is kept.
 //
 // The client id is the backend's (GET /auth/config), so it is set in one place, and null there
 // means sign-in isn't set up yet.
 
+import { Capacitor } from '@capacitor/core';
 import { apiBase } from './api';
 import { safeLocalStorage } from './storage';
 
@@ -71,12 +77,46 @@ function randomToken(): string {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+export interface NativeGoogleSignIn {
+  /** Requests a Google ID token for `clientId` carrying `nonce`, via Android Credential Manager. */
+  login(clientId: string, nonce: string): Promise<string | null>;
+  /** Clears native Credential Manager sign-in state on sign-out. */
+  logout(): Promise<void>;
+}
+
+let initializedClientId: string | null = null;
+
+const capacitorGoogleSignIn: NativeGoogleSignIn = {
+  async login(clientId: string, nonce: string): Promise<string | null> {
+    const { SocialLogin } = await import('@capgo/capacitor-social-login');
+    if (initializedClientId !== clientId) {
+      await SocialLogin.initialize({
+        google: {
+          webClientId: clientId,
+          mode: 'online',
+          skipAuthOnlyAuthorizationAfterSignIn: true,
+        },
+      });
+      initializedClientId = clientId;
+    }
+    const res = await SocialLogin.login({ provider: 'google', options: { nonce } });
+    if (res.provider !== 'google' || res.result.responseType !== 'online') return null;
+    return res.result.idToken || null;
+  },
+  async logout(): Promise<void> {
+    const { SocialLogin } = await import('@capgo/capacitor-social-login');
+    await SocialLogin.logout({ provider: 'google' });
+  },
+};
+
 export interface AuthOptions {
   base: string;
   fetch: typeof globalThis.fetch;
   storage: Storage | null;
   pending: Storage | null;
   now: () => number;
+  native: boolean;
+  nativeGoogle: NativeGoogleSignIn;
 }
 
 function defaults(options: Partial<AuthOptions>): AuthOptions {
@@ -86,7 +126,14 @@ function defaults(options: Partial<AuthOptions>): AuthOptions {
     storage: options.storage === undefined ? safeLocalStorage() : options.storage,
     pending: options.pending === undefined ? sessionStore() : options.pending,
     now: options.now ?? (() => Date.now()),
+    native: options.native ?? Capacitor.isNativePlatform(),
+    nativeGoogle: options.nativeGoogle ?? capacitorGoogleSignIn,
   };
+}
+
+/** Whether this runtime uses Capacitor's native Google sign-in instead of the browser redirect. */
+export function isNativeAuth(native: boolean = Capacitor.isNativePlatform()): boolean {
+  return native;
 }
 
 export interface AuthConfig {
@@ -179,6 +226,74 @@ export function startSignIn(clientId: string, location: Location, options: Parti
   location.assign(url.toString());
 }
 
+async function exchangeSession(
+  url: string,
+  payload: Record<string, string>,
+  opts: AuthOptions,
+): Promise<SignInResult> {
+  try {
+    const res = await opts.fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.status === 403) {
+      const body: unknown = await res.json().catch(() => null);
+      if (isObject(body) && body.detail === 'dev-collaborators-only') return { refused: 'dev-only' };
+    }
+    if (!res.ok) return { failed: "Signing in didn't work. Please try again." };
+    const session: unknown = await res.json();
+    if (!isSession(session)) return { failed: "Signing in didn't work. Please try again." };
+    try {
+      opts.storage?.setItem(SESSION_KEY, JSON.stringify(session));
+    } catch {
+      // Blocked storage: signed in for this page load only.
+    }
+    return { session, fresh: true };
+  } catch {
+    return { failed: "Couldn't reach the game's server. Please try again." };
+  }
+}
+
+function isCancelled(error: unknown): boolean {
+  if (!isObject(error)) return false;
+  if (error.code === 'USER_CANCELLED') return true;
+  return typeof error.message === 'string' && /cancel/i.test(error.message);
+}
+
+/**
+ * Signs in with Google via Android Credential Manager (Capacitor native app): obtains a Google ID
+ * token for the existing web client id with a fresh nonce and trades it at POST /auth/google/idtoken.
+ */
+export async function signInNative(clientId: string, options: Partial<AuthOptions> = {}): Promise<SignInResult> {
+  const opts = defaults(options);
+  const nonce = randomToken();
+  let credential: string | null;
+  try {
+    credential = await opts.nativeGoogle.login(clientId, nonce);
+  } catch (error) {
+    if (isCancelled(error)) return null;
+    return { failed: "Google didn't sign you in." };
+  }
+  if (!credential) return { failed: "Google didn't sign you in." };
+  return exchangeSession(`${opts.base}/auth/google/idtoken`, { credential, nonce }, opts);
+}
+
+/**
+ * Starts Google sign-in using the right flow for this runtime: native Credential Manager inside
+ * Capacitor (`Capacitor.isNativePlatform()`), and the browser OAuth redirect everywhere else.
+ */
+export async function signIn(
+  clientId: string,
+  location: Location,
+  options: Partial<AuthOptions> = {},
+): Promise<SignInResult> {
+  const opts = defaults(options);
+  if (opts.native) return signInNative(clientId, opts);
+  startSignIn(clientId, location, opts);
+  return null;
+}
+
 /**
  * Finishes a sign-in when the page is Google's answer, as /auth/callback hands it on (#code=… or
  * #error=…): strips it from the address at once, checks its state, and trades the code for a session. Null when the page
@@ -212,27 +327,17 @@ export async function completeSignIn(
   if (!pending || params.get('state') !== pending.state || !code) {
     return { failed: 'That sign-in had expired. Please sign in again.' };
   }
+  return exchangeSession(`${opts.base}/auth/google`, { code, nonce: pending.nonce }, opts);
+}
+
+/** Clears native Credential Manager sign-in state when running in Capacitor; no-op on the web. */
+export async function clearNativeSignIn(options: Partial<AuthOptions> = {}): Promise<void> {
+  const opts = defaults(options);
+  if (!opts.native) return;
   try {
-    const res = await opts.fetch(`${opts.base}/auth/google`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, nonce: pending.nonce }),
-    });
-    if (res.status === 403) {
-      const body: unknown = await res.json().catch(() => null);
-      if (isObject(body) && body.detail === 'dev-collaborators-only') return { refused: 'dev-only' };
-    }
-    if (!res.ok) return { failed: "Signing in didn't work. Please try again." };
-    const session: unknown = await res.json();
-    if (!isSession(session)) return { failed: "Signing in didn't work. Please try again." };
-    try {
-      opts.storage?.setItem(SESSION_KEY, JSON.stringify(session));
-    } catch {
-      // Blocked storage: signed in for this page load only.
-    }
-    return { session, fresh: true };
+    await opts.nativeGoogle.logout();
   } catch {
-    return { failed: "Couldn't reach the game's server. Please try again." };
+    // Best-effort: local session is already cleared.
   }
 }
 

@@ -699,18 +699,33 @@ class MayorsOffice:
         room, wall = self.room, self.wall
         room.floor([(-14, wall), (14, wall), (14, FRONT), (-14, FRONT)], "boards")
         boards = self._begin()
-        boards.plate([(-14, 0, FRONT), (14, 0, FRONT), (14, 0, 4), (-14, 0, 4)], "boards", UP)
+        fz = room.front
+        boards.plate([(-14, 0, FRONT), (14, 0, FRONT), (14, 0, fz), (-14, 0, fz)], "boards", UP)
 
         # Subtle alternating plank tone variation before seams
         z, row = wall, 0
-        while z < 3.0:
-            z_next = min(z + 0.62, 3.0)
+        while z < fz:
+            z_next = min(z + 0.62, fz)
             if row % 2 == 1:
                 boards.plate(
                     [(-14, 0.001, z), (14, 0.001, z), (14, 0.001, z_next), (-14, 0.001, z_next)],
                     "boards-alt",
                     UP,
                 )
+            # Extend plank seams all the way to the front wall (room.seams stops at z = 3)
+            if z >= 3.0:
+                boards.plate(
+                    [(-14, 0.002, z), (14, 0.002, z), (14, 0.002, z + 0.02), (-14, 0.002, z + 0.02)],
+                    "board-seams",
+                    UP,
+                )
+                for x in range(-12 + 2 * (row % 2), 13, 4):
+                    joint = x + (0.8 * row) % 1.7
+                    boards.plate(
+                        [(joint, 0.002, z - 0.62), (joint + 0.02, 0.002, z - 0.62), (joint + 0.02, 0.002, z), (joint, 0.002, z)],
+                        "board-seams",
+                        UP,
+                    )
             z += 0.64
             row += 1
         room.seams(boards, wall, "board-seams")
@@ -772,16 +787,24 @@ class MayorsOffice:
 
     def shell(self) -> None:
         """The rest of the closed set (#232): the side walls at WALL_LEFT and WALL_RIGHT and the
-        plain front wall behind the camera, in plaster as high as the back wall, with the floor
-        carried to them; still no ceiling (WALL_TOP). The right wall, which the close-up on the
-        Mayor looks at, gets the wainscot, a door to the outer office, two framed civic notices and
-        a campaign poster; the left one the wainscot only."""
+        dressed front wall behind the camera, in plaster, with the floor carried to them; still no
+        ceiling over the room (WALL_TOP) so the key light illuminates cleanly. The right wall,
+        which the close-up on the Mayor looks at, gets wainscot, cornice, outer-office door,
+        detailed framed civic art, campaign poster and brass sconces; the front wall gets matching
+        pilasters, fielded wainscot, a civic plaque and a tufted waiting bench for reverse.png."""
         room, wall = self.room, self.wall
         sides = room.sides(wall)
         if WALL_LEFT > sides[0] or WALL_RIGHT < sides[1]:
             raise ValueError(f"the side walls {WALL_LEFT}, {WALL_RIGHT} are inside {sides}")
+        fz = room.front
         body = self._begin()
         room.shell(body, WALL_LEFT, WALL_RIGHT, wall, WALL_TOP, "wall", floor="boards")
+        # Raise front wall and far-front side walls (z >= 2.5, shadows fall well short of walkable)
+        # to y = 6.6 so reverse.png shows zero sky while overview.png keeps an open look inside.
+        add_bevel_box(body, (WALL_LEFT - 0.2, WALL_TOP, fz), (WALL_RIGHT + 0.2, 6.6, fz + 0.2), "wall", bevel=0.0)
+        add_bevel_box(body, (WALL_LEFT - 0.2, WALL_TOP, 2.5), (WALL_LEFT, 6.6, fz + 0.2), "wall", bevel=0.0)
+        add_bevel_box(body, (WALL_RIGHT, WALL_TOP, 2.5), (WALL_RIGHT + 0.2, 6.6, fz + 0.2), "wall", bevel=0.0)
+
         parts = {
             "wainscot": "wainscot",
             "rail": "rail",
@@ -798,6 +821,113 @@ class MayorsOffice:
         trim = {key: parts[key] for key in ("wainscot", "rail", "skirting")}
         room.dress(body, WALL_LEFT, wall, 1.0, trim, RAIL_Y, 0.165)
         room.dress(body, WALL_RIGHT, wall, -1.0, parts, RAIL_Y, 0.165, door=2.2, pictures=(0.6, 3.8), poster=5.2)
+
+        # Crown cornice & frieze along left and right side walls
+        for sx, inward in ((WALL_LEFT, 1.0), (WALL_RIGHT, -1.0)):
+            x0, x1 = (sx, sx + 0.14) if inward > 0 else (sx - 0.14, sx)
+            add_bevel_box(body, (x0, CORNICE_Y - 0.02, wall), (x1, CORNICE_Y + 0.22, fz), "cornice", bevel=0.0)
+            xf0, xf1 = (sx, sx + 0.05) if inward > 0 else (sx - 0.05, sx)
+            add_bevel_box(body, (xf0, CORNICE_Y - 0.13, wall), (xf1, CORNICE_Y - 0.02, fz), "cornice-mid", bevel=0.0)
+
+        # Detailed artwork inside the right wall's two gilt frames (so closeup-mayor.png has rich
+        # framed civic art instead of blank white rectangles)
+        # Frame 1 at z = wall + 0.6 .. wall + 1.3 (visible right beside the Mayor in closeup-mayor.png):
+        # framed dusk Town Hall skyline print with gilt title bar
+        z1_0, z1_1 = wall + 0.67, wall + 1.23
+        add_bevel_box(body, (WALL_RIGHT - 0.056, 1.66, z1_0), (WALL_RIGHT - 0.048, 2.24, z1_1), "canvas", bevel=0.0)
+        # Horizon clay glow & layered skyline silhouettes inside Frame 1
+        add_bevel_box(body, (WALL_RIGHT - 0.060, 1.68, z1_0 + 0.03), (WALL_RIGHT - 0.054, 1.84, z1_1 - 0.03), "horizon", bevel=0.0)
+        for bz0, bz1, bh in ((0.06, 0.18, 0.24), (0.16, 0.34, 0.36), (0.32, 0.48, 0.28)):
+            add_bevel_box(
+                body,
+                (WALL_RIGHT - 0.064, 1.68, z1_0 + bz0),
+                (WALL_RIGHT - 0.057, 1.68 + bh, z1_0 + bz1),
+                "skyline",
+                bevel=0.0,
+            )
+        for wz, wy in ((0.21, 1.88), (0.27, 1.88), (0.24, 1.96), (0.38, 1.82)):
+            add_bevel_box(
+                body,
+                (WALL_RIGHT - 0.067, wy, z1_0 + wz),
+                (WALL_RIGHT - 0.062, wy + 0.04, z1_0 + wz + 0.03),
+                "window-glow",
+                bevel=0.0,
+            )
+        add_bevel_box(body, (WALL_RIGHT - 0.062, 1.60, z1_0 + 0.12), (WALL_RIGHT - 0.052, 1.64, z1_1 - 0.12), "gilt", bevel=0.0)
+
+        # Frame 2 at z = wall + 3.8 .. wall + 4.5: framed proclamation with ink text bars & red wax seal
+        z2_0, z2_1 = wall + 3.87, wall + 4.43
+        for line_i, wy in enumerate((2.18, 2.11, 2.04, 1.97, 1.90, 1.83)):
+            inset = 0.06 if line_i > 0 else 0.11
+            add_bevel_box(
+                body,
+                (WALL_RIGHT - 0.056, wy, z2_0 + inset),
+                (WALL_RIGHT - 0.050, wy + 0.018, z2_1 - inset),
+                "ink" if line_i > 0 else "seal",
+                bevel=0.0,
+            )
+        add_bevel_box(body, (WALL_RIGHT - 0.060, 1.69, z2_1 - 0.16), (WALL_RIGHT - 0.050, 1.77, z2_1 - 0.08), "seal", bevel=0.008)
+
+        # Warm brass wall sconces on right wall flanking the frames
+        for sz in (wall + 1.65, wall + 4.90):
+            add_bevel_box(body, (WALL_RIGHT - 0.04, 1.90, sz - 0.05), (WALL_RIGHT, 2.10, sz + 0.05), "brass", bevel=0.008)
+            add_bevel_box(body, (WALL_RIGHT - 0.16, 1.97, sz - 0.015), (WALL_RIGHT - 0.03, 2.01, sz + 0.015), "brass", bevel=0.004)
+            add_lathe(body, WALL_RIGHT - 0.14, sz, [(2.01, 0.032), (2.11, 0.058), (2.18, 0.048)], "bulb", sides=10)
+
+        # Front wall (facing -Z toward reverse.png): full wainscot, fielded panels, dado rail,
+        # skirting, crown cornice + frieze + gilt bead, classical pilasters, civic plaque & bench
+        add_bevel_box(body, (WALL_LEFT, 0.0, fz - 0.034), (WALL_RIGHT, RAIL_Y - 0.04, fz), "wainscot", bevel=0.0)
+        add_bevel_box(body, (WALL_LEFT, RAIL_Y - 0.05, fz - 0.085), (WALL_RIGHT, RAIL_Y + 0.035, fz), "rail", bevel=0.009)
+        add_bevel_box(body, (WALL_LEFT, 0.0, fz - 0.068), (WALL_RIGHT, 0.165, fz), "skirting", bevel=0.007)
+        add_bevel_box(body, (WALL_LEFT, CORNICE_Y - 0.02, fz - 0.15), (WALL_RIGHT, CORNICE_Y + 0.22, fz), "cornice", bevel=0.0)
+        add_bevel_box(body, (WALL_LEFT, CORNICE_Y - 0.11, fz - 0.04), (WALL_RIGHT, CORNICE_Y - 0.02, fz), "cornice-mid", bevel=0.0)
+        add_bevel_box(body, (WALL_LEFT, CORNICE_Y - 0.135, fz - 0.06), (WALL_RIGHT, CORNICE_Y - 0.105, fz), "gilt", bevel=0.005)
+
+        # Fielded wainscot panels across the front wall
+        px = WALL_LEFT + 0.35
+        while px + 0.72 < WALL_RIGHT - 0.25:
+            px1 = px + 0.66
+            add_bevel_box(body, (px, 0.21, fz - 0.048), (px1, RAIL_Y - 0.10, fz - 0.030), "wainscot-panel", bevel=0.005)
+            add_bevel_box(body, (px + 0.055, 0.26, fz - 0.058), (px1 - 0.055, RAIL_Y - 0.15, fz - 0.040), "wainscot-raised", bevel=0.007)
+            px = px1 + 0.14
+
+        # Classical pilasters framing the front wall bays
+        for pil_x in (-4.8, -1.85, 1.85, 4.8):
+            add_bevel_box(body, (pil_x - 0.16, 0.0, fz - 0.12), (pil_x + 0.16, RAIL_Y + 0.04, fz), "wainscot-panel", bevel=0.008)
+            add_bevel_box(body, (pil_x - 0.13, RAIL_Y + 0.04, fz - 0.095), (pil_x + 0.13, CORNICE_Y - 0.28, fz), "pilaster", bevel=0.006)
+            add_bevel_box(body, (pil_x - 0.18, CORNICE_Y - 0.28, fz - 0.13), (pil_x + 0.18, CORNICE_Y - 0.13, fz), "gilt", bevel=0.008)
+
+        # Central gilt-framed civic plaque on the front wall
+        add_bevel_box(body, (-1.45, 1.66, fz - 0.065), (1.45, 2.58, fz), "gilt", bevel=0.012)
+        add_bevel_box(body, (-1.35, 1.76, fz - 0.072), (1.35, 2.48, fz - 0.045), "canvas", bevel=0.0)
+        add_bevel_box(body, (-1.05, 2.09, fz - 0.078), (1.05, 2.115, fz - 0.068), "gilt", bevel=0.0)
+        room.sign("mayor-front-title", "OFFICE OF THE MAYOR", "gilt", 0.18, (0.0, 2.28, fz - 0.078), turn=(0.0, 180.0, 0.0), spacing=1.10)
+        room.sign("mayor-front-sub", "PUNLAND TOWN HALL", "paper-warm", 0.115, (0.0, 1.92, fz - 0.078), turn=(0.0, 180.0, 0.0), spacing=1.12)
+
+        # Flanking framed civic proclamations & brass sconces on the front wall
+        for side_x in (-3.32, 3.32):
+            add_bevel_box(body, (side_x - 0.48, 1.60, fz - 0.055), (side_x + 0.48, 2.60, fz), "gilt", bevel=0.010)
+            add_bevel_box(body, (side_x - 0.40, 1.68, fz - 0.062), (side_x + 0.40, 2.52, fz - 0.040), "paper-warm", bevel=0.0)
+            for li, ly in enumerate((2.38, 2.28, 2.18, 2.08, 1.98, 1.88)):
+                hw = 0.24 if li == 0 else 0.30
+                add_bevel_box(body, (side_x - hw, ly, fz - 0.066), (side_x + hw, ly + 0.022, fz - 0.058), "seal" if li == 0 else "ink", bevel=0.0)
+            add_bevel_box(body, (side_x + 0.16, 1.74, fz - 0.068), (side_x + 0.28, 1.84, fz - 0.058), "seal", bevel=0.010)
+        for sc_x in (-1.85, 1.85):
+            add_bevel_box(body, (sc_x - 0.05, 1.94, fz - 0.13), (sc_x + 0.05, 2.14, fz - 0.09), "brass", bevel=0.008)
+            add_lathe(body, sc_x, fz - 0.18, [(2.04, 0.035), (2.15, 0.062), (2.23, 0.052)], "bulb", sides=10)
+
+        # Tufted crimson velvet waiting bench against the front wall (grounded cleanly at y = 0)
+        bx0, bx1, bz0, bz1 = -1.65, 1.65, fz - 0.68, fz - 0.10
+        add_bevel_box(body, (bx0, 0.38, bz0), (bx1, 0.46, bz1), "desk-dark", bevel=0.008)
+        add_bevel_box(body, (bx0 + 0.04, 0.45, bz0 + 0.02), (bx1 - 0.04, 0.56, bz1 - 0.02), "velvet", bevel=0.020)
+        add_bevel_box(body, (bx0 + 0.04, 0.54, bz1 - 0.12), (bx1 - 0.04, 0.96, bz1), "velvet-deep", bevel=0.022)
+        for lx in (bx0 + 0.14, 0.0, bx1 - 0.14):
+            for lz in (bz0 + 0.08, bz1 - 0.08):
+                add_bevel_box(body, (lx - 0.032, 0.0, lz - 0.032), (lx + 0.032, 0.40, lz + 0.032), "plinth", bevel=0.006)
+        for sx in (-1, 1):
+            ax = bx0 + 0.06 if sx < 0 else bx1 - 0.06
+            add_bevel_box(body, (ax - 0.06, 0.46, bz0 + 0.02), (ax + 0.06, 0.72, bz1 - 0.02), "velvet", bevel=0.020)
+
         body.finish("shell")
 
     def walls(self) -> None:

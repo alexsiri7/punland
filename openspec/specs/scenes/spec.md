@@ -365,6 +365,28 @@ A customer with `orders` (`consumeMs`, `place` or `seat`) opens an order once se
 - WHEN two customers order, eat and finish
 - THEN the server serves them in order and clears the empties
 
+### Requirement: Errands, queues and groups
+A `patrol` with `once: true` SHALL walk its stops (including seeded `{ pick, from }` pools and `heldState` updates) once per visit, then leave. Stops with `queue` SHALL serve one character at a time (triggering any cashier clip) while others line up `KEEP_APART_M` behind facing it. A `visit` with `with` SHALL arrive, claim adjacent seats or bar spots facing each other with idle `chat`/`laugh`, hold on talk, and leave together.
+
+#### Scenario: Shopping errand and till queue
+- WHEN two shoppers enter to pick up a basket, visit seeded shelves and queue at the till
+- THEN each basket goes `empty` → `some` → `full`, they queue without overlapping, and leave after paying
+
+#### Scenario: A group sits together
+- WHEN a group of three arrives with `visit.with`
+- THEN they sit at one table facing each other with idle chatter and leave together
+
+### Requirement: Town clock and daily routines
+The game SHALL keep `townMinute` (0–1439, starting at morning `09:00`), stepped by room ticks and travel, paused in chat, choices, cutscenes and modal prompts, reset on `startDay`/`endDay`, and round-tripped in saves (older saves defaulting to morning). Optional `content/routines.json` MAY define per-character day slots resolved deterministically by `routineAt` from `(weekSeed, day, character)`.
+
+#### Scenario: Clock advances, pauses and resets
+- WHEN room ticks and travel pass outside chat and cutscenes
+- THEN `townMinute` advances deterministically, freezes during chat or cutscenes, round-trips through saves, and resets to morning on `endDay`
+
+#### Scenario: Resolving a character's routine
+- WHEN a character has daily routine slots in `content/routines.json`
+- THEN `routineAt` deterministically returns the matching slot's room, door, errand and progress for the current `townMinute`, `day`, `weekSeed` and conditions, or null when off-screen
+
 ### Requirement: Townsfolk come and go
 A character's placement MAY have a `visit`: a point on the room's 3D floor it comes in from and goes out to, and how long it stays and is away. Such a character SHALL be in the room or away by chance as the room is shown, walk in from its point, stay (on its rounds if it has a patrol), walk back out and be away a while, and again. While it is away its hotspot is not in the room. It is for townsfolk, never a character the story needs; who is away is not saved.
 

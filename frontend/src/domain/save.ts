@@ -1,5 +1,5 @@
 import { type BandMember, isValidBandName, playsOf } from './band';
-import { cloneStamp, type Stamp, type Stamps } from './clock';
+import { clampTownMinute, cloneStamp, type Stamp, type Stamps, TOWN_MINUTES_PER_DAY, TOWN_MORNING_MINUTE } from './clock';
 import { MUSICIANS_STAT } from './stats';
 import { type Act, type Content, type Effect, type FlagValue, goalsBefore, goalTree } from './content';
 import type { FloorPoint, FloorUnits } from './geometry';
@@ -112,6 +112,8 @@ export interface SaveGame {
   songs?: Song[];
   /** Number of songs actually written in this game (schema 1.50, #602); absent in older saves or when 0. */
   songsWritten?: number;
+  /** Town clock minute of the day (0–1439, schema 1.61, #684); absent in older saves or at morning (540). */
+  townMinute?: number;
 }
 
 /** A save without its timestamp, which the rules can't read: whoever writes the save stamps it. */
@@ -147,6 +149,7 @@ const isFlags = (value: unknown): boolean => isRecordOf(value, isFlag);
 const isStats = (value: unknown): boolean => isRecordOf(value, (v) => typeof v === 'number' && Number.isFinite(v));
 const ENCOUNTERS: readonly unknown[] = ['seen', 'held', 'talked'] satisfies Encounter[];
 const isNonNegInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+const isTownMinute = (v: unknown): v is number => isNonNegInt(v) && v < TOWN_MINUTES_PER_DAY;
 const isStamp = (v: unknown): v is Stamp =>
   isObject(v) &&
   !Array.isArray(v) &&
@@ -270,7 +273,8 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.weekResults === undefined || (Array.isArray(value.weekResults) && value.weekResults.every(isWeekResult))) &&
     (value.weekClosing === undefined || isSavedWeekClosing(value.weekClosing)) &&
     (value.songs === undefined || (Array.isArray(value.songs) && value.songs.every(isSong))) &&
-    (value.songsWritten === undefined || isNonNegInt(value.songsWritten))
+    (value.songsWritten === undefined || isNonNegInt(value.songsWritten)) &&
+    (value.townMinute === undefined || isTownMinute(value.townMinute))
   );
 }
 
@@ -334,6 +338,7 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     ...((state.songs ?? []).length > 0 && { songs: state.songs!.map(cloneSong) }),
     ...(state.songsWritten > 0 && { songsWritten: state.songsWritten }),
     ...(state.steps > 0 && { steps: state.steps }),
+    ...(state.townMinute !== TOWN_MORNING_MINUTE && { townMinute: clampTownMinute(state.townMinute) }),
     ...(cloneStamps(state.stamps) && { stamps: cloneStamps(state.stamps)! }),
     ...(cloneHintAsks(state.hintAsks) && { hintAsks: cloneHintAsks(state.hintAsks)! }),
     ...(state.week !== undefined && state.week > 0 && { week: state.week }),
@@ -441,6 +446,7 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
     ...((save.songs ?? []).length > 0 && { songs: save.songs!.map(cloneSong) }),
     songsWritten: save.songsWritten ?? (save.songs ? save.songs.length : save.song ? 1 : 0),
     steps: save.steps ?? 0,
+    townMinute: save.townMinute !== undefined ? clampTownMinute(save.townMinute) : TOWN_MORNING_MINUTE,
     ...(cloneStamps(save.stamps)
       ? { stamps: cloneStamps(save.stamps)! }
       : game.stamps !== undefined
