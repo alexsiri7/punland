@@ -160,6 +160,7 @@ export const content = {
   repairTicket: named(items.items['repair-ticket'].name),
   /** The Song Master's own song, given at the lesson: played to Edgar Allan Caw as the cat's own. */
   masterSong: named(items.items['master-song'].name),
+  mayorsApproval: named(items.items['mayors-approval'].name),
   /** The guitar Mr P. Ano mends with the mane string: a working guitar. */
   guitar: /^guitar$/i,
   ownSong: /my own song/i,
@@ -182,16 +183,13 @@ export const content = {
     .find((h: { id: string }) => h.id === 'flat-door')
     .interactions.find((i: { when?: unknown }) => !i.when).effects[0].say as string,
   /**
-   * Goal ids of Act 1 and Act 3, in the order the story reaches them. Act 1's are its tree's
-   * reached goals once the crows have been met and all but the working guitar won over, each
-   * parent after its children (a save lists them; the climb to a parent runs only when a goal is
-   * reached in play). Act 3's are stand-ins, the last reached by talking to the bartender, until
-   * the story has an Act 3.
+   * Goal ids of Act 1, in the order the story reaches them: its tree's reached goals once the
+   * crows have been met and all but the working guitar won over, each parent after its children
+   * (a save lists them; the climb to a parent runs only when a goal is reached in play).
    */
   act1Goals: ['arrival', 'go-crows', 'meet-crows', 'shop-mend', 'new-string', 'fix-guitar', 'own-song', 'convince-edgar', 'lives-here', 'convince-russell'],
   /** Act 1's hidden goals a save shows once the cat has met the crows. */
   act1Added: ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'convince-edgar', 'convince-russell'],
-  act3Goals: ['act3-first', 'act3-last'],
   /** The career stats of a new game. */
   newStats: { followers: 0, musicians: 0, practice: 0, instruments: 1 },
   /** A walkable spot on the pavement outside the pub, and in the coach station, in scene pixels. */
@@ -397,7 +395,9 @@ export async function startOutsidePub(page: Page): Promise<void> {
 
 export async function enterPub(page: Page): Promise<void> {
   await clickHotspot(page, content.pubDoor);
-  await expect(game(page)).toHaveAttribute('data-scene', content.pubInterior);
+  // The door's leaf swings open first, and the 27 m pub (its crowd and props) loads behind it:
+  // seconds on CI's software rendering.
+  await expect(game(page)).toHaveAttribute('data-scene', content.pubInterior, { timeout: 20_000 });
 }
 
 /** Clicks the room at scene pixels, whatever size the canvas is scaled to. */
@@ -510,12 +510,14 @@ export async function skipLines(page: Page): Promise<void> {
 }
 
 /**
- * The first talk with any of the Three Crows is a cutscene, the crow explaining their three
- * conditions in a chat, before its conversation opens: waits for its first line, then skips them.
+ * Skips any lines up as a first talk with one of the Three Crows opens. The crows now explain that
+ * all three must agree in the conversation itself (Sheryl's `explained-rules` trigger), not in a
+ * cutscene before it, so there is usually nothing to skip.
  */
 export async function skipCrowsExplaining(page: Page): Promise<void> {
-  await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 15_000 });
-  await skipLines(page);
+  const busy =
+    (await game(page).getAttribute('data-say')) !== '' || (await game(page).getAttribute('data-cue')) === 'on';
+  if (busy) await skipLines(page);
 }
 
 /** The colour the canvas shows at scene pixels, read from a 1 x 1 screenshot. */
@@ -680,7 +682,7 @@ export async function stubSaves(page: Page, store: Map<string, string>): Promise
 
 /** A saved game, as the title screen's Continue loads it, with the fields the tests set; seedSave stamps the rest. */
 export type Save = Required<Pick<SaveGame, 'room' | 'act' | 'goals' | 'stats'>> &
-  Pick<SaveGame, 'flags' | 'inventory' | 'gameId' | 'addedGoals' | 'journey' | 'song' | 'fired'>;
+  Pick<SaveGame, 'flags' | 'inventory' | 'gameId' | 'addedGoals' | 'journey' | 'song' | 'fired' | 'at'>;
 
 let seeds = 0;
 
@@ -871,5 +873,6 @@ export const bundleProblem = (page: Page): Locator => page.getByRole('alert');
 export async function continueGame(page: Page): Promise<void> {
   await page.goto('/');
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(game(page)).toHaveAttribute('data-scene', /\S/);
+  // The 27 m pub, its crowd and props, takes seconds to load on CI's software rendering.
+  await expect(game(page)).toHaveAttribute('data-scene', /\S/, { timeout: 20_000 });
 }

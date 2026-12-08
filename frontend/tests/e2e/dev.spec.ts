@@ -81,7 +81,7 @@ test('Seeing a character\'s state', async ({ page }) => {
   await page.getByRole('button', { name: /^Dev mode/ }).click();
   await enterPub(page);
   await clickHotspot(page, content.bartender);
-  await expect(conversation(page)).toBeVisible();
+  await expect(conversation(page)).toBeVisible({ timeout: 20_000 });
   const state = page.getByRole('region', { name: 'Dev: character state' });
   await expect(state).toContainText('You are the bartender of The Three Crows.');
   await expect(state).toContainText('lives-here');

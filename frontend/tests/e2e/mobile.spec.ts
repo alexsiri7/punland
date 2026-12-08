@@ -82,7 +82,8 @@ async function talkToBartender(page: Page): Promise<void> {
   }));
   await turn(page, 'sideways');
   await page.goto(conversationUrl('pub', 'bartender'));
-  await expect(conversation(page)).toContainText('What can I get you?');
+  // The 27 m pub, its crowd and props, takes seconds to load on CI's software rendering.
+  await expect(conversation(page)).toContainText('What can I get you?', { timeout: 20_000 });
 }
 
 /** The font size of every visible text in `scope`, in CSS px, with the text it is for. */

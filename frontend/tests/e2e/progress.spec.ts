@@ -4,6 +4,7 @@ import {
   arrive,
   bundleUrl,
   clickHotspot,
+  clickItem,
   content,
   continueGame,
   conversation,
@@ -50,7 +51,8 @@ async function fireBartenderTrigger(page: Page, trigger: string): Promise<void> 
     ...(body.reply ? { fired: trigger } : {}),
   }));
   await clickHotspot(page, content.bartender);
-  await conversation(page).getByRole('button', { name: 'Go on.' }).click();
+  // The walk round to the bar in the 27 m pub, and the close-up, before the conversation opens.
+  await conversation(page).getByRole('button', { name: 'Go on.' }).click({ timeout: 20_000 });
   await expect(conversation(page)).toContainText('Fine, you win.');
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
 }
@@ -132,23 +134,23 @@ test('Continue drops what the content no longer has', async ({ page }) => {
 });
 
 test('A stat changes', async ({ page }) => {
-  // Requirement: Career stats. Followers, musicians, practice and instruments are tracked and
-  // shown. In Act 1, the bartender getting the cat a kitchen job changes a stat: shown the guitar
-  // strung with the Mayor's hair, once he has met Russell Caw.
+  // Requirement: Career stats. Followers, musicians and money are tracked and shown. In Act 1,
+  // the bartender hiring the cat after his kitchen trial changes them: his first wages, and fans.
   await seedSave(page, {
     room: 'pub',
     act: '1',
-    goals: content.act1Goals.slice(0, 1),
+    goals: [...content.act1Goals.slice(0, 1), 'do-chores'],
+    addedGoals: ['get-job', 'do-chores'],
     stats: STATS,
-    flags: { 'talked-third-crow': true },
+    flags: { 'talked-third-crow': true, 'job-offered': true, 'milk-served': true },
     inventory: { items: ['guitar'], pickedUp: [] },
   });
   await continueGame(page);
-  for (const name of [/followers/i, /musicians/i, /practice/i, /instruments/i]) {
+  for (const name of [/followers/i, /musicians/i, /money/i]) {
     await expect(stats(page).getByRole('listitem').filter({ hasText: name })).toBeVisible();
   }
   const before = await statValues(page);
-  await fireBartenderTrigger(page, 'saw-mayors-hair');
+  await fireBartenderTrigger(page, 'hired');
   await expect.poll(() => statValues(page)).not.toEqual(before);
   const after = await statValues(page);
 
@@ -170,7 +172,7 @@ test('Finishing an act', async ({ page }) => {
     stats: STATS,
     inventory: { items: ['guitar', 'own-song'], pickedUp: [] },
     // The dog has already sung first: the Holding Pen's cutscene, which plays on walking in, is over.
-    flags: { 'dog-sang-first': true, 'crows-explained': true },
+    flags: { 'dog-sang-first': true, 'crows-agreed': true, 'crows-explained': true },
   });
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-act', '1');
@@ -198,7 +200,13 @@ test("Act 1's goals", async ({ page }) => {
   await expect(goal(page, goalNamed('first-show'))).toHaveCount(0);
   await expect(goals).toHaveCount(2);
 
-  await stubDialogue(page, () => ({ line: 'Caw?', options: [], ended: false }));
+  // Sheryl Caw tells him all three must agree (her trigger, the AI's judgement).
+  await stubDialogue(page, (body) => ({
+    line: 'Caw?',
+    options: [],
+    ended: false,
+    ...(body.character === 'sheryl-caw' ? { fired: 'explained-rules' } : {}),
+  }));
   await toOutsidePub(page);
   await enterPub(page);
   await expectReached(page, 'go-crows');
@@ -225,8 +233,8 @@ test("Act 1's goals", async ({ page }) => {
 test('A working guitar', async ({ page }) => {
   // Requirement: Act 1: the first show. The dog buys the last string at the music shop, its pack
   // gone from the rack; the cat leaves his broken guitar with Mr P. Ano, who needs a string; the
-  // Mayor gives him a hair from her mane once he convinces her he is staying; Mr P. Ano strings
-  // the guitar with it; shown the working guitar, the first crow agrees. Played without the AI,
+  // Mayor gives him her rosette, a hair from her mane braided through it; Mr P. Ano strings
+  // the guitar with it, for the 20 he has; shown the working guitar, the first crow agrees. Played without the AI,
   // each step by its trigger's item (dialogue spec, "Triggers without the AI").
   test.setTimeout(240_000);
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
@@ -236,7 +244,8 @@ test('A working guitar', async ({ page }) => {
     room: content.highStreet,
     act: '1',
     goals: [],
-    stats: STATS,
+    // The 20 the chef gave for the ingredients, which pays for the repair.
+    stats: { ...STATS, money: 20 },
     flags: {
       'crows-marked': true,
       'mayor-lead': true,
@@ -266,7 +275,10 @@ test('A working guitar', async ({ page }) => {
   // The Mayor's office is on the map, once the bartender has let her slip.
   await travel(page, content.places.mayorsOffice, 'mayors-office');
   await useItemOn(page, content.repairTicket, content.mayor);
-  await expect(game(page)).toHaveAttribute('data-say', /hair from my mane/i, { timeout: 15_000 });
+  // She gives her rosette of approval, a hair from her mane braided through it; untied, the hair comes free.
+  await expect(game(page)).toHaveAttribute('data-say', /rosette of approval/i, { timeout: 15_000 });
+  await skipLines(page);
+  await clickItem(page, /^mayor's rosette$/i);
   await expect(inventoryItem(page, content.maneString)).toBeAttached({ timeout: 20_000 });
   await skipLines(page);
   // The Mayor's door out opens the map (scenes spec, "The Mayor's office, by the map"): to the High Street.
@@ -309,8 +321,19 @@ test('A song of his own', async ({ page }) => {
       if (scene && scenes[scenes.length - 1] !== scene) scenes.push(scene);
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-scene'] });
   });
-  await startOutsidePub(page);
-  await toHighStreet(page);
+  // On the High Street with the cheese from the pub's pantry: the Song Master lets in only a
+  // cheese delivery.
+  await seedSave(page, {
+    room: content.highStreet,
+    act: '1',
+    goals: ['arrival', 'go-crows', 'meet-crows'],
+    addedGoals: content.act1Added,
+    stats: STATS,
+    flags: { 'crows-marked': true, 'crows-explained': true },
+    inventory: { items: ['broken-guitar', 'map', 'cheese'], pickedUp: ['map', 'cheese'] },
+    visited: ['coach-station', 'opening', 'high-street'],
+  });
+  await continueGame(page);
   // His door is locked until he invites the cat up.
   await clickHotspot(page, content.flatDoor);
   await expect(game(page)).toHaveAttribute('data-say', content.flatDoorLocked);
@@ -323,7 +346,7 @@ test('A song of his own', async ({ page }) => {
   await clickHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
   await clickHotspot(page, content.intercom);
-  await expect(game(page)).toHaveAttribute('data-say', /come on up/i);
+  await expect(game(page)).toHaveAttribute('data-say', /cheese delivery/i);
   await clickHotspot(page, content.flatDoor);
   await expect(game(page)).toHaveAttribute('data-scene', 'flat');
   // The lesson is a cutscene that plays on walking in, and goes on in the dream, where the Song
@@ -344,24 +367,20 @@ test('A song of his own', async ({ page }) => {
 
 test('Someone who lives here', async ({ page }) => {
   // Requirement: Act 1: the first show. Asked to play, the third crow says he won't vouch for a
-  // tourist, which adds his condition (dialogue spec, "Objectives and triggers"); shown the guitar
-  // strung with the Mayor's hair, the bartender sets off her trigger: she gets the cat a kitchen
-  // job, and he agrees.
-  // The Mayor's lead is already given, so talking to Russell doesn't sidetrack the bartender
-  // into pointing the cat at her instead of talking.
+  // tourist, which adds his condition (dialogue spec, "Objectives and triggers"); shown the
+  // Mayor's approval once the cat has a job and a room in town, he vouches for him.
   await seedSave(page, {
     room: 'pub',
     act: '1',
-    goals: ['arrival', 'go-crows', 'meet-crows'],
+    goals: ['arrival', 'go-crows', 'meet-crows', 'get-approval', 'do-chores', 'hired', 'get-job', 'get-address'],
     addedGoals: content.act1Added,
     stats: STATS,
-    flags: { 'mayor-lead': true, 'crows-explained': true },
-    inventory: { items: ['broken-guitar', 'guitar'], pickedUp: [] },
+    flags: { 'mayor-lead': true, 'crows-explained': true, 'room-rented': true, 'job-offered': true, 'milk-served': true },
+    inventory: { items: ['guitar', 'mayors-approval', 'gutter-lane-key'], pickedUp: [] },
   });
   await continueGame(page);
   await stubDialogue(page, (body) => {
-    const bartender = body.character === 'bartender';
-    if (!bartender && body.reply !== null) {
+    if (body.reply !== null) {
       return {
         line: "I don't vouch for tourists. Prove you live here.",
         options: [{ text: 'Okay.' }],
@@ -369,12 +388,7 @@ test('Someone who lives here', async ({ page }) => {
         fired: 'asked-for-proof',
       };
     }
-    return {
-      line: bartender ? (body.reply ? "The Mayor's hair? Then leave Russell to me." : '') : 'Tourists. Everywhere.',
-      options: [{ text: 'Look at my guitar.' }],
-      ended: false,
-      ...(bartender && body.reply !== null ? { fired: 'saw-mayors-hair' } : {}),
-    };
+    return { line: 'Tourists. Everywhere.', options: [{ text: 'Can I play?' }], ended: false };
   });
   await clickHotspot(page, content.thirdCrow);
   await expect(conversation(page)).toContainText('Tourists. Everywhere.', { timeout: 15_000 });
@@ -386,30 +400,37 @@ test('Someone who lives here', async ({ page }) => {
   await expect(goal(page, goalNamed('lives-here'))).not.toBeChecked();
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await expect(goal(page, content.livesHereGoal)).not.toBeChecked();
-  await clickHotspot(page, content.bartender);
-  // The cat walks round to the bar and the camera comes in before the conversation opens: seconds
-  // on CI's software rendering, longer than a click waits by default.
-  const guitar = conversation(page).getByRole('button', { name: 'Look at my guitar.' });
-  await expect(guitar).toBeVisible({ timeout: 15_000 });
-  await guitar.click();
+  await useItemOn(page, content.mayorsApproval, content.thirdCrow);
   await expectReached(page, 'convince-russell');
   await expect(game(page)).toHaveAttribute('data-say', /vouch for you/i);
 });
 
 test('Reaching the last act', async ({ page }) => {
-  // Requirement: Acts. The last act is chosen from the player's decisions and stats.
-  const lastActFor = async (stats: Save['stats']): Promise<string | null> => {
-    await seedSave(page, { room: 'pub', act: '3', goals: content.act3Goals.slice(0, -1), stats });
+  // Requirement: Acts. The last act is chosen from the player's decisions and stats: the stat he
+  // had raised most as he went on for the prime slot in Act 2 picks which, once he plays it in Act 3.
+  test.slow();
+  const lastActFor = async (ending: string): Promise<string | null> => {
+    await seedSave(page, {
+      room: 'holding-pen',
+      act: '3',
+      goals: ['meet-detectives', 'find-suspect', 'find-motive', 'go-to-show', 'rescue-song-master', 'find-object', 'clear-name'],
+      stats: STATS,
+      // Act 1's first show long over: the dog's song in the Holding Pen doesn't play again.
+      flags: { [ending]: true, 'dog-sang-first': true, 'crows-agreed': true, 'first-show-played': true },
+    });
     await continueGame(page);
-    await fireBartenderTrigger(page, 'festival-word');
-    await expect(game(page)).not.toHaveAttribute('data-act', '3');
+    await clickHotspot(page, 'Stage');
+    // The cat walks up to the stage, and then sings his song.
+    await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 20_000 });
+    await skipLines(page);
+    await expect(game(page)).not.toHaveAttribute('data-act', '3', { timeout: 30_000 });
     return game(page).getAttribute('data-act');
   };
-  const famous = await lastActFor({ followers: 5000, musicians: 0, practice: 0, instruments: 1 });
-  const bandmates = await lastActFor({ followers: 0, musicians: 4, practice: 80, instruments: 5 });
-  expect(famous).toMatch(/^4/);
-  expect(bandmates).toMatch(/^4/);
-  expect(famous).not.toEqual(bandmates);
+  const looks = await lastActFor('ending-looks');
+  const lyrics = await lastActFor('ending-lyrics');
+  expect(looks).toMatch(/^4/);
+  expect(lyrics).toMatch(/^4/);
+  expect(looks).not.toEqual(lyrics);
 });
 
 test('A goal tree that grows', async ({ page }) => {

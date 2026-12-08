@@ -29,7 +29,7 @@ async function dreaming(page: Page): Promise<void> {
     act: '1',
     goals: [],
     stats: content.newStats,
-    flags: { 'dream-open': true, 'dog-sang-first': true },
+    flags: { 'dream-open': true, 'dog-sang-first': true, 'crows-agreed': true },
     journey: { left: { street: { room: 'bathroom' } }, gathered: ['same-song'] },
   });
   await continueGame(page);
@@ -95,7 +95,7 @@ test('The dreamed song is sung on the stage', async ({ page }) => {
     act: '1',
     goals: [],
     stats: content.newStats,
-    flags: { 'dream-open': true, 'dog-sang-first': true, 'wrote-song': true },
+    flags: { 'dream-open': true, 'dog-sang-first': true, 'crows-agreed': true, 'wrote-song': true },
     journey: { left: {}, gathered: ['same-song'] },
     inventory: { items: ['guitar', 'own-song'], pickedUp: [] },
     song: { picks: ['rival', 'song-master', 'coach', 'guitar'], lines: ['Line one of mine', 'line two of mine'] },
@@ -111,9 +111,12 @@ function memoriesBundle() {
   const bundle = tuneStoryBundle();
   bundle.manifest = { ...bundle.manifest, game: 'memories-song', name: 'Tune Story Memories' };
   const stats = bundle.json['content/stats.json'] as { stats: Record<string, unknown>[] };
-  stats.stats.push({ id: 'lyrics', name: 'Lyrics', start: 0, hidden: true });
+  if (!stats.stats.some((stat) => stat.id === 'lyrics')) stats.stats.push({ id: 'lyrics', name: 'Lyrics', start: 0, hidden: true });
 
   const knowledge = bundle.json['content/knowledge.json'] as { questions: unknown[]; knowledge: Record<string, unknown>[] };
+  // These memories in place of the story's own of the same ids.
+  const mine = ['mem-coach', 'mem-crows', 'mem-guitar', 'mem-milk'];
+  knowledge.knowledge = knowledge.knowledge.filter((k) => !mine.includes(k.id as string));
   knowledge.knowledge.push(
     {
       id: 'mem-coach',

@@ -70,7 +70,7 @@ test("In Act 2, Sheryl's yes is still spent", async ({ page }) => {
   await clickHotspot(page, content.sherylCaw);
   await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
   await expect.poll(() => sent.at(-1)?.state?.spent).toEqual(
-    expect.arrayContaining([YES, 'second-crow/heard-own-song', 'third-crow/saw-mayors-hair']),
+    expect.arrayContaining([YES, 'second-crow/heard-own-song', 'third-crow/saw-approval']),
   );
   expect((sent.at(-1)?.state?.pending ?? []).filter((k) => k.startsWith('sheryl-caw/'))).toEqual([]);
 });

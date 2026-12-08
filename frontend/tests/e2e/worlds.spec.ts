@@ -90,9 +90,10 @@ test('Something done in the street turns up in the dream', async ({ page }) => {
   await seedSave(page, {
     room: 'holding-pen',
     act: '1',
-    goals: [],
+    // All three crows have agreed: the dog sings first as the cat comes down.
+    goals: ['play-crows'],
     stats: content.newStats,
-    flags: { 'dream-open': true },
+    flags: { 'dream-open': true, 'crows-agreed': true },
   });
   await continueGame(page);
   // The dog's cutscene gathers the dream material live, as the cat looks on.
@@ -127,7 +128,7 @@ test('The dream opens', async ({ page }) => {
 
   // Its own cutscene, playing as a session begins in the bathroom, is what opens the dream (a
   // room's cutscene plays only when a session begins there, not on walking in during play).
-  await seedSave(page, { room: 'bathroom', act: '1', goals: [], stats: content.newStats });
+  await seedSave(page, { room: 'bathroom', act: '1', goals: [], stats: content.newStats, flags: { 'dog-sang-first': true } });
   await continueGame(page);
   await expect(dream).toBeDisabled();
   await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 10_000 });
