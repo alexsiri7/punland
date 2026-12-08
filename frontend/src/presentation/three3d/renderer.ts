@@ -65,6 +65,8 @@ export class Three3dRenderer implements Renderer {
   private wears: readonly string[] = [];
   /** The player's chosen band name when set, drawn on the feed's `band-name` sign (schema 1.50). */
   private bandName: string | null = null;
+  /** The band's live follower count, drawn on the feed's `follower-sub` sign (schema 1.56, #598). */
+  private followers = 0;
   /** Each holder's latest `hold`: a model still loading for an older one is not put in its hands. */
   private readonly holdAsked = new Map<string, object>();
   /** Each place's latest `placeProp`: keeps the newest request and any state updates while loading. */
@@ -163,6 +165,7 @@ export class Three3dRenderer implements Renderer {
     this.carries = view.player.carries ?? null;
     this.wears = view.player.wears ?? [];
     this.bandName = view.bandName ?? null;
+    this.followers = view.followers ?? 0;
     this.room?.dispose();
     this.room = null;
     this.placeAsked.clear();
@@ -178,6 +181,7 @@ export class Three3dRenderer implements Renderer {
     room.setBand(this.band);
     room.setCloseUp(this.closeUp);
     room.setBandName(this.bandName);
+    room.setFollowers(this.followers);
     this.room = room;
     this.undrawnMs = 0;
     this.changed();
@@ -340,6 +344,12 @@ export class Three3dRenderer implements Renderer {
     this.bandName = name;
     this.changed();
     this.room?.setBandName(name);
+  }
+
+  setFollowers(count: number): void {
+    this.followers = count;
+    this.changed();
+    this.room?.setFollowers(count);
   }
 
   bandNameBounds(): Rect | null {

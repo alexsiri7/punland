@@ -29,7 +29,9 @@ export type RendererCall =
   | { method: 'placeProp'; at: string; model: string | null; state?: string }
   | { method: 'setPropState'; at: string; state: string }
   | { method: 'setCarried'; items: readonly string[] }
-  | { method: 'setWorn'; items: readonly string[] };
+  | { method: 'setWorn'; items: readonly string[] }
+  | { method: 'setBandName'; name: string | null }
+  | { method: 'setFollowers'; count: number };
 
 /**
  * A renderer for jsdom (docs/ARCHITECTURE.md, section 5): it draws nothing and records what it
@@ -142,6 +144,14 @@ export class FakeRenderer implements Renderer {
 
   setCarried(items: readonly string[]): void {
     this.calls.push({ method: 'setCarried', items: [...items] });
+  }
+
+  setBandName(name: string | null): void {
+    this.calls.push({ method: 'setBandName', name });
+  }
+
+  setFollowers(count: number): void {
+    this.calls.push({ method: 'setFollowers', count });
   }
 
   setFacing(hotspot: string, toward: FloorPoint | 'camera' | null): void {

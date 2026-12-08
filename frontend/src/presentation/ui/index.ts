@@ -1,4 +1,4 @@
-import { BAND_BANNER_DEFAULT, type DialogueTurn, DOOR_MS, type Hotspot, type ModelId, type Room } from '../../domain';
+import { type DialogueTurn, DOOR_MS, formatBandSub, type Hotspot, type ModelId, type Room, statValue, withBandName } from '../../domain';
 import type { SoundPlayer } from '../audio';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
@@ -314,7 +314,8 @@ function createRoomControls(
     if (!bannerButton) return;
     const current = session.state.bandName;
     bannerButton.setAttribute('aria-label', current ? `Rename band: ${current}` : 'Name band');
-    bannerButton.dataset.bannerText = current ?? BAND_BANNER_DEFAULT;
+    bannerButton.dataset.bannerText = withBandName('{band}', current);
+    bannerButton.dataset.bannerSub = formatBandSub(statValue(session.content, session.state, 'followers'));
   };
   const placeBanner = () => {
     const rect = renderer.bandNameBounds?.() ?? null;
@@ -417,7 +418,7 @@ function createRoomControls(
       hotspots.press(event.hotspot, event.picked);
     } else if (event.type === 'worldUnlocked') {
       showWorlds();
-    } else if (event.type === 'bandNamed') {
+    } else if (event.type === 'bandNamed' || event.type === 'statChanged') {
       syncBannerLabel();
     }
   });

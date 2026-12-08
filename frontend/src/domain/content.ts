@@ -994,8 +994,9 @@ export type Effect =
    * in front of them, ready to play, until a `putAway` or the room changes: the object's model goes
    * where its `anchor_grip` says, and a thing the holder carries that the object stands for (a
    * `carried_<name>` node, such as the cat's guitar on his back) is hidden while it is held.
+   * Optional `state` picks the object's `state_<name>` variant (schema 1.56, #598).
    */
-  | { hold: ObjectId; by?: CharacterId }
+  | { hold: ObjectId; by?: CharacterId; state?: PropState }
   /** The player, or the character `by`, puts away what they hold. */
   | { putAway: true; by?: CharacterId }
   /**
@@ -1119,6 +1120,14 @@ export interface RoomProp {
   becomes?: PropState;
   /** Time in ms until the prop becomes `becomes`; required with `becomes`, must be more than 0. */
   afterMs?: number;
+  /** The prop is placed in the room only while all of these hold; always, when left out (schema 1.56, #598). */
+  presentWhen?: Condition[];
+}
+
+/** A held object at a patrol stop, optionally with an explicit `state_<name>` variant (schema 1.56, #598). */
+export interface HeldProp {
+  object: ObjectId;
+  state?: PropState;
 }
 
 /** A patrol stop's state change on a prop standing at `place_<at>` (schema 1.45, #581). */
@@ -1203,11 +1212,17 @@ export type HotspotTarget =
       patrol?: Patrol;
       pose?: Pose;
       /**
-       * The seat of the room's scene it sits on (schema 1.39), with `pose: sit` or no pose: it is
-       * drawn on the seat, turned the way the seat faces, its hips at the seat's height; `at` stays
-       * where it stands for the rules (its footprint), normally the seat's front.
+       * The seat of the room's scene it sits on (schema 1.39), with `pose: sit`, a seated clip
+       * (`eat`, `drink`, `chat`, `laugh`, schema 1.56), or no pose: it is drawn on the seat,
+       * turned the way the seat faces, its hips at the seat's height; `at` stays where it stands
+       * for the rules (its footprint), normally the seat's front.
        */
       seat?: SeatId;
+      /**
+       * Seated upper-body loop played over `sit` while resting on a seat or with `pose: sit`
+       * (schema 1.56, #598): `eat`, `drink`, `chat` or `laugh`.
+       */
+      clip?: SeatedClip;
       visit?: Visit;
       /**
        * A door hotspot of the room (schema 1.40): when its `presentWhen` comes to hold while the
@@ -1267,11 +1282,18 @@ export interface PatrolStop {
   faces?: Facing;
   /**
    * A seat of the room's scene it sits on while it stands at the stop (schema 1.39): arriving at
-   * `at` (the seat's front), it sits down (`sit_down`) and rests in `sit`; walking on, it stands
-   * up first (`stand_up`). Not with a `clip`.
+   * `at` (the seat's front), it sits down (`sit_down`) and rests in `sit` (or plays a seated
+   * `clip` — `eat`, `drink`, `chat`, `laugh` — over `sit`, schema 1.56); walking on, it stands
+   * up first (`stand_up`). Not with a non-seated `clip`.
    */
   seat?: SeatId;
-  hold?: ObjectId;
+  /**
+   * Object held on arrival: an object id, or `{ object, state? }` to pick a `state_<name>`
+   * variant (schema 1.56, #598).
+   */
+  hold?: ObjectId | HeldProp;
+  /** Optional `state_<name>` variant for a string `hold` (schema 1.56, #598); use either this or `hold: { object, state }`. */
+  state?: PropState;
   putAway?: true;
   /**
    * Leaves the held object standing on the room scene's `place_<at>` node (schema 1.45, #581)
@@ -1304,27 +1326,57 @@ export interface Visit {
 }
 
 /**
+ * Seated upper-body loops a character may play while seated on a placement or patrol stop
+ * (schema 1.56, #598): clips from #589 (`eat`, `drink`, `chat`, `laugh`), falling back to `idle`
+ * (or `sit`) when a model lacks them.
+ */
+export const SEATED_CLIPS = ['eat', 'drink', 'chat', 'laugh'] as const;
+export type SeatedClip = (typeof SEATED_CLIPS)[number];
+
+/** Whether `clip` is one of the seated upper-body loops (`eat`, `drink`, `chat`, `laugh`). */
+export function isSeatedClip(clip: string | undefined): clip is SeatedClip {
+  return clip !== undefined && (SEATED_CLIPS as readonly string[]).includes(clip);
+}
+
+/**
  * How a character may rest instead of standing idle (scenes spec, "Sitting and poses"), a looping
  * clip of its model: `sit`, on a seat about as high as its hips' bottom, its front edge at the
- * character's `at`; `play` (schema 1.37), on stage, the `clip` of the instrument it plays in the
+ * character's `at`; a seated clip (`eat`, `drink`, `chat`, `laugh`, schema 1.56) played over `sit`;
+ * `play` (schema 1.37), on stage, the `clip` of the instrument it plays in the
  * band, standing idle while it is not in the band or its instrument has none; `lean` (schema
  * 1.38), its forearms on a counter about 1 m high in front of it (the bar); or one of the stage
  * loops (PERFORMANCES, schema 1.38), playing whether or not it is in the band. Seated, it talks
  * in its seat (`talk` over its upper body, #496); otherwise it stands to talk. It goes back to its
  * pose after; a model without the clip stands idle.
  */
-export const POSES = ['sit', 'play', 'lean', ...PERFORMANCES] as const;
+export const POSES = ['sit', 'play', 'lean', ...SEATED_CLIPS, ...PERFORMANCES] as const;
 export type Pose = (typeof POSES)[number];
+
+/** Whether `pose` is a seated resting pose (`sit` or one of `SEATED_CLIPS`). */
+export function isSeatedPose(pose: string | undefined): boolean {
+  return pose === 'sit' || isSeatedClip(pose);
+}
 
 /** A spot where a song candidate turns up during `compose`, optionally resting in a pose (`sit`). */
 export type ComposeSpot = FloorPoint & { pose?: Pose };
 
 /**
  * The clips a character on its rounds may busy itself with at each point: once-clips (`use`,
- * `pickup`), the gestures (schema 1.38), and `lean`, a loop it keeps while it stands there.
+ * `pickup`), the gestures (schema 1.38), `lean` (a standing loop), and the seated loops
+ * (`eat`, `drink`, `chat`, `laugh`, schema 1.56).
  */
-export const PATROL_CLIPS = ['use', 'pickup', 'lean', ...GESTURES] as const;
+export const PATROL_CLIPS = ['use', 'pickup', 'lean', ...SEATED_CLIPS, ...GESTURES] as const;
 export type PatrolClip = (typeof PATROL_CLIPS)[number];
+
+/** Normalizes a patrol stop's `hold` (object id or `{ object, state? }`, plus optional sibling `state`). */
+export function heldOf(stop: Pick<PatrolStop, 'hold' | 'state'>): HeldProp | undefined {
+  if (stop.hold === undefined) return undefined;
+  if (typeof stop.hold === 'string') {
+    return stop.state !== undefined ? { object: stop.hold, state: stop.state } : { object: stop.hold };
+  }
+  const state = stop.hold.state ?? stop.state;
+  return state !== undefined ? { object: stop.hold.object, state } : { object: stop.hold.object };
+}
 
 export interface Hotspot {
   /** Unique in its room. */

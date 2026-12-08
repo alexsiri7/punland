@@ -1,4 +1,5 @@
 import {
+  allHold,
   DOOR_MS,
   emptyProps,
   type Facing,
@@ -6,7 +7,9 @@ import {
   GESTURES,
   footprint,
   type GameEvent,
+  heldOf,
   isMoving,
+  isSeatedPose,
   leave,
   paceIn,
   type ModelId,
@@ -20,6 +23,7 @@ import {
   type PropTable,
   putProp,
   type RoomProp,
+  SEATED_CLIPS,
   SEATED_FOOTPRINT,
   setPropState,
   patroller,
@@ -43,8 +47,8 @@ export const BUSY_EVERY_MS = 1400;
 /** How often a character on its rounds plays a gesture at a point (the gestures run up to 2.5 s). */
 export const GESTURE_EVERY_MS = 3200;
 
-/** The clips of a patrol that loop: played the whole time it stands at the point. */
-const LOOPS: ReadonlySet<PatrolClip> = new Set<PatrolClip>(['lean']);
+/** The clips of a patrol that loop: played the whole time it stands or sits at the point. */
+const LOOPS: ReadonlySet<PatrolClip> = new Set<PatrolClip>(['lean', ...SEATED_CLIPS]);
 /** The clips of a patrol played with the upper body only, once (Renderer.gesture). */
 const GESTURE_CLIPS: ReadonlySet<PatrolClip> = new Set<PatrolClip>(GESTURES);
 
@@ -105,7 +109,7 @@ interface Round {
    */
   points: readonly {
     clip: PatrolClip | undefined;
-    hold: { object: ObjectId; model: ModelId } | null | undefined;
+    hold: { object: ObjectId; model: ModelId; state?: PropState } | null | undefined;
     putDown?: RoomProp;
     pickUp?: PlaceId;
     propState?: PropStateChange;
@@ -161,6 +165,11 @@ export function patrols(
 ): Patrols {
   let rounds = new Map<string, Round>();
   let props: PropTable = emptyProps();
+  /** For each place in the current room's `room.props`, the index of the active entry (-1 if none holds). */
+  let roomPropActive = new Map<PlaceId, number>();
+  /** Whether the current room has any `room.props` with `presentWhen` conditions. */
+  let hasConditionalProps = false;
+  let roomShown = false;
   let clock = 0;
   let hovered: string | null = null;
   /** When the lines up now are over, as lines are up one after another. */
@@ -230,13 +239,57 @@ export function patrols(
   };
 
   /**
-   * At a point, it goes at `clip`: a once-clip every BUSY_EVERY_MS, standing idle in between; a
-   * gesture every GESTURE_EVERY_MS with its upper body; a loop (`lean`) once, kept until it walks on.
+   * Evaluates `room.props` (`presentWhen`, schema 1.56, #598): first matching entry per place
+   * wins. Places whose active entry index did not change are left untouched so patrol actions
+   * (`pickUp`/`putDown`/`propState`/`becomes`) are never clobbered.
    */
-  const busy = (round: Round, clip: PatrolClip, faces: Facing | undefined) => {
+  const syncRoomProps = () => {
+    if (!roomShown) return;
+    const { content, state } = session;
+    const list = content.rooms[state.room]?.props;
+    if (!list || list.length === 0) return;
+    const matched = new Map<PlaceId, number>();
+    for (let i = 0; i < list.length; i++) {
+      const prop = list[i]!;
+      if (!matched.has(prop.at)) matched.set(prop.at, -1);
+      if (matched.get(prop.at) === -1 && allHold(content, state, prop.presentWhen)) {
+        matched.set(prop.at, i);
+      }
+    }
+    for (const [place, idx] of matched) {
+      if (roomPropActive.get(place) === idx) continue;
+      roomPropActive.set(place, idx);
+      if (idx === -1) {
+        const taken = takeProp(props, place);
+        if (taken.taken) {
+          props = taken.props;
+          renderer.placeProp?.(place, null);
+        }
+        continue;
+      }
+      const prop = list[idx]!;
+      const model = content.objects[prop.object]?.model;
+      if (!model) continue;
+      props = putProp(props, prop.at, {
+        object: prop.object,
+        model,
+        ...(prop.state !== undefined && { state: prop.state }),
+        ...(prop.becomes !== undefined && prop.afterMs !== undefined && { becomes: prop.becomes, afterMs: prop.afterMs }),
+      });
+      renderer.placeProp?.(prop.at, model, prop.state);
+    }
+  };
+
+  /**
+   * At a point, it goes at `clip`: a once-clip every BUSY_EVERY_MS, standing idle in between; a
+   * gesture every GESTURE_EVERY_MS with its upper body; a loop (`lean`, or seated `eat`/`drink`/`chat`/`laugh`)
+   * once, kept until it walks on. Seated stops keep their seat's facing instead of turning away.
+   */
+  const busy = (round: Round, clip: PatrolClip, faces: Facing | undefined, seated = false) => {
     // Turned where the stop faces, or else to the back of the room, where the shelves are: away
-    // from the camera (#493: it turns there).
+    // from the camera (#493: it turns there). A seated character stays turned with its seat.
     const back = () => {
+      if (seated) return;
       if (faces !== undefined && renderer.turnToward) renderer.turnToward(round.hotspot, faces);
       else renderer.turn?.(round.hotspot, Math.PI);
     };
@@ -249,7 +302,7 @@ export function patrols(
     if (clock >= round.nextBusy) {
       back();
       if (LOOPS.has(clip)) {
-        // A loop: on at it while it stands here; walking on plays `walk` over it.
+        // A loop: on at it while it stands or sits here; walking on plays `walk` over it.
         renderer.play(round.hotspot, clip);
         round.nextBusy = Infinity;
       } else if (GESTURE_CLIPS.has(clip)) {
@@ -267,8 +320,12 @@ export function patrols(
     if (event.type === 'roomChanged') {
       rounds = new Map();
       props = emptyProps();
+      roomPropActive = new Map();
+      hasConditionalProps = false;
+      roomShown = false;
       lastPlayerM = null;
       playerVel = { x: 0, y: 0 };
+      return;
     } else if (event.type === 'propStateChanged') {
       props = setPropState(props, event.at, event.state).props;
       renderer.setPropState?.(event.at, event.state);
@@ -291,6 +348,20 @@ export function patrols(
         round.holding = null;
         round.story = event.model !== null;
       }
+    }
+    if (
+      hasConditionalProps &&
+      event.type !== 'moved' &&
+      event.type !== 'arrived' &&
+      event.type !== 'turned' &&
+      event.type !== 'said' &&
+      event.type !== 'hushed' &&
+      event.type !== 'skipped' &&
+      event.type !== 'selected' &&
+      event.type !== 'propStateChanged' &&
+      event.type !== 'entityMoved'
+    ) {
+      syncRoomProps();
     }
   });
 
@@ -332,20 +403,13 @@ export function patrols(
     shown() {
       rounds = new Map();
       props = emptyProps();
+      roomPropActive = new Map();
+      roomShown = true;
       const { content, state } = session;
       const room = content.rooms[state.room];
       if (!room) return;
-      for (const prop of room.props ?? []) {
-        const model = content.objects[prop.object]?.model;
-        if (!model) continue;
-        props = putProp(props, prop.at, {
-          object: prop.object,
-          model,
-          ...(prop.state !== undefined && { state: prop.state }),
-          ...(prop.becomes !== undefined && prop.afterMs !== undefined && { becomes: prop.becomes, afterMs: prop.afterMs }),
-        });
-        renderer.placeProp?.(prop.at, model, prop.state);
-      }
+      hasConditionalProps = (room.props ?? []).some((prop) => prop.presentWhen !== undefined);
+      syncRoomProps();
       const walk = walkSpace(room.units);
       const floor = room.walkable.map((p) => walk.to(p));
       // Their pace measured on the floor: m/s in a room in metres (#492), there round the bends and easing in and out (#494).
@@ -356,9 +420,10 @@ export function patrols(
         .filter((h) => 'entity' in h.target && !h.target.patrol && !h.target.visit && session.isPresent(h))
         .map((h) => {
           // A seated character's covers its knees and the seat's front too (#495).
-          const target = h.target as { at: FloorPoint; pose?: string };
+          const target = h.target as { at: FloorPoint; pose?: string; seat?: string };
           const moved = state.placed[`${state.room}/${h.id}`];
-          return footprint(walk.to(moved ?? target.at), !moved && target.pose === 'sit' ? SEATED_FOOTPRINT : 1);
+          const seated = !moved && (isSeatedPose(target.pose) || target.seat !== undefined);
+          return footprint(walk.to(moved ?? target.at), seated ? SEATED_FOOTPRINT : 1);
         });
       const away: string[] = [];
       for (const h of room.hotspots) {
@@ -388,13 +453,14 @@ export function patrols(
           points: [
             { clip: patrol?.clip, hold: undefined },
             ...stops.map((stop) => {
-              const heldModel = stop.hold !== undefined ? content.objects[stop.hold]?.model : undefined;
+              const held = heldOf(stop);
+              const heldModel = held !== undefined ? content.objects[held.object]?.model : undefined;
               return {
                 clip: stop.clip ?? patrol?.clip,
                 hold: stop.putAway
                   ? null
-                  : stop.hold !== undefined && heldModel !== undefined
-                    ? { object: stop.hold, model: heldModel }
+                  : held !== undefined && heldModel !== undefined
+                    ? { object: held.object, model: heldModel, ...(held.state !== undefined && { state: held.state }) }
                     : undefined,
                 ...(stop.putDown !== undefined && { putDown: stop.putDown }),
                 ...(stop.pickUp !== undefined && { pickUp: stop.pickUp }),
@@ -416,6 +482,7 @@ export function patrols(
     },
     frame(dtMs) {
       clock += dtMs;
+      if (hasConditionalProps) syncRoomProps();
       const propStep = stepProps(props, dtMs, (place, state) => renderer.propStates?.(place)?.includes(state) ?? false);
       props = propStep.props;
       for (const change of propStep.changes) renderer.setPropState?.(change.at, change.state);
@@ -457,8 +524,9 @@ export function patrols(
           continue;
         }
         if (round.turned) {
-          // The player is done with it: idle, it turns back to where it looks (its `faces`).
+          // The player is done with it: idle, it turns back to where it looks (its `faces`), and resumes any stop loop.
           round.turned = false;
+          round.nextBusy = 0;
           if (!round.walking) renderer.play(round.hotspot, 'idle');
         }
         if (round.visitor) {
@@ -539,8 +607,12 @@ export function patrols(
           if (!stop) continue;
           if (stop.hold === null) putDown(round);
           else if (stop.hold !== undefined && !round.story) {
-            round.holding = { object: stop.hold.object, model: stop.hold.model };
-            renderer.hold(round.hotspot, stop.hold.model);
+            round.holding = {
+              object: stop.hold.object,
+              model: stop.hold.model,
+              ...(stop.hold.state !== undefined && { state: stop.hold.state }),
+            };
+            renderer.hold(round.hotspot, stop.hold.model, stop.hold.state);
           } else if (stop.pickUp !== undefined && !round.story) {
             const picked = takeProp(props, stop.pickUp);
             if (picked.taken) {
@@ -581,10 +653,13 @@ export function patrols(
         }
         const point = round.points[step.patroller.point];
         if (!round.walking && !step.waiting && point?.seat !== undefined && round.seat !== point.seat) {
-          // At a seat: it sits down there until it walks on.
+          // At a seat: it sits down there until it walks on, optionally playing a seated clip (`eat`/`drink`/`chat`/`laugh`).
           round.seat = point.seat;
           renderer.sit?.(round.hotspot, point.seat);
-        } else if (!round.walking && !step.waiting && point?.clip) busy(round, point.clip, point.faces);
+          if (point.clip) busy(round, point.clip, point.faces, true);
+        } else if (!round.walking && !step.waiting && point?.clip) {
+          busy(round, point.clip, point.faces, round.seat !== undefined);
+        }
       }
     },
   };

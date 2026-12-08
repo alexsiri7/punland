@@ -40,6 +40,12 @@ export function withBandName(text: string, bandName: string | undefined): string
   return text.replaceAll('{band}', trimmed && trimmed.length > 0 ? trimmed : BAND_NAME_FALLBACK);
 }
 
+/** Formats the online page banner's subtitle with the live follower count (schema 1.56, #598). */
+export function formatBandSub(followers: number): string {
+  const count = Math.max(0, Math.round(Number.isFinite(followers) ? followers : 0));
+  return `${count} ${count === 1 ? 'FOLLOWER' : 'FOLLOWERS'}`;
+}
+
 /** A character in the band and the instrument they play in it. */
 export interface BandMember {
   character: string;

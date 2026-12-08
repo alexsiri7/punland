@@ -301,12 +301,12 @@ The player SHALL be able to name and rename the band by clicking the `[BAND NAME
 - THEN `bandName` is kept and `{ "bandNamed": true }` holds
 
 ### Requirement: Band name substitution and context
-`{band}` in spoken lines, notices, news and feed text SHALL be replaced with `bandName`, falling back to "the band" while unnamed. The feed's `band-name` banner SHALL show the band name once set and `[BAND NAME]` until then. When set, `bandName` SHALL be included in AI chat prompts.
+`{band}` in spoken lines, notices, news and feed text SHALL be replaced with `bandName`, falling back to "the band" while unnamed. The feed's `band-name` banner SHALL use `{band}` substitution (showing "the band" until named, never the literal `[BAND NAME]`), and its `follower-sub` sign SHALL show the live follower count (schema 1.56). When set, `bandName` SHALL be included in AI chat prompts.
 
 #### Scenario: Substituting {band} before and after naming
 - GIVEN content text containing `{band}`
 - WHEN the band is unnamed
-- THEN `{band}` reads as "the band" and the feed banner shows `[BAND NAME]`
+- THEN `{band}` reads as "the band", the feed banner shows "the band", and the subtitle shows the live follower count
 - AND WHEN the player names the band
 - THEN `{band}` reads as the chosen name and the feed banner shows it
 

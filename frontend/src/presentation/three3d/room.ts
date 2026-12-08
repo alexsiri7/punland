@@ -24,7 +24,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import type { Expression, FloorPoint, FloorUnits, Rect, RoomCamera } from '../../domain';
+import { type Expression, type FloorPoint, type FloorUnits, formatBandSub, type Rect, type RoomCamera, withBandName } from '../../domain';
 import type { AnimationName, PickOptions, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH } from '../theme';
 import { Actor } from './actor';
@@ -398,7 +398,7 @@ export class Room {
   private carries: ReadonlySet<string> | null = null;
   /** The items the player wears: only their `worn_<item>` nodes are drawn. */
   private wears: ReadonlySet<string> = new Set();
-  /** Dynamic band-name sign on the feed's `band-name` node (schema 1.50, #602). */
+  /** Dynamic band-name sign on the feed's `band-name` node (schema 1.50, #602; `{band}` fallback schema 1.56, #598). */
   private bandSign: {
     node: Object3D;
     center: Vector3;
@@ -409,7 +409,18 @@ export class Room {
     mesh: Mesh<PlaneGeometry, MeshBasicMaterial> | null;
     texture: CanvasTexture | null;
   } | null = null;
-  private bandName: string | null = null;
+  /** Dynamic follower-count subtitle on the feed's `follower-sub` node (schema 1.56, #598). */
+  private followerSign: {
+    node: Object3D;
+    center: Vector3;
+    planeWidth: number;
+    planeHeight: number;
+    z: number;
+    mesh: Mesh<PlaneGeometry, MeshBasicMaterial> | null;
+    texture: CanvasTexture | null;
+  } | null = null;
+  private bandSignText = '';
+  private followerSubText = '';
   private disposed = false;
 
   /** What each hotspot is drawn as: the model it places, or its scene model's `hit_<node>`. */
@@ -472,6 +483,7 @@ export class Room {
       this.initGlowShimmers(model);
       this.initAmbientProps(model);
       this.initBandSign(model);
+      this.initFollowerSign(model);
     }
     this.scene.updateMatrixWorld(true);
     light(this.scene, this.camera);
@@ -555,6 +567,8 @@ export class Room {
     for (const node of new Set(room.nodes.values())) {
       node.visible = [...room.nodes].some(([id, n]) => n === node && !room.hidden.has(id));
     }
+    room.setBandName(view.bandName ?? null);
+    room.setFollowers(view.followers ?? 0);
     return room;
   }
 
@@ -567,6 +581,7 @@ export class Room {
   dispose(): void {
     this.disposed = true;
     this.disposeBandSignMesh();
+    this.disposeFollowerSignMesh();
     this.setHover(null);
     this.particles.dispose();
     for (const mat of this.hoverClones) mat.dispose();
@@ -2300,6 +2315,28 @@ export class Room {
     };
   }
 
+  /** Finds the feed scene's `follower-sub` sign node (`art/blender/feed.py`) for live follower counts. */
+  private initFollowerSign(model: Object3D): void {
+    const node = model.getObjectByName('follower-sub');
+    if (!node) return;
+    model.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(node);
+    if (box.isEmpty()) return;
+    const center = box.getCenter(new Vector3());
+    const size = box.getSize(new Vector3());
+    const planeWidth = Math.max(size.x * 1.25, 3.2);
+    const planeHeight = Math.max(size.y * 1.4, 0.22);
+    this.followerSign = {
+      node,
+      center,
+      planeWidth,
+      planeHeight,
+      z: box.max.z + 0.006,
+      mesh: null,
+      texture: null,
+    };
+  }
+
   private disposeBandSignMesh(): void {
     if (!this.bandSign?.mesh) return;
     this.bandSign.mesh.removeFromParent();
@@ -2310,22 +2347,27 @@ export class Room {
     this.bandSign.texture = null;
   }
 
+  private disposeFollowerSignMesh(): void {
+    if (!this.followerSign?.mesh) return;
+    this.followerSign.mesh.removeFromParent();
+    this.followerSign.mesh.geometry.dispose();
+    this.followerSign.mesh.material.dispose();
+    this.followerSign.texture?.dispose();
+    this.followerSign.mesh = null;
+    this.followerSign.texture = null;
+  }
+
   /**
-   * Draws `name` on the feed scene's `band-name` banner (hiding the static `[BAND NAME]` mesh),
-   * or restores `[BAND NAME]` when `name` is null or empty (schema 1.50, #602).
+   * Draws `{band}` substituted via `withBandName` (`"the band"` fallback when unnamed) on the feed
+   * scene's `band-name` banner, always hiding the static `[BAND NAME]` mesh (schema 1.50 / 1.56, #598).
    */
   setBandName(name: string | null): void {
     const clean = name?.trim() || null;
-    this.bandName = clean;
+    const label = withBandName('{band}', clean ?? undefined).toUpperCase();
+    this.bandSignText = label;
     const sign = this.bandSign;
     if (!sign) return;
-    if (!clean) {
-      this.disposeBandSignMesh();
-      sign.node.visible = true;
-      return;
-    }
     sign.node.visible = false;
-    const label = clean.toUpperCase();
     const renderCanvas = (): HTMLCanvasElement | null => {
       if (typeof document === 'undefined') return null;
       const canvas = document.createElement('canvas');
@@ -2351,7 +2393,7 @@ export class Room {
     };
 
     const applyTexture = (canvas: HTMLCanvasElement) => {
-      if (this.disposed || this.bandName !== clean || !this.bandSign) return;
+      if (this.disposed || this.bandSignText !== label || !this.bandSign) return;
       this.disposeBandSignMesh();
       const texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;
@@ -2377,12 +2419,91 @@ export class Room {
       // Redraw once self-hosted Bebas Neue finishes loading, if it wasn't ready yet.
       if (typeof document !== 'undefined' && document.fonts?.ready) {
         void document.fonts.ready.then(() => {
-          if (this.disposed || this.bandName !== clean) return;
+          if (this.disposed || this.bandSignText !== label) return;
           const refreshed = renderCanvas();
           if (refreshed) applyTexture(refreshed);
         });
       }
     }
+  }
+
+  /**
+   * Draws live follower count on the feed scene's `follower-sub` sign, hiding the static
+   * `0 FOLLOWERS · 0 POSTS` mesh (schema 1.56, #598).
+   */
+  setFollowers(count: number): void {
+    const label = formatBandSub(count);
+    this.followerSubText = label;
+    const sign = this.followerSign;
+    if (!sign) return;
+    sign.node.visible = false;
+    const renderCanvas = (): HTMLCanvasElement | null => {
+      if (typeof document === 'undefined') return null;
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 96;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const maxWidth = canvas.width - 48;
+      let fontSize = 62;
+      const fontFor = (px: number) => `400 ${px}px "Bebas Neue", sans-serif`;
+      ctx.font = fontFor(fontSize);
+      const measured = ctx.measureText(label).width;
+      if (measured > maxWidth && measured > 0) {
+        fontSize = Math.max(24, Math.floor((fontSize * maxWidth) / measured));
+        ctx.font = fontFor(fontSize);
+      }
+      ctx.fillStyle = palette.mutedText;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, canvas.width / 2, canvas.height / 2 + 2);
+      return canvas;
+    };
+
+    const applyTexture = (canvas: HTMLCanvasElement) => {
+      if (this.disposed || this.followerSubText !== label || !this.followerSign) return;
+      this.disposeFollowerSignMesh();
+      const texture = new CanvasTexture(canvas);
+      texture.colorSpace = SRGBColorSpace;
+      texture.minFilter = LinearFilter;
+      texture.magFilter = LinearFilter;
+      texture.needsUpdate = true;
+      const geometry = new PlaneGeometry(sign.planeWidth, sign.planeHeight);
+      const material = new MeshBasicMaterial({ map: texture, transparent: true, toneMapped: false });
+      const mesh = new Mesh(geometry, material);
+      mesh.name = 'follower-sub-text';
+      const parent = sign.node.parent ?? this.scene;
+      parent.updateMatrixWorld(true);
+      const worldPos = new Vector3(sign.center.x, sign.center.y, sign.z);
+      mesh.position.copy(parent.worldToLocal(worldPos));
+      parent.add(mesh);
+      sign.mesh = mesh;
+      sign.texture = texture;
+    };
+
+    const canvas = renderCanvas();
+    if (canvas) {
+      applyTexture(canvas);
+      if (typeof document !== 'undefined' && document.fonts?.ready) {
+        void document.fonts.ready.then(() => {
+          if (this.disposed || this.followerSubText !== label) return;
+          const refreshed = renderCanvas();
+          if (refreshed) applyTexture(refreshed);
+        });
+      }
+    }
+  }
+
+  /** What the feed scene's banner signs currently display (for tests). */
+  get feedSign(): { band: string; sub: string; bandNodeVisible: boolean; subNodeVisible: boolean } | null {
+    if (!this.bandSign && !this.followerSign) return null;
+    return {
+      band: this.bandSignText,
+      sub: this.followerSubText,
+      bandNodeVisible: this.bandSign?.node.visible ?? false,
+      subNodeVisible: this.followerSign?.node.visible ?? false,
+    };
   }
 
   /** Whether a ray through `screen` hits the feed's `band-name` banner (schema 1.50, #602). */

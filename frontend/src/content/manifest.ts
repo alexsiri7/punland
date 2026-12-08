@@ -61,9 +61,12 @@ export interface Manifest {
  * `day`, `showNight` and `dayOver` conditions, and `ago` with `of: "day"`; and 53 act-aware
  * character sheets (#532): `situation`, `knowsText` and `mustNotReveal` (`[{ when?, text }]`)
  * alongside the plain legacy `sheet`, plus act-limited common knowledge (`Knowledge.acts` /
- * `Knowledge.common: { acts }`, and `acts` on sheet `knowledge` entries).
+ * `Knowledge.common: { acts }`, and `acts` on sheet `knowledge` entries); and 56 living places
+ * round 2 (#598): `presentWhen` on `Room.props`, seated `eat`/`drink`/`chat`/`laugh` clips on
+ * placements (`pose` or seated `clip`) and patrol stops (alongside `seat`), and `state` on `hold`
+ * effects and patrol stops (`hold: { object, state }` or `hold` + `state`).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 53 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 56 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 
