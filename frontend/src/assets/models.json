@@ -272,7 +272,7 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/placeholder.glb",
-        "placeholder": false
+        "placeholder": true
       }
     },
     {
@@ -1175,6 +1175,78 @@
       "model3d": {
         "file": "models/scenes/rehearsal-room.glb",
         "placeholder": false
+      }
+    },
+    {
+      "id": "object/coop-apples",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/coop-apples.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/coop-goods",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/coop-goods.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/wine-bottle",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/wine-bottle.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/egg",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/placeholder.glb",
+        "placeholder": true
+      }
+    },
+    {
+      "id": "object/herbs",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/placeholder.glb",
+        "placeholder": true
+      }
+    },
+    {
+      "id": "object/butter",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/placeholder.glb",
+        "placeholder": true
+      }
+    },
+    {
+      "id": "object/cheese",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/placeholder.glb",
+        "placeholder": true
+      }
+    },
+    {
+      "id": "object/gutter-lane-key",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/placeholder.glb",
+        "placeholder": true
+      }
+    },
+    {
+      "id": "object/pike-contract",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/placeholder.glb",
+        "placeholder": true
       }
     }
   ]
