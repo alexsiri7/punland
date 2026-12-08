@@ -18,6 +18,7 @@ import {
   type RoomId,
   type Stamp,
   type StatId,
+  TOWN_MORNING_MINUTE,
   type WorldId,
 } from '../../src/domain';
 import { answers, holds, rankingsOf } from '../../src/rules';
@@ -191,6 +192,7 @@ function fromFacts(facts: FixtureFacts): { content: Content; state: GameState; w
     saying: null,
     cue: null,
     steps: facts.steps ?? 0,
+    townMinute: TOWN_MORNING_MINUTE,
     ...(facts.week !== undefined ? { week: facts.week } : hasWeeks ? { week: 1 } : {}),
     ...(day !== undefined && { day }),
     ...(weekStartDay !== undefined && { weekStartDay }),

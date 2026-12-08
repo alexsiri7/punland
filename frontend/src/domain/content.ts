@@ -84,6 +84,8 @@ export interface Content {
   rankings: Readonly<Record<string, Ranking>>;
   /** Weekly cycle and week director (content/weeks.json, schema 1.49, #570, #571); none without one. */
   weeks?: WeeksConfig;
+  /** Daily NPC routines by character id (content/routines.json, schema 1.61, #684); none without one. */
+  routines?: Readonly<Record<string, Routine>>;
 }
 
 /**
@@ -1733,4 +1735,37 @@ export interface Room {
    * room (`goTo`, `goBack`), but has no `pickUp` or `talk`.
    */
   onStart?: Reaction[];
+}
+
+/**
+ * One scheduled window in a character's daily routine (`content/routines.json`, schema 1.61, #684).
+ * Active when every condition in `when` holds and the town clock falls in `[from, to)` (shifted
+ * deterministically by up to `±jitter` minutes when `jitter` is given).
+ */
+export interface RoutineSlot {
+  /** Optional stable slot id (unique per character when given); defaults to `slot-<index>`. */
+  id?: string;
+  /** Start minute of the day (0–1439), parsed from `"HH:MM"` or an integer minute. */
+  from: number;
+  /** End minute of the day (1–1440), strictly greater than `from`. */
+  to: number;
+  /** The room the character is in during this slot. */
+  room: RoomId;
+  /** Optional door hotspot (`door: true`) of `room` used to enter and exit for this slot. */
+  door?: HotspotId;
+  /** Optional errand id the character runs while in `room` (e.g. `"coop-shop"`). */
+  errand?: string;
+  /** Optional conditions; the slot is eligible only while all hold. */
+  when?: Condition[];
+  /**
+   * Optional deterministic timing jitter in minutes (`>= 0`, default 0): shifts `[from, to)` by
+   * a deterministic integer offset in `[-jitter, +jitter]` seeded from `(weekSeed, day, character, slotId)`.
+   */
+  jitter?: number;
+}
+
+/** A character's daily routine across rooms (`content/routines.json`, schema 1.61, #684). */
+export interface Routine {
+  character: CharacterId;
+  slots: readonly RoutineSlot[];
 }

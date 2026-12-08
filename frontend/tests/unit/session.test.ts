@@ -62,6 +62,7 @@ describe('GameSession', () => {
       act: 'one',
       goals: [],
       stats: { fame: 0, skill: 1 },
+      townMinute: 546,
       visited: ['street', 'pub'],
       back: { room: 'street', at: { x: 500, y: 550 } },
       met: {
@@ -92,6 +93,7 @@ describe('GameSession', () => {
         act: 'one',
         goals: [],
         stats: { fame: 0, skill: 1 },
+        townMinute: 545,
         visited: ['pub', 'street'],
         back: { room: 'pub', at: { x: 100, y: 550 } },
         // What it came across, worked out from the save: the items it held, and who is in the rooms it visited.
