@@ -1042,6 +1042,14 @@
       }
     },
     {
+      "id": "scene/paws-room",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/paws-room.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "scene/photo-booth",
       "kind": "scene",
       "model3d": {
