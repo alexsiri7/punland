@@ -218,8 +218,9 @@
       "issue": 631
     },
     "object/busking-pitch": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/busking-pitch"
     },
     "object/cap-and-glasses": {
       "status": "pending",
@@ -234,8 +235,9 @@
       "issue": 633
     },
     "object/clothes-rail": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/clothes-rail"
     },
     "object/coach": {
       "status": "pending",
@@ -326,8 +328,9 @@
       "issue": 631
     },
     "object/leather-jacket": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/leather-jacket"
     },
     "object/mane-string": {
       "status": "pending",
@@ -402,8 +405,9 @@
       "issue": 633
     },
     "object/sequin-scarf": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/sequin-scarf"
     },
     "object/smashed-lamp": {
       "status": "pending",
@@ -414,8 +418,9 @@
       "issue": 633
     },
     "object/star-shades": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/star-shades"
     },
     "object/supermeow": {
       "status": "pending",
