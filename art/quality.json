@@ -26,8 +26,9 @@
       "issue": 627
     },
     "character/bug-walker": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bug-walker"
     },
     "character/charli-d-emu-lio": {
       "status": "pending",
