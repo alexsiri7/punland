@@ -5,6 +5,7 @@ import {
   DOOR_MS,
   type Expression,
   type FloorPoint,
+  isTownClockPaused,
   isVisitingHotspot,
   type ModelId,
   type Pose,
@@ -509,7 +510,7 @@ export async function playGame(
   });
   renderer.frame((dtMs) => {
     // While a phone held upright is asked to be turned sideways, the game waits.
-    if ((session.state.walk || session.state.cue) && !ui.paused()) {
+    if ((session.state.walk || session.state.cue || !isTownClockPaused(session.state)) && !ui.paused()) {
       const others = session.state.walk && !session.state.cue ? rounds.walkers(session.state.walk.then?.hotspot) : undefined;
       session.dispatch({ type: 'tick', dtMs, ...(others && others.length > 0 ? { others } : {}) });
     }

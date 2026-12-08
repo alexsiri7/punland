@@ -40,6 +40,7 @@ import {
   type FlagValue,
   type FloorPoint,
   type FloorUnits,
+  formatTownTime,
   type Goal,
   type GoalId,
   type HeldProp,
@@ -72,6 +73,7 @@ import {
   type PatrolPoint,
   type PatrolPool,
   type PatrolStop,
+  parseTownTime,
   type PlaceId,
   type PropState,
   type PropStateChange,
@@ -108,6 +110,8 @@ import {
   type Room,
   type RoomCamera,
   type RoomId,
+  type Routine,
+  type RoutineSlot,
   SEATED_CLIPS,
   type SeatedClip,
   SKILL_MAX,
@@ -118,6 +122,8 @@ import {
   type StatId,
   type StatOffset,
   type Trigger,
+  TOWN_MAX_MINUTE,
+  TOWN_MINUTES_PER_DAY,
   VERBS,
   DEFAULT_SCORE_BANDS,
   type DirectorNewsTemplates,
@@ -177,6 +183,8 @@ const WATCHES_FILE = 'content/watches.json';
 const SAYS_FILE = 'content/says.json';
 /** Weekly cycle and week director (progress spec, "Weeks", "The week director", schema 1.49); a game may have none. */
 const WEEKS_FILE = 'content/weeks.json';
+/** Daily NPC routines across rooms (scenes spec, "Town clock and daily routines", schema 1.61); a game may have none. */
+const ROUTINES_FILE = 'content/routines.json';
 /** A room's id is its file name. */
 const ROOM_FILE = /^content\/rooms\/([^/]+)\.json$/;
 /** So is a conversation's. */
@@ -337,6 +345,10 @@ export function readContent(files: ContentFiles): ContentResult {
     files[WEEKS_FILE] !== undefined
       ? readWeeks(new Field(issues, WEEKS_FILE, '', files[WEEKS_FILE], warnings), known, rooms)
       : undefined;
+  const routines =
+    files[ROUTINES_FILE] !== undefined
+      ? readRoutines(new Field(issues, ROUTINES_FILE, '', files[ROUTINES_FILE], warnings), known, rooms)
+      : undefined;
   for (const { field, room } of read) checkExits(field, room, rooms, known);
   for (const [i, world] of worlds.entries()) {
     const room = Object.hasOwn(rooms, world.start) ? rooms[world.start] : undefined;
@@ -369,6 +381,7 @@ export function readContent(files: ContentFiles): ContentResult {
       watches,
       says,
       ...(weeks !== undefined && { weeks }),
+      ...(routines !== undefined && { routines }),
     }),
     issues: [],
     warnings,
@@ -1009,6 +1022,111 @@ function readSays(file: Field, known: Known): Says[] {
     }
     return { ...(when !== undefined && { when }), text };
   });
+}
+
+/** Read a routine slot time: `"HH:MM"` (`00:00`–`23:59`, or `24:00` when `allowEnd`) or an integer minute. */
+function readRoutineTime(field: Field, allowEnd: boolean): { ok: boolean; value: number } {
+  const max = allowEnd ? TOWN_MINUTES_PER_DAY : TOWN_MAX_MINUTE;
+  const min = allowEnd ? 1 : 0;
+  const expected = allowEnd
+    ? `must be "HH:MM" (00:00–24:00) or a whole minute (${min}–${max})`
+    : `must be "HH:MM" (00:00–23:59) or a whole minute (${min}–${max})`;
+  if (typeof field.value === 'string') {
+    const parsed = parseTownTime(field.value, allowEnd);
+    if (parsed !== null && parsed >= min && parsed <= max) return { ok: true, value: parsed };
+    field.problem(expected);
+    return { ok: false, value: min };
+  }
+  if (typeof field.value === 'number' && Number.isInteger(field.value) && field.value >= min && field.value <= max) {
+    return { ok: true, value: field.value };
+  }
+  field.problem(expected);
+  return { ok: false, value: min };
+}
+
+/**
+ * content/routines.json (scenes spec, "Town clock and daily routines", schema 1.61, #684):
+ * per-character day schedules of room, optional door (`via`/`door`), optional `errand`, optional
+ * `when` conditions, and optional `jitter`.
+ */
+function readRoutines(
+  file: Field,
+  known: Known,
+  rooms: Readonly<Record<string, Room>>,
+): Record<string, Routine> | undefined {
+  if (!file.object()) return undefined;
+  const seenCharacters = new Set<string>();
+  const routines = file.get('routines').list((entry): Routine => {
+    if (!entry.object()) return { character: '' as CharacterId, slots: [] };
+    const charField = entry.get('character');
+    const character = charField.id('character', known.character);
+    if (isString(charField.value)) {
+      if (seenCharacters.has(character)) charField.problem('already has a routine');
+      seenCharacters.add(character);
+    }
+    const seenSlots = new Set<string>();
+    const unconditional: { from: number; to: number }[] = [];
+    const slots = entry.get('slots').list((slot): RoutineSlot => {
+      if (!slot.object()) return { from: 0, to: 1, room: '' as RoomId };
+      const idField = slot.get('id');
+      const id = idField.optional((f) => f.text());
+      if (id !== undefined) {
+        if (seenSlots.has(id)) idField.problem('is used by another slot');
+        seenSlots.add(id);
+      }
+      const from = readRoutineTime(slot.get('from'), false);
+      const to = readRoutineTime(slot.get('to'), true);
+      if (from.ok && to.ok && to.value <= from.value) {
+        slot.get('to').problem('must be later than from');
+      }
+      const room = slot.get('room').id('room', known.room);
+      const targetRoom = Object.hasOwn(rooms, room) ? rooms[room] : undefined;
+      const viaField = slot.get('via');
+      const doorField = slot.get('door');
+      if (viaField.present && doorField.present) {
+        doorField.problem('use either via or door, not both');
+      }
+      const activeDoorField = viaField.present ? viaField : doorField.present ? doorField : undefined;
+      let door: HotspotId | undefined;
+      if (activeDoorField) {
+        const doorId = activeDoorField.text();
+        if (targetRoom && isString(activeDoorField.value) && !targetRoom.hotspots.some((h) => h.id === doorId && h.door)) {
+          activeDoorField.problem(`"${doorId}" is not a door hotspot (door: true) of "${room}"`);
+        }
+        door = doorId as HotspotId;
+      }
+      const errand = slot.get('errand').optional((f) => f.text());
+      const when = slot.get('when').optional((f) => conditions(f, known));
+      const jitter = slot.get('jitter').optional((f) => {
+        const n = f.number();
+        if (typeof f.value === 'number' && !(Number.isInteger(n) && n >= 0 && n <= TOWN_MINUTES_PER_DAY / 2)) {
+          f.problem(`must be a whole number of minutes, 0 to ${TOWN_MINUTES_PER_DAY / 2}`);
+        }
+        return n;
+      });
+      if ((!when || when.length === 0) && from.ok && to.ok && to.value > from.value) {
+        const overlap = unconditional.find((u) => u.from < to.value && from.value < u.to);
+        if (overlap) {
+          slot
+            .get('from')
+            .problem(`overlaps an earlier unconditional slot (${formatTownTime(overlap.from)}–${formatTownTime(overlap.to)})`);
+        }
+        unconditional.push({ from: from.value, to: to.value });
+      }
+      return {
+        ...(id !== undefined && { id }),
+        from: from.value,
+        to: to.value,
+        room,
+        ...(door !== undefined && { door }),
+        ...(errand !== undefined && { errand }),
+        ...(when !== undefined && { when }),
+        ...(jitter !== undefined && { jitter }),
+      };
+    });
+    return { character, slots };
+  });
+  return Object.fromEntries(routines.map((r) => [r.character, r]));
 }
 
 /** What a character plays in the band: known instruments, each listed once, skills in range, raises of known stats. */

@@ -1,5 +1,37 @@
 export type { Command, GameEvent, ShowMatch, ShowMatchKind } from './commands';
-export { agoHolds, type ClockState, cloneStamp, type Stamp, type Stamps, stampNow, stampOf, withStamp } from './clock';
+export {
+  advanceTownClock,
+  agoHolds,
+  clampTownMinute,
+  type ClockState,
+  cloneStamp,
+  formatTownTime,
+  parseTownTime,
+  type Stamp,
+  type Stamps,
+  stampNow,
+  stampOf,
+  TIMES_OF_DAY,
+  type TimeOfDay,
+  timeOfDayOf,
+  TOWN_AFTERNOON_MINUTE,
+  TOWN_EVENING_MINUTE,
+  TOWN_MAX_MINUTE,
+  TOWN_MINUTES_PER_DAY,
+  TOWN_MORNING_MINUTE,
+  TOWN_MS_PER_MINUTE,
+  TOWN_TRAVEL_MINUTES,
+  withStamp,
+} from './clock';
+export {
+  hasRoutines,
+  isTownClockPaused,
+  routineAt,
+  type RoutineNow,
+  routineSeed,
+  routinesInRoom,
+  slotWindow,
+} from './routine';
 export { allHold, holds, type Placed, placeOf, rankOf, rankingsOf } from './conditions';
 export {
   characterDealNotYet,
@@ -231,6 +263,8 @@ export {
   type Room,
   type RoomCamera,
   type RoomId,
+  type Routine,
+  type RoutineSlot,
   SKILL_MAX,
   SKILL_MIN,
   STAGE_CLIPS,

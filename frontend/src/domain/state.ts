@@ -1,5 +1,5 @@
 import type { BandMember } from './band';
-import type { Stamps } from './clock';
+import { type Stamps, TOWN_MORNING_MINUTE } from './clock';
 import type { Content, Effect, FadeColour, FlagValue, PlacedGoal, PlayMode } from './content';
 import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
@@ -195,6 +195,22 @@ export interface GameState {
   weekResults?: WeekResult[];
   /** Pending week close: waiting on the week director or displaying the week's news screen (#570, #571). Saved while pending. */
   weekClosing?: WeekClosing;
+  /**
+   * Current town clock minute of the day (0–1439, schema 1.61, #684). Starts at morning
+   * (`TOWN_MORNING_MINUTE` = 540, 09:00), steps on room ticks and room travel, pauses during chat
+   * and cutscenes, and resets to morning on `startDay`/`endDay`. Saved.
+   */
+  townMinute: number;
+  /**
+   * Sub-minute tick accumulator in ms (`0 <= townClockMs < TOWN_MS_PER_MINUTE`) so frame ticks
+   * accumulate into whole minutes without floating-point drift. Transient, never saved.
+   */
+  townClockMs?: number;
+  /**
+   * Transient marker while a `startDay`/`endDay` sleep sequence is travelling to the sleep room,
+   * so that waking up stays at `TOWN_MORNING_MINUTE` without a travel bump. Never saved.
+   */
+  waking?: true;
 }
 
 /** A new game: the start room's start point, carrying the start items, in the first act with the start stats. */
@@ -208,7 +224,8 @@ export function newGame(content: Content, weekSeed?: number): GameState {
   );
   const flags: Record<string, FlagValue> = {};
   const active = weeksActive(content, { act: act.id, flags });
-  const seed = content.weeks || hasSpread(content) ? (weekSeed ?? randomWeekSeed()) : undefined;
+  const hasRoutine = content.routines !== undefined && Object.keys(content.routines).length > 0;
+  const seed = content.weeks || hasSpread(content) || hasRoutine ? (weekSeed ?? randomWeekSeed()) : undefined;
   return {
     room: content.start.room,
     at: { ...room.start },
@@ -233,6 +250,7 @@ export function newGame(content: Content, weekSeed?: number): GameState {
     saying: null,
     cue: null,
     steps: 0,
+    townMinute: TOWN_MORNING_MINUTE,
     ...(seed !== undefined && { weekSeed: seed }),
     ...(active && { week: 1, weekStartStep: 0, ...(content.weeks?.unit === 'days' && { weekStartDay: 0 }) }),
   };

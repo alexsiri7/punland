@@ -80,6 +80,7 @@ describe('newGame', () => {
       saying: null,
       cue: null,
       steps: 0,
+      townMinute: 540,
     });
   });
 });
@@ -235,7 +236,7 @@ describe('walk and tick', () => {
 
   it('does nothing when the player is standing still', () => {
     const state = start();
-    expect(apply(content, state, tick())).toEqual({ state, events: [] });
+    expect(apply(content, state, tick())).toEqual({ state: { ...state, townClockMs: 50 }, events: [] });
   });
 });
 
@@ -871,6 +872,7 @@ describe('talk', () => {
       talking: 'bartender',
       met,
       steps: 1,
+      townClockMs: 1200,
       stamps: { talked: { bartender: { step: 1, stats: { fame: 0, skill: 1 } } } },
     });
     expect(events.slice(-2)).toEqual([{ type: 'conversationStarted', character: 'bartender' }, { type: 'saved' }]);
