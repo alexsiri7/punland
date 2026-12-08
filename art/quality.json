@@ -150,8 +150,9 @@
       "issue": 629
     },
     "character/pike-turner": {
-      "status": "pending",
-      "issue": 630
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/pike-turner"
     },
     "character/protagonist": {
       "status": "pending",
@@ -178,24 +179,28 @@
       "issue": 626
     },
     "character/snoop-hog": {
-      "status": "pending",
-      "issue": 630
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/snoop-hog"
     },
     "character/song-master": {
       "status": "pending",
       "issue": 626
     },
     "character/starchy": {
-      "status": "pending",
-      "issue": 630
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/starchy"
     },
     "character/tina-turnip": {
-      "status": "pending",
-      "issue": 630
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/tina-turnip"
     },
     "character/tuna-turner": {
-      "status": "pending",
-      "issue": 630
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/tuna-turner"
     },
     "object/bar-cloth": {
       "status": "pending",
