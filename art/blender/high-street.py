@@ -1908,11 +1908,10 @@ class HighStreet:
         self.room.hotspot("intercom", buzzer.finish("intercom"), initials)
 
     def co_op_door(self) -> None:
-        """`hit_co-op`: The Co-op supermarket doorway (#346), taking the spot where the Mayor's
-        blue door used to be (#364; the Mayor is reached only by the map): a teal-and-cream shop
-        doorway right of the Song Master's intercom (within x=884..996, y=236..532), topped with
-        a Bebas Neue `THE CO-OP` fascia sign, lit glass door panes, brass push bar, and stone
-        step."""
+        """The upstairs flats' street door, right of the Song Master's intercom (within
+        x=884..996, y=236..532): a teal-and-cream doorway with a `No. 7` fascia, lit glass, a
+        brass push bar and a stone step. It was the Co-op's doorway (#346) until the Co-op got
+        its own storefront along the street; it has no hotspot now."""
         lens, wall = self.lens, self.wall
         door = self.room.body()
 
@@ -1920,9 +1919,9 @@ class HighStreet:
         self.px_box(door, 882, 260, 116, 30, 0.082, 0.088, "coop-fascia", bevel=0.008)
         self.px_box(door, 880, 256, 120, 5, 0.094, 0.098, "cornice", bevel=0.005)
         self.px_box(door, 880, 289, 120, 4, 0.088, 0.092, "sign-gold", bevel=0.004)
-        fascia_sign = self.room.sign(
-            "co-op-sign",
-            "THE CO-OP",
+        self.room.sign(
+            "side-door-sign",
+            "No. 7",
             "sign-gold",
             14.0 * lens.metres(wall),
             tuple(lens.at(940, 275, wall + 0.090)),
@@ -1946,7 +1945,6 @@ class HighStreet:
         self.px_box(door, 908, 342, 64, 90, 0.072, 0.012, "window-glow", bevel=0.004)
         self.px_box(door, 938, 342, 4, 90, 0.077, 0.008, "coop-cream", bevel=0.002)
         self.px_box(door, 908, 385, 64, 4, 0.077, 0.008, "coop-cream", bevel=0.002)
-        self.px_box(door, 916, 396, 22, 14, 0.080, 0.006, "poster-red", bevel=0.002)
         # Lower cream fielded panel & brass kick-plate
         self.px_box(door, 908, 444, 64, 54, 0.072, 0.010, "coop-cream", bevel=0.005)
         self.px_box(door, 914, 450, 52, 42, 0.078, 0.008, "spray-teal", bevel=0.004)
@@ -1963,7 +1961,9 @@ class HighStreet:
         step = lens.at(886, 518, wall)
         end = lens.at(994, 518, wall)
         add_bevel_box(door, (step.x, 0.0, wall), (end.x, 0.056, wall + 0.155), "step", bevel=0.012)
-        self.room.hotspot("co-op", door.finish("co-op"), fascia_sign, strict=False)
+        # The Co-op moved to its own storefront along the street (`_shopfront`): this is now the
+        # upstairs flats' street door, with no hotspot.
+        door.finish("side-door")
 
     # --- Storytelling street details. ----------------------------------------------------------
 
@@ -2183,8 +2183,8 @@ class HighStreet:
         on the terrace across each side street, two shopfronts in the music shop's language (stone
         pilasters, a cornice, a lettered fascia, a lit display window with its goods, a half-glazed
         door, a stall riser) under first-floor sash windows. Each is the hit area `hit_<id>` for a
-        look-at hotspot: the charity shop the second-hand rail stands outside, a laundrette, the
-        chippy and a bakery."""
+        hotspot: the charity shop the second-hand rail stands outside, a laundrette, the Co-op's
+        storefront (`hit_co-op`, its door into the shop) and a bakery."""
         left_face = self.lens.at(ROW_LEFT, 518, self.wall).x - SIDE_PAVEMENT - SIDE_ROAD - 0.65
         right_face = self.lens.at(ROW_RIGHT, 518, self.wall).x + SIDE_PAVEMENT + SIDE_ROAD + 0.65
         half = BLOCK_WIDTH / 2
@@ -2197,9 +2197,10 @@ class HighStreet:
             "laundrette", left_face - BLOCK_WIDTH, left_face - half, "SPIN CYCLE", "spray-teal", "coop-cream",
             "laundrette", door_left=True, lit_upstairs=(False, True),
         )
+        # The Co-op's own storefront (`hit_co-op`), the supermarket the player walks into.
         self._shopfront(
-            "chippy", right_face, right_face + half, "THE PLAICE TO BE", "poster-red", "sign-gold",
-            "chippy", door_left=True, lit_upstairs=(False, True),
+            "co-op", right_face, right_face + half, "THE CO-OP", "coop-fascia", "sign-gold",
+            "grocer", door_left=True, lit_upstairs=(False, True),
         )
         self._shopfront(
             "bakery", right_face + half, right_face + BLOCK_WIDTH, "BUN INTENDED", "shopfront", "sign-gold",
@@ -2355,6 +2356,26 @@ class HighStreet:
             for k in range(int(span / 0.3)):
                 cx = a.x + 0.2 + k * 0.3
                 add_bevel_box(body, (cx - 0.08, top_y - 0.22, back), (cx + 0.08, top_y - 0.04 - 0.05 * (k % 2), front - 0.03), ("poster-red", "spray-teal", "sign-gold")[k % 3], bevel=0.006)
+        elif goods == "grocer":
+            # Shelves of tins, cereal boxes and bread, under a hanging OFFERS card.
+            for k, shelf_y in enumerate((floor_y + 0.30, floor_y + 0.72, floor_y + 1.12)):
+                add_bevel_box(body, (a.x + 0.05, shelf_y - 0.035, back), (b.x - 0.05, shelf_y, front - 0.01), "frame", bevel=0.006)
+                n = int(span / 0.16)
+                for j in range(n):
+                    cx = a.x + 0.12 + (span - 0.24) * (j + 0.5) / n
+                    if k == 2:
+                        if j % 2 == 0:
+                            add_ellipsoid(body, (cx, shelf_y + 0.06, back + 0.03), (0.07, 0.055, 0.03), "curtain", u_segs=8, v_segs=5)
+                    elif k == 1:
+                        part = ("poster-red", "sign-gold", "spray-teal", "coop-cream")[j % 4]
+                        add_bevel_box(body, (cx - 0.055, shelf_y, back), (cx + 0.055, shelf_y + 0.22 + 0.03 * (j % 2), front - 0.025), part, bevel=0.005)
+                    else:
+                        part = ("spray-teal", "poster-red", "coop-cream")[j % 3]
+                        add_bevel_box(body, (cx - 0.045, shelf_y, back), (cx + 0.045, shelf_y + 0.12, front - 0.02), part, bevel=0.006)
+            add_bevel_box(body, (a.x + 0.02, floor_y, back), (b.x - 0.02, floor_y + 0.26, front - 0.005), "coop-fascia", bevel=0.01)
+            mid = (a.x + b.x) * 0.5
+            add_bevel_box(body, (mid - 0.32, top_y - 0.22, front - 0.02), (mid + 0.32, top_y - 0.04, front - 0.01), "coop-cream", bevel=0.004)
+            add_bevel_box(body, (mid - 0.26, top_y - 0.16, front - 0.01), (mid + 0.26, top_y - 0.10, front - 0.005), "poster-red", bevel=0.003)
         elif goods == "chippy":
             # A glass-fronted hot counter with the fryers behind, and a menu board above.
             add_bevel_box(body, (a.x + 0.04, floor_y, back), (b.x - 0.04, floor_y + 0.40, front - 0.005), "strings", bevel=0.012)
