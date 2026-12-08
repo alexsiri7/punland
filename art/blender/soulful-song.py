@@ -277,27 +277,34 @@ def add_surface_poly(body: Body, uv_pts: list[tuple[float, float]], part: str, l
 
 
 def add_clef(body: Body, u: float, v_top: float) -> None:
-    """Stylised angular treble-clef silhouette in violet ink on the left of a staff."""
-    # Vertical spine with slight forward curve.
+    """Crisp angular treble-clef silhouette in violet ink on the left of a staff."""
+    # Vertical stem running slightly above and below the staff with a curled tail hook.
     add_surface_poly(
         body,
-        [(u - 0.012, v_top - 0.05), (u + 0.012, v_top - 0.05), (u + 0.010, v_top + 0.30), (u - 0.014, v_top + 0.30)],
+        [(u - 0.011, v_top - 0.08), (u + 0.011, v_top - 0.08), (u + 0.010, v_top + 0.34), (u - 0.012, v_top + 0.34)],
         "accent",
-        lift=0.0015,
+        lift=0.0017,
     )
-    # Upper treble loop.
+    # Upper teardrop loop curving right.
     add_surface_poly(
         body,
-        [(u, v_top - 0.07), (u + 0.048, v_top - 0.01), (u + 0.036, v_top + 0.08), (u, v_top + 0.06)],
+        [(u, v_top - 0.09), (u + 0.044, v_top - 0.03), (u + 0.048, v_top + 0.05), (u + 0.004, v_top + 0.09)],
         "accent",
-        lift=0.0015,
+        lift=0.0017,
     )
-    # Lower belly curl.
+    # Sweeping S-belly wrapping left and right across the lower staff lines.
     add_surface_poly(
         body,
-        [(u - 0.045, v_top + 0.14), (u + 0.046, v_top + 0.12), (u + 0.052, v_top + 0.24), (u - 0.038, v_top + 0.25)],
+        [(u + 0.004, v_top + 0.09), (u - 0.048, v_top + 0.15), (u - 0.042, v_top + 0.25), (u + 0.016, v_top + 0.27), (u + 0.048, v_top + 0.20), (u + 0.034, v_top + 0.13)],
         "accent",
-        lift=0.0015,
+        lift=0.0017,
+    )
+    # Bottom anchor dot
+    add_surface_poly(
+        body,
+        [(u - 0.024, v_top + 0.33), (u - 0.004, v_top + 0.33), (u - 0.004, v_top + 0.37), (u - 0.024, v_top + 0.37)],
+        "accent",
+        lift=0.0017,
     )
 
 
@@ -350,6 +357,9 @@ def add_handwritten_music(body: Body) -> None:
         )
     add_surface_strip(body, -0.45, -0.16, -0.53, -0.47, "ink", lift=0.0020, segs=2)
     add_surface_strip(body, 0.39, 0.68, -0.58, -0.51, "ink", lift=0.0020, segs=2)
+    # Secondary sixteenth-note beam accent on the first pair + subtle corner flourish brackets
+    add_surface_strip(body, -0.45, -0.16, -0.44, -0.40, "ink", lift=0.0020, segs=2)
+    add_surface_strip(body, -0.84, -0.68, -0.86, -0.82, "accent", lift=0.0017, segs=2)
 
     # Musical notes on Staff 2.
     staff2_notes = [
