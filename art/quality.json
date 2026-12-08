@@ -245,12 +245,14 @@
       "previews": "docs/screenshots/blender/tuna-turner"
     },
     "object/bar-cloth": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bar-cloth"
     },
     "object/basket": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/basket"
     },
     "object/bass-guitar": {
       "status": "passed",
@@ -281,8 +283,9 @@
       "issue": 633
     },
     "object/champagne-flute": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/champagne-flute"
     },
     "object/cheese-bell": {
       "status": "passed",
@@ -307,12 +310,14 @@
       "issue": 633
     },
     "object/coop-apples": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/coop-apples"
     },
     "object/coop-goods": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/coop-goods"
     },
     "object/cop-keys": {
       "status": "pending",
@@ -334,8 +339,9 @@
       "previews": "docs/screenshots/blender/electric-guitar"
     },
     "object/empty-glass": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/empty-glass"
     },
     "object/fallen-frame": {
       "status": "pending",
@@ -358,12 +364,14 @@
       "issue": 633
     },
     "object/glass-of-milk": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/glass-of-milk"
     },
     "object/glass-tray": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/glass-tray"
     },
     "object/guitar": {
       "status": "passed",
@@ -430,8 +438,9 @@
       "previews": "docs/screenshots/blender/microphone"
     },
     "object/mop": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/mop"
     },
     "object/overturned-chair": {
       "status": "pending",
@@ -451,20 +460,24 @@
       "issue": 633
     },
     "object/pint": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/pint"
     },
     "object/plate": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/plate"
     },
     "object/plate-of-chips": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/plate-of-chips"
     },
     "object/plate-of-stew": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/plate-of-stew"
     },
     "object/ranking-board": {
       "status": "pending",
@@ -515,8 +528,9 @@
       "issue": 633
     },
     "object/tray": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/tray"
     },
     "object/trumpet": {
       "status": "passed",
@@ -529,12 +543,14 @@
       "previews": "docs/screenshots/blender/ukulele"
     },
     "object/wine-bottle": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/wine-bottle"
     },
     "object/wine-glass": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/wine-glass"
     },
     "scene/bark-flat": {
       "status": "pending",

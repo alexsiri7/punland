@@ -1,9 +1,11 @@
 """Folded striped pub bar cloth / tea towel prop, object/bar-cloth (Act 2 table wiping).
-A softly folded cream cotton tea towel draped in a clean S-fold with woven crimson and dusk-navy
-stripes painted directly onto the cloth mesh (zero floating geometry), slightly angled forward
-so the striped fabric reads clearly at 64 px in a bag tile and when held.
-Built from scratch every run, <= 2,000 tris, origin at base centre (y = 0), glTF axes (+Y up, +Z front),
-with `anchor_grip`.
+A plump, softly draped cream cotton pub tea towel folded in an organic S-fold with woven crimson
+and dusk-navy stripes built directly into the flat-shaded cloth mesh (catching STYLE.md's hard
+two-tone terminator cleanly), slightly asymmetric draped top flap, and a tiny woven hanging loop
+at the back-left corner.
+
+Built from scratch every run, <= 2,000 tris, origin at base centre (y = 0), glTF axes (+Y up,
++Z front), with `anchor_grip`.
 
     blender -b --factory-startup --python art/blender/bar-cloth.py -- \\
         --out frontend/public/models/objects/bar-cloth.glb \\
@@ -21,12 +23,12 @@ import bmesh
 from lib.build import Body, anchor, blender
 from lib.export import arguments, empty_scene, export_glb
 from lib.palette import material
-from lib.preview import ground, stage, turnaround
+from lib.props import tube
 
 # STYLE.md indie-dusk pub tea-towel palette
 COLOURS = {
-    "cloth": "#EDE5D5",       # cream woven cotton
-    "cloth-shade": "#D4C9B4", # inner fold cotton
+    "cloth": "#EFE7D6",       # warm cream woven cotton
+    "cloth-shade": "#D4C9B4", # recessed inner fold cotton
     "stripe-red": "#C8483B",  # classic pub crimson woven stripe
     "stripe-blue": "#3E5572", # secondary dusk-navy pinstripe
 }
@@ -43,15 +45,12 @@ def build() -> Body:
     body = Body(mats)
     bm = body.bm
 
-    # Single continuous folded-and-draped striped tea towel (swept thick ribbon along an S-fold
-    # profile in YZ, extruded across X with banded stripe columns so stripes conform 100% flush!)
-    # X columns define exact woven stripe positions across width [-0.125 .. +0.125]:
+    # X columns defining exact woven pub glass-cloth stripe positions across width [-0.125 .. +0.125]:
     xs = [
         -0.125, -0.098, -0.074, -0.064, -0.056, -0.025,
         0.000,
         0.025, 0.056, 0.064, 0.074, 0.098, 0.125,
     ]
-    # Material name for each X column span between xs[i] and xs[i+1]
     col_mats = [
         "cloth",        # -0.125 .. -0.098
         "stripe-red",   # -0.098 .. -0.074 (left crimson band)
@@ -67,78 +66,84 @@ def build() -> Body:
         "cloth",        #  0.098 ..  0.125
     ]
 
-    # S-fold centreline in (y, z) resting cleanly on y = 0, gently pitched/puffed so the top draped
-    # fold slopes slightly forward toward +Z — making the striped cloth super readable from front & 3/4!
+    # Plumper, softer S-fold centreline in (y, z) with rounded bends (never sharp cardboard creases!).
     spine_yz = [
         # Bottom layer (front -> back)
-        (0.008,  0.088),
-        (0.010,  0.030),
-        (0.011, -0.035),
-        (0.014, -0.086),
-        # Back rounded fold crease turning up into middle layer
-        (0.027, -0.098),
-        (0.040, -0.084),
-        # Middle layer (back -> front, slightly rising)
-        (0.044, -0.030),
-        (0.048,  0.035),
-        (0.052,  0.086),
-        # Front rounded fold crease turning up into top draped flap
-        (0.068,  0.096),
-        (0.084,  0.082),
-        # Top draped flap sweeping gently back & slightly arched (like a neatly folded bar cloth)
-        (0.096,  0.035),
-        (0.104, -0.020),
-        (0.102, -0.072),
-        (0.086, -0.092),
+        (0.008,  0.090),
+        (0.009,  0.032),
+        (0.010, -0.034),
+        (0.014, -0.082),
+        # Soft rounded back fold bend turning up into middle layer
+        (0.024, -0.098),
+        (0.036, -0.097),
+        (0.044, -0.082),
+        # Middle layer (back -> front, slightly pillowed)
+        (0.048, -0.028),
+        (0.051,  0.034),
+        (0.056,  0.082),
+        # Soft rounded front fold bend turning up into top draped flap
+        (0.067,  0.098),
+        (0.081,  0.096),
+        (0.090,  0.080),
+        # Top draped flap sweeping gently back with soft organic pillow & slight forward tilt
+        (0.100,  0.034),
+        (0.106, -0.020),
+        (0.100, -0.070),
+        (0.084, -0.092),
     ]
 
-    half_t = 0.0075
+    half_t = 0.0072
     n_s = len(spine_yz)
     n_x = len(xs)
 
-    # Compute smooth normals along the 2D spine to thicken the cloth ribbon cleanly
-    upper = []  # [is][ix]
-    lower = []  # [is][ix]
+    upper = []
+    lower = []
     for idx, (sy, sz) in enumerate(spine_yz):
         y_prev, z_prev = spine_yz[max(0, idx - 1)]
         y_next, z_next = spine_yz[min(n_s - 1, idx + 1)]
         dy, dz = y_next - y_prev, z_next - z_prev
         ln = math.hypot(dy, dz) or 1.0
-        # Perpendicular outward normal in (y, z)
         ny, nz = dz / ln, -dy / ln
-        # Ensure consistent thickness around the S-curve
+
+        # Slight casual twist & organic drape asymmetry on the top draped flap so it looks like
+        # freshly tossed pub linen rather than a rigid geometric extrusion!
+        flap_w = max(0.0, (idx - 10) / 6.0)
         row_u = []
         row_l = []
-        for ix, x in enumerate(xs):
+        for x in xs:
             u = x / 0.125  # -1..+1
-            # Subtle organic fabric arch across width so it feels soft, never stiff!
-            arch = 0.006 * (1.0 - u * u) * math.sin(math.pi * idx / (n_s - 1))
-            y_c = sy + arch
-            z_c = sz + 0.003 * math.cos(math.pi * u) * (1 if idx > 8 else -0.5)
+            arch = 0.0075 * (1.0 - u * u) * math.sin(math.pi * idx / (n_s - 1))
+            ripple = 0.0024 * math.sin(math.pi * 1.5 * u + idx * 0.45) * (0.35 + 0.65 * flap_w)
+            corner_droop = -0.0085 * flap_w * max(0.0, u - 0.15) ** 1.4
+            z_skew = 0.011 * flap_w * u + 0.003 * math.cos(math.pi * u) * (1 if idx > 9 else -0.4)
+            x_flare = x * (1.0 + 0.035 * flap_w)
+            y_c = sy + arch + ripple + corner_droop
+            z_c = sz + z_skew
             yu = max(0.0, y_c + ny * half_t)
             zu = z_c + nz * half_t
             yl = max(0.0, y_c - ny * half_t)
             zl = z_c - nz * half_t
-            row_u.append(bm.verts.new(blender((x, yu, zu))))
-            row_l.append(bm.verts.new(blender((x, yl, zl))))
+            row_u.append(bm.verts.new(blender((x_flare, yu, zu))))
+            row_l.append(bm.verts.new(blender((x_flare, yl, zl))))
         upper.append(row_u)
         lower.append(row_l)
 
     all_faces = []
     for iseg in range(n_s - 1):
-        # Also weave a subtle transverse crimson border hem near the top front crease & ends!
-        is_hem = iseg in (0, 12)
+        # Transverse woven crimson border hem near the top hem & bottom hem!
+        is_hem = iseg in (0, 14)
         for ix in range(n_x - 1):
             part = "stripe-red" if (is_hem and col_mats[ix] == "cloth") else col_mats[ix]
-            # Slightly shade the inner hidden fold cream to give soft layered contrast
-            if part == "cloth" and 3 <= iseg <= 7:
+            # Shade the recessed inner fold slightly for crisp visual separation.
+            if part == "cloth" and 4 <= iseg <= 8:
                 part = "cloth-shade"
             slot = _slot(body, part)
             f1 = bm.faces.new((upper[iseg][ix], upper[iseg][ix + 1], upper[iseg + 1][ix + 1], upper[iseg + 1][ix]))
             f2 = bm.faces.new((lower[iseg][ix], lower[iseg + 1][ix], lower[iseg + 1][ix + 1], lower[iseg][ix + 1]))
             for f in (f1, f2):
                 f.material_index = slot
-                f.smooth = True
+                # Flat shading matches STYLE.md's hard two-tone toon look cleanly!
+                f.smooth = False
                 all_faces.append(f)
 
     # Close left & right selvedge edges
@@ -162,6 +167,17 @@ def build() -> Body:
             all_faces.append(f)
 
     bmesh.ops.recalc_face_normals(bm, faces=all_faces)
+
+    # Small woven hanging loop tucked cleanly out of the top-left rear corner (authentic tea towel detail!).
+    loop_pts = [
+        (-0.118, 0.086, -0.092),
+        (-0.132, 0.084, -0.104),
+        (-0.138, 0.080, -0.092),
+        (-0.128, 0.082, -0.078),
+        (-0.116, 0.087, -0.084),
+    ]
+    tube(body, loop_pts, 0.0032, "stripe-blue", sides=5)
+
     return body
 
 
@@ -176,12 +192,22 @@ def main() -> None:
             v.co.z -= min_z
         obj.data.update()
     anchor("anchor_grip", (0.0, 0.052, 0.0))
+    tris = sum(len(p.vertices) - 2 for p in obj.data.polygons)
+    print(f"bar-cloth: {tris} triangles")
     export_glb(os.path.abspath(args.out))
     if args.previews:
-        os.makedirs(args.previews, exist_ok=True)
+        from lib.preview import camera, ground, render, stage, turnaround
+
+        folder = os.path.abspath(args.previews)
+        os.makedirs(folder, exist_ok=True)
         stage()
         ground()
-        turnaround(obj, args.previews, 0.28)
+        turnaround(obj, folder, 0.28)
+        centre = blender((0.0, 0.055, 0.0))
+        cam = camera("above", centre + blender((0.0, 0.90, 1.05)), centre, ortho=0.32)
+        obj.rotation_euler = (0.0, 0.0, math.radians(-26))
+        render(os.path.join(folder, "above.png"), cam)
+        obj.rotation_euler = (0.0, 0.0, 0.0)
 
 
 if __name__ == "__main__":
