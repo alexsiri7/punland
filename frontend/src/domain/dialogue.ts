@@ -73,7 +73,9 @@ export type Offer =
   /** An outcome of the improv node playing, taken by its words (docs/CONVERSATIONS.md, the offline fallback). */
   | { kind: 'say'; trigger: string; text: string }
   /** A deal's offline face (#546, #552): Ask (unrevealed), Say (model-judged ready), or Ask to join (choose). */
-  | { kind: 'deal'; deal: string; action: 'reveal' | 'give'; text: string; choice?: string };
+  | { kind: 'deal'; deal: string; action: 'reveal' | 'give'; text: string; choice?: string }
+  /** A hint ladder's offline face (schema 1.55, #553): "Ask: any ideas about <goal>?". */
+  | { kind: 'hint'; target: string; text: string };
 
 /**
  * What a turn tells the backend about the player's game, for a character's lines that hold only
@@ -140,12 +142,15 @@ export interface GameFacts {
   weekActionsLeft?: number;
   /** Whether a day end is pending (the day's action has been taken; #604), for `dayOver` conditions; omitted when false. */
   dayOver?: boolean;
-  /** Clock stamps when flags were set, characters talked to, and goals shown (#538), for `ago` conditions. */
+  /** Clock stamps when flags were set, characters talked to, goals shown, and deals stated (#538, #553). */
   stamps?: {
     flags?: Record<string, Stamp>;
     talked?: Record<string, Stamp>;
     shown?: Record<string, Stamp>;
+    stated?: Record<string, Stamp>;
   };
+  /** Count of asks to any hint-giver per goal or deal target id (schema 1.55, #553); omitted when empty. */
+  hint_asks?: Record<string, number>;
   /** Engine-derived deal states per character id (schema 1.47); omitted when no character has deals. */
   deals?: Record<string, DealFact[]>;
 }
@@ -172,6 +177,12 @@ export function gameFacts(
   const shown = act ? goalTree(act).filter((placed) => isGoalShown(state, placed)) : [];
   const itemName = (id: string) => (Object.hasOwn(content.items, id) ? content.items[id]!.name : id);
   const deals = dealFacts(content, state);
+  const hintAsks = Object.fromEntries(
+    Object.entries(state.hintAsks ?? {}).filter(([, count]) => count > 0),
+  );
+  const statedStamps = Object.fromEntries(
+    Object.entries(state.stamps?.stated ?? {}).map(([k, s]) => [k, cloneStamp(s)]),
+  );
   return {
     carrying: [...state.inventory.carried],
     wearing: [...(state.worn ?? [])],
@@ -229,7 +240,9 @@ export function gameFacts(
       shown: Object.fromEntries(
         Object.entries(state.stamps?.shown ?? {}).map(([k, s]) => [k, cloneStamp(s)]),
       ),
+      ...(Object.keys(statedStamps).length > 0 && { stated: statedStamps }),
     },
+    ...(Object.keys(hintAsks).length > 0 && { hint_asks: hintAsks }),
     ...(Object.keys(deals).length > 0 && { deals }),
   };
 }

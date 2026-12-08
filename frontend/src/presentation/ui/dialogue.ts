@@ -7,6 +7,7 @@ import {
   type GameEvent,
   type GameFacts,
   gameFacts,
+  matchedHintTopics,
   type MemorySongPick,
   type Offer,
   type ShowMatch,
@@ -94,7 +95,7 @@ export const OFFERS_NOTE = 'You can still show or ask for what you need.';
 
 /** An offer's button text: showing an item, asking for one, or taking a deal's offline face. */
 export function offerText(offer: Offer): string {
-  if (offer.kind === 'say' || offer.kind === 'deal') return offer.text;
+  if (offer.kind === 'say' || offer.kind === 'deal' || offer.kind === 'hint') return offer.text;
   return offer.kind === 'show' ? `Show: ${offer.name}` : `Ask for: ${offer.name}`;
 }
 
@@ -277,6 +278,7 @@ export function createDialoguePanel(
   const pick = (offer: Offer) => {
     close();
     if (offer.kind === 'show') session.dispatch({ type: 'offer', character, item: offer.item });
+    else if (offer.kind === 'hint') session.dispatch({ type: 'offer', character, hint: offer.target });
     else if (offer.kind === 'deal') {
       session.dispatch({
         type: 'offer',
@@ -381,6 +383,11 @@ export function createDialoguePanel(
     field.disabled = true;
     send.disabled = true;
     showButton.disabled = true;
+    if (text !== null && Object.hasOwn(session.content.characters, character) && session.content.characters[character]?.givesHints === true) {
+      for (const target of matchedHintTopics(session.content, session.state, text)) {
+        session.dispatch({ type: 'askHint', character, target });
+      }
+    }
     const { state } = session;
     const ids = (questions: { id: string }[] | undefined) => questions?.map((q) => q.id) ?? [];
     const objectives = { open: session.openGoals?.() ?? [], helps: session.helpsWith?.(character) ?? [] };

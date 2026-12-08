@@ -88,8 +88,10 @@ export interface SaveGame {
   song?: Song;
   /** Story steps taken so far (#538); absent in older saves: 0. */
   steps?: number;
-  /** Clock stamps for flags set, goals shown, and stats raised (#538); absent in older saves: none. */
+  /** Clock stamps for flags set, goals shown, deals stated, and stats raised (#538, #553); absent in older saves: none. */
   stamps?: Stamps;
+  /** Count of asks to any hint-giver per goal/deal target id (schema 1.55, #553); absent in older saves: 0. */
+  hintAsks?: Record<string, number>;
   /** Current week number (0 before weeks begin, 1+ while active; #570). */
   week?: number;
   /** Story step when the current week began (#570). */
@@ -158,6 +160,7 @@ const isStamps = (v: unknown): v is Stamps =>
   (v.flags === undefined || isRecordOf(v.flags, isStamp)) &&
   (v.talked === undefined || isRecordOf(v.talked, isStamp)) &&
   (v.shown === undefined || isRecordOf(v.shown, isStamp)) &&
+  (v.stated === undefined || isRecordOf(v.stated, isStamp)) &&
   (v.stats === undefined || isRecordOf(v.stats, isStamp)) &&
   (v.joined === undefined || isRecordOf(v.joined, isStamp)) &&
   (v.left === undefined || isRecordOf(v.left, isStamp));
@@ -257,6 +260,7 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.song === undefined || isSong(value.song)) &&
     (value.steps === undefined || isNonNegInt(value.steps)) &&
     (value.stamps === undefined || isStamps(value.stamps)) &&
+    (value.hintAsks === undefined || isRecordOf(value.hintAsks, isNonNegInt)) &&
     (value.week === undefined || isNonNegInt(value.week)) &&
     (value.weekStartStep === undefined || isNonNegInt(value.weekStartStep)) &&
     (value.day === undefined || isNonNegInt(value.day)) &&
@@ -331,6 +335,7 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     ...(state.songsWritten > 0 && { songsWritten: state.songsWritten }),
     ...(state.steps > 0 && { steps: state.steps }),
     ...(cloneStamps(state.stamps) && { stamps: cloneStamps(state.stamps)! }),
+    ...(cloneHintAsks(state.hintAsks) && { hintAsks: cloneHintAsks(state.hintAsks)! }),
     ...(state.week !== undefined && state.week > 0 && { week: state.week }),
     ...(state.weekStartStep !== undefined && state.weekStartStep > 0 && { weekStartStep: state.weekStartStep }),
     ...(state.day !== undefined && state.day > 0 && { day: state.day }),
@@ -441,6 +446,7 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
       : game.stamps !== undefined
         ? { stamps: game.stamps }
         : {}),
+    ...(cloneHintAsks(save.hintAsks) && { hintAsks: cloneHintAsks(save.hintAsks)! }),
     ...(save.week !== undefined ? { week: save.week } : game.week !== undefined ? { week: game.week } : {}),
     ...(save.weekStartStep !== undefined
       ? { weekStartStep: save.weekStartStep }
@@ -472,18 +478,26 @@ function cloneStamps(stamps: Stamps | undefined): Stamps | undefined {
   const flags = copy(stamps.flags);
   const talked = copy(stamps.talked);
   const shown = copy(stamps.shown);
+  const stated = copy(stamps.stated);
   const stats = copy(stamps.stats);
   const joined = copy(stamps.joined);
   const left = copy(stamps.left);
-  if (!flags && !talked && !shown && !stats && !joined && !left) return undefined;
+  if (!flags && !talked && !shown && !stated && !stats && !joined && !left) return undefined;
   return {
     ...(flags && { flags }),
     ...(talked && { talked }),
     ...(shown && { shown }),
+    ...(stated && { stated }),
     ...(stats && { stats }),
     ...(joined && { joined }),
     ...(left && { left }),
   };
+}
+
+function cloneHintAsks(asks: Record<string, number> | undefined): Record<string, number> | undefined {
+  if (!asks) return undefined;
+  const entries = Object.entries(asks).filter(([, n]) => isNonNegInt(n) && n > 0);
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
 function savedWeekClosing(closing: GameState['weekClosing']): SavedWeekClosing | undefined {

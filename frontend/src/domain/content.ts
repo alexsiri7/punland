@@ -434,6 +434,25 @@ export interface Goal {
    * (a parent goal, or one nobody could help with).
    */
   ask?: string | false;
+  /**
+   * Hint ladder for this goal (dialogue spec, "Hints", schema 1.55, #553): steps unlocked after
+   * story steps since the goal appeared or repeated asks to hint-givers.
+   */
+  hints?: HintStep[];
+}
+
+/** When a hint step unlocks: story steps since shown and/or asks to any hint-giver (#553). */
+export interface HintAfter {
+  /** Story steps (actions taken) since the goal or deal appeared (#538, #553). */
+  steps?: number;
+  /** Number of asks about the goal/deal put to any hint-giver (#553). */
+  asks?: number;
+}
+
+/** One step in a goal's or deal's hint ladder (dialogue spec, "Hints", schema 1.55, #553). */
+export interface HintStep {
+  after: HintAfter;
+  text: string;
 }
 
 /** The player's words asking a character about an open goal (its `ask`, else "Ask about: <name>"). */
@@ -574,6 +593,8 @@ export interface Character extends Entity {
   onQuit?: Effect[];
   /** Light personality read by the week director (schema 1.49, #571, #572). */
   personality?: CharacterPersonality;
+  /** Whether this character gives hints from open goals' and deals' hint ladders (schema 1.55, #553). */
+  givesHints?: true;
 }
 
 /** Light personality for a band musician read by the week director (schema 1.49, #571, #572). */
@@ -713,6 +734,8 @@ export interface Deal {
   choose?: DealChoose;
   /** Repeatable deal: after giving, does not move to `done` (once by default). */
   repeat?: true;
+  /** Hint ladder for this deal (dialogue spec, "Hints", schema 1.55, #553). */
+  hints?: HintStep[];
 }
 
 /** A reusable prop, e.g. the Song Master's flyer. */

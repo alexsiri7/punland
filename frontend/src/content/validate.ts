@@ -41,6 +41,8 @@ import {
   type FloorUnits,
   type Goal,
   type GoalId,
+  type HintAfter,
+  type HintStep,
   type Hotspot,
   type HotspotId,
   type HotspotTarget,
@@ -278,6 +280,7 @@ export function readContent(files: ContentFiles): ContentResult {
     const stays = entry.get('stays').optional((field) => conditions(field, known));
     const onQuit = entry.get('onQuit').optional((field) => readEffects(field, known));
     const personality = entry.get('personality').optional((field) => readPersonality(field, known));
+    const givesHints = entry.get('givesHints').optional((field) => field.boolean());
     return {
       ...(onGoal !== undefined && { onGoal }),
       ...(playerObjective !== undefined && { playerObjective }),
@@ -290,6 +293,7 @@ export function readContent(files: ContentFiles): ContentResult {
       ...(stays !== undefined && { stays }),
       ...(onQuit !== undefined && { onQuit }),
       ...(personality !== undefined && { personality }),
+      ...(givesHints === true && { givesHints: true as const }),
     };
   });
   for (const { id, field } of sheetFiles) {
@@ -639,6 +643,7 @@ function readDeals(list: Field, characterId: CharacterId, triggerIds: ReadonlySe
     }
 
     const done = entry.get('done').optional((field) => named(field.text(), known));
+    const hints = entry.get('hints').optional((field) => readHints(field, known));
 
     // Qualities rule (#545): asks and notYet name no item from show/requires-has and hold no digits.
     const forbiddenIds = new Set<string>([...(show ?? []), ...requiredHasItems(requires)]);
@@ -678,7 +683,50 @@ function readDeals(list: Field, characterId: CharacterId, triggerIds: ReadonlySe
       ...(when !== undefined && { when }),
       ...(choose !== undefined && { choose }),
       ...(repeat === true && { repeat: true as const }),
+      ...(hints !== undefined && { hints }),
     };
+  });
+}
+
+/**
+ * A goal's or deal's hint ladder (dialogue spec, "Hints", schema 1.55, #553): each step has
+ * `after: { steps?, asks? }` (non-negative integers, at least one required) and `text`. Digits in
+ * `text` warn; item-name checking on non-final steps is a lint for Annie, not an engine error.
+ */
+function readHints(list: Field, known: Known): HintStep[] {
+  const nonNegInt = (f: Field): number => {
+    const value = f.number();
+    if (typeof f.value === 'number' && !(Number.isInteger(value) && value >= 0)) {
+      f.problem('must be a whole number, 0 or more');
+    }
+    return value;
+  };
+  return list.list((entry): HintStep => {
+    if (!entry.object()) return { after: {}, text: '' };
+    const afterField = entry.get('after');
+    let after: HintAfter = {};
+    if (afterField.object()) {
+      const steps = afterField.get('steps').optional(nonNegInt);
+      const asks = afterField.get('asks').optional(nonNegInt);
+      for (const key of Object.keys(afterField.value as Record<string, unknown>)) {
+        if (key !== 'steps' && key !== 'asks') {
+          afterField.get(key).problem('must be "steps" or "asks"');
+        }
+      }
+      if (!afterField.get('steps').present && !afterField.get('asks').present) {
+        afterField.problem('must give steps, asks or both');
+      }
+      after = {
+        ...(steps !== undefined && { steps }),
+        ...(asks !== undefined && { asks }),
+      };
+    }
+    const textField = entry.get('text');
+    const text = named(textField.text(), known);
+    if (typeof textField.value === 'string' && /\d/.test(text)) {
+      textField.warn('contains digits; write hints in words, never as numbers');
+    }
+    return { after, text };
   });
 }
 
@@ -1340,6 +1388,7 @@ function readActs(file: Field, known: Known): Act[] {
       field.problem('must be the words to ask with, or false');
       return false;
     });
+    const hints = goal.get('hints').optional((field) => readHints(field, known));
     return {
       id,
       name,
@@ -1348,6 +1397,7 @@ function readActs(file: Field, known: Known): Act[] {
       ...(opens !== undefined && { opens }),
       ...(onReach !== undefined && { onReach }),
       ...(ask !== undefined && { ask }),
+      ...(hints !== undefined && { hints }),
     };
   };
   /** Each goal's `opens` in the act being read: they must name goals of that same act. */

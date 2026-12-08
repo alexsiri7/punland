@@ -47,7 +47,9 @@ import {
   goalAsk,
   goalTree,
   hasEndDay,
+  hintAskPrompt,
   holds,
+  unlockedHints,
   type Hotspot,
   type InstrumentId,
   type Interaction,
@@ -547,6 +549,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return show(content, state, command.character, command.item, events);
     case 'offer':
       return offer(content, state, command, events);
+    case 'askHint':
+      return askHint(content, state, command.character, command.target, events);
     case 'choose':
       return choose(content, state, command.option, events);
     case 'fallback':
@@ -1224,7 +1228,12 @@ export function offers(content: Content, state: GameState, character: string): O
     }
     return [];
   });
-  return [...shown, ...asked, ...said, ...dealOffers];
+  const hintOffers: Offer[] = unlockedHints(content, state, character).map((h) => ({
+    kind: 'hint',
+    target: h.id,
+    text: hintAskPrompt(h.label),
+  }));
+  return [...shown, ...asked, ...said, ...dealOffers, ...hintOffers];
 }
 
 /**
@@ -1298,6 +1307,7 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
     if (o.kind === 'deal') {
       return command.deal !== undefined && o.deal === command.deal && o.action === command.action && o.choice === command.choice;
     }
+    if (o.kind === 'hint') return command.hint !== undefined && o.target === command.hint;
     return command.trigger !== undefined && o.trigger === command.trigger;
   });
   if (!picked) return state;
@@ -1305,6 +1315,14 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
   // it runs after the outcome.
   const tail = state.improv?.after ?? [];
   const after = endTalk(state);
+  if (picked.kind === 'hint') {
+    const bumped = bumpHintAsk(state, picked.target);
+    const unlocked = unlockedHints(content, bumped, command.character).find((h) => h.id === picked.target);
+    if (!unlocked) return after;
+    const closed = talkedTo(content, endTalk(bumped), command.character);
+    const line: Effect[] = [{ say: unlocked.text, by: command.character as CharacterId }];
+    return runEffects(content, closed, exchange([...line, ...tail]), null, events, 0, 0, state);
+  }
   if (picked.kind === 'deal') {
     const deal = dealsOf(content, command.character).find((d) => d.id === picked.deal);
     if (!deal) return after;
@@ -1335,6 +1353,32 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
     return giveDeal(content, after, command.character, deal, true, events, undefined, tail, state);
   }
   return hotspot ? interact(content, after, hotspot, picked.item, events) : after;
+}
+
+/** Increments the hint-ask count for `target` in `state.hintAsks` (schema 1.55, #553). */
+function bumpHintAsk(state: GameState, target: string): GameState {
+  const prev = state.hintAsks ?? {};
+  const count = Object.hasOwn(prev, target) ? prev[target]! : 0;
+  return { ...state, hintAsks: { ...prev, [target]: count + 1 } };
+}
+
+/**
+ * Records an "Ask about <goal>" question put to a hint-giver during a conversation (#553).
+ * Ignored for characters without `givesHints: true` or when not talking to that character.
+ */
+function askHint(
+  content: Content,
+  state: GameState,
+  character: string,
+  target: string,
+  events: GameEvent[],
+): GameState {
+  if (state.talking !== character || state.cue || !target.trim()) return state;
+  if (!Object.hasOwn(content.characters, character) || content.characters[character]?.givesHints !== true) {
+    return state;
+  }
+  events.push({ type: 'saved' });
+  return bumpHintAsk(state, target);
 }
 
 /** Whether firing `trigger` now would run an `endDay` effect. */
@@ -1591,7 +1635,10 @@ function revealDeal(
   const key = firedKey(character, deal.id);
   const prevStated = state.stated ?? [];
   const stated = prevStated.includes(key) ? prevStated : [...prevStated, key];
-  const next = talkedTo(content, { ...state, stated }, character);
+  const stamps = prevStated.includes(key)
+    ? state.stamps
+    : withStamp(state.stamps, 'stated', key, stampNow(content, state));
+  const next = talkedTo(content, { ...state, stated, ...(stamps !== undefined && { stamps }) }, character);
   const effects = deal.reveal?.effects ?? [];
   const revealLine = deal.reveal?.line ?? (effects.some((e) => 'say' in e) ? undefined : deal.asks);
   const line: Effect[] = say && revealLine !== undefined ? [{ say: revealLine, by: character as CharacterId }] : [];

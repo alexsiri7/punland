@@ -78,8 +78,9 @@ class Stamps(BaseModel):
     flags: dict[Id, Stamp] = Field(default_factory=dict)
     talked: dict[Id, Stamp] = Field(default_factory=dict)
     shown: dict[Id, Stamp] = Field(default_factory=dict)
+    stated: dict[Annotated[str, Field(max_length=130)], Stamp] = Field(default_factory=dict)
 
-    @field_validator("flags", "talked", "shown")
+    @field_validator("flags", "talked", "shown", "stated")
     @classmethod
     def _not_too_many_stamps(cls, value: dict) -> dict:
         if len(value) > MANY:
@@ -158,6 +159,10 @@ class GameFacts(BaseModel):
     stamps: Stamps = Field(default_factory=Stamps)
     # Engine-derived deal states per character id (schema 1.47); empty when no character has deals.
     deals: dict[Id, Annotated[list[DealFact], Field(max_length=MANY)]] = Field(default_factory=dict)
+    # Count of asks to any hint-giver per goal/deal target id (schema 1.55, #553).
+    hint_asks: dict[Annotated[str, Field(max_length=130)], Annotated[int, Field(ge=0)]] = Field(
+        default_factory=dict
+    )
 
     @field_validator("band_name", mode="before")
     @classmethod
@@ -175,7 +180,7 @@ class GameFacts(BaseModel):
             raise ValueError("band_name contains disallowed characters")
         return cleaned
 
-    @field_validator("flags", "stats", "rankings", "deals")
+    @field_validator("flags", "stats", "rankings", "deals", "hint_asks")
     @classmethod
     def _not_too_many(cls, value: dict) -> dict:
         if len(value) > MANY:

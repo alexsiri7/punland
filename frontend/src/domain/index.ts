@@ -12,6 +12,17 @@ export {
   type DealState,
   dealState,
 } from './deals';
+export {
+  dealHintLabel,
+  highestUnlockedHint,
+  hintAskPrompt,
+  hintPlanLine,
+  hintPlanLines,
+  hintStepUnlocked,
+  matchedHintTopics,
+  type UnlockedHint,
+  unlockedHints,
+} from './hints';
 export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, gameFacts, type Objectives, type Offer } from './dialogue';
 export {
   buildCannedNews,
@@ -131,6 +142,8 @@ export {
   type FlagValue,
   type Goal,
   type GoalId,
+  type HintAfter,
+  type HintStep,
   firedKey,
   goalAsk,
   goalTree,
