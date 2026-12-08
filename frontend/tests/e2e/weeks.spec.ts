@@ -203,7 +203,7 @@ test('Days in a week: 6 endDay actions make the show due while chatting does not
       await page.screenshot({ path: '/tmp/punland-days-hud.png' });
     }
   }
-  await expect(page.locator('.goals-week')).toHaveText('Week 1 · Show due!');
+  await expect(page.locator('.goals-week')).toHaveText('Show night · Week 1');
 
   // Play the show -> Week 1 closes, Week 2 begins with Day 1 of Week 2 · 6 days left.
   await clickHotspot(page, /play the show/i);
