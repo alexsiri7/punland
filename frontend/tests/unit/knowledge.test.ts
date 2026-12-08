@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent, validateContent } from '../../src/content';
 import { type Content, fromSave, type GameEvent, type GameState, gameFacts, newGame, toSave } from '../../src/domain';
-import { apply, closedQuestions, type Command, helpsWith, offers, openGoals, openQuestions } from '../../src/rules';
+import { apply, canGive, closedQuestions, type Command, helpsWith, offers, openGoals, openQuestions } from '../../src/rules';
 import { files } from './fixtures/content';
 
 // The player's open questions and the characters' knowledge (docs/CONVERSATIONS.md, "Knowledge and
@@ -333,6 +333,123 @@ describe('asking about an open goal', () => {
       { file: 'content/acts.json', field: 'acts[0].goals[0].ask', message: 'must be the words to ask with, or false' },
       { file: 'content/knowledge.json', field: 'questions[0].id', message: "is a goal's id too: a knowledge item answering it would be ambiguous" },
       { file: 'content/knowledge.json', field: 'knowledge[0].answers[2]', message: '"nope" is not a known question or goal' },
+    ]);
+  });
+});
+
+// Act-limited common knowledge (#532, schema 1.53): common knowledge may limit itself to specific
+// acts via `common: true, acts: [...]` (Annie export) or `common: { acts: [...] }`, so Act 1
+// common knowledge stops applying in later acts without per-character `doesNotKnow`.
+describe('act-limited common knowledge (#532)', () => {
+  function twoActFiles(knowledgeItem: Record<string, unknown>): Record<string, any> {
+    const copy = structuredClone(files) as Record<string, any>;
+    copy['content/knowledge.json'] = {
+      questions: [{ id: 'where-string', text: 'Where do I get a string?', opensWhen: [{ not: { has: 'string' } }] }],
+      knowledge: [knowledgeItem],
+    };
+    return copy;
+  }
+
+  it.each([
+    ['common: true with acts (Annie shape)', { common: true, acts: ['one'] }],
+    ['common: { acts } shape', { common: { acts: ['one'] } }],
+  ])('applies common knowledge only in the listed acts (%s)', (_label, commonConfig) => {
+    const copy = twoActFiles({
+      id: 'shop-strings',
+      answers: ['where-string'],
+      fact: 'The music shop sells strings.',
+      line: 'Try the music shop.',
+      ...commonConfig,
+    });
+    expect(validateContent(copy)).toEqual([]);
+    const c = loadContent(copy);
+    const k = c.knowledge['shop-strings']!;
+
+    // Act one: any character without doesNotKnow can give it.
+    expect(canGive(c, 'bartender', k, 'one')).toBe(true);
+    expect(offers(c, talking(c, { act: 'one' }), 'bartender')).toContainEqual({
+      kind: 'say',
+      trigger: 'answer-shop-strings',
+      text: 'Ask: Where do I get a string?',
+    });
+
+    // Act two: stops applying even though bartender has no doesNotKnow.
+    expect(canGive(c, 'bartender', k, 'two')).toBe(false);
+    expect(offers(c, talking(c, { act: 'two' }), 'bartender')).not.toContainEqual(
+      expect.objectContaining({ trigger: 'answer-shop-strings' }),
+    );
+  });
+
+  it("still lets a character with the item in its own knows give it in later acts", () => {
+    const copy = twoActFiles({
+      id: 'shop-strings',
+      answers: ['where-string'],
+      fact: 'The music shop sells strings.',
+      line: 'Try the music shop.',
+      common: true,
+      acts: ['one'],
+    });
+    copy['content/characters.json'].characters[0].knows = ['shop-strings'];
+    const c = loadContent(copy);
+    expect(canGive(c, 'bartender', c.knowledge['shop-strings']!, 'two')).toBe(true);
+    expect(canGive(c, 'busker', c.knowledge['shop-strings']!, 'two')).toBe(false);
+  });
+
+  it('validates common and acts in knowledge.json and rejects invalid shapes', () => {
+    const badAct = twoActFiles({
+      id: 'shop-strings',
+      answers: ['where-string'],
+      fact: 'F',
+      line: 'L',
+      common: { acts: ['no-such-act'] },
+    });
+    expect(validateContent(badAct)).toEqual([
+      { file: 'content/knowledge.json', field: 'knowledge[0].common.acts[0]', message: '"no-such-act" is not a known act' },
+    ]);
+
+    const actsWithoutCommon = twoActFiles({
+      id: 'shop-strings',
+      answers: ['where-string'],
+      fact: 'F',
+      line: 'L',
+      acts: ['one'],
+    });
+    expect(validateContent(actsWithoutCommon)).toEqual([
+      { file: 'content/knowledge.json', field: 'knowledge[0].acts', message: 'goes only with common knowledge' },
+    ]);
+
+    const bothForms = twoActFiles({
+      id: 'shop-strings',
+      answers: ['where-string'],
+      fact: 'F',
+      line: 'L',
+      common: { acts: ['one'] },
+      acts: ['one'],
+    });
+    expect(validateContent(bothForms)).toEqual([
+      { file: 'content/knowledge.json', field: 'knowledge[0].acts', message: 'use either common.acts or acts, not both' },
+    ]);
+
+    const badCommon = twoActFiles({
+      id: 'shop-strings',
+      answers: ['where-string'],
+      fact: 'F',
+      line: 'L',
+      common: 'yes',
+    });
+    expect(validateContent(badCommon)).toEqual([
+      { file: 'content/knowledge.json', field: 'knowledge[0].common', message: 'must be true, false, or { acts?: ActId[] }' },
+    ]);
+
+    const extraKey = twoActFiles({
+      id: 'shop-strings',
+      answers: ['where-string'],
+      fact: 'F',
+      line: 'L',
+      common: { acts: ['one'], bogus: true },
+    });
+    expect(validateContent(extraKey)).toEqual([
+      { file: 'content/knowledge.json', field: 'knowledge[0].common', message: 'unknown field "bogus"; expected only "acts"' },
     ]);
   });
 });
