@@ -40,7 +40,7 @@ function play(state: GameState, commands: readonly Command[]): { state: GameStat
  * three yeses (as in walkthrough.test.ts).
  */
 function ready(order: 'guitar first' | 'both together'): GameState {
-  const begun = play(newGame(content), [{ type: 'begin' }]).state;
+  const begun = play(newGame(content), [{ type: 'begin' }, leave]).state;
   let { state } = play(begun, [
     activate('map-stand'),
     // Without the AI, the map handed to the cop sets off his trigger, which marks it.

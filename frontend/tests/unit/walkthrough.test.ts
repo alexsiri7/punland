@@ -76,7 +76,7 @@ describe('getting around by the map', () => {
 });
 
 describe('Act 1 to Act 3 with no AI, by the map', () => {
-  const begun = play(newGame(content), [{ type: 'begin' }]).state;
+  const begun = play(newGame(content), [{ type: 'begin' }, leave]).state;
 
   /**
    * Up to the crows met, asked and the guitar fixed, the Song Master's song carried: ready for the
