@@ -1886,41 +1886,82 @@ class Dream:
 
     def turntable(self) -> None:
         """Left zone: Surreal floating mid-century vinyl turntable console (`hit_turntable`)
-        hovering just above a stone shard at x = -6.35, z = -1.15."""
+        hovering just above a stone shard at x = -6.35, z = -1.15: open-front walnut credenza on
+        splayed tapered legs with brass ferrules, real recessed vinyl cubby, slatted brass speaker
+        grille, rotary knobs, spinning LP, chrome tonearm and drifting golden note."""
         room = self.room
         tt = room.body()
         cx, cz = -6.35, -1.15
-        # Small hovering bedrock plinth grounding the surreal console visually
-        add_faceted_rock(tt, (cx, 0.09, cz), 0.30, 0.10, 0.26, "rock-ledge", seed=61, sides=7)
-        # Floating walnut console cabinet (y = 0.24..0.82)
-        y0, y1 = 0.26, 0.82
-        add_rot_box(
-            tt, (0.68, y1 - y0, 0.48), (cx, (y0 + y1) / 2, cz), (0, 18, 0), "wood-warm", bevel=0.020
-        )
-        # Dark recessed record cubby & four colourful leaning LP sleeves clearly visible in front
-        yaw_t = math.radians(18.0)
+        yaw_deg = 18.0
+        yaw_t = math.radians(yaw_deg)
         cyt, syt = math.cos(yaw_t), math.sin(yaw_t)
-        add_rot_box(
-            tt,
-            (0.56, 0.30, 0.34),
-            (cx - 0.04 * syt, 0.45, cz - 0.04 * cyt),
-            (0, 18, 0),
-            "wood-dark",
-            bevel=0.008,
+
+        def pt(lx: float, ly: float, lz: float) -> Point:
+            return (cx + lx * cyt + lz * syt, ly, cz - lx * syt + lz * cyt)
+
+        # Small hovering bedrock plinth grounding the surreal console visually
+        add_faceted_rock(tt, (cx, 0.08, cz), 0.36, 0.09, 0.28, "rock-ledge", seed=61, sides=7)
+
+        # Four mid-century splayed tapered legs with brass ferrules (y = 0.14..0.34)
+        cab_bot, y1 = 0.34, 0.82
+        for sx in (-0.28, 0.28):
+            for sz in (-0.17, 0.17):
+                p_bot = pt(sx * 1.12, 0.14, sz * 1.12)
+                p_mid = pt(sx * 1.08, 0.20, sz * 1.08)
+                p_top = pt(sx, cab_bot + 0.02, sz)
+                add_tube(tt, [p_bot, p_mid], [0.015, 0.017], "lamp-brass", sides=6)
+                add_tube(tt, [p_mid, p_top], [0.017, 0.024], "wood-dark", sides=6)
+
+        # Open-front walnut credenza carcass (real hollow vinyl cubby on left, speaker bay on right)
+        w, d = 0.72, 0.48
+        # Overhanging chamfered top deck & bottom deck
+        add_rot_box(tt, (w + 0.04, 0.044, d + 0.03), pt(0.0, y1 - 0.022, 0.0), (0, yaw_deg, 0), "wood-warm", bevel=0.010)
+        add_rot_box(tt, (w, 0.040, d), pt(0.0, cab_bot + 0.020, 0.0), (0, yaw_deg, 0), "wood-dark", bevel=0.008)
+        # Left outer side, right outer side, back panel, and vertical partition between cubby & speaker
+        ch = y1 - cab_bot - 0.06
+        cy_mid = 0.5 * (cab_bot + y1)
+        add_rot_box(tt, (0.040, ch, d - 0.02), pt(-w * 0.5 + 0.02, cy_mid, 0.0), (0, yaw_deg, 0), "wood-warm", bevel=0.007)
+        add_rot_box(tt, (0.040, ch, d - 0.02), pt(w * 0.5 - 0.02, cy_mid, 0.0), (0, yaw_deg, 0), "wood-warm", bevel=0.007)
+        add_rot_box(tt, (w - 0.04, ch, 0.036), pt(0.0, cy_mid, -d * 0.5 + 0.018), (0, yaw_deg, 0), "wood-dark", bevel=0.004)
+        add_rot_box(tt, (0.032, ch, d - 0.05), pt(0.11, cy_mid, -0.01), (0, yaw_deg, 0), "wood-dark", bevel=0.005)
+        # Dark interior backdrop inside the open vinyl bay (left of partition)
+        add_rot_box(tt, (0.41, ch - 0.02, 0.02), pt(-0.115, cy_mid, -d * 0.5 + 0.045), (0, yaw_deg, 0), "frame", bevel=0.003)
+
+        # Six leaning colourful LP sleeves standing clearly inside the real open record cubby
+        lp_specs = (
+            (-0.26, "verse", 6),
+            (-0.205, "paper", 4),
+            (-0.145, "teal", 2),
+            (-0.085, "velvet-light", -2),
+            (-0.025, "sign-gold", -7),
+            (0.035, "verse", -14),
         )
-        for i, mat in enumerate(("verse", "teal", "velvet-light", "sign-gold")):
-            off = -0.18 + i * 0.115
-            lz_s = 0.12
-            sx_s = cx + off * cyt + lz_s * syt
-            sz_s = cz - off * syt + lz_s * cyt
+        for off, mat, tilt in lp_specs:
             add_rot_box(
                 tt,
-                (0.036, 0.27, 0.28),
-                (sx_s, 0.45, sz_s),
-                (0, 18, 10 - i * 4),
+                (0.028, 0.31, 0.31),
+                pt(off, cab_bot + 0.20, 0.03),
+                (0, yaw_deg, tilt),
                 mat,
-                bevel=0.004,
+                bevel=0.003,
             )
+
+        # Right bay: recessed dark speaker cloth with vertical brass louver slats & two rotary knobs
+        add_rot_box(tt, (0.20, 0.28, 0.028), pt(0.225, cy_mid + 0.04, d * 0.5 - 0.04), (0, yaw_deg, 0), "frame", bevel=0.004)
+        for sl_i in range(5):
+            sl_x = 0.145 + sl_i * 0.040
+            add_rot_box(tt, (0.010, 0.26, 0.014), pt(sl_x, cy_mid + 0.04, d * 0.5 - 0.024), (0, yaw_deg, 0), "lamp-brass", bevel=0.002)
+        for kx in (0.175, 0.275):
+            add_lathe(
+                tt,
+                pt(kx, cab_bot + 0.085, d * 0.5 - 0.02),
+                [(0.0, 0.0), (0.024, 0.0), (0.024, 0.018), (0.018, 0.024), (0.0, 0.024)],
+                "sign-gold",
+                sides=10,
+                smooth=True,
+            )
+            add_ellipsoid(tt, pt(kx, cab_bot + 0.085, d * 0.5 + 0.006), (0.020, 0.020, 0.018), "lamp-brass", sides=8, rings_n=4)
+
         # Brass bezel & spinning black vinyl platter
         add_lathe(
             tt,
@@ -2091,10 +2132,39 @@ class Dream:
                     (kx + step * 0.28, 0.790, pz + 0.255),
                     "piano-keys-dark",
                 )
-        # Tilted music desk & open cream sheet music
-        add_rot_box(
-            piano, (0.48, 0.28, 0.016), (px, 0.94, pz + 0.19), (-16, 0, 0), "paper", bevel=0.004
-        )
+        # Tilted wooden music ledge + open double-page folio with staves & musical notes
+        add_box(piano, (px - 0.30, 0.79, pz + 0.14), (px + 0.30, 0.82, pz + 0.23), "wood-dark", bevel=0.005)
+        for side_s, yaw_p in ((-1, 7), (1, -7)):
+            add_rot_box(
+                piano,
+                (0.225, 0.28, 0.012),
+                (px + side_s * 0.114, 0.945, pz + 0.195),
+                (-16, yaw_p, 0),
+                "paper",
+                bevel=0.003,
+            )
+            # Crisp dark ink staff bars & noteheads printed on each open page
+            for st_y in (1.03, 1.005, 0.98, 0.92, 0.895, 0.87):
+                dz_s = (0.945 - st_y) * math.tan(math.radians(16))
+                add_rot_box(
+                    piano,
+                    (0.165, 0.005, 0.004),
+                    (px + side_s * 0.114, st_y, pz + 0.204 + dz_s),
+                    (-16, yaw_p, 0),
+                    "piano-keys-dark",
+                )
+            for nx_off, ny_off in ((-0.045, 0.055), (0.01, 0.035), (0.05, 0.06), (-0.03, -0.045), (0.035, -0.025)):
+                ny_n = 0.945 + ny_off
+                dz_n = (0.945 - ny_n) * math.tan(math.radians(16))
+                add_rot_box(
+                    piano,
+                    (0.018, 0.014, 0.006),
+                    (px + side_s * 0.114 + nx_off, ny_n, pz + 0.207 + dz_n),
+                    (-16, yaw_p, 15),
+                    "piano-keys-dark",
+                )
+        # Subtle spine shadow seam down the open book centre
+        add_rot_box(piano, (0.010, 0.275, 0.014), (px, 0.945, pz + 0.190), (-16, 0, 0), "paper-shade")
         # Twin brass Victorian candle sconces with warm glowing bulbs flanking the sheet music
         for sx in (-0.42, 0.42):
             add_tube(
@@ -2180,6 +2250,28 @@ class Dream:
             UP,
         )
 
+        # Woven geometric inner gold diamond & border trim on the lounge rug
+        body.plate(
+            [
+                (lx - 1.12, 0.0052, -3.26),
+                (lx + 1.12, 0.0052, -3.26),
+                (lx + 1.12, 0.0052, -1.72),
+                (lx - 1.12, 0.0052, -1.72),
+            ],
+            "rug-border",
+            UP,
+        )
+        body.plate(
+            [
+                (lx - 1.07, 0.0058, -3.21),
+                (lx + 1.07, 0.0058, -3.21),
+                (lx + 1.07, 0.0058, -1.77),
+                (lx - 1.07, 0.0058, -1.77),
+            ],
+            "rug-teal",
+            UP,
+        )
+
         # 2. Clickable `hit_lounge`: curved 3-bay velvet dream couch + low coffee table + warm lamp
         lng = room.body()
         seat_y = 0.45
@@ -2259,6 +2351,9 @@ class Dream:
         couch_bay(lx - 0.86, -3.05, 0.82, 10.0, arm_side=-1)
         couch_bay(lx, -3.14, 0.86, 0.0, arm_side=0)
         couch_bay(lx + 0.86, -3.05, 0.82, -10.0, arm_side=1)
+        # Soft angled accent throw pillows tucked into both outer banquette corners
+        add_rot_box(lng, (0.28, 0.28, 0.11), (lx - 1.06, 0.62, -3.02), (-14, 24, 16), "sign-gold", bevel=0.036)
+        add_rot_box(lng, (0.28, 0.28, 0.11), (lx + 1.06, 0.62, -3.02), (-14, -24, -16), "teal", bevel=0.036)
         for n, (front, facing) in enumerate(places, start=1):
             room.seat(f"lounge-{n}", front, facing=facing, kind="banquette")
 
@@ -3250,14 +3345,16 @@ class Dream:
         """Delicate, low-contrast flat-bottomed travel-poster dusk cloud ribbons spanning the
         full panoramic sky backdrop (`z = -120`) with zero empty edges when panning left/right."""
         lens = self.lens
+        # Keep clouds flush against sky_z (-120.0) so they never cast harsh dark shadow streaks
+        # onto the horizon gradient beneath them!
         cloud_specs = (
-            (134, -460, 500, -114.0, 12, [(-280, 14), (-90, 11), (90, 12), (260, 18), (410, 10)], "cloud-high"),
-            (126, 780, 1780, -114.5, 11, [(910, 13), (1100, 18), (1340, 14), (1560, 16)], "cloud-high"),
-            (318, -480, 530, -115.5, 12, [(-300, 15), (-110, 12), (80, 11), (260, 17), (430, 10)], "cloud-mid"),
-            (334, 970, 1800, -116.0, 11, [(1080, 13), (1260, 16), (1490, 14), (1660, 12)], "cloud-mid"),
-            (464, -520, 620, -117.0, 12, [(-320, 13), (-90, 12), (120, 10), (330, 15), (510, 9)], "cloud-low"),
-            (474, 860, 1820, -117.5, 12, [(990, 11), (1180, 16), (1420, 13), (1650, 15)], "cloud-low"),
-            (544, -560, 1860, -118.5, 13, [(-240, 11), (220, 10), (640, 11), (1040, 10), (1520, 12)], "cloud-warm"),
+            (134, -460, 500, -119.86, 12, [(-280, 14), (-90, 11), (90, 12), (260, 18), (410, 10)], "cloud-high"),
+            (126, 780, 1780, -119.87, 11, [(910, 13), (1100, 18), (1340, 14), (1560, 16)], "cloud-high"),
+            (318, -480, 530, -119.89, 12, [(-300, 15), (-110, 12), (80, 11), (260, 17), (430, 10)], "cloud-mid"),
+            (334, 970, 1800, -119.90, 11, [(1080, 13), (1260, 16), (1490, 14), (1660, 12)], "cloud-mid"),
+            (464, -520, 620, -119.92, 12, [(-320, 13), (-90, 12), (120, 10), (330, 15), (510, 9)], "cloud-low"),
+            (474, 860, 1820, -119.93, 12, [(990, 11), (1180, 16), (1420, 13), (1650, 15)], "cloud-low"),
+            (544, -560, 1860, -119.95, 13, [(-240, 11), (220, 10), (640, 11), (1040, 10), (1520, 12)], "cloud-warm"),
         )
         for y_base, x0, x1, cz, base_h, puffs, part in cloud_specs:
             steps = 32
@@ -3642,6 +3739,50 @@ class Dream:
                 640.0 * band / SKY_BANDS, 640.0 * (band + 1) / SKY_BANDS, f"sky-{band}"
             )
         sky_strip(640, 2800, "horizon")
+
+        # 4. Reverse panoramic dusk sky & distant floating dream silhouettes behind cam_main
+        # (at z = +110, facing -Z, completely invisible from cam_main so reverse.png shows the
+        # surreal dusk dream sky instead of a black void!)
+        rev_z = 110.0
+        rev_l, rev_r = -260.0, 260.0
+        # Map the same vertical gradient heights onto the reverse horizon plane
+        for band in range(SKY_BANDS):
+            t0 = band / SKY_BANDS
+            t1 = (band + 1) / SKY_BANDS
+            yt = 56.0 - 80.0 * t0
+            yb = 56.0 - 80.0 * t1
+            sky.plate(
+                [(rev_l, yb, rev_z), (rev_l, yt, rev_z), (rev_r, yt, rev_z), (rev_r, yb, rev_z)],
+                f"sky-{band}",
+                (0, 0, -1),
+            )
+        sky.plate([(rev_l, 56.0, rev_z), (rev_l, 140.0, rev_z), (rev_r, 140.0, rev_z), (rev_r, 56.0, rev_z)], "dusk", (0, 0, -1))
+        sky.plate([(rev_l, -120.0, rev_z), (rev_l, -24.0, rev_z), (rev_r, -24.0, rev_z), (rev_r, -120.0, rev_z)], "horizon", (0, 0, -1))
+        # Distant floating depth-ramp upside-down rooftops & glowing stars behind cam_main
+        for rx, rw, rh, ry, rz, depth_mat in (
+            (-16.0, 4.2, 7.5, 16.0, 46.0, "depth-2"),
+            (-6.5, 3.4, 5.8, 17.5, 52.0, "depth-3"),
+            (5.5, 4.6, 8.2, 15.8, 48.0, "depth-2"),
+            (15.0, 3.8, 6.4, 17.0, 54.0, "depth-3"),
+        ):
+            add_box(sky, (rx - rw * 0.5, ry - rh, rz - 1.2), (rx + rw * 0.5, ry + 32.0, rz + 1.2), depth_mat, bevel=0.05)
+            # Inverted pitched roof cap hanging underneath
+            add_rot_box(sky, (rw * 0.72, rw * 0.72, 2.2), (rx, ry - rh, rz), (0, 0, 45), depth_mat)
+            # Glowing tiny lit windows facing -Z
+            for wy in (ry - rh + 2.2, ry - rh + 4.4):
+                add_box(sky, (rx - 0.45, wy, rz - 1.28), (rx + 0.45, wy + 0.9, rz - 1.18), "window-glow")
+        # Gentle floating musical staff & golden stars across the reverse dusk sky
+        rev_stave_z = 38.0
+        for s_line in range(5):
+            sy_base = 3.2 + s_line * 0.48
+            s_pts = [
+                (sx, sy_base + 0.9 * math.sin(sx * 0.14), rev_stave_z)
+                for sx in (-26.0 + 2.0 * i for i in range(27))
+            ]
+            add_tube(sky, s_pts, 0.045, "stave", sides=4)
+        for mx, my, mz in ((-12.0, 6.2, 34.0), (-4.0, 8.5, 36.0), (2.5, 4.8, 32.0), (9.5, 7.4, 35.0), (16.0, 5.2, 36.0)):
+            add_ellipsoid(sky, (mx, my, mz), (0.34, 0.34, 0.34), "bulb", sides=6, rings_n=3)
+
         sky.finish("sky")
 
 

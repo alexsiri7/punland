@@ -389,47 +389,46 @@ def add_peeling_strip(
     """Organic jagged torn plaster patch + thin curled-back peeling wallpaper ribbon attached along
     the tear line. `direction = +1` peels rightward/downward; `-1` peels leftward/downward."""
     d = 1.0 if direction >= 0 else -1.0
-    # 1) Irregular jagged torn polygon of exposed damp plaster (`plaster`)
+    # 1) Sleek, understated torn plaster patch (`plaster`) with narrow vertical wallpaper tear
+    w = width * 0.62
     tear = [
         (x_hinge, y_top),
-        (x_hinge + d * width * 0.92, y_top),
-        (x_hinge + d * width * 1.00, y_top - height * 0.24),
-        (x_hinge + d * width * 0.78, y_top - height * 0.56),
-        (x_hinge + d * width * 0.88, y_top - height * 0.84),
-        (x_hinge + d * width * 0.42, y_top - height * 1.00),
-        (x_hinge + d * width * 0.14, y_top - height * 0.74),
-        (x_hinge - d * width * 0.04, y_top - height * 0.36),
+        (x_hinge + d * w * 0.90, y_top),
+        (x_hinge + d * w * 0.96, y_top - height * 0.28),
+        (x_hinge + d * w * 0.72, y_top - height * 0.60),
+        (x_hinge + d * w * 0.78, y_top - height * 0.86),
+        (x_hinge + d * w * 0.36, y_top - height * 1.00),
+        (x_hinge + d * w * 0.10, y_top - height * 0.72),
+        (x_hinge - d * w * 0.03, y_top - height * 0.34),
     ]
     if d < 0:
         tear.reverse()
-    add_poly_slab(body, tear, z_wall + 0.002, z_wall + 0.011, "plaster")
+    add_poly_slab(body, tear, z_wall + 0.002, z_wall + 0.005, "plaster")
 
-    # Smaller darker damp stain patch tucked inside the torn plaster
+    # Subtle damp stain tucked inside the torn plaster
     stain = [
-        (x_hinge + d * width * 0.18, y_top - height * 0.12),
-        (x_hinge + d * width * 0.74, y_top - height * 0.16),
-        (x_hinge + d * width * 0.62, y_top - height * 0.54),
-        (x_hinge + d * width * 0.24, y_top - height * 0.46),
+        (x_hinge + d * w * 0.20, y_top - height * 0.14),
+        (x_hinge + d * w * 0.68, y_top - height * 0.18),
+        (x_hinge + d * w * 0.56, y_top - height * 0.54),
+        (x_hinge + d * w * 0.24, y_top - height * 0.46),
     ]
     if d < 0:
         stain.reverse()
-    add_poly_slab(body, stain, z_wall + 0.008, z_wall + 0.015, "plaster-dark")
+    add_poly_slab(body, stain, z_wall + 0.004, z_wall + 0.007, "plaster-dark")
 
-    # 2) Thin curved peeling wallpaper sheet attached seamlessly along the lower-side tear edge
-    # and curling smoothly outward & downward so it casts a crisp shadow onto the wall!
+    # 2) Thin delicate peeling wallpaper ribbon curling gently outward & downward
     bm = body.bm
     steps = 5
-    thick = 0.007
+    thick = 0.004
     ribs_front = []
     ribs_back = []
     for i in range(steps + 1):
         u = i / steps  # 0 = attached at tear line, 1 = curled loose tip
-        ya = y_top - height * (0.58 + 0.36 * u)
-        yb = y_top - height * (0.42 + 0.48 * u)
-        xa = x_hinge + d * width * (0.06 + 0.18 * u)
-        xb = x_hinge + d * width * (0.76 - 0.12 * u)
-        # Starts cleanly proud of plaster-dark (z_wall + 0.016) so it never z-fights or clips!
-        curl_z = z_wall + 0.017 + 0.085 * math.sin(u * math.pi * 0.78) * (u ** 1.10)
+        ya = y_top - height * (0.58 + 0.34 * u)
+        yb = y_top - height * (0.44 + 0.44 * u)
+        xa = x_hinge + d * w * (0.06 + 0.18 * u)
+        xb = x_hinge + d * w * (0.72 - 0.14 * u)
+        curl_z = z_wall + 0.008 + 0.044 * math.sin(u * math.pi * 0.78) * (u ** 1.15)
         va_f = bm.verts.new(blender((xa, ya, curl_z + thick)))
         vb_f = bm.verts.new(blender((xb, yb, curl_z + thick)))
         va_b = bm.verts.new(blender((xa, ya, curl_z)))
@@ -623,20 +622,84 @@ class DetectivesOffice:
             add_box(body, (WALL_RIGHT - 0.056, 2.02, z_pic + 0.14), (WALL_RIGHT - 0.048, 2.10, z_pic + 0.56), "ink")
             add_box(body, (WALL_RIGHT - 0.056, 1.84, z_pic + 0.14), (WALL_RIGHT - 0.048, 1.90, z_pic + 0.48), "photo-mid")
 
-        # Dress front wall behind cam_main so reverse.png looks like a real shabby office wall
+        # Side-wall crown cornice & warm brass wall sconces so closeups look complete
+        for sx, inward in ((WALL_LEFT, 1.0), (WALL_RIGHT, -1.0)):
+            cx0, cx1 = (sx, sx + 0.16) if inward > 0 else (sx - 0.16, sx)
+            add_box(body, (cx0, CORNICE_Y, wall), (cx1, CORNICE_Y + 0.18, fz), "cornice")
+            mx0, mx1 = (sx, sx + 0.09) if inward > 0 else (sx - 0.09, sx)
+            add_box(body, (mx0, CORNICE_Y - 0.06, wall), (mx1, CORNICE_Y + 0.02, fz), "cornice-mid")
+            sc_x = sx + inward * 0.16
+            for sc_z in (wall + 3.0, wall + 5.6):
+                add_lathe(body, sc_x, sc_z, [(1.98, 0.045), (2.06, 0.095), (2.11, 0.038)], "lamp-shade", sides=10)
+                add_lathe(body, sc_x, sc_z, [(1.94, 0.032), (1.98, 0.042), (2.01, 0.030)], "bulb", sides=8)
+
+        # Dress front wall behind cam_main so reverse.png reads as a lived-in noir P.I. agency:
+        # fielded wainscot, cornice, striped wallpaper, framed 'CASH UP FRONT' notice, flanking
+        # law bookcase, vintage water cooler, framed 'PUNLAND GAZETTE' clippings & visitor chair!
         add_box(body, (WALL_LEFT, 0.0, fz - 0.04), (WALL_RIGHT, RAIL_Y, fz), "wainscot")
         add_box(body, (WALL_LEFT, RAIL_Y - 0.03, fz - 0.08), (WALL_RIGHT, RAIL_Y + 0.05, fz), "rail")
         add_box(body, (WALL_LEFT, 0.0, fz - 0.06), (WALL_RIGHT, SKIRTING_Y, fz), "skirting")
+        add_box(body, (WALL_LEFT, CORNICE_Y, fz - 0.18), (WALL_RIGHT, CORNICE_Y + 0.18, fz), "cornice")
+        add_box(body, (WALL_LEFT, CORNICE_Y - 0.06, fz - 0.10), (WALL_RIGHT, CORNICE_Y + 0.02, fz), "cornice-mid")
+        for wx_f in (-5.2, -4.0, -2.8, -1.6, -0.4, 0.8, 2.0, 3.2, 4.4):
+            add_box(body, (wx_f, 0.22, fz - 0.052), (wx_f + 0.92, 0.84, fz - 0.032), "wainscot-panel")
         # Vertical wallpaper stripes on front wall
         fx_s = -8.0
         while fx_s < 8.0:
-            add_box(body, (fx_s, RAIL_Y + 0.05, fz - 0.008), (fx_s + 0.24, 5.2, fz), "wall-stripe")
+            add_box(body, (fx_s, RAIL_Y + 0.05, fz - 0.008), (fx_s + 0.24, CORNICE_Y - 0.04, fz), "wall-stripe")
             fx_s += 0.58
-        # Framed "NO CREDIT" notice & wall calendar on front wall
-        add_box(body, (-1.15, 1.65, fz - 0.05), (1.15, 2.55, fz - 0.01), "door-frame")
-        add_box(body, (-1.07, 1.73, fz - 0.07), (1.07, 2.47, fz - 0.04), "paper")
+        # Framed "CASH UP FRONT" notice & flanking warm noir sconces on front wall
+        add_box(body, (-1.18, 1.65, fz - 0.05), (1.18, 2.55, fz - 0.01), "door-frame")
+        add_box(body, (-1.10, 1.73, fz - 0.07), (1.10, 2.47, fz - 0.04), "paper")
         room.sign("front-notice-1", "CASH UP FRONT", "ink", 0.16, (0.0, 2.22, fz - 0.08), turn=(0, 180, 0))
         room.sign("front-notice-2", "NO CHEQUES · NO EXCUSES", "poster-red", 0.11, (0.0, 1.94, fz - 0.08), turn=(0, 180, 0))
+        for sc_x in (-1.62, 1.62):
+            add_lathe(body, sc_x, fz - 0.18, [(2.00, 0.045), (2.08, 0.095), (2.13, 0.038)], "lamp-shade", sides=10)
+            add_lathe(body, sc_x, fz - 0.18, [(1.96, 0.032), (2.00, 0.042), (2.03, 0.030)], "bulb", sides=8)
+
+        # Left front-wall bookcase packed with dusty law volumes, case binders & archive boxes
+        bx0, bx1 = -3.85, -2.25
+        add_box(body, (bx0, 0.0, fz - 0.44), (bx0 + 0.07, 2.26, fz - 0.02), "desk-wood")
+        add_box(body, (bx1 - 0.07, 0.0, fz - 0.44), (bx1, 2.26, fz - 0.02), "desk-wood")
+        add_box(body, (bx0, 0.0, fz - 0.44), (bx1, 0.16, fz - 0.02), "desk-dark")
+        add_box(body, (bx0 - 0.05, 2.22, fz - 0.48), (bx1 + 0.05, 2.34, fz - 0.02), "desk-dark")
+        add_box(body, (bx0 + 0.07, 0.14, fz - 0.08), (bx1 - 0.07, 2.22, fz - 0.02), "desk-dark")
+        binder_cols = ("book-ochre", "book-teal", "sofa-leather", "cabinet-metal", "paper-manila", "book-ochre")
+        for ti in range(4):
+            sy = 0.18 + ti * 0.50
+            add_box(body, (bx0 + 0.06, sy, fz - 0.42), (bx1 - 0.06, sy + 0.04, fz - 0.04), "desk-top")
+            if ti < 3:
+                for bi in range(10):
+                    rx = bx0 + 0.12 + bi * 0.135
+                    bh = 0.28 + 0.07 * ((bi * 3 + ti) % 3)
+                    add_box(body, (rx, sy + 0.04, fz - 0.38), (rx + 0.095, sy + 0.04 + bh, fz - 0.12), binder_cols[(bi + ti) % len(binder_cols)])
+            else:
+                # Top shelf: stacked cardboard archive boxes with red labels
+                for ax_b in (bx0 + 0.42, bx1 - 0.42):
+                    add_bevel_box(body, (ax_b - 0.28, sy + 0.04, fz - 0.38), (ax_b + 0.28, sy + 0.32, fz - 0.10), "paper-manila", bevel=0.008)
+                    add_box(body, (ax_b - 0.10, sy + 0.14, fz - 0.39), (ax_b + 0.10, sy + 0.22, fz - 0.375), "poster-red")
+
+        # Right front-wall framed "PUNLAND GAZETTE" newspaper clippings & vintage water cooler
+        add_box(body, (2.25, 1.56, fz - 0.05), (3.55, 2.52, fz - 0.01), "door-frame")
+        add_box(body, (2.32, 1.63, fz - 0.065), (3.48, 2.45, fz - 0.035), "paper-manila")
+        add_box(body, (2.44, 2.24, fz - 0.072), (3.36, 2.38, fz - 0.060), "ink")
+        add_box(body, (2.44, 1.82, fz - 0.072), (2.88, 2.18, fz - 0.060), "photo-dark")
+        for li in range(4):
+            add_box(body, (2.96, 2.12 - li * 0.08, fz - 0.072), (3.36, 2.16 - li * 0.08, fz - 0.060), "photo-mid")
+        # Office water cooler on right (metal stand + big pale-blue glass carboy jug)
+        wcx, wcz = 2.95, fz - 0.42
+        add_bevel_box(body, (wcx - 0.22, 0.0, wcz - 0.22), (wcx + 0.22, 0.94, wcz + 0.22), "cabinet-metal", bevel=0.010)
+        add_box(body, (wcx - 0.05, 0.72, wcz - 0.26), (wcx + 0.05, 0.78, wcz - 0.21), "chrome")
+        add_lathe(body, wcx, wcz, [(0.94, 0.16), (1.02, 0.19), (1.36, 0.19), (1.46, 0.13), (1.52, 0.07)], "book-teal", sides=14)
+        # Battered wooden visitor waiting chair tucked under the front-wall notice
+        vx, vz = 0.0, fz - 0.48
+        add_bevel_box(body, (vx - 0.26, 0.44, vz - 0.24), (vx + 0.26, 0.50, vz + 0.24), "chair-wood", bevel=0.010)
+        add_bevel_box(body, (vx - 0.24, 0.50, vz - 0.22), (vx + 0.24, 0.55, vz + 0.22), "chair-pad", bevel=0.012)
+        for lx in (vx - 0.21, vx + 0.21):
+            for lz in (vz - 0.19, vz + 0.19):
+                add_tube(body, [(lx, 0.0, lz), (lx, 0.46, lz)], 0.018, "chair-wood", sides=6)
+            add_tube(body, [(lx, 0.50, vz + 0.20), (lx, 0.96, vz + 0.22)], 0.018, "chair-wood", sides=6)
+        add_bevel_box(body, (vx - 0.25, 0.84, vz + 0.19), (vx + 0.25, 0.96, vz + 0.25), "chair-wood", bevel=0.010)
 
     # --- 3. Back wall, wainscoting, peeling striped wallpaper & exposed plaster ---
 
@@ -1010,15 +1073,15 @@ class DetectivesOffice:
         add_box(sf, (cx + 0.84, 0.725, z_back + 0.28), (cx + 1.00, 0.739, z_back + 0.37), "sofa-tape", rot_y_deg=-24.0)
         add_box(sf, (cx - 0.10, seat_y - 0.030, z_front - 0.20), (cx + 0.12, seat_y - 0.022, z_front - 0.12), "sofa-tape", rot_y_deg=-12.0)
 
-        # Tilted sleeping pillow & softly folded dusk-blue blanket tucked at the left end (where Paws sleeps!)
-        add_box(
+        # Plump beveled sleeping pillow resting flat at the left end of the sofa
+        add_bevel_box(
             sf,
-            (cx - 0.80, seat_y + 0.02, z_back + 0.30),
-            (cx - 0.44, seat_y + 0.26, z_front - 0.16),
+            (cx - 0.80, seat_y + 0.005, z_back + 0.34),
+            (cx - 0.42, seat_y + 0.155, z_front - 0.14),
             "pillow",
-            rot_z_deg=-22.0,
-            rot_y_deg=10.0,
-            pivot=(cx - 0.62, seat_y + 0.12, z_back + 0.48),
+            bevel=0.055,
+            segs=2,
+            smooth=True,
         )
         # Soft throw blanket draped loosely over the left backrest corner & folded softly on the seat
         add_bevel_box(sf, (cx - 0.82, 0.70, z_back + 0.12), (cx - 0.38, 0.99, z_back + 0.38), "blanket", bevel=0.035, segs=2, smooth=True)
@@ -1155,10 +1218,22 @@ class DetectivesOffice:
             "brass",
             sides=8,
         )
-        # Angled emerald-enamel banker/gooseneck shade + glowing warm bulb visibly peeking beneath!
+        # Sculpted faceted emerald-enamel banker's shade hood with brass end-caps (not a raw box!)
         sx_l, sy_l, sz_l = lx - 0.20, y_top + 0.41, lz + 0.09
-        add_box(dk, (sx_l - 0.15, sy_l, sz_l - 0.075), (sx_l + 0.14, sy_l + 0.100, sz_l + 0.085), "lamp-shade", rot_z_deg=16.0, rot_y_deg=-15.0, pivot=(sx_l, sy_l, sz_l))
-        add_lathe(dk, sx_l - 0.02, sz_l + 0.01, [(sy_l - 0.080, 0.032), (sy_l - 0.035, 0.050), (sy_l + 0.010, 0.032)], "bulb", sides=10)
+        bm_dk = dk.bm
+        arch_l = []
+        arch_r = []
+        for si in range(7):
+            a = math.radians(-15.0 + 210.0 * si / 6.0)
+            ay = sy_l + 0.02 + 0.072 * math.sin(a)
+            az = sz_l + 0.072 * math.cos(a)
+            arch_l.append(bm_dk.verts.new(blender((sx_l - 0.135, ay, az))))
+            arch_r.append(bm_dk.verts.new(blender((sx_l + 0.135, ay, az))))
+        hood_faces = [bm_dk.faces.new((arch_l[si], arch_r[si], arch_r[si + 1], arch_l[si + 1])) for si in range(6)]
+        _paint(dk, hood_faces, "lamp-shade", smooth=True, recalc=True)
+        for cap_x in (sx_l - 0.14, sx_l + 0.14):
+            add_bevel_box(dk, (cap_x - 0.012, sy_l + 0.01, sz_l - 0.072), (cap_x + 0.012, sy_l + 0.092, sz_l + 0.072), "brass", bevel=0.004)
+        add_lathe(dk, sx_l, sz_l + 0.01, [(sy_l - 0.055, 0.030), (sy_l - 0.015, 0.048), (sy_l + 0.025, 0.030)], "bulb", sides=10)
         # Subtle warm glowing pool on the desk blotter directly under the lamp
         add_lathe(dk, sx_l - 0.06, sz_l + 0.08, [(y_top + 0.0105, 0.28), (y_top + 0.012, 0.27)], "lamp-amber", sides=14, smooth=False, scale_z=0.68)
 

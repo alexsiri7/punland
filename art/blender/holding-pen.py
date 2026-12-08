@@ -616,14 +616,15 @@ class HoldingPen:
         room, lens, wall = self.room, self.lens, self.wall
         room.floor([(-14, wall), (14, wall), (14, FRONT), (-14, FRONT)], "boards")
         body = self.body
-        body.plate([(-14, 0, FRONT), (14, 0, FRONT), (14, 0, 4.0), (-14, 0, 4.0)], "boards", UP)
+        fz = room.front
+        body.plate([(-14, 0, FRONT), (14, 0, FRONT), (14, 0, fz), (-14, 0, fz)], "boards", UP)
 
         # Staggered dark basement floorboards with subtle tone alternation & dark seams
         plank_w = 0.48
         seam_w = 0.012
         z, row = wall, 0
-        while z < 3.4:
-            z_next = min(3.95, z + plank_w)
+        while z < fz:
+            z_next = min(fz, z + plank_w)
             offset = -14.0 + (row * 1.55) % 2.9
             x = -14.0
             col = 0
@@ -827,6 +828,89 @@ class HoldingPen:
         trim = {key: parts[key] for key in ("wainscot", "rail", "skirting")}
         room.dress(body, left, wall, 1.0, trim, rail, skirting)
         room.dress(body, right, wall, -1.0, parts, rail, skirting, door=2.2, pictures=(0.6, 3.8), poster=5.2)
+
+        # Rich gig-photo & poster artwork inside the right-wall frames (so closeup-bartender.png
+        # has real framed live-music photography instead of blank gray squares!)
+        for f_idx, z_off in enumerate((0.6, 3.8)):
+            pz0, pz1 = wall + z_off + 0.08, wall + z_off + 0.62
+            add_box(body, (right - 0.056, 1.64, pz0), (right - 0.048, 2.26, pz1), "chalkboard", bevel=0.0)
+            # Warm diagonal stage spotlight cone & velvet backdrop
+            add_box(body, (right - 0.060, 1.72, pz0 + 0.06), (right - 0.053, 2.20, pz1 - 0.06), "curtain-deep" if f_idx == 0 else "case-blue", bevel=0.0)
+            add_box(body, (right - 0.064, 1.72, pz0 + 0.16), (right - 0.058, 2.18, pz1 - 0.16), "window-glow", bevel=0.0)
+            # Stylized dark guitarist / microphone silhouette in front of the stage light
+            add_box(body, (right - 0.068, 1.72, 0.5 * (pz0 + pz1) - 0.05), (right - 0.062, 2.08, 0.5 * (pz0 + pz1) + 0.05), "iron", bevel=0.0)
+            add_box(body, (right - 0.068, 2.08, 0.5 * (pz0 + pz1) - 0.04), (right - 0.062, 2.16, 0.5 * (pz0 + pz1) + 0.04), "iron", bevel=0.0)
+            # Gold caption plate at bottom of mat
+            add_box(body, (right - 0.064, 1.66, pz0 + 0.14), (right - 0.056, 1.69, pz1 - 0.14), "sign-gold", bevel=0.0)
+
+        # Upgrade the right-wall teal gig poster with bold red header, gold star & date bars
+        ppz0, ppz1 = wall + 5.2, wall + 5.8
+        add_box(body, (right - 0.028, 2.04, ppz0 + 0.05), (right - 0.018, 2.20, ppz1 - 0.05), "poster-red", bevel=0.0)
+        add_box(body, (right - 0.028, 1.54, ppz0 + 0.09), (right - 0.018, 1.62, ppz1 - 0.09), "sign-gold", bevel=0.0)
+        add_box(body, (right - 0.028, 1.44, ppz0 + 0.12), (right - 0.018, 1.50, ppz1 - 0.12), "iron", bevel=0.0)
+
+        # Warm glowing cellar wall sconces on the right wall
+        for sc_z in (wall + 1.65, wall + 4.85):
+            add_box(body, (right - 0.04, 1.92, sc_z - 0.05), (right, 2.10, sc_z + 0.05), "iron", bevel=0.006)
+            add_lathe(body, right - 0.14, sc_z, [(1.98, 0.045), (2.06, 0.095), (2.11, 0.035)], "lamp-shade", sides=10)
+            add_ellipsoid(body, (right - 0.14, 1.97, sc_z), (0.042, 0.052, 0.042), "bulbs", u_segs=8, v_segs=5)
+
+        # Front wall (facing -Z toward reverse.png): full wainscot, dado rail, skirting, timber
+        # cellar posts, marquee sign, flanking gig posters, sconces & FOH sound-mixing desk!
+        fz = room.front
+        add_box(body, (left, 0.0, fz - 0.034), (right, rail, fz), "wainscot", bevel=0.0)
+        add_box(body, (left, rail - 0.04, fz - 0.085), (right, rail + 0.055, fz), "rail", bevel=0.008)
+        add_box(body, (left, 0.0, fz - 0.062), (right, skirting, fz), "skirting", bevel=0.006)
+        # Fielded dark timber wainscot bays across the front wall
+        fx = left + 0.30
+        while fx + 0.72 < right - 0.20:
+            fx1 = fx + 0.66
+            add_box(body, (fx, skirting + 0.05, fz - 0.046), (fx1, rail - 0.08, fz - 0.030), "moulding", bevel=0.004)
+            add_box(body, (fx + 0.05, skirting + 0.10, fz - 0.054), (fx1 - 0.05, rail - 0.13, fz - 0.040), "wainscot-field", bevel=0.006)
+            fx = fx1 + 0.14
+        # Exposed heavy vertical cellar timber posts along the front wall
+        for post_x in (-4.4, -2.0, 2.0, 4.4):
+            add_box(body, (post_x - 0.11, 0.0, fz - 0.18), (post_x + 0.11, self.top, fz), "joists", bevel=0.010)
+        # Overhead ceiling cross-joist beam along the front wall
+        add_box(body, (left, self.top - 0.22, fz - 0.22), (right, self.top, fz), "joists", bevel=0.010)
+
+        # Marquee board over the FOH sound desk: "LIVE MUSIC NIGHTLY" / "THE HOLDING PEN"
+        add_box(body, (-1.62, 1.82, fz - 0.08), (1.62, 2.54, fz), "sign-gold", bevel=0.010)
+        add_box(body, (-1.54, 1.90, fz - 0.09), (1.54, 2.46, fz - 0.05), "fascia", bevel=0.0)
+        for bx in (-1.42, -1.06, -0.70, -0.34, 0.0, 0.34, 0.70, 1.06, 1.42):
+            for by in (1.86, 2.50):
+                add_ellipsoid(body, (bx, by, fz - 0.095), (0.022, 0.022, 0.018), "bulbs", u_segs=6, v_segs=4)
+        room.sign("hp-front-title", "LIVE MUSIC NIGHTLY", "sign-gold", 0.21, (0.0, 2.24, fz - 0.098), turn=(0.0, 180.0, 0.0), spacing=1.08)
+        room.sign("hp-front-sub", "SOUND DESK · KEEP CLEAR", "cream", 0.105, (0.0, 1.99, fz - 0.098), turn=(0.0, 180.0, 0.0), spacing=1.10)
+
+        # Flanking gig posters & warm green-shaded pub sconces on the front wall
+        for side_x, bg_mat, bar_mat in ((-3.20, "poster-red", "cream"), (3.20, "poster-teal", "sign-gold")):
+            add_box(body, (side_x - 0.44, 1.56, fz - 0.045), (side_x + 0.44, 2.54, fz), "wood-dark", bevel=0.007)
+            add_box(body, (side_x - 0.38, 1.62, fz - 0.052), (side_x + 0.38, 2.48, fz - 0.032), "paper", bevel=0.0)
+            add_box(body, (side_x - 0.32, 2.18, fz - 0.058), (side_x + 0.32, 2.42, fz - 0.048), bg_mat, bevel=0.0)
+            add_box(body, (side_x - 0.26, 1.78, fz - 0.058), (side_x + 0.26, 2.10, fz - 0.048), "chalkboard", bevel=0.0)
+            add_box(body, (side_x - 0.18, 1.68, fz - 0.058), (side_x + 0.18, 1.74, fz - 0.048), bar_mat, bevel=0.0)
+        for sc_x in (-2.0, 2.0):
+            add_lathe(body, sc_x, fz - 0.26, [(2.06, 0.05), (2.15, 0.11), (2.21, 0.04)], "lamp-shade", sides=10)
+            add_ellipsoid(body, (sc_x, 2.04, fz - 0.26), (0.045, 0.055, 0.045), "bulbs", u_segs=8, v_segs=5)
+
+        # Front-of-House sound-engineer mixing desk & twin stacked PA cabinets against the front wall
+        add_box(body, (-1.15, 0.0, fz - 0.78), (1.15, 0.92, fz - 0.08), "wood-dark", bevel=0.012)
+        add_box(body, (-1.20, 0.90, fz - 0.84), (1.20, 0.98, fz - 0.06), "stage-nosing", bevel=0.010)
+        # Sloped 16-channel mixing console chassis sitting on top of the desk
+        add_box(body, (-0.84, 0.98, fz - 0.72), (0.84, 1.12, fz - 0.18), "amp", bevel=0.012)
+        add_box(body, (-0.76, 1.11, fz - 0.64), (0.76, 1.15, fz - 0.24), "iron-mid", bevel=0.006)
+        # Rows of glowing amber VU meters & channel fader strips
+        for ch_i in range(8):
+            cx_f = -0.63 + ch_i * 0.18
+            add_box(body, (cx_f - 0.02, 1.14, fz - 0.56), (cx_f + 0.02, 1.17, fz - 0.36), "chrome", bevel=0.003)
+            add_box(body, (cx_f - 0.03, 1.14, fz - 0.30), (cx_f + 0.03, 1.18, fz - 0.24), "bulbs" if ch_i % 3 == 0 else "poster-red", bevel=0.002)
+        # Twin flanking PA monitor stacks beside the sound desk
+        for sp_x in (-1.58, 1.58):
+            add_box(body, (sp_x - 0.30, 0.0, fz - 0.62), (sp_x + 0.30, 1.12, fz - 0.10), "amp", bevel=0.014)
+            add_box(body, (sp_x - 0.24, 0.10, fz - 0.64), (sp_x + 0.24, 1.02, fz - 0.59), "amp-grille", bevel=0.006)
+            add_box(body, (sp_x - 0.26, 0.08, fz - 0.65), (sp_x + 0.26, 0.12, fz - 0.60), "amp-piping", bevel=0.003)
+            add_box(body, (sp_x - 0.26, 1.00, fz - 0.65), (sp_x + 0.26, 1.04, fz - 0.60), "amp-piping", bevel=0.003)
 
     def walls(self) -> None:
         """Exposed Victorian cellar brick wall with a genuine recessed opening for the stairwell,
@@ -2487,35 +2571,187 @@ class HoldingPen:
         self.room.hotspot("crowd", *fans)
 
     def _fan(self, index: int, coat: str, fur: str, ears: str, cheering: bool) -> bpy.types.Mesh:
-        """One kind of fan as a mesh, standing at the origin facing +Z."""
+        """One kind of fan as a sculpted, angular indie-dusk mesh standing at the origin facing +Z
+        (no raw boxes: shoes with toes, tapered legs, shaped waist & shoulders with upturned jacket
+        collar or scarf, bent elbows & paws, angular faceted head with species ears/snout/beak,
+        and a cheering hand holding a glowing concert lighter or fist)."""
         body = self.room.body()
         legs = "crowd-legs"
+        accents = ("curtain-trim", "paper", "poster-red", "case-blue", "wood-warm", "poster-teal")
+        trim = accents[index % len(accents)]
+        shoe = "wood-dark" if index % 2 == 0 else "iron"
+
+        # 1. Shoes with distinct heel & tapered toe + tapered trousers with subtle knee shape
         for side in (-1, 1):
-            body.hull(limb((0.09 * side, 0.0, 0.0), (0.1 * side, 0.6, 0.0), 0.075, 0.09, sides=5), legs)
-        body.hull(ring((0, 0.55, 0), 0.21, 0.13) + ring((0, 1.02, 0), 0.24, 0.14) + ring((0, 1.1, 0), 0.15, 0.1), coat)
+            sx = 0.088 * side
+            # Shoe sole & angled toe box facing +Z
+            body.hull(
+                [
+                    (sx - 0.044, 0.0, -0.065), (sx + 0.044, 0.0, -0.065),
+                    (sx - 0.048, 0.0, 0.085), (sx + 0.048, 0.0, 0.085),
+                    (sx - 0.032, 0.0, 0.135), (sx + 0.032, 0.0, 0.135),
+                    (sx - 0.038, 0.065, -0.050), (sx + 0.038, 0.065, -0.050),
+                    (sx - 0.036, 0.058, 0.070), (sx + 0.036, 0.058, 0.070),
+                    (sx - 0.020, 0.032, 0.125), (sx + 0.020, 0.032, 0.125),
+                ],
+                shoe,
+            )
+            # Lower leg (ankle -> knee) & upper leg (knee -> hip)
+            body.hull(limb((sx, 0.055, -0.005), (sx * 1.04, 0.34, 0.015), 0.048, 0.064, sides=6), legs)
+            body.hull(limb((sx * 1.04, 0.32, 0.015), (sx * 1.02, 0.62, 0.0), 0.064, 0.082, sides=6), legs)
+
+        # 2. Shaped torso: tapered jacket hem -> cinched waist -> broad angular chest -> sloped shoulders
+        pelvis = ring((0.0, 0.56, 0.0), 0.185, 0.115, 0.34)
+        waist = ring((0.0, 0.72, 0.005), 0.165, 0.105, 0.36)
+        chest = ring((0.0, 0.96, 0.01), 0.215, 0.128, 0.32)
+        shoulder = ring((0.0, 1.07, 0.0), 0.195, 0.108, 0.36)
+        neck_base = ring((0.0, 1.13, 0.0), 0.095, 0.085, 0.38)
+        body.hull(pelvis + waist, coat)
+        body.hull(waist + chest + shoulder, coat)
+        body.hull(shoulder + neck_base, coat)
+
+        # Jacket hem belt/trim + upturned collar or cozy wrap scarf around the neck
+        body.hull(ring((0.0, 0.57, 0.0), 0.192, 0.122, 0.34) + ring((0.0, 0.62, 0.0), 0.184, 0.116, 0.34), trim)
+        if index % 2 == 0:
+            # Upturned angular jacket collar framing the back of the neck (reads nicely from behind!)
+            body.hull(
+                ring((0.0, 1.09, -0.02), 0.118, 0.105, 0.35) + ring((0.0, 1.19, -0.04), 0.126, 0.092, 0.35),
+                trim,
+            )
+        else:
+            # Cozy gig scarf wrapped around neck with trailing tail hanging down the back
+            body.hull(ring((0.0, 1.08, 0.0), 0.124, 0.115, 0.35) + ring((0.0, 1.17, 0.0), 0.116, 0.108, 0.35), trim)
+            body.hull(
+                [
+                    (-0.045, 1.10, -0.10), (0.045, 1.10, -0.10),
+                    (-0.055, 0.80, -0.145), (0.035, 0.80, -0.145),
+                    (-0.045, 1.10, -0.13), (0.045, 1.10, -0.13),
+                    (-0.055, 0.80, -0.165), (0.035, 0.80, -0.165),
+                ],
+                trim,
+            )
+
+        # Subtle species tail peeking out below the jacket hem
+        if ears in ("cat", "dog"):
+            body.hull(
+                limb((0.0, 0.60, -0.10), (0.07 * (1 if index % 2 == 0 else -1), 0.44, -0.22), 0.034, 0.022, sides=5),
+                fur,
+            )
+        elif ears == "rabbit":
+            add_ellipsoid(body, (0.0, 0.58, -0.14), (0.055, 0.052, 0.055), fur, u_segs=6, v_segs=4)
+
+        # 3. Articulated upper arm -> bent elbow -> tapered forearm -> cuff -> sculpted paw/hand
         for side in (-1, 1):
             up = cheering and side == 1
-            hand = (0.3 * side, 1.62, 0.02) if up else (0.29 * side, 0.6, 0.06)
-            body.hull(limb((0.25 * side, 1.0, 0.0), hand, 0.065, 0.055, sides=5), coat)
-            body.hull(limb(hand, (hand[0], hand[1] + (0.08 if up else -0.08), hand[2]), 0.05, 0.045, sides=5), fur)
+            sh = (0.205 * side, 1.03, 0.0)
+            if up:
+                elbow = (0.295 * side, 1.24, 0.04)
+                wrist = (0.255 * side, 1.54, 0.06)
+                hand_tip = (0.245 * side, 1.63, 0.07)
+            else:
+                # Natural relaxed concert posture with slightly bent elbow
+                elbow = (0.255 * side, 0.82, -0.025)
+                wrist = (0.225 * side, 0.62, 0.075)
+                hand_tip = (0.215 * side, 0.55, 0.115)
+            body.hull(limb(sh, elbow, 0.064, 0.050, sides=6), coat)
+            body.hull(limb(elbow, wrist, 0.049, 0.038, sides=6), coat)
+            # Contrasting sleeve cuff
+            body.hull(limb(wrist, (wrist[0] * 0.99, wrist[1] + (0.025 if up else -0.025), wrist[2]), 0.044, 0.042, sides=6), trim)
+            # Tapered mitten/paw + thumb facet
+            body.hull(limb(wrist, hand_tip, 0.040, 0.026, sides=6), fur)
+            thumb_dir = -0.032 * side
+            body.hull(
+                limb(
+                    (wrist[0] + thumb_dir * 0.4, wrist[1] + (0.03 if up else -0.02), wrist[2] + 0.02),
+                    (wrist[0] + thumb_dir, wrist[1] + (0.06 if up else -0.05), wrist[2] + 0.04),
+                    0.016,
+                    0.012,
+                    sides=5,
+                ),
+                fur,
+            )
+            # Cheering fan holds up a warm glowing concert lighter flame!
+            if up:
+                add_box(body, (hand_tip[0] - 0.016, hand_tip[1] - 0.01, hand_tip[2] - 0.012), (hand_tip[0] + 0.016, hand_tip[1] + 0.045, hand_tip[2] + 0.012), "chrome", bevel=0.003)
+                add_ellipsoid(body, (hand_tip[0], hand_tip[1] + 0.072, hand_tip[2]), (0.018, 0.034, 0.018), "bulbs", u_segs=6, v_segs=4)
+
+        # 4. Tapered neck & angular multi-faceted head with jawline, cheekbones, brow & species features
         head = self.HEAD
-        body.hull(ring((0, head - 0.14, 0), 0.12, 0.11) + ring((0, head, 0.01), 0.15, 0.14) + ring((0, head + 0.12, 0), 0.11, 0.1), fur)
+        body.hull(limb((0.0, 1.11, 0.0), (0.0, head - 0.10, 0.005), 0.058, 0.052, sides=6), fur)
+        jaw = ring((0.0, head - 0.11, 0.015), 0.092, 0.095, 0.36)
+        cheeks = ring((0.0, head - 0.01, 0.015), 0.142, 0.132, 0.34)
+        brow = ring((0.0, head + 0.075, 0.010), 0.130, 0.124, 0.36)
+        crown = ring((0.0, head + 0.145, -0.005), 0.088, 0.088, 0.38)
+        body.hull(jaw + cheeks, fur)
+        body.hull(cheeks + brow + crown, fur)
+
         if ears == "cat":
+            # Pointed triangular cat ears + angular cheek tufts + subtle muzzle
             for side in (-1, 1):
-                body.hull([(0.05 * side, head + 0.1, 0.0), (0.13 * side, head + 0.1, 0.0), (0.1 * side, head + 0.24, 0.0), (0.09 * side, head + 0.1, -0.04)], fur)
+                body.hull(
+                    [
+                        (0.038 * side, head + 0.115, 0.035), (0.128 * side, head + 0.095, 0.015),
+                        (0.118 * side, head + 0.275, -0.010), (0.082 * side, head + 0.115, -0.055),
+                    ],
+                    fur,
+                )
+                # Cheek fur tuft for angular silhouette
+                body.hull(
+                    [
+                        (0.120 * side, head - 0.02, 0.03), (0.175 * side, head - 0.04, 0.0),
+                        (0.115 * side, head - 0.06, -0.03), (0.125 * side, head + 0.02, 0.0),
+                    ],
+                    fur,
+                )
+            body.hull(ring((0.0, head - 0.03, 0.125), 0.048, 0.032, 0.35) + ring((0.0, head - 0.035, 0.175), 0.028, 0.020, 0.35), fur)
         elif ears == "rabbit":
-            for side in (-1, 1):
-                body.hull(limb((0.06 * side, head + 0.1, 0.0), (0.08 * side, head + 0.4, -0.02), 0.035, 0.03, sides=4), fur)
+            # Tall gracefully tapered rabbit ears (right ear playfully canted) + cheek fluff
+            for side, bend in ((-1, 0.02), (1, 0.08)):
+                mid = (0.065 * side, head + 0.27, -0.015)
+                tip = ((0.085 + bend) * side, head + 0.44, -0.045)
+                body.hull(limb((0.050 * side, head + 0.115, 0.0), mid, 0.036, 0.044, sides=6), fur)
+                body.hull(limb(mid, tip, 0.042, 0.020, sides=6), fur)
+            body.hull(ring((0.0, head - 0.03, 0.125), 0.052, 0.034, 0.35) + ring((0.0, head - 0.03, 0.178), 0.030, 0.022, 0.35), fur)
         elif ears == "bear":
+            # Sculpted faceted bear ears + prominent snout + knit beanie
             for side in (-1, 1):
-                body.hull(ring((0.11 * side, head + 0.13, 0.0), 0.045, 0.025, 0.4) + ring((0.11 * side, head + 0.2, 0.0), 0.035, 0.02, 0.4), fur)
+                body.hull(
+                    ring((0.112 * side, head + 0.125, -0.005), 0.048, 0.028, 0.42)
+                    + ring((0.118 * side, head + 0.195, -0.010), 0.036, 0.022, 0.42),
+                    fur,
+                )
+            body.hull(ring((0.0, head - 0.03, 0.13), 0.062, 0.042, 0.35) + ring((0.0, head - 0.02, 0.21), 0.044, 0.030, 0.35), fur)
         elif ears == "dog":
+            # Swept floppy hound ears + tapered dog snout
             for side in (-1, 1):
-                body.hull([(0.13 * side, head + 0.08, 0.02), (0.13 * side, head + 0.08, -0.06), (0.17 * side, head - 0.1, -0.02), (0.15 * side, head - 0.12, 0.03)], fur)
-            body.hull(ring((0, head - 0.04, 0.14), 0.06, 0.05) + ring((0, head - 0.02, 0.22), 0.045, 0.035), fur)
+                body.hull(
+                    limb((0.122 * side, head + 0.075, -0.015), (0.168 * side, head - 0.065, -0.025), 0.038, 0.046, sides=6),
+                    fur,
+                )
+                body.hull(
+                    limb((0.168 * side, head - 0.065, -0.025), (0.148 * side, head - 0.145, 0.005), 0.044, 0.024, sides=6),
+                    fur,
+                )
+            body.hull(ring((0.0, head - 0.035, 0.135), 0.058, 0.045, 0.35) + ring((0.0, head - 0.020, 0.235), 0.038, 0.030, 0.35), fur)
         elif ears == "bird":
-            body.hull([(-0.05, head, 0.13), (0.05, head, 0.13), (0, head + 0.04, 0.13), (0, head - 0.01, 0.27)], "crowd-beak")
-            body.hull([(0, head + 0.1, 0.06), (0, head + 0.1, -0.08), (0, head + 0.25, -0.04)] + [(0.02, head + 0.1, 0), (-0.02, head + 0.1, 0)], fur)
+            # Sharp angular two-part beak + swept punk feather crest
+            body.hull(
+                [
+                    (-0.048, head + 0.005, 0.125), (0.048, head + 0.005, 0.125),
+                    (0.0, head + 0.045, 0.130), (0.0, head - 0.028, 0.130),
+                    (0.0, head - 0.008, 0.275),
+                ],
+                "crowd-beak",
+            )
+            for ci, (cz_off, ch_top) in enumerate(((0.03, 0.24), (-0.02, 0.27), (-0.07, 0.22))):
+                body.hull(
+                    [
+                        (-0.022, head + 0.11, cz_off + 0.02), (0.022, head + 0.11, cz_off + 0.02),
+                        (0.0, head + ch_top, cz_off - 0.05), (0.0, head + 0.11, cz_off - 0.04),
+                    ],
+                    fur,
+                )
+
         size = self.SIZES[index % 6]
         bmesh.ops.scale(body.bm, vec=(size, size, size), verts=list(body.bm.verts))
         obj = body.finish(f"fan-kind-{index}")
