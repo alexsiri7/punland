@@ -749,7 +749,7 @@ class Room:
                     toon(slot.material)
             if obj.name.startswith("worn_") or obj.name == "carried_guitar":
                 obj.hide_render = True
-            if obj.parent is None:
+            if obj.parent is None and not any(c.name == "glTF_not_exported" for c in obj.users_collection):
                 root = obj
                 obj.location = blender(self.ground(at))
         if root is None:
