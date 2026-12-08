@@ -1,0 +1,637 @@
+{
+  "world": "street",
+  "model": "scene/rehearsal-room",
+  "label": "PUNLAND · REHEARSAL ROOM",
+  "place": {
+    "verb": "In",
+    "name": "The rehearsal room"
+  },
+  "hint": "Mr P. Ano's back room: egg-box foam, two amps and a sofa.",
+  "start": {
+    "x": -0.25,
+    "z": -1.45
+  },
+  "walkable": [
+    {
+      "x": -3.95,
+      "z": -2.6
+    },
+    {
+      "x": 2.65,
+      "z": -2.6
+    },
+    {
+      "x": 2.95,
+      "z": -1.8
+    },
+    {
+      "x": 3.45,
+      "z": 0
+    },
+    {
+      "x": -3.45,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "door",
+      "name": "Shop",
+      "verb": "Go out",
+      "target": {
+        "node": "door"
+      },
+      "walkTo": {
+        "x": -3.75,
+        "z": -2.4
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "music-shop",
+              "at": {
+                "x": 3.6,
+                "z": -1.7
+              },
+              "via": "back-door"
+            }
+          ]
+        }
+      ],
+      "door": true
+    },
+    {
+      "id": "amps",
+      "name": "Practice amps",
+      "verb": "Look at",
+      "target": {
+        "node": "amps"
+      },
+      "walkTo": {
+        "x": -2.35,
+        "z": -2.5
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Two practice amps, held together with gaffer tape and hope. Turned up, they're louder than they look."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "setlist",
+      "name": "Setlist",
+      "verb": "Look at",
+      "target": {
+        "node": "setlist"
+      },
+      "walkTo": {
+        "x": -2.35,
+        "z": -2.5
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A setlist taped to the foam. Every song but the newest is crossed out. That's the one we run."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "keyboard",
+      "name": "Keyboard",
+      "verb": "Look at",
+      "target": {
+        "node": "keyboard"
+      },
+      "walkTo": {
+        "x": 1.8,
+        "z": -2.5
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mr P. Ano's old keyboard. Half the keys stick, but it holds a chord."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sofa",
+      "name": "Battered sofa",
+      "verb": "Look at",
+      "target": {
+        "node": "sofa"
+      },
+      "walkTo": {
+        "x": 2.55,
+        "z": -1.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Every band that ever rehearsed in here has sat on this sofa. You can tell. You can smell it, too."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rehearse-jimi-hendricks",
+      "name": "Jimi Hen-dricks",
+      "verb": "Look at",
+      "target": {
+        "entity": "jimi-hendricks",
+        "at": {
+          "x": 1.5,
+          "z": -2.2
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mid-rehearsal. Best not to break the groove."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "jimi-hendricks"
+        }
+      ]
+    },
+    {
+      "id": "rehearse-bob-marrow",
+      "name": "Bob Marrow",
+      "verb": "Look at",
+      "target": {
+        "entity": "bob-marrow",
+        "at": {
+          "x": -1.5,
+          "z": -2.2
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mid-rehearsal. Best not to break the groove."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "bob-marrow"
+        }
+      ]
+    },
+    {
+      "id": "rehearse-ozzy-owlsbourne",
+      "name": "Ozzy Owlsbourne",
+      "verb": "Look at",
+      "target": {
+        "entity": "ozzy-owlsbourne",
+        "at": {
+          "x": 0.25,
+          "z": -2.45
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mid-rehearsal. Best not to break the groove."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "ozzy-owlsbourne"
+        }
+      ]
+    },
+    {
+      "id": "rehearse-elvis-parsley",
+      "name": "Elvis Parsley",
+      "verb": "Look at",
+      "target": {
+        "entity": "elvis-parsley",
+        "at": {
+          "x": -0.65,
+          "z": -2.4
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mid-rehearsal. Best not to break the groove."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "elvis-parsley"
+        }
+      ]
+    },
+    {
+      "id": "rehearse-kurt-cobbain",
+      "name": "Kurt Cobb-ain",
+      "verb": "Look at",
+      "target": {
+        "entity": "kurt-cobbain",
+        "at": {
+          "x": 2.25,
+          "z": -1.7
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mid-rehearsal. Best not to break the groove."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "kurt-cobbain"
+        }
+      ]
+    },
+    {
+      "id": "rehearse-frank-sinatrout",
+      "name": "Frank Sinatrout",
+      "verb": "Look at",
+      "target": {
+        "entity": "frank-sinatrout",
+        "at": {
+          "x": -2.25,
+          "z": -1.7
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mid-rehearsal. Best not to break the groove."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "frank-sinatrout"
+        }
+      ]
+    },
+    {
+      "id": "rehearse-mariah-carrot",
+      "name": "Mariah Carrot",
+      "verb": "Look at",
+      "target": {
+        "entity": "mariah-carrot",
+        "at": {
+          "x": 0.95,
+          "z": -2.45
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mid-rehearsal. Best not to break the groove."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "mariah-carrot"
+        }
+      ]
+    },
+    {
+      "id": "rehearse-hare-styles",
+      "name": "Hare Styles",
+      "verb": "Look at",
+      "target": {
+        "entity": "hare-styles",
+        "at": {
+          "x": -2.7,
+          "z": -2.35
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mid-rehearsal. Best not to break the groove."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "hare-styles"
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "showNight": true
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Not today. It's show night: the Holding Pen's waiting for us."
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "bandSize": {
+            "atLeast": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Right, {band}: plug in. We're running the newest song, start to finish."
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": -0.1,
+            "z": -1.5
+          }
+        },
+        {
+          "hold": "guitar"
+        },
+        {
+          "perform": "strum"
+        },
+        {
+          "sing": "One, two, three, four... and the whole band comes in behind me."
+        },
+        {
+          "perform": null
+        },
+        {
+          "say": "Again. From the top."
+        },
+        {
+          "say": "Tighter every time. With this many of us, it sounds like a record."
+        },
+        {
+          "putAway": true
+        },
+        {
+          "changeStat": "music-quality",
+          "by": 25
+        },
+        {
+          "changeStat": "practice",
+          "by": 1
+        },
+        {
+          "say": "That's a whole day's rehearsal. Back to the bar tonight."
+        },
+        {
+          "endDay": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "bandSize": {
+            "atLeast": 1
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Right, {band}: plug in. We're running the newest song, start to finish."
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": -0.1,
+            "z": -1.5
+          }
+        },
+        {
+          "hold": "guitar"
+        },
+        {
+          "perform": "strum"
+        },
+        {
+          "sing": "One, two, three, four... and the whole band comes in behind me."
+        },
+        {
+          "perform": null
+        },
+        {
+          "say": "Again. From the top."
+        },
+        {
+          "say": "Tighter every time. We're starting to sound like a band."
+        },
+        {
+          "putAway": true
+        },
+        {
+          "changeStat": "music-quality",
+          "by": 15
+        },
+        {
+          "changeStat": "practice",
+          "by": 1
+        },
+        {
+          "say": "That's a whole day's rehearsal. Back to the bar tonight."
+        },
+        {
+          "endDay": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Mr P. Ano's rehearsal room. Lovely. Except a rehearsal needs a band, and mine is just me."
+        },
+        {
+          "say": "First I find a musician who'll join. Then we rehearse in here."
+        }
+      ]
+    }
+  ]
+}

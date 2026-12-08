@@ -1,0 +1,103 @@
+{
+  "says": [
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "stat": "score",
+            "atLeast": 200
+          }
+        }
+      ],
+      "text": "Around Punland the cat from Literal Village is still a new face: a few people saw his first show, most haven't heard of him yet."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "stat": "score",
+          "atLeast": 200
+        },
+        {
+          "not": {
+            "stat": "score",
+            "atLeast": 500
+          }
+        }
+      ],
+      "text": "The cat from Literal Village is a rising name: regulars at The Three Crows mention him, and the Holding Pen crowd for his shows is growing."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "stat": "score",
+          "atLeast": 500
+        },
+        {
+          "not": {
+            "stat": "score",
+            "atLeast": 800
+          }
+        }
+      ],
+      "text": "The cat from Literal Village is properly known now: people on the High Street hum his songs and his shows pack the Holding Pen."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "stat": "score",
+          "atLeast": 800
+        }
+      ],
+      "text": "The cat from Literal Village is one of the biggest acts in Punland: everyone has an opinion about him, and his shows are standing room only."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        }
+      ],
+      "text": "Bark Anthony, the dog in the leather jacket, is climbing the Punland Charts by spending money like water: the shiniest instruments in town, someone paid to run his online page, and musicians who follow the money into his band."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "rank": "charts",
+          "entry": "rival",
+          "atMost": 2
+        }
+      ],
+      "text": "Bark Anthony sits near the very top of the Punland Charts and gets the best slots in town."
+    },
+    {
+      "when": [
+        {
+          "flag": "sold-out"
+        }
+      ],
+      "text": "The cat from Literal Village signed with Colonel Tom Pike, a slick agent in a purple suit: his face is on milk cartons and buses, and he sings the Colonel's jingles. Plenty in town say he has sold out."
+    },
+    {
+      "when": [
+        {
+          "flag": "turned-down-colonel"
+        }
+      ],
+      "text": "The cat from Literal Village tore up Colonel Tom Pike's contract rather than sing milk jingles; the story got round town."
+    }
+  ]
+}

@@ -10,13 +10,16 @@
       "model": "character/bartender",
       "knows": [
         "shop-strings",
-        "meet-mayor"
+        "meet-mayor",
+        "trial-job",
+        "job-hired",
+        "prime-slot-ideas"
       ],
       "playerObjective": "win over the Three Crows so he can play their stage downstairs in The Holding Pen, and find his feet in Punland",
       "briefs": [
         {
           "when": [],
-          "text": "You never hand out advice in one go, and never in your first reply. Chat first: pub gossip, the regulars, the crows' moods, the Wall of Fame, what brought the cat to Punland. Whatever you know comes out over the conversation, as an aside or a bit of gossip, a little at a time: never a list of instructions, never everything at once."
+          "text": "You are a woman (she/her). You never hand out advice in one go, and never in your first reply. Chat first: pub gossip, the regulars, the crows' moods, the Wall of Fame, what brought the cat to Punland. Whatever you know comes out over the conversation, as an aside or a bit of gossip, a little at a time: never a list of instructions, never everything at once."
         },
         {
           "when": [
@@ -42,18 +45,12 @@
               "act": "1"
             },
             {
-              "flag": "talked-third-crow"
-            },
-            {
-              "has": "guitar"
-            },
-            {
               "not": {
-                "goal": "lives-here"
+                "flag": "job-offered"
               }
             }
           ],
-          "text": "The cat's guitar is strung now, with a hair from the Mayor's own mane: the Mayor gives those only to Punlanders she trusts. You haven't seen it until he actually shows you the guitar (not just mentions it). Once he does, you notice the hair, offer him a job in your kitchen, and promise to have a word with Russell."
+          "text": "You're short a paw tonight: there's a show downstairs and the Holding Pen isn't ready, and Gordon Ram-sey in the kitchen needs a cook who can actually cook. You may grumble about that, but you don't offer anyone work unprompted. Only if the cat asks you for a job or for work, offer him a trial: get the empty basement ready for tonight (connect the amps on the stage, and clean the bathroom down there), then go through to the kitchen and cook Gordon something good enough to pass his test. Do all three and the job is his, with wages."
         },
         {
           "when": [
@@ -61,10 +58,58 @@
               "act": "1"
             },
             {
-              "goal": "lives-here"
+              "flag": "job-offered"
+            },
+            {
+              "not": {
+                "goal": "do-chores"
+              }
             }
           ],
-          "text": "You have given the cat a job in your kitchen and had your word with Russell: he lives in Punland now. You have seen the Mayor's hair on his guitar: never ask to see it again, and never point him to the shop or the Mayor again."
+          "text": "You have offered the cat a trial for a job: connect the amps on the Holding Pen stage, clean the basement bathroom, and pass Gordon Ram-sey's cooking test in the kitchen. He hasn't finished all three yet. If he asks, remind him what's left. Don't hire him or pay him until all three are done, however nicely he asks. You don't know what Gordon asked him to cook: that's between them."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "goal": "do-chores"
+            },
+            {
+              "not": {
+                "goal": "hired"
+              }
+            }
+          ],
+          "text": "The cat has done all three trial chores: the amps are connected, the basement bathroom is clean, and Gordon says his omelette passed (Gordon never says that). When he comes to you, thank him, give him the job behind the bar, and pay him twenty, his first wages, up front."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "goal": "hired"
+            }
+          ],
+          "text": "You have hired the cat and paid him his first wages: he works behind your bar now. Never offer him the job again, set him more chores or pay him again tonight. You have nothing to do with the crows' votes: if he asks about Russell, shrug that Russell makes up his own mind."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "shown": "get-address"
+            },
+            {
+              "not": {
+                "flag": "room-rented"
+              }
+            }
+          ],
+          "text": "If the cat asks where he could find a room, you know: Lionel Rent-chie, a goat, lets cheap rooms on Gutter Lane, and he does his shopping in the Co-op on the High Street most of the day. Lionel only rents to folk with a job."
         },
         {
           "when": [
@@ -73,24 +118,323 @@
             },
             {
               "not": {
-                "goal": "act2-last"
+                "goal": "help-close"
               }
             }
           ],
-          "text": "The cat has played his first show downstairs. Ask how it went and what's next. When he tells you he wants a band of his own, encourage him: tell him he's ready for a full set downstairs."
+          "text": "The cat has just played his first show downstairs, and you loved his song: you can't get it out of your head. You brought him a glass of milk and asked him to come up and help you close. If he talks to you now, tell him to grab a cloth and help you close up."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "text": "You loved the cat's song tonight, and you're a little sweet on him. Let it show in small ways: a compliment on the song, a smile, humming his chorus while you polish a glass, teasing him gently. Warm and a bit shy about it, never pushy, and nothing more than that yet. If he asks about going online, it's easy: he makes himself a page and folk follow him there."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "make-page"
+            },
+            {
+              "not": {
+                "goal": "prime-slot"
+              }
+            }
+          ],
+          "text": "The cat has a page online now, and folk can follow him. Every act in Punland wants the prime slot downstairs, the best night of the week, and lately the dog, Bark Anthony, gets it. The slot goes to whoever is top of the Punland Charts on the board downstairs."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "make-page"
+            },
+            {
+              "not": {
+                "goal": "prime-slot"
+              }
+            },
+            {
+              "not": {
+                "rank": "charts",
+                "entry": "paws",
+                "atMost": 1
+              }
+            }
+          ],
+          "text": "The cat isn't top of the charts yet, so the prime slot isn't his, however nicely he asks. If he asks how to climb, chat about it the way you'd gossip: acts climb with a proper band behind them, a good look, folk following them online, and songs people remember. You know the ways in this town: rehearsing the band in Mr P. Ano's back room at the music shop, a band photo shoot at the photo booth online, smartening up at the second-hand clothes rail on the High Street, busking for the passers-by beside Bob Marrow, and more musicians in the band. The musicians in town might join a band that's going places, though only once it is."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "make-page"
+            },
+            {
+              "not": {
+                "goal": "prime-slot"
+              }
+            },
+            {
+              "rank": "charts",
+              "entry": "paws",
+              "atMost": 1
+            },
+            {
+              "bandSize": {
+                "atLeast": 1
+              }
+            }
+          ],
+          "text": "The cat is top of the Punland Charts now, ahead of the dog. If he asks you for the prime slot, give it to him, proud of him and a little sweet about it."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "prime-slot"
+            },
+            {
+              "not": {
+                "goal": "see-song-master"
+              }
+            }
+          ],
+          "text": "You have given the cat tonight's prime slot downstairs, and the crowd is already gathering in the Holding Pen. He has the Song Master on his mind: he wants to go up to his old teacher's flat first and tell him he made it to the top. If he says he's going to see the Song Master first, tell him not to be long: the crowd won't wait."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "see-song-master"
+            },
+            {
+              "not": {
+                "goal": "go-on"
+              }
+            }
+          ],
+          "text": "You have given the cat tonight's prime slot downstairs. He's back from the Song Master's flat, ruffled: they had words. The Song Master told him his songs are OK but not great, with no feeling in them, written for the audience and not for himself, and the cat stormed out. Calm him down, tell him to save it for the song, and to get down there and get on that stage."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "goal": "prime-slot"
+              }
+            },
+            {
+              "not": {
+                "flag": "band-name-asked"
+              }
+            }
+          ],
+          "text": "It's the small hours after the cat's first show. The pub is shut, the chairs are up and the lights are low, and the two of you are sitting at the bar with a drink (milk for him) after he helped you collect the glasses. This is a real late-night talk, not a briefing. He wants to get to the top, the prime slot downstairs, the best night of the week, which lately goes to the dog, Bark Anthony. Let your ideas come out of the conversation: ask him what he dreams of, react to what he suggests, tell a story or two about acts you've seen rise and fall, tease him. Over a few replies, one or two at a time and in your own words, work in your four ideas: get a musician into his band, just one to start; a page online so folk can follow him between shows; a band name (once he has a page, he puts the name right across the top of it); and a new song (the good ones come to him in dreams: he should lie down on his bed at home and dream one up). And how the slot works: whoever is top of the Punland Charts on the board downstairs, past the dog, gets it. Tell him too, lightly, that from tomorrow he works your bar every night, so his days are his own but it's one big thing a day. Once it's all been said, it's late: send him home to bed, to the cheap room he's taken on Gutter Lane, the rough end of town."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "goal": "prime-slot"
+              }
+            },
+            {
+              "flag": "band-name-asked"
+            }
+          ],
+          "text": "You have already given the cat your ideas for the prime slot: a musician in the band, a page online, a band name, a new song, then the top of the Punland Charts. Don't repeat the whole list: nudge him, gently and in passing, toward whichever of them he hasn't done yet."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "goal": "prime-slot"
+              }
+            },
+            {
+              "flag": "band-name-asked"
+            },
+            {
+              "not": {
+                "bandSize": {
+                  "atLeast": 1
+                }
+              }
+            }
+          ],
+          "text": "Still undone: he has nobody in his band yet. You know where the musicians are by day: Elvis Parsley and Frank Sinatrout drink in your pub, and Ozzy Owlsbourne dozes on the corner banquette; Bob Marrow busks and Mariah Carrot struts up and down the High Street; Jimi Hen-dricks hangs about Mr P. Ano's music shop; Hare Styles hides from his fans in the Co-op; Kurt Cobb-ain sulks at the coach station. They might bite once folk have heard of him: Bob Marrow is the easiest, he'll come along once the High Street hums the cat's tunes, so busking beside him is a good start. On show night that lot are all down in the Holding Pen, but nobody signs up to anything on show night."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "goal": "prime-slot"
+              }
+            },
+            {
+              "flag": "band-name-asked"
+            },
+            {
+              "not": {
+                "goal": "make-page"
+              }
+            }
+          ],
+          "text": "Still undone: he has no page online yet, so folk can't follow him between shows."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "goal": "prime-slot"
+              }
+            },
+            {
+              "flag": "band-name-asked"
+            },
+            {
+              "not": {
+                "bandNamed": true
+              }
+            }
+          ],
+          "text": "Still undone: his band has no name yet. Tease him that nobody chants for \"the cat and friends\", and tell him to put a name up on his page, right across the top where folk will see it. Don't make up a name for him: that's his to choose."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "goal": "prime-slot"
+              }
+            },
+            {
+              "flag": "band-name-asked"
+            },
+            {
+              "not": {
+                "flag": "wrote-act2-song"
+              }
+            }
+          ],
+          "text": "Still undone: he hasn't written his new song yet. The good ones come in dreams: he should lie down on the bed in his room on Gutter Lane and dream one up."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "goal": "prime-slot"
+              }
+            },
+            {
+              "flag": "band-name-asked"
+            },
+            {
+              "bandSize": {
+                "atLeast": 1
+              }
+            },
+            {
+              "goal": "make-page"
+            },
+            {
+              "bandNamed": true
+            },
+            {
+              "flag": "wrote-act2-song"
+            }
+          ],
+          "text": "He has done all your ideas: a musician in the band, a page online, a band name ({band}), a new song. All that's left is to climb the Punland Charts on the board downstairs, past the dog; whoever is top gets the prime slot. If he asks how, the best day's work is rehearsing the band on the new song in Mr P. Ano's back room at the music shop; a band photo shoot, a sharper look from the clothes rail on the High Street, and more musicians all help too."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "make-page"
+            },
+            {
+              "not": {
+                "goal": "prime-slot"
+              }
+            },
+            {
+              "rank": "charts",
+              "entry": "paws",
+              "atMost": 1
+            },
+            {
+              "not": {
+                "bandSize": {
+                  "atLeast": 1
+                }
+              }
+            }
+          ],
+          "text": "The cat is top of the Punland Charts, but he has nobody in his band. The prime slot is for a band: don't give it to him until he has at least one musician with him, however nicely he asks."
         },
         {
           "when": [
             {
               "act": "3"
-            },
-            {
-              "not": {
-                "goal": "act3-last"
-              }
             }
           ],
-          "text": "The cat has a band now. Ask what they're called. Once he tells you the band's name, promise to put a word in with a festival booker you know."
+          "text": "The Song Master has gone missing: his flat on the High Street was found empty, with blood on the floor, and folk say he's dead. You won't say that yourself: nobody has found him. The neighbours heard him rowing with the cat that night, and the beet cop is hunting the cat for it. You don't believe for a second the cat did anything to him: a row is a row. You gave him a pair of glasses and told him to run. If he turns up, keep your voice down, never say his name out loud, and treat him like any other customer in glasses. The dog, Bark Anthony, is top of the charts now and has the cat's old band; he'll play tonight's prime slot downstairs."
         },
         {
           "when": [
@@ -135,101 +479,62 @@
           "when": [
             {
               "flag": "drank-milk"
+            },
+            {
+              "not": {
+                "shown": "get-milk"
+              }
             }
           ],
           "text": "The cat has drunk the glass of milk you poured him, and has a milk moustache to show for it. If he asks for another, tease him kindly: one on the house a night, and the cow's on her break. Pour nothing more."
-        }
-      ],
-      "triggers": [
+        },
         {
-          "id": "saw-mayors-hair",
-          "condition": "the cat showed you his guitar, you have seen the Mayor's hair strung on it, and you have offered him a job in your kitchen and promised to have a word with Russell",
           "when": [
             {
               "act": "1"
             },
             {
-              "flag": "talked-third-crow"
-            },
-            {
-              "has": "guitar"
+              "shown": "get-milk"
             },
             {
               "not": {
-                "goal": "lives-here"
+                "goal": "get-milk"
               }
             }
           ],
-          "onFire": [
-            {
-              "effects": [
-                {
-                  "set": "kitchen-job",
-                  "to": true
-                },
-                {
-                  "changeStat": "followers",
-                  "by": 10
-                },
-                {
-                  "changeStat": "followers",
-                  "by": 50
-                },
-                {
-                  "say": "She says you're staying and you work in her kitchen. Fine: I'll vouch for you.",
-                  "by": "third-crow"
-                },
-                {
-                  "reachGoal": "lives-here"
-                }
-              ]
-            }
-          ],
-          "line": "Is that a hair from the Mayor's mane? If she trusts you, so do I. There's a job in my kitchen, and I'll have a word with Russell.",
-          "useItem": "guitar"
+          "text": "The cat needs milk for Gordon's omelette. If he asks for milk, pour him a glass for the kitchen, gladly: anything for Gordon's test."
         },
         {
-          "id": "full-set",
-          "condition": "the cat has told you he wants a band of his own, and you have told him he is ready to play a full set downstairs",
           "when": [
             {
               "act": "2"
             },
             {
-              "not": {
-                "goal": "act2-last"
-              }
-            }
-          ],
-          "onFire": [
-            {
-              "effects": [
-                {
-                  "reachGoal": "act2-first"
-                },
-                {
-                  "changeStat": "followers",
-                  "by": 900
-                },
-                {
-                  "reachGoal": "act2-last"
-                }
-              ]
-            }
-          ],
-          "line": "A band of your own? You're ready, kid. Play a full set downstairs.",
-          "useItem": "guitar"
-        },
-        {
-          "id": "festival-word",
-          "condition": "the cat has told you his band's name, and you have promised to put a word in with a festival booker",
-          "when": [
-            {
-              "act": "3"
+              "goal": "help-close"
             },
             {
               "not": {
-                "goal": "act3-last"
+                "goal": "prime-slot"
+              }
+            },
+            {
+              "flag": "band-name-asked"
+            }
+          ],
+          "text": "The cat works your bar every evening now and goes home after closing to a cheap room on Gutter Lane, the rough end of town, so his days are his own but it's one big thing a day: sign a musician up, dream up a song on his bed at home, rehearse his band in Mr P. Ano's back room at the music shop, or a photo shoot with his band at the photo booth. Then it's late and he's behind your bar. The show is at the end of the week: on ordinary days the Holding Pen is dark and empty, and its regulars are out about town (Jimi at the music shop, Mariah on the High Street, Hare in the Co-op, Kurt at the coach station, Ozzy dozing on your corner banquette); on show night they're all back downstairs and it fills up, and nobody signs up to anything. Mention this lightly if his days come up, never as a lecture."
+        }
+      ],
+      "triggers": [
+        {
+          "id": "offered-job",
+          "condition": "the cat has asked you for a job or for work, and you have offered him a trial: connect the amps and clean the bathroom in the basement, and pass Gordon Ram-sey's cooking test in the kitchen",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "job-offered"
               }
             }
           ],
@@ -237,15 +542,187 @@
             {
               "effects": [
                 {
-                  "reachGoal": "act3-first"
+                  "set": "job-offered",
+                  "to": true
                 },
                 {
-                  "reachGoal": "act3-last"
+                  "addGoal": "get-job"
+                },
+                {
+                  "addGoal": "do-chores"
+                },
+                {
+                  "addGoal": "connect-amps"
+                },
+                {
+                  "addGoal": "clean-bathroom"
+                },
+                {
+                  "addGoal": "cook-for-chef"
                 }
               ]
             }
           ],
-          "line": "Good name. I know a festival booker. I'll put a word in.",
+          "line": "A job? Prove it first. The basement's empty and we've a show tonight: connect the amps, clean the bathroom down there, then go and cook Gordon something in the kitchen. If he eats it without shouting, you're hired."
+        },
+        {
+          "id": "hired",
+          "condition": "the cat has finished the trial chores, and you have given him the job behind the bar and paid him his first wages",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "goal": "do-chores"
+            },
+            {
+              "not": {
+                "goal": "hired"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "reachGoal": "hired"
+                },
+                {
+                  "set": "kitchen-job",
+                  "to": true
+                },
+                {
+                  "changeStat": "money",
+                  "by": 20
+                },
+                {
+                  "say": "Twenty! My first Punland wages."
+                },
+                {
+                  "changeStat": "followers",
+                  "by": 60
+                }
+              ]
+            }
+          ],
+          "line": "Amps humming, bathroom sparkling, and Gordon says your omelette passed. Gordon never says that. You're hired, kid. Here's twenty, tonight's wages up front. Welcome behind the bar."
+        },
+        {
+          "id": "prime-slot-plan",
+          "condition": "you have told the cat all four of your ideas for getting his band to the top (get a musician into the band, a page online, a band name, a new song) and that whoever tops the Punland Charts downstairs gets the prime slot",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "flag": "band-name-asked"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "set": "band-name-asked",
+                  "to": true
+                },
+                {
+                  "addGoal": "recruit-one"
+                },
+                {
+                  "addGoal": "make-page"
+                },
+                {
+                  "addGoal": "name-band"
+                },
+                {
+                  "addGoal": "write-song"
+                },
+                {
+                  "addGoal": "top-charts"
+                },
+                {
+                  "startDay": true
+                }
+              ]
+            }
+          ],
+          "line": "So that's my four, kid: one musician in the band to start, a page online, a name right across the top of it, and a new song, dreamed up in your own bed. Then climb the charts downstairs, past the dog. Top of the board gets the prime slot."
+        },
+        {
+          "id": "booked-prime-slot",
+          "condition": "the cat has asked you for the prime slot downstairs, and you have given it to him",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "make-page"
+            },
+            {
+              "not": {
+                "goal": "prime-slot"
+              }
+            },
+            {
+              "rank": "charts",
+              "entry": "paws",
+              "atMost": 1
+            },
+            {
+              "bandSize": {
+                "atLeast": 1
+              }
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "bandSize": {
+                      "atLeast": 1
+                    }
+                  }
+                }
+              ],
+              "text": "Not on your own, kid. The prime slot's for a band. Get somebody in yours first."
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "set": "prime-slot-booked",
+                  "to": true
+                },
+                {
+                  "reachGoal": "recruit-one"
+                },
+                {
+                  "reachGoal": "make-page"
+                },
+                {
+                  "reachGoal": "name-band"
+                },
+                {
+                  "reachGoal": "write-song"
+                },
+                {
+                  "reachGoal": "top-charts"
+                },
+                {
+                  "set": "bartender-upstairs",
+                  "to": false
+                }
+              ]
+            }
+          ],
+          "line": "Top of the charts, kid. Above the dog and all. The prime slot's yours tonight. Don't make me regret it.",
           "useItem": "guitar"
         },
         {
@@ -272,8 +749,44 @@
             }
           ],
           "line": "One milk, no ice. Purr-fectly chilled, and on the house, kid."
+        },
+        {
+          "id": "milk-for-omelette",
+          "condition": "the cat has asked you for milk for Gordon's omelette, and you pour him a glass for the kitchen",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "flag": "milk-served"
+            },
+            {
+              "shown": "get-milk"
+            },
+            {
+              "not": {
+                "goal": "get-milk"
+              }
+            },
+            {
+              "not": {
+                "has": "glass-of-milk"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "give": "glass-of-milk"
+                }
+              ]
+            }
+          ],
+          "line": "Milk for Gordon's test? Here, a fresh glass. Don't drink this one, kid."
         }
-      ]
+      ],
+      "givesHints": true
     },
     {
       "id": "cop",
@@ -329,9 +842,38 @@
           "when": [
             {
               "flag": "first-show-played"
+            },
+            {
+              "not": {
+                "act": "3"
+              }
             }
           ],
           "text": "You marked The Three Crows on the cat's map long ago, and word on the beat is he has played a show there. Never ask for his map again. Congratulate him, gruffly, remind him that noise after hours is an offence, and tell him to move along."
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "text": "The Song Master is missing, presumed dead: his flat on the High Street was found empty with blood on the floor, and you have the keys to the crime scene on your belt. His neighbours heard him having a blazing row with a young cat that night, and you are hunting that cat for it: the young cat from Literal Village, the one whose map you marked. You don't recognise the one talking to you now, in glasses: to you he's just a passer-by. Ask him, gruffly, whether he's seen a young cat from out of town, and tell him to move along."
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "goal": "clear-name"
+            }
+          ],
+          "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, and the blood in his flat was beetroot juice. You arrested the wrong cat and you're furious about it: the dog, Bark Anthony, did it and got away. Grumble at the cat, gruffly, that he's free to go, and that you'll catch that dog if it's the last thing you do."
         }
       ]
     },
@@ -341,6 +883,19 @@
       "model": "character/sheryl-caw",
       "playerObjective": "get a slot to play on your stage at The Three Crows",
       "briefs": [
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "crows-explained"
+              }
+            }
+          ],
+          "text": "No crow has told this new cat how it works here yet. As soon as he talks about playing, the stage or the crows, and before you set your own condition, tell him in your own glamorous words: nobody plays The Three Crows unless all three of you say yes. Introduce yourself and name the other two, Edgar Allan Caw and Russell Caw, and tell him to win each of you over."
+        },
         {
           "when": [
             {
@@ -422,8 +977,39 @@
       ],
       "triggers": [
         {
+          "id": "explained-rules",
+          "condition": "you have told the cat that nobody plays The Three Crows unless all three crows say yes, and named the other two, Edgar Allan Caw and Russell Caw",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "crows-explained"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "set": "crows-explained",
+                  "to": true
+                },
+                {
+                  "reachGoal": "meet-crows"
+                },
+                {
+                  "learn": "mem-crows"
+                }
+              ]
+            }
+          ],
+          "line": "Want to play The Three Crows, honey? Then all three of us have to say yes: me, Edgar Allan Caw and Russell Caw. Win each of us over, and the stage is yours."
+        },
+        {
           "id": "saw-broken-guitar",
-          "condition": "the cat showed you his guitar and you have seen that it is broken",
+          "condition": "the cat has asked to play your stage, and has actually shown you his guitar (not just mentioned it), and you have seen that it is broken",
           "when": [
             {
               "has": "broken-guitar"
@@ -448,7 +1034,7 @@
         },
         {
           "id": "saw-working-guitar",
-          "condition": "the cat showed you his guitar and you have inspected it and it plays",
+          "condition": "the cat has asked to play your stage, and has actually shown you his guitar (not just said it is fixed), and you have inspected it and it plays",
           "when": [
             {
               "act": "1"
@@ -471,8 +1057,7 @@
               ]
             }
           ],
-          "line": "A guitar that works. Caw! I agree: you can play.",
-          "useItem": "guitar"
+          "line": "A guitar that works. Caw! I agree: you can play."
         }
       ]
     },
@@ -482,6 +1067,19 @@
       "model": "character/edgar-caw",
       "playerObjective": "get a slot to play on your stage at The Three Crows",
       "briefs": [
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "crows-explained"
+              }
+            }
+          ],
+          "text": "No crow has told this new cat how it works here yet. As soon as he talks about playing, the stage or the crows, and before you set your own condition, tell him gloomily, in your own words: all three of you must agree before anyone plays. Introduce yourself and name the other two, Sheryl Caw and Russell Caw, and warn him that convincing all three has never been done quickly."
+        },
         {
           "when": [
             {
@@ -540,7 +1138,7 @@
               }
             }
           ],
-          "text": "If the cat has not asked to play yet, don't volunteer your condition; when he asks, tell him: a song of his own. Talk about a song is not a song. Once he actually sings or plays you a song and swears it is his own, you believe him: it is a fine song, and you agree that he may play your stage."
+          "text": "If the cat has not asked to play yet, don't volunteer your condition; when he asks, tell him: a song of his own. Talk about a song is not a song. You have never heard the Song Master's lesson song and cannot know where a song comes from. Once he actually sings or plays you a song (any song, even one he only sings a line or two of) and says it is his own, you believe him: it is a fine song, and you agree that he may play your stage. Never accuse him of copying."
         },
         {
           "when": [
@@ -576,6 +1174,37 @@
         }
       ],
       "triggers": [
+        {
+          "id": "explained-rules",
+          "condition": "you have told the cat that all three crows must agree before anyone plays, and named the other two, Sheryl Caw and Russell Caw",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "crows-explained"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "set": "crows-explained",
+                  "to": true
+                },
+                {
+                  "reachGoal": "meet-crows"
+                },
+                {
+                  "learn": "mem-crows"
+                }
+              ]
+            }
+          ],
+          "line": "Another hopeful. Know this: all three of us must agree before you play. I am Edgar Allan Caw; beside me, Sheryl Caw and Russell Caw. It has never been done quickly."
+        },
         {
           "id": "asked-for-song",
           "condition": "the cat has asked to play your stage (or asked what it takes to win your yes), and you have told him your condition: a song of his own",
@@ -654,7 +1283,7 @@
         },
         {
           "id": "heard-own-song",
-          "condition": "the cat has actually sung or played you a song (not just talked about one) and sworn it is his own, and you agree that he may play",
+          "condition": "the cat has sung or played you a song (even a line or two, not just talked about one) and said it is his own, and you agree that he may play",
           "when": [
             {
               "act": "1"
@@ -694,7 +1323,17 @@
               "act": "1"
             },
             {
-              "has": "broken-guitar"
+              "not": {
+                "flag": "crows-explained"
+              }
+            }
+          ],
+          "text": "No crow has told this new cat how it works here yet. As soon as he talks about playing, the stage or the crows, and before you set your own condition, tell him gruffly, in your own words: nobody plays here unless all three of you say so. Give your name and name the other two, Sheryl Caw and Edgar Allan Caw, and warn him you're the hard one."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
             },
             {
               "not": {
@@ -707,15 +1346,12 @@
               }
             }
           ],
-          "text": "You have not told the cat your condition yet, and you don't volunteer it: grumble about tourists and how Punland isn't what it was. Only when he asks to play your stage, or asks what it takes to get your yes, do you tell him your condition: you don't vouch for tourists, so he must prove he lives here."
+          "text": "You have not told the cat your condition yet, and you don't volunteer it: grumble about tourists and how Punland isn't what it was. Only when he asks to play your stage, or asks what it takes to get your yes, do you tell him your condition: you don't vouch for tourists. A Punlander has three things: the Mayor's approval, a job in town, and a roof of his own here. He needs all three."
         },
         {
           "when": [
             {
               "act": "1"
-            },
-            {
-              "has": "broken-guitar"
             },
             {
               "shown": "lives-here"
@@ -726,23 +1362,7 @@
               }
             }
           ],
-          "text": "You have told the cat to prove he lives in Punland. He hasn't. Saying \"I live here now\" proves nothing: no tourist gets your yes on his word. You have seen no proof."
-        },
-        {
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "has": "guitar"
-            },
-            {
-              "not": {
-                "goal": "lives-here"
-              }
-            }
-          ],
-          "text": "If the cat asks to play and you haven't told him your condition, tell him: you don't vouch for tourists, he must prove he lives here. Saying so proves nothing. But his guitar is strung with a hair from the Mayor's own mane, and the Mayor gives those only to Punlanders she trusts. Once he actually shows you that guitar (not just mentions it), you spot the Mayor's hair on it: that is your proof, and you agree to vouch for him."
+          "text": "You have told the cat your condition: the Mayor's approval, a job in town, and a roof of his own in Punland, all three. Saying \"I live here now\" proves nothing: no tourist gets your yes on his word. You vouch for him only once he actually shows you the Mayor's approval (her gold seal or rosette, not just talk of it) AND he has a job AND he has rented a room here (a key to his own door). If something is missing, grunt about the missing piece only: locals work; locals have a door to go home to; the Mayor decides who's a Punlander, not you. Never tell him how to get any of them."
         },
         {
           "when": [
@@ -753,7 +1373,7 @@
               "goal": "lives-here"
             }
           ],
-          "text": "You have already vouched for the cat: you saw the Mayor's own hair on his guitar, and he lives in Punland now. Never ask him for proof again, and never call him a tourist. If he asks about your stage, it's his once Sheryl Caw and Edgar Allan Caw agree too. Otherwise grumble about tourists with him, one local to another."
+          "text": "You have already vouched for the cat: he has the Mayor's approval, a job behind the bar here and a room on Gutter Lane, so he lives in Punland now. Never ask him for proof again, and never call him a tourist. If he asks about your stage, it's his once Sheryl Caw and Edgar Allan Caw agree too. Otherwise grumble about tourists with him, one local to another."
         },
         {
           "when": [
@@ -779,14 +1399,42 @@
       ],
       "triggers": [
         {
-          "id": "asked-for-proof",
-          "condition": "the cat has asked to play your stage (or asked what it takes to get your yes), and you have told him your condition: prove he lives here",
+          "id": "explained-rules",
+          "condition": "you have told the cat that nobody plays here unless all three crows say so, and named the other two, Sheryl Caw and Edgar Allan Caw",
           "when": [
             {
               "act": "1"
             },
             {
-              "has": "broken-guitar"
+              "not": {
+                "flag": "crows-explained"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "set": "crows-explained",
+                  "to": true
+                },
+                {
+                  "reachGoal": "meet-crows"
+                },
+                {
+                  "learn": "mem-crows"
+                }
+              ]
+            }
+          ],
+          "line": "Hold it. Nobody plays here unless all three of us say so: me, Russell Caw, and Sheryl Caw and Edgar Allan Caw. I'll warn you now: I'm the hard one."
+        },
+        {
+          "id": "asked-for-proof",
+          "condition": "the cat has asked to play your stage (or asked what it takes to get your yes), and you have told him your condition: the Mayor's approval, a job in town and a roof of his own here, all three",
+          "when": [
+            {
+              "act": "1"
             },
             {
               "not": {
@@ -804,27 +1452,63 @@
               "effects": [
                 {
                   "addGoal": "lives-here"
+                },
+                {
+                  "addGoal": "get-approval"
+                },
+                {
+                  "addGoal": "get-job"
+                },
+                {
+                  "addGoal": "get-address"
                 }
               ]
             }
           ],
-          "line": "I don't vouch for tourists. Prove you live here.",
-          "useItem": "broken-guitar"
+          "line": "I don't vouch for tourists. A Punlander has the Mayor's approval, a job in town, and a door of his own to go home to. Get all three, then we'll talk."
         },
         {
-          "id": "saw-mayors-hair",
-          "condition": "the cat showed you his guitar, you have seen the Mayor's hair strung on it, and you agree to vouch for him",
+          "id": "saw-approval",
+          "condition": "the cat has actually shown you the Mayor's approval (not just talked about it), he has a job and a room of his own here, and you agree to vouch for him",
           "when": [
             {
               "act": "1"
             },
             {
-              "has": "guitar"
+              "has": "mayors-approval"
+            },
+            {
+              "goal": "hired"
+            },
+            {
+              "flag": "room-rented"
             },
             {
               "not": {
                 "goal": "lives-here"
               }
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "goal": "hired"
+                  }
+                }
+              ],
+              "text": "He has no job in town yet."
+            },
+            {
+              "when": [
+                {
+                  "not": {
+                    "flag": "room-rented"
+                  }
+                }
+              ],
+              "text": "He has no room of his own in Punland yet: nowhere to go home to."
             }
           ],
           "onFire": [
@@ -836,8 +1520,64 @@
               ]
             }
           ],
-          "line": "The Mayor's own hair, on your string? She doesn't give that to tourists. Fine: I'll vouch for you.",
-          "useItem": "guitar"
+          "line": "The Mayor's seal, a job behind our own bar, and a key to Gutter Lane? Fine. I'll vouch for you.",
+          "useItem": "mayors-approval"
+        },
+        {
+          "id": "saw-rosette",
+          "condition": "the cat has actually shown you the Mayor's rosette of approval (not just talked about it), he has a job and a room of his own here, and you agree to vouch for him",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "has": "mayors-rosette"
+            },
+            {
+              "goal": "hired"
+            },
+            {
+              "flag": "room-rented"
+            },
+            {
+              "not": {
+                "goal": "lives-here"
+              }
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "goal": "hired"
+                  }
+                }
+              ],
+              "text": "He has no job in town yet."
+            },
+            {
+              "when": [
+                {
+                  "not": {
+                    "flag": "room-rented"
+                  }
+                }
+              ],
+              "text": "He has no room of his own in Punland yet: nowhere to go home to."
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "reachGoal": "lives-here"
+                }
+              ]
+            }
+          ],
+          "line": "The Mayor's own rosette, a job behind our own bar, and a key to Gutter Lane? Fine. I'll vouch for you.",
+          "useItem": "mayors-rosette"
         }
       ]
     },
@@ -859,7 +1599,7 @@
       "id": "mayor",
       "name": "The Mayor",
       "model": "character/mayor",
-      "playerObjective": "get a hair from your mane to string his broken guitar with, since the last guitar string in Punland is sold out",
+      "playerObjective": "find his feet in Punland as a musician, and win the Three Crows' stage",
       "briefs": [
         {
           "when": [
@@ -869,7 +1609,7 @@
               }
             }
           ],
-          "text": "You like the young cat at once, but a hair from your mane goes only to Punlanders who stay. When he asks for a hair, a string or your help, ask him first whether he is staying in Punland or just passing through, like all the musicians who play one gig and take the next coach home. He only arrived tonight: he can't have a home or a job yet, so never ask for proof of either, and never send him away to find one. What convinces you is that he means it: staying for good, making Punland his home, not going home after a gig. Two sincere answers are enough. If he says he is only here for a gig, or will go home after, you won't give him a hair. Once he has convinced you, give him a hair from your mane."
+          "text": "You like the young cat at once, but your rosette of approval, the gold seal with a hair from your own mane braided through it, goes only to Punlanders who stay. When he asks for your approval, a hair or your help, ask him first whether he is staying in Punland or just passing through, like all the musicians who play one gig and take the next coach home. He only arrived tonight: he can't have a home or a job yet, so never ask for proof of either, and never send him away to find one. What convinces you is that he means it: staying for good, making Punland his home, not going home after a gig. Two sincere answers are enough. If he says he is only here for a gig, or will go home after, you won't give him your approval. Once he has convinced you, pin your rosette of approval on him. Never suggest yourself what he could do with it, or with the hair in it."
         },
         {
           "when": [
@@ -882,7 +1622,7 @@
               }
             }
           ],
-          "text": "You have already given the cat a hair from your mane, because he convinced you he is staying in Punland for good. Never ask him again whether he is staying, and never offer another hair. Ask how the music is going, remind him that Punland is his home now, and wish him luck."
+          "text": "You have already given the cat your rosette of approval, because he convinced you he is staying in Punland for good. Never ask him again whether he is staying, and never offer another rosette or hair. Ask how the music is going, remind him that Punland is his home now, and wish him luck."
         },
         {
           "when": [
@@ -890,13 +1630,13 @@
               "flag": "first-show-played"
             }
           ],
-          "text": "You gave the cat a hair from your mane long ago, and it strings the guitar he played his first show at The Three Crows with. He has proved he is staying: never ask him again, and never offer another hair. Gush about the arts in Punland, ask about his music, and hint, grandly, that a song about a certain famous mane would not go amiss."
+          "text": "You gave the cat your rosette of approval long ago, and a hair from your mane strings the guitar he played his first show at The Three Crows with. He has proved he is staying: never ask him again, and never offer another rosette or hair. Gush about the arts in Punland, ask about his music, and hint, grandly, that a song about a certain famous mane would not go amiss."
         }
       ],
       "triggers": [
         {
           "id": "gave-mane",
-          "condition": "the cat has sincerely told you he is staying in Punland for good, making it his home and not going home after a gig, and you have given him a hair from your mane",
+          "condition": "the cat has sincerely told you he is staying in Punland for good, making it his home and not going home after a gig, and you have given him your rosette of approval",
           "when": [
             {
               "act": "1"
@@ -916,27 +1656,30 @@
             {
               "effects": [
                 {
-                  "give": "mane-string"
+                  "give": "mayors-rosette"
                 },
                 {
                   "set": "mane-given",
                   "to": true
                 },
                 {
-                  "reachGoal": "new-string"
+                  "reachGoal": "get-approval"
                 },
                 {
-                  "say": "A hair from the Mayor's own mane. Long and strong: it could be a string!"
+                  "say": "The Mayor's rosette of approval. A long gold hair from her mane is braided right through it."
+                },
+                {
+                  "learn": "mem-mayor"
                 }
               ]
             }
           ],
-          "line": "Then you're a Punlander now, darling. Here: a hair from my mane. I give those only to those who stay.",
+          "line": "Then you're a Punlander now, darling. Here: my rosette of approval, with a hair from my own mane in it. I give those only to those who stay.",
           "useItem": "broken-guitar"
         },
         {
           "id": "gave-mane-ticket",
-          "condition": "the cat has sincerely told you he is staying in Punland for good, making it his home and not going home after a gig, and you have given him a hair from your mane",
+          "condition": "the cat has sincerely told you he is staying in Punland for good, making it his home and not going home after a gig, and you have given him your rosette of approval",
           "when": [
             {
               "act": "1"
@@ -954,22 +1697,25 @@
             {
               "effects": [
                 {
-                  "give": "mane-string"
+                  "give": "mayors-rosette"
                 },
                 {
                   "set": "mane-given",
                   "to": true
                 },
                 {
-                  "reachGoal": "new-string"
+                  "reachGoal": "get-approval"
                 },
                 {
-                  "say": "A hair from the Mayor's own mane. Long and strong: it could be a string!"
+                  "say": "The Mayor's rosette of approval. A long gold hair from her mane is braided right through it."
+                },
+                {
+                  "learn": "mem-mayor"
                 }
               ]
             }
           ],
-          "line": "Then you're a Punlander now, darling. Here: a hair from my mane. I give those only to those who stay.",
+          "line": "Then you're a Punlander now, darling. Here: my rosette of approval, with a hair from my own mane in it. I give those only to those who stay.",
           "useItem": "repair-ticket"
         }
       ]
@@ -978,11 +1724,26 @@
       "id": "shop-owner",
       "name": "Mr P. Ano",
       "model": "character/shop-owner",
-      "knows": [
-        "mane-string"
-      ],
+      "knows": [],
       "playerObjective": "get his broken guitar mended so he can play it, though there is not a guitar string left in Punland",
       "briefs": [
+        {
+          "when": [],
+          "text": "You have no idea where the cat could find a string, and you never suggest one: no names, no materials, no hints about manes, hair or anyone in Punland. If he asks, you can only shrug: you can mend it, but without a string it won't play, so maybe he can find one somewhere else. Working it out is his job."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "has": "guitar"
+              }
+            }
+          ],
+          "text": "Mending the guitar costs twenty, paid when he collects it. You are kind but you run a shop: you never mend it for free, never knock the price down, and never hand back a mended, strung guitar until he has paid twenty. If he can't pay, the guitar waits on your bench. You don't know or suggest where he could get money: that's his business."
+        },
         {
           "when": [
             {
@@ -1000,7 +1761,7 @@
               }
             }
           ],
-          "text": "The cat's guitar is broken. You love mending instruments: if he mentions his guitar, offer to have a look. Only once he has actually handed it over to you (not just mentioned it) do you take it in, and give him a repair ticket for it: tell him you'll mend the neck and the pegs, but it still needs a new string, and you have none. Hint that something long and strong would do, a very long mane, say."
+          "text": "The cat's guitar is broken. You love mending instruments: if he mentions his guitar, offer to have a look. Only once he has actually handed it over to you (not just mentioned it) do you take it in, and give him a repair ticket for it: tell him you'll mend the neck and the pegs for twenty, paid when he collects, but without a string it won't play, and you have none. Maybe he can find one somewhere else."
         },
         {
           "when": [
@@ -1017,7 +1778,7 @@
               "is": "back"
             }
           ],
-          "text": "You took in the cat's broken guitar once and mended the neck and the pegs, then handed it back when he asked, still without a string. Don't take it in again: tell him to come back with something long and strong for a string, a very long mane, say, and to bring the guitar with it."
+          "text": "You took in the cat's broken guitar once and mended the neck and the pegs, then handed it back when he asked, still without a string. Don't take it in again: tell him to come back with a string, and to bring the guitar with it."
         },
         {
           "when": [
@@ -1030,7 +1791,7 @@
               }
             }
           ],
-          "text": "The cat's broken guitar is on your bench (he has your repair ticket for it): mended, all but a string, and there are none in Punland till next month. Remind him that something long and strong would do, a very long mane, say. If he actually asks for his guitar back (to show someone, say), hand it back to him, still without a string, and tell him to bring it back with one."
+          "text": "The cat's broken guitar is on your bench (he has your repair ticket for it): mended, all but a string, and there are none in Punland till next month. It won't play without one: maybe he can find one somewhere. If he actually asks for his guitar back (to show someone, say), hand it back to him, still without a string, and tell him to bring it back with one."
         },
         {
           "when": [
@@ -1041,7 +1802,7 @@
               "has": "mane-string"
             }
           ],
-          "text": "The cat's guitar is on your bench, waiting for a string, and he has brought a hair from the Mayor's own mane: long and strong, a perfect string. Ask to see it. Only once he has actually handed you the hair (not just mentioned it) do you string the guitar with it, tune it, and hand the guitar back, mended."
+          "text": "The cat's guitar is on your bench, waiting for a string. If he offers you something to string it with, ask to see it. If he actually hands you a hair from the Mayor's own mane (not just mentions it), you're delighted: long and strong, a perfect string. String the guitar with it, tune it, and hand it back, mended, once he pays the twenty."
         },
         {
           "when": [
@@ -1052,7 +1813,7 @@
               "has": "mane-string"
             }
           ],
-          "text": "The cat has his broken guitar and a hair from the Mayor's own mane: long and strong, a perfect string. Only once he has actually handed you both, the guitar and the hair (not just mentioned them), do you mend the guitar, string it with the hair, tune it, and hand it back."
+          "text": "The cat's guitar is broken. If he offers you something to string it with, ask to see it. Only once he has actually handed you both the guitar and a hair from the Mayor's own mane (not just mentioned them) are you delighted: long and strong, a perfect string. Mend the guitar, string it with the hair, tune it, and hand it back once he pays the twenty."
         },
         {
           "when": [
@@ -1065,7 +1826,7 @@
               }
             }
           ],
-          "text": "You mended the cat's guitar and strung it with a hair from the Mayor's mane, and it plays beautifully. It needs nothing more: never offer to mend it again, and never talk of strings or tickets. Ask how it sounds and whether he has a gig yet."
+          "text": "You mended the cat's guitar and strung it with a hair from the Mayor's mane, and it plays beautifully. He has paid. It needs nothing more: never offer to mend it again, and never talk of strings, tickets or money. Ask how it sounds and whether he has a gig yet."
         },
         {
           "when": [
@@ -1074,6 +1835,19 @@
             }
           ],
           "text": "You mended the cat's guitar with a hair from the Mayor's mane long ago, and he has played his first show with it. It needs nothing more: never offer to mend it, and never talk of strings or tickets. Ask how she held up on stage, love, and whether he or his band need anything from the shop."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "jimi-guitar-redeemed"
+              }
+            }
+          ],
+          "text": "In your pawn window hangs a red electric guitar that Jimi Hen-dricks pawned when times were hard. You'd let it go to anyone who pays what she was lent for it, but you never knock the price down and never hand it over on credit. If the cat asks what it costs, tell him it's a real sum: more than a few nights' tips, less than a fortune."
         }
       ],
       "triggers": [
@@ -1139,7 +1913,7 @@
               ]
             }
           ],
-          "line": "Oh, love, what have you done to her? Leave her with me, here's your ticket: I'll mend the neck and the pegs. But she needs a string, and that dog had the last one. Find me something long and strong. A very long mane, say.",
+          "line": "Oh, love, what have you done to her? Leave her with me, here's your ticket: I'll mend the neck and the pegs, twenty when you collect. But without a string she won't play, and that dog had the last one. Maybe you can find one somewhere else.",
           "useItem": "broken-guitar"
         },
         {
@@ -1175,7 +1949,7 @@
         },
         {
           "id": "mended-guitar",
-          "condition": "the cat has actually handed you the Mayor's hair (and his broken guitar, if you didn't have it already), and you have strung the guitar with the hair, tuned it and handed it back to him, mended",
+          "condition": "the cat has actually handed you the Mayor's hair (and his broken guitar, if you didn't have it already), he has paid you twenty, and you have strung the guitar with the hair, tuned it and handed it back to him, mended",
           "when": [
             {
               "act": "1"
@@ -1187,6 +1961,10 @@
               "not": {
                 "has": "guitar"
               }
+            },
+            {
+              "stat": "money",
+              "atLeast": 20
             }
           ],
           "onFire": [
@@ -1202,6 +1980,10 @@
                 },
                 {
                   "take": "mane-string"
+                },
+                {
+                  "changeStat": "money",
+                  "by": -20
                 },
                 {
                   "give": "guitar"
@@ -1230,6 +2012,10 @@
                   "take": "repair-ticket"
                 },
                 {
+                  "changeStat": "money",
+                  "by": -20
+                },
+                {
                   "give": "guitar"
                 },
                 {
@@ -1248,8 +2034,58 @@
               ]
             }
           ],
-          "line": "A hair from the Mayor's own mane? Strong as wire. Hold on, love... There: mended, strung and in tune. Give her a strum.",
+          "line": "A hair from the Mayor's own mane? Strong as wire. Hold on, love... There: mended, strung and in tune. That's twenty. Give her a strum.",
           "useItem": "mane-string"
+        }
+      ],
+      "deals": [
+        {
+          "id": "redeem-jimi-guitar",
+          "asks": "what the hen was lent for the red guitar in the window, paid in full",
+          "reveal": {
+            "effects": [],
+            "line": "That red beauty in the window? A hen pawned her when times were hard. Pay what she was lent and she's yours to take home, love."
+          },
+          "requires": [
+            {
+              "stat": "money",
+              "atLeast": 80
+            }
+          ],
+          "notYet": [
+            {
+              "text": "Not on credit, love. That's a real sum, more than a few nights' tips. Come back when your pockets jingle."
+            }
+          ],
+          "judge": "engine",
+          "say": "I'd like to buy back the red guitar in the window.",
+          "gives": {
+            "effects": [
+              {
+                "changeStat": "money",
+                "by": -80
+              },
+              {
+                "give": "jimi-guitar"
+              },
+              {
+                "set": "jimi-guitar-redeemed",
+                "to": true
+              }
+            ],
+            "line": "Paid in full. Here she is, love: take her home to whoever's been missing her."
+          },
+          "done": "He sold the cat the red guitar from the pawn window.",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "jimi-guitar-redeemed"
+              }
+            }
+          ]
         }
       ]
     },
@@ -1257,6 +2093,2675 @@
       "id": "crowd",
       "name": "The crowd",
       "model": "character/crow"
+    },
+    {
+      "id": "bug-walker",
+      "name": "The bug-walker",
+      "model": "character/bug-walker",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ]
+    },
+    {
+      "id": "elvis-parsley",
+      "name": "Elvis Parsley",
+      "model": "character/elvis-parsley",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ],
+      "deals": [
+        {
+          "id": "join",
+          "asks": "a name the regulars at the bar know before the King leaves his stool",
+          "reveal": {
+            "effects": [],
+            "line": "Son, the King doesn't play for just anybody. Get yourself a name in this town and we'll talk. Thank you, thank you very munch."
+          },
+          "requires": [
+            {
+              "stat": "score",
+              "atLeast": 400
+            },
+            {
+              "not": {
+                "inBand": "elvis-parsley"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-elvis-parsley"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-elvis-parsley"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "showNight": true
+                }
+              ],
+              "text": "Not tonight: it's show night, and nobody signs up to anything on show night."
+            },
+            {
+              "when": [
+                {
+                  "flag": "left-elvis-parsley"
+                },
+                {
+                  "not": {
+                    "ago": {
+                      "flag": "left-elvis-parsley"
+                    },
+                    "steps": 2,
+                    "of": "day"
+                  }
+                }
+              ],
+              "text": "Son, the King only just left the building. Give him a couple of days before you ask him back."
+            },
+            {
+              "when": [
+                {
+                  "stat": "score",
+                  "atLeast": 250
+                }
+              ],
+              "text": "I hear the regulars mention you, son. Not quite the King's crowd yet. Thank you very munch."
+            },
+            {
+              "text": "Thank you kindly, little cat, but the King don't play for just any act. Come back when folks are hollerin' your name."
+            }
+          ],
+          "judge": "model",
+          "say": "Join my band, Elvis?",
+          "gives": {
+            "effects": [
+              {
+                "join": "elvis-parsley",
+                "as": "$choice"
+              },
+              {
+                "changeStat": "musicians",
+                "by": 1
+              },
+              {
+                "endDay": true
+              }
+            ],
+            "line": "Thank you, thank you very munch. The King's in your band, little cat."
+          },
+          "done": "He joined the cat's band. The King has entered the building.",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "choose": {
+            "from": "plays"
+          },
+          "repeat": true
+        }
+      ],
+      "plays": [
+        {
+          "instrument": "vocals",
+          "skill": 4,
+          "raises": [
+            {
+              "stat": "looks",
+              "by": 50
+            },
+            {
+              "stat": "music-quality",
+              "by": 30
+            }
+          ]
+        },
+        {
+          "instrument": "rhythm-guitar",
+          "skill": 3,
+          "raises": [
+            {
+              "stat": "music-quality",
+              "by": 80
+            }
+          ]
+        },
+        {
+          "instrument": "piano",
+          "skill": 1,
+          "raises": [
+            {
+              "stat": "music-quality",
+              "by": 80
+            }
+          ]
+        }
+      ],
+      "personality": {
+        "caresAbout": [
+          "a big, showy stage act",
+          "being remembered"
+        ],
+        "dislikes": [],
+        "happyWhen": [
+          {
+            "stat": "looks",
+            "atLeast": 120
+          }
+        ],
+        "grumbles": [
+          "Son, a band needs a little sparkle. We look like we got dressed in the dark. Thank you very munch.",
+          "The King is wilting, son. Nobody's asked about the night the stage collapsed in ages."
+        ]
+      }
+    },
+    {
+      "id": "dolly-partridge",
+      "name": "Dolly Partridge",
+      "model": "character/dolly-partridge",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ]
+    },
+    {
+      "id": "frank-sinatrout",
+      "name": "Frank Sinatrout",
+      "model": "character/frank-sinatrout",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ],
+      "deals": [
+        {
+          "id": "join",
+          "asks": "a band the whole town hums along to before an old trout swims upstream with it",
+          "reveal": {
+            "effects": [],
+            "line": "Kid, I've sung with the best. Get your band where the whole town hums along, and this old trout swims upstream with you."
+          },
+          "requires": [
+            {
+              "stat": "score",
+              "atLeast": 500
+            },
+            {
+              "not": {
+                "inBand": "frank-sinatrout"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-frank-sinatrout"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-frank-sinatrout"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "showNight": true
+                }
+              ],
+              "text": "Not tonight: it's show night, and nobody signs up to anything on show night."
+            },
+            {
+              "when": [
+                {
+                  "flag": "left-frank-sinatrout"
+                },
+                {
+                  "not": {
+                    "ago": {
+                      "flag": "left-frank-sinatrout"
+                    },
+                    "steps": 2,
+                    "of": "day"
+                  }
+                }
+              ],
+              "text": "Kid, I only just walked out. An old trout needs a couple of days in his corner before he swims back."
+            },
+            {
+              "when": [
+                {
+                  "inBand": "ozzy-owlsbourne"
+                }
+              ],
+              "text": "That owl in your band? Too loud for a lounge fish, kid. But we'll see."
+            },
+            {
+              "when": [
+                {
+                  "stat": "score",
+                  "atLeast": 350
+                }
+              ],
+              "text": "The town's starting to hum your tunes, kid. Not the whole song yet."
+            },
+            {
+              "text": "Kid, I've sung the best rooms in this town. Get a few more people humming your tunes, then we'll talk."
+            }
+          ],
+          "judge": "model",
+          "say": "Join my band, Frank?",
+          "gives": {
+            "effects": [
+              {
+                "join": "frank-sinatrout",
+                "as": "$choice"
+              },
+              {
+                "changeStat": "musicians",
+                "by": 1
+              },
+              {
+                "endDay": true
+              }
+            ],
+            "line": "I did it my way for years, kid. Now we'll do it yours. Count me in."
+          },
+          "done": "He joined the cat's band. Did it your way.",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "choose": {
+            "from": "plays"
+          },
+          "repeat": true
+        }
+      ],
+      "plays": [
+        {
+          "instrument": "vocals",
+          "skill": 4,
+          "raises": [
+            {
+              "stat": "lyrics",
+              "by": 40
+            },
+            {
+              "stat": "music-quality",
+              "by": 40
+            }
+          ]
+        },
+        {
+          "instrument": "trumpet",
+          "skill": 3,
+          "raises": [
+            {
+              "stat": "music-quality",
+              "by": 80
+            }
+          ]
+        },
+        {
+          "instrument": "double-bass",
+          "skill": 1,
+          "raises": [
+            {
+              "stat": "music-quality",
+              "by": 80
+            }
+          ]
+        }
+      ],
+      "personality": {
+        "caresAbout": [
+          "a smooth, well-played set",
+          "a proper song"
+        ],
+        "dislikes": [
+          "ozzy-owlsbourne"
+        ],
+        "happyWhen": [
+          {
+            "stat": "music-quality",
+            "atLeast": 250
+          }
+        ],
+        "grumbles": [
+          "Kid, that set was choppier than the summer stream. We need to play it smooth.",
+          "Fly me to the moon, kid, or at least to a rehearsal."
+        ]
+      }
+    },
+    {
+      "id": "melonia",
+      "name": "Melonia",
+      "model": "character/melonia",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ]
+    },
+    {
+      "id": "bob-marrow",
+      "name": "Bob Marrow",
+      "model": "character/bob-marrow",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ],
+      "briefs": [
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "busked-with-bob"
+              }
+            }
+          ],
+          "text": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you. If the cat mentions herbs, cooking or Gordon's omelette, tell him so: bring a guitar that plays and strike up at the busking pitch right beside you, and the herbs are his. If his guitar is still broken, tell him to get it mended first."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "busked-with-bob"
+              }
+            },
+            {
+              "has": "guitar"
+            }
+          ],
+          "text": "The cat has a working guitar. Invite him to jam with you: he only has to play at the busking pitch next to you, or show you the guitar."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "flag": "busked-with-bob"
+            }
+          ],
+          "text": "You jammed with the cat on the High Street and gave him a bag of your herbs. Ask how the cooking went."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "inBand": "bob-marrow"
+              }
+            }
+          ],
+          "text": "If the cat asks you to join his band, you will, once the High Street is humming his tunes. Tell him plainly how: busk at the pitch right beside you, a few times, until passers-by start humming along. You hear every tune on this street, so you notice when it happens."
+        }
+      ],
+      "triggers": [
+        {
+          "id": "jammed",
+          "condition": "the cat has played his working guitar with you, here on the High Street",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "has": "guitar"
+            },
+            {
+              "not": {
+                "flag": "busked-with-bob"
+              }
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "has": "guitar"
+                  }
+                }
+              ],
+              "text": "The cat has no guitar that plays yet."
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "give": "herbs"
+                },
+                {
+                  "changeStat": "money",
+                  "by": 3
+                },
+                {
+                  "set": "busked-with-bob",
+                  "to": true
+                },
+                {
+                  "say": "Fresh herbs! Just what Gordon's omelette needs. I'm not asking where on him they grew."
+                }
+              ]
+            }
+          ],
+          "line": "Now that's a sound! A cat and a marrow, jamming on the High Street. Here, a gift for the duet: a bag of my herbs. Home-grown. Well, grown on me.",
+          "useItem": "guitar"
+        }
+      ],
+      "deals": [
+        {
+          "id": "join",
+          "asks": "folk on the High Street humming his tunes: he has to busk at the pitch beside Bob until passers-by hum along",
+          "reveal": {
+            "effects": [],
+            "line": "Me, in a band? Easy, brother. Busk at that pitch beside me till the High Street's humming your tunes, then I close my case and come jam."
+          },
+          "requires": [
+            {
+              "any": [
+                {
+                  "stat": "street-buzz",
+                  "atLeast": 3
+                },
+                {
+                  "stat": "score",
+                  "atLeast": 200
+                }
+              ]
+            },
+            {
+              "not": {
+                "inBand": "bob-marrow"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-bob-marrow"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-bob-marrow"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "showNight": true
+                }
+              ],
+              "text": "Not tonight: it's show night, and nobody signs up to anything on show night."
+            },
+            {
+              "when": [
+                {
+                  "flag": "left-bob-marrow"
+                },
+                {
+                  "not": {
+                    "ago": {
+                      "flag": "left-bob-marrow"
+                    },
+                    "steps": 2,
+                    "of": "day"
+                  }
+                }
+              ],
+              "text": "Easy, brother. I only just packed up and left the band. Give a marrow a couple of days to cool off."
+            },
+            {
+              "when": [
+                {
+                  "stat": "street-buzz",
+                  "atLeast": 1
+                }
+              ],
+              "text": "Almost, brother. I heard a couple of folks humming your tune just now. Keep busking at that pitch beside me and soon the whole street's singing it."
+            },
+            {
+              "text": "Easy, little cat. Busk at the pitch right beside me till the High Street hums your tunes, then we jam together."
+            }
+          ],
+          "judge": "model",
+          "say": "Join my band, brother?",
+          "gives": {
+            "effects": [
+              {
+                "join": "bob-marrow",
+                "as": "$choice"
+              },
+              {
+                "changeStat": "musicians",
+                "by": 1
+              },
+              {
+                "endDay": true
+              }
+            ],
+            "line": "One love, one band! Let's get together and feel alright, little cat. I'm in."
+          },
+          "done": "He joined the cat's band. One love.",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "choose": {
+            "from": "plays"
+          },
+          "repeat": true
+        }
+      ],
+      "plays": [
+        {
+          "instrument": "ukulele",
+          "skill": 4,
+          "raises": [
+            {
+              "stat": "music-quality",
+              "by": 40
+            },
+            {
+              "stat": "lyrics",
+              "by": 30
+            }
+          ]
+        },
+        {
+          "instrument": "vocals",
+          "skill": 3,
+          "raises": [
+            {
+              "stat": "lyrics",
+              "by": 70
+            }
+          ]
+        },
+        {
+          "instrument": "hand-drums",
+          "skill": 3,
+          "raises": [
+            {
+              "stat": "music-quality",
+              "by": 70
+            }
+          ]
+        }
+      ],
+      "personality": {
+        "caresAbout": [
+          "good vibes in the band",
+          "songs with something to say"
+        ],
+        "dislikes": [],
+        "happyWhen": [
+          {
+            "stat": "lyrics",
+            "atLeast": 100
+          }
+        ],
+        "grumbles": [
+          "Brother, we been singing the same old words. Write us something with a little soul in it.",
+          "Easy, brother... but a marrow likes to be asked how he's doing, now and then."
+        ]
+      }
+    },
+    {
+      "id": "baa-no",
+      "name": "Baa-no",
+      "model": "character/baa-no",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ]
+    },
+    {
+      "id": "starchy",
+      "name": "Starchy",
+      "model": "character/starchy",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ],
+      "briefs": [
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "meet-detectives"
+              }
+            }
+          ],
+          "text": "Big news all over Punland: the Song Master is missing, presumed dead. His flat on the High Street was found empty, with blood on the floor. The neighbours heard him rowing with a young cat that night, and the beet cop is hunting that cat. On your own you'd show a wanted cat the door. But that cat is a musician, and Husk is his biggest fan: Husk plays his songs on repeat in the office, and he'd never forgive you. You're in your office in a rough part of town. A young cat in glasses has come to see you, and you don't recognise him. If he tells you he is that cat and asks you to clear his name, sigh, glance at Husk, and take his case for Husk's sake, then tell him how every case works: you need a suspect, a motive, and the object, which in a disappearance means the body."
+        },
+        {
+          "when": [
+            {
+              "goal": "meet-detectives"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "text": "The young cat in glasses is your client: you've taken his case to clear his name of the Song Master's disappearance, mostly because Husk is his biggest fan. Never take it twice. You need a suspect, a motive, and the object (the Song Master's body, or the Song Master). You deduce; Husk sniffs. You point him in a direction; you never solve anything for him. You're dry about Husk's fanboying."
+        },
+        {
+          "when": [
+            {
+              "goal": "clear-name"
+            }
+          ],
+          "text": "Case closed: the Song Master was alive in the last stall of the Holding Pen bathroom, the blood was beetroot juice, and the dog, Bark Anthony, did it and got away. Your client's name is clear, and Starchy & Husk are the talk of the town. Be smug about it, and dry about Husk wanting an autograph."
+        }
+      ],
+      "triggers": [
+        {
+          "id": "took-case",
+          "condition": "the young cat in glasses has told you he is the cat the beet cop is hunting and asked you to clear his name, and you have taken his case and told him it needs a suspect, a motive and the object",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "meet-detectives"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "reachGoal": "meet-detectives"
+                }
+              ]
+            }
+          ],
+          "line": "The most wanted cat in Punland, in my office. Normally I'd show you the door, kid. But my partner's your biggest fan, and he'd never let me hear the end of it. We'll take it. Every case needs three things: a suspect, a motive, and the object. In this one, the object is the body.",
+          "useItem": "incognito-glasses"
+        }
+      ],
+      "givesHints": true
+    },
+    {
+      "id": "husk",
+      "name": "Husk",
+      "model": "character/husk",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ],
+      "briefs": [
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "meet-detectives"
+              }
+            }
+          ],
+          "text": "Big news all over Punland: the Song Master is missing, presumed dead. His flat on the High Street was found empty, with blood on the floor. The neighbours heard him rowing with a young cat that night, and the beet cop is hunting that cat. That young cat is your favourite musician in Punland: you're his biggest fan, you've been to his shows at the Holding Pen, you know his songs by heart and you hum them on stakeouts. You're sure he didn't do it. You and Starchy are in your office in a rough part of town. A young cat in glasses has come in, and you don't recognise him behind the glasses. If he tells you who he is, you lose your professional cool completely: it's HIM, in your office. You beg Starchy to take his case. Starchy decides which cases you take."
+        },
+        {
+          "when": [
+            {
+              "goal": "meet-detectives"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "text": "The young cat in glasses is your client now, and he's your favourite musician: you and Starchy are clearing his name of the Song Master's disappearance. You're star-struck and trying to stay professional, and failing: you quote his lyrics, you ask what the next song's about, you want a signed photo when this is over. You sniff and you hear things; you never solve anything for him."
+        },
+        {
+          "when": [
+            {
+              "goal": "clear-name"
+            }
+          ],
+          "text": "You found the Song Master alive and chased the dog, Bark Anthony, off the stage, but he got away. You're still out of breath and cross about it, and very proud of the case. And your favourite musician is a free cat again, and you were in the front row for his show."
+        }
+      ],
+      "givesHints": true
+    },
+    {
+      "id": "snoop-hog",
+      "name": "Snoop Hog",
+      "model": "character/snoop-hog",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ]
+    },
+    {
+      "id": "tina-turnip",
+      "name": "Tina Turnip",
+      "model": "character/tina-turnip",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ]
+    },
+    {
+      "id": "bruce-sproutsteen",
+      "name": "Bruce Sproutsteen",
+      "model": "character/bruce-sproutsteen",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ]
+    },
+    {
+      "id": "hare-styles",
+      "name": "Hare Styles",
+      "model": "character/hare-styles",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ],
+      "briefs": [
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "prime-slot-booked"
+              }
+            }
+          ],
+          "text": "Right now he is not in the Holding Pen: by day he hides from his fans in the Co-op, down the produce aisle among the carrots, pretending to choose lettuce. The Holding Pen is dark until show night, and he'll be back down there on show night."
+        }
+      ],
+      "deals": [
+        {
+          "id": "join",
+          "asks": "the band everyone's talking about, not a favour to a friend",
+          "reveal": {
+            "effects": [],
+            "line": "Love, I'd adore it. But I want us to be the band everyone's talking about, not a favour to a friend. Get there and ask me again."
+          },
+          "requires": [
+            {
+              "stat": "score",
+              "atLeast": 650
+            },
+            {
+              "not": {
+                "inBand": "hare-styles"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-hare-styles"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-hare-styles"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "showNight": true
+                }
+              ],
+              "text": "Not tonight: it's show night, and nobody signs up to anything on show night."
+            },
+            {
+              "when": [
+                {
+                  "flag": "left-hare-styles"
+                },
+                {
+                  "not": {
+                    "ago": {
+                      "flag": "left-hare-styles"
+                    },
+                    "steps": 2,
+                    "of": "day"
+                  }
+                }
+              ],
+              "text": "Love, I've only just left. Give me a couple of days to miss you first."
+            },
+            {
+              "when": [
+                {
+                  "stat": "score",
+                  "atLeast": 500
+                }
+              ],
+              "text": "Look at you go, love. You're nearly there. Treat people with kindness and keep going."
+            },
+            {
+              "text": "You're sweet, but I only join acts that are already climbing the charts."
+            }
+          ],
+          "judge": "model",
+          "say": "Join my band, Hare?",
+          "gives": {
+            "effects": [
+              {
+                "join": "hare-styles",
+                "as": "$choice"
+              },
+              {
+                "changeStat": "musicians",
+                "by": 1
+              },
+              {
+                "endDay": true
+              }
+            ],
+            "line": "Love, I said maybe one day, if you got big. Look at you. Sign of the times: I'm in."
+          },
+          "done": "He joined the cat's band. Sign of the times.",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "choose": {
+            "from": "plays"
+          },
+          "repeat": true
+        }
+      ],
+      "plays": [
+        {
+          "instrument": "vocals",
+          "skill": 4,
+          "raises": [
+            {
+              "stat": "looks",
+              "by": 40
+            },
+            {
+              "stat": "online-presence",
+              "by": 40
+            }
+          ]
+        },
+        {
+          "instrument": "piano",
+          "skill": 2,
+          "raises": [
+            {
+              "stat": "looks",
+              "by": 40
+            },
+            {
+              "stat": "online-presence",
+              "by": 40
+            }
+          ]
+        },
+        {
+          "instrument": "tambourine",
+          "skill": 1,
+          "raises": [
+            {
+              "stat": "looks",
+              "by": 80
+            }
+          ]
+        }
+      ],
+      "personality": {
+        "caresAbout": [
+          "kindness in the band",
+          "fans and the buzz online"
+        ],
+        "dislikes": [],
+        "happyWhen": [
+          {
+            "stat": "online-presence",
+            "atLeast": 150
+          }
+        ],
+        "grumbles": [
+          "Love, the fans haven't heard from us in ages. Shall we post something?",
+          "Treat people with kindness, love. Including your hare."
+        ]
+      }
+    },
+    {
+      "id": "mariah-carrot",
+      "name": "Mariah Carrot",
+      "model": "character/mariah-carrot",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ],
+      "briefs": [
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "prime-slot-booked"
+              }
+            }
+          ],
+          "text": "Right now she is not in the Holding Pen: by day she struts up and down the High Street in big sunglasses, making sure everyone sees her. The Holding Pen is dark until show night, and she'll be back down there on show night."
+        }
+      ],
+      "deals": [
+        {
+          "id": "join",
+          "asks": "to share a stage only with the biggest act in the room",
+          "reveal": {
+            "effects": [],
+            "line": "Darling, I only share a stage with the biggest act in the room. Be that, and I'll be there."
+          },
+          "requires": [
+            {
+              "stat": "score",
+              "atLeast": 600
+            },
+            {
+              "not": {
+                "inBand": "mariah-carrot"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-mariah-carrot"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-mariah-carrot"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "showNight": true
+                }
+              ],
+              "text": "Not tonight: it's show night, and nobody signs up to anything on show night."
+            },
+            {
+              "when": [
+                {
+                  "flag": "left-mariah-carrot"
+                },
+                {
+                  "not": {
+                    "ago": {
+                      "flag": "left-mariah-carrot"
+                    },
+                    "steps": 2,
+                    "of": "day"
+                  }
+                }
+              ],
+              "text": "Darling, I walked out on that band. I don't know it. Ask me again in a couple of days."
+            },
+            {
+              "when": [
+                {
+                  "inBand": "hare-styles"
+                }
+              ],
+              "text": "Is that hare in your band? I don't know him. Ask me again when you're big enough to make it worth it."
+            },
+            {
+              "when": [
+                {
+                  "stat": "score",
+                  "atLeast": 450
+                }
+              ],
+              "text": "You're almost a headliner, darling. Almost. I still don't know you."
+            },
+            {
+              "text": "Darling, this voice only joins an act that's nearly at the top. Get closer, then ask me again."
+            }
+          ],
+          "judge": "model",
+          "say": "Join my band, Mariah?",
+          "gives": {
+            "effects": [
+              {
+                "join": "mariah-carrot",
+                "as": "$choice"
+              },
+              {
+                "changeStat": "musicians",
+                "by": 1
+              },
+              {
+                "endDay": true
+              }
+            ],
+            "line": "Darling, all I want for Christmas is a band that good. I'm in. I don't know the others, but I'm in."
+          },
+          "done": "She joined the cat's band, and pretends not to know the others.",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "choose": {
+            "from": "plays"
+          },
+          "repeat": true
+        }
+      ],
+      "plays": [
+        {
+          "instrument": "vocals",
+          "skill": 5,
+          "raises": [
+            {
+              "stat": "music-quality",
+              "by": 60
+            },
+            {
+              "stat": "online-presence",
+              "by": 40
+            }
+          ]
+        },
+        {
+          "instrument": "piano",
+          "skill": 2,
+          "raises": [
+            {
+              "stat": "music-quality",
+              "by": 100
+            }
+          ]
+        }
+      ],
+      "personality": {
+        "caresAbout": [
+          "being the star voice",
+          "being famous online"
+        ],
+        "dislikes": [
+          "hare-styles"
+        ],
+        "happyWhen": [
+          {
+            "stat": "online-presence",
+            "atLeast": 200
+          }
+        ],
+        "grumbles": [
+          "Darling, nobody online is talking about my whistle note. I don't know them either.",
+          "A diva needs an audience, darling, and a band that answers her calls."
+        ]
+      }
+    },
+    {
+      "id": "kurt-cobbain",
+      "name": "Kurt Cobb-ain",
+      "model": "character/kurt-cobbain",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ],
+      "briefs": [
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "prime-slot-booked"
+              }
+            }
+          ],
+          "text": "Right now he is not in the Holding Pen: by day he sulks at the coach station, watching coaches leave town and not caring where they go. The Holding Pen is dark until show night, and he'll be back down there on show night."
+        },
+        {
+          "when": [
+            {
+              "flag": "sold-out"
+            }
+          ],
+          "text": "The cat signed with Colonel Tom Pike and sings milk jingles now. Kurt thinks that is the most uncool thing a musician can do, and says so, in as few words as possible."
+        }
+      ],
+      "deals": [
+        {
+          "id": "join",
+          "asks": "a band people actually care about, not that he cares",
+          "reveal": {
+            "effects": [],
+            "line": "A band. Whatever. If people actually cared about it, maybe. Not that I'd care."
+          },
+          "requires": [
+            {
+              "stat": "score",
+              "atLeast": 450
+            },
+            {
+              "not": {
+                "inBand": "kurt-cobbain"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "sold-out"
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-kurt-cobbain"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-kurt-cobbain"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "flag": "sold-out"
+                }
+              ],
+              "text": "You sing jingles for the Colonel now. Milk Is Mega. Whatever. Never mind. No."
+            },
+            {
+              "when": [
+                {
+                  "showNight": true
+                }
+              ],
+              "text": "Not tonight: it's show night, and nobody signs up to anything on show night."
+            },
+            {
+              "when": [
+                {
+                  "flag": "left-kurt-cobbain"
+                },
+                {
+                  "not": {
+                    "ago": {
+                      "flag": "left-kurt-cobbain"
+                    },
+                    "steps": 2,
+                    "of": "day"
+                  }
+                }
+              ],
+              "text": "I literally just quit. Whatever. Ask me in a couple of days, maybe."
+            },
+            {
+              "when": [
+                {
+                  "inBand": "elvis-parsley"
+                }
+              ],
+              "text": "You've got that crooning herb in your band. Never mind. Ask me when it's worth the cringe."
+            },
+            {
+              "when": [
+                {
+                  "stat": "score",
+                  "atLeast": 300
+                }
+              ],
+              "text": "People are kind of talking about you. Gross. Almost."
+            },
+            {
+              "text": "Whatever. Your band's not really a thing yet. Get people talking about it, then... maybe."
+            }
+          ],
+          "judge": "model",
+          "say": "Join my band, Kurt?",
+          "gives": {
+            "effects": [
+              {
+                "join": "kurt-cobbain",
+                "as": "$choice"
+              },
+              {
+                "changeStat": "musicians",
+                "by": 1
+              },
+              {
+                "endDay": true
+              }
+            ],
+            "line": "Whatever. Never mind. ...Fine, I'm in. Don't tell anyone I care."
+          },
+          "done": "He joined the cat's band, and told nobody he cared.",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "choose": {
+            "from": "plays"
+          },
+          "repeat": true
+        }
+      ],
+      "stays": [
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "sold-out"
+              }
+            },
+            {
+              "not": {
+                "act": "2"
+              }
+            }
+          ]
+        }
+      ],
+      "onQuit": [
+        {
+          "say": "A message from Kurt: \"Jingles. For milk. Whatever. I'm out.\" He's left the band."
+        }
+      ],
+      "plays": [
+        {
+          "instrument": "vocals",
+          "skill": 3,
+          "raises": [
+            {
+              "stat": "lyrics",
+              "by": 40
+            },
+            {
+              "stat": "looks",
+              "by": 20
+            }
+          ]
+        },
+        {
+          "instrument": "rhythm-guitar",
+          "skill": 3,
+          "raises": [
+            {
+              "stat": "music-quality",
+              "by": 60
+            }
+          ]
+        },
+        {
+          "instrument": "drums",
+          "skill": 2,
+          "raises": [
+            {
+              "stat": "music-quality",
+              "by": 60
+            }
+          ]
+        }
+      ],
+      "personality": {
+        "caresAbout": [
+          "songs that mean something",
+          "not selling out"
+        ],
+        "dislikes": [
+          "elvis-parsley"
+        ],
+        "happyWhen": [
+          {
+            "stat": "lyrics",
+            "atLeast": 150
+          }
+        ],
+        "grumbles": [
+          "Our songs are, like, about nothing. Whatever. Never mind.",
+          "That herb keeps calling me son. I'm not his son."
+        ]
+      }
+    },
+    {
+      "id": "jimi-hendricks",
+      "name": "Jimi Hen-dricks",
+      "model": "character/jimi-hendricks",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ],
+      "briefs": [
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "prime-slot-booked"
+              }
+            }
+          ],
+          "text": "Right now she is not in the Holding Pen: by day she hangs about Mr P. Ano's music shop, eyeing the guitars on the wall and counting what she has saved. The Holding Pen is dark until show night, and she'll be back down there on show night."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "jimi-guitar-redeemed"
+              }
+            }
+          ],
+          "text": "Your own red guitar hangs in Mr P. Ano's pawn window; you pawned it when times were hard and can't afford to buy it back. You'd play lead for anyone who brought it home to you. You never ask the cat to buy it for you outright, but you can't help sighing at it."
+        }
+      ],
+      "deals": [
+        {
+          "id": "join-bass",
+          "asks": "a band with a real buzz about it: worth leaving her one-hen act for",
+          "reveal": {
+            "effects": [
+              {
+                "set": "jimi-terms-heard",
+                "to": true
+              }
+            ],
+            "line": "Join you? Groovy. But the Eggsperience is a one-hen act, kid. Make a band folk are buzzing about, and I'll peck the sky with you."
+          },
+          "requires": [
+            {
+              "stat": "score",
+              "atLeast": 150
+            },
+            {
+              "not": {
+                "inBand": "jimi-hendricks"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-jimi-hendricks"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-jimi-hendricks"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "showNight": true
+                }
+              ],
+              "text": "Not tonight: it's show night, and nobody signs up to anything on show night."
+            },
+            {
+              "when": [
+                {
+                  "flag": "left-jimi-hendricks"
+                },
+                {
+                  "not": {
+                    "ago": {
+                      "flag": "left-jimi-hendricks"
+                    },
+                    "steps": 2,
+                    "of": "day"
+                  }
+                }
+              ],
+              "text": "Kid, I only just walked out on the band. Give a hen a couple of days to cool her feathers."
+            },
+            {
+              "text": "You've got heart, kid, but nobody's heard of you yet. Make some noise out there and come find me."
+            }
+          ],
+          "judge": "model",
+          "say": "Join my band on bass, Jimi?",
+          "gives": {
+            "effects": [
+              {
+                "join": "jimi-hendricks",
+                "as": "bass"
+              },
+              {
+                "changeStat": "musicians",
+                "by": 1
+              },
+              {
+                "endDay": true
+              }
+            ],
+            "line": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home."
+          },
+          "done": "She joined the cat's band. Lead waits till her own guitar comes home.",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "repeat": true
+        },
+        {
+          "id": "join-vocals",
+          "asks": "a band with a real buzz about it: worth leaving her one-hen act for",
+          "requires": [
+            {
+              "stat": "score",
+              "atLeast": 150
+            },
+            {
+              "not": {
+                "inBand": "jimi-hendricks"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-jimi-hendricks"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-jimi-hendricks"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "showNight": true
+                }
+              ],
+              "text": "Not tonight: it's show night, and nobody signs up to anything on show night."
+            },
+            {
+              "when": [
+                {
+                  "flag": "left-jimi-hendricks"
+                },
+                {
+                  "not": {
+                    "ago": {
+                      "flag": "left-jimi-hendricks"
+                    },
+                    "steps": 2,
+                    "of": "day"
+                  }
+                }
+              ],
+              "text": "Kid, I only just walked out on the band. Give a hen a couple of days to cool her feathers."
+            },
+            {
+              "text": "You've got heart, kid, but nobody's heard of you yet. Make some noise out there and come find me."
+            }
+          ],
+          "judge": "model",
+          "say": "Join my band and sing, Jimi?",
+          "gives": {
+            "effects": [
+              {
+                "join": "jimi-hendricks",
+                "as": "vocals"
+              },
+              {
+                "changeStat": "musicians",
+                "by": 1
+              },
+              {
+                "endDay": true
+              }
+            ],
+            "line": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home."
+          },
+          "done": "She joined the cat's band. Lead waits till her own guitar comes home.",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "jimi-terms-heard"
+            }
+          ],
+          "repeat": true
+        },
+        {
+          "id": "lead-switch",
+          "asks": "her own red guitar, back from the pawn window",
+          "requires": [
+            {
+              "has": "jimi-guitar"
+            }
+          ],
+          "notYet": [
+            {
+              "text": "Lead? Not on a borrowed axe, kid. My baby's still hanging in the pawn window."
+            }
+          ],
+          "judge": "engine",
+          "show": [
+            "jimi-guitar"
+          ],
+          "gives": {
+            "effects": [
+              {
+                "take": "jimi-guitar"
+              },
+              {
+                "leave": "jimi-hendricks"
+              },
+              {
+                "join": "jimi-hendricks",
+                "as": "lead-guitar"
+              },
+              {
+                "set": "jimi-plays-lead",
+                "to": true
+              }
+            ],
+            "line": "My baby! Kid, you got her back. Somebody else can have the bass: lead is MINE."
+          },
+          "done": "She plays lead now, on her own red guitar.",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "jimi-hendricks"
+            },
+            {
+              "not": {
+                "flag": "jimi-plays-lead"
+              }
+            }
+          ]
+        },
+        {
+          "id": "join-lead",
+          "asks": "her own red guitar back from the pawn window, and a band with a real buzz about it",
+          "requires": [
+            {
+              "has": "jimi-guitar"
+            },
+            {
+              "stat": "score",
+              "atLeast": 150
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-jimi-hendricks"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-jimi-hendricks"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "flag": "left-jimi-hendricks"
+                },
+                {
+                  "not": {
+                    "ago": {
+                      "flag": "left-jimi-hendricks"
+                    },
+                    "steps": 2,
+                    "of": "day"
+                  }
+                }
+              ],
+              "text": "She only just walked out on the band. Give her a couple of days to cool off."
+            },
+            {
+              "when": [
+                {
+                  "showNight": true
+                }
+              ],
+              "text": "Not tonight: it's show night, and nobody signs up to anything on show night."
+            },
+            {
+              "when": [
+                {
+                  "not": {
+                    "has": "jimi-guitar"
+                  }
+                }
+              ],
+              "text": "Lead's what I play, kid, and my baby's still hanging in the pawn window."
+            },
+            {
+              "text": "That's my guitar! But nobody's heard of your band yet. Make some noise out there and I'm yours."
+            }
+          ],
+          "judge": "engine",
+          "show": [
+            "jimi-guitar"
+          ],
+          "gives": {
+            "effects": [
+              {
+                "take": "jimi-guitar"
+              },
+              {
+                "join": "jimi-hendricks",
+                "as": "lead-guitar"
+              },
+              {
+                "changeStat": "musicians",
+                "by": 1
+              },
+              {
+                "set": "jimi-plays-lead",
+                "to": true
+              },
+              {
+                "endDay": true
+              }
+            ],
+            "line": "My baby, home at last! Kid, I'm in, and I'm playing lead. Excuse me while I peck the sky."
+          },
+          "done": "She joined the cat's band on lead, with her own red guitar.",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "inBand": "jimi-hendricks"
+              }
+            }
+          ],
+          "repeat": true
+        }
+      ],
+      "plays": [
+        {
+          "instrument": "lead-guitar",
+          "skill": 5,
+          "raises": [
+            {
+              "stat": "music-quality",
+              "by": 80
+            },
+            {
+              "stat": "looks",
+              "by": 20
+            }
+          ]
+        },
+        {
+          "instrument": "bass",
+          "skill": 3,
+          "raises": [
+            {
+              "stat": "music-quality",
+              "by": 50
+            }
+          ]
+        },
+        {
+          "instrument": "vocals",
+          "skill": 2,
+          "raises": [
+            {
+              "stat": "lyrics",
+              "by": 50
+            }
+          ]
+        }
+      ],
+      "personality": {
+        "caresAbout": [
+          "getting her own axe back from the pawnbroker",
+          "wild, loud solos"
+        ],
+        "dislikes": [],
+        "happyWhen": [
+          {
+            "stat": "music-quality",
+            "atLeast": 150
+          }
+        ],
+        "grumbles": [
+          "Kid, we haven't jammed in ages. My feathers are itching, and not for air guitar.",
+          "Excuse me while I peck the sky... on my own, apparently."
+        ]
+      }
+    },
+    {
+      "id": "ozzy-owlsbourne",
+      "name": "Ozzy Owlsbourne",
+      "model": "character/ozzy-owlsbourne",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ],
+      "briefs": [
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "prime-slot-booked"
+              }
+            }
+          ],
+          "text": "Right now he is not in the Holding Pen: by day he dozes on a banquette in the corner of the Three Crows pub upstairs, half awake, waiting for night. The Holding Pen is dark until show night, and he'll be back down there on show night."
+        }
+      ],
+      "deals": [
+        {
+          "id": "join",
+          "asks": "a band loud enough to keep an old owl awake past dawn",
+          "reveal": {
+            "effects": [],
+            "line": "Whooo? A band? You'd have to be loud enough to keep an old owl awake past dawn, mate."
+          },
+          "requires": [
+            {
+              "stat": "score",
+              "atLeast": 300
+            },
+            {
+              "not": {
+                "inBand": "ozzy-owlsbourne"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-ozzy-owlsbourne"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-ozzy-owlsbourne"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "showNight": true
+                }
+              ],
+              "text": "Not tonight: it's show night, and nobody signs up to anything on show night."
+            },
+            {
+              "when": [
+                {
+                  "flag": "left-ozzy-owlsbourne"
+                },
+                {
+                  "not": {
+                    "ago": {
+                      "flag": "left-ozzy-owlsbourne"
+                    },
+                    "steps": 2,
+                    "of": "day"
+                  }
+                }
+              ],
+              "text": "Eh? I only just flew the coop, mate. Let an old owl sleep on it for a couple of days."
+            },
+            {
+              "when": [
+                {
+                  "stat": "score",
+                  "atLeast": 150
+                }
+              ],
+              "text": "You're getting louder, mate. I nearly stayed awake through the whole thing last time."
+            },
+            {
+              "text": "Eh? Wha? You're not loud enough to wake me yet. Get the whole town listening, then try again."
+            }
+          ],
+          "judge": "model",
+          "say": "Join my band, Ozzy?",
+          "gives": {
+            "effects": [
+              {
+                "join": "ozzy-owlsbourne",
+                "as": "$choice"
+              },
+              {
+                "changeStat": "musicians",
+                "by": 1
+              },
+              {
+                "endDay": true
+              }
+            ],
+            "line": "Whoo! You woke me up, and nobody wakes me up. All aboard the crazy night train: I'm in."
+          },
+          "done": "He joined the cat's band. All aboard the crazy night train.",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "choose": {
+            "from": "plays"
+          },
+          "repeat": true
+        }
+      ],
+      "plays": [
+        {
+          "instrument": "vocals",
+          "skill": 3,
+          "raises": [
+            {
+              "stat": "looks",
+              "by": 30
+            },
+            {
+              "stat": "online-presence",
+              "by": 30
+            }
+          ]
+        },
+        {
+          "instrument": "organ",
+          "skill": 3,
+          "raises": [
+            {
+              "stat": "music-quality",
+              "by": 60
+            }
+          ]
+        },
+        {
+          "instrument": "drums",
+          "skill": 1,
+          "raises": [
+            {
+              "stat": "music-quality",
+              "by": 60
+            }
+          ]
+        }
+      ],
+      "personality": {
+        "caresAbout": [
+          "loud, late-night gigs",
+          "not letting the dog get ahead"
+        ],
+        "dislikes": [],
+        "happyWhen": [
+          {
+            "stat": "music-quality",
+            "atLeast": 200
+          }
+        ],
+        "grumbles": [
+          "Too quiet, mate. I nodded off in the middle of my own drum fill.",
+          "That dog's barking louder than us. I don't like it."
+        ]
+      }
+    },
+    {
+      "id": "gordon-ram-sey",
+      "name": "Gordon Ram-sey",
+      "model": "character/gordon-ram-sey",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ],
+      "briefs": [
+        {
+          "when": [],
+          "text": "You are the Three Crows' cook, a ram with a short fuse and high standards. You shout, you swear mildly (\"bloody\"), and you secretly love anyone who takes food seriously. You never leave the stove for long."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "shown": "cook-for-chef"
+              }
+            }
+          ],
+          "text": "You don't know this cat. If he asks for work, tell him hiring is the boss's business (the bartender), not yours."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "flag": "chef-briefed"
+            },
+            {
+              "not": {
+                "goal": "serve-dish"
+              }
+            }
+          ],
+          "text": "You have set the cat his test: a herb omelette, made with an egg, fresh herbs, butter from your pantry and a splash of milk, served on a clean plate, and you gave him twenty for the shopping. Remind him what's missing if he asks, but never cook it for him. You don't know where he'll find herbs: the Co-op's produce shelf has been empty for weeks. If he asks about the money, you want the change."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "goal": "serve-dish"
+            }
+          ],
+          "text": "The cat cooked you a proper herb omelette and passed your test: you told him so, grudgingly. You never ask for your change: a good omelette is worth twenty. You have not noticed the wedge missing from the cheese in your pantry, and if he mentions cheese, you grumble that the whole town's out of it since some old rat started buying it all."
+        }
+      ],
+      "triggers": [
+        {
+          "id": "tasted-omelette",
+          "condition": "the cat has actually handed you his herb omelette (not just talked about it), you have tasted it, and you have told him it passes",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "has": "herb-omelette"
+            },
+            {
+              "not": {
+                "goal": "serve-dish"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "take": "herb-omelette"
+                },
+                {
+                  "reachGoal": "serve-dish"
+                }
+              ]
+            }
+          ],
+          "line": "Fluffy. Seasoned. Herbs fresh as a spring morning. It's bloody good, is what it is. Tell the boss I said so.",
+          "useItem": "herb-omelette"
+        }
+      ]
+    },
+    {
+      "id": "henny-lennox",
+      "name": "Henny Lennox",
+      "model": "character/henny-lennox",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ]
+    },
+    {
+      "id": "cluck-berry",
+      "name": "Cluck Berry",
+      "model": "character/cluck-berry",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ]
+    },
+    {
+      "id": "egg-sheeran",
+      "name": "Egg Sheeran",
+      "model": "character/egg-sheeran",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ]
+    },
+    {
+      "id": "eggy-pop",
+      "name": "Eggy Pop",
+      "model": "character/eggy-pop",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ]
+    },
+    {
+      "id": "broody-mars",
+      "name": "Broody Mars",
+      "model": "character/broody-mars",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ]
+    },
+    {
+      "id": "kale-ie-jenner",
+      "name": "Kale-ie Jenner",
+      "model": "character/kale-ie-jenner",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ],
+      "deals": [
+        {
+          "id": "repost",
+          "asks": "band photos on the page, and a band that looks like the hottest act in town",
+          "requires": [
+            {
+              "flag": "band-photos"
+            },
+            {
+              "stat": "looks",
+              "atLeast": 240
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "flag": "band-photos"
+                  }
+                }
+              ],
+              "text": "Photos first, babe. My followers can't follow a rumour."
+            },
+            {
+              "text": "You're sweet, but I only share the best-looking acts in Punland. You're not there yet."
+            }
+          ],
+          "judge": "engine",
+          "say": "Kale-ie, would you share our band photos?",
+          "gives": {
+            "effects": [
+              {
+                "changeStat": "followers",
+                "by": 100
+              },
+              {
+                "changeStat": "online-presence",
+                "by": 10
+              }
+            ],
+            "line": "Okay, you've earned it. Shared to everyone. You're welcome, babe."
+          },
+          "done": "She already shared the band's photos.",
+          "when": [
+            {
+              "act": "2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pew-die-pie",
+      "name": "Pew-Die-Pie",
+      "model": "character/pew-die-pie",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ],
+      "deals": [
+        {
+          "id": "repost",
+          "asks": "band photos on the page, and a band with a real shine to it",
+          "requires": [
+            {
+              "flag": "band-photos"
+            },
+            {
+              "stat": "looks",
+              "atLeast": 120
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "flag": "band-photos"
+                  }
+                }
+              ],
+              "text": "Bro, there's nothing on your page to share. Post some band pics first."
+            },
+            {
+              "text": "Bro, it's a bit... matte. My nest only shares shiny stuff. Get some sparkle going."
+            }
+          ],
+          "judge": "engine",
+          "say": "Pew, would you share our band photos?",
+          "gives": {
+            "effects": [
+              {
+                "changeStat": "followers",
+                "by": 100
+              },
+              {
+                "changeStat": "online-presence",
+                "by": 10
+              }
+            ],
+            "line": "Ohhh, shiny. Yeah, that's going in the nest. Shared, bro."
+          },
+          "done": "He already shared the band's photos.",
+          "when": [
+            {
+              "act": "2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kim-kar-dachshund",
+      "name": "Kim Kar-dachshund",
+      "model": "character/kim-kar-dachshund",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ],
+      "deals": [
+        {
+          "id": "repost",
+          "asks": "band photos on the page, and a band glamorous enough to stand next to her",
+          "requires": [
+            {
+              "flag": "band-photos"
+            },
+            {
+              "stat": "looks",
+              "atLeast": 180
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "flag": "band-photos"
+                  }
+                }
+              ],
+              "text": "Sweetie, there are no photos. I can't break the internet with nothing."
+            },
+            {
+              "text": "You're adorable, but next to me you'd disappear. Come back when you're dressed to be photographed."
+            }
+          ],
+          "judge": "engine",
+          "say": "Kim, would you share our band photos?",
+          "gives": {
+            "effects": [
+              {
+                "changeStat": "followers",
+                "by": 100
+              },
+              {
+                "changeStat": "online-presence",
+                "by": 10
+              }
+            ],
+            "line": "Fine. You look almost as good as me. Shared. Brace yourselves."
+          },
+          "done": "She already shared the band's photos.",
+          "when": [
+            {
+              "act": "2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "charli-d-emu-lio",
+      "name": "Charli D'Emu-lio",
+      "model": "character/charli-d-emu-lio",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ],
+      "deals": [
+        {
+          "id": "repost",
+          "asks": "band photos on the page, and a band that looks like it could get a room dancing",
+          "requires": [
+            {
+              "flag": "band-photos"
+            },
+            {
+              "stat": "looks",
+              "atLeast": 60
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "flag": "band-photos"
+                  }
+                }
+              ],
+              "text": "Where are the pics? I can't share what isn't on your page, silly."
+            },
+            {
+              "text": "Cute, but you look like you'd stand still on stage. Get some style and I'll share you."
+            }
+          ],
+          "judge": "engine",
+          "say": "Charli, would you share our band photos?",
+          "gives": {
+            "effects": [
+              {
+                "changeStat": "followers",
+                "by": 100
+              },
+              {
+                "changeStat": "online-presence",
+                "by": 10
+              }
+            ],
+            "line": "Ooh, these have moves. Shared! My followers are already dancing."
+          },
+          "done": "She already shared the band's photos.",
+          "when": [
+            {
+              "act": "2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pidge-hilton",
+      "name": "Pidge Hilton",
+      "model": "character/pidge-hilton",
+      "doesNotKnow": [
+        "shop-strings",
+        "crows-pub"
+      ],
+      "deals": [
+        {
+          "id": "repost",
+          "asks": "band photos already up on the page, so all she has to do is press share",
+          "requires": [
+            {
+              "flag": "band-photos"
+            }
+          ],
+          "notYet": [
+            {
+              "text": "Darling, I don't do effort. Put some band photos up on your page first and I'll think about pressing share."
+            }
+          ],
+          "judge": "engine",
+          "say": "Pidge, would you share our band photos?",
+          "gives": {
+            "effects": [
+              {
+                "changeStat": "followers",
+                "by": 100
+              },
+              {
+                "changeStat": "online-presence",
+                "by": 10
+              }
+            ],
+            "line": "Shared. Didn't even have to sit up. You're welcome, sweetie."
+          },
+          "done": "She already shared the band's photos.",
+          "when": [
+            {
+              "act": "2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pub-regular-badger",
+      "name": "Stew Brock",
+      "model": "character/extra-badger"
+    },
+    {
+      "id": "pub-regular-fox",
+      "name": "Foxy Chipps",
+      "model": "character/extra-fox"
+    },
+    {
+      "id": "pub-regular-goat",
+      "name": "Billy Gruff",
+      "model": "character/extra-goat"
+    },
+    {
+      "id": "pub-regular-leek",
+      "name": "Len Leek",
+      "model": "character/extra-leek"
+    },
+    {
+      "id": "coop-shopper-radish",
+      "name": "Ruby Radish",
+      "model": "character/extra-radish"
+    },
+    {
+      "id": "coop-shopper-onion",
+      "name": "Shallot Holmes",
+      "model": "character/extra-onion"
+    },
+    {
+      "id": "landlord",
+      "name": "Lionel Rent-chie",
+      "model": "character/extra-goat",
+      "knows": [
+        "landlord-coop"
+      ],
+      "briefs": [
+        {
+          "when": [],
+          "text": "You are Lionel Rent-chie, a smooth, silver-tongued old goat who lets cheap rooms on Gutter Lane, the rough end of Punland. You croon your sentences like slow love songs, and you can't resist a lyric pun (hello, is it rent you're looking for?). You do your shopping in the Co-op and complain the cheese has been sold out for weeks: the old rat above the High Street buys it all."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "goal": "hired"
+              }
+            },
+            {
+              "not": {
+                "flag": "room-rented"
+              }
+            }
+          ],
+          "text": "You have one room free on Gutter Lane: small, damp, cheap. But you only let rooms to folk with a job in town: no job, no room, however sweetly the cat asks. Tell him to come back when he's working."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "goal": "hired"
+            },
+            {
+              "not": {
+                "flag": "room-rented"
+              }
+            }
+          ],
+          "text": "The cat has a job behind the bar at The Three Crows, so you'll let him the room on Gutter Lane: first week's rent comes out of his wages later."
+        },
+        {
+          "when": [
+            {
+              "flag": "room-rented"
+            }
+          ],
+          "text": "You have let the cat the room on Gutter Lane and given him the key. Ask if the damp's behaving. Never offer it again."
+        }
+      ],
+      "triggers": [
+        {
+          "id": "rented-room",
+          "condition": "the cat has a job, he has asked about a room, and you have let him the room on Gutter Lane and handed him the key",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "goal": "hired"
+            },
+            {
+              "not": {
+                "flag": "room-rented"
+              }
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "goal": "hired"
+                  }
+                }
+              ],
+              "text": "The cat has no job yet, and you only let rooms to working folk."
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "give": "gutter-lane-key"
+                },
+                {
+                  "set": "room-rented",
+                  "to": true
+                },
+                {
+                  "reachGoal": "get-address"
+                }
+              ]
+            }
+          ],
+          "line": "A working cat? Then hello: the room on Gutter Lane is yours. Here's the key. Rent comes out of your wages, and don't touch the boiler."
+        }
+      ]
+    },
+    {
+      "id": "colonel",
+      "name": "Colonel Tom Pike",
+      "model": "character/pike-turner"
     }
   ]
 }

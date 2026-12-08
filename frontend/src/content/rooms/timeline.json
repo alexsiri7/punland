@@ -1,0 +1,345 @@
+{
+  "world": "online",
+  "model": "scene/timeline",
+  "label": "THE BIRD PLACE · THE FEED",
+  "place": {
+    "verb": "Scrolling",
+    "name": "The bird place"
+  },
+  "hint": "Everyone's posts, all at once, in one long trough.",
+  "start": {
+    "x": -2.05,
+    "z": -0.42
+  },
+  "walkable": [
+    {
+      "x": -3.13,
+      "z": -0.84
+    },
+    {
+      "x": 3.16,
+      "z": -0.84
+    },
+    {
+      "x": 2.99,
+      "z": 0
+    },
+    {
+      "x": -2.99,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "charli-d-emu-lio",
+      "name": "Charli D'Emu-lio",
+      "verb": "Talk to",
+      "target": {
+        "entity": "charli-d-emu-lio",
+        "at": {
+          "x": 0.9,
+          "z": -0.7
+        }
+      },
+      "walkTo": {
+        "x": 0.3,
+        "z": -0.4
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "charli-d-emu-lio"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "to-feed",
+      "name": "Band page",
+      "verb": "Go to",
+      "target": {
+        "node": "feed"
+      },
+      "walkTo": {
+        "x": -2.55,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "feed",
+              "at": {
+                "x": -2.55,
+                "z": -0.4
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "to-trending",
+      "name": "Trending",
+      "verb": "Go to",
+      "target": {
+        "node": "trending"
+      },
+      "walkTo": {
+        "x": 2.55,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "trending",
+              "at": {
+                "x": -2.55,
+                "z": -0.4
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grazers",
+      "name": "Grazers",
+      "verb": "Comment on",
+      "target": {
+        "node": "grazers"
+      },
+      "walkTo": {
+        "x": 0,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "online-replied"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "online-replied"
+                  },
+                  "steps": 1,
+                  "of": "day"
+                }
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "say": "Heads down in the trough, grazing on posts. A few of them have stopped on ours."
+            },
+            {
+              "say": "I answer every comment. Even \"first!\". Even \"is that a cat?\" Yes. It is a cat."
+            },
+            {
+              "set": "online-replied",
+              "to": true
+            },
+            {
+              "changeStat": "online-presence",
+              "by": 2
+            },
+            {
+              "changeStat": "followers",
+              "by": 5
+            },
+            {
+              "say": "A heifer at the end of the trough shares my reply with her whole herd. That's new followers, and a lot of mooing."
+            }
+          ],
+          "clip": "point"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "effects": [
+            {
+              "say": "I've answered everyone today. Any more and I'm just talking to myself in public."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Everyone's heads down in the trough, grazing on posts. Nobody's looked up in hours."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thread",
+      "name": "Thread",
+      "verb": "Look at",
+      "target": {
+        "node": "thread"
+      },
+      "walkTo": {
+        "x": -2.5,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A thread. An actual thread, and it just keeps unravelling. Best not to pull on it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hashtag",
+      "name": "Hashtag",
+      "verb": "Look at",
+      "target": {
+        "node": "hashtag"
+      },
+      "walkTo": {
+        "x": -0.2,
+        "z": -0.4
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Noughts and crosses on the floor. A hashtag. Somebody's losing to themselves."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stories",
+      "name": "Stories",
+      "verb": "Look at",
+      "target": {
+        "node": "stories"
+      },
+      "walkTo": {
+        "x": 2.45,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A rack of stories, spinning round. By tomorrow they'll all be gone."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "suggested",
+      "name": "Suggested for you",
+      "verb": "Look at",
+      "target": {
+        "node": "suggested"
+      },
+      "walkTo": {
+        "x": 3,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "'Suggested for you.' The arrows point every way at once. Very helpful."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "charts-top-news"
+        },
+        {
+          "not": {
+            "goal": "prime-slot"
+          }
+        },
+        {
+          "bandSize": {
+            "atLeast": 1
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "There it is, at the top of everything. The Punland Charts, and the name at Number One is ours."
+        },
+        {
+          "showRanking": "charts"
+        },
+        {
+          "set": "prime-slot-booked",
+          "to": true
+        },
+        {
+          "reachGoal": "recruit-one"
+        },
+        {
+          "reachGoal": "make-page"
+        },
+        {
+          "reachGoal": "name-band"
+        },
+        {
+          "reachGoal": "write-song"
+        },
+        {
+          "reachGoal": "top-charts"
+        },
+        {
+          "set": "bartender-upstairs",
+          "to": false
+        },
+        {
+          "say": "Number One. Above the dog and all! That means the prime slot is ours."
+        },
+        {
+          "say": "Before I play it, there's somebody who has to hear it from me. The Song Master. My old teacher. I'm going straight round there."
+        }
+      ]
+    }
+  ]
+}

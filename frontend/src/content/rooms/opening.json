@@ -1,7 +1,7 @@
 {
+  "ambience": "ambience/opening",
   "world": "street",
   "model": "scene/opening",
-  "ambience": "ambience/opening",
   "label": "PUNLAND · THE THREE CROWS",
   "place": {
     "verb": "Outside",
@@ -42,7 +42,6 @@
         "x": -0.61,
         "z": -1.05
       },
-      "door": true,
       "interactions": [
         {
           "verb": "go",
@@ -57,7 +56,8 @@
             }
           ]
         }
-      ]
+      ],
+      "door": true
     },
     {
       "id": "board",
@@ -97,6 +97,27 @@
           "verb": "go",
           "when": [
             {
+              "act": "2"
+            },
+            {
+              "goal": "prime-slot"
+            },
+            {
+              "not": {
+                "goal": "see-song-master"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet. The prime slot can wait one more hour. First the Song Master hears it from me: top of the charts."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
               "flag": "dog-sang-first"
             }
           ],
@@ -124,6 +145,26 @@
             }
           ],
           "effects": [
+            {
+              "goTo": "holding-pen",
+              "at": {
+                "x": -2.9,
+                "z": -1.25
+              }
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "flag": "job-offered"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Staff only. And tonight, that's me."
+            },
             {
               "goTo": "holding-pen",
               "at": {

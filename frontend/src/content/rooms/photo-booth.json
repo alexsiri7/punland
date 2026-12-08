@@ -1,0 +1,474 @@
+{
+  "world": "online",
+  "model": "scene/photo-booth",
+  "label": "THE PHOTO PLACE",
+  "place": {
+    "verb": "In",
+    "name": "The photo place"
+  },
+  "hint": "Where everyone looks their best. On purpose.",
+  "start": {
+    "x": -2.55,
+    "z": -0.42
+  },
+  "walkable": [
+    {
+      "x": -3.13,
+      "z": -0.84
+    },
+    {
+      "x": 3.16,
+      "z": -0.84
+    },
+    {
+      "x": 2.99,
+      "z": 0
+    },
+    {
+      "x": -2.99,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "to-feed",
+      "name": "The bird place",
+      "verb": "Go to",
+      "target": {
+        "node": "feed"
+      },
+      "walkTo": {
+        "x": -2.55,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "feed",
+              "at": {
+                "x": 2.55,
+                "z": -0.4
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "backdrop",
+      "name": "Backdrop",
+      "verb": "Look at",
+      "target": {
+        "node": "backdrop"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A painted Punland skyline. Cleaner than the real one. Not a single bin."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ring-light",
+      "name": "Ring light",
+      "verb": "Look at",
+      "target": {
+        "node": "ring-light"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A ring light the size of a cartwheel. Under that, even I'd look rested."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "filters",
+      "name": "Filters",
+      "verb": "Look at",
+      "target": {
+        "node": "filters"
+      },
+      "walkTo": {
+        "x": -2.3,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Filters: panes of coloured glass, and one coffee filter. Somebody took that too literally."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "camera",
+      "name": "Camera",
+      "verb": "Look at",
+      "target": {
+        "node": "camera"
+      },
+      "walkTo": {
+        "x": 1.8,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "photo-taken"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "An old box camera on a tripod, waiting for someone famous. Well. Waiting for me."
+            },
+            {
+              "set": "photo-taken",
+              "to": true
+            },
+            {
+              "say": "Chin up, whiskers out, guitar on show... click!"
+            },
+            {
+              "changeStat": "looks",
+              "by": 100
+            },
+            {
+              "say": "That's the band photo sorted. I look like I've been on tour for years."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "flag": "photo-taken"
+            },
+            {
+              "act": "2"
+            },
+            {
+              "bandSize": {
+                "atLeast": 1
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "An old box camera on a tripod. A proper photo shoot with the band would take all day. Guitar out when we're ready."
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "guitar",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "showNight": true
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not today. It's show night: the band's saving their faces for the stage."
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "guitar",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "bandSize": {
+                "atLeast": 3
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Right, {band}: everyone in front of the camera. Guitars on show, chins up."
+            },
+            {
+              "say": "Click. Click. Now a moody one. Click. With this many of us, we look like a proper band."
+            },
+            {
+              "changeStat": "followers",
+              "by": 200
+            },
+            {
+              "changeStat": "online-presence",
+              "by": 30
+            },
+            {
+              "set": "band-photos",
+              "to": true
+            },
+            {
+              "say": "That's a whole day's shoot. The pictures go up on the page tonight."
+            },
+            {
+              "endDay": true
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "guitar",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "bandSize": {
+                "atLeast": 1
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Right, {band}: everyone in front of the camera. Guitars on show, chins up."
+            },
+            {
+              "say": "Click. Click. Now a moody one. Click."
+            },
+            {
+              "changeStat": "followers",
+              "by": 100
+            },
+            {
+              "changeStat": "online-presence",
+              "by": 30
+            },
+            {
+              "set": "band-photos",
+              "to": true
+            },
+            {
+              "say": "That's a whole day's shoot. The pictures go up on the page tonight."
+            },
+            {
+              "endDay": true
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "guitar",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "effects": [
+            {
+              "say": "A band photo shoot needs a band. Right now it's me and a selfie stick."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "An old box camera on a tripod, waiting for someone famous."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "selfie-stick",
+      "name": "Selfie stick",
+      "verb": "Look at",
+      "target": {
+        "node": "selfie-stick"
+      },
+      "walkTo": {
+        "x": 3,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A selfie stick. A stick, with a face drawn on it. It looks happier than me."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "collab-foxy",
+      "name": "Foxy Chipps",
+      "verb": "Collab with",
+      "target": {
+        "entity": "pub-regular-fox",
+        "at": {
+          "x": 0.75,
+          "z": -0.72
+        }
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -0.4
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "online-collab-foxy"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "online-collab-foxy"
+                  },
+                  "steps": 1,
+                  "of": "day"
+                }
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "say": "Foxy Chipps from the pub, filming card tricks under the ring light. Online he's @FoxyTheFantastic. \"The comeback tour,\" he calls it."
+            },
+            {
+              "say": "We film a collab: he makes my plectrum vanish, I play him off with a big finish. He finds the plectrum in my ear."
+            },
+            {
+              "set": "online-collab-foxy",
+              "to": true
+            },
+            {
+              "changeStat": "online-presence",
+              "by": 2
+            },
+            {
+              "changeStat": "followers",
+              "by": 8
+            },
+            {
+              "say": "He's posted it to all his followers. Half of them are seagulls from the pier, but a follow's a follow."
+            }
+          ],
+          "clip": "point"
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Foxy's already posted our trick today. A magician never does the same trick twice in one night, he says."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "charts-top-news"
+        },
+        {
+          "not": {
+            "goal": "prime-slot"
+          }
+        },
+        {
+          "bandSize": {
+            "atLeast": 1
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "There it is, at the top of everything. The Punland Charts, and the name at Number One is ours."
+        },
+        {
+          "showRanking": "charts"
+        },
+        {
+          "set": "prime-slot-booked",
+          "to": true
+        },
+        {
+          "reachGoal": "recruit-one"
+        },
+        {
+          "reachGoal": "make-page"
+        },
+        {
+          "reachGoal": "name-band"
+        },
+        {
+          "reachGoal": "write-song"
+        },
+        {
+          "reachGoal": "top-charts"
+        },
+        {
+          "set": "bartender-upstairs",
+          "to": false
+        },
+        {
+          "say": "Number One. Above the dog and all! That means the prime slot is ours."
+        },
+        {
+          "say": "Before I play it, there's somebody who has to hear it from me. The Song Master. My old teacher. I'm going straight round there."
+        }
+      ]
+    }
+  ]
+}

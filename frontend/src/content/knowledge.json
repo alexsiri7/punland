@@ -62,24 +62,60 @@
       ]
     },
     {
-      "id": "where-new-string",
-      "text": "Where do I find a string, with none left in Punland?",
+      "id": "ask-job",
+      "text": "Is there any work going here?",
       "opensWhen": [
         {
           "act": "1"
         },
         {
-          "flag": "string-sold-out"
+          "shown": "get-job"
         },
         {
           "not": {
-            "flag": "mane-given"
+            "flag": "job-offered"
           }
         }
       ],
       "closesWhen": [
         {
-          "flag": "mane-given"
+          "flag": "job-offered"
+        }
+      ]
+    },
+    {
+      "id": "ask-hired",
+      "text": "The chores are done. Do I get the job?",
+      "opensWhen": [
+        {
+          "act": "1"
+        },
+        {
+          "goal": "do-chores"
+        },
+        {
+          "not": {
+            "goal": "hired"
+          }
+        }
+      ],
+      "closesWhen": [
+        {
+          "goal": "hired"
+        }
+      ]
+    },
+    {
+      "id": "room-to-rent",
+      "text": "Who's got a room to rent?",
+      "opensWhen": [
+        {
+          "shown": "get-address"
+        }
+      ],
+      "closesWhen": [
+        {
+          "flag": "room-rented"
         }
       ]
     }
@@ -135,6 +171,9 @@
           "to": true
         },
         {
+          "learn": "mem-map"
+        },
+        {
           "say": "Thanks! Now I can't get lost."
         },
         {
@@ -147,12 +186,267 @@
       ]
     },
     {
-      "id": "mane-string",
+      "id": "trial-job",
       "answers": [
-        "where-new-string"
+        "ask-job"
       ],
-      "fact": "The Mayor of Punland has a famous, very long gold mane: one hair from it would make a fine guitar string, strong as wire. Whether she would part with one, nobody knows.",
-      "line": "Something long and strong would do, love. The Mayor's mane, say: long as a tune and strong as wire."
+      "fact": "You're short a paw tonight. You'll give the cat a trial: get the empty Holding Pen ready for tonight's show (connect the amps on the stage, clean the bathroom down there), then go through to the kitchen and pass Gordon Ram-sey's cooking test. Do all three and the job is his, with wages.",
+      "line": "A job? Prove it first. The basement's empty and we've a show tonight: connect the amps, clean the bathroom down there, then go and cook Gordon something in the kitchen. If he eats it without shouting, you're hired.",
+      "effects": [
+        {
+          "set": "job-offered",
+          "to": true
+        },
+        {
+          "addGoal": "get-job"
+        },
+        {
+          "addGoal": "do-chores"
+        },
+        {
+          "addGoal": "connect-amps"
+        },
+        {
+          "addGoal": "clean-bathroom"
+        },
+        {
+          "addGoal": "cook-for-chef"
+        }
+      ]
+    },
+    {
+      "id": "job-hired",
+      "answers": [
+        "ask-hired"
+      ],
+      "fact": "The cat has done all three trial chores: amps connected, basement bathroom clean, and Gordon passed his omelette. You give him the job behind the bar and pay him twenty, his first wages, up front.",
+      "line": "Amps humming, bathroom sparkling, and Gordon says your omelette passed. Gordon never says that. You're hired, kid. Here's twenty, tonight's wages up front. Welcome behind the bar.",
+      "effects": [
+        {
+          "reachGoal": "hired"
+        },
+        {
+          "set": "kitchen-job",
+          "to": true
+        },
+        {
+          "changeStat": "money",
+          "by": 20
+        },
+        {
+          "say": "Twenty! My first Punland wages."
+        },
+        {
+          "changeStat": "followers",
+          "by": 60
+        }
+      ]
+    },
+    {
+      "id": "mem-coach",
+      "fact": "Paws arrived in Punland on a rattling coach from Literal Village, with a broken guitar and a dream.",
+      "memory": {
+        "name": "The night coach",
+        "model": "object/coach",
+        "reminisce": "The coach from Literal Village. A broken guitar, a dream, and no idea what a pun was.",
+        "line": "Rolled in on the night coach with a broken guitar and a dream",
+        "tags": [
+          "arrival",
+          "home",
+          "guitar"
+        ]
+      }
+    },
+    {
+      "id": "mem-map",
+      "fact": "The beetroot cop took Paws's free map and marked The Three Crows on it with three little crows.",
+      "memory": {
+        "name": "Three crows on my map",
+        "model": "object/map",
+        "reminisce": "The beetroot cop drew three little crows on my map. Accuracy is the law, son.",
+        "line": "A beetroot drew three crows on my map and pointed up the road",
+        "tags": [
+          "arrival",
+          "crows",
+          "kindness"
+        ]
+      }
+    },
+    {
+      "id": "mem-crows",
+      "fact": "Three crows at The Three Crows told Paws he would only play once all three agreed: a working guitar, a song of his own, and proof he lives here.",
+      "memory": {
+        "name": "The three crows",
+        "model": "character/sheryl-caw",
+        "reminisce": "Three crows, three conditions. Nobody plays till all three say yes.",
+        "line": "Three crows said prove it, three times over",
+        "tags": [
+          "crows",
+          "stage",
+          "judged"
+        ]
+      }
+    },
+    {
+      "id": "mem-last-string",
+      "fact": "In the music shop, a dog in a leather jacket bought the very last guitar string in Punland, right in front of Paws.",
+      "memory": {
+        "name": "The last string",
+        "model": "object/broken-guitar",
+        "reminisce": "The dog bought the last string in Punland, right under my nose. Keep the change, he said.",
+        "line": "The dog took the last string and left me the change",
+        "tags": [
+          "rival",
+          "guitar",
+          "judged"
+        ]
+      }
+    },
+    {
+      "id": "mem-mayor",
+      "fact": "The Mayor, a mare mad about the arts, gave Paws a hair from her own mane to string his guitar.",
+      "memory": {
+        "name": "The Mayor's mane",
+        "model": "character/mayor",
+        "reminisce": "The Mayor pulled a hair from her own mane for my guitar. Play something good for Punland, she said.",
+        "line": "Strung my guitar with a hair from the Mayor's mane",
+        "tags": [
+          "guitar",
+          "home",
+          "kindness"
+        ]
+      }
+    },
+    {
+      "id": "mem-stolen-song",
+      "fact": "Just before Paws's first show, the dog sang the Song Master's song on the Holding Pen stage as if it were his own.",
+      "memory": {
+        "name": "The stolen song",
+        "model": "character/rival",
+        "reminisce": "The dog sang the Song Master's song like he wrote it. I'll never forget that grin.",
+        "line": "The dog sang my teacher's song and called it his",
+        "tags": [
+          "rival",
+          "stage",
+          "judged"
+        ]
+      }
+    },
+    {
+      "id": "mem-first-show",
+      "fact": "Paws played his first show in the Holding Pen, a song of his own, and even Edgar Allan Caw nodded along.",
+      "memory": {
+        "name": "My first show",
+        "model": "object/microphone",
+        "reminisce": "My first show. My own song. Even Edgar nodded.",
+        "line": "Played my own song and the basement sang it back",
+        "tags": [
+          "stage",
+          "crows",
+          "home"
+        ]
+      }
+    },
+    {
+      "id": "mem-milk",
+      "fact": "After his first show, the bartender gave Paws a glass of milk, on the house.",
+      "memory": {
+        "name": "Milk on the house",
+        "model": "object/glass-of-milk",
+        "reminisce": "A glass of milk, on the house. Best review I ever got.",
+        "line": "A glass of milk on the house when the show was done",
+        "tags": [
+          "bartender",
+          "kindness",
+          "quiet"
+        ]
+      }
+    },
+    {
+      "id": "mem-first-follower",
+      "fact": "Hare Styles, the pop star, asked to follow Paws online and became his very first follower.",
+      "memory": {
+        "name": "My first follower",
+        "model": "character/hare-styles",
+        "reminisce": "Hare Styles. Hare Styles! My very first follower.",
+        "line": "A pop star pressed follow on a cat from nowhere",
+        "tags": [
+          "online",
+          "kindness",
+          "stage"
+        ]
+      }
+    },
+    {
+      "id": "mem-closing-up",
+      "fact": "Paws helped the bartender close The Three Crows, carrying the last empty glasses to the bar after everyone had gone home.",
+      "memory": {
+        "name": "Closing time",
+        "model": "object/glass-tray",
+        "reminisce": "Closing up with her. Empty glasses, a quiet pub, and someone who wanted to hear all about it.",
+        "line": "Carried the empty glasses through a quiet pub at closing time",
+        "tags": [
+          "bartender",
+          "quiet",
+          "home"
+        ]
+      }
+    },
+    {
+      "id": "prime-slot-ideas",
+      "answers": [
+        "prime-slot"
+      ],
+      "fact": "The prime slot downstairs goes to whoever tops the Punland Charts on the board in the Holding Pen, lately the dog, Bark Anthony. To get there the cat needs a musician in his band (one to start), a page online, a band name across the top of that page, and a new song (Mr P. Ano lets musicians write at his shop keyboard).",
+      "line": "Top of the charts downstairs gets the prime slot, kid. One musician in the band, a page online, a name across the top of it, and a new song. Then climb past the dog.",
+      "effects": [
+        {
+          "set": "band-name-asked",
+          "to": true
+        },
+        {
+          "addGoal": "recruit-one"
+        },
+        {
+          "addGoal": "make-page"
+        },
+        {
+          "addGoal": "name-band"
+        },
+        {
+          "addGoal": "write-song"
+        },
+        {
+          "addGoal": "top-charts"
+        },
+        {
+          "startDay": true
+        }
+      ]
+    },
+    {
+      "id": "landlord-coop",
+      "answers": [
+        "room-to-rent",
+        "get-address"
+      ],
+      "fact": "Lionel Rent-chie, a smooth old goat, lets cheap rooms on Gutter Lane, and he spends half the day doing his shopping in the Co-op on the High Street. He only lets to folk with a job.",
+      "line": "A room? Lionel Rent-chie lets rooms on Gutter Lane. You'll find him in the Co-op, squeezing the bread. He only takes tenants with a job, mind.",
+      "spread": {
+        "among": [
+          "snoop-hog",
+          "tina-turnip",
+          "bruce-sproutsteen",
+          "bob-marrow",
+          "baa-no",
+          "bug-walker",
+          "dolly-partridge",
+          "melonia"
+        ],
+        "holders": 2,
+        "pointers": 3,
+        "refer": "A room? Not my line, love. But {name} knows who's letting. Try {where}."
+      }
     }
   ]
 }

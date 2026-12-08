@@ -1,7 +1,7 @@
 {
+  "ambience": "ambience/coach-station",
   "world": "street",
   "model": "scene/coach-station",
-  "ambience": "ambience/coach-station",
   "label": "PUNLAND · COACH STATION",
   "place": {
     "verb": "At",
@@ -92,6 +92,47 @@
       },
       "interactions": [
         {
+          "verb": "pickup",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "goal": "meet-detectives"
+            },
+            {
+              "not": {
+                "has": "cop-keys"
+              }
+            },
+            {
+              "not": {
+                "goal": "find-suspect"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Officer! Officer! I've lost my sense of smell! Arrest the thief!",
+              "by": "husk"
+            },
+            {
+              "say": "Your what? Stand still, sir, and describe the suspect.",
+              "by": "cop"
+            },
+            {
+              "say": "While he's writing down 'a nose', the keys slip off his belt and into my paw."
+            },
+            {
+              "give": "cop-keys"
+            },
+            {
+              "say": "Got them. Now, the Song Master's flat on the High Street."
+            }
+          ],
+          "clip": "take"
+        },
+        {
           "verb": "use",
           "item": "map",
           "when": [
@@ -101,8 +142,7 @@
           ],
           "effects": [
             {
-              "say": "It's already marked, son. Three crows, up the road. Move along.",
-              "by": "cop"
+              "talk": "cop"
             }
           ]
         },
@@ -276,6 +316,339 @@
           ]
         }
       ]
+    },
+    {
+      "id": "snoop-hog",
+      "name": "Snoop Hog",
+      "verb": "Talk to",
+      "target": {
+        "entity": "snoop-hog",
+        "at": {
+          "x": 0,
+          "z": -2.45
+        },
+        "pose": "sit"
+      },
+      "walkTo": {
+        "x": 0,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "snoop-hog"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tina-turnip",
+      "name": "Tina Turnip",
+      "verb": "Talk to",
+      "target": {
+        "entity": "tina-turnip",
+        "at": {
+          "x": 1.15,
+          "z": -2.45
+        }
+      },
+      "walkTo": {
+        "x": 1.1,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "tina-turnip"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bruce-sproutsteen",
+      "name": "Bruce Sproutsteen",
+      "verb": "Talk to",
+      "target": {
+        "entity": "bruce-sproutsteen",
+        "at": {
+          "x": -3.25,
+          "z": -2.2
+        },
+        "visit": {
+          "from": {
+            "x": -3.4,
+            "z": -0.3
+          },
+          "stayMs": 50000,
+          "awayMs": 40000
+        }
+      },
+      "walkTo": {
+        "x": -2.8,
+        "z": -1.7
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "bruce-sproutsteen"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kurt-cobbain",
+      "name": "Kurt Cobb-ain",
+      "verb": "Talk to",
+      "target": {
+        "entity": "kurt-cobbain",
+        "at": {
+          "x": -1.5,
+          "z": -2.35
+        }
+      },
+      "walkTo": {
+        "x": -1.5,
+        "z": -1.75
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "kurt-cobbain"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        }
+      ]
+    },
+    {
+      "id": "husk",
+      "name": "Husk",
+      "verb": "Talk to",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": 1.4,
+          "z": -1.5
+        }
+      },
+      "walkTo": {
+        "x": 0.9,
+        "z": -0.9
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "husk"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "meet-detectives"
+        },
+        {
+          "not": {
+            "has": "cop-keys"
+          }
+        },
+        {
+          "not": {
+            "goal": "find-suspect"
+          }
+        }
+      ]
+    },
+    {
+      "id": "colonel",
+      "name": "Colonel Tom Pike",
+      "verb": "Talk to",
+      "target": {
+        "entity": "colonel",
+        "at": {
+          "x": -2.4,
+          "z": -1
+        }
+      },
+      "walkTo": {
+        "x": -1.8,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "pike-contract",
+          "effects": [
+            {
+              "take": "pike-contract"
+            },
+            {
+              "say": "Pleasure doing business, kitten. Your first jingle records in the morning: 'Milk Is Mega'.",
+              "by": "colonel"
+            },
+            {
+              "sound": "sfx/coins"
+            },
+            {
+              "changeStat": "money",
+              "by": 40
+            },
+            {
+              "changeStat": "followers",
+              "by": 300
+            },
+            {
+              "changeStat": "online-presence",
+              "by": 60
+            },
+            {
+              "changeStat": "looks",
+              "by": 30
+            },
+            {
+              "changeStat": "lyrics",
+              "by": -40
+            },
+            {
+              "set": "sold-out",
+              "to": true
+            },
+            {
+              "say": "Money in my paw, my face on every bus. So why does it feel like I just sold something I can't buy back?"
+            }
+          ],
+          "clip": "give"
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "not": {
+                "flag": "colonel-pitched"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Colonel Tom Pike. I make stars, kitten. I've been watching your numbers.",
+              "by": "colonel"
+            },
+            {
+              "say": "Here's the deal. You sing my jingles: milk, sardines, the odd sofa. I put your face on posters, on buses, on every carton in the co-op.",
+              "by": "colonel"
+            },
+            {
+              "say": "Money from day one. Followers by the thousand. All you do is sing what I give you.",
+              "by": "colonel"
+            },
+            {
+              "say": "What about my songs?"
+            },
+            {
+              "say": "Your songs are lovely. Nobody buys lovely. Sign it and hand it back, and you're a star by Friday.",
+              "by": "colonel"
+            },
+            {
+              "give": "pike-contract"
+            },
+            {
+              "set": "colonel-pitched",
+              "to": true
+            },
+            {
+              "say": "A contract. Kurt would hate this. My bank balance would love it."
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "has": "pike-contract"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The offer stands, kitten. Sign it and hand it over. Or don't, and stay small.",
+              "by": "colonel"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "Tick tock, kitten. Fame doesn't wait at the coach station forever.",
+              "by": "colonel"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "stat": "followers",
+          "atLeast": 300
+        },
+        {
+          "not": {
+            "flag": "sold-out"
+          }
+        },
+        {
+          "not": {
+            "flag": "turned-down-colonel"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        }
+      ]
     }
   ],
   "onStart": [
@@ -368,34 +741,502 @@
           }
         },
         {
-          "chat": "cop"
-        },
-        {
-          "say": "Excuse me, officer! I'm {protagonist}, and I'm going to be a star!"
-        },
-        {
-          "say": "Twenty years on this beat, son, and the only star I've seen is the one on my badge.",
-          "by": "cop"
-        },
-        {
-          "say": "If it's music you're after, the music lot drink at The Three Crows.",
-          "by": "cop"
-        },
-        {
-          "say": "Three crows? We only had the one crow in Literal Village. Where do I find them?"
-        },
-        {
-          "say": "It's a pub. Up the road, left at the... no, right at the... Look, get a map and hand it here.",
-          "by": "cop"
-        },
-        {
           "reachGoal": "ask-around"
         },
         {
           "addGoal": "go-crows"
         },
         {
+          "learn": "mem-coach"
+        },
+        {
           "set": "arrived",
+          "to": true
+        },
+        {
+          "converse": "cop-talk"
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "stat": "followers",
+          "atLeast": 300
+        },
+        {
+          "not": {
+            "flag": "sold-out"
+          }
+        },
+        {
+          "not": {
+            "flag": "turned-down-colonel"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "not": {
+            "flag": "colonel-seen"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "colonel"
+        },
+        {
+          "gesture": "point",
+          "by": "colonel"
+        },
+        {
+          "say": "Psst. Kitten! Over here. A word about your future.",
+          "by": "colonel"
+        },
+        {
+          "say": "A pike in a purple suit. With a gold chain. At a coach station. That's either a very good sign or a very bad one."
+        },
+        {
+          "set": "colonel-seen",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 1000
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 2
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "snoop-hog"
+        },
+        {
+          "say": "Selfie for the coach drivers, cuz!",
+          "by": "snoop-hog"
+        },
+        {
+          "sound": "sfx/ui-click"
+        },
+        {
+          "face": "player",
+          "by": "tina-turnip"
+        },
+        {
+          "say": "Milk, love, on me. And I can sing backing, any time.",
+          "by": "tina-turnip"
+        },
+        {
+          "face": "player",
+          "by": "cop"
+        },
+        {
+          "say": "Move along, move along. You're blocking the coach bays, the lot of you.",
+          "by": "cop"
+        },
+        {
+          "say": "I'm causing a traffic problem. That's fame."
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 500
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 4
+        },
+        {
+          "flag": "fan-alt"
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "tina-turnip"
+        },
+        {
+          "say": "I've sung my way through every job in town, love. Backing vocals? I'm cheap.",
+          "by": "tina-turnip"
+        },
+        {
+          "say": "You'd be wasted on backing, Tina. Let me think on it."
+        },
+        {
+          "changeStat": "followers",
+          "by": 3
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        },
+        {
+          "set": "fan-alt",
+          "to": false
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 500
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 4
+        },
+        {
+          "not": {
+            "flag": "fan-alt"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "snoop-hog"
+        },
+        {
+          "gesture": "point",
+          "by": "snoop-hog"
+        },
+        {
+          "say": "Hold up, cuz. One for every coach out of town.",
+          "by": "snoop-hog"
+        },
+        {
+          "sound": "sfx/ui-click"
+        },
+        {
+          "say": "My face is leaving Punland on every coach. Hi, Mum."
+        },
+        {
+          "changeStat": "followers",
+          "by": 5
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        },
+        {
+          "set": "fan-alt",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 200
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 7
+        },
+        {
+          "flag": "fan-alt"
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "snoop-hog"
+        },
+        {
+          "gesture": "point",
+          "by": "snoop-hog"
+        },
+        {
+          "say": "Ayy, the cat off the charts! Selfie for the drivers?",
+          "by": "snoop-hog"
+        },
+        {
+          "sound": "sfx/ui-click"
+        },
+        {
+          "say": "Did that just go to every driver in town?"
+        },
+        {
+          "changeStat": "followers",
+          "by": 3
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        },
+        {
+          "set": "fan-alt",
+          "to": false
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 200
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 7
+        },
+        {
+          "not": {
+            "flag": "fan-alt"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "tina-turnip"
+        },
+        {
+          "say": "Tea's off, love, but there's milk. For the cat everyone's on about.",
+          "by": "tina-turnip"
+        },
+        {
+          "gesture": "give",
+          "by": "tina-turnip"
+        },
+        {
+          "say": "Thanks, Tina!"
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        },
+        {
+          "set": "fan-alt",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 50
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 12
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "tina-turnip"
+        },
+        {
+          "say": "You're the cat from the Holding Pen, aren't you? Have a milk, love. On me.",
+          "by": "tina-turnip"
+        },
+        {
+          "gesture": "give",
+          "by": "tina-turnip"
+        },
+        {
+          "say": "Thanks! I didn't think anyone noticed."
+        },
+        {
+          "set": "fan-moment",
           "to": true
         }
       ]

@@ -44,6 +44,251 @@
       "id": "pin-mayors-office",
       "name": "Mayor's office",
       "model": "object/map-pin"
+    },
+    {
+      "id": "mop",
+      "name": "Mop and bucket",
+      "model": "object/mop"
+    },
+    {
+      "id": "amps",
+      "name": "Amps",
+      "model": "object/amps"
+    },
+    {
+      "id": "co-op-door",
+      "name": "The Co-op",
+      "model": "object/co-op-door"
+    },
+    {
+      "id": "tab-timeline",
+      "name": "Feed tab",
+      "model": "object/online-tab"
+    },
+    {
+      "id": "tab-trending",
+      "name": "Trending tab",
+      "model": "object/online-tab"
+    },
+    {
+      "id": "tab-inbox",
+      "name": "Inbox tab",
+      "model": "object/online-tab"
+    },
+    {
+      "id": "tab-page",
+      "name": "Band page tab",
+      "model": "object/online-tab"
+    },
+    {
+      "id": "supermeow",
+      "name": "SuperMeow comic",
+      "model": "object/supermeow"
+    },
+    {
+      "id": "drum-kit",
+      "name": "Drum kit",
+      "model": "object/drum-kit"
+    },
+    {
+      "id": "keyboard-stand",
+      "name": "Keyboard",
+      "model": "object/keyboard-stand"
+    },
+    {
+      "id": "guitar-stand",
+      "name": "Guitar stand",
+      "model": "object/guitar-stand"
+    },
+    {
+      "id": "plate",
+      "name": "Plate of pie",
+      "model": "object/plate"
+    },
+    {
+      "id": "tray",
+      "name": "Tray of drinks",
+      "model": "object/tray"
+    },
+    {
+      "id": "glass-of-milk",
+      "name": "Glass of milk",
+      "model": "object/glass-of-milk"
+    },
+    {
+      "id": "followers-10",
+      "name": "Followers",
+      "model": "object/followers-10"
+    },
+    {
+      "id": "followers-100",
+      "name": "Followers",
+      "model": "object/followers-100"
+    },
+    {
+      "id": "followers-1000",
+      "name": "Followers",
+      "model": "object/followers-1000"
+    },
+    {
+      "id": "comic-rack",
+      "name": "Comic rack",
+      "model": "object/comic-rack"
+    },
+    {
+      "id": "bar-cloth",
+      "name": "Bar cloth",
+      "model": "object/bar-cloth"
+    },
+    {
+      "id": "cap-and-glasses",
+      "name": "Cap and glasses",
+      "model": "object/cap-and-glasses"
+    },
+    {
+      "id": "mayors-approval",
+      "name": "The Mayor's approval",
+      "model": "object/mayors-approval"
+    },
+    {
+      "id": "mayors-rosette",
+      "name": "The Mayor's rosette",
+      "model": "object/mayors-rosette"
+    },
+    {
+      "id": "empty-glass-1",
+      "name": "Empty glass",
+      "model": "object/empty-glass"
+    },
+    {
+      "id": "empty-glass-2",
+      "name": "Empty glass",
+      "model": "object/empty-glass"
+    },
+    {
+      "id": "empty-glass-3",
+      "name": "Empty glass",
+      "model": "object/empty-glass"
+    },
+    {
+      "id": "empty-glass-4",
+      "name": "Empty glass",
+      "model": "object/empty-glass"
+    },
+    {
+      "id": "ranking-board",
+      "name": "The Punland Charts",
+      "model": "object/ranking-board"
+    },
+    {
+      "id": "pint",
+      "name": "Pint",
+      "model": "object/pint"
+    },
+    {
+      "id": "wine-glass",
+      "name": "Glass of wine",
+      "model": "object/wine-glass"
+    },
+    {
+      "id": "champagne-flute",
+      "name": "Glass of champagne",
+      "model": "object/champagne-flute"
+    },
+    {
+      "id": "plate-of-chips",
+      "name": "Plate of chips",
+      "model": "object/plate-of-chips"
+    },
+    {
+      "id": "plate-of-stew",
+      "name": "Plate of stew",
+      "model": "object/plate-of-stew"
+    },
+    {
+      "id": "basket",
+      "name": "Shopping basket",
+      "model": "object/basket"
+    },
+    {
+      "id": "pin-detectives-office",
+      "name": "Starchy & Husk",
+      "model": "object/map-pin"
+    },
+    {
+      "id": "pin-bark-flat",
+      "name": "Bark Anthony's flat",
+      "model": "object/map-pin"
+    },
+    {
+      "id": "crime-chair",
+      "name": "Overturned chair",
+      "model": "object/overturned-chair"
+    },
+    {
+      "id": "crime-lamp",
+      "name": "Smashed lamp",
+      "model": "object/smashed-lamp"
+    },
+    {
+      "id": "crime-sheets",
+      "name": "Sheet music",
+      "model": "object/scattered-sheet-music"
+    },
+    {
+      "id": "crime-stand",
+      "name": "Music stand",
+      "model": "object/toppled-music-stand"
+    },
+    {
+      "id": "beet-print",
+      "name": "Red puddle",
+      "model": "object/beet-print"
+    },
+    {
+      "id": "cheese-notepad",
+      "name": "Notepad",
+      "model": "object/cheese-notepad"
+    },
+    {
+      "id": "busking-pitch",
+      "name": "Busking pitch",
+      "model": "object/busking-pitch"
+    },
+    {
+      "id": "clothes-rail",
+      "name": "Second-hand rail",
+      "model": "object/clothes-rail"
+    },
+    {
+      "id": "pin-paws-room",
+      "name": "My room",
+      "model": "object/map-pin"
+    },
+    {
+      "id": "pantry",
+      "name": "Pantry",
+      "model": "object/pantry"
+    },
+    {
+      "id": "butter-dish",
+      "name": "Butter dish",
+      "model": "object/butter-dish"
+    },
+    {
+      "id": "cheese-bell",
+      "name": "Cheese under glass",
+      "model": "object/cheese-bell"
+    },
+    {
+      "id": "strings-rack-full",
+      "name": "String rack",
+      "model": "object/strings-rack-full"
+    },
+    {
+      "id": "pantry-closed",
+      "name": "Pantry",
+      "model": "object/pantry-closed"
     }
   ]
 }
