@@ -2,11 +2,19 @@ import {
   type Content,
   type Effect,
   type FloorPoint,
+  heldOf,
   isPatrolStop,
   type ModelId,
   modelFileProblem,
   patrolStop,
   type Room,
+  seatPlace,
+  servicePointAt,
+  servicePointFaces,
+  servicePointPlace,
+  serviceTableAt,
+  serviceTableFaces,
+  serviceTablePlace,
 } from '../domain';
 import { checkModel, offFloor } from './contract';
 import { type Glb, readGlb } from './glb';
@@ -67,6 +75,7 @@ export function validateAssets(json: unknown, content: Content, files: ModelFile
     const glb = glbFile(scene.model3d.file, files);
     if (glb) issues.push(...sceneIssues(id, room, content, glb, `public/${scene.model3d.file}`, registry, files, objectStates));
   }
+  issues.push(...nonRoomHoldStateIssues(content, registry, files, objectStates));
 
   for (const entry of Object.values(registry)) issues.push(...modelFileIssues(entry, files));
   return issues;
@@ -247,6 +256,9 @@ function propsOf(room: Room) {
         places.push({ place: effect.at, field: `${at}[${i}].at` });
         placeStateRefs.push({ place: effect.at, state: effect.propState, field: `${at}[${i}].propState` });
       }
+      if ('hold' in effect && effect.state !== undefined) {
+        objectStateRefs.push({ object: effect.hold, state: effect.state, field: `${at}[${i}].state` });
+      }
       if ('compose' in effect && effect.onWritten) {
         checkEffects(effect.onWritten, `${at}[${i}].onWritten`);
       }
@@ -278,12 +290,106 @@ function propsOf(room: Room) {
           places.push({ place: stop.propState.at, field: `${path}.propState.at` });
           placeStateRefs.push({ place: stop.propState.at, state: stop.propState.state, field: `${path}.propState.state` });
         }
+        const held = heldOf(stop);
+        if (held?.state !== undefined) {
+          const stateField =
+            typeof stop.hold === 'object' && stop.hold.state !== undefined ? `${path}.hold.state` : `${path}.state`;
+          objectStateRefs.push({ object: held.object, state: held.state, field: stateField });
+        }
+        // Table service customer stop place (schema 1.59, #582): explicit `place`, or `seat` -> `place_<seat>` when ordering.
+        if (stop.place !== undefined) {
+          places.push({ place: stop.place, field: `${path}.place` });
+        } else if (stop.orders !== undefined) {
+          const mapped = seatPlace(stop.seat, stop.place);
+          if (mapped !== undefined) places.push({ place: mapped, field: `${path}.seat` });
+        }
       });
+      // Table service placement place (schema 1.59, #582): explicit `place`, or `seat` -> `place_<seat>` when ordering.
+      if (hotspot.target.place !== undefined) {
+        places.push({ place: hotspot.target.place, field: `${at}.target.place` });
+      } else if (hotspot.target.orders !== undefined) {
+        const mapped = seatPlace(hotspot.target.seat, hotspot.target.place);
+        if (mapped !== undefined) places.push({ place: mapped, field: `${at}.target.seat` });
+      }
+      // Table service server `serves` places (schema 1.59, #582).
+      const serves = hotspot.target.serves;
+      if (serves !== undefined) {
+        const fromPlace = servicePointPlace(serves.from);
+        if (fromPlace !== undefined) {
+          places.push({
+            place: fromPlace,
+            field: typeof serves.from === 'string' ? `${at}.target.serves.from` : `${at}.target.serves.from.place`,
+          });
+        }
+        serves.tables.forEach((entry, i) => {
+          const tablePlace = serviceTablePlace(entry);
+          places.push({
+            place: tablePlace,
+            field: typeof entry === 'string' ? `${at}.target.serves.tables[${i}]` : `${at}.target.serves.tables[${i}].place`,
+          });
+        });
+        if (serves.back !== undefined) {
+          const backPlace = servicePointPlace(serves.back);
+          if (backPlace !== undefined) {
+            places.push({
+              place: backPlace,
+              field: typeof serves.back === 'string' ? `${at}.target.serves.back` : `${at}.target.serves.back.place`,
+            });
+          }
+        }
+      }
     }
     hotspot.interactions.forEach((interaction, i) => checkEffects(interaction.effects, `${at}.interactions[${i}].effects`));
   }
   room.onStart?.forEach((reaction, i) => checkEffects(reaction.effects, `onStart[${i}].effects`));
   return { places, objectStateRefs, placeStateRefs, objectsAtPlace };
+}
+
+/** Validates `state_<name>` on `hold` effects outside room files (conversations, characters, acts, watches, items, knowledge; schema 1.56, #598). */
+function nonRoomHoldStateIssues(
+  content: Content,
+  registry: Registry,
+  files: ModelFiles,
+  objectStates: Map<string, { states: Set<string>; file: string } | null>,
+): AssetIssue[] {
+  const issues: AssetIssue[] = [];
+  const checkEffects = (list: readonly Effect[] | undefined, file: string, at: string) => {
+    list?.forEach((effect, i) => {
+      if ('hold' in effect && effect.state !== undefined) {
+        const info = statesForObject(effect.hold, content, registry, files, objectStates);
+        if (info && !info.states.has(effect.state)) {
+          issues.push({
+            file,
+            field: `${at}[${i}].state`,
+            message: `"${effect.state}" is not a state of ${info.file}: it has no node "state_${effect.state}"`,
+          });
+        }
+      }
+      if ('compose' in effect && effect.onWritten) checkEffects(effect.onWritten, file, `${at}[${i}].onWritten`);
+    });
+  };
+  for (const [id, conv] of Object.entries(content.conversations)) {
+    const file = `content/conversations/${id}.json`;
+    for (const node of Object.values(conv.nodes)) {
+      if (node.type === 'action') checkEffects(node.effects, file, `nodes[id=${node.id}].effects`);
+      else if (node.type === 'improv') {
+        node.outcomes?.forEach((o, i) => checkEffects(o.effects, file, `nodes[id=${node.id}].outcomes[${i}].effects`));
+        checkEffects(node.fallback?.effects, file, `nodes[id=${node.id}].fallback.effects`);
+      }
+    }
+  }
+  for (const act of content.acts) {
+    checkEffects(act.onStart, 'content/acts.json', `acts[id=${act.id}].onStart`);
+    for (const goal of act.goals) {
+      goal.onReach?.forEach((r, i) =>
+        checkEffects(r.effects, 'content/acts.json', `acts[id=${act.id}].goals[id=${goal.id}].onReach[${i}].effects`),
+      );
+    }
+  }
+  for (const watch of content.watches) {
+    checkEffects(watch.effects, 'content/watches.json', `watches[id=${watch.id}].effects`);
+  }
+  return issues;
 }
 
 /** Every seat the room's content names, by its field: placements', stops' and `sit` effects' in its hotspots and cutscenes. */
@@ -333,6 +439,26 @@ function floorPoints(id: string, room: Room, content: Content): (FloorPoint & { 
       }
       if (hotspot.target.visit?.from) {
         points.push({ ...hotspot.target.visit.from, file, field: `hotspots[id=${hotspot.id}].target.visit.from` });
+      }
+      const serves = hotspot.target.serves;
+      if (serves !== undefined) {
+        const base = `hotspots[id=${hotspot.id}].target.serves`;
+        const fromAt = servicePointAt(serves.from);
+        if (fromAt) points.push({ ...fromAt, file, field: `${base}.from.at` });
+        const fromFaces = servicePointFaces(serves.from);
+        if (fromFaces !== undefined && fromFaces !== 'camera') points.push({ ...fromFaces, file, field: `${base}.from.faces` });
+        serves.tables.forEach((entry, i) => {
+          const tableAt = serviceTableAt(entry);
+          if (tableAt) points.push({ ...tableAt, file, field: `${base}.tables[${i}].at` });
+          const tableFaces = serviceTableFaces(entry);
+          if (tableFaces !== undefined && tableFaces !== 'camera') points.push({ ...tableFaces, file, field: `${base}.tables[${i}].faces` });
+        });
+        if (serves.back !== undefined) {
+          const backAt = servicePointAt(serves.back);
+          if (backAt) points.push({ ...backAt, file, field: `${base}.back.at` });
+          const backFaces = servicePointFaces(serves.back);
+          if (backFaces !== undefined && backFaces !== 'camera') points.push({ ...backFaces, file, field: `${base}.back.faces` });
+        }
       }
     }
   }

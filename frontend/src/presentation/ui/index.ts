@@ -1,4 +1,4 @@
-import { BAND_BANNER_DEFAULT, type DialogueTurn, DOOR_MS, type Hotspot, type ModelId, type Room } from '../../domain';
+import { type DialogueTurn, DOOR_MS, formatBandSub, type Hotspot, type ModelId, type Room, statValue, withBandName } from '../../domain';
 import type { SoundPlayer } from '../audio';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
@@ -40,6 +40,8 @@ export interface Ui {
   pointedBandName?(): void;
   /** Whether the game waits for the player now: a phone held upright, asked to be turned sideways. */
   paused(): boolean;
+  /** Whether something over the room holds the player's input: a conversation, a picture, a chart, the inspector, a prompt or the credits. */
+  locked?(): boolean;
 }
 
 /**
@@ -163,17 +165,18 @@ export function mountUi(
   // In a conversation, or a cutscene's chat, the room's buttons, the inventory and the worlds
   // can't be reached, by pointer or keyboard: only the conversation panel and Leave are played.
   // Nor while the picture view, a ranking's chart, the 3D item inspector, or the finale credits overlay is open.
+  const isLocked = () =>
+    session.state.talking !== undefined ||
+    session.state.chat !== undefined ||
+    picture.open() ||
+    board.open() ||
+    weekResults.open() ||
+    bandName.open() ||
+    inspector.open() ||
+    credits.open();
   renderer.frame(() => {
     const naming = bandName.open();
-    const locked =
-      session.state.talking !== undefined ||
-      session.state.chat !== undefined ||
-      picture.open() ||
-      board.open() ||
-      weekResults.open() ||
-      naming ||
-      inspector.open() ||
-      credits.open();
+    const locked = isLocked();
     conversation.element.toggleAttribute('inert', naming);
     inventory.element.toggleAttribute('inert', locked);
     if (locked) inventory.close();
@@ -212,6 +215,7 @@ export function mountUi(
       bar.hoverBandName();
     },
     paused: () => turn.showing(),
+    locked: isLocked,
   };
 }
 
@@ -314,7 +318,11 @@ function createRoomControls(
     if (!bannerButton) return;
     const current = session.state.bandName;
     bannerButton.setAttribute('aria-label', current ? `Rename band: ${current}` : 'Name band');
-    bannerButton.dataset.bannerText = current ?? BAND_BANNER_DEFAULT;
+    bannerButton.dataset.bannerText = withBandName('{band}', current);
+    bannerButton.dataset.bannerSub = formatBandSub(
+      statValue(session.content, session.state, 'followers'),
+      session.state.songsWritten,
+    );
   };
   const placeBanner = () => {
     const rect = renderer.bandNameBounds?.() ?? null;
@@ -417,7 +425,7 @@ function createRoomControls(
       hotspots.press(event.hotspot, event.picked);
     } else if (event.type === 'worldUnlocked') {
       showWorlds();
-    } else if (event.type === 'bandNamed') {
+    } else if (event.type === 'bandNamed' || event.type === 'statChanged' || event.type === 'songComposed') {
       syncBannerLabel();
     }
   });

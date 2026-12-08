@@ -1,5 +1,6 @@
 import {
   Box3,
+  DirectionalLight,
   CanvasTexture,
   Color,
   DoubleSide,
@@ -24,7 +25,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import type { Expression, FloorPoint, FloorUnits, Rect, RoomCamera } from '../../domain';
+import { type Expression, type FloorPoint, type FloorUnits, formatBandSub, type Rect, type RoomCamera, withBandName } from '../../domain';
 import type { AnimationName, PickOptions, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH } from '../theme';
 import { Actor } from './actor';
@@ -34,6 +35,11 @@ import { light } from './look';
 import { type Mirror, makeMirrors } from './mirror';
 import type { Models } from './models';
 import { isPerformanceClip, type PerformanceClip, type PerformanceSource, RoomParticles } from './particles';
+
+/** The feed's four photo frames on the fence (art/blender/feed.py): their centres across and up, and a face's size. */
+const PAGE_FRAME_XS = [-1.675, -0.625, 0.425, 1.475] as const;
+const PAGE_FRAME_Y = 1.39;
+const PAGE_FACE_SIZE = 0.42;
 
 /**
  * A mirror shot (Room.mirrorShot), in the player's heights: how far behind their face, to the side
@@ -105,6 +111,15 @@ export function isFrontHeld(object: Object3D, model?: string | null): boolean {
 const CARRIED = 'carried_';
 /** The name of the player's node for an item they wear: `worn_<item>`, drawn only while it is worn. */
 const WORN = 'worn_';
+
+/**
+ * Whether `node` is the player's `carried_<item>` or `worn_<item>` node itself, not one of its
+ * parts: a glTF node of several materials loads as a group whose meshes are named after it
+ * (`worn_star-shades_1`, `worn_star-shades_2`), and those parts must stay drawn under it.
+ */
+function isNamedNode(node: Object3D, prefix: string): boolean {
+  return node.name.startsWith(prefix) && !node.parent?.name.startsWith(prefix);
+}
 /** The prefix of a scene's prop placement anchors: `place_<id>` (schema 1.45, #581). */
 const PLACE_PREFIX = 'place_';
 /** The prefix of an object model's state variants: `state_<name>` (schema 1.45, #581). */
@@ -213,6 +228,8 @@ const pose = (camera: PerspectiveCamera): Pose => ({
  */
 /** A hovered material's colour: its own, brighter by a factor and a touch lighter, hue kept. */
 function lift(material: MeshToonMaterial, color: Color, brighter: number): void {
+  // A merged part's colours are on its vertices, under a white material: brighter scales them all.
+  if (material.vertexColors) return void material.color.copy(color).multiplyScalar(brighter + HOVER_LIGHTER);
   material.color.copy(color).multiplyScalar(brighter).offsetHSL(0, 0, HOVER_LIGHTER);
 }
 
@@ -325,6 +342,12 @@ export class Room {
   readonly camera: PerspectiveCamera;
   /** Where a following camera is from `cam_main`, along the ground; zero for a fixed one. */
   private readonly follow = new Vector3();
+  /**
+   * The key light, its shadows fitted to what `cam_main` sees, and where it stands: a following
+   * camera moves it by `follow` too, so the shadows reach wherever the view pans.
+   */
+  private readonly key: DirectionalLight;
+  private readonly keyHome: Vector3;
   /** Whether the room's own view moved in the last frame. */
   private moved = false;
   /**
@@ -398,7 +421,7 @@ export class Room {
   private carries: ReadonlySet<string> | null = null;
   /** The items the player wears: only their `worn_<item>` nodes are drawn. */
   private wears: ReadonlySet<string> = new Set();
-  /** Dynamic band-name sign on the feed's `band-name` node (schema 1.50, #602). */
+  /** Dynamic band-name sign on the feed's `band-name` node (schema 1.50, #602; `{band}` fallback schema 1.56, #598). */
   private bandSign: {
     node: Object3D;
     center: Vector3;
@@ -409,7 +432,19 @@ export class Room {
     mesh: Mesh<PlaneGeometry, MeshBasicMaterial> | null;
     texture: CanvasTexture | null;
   } | null = null;
-  private bandName: string | null = null;
+  private bandSignText = '';
+  private followerSubText = '';
+  /** The feed's follower line and its four photo frames, drawn from the band's page (#608). */
+  private page: {
+    node: Object3D;
+    center: Vector3;
+    width: number;
+    height: number;
+    z: number;
+    frames: readonly Vector3[];
+    meshes: Mesh<PlaneGeometry, MeshBasicMaterial>[];
+  } | null = null;
+  private pageKey = '';
   private disposed = false;
 
   /** What each hotspot is drawn as: the model it places, or its scene model's `hit_<node>`. */
@@ -472,9 +507,11 @@ export class Room {
       this.initGlowShimmers(model);
       this.initAmbientProps(model);
       this.initBandSign(model);
+      this.initPage(model);
     }
     this.scene.updateMatrixWorld(true);
-    light(this.scene, this.camera);
+    this.key = light(this.scene, this.camera);
+    this.keyHome = this.key.position.clone();
     this.particles = new RoomParticles(roomId, model);
     this.scene.add(this.particles.group);
   }
@@ -555,6 +592,11 @@ export class Room {
     for (const node of new Set(room.nodes.values())) {
       node.visible = [...room.nodes].some(([id, n]) => n === node && !room.hidden.has(id));
     }
+    room.setBandName(view.bandName ?? null);
+    if (room.page) {
+      room.page.node.visible = false;
+      room.followerSubText = formatBandSub(view.page?.followers ?? 0, view.page?.posts ?? 0);
+    }
     return room;
   }
 
@@ -567,6 +609,7 @@ export class Room {
   dispose(): void {
     this.disposed = true;
     this.disposeBandSignMesh();
+    this.disposePageMeshes();
     this.setHover(null);
     this.particles.dispose();
     for (const mat of this.hoverClones) mat.dispose();
@@ -1596,6 +1639,10 @@ export class Room {
     const next = at.lerp(target, k).sub(home);
     if (next.distanceToSquared(this.follow) < 1e-10) return;
     this.follow.copy(next);
+    this.key.position.copy(this.keyHome).add(this.follow);
+    this.key.target.position.copy(this.follow);
+    this.key.updateMatrixWorld();
+    this.key.target.updateMatrixWorld();
     this.moved = true;
   }
 
@@ -1776,12 +1823,12 @@ export class Room {
       this.holding.delete(who);
       if (was.carried) was.carried.visible = this.carriedShown(who, was.carried);
     }
-    // Standing or walking, a holder carries what it holds with its arms up (#496, #542).
-    this.actors.get(who)?.hold(Boolean(holder && object));
+    // Standing or walking, a holder carries what it holds with its arms up (#496, #542, #582).
+    const shortName = model?.split('/').pop() ?? null;
+    this.actors.get(who)?.hold(Boolean(holder && object), shortName === 'tray');
     if (!holder || !object) return;
     applyPropState(object, state) ?? (state !== undefined ? applyPropState(object) : null);
     holder.updateMatrixWorld(true);
-    const shortName = model?.split('/').pop() ?? null;
     const frontHeld = isFrontHeld(object, model);
     const hand = frontHeld ? null : (holder.getObjectByName('anchor_hand_r') ?? null);
     const back = holder.getObjectByName('anchor_back');
@@ -1849,6 +1896,18 @@ export class Room {
     return stateNodesOf(entry.object).map((v) => v.name);
   }
 
+  /** The floor point (in the room's `units`) under `place_<at>`, or null if the scene has no such node (#582). */
+  placePoint(at: string): FloorPoint | null {
+    const anchor = this.model?.getObjectByName(`${PLACE_PREFIX}${at}`);
+    if (!anchor) return null;
+    anchor.updateWorldMatrix(true, false);
+    const pos = anchor.getWorldPosition(new Vector3());
+    if (this.units === 'metres') return { x: pos.x, y: pos.z };
+    const ground = this.groundBelow({ x: pos.x, y: pos.z }) ?? new Vector3(pos.x, 0, pos.z);
+    const ndc = ground.project(this.camera);
+    return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
+  }
+
   /** What stands on `place_<at>` now (for tests). */
   propAt(at: string): { object: Object3D; model: string; state: string | null } | null {
     return this.placedProps.get(at) ?? null;
@@ -1863,7 +1922,7 @@ export class Room {
     this.carries = new Set(items);
     const held = this.holding.get('player')?.carried ?? null;
     this.player?.traverse((node) => {
-      if (node.name.startsWith(CARRIED)) node.visible = node !== held && this.carriedShown('player', node);
+      if (isNamedNode(node, CARRIED)) node.visible = node !== held && this.carriedShown('player', node);
     });
   }
 
@@ -1874,7 +1933,7 @@ export class Room {
   setWorn(items: readonly string[]): void {
     this.wears = new Set(items);
     this.player?.traverse((node) => {
-      if (node.name.startsWith(WORN)) node.visible = this.wears.has(node.name.slice(WORN.length));
+      if (isNamedNode(node, WORN)) node.visible = this.wears.has(node.name.slice(WORN.length));
     });
   }
 
@@ -2310,22 +2369,27 @@ export class Room {
     this.bandSign.texture = null;
   }
 
+  private disposePageMeshes(): void {
+    if (!this.page) return;
+    for (const mesh of this.page.meshes.splice(0)) {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+      mesh.material.map?.dispose();
+      mesh.material.dispose();
+    }
+  }
+
   /**
-   * Draws `name` on the feed scene's `band-name` banner (hiding the static `[BAND NAME]` mesh),
-   * or restores `[BAND NAME]` when `name` is null or empty (schema 1.50, #602).
+   * Draws `{band}` substituted via `withBandName` (`"the band"` fallback when unnamed) on the feed
+   * scene's `band-name` banner, always hiding the static `[BAND NAME]` mesh (schema 1.50 / 1.56, #598).
    */
   setBandName(name: string | null): void {
     const clean = name?.trim() || null;
-    this.bandName = clean;
+    const label = withBandName('{band}', clean ?? undefined).toUpperCase();
+    this.bandSignText = label;
     const sign = this.bandSign;
     if (!sign) return;
-    if (!clean) {
-      this.disposeBandSignMesh();
-      sign.node.visible = true;
-      return;
-    }
     sign.node.visible = false;
-    const label = clean.toUpperCase();
     const renderCanvas = (): HTMLCanvasElement | null => {
       if (typeof document === 'undefined') return null;
       const canvas = document.createElement('canvas');
@@ -2351,7 +2415,7 @@ export class Room {
     };
 
     const applyTexture = (canvas: HTMLCanvasElement) => {
-      if (this.disposed || this.bandName !== clean || !this.bandSign) return;
+      if (this.disposed || this.bandSignText !== label || !this.bandSign) return;
       this.disposeBandSignMesh();
       const texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;
@@ -2377,12 +2441,117 @@ export class Room {
       // Redraw once self-hosted Bebas Neue finishes loading, if it wasn't ready yet.
       if (typeof document !== 'undefined' && document.fonts?.ready) {
         void document.fonts.ready.then(() => {
-          if (this.disposed || this.bandName !== clean) return;
+          if (this.disposed || this.bandSignText !== label) return;
           const refreshed = renderCanvas();
           if (refreshed) applyTexture(refreshed);
         });
       }
     }
+  }
+
+  /** Finds the feed scene's `follower-sub` line and the photo frames on its fence (`art/blender/feed.py`). */
+  private initPage(model: Object3D): void {
+    const node = model.getObjectByName('follower-sub');
+    if (!node) return;
+    model.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(node);
+    if (box.isEmpty()) return;
+    const size = box.getSize(new Vector3());
+    // The frames' fronts, found by a ray from in front of each one, so they follow the model.
+    const ray = new Raycaster();
+    const frames: Vector3[] = [];
+    for (const x of PAGE_FRAME_XS) {
+      ray.set(new Vector3(x, PAGE_FRAME_Y, box.max.z + 4), new Vector3(0, 0, -1));
+      const hit = ray.intersectObject(model, true).find((at) => at.object.visible);
+      if (hit) frames.push(new Vector3(x, PAGE_FRAME_Y, hit.point.z + 0.012));
+    }
+    node.visible = false;
+    this.page = {
+      node,
+      center: box.getCenter(new Vector3()),
+      width: Math.max(size.x * 1.3, 2.4),
+      height: Math.max(size.y * 1.6, 0.22),
+      z: box.max.z + 0.006,
+      frames,
+      meshes: [],
+    };
+  }
+
+  /**
+   * Draws the band's page on the feed (#608, #598): its live follower and post line (hiding the
+   * static `follower-sub` mesh), and a face in each photo frame (`faces` are image URLs, the
+   * band's in order; a frame without one keeps its empty "+").
+   */
+  async setPage(page: { followers: number; posts: number }, faces: readonly (string | null)[]): Promise<void> {
+    const at = this.page;
+    if (!at) return;
+    const label = formatBandSub(page.followers, page.posts);
+    this.followerSubText = label;
+    at.node.visible = false;
+    if (typeof document === 'undefined') return;
+    const key = JSON.stringify([page.followers, page.posts, faces]);
+    if (key === this.pageKey) return;
+    this.pageKey = key;
+    this.disposePageMeshes();
+    const add = (canvas: HTMLCanvasElement, width: number, height: number, center: Vector3, name: string) => {
+      const texture = new CanvasTexture(canvas);
+      texture.colorSpace = SRGBColorSpace;
+      texture.minFilter = LinearFilter;
+      texture.magFilter = LinearFilter;
+      const material = new MeshBasicMaterial({ map: texture, transparent: true, toneMapped: false });
+      const mesh = new Mesh(new PlaneGeometry(width, height), material);
+      mesh.name = name;
+      mesh.position.copy(center);
+      this.scene.add(mesh);
+      at.meshes.push(mesh);
+    };
+    const line = document.createElement('canvas');
+    line.width = 1024;
+    line.height = 96;
+    const ctx = line.getContext('2d');
+    if (ctx) {
+      ctx.font = '400 64px "Bebas Neue", sans-serif';
+      ctx.fillStyle = palette.mutedText;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, line.width / 2, line.height / 2 + 3);
+      add(line, at.width, (at.width * line.height) / line.width, new Vector3(at.center.x, at.center.y, at.z), 'follower-text');
+    }
+    const loads = at.frames.map(async (center, slot) => {
+      const face = faces[slot];
+      if (!face) return;
+      const image = new Image();
+      image.src = face;
+      try {
+        await image.decode();
+      } catch {
+        return;
+      }
+      {
+        if (this.disposed || this.pageKey !== key) return;
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const draw = canvas.getContext('2d');
+        if (!draw) return;
+        draw.fillStyle = palette.signGold;
+        draw.fillRect(0, 0, 256, 256);
+        draw.drawImage(image, 0, 0, 256, 256);
+        add(canvas, PAGE_FACE_SIZE, PAGE_FACE_SIZE, center, `page-face-${slot}`);
+      }
+    });
+    await Promise.all(loads);
+  }
+
+  /** What the feed scene's banner signs currently display (for tests). */
+  get feedSign(): { band: string; sub: string; bandNodeVisible: boolean; subNodeVisible: boolean } | null {
+    if (!this.bandSign && !this.page) return null;
+    return {
+      band: this.bandSignText,
+      sub: this.followerSubText,
+      bandNodeVisible: this.bandSign?.node.visible ?? false,
+      subNodeVisible: this.page?.node.visible ?? false,
+    };
   }
 
   /** Whether a ray through `screen` hits the feed's `band-name` banner (schema 1.50, #602). */

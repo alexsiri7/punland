@@ -169,8 +169,10 @@ export interface GameState {
   board?: { ranking: string; name: string; places: ChartPlace[]; effects: Effect[]; hotspot: string | null };
   /** Story steps taken by the player (#538). Saved. */
   steps: number;
-  /** Clock stamps for flags set, goals shown, and stats raised (#538). Saved. */
+  /** Clock stamps for flags set, goals shown, deals stated, and stats raised (#538, #553). Saved. */
   stamps?: Stamps;
+  /** How many times the player asked any hint-giver about each goal or deal target id (#553). Saved. */
+  hintAsks?: Record<string, number>;
   /** Current week number: 0 before weeks begin, 1+ while weeks run (#570). Saved. */
   week?: number;
   /** Story step (`steps`) when the current week started (#570). Saved. */

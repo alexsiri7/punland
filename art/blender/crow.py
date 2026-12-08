@@ -35,6 +35,7 @@ COLOURS = {
     "plumage-sheen": "#4A4A5E",   # STYLE.md Skyline: subtle cool dusk sheen on layered wing coverts
     "flight-feathers": "#2E3A52", # STYLE.md Dusk blue: iridescent crow primaries & tail
     "eyelids": "#26272E",         # STYLE.md Slot: darkest local plumage for heavy judging lids
+    "brows": "#26272E",           # face.ts: sculpted skeptical crow brows
     "beak": "#E3C58A",            # STYLE.md Sign gold: upper mandible (pub.svg)
     "beak-lower": "#C99A54",      # STYLE.md Lamp amber: lower mandible
     "eyes": "#E3C58A",            # STYLE.md Sign gold: luminous golden judging crow eyes (pub.svg)
@@ -803,7 +804,7 @@ def beak(body: Body) -> None:
         body,
         seam_pts,
         [0.0026, 0.0024, 0.0016, 0.0024, 0.0026],
-        "pupils",
+        "claws",
         "head",
         sides=4,
     )
@@ -941,7 +942,7 @@ def eyes_and_brows(body: Body) -> None:
             bz = 0.0138 * math.sqrt(max(0.15, 1.0 - 0.58 * u * u)) + 0.0024
             brow_pts.append(tuple(eye_c + tx_vec * bx + up_vec * by + fwd_vec * bz))
             brow_rads.append((0.0034 * (1.0 - 0.28 * u * u), 0.0038 * (1.0 - 0.28 * u * u)))
-        add_curved_tube(body, brow_pts, brow_rads, "eyelids", "head", sides=4)
+        add_curved_tube(body, brow_pts, brow_rads, "brows", "head", sides=4)
 
 
 def crest(body: Body) -> None:

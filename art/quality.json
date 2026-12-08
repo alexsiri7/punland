@@ -2,220 +2,274 @@
   "$comment": "Each shipped model's quality pass (docs/design/MODEL_QUALITY.md). pending: waiting on the issue named; passed: looked at against the bar on that date, previews in that folder. frontend/tests/unit/model-quality.test.ts checks every registry model has an entry.",
   "models": {
     "character/baa-no": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/baa-no"
     },
     "character/bartender": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bartender"
     },
     "character/bob-marrow": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bob-marrow"
     },
     "character/bouncer": {
-      "status": "pending",
-      "issue": 625
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bouncer"
     },
     "character/broody-mars": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/broody-mars"
     },
     "character/bruce-sproutsteen": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bruce-sproutsteen"
     },
     "character/bug-walker": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bug-walker"
     },
     "character/charli-d-emu-lio": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/charli-d-emu-lio"
     },
     "character/cluck-berry": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/cluck-berry"
     },
     "character/cop": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/cop"
     },
     "character/crow": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/crow"
     },
     "character/dolly-partridge": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/dolly-partridge"
     },
     "character/edgar-caw": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/edgar-caw"
     },
     "character/egg-sheeran": {
-      "status": "pending",
-      "issue": 627
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/egg-sheeran"
     },
     "character/eggy-pop": {
-      "status": "pending",
-      "issue": 628
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/eggy-pop"
     },
     "character/elvis-parsley": {
-      "status": "pending",
-      "issue": 628
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/elvis-parsley"
     },
     "character/extra-badger": {
-      "status": "pending",
-      "issue": 624
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/extra-badger"
     },
     "character/extra-fox": {
-      "status": "pending",
-      "issue": 624
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/extra-fox"
     },
     "character/extra-goat": {
-      "status": "pending",
-      "issue": 624
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/extra-goat"
     },
     "character/extra-leek": {
-      "status": "pending",
-      "issue": 624
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/extra-leek"
     },
     "character/extra-onion": {
-      "status": "pending",
-      "issue": 624
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/extra-onion"
     },
     "character/extra-radish": {
-      "status": "pending",
-      "issue": 624
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/extra-radish"
     },
     "character/frank-sinatrout": {
-      "status": "pending",
-      "issue": 628
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/frank-sinatrout"
     },
     "character/gordon-ram-sey": {
-      "status": "pending",
-      "issue": 628
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/gordon-ram-sey"
     },
     "character/hare-styles": {
-      "status": "pending",
-      "issue": 628
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/hare-styles"
     },
     "character/henny-lennox": {
-      "status": "pending",
-      "issue": 628
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/henny-lennox"
     },
     "character/husk": {
-      "status": "pending",
-      "issue": 628
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/husk"
     },
     "character/jimi-hendricks": {
-      "status": "pending",
-      "issue": 628
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/jimi-hendricks"
     },
     "character/kale-ie-jenner": {
-      "status": "pending",
-      "issue": 629
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/kale-ie-jenner"
     },
     "character/kim-kar-dachshund": {
-      "status": "pending",
-      "issue": 629
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/kim-kar-dachshund"
     },
     "character/kurt-cobbain": {
-      "status": "pending",
-      "issue": 629
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/kurt-cobbain"
     },
     "character/mariah-carrot": {
-      "status": "pending",
-      "issue": 629
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/mariah-carrot"
     },
     "character/mayor": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/mayor"
     },
     "character/melonia": {
-      "status": "pending",
-      "issue": 629
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/melonia"
     },
     "character/ozzy-owlsbourne": {
-      "status": "pending",
-      "issue": 629
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/ozzy-owlsbourne"
     },
     "character/pew-die-pie": {
-      "status": "pending",
-      "issue": 629
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/pew-die-pie"
     },
     "character/pidge-hilton": {
-      "status": "pending",
-      "issue": 629
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/pidge-hilton"
     },
     "character/pike-turner": {
-      "status": "pending",
-      "issue": 630
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/pike-turner"
     },
     "character/protagonist": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/protagonist"
     },
     "character/rabbit-librarian": {
-      "status": "pending",
-      "issue": 625
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/rabbit-librarian"
     },
     "character/rival": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/rival"
     },
     "character/russell-caw": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/russell-caw"
     },
     "character/sheryl-caw": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/sheryl-caw"
     },
     "character/shop-owner": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/shop-owner"
     },
     "character/snoop-hog": {
-      "status": "pending",
-      "issue": 630
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/snoop-hog"
     },
     "character/song-master": {
-      "status": "pending",
-      "issue": 626
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/song-master"
     },
     "character/starchy": {
-      "status": "pending",
-      "issue": 630
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/starchy"
     },
     "character/tina-turnip": {
-      "status": "pending",
-      "issue": 630
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/tina-turnip"
     },
     "character/tuna-turner": {
-      "status": "pending",
-      "issue": 630
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/tuna-turner"
     },
     "object/bar-cloth": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bar-cloth"
     },
     "object/basket": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/basket"
     },
     "object/bass-guitar": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bass-guitar"
     },
     "object/beet-print": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/beet-print"
     },
     "object/broken-guitar": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/broken-guitar"
     },
     "object/busking-pitch": {
       "status": "passed",
@@ -228,12 +282,14 @@
       "previews": "docs/screenshots/blender/butter-dish"
     },
     "object/cap-and-glasses": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/cap-and-glasses"
     },
     "object/champagne-flute": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/champagne-flute"
     },
     "object/cheese-bell": {
       "status": "passed",
@@ -241,8 +297,9 @@
       "previews": "docs/screenshots/blender/cheese-bell"
     },
     "object/cheese-notepad": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/cheese-notepad"
     },
     "object/clothes-rail": {
       "status": "passed",
@@ -250,92 +307,114 @@
       "previews": "docs/screenshots/blender/clothes-rail"
     },
     "object/coach": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/coach"
     },
     "object/comic-rack": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/comic-rack"
     },
     "object/coop-apples": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/coop-apples"
     },
     "object/coop-goods": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/coop-goods"
     },
     "object/cop-keys": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/cop-keys"
     },
     "object/double-bass": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/double-bass"
     },
     "object/drum-kit": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/drum-kit"
     },
     "object/electric-guitar": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/electric-guitar"
     },
     "object/empty-glass": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/empty-glass"
     },
     "object/fallen-frame": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/fallen-frame"
     },
     "object/flyer": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/flyer"
     },
     "object/followers-10": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/followers-10"
     },
     "object/followers-100": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/followers-100"
     },
     "object/followers-1000": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/followers-1000"
     },
     "object/glass-of-milk": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/glass-of-milk"
     },
     "object/glass-tray": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/glass-tray"
     },
     "object/guitar": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/guitar"
     },
     "object/guitar-stand": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/guitar-stand"
     },
     "object/hand-drums": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/hand-drums"
     },
     "object/incognito-glasses": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/incognito-glasses"
     },
     "object/jimi-guitar": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/jimi-guitar"
     },
     "object/keyboard-stand": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/keyboard-stand"
     },
     "object/leather-jacket": {
       "status": "passed",
@@ -343,81 +422,104 @@
       "previews": "docs/screenshots/blender/leather-jacket"
     },
     "object/mane-string": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/mane-string"
     },
     "object/map": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/map-item"
     },
     "object/map-pin": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/map-pin"
     },
     "object/master-song": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/master-song"
     },
     "object/mayors-approval": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/mayors-approval"
     },
     "object/mayors-rosette": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/mayors-rosette"
     },
     "object/microphone": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/microphone"
     },
     "object/mop": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/mop"
     },
     "object/overturned-chair": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/overturned-chair"
     },
     "object/own-song": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/own-song"
     },
     "object/pantry": {
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/pantry"
     },
+    "object/pantry-closed": {
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/pantry-closed"
+    },
     "object/pawn-ticket": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/pawn-ticket"
     },
     "object/pint": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/pint"
     },
     "object/plate": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/plate"
     },
     "object/plate-of-chips": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/plate-of-chips"
     },
     "object/plate-of-stew": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/plate-of-stew"
     },
     "object/ranking-board": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/ranking-board"
     },
     "object/repair-ticket": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/repair-ticket"
     },
     "object/scattered-sheet-music": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/scattered-sheet-music"
     },
     "object/sequin-scarf": {
       "status": "passed",
@@ -425,12 +527,14 @@
       "previews": "docs/screenshots/blender/sequin-scarf"
     },
     "object/smashed-lamp": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/smashed-lamp"
     },
     "object/soulful-song": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/soulful-song"
     },
     "object/star-shades": {
       "status": "passed",
@@ -443,44 +547,53 @@
       "previews": "docs/screenshots/blender/strings-rack-full"
     },
     "object/supermeow": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/supermeow"
     },
     "object/tambourine": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/tambourine"
     },
     "object/toppled-music-stand": {
-      "status": "pending",
-      "issue": 633
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/toppled-music-stand"
     },
     "object/tray": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/tray"
     },
     "object/trumpet": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/trumpet"
     },
     "object/ukulele": {
-      "status": "pending",
-      "issue": 631
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/ukulele"
     },
     "object/wine-bottle": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/wine-bottle"
     },
     "object/wine-glass": {
-      "status": "pending",
-      "issue": 632
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/wine-glass"
     },
     "scene/bark-flat": {
       "status": "pending",
       "issue": 636
     },
     "scene/bathroom": {
-      "status": "pending",
-      "issue": 634
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/bathroom"
     },
     "scene/burrow-library": {
       "status": "passed",
@@ -493,8 +606,9 @@
       "previews": "docs/screenshots/blender/co-op"
     },
     "scene/coach-station": {
-      "status": "pending",
-      "issue": 634
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/coach-station"
     },
     "scene/detectives-office": {
       "status": "passed",
@@ -507,8 +621,9 @@
       "previews": "docs/screenshots/blender/dream"
     },
     "scene/feed": {
-      "status": "pending",
-      "issue": 636
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/feed"
     },
     "scene/flat": {
       "status": "passed",
@@ -516,8 +631,9 @@
       "previews": "docs/screenshots/blender/flat"
     },
     "scene/high-street": {
-      "status": "pending",
-      "issue": 634
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/high-street"
     },
     "scene/holding-pen": {
       "status": "passed",
@@ -525,16 +641,19 @@
       "previews": "docs/screenshots/blender/holding-pen"
     },
     "scene/inbox": {
-      "status": "pending",
-      "issue": 636
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/inbox"
     },
     "scene/kitchen": {
-      "status": "pending",
-      "issue": 634
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/kitchen"
     },
     "scene/map": {
-      "status": "pending",
-      "issue": 636
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/map"
     },
     "scene/mayors-office": {
       "status": "passed",
@@ -542,12 +661,14 @@
       "previews": "docs/screenshots/blender/mayors-office"
     },
     "scene/music-shop": {
-      "status": "pending",
-      "issue": 634
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/music-shop"
     },
     "scene/opening": {
-      "status": "pending",
-      "issue": 634
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/opening"
     },
     "scene/paws-room": {
       "status": "passed",
@@ -555,20 +676,29 @@
       "previews": "docs/screenshots/blender/paws-room"
     },
     "scene/photo-booth": {
-      "status": "pending",
-      "issue": 636
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/photo-booth"
     },
     "scene/pub": {
-      "status": "pending",
-      "issue": 634
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/pub"
+    },
+    "scene/rehearsal-room": {
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/rehearsal-room"
     },
     "scene/timeline": {
-      "status": "pending",
-      "issue": 636
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/timeline"
     },
     "scene/trending": {
-      "status": "pending",
-      "issue": 636
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/trending"
     }
   }
 }

@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The rehearsal room: the small, cramped back room behind Mr P. Ano's music shop, where
+     Paws's band rehearses the latest song. Drawn to docs/design/STYLE.md in the 1280 x 640
+     scene frame, matching art/blender/rehearsal-room.py (frontend/public/models/scenes/rehearsal-room.glb).
+     Layers follow docs/design/STYLE.md "Scene build": one <g id="layer-*"> per layer, back to front. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="The cramped rehearsal room behind the music shop at dusk: dark walls patched with acoustic egg-box foam, a green door back to the shop on the left, two practice amps under a taped setlist, a mic stand, a low carpeted drum riser, a keyboard on an X-stand, a battered sofa in the right corner, a worn rug across the open middle floor, and a bare hanging bulb with warm string lights overhead">
+<style>
+.p-line{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.p-sign{font-family:'Bebas Neue',sans-serif;text-anchor:middle}
+.p-small{font-family:'Inter',sans-serif;font-weight:500;text-anchor:middle}
+</style>
+<defs>
+<filter id="p-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" result="n"></feTurbulence><feColorMatrix in="n" type="matrix" values="0 0 0 0 0.08  0 0 0 0 0.07  0 0 0 0 0.09  0 0 0 0.16 0"></feColorMatrix></filter>
+</defs>
+
+<g id="layer-sky">
+<!-- Back wall and visible right return wall (cramped back room behind the music shop) -->
+<rect x="0" y="0" width="1280" height="480" fill="#2E3A52"></rect>
+<polygon points="1216,0 1280,0 1280,536 1216,480" fill="#252E42"></polygon>
+<!-- Exposed timber ceiling beam / cornice -->
+<rect x="0" y="0" width="1280" height="22" fill="#2A1C1A"></rect>
+<rect x="0" y="22" width="1280" height="6" fill="#4A3A30"></rect>
+<!-- Low scuffed wainscot skirting along back wall -->
+<rect x="0" y="458" width="1216" height="22" fill="#2A1C1A"></rect>
+<polygon points="1216,458 1280,510 1280,536 1216,480" fill="#211716"></polygon>
+<!-- Warm light pool cast down from the bare bulb and string lights -->
+<polygon points="320,26 960,26 1120,480 160,480" fill="#FFE3A0" opacity="0.06"></polygon>
+</g>
+
+<g id="layer-far">
+<!-- Acoustic egg-box foam panels clustered across the back wall -->
+<g id="egg-box-foam">
+  <!-- Left-center cluster above amps & setlist -->
+  <g transform="translate(244 86)">
+    <rect x="0" y="0" width="66" height="66" fill="#2F2D35"></rect>
+    <rect x="4" y="4" width="16" height="16" fill="#4A4A5E"></rect><rect x="25" y="4" width="16" height="16" fill="#4A4A5E"></rect><rect x="46" y="4" width="16" height="16" fill="#4A4A5E"></rect>
+    <rect x="4" y="25" width="16" height="16" fill="#4A4A5E"></rect><rect x="25" y="25" width="16" height="16" fill="#4A4A5E"></rect><rect x="46" y="25" width="16" height="16" fill="#4A4A5E"></rect>
+    <rect x="4" y="46" width="16" height="16" fill="#4A4A5E"></rect><rect x="25" y="46" width="16" height="16" fill="#4A4A5E"></rect><rect x="46" y="46" width="16" height="16" fill="#4A4A5E"></rect>
+  </g>
+  <g transform="translate(318 86)">
+    <rect x="0" y="0" width="66" height="66" fill="#3A3844"></rect>
+    <rect x="4" y="4" width="16" height="16" fill="#525064"></rect><rect x="25" y="4" width="16" height="16" fill="#525064"></rect><rect x="46" y="4" width="16" height="16" fill="#525064"></rect>
+    <rect x="4" y="25" width="16" height="16" fill="#525064"></rect><rect x="25" y="25" width="16" height="16" fill="#525064"></rect><rect x="46" y="25" width="16" height="16" fill="#525064"></rect>
+    <rect x="4" y="46" width="16" height="16" fill="#525064"></rect><rect x="25" y="46" width="16" height="16" fill="#525064"></rect><rect x="46" y="46" width="16" height="16" fill="#525064"></rect>
+  </g>
+  <g transform="translate(392 90) rotate(2)">
+    <rect x="0" y="0" width="66" height="66" fill="#2F2D35"></rect>
+    <rect x="4" y="4" width="16" height="16" fill="#4A4A5E"></rect><rect x="25" y="4" width="16" height="16" fill="#4A4A5E"></rect><rect x="46" y="4" width="16" height="16" fill="#4A4A5E"></rect>
+    <rect x="4" y="25" width="16" height="16" fill="#4A4A5E"></rect><rect x="25" y="25" width="16" height="16" fill="#4A4A5E"></rect><rect x="46" y="25" width="16" height="16" fill="#4A4A5E"></rect>
+    <rect x="4" y="46" width="16" height="16" fill="#4A4A5E"></rect><rect x="25" y="46" width="16" height="16" fill="#4A4A5E"></rect><rect x="46" y="46" width="16" height="16" fill="#4A4A5E"></rect>
+  </g>
+  <!-- Center acoustic grid behind the drum riser (4 x 3 tiles) -->
+  <g transform="translate(502 108)">
+    <rect x="0" y="0" width="276" height="206" fill="#26252E"></rect>
+    <g fill="#4A4A5E">
+      <rect x="8" y="8" width="58" height="58"></rect><rect x="75" y="8" width="58" height="58"></rect><rect x="142" y="8" width="58" height="58"></rect><rect x="209" y="8" width="58" height="58"></rect>
+      <rect x="8" y="74" width="58" height="58"></rect><rect x="75" y="74" width="58" height="58"></rect><rect x="142" y="74" width="58" height="58"></rect><rect x="209" y="74" width="58" height="58"></rect>
+      <rect x="8" y="140" width="58" height="58"></rect><rect x="75" y="140" width="58" height="58"></rect><rect x="142" y="140" width="58" height="58"></rect><rect x="209" y="140" width="58" height="58"></rect>
+    </g>
+    <g fill="#363544">
+      <rect x="18" y="18" width="38" height="38"></rect><rect x="85" y="18" width="38" height="38"></rect><rect x="152" y="18" width="38" height="38"></rect><rect x="219" y="18" width="38" height="38"></rect>
+      <rect x="18" y="84" width="38" height="38"></rect><rect x="85" y="84" width="38" height="38"></rect><rect x="152" y="84" width="38" height="38"></rect><rect x="219" y="84" width="38" height="38"></rect>
+      <rect x="18" y="150" width="38" height="38"></rect><rect x="85" y="150" width="38" height="38"></rect><rect x="152" y="150" width="38" height="38"></rect><rect x="219" y="150" width="38" height="38"></rect>
+    </g>
+  </g>
+  <!-- Right cluster above keyboard and sofa -->
+  <g transform="translate(816 112)">
+    <rect x="0" y="0" width="136" height="136" fill="#2F2D35"></rect>
+    <rect x="8" y="8" width="56" height="56" fill="#4A4A5E"></rect><rect x="72" y="8" width="56" height="56" fill="#3D3C4E"></rect>
+    <rect x="8" y="72" width="56" height="56" fill="#3D3C4E"></rect><rect x="72" y="72" width="56" height="56" fill="#4A4A5E"></rect>
+  </g>
+  <g transform="translate(998 118)">
+    <rect x="0" y="0" width="188" height="132" fill="#2F2D35"></rect>
+    <rect x="8" y="8" width="52" height="52" fill="#4A4A5E"></rect><rect x="68" y="8" width="52" height="52" fill="#3D3C4E"></rect><rect x="128" y="8" width="52" height="52" fill="#4A4A5E"></rect>
+    <rect x="8" y="68" width="52" height="52" fill="#3D3C4E"></rect><rect x="68" y="68" width="52" height="52" fill="#4A4A5E"></rect><rect x="128" y="68" width="52" height="52" fill="#3D3C4E"></rect>
+  </g>
+</g>
+<!-- String of warm festoon lights draped across the back wall -->
+<path d="M26 52 Q330 112 640 56 Q950 112 1244 52" class="p-line" stroke="#1C1D22" style="stroke-width:2.5"></path>
+<g fill="#FFE3A0">
+  <circle cx="110" cy="70" r="6"></circle><circle cx="215" cy="84" r="6"></circle><circle cx="330" cy="88" r="6"></circle>
+  <circle cx="445" cy="82" r="6"></circle><circle cx="555" cy="68" r="6"></circle>
+  <circle cx="725" cy="68" r="6"></circle><circle cx="835" cy="82" r="6"></circle><circle cx="950" cy="88" r="6"></circle>
+  <circle cx="1065" cy="82" r="6"></circle><circle cx="1170" cy="68" r="6"></circle>
+</g>
+</g>
+
+<g id="layer-mid">
+<!-- Door back to the music shop (hit_door, leaf_door, spawn_door) on left back wall -->
+<g id="hit_door">
+  <rect x="108" y="158" width="84" height="24" fill="#2A1C1A"></rect>
+  <text x="150" y="176" class="p-sign" font-size="16" fill="#E3C58A" letter-spacing="3">SHOP</text>
+  <rect x="82" y="190" width="136" height="290" fill="#2A1C1A"></rect>
+  <rect x="94" y="202" width="112" height="278" fill="#2F4A36"></rect>
+  <rect x="180" y="202" width="26" height="278" fill="#23382F"></rect>
+  <rect x="108" y="218" width="84" height="112" fill="#23382F"></rect>
+  <rect x="108" y="346" width="84" height="96" fill="#23382F"></rect>
+  <rect x="98" y="458" width="104" height="16" fill="#C9A86A"></rect>
+  <rect x="186" y="328" width="10" height="26" fill="#C9A86A"></rect>
+  <path d="M82 190 H218 V480 H82 Z" class="p-line" stroke="#2A1C1A" style="stroke-width:5"></path>
+</g>
+
+<!-- Setlist taped to the back wall above the practice amps (hit_setlist) -->
+<g id="hit_setlist" transform="translate(302 204) rotate(-2.5)">
+  <rect x="6" y="8" width="76" height="96" fill="#141218" opacity="0.45"></rect>
+  <rect x="0" y="0" width="76" height="96" fill="#D9CDB4"></rect>
+  <!-- Masking tape corners -->
+  <rect x="-6" y="-4" width="22" height="8" fill="#C9B996" transform="rotate(-28 5 0)"></rect>
+  <rect x="60" y="-4" width="22" height="8" fill="#C9B996" transform="rotate(26 71 0)"></rect>
+  <text x="38" y="22" class="p-sign" font-size="16" fill="#2A1C1A" letter-spacing="2">SETLIST</text>
+  <path d="M12 28 H64" class="p-line" stroke="#C8483B" style="stroke-width:2.5"></path>
+  <path d="M14 42 H58 M14 54 H62 M14 66 H50 M14 78 H60" class="p-line" stroke="#2A1C1A" style="stroke-width:2.5"></path>
+</g>
+
+<!-- Two practice amps along the left-center back wall (hit_amps) -->
+<g id="hit_amps">
+  <!-- Larger combo amp -->
+  <rect x="256" y="388" width="84" height="92" fill="#1C1D22"></rect>
+  <rect x="320" y="388" width="20" height="92" fill="#141218"></rect>
+  <rect x="264" y="408" width="68" height="62" fill="#4A464E"></rect>
+  <circle cx="298" cy="439" r="22" fill="#26272E"></circle>
+  <rect x="264" y="394" width="68" height="11" fill="#C9C0AE"></rect>
+  <circle cx="272" cy="399" r="2.5" fill="#C8483B"></circle>
+  <!-- Smaller tilted practice amp -->
+  <rect x="352" y="414" width="66" height="66" fill="#26272E"></rect>
+  <rect x="404" y="414" width="14" height="66" fill="#1C1D22"></rect>
+  <rect x="359" y="430" width="52" height="42" fill="#5E5A62"></rect>
+  <circle cx="385" cy="451" r="15" fill="#2F2D35"></circle>
+  <rect x="359" y="420" width="52" height="8" fill="#E3C58A"></rect>
+</g>
+
+<!-- Small low wooden & carpeted drum riser centered against back wall -->
+<g id="drum-riser">
+  <polygon points="520,462 760,462 772,492 508,492" fill="#2F2D35"></polygon>
+  <rect x="508" y="492" width="264" height="22" fill="#4A3A30"></rect>
+  <rect x="720" y="492" width="52" height="22" fill="#3A2E26"></rect>
+  <rect x="514" y="495" width="252" height="5" fill="#C99A54"></rect>
+</g>
+
+<!-- Mic stand between amps and drum riser -->
+<g id="mic-stand">
+  <ellipse cx="474" cy="494" rx="22" ry="6" fill="#1C1D22"></ellipse>
+  <path d="M474 494 V332 M446 346 L508 312" class="p-line" stroke="#A9A6B2" style="stroke-width:4"></path>
+  <circle cx="512" cy="310" r="6" fill="#E8E4DC"></circle>
+</g>
+
+<!-- Keyboard on an X-stand right-of-center against back wall (hit_keyboard) -->
+<g id="hit_keyboard">
+  <path d="M812 486 L928 386 M928 486 L812 386" class="p-line" stroke="#1C1D22" style="stroke-width:6"></path>
+  <rect x="794" y="368" width="152" height="26" fill="#26272E"></rect>
+  <rect x="794" y="368" width="10" height="26" fill="#6E4038"></rect>
+  <rect x="936" y="368" width="10" height="26" fill="#6E4038"></rect>
+  <rect x="812" y="378" width="116" height="12" fill="#E8E4DC"></rect>
+  <path d="M822 378 V385 M832 378 V385 M852 378 V385 M862 378 V385 M872 378 V385 M892 378 V385 M902 378 V385 M918 378 V385" class="p-line" stroke="#1C1D22" style="stroke-width:4"></path>
+  <rect x="854" y="370" width="28" height="6" fill="#5FA39A"></rect>
+</g>
+
+<!-- Battered 2-seater sofa tucked in the back-right corner (hit_sofa) -->
+<g id="hit_sofa">
+  <polygon points="984,508 1196,508 1220,524 996,524" fill="#141218" opacity="0.45"></polygon>
+  <!-- Backrest & arms -->
+  <rect x="984" y="372" width="210" height="80" rx="10" fill="#6E4038"></rect>
+  <rect x="1146" y="372" width="48" height="80" rx="8" fill="#5A332D"></rect>
+  <!-- Cushions -->
+  <rect x="1000" y="424" width="88" height="44" rx="6" fill="#8A4F44"></rect>
+  <rect x="1092" y="428" width="86" height="40" rx="6" fill="#7B463C"></rect>
+  <!-- Armrests + silver gaffer tape patch -->
+  <rect x="976" y="408" width="28" height="72" rx="6" fill="#5A332D"></rect>
+  <rect x="980" y="418" width="20" height="10" fill="#A9A6B2" transform="rotate(-14 990 423)"></rect>
+  <rect x="1174" y="408" width="28" height="72" rx="6" fill="#4A2A26"></rect>
+  <!-- Base & wooden legs -->
+  <rect x="984" y="468" width="210" height="24" fill="#4A3A30"></rect>
+  <rect x="996" y="492" width="12" height="18" fill="#3A2E26"></rect>
+  <rect x="1172" y="492" width="12" height="18" fill="#3A2E26"></rect>
+</g>
+</g>
+
+<g id="layer-ground">
+<!-- Worn dark floorboards -->
+<rect x="0" y="480" width="1280" height="160" fill="#4A3A30"></rect>
+<rect x="0" y="480" width="1280" height="8" fill="#3A2E26"></rect>
+<path d="M0 520 H1280 M0 564 H1280 M0 610 H1280 M210 488 L194 520 M590 520 L578 564 M960 488 L952 520 M340 564 L322 610 M1040 564 L1030 610" class="p-line" stroke="#3A2E26" style="stroke-width:2"></path>
+<!-- Worn vintage rehearsal rug in the clear middle band area (x -2.5..2.5, z -2.6..-1.0) -->
+<polygon points="344,518 936,518 972,586 308,586" fill="#5A4552"></polygon>
+<polygon points="366,526 914,526 942,578 338,578" fill="#C99A54"></polygon>
+<polygon points="382,532 898,532 922,572 358,572" fill="#5A4552"></polygon>
+<polygon points="560,542 720,542 732,562 548,562" fill="#5FA39A"></polygon>
+<!-- Cables snaking along the back floorboards -->
+<path d="M320 484 Q395 504 474 494 Q540 508 620 506" class="p-line" stroke="#1C1D22" style="stroke-width:3"></path>
+<path d="M846 488 Q800 506 756 502" class="p-line" stroke="#1C1D22" style="stroke-width:2.5"></path>
+</g>
+
+<g id="layer-props">
+<!-- Bare filament bulb hanging on a frayed cord overhead -->
+<path d="M634 22 V120" class="p-line" stroke="#1C1D22" style="stroke-width:2.5"></path>
+<rect x="628" y="118" width="12" height="10" fill="#C9A86A"></rect>
+<ellipse cx="634" cy="138" rx="9" ry="12" fill="#FFE3A0"></ellipse>
+</g>
+
+<g id="layer-actors">
+<!-- Clear middle floor space for up to 4 band members plus Paws (x -2.5..2.5, z -2.6..-1.0) -->
+</g>
+
+<g id="layer-fore">
+<rect x="0" y="0" width="1280" height="6" fill="#2A1C1A"></rect>
+</g>
+
+<rect x="0" y="0" width="1280" height="640" filter="url(#p-grain)"></rect>
+</svg>

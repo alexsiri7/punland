@@ -38,9 +38,12 @@ COLOURS = {
     "hooves": "#2F2D35",        # STYLE.md Road: dark charcoal hooves
     "hoof-band": "#3A3C46",     # STYLE.md Slot edge: subtle slate coronet rim
     "eyes": "#F4EFE6",          # mayors-office.svg: warm off-white sclera
-    "pupils": "#16161A",        # mayors-office.svg: crisp ink pupils & nostril hollows
+    "pupils": "#16161A",        # face.ts: crisp ink pupils ONLY
+    "ink": "#16161A",           # nostril hollows (unaffected by blink)
     "eye-shine": "#FFE3A0",     # STYLE.md Bulb: warm upper-left catchlight
-    "eyelids": "#2A1C1A",       # STYLE.md Ink: dignified winged lashes, brows & gentle smile
+    "eyelids": "#2A1C1A",       # face.ts: dignified winged lashes
+    "brows": "#2A1C1A",         # face.ts: softly arched benevolent brows
+    "mouth": "#2A1C1A",         # face.ts: gentle closed-mouth smile
     "mane": "#E3C58A",          # STYLE.md Sign gold: primary luminous golden mane & tail
     "mane-mid": "#E8B566",      # STYLE.md Window glow: warm sunlit gold hair wave mid-tone
     "mane-lock": "#C99A54",     # STYLE.md Lamp amber: deep amber-gold under-locks
@@ -651,7 +654,7 @@ def head(body: Body) -> None:
         body,
         smile_pts,
         [0.0019, 0.0025, 0.0025, 0.0023, 0.0025, 0.0025, 0.0019],
-        "eyelids",
+        "mouth",
         "head",
         sides=4,
         up_hint=(0.0, 1.0, 0.0),
@@ -673,7 +676,7 @@ def head(body: Body) -> None:
             body,
             (x * 0.030, 1.520, 0.295),
             (0.0085, 0.0105, 0.0058),
-            "pupils",
+            "ink",
             "head",
             u_segs=6,
             v_segs=4,
@@ -785,7 +788,7 @@ def eyes_and_brows(body: Body) -> None:
             bz = 0.0138 * math.sqrt(max(0.15, 1.0 - 0.50 * u * u)) + 0.0032
             brow_pts.append(tuple(eye_c + tx_vec * bx + up_vec * by + fwd_vec * bz))
             brow_rads.append((0.0026 * (1.0 - 0.30 * u * u), 0.0032 * (1.0 - 0.30 * u * u)))
-        add_curved_tube(body, brow_pts, brow_rads, "eyelids", "head", sides=4)
+        add_curved_tube(body, brow_pts, brow_rads, "brows", "head", sides=4)
 
 
 def ear(body: Body, side: str, x: int) -> None:
@@ -1305,6 +1308,44 @@ def sash_and_medal(body: Body) -> None:
             row_parts={n_vr - 2: "sash-trim"},
         )
 
+    # Ceremonial Mayoral Chain of Office draped gracefully over her collarbone & shoulders:
+    # continuous golden collar cord studded with alternating sculpted gold links & civic enamel clasp.
+    chain_skin = blend((0.0, "chest"), (1.33, "neck"), soft=0.04)
+    n_links = 18
+    chain_pts: list[Point] = []
+    for i in range(n_links):
+        ang = math.radians(-115.0 + 230.0 * i / (n_links - 1))
+        front_k = max(0.0, math.cos(ang))
+        y_l = 1.326 - 0.088 * (front_k ** 1.25)
+        lift = 0.012 + 0.004 * front_k
+        lp = torso_surface_point(y_l, ang, lift)
+        chain_pts.append(lp)
+        part_l = "medal" if i % 2 == 0 else "medal-shade"
+        add_ellipsoid(
+            body,
+            lp,
+            (0.0115, 0.0090, 0.0072),
+            part_l,
+            chain_skin,
+            u_segs=6,
+            v_segs=3,
+            rot_xyz=(0.0, math.degrees(ang), 0.0),
+        )
+    add_curved_tube(
+        body,
+        chain_pts,
+        [0.0046] * len(chain_pts),
+        "medal-shade",
+        chain_skin,
+        sides=4,
+        up_hint=(0.0, 1.0, 0.0),
+    )
+    # Civic gold & enamel pendant medallion suspended cleanly at the front dip of the chain
+    pend_c = Vector(torso_surface_point(1.224, 0.0, 0.019))
+    add_ellipsoid(body, tuple(pend_c), (0.022, 0.024, 0.0075), "medal", "chest", u_segs=10, v_segs=4)
+    add_ellipsoid(body, tuple(pend_c + Vector((0.0, 0.0, 0.0055))), (0.014, 0.016, 0.0040), "medal-enamel", "chest", u_segs=8, v_segs=3)
+    add_ellipsoid(body, tuple(pend_c + Vector((0.0, 0.0, 0.0082))), (0.006, 0.006, 0.0028), "medal", "chest", u_segs=6, v_segs=3)
+
 
 def arm(body: Body, side: str, x: int) -> None:
     """Graceful sculpted equine arm flowing organically out of the sloped shoulder mantle
@@ -1373,30 +1414,41 @@ def arm(body: Body, side: str, x: int) -> None:
         tip_extend=0.006,
     )
 
-    # Refined dark sculpted hoof-hand
-    hand_spine = [
-        tuple(wrist + Vector((0.0, 0.006, 0.0))),
-        tuple(wrist + Vector((0.0, -0.006, 0.002))),
-        tuple(wrist.lerp(tip, 0.52)),
-        tuple(tip + Vector((0.0, 0.007, 0.0))),
-        tuple(tip),
+    # Sculpted angled equine hand-hoof: crisp slate coronet collar, gracefully sloped front
+    # hoof wall tapering gently inward at the heel, and rounded faceted hoof tip (never a flat can!)
+    wx, wy, wz = wrist
+    h_levels = [
+        # (dy, rx, fz, bz)
+        (0.008, 0.026, 0.029, -0.028),   # coronet top (hoof-band)
+        (-0.004, 0.028, 0.032, -0.029),  # coronet rim
+        (-0.032, 0.030, 0.040, -0.027),  # sloped front hoof wall
+        (-0.064, 0.031, 0.046, -0.024),  # flared hoof edge
+        (-0.078, 0.025, 0.041, -0.020),  # bevelled sole rim
     ]
-    hand_radii = [
-        (0.027, 0.030),
-        (0.029, 0.032),
-        (0.030, 0.034),
-        (0.030, 0.035),
-        (0.024, 0.028),
-    ]
-    add_curved_tube(
+    h_segs = 10
+    hh_rings: list[list[Point]] = []
+    for dy, rx, fz, bz in h_levels:
+        cz = wz + 0.5 * (fz + bz)
+        rz = 0.5 * (fz - bz)
+        ring_pts: list[Point] = []
+        for i in range(h_segs):
+            a = 2 * math.pi * i / h_segs
+            s, c = math.sin(a), math.cos(a)
+            heel_flat = 0.86 if c < -0.4 else 1.0
+            ring_pts.append((wx + rx * s, wy + dy, cz + rz * c * heel_flat))
+        hh_rings.append(ring_pts)
+    add_loft(
         body,
-        hand_spine,
-        hand_radii,
+        hh_rings,
         "hooves",
         h_bone,
-        sides=8,
+        cap_start=True,
+        cap_end=True,
+        pole_start=(wx, wy + 0.011, wz),
+        pole_end=(wx, wy - 0.081, wz + 0.010),
         smooth=True,
         ring_parts={0: "hoof-band"},
+        cap_start_part="hoof-band",
     )
 
 

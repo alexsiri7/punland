@@ -1,4 +1,4 @@
-import type { ActId, Brief, Character, CharacterId, Condition, GoalId, InstrumentId, ItemId, KnowledgeId, QuestionId } from '../domain';
+import type { ActId, Brief, Character, CharacterId, Condition, GoalId, HintStep, InstrumentId, ItemId, KnowledgeId, QuestionId } from '../domain';
 import type { Field, Known } from './validate';
 
 /**
@@ -72,6 +72,7 @@ export interface SheetDeal {
   notYet?: Brief[];
   done?: string;
   choices?: InstrumentId[];
+  hints?: HintStep[];
 }
 
 export interface CharacterSheet {
@@ -79,6 +80,7 @@ export interface CharacterSheet {
   name: string;
   sheet: string;
   canned: string;
+  givesHints?: boolean;
   situation?: Brief[];
   knowsText?: Brief[];
   mustNotReveal?: Brief[];
@@ -116,6 +118,7 @@ export function readSheet(
   const name = file.get('name').text();
   const sheet = file.get('sheet').text();
   const canned = file.get('canned').text();
+  const givesHints = file.get('givesHints').optional((f) => f.boolean());
   const situation = readSheetParts(file.get('situation'), known, readConditions);
   const knowsText = readSheetParts(file.get('knowsText'), known, readConditions);
   const mustNotReveal = readSheetParts(file.get('mustNotReveal'), known, readConditions);
@@ -301,6 +304,7 @@ export function readSheet(
     name,
     sheet,
     canned,
+    ...(givesHints !== undefined && { givesHints }),
     ...(situation !== undefined && { situation }),
     ...(knowsText !== undefined && { knowsText }),
     ...(mustNotReveal !== undefined && { mustNotReveal }),

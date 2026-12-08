@@ -63,12 +63,20 @@ export interface Manifest {
  * alongside the plain legacy `sheet`, plus act-limited common knowledge (`Knowledge.acts` /
  * `Knowledge.common: { acts }`, and `acts` on sheet `knowledge` entries); and 54 computed stat
  * amounts, recent tie-breaks, and score-row names (#539, #540, #541): `changeStat.by` as
- * `{ stat, times?, plus?, max? }`, `highest.tie` (`"first"` | `"recent"`), and `ScoreRow.name`.
+ * `{ stat, times?, plus?, max? }`, `highest.tie` (`"first"` | `"recent"`), and `ScoreRow.name`;
+ * and 55 hint ladders (#553): `Goal.hints` and `Deal.hints` (`[{ after: { steps?, asks? }, text }]`)
+ * and `Character.givesHints: true`, unlocking steps by story steps since shown or asks to hint-givers.
  * Legacy `onGoal` on characters and `goal` on character sheets are ignored with a warning (#533),
- * so Annie should stop exporting them. And 58 knowledge spread around town (`Knowledge.spread`:
- * holders and pointers picked per game, `refer-<knowledge>` triggers); 55 to 57 are other work in flight.
+ * so Annie should stop exporting them. And 56 living places round 2 (#598): `presentWhen` on
+ * `Room.props`, seated `eat`/`drink`/`chat`/`laugh` clips on placements (`pose` or seated `clip`)
+ * and patrol stops (alongside `seat`), and `state` on `hold` effects and patrol stops
+ * (`hold: { object, state }` or `hold` + `state`). And 58 knowledge spread around town
+ * (`Knowledge.spread`: holders and pointers picked per game, `refer-<knowledge>` triggers); 57 is
+ * other work in flight. And 59 table service (#582, reserved as 1.57 before 1.58 landed):
+ * customer `orders`, `place` and `consumeMs` on placements and patrol stops, and server `serves`
+ * (`from`, `tables`, `back`, `tray`, `capacity`).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 58 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 59 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

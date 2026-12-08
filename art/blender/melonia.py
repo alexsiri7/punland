@@ -112,18 +112,31 @@ def smoothstep(edge0: float, edge1: float, val: float) -> float:
 
 
 def skirt_skin(p: Vector) -> dict[str, float]:
-    """Smooth evening-gown skirt skinning so walking/sitting moves the draped hem cleanly."""
+    """Smooth evening-gown skirt skinning so walking/sitting drapes cleanly without pinching."""
     y = p.y
-    if y >= 0.520:
+    if y >= 0.540:
         return TORSO_SKIN(p)
-    leg_t = smoothstep(0.520, 0.220, y)
+    thigh_t = smoothstep(0.540, 0.340, y)
+    shin_t = smoothstep(0.320, 0.185, y)
     side_l = smoothstep(-0.090, 0.090, p.x)
     side_r = 1.0 - side_l
-    weights: dict[str, float] = {"hips": 1.0 - 0.80 * leg_t}
+    hip_w = 1.0 - 0.85 * thigh_t
+    leg_w = 0.85 * thigh_t
+    th_w = leg_w * (1.0 - 0.55 * shin_t)
+    sh_w = leg_w * (0.55 * shin_t)
+    weights: dict[str, float] = {}
+    if hip_w > 1e-4:
+        weights["hips"] = hip_w
     if side_l > 1e-4:
-        weights["thigh_l"] = 0.80 * leg_t * side_l
+        if th_w > 1e-4:
+            weights["thigh_l"] = th_w * side_l
+        if sh_w > 1e-4:
+            weights["shin_l"] = sh_w * side_l
     if side_r > 1e-4:
-        weights["thigh_r"] = 0.80 * leg_t * side_r
+        if th_w > 1e-4:
+            weights["thigh_r"] = th_w * side_r
+        if sh_w > 1e-4:
+            weights["shin_r"] = sh_w * side_r
     return weights
 
 
@@ -455,14 +468,14 @@ def melon_body_and_gown(body: Body) -> None:
             phi = math.radians(-26 + 102 * k / 5)
             cp, sp = math.cos(phi), math.sin(phi)
             spine.append((melon_rx * 0.995 * cp * sx, melon_cy + melon_ry * sp, melon_rz * 0.995 * cp * sz + 0.008))
-        add_curved_tube(body, spine, [0.007, 0.009, 0.010, 0.010, 0.009, 0.006], "melon-rib", melon_skin, sides=4)
+        add_curved_tube(body, spine, [0.007, 0.009, 0.010, 0.010, 0.009, 0.006], "melon-rib", melon_skin, sides=4, smooth=False)
 
     # Opulent plum-violet velvet evening gown hugging the lower melon curve & sweeping down
     gown_profile = [
         # (y, rx, fz, bz)
-        (0.185, 0.252, 0.222, -0.236),  # sweeping opera-gown hem clearing kitten heels cleanly
-        (0.295, 0.212, 0.186, -0.194),  # mermaid silhouette taper at knees
-        (0.420, 0.198, 0.176, -0.182),  # tailored evening hips
+        (0.185, 0.258, 0.228, -0.242),  # sweeping opera-gown hem clearing kitten heels cleanly
+        (0.295, 0.214, 0.190, -0.198),  # mermaid silhouette taper at knees
+        (0.420, 0.200, 0.180, -0.186),  # tailored evening hips
         (0.550, 0.218, 0.194, -0.194),  # sculpted waist cinch
         (0.670, 0.242, 0.218, -0.212),  # expanding smoothly onto melon curve
         (0.775, 0.256, 0.236, -0.226),  # snug upper bodice hugging the round melon
@@ -475,7 +488,7 @@ def melon_body_and_gown(body: Body) -> None:
         for i in range(g_segs):
             a = 2 * math.pi * i / g_segs
             ca, sa = math.cos(a), math.sin(a)
-            pleat = (1.0 + 0.04 * math.cos(8 * a)) if y < 0.24 else 1.0
+            pleat = (1.0 + 0.055 * math.cos(8 * a)) if y < 0.30 else 1.0
             # Sweetheart dip at the front center of the bodice neckline!
             dip = -0.026 * max(0.0, sa) ** 2 if y > 0.80 else 0.0
             z = (fz * sa if sa >= 0 else -bz * sa) * pleat + 0.008
@@ -506,6 +519,7 @@ def melon_body_and_gown(body: Body) -> None:
         sides=7,
         cap_start=False,
         cap_end=False,
+        smooth=False,
     )
     # Gleaming gold & ruby evening brooch sitting proudly in front of the sweetheart dip!
     b_skin = rigid_skin_at(TORSO_SKIN, (0.0, 0.822, 0.266))
@@ -713,7 +727,7 @@ def grand_feathered_hat(body: Body) -> None:
             wave = (0.022 * math.sin(a + 0.5) + 0.012 * math.cos(2 * a)) * (r / 0.28)
             ring.append(hf(r * 1.06 * ca, dy + wave, r * 0.96 * sa))
         brim_rings.append(ring)
-    add_loft(body, brim_rings, "hat", "head", cap_start=False, cap_end=False, smooth=True)
+    add_loft(body, brim_rings, "hat", "head", cap_start=False, cap_end=False, smooth=False)
 
     # Pillbox / domed velvet hat crown with poster-violet satin ribbon band
     crown_profile = [
@@ -735,7 +749,7 @@ def grand_feathered_hat(body: Body) -> None:
         cap_start=False,
         cap_end=True,
         pole_end=hf(0.0, 0.110, 0.0),
-        smooth=True,
+        smooth=False,
         row_parts={0: "gown-trim"},
     )
 
@@ -760,6 +774,7 @@ def grand_feathered_hat(body: Body) -> None:
         part="plume-ivory",
         skin="head",
         tip_extend=0.018,
+        smooth=False,
     )
     # Secondary crimson-red dramatic accent plume curling gracefully alongside
     add_plume_blade(
@@ -776,6 +791,7 @@ def grand_feathered_hat(body: Body) -> None:
         part="plume-red",
         skin="head",
         tip_extend=0.016,
+        smooth=False,
     )
 
 
@@ -805,28 +821,42 @@ def opera_gloved_arm(body: Body, side: str, x_sign: int) -> None:
         "gloves",
         arm_skin,
         sides=7,
+        smooth=False,
         row_parts={0: "vine", 1: "vine", 2: "glove-trim"},
     )
 
-    # Dainty ivory-gloved hand & poised fingers
+    # Sculpted dainty ivory-gloved hand with angular palm, thumb, and graceful fingers
+    fwd = (tip - wr).normalized()
+    side_v = Vector((x_sign, 0.0, 0.0))
+    up_v = fwd.cross(side_v).normalized()
+    side_v = up_v.cross(fwd).normalized()
     palm = wr.lerp(tip, 0.45)
-    add_ellipsoid(body, tuple(palm), (0.022, 0.022, 0.026), "gloves", hand_b, u_segs=7, v_segs=4)
-    add_curved_tube(
-        body,
-        [tuple(palm), tuple(tip)],
-        [0.017, 0.009],
-        "gloves",
-        hand_b,
-        sides=6,
-    )
+    palm_pts = [
+        tuple(wr + side_v * (a * 0.015) + up_v * (b * 0.018))
+        for a in (-1, 1)
+        for b in (-1, 1)
+    ] + [
+        tuple(palm + fwd * 0.014 + side_v * (a * 0.014) + up_v * (b * 0.022))
+        for a in (-1, 1)
+        for b in (-1, 1)
+    ]
+    body.hull(palm_pts, "gloves", hand_b)
+    # 3 dainty poised gloved fingers
+    for idx, f_off in enumerate((-0.013, 0.0, 0.013)):
+        fb = palm + fwd * 0.012 + up_v * f_off
+        flen = 0.038 if idx == 1 else 0.033
+        fm = fb + fwd * (flen * 0.55) + up_v * (f_off * 0.3)
+        fe = fb + fwd * flen + up_v * (f_off * 0.6) - side_v * (x_sign * 0.006)
+        add_curved_tube(body, [tuple(fb), tuple(fm), tuple(fe)], [0.0065, 0.0052, 0.0034], "gloves", hand_b, sides=5, smooth=False)
     # Dainty thumb
     add_curved_tube(
         body,
-        [tuple(palm + Vector((-0.012 * x_sign, 0.006, 0.008))), tuple(palm + Vector((-0.024 * x_sign, 0.014, 0.028)))],
-        [0.008, 0.005],
+        [tuple(palm + Vector((-0.010 * x_sign, 0.006, 0.008))), tuple(palm + Vector((-0.022 * x_sign, 0.014, 0.028)))],
+        [0.0075, 0.0045],
         "gloves",
         hand_b,
         sides=5,
+        smooth=False,
     )
 
 
@@ -836,14 +866,16 @@ def vine_leg_and_heel(body: Body, side: str, x_sign: int) -> None:
     hip, knee, ankle, toe = (Vector(mirror(p, x_sign)) for p in BIPED.leg)
     thigh_b, shin_b, foot_b = f"thigh_{side}", f"shin_{side}", f"foot_{side}"
 
-    leg_skin = blend((ankle.y, foot_b), (knee.y, shin_b), (hip.y, thigh_b), soft=0.045)
+    # Lower vine calf/ankle emerging cleanly under her evening gown hem (no upper-leg clipping!)
+    leg_skin = blend((ankle.y, foot_b), (knee.y, shin_b), soft=0.035)
     add_curved_tube(
         body,
-        [tuple(hip), tuple(knee), tuple(ankle), (ankle.x, 0.045, ankle.z + 0.004)],
-        [0.032, 0.026, 0.021, 0.020],
+        [(ankle.x, 0.245, ankle.z + 0.006), tuple(ankle), (ankle.x, 0.045, ankle.z + 0.004)],
+        [0.025, 0.020, 0.019],
         "vine",
         leg_skin,
         sides=7,
+        smooth=False,
     )
 
     fx = ankle.x

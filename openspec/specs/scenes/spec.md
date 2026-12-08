@@ -348,11 +348,22 @@ A stop MAY say where the character faces there (`faces`, schema 1.38: a point on
 - THEN arriving there it turns to the point and leans the whole time it stands there, and walks on after
 
 ### Requirement: Props on places and states
-A scene MAY have `place_<id>` nodes and an object `state_<name>` children (first default). Stops MAY `putDown`/`pickUp` props at places; an effect or stop MAY set `propState`; `becomes`/`afterMs` SHALL step via `half` if present, resetting on re-entry.
+A scene MAY have `place_<id>` nodes and an object `state_<name>` children (first default). A room's `props` entries MAY carry `presentWhen` conditions (schema 1.56): only the first matching entry per place is shown, updating on room entry and when conditions change in-room. Stops MAY `putDown`/`pickUp` props at places; an effect or stop MAY set `propState`; `becomes`/`afterMs` SHALL step via `half` if present, resetting on re-entry.
 
 #### Scenario: Serving, emptying and clearing a prop
 - WHEN a patrol places a prop with `becomes`, time passes, and another picks it up
 - THEN it stays placed, turns empty, and is cleared
+
+#### Scenario: Conditional room props
+- WHEN a room's `props` entry has `presentWhen` conditions
+- THEN the prop is placed only while all conditions hold, and is removed or replaced if conditions change while in the room
+
+### Requirement: Table service
+A customer with `orders` (`consumeMs`, `place` or `seat`) opens an order once seated or leaning. A server with `serves` (`from`, `tables`, `back`, `tray?`) SHALL deliver open orders in arrival order (`give`), else clear empties, else idle; leaving cancels open orders, talk pauses, `move` takes over.
+
+#### Scenario: Serving and clearing
+- WHEN two customers order, eat and finish
+- THEN the server serves them in order and clears the empties
 
 ### Requirement: Townsfolk come and go
 A character's placement MAY have a `visit`: a point on the room's 3D floor it comes in from and goes out to, and how long it stays and is away. Such a character SHALL be in the room or away by chance as the room is shown, walk in from its point, stay (on its rounds if it has a patrol), walk back out and be away a while, and again. While it is away its hotspot is not in the room. It is for townsfolk, never a character the story needs; who is away is not saved.
@@ -415,7 +426,7 @@ A visit SHALL only be on a character, with its point on the room's 3D floor and 
 - THEN the content or asset check names the file and the field
 
 ### Requirement: Sitting and poses
-A character's placement MAY have a `pose` (`sit`, `play`; `lean` and the stage loops: "Leaning and playing in place"): the character SHALL rest in that pose wherever it would stand idle; `sit` on the seat behind where it is placed, or on its `seat` ("Seats"). It stays clickable; spoken to, a seated character stays in its seat and talks with its upper body ("Seated talk"). A model without the pose's clip stands idle.
+A character's placement MAY have a `pose` (`sit`, `play`, `lean`, a stage loop, or a seated clip `eat`, `drink`, `chat`, `laugh`, schema 1.56): the character SHALL rest in that pose wherever it would stand idle. A seated placement MAY play `eat`, `drink`, `chat` or `laugh` over `sit` via `pose` or `clip`. Spoken to, a seated character stays in its seat and talks with its upper body ("Seated talk"). A model without the clip stands idle (or stays in `sit` when seated with `sit`).
 
 #### Scenario: A crow on the banquette
 - WHEN the pub is shown with a crow placed at a banquette's front edge with `pose: sit`
@@ -455,11 +466,15 @@ The effect `{sit: <seat>}` SHALL sit the player on that seat of the room's scene
 - THEN they stand up, then walk there
 
 ### Requirement: Sitting on the rounds
-A patrol stop MAY name a `seat` (not with a `clip`): a character on its rounds SHALL sit down there for the stop, and stand up (`STAND_MS`) before it walks on.
+A patrol stop MAY name a `seat` (with no `clip`, or with a seated clip `eat`, `drink`, `chat` or `laugh`, schema 1.56): a character on its rounds SHALL sit down there for the stop, playing any seated clip over `sit` while keeping the seat's facing, and stand up (`STAND_MS`) before it walks on.
 
 #### Scenario: A crow sits at the table
 - WHEN a crow's rounds reach a stop with `seat: stool-2`
 - THEN it sits on the stool, then stands and walks on when the stop is over
+
+#### Scenario: A regular drinks while seated on its rounds
+- WHEN a patrol stop has both `seat` and a seated `clip` such as `drink`, `eat` or `chat`
+- THEN arriving there the character sits and loops the clip over `sit` (falling back to `sit`/`idle` if the model lacks it) until the stop ends
 
 ### Requirement: Seats the scene has
 The content check SHALL name the file and field of a `seat` (a placement's, a stop's or a `sit` effect's) that the room's scene has no `seat_<id>` node for, and of a placement `seat` on an object or with a pose other than `sit`.
@@ -614,7 +629,11 @@ A `zoom` on a part of the scene that has pictures in the picture registry SHALL 
 - THEN it is a WebP under public/pictures/ of at most 2048 px on the long side and under 600 KB
 
 ### Requirement: Holding things
-A `hold` effect SHALL have the player, or the character `by` that a hotspot of the room places, hold an object in front of them, ready to play, until a `putAway` effect or the room changes. The object's `anchor_grip` SHALL sit on the holder's front, moving with them. While it is held, the holder's `carried_<name>` node for `object/<name>` SHALL be hidden.
+A `hold` effect or patrol stop SHALL have the player, or the character `by`, hold an object until `putAway` or room change, optionally in a named `state_<name>` variant (`state` on the effect, or `hold: { object, state }` / `hold` + `state` on a stop, schema 1.56; validated against the model). Its `anchor_grip` SHALL sit on the holder, hiding any matching `carried_<name>` node meanwhile.
+
+#### Scenario: Holding a prop in a specific state
+- WHEN a `hold` effect or patrol stop specifies `state: empty` for a multi-state object such as a basket
+- THEN the held model shows `state_empty` instead of its default first state
 
 #### Scenario: The dog takes the stage
 - WHEN the Holding Pen's cutscene has the dog hold the electric guitar and walk up onto the stage

@@ -448,23 +448,35 @@ def pedestal_and_fishbowl(body: Body) -> None:
         smooth=True,
         row_parts={3: "brass", 7: "brass", 8: "stand-wood", 9: "stand-wood"},
     )
-    # Brass footrest ring accent around pedestal
+    # Brass footrest ring accent around pedestal WITH 4 radial brass support struts (never floating!)
     foot_ring = [
-        (0.120 * math.cos(a), 0.175, 0.120 * math.sin(a))
-        for a in (2 * math.pi * i / 16 for i in range(16))
+        (0.122 * math.cos(a), 0.175, 0.122 * math.sin(a))
+        for a in (2 * math.pi * i / 20 for i in range(20))
     ]
-    add_curved_tube(body, foot_ring + [foot_ring[0]], [0.009] * 17, "brass", "root", sides=5, cap_start=False, cap_end=False)
+    add_curved_tube(body, foot_ring + [foot_ring[0]], [0.0095] * 21, "brass", "root", sides=6, cap_start=False, cap_end=False)
+    for deg in (0, 90, 180, 270):
+        a = math.radians(deg)
+        add_curved_tube(
+            body,
+            [(0.032 * math.cos(a), 0.175, 0.032 * math.sin(a)), (0.120 * math.cos(a), 0.175, 0.120 * math.sin(a))],
+            [0.007, 0.006],
+            "brass",
+            "root",
+            sides=5,
+        )
 
-    # Classic round goldfish bowl resting on the pedestal at y = SEAT (0.45) to y = 0.84
+    # Classic sleekly curved round goldfish bowl resting on the pedestal (24-seg smooth profile!)
     bowl_profile = [
         (SEAT + 0.000, 0.132),  # frosted glass resting foot
-        (SEAT + 0.022, 0.168),  # aquarium pebble gravel band!
-        (SEAT + 0.058, 0.214),  # lower bowl swell
-        (SEAT + 0.115, 0.242),  # widest bulbous goldfish bowl belly
-        (SEAT + 0.180, 0.246),  # full mid-water belly
-        (SEAT + 0.245, 0.228),  # upper bowl taper
-        (SEAT + 0.305, 0.194),  # curving into bowl neck
-        (SEAT + 0.345, 0.170),  # narrow neck just under flared lip
+        (SEAT + 0.018, 0.164),  # lower glass base
+        (SEAT + 0.042, 0.198),  # subtle pebble gravel band
+        (SEAT + 0.075, 0.226),  # lower bowl swell
+        (SEAT + 0.120, 0.244),  # widest bulbous goldfish bowl belly
+        (SEAT + 0.172, 0.248),  # full mid-water belly
+        (SEAT + 0.225, 0.236),  # upper bowl swell
+        (SEAT + 0.275, 0.212),  # curving into bowl shoulder
+        (SEAT + 0.318, 0.184),  # upper bowl taper
+        (SEAT + 0.348, 0.170),  # narrow neck just under flared lip
         (SEAT + 0.372, 0.186),  # iconic flared goldfish bowl glass rim!
         (SEAT + 0.388, 0.192),  # outer rolled lip top
     ]
@@ -473,49 +485,56 @@ def pedestal_and_fishbowl(body: Body) -> None:
         bowl_profile,
         "water",
         "root",
-        segs=18,
+        segs=24,
         smooth=True,
         row_parts={
             0: "glass-rim",
             1: "gravel",
-            7: "glass-rim",
-            8: "glass-rim",
-            9: "water-top",  # pale aqua water surface meniscus disc!
+            9: "glass-rim",
+            10: "glass-rim",
+            11: "water-top",  # pale aqua water surface meniscus disc!
         },
     )
 
     # Thick rolled pale-glass lip ring right on top of the flared goldfish bowl rim
     lip_pts = [
         (0.188 * math.cos(a), SEAT + 0.388, 0.188 * math.sin(a))
-        for a in (2 * math.pi * i / 18 for i in range(18))
+        for a in (2 * math.pi * i / 24 for i in range(24))
     ]
-    add_curved_tube(body, lip_pts + [lip_pts[0]], [0.011] * 19, "glass-rim", "root", sides=6, cap_start=False, cap_end=False)
+    add_curved_tube(body, lip_pts + [lip_pts[0]], [0.011] * 25, "glass-rim", "root", sides=6, cap_start=False, cap_end=False)
 
     # Crisp curved cartoon glass specular reflection crescents on the front-left of the bowl
-    # (immediately sells glossy curved glass under the opaque two-tone toon shader!)
     for ang_deg, r_scale, y0, y1, w in (
-        (-36.0, 1.015, SEAT + 0.105, SEAT + 0.295, 0.014),
-        (-20.0, 1.015, SEAT + 0.225, SEAT + 0.300, 0.008),
+        (-36.0, 1.012, SEAT + 0.105, SEAT + 0.295, 0.013),
+        (-20.0, 1.012, SEAT + 0.225, SEAT + 0.300, 0.0075),
     ):
         rad = math.radians(ang_deg)
         sx, sz = math.sin(rad), math.cos(rad)
         spine = []
-        for k in range(5):
-            t = k / 4
+        for k in range(7):
+            t = k / 6
             y = y0 + (y1 - y0) * t
-            # Follow the spherical bowl radius contour
             mid = SEAT + 0.165
-            rad_bowl = 0.246 * math.sqrt(max(0.25, 1.0 - ((y - mid) / 0.215) ** 2))
+            rad_bowl = 0.248 * math.sqrt(max(0.25, 1.0 - ((y - mid) / 0.215) ** 2))
             spine.append((sx * rad_bowl * r_scale, y, sz * rad_bowl * r_scale))
-        add_curved_tube(body, spine, [w * 0.5, w, w * 1.1, w * 0.9, w * 0.4], "glass-glint", "root", sides=4, smooth=False)
+        add_curved_tube(body, spine, [w * 0.4, w * 0.9, w * 1.1, w * 1.1, w, w * 0.8, w * 0.35], "glass-glint", "root", sides=4, smooth=False)
 
-    # Decorative aquarium pebbles nestled flush along the gravel band + rising water bubbles!
-    for deg, dy, part in ((-55, 0.036, "gravel-alt"), (-15, 0.032, "gravel-alt"), (28, 0.038, "gravel-alt"), (72, 0.034, "gravel-alt"), (145, 0.035, "gravel-alt")):
+    # Layered multi-tone aquarium pebbles nestled flush along the gravel bed + rising water bubbles!
+    for deg, dy, r_p, part in (
+        (-75, 0.030, 0.178, "gravel-alt"),
+        (-42, 0.028, 0.176, "gravel-alt"),
+        (-12, 0.032, 0.180, "gravel-alt"),
+        (22, 0.029, 0.178, "gravel-alt"),
+        (56, 0.033, 0.180, "gravel-alt"),
+        (95, 0.030, 0.178, "gravel-alt"),
+        (145, 0.031, 0.178, "gravel-alt"),
+        (-135, 0.031, 0.178, "gravel-alt"),
+    ):
         rad = math.radians(deg)
         add_ellipsoid(
             body,
-            (0.180 * math.sin(rad), SEAT + dy, 0.180 * math.cos(rad)),
-            (0.018, 0.009, 0.012),
+            (r_p * math.sin(rad), SEAT + dy, r_p * math.cos(rad)),
+            (0.020, 0.010, 0.014),
             part,
             "root",
             u_segs=6,
@@ -678,23 +697,21 @@ def trout_head_and_face(body: Body) -> None:
         rings.append(ring)
     add_loft(body, rings, "trout-silver", head_skin, smooth=True)
 
-    # Muted rose-pink rainbow-trout lateral stripe sitting flush along both cheeks!
+    # Muted rose-pink rainbow-trout lateral stripe sitting flush along both cheeks
     for sx in (1, -1):
-        add_ellipsoid(
+        add_curved_tube(
             body,
-            (sx * 0.074, 1.132, 0.056),
-            (0.028, 0.036, 0.072),
+            [(sx * 0.072, 1.138, 0.098), (sx * 0.090, 1.132, 0.042), (sx * 0.086, 1.124, -0.016)],
+            [(0.012, 0.018), (0.014, 0.022), (0.008, 0.015)],
             "trout-pink",
             "head",
-            u_segs=8,
-            v_segs=5,
-            rot_xyz=(-6.0, sx * 16.0, 0.0),
+            sides=6,
         )
         # Sculpted curved gill-cover (operculum) ridge behind the cheek
         add_curved_tube(
             body,
-            [(sx * 0.092, 1.168, 0.002), (sx * 0.106, 1.125, -0.008), (sx * 0.090, 1.078, 0.012)],
-            [0.005, 0.007, 0.005],
+            [(sx * 0.092, 1.170, 0.004), (sx * 0.107, 1.125, -0.008), (sx * 0.090, 1.076, 0.014)],
+            [0.005, 0.0075, 0.005],
             "trout-spot",
             "head",
             sides=4,
@@ -924,20 +941,26 @@ def suited_arm_and_fin(body: Body, side: str, x_sign: int) -> None:
         row_parts={3: "shirt"},
     )
 
-    # Stylized fan-shaped trout pectoral fin hand emerging from the white French cuff!
-    for df, dy, scale in ((-0.016, 0.012, 0.85), (0.0, 0.0, 1.05), (0.016, -0.012, 0.85)):
-        f0 = wr + Vector((df * 0.4 * x_sign, dy * 0.4, 0.008))
-        f2 = tip + Vector((df * 1.4 * x_sign, dy * 1.4, 0.010 * scale))
-        f1 = f0.lerp(f2, 0.5) + Vector((0.008 * x_sign, 0.004, 0.0))
+    # Stylized multi-ray fan-shaped trout pectoral fin hand emerging from the white French cuff!
+    for df, dy, scale in (
+        (-0.020, 0.016, 0.80),
+        (-0.010, 0.008, 0.96),
+        (0.000, 0.000, 1.08),
+        (0.010, -0.008, 0.95),
+        (0.019, -0.016, 0.78),
+    ):
+        f0 = wr + Vector((df * 0.35 * x_sign, dy * 0.35, 0.008))
+        f2 = tip + Vector((df * 1.35 * x_sign, dy * 1.35, 0.010 * scale))
+        f1 = f0.lerp(f2, 0.52) + Vector((0.007 * x_sign, 0.004, 0.0))
         add_fin_blade(
             body,
             [tuple(f0), tuple(f1), tuple(f2)],
-            widths=[0.011, 0.016, 0.008],
-            thicknesses=[0.006, 0.005, 0.003],
+            widths=[0.008, 0.012, 0.005],
+            thicknesses=[0.005, 0.0045, 0.0025],
             normal_dir=(x_sign * 0.6, 0.7, 0.3),
             part="fin",
             skin=hand_b,
-            tip_extend=0.008,
+            tip_extend=0.007,
         )
 
 

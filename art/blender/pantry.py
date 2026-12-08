@@ -1,17 +1,30 @@
-"""Gordon's larder pantry cupboard, object/pantry (#647): a tall Victorian wooden larder cupboard
-(~1.98 m tall, ~1.24 m wide) standing at (-2.4, -2.0) in the kitchen with both fielded doors swung
-wide open, stocked with plump flour sacks and onions on the bottom shelf, colourful tins and onions
-on the middle shelf, and tins/jars on the top shelf. Clear spots are left on the middle shelf left
-(y = 0.90 m, x = -0.45 m) for object/butter-dish and on the top shelf right (y = 1.60 m, x = +0.45 m)
-for object/cheese-bell.
+"""Gordon's larder pantry cupboard, object/pantry (#647) and object/pantry-closed (#687): a tall
+Victorian wooden larder cupboard (~1.98 m tall, ~1.24 m wide) standing at (-2.4, -2.0) in the
+kitchen.
+
+By default builds the open variant (`object/pantry`) with both fielded doors swung wide open,
+stocked with plump flour sacks and onions on the bottom shelf, colourful tins and onions on the
+middle shelf, and tins/jars on the top shelf, leaving clear spots for object/butter-dish
+(y = 0.90 m, x = -0.45 m) and object/cheese-bell (y = 1.60 m, x = +0.45 m).
+
+With `--closed`, builds the closed default variant (`object/pantry-closed`): the same carcass,
+plinth and stepped crown cornice with both fielded doors shut flush on the front face, turned
+brass knobs meeting in the middle, and no interior shelf stock. Same origin, footprint and
+placement so the two models swap cleanly in place.
 
 Built from scratch every run, <= 2,000 tris, origin at base centre (y = 0), glTF axes (+Y up, +Z front).
 
     blender -b --factory-startup --python art/blender/pantry.py -- \\
         --out frontend/public/models/objects/pantry.glb \\
         [--previews docs/screenshots/blender/pantry]
+
+    blender -b --factory-startup --python art/blender/pantry.py -- \\
+        --closed \\
+        --out frontend/public/models/objects/pantry-closed.glb \\
+        [--previews docs/screenshots/blender/pantry-closed]
 """
 
+import argparse
 import math
 import os
 import sys
@@ -23,7 +36,7 @@ import bmesh
 import bpy
 
 from lib.build import Body, Point, blender
-from lib.export import arguments, empty_scene, export_glb
+from lib.export import empty_scene, export_glb
 from lib.palette import material
 from lib.props import Place, box, placed, same
 
@@ -172,9 +185,11 @@ def add_lathe_bands(
     bmesh.ops.recalc_face_normals(bm, faces=faces)
 
 
-def build_carcass(body: Body) -> None:
-    """Tall wooden larder carcass: plinth with stub feet, back panel with beadboard ribs,
-    bevelled side walls, three sturdy shelves with front nosings, and stepped crown cornice."""
+def build_carcass(body: Body, *, include_interior: bool = True) -> None:
+    """Tall wooden larder carcass: plinth with stub feet, back panel, side walls with front trim
+    stiles, and stepped crown cornice. Interior beadboard ribs and shelves are included for the
+    open pantry; the closed variant replaces them with a dark seam-backing slab behind the shut
+    doors."""
     # 1. Recessed dark skirting plinth & front stub feet resting squarely on y = 0.
     box(body, (-HALF_W + 0.02, 0.0, Z_BACK + 0.02), (HALF_W - 0.02, 0.09, Z_FRONT - 0.025), "wood-dark")
     for sx in (-1, 1):
@@ -182,11 +197,12 @@ def build_carcass(body: Body) -> None:
         box(body, (fx0, 0.0, Z_FRONT - 0.055), (fx0 + 0.08, 0.10, Z_FRONT + 0.005), "wood-dark")
     box(body, (-HALF_W - 0.015, 0.085, Z_BACK), (HALF_W + 0.015, BOT_Y, Z_FRONT + 0.018), "wood-mid")
 
-    # 2. Back panel + vertical beadboard plank battens inside so the back reads with depth.
+    # 2. Back panel (+ vertical beadboard plank battens inside when open).
     box(body, (-HALF_W, 0.09, Z_BACK), (HALF_W, ROOF_Y, Z_BACK + 0.025), "wood-back")
-    for k in (-2, -1, 0, 1, 2):
-        bx = k * 0.21
-        box(body, (bx - 0.006, BOT_Y, Z_BACK + 0.024), (bx + 0.006, ROOF_Y, Z_BACK + 0.031), "wood-dark")
+    if include_interior:
+        for k in (-2, -1, 0, 1, 2):
+            bx = k * 0.21
+            box(body, (bx - 0.006, BOT_Y, Z_BACK + 0.024), (bx + 0.006, ROOF_Y, Z_BACK + 0.031), "wood-dark")
 
     # 3. Left and right side walls (with decorative front trim stiles).
     for sx in (-1, 1):
@@ -195,11 +211,14 @@ def build_carcass(body: Body) -> None:
         fx0 = -HALF_W if sx < 0 else HALF_W - 0.048
         box(body, (fx0, 0.09, Z_FRONT - 0.012), (fx0 + 0.048, ROOF_Y, Z_FRONT + 0.012), "wood-mid")
 
-    # 4. Three shelves: bottom (0.12), middle (0.90), top (1.60), each with front nosing.
+    # 4. Three shelves when open, or a dark shadow-seam backing slab behind the closed doors.
     inner_x = HALF_W - WALL_T
-    for sy in (BOT_Y, MID_Y, TOP_Y):
-        box(body, (-inner_x, sy - 0.032, Z_BACK + 0.025), (inner_x, sy, Z_FRONT - 0.005), "shelf")
-        box(body, (-inner_x, sy - 0.040, Z_FRONT - 0.018), (inner_x, sy + 0.001, Z_FRONT + 0.008), "wood-mid")
+    if include_interior:
+        for sy in (BOT_Y, MID_Y, TOP_Y):
+            box(body, (-inner_x, sy - 0.032, Z_BACK + 0.025), (inner_x, sy, Z_FRONT - 0.005), "shelf")
+            box(body, (-inner_x, sy - 0.040, Z_FRONT - 0.018), (inner_x, sy + 0.001, Z_FRONT + 0.008), "wood-mid")
+    else:
+        box(body, (-inner_x, BOT_Y, Z_FRONT - 0.024), (inner_x, ROOF_Y, Z_FRONT - 0.010), "wood-dark")
 
     # 5. Roof slab and stepped Victorian crown cornice (y = 1.97 .. 2.02 m).
     box(body, (-HALF_W - 0.01, ROOF_Y, Z_BACK - 0.005), (HALF_W + 0.01, ROOF_Y + 0.026, Z_FRONT + 0.018), "wood-mid")
@@ -260,6 +279,137 @@ def build_open_door(body: Body, side: int, open_deg: float) -> None:
     box(body, (rx0, 0.695, -0.068), (rx1, 0.715, -0.052), "brass-dark", place=dplace)
     for ex in (rx0, rx1 - 0.018):
         box(body, (ex, 0.62, -0.068), (ex + 0.018, 0.720, -0.012), "wood-mid", place=dplace)
+
+
+def add_z_lathe(
+    body: Body,
+    cx: float,
+    cy: float,
+    profile: Sequence[tuple[float, float, str]],
+    sides: int = 8,
+    place: Place = same,
+) -> None:
+    """Flat-shaded surface of revolution along the +Z axis — builds turned brass knobs & stems."""
+    bm = body.bm
+    rings = []
+    for z, r, _ in profile:
+        if r <= 1e-6:
+            rings.append([bm.verts.new(blender(place((cx, cy, z))))])
+        else:
+            rings.append(
+                [
+                    bm.verts.new(
+                        blender(
+                            place(
+                                (
+                                    cx + r * math.cos(2 * math.pi * k / sides),
+                                    cy + r * math.sin(2 * math.pi * k / sides),
+                                    z,
+                                )
+                            )
+                        )
+                    )
+                    for k in range(sides)
+                ]
+            )
+    faces = []
+    for idx, (a, b) in enumerate(zip(rings, rings[1:])):
+        if len(a) == 1 and len(b) == 1:
+            continue
+        slot = _slot(body, profile[idx][2])
+        for k in range(sides):
+            j = (k + 1) % sides
+            if len(a) == 1:
+                f = bm.faces.new((a[0], b[k], b[j]))
+            elif len(b) == 1:
+                f = bm.faces.new((a[k], a[j], b[0]))
+            else:
+                f = bm.faces.new((a[k], a[j], b[j], b[k]))
+            f.material_index = slot
+            f.smooth = False
+            faces.append(f)
+    bmesh.ops.recalc_face_normals(bm, faces=faces)
+
+
+def build_closed_door(body: Body, side: int) -> None:
+    """One tall Victorian fielded cupboard door shut flush (`open_deg = 0`) inside the carcass's
+    front trim stiles (`side` = -1 left, +1 right), meeting the opposite door across a crisp
+    10 mm central shadow seam with turned brass knobs meeting in the middle."""
+    door_w = 0.564
+    door_t = 0.026
+    y0, y1 = BOT_Y + 0.004, ROOF_Y - 0.006
+    hinge_x = side * 0.569
+    hinge_z = Z_FRONT + 0.003  # door front at Z_FRONT + 0.016 = 0.216, flush behind plinth/roof 0.218
+
+    rot = placed(turn=(0.0, 0.0, 0.0), move=(hinge_x, 0.0, hinge_z))
+
+    def dplace(p: Point) -> Point:
+        u, y, w = p
+        return rot((-side * u, y, w))
+
+    # Door outer frame: stiles, bottom / middle / top rails.
+    frame_w = 0.072
+    mid_y0, mid_y1 = 0.88, 0.96
+    z_front = door_t / 2
+    box(body, (0.0, y0, -z_front), (frame_w, y1, z_front), "wood-warm", place=dplace)
+    box(body, (door_w - frame_w, y0, -z_front), (door_w, y1, z_front), "wood-warm", place=dplace)
+    box(body, (frame_w, y0, -z_front), (door_w - frame_w, y0 + frame_w, z_front), "wood-warm", place=dplace)
+    box(body, (frame_w, mid_y0, -z_front), (door_w - frame_w, mid_y1, z_front), "wood-warm", place=dplace)
+    box(body, (frame_w, y1 - frame_w, -z_front), (door_w - frame_w, y1, z_front), "wood-warm", place=dplace)
+
+    # Recessed dark shadow grooves and bevelled raised fielded panels (lower & upper).
+    z_recess = z_front - 0.009
+    for py0, py1 in ((y0 + frame_w, mid_y0), (mid_y1, y1 - frame_w)):
+        box(body, (frame_w, py0, -z_front + 0.004), (door_w - frame_w, py1, z_recess), "wood-dark", place=dplace)
+        pad0 = 0.022
+        pad1 = 0.044
+        r_base = [
+            (frame_w + pad0, py0 + pad0, z_recess),
+            (door_w - frame_w - pad0, py0 + pad0, z_recess),
+            (door_w - frame_w - pad0, py1 - pad0, z_recess),
+            (frame_w + pad0, py1 - pad0, z_recess),
+        ]
+        r_face = [
+            (frame_w + pad1, py0 + pad1, z_front + 0.001),
+            (door_w - frame_w - pad1, py0 + pad1, z_front + 0.001),
+            (door_w - frame_w - pad1, py1 - pad1, z_front + 0.001),
+            (frame_w + pad1, py1 - pad1, z_front + 0.001),
+        ]
+        add_loft(body, [r_base, r_face], "wood-mid", cap_start=True, cap_end=True, place=dplace)
+
+    # Three brass butt hinges along the outer hinge edge.
+    for hy in (0.30, 1.04, 1.76):
+        box(body, (-0.008, hy - 0.036, z_front - 0.010), (0.012, hy + 0.036, z_front + 0.005), "brass-dark", place=dplace)
+        box(body, (-0.006, hy - 0.036, z_front + 0.002), (0.004, hy + 0.036, z_front + 0.010), "brass", place=dplace)
+
+    # Turned brass door knob with bevelled escutcheon plate on the inner latch stile (meeting in the middle).
+    kx = door_w - 0.038
+    ky = 0.92
+    add_bevel_box(
+        body,
+        (kx - 0.017, ky - 0.034, z_front - 0.002),
+        (kx + 0.017, ky + 0.034, z_front + 0.009),
+        "brass-dark",
+        chamfer=0.003,
+        place=dplace,
+    )
+    add_z_lathe(
+        body,
+        kx,
+        ky,
+        [
+            (z_front + 0.008, 0.0, "brass-dark"),
+            (z_front + 0.008, 0.011, "brass-dark"),
+            (z_front + 0.012, 0.008, "brass-dark"),
+            (z_front + 0.022, 0.008, "brass"),
+            (z_front + 0.028, 0.023, "brass"),
+            (z_front + 0.038, 0.022, "brass"),
+            (z_front + 0.044, 0.012, "brass"),
+            (z_front + 0.046, 0.0, "brass"),
+        ],
+        sides=8,
+        place=dplace,
+    )
 
 
 def add_flour_sack(body: Body, cx: float, y0: float, cz: float, rx: float, h: float, rz: float, yaw: float = 0.0) -> None:
@@ -363,10 +513,14 @@ def populate_shelves(body: Body) -> None:
     add_tin(body, 0.08, TOP_Y, -0.02, "tin-violet", r=0.046, h=0.125)
 
 
-def build() -> bpy.types.Object:
+def build(*, closed: bool = False) -> bpy.types.Object:
     mats = {name: material(name, hex_col) for name, hex_col in COLOURS.items()}
     body = Body(mats)
-    build_carcass(body)
+    build_carcass(body, include_interior=not closed)
+    if closed:
+        build_closed_door(body, side=-1)
+        build_closed_door(body, side=1)
+        return body.finish("pantry-closed")
     # Doors swung wide open (142 deg left, 146 deg right): frames the pantry invitingly from cam_main
     # without occluding either the bar door on the left or the stove/cheese-bell on the right.
     build_open_door(body, side=-1, open_deg=142.0)
@@ -375,12 +529,29 @@ def build() -> bpy.types.Object:
     return body.finish("pantry")
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog=f"blender -b --factory-startup --python {sys.argv[sys.argv.index('--python') + 1]} --",
+        description="Build Gordon's wooden larder pantry cupboard (object/pantry or --closed object/pantry-closed).",
+    )
+    parser.add_argument("--out", required=True, help="the glb to write")
+    parser.add_argument("--previews", help="a folder to render the preview images into")
+    parser.add_argument(
+        "--closed",
+        action="store_true",
+        help="build the closed default variant (doors shut flush, no interior stock)",
+    )
+    argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    return parser.parse_args(argv)
+
+
 def main() -> None:
-    args = arguments("Build Gordon's open wooden larder pantry cupboard (object/pantry).")
+    args = parse_args()
     empty_scene()
-    obj = build()
+    obj = build(closed=args.closed)
     tri_count = sum(len(p.vertices) - 2 for p in obj.data.polygons)
-    print(f"pantry: {tri_count} triangles")
+    label = "pantry-closed" if args.closed else "pantry"
+    print(f"{label}: {tri_count} triangles")
     export_glb(os.path.abspath(args.out))
     if args.previews:
         from lib.preview import ground, in_room, stage, turnaround

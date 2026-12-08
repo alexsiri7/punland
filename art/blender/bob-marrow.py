@@ -295,18 +295,18 @@ def add_box(
 def build_marrow_body(body: Body) -> None:
     """Long striped green marrow body with subtle courgette ribbing & alternating dark/light
     stripes running from lower belly up into his head crown."""
-    # Profile: (y, rx, rz, z_center)
+    # Profile: (y, rx, rz, z_center) — organic pear-bellied marrow with tapered upper trunk
     profile = [
-        (0.355, 0.072, 0.068, -0.006),  # tapered rounded base
-        (0.415, 0.128, 0.118, -0.006),  # lower marrow swell
-        (0.510, 0.168, 0.152, -0.004),  # plump courgette belly
-        (0.630, 0.172, 0.156, -0.002),  # widest belly
-        (0.760, 0.160, 0.146, 0.002),   # relaxed mid-trunk
-        (0.890, 0.150, 0.138, 0.005),   # upper marrow shoulders
-        (1.010, 0.144, 0.134, 0.009),   # cheek / jaw zone
-        (1.125, 0.138, 0.130, 0.011),   # eye / face zone
-        (1.225, 0.124, 0.118, 0.008),   # forehead under tam rim
-        (1.285, 0.088, 0.084, 0.004),   # rounded crown inside tam
+        (0.352, 0.068, 0.064, -0.006),  # tapered rounded base
+        (0.415, 0.132, 0.122, -0.006),  # lower marrow swell
+        (0.515, 0.178, 0.160, -0.004),  # plump courgette belly
+        (0.635, 0.180, 0.162, -0.002),  # widest belly
+        (0.765, 0.158, 0.144, 0.002),   # gently tapered waist/trunk
+        (0.895, 0.146, 0.134, 0.005),   # upper marrow shoulders
+        (1.015, 0.140, 0.132, 0.009),   # cheek / jaw zone
+        (1.125, 0.134, 0.128, 0.011),   # eye / face zone
+        (1.225, 0.120, 0.115, 0.008),   # forehead under tam rim
+        (1.285, 0.084, 0.080, 0.004),   # rounded crown inside tam
     ]
     skin = blend(
         (0.0, "hips"),
@@ -323,9 +323,9 @@ def build_marrow_body(body: Body) -> None:
         ring = []
         for s in range(n_sides):
             ang = 2.0 * math.pi * s / n_sides
-            # Subtle marrow rib undulation (12 gentle lobes)
-            rib = 1.0 + 0.025 * math.cos(12.0 * ang)
-            # Keep the face front slightly smoother and plumper
+            # Pronounced organic marrow rib fluting that catches the toon ramp cleanly
+            face_soften = 0.45 if (1.02 <= y <= 1.19 and math.cos(ang) > 0.55) else 1.0
+            rib = 1.0 + 0.032 * face_soften * math.cos(12.0 * ang)
             x = rx * rib * math.sin(ang)
             z = zc + rz * rib * math.cos(ang)
             ring.append(bm.verts.new(blender((x, y, z))))
@@ -337,8 +337,6 @@ def build_marrow_body(body: Body) -> None:
         for i in range(n_sides):
             j = (i + 1) % n_sides
             f = bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
-            # Alternate stripes around the circumference, keeping front face center dark-green
-            # flanked by sage stripes so face details pop cleanly against dark green.
             stripe_idx = ((i + 1) // 2) % 2
             if stripe_idx == 0:
                 dark_faces.append(f)
@@ -346,7 +344,7 @@ def build_marrow_body(body: Body) -> None:
                 light_faces.append(f)
 
     # Cap bottom and top
-    c_bot = bm.verts.new(blender((0.0, 0.340, -0.006)))
+    c_bot = bm.verts.new(blender((0.0, 0.338, -0.006)))
     c_top = bm.verts.new(blender((0.0, 1.305, 0.002)))
     for i in range(n_sides):
         j = (i + 1) % n_sides
@@ -355,11 +353,11 @@ def build_marrow_body(body: Body) -> None:
         f_top = bm.faces.new((c_top, bm_rings[-1][i], bm_rings[-1][j]))
         (dark_faces if stripe_idx == 0 else light_faces).extend((f_bot, f_top))
 
-    _assign_part_and_skin(body, dark_faces, "marrow-dark", skin, smooth=True)
-    _assign_part_and_skin(body, light_faces, "marrow-light", skin, smooth=True)
+    _assign_part_and_skin(body, dark_faces, "marrow-dark", skin, smooth=False)
+    _assign_part_and_skin(body, light_faces, "marrow-light", skin, smooth=False)
 
-    # Small woody blossom scar button at very bottom
-    add_ellipsoid(body, (0.0, 0.344, -0.006), (0.024, 0.012, 0.024), "marrow-stem", "hips")
+    # Sculpted star-shaped woody blossom calyx at base of marrow
+    add_ellipsoid(body, (0.0, 0.342, -0.006), (0.028, 0.012, 0.028), "marrow-stem", "hips", rings_v=4, sides=6, smooth=False)
 
 
 def build_tam_and_dreads(body: Body) -> None:
@@ -530,71 +528,88 @@ def build_face(body: Body) -> None:
 
 
 def build_arms_and_ukulele(body: Body) -> None:
-    """Slender vine arms holding and strumming a battered ukulele across his front."""
+    """Organic knotted vine arms with leafy shoulder calyxes and sculpted 4-finger+thumb hands,
+    body-hugging hemp strap, and battered ukulele across his front."""
     for side, sx in SIDES.items():
-        sh = mirror(BIPED.arm[0], sx)
-        el = mirror(BIPED.arm[1], sx)
-        wr = mirror(BIPED.arm[2], sx)
-        tip = mirror(BIPED.arm[3], sx)
+        sh = Vector(mirror(BIPED.arm[0], sx))
+        el = Vector(mirror(BIPED.arm[1], sx))
+        wr = Vector(mirror(BIPED.arm[2], sx))
+        tip = Vector(mirror(BIPED.arm[3], sx))
 
         u_bone = f"upper_arm_{side}"
         f_bone = f"forearm_{side}"
         h_bone = f"hand_{side}"
+        arm_skin = blend((0.0, h_bone), (wr.y, f_bone), (el.y, u_bone), (sh.y + 0.01, "chest"), axis=1, soft=0.03)
 
-        # Small vine shoulder rosette
-        add_ellipsoid(body, sh, (0.030, 0.032, 0.028), "vine-leaf", "chest", rings_v=5, sides=8)
-
-        # Upper arm vine
-        mid_u = tuple((Vector(sh) + Vector(el)) * 0.5)
-        add_tube(body, [sh, mid_u, el], [0.024, 0.020, 0.019], 8, "marrow-stem", u_bone)
-
-        # Forearm vine
-        mid_f = tuple((Vector(el) + Vector(wr)) * 0.5)
-        add_tube(body, [el, mid_f, wr], [0.019, 0.017, 0.016], 8, "marrow-stem", f_bone)
-
-        # Woven hemp wristband on left wrist
-        if side == "l":
-            add_tube(
-                body,
+        # Sculpted 4-petal leafy marrow calyx flaring around shoulder joint
+        add_ellipsoid(body, tuple(sh), (0.030, 0.032, 0.028), "vine-leaf", "chest", rings_v=4, sides=6, smooth=False)
+        for la in (-0.8, 0.0, 0.8):
+            lp = sh + Vector((sx * 0.014, 0.026 * math.cos(la), 0.026 * math.sin(la)))
+            body.hull(
                 [
-                    tuple(Vector(wr) - (Vector(wr) - Vector(el)).normalized() * 0.024),
-                    wr,
+                    tuple(sh + Vector((0, 0.010 * math.cos(la), 0.010 * math.sin(la)))),
+                    tuple(lp + Vector((sx * 0.022, 0.014 * math.cos(la), 0.014 * math.sin(la)))),
+                    tuple(lp + Vector((sx * 0.006, 0.018 * math.cos(la + 0.5), 0.018 * math.sin(la + 0.5)))),
+                    tuple(lp + Vector((sx * 0.006, 0.018 * math.cos(la - 0.5), 0.018 * math.sin(la - 0.5)))),
                 ],
-                [0.022, 0.022],
-                8,
-                "tam-red",
-                f_bone,
+                "vine-leaf",
+                "chest",
             )
 
-        # Expressive vine hand & curled fingers
-        palm = tuple((Vector(wr) + Vector(tip)) * 0.5)
-        add_ellipsoid(body, palm, (0.024, 0.020, 0.026), "marrow-stem", h_bone, rings_v=5, sides=8)
-        for fi, f_off in enumerate((-0.016, 0.0, 0.016)):
-            f_start = (palm[0] + sx * 0.008, palm[1] + f_off, palm[2] + 0.010)
-            f_end = (tip[0] - sx * 0.010, tip[1] + f_off * 0.8, tip[2] + 0.012)
-            add_tube(body, [f_start, f_end], [0.008, 0.005], 6, "marrow-stem", h_bone)
+        # Organic knotted vine upper arm + elbow node + tapered forearm
+        mid_u = sh.lerp(el, 0.5)
+        add_tube(body, [tuple(sh), tuple(mid_u), tuple(el)], [0.026, 0.021, 0.023], 6, "marrow-stem", arm_skin, smooth=False)
+        mid_f = el.lerp(wr, 0.5)
+        add_tube(body, [tuple(el), tuple(mid_f), tuple(wr)], [0.022, 0.018, 0.016], 6, "marrow-stem", arm_skin, smooth=False)
 
-    # Woven hemp ukulele strap slung diagonally from right shoulder (-X) across chest to left hip
+        # Woven Rasta wristband on left wrist & hemp band on right wrist
+        w_dir = (wr - el).normalized()
+        add_tube(
+            body,
+            [tuple(wr - w_dir * 0.026), tuple(wr - w_dir * 0.004)],
+            [0.022, 0.021],
+            7,
+            "tam-red" if side == "l" else "tam-gold",
+            f_bone,
+            smooth=False,
+        )
+
+        # Sculpted faceted vine palm, opposable thumb, and 3 curved fingers!
+        palm = wr.lerp(tip, 0.45)
+        hand_dir = (tip - wr).normalized()
+        add_tube(body, [tuple(wr), tuple(palm)], [(0.018, 0.015), (0.025, 0.019)], 6, "marrow-stem", h_bone, smooth=False)
+        # Opposable thumb rising inward/upward toward ukulele neck/body
+        t0 = palm + Vector((-sx * 0.014, 0.012, 0.006))
+        t1 = palm + Vector((-sx * 0.026, 0.032, 0.020))
+        add_tube(body, [tuple(t0), tuple(t1)], [0.009, 0.006], 5, "marrow-stem", h_bone, smooth=False)
+        # Three distinct articulated fingers curling softly forward
+        for f_off, f_len in ((-0.015, 0.92), (0.0, 1.05), (0.015, 0.90)):
+            f0 = palm + Vector((0.0, f_off, 0.008))
+            f1 = palm + hand_dir * (0.028 * f_len) + Vector((-sx * 0.006, f_off * 0.85, 0.012))
+            f2 = tip + Vector((-sx * 0.014, f_off * 0.70, 0.014))
+            add_tube(body, [tuple(f0), tuple(f1), tuple(f2)], [0.008, 0.0065, 0.0045], 5, "marrow-stem", h_bone, smooth=False)
+
+    # Woven hemp ukulele strap hugging Bob's marrow contours cleanly (zero floating gap)
     strap_pts = [
-        (-0.148, 0.938, 0.058),
-        (-0.088, 0.870, 0.146),
-        (0.015, 0.772, 0.168),
-        (0.108, 0.692, 0.148),
-        (0.168, 0.662, 0.052),
-        (0.166, 0.684, -0.055),
-        (0.125, 0.735, -0.132),
-        (0.015, 0.828, -0.156),
-        (-0.108, 0.916, -0.118),
-        (-0.158, 0.942, -0.025),
-        (-0.148, 0.938, 0.058),
+        (-0.130, 0.924, 0.064),
+        (-0.084, 0.862, 0.120),
+        (-0.020, 0.778, 0.146),
+        (0.056, 0.712, 0.146),
+        (0.114, 0.688, 0.116),
+        (0.154, 0.702, 0.042),
+        (0.152, 0.742, -0.056),
+        (0.100, 0.798, -0.118),
+        (0.006, 0.860, -0.138),
+        (-0.094, 0.916, -0.102),
+        (-0.140, 0.934, -0.018),
+        (-0.130, 0.924, 0.064),
     ]
-    add_tube(body, strap_pts, [(0.013, 0.006)] * len(strap_pts), 6, "strap", TORSO_SKIN)
+    add_tube(body, strap_pts, [(0.012, 0.005)] * len(strap_pts), 5, "strap", "chest", smooth=False)
 
     # Battered ukulele held diagonally across his belly (neck pointing up-left +X/+Y, body on right -X)
-    # Local frame for ukulele: origin at body center, +u along neck, +v across width, +w out front (+Z)
-    uke_origin = Vector((-0.050, 0.665, 0.215))
-    u_axis = Vector((0.91, 0.40, -0.10)).normalized()  # along neck toward his left hand (+X, +Y)
-    w_axis = Vector((-0.08, 0.14, 0.987)).normalized() # soundboard normal pointing slightly up-front
+    uke_origin = Vector((-0.048, 0.668, 0.198))
+    u_axis = Vector((0.91, 0.40, -0.10)).normalized()
+    w_axis = Vector((-0.08, 0.14, 0.987)).normalized()
     v_axis = w_axis.cross(u_axis).normalized()
     w_axis = u_axis.cross(v_axis).normalized()
 
@@ -606,15 +621,14 @@ def build_arms_and_ukulele(body: Body) -> None:
     uke_outline = [
         (-0.145, 0.025),
         (-0.130, 0.068),
-        (-0.095, 0.095),  # lower bout
+        (-0.095, 0.095),
         (-0.045, 0.092),
-        (-0.005, 0.064),  # waist
-        (0.035, 0.076),   # upper bout
+        (-0.005, 0.064),
+        (0.035, 0.076),
         (0.078, 0.070),
         (0.108, 0.042),
         (0.118, 0.018),
     ]
-    # Build closed ring around figure-8 outline for back, side, and front soundboard
     perimeter: list[tuple[float, float]] = list(uke_outline) + [
         (u, -v) for u, v in reversed(uke_outline)
     ]
@@ -625,13 +639,16 @@ def build_arms_and_ukulele(body: Body) -> None:
     add_loft(body, [ring_back, ring_mid], "uke-wood", uke_skin, cap_start=True, cap_end=False, smooth=False)
     add_loft(body, [ring_mid, ring_front], "uke-top", uke_skin, cap_start=False, cap_end=True, smooth=False)
 
-    # Soundhole (dark disc proud of soundboard)
+    # Soundhole with warm rosette border ring
+    ros_0 = [uke_pt(0.028 + 0.037 * math.cos(2 * math.pi * i / 12), 0.037 * math.sin(2 * math.pi * i / 12), 0.023) for i in range(12)]
+    ros_1 = [uke_pt(0.028 + 0.037 * math.cos(2 * math.pi * i / 12), 0.037 * math.sin(2 * math.pi * i / 12), 0.026) for i in range(12)]
+    add_loft(body, [ros_0, ros_1], "tam-gold", uke_skin, cap_start=False, cap_end=True, smooth=False)
     hole_ring0 = [
-        uke_pt(0.028 + 0.030 * math.cos(2 * math.pi * i / 12), 0.030 * math.sin(2 * math.pi * i / 12), 0.023)
+        uke_pt(0.028 + 0.028 * math.cos(2 * math.pi * i / 12), 0.028 * math.sin(2 * math.pi * i / 12), 0.025)
         for i in range(12)
     ]
     hole_ring1 = [
-        uke_pt(0.028 + 0.030 * math.cos(2 * math.pi * i / 12), 0.030 * math.sin(2 * math.pi * i / 12), 0.028)
+        uke_pt(0.028 + 0.028 * math.cos(2 * math.pi * i / 12), 0.028 * math.sin(2 * math.pi * i / 12), 0.029)
         for i in range(12)
     ]
     add_loft(body, [hole_ring0, hole_ring1], "uke-hole", uke_skin, cap_start=False, cap_end=True, smooth=False)
@@ -686,7 +703,7 @@ def build_arms_and_ukulele(body: Body) -> None:
         for pv_s in (-1, 1):
             p0 = uke_pt(pu, pv_s * 0.022, 0.005)
             p1 = uke_pt(pu, pv_s * 0.038, 0.005)
-            add_tube(body, [p0, p1], [0.005, 0.007], 6, "strings", uke_skin)
+            add_tube(body, [p0, p1], [0.005, 0.007], 5, "strings", uke_skin, smooth=False)
 
     # 4 ukulele strings from bridge to nut
     for sv in (-0.012, -0.004, 0.004, 0.012):
@@ -697,63 +714,95 @@ def build_arms_and_ukulele(body: Body) -> None:
             4,
             "strings",
             uke_skin,
+            smooth=False,
         )
 
 
 def build_legs_and_sandals(body: Body) -> None:
-    """Sturdy woody vine legs wearing laid-back worn leather sandals planted on y=0."""
+    """Organic knotted woody vine legs with sculpted bare toes in worn leather sandals on y=0."""
     for side, sx in SIDES.items():
-        hip = mirror(BIPED.leg[0], sx)
-        knee = mirror(BIPED.leg[1], sx)
-        ankle = mirror(BIPED.leg[2], sx)
-        toe = mirror(BIPED.leg[3], sx)
+        hip = Vector(mirror(BIPED.leg[0], sx))
+        knee = Vector(mirror(BIPED.leg[1], sx))
+        ankle = Vector(mirror(BIPED.leg[2], sx))
 
         th_bone = f"thigh_{side}"
         sh_bone = f"shin_{side}"
         ft_bone = f"foot_{side}"
+        leg_skin = blend((0.0, ft_bone), (ankle.y + 0.015, sh_bone), (knee.y, th_bone), (hip.y + 0.015, "hips"), axis=1, soft=0.03)
 
-        add_tube(body, [hip, knee], [0.034, 0.027], 8, "marrow-stem", th_bone)
-        add_tube(body, [knee, ankle], [0.026, 0.022], 8, "marrow-stem", sh_bone)
-
-        # Bare vine foot resting on sandal footbed
-        add_ellipsoid(
+        # Tapered woody vine thigh -> knee bulge -> tapered calf/ankle
+        add_tube(
             body,
-            (ankle[0], 0.036, 0.048),
-            (0.034, 0.022, 0.068),
+            [tuple(hip + Vector((0, 0.02, 0))), tuple(hip.lerp(knee, 0.5)), tuple(knee), tuple(knee.lerp(ankle, 0.45)), tuple(ankle)],
+            [0.038, 0.030, 0.031, 0.027, 0.021],
+            7,
+            "marrow-stem",
+            leg_skin,
+            smooth=False,
+        )
+
+        ax = ankle.x
+        # Sculpted bare vine foot (heel -> arch -> forefoot) resting on sandal footbed
+        body.hull(
+            [
+                (ax - 0.026, 0.019, -0.026), (ax + 0.026, 0.019, -0.026),
+                (ax - 0.034, 0.019, 0.072), (ax + 0.034, 0.019, 0.072),
+                (ax - 0.022, 0.056, -0.020), (ax + 0.022, 0.056, -0.020),
+                (ax - 0.028, 0.044, 0.068), (ax + 0.028, 0.044, 0.068),
+            ],
             "marrow-stem",
             ft_bone,
-            rings_v=5,
-            sides=8,
         )
+        # 4 sculpted bare vine toes peeking cleanly out the front of the sandal!
+        toe_specs = [
+            (-sx * 0.020, 0.012, 0.114),  # big toe (medial side)
+            (-sx * 0.004, 0.009, 0.110),
+            (sx * 0.010, 0.0085, 0.104),
+            (sx * 0.023, 0.0075, 0.095),
+        ]
+        for tx_off, tr, tz_tip in toe_specs:
+            add_tube(
+                body,
+                [(ax + tx_off, 0.028, 0.068), (ax + tx_off, 0.025, tz_tip)],
+                [tr, tr * 0.82],
+                5,
+                "marrow-stem",
+                ft_bone,
+                smooth=False,
+            )
 
-        # Sandal sole flush on y = 0.0
-        sole_ring0 = [
-            (ankle[0] + 0.042 * math.sin(2 * math.pi * i / 10), 0.000, 0.046 + 0.084 * math.cos(2 * math.pi * i / 10))
-            for i in range(10)
+        # Contoured sandal sole flush on y = 0.0 (narrower heel, wider forefoot)
+        sole_pts_xy = [
+            (-0.030, -0.038), (0.030, -0.038),
+            (0.036, 0.010), (0.044, 0.076),
+            (0.032, 0.122), (0.000, 0.132),
+            (-0.032, 0.122), (-0.044, 0.076),
+            (-0.036, 0.010),
         ]
-        sole_ring1 = [
-            (ankle[0] + 0.042 * math.sin(2 * math.pi * i / 10), 0.018, 0.046 + 0.084 * math.cos(2 * math.pi * i / 10))
-            for i in range(10)
-        ]
+        sole_ring0 = [(ax + dx, 0.000, dz) for dx, dz in sole_pts_xy]
+        sole_ring1 = [(ax + dx, 0.018, dz) for dx, dz in sole_pts_xy]
         add_loft(body, [sole_ring0, sole_ring1], "sandal-sole", ft_bone, cap_start=True, cap_end=True, smooth=False)
 
-        # Crossed leather sandal straps
+        # Crossed leather sandal straps + small brass buckle on outer side
         add_tube(
             body,
-            [(ankle[0] - 0.038, 0.018, 0.065), (ankle[0], 0.056, 0.082), (ankle[0] + 0.038, 0.018, 0.065)],
+            [(ax - 0.040, 0.018, 0.066), (ax, 0.052, 0.080), (ax + 0.040, 0.018, 0.066)],
             [0.009, 0.010, 0.009],
-            6,
+            5,
             "uke-neck",
             ft_bone,
+            smooth=False,
         )
         add_tube(
             body,
-            [(ankle[0] - 0.036, 0.022, 0.022), (ankle[0], 0.060, 0.036), (ankle[0] + 0.036, 0.022, 0.022)],
+            [(ax - 0.035, 0.020, 0.020), (ax, 0.058, 0.034), (ax + 0.035, 0.020, 0.020)],
             [0.009, 0.010, 0.009],
-            6,
+            5,
             "uke-neck",
             ft_bone,
+            smooth=False,
         )
+        add_ellipsoid(body, (ax + sx * 0.036, 0.038, 0.028), (0.006, 0.009, 0.009), "tam-gold", ft_bone, rings_v=4, sides=5, smooth=False)
 
 
 def build_character() -> tuple[object, object]:

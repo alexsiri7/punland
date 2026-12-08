@@ -54,7 +54,9 @@ import {
   goalAsk,
   goalTree,
   hasEndDay,
+  hintAskPrompt,
   holds,
+  unlockedHints,
   type Hotspot,
   type InstrumentId,
   type Interaction,
@@ -63,6 +65,7 @@ import {
   commonActs,
   isCommonKnowledge,
   isGoalShown,
+  isSeatedPose,
   isShowNight,
   isValidSongScore,
   playsOf,
@@ -447,12 +450,13 @@ function syncWeeks(content: Content, before: GameState, next: GameState, events:
 }
 
 /** What the player does, which waits while a cutscene's `wait` counts down. */
-const INPUT = new Set<Command['type']>(['walk', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'begin', 'openBandName']);
+const INPUT = new Set<Command['type']>(['walk', 'walkToward', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'begin', 'openBandName']);
 
 function step(content: Content, state: GameState, command: Command, events: GameEvent[]): GameState {
   if ((state.cue || state.hidden) && INPUT.has(command.type)) return state;
   // While a song is being written, the player only deals with its candidates, and waits once they are in.
-  if (state.composing && INPUT.has(command.type)) {
+  // Walking stays free (by click or keys), so the player can reach candidates further off in a big room.
+  if (state.composing && INPUT.has(command.type) && !(command.type === 'walk' && !state.composing.asked)) {
     if (command.type !== 'activate' || state.composing.asked) return state;
     const hotspot = presentHotspot(content, state, command.hotspot);
     if (hotspot?.memory === undefined) return state;
@@ -475,6 +479,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const target = space.from(nearestFree(space.to(command.to), floor, around));
       return walkTo(select(state, null, events), target, null, events, command.run);
     }
+    case 'walkToward':
+      return walkToward(content, state, command.toward, events, command.run);
     case 'activate': {
       const hotspot = presentHotspot(content, state, command.hotspot);
       if (!hotspot) return state;
@@ -544,6 +550,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return show(content, state, command.character, command.item, events);
     case 'offer':
       return offer(content, state, command, events);
+    case 'askHint':
+      return askHint(content, state, command.character, command.target, events);
     case 'choose':
       return choose(content, state, command.option, events);
     case 'fallback':
@@ -1227,7 +1235,12 @@ export function offers(content: Content, state: GameState, character: string): O
     }
     return [];
   });
-  return [...shown, ...asked, ...said, ...dealOffers];
+  const hintOffers: Offer[] = unlockedHints(content, state, character).map((h) => ({
+    kind: 'hint',
+    target: h.id,
+    text: hintAskPrompt(h.label),
+  }));
+  return [...shown, ...asked, ...said, ...dealOffers, ...hintOffers];
 }
 
 /**
@@ -1301,6 +1314,7 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
     if (o.kind === 'deal') {
       return command.deal !== undefined && o.deal === command.deal && o.action === command.action && o.choice === command.choice;
     }
+    if (o.kind === 'hint') return command.hint !== undefined && o.target === command.hint;
     return command.trigger !== undefined && o.trigger === command.trigger;
   });
   if (!picked) return state;
@@ -1308,6 +1322,14 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
   // it runs after the outcome.
   const tail = state.improv?.after ?? [];
   const after = endTalk(state);
+  if (picked.kind === 'hint') {
+    const bumped = bumpHintAsk(state, picked.target);
+    const unlocked = unlockedHints(content, bumped, command.character).find((h) => h.id === picked.target);
+    if (!unlocked) return after;
+    const closed = talkedTo(content, endTalk(bumped), command.character);
+    const line: Effect[] = [{ say: unlocked.text, by: command.character as CharacterId }];
+    return runEffects(content, closed, exchange([...line, ...tail]), null, events, 0, 0, state);
+  }
   if (picked.kind === 'deal') {
     const deal = dealsOf(content, command.character).find((d) => d.id === picked.deal);
     if (!deal) return after;
@@ -1344,6 +1366,32 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
     return giveDeal(content, after, command.character, deal, true, events, undefined, tail, state);
   }
   return hotspot ? interact(content, after, hotspot, picked.item, events) : after;
+}
+
+/** Increments the hint-ask count for `target` in `state.hintAsks` (schema 1.55, #553). */
+function bumpHintAsk(state: GameState, target: string): GameState {
+  const prev = state.hintAsks ?? {};
+  const count = Object.hasOwn(prev, target) ? prev[target]! : 0;
+  return { ...state, hintAsks: { ...prev, [target]: count + 1 } };
+}
+
+/**
+ * Records an "Ask about <goal>" question put to a hint-giver during a conversation (#553).
+ * Ignored for characters without `givesHints: true` or when not talking to that character.
+ */
+function askHint(
+  content: Content,
+  state: GameState,
+  character: string,
+  target: string,
+  events: GameEvent[],
+): GameState {
+  if (state.talking !== character || state.cue || !target.trim()) return state;
+  if (!Object.hasOwn(content.characters, character) || content.characters[character]?.givesHints !== true) {
+    return state;
+  }
+  events.push({ type: 'saved' });
+  return bumpHintAsk(state, target);
 }
 
 /** Whether firing `trigger` now would run an `endDay` effect. */
@@ -1690,7 +1738,10 @@ function revealDeal(
   const key = firedKey(character, deal.id);
   const prevStated = state.stated ?? [];
   const stated = prevStated.includes(key) ? prevStated : [...prevStated, key];
-  const next = talkedTo(content, { ...state, stated }, character);
+  const stamps = prevStated.includes(key)
+    ? state.stamps
+    : withStamp(state.stamps, 'stated', key, stampNow(content, state));
+  const next = talkedTo(content, { ...state, stated, ...(stamps !== undefined && { stamps }) }, character);
   const effects = deal.reveal?.effects ?? [];
   const revealLine = deal.reveal?.line ?? (effects.some((e) => 'say' in e) ? undefined : deal.asks);
   const line: Effect[] = say && revealLine !== undefined ? [{ say: revealLine, by: character as CharacterId }] : [];
@@ -2051,6 +2102,7 @@ function run(
       who,
       model: object ? object.model : null,
       ...('hold' in effect && object && { object: effect.hold }),
+      ...('hold' in effect && effect.state !== undefined && { state: effect.state }),
     });
     return state;
   }
@@ -2976,11 +3028,15 @@ function finalizeWeekClose(
 
   // Raise week and stamp it, record the saved result BEFORE showing the news screen.
   const { weekClosing: _, ...withoutClosing } = state;
+  const days = content.weeks?.unit === 'days';
   const raised: GameState = {
     ...withoutClosing,
     week: week + 1,
     weekStartStep: state.steps,
-    weekStartDay: state.day ?? 0,
+    // Counting days, the show is the last day's evening: that day ends once the news is dismissed, and
+    // the next week starts the following morning with all its days (#604). Not counting days, as before.
+    weekStartDay: days ? (state.day ?? 0) + 1 : (state.day ?? 0),
+    ...(days && { dayPending: 'end' as const }),
     weekResults: [...(state.weekResults ?? []), result],
   };
 
@@ -3142,8 +3198,8 @@ function obstacles(content: Content, state: GameState): FloorPoint[][] {
  * it stands now, a seated character's bigger, over its knees and the seat's front (#495).
  */
 function standingOn(state: GameState, h: Hotspot, space: WalkSpace): FloorPoint[] {
-  const target = h.target as { at: FloorPoint; pose?: string };
-  const seated = target.pose === 'sit' && !Object.hasOwn(state.placed, `${state.room}/${h.id}`);
+  const target = h.target as { at: FloorPoint; pose?: string; seat?: string };
+  const seated = (isSeatedPose(target.pose) || target.seat !== undefined) && !Object.hasOwn(state.placed, `${state.room}/${h.id}`);
   return footprint(space.to(placedAt(state, state.room, h.id, target.at)), seated ? SEATED_FOOTPRINT : 1);
 }
 
@@ -3191,6 +3247,50 @@ function walkingIn(content: Content, room: string): { floor: FloorPoint[]; space
   const { walkable, units } = roomOf(content, room);
   const space = walkSpace(units);
   return { floor: walkable.map((p) => space.to(p)), space, units };
+}
+
+/**
+ * The arrow keys (`walkToward`): the player walks the way `toward` points in the room's walk space
+ * (as the camera sees the floor: x right, y down the screen), to the farthest point straight that
+ * way that stays on the floor and clear of what stands on it. A diagonal blocked at once slides
+ * along whichever of its two ways is open. No way at all, or `{0, 0}`: a walk of the player's own
+ * stops where they are; one to a hotspot goes on.
+ */
+function walkToward(content: Content, state: GameState, toward: FloorPoint, events: GameEvent[], run?: boolean): GameState {
+  const stop = () => (state.walk && state.walk.then === null ? walkTo(state, state.at, null, events) : state);
+  const length = Math.hypot(toward.x, toward.y);
+  if (length < 1e-9) return stop();
+  const { floor, space } = walkingIn(content, state.room);
+  if (floor.length < 3) return stop();
+  const from = space.to(state.at);
+  const around = obstacles(content, state).filter((o) => !insideObstacle(from, o));
+  // As far as the floor reaches: no further than across its bounds.
+  const xs = floor.map((p) => p.x);
+  const ys = floor.map((p) => p.y);
+  const span = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 1;
+  const farthest = (dx: number, dy: number): { at: FloorPoint; far: number } => {
+    const along = (d: number) => ({ x: from.x + dx * d, y: from.y + dy * d });
+    // A straight way out of a point is blocked from some distance on, and stays blocked: halve it.
+    let [near, far] = [0, span];
+    if (segmentFree(from, along(far), floor, around)) near = far;
+    else for (let i = 0; i < 24 && far - near > 0.5; i++) {
+      const mid = (near + far) / 2;
+      if (segmentFree(from, along(mid), floor, around)) near = mid;
+      else far = mid;
+    }
+    return { at: along(near), far: near };
+  };
+  const unit = (dx: number, dy: number) => farthest(dx / Math.hypot(dx, dy), dy / Math.hypot(dx, dy));
+  let best = unit(toward.x, toward.y);
+  /** Less than this far (in walk space) is no way at all. */
+  const MIN_STEP = 2;
+  if (best.far < MIN_STEP && toward.x !== 0 && toward.y !== 0) {
+    const across = unit(toward.x, 0);
+    const down = unit(0, toward.y);
+    best = across.far >= down.far ? across : down;
+  }
+  if (best.far < MIN_STEP) return stop();
+  return walkTo(select(state, null, events), space.from(best.at), null, events, run);
 }
 
 function walkTo(

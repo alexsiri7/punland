@@ -1,6 +1,7 @@
-"""CPU preview renders of character glbs (#584): renders a side-by-side lineup of all named
-character glbs (`lineup.png`) plus an individual 3-angle turnaround (`<out>/<id>/turnaround.png`)
-for each one, using Cycles on the CPU (never EEVEE). Not shipped.
+"""Preview lineup & turnaround strips for the six townsfolk extras (#584, quality pass #624):
+renders a side-by-side lineup (`lineup.png`) plus an individual 3-angle turnaround
+(`<out>/<id>.png`) for each named character glb using the game's Eevee two-step toon ramp
+(`lib/preview.py`). Not shipped.
 
     timeout 900 blender -b --factory-startup --python art/blender/examples/extras-preview.py -- \\
         --models frontend/public/models/characters/extra-leek.glb,... \\
@@ -12,8 +13,12 @@ import math
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import bpy
 from mathutils import Vector
+
+from lib.preview import ground, stage, toon
 
 SIZE = 380
 
@@ -25,38 +30,12 @@ def args() -> argparse.Namespace:
     return parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else [])
 
 
-def setup_cycles(width: int, height: int) -> bpy.types.Object:
+def setup_stage(width: int, height: int) -> bpy.types.Object:
     scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
-    scene.cycles.samples = 16
-    scene.cycles.use_denoising = False
+    stage()
+    ground(18.0)
     scene.render.resolution_x, scene.render.resolution_y = width, height
-    scene.view_settings.view_transform = "Standard"
-
-    world = bpy.data.worlds.new("backdrop")
-    world.use_nodes = True
-    bg = world.node_tree.nodes["Background"]
-    bg.inputs["Color"].default_value = (0.04, 0.04, 0.06, 1.0)
-    bg.inputs["Strength"].default_value = 0.6
-    scene.world = world
-
-    sun_data = bpy.data.lights.new("key", "SUN")
-    sun_data.energy = 2.6
-    sun_data.angle = 0.02
-    sun = bpy.data.objects.new("key", sun_data)
-    sun.rotation_euler = Vector((6, 2, -9)).to_track_quat("-Z", "Y").to_euler()
-    scene.collection.objects.link(sun)
-
-    bpy.ops.mesh.primitive_plane_add(size=18.0)
-    ground = bpy.context.object
-    gmat = bpy.data.materials.new("_ground")
-    gmat.use_nodes = True
-    bsdf = gmat.node_tree.nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = (0.16, 0.15, 0.18, 1.0)
-    bsdf.inputs["Roughness"].default_value = 1.0
-    ground.data.materials.append(gmat)
-
+    scene.render.resolution_percentage = 100
     cam_data = bpy.data.cameras.new("cam")
     cam = bpy.data.objects.new("cam", cam_data)
     scene.collection.objects.link(cam)
@@ -94,6 +73,12 @@ def pose_idle(objs) -> None:
     bpy.context.scene.frame_set(0)
 
 
+def apply_toon_to_imported() -> None:
+    for mat in bpy.data.materials:
+        if mat.node_tree and any(node.type == "BSDF_PRINCIPLED" for node in mat.node_tree.nodes):
+            toon(mat)
+
+
 def main() -> None:
     opts = args()
     models = [os.path.abspath(m.strip()) for m in opts.models.split(",") if m.strip()]
@@ -102,7 +87,7 @@ def main() -> None:
 
     # 1. Group lineup render showing all extras side by side!
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    cam = setup_cycles(1440, 560)
+    cam = setup_stage(1440, 560)
     spacing = 0.72
     start_x = -0.5 * (len(models) - 1) * spacing
     for i, path in enumerate(models):
@@ -114,6 +99,7 @@ def main() -> None:
         for r in roots:
             r.location.x += start_x + i * spacing
             r.rotation_euler.z = math.radians(-18 if i % 2 == 0 else 18)
+    apply_toon_to_imported()
     cam.data.type = "ORTHO"
     cam.data.ortho_scale = len(models) * spacing + 0.85
     target = Vector((0.0, 0.0, 0.80))
@@ -128,15 +114,13 @@ def main() -> None:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.ops.import_scene.gltf(filepath=path)
         pose_idle(bpy.data.objects)
-        roots = [o for o in bpy.data.objects if o.parent is None]
         meshes = [o for o in bpy.data.objects if o.type == "MESH"]
         height = max((o.matrix_world @ Vector(c)).z for o in meshes for c in o.bound_box)
-        cam = setup_cycles(SIZE, SIZE)
+        cam = setup_stage(SIZE, SIZE)
+        apply_toon_to_imported()
         cam.data.type = "ORTHO"
         cam.data.ortho_scale = height * 1.18
         target = Vector((0.0, 0.0, height * 0.50))
-        cam.location = target + Vector((0.0, -4.0, height * 0.14))
-        cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
         tmp = []
         for idx, deg in enumerate((0, 38, 180)):
             rad = math.radians(deg)

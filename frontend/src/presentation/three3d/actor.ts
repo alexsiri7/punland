@@ -12,6 +12,8 @@ const UPPER_ROOT = 'spine';
 const UPPER_RESTS: ReadonlySet<string> = new Set<AnimationName>(['strum', 'keys']);
 /** Rests the character stays in while it talks, talking with its upper half (#496). */
 const SEATED: ReadonlySet<string> = new Set<AnimationName>(['sit']);
+/** Seated upper-body rest loops played over `sit` (#598). */
+const SEATED_RESTS: ReadonlySet<string> = new Set<AnimationName>(['eat', 'drink', 'chat', 'laugh']);
 /** What a seated character plays with its upper body alone: its talk, eat, drink and social loops. */
 const SEATED_TALK: ReadonlySet<string> = new Set<AnimationName>(['talk', 'talk_b', 'talk_c', 'listen', 'eat', 'drink', 'laugh', 'chat']);
 /** How much faster `walk` plays for a model with no `run` clip. */
@@ -114,6 +116,8 @@ export class Actor {
   private gesturing: AnimationClip | null = null;
   /** Whether it holds something (`hold`): standing or walking, its upper half carries it with arms up. */
   private holding = false;
+  /** Whether the held item is a serving tray (`object/tray`), preferring `carry_tray` over `carry`. */
+  private holdingTray = false;
   /** How fast it goes over the ground now, in m/s; null while it isn't being moved (walk and run play at their own rate). */
   private pace: number | null = null;
   /** Its hip height in metres, its walk's stride, measured as it is built (0 if it has no `hips` bone). */
@@ -169,7 +173,7 @@ export class Actor {
    * Returns how long that takes, in ms (0 without the clip).
    */
   sit(seated: boolean): number {
-    const resting = this.rest === 'sit';
+    const resting = this.rest !== undefined && (SEATED.has(this.rest) || SEATED_RESTS.has(this.rest));
     if (seated === resting) return 0;
     this.rest = seated ? 'sit' : undefined;
     const clip = this.find(seated ? 'sit_down' : 'stand_up');
@@ -274,7 +278,7 @@ export class Actor {
     const asked = this.upperAsked ? this.find(this.upperAsked) : null;
     if (asked) return asked;
     if (this.holding && (base.name === 'idle' || base.name === 'walk' || base.name === 'run')) {
-      return this.find('carry') ?? this.find('idle') ?? base;
+      return (this.holdingTray ? this.find('carry_tray') : null) ?? this.find('carry') ?? this.find('idle') ?? base;
     }
     return base;
   }
@@ -310,17 +314,31 @@ export class Actor {
 
   private playWith(name: AnimationName, fade?: number): void {
     let upper: AnimationName | null = null;
-    if (name === 'idle' && this.rest && this.find(this.rest)) name = this.rest;
+    if (name === 'idle' && this.rest) {
+      if (this.top && SEATED_RESTS.has(this.rest) && this.find('sit') && this.find(this.rest)) {
+        upper = this.rest;
+        name = 'sit';
+      } else if (this.find(this.rest)) {
+        name = this.rest;
+      } else if (SEATED_RESTS.has(this.rest) && this.find('sit')) {
+        name = 'sit';
+      }
+    }
     if (this.top && UPPER_RESTS.has(name) && this.find(name) && this.find('idle')) {
       upper = name;
       name = 'idle';
     }
-    // Seated, it talks and listens with its upper body over its seat (#496, #499).
-    if (this.top && SEATED_TALK.has(name) && this.rest && SEATED.has(this.rest) && this.find(this.rest) && this.find(name)) {
+    // Seated, it talks, listens, eats, drinks, chats or laughs with its upper body over its seat (#496, #499, #598).
+    const seatedBase: AnimationName | undefined = this.rest && SEATED_RESTS.has(this.rest) ? 'sit' : this.rest;
+    if (this.top && SEATED_TALK.has(name) && seatedBase && SEATED.has(seatedBase) && this.find(seatedBase) && this.find(name)) {
       upper = name;
-      name = this.rest;
+      name = seatedBase;
     }
-    const clip = this.find(name) ?? (name === 'run' ? this.find('walk') : null) ?? this.find('idle');
+    const clip =
+      this.find(name) ??
+      (name === 'run' ? this.find('walk') : null) ??
+      (seatedBase && SEATED.has(seatedBase) && SEATED_TALK.has(name) ? this.find(seatedBase) : null) ??
+      this.find('idle');
     if (!clip) return;
     const fadeS = fade ?? this.fade(clip);
     const half = this.split(clip);
@@ -352,10 +370,12 @@ export class Actor {
     this.upperClip = clip;
   }
 
-  /** Whether it holds something (a `hold`): standing or walking, its upper half carries it (`carry`, else `idle`) with arms up rather than hanging or swinging. */
-  hold(holding: boolean): void {
-    if (holding === this.holding) return;
+  /** Whether it holds something (a `hold`): standing or walking, its upper half carries it (`carry_tray` for a tray, else `carry`, else `idle`) with arms up rather than hanging or swinging. */
+  hold(holding: boolean, tray = false): void {
+    const nextTray = holding && tray;
+    if (holding === this.holding && nextTray === this.holdingTray) return;
     this.holding = holding;
+    this.holdingTray = nextTray;
     this.layUpper(FADE_S);
   }
 
@@ -437,7 +457,8 @@ export class Actor {
 
   /** Whether it rests seated and talks so, its upper half over its seat (#496): it turns its chest and head, not itself. */
   get sits(): boolean {
-    return this.top !== null && this.rest !== undefined && SEATED.has(this.rest) && this.find(this.rest) !== null;
+    const base = this.rest && SEATED_RESTS.has(this.rest) ? 'sit' : this.rest;
+    return this.top !== null && base !== undefined && SEATED.has(base) && this.find(base) !== null;
   }
 
   /** The clip its upper half plays now, by name (the base's own unless something plays over it); null for a model played whole. */

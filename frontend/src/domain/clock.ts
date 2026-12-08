@@ -23,6 +23,8 @@ export interface Stamps {
   talked?: Record<string, Stamp>;
   /** When each goal was shown (or reached while hidden). */
   shown?: Record<string, Stamp>;
+  /** When each deal was stated (revealed), as `<character>/<deal>`, for deal hint clocks (#553). */
+  stated?: Record<string, Stamp>;
   /** Last time each stat went up (via `changeStat` with `by > 0` or a band member's `raises`). */
   stats?: Record<string, Stamp>;
   /** When each character last joined the band, for their settling-in grace (#608). */

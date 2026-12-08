@@ -20,7 +20,7 @@ from . import config, limits
 from .annie import AnnieSheets
 from .auth import DEV, Account, SignedIn
 from .bundles import GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
-from .characters import TUNE_STORY, Character, Says
+from .characters import TUNE_STORY, Character, HintLadder, Says
 from .conversation import (
     Answer,
     Outcome,
@@ -235,6 +235,7 @@ def router(
     bundles: BundleSheets,
     annie: AnnieSheets,
     says: tuple[Says, ...] = (),
+    hints: tuple[HintLadder, ...] = (),
 ) -> APIRouter:
     api = APIRouter()
 
@@ -247,11 +248,13 @@ def router(
         player = account.player()
         game = body.game or TUNE_STORY
         if body.annie is not None:
-            sheets, world_says = await annie.load(body.annie.project, body.annie.token)
+            sheets, world_says, game_hints = await annie.load_all(
+                body.annie.project, body.annie.token
+            )
         elif game == TUNE_STORY:
-            sheets, world_says = characters, says
+            sheets, world_says, game_hints = characters, says, hints
         else:
-            sheets, world_says = await bundles.load(game)
+            sheets, world_says, game_hints = await bundles.load_all(game)
         character = sheets.get(body.character)
         if character is None:
             raise HTTPException(status_code=404, detail="unknown character")
@@ -276,6 +279,7 @@ def router(
                 body.showing,
                 world_says,
                 fired=body.fired,
+                hints=game_hints,
             )
             answer: Answer | None = None
             fired: tuple[str, ...] = ()

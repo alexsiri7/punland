@@ -1,4 +1,4 @@
-import { allHold, BAND_BANNER_DEFAULT, type Hotspot, type Room, withBandName } from '../../domain';
+import { allHold, type Hotspot, type Room, withBandName } from '../../domain';
 import type { Session } from '../session';
 
 export interface UiBar {
@@ -51,7 +51,7 @@ export function createUiBar(doc: Document, session: Session, mirror: { hover(nam
     hovered = null;
     onBanner = true;
     const current = session.state.bandName;
-    const banner = current ?? BAND_BANNER_DEFAULT;
+    const banner = withBandName('{band}', current);
     mirror.hover(banner);
     setActionLine(current ? 'Rename' : 'Name', banner);
   };

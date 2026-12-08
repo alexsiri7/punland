@@ -1,4 +1,7 @@
 import {
+  type Bone,
+  BufferAttribute,
+  BufferGeometry,
   InstancedMesh,
   type Material,
   Matrix4,
@@ -8,8 +11,10 @@ import {
   MeshToonMaterial,
   type Object3D,
   SkinnedMesh,
+  Vector3,
 } from 'three';
 import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { model3dFile, type Registry } from '../../assets/registry';
 import type { ModelId } from '../../domain';
@@ -94,6 +99,8 @@ function toonScene(gltf: GLTF): Object3D {
   // A character's face gets its expressions (face.ts); anything else has no eyes and is left as it is.
   addFace(gltf.scene);
   instanced(gltf.scene);
+  merged(gltf.scene);
+  coloured(gltf.scene);
   return gltf.scene;
 }
 
@@ -147,6 +154,193 @@ export function instanced(model: Object3D): void {
     many.computeBoundingSphere();
     holder.add(many);
   }
+}
+
+/**
+ * The named nodes the game finds, shows, hides or picks by name (asset contract, ARCHITECTURE.md
+ * section 8): a mesh under one is merged only with the meshes under the same one, and a mesh named
+ * so is left as it is.
+ */
+const KEPT = ['hit_', 'state_', 'worn_', 'carried_', 'leaf_', 'spawn_', 'seat_', 'place_', 'anchor_', 'face_'];
+/** Nodes the game draws or picks apart from the rest: never merged. */
+const APART = ['proxy_', 'mirror_', 'floor_'];
+/** A character's face parts, which face.ts and the gaze find by material. */
+const FACE = new Set(['eyes', 'pupils', 'eye-shine', 'eyelids', 'brows', 'mouth']);
+
+/**
+ * Draws each part of a model that is in one flat toon colour together with its neighbours, in
+ * one draw: the asset contract gives a material its base colour only, so the meshes under the
+ * same named node (or the model itself) and, for a character's body, on the same skeleton become
+ * one mesh whose vertices carry their colours. A character of twenty-five materials is a handful of
+ * draws, a room of three hundred a few dozen, each drawn twice with the shadow map. Glowing,
+ * see-through, morphed and instanced parts, a face's parts and named nodes are left as they are.
+ */
+export function merged(model: Object3D): void {
+  model.updateMatrixWorld(true);
+  const groups = new Map<string, { holder: Object3D; meshes: Mesh[] }>();
+  model.traverse((object) => {
+    if (!(object instanceof Mesh) || object instanceof InstancedMesh || object.children.length > 0) return;
+    const material = object.material as Material | Material[];
+    if (Array.isArray(material) || !(material instanceof MeshToonMaterial) || material.transparent) return;
+    if (material.vertexColors || FACE.has(material.name.split('.')[0]!)) return;
+    const geometry: BufferGeometry = object.geometry;
+    if (Object.keys(geometry.morphAttributes).length > 0 || geometry.getAttribute('color')) return;
+    if (!geometry.getAttribute('position') || !geometry.getAttribute('normal')) return;
+    if ([...KEPT, ...APART].some((p) => object.name.startsWith(p)) || object.name === 'floor') return;
+    let holder: Object3D = model;
+    for (let o: Object3D | null = object.parent; o && o !== model; o = o.parent) {
+      if (APART.some((p) => o!.name.startsWith(p)) || o.name === 'floor') return;
+      // A bone moves what hangs from it, such as a hat on the head: those merge only with each other.
+      if (holder === model && ((o as Bone).isBone || KEPT.some((p) => o!.name.startsWith(p)))) holder = o;
+    }
+    const skinned = object instanceof SkinnedMesh;
+    // A skinned body's parts merge only where they share a node, a skeleton and a bind.
+    const key = skinned
+      ? `skin|${object.parent!.uuid}|${object.skeleton.uuid}|${object.bindMatrix.elements.join(',')}|${object.bindMode}`
+      : `${holder.uuid}|${object.receiveShadow}|${cell(object)}`;
+    const group = groups.get(key) ?? { holder: skinned ? object.parent! : holder, meshes: [] };
+    group.meshes.push(object);
+    groups.set(key, group);
+  });
+  for (const { holder, meshes } of groups.values()) {
+    if (meshes.length < 2) continue;
+    const first = meshes[0]!;
+    const skinned = first instanceof SkinnedMesh;
+    const into = new Matrix4().copy(holder.matrixWorld).invert();
+    const parts = meshes.map((mesh) => part(mesh, skinned ? null : new Matrix4().multiplyMatrices(into, mesh.matrixWorld)));
+    const geometry = mergeGeometries(parts);
+    for (const p of parts) p.dispose();
+    if (!geometry) continue;
+    const material = toonMaterial(undefined);
+    material.vertexColors = true;
+    material.name = 'merged';
+    let mesh: Mesh;
+    if (skinned) {
+      const skin = new MergedSkin(geometry, material);
+      skin.bind(first.skeleton, first.bindMatrix);
+      skin.bindMode = first.bindMode;
+      skin.position.copy(first.position);
+      skin.quaternion.copy(first.quaternion);
+      skin.scale.copy(first.scale);
+      mesh = skin;
+    } else {
+      mesh = new MergedMesh(geometry, material);
+    }
+    mesh.name = `${holder === model ? 'model' : holder.name}-merged`;
+    mesh.castShadow = true;
+    mesh.receiveShadow = first.receiveShadow;
+    mesh.frustumCulled = first.frustumCulled;
+    // Rays still meet the parts themselves, as before (picking, the ground under a foot): they stay,
+    // undrawn, and the merged mesh is drawn and never picked.
+    for (const m of meshes) {
+      (m.material as Material).dispose();
+      m.material = UNDRAWN;
+    }
+    holder.add(mesh);
+  }
+}
+
+/**
+ * Every other toon part of a model in its colours on its vertices too, under a white material:
+ * merged and unmerged parts then share their shader programs, and a room compiles no more of them
+ * than it did before merging, which a slow GPU feels as it opens a room.
+ */
+export function coloured(model: Object3D): void {
+  const done = new Map<BufferGeometry, string>();
+  model.traverse((object) => {
+    if (!(object instanceof Mesh) || Array.isArray(object.material)) return;
+    const material = object.material as Material;
+    if (!(material instanceof MeshToonMaterial) || material.vertexColors) return;
+    for (let o: Object3D | null = object; o && o !== model; o = o.parent) {
+      if (APART.some((p) => o!.name.startsWith(p))) return;
+    }
+    const colour = material.color.getHexString();
+    let geometry: BufferGeometry = object.geometry;
+    const was = done.get(geometry);
+    if (was !== colour) {
+      // A geometry another colour already holds, or with colours of its own, gets a copy of its own.
+      if (was !== undefined || geometry.getAttribute('color')) geometry = geometry.clone();
+      const count = geometry.getAttribute('position').count;
+      const { r, g, b } = material.color;
+      const colors = new Float32Array(count * 3);
+      for (let i = 0; i < count * 3; i += 3) {
+        colors[i] = r;
+        colors[i + 1] = g;
+        colors[i + 2] = b;
+      }
+      geometry.setAttribute('color', new BufferAttribute(colors, 3));
+      done.set(geometry, colour);
+      object.geometry = geometry;
+    }
+    material.color.setRGB(1, 1, 1);
+    material.vertexColors = true;
+  });
+}
+
+/** A merged mesh: drawn, never met by a ray, since its parts are. A class, so a model's copies keep it. */
+export class MergedMesh extends Mesh {
+  override raycast(): void {}
+}
+
+/** A merged character's body: drawn, never met by a ray, since its parts are. */
+export class MergedSkin extends SkinnedMesh {
+  override raycast(): void {}
+}
+
+/** A merged part's own material: still there for rays to meet, never drawn. */
+const UNDRAWN = new MeshBasicMaterial({ visible: false });
+
+/**
+ * How wide, in metres, the cube of a room that one merged mesh holds is: the camera's culling,
+ * and the shadow map's, skip a mesh whose bounds it doesn't see, as a following camera pans along a
+ * wide street.
+ */
+export const MERGE_CELL = 3;
+
+/** The cube of MERGE_CELL a mesh's middle is in. */
+function cell(mesh: Mesh): string {
+  if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+  const middle = mesh.geometry.boundingBox!.getCenter(new Vector3()).applyMatrix4(mesh.matrixWorld);
+  return [middle.x, middle.y, middle.z].map((v) => Math.floor(v / MERGE_CELL)).join(',');
+}
+
+/** One mesh's geometry for merging: its place (null to keep it), its colour on each vertex, and only the attributes a toon mesh draws. */
+function part(mesh: Mesh, place: Matrix4 | null): BufferGeometry {
+  const source: BufferGeometry = mesh.geometry;
+  const skinned = mesh instanceof SkinnedMesh;
+  const geometry = new BufferGeometry();
+  // Each attribute as plain floats or shorts, so parts stored differently (quantized, interleaved) still merge.
+  for (const name of skinned ? ['position', 'normal', 'skinIndex', 'skinWeight'] : ['position', 'normal']) {
+    const attribute = source.getAttribute(name);
+    if (!attribute) continue;
+    const { count, itemSize } = attribute;
+    const Kind = name === 'skinIndex' ? Uint16Array : Float32Array;
+    let values: Float32Array | Uint16Array;
+    if (attribute instanceof BufferAttribute && !attribute.normalized && attribute.array instanceof Kind) {
+      values = attribute.array.slice(0, count * itemSize);
+    } else {
+      values = new Kind(count * itemSize);
+      for (let i = 0; i < count; i++) for (let k = 0; k < itemSize; k++) values[i * itemSize + k] = attribute.getComponent(i, k);
+    }
+    geometry.setAttribute(name, new BufferAttribute(values, itemSize));
+  }
+  const count = geometry.getAttribute('position').count;
+  if (source.index) geometry.setIndex(new BufferAttribute(source.index.array.slice(), 1));
+  else {
+    const index = new Uint32Array(count);
+    for (let i = 0; i < count; i++) index[i] = i;
+    geometry.setIndex(new BufferAttribute(index, 1));
+  }
+  if (place) geometry.applyMatrix4(place);
+  const { r, g, b } = (mesh.material as MeshToonMaterial).color;
+  const colors = new Float32Array(count * 3);
+  for (let i = 0; i < count * 3; i += 3) {
+    colors[i] = r;
+    colors[i + 1] = g;
+    colors[i + 2] = b;
+  }
+  geometry.setAttribute('color', new BufferAttribute(colors, 3));
+  return geometry;
 }
 
 /** The asset contract gives each part its base colour only; the toon ramp makes the shade,

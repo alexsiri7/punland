@@ -32,6 +32,18 @@ export interface SceneView {
   player: { model: ModelId; at: FloorPoint; visible: boolean; carries?: readonly string[]; wears?: readonly string[] };
   /** The player's chosen band name when set, drawn on the feed's `band-name` sign (schema 1.50). */
   bandName?: string;
+  /** The band's page as the feed scene shows it (#608): its follower count, posts and the band's faces. */
+  page?: BandPage;
+}
+
+/**
+ * What the feed scene's band page shows (#608): the follower count and posts on its banner, and
+ * in its four photo frames the faces of the band, the player's first, by model.
+ */
+export interface BandPage {
+  followers: number;
+  posts: number;
+  faces: readonly ModelId[];
 }
 
 /**
@@ -265,6 +277,11 @@ export interface Renderer {
    */
   propStates?(at: PlaceId): readonly PropState[] | null;
   /**
+   * The floor coordinates (in the view's `units`) under the room scene's `place_<at>` node
+   * (schema 1.59, #582), or null when the scene lacks the node or the renderer cannot tell.
+   */
+  placePoint?(at: PlaceId): FloorPoint | null;
+  /**
    * The items the player carries now: of their `carried_<item>` nodes only these are drawn, as
    * the view's `player.carries`, so mending the guitar puts the mended one on his back.
    */
@@ -297,10 +314,12 @@ export interface Renderer {
    * close-up, what the close-up draws there, a floor point still as the room's camera sees it. */
   pick(screen: ScenePoint, options?: PickOptions): Pick;
   /**
-   * Updates the feed scene's `band-name` sign to show `name`, or restores the default
-   * `[BAND NAME]` sign when null (schema 1.50, #602).
+   * Updates the feed scene's `band-name` sign using `{band}` substitution (`"the band"` fallback
+   * when null, schema 1.50 / 1.56).
    */
   setBandName?(name: string | null): void;
+  /** The feed scene's band page: follower count, posts and the band's faces in its photo frames (#608). */
+  setPage?(page: BandPage): void;
   /**
    * Projected bounds of the feed scene's `band-name` banner in scene pixels, or null when the
    * current room has no `band-name` sign (schema 1.50, #602).

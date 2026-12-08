@@ -810,6 +810,14 @@
       }
     },
     {
+      "id": "object/pantry-closed",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/pantry-closed.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/pawn-ticket",
       "kind": "object",
       "model3d": {
@@ -1134,6 +1142,14 @@
       "kind": "scene",
       "model3d": {
         "file": "models/scenes/pub.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/rehearsal-room",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/rehearsal-room.glb",
         "placeholder": false
       }
     },
