@@ -1146,6 +1146,14 @@
       }
     },
     {
+      "id": "scene/literal-village",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/literal-village.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/butter-dish",
       "kind": "object",
       "model3d": {
