@@ -1130,6 +1130,22 @@
       }
     },
     {
+      "id": "scene/alley",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/alley.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/literal-village",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/literal-village.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "scene/paws-room",
       "kind": "scene",
       "model3d": {

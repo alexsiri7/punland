@@ -586,6 +586,10 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/wine-glass"
     },
+    "scene/alley": {
+      "status": "pending",
+      "issue": 705
+    },
     "scene/bark-flat": {
       "status": "passed",
       "date": "2026-12-08",
@@ -650,6 +654,10 @@
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/kitchen"
+    },
+    "scene/literal-village": {
+      "status": "pending",
+      "issue": 709
     },
     "scene/map": {
       "status": "passed",
