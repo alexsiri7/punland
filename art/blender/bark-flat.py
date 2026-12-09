@@ -11,6 +11,8 @@ Layout (metres, one view through `cam_main`, closed set per #232):
 - Centre foreground: walnut-and-brass coffee table holding the cheese-smeared songwriting notepad
   (`hit_notepad`), surrounded by scattered cheese rinds and crumpled wrappers.
 - Centre-right against back wall: luxury velvet-and-gold VIP dog bed (`hit_dog-bed`).
+- Under the window: a column radiator with a pair of handcuffs, one cuff locked round its pipe,
+  the other hanging open and cheesy (`hit_handcuffs`, Act 3).
 - Right half: spacious rehearsal corner with penthouse dusk window (pleated curtains & multi-layer
   depth-ramp skyline), sculpted egg-box studio acoustic foam panels, contoured electric guitar,
   vintage guitar amp stack, trapezoidal stage monitor, vintage chrome mic stand, and clear floor
@@ -136,6 +138,8 @@ COLOURS = {
     "stem": "#2F4A36",
     "guitar-red": "#C8483B",
     "guitar-teal": "#5FA39A",
+    "radiator": "#D9D2C4",
+    "radiator-shade": "#A89F92",
 }
 
 #: Fallback layout metadata used until Annie exports frontend/src/content/rooms/bark-flat.json.
@@ -157,6 +161,7 @@ DEFAULT_CONTENT = {
         {"id": "posters", "target": {"node": "posters"}, "walkTo": {"x": -0.60, "z": -1.10}},
         {"id": "notepad", "target": {"node": "notepad"}, "walkTo": {"x": -0.60, "z": -1.10}},
         {"id": "dog-bed", "target": {"node": "dog-bed"}, "walkTo": {"x": 0.98, "z": -1.95}},
+        {"id": "handcuffs", "target": {"node": "handcuffs"}, "walkTo": {"x": 2.25, "z": -2.05}},
         # Preview close-up placements in the rehearsal corner (proves closed set #232).
         {
             "id": "rival",
@@ -1105,6 +1110,7 @@ class BarkFlat:
         self.posters()
         self.notepad()
         self.dog_bed()
+        self.handcuffs()
 
     # --- 1. Floor, staggered walnut planks, fringed velvet rug & studio mat ---
 
@@ -2745,6 +2751,66 @@ class BarkFlat:
         add_cheese_rind(db, cx + 0.15, 0.20, cz + 0.08, radius=0.085, yaw_deg=-40.0)
 
         self.room.hotspot("dog-bed", db.finish("dog-bed"), strict=False)
+
+    # --- 15. Hotspot: handcuffs on the radiator under the window (`hit_handcuffs`, Act 3) ---
+
+    def handcuffs(self) -> None:
+        """A cast-iron column radiator under the window, and a pair of handcuffs: one cuff locked
+        round its inlet pipe, the other hanging open on its chain, smeared with cheese. Somebody was
+        kept here (Act 3: the Song Master)."""
+        rad = self.room.body()
+        x0, x1 = 1.78, 2.62
+        z0, z1 = WALL_Z + 0.03, WALL_Z + 0.17
+        zc = 0.5 * (z0 + z1)
+        # Top and bottom manifolds, ten rounded columns between them, two little feet.
+        add_box(rad, (x0, 0.70, z0), (x1, 0.76, z1), "radiator", bevel=0.012)
+        add_box(rad, (x0, 0.18, z0), (x1, 0.24, z1), "radiator-shade", bevel=0.012)
+        n = 10
+        for i in range(n):
+            cx = x0 + 0.04 + i * (x1 - x0 - 0.08) / (n - 1)
+            add_tube(rad, [(cx, 0.22, zc), (cx, 0.72, zc)], 0.032, "radiator", sides=8)
+        for fx in (x0 + 0.06, x1 - 0.06):
+            add_box(rad, (fx - 0.03, 0.0, zc - 0.05), (fx + 0.03, 0.19, zc + 0.05), "radiator-shade")
+        # Inlet pipe up from the floor on the right, with a brass valve.
+        px = x1 + 0.09
+        add_tube(rad, [(px, 0.0, zc), (px, 0.66, zc), (x1 - 0.02, 0.66, zc)], 0.022, "steel", sides=8)
+        add_lathe(rad, px, zc, [(0.50, 0.034), (0.56, 0.034)], "brass", sides=10)
+
+        cuffs = self.room.body()
+        # Locked cuff: a ring round the pipe, under the valve.
+        ry, rr = 0.42, 0.052
+
+        def ring(centre: Point, radius: float, start: float, end: float, plane: str, steps: int = 20) -> list[Point]:
+            pts = []
+            for k in range(steps + 1):
+                a = math.radians(start + (end - start) * k / steps)
+                c, s_ = math.cos(a) * radius, math.sin(a) * radius
+                if plane == "xz":
+                    pts.append((centre[0] + c, centre[1], centre[2] + s_))
+                else:  # "xy": a ring standing up, facing the camera
+                    pts.append((centre[0] + c, centre[1] + s_, centre[2]))
+            return pts
+
+        add_tube(cuffs, ring((px, ry, zc), rr, 0, 350, "xz"), 0.009, "steel-light", sides=6)
+        add_box(cuffs, (px - 0.018, ry - 0.022, zc + rr - 0.006), (px + 0.018, ry + 0.022, zc + rr + 0.03), "steel", bevel=0.004)
+        # The chain: three links dangling forward and down from the lock.
+        link_top = (px, ry - 0.02, zc + rr + 0.03)
+        for i in range(3):
+            cy = link_top[1] - 0.03 - i * 0.045
+            plane = "xy" if i % 2 == 0 else "xz"
+            if plane == "xy":
+                add_tube(cuffs, ring((px, cy, link_top[2]), 0.02, 0, 360, "xy", 12), 0.005, "steel-light", sides=5)
+            else:
+                add_tube(cuffs, [(px, cy + 0.02, link_top[2]), (px, cy - 0.02, link_top[2])], 0.006, "steel-light", sides=5)
+        # The open cuff hanging below, its jaw swung wide, cheese smeared over it.
+        oc = (px - 0.01, link_top[1] - 0.20, link_top[2] + 0.01)
+        add_box(cuffs, (oc[0] - 0.018, oc[1] + rr - 0.01, oc[2] - 0.016), (oc[0] + 0.018, oc[1] + rr + 0.03, oc[2] + 0.016), "steel", bevel=0.004)
+        add_tube(cuffs, ring(oc, rr, 90, 300, "xy"), 0.009, "steel-light", sides=6)
+        add_tube(cuffs, ring((oc[0] + rr * 0.9, oc[1] - rr * 0.2, oc[2]), rr * 0.8, 200, 320, "xy", 10), 0.007, "steel", sides=6)
+        add_ellipsoid(cuffs, (oc[0] - rr * 0.85, oc[1] - 0.005, oc[2] + 0.006), (0.024, 0.034, 0.016), "cheese", segs=8, rings=4)
+        add_ellipsoid(cuffs, (oc[0] - rr * 0.35, oc[1] - rr * 0.9, oc[2] + 0.008), (0.022, 0.014, 0.014), "cheese-pale", segs=8, rings=4)
+        add_ellipsoid(cuffs, (px + 0.01, 0.02, zc + 0.16), (0.03, 0.012, 0.02), "cheese", segs=8, rings=3)
+        self.room.hotspot("handcuffs", rad.finish("radiator"), cuffs.finish("handcuffs"), strict=False)
 
 
 def main() -> None:

@@ -43,12 +43,13 @@ from collections.abc import Sequence
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
+import bpy
 from mathutils import Vector
 
 from lib.build import Body, Point, blender
 from lib.export import arguments, empty_scene, export_glb
 from lib.scene import FRONT, SCENE_HEIGHT, SCENE_WIDTH, UP, Room
-from lib.preview import render
+from lib.preview import REPO, render
 
 # Warm, clean, slightly dull family-house palette inside STYLE.md's muted aesthetic
 # (no primaries, no candy pastels; warmer and brighter than the Punland bedsit).
@@ -211,6 +212,8 @@ DEFAULT_CONTENT = {
     "hotspots": [
         {"id": "door", "target": {"node": "door"}, "walkTo": {"x": -3.6, "z": -1.6}},
         {"id": "bed", "target": {"node": "bed"}, "walkTo": {"x": -2.2, "z": -1.8}},
+        {"id": "glasses", "target": {"node": "glasses"}, "walkTo": {"x": 3.2, "z": -1.9}},
+        {"id": "comic", "target": {"node": "comic"}, "walkTo": {"x": 3.6, "z": -1.9}},
         {"id": "postcard", "target": {"node": "postcard"}, "walkTo": {"x": -1.2, "z": -1.9}},
         {"id": "window", "target": {"node": "window"}, "walkTo": {"x": 0.0, "z": -1.9}},
         {"id": "wardrobe", "target": {"node": "wardrobe"}, "walkTo": {"x": 1.2, "z": -1.9}},
@@ -514,6 +517,7 @@ class LiteralVillageRoom:
         self.punland_postcard()
         self.daylight_window()
         self.family_wardrobe()
+        self.desk_glasses_and_comic()
 
     # --- 1. Warm honey-pine floorboards & tidy bedroom rug ---
 
@@ -1802,6 +1806,40 @@ class LiteralVillageRoom:
         for filename, pos, look, fov in shots:
             cam = self.room.shot(filename.removesuffix(".png"), pos, look, fov)
             render(os.path.join(folder, filename), cam, SCENE_WIDTH, SCENE_HEIGHT)
+
+    # --- Act 3: old school glasses and a SuperMeow comic on the desk (`hit_glasses`, `hit_comic`) ---
+
+    def _desk_prop(self, file: str, at: tuple[float, float, float], yaw: float = 0.0, flat: bool = False) -> bpy.types.Object:
+        """An object model from frontend/public/models/ with its own materials, set on the desk at `at`
+        (glTF metres, its base there), turned `yaw` degrees, laid on its back if `flat`."""
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=os.path.join(REPO, "frontend/public/models", file))
+        new = set(bpy.data.objects) - before
+        root = None
+        for obj in new:
+            if obj.parent is None and obj.type == "MESH":
+                root = obj
+        # Only the meshes join the scene: its anchors are the object's, not the room's.
+        for obj in new:
+            if obj.type != "MESH":
+                bpy.data.objects.remove(obj)
+        if root is None:
+            raise ValueError(f"{file} has no root")
+        root.location = blender(at)
+        root.rotation_mode = "XYZ"
+        root.rotation_euler = (-math.pi / 2 if flat else 0.0, 0.0, math.radians(yaw))
+        return root
+
+    def desk_glasses_and_comic(self) -> None:
+        """Paws's old school glasses, folded on the front of his study desk (Act 3: he takes them to go
+        out in disguise), and a SuperMeow comic lying open beside them: Claws Kent, whose glasses are
+        his whole disguise."""
+        z_back = self.wall + 0.06
+        y_top = 0.76
+        glasses = self._desk_prop("objects/incognito-glasses.glb", (3.22, y_top, z_back + 0.58), yaw=-12.0)
+        self.room.hotspot("glasses", glasses, strict=False)
+        comic = self._desk_prop("objects/supermeow.glb", (3.64, y_top + 0.012, z_back + 0.60), yaw=8.0, flat=True)
+        self.room.hotspot("comic", comic, strict=False)
 
 
 def main() -> None:
