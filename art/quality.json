@@ -655,10 +655,6 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/kitchen"
     },
-    "scene/literal-village": {
-      "status": "pending",
-      "issue": 709
-    },
     "scene/map": {
       "status": "passed",
       "date": "2026-12-08",
