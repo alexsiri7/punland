@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playGame } from '../../src/app/game';
 import { ONCE_MS } from '../../src/app/animation';
-import { BUSY_EVERY_MS, GESTURE_EVERY_MS, LINGER_MS, patrols } from '../../src/app/patrol';
+import { BUSY_EVERY_MS, ENTRY_STAGGER_MS, GESTURE_EVERY_MS, LINGER_MS, patrols } from '../../src/app/patrol';
 import { GameSession } from '../../src/app/session';
 import {
   type Content,
@@ -170,6 +170,28 @@ describe('a patrol (app)', () => {
     }
   }
 
+  /** Steps until the busker stands at the point at `x`, and a frame more. */
+  async function arrive(x: number) {
+    while (moves().at(-1)?.to.x !== x) await frames(100);
+    await frames(100);
+  }
+
+  // Alex 2026-12-09: walked in on, characters on their rounds stood still for a whole pause first.
+  it('walked in on, it turns the way it goes and sets off within moments, without busying itself first', async () => {
+    await start(editedRoom('pub', (room) => {
+      const busker = room.hotspots.find((h: { id: string }) => h.id === 'busker');
+      busker.target.patrol = { path: [{ x: 800, y: 520 }], pauseMs: 8000, clip: 'use' };
+    }));
+    await frames(100);
+    // Turned to the first corner of its way (round the bartender), to its right.
+    const turned = renderer.calls.flatMap((c) => (c.method === 'turnToward' && c.hotspot === 'busker' && c.toward !== 'camera' ? [c.toward] : []));
+    expect(turned).toHaveLength(1);
+    expect(turned[0]!.x).toBeGreaterThan(400);
+    await frames(Math.max(...ENTRY_STAGGER_MS));
+    expect(moves().length).toBeGreaterThan(0);
+    expect(clips()).toEqual(['walk']);
+  });
+
   it('walks the character round its patrol, playing walk, and idle at each point', async () => {
     await start();
     await frames(900);
@@ -219,18 +241,19 @@ describe('a patrol (app)', () => {
       const busker = room.hotspots.find((h: { id: string }) => h.id === 'busker');
       busker.target.patrol = { path: [{ x: 800, y: 520 }], pauseMs: 3000, clip: 'use' };
     }));
-    // At home first, it goes at it straight away, then idles, then again.
-    await frames(100);
-    expect(clips()).toEqual(['use']);
+    // Walked in on, it sets off without busying itself first; at the point it goes at it straight away, then idles, then again.
+    await arrive(800);
+    const at = clips().length;
+    expect(clips().slice(0, at)).toEqual(['walk', 'idle', 'use']);
     await frames(ONCE_MS + 100);
-    expect(clips()).toEqual(['use', 'idle']);
+    expect(clips().slice(at)).toEqual(['idle']);
     await frames(BUSY_EVERY_MS - ONCE_MS - 100);
-    expect(clips()).toEqual(['use', 'idle', 'use']);
+    expect(clips().slice(at)).toEqual(['idle', 'use']);
     // Gone to, it stops its work and idles at once.
     game.dispatch({ type: 'activate', hotspot: 'bartender' });
     game.dispatch({ type: 'activate', hotspot: 'busker' });
     await frames(100);
-    expect(clips().slice(0, 4)).toEqual(['use', 'idle', 'use', 'idle']);
+    expect(clips().slice(at)).toEqual(['idle', 'use', 'idle']);
   });
 
   // Scenes spec, "Stops on the rounds", scenario "A clip for each stop".
@@ -240,9 +263,8 @@ describe('a patrol (app)', () => {
       busker.target.patrol = { path: [{ at: { x: 800, y: 520 }, clip: 'pickup' }], pauseMs: 3000, clip: 'use' };
     }));
     await frames(100);
-    expect(clips()).toEqual(['use']);
-    while (moves().at(-1)?.to.x !== 800) await frames(100);
-    await frames(100);
+    expect(clips()).toEqual([]);
+    await arrive(800);
     expect(clips().slice(-2)).toEqual(['idle', 'pickup']);
     expect(clips().filter((c) => c === 'pickup')).toHaveLength(1);
     // Back home, the patrol's clip again.
@@ -275,9 +297,9 @@ describe('a patrol (app)', () => {
       busker.target.patrol = { path: [{ x: 800, y: 520 }], pauseMs: 8000, clip: 'bored' };
     }));
     const gestures = () => renderer.calls.flatMap((c) => (c.method === 'gesture' && c.who === 'busker' ? [c.clip] : []));
-    await frames(100);
+    await arrive(800);
     expect(gestures()).toEqual(['bored']);
-    expect(clips()).toEqual([]);
+    expect(clips()).toEqual(['walk', 'idle']);
     expect(renderer.calls).toContainEqual({ method: 'turn', hotspot: 'busker', yaw: Math.PI });
     await frames(GESTURE_EVERY_MS);
     expect(gestures()).toEqual(['bored', 'bored']);

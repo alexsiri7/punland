@@ -120,6 +120,13 @@ export const STAND_MS = 800;
 /** How long a character stays put after the player stops dealing with it, before it walks on. */
 export const LINGER_MS = 1500;
 
+/**
+ * How long a character on its rounds stands before it first sets off when the player walks into
+ * the room, at most, staggered per character so they don't all leave at once: a whole pause there
+ * read as everyone standing still.
+ */
+export const ENTRY_STAGGER_MS = [300, 700, 1100, 1500] as const;
+
 /** The characters of the room on their rounds (scenes spec, "Characters walk their rounds"). */
 export interface Patrols {
   /** Where the character of `hotspot` is now on its rounds, in the room's units; null if it is on none. */
@@ -1256,6 +1263,12 @@ export function patrols(
         const firstAt = first === undefined ? undefined : 'from' in first ? undefined : 'at' in first ? first.at : first;
         const spot = walk.to(firstAt ?? h.target.at);
         const built = patrol ? buildPatrol(patrol, h.target.entity, spot, 0) : null;
+        // Walked in on: it sets off soon, already turned the way it goes, without busying itself first.
+        const setsOff = built && built.patroller.pauseLeft > 0 && built.patroller.route.length > 0 ? built.patroller.route[0]! : null;
+        if (built && setsOff) {
+          const stagger = ENTRY_STAGGER_MS[room.hotspots.indexOf(h) % ENTRY_STAGGER_MS.length]!;
+          built.patroller = { ...built.patroller, pauseLeft: Math.min(built.patroller.pauseLeft, stagger) };
+        }
         if (firstAt !== undefined) renderer.moveEntity(h.id, firstAt, firstAt, 0);
         let doorId: string | undefined;
         let comes: Visitor | null = null;
@@ -1353,6 +1366,10 @@ export function patrols(
           turned: false,
         };
         rounds.set(h.id, round);
+        if (setsOff && !h.target.seat && !h.target.pose && (setsOff.x !== spot.x || setsOff.y !== spot.y)) {
+          round.nextBusy = Infinity;
+          renderer.turnToward?.(h.id, walk.from(setsOff));
+        }
         // Non-group visiting customer starting `here`, or stationary customer with orders/seats: settle immediately.
         if (!group) {
           if (comes?.phase === 'here' && !patrol) {
