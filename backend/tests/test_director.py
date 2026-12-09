@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from punland_api.app import create_app
 from punland_api.characters import Says
 from punland_api.dialogue_store import TurnAllowance
-from punland_api.director import DIRECTOR_MAX_TOKENS
+from punland_api.director import DIRECTOR_MAX_TOKENS, MAX_NEWS_CHARS, news_lines
 
 PLAYER = signed_in("3c9a2e1f-4b5d-4c6e-8f7a-9b0c1d2e3f4a")
 
@@ -198,3 +198,17 @@ def test_director_requires_auth_and_uses_configured_model() -> None:
         res = direct(c, {**BASE_BODY, "model": "evil/unlisted-model"})
         assert res.status_code == 200
         assert model.calls[0][1] == {"max_tokens": DIRECTOR_MAX_TOKENS}
+
+
+def test_long_news_is_split_into_whole_sentences() -> None:
+    # Requirement: the week's news is never cut off mid-word (a long entry was chopped at its cap).
+    long = (
+        "Wet Whiskers is still a solo ukulele affair, and Bob Marrow is watching Bark Anthony's "
+        "crew sprint ahead on the chart. Help arrives in the form of Jimi Hendricks, who has "
+        "picked up a bass and wandered into the rehearsal space with a grin and a borrowed amp."
+    )
+    lines = news_lines([long])
+    assert len(lines) == 2
+    assert lines[1].endswith("borrowed amp.")
+    (cut,) = news_lines([" ".join(["word"] * 80) + "."])
+    assert len(cut) <= MAX_NEWS_CHARS and cut.endswith("word\u2026")

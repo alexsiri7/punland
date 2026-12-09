@@ -392,6 +392,30 @@ function pick<T>(rng: () => number, items: readonly T[]): T {
 export const MAX_NEWS_LINES = 6;
 export const MAX_NEWS_CHARS = 240;
 
+/**
+ * The news as whole sentences: an entry holding several sentences becomes one line each, so a long
+ * entry is never chopped mid-word; a single sentence over MAX_NEWS_CHARS is cut at its last word
+ * that fits, with an ellipsis. Lines with digits are dropped (scores are felt, never numbers).
+ */
+export function newsLines(raw: readonly unknown[]): string[] {
+  const lines: string[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== 'string' || /\d/.test(entry)) continue;
+    for (const part of entry.trim().split(/(?<=[.!?])\s+/)) {
+      let sentence = part.trim();
+      if (sentence.length === 0) continue;
+      if (sentence.length > MAX_NEWS_CHARS) {
+        let cut = sentence.slice(0, MAX_NEWS_CHARS - 1);
+        const space = cut.lastIndexOf(' ');
+        if (space > 0) cut = cut.slice(0, space);
+        sentence = `${cut.replace(/[\s,;:-]+$/, '')}\u2026`;
+      }
+      lines.push(sentence);
+    }
+  }
+  return lines.slice(0, MAX_NEWS_LINES);
+}
+
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /**
@@ -502,11 +526,7 @@ export function validateDirectorProposal(
   }
 
   // Keep only non-empty strings without bare digits (scores are felt, never numbers).
-  const news = proposal.news
-    .filter((line): line is string => typeof line === 'string')
-    .map((line) => line.trim().slice(0, MAX_NEWS_CHARS))
-    .filter((line) => line.length > 0 && !/\d/.test(line))
-    .slice(0, MAX_NEWS_LINES);
+  const news = newsLines(proposal.news);
 
   const finalNews = news.length > 0 ? news : buildCannedNews(input, accepted, mulberry32(input.seed), templates);
   return { valid: true, moves: accepted, news: finalNews, dropped };

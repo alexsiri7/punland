@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent, readContent, SUPPORTED_SCHEMA, validateContent } from '../../src/content';
 import {
+  newsLines,
   type Content,
   DEFAULT_MIN_BAND,
   DEFAULT_SCORE_BANDS,
@@ -722,5 +723,24 @@ describe('A new member settles in (#608)', () => {
     expect(joined.state.band.map((m) => m.character)).toEqual(['elvis']);
     expect(joined.state.stamps?.joined?.elvis).toBeDefined();
     expect(directorEffects([{ kind: 'leave', character: 'elvis' }])).toContainEqual({ set: 'left-elvis', to: true });
+  });
+});
+
+describe('the week news is whole sentences', () => {
+  // progress spec, "The week director": a long news entry is never cut off mid-word.
+  const long =
+    "Wet Whiskers is still a solo ukulele affair, and Bob Marrow is watching Bark Anthony's crew sprint ahead on the chart. " +
+    'Help arrives in the form of Jimi Hendricks, who has picked up a bass and wandered into the rehearsal space with a grin and a borrowed amp.';
+
+  it('splits an entry of several sentences into one line each', () => {
+    const lines = newsLines([long]);
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toMatch(/borrowed amp\.$/);
+  });
+
+  it('cuts a single over-long sentence at a word, with an ellipsis', () => {
+    const [line] = newsLines([`${'word '.repeat(80).trim()}.`]);
+    expect(line!.length).toBeLessThanOrEqual(240);
+    expect(line).toMatch(/word\u2026$/);
   });
 });
