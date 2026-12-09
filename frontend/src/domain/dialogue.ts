@@ -7,6 +7,7 @@ import { spreadOf } from './spread';
 import { statValue } from './stats';
 import { type GameState, isGoalShown } from './state';
 import { weekActionsLeft } from './weeks';
+import { whereIs } from './whereabouts';
 
 /** One turn of a conversation, as the backend's POST /dialogue/turn answers it (#6). */
 export interface DialogueTurn {
@@ -143,6 +144,12 @@ export interface GameFacts {
    */
   holds?: string[];
   refers?: { knowledge: string; to: string }[];
+  /**
+   * Where the characters with daily routines are right now (#733), by name and place in words
+   * ("the Co-op", "home"), so whoever the cat chats with can say where someone is; never the
+   * character talked to. Omitted without routines.
+   */
+  whereabouts?: { name: string; where: string }[];
   /** Who is in the band, what each plays in it and how well, for the band conditions. */
   band?: { character: string; instrument: string; skill: number }[];
   /** The band's name when the player has named it (schema 1.50, #602); omitted while unnamed. */
@@ -243,6 +250,7 @@ export function gameFacts(
     })),
     helps: [...(objectives.helps ?? [])],
     ...spreadFacts(content, state, objectives.character),
+    ...whereaboutsFacts(content, state, objectives.character),
     band: state.band.map(({ character, instrument }) => ({
       character,
       instrument,
@@ -272,6 +280,19 @@ export function gameFacts(
     ...(Object.keys(hintAsks).length > 0 && { hint_asks: hintAsks }),
     ...(Object.keys(deals).length > 0 && { deals }),
   };
+}
+
+/** Most characters a turn says the whereabouts of (#733), to keep the prompt short. */
+export const WHEREABOUTS_MAX = 24;
+
+/** Where the routine characters are right now, but the one talked to (#733); nothing without routines. */
+function whereaboutsFacts(content: Content, state: GameState, character: string | undefined): Pick<GameFacts, 'whereabouts'> {
+  if (!content.routines) return {};
+  const whereabouts = Object.keys(content.routines)
+    .filter((id) => id !== character && Object.hasOwn(content.characters, id))
+    .slice(0, WHEREABOUTS_MAX)
+    .map((id) => ({ name: content.characters[id]!.name, where: whereIs(content, state, id) }));
+  return whereabouts.length > 0 ? { whereabouts } : {};
 }
 
 /** What a turn tells the backend about the spread knowledge the character holds or points to (schema 1.58); nothing without any. */

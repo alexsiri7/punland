@@ -388,7 +388,7 @@ The game SHALL keep `townMinute` (0–1439, starting at morning `09:00`), steppe
 - THEN `routineAt` deterministically returns the matching slot's room, door, errand and progress for the current `townMinute`, `day`, `weekSeed` and conditions, or null when off-screen
 
 ### Requirement: Characters move between rooms on their routines
-A character with a daily routine SHALL be in a room only while its routine puts it there, and nowhere between slots. Each routine room without a hotspot for it SHALL get one made from the character's defaults, walking the patrol of the hotspot its slot's `errand` names and coming and going by the slot's door. As the clock passes a slot's end it SHALL walk out by its door, and `whereIs` SHALL name the room its routine puts it in now.
+A character with a daily routine SHALL be in a room its routine names only while its routine puts it there; elsewhere its hotspots keep their own `presentWhen` (#733). Each routine room without a hotspot for it SHALL get one made from the character's defaults, walking its slot's `errand` by the slot's door. As the clock passes a slot's end it SHALL walk out by its door, and `whereIs` SHALL name the room its routine puts it in now.
 
 #### Scenario: One character, made from its defaults
 - WHEN a room in a character's routine has no hotspot for it
@@ -409,6 +409,18 @@ A character with a daily routine SHALL be in a room only while its routine puts 
 #### Scenario: Pointers name the live room
 - WHEN a pointer line or AI fact names where a routine character is
 - THEN it names the room its routine puts the character in now
+
+#### Scenario: Rooms a routine doesn't name
+- WHEN a routine character has a hotspot in a room none of its slots names
+- THEN that hotspot is there while its own `presentWhen` holds, whatever the clock says
+
+#### Scenario: Lines say where someone is
+- WHEN a line, a hint or a pointer's `refer` holds `{where:<character>}`
+- THEN it reads as the place its routine puts that character in now ("home" between slots), and a `{where:<id>}` naming no character refuses the content
+
+#### Scenario: Anyone can say where someone is
+- WHEN the player chats with a character while others have routines
+- THEN the turn tells the backend where each of those others is right now, by name and place, and the character's prompt says so
 
 ### Requirement: Townsfolk come and go
 A character's placement MAY have a `visit`: a point on the room's 3D floor it comes in from and goes out to, and how long it stays and is away. Such a character SHALL be in the room or away by chance as the room is shown, walk in from its point, stay (on its rounds if it has a patrol), walk back out and be away a while, and again. While it is away its hotspot is not in the room. It is for townsfolk, never a character the story needs; who is away is not saved.

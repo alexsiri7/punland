@@ -156,6 +156,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/kurt-cobbain"
     },
+    "character/landlord": {
+      "status": "passed",
+      "date": "2026-12-09",
+      "previews": "docs/screenshots/blender/landlord"
+    },
     "character/mariah-carrot": {
       "status": "passed",
       "date": "2026-12-08",
@@ -246,6 +251,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/tuna-turner"
     },
+    "object/amps": {
+      "status": "passed",
+      "date": "2026-12-09",
+      "previews": "docs/screenshots/blender/amps"
+    },
     "object/bar-cloth": {
       "status": "passed",
       "date": "2026-12-08",
@@ -276,6 +286,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/busking-pitch"
     },
+    "object/butter": {
+      "status": "passed",
+      "date": "2026-12-09",
+      "previews": "docs/screenshots/blender/butter"
+    },
     "object/butter-dish": {
       "status": "passed",
       "date": "2026-12-08",
@@ -291,6 +306,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/champagne-flute"
     },
+    "object/cheese": {
+      "status": "passed",
+      "date": "2026-12-09",
+      "previews": "docs/screenshots/blender/cheese"
+    },
     "object/cheese-bell": {
       "status": "passed",
       "date": "2026-12-08",
@@ -305,6 +325,11 @@
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/clothes-rail"
+    },
+    "object/co-op-door": {
+      "status": "passed",
+      "date": "2026-12-09",
+      "previews": "docs/screenshots/blender/co-op-door"
     },
     "object/coach": {
       "status": "passed",
@@ -340,6 +365,11 @@
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/drum-kit"
+    },
+    "object/egg": {
+      "status": "passed",
+      "date": "2026-12-09",
+      "previews": "docs/screenshots/blender/egg"
     },
     "object/electric-guitar": {
       "status": "passed",
@@ -396,10 +426,20 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/guitar-stand"
     },
+    "object/gutter-lane-key": {
+      "status": "passed",
+      "date": "2026-12-09",
+      "previews": "docs/screenshots/blender/gutter-lane-key"
+    },
     "object/hand-drums": {
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/hand-drums"
+    },
+    "object/herbs": {
+      "status": "passed",
+      "date": "2026-12-09",
+      "previews": "docs/screenshots/blender/herbs"
     },
     "object/incognito-glasses": {
       "status": "passed",
@@ -461,6 +501,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/mop"
     },
+    "object/online-tab": {
+      "status": "passed",
+      "date": "2026-12-09",
+      "previews": "docs/screenshots/blender/online-tab"
+    },
     "object/overturned-chair": {
       "status": "passed",
       "date": "2026-12-08",
@@ -486,6 +531,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/pawn-ticket"
     },
+    "object/pike-contract": {
+      "status": "passed",
+      "date": "2026-12-09",
+      "previews": "docs/screenshots/blender/pike-contract"
+    },
     "object/pint": {
       "status": "passed",
       "date": "2026-12-08",
@@ -505,6 +555,11 @@
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/plate-of-stew"
+    },
+    "object/police-tape": {
+      "status": "passed",
+      "date": "2026-12-09",
+      "previews": "docs/screenshots/blender/police-tape"
     },
     "object/ranking-board": {
       "status": "passed",

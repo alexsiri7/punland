@@ -7,7 +7,7 @@ import math
 import os
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from .build import Rig, blender
 from .palette import linear, material
@@ -358,6 +358,110 @@ def object_previews(
     turnaround(obj, folder, size)
     floor.hide_render = True
     in_scene(obj, folder, room, entity)
+
+
+def _mesh_bounds(objects: list[bpy.types.Object]) -> tuple[Vector, Vector]:
+    """The world-space bounds of the meshes in `objects`, in Blender's axes."""
+    bpy.context.view_layer.update()
+    corners = [
+        obj.matrix_world @ v.co for obj in objects if obj.type == "MESH" for v in obj.data.vertices
+    ]
+    low = Vector(tuple(min(c[i] for c in corners) for i in range(3)))
+    high = Vector(tuple(max(c[i] for c in corners) for i in range(3)))
+    return low, high
+
+
+def inventory(obj: bpy.types.Object, folder: str, px: int = 128) -> None:
+    """`inventory.png`: `obj` framed as the bag's 128 px tile frames it (three3d/thumbnail.ts:
+    from the front, a little left and above, 30 degrees, a 1.12 margin) on the slot colour."""
+    low, high = _mesh_bounds([obj])
+    centre = (low + high) / 2
+    direction = blender((-0.45, 0.55, 1)).normalized()
+    forward = -direction
+    right = forward.cross(Vector((0, 0, 1))).normalized()
+    up = right.cross(forward).normalized()
+    tan = math.tan(math.radians(15))
+    distance = 0.0
+    for x in (low.x, high.x):
+        for y in (low.y, high.y):
+            for z in (low.z, high.z):
+                corner = Vector((x, y, z)) - centre
+                span = max(abs(corner.dot(right)), abs(corner.dot(up)))
+                distance = max(distance, corner.dot(direction) + span * 1.12 / tan)
+    cam = camera("inventory", centre + direction * distance, centre)
+    cam.data.sensor_fit = "VERTICAL"
+    cam.data.angle_y = math.radians(30)
+    cam.data.clip_start = max(0.001, distance / 50)
+    world = bpy.context.scene.world.node_tree
+    seen = [n for n in world.nodes if n.type == "BACKGROUND"][1]
+    before = tuple(seen.inputs["Color"].default_value)
+    seen.inputs["Color"].default_value = linear("#26272E")
+    render(os.path.join(folder, "inventory.png"), cam, px, px)
+    seen.inputs["Color"].default_value = before
+
+
+def in_hand(obj: bpy.types.Object, folder: str, grip: str = "anchor_grip") -> None:
+    """`held.png` and `held-close.png`: `obj` in the protagonist's right hand as the game holds
+    it (three3d/room.ts `hold`: its `grip` on his `anchor_hand_r`, in his own axes, while he
+    plays `carry`), the whole cat from three-quarter on, then close on the hand."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(
+        filepath=os.path.join(REPO, "frontend/public/models/characters/protagonist.glb")
+    )
+    imported = set(bpy.data.objects) - before
+    tooned = set()
+    for other in imported:
+        for slot in other.material_slots if other.type == "MESH" else ():
+            if slot.material and slot.material.name not in tooned:
+                tooned.add(slot.material.name)
+                toon(slot.material)
+        if other.name.startswith(("worn_", "carried_")):
+            other.hide_render = True
+    rig = next(o for o in imported if o.type == "ARMATURE")
+    action = bpy.data.actions.get("carry") or bpy.data.actions.get("idle")
+    rig.animation_data.action = action
+    if getattr(action, "slots", None):
+        rig.animation_data.action_slot = action.slots[0]
+    bpy.context.scene.frame_set(int(action.frame_range[0]))
+    bpy.context.view_layer.update()
+    hand = next(o for o in imported if o.name.startswith("anchor_hand_r"))
+    obj.matrix_world = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    grip_matrix = bpy.data.objects[grip].matrix_world.copy()
+    holder = rig.matrix_world.to_3x3().normalized().to_4x4()
+    obj.matrix_world = (
+        Matrix.Translation(hand.matrix_world.translation) @ holder @ grip_matrix.inverted()
+    )
+    bpy.context.view_layer.update()
+    # The whole cat, from his front left as the game's cam_main mostly sees him.
+    view = blender((-0.5, 0.1, 1)).normalized()
+    look = blender((0, 0.78, 0))
+    whole = camera("held", look + view * 6, look, ortho=1.75)
+    render(os.path.join(folder, "held.png"), whole)
+    # Close on the hand and what it holds.
+    low, high = _mesh_bounds([obj])
+    centre = (low + hand.matrix_world.translation) / 2 + (high - low) / 4
+    size = max(0.32, (high - low).length * 1.5)
+    close = camera("held-close", centre + view * 6, centre, ortho=size)
+    render(os.path.join(folder, "held-close.png"), close)
+    for other in imported:
+        other.hide_render = True
+    obj.matrix_world = Matrix.Identity(4)
+
+
+def item_previews(obj: bpy.types.Object, folder: str, size: float, held: bool = True) -> None:
+    """For a carried item: a turnaround of `obj` about `size` across, its bag tile
+    (`inventory.png`) and, if it is `held`, the protagonist holding it (`held.png`,
+    `held-close.png`)."""
+    os.makedirs(folder, exist_ok=True)
+    stage()
+    floor = ground()
+    turnaround(obj, folder, size)
+    floor.hide_render = True
+    inventory(obj, folder)
+    floor.hide_render = False
+    if held:
+        in_hand(obj, folder)
 
 
 def in_room(

@@ -813,6 +813,8 @@ def build_messages(
 # What the browser says about the game goes into every model call, so it is kept short whatever
 # a request sends: at most STATE_ITEMS names from each list, and STATE_MAX_CHARS in all.
 STATE_ITEMS = 40
+# The whereabouts line (#733) is capped on its own, so it never crowds out the story above.
+WHEREABOUTS_MAX_CHARS = 900
 STATE_MAX_CHARS = 4000
 
 
@@ -1086,6 +1088,11 @@ def game_state(
         told.append("- The cat's week of preparations is up: the show is due now.")
     lines = ["The game right now (this is the truth; never guess beyond it):"]
     lines.append(_capped("\n".join(told), STATE_MAX_CHARS))
+    if facts.whereabouts:
+        # Where people are right now (#733): so the character can tell the cat where to find them.
+        where = "; ".join(f"{w.name}: {w.where}" for w in facts.whereabouts)
+        told_where = f"- Where people in town are right now: {where}."
+        lines.append(_capped(told_where, WHEREABOUTS_MAX_CHARS))
     for line in says:
         if all_hold(facts, line.when):
             lines.append(f"- {with_band_name(line.text, facts.band_name, quoted=True)}")

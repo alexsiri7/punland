@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickHotspot, content, continueGame, conversation, game, seedSave, stubDialogue, useItemOn } from './play';
+import { clickHotspot, content, continueGame, conversation, game, holdItem, hotspot, seedSave, stubDialogue } from './play';
 
 // Acceptance tests for openspec/specs/dialogue/spec.md, "What is settled stays settled": once the
 // cat has what he came to a character for, every turn tells the backend that the trigger is spent,
@@ -44,7 +44,11 @@ test("Sheryl's yes without the AI is spent in her next conversation", async ({ p
   await expect.poll(() => sent.at(-1)?.state?.pending).toContain(YES);
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
 
-  await useItemOn(page, content.guitar, content.sherylCaw);
+  // By Sheryl's hotspot button and Enter, not a click on the canvas: Dolly serving the tables can
+  // walk between the pointer and Sheryl just as the click lands, and the guitar goes to her instead.
+  await holdItem(page, content.guitar);
+  await hotspot(page, content.sherylCaw).focus();
+  await page.keyboard.press('Enter');
   await expect(game(page)).toHaveAttribute('data-say', /guitar that works/i, { timeout: 15_000 });
   await clickHotspot(page, content.sherylCaw);
   await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);

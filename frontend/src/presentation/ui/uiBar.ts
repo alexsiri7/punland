@@ -1,4 +1,4 @@
-import { allHold, type Hotspot, type Room, withBandName } from '../../domain';
+import { allHold, type Hotspot, type Room, withBandName, withWhereabouts } from '../../domain';
 import type { Session } from '../session';
 
 export interface UiBar {
@@ -40,7 +40,7 @@ export function createUiBar(doc: Document, session: Session, mirror: { hover(nam
   const sub = (text: string) => withBandName(text, session.state.bandName);
   const roomHint = (r: Room) => {
     const matched = r.hints?.find((entry) => allHold(session.content, session.state, entry.when));
-    return sub(matched?.text ?? r.hint);
+    return withWhereabouts(session.content, session.state, sub(matched?.text ?? r.hint));
   };
   const setActionLine = (v: string, n: string) => {
     verb.textContent = sub(v);
