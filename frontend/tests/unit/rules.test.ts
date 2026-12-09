@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   type CharacterId,
+  CAPTION_MS,
   type Content,
   FADE_MS,
   type FloorPoint,
@@ -711,6 +712,56 @@ describe('cutscenes', () => {
       { type: 'hotspotHidden', hotspot: 'flyer' },
       { type: 'saved' },
     ]);
+  });
+});
+
+// scenes spec, "A title card"
+describe('caption', () => {
+  const captioned = (effects: object[]) =>
+    editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'flyer').interactions[0].effects = effects;
+    });
+
+  // Scenario: Time passes
+  it('shows the card, and holds the effects after it until it is gone', () => {
+    const c = captioned([{ caption: 'Three months later.', ms: 1200 }, { set: 'later', to: true }]);
+    const shown = play(newGame(c), [activate('flyer')], c);
+    expect(shown.events).toContainEqual({ type: 'captioned', text: 'Three months later.', ms: 1200 });
+    expect(shown.state.cue).toMatchObject({ ms: 1200, effects: [{ set: 'later', to: true }] });
+    expect(apply(c, shown.state, tick(1199)).state.flags.later).toBeUndefined();
+    expect(apply(c, shown.state, tick(1200)).state.flags.later).toBe(true);
+  });
+
+  it('stays up for CAPTION_MS when the effect gives no time', () => {
+    const c = captioned([{ caption: 'Later.' }]);
+    const { events, state } = play(newGame(c), [activate('flyer')], c);
+    expect(events).toContainEqual({ type: 'captioned', text: 'Later.', ms: CAPTION_MS });
+    expect(state.cue?.ms).toBe(CAPTION_MS);
+  });
+});
+
+// worlds spec, "Into a world by an effect"
+describe('enterWorld effect', () => {
+  const entering = (effects: object[]) =>
+    editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'flyer').interactions[0].effects = effects;
+    });
+
+  // Scenario: A cutscene takes the player into another world
+  it('takes the player into the world as its button would, and runs the effects after it there', () => {
+    const c = entering([{ enterWorld: 'dream' }, { set: 'dreamt-in', to: true }]);
+    const { state, events } = play(newGame(c), [activate('flyer')], c);
+    expect(state.room).toBe('dream');
+    expect(state.flags['dreamt-in']).toBe(true);
+    expect(state.journey.left.street).toMatchObject({ room: 'street' });
+    expect(events).toContainEqual({ type: 'worldChanged', world: 'dream' });
+  });
+
+  it('leaves the player where they are for a locked world', () => {
+    const c = entering([{ enterWorld: 'online' }, { set: 'tried', to: true }]);
+    const { state } = play(newGame(c), [activate('flyer')], c);
+    expect(state.room).toBe('street');
+    expect(state.flags.tried).toBe(true);
   });
 });
 

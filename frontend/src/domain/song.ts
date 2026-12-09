@@ -140,7 +140,7 @@ function roomEffects(room: Content['rooms'][string]): Effect[] {
 /** A hotspot that only leads somewhere, such as a pin on the map: nothing anyone would sing about. */
 function onlyLeads(hotspot: Hotspot): boolean {
   const effects = hotspot.interactions.flatMap((i) => i.effects);
-  return effects.length > 0 && effects.every((e) => 'goTo' in e || 'goBack' in e);
+  return effects.length > 0 && effects.every((e) => 'goTo' in e || 'goBack' in e || 'enterWorld' in e);
 }
 
 /**

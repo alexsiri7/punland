@@ -489,7 +489,7 @@ function readItems(file: Field, known: Known): { items: Record<string, Item>; st
       );
       const onUse = item
         .get('onUse')
-        .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack'], true)));
+        .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'enterWorld'], true)));
       return {
         name: item.get('name').text(),
         noUse: item.get('noUse').text(),
@@ -811,7 +811,7 @@ function mentionsName(text: string, name: string): boolean {
  * Effects that move the player, need a hotspot, open a conversation or wait for a song: a reaction
  * can't have them, but for those `allowed`.
  */
-const HOTSPOT_ONLY = ['goTo', 'goBack', 'pickUp', 'talk', 'compose', 'converse'] as const;
+const HOTSPOT_ONLY = ['goTo', 'goBack', 'enterWorld', 'pickUp', 'talk', 'compose', 'converse'] as const;
 
 /** `inWorld`: the reaction's conditions may be `world` ones, as an item's `onUse` may. */
 function readReaction(
@@ -1253,7 +1253,7 @@ function readWeeks(file: Field, known: Known, rooms: Readonly<Record<string, Roo
   const nudge = file.get('nudge').optional((f) => named(f.text(), known));
   const onClose = file
     .get('onClose')
-    .optional((list) => list.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'converse'])));
+    .optional((list) => list.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'enterWorld', 'converse'])));
   const day = file.get('day').optional((f) => readWeekDay(f, known, rooms));
   const director = file.get('director').optional((f) => readWeekDirector(f, known));
   return {
@@ -1272,7 +1272,7 @@ function readWeeks(file: Field, known: Known, rooms: Readonly<Record<string, Roo
 /** Read a reaction list for `weeks.day` (`onEnd`, `onMorning`, `startWith`): same effects as `onClose`, forbidding nested `startDay`/`endDay`. */
 function readDayReactions(list: Field, known: Known): Reaction[] {
   return list.list((reaction) => {
-    const parsed = readReaction(reaction, known, ['goTo', 'goBack', 'converse']);
+    const parsed = readReaction(reaction, known, ['goTo', 'goBack', 'enterWorld', 'converse']);
     const effectsField = reaction.get('effects');
     for (const [i, effect] of parsed.effects.entries()) {
       if ('endDay' in effect || 'startDay' in effect) {
@@ -1569,7 +1569,7 @@ function readActs(file: Field, known: Known): Act[] {
     if (opens) actGoals.push({ field: goal.get('opens'), opens });
     const onReach = goal
       .get('onReach')
-      .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'converse'])));
+      .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'enterWorld', 'converse'])));
     const ask = goal.get('ask').optional((field): string | false => {
       if (field.value === false) return false;
       if (isString(field.value)) return named(field.text(), known);
@@ -1625,7 +1625,7 @@ function readActs(file: Field, known: Known): Act[] {
     // What plays as the act begins (schema 1.35): effects as a goal's onReach takes them.
     const onStart = act.get('onStart').optional((field) =>
       readEffects(field, known, (f, effect) => {
-        if (HOTSPOT_ONLY.some((kind) => kind in effect && !['goTo', 'goBack', 'converse'].includes(kind))) {
+        if (HOTSPOT_ONLY.some((kind) => kind in effect && !['goTo', 'goBack', 'enterWorld', 'converse'].includes(kind))) {
           f.problem("goes only in a hotspot's interactions");
         }
       }),
@@ -1760,7 +1760,7 @@ function readRoom(room: Field, everywhere: Known): Room {
   // A cutscene may end by leaving the room, as an item's use may.
   const onStart = room
     .get('onStart')
-    .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'compose', 'converse'])));
+    .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'enterWorld', 'compose', 'converse'])));
   return {
     world,
     model,
@@ -2843,6 +2843,8 @@ const EFFECTS = kindsOf<Effect>()([
   'zoomOut',
   'dollyZoom',
   'fade',
+  'caption',
+  'enterWorld',
   'announce',
   'expression',
   'face',
@@ -3041,6 +3043,17 @@ function readEffect(effect: Field, known: Known): Effect {
       }
       return { announce: text, at: target as AnnounceTarget };
     }
+    case 'caption': {
+      const text = effect.get('caption').text();
+      const ms = effect.get('ms').optional((f) => {
+        const value = f.number();
+        if (typeof f.value === 'number' && !(value > 0)) f.problem('must be more than 0');
+        return value;
+      });
+      return { caption: text, ...(ms !== undefined && { ms }) };
+    }
+    case 'enterWorld':
+      return { enterWorld: effect.get('enterWorld').id('world', known.world) };
     case 'zoomOut': {
       const zoomOut = effect.get('zoomOut');
       if (zoomOut.value !== true) zoomOut.problem('must be true');

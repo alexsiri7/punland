@@ -1048,6 +1048,18 @@ export type Effect =
    */
   | { announce: string; at: AnnounceTarget }
   /**
+   * A title card (schema 1.62): `caption` in large letters in the middle of the view, over a
+   * `fade`, for `ms` (CAPTION_MS when left out); the effects after it run once it is gone. For a
+   * jump in time, such as "Three months later.".
+   */
+  | { caption: string; ms?: number }
+  /**
+   * The player goes into the world `enterWorld` (schema 1.62), as its button in the world
+   * switcher takes them: where they left it, or its start the first time. The room arrived in
+   * plays its cutscene after the rest of these effects.
+   */
+  | { enterWorld: WorldId }
+  /**
    * The player's face, or that of the character `by` (placed by a hotspot of the current room),
    * shows an expression (EXPRESSIONS) until another `expression` for them or the room changes:
    * `surprised` opens the eyes wide, shrinks the pupils, raises the brows and opens the mouth;
@@ -1259,6 +1271,9 @@ export type FadeColour = (typeof FADE_COLOURS)[number];
 
 /** How long a `fade` takes when its effect gives no `ms`. */
 export const FADE_MS = 1000;
+
+/** How long a `caption` stays up when its `ms` is left out (schema 1.62). */
+export const CAPTION_MS = 2500;
 
 /**
  * How long going through a door takes (schema 1.40): from behind it, as it opens, to its hotspot's

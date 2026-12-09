@@ -477,6 +477,29 @@ describe('content validation', () => {
       field: 'hotspots[0].interactions[0].effects[0].ms',
       message: /must be 0 or more/,
     },
+    // scenes spec, "A title card": Scenario: A title card the engine can't play
+    {
+      problem: 'a title card that says nothing',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ caption: ' ' }),
+      field: 'hotspots[0].interactions[0].effects[0].caption',
+      message: /is empty/,
+    },
+    {
+      problem: 'a title card that takes no time',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ caption: 'Later.', ms: 0 }),
+      field: 'hotspots[0].interactions[0].effects[0].ms',
+      message: /must be more than 0/,
+    },
+    // worlds spec, "Into a world by an effect"
+    {
+      problem: 'a way into a world there is not',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ enterWorld: 'moon' }),
+      field: 'hotspots[0].interactions[0].effects[0].enterWorld',
+      message: /"moon" is not a known world/,
+    },
     {
       problem: 'a call-out on a button there is not',
       file: PUB,
@@ -780,6 +803,13 @@ describe('content validation', () => {
       problem: 'an exit when an item is used on another',
       file: ITEMS,
       edit: (file) => (file.items['broken-guitar'].uses[0].effects[0] = { goTo: 'pub' }),
+      field: 'items.broken-guitar.uses[0].effects[0]',
+      message: /goes only in a hotspot's interactions/,
+    },
+    {
+      problem: 'a way into a world when an item is used on another',
+      file: ITEMS,
+      edit: (file) => (file.items['broken-guitar'].uses[0].effects[0] = { enterWorld: 'dream' }),
       field: 'items.broken-guitar.uses[0].effects[0]',
       message: /goes only in a hotspot's interactions/,
     },
