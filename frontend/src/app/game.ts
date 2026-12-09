@@ -21,6 +21,7 @@ import { type DevStore, type DialogueBackend, mountUi } from '../presentation/ui
 import { animate, ONCE_MS } from './animation';
 import { frameShots } from './framing';
 import { createMirror } from './mirror';
+import { notice } from './notice';
 import { patrols } from './patrol';
 import type { GameSession } from './session';
 import { soundtrack } from './sound';
@@ -148,6 +149,9 @@ export async function playGame(
   // Before the animation's subscription: a character on its rounds stops before it is told to talk.
   const rounds = patrols(session, renderer);
   session.locate = (hotspot) => rounds.where(hotspot);
+  // Over their rounds, the characters notice the player (#731); with reduced motion, glances only.
+  const reducedMotion = container.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const noticing = notice(session, renderer, rounds, () => reducedMotion?.matches ?? false);
   const animation = animate(
     session,
     (who, clip) => {
@@ -302,6 +306,7 @@ export async function playGame(
     if (arriving) renderer.through?.('player', arriving.door, 'in', arriving.path, DOOR_MS);
     arriving = null;
     rounds.shown();
+    noticing.shown();
     ui.shown();
     mirror.shown();
   };
@@ -491,6 +496,7 @@ export async function playGame(
       ui.pointedBandName?.();
       renderer.setHover?.(null);
       rounds.hovered(null);
+      noticing.hovered(null);
       canvas.style.cursor = 'pointer';
       return;
     }
@@ -499,6 +505,7 @@ export async function playGame(
     renderer.setHover?.(hoveredHotspot);
     // A character on its rounds stops under the pointer, to be clicked.
     rounds.hovered(hoveredHotspot);
+    noticing.hovered(hoveredHotspot);
     canvas.style.cursor = hoveredHotspot !== null ? 'pointer' : '';
   });
   canvas.addEventListener('pointerleave', (event) => {
@@ -507,6 +514,7 @@ export async function playGame(
       ui.pointed(null);
       renderer.setHover?.(null);
       rounds.hovered(null);
+      noticing.hovered(null);
     }
   });
   renderer.frame((dtMs) => {
@@ -515,7 +523,10 @@ export async function playGame(
       const others = session.state.walk && !session.state.cue ? rounds.walkers(session.state.walk.then?.hotspot) : undefined;
       session.dispatch({ type: 'tick', dtMs, ...(others && others.length > 0 ? { others } : {}) });
     }
-    if (!ui.paused()) rounds.frame(dtMs);
+    if (!ui.paused()) {
+      rounds.frame(dtMs);
+      noticing.frame(dtMs);
+    }
     shots.frame();
     mirror.cue(session.state.cue !== null);
     mirror.motion(renderer.motion?.('player') ?? null);

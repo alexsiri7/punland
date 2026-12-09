@@ -199,6 +199,10 @@ export const GAZE_MAX_YAW = MathUtils.degToRad(30);
 export const GAZE_MAX_PITCH = MathUtils.degToRad(14);
 export const GAZE_MS = 140;
 const GAZE_BEHIND_CUTOFF = Math.PI * 0.72;
+/** A placed character's head turned to someone (#731, Renderer.glance): its limits (radians) and damping time constant (ms). */
+export const GLANCE_MAX_YAW = MathUtils.degToRad(60);
+export const GLANCE_MAX_PITCH = MathUtils.degToRad(20);
+export const GLANCE_MS = 220;
 /** Active light-source materials that receive a gentle warm ambient shimmer (never flat windows). */
 const SHIMMER_MATERIALS = new Set([
   'bulb',
@@ -401,6 +405,11 @@ export class Room {
   private readonly gazeApplied = new Quaternion();
   private readonly gazeTmpQuat = new Quaternion();
   private readonly gazeTmpEuler = new Euler(0, 0, 0, 'YXZ');
+  /**
+   * Placed characters' heads turned to someone (#731), by hotspot: whom to (null: back to straight
+   * ahead, then forgotten), the head bone, how far it is turned now and the turn applied to it this frame.
+   */
+  private readonly glances = new Map<string, { toward: string | null; bone: Object3D; yaw: number; pitch: number; applied: Quaternion }>();
   /** Cloned self-lit materials (bulbs, screens, neon) owned by this room for subtle warm ambient shimmer. */
   private readonly glowShimmers: { material: MeshBasicMaterial; base: Color; phase: number; speed: number }[] = [];
   /** Freestanding rotating display prop (`hit_stories` carousel rack), pivoted cleanly on its base. */
@@ -1232,6 +1241,8 @@ export class Room {
       this.gazeBone.quaternion.multiply(this.gazeTmpQuat.copy(this.gazeApplied).invert());
       this.gazeApplied.identity();
     }
+    // The glances went on over the twists, so they come off first.
+    this.unglance();
     this.untwist();
     for (const actor of this.actors.values()) actor.update(dtMs / 1000);
     this.standAll(dtMs);
@@ -1262,6 +1273,7 @@ export class Room {
     this.changeFaces(dtMs);
     this.blinkFaces(dtMs);
     this.updateGaze(dtMs);
+    this.glanceAll(dtMs);
     this.pulseHover(dtMs);
     this.pulseWalkRing(dtMs);
     this.ambientTimeS += dtMs / 1000;
@@ -1345,6 +1357,86 @@ export class Room {
   /** Current protagonist head-tracking angles in radians (for tests). */
   get playerGaze(): { yaw: number; pitch: number } {
     return { yaw: this.gazeYaw, pitch: this.gazePitch };
+  }
+
+  /**
+   * The character of `hotspot` turns its head to the player ("player") or another character, or
+   * with null back to straight ahead (Renderer.glance, #731). A model without a `head` bone doesn't.
+   */
+  glance(hotspot: string, toward: string | null): void {
+    const glance = this.glances.get(hotspot);
+    if (glance) {
+      glance.toward = toward === hotspot ? null : toward;
+      return;
+    }
+    const object = this.entities.get(hotspot);
+    if (toward === null || toward === hotspot || !object || !this.characters.has(hotspot)) return;
+    const bone = object.getObjectByName('head');
+    if (bone) this.glances.set(hotspot, { toward, bone, yaw: 0, pitch: 0, applied: new Quaternion() });
+  }
+
+  /** How far the head of the character of `hotspot` is turned by its glance now, in radians (for tests). */
+  glanceOf(hotspot: string): { toward: string | null; yaw: number; pitch: number } | null {
+    const glance = this.glances.get(hotspot);
+    return glance ? { toward: glance.toward, yaw: glance.yaw, pitch: glance.pitch } : null;
+  }
+
+  /** Takes off the glances turned last frame, before the clips pose the bones afresh. */
+  private unglance(): void {
+    for (const glance of this.glances.values()) {
+      glance.bone.quaternion.multiply(this.gazeTmpQuat.copy(glance.applied).invert());
+      glance.applied.identity();
+    }
+  }
+
+  /**
+   * Eases each glancing character's head toward whom it glances at (#731), as `updateGaze` does
+   * the player's: the turn from where its body (and a seated twist) faces to the other's head,
+   * clamped to GLANCE_MAX_YAW and GLANCE_MAX_PITCH; nobody behind it, hidden or on its way
+   * somewhere. Back at straight ahead with no one to look at, it is forgotten.
+   */
+  private glanceAll(dtMs: number): void {
+    const k = dtMs > 0 ? 1 - Math.exp(-dtMs / GLANCE_MS) : 0;
+    for (const [hotspot, glance] of this.glances) {
+      const object = this.entities.get(hotspot);
+      let targetYaw = 0;
+      let targetPitch = 0;
+      const other =
+        glance.toward === null
+          ? null
+          : glance.toward === 'player'
+            ? this.player?.visible
+              ? this.player
+              : null
+            : this.hidden.has(glance.toward)
+              ? null
+              : (this.entities.get(glance.toward) ?? null);
+      if (object && other && other !== object && object.visible && !this.hidden.has(hotspot) && !this.trips.has(hotspot)) {
+        const focus = this.head(other);
+        const from = glance.bone.getWorldPosition(new Vector3());
+        const local = focus.sub(from).applyQuaternion(object.getWorldQuaternion(new Quaternion()).invert());
+        if (local.lengthSq() > 1e-4) {
+          // A seated character's chest and head already twist toward whom it talks with (#496).
+          const rawYaw = turnBetween(this.twists.get(hotspot)?.now ?? 0, Math.atan2(local.x, local.z));
+          if (Math.abs(rawYaw) < GAZE_BEHIND_CUTOFF) {
+            targetYaw = MathUtils.clamp(rawYaw, -GLANCE_MAX_YAW, GLANCE_MAX_YAW);
+            const horiz = Math.hypot(local.x, local.z);
+            targetPitch = MathUtils.clamp(-Math.atan2(local.y, Math.max(horiz, 0.05)), -GLANCE_MAX_PITCH, GLANCE_MAX_PITCH);
+          }
+        }
+      }
+      glance.yaw = MathUtils.lerp(glance.yaw, targetYaw, k);
+      glance.pitch = MathUtils.lerp(glance.pitch, targetPitch, k);
+      if (targetYaw === 0 && Math.abs(glance.yaw) < 1e-4) glance.yaw = 0;
+      if (targetPitch === 0 && Math.abs(glance.pitch) < 1e-4) glance.pitch = 0;
+      if (glance.yaw === 0 && glance.pitch === 0) {
+        if (glance.toward === null || !object) this.glances.delete(hotspot);
+        continue;
+      }
+      this.gazeTmpEuler.set(glance.pitch, glance.yaw, 0, 'YXZ');
+      glance.applied.setFromEuler(this.gazeTmpEuler);
+      glance.bone.quaternion.multiply(glance.applied);
+    }
   }
 
   /**

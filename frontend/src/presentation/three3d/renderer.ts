@@ -230,6 +230,11 @@ export class Three3dRenderer implements Renderer {
     this.room?.gesture(who, clip);
   }
 
+  glance(hotspot: string, toward: 'player' | string | null): void {
+    this.changed(1000);
+    this.room?.glance(hotspot, toward);
+  }
+
   perform(hotspot: string, clip: AnimationName | null): void {
     this.changed();
     this.room?.perform(hotspot, clip);
