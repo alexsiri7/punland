@@ -103,9 +103,19 @@ describe('the 3D renderer, close-up', () => {
       const third = SCENE_WIDTH / 3;
       const them = r.anchor('cop', 'head')!.x;
       const me = r.anchor('player', 'head')!.x;
-      // The character on the third line on its own side, the player's head on the other.
+      // The character on the third line on its own side, the player's head on the other side,
+      // towards the other third line but never out of the frame.
       expect(Math.abs(them - (cop > player ? 2 * third : third))).toBeLessThan(SCENE_WIDTH * 0.02);
-      expect(Math.abs(me - (cop > player ? third : 2 * third))).toBeLessThan(SCENE_WIDTH * 0.02);
+      if (cop > player) expect(me).toBeLessThan(SCENE_WIDTH / 2);
+      else expect(me).toBeGreaterThan(SCENE_WIDTH / 2);
+      // Both heads in the frame, with room over each for a line of speech (owner, 2026-12-09:
+      // "too zoomed in, so you can't see both heads and the chat messages").
+      for (const who of ['player', 'cop']) {
+        const head = r.anchor(who, 'head')!;
+        expect(head.x).toBeGreaterThan(0.1 * SCENE_WIDTH);
+        expect(head.x).toBeLessThan(0.9 * SCENE_WIDTH);
+        expect(head.y).toBeGreaterThanOrEqual(0.16 * SCENE_HEIGHT - 1);
+      }
       // Its eyes on the upper third line of the part of the scene over the conversation panel,
       // which covers the scene's last quarter.
       const eyes = r.scene.getObjectByName('eyes')!.getWorldPosition(new Vector3()).project(r.view);

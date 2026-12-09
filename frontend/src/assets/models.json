@@ -1130,10 +1130,26 @@
       }
     },
     {
+      "id": "scene/alley",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/alley.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "scene/paws-room",
       "kind": "scene",
       "model3d": {
         "file": "models/scenes/paws-room.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/literal-village",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/literal-village.glb",
         "placeholder": false
       }
     },
@@ -1246,14 +1262,6 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/coop-goods.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/alley",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/alley.glb",
         "placeholder": false
       }
     }

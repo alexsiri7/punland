@@ -656,6 +656,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/kitchen"
     },
+    "scene/literal-village": {
+      "status": "passed",
+      "date": "2026-12-09",
+      "previews": "docs/screenshots/blender/literal-village"
+    },
     "scene/map": {
       "status": "passed",
       "date": "2026-12-08",
