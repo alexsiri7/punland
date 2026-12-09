@@ -2,6 +2,7 @@ export {
   allHold,
   answers,
   apply,
+  CHAT_DISTANCE,
   canGive,
   gameSeed,
   pointsTo,

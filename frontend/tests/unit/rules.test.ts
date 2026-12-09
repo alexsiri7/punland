@@ -14,7 +14,7 @@ import {
   speechMs,
   walkPath,
 } from '../../src/domain';
-import { apply, type Command, type GameEvent, GLIDE_SPEED, hiddenOnBegin, RUN_SPEED, WALK_SPEED } from '../../src/rules';
+import { apply, CHAT_DISTANCE, type Command, type GameEvent, GLIDE_SPEED, hiddenOnBegin, RUN_SPEED, WALK_SPEED } from '../../src/rules';
 import { content, edited, editedRoom } from './fixtures/content';
 
 const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
@@ -287,7 +287,9 @@ describe('walking round characters and props', () => {
     });
     const { state, events } = trail(given, apply(given, inPub(given), activate('busker')).state);
     expect(insideObstacle(state.at, footprint({ x: 600, y: 550 }))).toBe(false);
-    expect(Math.hypot(state.at.x - 600, state.at.y - 556)).toBeLessThan(80);
+    // Out to talking distance from it (CHAT_DISTANCE), not further.
+    expect(Math.hypot(state.at.x - 600, state.at.y - 550)).toBeGreaterThanOrEqual(CHAT_DISTANCE.scene - 1);
+    expect(Math.hypot(state.at.x - 600, state.at.y - 556)).toBeLessThan(CHAT_DISTANCE.scene + 20);
     expect(events).toContainEqual({ type: 'said', line: 'Evening.', by: 'busker' });
   });
 
@@ -917,13 +919,17 @@ describe('talk', () => {
     const { state, events } = play(inPub, [activate('bartender')]);
     // The bartender, seen on coming in, is now talked to (worlds spec, "A song from the dream").
     const met = { ...inPub.met, bartender: { how: 'talked', room: 'pub' } };
+    // Stopped at talking distance from her (CHAT_DISTANCE).
+    const bartender = content.rooms.pub!.hotspots.find((h) => h.id === 'bartender')!.target as { at: { x: number; y: number } };
+    expect(Math.hypot(state.at.x - bartender.at.x, state.at.y - bartender.at.y)).toBeGreaterThanOrEqual(CHAT_DISTANCE.scene - 1);
     expect(state).toEqual({
       ...inPub,
-      at: { x: 700, y: 550 },
+      at: state.at,
       talking: 'bartender',
       met,
       steps: 1,
-      townClockMs: 1200,
+      // The town's clock ran on while the player walked over.
+      townClockMs: state.townClockMs,
       stamps: { talked: { bartender: { step: 1, stats: { fame: 0, skill: 1 } } } },
     });
     expect(events.slice(-2)).toEqual([{ type: 'conversationStarted', character: 'bartender' }, { type: 'saved' }]);

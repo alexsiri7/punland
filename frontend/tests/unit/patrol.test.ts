@@ -14,7 +14,7 @@ import {
   patrolStep,
   patrolStop,
 } from '../../src/domain';
-import { apply } from '../../src/rules';
+import { apply, CHAT_DISTANCE } from '../../src/rules';
 import { FakeRenderer } from './fakes/renderer';
 import { editedRoom } from './fixtures/content';
 
@@ -123,14 +123,19 @@ describe('a patrol (rules)', () => {
   it('walks the player up beside a character on its rounds, where it is now', () => {
     const { state } = apply(walking, inPub(), { type: 'activate', hotspot: 'busker', near: { x: 650, y: 520 } });
     expect(state.walk?.then).toEqual({ hotspot: 'busker', item: null });
-    // 100 scene px from it, on the player's side, on the floor.
+    // CHAT_DISTANCE from it, on the player's side, on the floor.
     expect(state.walk!.target.x).toBeLessThan(650);
-    expect(state.walk!.target.x).toBeGreaterThan(520);
+    expect(state.walk!.target.x).toBeGreaterThan(650 - CHAT_DISTANCE.scene - 30);
   });
 
   it('walks to the walk-to point of a character with no patrol, wherever the app says it is', () => {
     const { state } = apply(walking, inPub(), { type: 'activate', hotspot: 'bartender', near: { x: 100, y: 520 } });
-    expect(state.walk?.target).toEqual({ x: 700, y: 550 });
+    // Its own walk-to point's side, at talking distance from where it stands (CHAT_DISTANCE), not by `near`.
+    const bartender = walking.rooms.pub!.hotspots.find((h) => h.id === 'bartender')!;
+    const at = (bartender.target as { at: FloorPoint }).at;
+    const target = state.walk!.target;
+    expect(Math.hypot(target.x - at.x, target.y - at.y)).toBeCloseTo(CHAT_DISTANCE.scene, 0);
+    expect(Math.sign(target.y - at.y)).toBe(Math.sign(bartender.walkTo.y - at.y));
   });
 
   it('does not walk the player round where a character on its rounds started', () => {
@@ -214,7 +219,7 @@ describe('a patrol (app)', () => {
     const stoppedAt = moves().at(-1)!.to;
     game.dispatch({ type: 'activate', hotspot: 'busker' });
     expect(game.state.walk?.target.x).toBeLessThan(stoppedAt.x);
-    expect(game.state.walk?.target.x).toBeGreaterThan(stoppedAt.x - 101);
+    expect(game.state.walk?.target.x).toBeGreaterThan(stoppedAt.x - CHAT_DISTANCE.scene - 1);
     const before = moves().length;
     await frames(100);
     expect(moves().length).toBe(before);

@@ -503,7 +503,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
         return interact(content, { ...cleared, walk: null }, hotspot, null, events);
       }
       const moving = 'entity' in hotspot.target && (Boolean(hotspot.target.patrol) || isVisitingHotspot(roomOf(content, state.room), hotspot));
-      const to = command.near && moving ? beside(content, state, command.near) : clearOfCharacters(content, state, hotspot.walkTo);
+      const to =
+        command.near && moving ? beside(content, state, command.near) : apartFrom(content, state, hotspot, clearOfCharacters(content, state, hotspot.walkTo));
       return walkTo(select(state, null, events), to, { hotspot: hotspot.id, item }, events, command.run);
     }
     case 'select':
@@ -3292,8 +3293,39 @@ function standingOn(state: GameState, h: Hotspot, space: WalkSpace): FloorPoint[
   return footprint(space.to(placedAt(state, state.room, h.id, target.at)), seated ? SEATED_FOOTPRINT : 1);
 }
 
-/** How far from a character on its rounds the player stops to deal with it: in metres, or scene pixels. */
-const BESIDE = { metres: 0.8, scene: 100 } as const;
+/**
+ * How far from a character the player stops to talk with it or deal with it, at the least: in
+ * metres, or scene pixels. Owner (2026-12-09): "keep distance between the characters when they are
+ * chatting"; many rooms' `walkTo`s are under half a metre from the character.
+ */
+export const CHAT_DISTANCE = { metres: 1.0, scene: 125 } as const;
+/** How far from a character on its rounds the player stops to deal with it. */
+const BESIDE = CHAT_DISTANCE;
+
+/**
+ * Where the player stops to deal with the character of `hotspot`, where its `walkTo` is `to` (room
+ * units): there, if that is CHAT_DISTANCE from where the character stands now; else as far out on
+ * the same side (or the player's side, `to` being on it), at the nearest point of the floor that
+ * nothing stands on. Any other hotspot's `to` as it is.
+ */
+function apartFrom(content: Content, state: GameState, hotspot: Hotspot, to: FloorPoint): FloorPoint {
+  if (!('entity' in hotspot.target) || !content.characters[hotspot.target.entity]) return to;
+  const { floor, space, units } = walkingIn(content, state.room);
+  const at = placedAt(state, state.room, hotspot.id, hotspot.target.at);
+  const gap = CHAT_DISTANCE[units];
+  const away = (p: FloorPoint) => Math.hypot(p.x - at.x, p.y - at.y);
+  if (away(to) >= gap - 1e-6) return to;
+  const around = obstacles(content, state).filter((o) => !insideObstacle(space.to(state.at), o));
+  const out = (from: FloorPoint): FloorPoint | null => {
+    const d = away(from);
+    if (d < 1e-6) return null;
+    const spot = { x: at.x + ((from.x - at.x) / d) * gap, y: at.y + ((from.y - at.y) / d) * gap };
+    return space.from(nearestFree(space.to(spot), floor, around));
+  };
+  // Out along the way its walkTo lies, else towards the player, else the one furthest from it.
+  const tries = [out(to), out(state.at), to].filter((p): p is FloorPoint => p !== null);
+  return tries.find((p) => away(p) >= 0.95 * gap) ?? tries.reduce((best, p) => (away(p) > away(best) + 1e-6 ? p : best));
+}
 
 /**
  * Where the player stops to deal with a character on its rounds that stands at `near` (room
