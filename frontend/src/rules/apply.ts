@@ -18,6 +18,7 @@ import {
   type Command,
   type Compose,
   type BandMember,
+  type Condition,
   type Content,
   type ConversationId,
   dayActionBlocked,
@@ -1614,8 +1615,18 @@ function openTopics(content: Content, state: GameState): { id: string; asked: st
   ];
 }
 
+/** `{act}` or `{not: {act}}`: a condition on which act is being played. */
+function isActCondition(condition: Condition): boolean {
+  const keys = Object.keys(condition);
+  if (keys.length === 1 && keys[0] === 'act') return true;
+  if (keys.length !== 1 || keys[0] !== 'not') return false;
+  const inner = (condition as { not: unknown }).not;
+  return typeof inner === 'object' && inner !== null && Object.keys(inner).length === 1 && 'act' in inner;
+}
+
 /**
- * The open goals the character can help with now (schema 1.31): a trigger of its that may fire now
+ * The open goals the character can help with (schema 1.31): a trigger of its that may fire now, or
+ * one of its own triggers or interactions of the act being played, whatever else it waits for
  * (an improv node's outcome, or an answer: a knowledge item it can give that answers the goal,
  * included) reaches, adds or answers the goal or one under it, by its effects or by what the
  * knowledge it gives answers and does.
@@ -1623,7 +1634,15 @@ function openTopics(content: Content, state: GameState): { id: string; asked: st
 export function helpsWith(content: Content, state: GameState, character: string): GoalId[] {
   const open = openGoals(content, state);
   if (open.length === 0) return [];
-  const triggers = triggersOf(content, state, character).filter((t) => triggerOf(content, state, character, t.id));
+  // What the character can set off now, and its own triggers and interactions of this act that will
+  // be its to give later (a play-test, 2026-12-09: Mr P. Ano was told he can't help mend the guitar
+  // before the cat had the string, so the model shrugged at the one who mends it).
+  const thisAct = (when: readonly Condition[] | undefined) => allHold(content, state, (when ?? []).filter(isActCondition));
+  const own = (Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined) ?? [];
+  const triggers = [
+    ...triggersOf(content, state, character).filter((t) => triggerOf(content, state, character, t.id)),
+    ...own.filter((t) => !state.fired.includes(firedKey(character, t.id)) && thisAct(t.when)),
+  ];
   const reached = new Set<string>();
   const seen = new Set<string>();
   const walk = (effects: readonly Effect[]) => {
@@ -1640,6 +1659,12 @@ export function helpsWith(content: Content, state: GameState, character: string)
     }
   };
   for (const t of triggers) for (const reaction of t.onFire) walk(reaction.effects);
+  for (const room of Object.values(content.rooms)) {
+    for (const hotspot of room.hotspots) {
+      if (!('entity' in hotspot.target) || hotspot.target.entity !== character) continue;
+      for (const interaction of hotspot.interactions) if (thisAct(interaction.when)) walk(interaction.effects);
+    }
+  }
   for (const deal of dealsOf(content, character)) {
     const ds = dealState(content, state, character, deal);
     if (ds === 'hidden' || ds === 'done') continue;

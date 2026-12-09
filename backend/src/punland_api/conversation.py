@@ -868,8 +868,11 @@ def npc_model(
             + " Don't tell him again unless he asks."
         )
     asked_before = {e["text"] for e in conv.history if e.get("speaker") == "cat"}
+    # Only objectives the character can do something about: one it can't help with would steer
+    # the cat into a shrug, and a bare goal name ("Ask about: Become a star") is no question.
+    useful = answered | frozenset(facts.helps) | hinted
     topics = open_questions(character, facts) + [
-        objective_ask(o) for o in objectives_of(character, facts)
+        objective_ask(o) for o in objectives_of(character, facts) if o.id in useful
     ]
     suggest = next((q for q in topics if q not in asked_before), None)
     if suggest:
@@ -1107,11 +1110,15 @@ def game_state(
         )
     spent = spent_keys(facts)
     told = {t.condition for t in happened}
-    settled = []
+    # Spent without firing: its goal was reached another way, or its act is over. It may never
+    # have happened between the two (play-test 2026-12-09: in Act 3, a musician the cat never
+    # recruited said he had joined his band), so it is told apart from what did happen.
+    passed = []
     for t in character.triggers:
         if t.id != skip and f"{character.id}/{t.id}" in spent and t.condition not in told:
             told.add(t.condition)
-            settled.append(t.condition)
+            passed.append(t.condition)
+    settled = []
     for deal, fact in deal_states(character, facts):
         if skip == f"{DEAL_GIVE_PREFIX}{deal.id}":
             continue
@@ -1123,6 +1130,13 @@ def game_state(
     if settled:
         lines.append("- Already settled, one way or another:")
         lines.extend(f"  - {text}" for text in settled)
+    if passed:
+        lines.append(
+            "- No longer to do (it may have happened some other way, or its moment passed: never "
+            "say it happened between you unless the game above says so):"
+        )
+        lines.extend(f"  - {text}" for text in passed)
+    settled += passed
     if happened or settled:
         lines.append(
             "  All of that is done: never ask the cat for it again, and never talk as if it were "
@@ -1184,10 +1198,21 @@ def not_yet_triggers(
     for t in character.triggers:
         if t.id == skip or f"{character.id}/{t.id}" in spent or all_hold(facts, t.when):
             continue
+        # A trigger of another act is not "not yet": it isn't in this act's story at all.
+        if not all_hold(facts, tuple(c for c in t.when if _is_act_condition(c))):
+            continue
         entry = not_yet_for(t, facts)
         if entry is not None:
             out.append((t, entry))
     return tuple(out)
+
+
+def _is_act_condition(condition: dict) -> bool:
+    """`{"act": ...}` or `{"not": {"act": ...}}`: a condition on which act is being played."""
+    if set(condition) == {"act"}:
+        return True
+    inner = condition.get("not") if set(condition) == {"not"} else None
+    return isinstance(inner, dict) and set(inner) == {"act"}
 
 
 def not_yet_brief(character: Character, facts: GameFacts, just_fired: Trigger | None = None) -> str:
@@ -1197,8 +1222,10 @@ def not_yet_brief(character: Character, facts: GameFacts, just_fired: Trigger | 
         text = with_band_name(entry.text.strip(), facts.band_name, quoted=True)
         sentence = text if text[-1] in ".!?" else f"{text}."
         lines.append(
-            f"If he asks for {with_band_name(trigger.condition, facts.band_name, quoted=True)}: "
-            f"not yet. {sentence} Refuse kindly, in your own words; never promise it."
+            "If the cat asks for this, it can't happen yet: "
+            f'"{with_band_name(trigger.condition, facts.band_name, quoted=True).rstrip(".")}". '
+            f"Your reason: {sentence} Refuse kindly, in your own words; never promise it, and "
+            "don't bring it up yourself."
         )
     return "\n".join(lines)
 

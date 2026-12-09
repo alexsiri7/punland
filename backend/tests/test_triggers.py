@@ -348,9 +348,10 @@ def test_not_yet_prompt_when_gate_fails_and_when_gate_holds(
     ask_elvis(None, {"stats": {"score": 200}, "talked": []})
     opening_system = model.calls[0]["messages"][0]["content"]
     assert (
-        "If he asks for you to join his band: not yet. "
-        "You haven't heard anyone at the pub vouch for him yet. "
-        "Refuse kindly, in your own words; never promise it."
+        'If the cat asks for this, it can\'t happen yet: "you to join his band". '
+        "Your reason: You haven't heard anyone at the pub vouch for him yet. "
+        "Refuse kindly, in your own words; never promise it, and "
+        "don't bring it up yourself."
     ) in opening_system
     assert "buzz around town" not in opening_system
     assert "tools" not in model.calls[0]
@@ -359,9 +360,10 @@ def test_not_yet_prompt_when_gate_fails_and_when_gate_holds(
     ask_elvis("Will you join my band?", {"stats": {"score": 200}, "talked": []})
     below_first = model.calls[1]
     assert (
-        "If he asks for you to join his band: not yet. "
-        "You haven't heard anyone at the pub vouch for him yet. "
-        "Refuse kindly, in your own words; never promise it."
+        'If the cat asks for this, it can\'t happen yet: "you to join his band". '
+        "Your reason: You haven't heard anyone at the pub vouch for him yet. "
+        "Refuse kindly, in your own words; never promise it, and "
+        "don't bring it up yourself."
     ) in below_first["messages"][0]["content"]
     assert "buzz around town" not in below_first["messages"][0]["content"]
     enum = below_first["tools"][0]["function"]["parameters"]["properties"]["trigger"]["enum"]
@@ -374,9 +376,11 @@ def test_not_yet_prompt_when_gate_fails_and_when_gate_holds(
     below_second = model.calls[2]
     prompt_second = below_second["messages"][0]["content"]
     assert (
-        "If he asks for you to join his band: not yet. "
-        "He hasn't built enough buzz around town yet for you to put your name on his bill. "
-        "Refuse kindly, in your own words; never promise it."
+        'If the cat asks for this, it can\'t happen yet: "you to join his band". '
+        "Your reason: He hasn't built enough buzz around town yet "
+        "for you to put your name on his bill. "
+        "Refuse kindly, in your own words; never promise it, and "
+        "don't bring it up yourself."
     ) in prompt_second
     assert ".." not in prompt_second
     assert "vouch for him" not in prompt_second
@@ -388,7 +392,7 @@ def test_not_yet_prompt_when_gate_fails_and_when_gate_holds(
     ask_elvis("Join my band!", {"stats": {"score": 400}, "talked": ["bartender"]})
     at_gate = model.calls[3]
     prompt_gate = at_gate["messages"][0]["content"]
-    assert "not yet." not in prompt_gate
+    assert "can't happen yet" not in prompt_gate
     assert "Refuse kindly" not in prompt_gate
     assert "buzz around town" not in prompt_gate
     enum3 = at_gate["tools"][0]["function"]["parameters"]["properties"]["trigger"]["enum"]
@@ -468,14 +472,16 @@ def test_a_game_sending_no_facts_gets_every_gated_triggers_not_yet(
         assert "tools" not in call
         system = call["messages"][0]["content"]
         assert (
-            "If he asks for you to join his band: not yet. "
-            "You haven't heard anyone at the pub vouch for him yet. "
-            "Refuse kindly, in your own words; never promise it."
+            'If the cat asks for this, it can\'t happen yet: "you to join his band". '
+            "Your reason: You haven't heard anyone at the pub vouch for him yet. "
+            "Refuse kindly, in your own words; never promise it, and "
+            "don't bring it up yourself."
         ) in system
         assert (
-            "If he asks for to borrow your spare amp: not yet. "
-            "You only lend gear to acts who have done a soundcheck. "
-            "Refuse kindly, in your own words; never promise it."
+            'If the cat asks for this, it can\'t happen yet: "to borrow your spare amp". '
+            "Your reason: You only lend gear to acts who have done a soundcheck. "
+            "Refuse kindly, in your own words; never promise it, and "
+            "don't bring it up yourself."
         ) in system
 
 
@@ -501,7 +507,7 @@ def test_not_yet_is_omitted_when_spent_or_no_entry_holds_and_keeps_objective_ope
     )
     assert objective_done(elvis, spent)
     spent_prompt = prepare(elvis, Conversation(), "Hi!", facts=spent)
-    assert "not yet." not in spent_prompt.messages[0]["content"]
+    assert "can't happen yet" not in spent_prompt.messages[0]["content"]
     assert "buzz around town" not in spent_prompt.messages[0]["content"]
 
     # When no notYet entry's `when` holds, nothing is emitted.
@@ -523,7 +529,7 @@ def test_not_yet_is_omitted_when_spent_or_no_entry_holds_and_keeps_objective_ope
         "picky.json",
     )
     prompt = prepare(picky, Conversation(), "Deal?", facts=GameFacts(stats={"score": 100}))
-    assert "not yet." not in prompt.messages[0]["content"]
+    assert "can't happen yet" not in prompt.messages[0]["content"]
 
 
 def test_character_from_refuses_malformed_not_yet() -> None:
@@ -642,7 +648,7 @@ def test_not_yet_and_showing_work_together(monkeypatch: pytest.MonkeyPatch) -> N
     assert "tools" not in call
     system = call["messages"][0]["content"]
     assert "You haven't heard anyone at the pub vouch for him yet." in system
-    assert "Refuse kindly, in your own words; never promise it." in system
+    assert "Refuse kindly, in your own words; never promise it," in system
     assert OBJECTIVE_DONE not in system
     assert call["messages"][-1] == {
         "role": "user",
@@ -691,4 +697,4 @@ def test_not_yet_and_showing_work_together(monkeypatch: pytest.MonkeyPatch) -> N
     )
     assert fired_prompt.just_fired is not None
     assert "Just now, this happened: you to join his band." in fired_prompt.messages[0]["content"]
-    assert "not yet." not in fired_prompt.messages[0]["content"]
+    assert "can't happen yet" not in fired_prompt.messages[0]["content"]

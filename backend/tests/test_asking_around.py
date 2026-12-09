@@ -283,3 +283,53 @@ def test_a_game_that_sends_no_objectives_gets_the_prompt_it_did() -> None:
     text = prepare(WORKER, Conversation(), "Hi.", facts=GameFacts()).messages[0]["content"]
     assert "trying to:" not in text
     assert "Ask about:" not in text
+
+
+def test_an_objective_it_cannot_help_with_is_never_a_suggested_reply() -> None:
+    # Play-test 2026-12-09: "Ask about: <goal>" was suggested to characters told they can't help.
+    asked = ("Ask about: Get a job in Punland", "Know anywhere I could play?")
+    conv = Conversation(history=tuple({"speaker": "cat", "text": t} for t in asked))
+    text = prepare(WORKER, conv, "Hi.", facts=objectives()).messages[0]["content"]
+    assert 'Find a room for the night"' in text  # still told it can't help
+    assert "the cat asking you" not in text
+
+
+GATED = character_from(
+    {
+        "name": "Gatekeeper",
+        "sheet": "You keep the gate.",
+        "canned": "Gate's shut.",
+        "brief": [],
+        "triggers": [
+            {
+                "id": "open-gate",
+                "condition": "the cat has asked you to open the gate",
+                "when": [{"act": "2"}, {"flag": "has-key"}],
+                "notYet": [{"text": "No key, no gate."}],
+            }
+        ],
+    },
+    "gatekeeper",
+    "test",
+)
+
+
+def test_not_yet_lines_are_only_for_triggers_of_the_act_being_played() -> None:
+    # Play-test 2026-12-09: Act 1 prompts carried an Act 2 refusal nobody had asked about.
+    act1 = prepare(GATED, Conversation(), "Hi.", facts=GameFacts(act="1"))
+    assert "can't happen yet" not in act1.messages[0]["content"]
+    act2 = prepare(GATED, Conversation(), "Hi.", facts=GameFacts(act="2"))
+    assert (
+        'If the cat asks for this, it can\'t happen yet: "the cat has asked you to open the gate". '
+        "Your reason: No key, no gate." in act2.messages[0]["content"]
+    )
+
+
+def test_a_trigger_spent_without_firing_is_not_told_as_having_happened() -> None:
+    spent = GameFacts(act="3", spent=["gatekeeper/open-gate"])
+    text = prepare(GATED, Conversation(), "Hi.", facts=spent).messages[0]["content"]
+    assert "Already settled" not in text
+    assert "No longer to do (it may have happened some other way" in text
+    fired = GameFacts(act="3", fired=["gatekeeper/open-gate"])
+    text = prepare(GATED, Conversation(), "Hi.", facts=fired).messages[0]["content"]
+    assert "Already happened between you and the cat:\n  - the cat has asked you to open" in text
