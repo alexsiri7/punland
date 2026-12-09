@@ -823,8 +823,13 @@ describe('player avoids patroller (app integration)', () => {
   });
 
   it('walking to the bartender in the real pub arrives promptly even when Russell Caw wakes up mid-walk', () => {
-    const content = loadContent();
-    const pub = content.rooms.pub!;
+    // Russell Caw alone: Dolly Partridge's serving rounds meet Paws head-on along the bar at some
+    // phases of her visit, which is random, and giving way to her takes a second or more whatever
+    // Russell does (it did before #723 too, at other phases; #725).
+    const loaded = loadContent();
+    const pubAll = loaded.rooms.pub!;
+    const pub = { ...pubAll, hotspots: pubAll.hotspots.filter((h) => h.id !== 'dolly-partridge') };
+    const content = { ...loaded, rooms: { ...loaded.rooms, pub } };
     const runPubWalk = (delayMs: number, dt = 33) => {
       const state = {
         ...newGame(content),
@@ -839,6 +844,15 @@ describe('player avoids patroller (app integration)', () => {
       session.locate = (h) => rounds.where(h);
       rounds.shown();
 
+      // `delayMs` counts from when Russell Caw is back home and stands for his pause: walked in on,
+      // characters on rounds set off within moments (#723), so his first pause is not a whole one.
+      const home = pub.hotspots.find((h) => h.id === 'third-crow')!.target as { at: { x: number; y: number } };
+      const away = (limit: number) => {
+        const p = rounds.where('third-crow');
+        return p !== null && Math.hypot(p.x - home.at.x, p.y - home.at.y) > limit;
+      };
+      for (let t = 0; t < 60_000 && !away(0.5); t += dt) rounds.frame(dt);
+      for (let t = 0; t < 60_000 && away(0.01); t += dt) rounds.frame(dt);
       for (let t = 0; t < delayMs; t += dt) rounds.frame(dt);
       session.dispatch({ type: 'activate', hotspot: 'bartender' });
 
@@ -864,9 +878,8 @@ describe('player avoids patroller (app integration)', () => {
       const res = runPubWalk(delayMs);
       expect(res.session.state.walk).toBeNull();
       expect(res.session.state.talking).toBe('bartender');
-      // Dolly Partridge's rounds of the tables cross the same path, so a step round her is allowed too.
       expect(res.walkMs, `after ${delayMs} ms`).toBeLessThanOrEqual(unobstructed.walkMs + 700);
-      // At most a single frame's pause to let her by.
+      // At most a single frame's pause to let him by.
       expect(res.maxWaited, `after ${delayMs} ms`).toBeLessThanOrEqual(33);
     }
 
