@@ -252,7 +252,9 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-close-up', '', { timeout: 15_000 });
   await expect(page.locator('.hotspots')).not.toHaveAttribute('inert');
   // Russell, back on his stool after his rounds, sits in front of Edgar in the bigger pub: Edgar's
-  // own button, from the keyboard.
+  // own button, from the keyboard. Out of the close-up's frame his button was hidden: it shows
+  // again once the view is back on the room.
+  await expect(edgar).toBeVisible({ timeout: 15_000 });
   await edgar.focus();
   await page.keyboard.press('Enter');
   await expect(conversation(page)).toHaveAccessibleName(content.secondCrow);
