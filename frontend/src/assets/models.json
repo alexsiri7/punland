@@ -1248,6 +1248,14 @@
         "file": "models/objects/coop-goods.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "scene/alley",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/alley.glb",
+        "placeholder": false
+      }
     }
   ]
 }
