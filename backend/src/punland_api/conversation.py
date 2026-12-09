@@ -870,10 +870,15 @@ def npc_model(
     asked_before = {e["text"] for e in conv.history if e.get("speaker") == "cat"}
     # Only objectives the character can do something about: one it can't help with would steer
     # the cat into a shrug, and a bare goal name ("Ask about: Become a star") is no question.
-    useful = answered | frozenset(facts.helps) | hinted
-    topics = open_questions(character, facts) + [
-        objective_ask(o) for o in objectives_of(character, facts) if o.id in useful
-    ]
+    # Those it can answer first; then those it helps with, deepest first: the goals come parents
+    # first, and a parent ("Fix the guitar") counts as helped whenever a goal under it is.
+    objectives = objectives_of(character, facts)
+    helped = (frozenset(facts.helps) | hinted) - answered
+    topics = (
+        open_questions(character, facts)
+        + [objective_ask(o) for o in objectives if o.id in answered]
+        + [objective_ask(o) for o in reversed(objectives) if o.id in helped]
+    )
     suggest = next((q for q in topics if q not in asked_before), None)
     if suggest:
         lines.append(f'Make the first of your 3 suggested replies the cat asking you: "{suggest}"')

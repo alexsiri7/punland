@@ -333,3 +333,13 @@ def test_a_trigger_spent_without_firing_is_not_told_as_having_happened() -> None
     fired = GameFacts(act="3", fired=["gatekeeper/open-gate"])
     text = prepare(GATED, Conversation(), "Hi.", facts=fired).messages[0]["content"]
     assert "Already happened between you and the cat:\n  - the cat has asked you to open" in text
+
+
+def test_of_nested_goals_it_helps_with_the_deepest_is_suggested_first() -> None:
+    star = {"id": "star", "name": "Become a star"}
+    mend = {"id": "mend", "name": "Get the guitar mended"}
+    facts = GameFacts.model_validate(
+        {"objectives": [star, mend], "helps": ["star", "mend"], "spent": [], "pending": []}
+    )
+    text = prepare(WORKER, Conversation(), "Hi.", facts=facts).messages[0]["content"]
+    assert 'the cat asking you: "Ask about: Get the guitar mended"' in text
