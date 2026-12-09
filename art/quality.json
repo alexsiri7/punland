@@ -156,6 +156,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/kurt-cobbain"
     },
+    "character/landlord": {
+      "status": "passed",
+      "date": "2026-12-09",
+      "previews": "docs/screenshots/blender/landlord"
+    },
     "character/mariah-carrot": {
       "status": "passed",
       "date": "2026-12-08",
@@ -550,6 +555,11 @@
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/plate-of-stew"
+    },
+    "object/police-tape": {
+      "status": "passed",
+      "date": "2026-12-09",
+      "previews": "docs/screenshots/blender/police-tape"
     },
     "object/ranking-board": {
       "status": "passed",
