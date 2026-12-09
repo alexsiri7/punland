@@ -830,6 +830,14 @@ describe('player avoids patroller (app integration)', () => {
     const pubAll = loaded.rooms.pub!;
     const pub = { ...pubAll, hotspots: pubAll.hotspots.filter((h) => h.id !== 'dolly-partridge') };
     const content = { ...loaded, rooms: { ...loaded.rooms, pub } };
+    // The pub's other visitors come and go at random times: seed them, so every run is the same.
+    const seeded = () => {
+      let s = 2654435761;
+      return () => {
+        s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+        return s / 2 ** 32;
+      };
+    };
     const runPubWalk = (delayMs: number, dt = 33) => {
       const state = {
         ...newGame(content),
@@ -840,7 +848,7 @@ describe('player avoids patroller (app integration)', () => {
       };
       const renderer = new FakeRenderer();
       const session = new GameSession(content, state, { save: async () => {} });
-      const rounds = patrols(session, renderer);
+      const rounds = patrols(session, renderer, seeded());
       session.locate = (h) => rounds.where(h);
       rounds.shown();
 
