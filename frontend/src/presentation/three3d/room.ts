@@ -47,12 +47,20 @@ const PAGE_FACE_SIZE = 0.42;
  */
 const MIRROR_SHOT = { back: 0.85, side: 0.3, up: 0.1, towardHead: 0.15, fov: 36 };
 
+/** How far over the top of a model its crown is taken to be, in metres (Room.crownOf): its fur, ears and hair. */
+const CROWN_OVER = 0.05;
+
 /**
- * A close-up's over-the-shoulder shot on a desktop (Room.twoShot): the share of the frame's height,
+ * A close-up's over-the-shoulder shot on a desktop (Room.twoShot): how far behind and to the side
+ * of the player's head the camera stands, in the player's heights (a medium shot: the owner found a
+ * closer one "too zoomed in", 2026-12-09), the share of the frame's height,
  * from its top, clear of the conversation panel (which covers the scene's last 160 of 640 px,
- * style.css `.dialogue`), and the narrowest and widest lens, in degrees.
+ * style.css `.dialogue`), and the narrowest and widest lens, in degrees. Each head's top (Room.crownOf)
+ * stays at least `headroom` under the frame's top (in normalised device coordinates, 2 is the
+ * frame's height: 80 of 640 px, two lines of speech over it), and within `inside` of its middle across.
+ * The player's eyes stay at least `chin` over the panel's top, so their whole head shows.
  */
-const TWO_SHOT = { clear: 0.75, fov: { min: 18, max: 55 } };
+const TWO_SHOT = { back: 1.1, aside: 0.8, clear: 0.75, fov: { min: 30, max: 60 }, headroom: 0.25, inside: 0.8, chin: 0.35 };
 
 /** The prefix of a scene's pick-only proxies, parts of a `hit_<node>` that are picked but never drawn. */
 export const PROXY = 'proxy_';
@@ -362,6 +370,8 @@ export class Room {
    * they talk to. Picking and floor points always go by `cam_main`.
    */
   readonly view = new PerspectiveCamera();
+  /** How far each model's `anchor_head` floats over its crown (crownOf). */
+  private readonly crowns = new WeakMap<Object3D, number>();
   /** The hotspot the close-up is on, or null for the room's own view. */
   private closeUpOn: string | null = null;
   /**
@@ -2149,21 +2159,73 @@ export class Room {
     this.turnCharacter(hotspot, other, Math.atan2(-toward.x, -toward.z));
     const position = near
       .clone()
-      .addScaledVector(toward, -(0.35 * apart + 0.6 * tall))
-      .addScaledVector(side, 0.65 * tall)
+      .addScaledVector(toward, -(0.35 * apart + TWO_SHOT.back * tall))
+      .addScaledVector(side, TWO_SHOT.aside * tall)
       .add(new Vector3(0, 0.02 * tall, 0));
     // The rule of thirds: the character's eyes where the upper third line of the part of the frame
     // over the conversation panel crosses the third line away from the player, and the player's
-    // head on the other third line. The lens is as long as puts the two heads a third of the frame
-    // apart, as seen from over the player's shoulder.
+    // head towards the other third line. The lens is as long as puts the two heads a third of the
+    // frame apart, as seen from over the player's shoulder, but never narrower than
+    // TWO_SHOT.fov.min: a medium shot, not a close-up of one face.
     const right = toward.clone().cross(new Vector3(0, 1, 0));
     const across = side.dot(right) > 0 ? THIRDS : -THIRDS;
     const seen = (head: Vector3) => Math.atan2(head.x - position.x, head.z - position.z);
     const between = Math.abs(turnBetween(seen(near), seen(far)));
     const lens = MathUtils.radToDeg(2 * Math.atan((3 * Math.tan(between / 2)) / this.camera.aspect));
-    const fov = MathUtils.clamp(lens, TWO_SHOT.fov.min, TWO_SHOT.fov.max);
-    const quaternion = aimAt(position, this.eyesOf(other, far), across, 1 - (2 * TWO_SHOT.clear) / 3, fov, this.camera.aspect);
-    return { position, quaternion, fov };
+    // Never so long that a head, or a line said over it, leaves the frame: where a head would be
+    // too near the top, the view tilts up until it is TWO_SHOT.headroom under it, so long as the
+    // character's eyes stay in the upper half of the part clear of the panel; past that, and where
+    // a head would be out at a side, the lens widens.
+    const eyes = this.eyesOf(other, far);
+    const crowns = [this.crownOf(player, near), this.crownOf(other, far)];
+    const mine = this.eyesOf(player, near);
+    const camera = new PerspectiveCamera();
+    camera.aspect = this.camera.aspect;
+    camera.position.copy(position);
+    const third = 1 - (2 * TWO_SHOT.clear) / 3;
+    const lowest = 1 - TWO_SHOT.clear;
+    const shot = (fov: number): Quaternion | null => {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+      let y = third;
+      for (let i = 0; i < 4; i++) {
+        camera.quaternion.copy(aimAt(position, eyes, across, y, fov, this.camera.aspect));
+        camera.updateMatrixWorld(true);
+        const seen = crowns.map((crown) => crown.clone().project(camera));
+        if (seen.some((p) => Math.abs(p.x) > TWO_SHOT.inside)) return null;
+        const over = Math.max(...seen.map((p) => p.y)) - (1 - TWO_SHOT.headroom);
+        if (over <= 1e-3) {
+          // The player's whole head over the panel, not just the tips of their ears.
+          const face = mine.clone().project(camera).y;
+          return face >= 1 - 2 * TWO_SHOT.clear + TWO_SHOT.chin ? camera.quaternion.clone() : null;
+        }
+        y -= over;
+        if (y < lowest) return null;
+      }
+      return null;
+    };
+    let fov = MathUtils.clamp(lens, TWO_SHOT.fov.min, TWO_SHOT.fov.max);
+    let quaternion = shot(fov);
+    while (!quaternion && fov < TWO_SHOT.fov.max) {
+      fov = Math.min(fov + 1, TWO_SHOT.fov.max);
+      quaternion = shot(fov);
+    }
+    return { position, quaternion: quaternion ?? aimAt(position, eyes, across, third, fov, this.camera.aspect), fov };
+  }
+
+  /**
+   * The top of `model`'s head, its `anchor_head` at `head`: the anchor, or the top of the model a
+   * little over it where the anchor floats higher (the bartender's is a third of a metre over her
+   * ears), measured once.
+   */
+  private crownOf(model: Object3D, head: Vector3): Vector3 {
+    let drop = this.crowns.get(model);
+    if (drop === undefined) {
+      const top = new Box3().setFromObject(model).max.y;
+      drop = Number.isFinite(top) ? Math.max(this.head(model).y - (top + CROWN_OVER), 0) : 0;
+      this.crowns.set(model, drop);
+    }
+    return head.clone().setY(head.y - drop);
   }
 
   /** Where `model`'s eyes are, its head at `head`: as far under it as its face is under its `anchor_head`. */
