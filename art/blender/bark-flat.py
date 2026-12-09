@@ -1,14 +1,14 @@
 """Bark Anthony's flat (`scene/bark-flat`): Act 3 ("Framed"), the flashy-but-messy pop-star flat
-where Paws and the detectives find a cheese-covered notepad of half-written songs (the motive for
+where Paws and the detectives find a notepad covered in yellow stains of half-written songs (the motive for
 Bark secretly keeping the Song Master) and question Bark's stolen band.
 
 Layout (metres, one view through `cam_main`, closed set per #232):
 - Left back wall: lacquered penthouse entry door (`hit_door` with `leaf_door` & `spawn_door`).
-- Left-centre: retro-glam Smeg-style fridge swung wide open (`hit_fridge`), glowing inside and
-  spilling wheels, wedges, rinds and wrappers of cheese across the floor.
+- Left-centre: retro-glam Smeg-style fridge, shut (`hit_fridge-closed`) until the player opens it;
+  then swung wide open (`hit_fridge`), glowing inside and spilling cheese across the floor.
 - Centre back wall: Bark Anthony's ego shrine of framed gold discs and a sculpted pop-art concert
   poster (`hit_posters`), above a big tufted velvet pop-star sofa.
-- Centre foreground: walnut-and-brass coffee table holding the cheese-smeared songwriting notepad
+- Centre foreground: walnut-and-brass coffee table holding the yellow-stained songwriting notepad
   (`hit_notepad`), surrounded by scattered cheese rinds and crumpled wrappers.
 - Centre-right against back wall: luxury velvet-and-gold VIP dog bed (`hit_dog-bed`).
 - Under the window: a column radiator with a pair of handcuffs, one cuff locked round its pipe,
@@ -157,6 +157,7 @@ DEFAULT_CONTENT = {
     ],
     "hotspots": [
         {"id": "door", "target": {"node": "door"}, "walkTo": {"x": -4.00, "z": -2.05}},
+        {"id": "fridge-closed", "target": {"node": "fridge-closed"}, "walkTo": {"x": -2.55, "z": -1.80}},
         {"id": "fridge", "target": {"node": "fridge"}, "walkTo": {"x": -2.55, "z": -1.80}},
         {"id": "posters", "target": {"node": "posters"}, "walkTo": {"x": -0.60, "z": -1.10}},
         {"id": "notepad", "target": {"node": "notepad"}, "walkTo": {"x": -0.60, "z": -1.10}},
@@ -2147,7 +2148,9 @@ class BarkFlat:
     # --- 11. Hotspot: Retro-glam open fridge spilling cheese (`hit_fridge`) ---
 
     def fridge(self) -> None:
-        f = self.room.body()
+        f = self.room.body()  # open: glowing inside, cheese, the door swung wide, the spill
+        s = self.room.body()  # the shell, drawn in both states
+        c = self.room.body()  # the closed door (`hit_fridge-closed`, until the player opens it)
         x0, x1 = -3.14, -2.24
         z0, z1 = WALL_Z + 0.06, WALL_Z + 0.74
         h = 1.94
@@ -2156,25 +2159,25 @@ class BarkFlat:
         # Retro-glam Smeg-style cream fridge shell with rounded corners, feet & domed crown
         for fx in (x0 + 0.10, x1 - 0.10):
             for fz_f in (z0 + 0.10, z1 - 0.10):
-                add_lathe(f, fx, fz_f, [(0.0, 0.036), (0.045, 0.044)], "steel", sides=10)
-        add_box(f, (x0, 0.04, z0), (x1, h - 0.04, z0 + wall_t), "fridge", bevel=0.016, segs=2)
-        add_box(f, (x0, 0.04, z0), (x0 + wall_t, h - 0.04, z1), "fridge", bevel=0.016, segs=2)
-        add_box(f, (x1 - wall_t, 0.04, z0), (x1, h - 0.04, z1), "fridge", bevel=0.016, segs=2)
-        add_box(f, (x0, 0.04, z0), (x1, 0.16, z1), "fridge-shade", bevel=0.014)
+                add_lathe(s, fx, fz_f, [(0.0, 0.036), (0.045, 0.044)], "steel", sides=10)
+        add_box(s, (x0, 0.04, z0), (x1, h - 0.04, z0 + wall_t), "fridge", bevel=0.016, segs=2)
+        add_box(s, (x0, 0.04, z0), (x0 + wall_t, h - 0.04, z1), "fridge", bevel=0.016, segs=2)
+        add_box(s, (x1 - wall_t, 0.04, z0), (x1, h - 0.04, z1), "fridge", bevel=0.016, segs=2)
+        add_box(s, (x0, 0.04, z0), (x1, 0.16, z1), "fridge-shade", bevel=0.014)
         # Softly crowned retro roof & teal/chrome brow trim
-        add_box(f, (x0 - 0.012, h - 0.10, z0 - 0.01), (x1 + 0.012, h + 0.035, z1 + 0.018), "fridge", bevel=0.036, segs=2, smooth=True)
-        add_box(f, (x0 - 0.015, h - 0.062, z1 + 0.008), (x1 + 0.015, h - 0.016, z1 + 0.030), "fridge-teal", bevel=0.006)
-        add_box(f, (0.5 * (x0 + x1) - 0.17, h - 0.052, z1 + 0.024), (0.5 * (x0 + x1) + 0.17, h - 0.016, z1 + 0.042), "gold", bevel=0.005)
+        add_box(s, (x0 - 0.012, h - 0.10, z0 - 0.01), (x1 + 0.012, h + 0.035, z1 + 0.018), "fridge", bevel=0.036, segs=2, smooth=True)
+        add_box(s, (x0 - 0.015, h - 0.062, z1 + 0.008), (x1 + 0.015, h - 0.016, z1 + 0.030), "fridge-teal", bevel=0.006)
+        add_box(s, (0.5 * (x0 + x1) - 0.17, h - 0.052, z1 + 0.024), (0.5 * (x0 + x1) + 0.17, h - 0.016, z1 + 0.042), "gold", bevel=0.005)
         # Subtle dark rubber gasket rim around the open front mouth
         for gx0, gy0, gx1, gy1 in (
             (x0 + 0.04, 0.14, x0 + wall_t + 0.006, h - 0.09),
             (x1 - wall_t - 0.006, 0.14, x1 - 0.04, h - 0.09),
             (x0 + 0.04, h - 0.11, x1 - 0.04, h - 0.08),
         ):
-            add_box(f, (gx0, gy0, z1 - 0.012), (gx1, gy1, z1 + 0.010), "fridge-shade")
+            add_box(s, (gx0, gy0, z1 - 0.012), (gx1, gy1, z1 + 0.010), "fridge-shade")
         # Stepped chrome door hinges on the left edge
         for hy in (0.28, h - 0.22):
-            add_box(f, (x0 - 0.025, hy - 0.035, z1 - 0.03), (x0 + 0.020, hy + 0.035, z1 + 0.035), "steel-light", bevel=0.006)
+            add_box(s, (x0 - 0.025, hy - 0.035, z1 - 0.03), (x0 + 0.020, hy + 0.035, z1 + 0.035), "steel-light", bevel=0.006)
 
         # Warm glowing interior: cream side/back liner + distinct glowing top lamp housing + warm back diffuser
         add_box(f, (x0 + wall_t, 0.16, z0 + wall_t), (x1 - wall_t, h - 0.10, z0 + wall_t + 0.028), "fridge-inner")
@@ -2301,20 +2304,40 @@ class BarkFlat:
         # Flashy gold-and-black retro boombox (with antenna & cassette deck) + cheese wedge on top!
         bx0, bx1 = x0 + 0.08, x0 + 0.56
         by0 = h + 0.032
-        add_box(f, (bx0, by0, z0 + 0.22), (bx1, by0 + 0.22, z0 + 0.46), "iron", bevel=0.012)
+        add_box(s, (bx0, by0, z0 + 0.22), (bx1, by0 + 0.22, z0 + 0.46), "iron", bevel=0.012)
         for sx in (bx0 + 0.105, bx1 - 0.105):
-            add_disc_z(f, sx, by0 + 0.11, z0 + 0.455, z0 + 0.474, 0.074, "brass", sides=14)
-            add_disc_z(f, sx, by0 + 0.11, z0 + 0.470, z0 + 0.482, 0.052, "amp-grille", sides=12)
-            add_disc_z(f, sx, by0 + 0.11, z0 + 0.478, z0 + 0.488, 0.020, "steel-light", sides=8)
+            add_disc_z(s, sx, by0 + 0.11, z0 + 0.455, z0 + 0.474, 0.074, "brass", sides=14)
+            add_disc_z(s, sx, by0 + 0.11, z0 + 0.470, z0 + 0.482, 0.052, "amp-grille", sides=12)
+            add_disc_z(s, sx, by0 + 0.11, z0 + 0.478, z0 + 0.488, 0.020, "steel-light", sides=8)
         # Cassette deck window & tuner dial
-        add_box(f, (bx0 + 0.19, by0 + 0.055, z0 + 0.455), (bx1 - 0.19, by0 + 0.145, z0 + 0.474), "steel-light")
-        add_box(f, (bx0 + 0.19, by0 + 0.165, z0 + 0.455), (bx1 - 0.19, by0 + 0.195, z0 + 0.474), "bulb")
-        add_tube(f, [(bx0 + 0.07, by0 + 0.22, z0 + 0.34), (bx0 + 0.07, by0 + 0.29, z0 + 0.34), (bx1 - 0.07, by0 + 0.29, z0 + 0.34), (bx1 - 0.07, by0 + 0.22, z0 + 0.34)], 0.012, "steel-light", sides=6)
+        add_box(s, (bx0 + 0.19, by0 + 0.055, z0 + 0.455), (bx1 - 0.19, by0 + 0.145, z0 + 0.474), "steel-light")
+        add_box(s, (bx0 + 0.19, by0 + 0.165, z0 + 0.455), (bx1 - 0.19, by0 + 0.195, z0 + 0.474), "bulb")
+        add_tube(s, [(bx0 + 0.07, by0 + 0.22, z0 + 0.34), (bx0 + 0.07, by0 + 0.29, z0 + 0.34), (bx1 - 0.07, by0 + 0.29, z0 + 0.34), (bx1 - 0.07, by0 + 0.22, z0 + 0.34)], 0.012, "steel-light", sides=6)
         # Angled telescopic chrome antenna
-        add_tube(f, [(bx1 - 0.05, by0 + 0.22, z0 + 0.27), (bx1 + 0.12, by0 + 0.50, z0 + 0.27)], [0.007, 0.004], "steel-light", sides=6)
-        add_cheese_wedge(f, (x1 - 0.17, h + 0.032, z0 + 0.40), length=0.20, width=0.13, height=0.085, yaw_deg=-20.0)
+        add_tube(s, [(bx1 - 0.05, by0 + 0.22, z0 + 0.27), (bx1 + 0.12, by0 + 0.50, z0 + 0.27)], [0.007, 0.004], "steel-light", sides=6)
+        add_cheese_wedge(s, (x1 - 0.17, h + 0.032, z0 + 0.40), length=0.20, width=0.13, height=0.085, yaw_deg=-20.0)
 
+        s.finish("fridge-shell")
         self.room.hotspot("fridge", f.finish("fridge"), strict=False)
+
+        # The closed door, shut flush on the front until the player opens it (`hit_fridge-closed`).
+        add_box(c, (x0, 0.06, z1), (x1, h - 0.05, z1 + 0.095), "fridge", bevel=0.024, segs=2)
+        # Teal belt trim and gold badge across the door
+        add_box(c, (x0 + 0.02, 1.10, z1 + 0.090), (x1 - 0.02, 1.15, z1 + 0.108), "fridge-teal", bevel=0.006)
+        add_box(c, (0.5 * (x0 + x1) - 0.12, 1.50, z1 + 0.090), (0.5 * (x0 + x1) + 0.12, 1.55, z1 + 0.110), "gold", bevel=0.005)
+        # Chrome D-handle on the free (right) edge
+        hx_c = x1 - 0.075
+        add_tube(
+            c,
+            [(hx_c, 0.96, z1 + 0.09), (hx_c, 0.98, z1 + 0.17), (hx_c, 1.38, z1 + 0.17), (hx_c, 1.40, z1 + 0.09)],
+            0.020,
+            "steel-light",
+            sides=8,
+        )
+        # A cheese-yellow magnet and a curled note: a hint at what's inside
+        add_disc_z(c, x0 + 0.24, 1.32, z1 + 0.095, z1 + 0.115, 0.045, "cheese", sides=10)
+        add_box(c, (x0 + 0.20, 1.18, z1 + 0.096), (x0 + 0.36, 1.30, z1 + 0.102), "paper", rot_xyz=(0.0, 0.0, 6.0), pivot=(x0 + 0.28, 1.24, z1 + 0.1))
+        self.room.hotspot("fridge-closed", c.finish("fridge-closed"), strict=False)
 
     # --- 12. Hotspot: Bark's sculpted pop-art poster & gold discs (`hit_posters`) ---
 
@@ -2526,7 +2549,7 @@ class BarkFlat:
 
         self.room.hotspot("posters", p.finish("posters"), s_top, s_bot, strict=False)
 
-    # --- 13. Hotspot: Small notepad with cheese on the coffee table (`hit_notepad`) ---
+    # --- 13. Hotspot: Small yellow-stained notepad on the coffee table (`hit_notepad`) ---
 
     def notepad(self) -> None:
         n = self.room.body()
@@ -2619,33 +2642,30 @@ class BarkFlat:
         pen_faces = [fc for fc in n.bm.faces if fc not in before_pen and fc.is_valid]
         _rot_verts(list({v for fc in pen_faces for v in fc.verts}), (0.0, yaw + 18.0, 0.0), piv)
 
-        # BIG TELLTALE CHEESE CLUE ON THE NOTEPAD:
-        # Melted golden cheese smear splodged across the lyrics + sculpted Swiss wedge perched on top!
-        add_prism_y(
-            n,
-            [
-                (cx - 0.05, cz - 0.08),
-                (cx + 0.12, cz - 0.10),
-                (cx + 0.17, cz + 0.02),
-                (cx + 0.09, cz + 0.10),
-                (cx - 0.06, cz + 0.06),
-            ],
-            cy + 0.042,
-            cy + 0.051,
-            "cheese-pale",
-            rot_xyz=(0.0, yaw, 0.0),
-            pivot=piv,
-        )
-        add_cheese_wedge(
-            n,
-            (cx + 0.06, cy + 0.045, cz - 0.02),
-            length=0.20,
-            width=0.13,
-            height=0.078,
-            yaw_deg=yaw + 26.0,
-        )
-        for ox, oz, r in ((-0.12, 0.04, 0.017), (-0.08, -0.06, 0.013), (0.14, 0.08, 0.015)):
-            add_ellipsoid(n, (cx + ox, cy + 0.049, cz + oz), (r, r * 0.55, r), "cheese", segs=6, rings=3)
+        # THE TELLTALE CLUE: greasy yellow stains soaked into the pages (no cheese on the pad itself).
+        # Flat, irregular blotches in two tones, over the lyrics, the margin and the fanned top leaf.
+        def stain(ox: float, oz: float, r: float, y: float, part: str, spin: float) -> None:
+            pts = []
+            for k in range(9):
+                ang = math.radians(spin + k * 40.0)
+                rr = r * (0.72 + 0.28 * ((k * 37) % 5) / 4.0)
+                pts.append((cx + ox + rr * math.cos(ang), cz + oz + rr * math.sin(ang)))
+            add_prism_y(n, pts, y, y + 0.0035, part, rot_xyz=(0.0, yaw, 0.0), pivot=piv)
+
+        top = cy + 0.043
+        for ox, oz, r, part, spin in (
+            (0.06, -0.03, 0.075, "cheese-pale", 10.0),
+            (0.05, -0.02, 0.040, "cheese", 30.0),
+            (-0.11, 0.07, 0.045, "cheese-pale", 70.0),
+            (-0.10, 0.075, 0.022, "cheese", 5.0),
+            (0.13, 0.09, 0.035, "cheese-pale", 120.0),
+            (-0.05, -0.10, 0.028, "cheese-pale", 200.0),
+            (0.15, -0.10, 0.020, "cheese", 45.0),
+        ):
+            stain(ox, oz, r, top + (0.0012 if part == "cheese" else 0.0), part, spin)
+        # Stains showing on the lower pages' edge too
+        for ox, r in ((-0.16, 0.018), (0.10, 0.022)):
+            add_box(n, (cx + ox - r, cy + 0.012, cz + 0.150), (cx + ox + r, cy + 0.034, cz + 0.153), "cheese-pale", rot_xyz=(0.0, yaw, 0.0), pivot=piv)
 
         self.room.hotspot("notepad", n.finish("notepad"), strict=False)
 
