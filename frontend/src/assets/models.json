@@ -263,8 +263,8 @@
       "id": "object/amps",
       "kind": "object",
       "model3d": {
-        "file": "models/objects/placeholder.glb",
-        "placeholder": true
+        "file": "models/objects/amps.glb",
+        "placeholder": false
       }
     },
     {
@@ -581,16 +581,16 @@
       "id": "object/co-op-door",
       "kind": "object",
       "model3d": {
-        "file": "models/objects/placeholder.glb",
-        "placeholder": true
+        "file": "models/objects/co-op-door.glb",
+        "placeholder": false
       }
     },
     {
       "id": "object/online-tab",
       "kind": "object",
       "model3d": {
-        "file": "models/objects/placeholder.glb",
-        "placeholder": true
+        "file": "models/objects/online-tab.glb",
+        "placeholder": false
       }
     },
     {
@@ -1205,48 +1205,48 @@
       "id": "object/egg",
       "kind": "object",
       "model3d": {
-        "file": "models/objects/placeholder.glb",
-        "placeholder": true
+        "file": "models/objects/egg.glb",
+        "placeholder": false
       }
     },
     {
       "id": "object/herbs",
       "kind": "object",
       "model3d": {
-        "file": "models/objects/placeholder.glb",
-        "placeholder": true
+        "file": "models/objects/herbs.glb",
+        "placeholder": false
       }
     },
     {
       "id": "object/butter",
       "kind": "object",
       "model3d": {
-        "file": "models/objects/placeholder.glb",
-        "placeholder": true
+        "file": "models/objects/butter.glb",
+        "placeholder": false
       }
     },
     {
       "id": "object/cheese",
       "kind": "object",
       "model3d": {
-        "file": "models/objects/placeholder.glb",
-        "placeholder": true
+        "file": "models/objects/cheese.glb",
+        "placeholder": false
       }
     },
     {
       "id": "object/gutter-lane-key",
       "kind": "object",
       "model3d": {
-        "file": "models/objects/placeholder.glb",
-        "placeholder": true
+        "file": "models/objects/gutter-lane-key.glb",
+        "placeholder": false
       }
     },
     {
       "id": "object/pike-contract",
       "kind": "object",
       "model3d": {
-        "file": "models/objects/placeholder.glb",
-        "placeholder": true
+        "file": "models/objects/pike-contract.glb",
+        "placeholder": false
       }
     },
     {
