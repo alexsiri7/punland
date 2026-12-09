@@ -141,6 +141,7 @@ import {
   errandPatrol,
   type World,
   type WorldId,
+  whereaboutsNamed,
 } from '../domain';
 import { PROTAGONIST } from './protagonist';
 import { readSheet, SHEET_FILE } from './sheets';
@@ -158,6 +159,19 @@ export interface ContentIssue {
   /** E.g. `hotspots[2].interactions[0].effects[0].goTo`; empty for the file as a whole. */
   field: string;
   message: string;
+}
+
+/** Each `{where:<id>}` in the strings of `value` must name a character of the game (#733). */
+function checkWhereabouts(issues: ContentIssue[], file: string, field: string, value: unknown, characters: ReadonlySet<string>): void {
+  if (typeof value === 'string') {
+    for (const id of whereaboutsNamed(value)) {
+      if (!characters.has(id)) issues.push({ file, field, message: `{where:${id}} names no character of the game` });
+    }
+  } else if (Array.isArray(value)) {
+    value.forEach((v, i) => checkWhereabouts(issues, file, `${field}[${i}]`, v, characters));
+  } else if (isObject(value)) {
+    for (const [k, v] of Object.entries(value)) checkWhereabouts(issues, file, field ? `${field}.${k}` : k, v, characters);
+  }
 }
 
 /** Content files by their path under src/ (and any bundle character sheets at `characters/<id>.json`), parsed. Others are ignored. */
@@ -361,6 +375,9 @@ export function readContent(files: ContentFiles): ContentResult {
   // A new game starts where the first world does.
   const startRoom = worlds[0]?.start;
   if (startRoom === undefined && worldsFile.present) worldsFile.get('worlds').problem('must list at least one world');
+
+  // `{where:<character>}` in any text names a character of the game (#733).
+  for (const [path, value] of Object.entries(files)) checkWhereabouts(issues, path, '', value, known.character);
 
   if (issues.length > 0 || startRoom === undefined || acts.length === 0) return { content: null, issues, warnings };
   // A room that writes a song gets a hotspot for each of its candidates (domain/song.ts).

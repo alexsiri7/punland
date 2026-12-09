@@ -1,4 +1,4 @@
-import type { CharacterId, Content, Hotspot, HotspotId, Patrol, PatrolEntry, Room, RoomId } from './content';
+import type { CharacterId, Content, Hotspot, HotspotId, Patrol, PatrolEntry, Room, RoomId, Routine } from './content';
 import type { FloorPoint } from './geometry';
 
 /**
@@ -6,8 +6,19 @@ import type { FloorPoint } from './geometry';
  * #685). A character with a daily routine is one character wherever it is: it is in a room only
  * while its routine puts it there. Its own hotspots in any room follow its routine, and each room
  * its routine names that has no hotspot for it gets one, made from the character's defaults
- * (its name, "Talk to", a talk), so no hotspot is copied across rooms by hand.
+ * (its name, "Talk to", a talk), so no hotspot is copied across rooms by hand. A room its routine
+ * never names (the online feed, a rehearsal) is not the routine's: its hotspots there keep their own
+ * `presentWhen` (#733).
  */
+
+/**
+ * The rooms a routine names (#733): only there does the routine say whether its character is in
+ * the room. Its hotspots in any other room (the online feed, a rehearsal, the stage) keep their
+ * own `presentWhen`, as for a character without a routine.
+ */
+export function routineRooms(routine: Pick<Routine, 'slots'>): Set<RoomId> {
+  return new Set(routine.slots.map((s) => s.room));
+}
 
 /** The hotspot id a routine visitor gets in a room that has none of its own. */
 export function routineHotspot(character: string): HotspotId {
@@ -40,8 +51,8 @@ export function errandPatrol(
 }
 
 /**
- * The content with each routine character's hotspots following its routine (`routine` set to the
- * hotspot's room), and a made hotspot (`routine-<character>`) in each room of its routine that has
+ * The content with each routine character's hotspots in the rooms its routine names following its
+ * routine (`routine` set to the hotspot's room; hotspots in other rooms are left as they are, #733), and a made hotspot (`routine-<character>`) in each room of its routine that has
  * none for it: standing where the slot's errand starts (or by the door), walking the errand, coming
  * and going by the slot's door. A content without routines is returned as it is.
  */
@@ -54,6 +65,8 @@ export function withRoutineVisitors(content: Content): Content {
       let changed = false;
       const hotspots: Hotspot[] = room.hotspots.map((h) => {
         if (!('entity' in h.target) || h.memory !== undefined || !Object.hasOwn(routines, h.target.entity)) return h;
+        // A room its routine doesn't name is not the routine's to say (#733): the hotspot keeps its presentWhen.
+        if (!routineRooms(routines[h.target.entity]!).has(roomId)) return h;
         changed = true;
         // Placed without a door, it comes and goes by its slot's door here, or the room's first.
         const slot = routines[h.target.entity]!.slots.find((s) => s.room === roomId);

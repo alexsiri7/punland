@@ -2,6 +2,7 @@ import { withBandName } from './band';
 import { type Content, type Deal, firedKey, goalAsk, goalTree, type HintAfter, type HintStep } from './content';
 import { dealState } from './deals';
 import { type GameState, isGoalShown } from './state';
+import { withWhereabouts } from './whereabouts';
 
 /**
  * The highest unlocked step from a goal's or deal's hint ladder for a hint-giver (dialogue spec,
@@ -134,7 +135,9 @@ export function unlockedHints(content: Content, state: GameState, character: str
 
 /** Prompt-plan hint lines for `character` ("If he seems stuck on <goal>, you may say: <text>"). */
 export function hintPlanLines(content: Content, state: GameState, character: string): string[] {
-  return unlockedHints(content, state, character).map((h) => hintPlanLine(h.label, h.text, state.bandName));
+  return unlockedHints(content, state, character).map((h) =>
+    hintPlanLine(h.label, withWhereabouts(content, state, h.text), state.bandName),
+  );
 }
 
 function normalizeTopicText(text: string): string {

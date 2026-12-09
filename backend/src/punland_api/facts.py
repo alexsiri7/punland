@@ -59,6 +59,17 @@ class Objective(BaseModel):
     ask: Name | None = None
 
 
+class Whereabout(BaseModel):
+    """Where a character with a daily routine is right now (#733): its name and the place."""
+
+    name: Name
+    where: Name
+
+
+# Most whereabouts a turn may carry: the browser sends at most 24 (dialogue.ts WHEREABOUTS_MAX).
+WHEREABOUTS_MAX = 24
+
+
 class BandMember(BaseModel):
     character: Id
     instrument: Id
@@ -157,6 +168,8 @@ class GameFacts(BaseModel):
     refers: list[Referral] = Field(default_factory=list, max_length=MANY)
     # The referred holders' names, by id, filled from their sheets by the turn (never sent).
     _names: dict[str, str] = PrivateAttr(default_factory=dict)
+    # Where the characters with daily routines are right now (#733), never the one talked to.
+    whereabouts: list[Whereabout] = Field(default_factory=list, max_length=WHEREABOUTS_MAX)
     # Who is in the band, what each plays in it and how well.
     band: list[BandMember] = Field(default_factory=list, max_length=MANY)
     # The player's chosen band name (schema 1.50, #602); None while unnamed.
