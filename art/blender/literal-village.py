@@ -10,12 +10,9 @@ Layout (matching `scene/paws-room`'s floor & camera so all existing walkTo point
 - Left back wall (`hit_door`, `leaf_door`, `spawn_door`): tidy cream-painted family bedroom door
   with moulded architrave, brass handle, bedroom name plaque "PAWS" and wall coat hook. Mum is
   downstairs.
-- Left-of-centre back wall (`hit_bed`, `seat_bed` with `kind: "bench"`): teenage single honey-pine
-  bed (slightly small for him now) with slatted headboard, sculpted plaid/striped duvet folded back
-  over cream sheets, pillows, and a glowing smartphone + charging cable plugged into the wall
-  beside the pillow (where he scrolls).
-- Above the bed: a framed school certificate and straight school posters ("TIMES TABLES",
-  "CHORDS"), plus the pinned postcard of Punland's lights (`hit_postcard`) with its dusk skyline,
+- Left-of-centre back wall (`hit_bed`, `seat_bed` with `kind: "bench"`): a big, round plush
+  patchwork donut cat bed, the same kind as his Gutter Lane one, with a pillow and his blanket.
+- Above the bed: posters of famous cats ("PURRINCE", "MEOWDONNA", "CATY PURRY"), plus the pinned postcard of Punland's lights (`hit_postcard`) with its dusk skyline,
   glowing city lights and "PUNLAND" caption.
 - Between bed and window: Paws's empty beginner's guitar stand (he took his guitar with him).
 - Centre back wall (`hit_window`): clean cream casement window with neat tied-back curtains, warm
@@ -98,6 +95,18 @@ COLOURS = {
     "sheet": "#ECE6DA",
     "pillow": "#E8E1D3",
     "pillow-seam": "#C7BDA9",
+    # Big plush patchwork donut cat bed (the same kind as his Gutter Lane one)
+    "catbed-base": "#3B343C",
+    "catbed-lining": "#D4C8B2",
+    "catbed-hollow": "#C2B59E",
+    "pillow-stripe": "#6E7D8C",
+    "patch-ochre": "#C99A54",
+    "patch-red": "#B84A3E",
+    "patch-teal": "#548E87",
+    "patch-violet": "#7D7198",
+    "patch-blue": "#4B637E",
+    "patch-cream": "#CFC3AB",
+    "patch-stitch": "#3B343C",
     "duvet-main": "#4F6B82",
     "duvet-stripe": "#6C899E",
     "duvet-check": "#C89854",
@@ -501,7 +510,7 @@ class LiteralVillageRoom:
         self.body.finish("bedroom-shell")
 
         self.bedroom_door()
-        self.single_bed()
+        self.cat_bed()
         self.punland_postcard()
         self.daylight_window()
         self.family_wardrobe()
@@ -657,7 +666,49 @@ class LiteralVillageRoom:
         room.sign("front-motto-1", "LITERAL VILLAGE", "school-jumper", 0.135, (0.0, 2.20, fz - 0.084), turn=(0, 180, 0), spacing=1.10)
         room.sign("front-motto-2", "A PLACE WHERE THINGS ARE WHAT THEY SAY", "ink", 0.080, (0.0, 1.94, fz - 0.084), turn=(0, 180, 0), spacing=1.06)
 
-    # --- 3. Back wall, dado rail, school posters & framed certificates ---
+    def cat_star_poster(self, key: str, px: float, py: float, pw: float, ph: float, ground: str, name: str, zp: float) -> None:
+        """A pinned-up poster of a famous cat star: a flat ink cat silhouette (head, pointed ears,
+        shoulders, a microphone) on a coloured ground with a gold star, and the star's name in sign
+        letters on a dark band along the foot."""
+        body = self.body
+        # Paper sheet, coloured ground inset, dark name band along the foot
+        add_bevel_box(body, (px - pw * 0.5, py - ph * 0.5, zp), (px + pw * 0.5, py + ph * 0.5, zp + 0.012), "paper", bevel=0.003)
+        add_box(body, (px - pw * 0.5 + 0.025, py - ph * 0.5 + 0.12, zp + 0.011), (px + pw * 0.5 - 0.025, py + ph * 0.5 - 0.025, zp + 0.016), ground)
+        add_box(body, (px - pw * 0.5 + 0.025, py - ph * 0.5 + 0.025, zp + 0.011), (px + pw * 0.5 - 0.025, py - ph * 0.5 + 0.11, zp + 0.016), "ink")
+        # The cat: shoulders, head and two pointed ears, in ink
+        art_y0 = py - ph * 0.5 + 0.12
+        art_y1 = py + ph * 0.5 - 0.025
+        r = min(pw, art_y1 - art_y0) * 0.20
+        hx, hy = px - 0.02, art_y0 + (art_y1 - art_y0) * 0.56
+        sh = [(hx - r * 1.9, art_y0), (hx + r * 1.9, art_y0), (hx + r * 1.2, hy - r * 0.8), (hx - r * 1.2, hy - r * 0.8)]
+        add_poly_slab(body, sh, zp + 0.016, zp + 0.020, "ink")
+        head = [(hx + r * math.cos(2 * math.pi * k / 16), hy + r * 0.9 * math.sin(2 * math.pi * k / 16)) for k in range(16)]
+        add_poly_slab(body, head, zp + 0.016, zp + 0.020, "ink")
+        for side in (-1.0, 1.0):
+            ear = [(hx + side * r * 0.25, hy + r * 0.75), (hx + side * r * 0.95, hy + r * 0.35), (hx + side * r * 0.85, hy + r * 1.55)]
+            add_poly_slab(body, ear, zp + 0.016, zp + 0.020, "ink")
+            # Gold eyes
+            ex = hx + side * r * 0.38
+            add_box(body, (ex - r * 0.13, hy - r * 0.02, zp + 0.020), (ex + r * 0.13, hy + r * 0.16, zp + 0.024), "seal-gold")
+        # A microphone held up to the right of the face
+        mx = hx + r * 1.55
+        add_box(body, (mx - 0.009, art_y0 + 0.02, zp + 0.016), (mx + 0.009, hy - r * 0.25, zp + 0.020), "ink")
+        mic = [(mx + 0.045 * math.cos(2 * math.pi * k / 10), hy - r * 0.1 + 0.045 * math.sin(2 * math.pi * k / 10)) for k in range(10)]
+        add_poly_slab(body, mic, zp + 0.016, zp + 0.021, "iron-mid")
+        # A five-pointed gold star in the top corner
+        sx, sy, so, si = px - pw * 0.5 + 0.10, art_y1 - 0.08, 0.055, 0.022
+        star = [
+            (sx + (so if k % 2 == 0 else si) * math.cos(math.pi / 2 + math.pi * k / 5), sy + (so if k % 2 == 0 else si) * math.sin(math.pi / 2 + math.pi * k / 5))
+            for k in range(10)
+        ]
+        add_poly_slab(body, star, zp + 0.016, zp + 0.021, "seal-gold")
+        # Brass thumbtacks at the top corners
+        for s in (-1.0, 1.0):
+            add_lathe(body, px + s * (pw * 0.5 - 0.035), zp + 0.018, [(py + ph * 0.5 - 0.035, 0.012), (py + ph * 0.5 - 0.018, 0.012)], "brass", sides=8)
+        self.room.sign(f"poster-{key}", name, "paper", 0.052, (px, py - ph * 0.5 + 0.068, zp + 0.022), spacing=1.06)
+
+
+    # --- 3. Back wall, dado rail, posters of famous cats ---
 
     def back_wall_and_decor(self) -> None:
         wall, body = self.wall, self.body
@@ -695,62 +746,12 @@ class LiteralVillageRoom:
         add_box(body, (WALL_LEFT, CORNICE_Y, wall), (RIGHT_CORNER, CORNICE_Y + 0.14, wall + 0.13), "trim-cream")
         add_box(body, (WALL_LEFT, CORNICE_Y - 0.04, wall), (RIGHT_CORNER, CORNICE_Y + 0.02, wall + 0.065), "cornice")
 
-        # School posters and framed certificates above the bed, left of the postcard
-
-        # A school poster, "TIMES TABLES"
-        px1, py1, pw1, ph1 = -2.94, 2.10, 0.50, 0.64
+        # Posters of famous cats above the cat bed, left of the postcard: the stars he grew up
+        # wanting to be (original pun names, in the town's style)
         zp = wall + 0.010
-        add_bevel_box(body, (px1 - pw1 * 0.5, py1 - ph1 * 0.5, zp), (px1 + pw1 * 0.5, py1 + ph1 * 0.5, zp + 0.012), "paper", bevel=0.003)
-        add_box(body, (px1 - pw1 * 0.5 + 0.03, py1 + ph1 * 0.5 - 0.14, zp + 0.011), (px1 + pw1 * 0.5 - 0.03, py1 + ph1 * 0.5 - 0.03, zp + 0.016), "poster-blue")
-        # Clean grid of multiplication columns
-        for col_i in range(3):
-            cx_g = px1 - 0.14 + col_i * 0.14
-            for row_i in range(5):
-                ry_g = py1 + 0.10 - row_i * 0.08
-                col_bar = "poster-teal" if row_i % 2 == 0 else "trim-shade"
-                add_box(body, (cx_g - 0.052, ry_g - 0.022, zp + 0.011), (cx_g + 0.052, ry_g + 0.022, zp + 0.016), col_bar)
-        # Neat brass thumbtacks at top corners
-        for s in (-1.0, 1.0):
-            add_lathe(body, px1 + s * (pw1 * 0.5 - 0.035), zp + 0.018, [(py1 + ph1 * 0.5 - 0.035, 0.012), (py1 + ph1 * 0.5 - 0.018, 0.012)], "brass", sides=8)
-        self.room.sign("poster-times", "TIMES TABLES", "paper", 0.062, (px1, py1 + ph1 * 0.5 - 0.085, zp + 0.022), spacing=1.06)
-
-        # A framed school certificate with a gold seal and ribbon
-        cx1, cy1, cw1, ch1 = -2.22, 2.34, 0.58, 0.44
-        add_bevel_box(body, (cx1 - cw1 * 0.5, cy1 - ch1 * 0.5, zp), (cx1 + cw1 * 0.5, cy1 + ch1 * 0.5, zp + 0.034), "frame-wood", bevel=0.006)
-        add_box(body, (cx1 - cw1 * 0.5 + 0.035, cy1 - ch1 * 0.5 + 0.035, zp + 0.030), (cx1 + cw1 * 0.5 - 0.035, cy1 + ch1 * 0.5 - 0.035, zp + 0.038), "paper")
-        # Inner gold certificate border & text lines
-        add_box(body, (cx1 - cw1 * 0.5 + 0.055, cy1 + ch1 * 0.5 - 0.068, zp + 0.037), (cx1 + cw1 * 0.5 - 0.055, cy1 + ch1 * 0.5 - 0.056, zp + 0.041), "seal-gold")
-        add_box(body, (cx1 - cw1 * 0.5 + 0.055, cy1 - ch1 * 0.5 + 0.056, zp + 0.037), (cx1 + cw1 * 0.5 - 0.055, cy1 - ch1 * 0.5 + 0.068, zp + 0.041), "seal-gold")
-        add_box(body, (cx1 - 0.16, cy1 + 0.01, zp + 0.037), (cx1 + 0.10, cy1 + 0.030, zp + 0.041), "ink")
-        add_box(body, (cx1 - 0.14, cy1 - 0.045, zp + 0.037), (cx1 + 0.06, cy1 - 0.028, zp + 0.041), "trim-shade")
-        # Gold wax seal & two little ribbon tails in bottom-right of certificate
-        sx_c, sy_c = cx1 + 0.15, cy1 - 0.075
-        add_poly_slab(body, [(sx_c - 0.028, sy_c), (sx_c - 0.005, sy_c), (sx_c - 0.018, sy_c - 0.065), (sx_c - 0.038, sy_c - 0.055)], zp + 0.037, zp + 0.042, "poster-red")
-        add_poly_slab(body, [(sx_c + 0.005, sy_c), (sx_c + 0.028, sy_c), (sx_c + 0.038, sy_c - 0.055), (sx_c + 0.018, sy_c - 0.065)], zp + 0.037, zp + 0.042, "poster-red")
-        add_lathe(body, sx_c, zp + 0.044, [(sy_c - 0.030, 0.028), (sy_c, 0.034), (sy_c + 0.030, 0.028)], "seal-gold", sides=10, smooth=False)
-        self.room.sign("cert-1", "CERTIFICATE", "school-jumper", 0.056, (cx1, cy1 + 0.105, zp + 0.045), spacing=1.08)
-
-        # A beginner's "CHORDS" poster under the certificate
-        px2, py2, pw2, ph2 = -2.22, 1.66, 0.52, 0.44
-        add_bevel_box(body, (px2 - pw2 * 0.5, py2 - ph2 * 0.5, zp), (px2 + pw2 * 0.5, py2 + ph2 * 0.5, zp + 0.012), "paper-warm", bevel=0.003)
-        add_box(body, (px2 - pw2 * 0.5 + 0.03, py2 + ph2 * 0.5 - 0.11, zp + 0.011), (px2 + pw2 * 0.5 - 0.03, py2 + ph2 * 0.5 - 0.025, zp + 0.016), "poster-ochre")
-        # Three miniature chord boxes with vertical string lines and finger dots
-        for ch_i in range(3):
-            bx_c = px2 - 0.15 + ch_i * 0.15
-            by_c = py2 - 0.04
-            add_box(body, (bx_c - 0.052, by_c - 0.09, zp + 0.011), (bx_c + 0.052, by_c + 0.07, zp + 0.016), "paper")
-            add_box(body, (bx_c - 0.048, by_c + 0.052, zp + 0.016), (bx_c + 0.048, by_c + 0.068, zp + 0.020), "ink")
-            for st_i in range(4):
-                sx_s = bx_c - 0.036 + st_i * 0.024
-                add_box(body, (sx_s - 0.004, by_c - 0.08, zp + 0.016), (sx_s + 0.004, by_c + 0.055, zp + 0.019), "iron-mid")
-            for fr_i in range(3):
-                fy_f = by_c - 0.06 + fr_i * 0.042
-                add_box(body, (bx_c - 0.046, fy_f - 0.004, zp + 0.016), (bx_c + 0.046, fy_f + 0.004, zp + 0.019), "iron-mid")
-            # Red finger dot
-            dot_x = bx_c - 0.012 + (ch_i - 1) * 0.024
-            dot_y = by_c - 0.018 + (ch_i % 2) * 0.042
-            add_box(body, (dot_x - 0.013, dot_y - 0.013, zp + 0.019), (dot_x + 0.013, dot_y + 0.013, zp + 0.024), "poster-red")
-        self.room.sign("poster-chords", "CHORDS", "ink", 0.056, (px2, py2 + ph2 * 0.5 - 0.068, zp + 0.022), spacing=1.08)
+        self.cat_star_poster("purrince", -2.94, 2.10, 0.52, 0.72, "poster-violet", "PURRINCE", zp)
+        self.cat_star_poster("meowdonna", -2.20, 2.34, 0.50, 0.62, "poster-red", "MEOWDONNA", zp)
+        self.cat_star_poster("caty-purry", -2.20, 1.66, 0.50, 0.56, "poster-teal", "CATY PURRY", zp)
 
         # A light switch beside the door
         sw_x = -3.32
@@ -1035,221 +1036,332 @@ class LiteralVillageRoom:
         self.room.hotspot("door", door_obj, sign_name, strict=False)
         self.room.leaf(door_obj, ["door-paint"], top=ly1, beyond="hallway", carry=(sign_name,))
 
-    # --- 8. Teenage single bed with duvet, pillow, glowing phone & charger (`hit_bed`, `seat_bed`) ---
+    # --- 8. Big plush patchwork donut cat bed (`hit_bed`, `seat_bed`) ---
 
-    def single_bed(self) -> None:
-        """A teenage cat's single honey-pine bed — tidy, a little small for him now — with a
-        sculpted duvet, propped pillows, and a glowing smartphone + charging cable on the pillow
-        where he hides and scrolls for days."""
+    def cat_bed(self) -> None:
+        """Big, round, low plush donut cat bed sized for Paws (~1.5 m tall), built with a raised
+        padded patchwork bolster rim, dipped front entry lip, sunken plush inner cushion, lumpy
+        pillow and Paws's old patchwork blanket from home bunched inside and spilling over the front rim."""
         wall = self.wall
         bd = self.room.body()
         bm = bd.bm
 
-        # Placed lengthwise against the back wall, left of centre (aligned with walkTo -2.2, -1.8)
-        # x = -3.18 .. -1.32: 1.86 m long, a little short for him now
-        # z = wall + 0.06 .. wall + 1.02 (~ -3.48 .. -2.52, clear of walkable z = -2.06)
-        x0, x1 = -3.18, -1.32
-        z0, z1 = wall + 0.06, wall + 1.02
-        cx = 0.5 * (x0 + x1)  # -2.25
-        cz = 0.5 * (z0 + z1)
+        # Centered at x = -2.23 (same footprint as the old bed, cleanly between door frame and
+        # guitar stand, back against skirting and front edge clear of walkable z = -2.15).
+        cx = -2.23
+        cz = wall + 0.68  # ~ -2.857 m
+        rx = 0.90  # 1.80 m wide
+        rz = 0.59  # 1.18 m deep (back ~ -3.45, front ~ -2.27)
 
-        # The frame: slatted headboard on the left, a lower footboard on the right, side rails
-        rail_y0, rail_y1 = 0.22, 0.36
-        # Headboard corner posts (left, x = x0)
-        for pz in (z0 + 0.035, z1 - 0.035):
-            add_bevel_box(bd, (x0 - 0.032, 0.0, pz - 0.035), (x0 + 0.032, 1.08, pz + 0.035), "pine", bevel=0.006)
-            # Turned pine finial ball on top of each headboard post
-            add_lathe(bd, x0, pz, [(1.075, 0.026), (1.105, 0.040), (1.140, 0.034), (1.160, 0.012)], "pine-light", sides=10, smooth=False)
-        # Headboard top & bottom rails + vertical wooden spindles
-        add_bevel_box(bd, (x0 - 0.026, 0.94, z0 + 0.04), (x0 + 0.026, 1.04, z1 - 0.04), "pine-light", bevel=0.007)
-        add_bevel_box(bd, (x0 - 0.024, 0.34, z0 + 0.04), (x0 + 0.024, 0.44, z1 - 0.04), "pine", bevel=0.005)
-        for sp_i in range(6):
-            sp_z = z0 + 0.14 + sp_i * 0.136
-            add_bevel_box(bd, (x0 - 0.015, 0.43, sp_z - 0.018), (x0 + 0.015, 0.95, sp_z + 0.018), "pine-trim", bevel=0.004)
+        # 1) RAISED PADDED DONUT BOLSTER RIM: 16 tufted patchwork lobes with dipped front entry!
+        n_panels = 16
+        n_rings = n_panels * 2  # alternating seam pinch (even) and puffed lobe center (odd)
+        panel_palette = [
+            "patch-violet",
+            "patch-ochre",
+            "patch-teal",
+            "patch-red",
+            "patch-blue",
+            "patch-violet",
+            "patch-ochre",
+            "patch-blue",
+            "patch-red",
+            "patch-teal",
+            "patch-violet",
+            "patch-ochre",
+            "patch-blue",
+            "patch-teal",
+            "patch-red",
+            "patch-violet",
+        ]
 
-        # Footboard corner posts (right, x = x1), lower
-        for pz in (z0 + 0.035, z1 - 0.035):
-            add_bevel_box(bd, (x1 - 0.032, 0.0, pz - 0.035), (x1 + 0.032, 0.72, pz + 0.035), "pine", bevel=0.006)
-            add_lathe(bd, x1, pz, [(0.715, 0.024), (0.742, 0.036), (0.772, 0.030), (0.788, 0.010)], "pine-light", sides=10, smooth=False)
-        add_bevel_box(bd, (x1 - 0.026, 0.60, z0 + 0.04), (x1 + 0.026, 0.69, z1 - 0.04), "pine-light", bevel=0.007)
-        add_bevel_box(bd, (x1 - 0.024, 0.24, z0 + 0.04), (x1 + 0.024, 0.35, z1 - 0.04), "pine", bevel=0.005)
-        for sp_i in range(6):
-            sp_z = z0 + 0.14 + sp_i * 0.136
-            add_bevel_box(bd, (x1 - 0.015, 0.34, sp_z - 0.018), (x1 + 0.015, 0.61, sp_z + 0.018), "pine-trim", bevel=0.004)
+        def bolster_height(ang: float) -> float:
+            # Front entry scoop centered at +Z (ang = pi/2), taller cozy backrest at -Z (3*pi/2)
+            da = math.atan2(math.sin(ang - 0.5 * math.pi), math.cos(ang - 0.5 * math.pi))
+            front_dip = 0.5 * (1.0 + math.cos(math.pi * da / 0.78)) if abs(da) < 0.78 else 0.0
+            base_h = 0.42 - 0.05 * math.sin(ang)  # ~0.47 m at back wall, ~0.42 m sides
+            worn = 0.015 * math.sin(3.0 * ang + 0.7) + 0.010 * math.cos(5.0 * ang - 0.4)
+            return base_h - 0.175 * front_dip + worn
 
-        # Long side rails & tidy under-bed childhood storage box tucked underneath
-        add_bevel_box(bd, (x0 + 0.02, rail_y0, z1 - 0.045), (x1 - 0.02, rail_y1, z1 - 0.005), "pine", bevel=0.005)
-        add_bevel_box(bd, (x0 + 0.02, rail_y0, z0 + 0.005), (x1 - 0.02, rail_y1, z0 + 0.045), "pine-dark", bevel=0.005)
-        add_bevel_box(bd, (cx - 0.38, 0.01, z0 + 0.16), (cx + 0.34, 0.20, z1 - 0.05), "storage-box", bevel=0.008)
-        add_box(bd, (cx - 0.12, 0.11, z1 - 0.052), (cx + 0.08, 0.15, z1 - 0.036), "trim-cream")
+        # Cross-section loop around the bolster (10 verts per ring, closed manifold torus):
+        # m=0..3 outer patchwork wall & shoulder, m=4..7 cozy cream plush inner roll & wall, m=8..9 floor base
+        bolster_rings: list[list[bmesh.types.BMVert]] = []
+        for i in range(n_rings):
+            ang = 2.0 * math.pi * i / n_rings
+            ca, sa = math.cos(ang), math.sin(ang)
+            h = bolster_height(ang)
+            # Even rings pinch slightly at patchwork quilt seams; odd rings puff out
+            puff = -0.015 if i % 2 == 0 else 0.020
+            prof = [
+                (-0.020, 0.002),
+                (0.032 + puff, 0.28 * h),
+                (0.024 + puff, 0.68 * h),
+                (-0.040 + 0.5 * puff, 0.94 * h),
+                (-0.135, 1.00 * h + 0.4 * puff),
+                (-0.228 - 0.5 * puff, 0.91 * h),
+                (-0.280 - 0.7 * puff, 0.62 * h),
+                (-0.265, 0.24 * h),
+                (-0.205, 0.018),
+                (-0.105, 0.002),
+            ]
+            ring: list[bmesh.types.BMVert] = []
+            for dr, y in prof:
+                px = cx + (rx + dr) * ca
+                pz = cz + (rz + dr * 0.72) * sa
+                ring.append(bm.verts.new(blender((px, y, pz))))
+            bolster_rings.append(ring)
 
-        # The mattress and a fitted sheet
-        m_y0, m_y1 = 0.34, 0.51
-        add_bevel_box(bd, (x0 + 0.035, m_y0, z0 + 0.042), (x1 - 0.035, m_y1, z1 - 0.042), "mattress", bevel=0.024, segs=2)
-        # Crisp folded-back sheet top near the pillows
-        add_bevel_box(bd, (x0 + 0.04, m_y1 - 0.03, z0 + 0.05), (x0 + 0.68, m_y1 + 0.012, z1 - 0.05), "sheet", bevel=0.012)
+        m_cnt = len(bolster_rings[0])
+        panel_faces: dict[str, list[bmesh.types.BMFace]] = {}
+        lining_faces: list[bmesh.types.BMFace] = []
+        base_faces: list[bmesh.types.BMFace] = []
+        for i in range(n_rings):
+            j = (i + 1) % n_rings
+            r0, r1 = bolster_rings[i], bolster_rings[j]
+            p_col = panel_palette[(i // 2) % n_panels]
+            for m in range(m_cnt):
+                mn = (m + 1) % m_cnt
+                f = bm.faces.new((r0[m], r1[m], r1[mn], r0[mn]))
+                if m in (0, 1, 2, 3):
+                    panel_faces.setdefault(p_col, []).append(f)
+                elif m in (4, 5, 6, 7):
+                    lining_faces.append(f)
+                else:
+                    base_faces.append(f)
 
-        # The duvet: a closed cloth mesh over the foot 72% of the bed, rumpled where he lies
-        # and scrolls, hanging over the front rail
-        duv_x0, duv_x1 = x0 + 0.48, x1 - 0.045
-        nu, nv = 12, 8  # u along X (pillow->foot), v along Z (back->front)
+        all_bolster_faces: list[bmesh.types.BMFace] = []
+        for col, flist in panel_faces.items():
+            all_bolster_faces.extend(flist)
+        all_bolster_faces.extend(lining_faces)
+        all_bolster_faces.extend(base_faces)
+        bmesh.ops.recalc_face_normals(bm, faces=all_bolster_faces)
+        for col, flist in panel_faces.items():
+            _paint(bd, flist, col, smooth=False, recalc=False)
+        _paint(bd, lining_faces, "catbed-lining", smooth=False, recalc=False)
+        _paint(bd, base_faces, "catbed-base", smooth=False, recalc=False)
+
+        # Grounded dark base piping welt hugging the floorboards around the donut perimeter
+        welt_bot: list[bmesh.types.BMVert] = []
+        welt_top: list[bmesh.types.BMVert] = []
+        welt_in: list[bmesh.types.BMVert] = []
+        for i in range(n_rings):
+            ang = 2.0 * math.pi * i / n_rings
+            ca, sa = math.cos(ang), math.sin(ang)
+            welt_bot.append(bm.verts.new(blender((cx + (rx + 0.012) * ca, 0.001, cz + (rz + 0.010) * sa))))
+            welt_top.append(bm.verts.new(blender((cx + (rx + 0.018) * ca, 0.036, cz + (rz + 0.014) * sa))))
+            welt_in.append(bm.verts.new(blender((cx + (rx - 0.04) * ca, 0.036, cz + (rz - 0.03) * sa))))
+        welt_faces: list[bmesh.types.BMFace] = []
+        for i in range(n_rings):
+            j = (i + 1) % n_rings
+            welt_faces.append(bm.faces.new((welt_bot[i], welt_bot[j], welt_top[j], welt_top[i])))
+            welt_faces.append(bm.faces.new((welt_top[i], welt_top[j], welt_in[j], welt_in[i])))
+        _paint(bd, welt_faces, "catbed-base", smooth=False)
+
+        # Dark quilted seam piping ribs hugging cleanly outside the pinched outer bolster panel seams
+        for p_i in range(n_panels):
+            ang = 2.0 * math.pi * (p_i * 2) / n_rings
+            if math.sin(ang) < -0.45:
+                continue  # skip seams hidden against the back wall
+            ca, sa = math.cos(ang), math.sin(ang)
+            h = bolster_height(ang)
+            puff_s = -0.015  # exact pinch value on even rings, plus +0.010 proud offset
+            pts_seam = [
+                (cx + (rx - 0.008) * ca, 0.036, cz + (rz - 0.006) * sa),
+                (cx + (rx + 0.032 + puff_s + 0.011) * ca, 0.28 * h, cz + (rz + (0.032 + puff_s + 0.011) * 0.72) * sa),
+                (cx + (rx + 0.024 + puff_s + 0.011) * ca, 0.68 * h, cz + (rz + (0.024 + puff_s + 0.011) * 0.72) * sa),
+                (cx + (rx - 0.040 + 0.5 * puff_s + 0.009) * ca, 0.95 * h, cz + (rz + (-0.040 + 0.5 * puff_s + 0.009) * 0.72) * sa),
+                (cx + (rx - 0.135) * ca, 1.01 * h, cz + (rz - 0.135 * 0.72) * sa),
+            ]
+            add_tube(bd, pts_seam, 0.007, "patch-stitch", sides=5, smooth=False)
+
+        # 2) SUNKEN PLUSH INNER CUSHION WELL (with cat-sized curled-up hollow in the middle!)
+        c_sides = 18
+        c_levels = [
+            (0.71, 0.45, 0.115),
+            (0.60, 0.37, 0.235),
+            (0.42, 0.26, 0.228),
+            (0.22, 0.14, 0.188),
+        ]
+        c_rings: list[list[bmesh.types.BMVert]] = []
+        for l_idx, (crx, crz, cy_h) in enumerate(c_levels):
+            ring = []
+            for k in range(c_sides):
+                ang = 2.0 * math.pi * k / c_sides
+                lump = 0.008 * math.sin(2.0 * ang + l_idx * 1.1)
+                ring.append(bm.verts.new(blender((cx + crx * math.cos(ang), cy_h + lump, cz + crz * math.sin(ang)))))
+            c_rings.append(ring)
+        c_bot = [
+            bm.verts.new(blender((cx + 0.70 * math.cos(2.0 * math.pi * k / c_sides), 0.010, cz + 0.44 * math.sin(2.0 * math.pi * k / c_sides))))
+            for k in range(c_sides)
+        ]
+        c_ctr = bm.verts.new(blender((cx - 0.03, 0.172, cz + 0.02)))
+
+        cush_outer: list[bmesh.types.BMFace] = []
+        cush_hollow: list[bmesh.types.BMFace] = []
+        for l_idx in range(len(c_rings) - 1):
+            r0, r1 = c_rings[l_idx], c_rings[l_idx + 1]
+            target = cush_hollow if l_idx >= 1 else cush_outer
+            for k in range(c_sides):
+                kn = (k + 1) % c_sides
+                target.append(bm.faces.new((r0[k], r0[kn], r1[kn], r1[k])))
+        for k in range(c_sides):
+            kn = (k + 1) % c_sides
+            cush_hollow.append(bm.faces.new((c_rings[-1][k], c_rings[-1][kn], c_ctr)))
+            cush_outer.append(bm.faces.new((c_bot[k], c_bot[kn], c_rings[0][kn], c_rings[0][k])))
+        cush_outer.append(bm.faces.new(list(reversed(c_bot))))
+
+        all_cush = cush_outer + cush_hollow
+        bmesh.ops.recalc_face_normals(bm, faces=all_cush)
+        _paint(bd, cush_outer, "catbed-lining", smooth=False, recalc=False)
+        _paint(bd, cush_hollow, "catbed-hollow", smooth=False, recalc=False)
+
+        # Quilted tuft buttons indented into the plush inner cushion
+        for t_ang in (0.35, 1.55, 2.75, 4.10, 5.25):
+            tx_b = cx + 0.36 * math.cos(t_ang)
+            tz_b = cz + 0.22 * math.sin(t_ang)
+            add_lathe(bd, tx_b, tz_b, [(0.215, 0.022), (0.226, 0.018)], "patch-stitch", sides=7, smooth=False)
+
+        # 3) LUMPY STRIPED PILLOW nestled cozily into the tall back-left curve of the cat bed
+        px_p, py_p, pz_p = cx - 0.34, 0.285, cz - 0.14
+        add_bevel_box(
+            bd,
+            (px_p - 0.21, py_p - 0.075, pz_p - 0.14),
+            (px_p + 0.21, py_p + 0.085, pz_p + 0.14),
+            "pillow",
+            bevel=0.052,
+            segs=2,
+            smooth=False,
+            rot_x_deg=14.0,
+            rot_y_deg=22.0,
+            rot_z_deg=-10.0,
+            pivot=(px_p, py_p, pz_p),
+        )
+        add_box(
+            bd,
+            (px_p - 0.17, py_p + 0.068, pz_p - 0.028),
+            (px_p + 0.17, py_p + 0.089, pz_p + 0.044),
+            "pillow-stripe",
+            rot_x_deg=14.0,
+            rot_y_deg=22.0,
+            rot_z_deg=-10.0,
+            pivot=(px_p, py_p, pz_p),
+        )
+
+        # 4) CONTINUOUS BUNCHED PATCHWORK BLANKET MESH: soft undulating quilt gathered inside the
+        # right half of the cat bed and draping smoothly OVER the dipped front-right bolster lip
+        # with zero clipping or z-fighting!
+        p_cols, p_rows = 5, 4
+        sub = 2  # 2x2 quads per patchwork square so cloth folds smoothly
+        nu, nv = p_cols * sub, p_rows * sub
+        quilt_colors = [
+            ["patch-ochre", "patch-red", "patch-teal", "patch-violet", "patch-blue"],
+            ["patch-blue", "patch-cream", "patch-ochre", "patch-red", "patch-teal"],
+            ["patch-teal", "patch-violet", "patch-red", "patch-cream", "patch-ochre"],
+            ["patch-cream", "patch-blue", "patch-ochre", "patch-teal", "patch-red"],
+        ]
+        # Build a watertight thick cloth surface (top grid + bottom grid + stitched edges)
         top_grid: list[list[bmesh.types.BMVert]] = []
         bot_grid: list[list[bmesh.types.BMVert]] = []
-        duv_thick = 0.042
+        cloth_thick = 0.034
 
         for iv in range(nv + 1):
-            v = iv / nv  # 0 = back edge against wall, 1 = front drape hanging down over rail
+            v = iv / nv  # 0 = back inside the nest, 1 = front drape cascading over dipped front lip
             top_row: list[bmesh.types.BMVert] = []
             bot_row: list[bmesh.types.BMVert] = []
             for iu in range(nu + 1):
-                u = iu / nu  # 0 = folded back near pillows, 1 = tucked near footboard
-                bx = duv_x0 + u * (duv_x1 - duv_x0)
-                # Slight organic diagonal fold-back near pillow end
-                if u < 0.20:
-                    bx += 0.07 * (1.0 - u / 0.20) * (v - 0.45)
+                u = iu / nu  # 0 = center-left edge of blanket, 1 = right inner edge
+                # Keep back tucked cleanly inside the oval bowl; widen gently as it spills over the front dip
+                taper = 0.78 + 0.22 * math.sin(v * math.pi * 0.85) - 0.14 * (v**2.0)
+                u_centered = (u - 0.5) * taper + 0.5
+                # Map (u, v) to world (bx, bz): stays well inside back/right bolster, drapes over front dip
+                bx = cx - 0.16 + u_centered * 0.68 + 0.04 * math.sin(v * math.pi)
+                bz = cz - 0.24 + v * 0.84 + 0.04 * math.sin(u * math.pi)
 
-                # Soft lived-in duvet loft and lounging creases
-                puff = (
-                    0.038 * math.sin(u * math.pi) * math.sin(min(v / 0.78, 1.0) * math.pi)
-                    + 0.018 * math.sin(u * 2.8 * math.pi + v * 1.4)
-                    + 0.012 * math.cos(v * 3.0 * math.pi - u * 1.7)
+                # Evaluate distance from oval center to smoothly drape over the front bolster without clipping
+                nx_e = (bx - cx) / rx
+                nz_e = (bz - cz) / rz
+                r_norm = math.hypot(nx_e, nz_e)
+                ang_e = math.atan2(nz_e, nx_e)
+                # Keep the back half strictly tucked inside the inner cushion well (no wing over back rim!)
+                if v < 0.65 and r_norm > 0.68:
+                    scale_in = 0.68 / r_norm
+                    bx = cx + (bx - cx) * scale_in
+                    bz = cz + (bz - cz) * scale_in
+                    nx_e = (bx - cx) / rx
+                    nz_e = (bz - cz) / rz
+                    r_norm = math.hypot(nx_e, nz_e)
+                    ang_e = math.atan2(nz_e, nx_e)
+
+                h_rim = bolster_height(ang_e)
+
+                # Soft organic rumpled quilt folds inside the nest
+                fold = (
+                    0.038 * math.sin(u * 2.6 * math.pi + v * 1.6) * math.sin(v * math.pi)
+                    + 0.022 * math.cos(v * 2.5 * math.pi - u * 1.9)
+                    + 0.015 * math.sin((u + v) * 3.0 * math.pi)
                 )
 
-                if v <= 0.78:
-                    # Top surface of the duvet resting over the mattress
-                    t_z = v / 0.78
-                    bz = (z0 + 0.055) + t_z * (z1 - z0 - 0.08)
-                    # Folded-back duvet cuff rises slightly at u = 0
-                    cuff_boost = 0.025 * math.exp(-((u * 6.0) ** 2))
-                    by = m_y1 + 0.035 + puff + cuff_boost
-                    top_row.append(bm.verts.new(blender((bx, by, bz))))
-                    bot_row.append(bm.verts.new(blender((bx, by - duv_thick, bz))))
+                if r_norm <= 0.72:
+                    # Resting cozily in the plush inner cushion hollow, bunched up toward back-right
+                    heap = 0.055 * (1.0 - v) * (u**0.7)
+                    by = 0.248 + heap + fold
+                    bx_b, by_b, bz_b = bx, by - cloth_thick, bz
+                elif r_norm <= 1.01:
+                    # Crests cleanly OVER the dipped front padded bolster roll
+                    t_over = (r_norm - 0.72) / 0.29
+                    crest_boost = math.sin(t_over * math.pi) * 0.022
+                    by = max(0.245, h_rim + 0.032 + crest_boost + 0.38 * fold)
+                    bx_b, by_b, bz_b = bx, by - cloth_thick, bz
                 else:
-                    # Smooth drape cascading over the front edge of the mattress & side rail
-                    t_d = (v - 0.78) / 0.22
-                    bz = (z1 - 0.025) + 0.042 * math.sin(t_d * 0.5 * math.pi) + 0.012 * math.sin(u * 3.5 * math.pi)
-                    by = (m_y1 + 0.030) - 0.22 * (t_d**1.35) + 0.012 * math.sin(u * 2.8 * math.pi)
-                    top_row.append(bm.verts.new(blender((bx, by, bz))))
-                    bot_row.append(bm.verts.new(blender((bx, by, bz - 0.030))))
+                    # Cascades smoothly down strictly OUTSIDE the dipped front bolster wall
+                    over = r_norm - 1.01
+                    r_push = 1.072 + 0.038 * min(over / 0.18, 1.0)
+                    bx = cx + rx * r_push * math.cos(ang_e)
+                    bz = cz + rz * r_push * math.sin(ang_e)
+                    drop = min(1.0, over / 0.14)
+                    by = max(0.085, (h_rim + 0.020) * (1.0 - 0.62 * drop) + 0.010 * math.sin(u * 4.0 * math.pi))
+                    bx_b = bx - 0.022 * math.cos(ang_e)
+                    bz_b = bz - 0.022 * math.sin(ang_e)
+                    by_b = max(0.062, by - 0.016)
+
+                top_row.append(bm.verts.new(blender((bx, by, bz))))
+                bot_row.append(bm.verts.new(blender((bx_b, by_b, bz_b))))
             top_grid.append(top_row)
             bot_grid.append(bot_row)
 
-        duvet_by_col: dict[str, list[bmesh.types.BMFace]] = {}
-        all_duv: list[bmesh.types.BMFace] = []
+        blanket_by_col: dict[str, list[bmesh.types.BMFace]] = {}
+        all_blanket_faces: list[bmesh.types.BMFace] = []
 
-        def add_df(f: bmesh.types.BMFace, col: str) -> None:
-            duvet_by_col.setdefault(col, []).append(f)
-            all_duv.append(f)
+        def add_bf(f: bmesh.types.BMFace, col: str) -> None:
+            blanket_by_col.setdefault(col, []).append(f)
+            all_blanket_faces.append(f)
 
         for iv in range(nv):
+            pr = min(p_rows - 1, iv // sub)
             for iu in range(nu):
-                # Cream turned-back top cuff near pillows, tidy teenage muted-navy + ochre/slate stripe duvet
-                if iu == 0:
-                    col = "duvet-fold"
-                elif iu in (3, 8):
-                    col = "duvet-stripe"
-                elif iu == 4 and iv in (2, 3, 4, 5):
-                    col = "duvet-check"
-                elif iv == 4:
-                    col = "duvet-stripe"
-                else:
-                    col = "duvet-main"
-                add_df(bm.faces.new((top_grid[iv][iu], top_grid[iv][iu + 1], top_grid[iv + 1][iu + 1], top_grid[iv + 1][iu])), col)
-                add_df(bm.faces.new((bot_grid[iv][iu], bot_grid[iv + 1][iu], bot_grid[iv + 1][iu + 1], bot_grid[iv][iu + 1])), "duvet-fold")
+                pc = min(p_cols - 1, iu // sub)
+                col = quilt_colors[pr][pc]
+                # Top surface quad
+                add_bf(bm.faces.new((top_grid[iv][iu], top_grid[iv][iu + 1], top_grid[iv + 1][iu + 1], top_grid[iv + 1][iu])), col)
+                # Bottom surface quad (reversed winding)
+                add_bf(bm.faces.new((bot_grid[iv][iu], bot_grid[iv + 1][iu], bot_grid[iv + 1][iu + 1], bot_grid[iv][iu + 1])), col)
 
-        # Close all 4 perimeter hems
+        # Close all 4 perimeter hems of the thick quilt
         for iu in range(nu):
-            col_h = "duvet-fold" if iu == 0 else "duvet-main"
-            add_df(bm.faces.new((top_grid[0][iu], bot_grid[0][iu], bot_grid[0][iu + 1], top_grid[0][iu + 1])), col_h)
-            add_df(bm.faces.new((top_grid[nv][iu], top_grid[nv][iu + 1], bot_grid[nv][iu + 1], bot_grid[nv][iu])), col_h)
+            pc = min(p_cols - 1, iu // sub)
+            add_bf(bm.faces.new((top_grid[0][iu], bot_grid[0][iu], bot_grid[0][iu + 1], top_grid[0][iu + 1])), quilt_colors[0][pc])
+            add_bf(bm.faces.new((top_grid[nv][iu], top_grid[nv][iu + 1], bot_grid[nv][iu + 1], bot_grid[nv][iu])), quilt_colors[p_rows - 1][pc])
         for iv in range(nv):
-            add_df(bm.faces.new((top_grid[iv][0], top_grid[iv + 1][0], bot_grid[iv + 1][0], bot_grid[iv][0])), "duvet-fold")
-            add_df(bm.faces.new((top_grid[iv][nu], bot_grid[iv][nu], bot_grid[iv + 1][nu], top_grid[iv + 1][nu])), "duvet-main")
+            pr = min(p_rows - 1, iv // sub)
+            add_bf(bm.faces.new((top_grid[iv][0], top_grid[iv + 1][0], bot_grid[iv + 1][0], bot_grid[iv][0])), quilt_colors[pr][0])
+            add_bf(bm.faces.new((top_grid[iv][nu], bot_grid[iv][nu], bot_grid[iv + 1][nu], top_grid[iv + 1][nu])), quilt_colors[pr][p_cols - 1])
 
-        bmesh.ops.recalc_face_normals(bm, faces=all_duv)
-        for col, flist in duvet_by_col.items():
+        bmesh.ops.recalc_face_normals(bm, faces=all_blanket_faces)
+        for col, flist in blanket_by_col.items():
             _paint(bd, flist, col, smooth=False, recalc=False)
 
-        # Two pillows at the headboard
-        # Back pillow leaning against the slatted headboard
-        p1x, p1y, p1z = x0 + 0.17, m_y1 + 0.14, cz - 0.04
-        add_bevel_box(
-            bd,
-            (p1x - 0.11, p1y - 0.13, p1z - 0.31),
-            (p1x + 0.11, p1y + 0.13, p1z + 0.31),
-            "pillow",
-            bevel=0.055,
-            segs=2,
-            rot_z_deg=-26.0,
-            pivot=(p1x, p1y, p1z),
-        )
-        # Main lying pillow slightly forward, where Paws rests his phone while scrolling
-        p2x, p2y, p2z = x0 + 0.30, m_y1 + 0.068, cz + 0.03
-        add_bevel_box(
-            bd,
-            (p2x - 0.18, p2y - 0.062, p2z - 0.27),
-            (p2x + 0.18, p2y + 0.068, p2z + 0.27),
-            "pillow",
-            bevel=0.042,
-            segs=2,
-            rot_y_deg=8.0,
-            rot_z_deg=-6.0,
-            pivot=(p2x, p2y, p2z),
-        )
-        add_box(
-            bd,
-            (p2x - 0.17, p2y - 0.008, p2z - 0.25),
-            (p2x + 0.17, p2y + 0.008, p2z + 0.25),
-            "pillow-seam",
-            rot_y_deg=8.0,
-            rot_z_deg=-6.0,
-            pivot=(p2x, p2y, p2z),
-        )
-
-        # The phone on the pillow, screen lit, on its charger
-        phx, phy, phz = p2x + 0.06, p2y + 0.078, p2z + 0.05
-        ph_yaw = -24.0
-        ph_piv = (phx, phy, phz)
-        add_bevel_box(
-            bd,
-            (phx - 0.052, phy - 0.008, phz - 0.088),
-            (phx + 0.052, phy + 0.008, phz + 0.088),
-            "phone-body",
-            bevel=0.005,
-            rot_y_deg=ph_yaw,
-            rot_z_deg=-6.0,
-            pivot=ph_piv,
-        )
-        # The lit screen (`screen-glow` is self-lit, GLOW_MATERIALS)
-        add_box(
-            bd,
-            (phx - 0.043, phy + 0.005, phz - 0.075),
-            (phx + 0.043, phy + 0.011, phz + 0.070),
-            "screen-glow",
-            rot_y_deg=ph_yaw,
-            rot_z_deg=-6.0,
-            pivot=ph_piv,
-        )
-        # A socket on the wall behind the headboard, and the charging cable to the phone
-        sock_x = x0 + 0.16
-        add_bevel_box(bd, (sock_x - 0.048, 0.34, wall + 0.008), (sock_x + 0.048, 0.43, wall + 0.032), "trim-cream", bevel=0.004)
-        add_bevel_box(bd, (sock_x - 0.022, 0.36, wall + 0.028), (sock_x + 0.022, 0.41, wall + 0.066), "cable", bevel=0.004)
-        add_tube(
-            bd,
-            [
-                (sock_x, 0.385, wall + 0.064),
-                (sock_x + 0.04, 0.42, wall + 0.14),
-                (sock_x + 0.14, 0.54, z0 + 0.18),
-                (p2x + 0.02, p2y + 0.075, p2z - 0.14),
-                (phx - 0.028, phy + 0.002, phz - 0.082),
-            ],
-            0.007,
-            "cable",
-            sides=6,
-        )
-
-        # `seat_bed` empty (kind: "bench") at front-centre edge of bed at seat height, facing +Z
-        self.room.seat("bed", (cx, 0.50, z1 - 0.02), facing=0.0, kind="bench")
+        # `seat_bed` empty (kind: "bench") at the front-center cushion/dipped entry of the cat bed, facing +Z
+        self.room.seat("bed", (cx, 0.25, cz + 0.34), facing=0.0, kind="bench")
         self.room.hotspot("bed", bd.finish("bed"), strict=False)
 
     # --- 9. Pinned postcard of Punland's lights (`hit_postcard`) ---
