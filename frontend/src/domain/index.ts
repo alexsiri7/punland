@@ -81,6 +81,7 @@ export {
   isShowNight,
   MAX_NEWS_CHARS,
   MAX_NEWS_LINES,
+  newsLines,
   type MemberMood,
   mulberry32,
   randomWeekSeed,
