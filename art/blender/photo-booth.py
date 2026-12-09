@@ -98,7 +98,7 @@ def build_backdrop(room: Room, wall: float) -> None:
     for st_x, st_y in ((-1.48, 2.18), (-1.22, 2.28), (1.02, 2.26), (1.48, 2.02)):
         rot_box(bd, (st_x, st_y, bz + 0.054), (0.042, 0.042, 0.014), (0, 0, 45), "gold")
 
-    lbl = room.sign("backdrop-lbl", "PUNLAND SKYLINE", "gold", 0.14, (-0.10, 2.36, bz + 0.072), spacing=1.22)
+    lbl = room.sign("backdrop-lbl", "PUNLAND SKYLINE", "chrome-dark", 0.14, (-0.10, 2.36, bz + 0.072), spacing=1.22)
     room.hotspot("backdrop", bd.finish("backdrop"), lbl, strict=False)
 
 

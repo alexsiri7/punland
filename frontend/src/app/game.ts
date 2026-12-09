@@ -58,6 +58,7 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
     model: current.model,
     units: current.units,
     ...(current.camera && { camera: current.camera }),
+    ...(current.world === 'online' && { light: 'screen' as const }),
     walkable: current.walkable,
     entities: current.hotspots.map((h): SceneEntity => {
       const { target } = h;

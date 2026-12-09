@@ -33,6 +33,12 @@ const SHADE_STEP = 0.52;
 const KEY_TINT = 0xfff6ea;
 const SKY_FILL = 0x8694cc;
 const GROUND_FILL = 0xd6a47c;
+/**
+ * The online world's bright screen (the owner, 2026-12-08: the dusk light read as too dark there):
+ * a stronger, near-white fill from above (UI text cream) and a softer cast shadow, so the light
+ * screen reads as lit by itself. Two tones and hard shadows still hold.
+ */
+const SCREEN = { key: Math.PI * 0.8, ambient: Math.PI * 0.62, sky: 0xe8e4dc, ground: 0xd9cdb4 };
 
 const GLOW_MATERIALS = new Set([
   'bulb',
@@ -98,9 +104,14 @@ const BETWEEN_RAYS = 0.5;
  * walls the light only grazes. Gives the key light, which a following camera moves along with it
  * (Room.followPlayer), so the shadows cover what it sees wherever it pans.
  */
-export function light(scene: Scene, view?: PerspectiveCamera): DirectionalLight {
-  scene.add(new HemisphereLight(SKY_FILL, GROUND_FILL, AMBIENT));
-  const key = new DirectionalLight(KEY_TINT, KEY);
+export function light(scene: Scene, view?: PerspectiveCamera, lit: 'dusk' | 'screen' = 'dusk'): DirectionalLight {
+  const screen = lit === 'screen';
+  scene.add(
+    screen
+      ? new HemisphereLight(SCREEN.sky, SCREEN.ground, SCREEN.ambient)
+      : new HemisphereLight(SKY_FILL, GROUND_FILL, AMBIENT),
+  );
+  const key = new DirectionalLight(KEY_TINT, screen ? SCREEN.key : KEY);
   key.position.set(-6, 9, 2);
   if (view) {
     const camera = key.shadow.camera;

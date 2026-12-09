@@ -158,7 +158,7 @@ def build_pigeonholes(room: Room, body, wall: float) -> None:
         rot_box(body, (ex, ey - 0.075, wire_z), (0.21, 0.12, 0.032), (0, yaw, 0), "cream", bevel=0.005)
         ellipsoid(body, (ex, ey - 0.075, wire_z + 0.022), (0.026, 0.026, 0.014), "red", segs=8, rings=3)
 
-    hdr = room.sign("inbox-hdr", "INBOX · PIGEONHOLES", "gold", 0.18, (-0.10, y1 + 0.28, pz + 0.06), spacing=1.22)
+    hdr = room.sign("inbox-hdr", "INBOX · PIGEONHOLES", "wood-dark", 0.18, (-0.10, y1 + 0.28, pz + 0.06), spacing=1.22)
     room.hotspot("pigeonholes", ph.finish("pigeonholes"), hdr, strict=False)
 
 

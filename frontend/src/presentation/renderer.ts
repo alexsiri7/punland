@@ -10,6 +10,9 @@ export interface ScenePoint {
  * What to draw, built by the app from content and state. Models are ids in the model registry
  * (src/assets), which says how each one looks to each renderer.
  */
+/** How a room is lit: the street's indie dusk, or the online world's bright screen. */
+export type RoomLight = 'dusk' | 'screen';
+
 export interface SceneView {
   room: string;
   /** The room's scene model: its art and its hotspots' hit areas. */
@@ -30,6 +33,11 @@ export interface SceneView {
    * are, and left out, none is.
    */
   player: { model: ModelId; at: FloorPoint; visible: boolean; carries?: readonly string[]; wears?: readonly string[] };
+  /**
+   * How the room is lit: `screen` for the online world's bright screen glow (STYLE.md, "The online
+   * world"); left out, the street's indie dusk.
+   */
+  light?: RoomLight;
   /** The player's chosen band name when set, drawn on the feed's `band-name` sign (schema 1.50). */
   bandName?: string;
   /** The band's page as the feed scene shows it (#608): its follower count, posts and the band's faces. */

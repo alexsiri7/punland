@@ -225,7 +225,9 @@ class Room:
         #: The door leaves split off (`leaf`), which the previews show open too.
         self.leaves: list[bpy.types.Object] = []
         for step, tone in enumerate(DEPTH_RAMP):
-            self.materials[f"depth-{step}"] = material(f"depth-{step}", tone)
+            # A room's own colours may set a depth layer's tone (the online world's bright screen).
+            if f"depth-{step}" not in colours:
+                self.materials[f"depth-{step}"] = material(f"depth-{step}", tone)
 
     def sides(self, z: float) -> tuple[float, float]:
         """The x of the frame's left and right edges at depth `z`, each MARGIN further out: where

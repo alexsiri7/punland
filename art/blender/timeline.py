@@ -276,7 +276,7 @@ def build_props(room: Room, wall: float) -> None:
                 sgn = 1.0 if dx > 0 else -1.0
                 st.hull(box((rx + dx + sgn * 0.032, tier_y + 0.18, rz + dz - 0.088), (rx + dx + sgn * 0.046, tier_y + 0.36, rz + dz + 0.088)), art_col)
                 st.hull(box((rx + dx + sgn * 0.032, tier_y + 0.09, rz + dz - 0.085), (rx + dx + sgn * 0.046, tier_y + 0.135, rz + dz + 0.085)), "cream")
-    st_sign = room.sign("stories-lbl", "STORIES", "gold", 0.12, (rx - 0.05, 2.02, rz + 0.04), spacing=1.16)
+    st_sign = room.sign("stories-lbl", "STORIES", "red-dark", 0.12, (rx - 0.05, 2.02, rz + 0.04), spacing=1.16)
     room.hotspot("stories", st.finish("stories"), st_sign, strict=False)
 
     # 4. `hit_suggested`: chaotic all-directions pointed-arrow signpost on far right with crisp labels!

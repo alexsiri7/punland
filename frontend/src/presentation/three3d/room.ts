@@ -26,7 +26,7 @@ import {
   Vector3,
 } from 'three';
 import { type Expression, type FloorPoint, type FloorUnits, formatBandSub, type Rect, type RoomCamera, withBandName } from '../../domain';
-import type { AnimationName, PickOptions, ScenePoint, SceneView } from '../renderer';
+import type { AnimationName, PickOptions, RoomLight, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH } from '../theme';
 import { Actor } from './actor';
 import { aimAt, type DollyShot, dollyPose, dollyShot, songPose, THIRDS } from './dolly';
@@ -499,6 +499,7 @@ export class Room {
     private readonly following?: RoomCamera,
     private readonly walkable: readonly FloorPoint[] = [],
     roomId = '',
+    lit: RoomLight = 'dusk',
   ) {
     const camera = model?.getObjectByName('cam_main');
     this.camera = camera instanceof PerspectiveCamera ? camera : new PerspectiveCamera();
@@ -527,7 +528,7 @@ export class Room {
       this.initPage(model);
     }
     this.scene.updateMatrixWorld(true);
-    this.key = light(this.scene, this.camera);
+    this.key = light(this.scene, this.camera, lit);
     this.keyHome = this.key.position.clone();
     this.particles = new RoomParticles(roomId, model);
     this.scene.add(this.particles.group);
@@ -540,7 +541,7 @@ export class Room {
       models.instance(view.player.model),
       ...view.entities.map((e) => (e.model === undefined ? null : models.instance(e.model))),
     ]);
-    const room = new Room(scene, view.units, view.units === 'metres' ? view.camera : undefined, view.walkable ?? [], view.room);
+    const room = new Room(scene, view.units, view.units === 'metres' ? view.camera : undefined, view.walkable ?? [], view.room, view.light);
     if (player) {
       room.player = player;
       room.gazeBone = player.getObjectByName('head') ?? null;
