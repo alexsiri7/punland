@@ -1,8 +1,8 @@
 """Egg Sheeran (#349), Co-op shelf-stacking ginger chick: a small round egg-shaped ginger chick
 with a messy ginger feather mop, big dark-framed glasses, a teal Co-op staff tabard with
 badge over a casual grey tee, worn sneakers, a tiny acoustic guitar slung diagonally across
-his back on a woven strap, holding a tin of beans in his right wing-hand beside a Co-op
-stocking crate brimming with labelled tins on the floor. About 1.12 m tall.
+his back on a woven strap, holding a tin of beans in his right wing-hand. About 1.12 m tall. (The stocking crate that stood
+by his feet went: it walked with him once he worked his rounds of the Co-op.)
 
     blender -b --factory-startup --python art/blender/egg-sheeran.py -- \\
         --out frontend/public/models/characters/egg-sheeran.glb \\
@@ -43,11 +43,8 @@ COLOURS = {
     "guitar-top": "#C8985A",   # warm spruce tiny acoustic guitar top
     "guitar-wood": "#8A5A34",  # STYLE.md Guitar wood: acoustic sides, back & neck
     "guitar-dark": "#262326",  # soundhole, fretboard & bridge
-    "crate": "#3D5563",        # muted slate-blue supermarket plastic crate
     "tin-metal": "#B6B6C0",    # brushed tin can rims & lids
     "tin-beans": "#578E86",    # Co-op baked beans teal-blue tin labels
-    "tin-soup": "#B85C46",     # tomato soup muted-red tin labels
-    "tin-corn": "#C99A54",     # sweetcorn amber tin labels
     "eyes": "#EAE6DE",         # warm ivory sclera
     "pupils": "#18181E",       # friendly ink pupils
     "eye-shine": "#FFE3A0",    # sweet catchlight
@@ -514,9 +511,9 @@ def add_arms_and_bean_tin(body: Body) -> None:
             _add_tube(body, [tuple(tc - Vector((0, 0.046, 0))), tuple(tc - Vector((0, 0.038, 0)))], [0.031, 0.031], "tin-metal", hand_b, sides=8, smooth=False)
 
 
-def add_legs_tail_and_crate(body: Body) -> None:
+def add_legs_and_tail(body: Body) -> None:
     """Short tapered jeans with cuffs, sculpted dusk-brown sneakers (heel/arch/toe bumper/laces),
-    fluffy chick tail puff clear of his back guitar, and Co-op crate clear of his sit/walk stride."""
+    fluffy chick tail puff clear of his back guitar."""
     for side, sx in SIDES.items():
         hip = Vector(mirror(BIPED.leg[0], sx))
         knee = Vector(mirror(BIPED.leg[1], sx))
@@ -566,35 +563,6 @@ def add_legs_tail_and_crate(body: Body) -> None:
     # Fluffy little ginger chick tail puff tucked cleanly BELOW the acoustic guitar (zero clipping!)
     _add_ellipsoid(body, (0.0, 0.365, -0.152), 0.042, 0.032, 0.044, "ginger-light", "tail_1", segs=7, rings=4, tilt_x=0.30, smooth=False)
 
-    # === CO-OP SUPERMARKET STOCKING CRATE OF TINS (placed clear of sit & walk stride!) ===
-    cx, cz = -0.395, 0.085
-    chx, chy, chz = 0.135, 0.088, 0.108
-    _add_box(body, (cx, 0.012, cz), chx, 0.012, chz, "crate", "root", yaw=0.14)
-    for sy in (0.055, 0.132):
-        _add_box(body, (cx, sy, cz + chz - 0.010), chx, 0.024, 0.010, "crate", "root", yaw=0.14)
-        _add_box(body, (cx, sy, cz - chz + 0.010), chx, 0.024, 0.010, "crate", "root", yaw=0.14)
-        _add_box(body, (cx - chx + 0.010, sy, cz), 0.010, 0.024, chz, "crate", "root", yaw=0.14)
-        _add_box(body, (cx + chx - 0.010, sy, cz), 0.010, 0.024, chz, "crate", "root", yaw=0.14)
-    for sx_c in (-1, 1):
-        for sz_c in (-1, 1):
-            _add_box(body, (cx + sx_c * (chx - 0.012), chy, cz + sz_c * (chz - 0.012)), 0.014, chy, 0.014, "crate", "root", yaw=0.14)
-
-    tins = [
-        (-0.072, -0.042, 0.118, "tin-beans"),
-        (0.000, -0.042, 0.118, "tin-beans"),
-        (0.072, -0.042, 0.118, "tin-soup"),
-        (-0.072, 0.042, 0.118, "tin-corn"),
-        (0.000, 0.042, 0.118, "tin-beans"),
-        (0.072, 0.042, 0.118, "tin-soup"),
-        (-0.036, 0.000, 0.214, "tin-beans"),
-        (0.040, -0.010, 0.214, "tin-corn"),
-    ]
-    for dx, dz, ty, mat in tins:
-        tx_t = cx + dx * math.cos(0.14) + dz * math.sin(0.14)
-        tz_t = cz - dx * math.sin(0.14) + dz * math.cos(0.14)
-        _add_tube(body, [(tx_t, ty - 0.048, tz_t), (tx_t, ty + 0.048, tz_t)], [0.030, 0.030], mat, "root", sides=8, smooth=False)
-        _add_tube(body, [(tx_t, ty + 0.045, tz_t), (tx_t, ty + 0.052, tz_t)], [0.031, 0.031], "tin-metal", "root", sides=8, smooth=False)
-
 
 def build(out_path: str, preview_dir: str | None) -> None:
     empty_scene()
@@ -606,7 +574,7 @@ def build(out_path: str, preview_dir: str | None) -> None:
     add_chick_head_and_glasses(body)
     add_round_body_tabard_and_guitar(body)
     add_arms_and_bean_tin(body)
-    add_legs_tail_and_crate(body)
+    add_legs_and_tail(body)
 
     body.finish("egg-sheeran", rig.object)
 
