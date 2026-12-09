@@ -29,7 +29,7 @@ import { type Expression, type FloorPoint, type FloorUnits, formatBandSub, type 
 import type { AnimationName, PickOptions, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH } from '../theme';
 import { Actor } from './actor';
-import { type DollyShot, dollyPose, dollyShot, songPose } from './dolly';
+import { aimAt, type DollyShot, dollyPose, dollyShot, songPose, THIRDS } from './dolly';
 import { EXPRESSION_MS, setBlink, showFace } from './face';
 import { light } from './look';
 import { type Mirror, makeMirrors } from './mirror';
@@ -46,6 +46,13 @@ const PAGE_FACE_SIZE = 0.42;
  * and above it the camera is; how far from their reflected face toward their own it aims; its lens.
  */
 const MIRROR_SHOT = { back: 0.85, side: 0.3, up: 0.1, towardHead: 0.15, fov: 36 };
+
+/**
+ * A close-up's over-the-shoulder shot on a desktop (Room.twoShot): the share of the frame's height,
+ * from its top, clear of the conversation panel (which covers the scene's last 160 of 640 px,
+ * style.css `.dialogue`), and the narrowest and widest lens, in degrees.
+ */
+const TWO_SHOT = { clear: 0.75, fov: { min: 18, max: 55 } };
 
 /** The prefix of a scene's pick-only proxies, parts of a `hit_<node>` that are picked but never drawn. */
 export const PROXY = 'proxy_';
@@ -2145,21 +2152,31 @@ export class Room {
       .addScaledVector(toward, -(0.35 * apart + 0.6 * tall))
       .addScaledVector(side, 0.65 * tall)
       .add(new Vector3(0, 0.02 * tall, 0));
-    // Aimed below the far head, so the heads sit in the upper part of the frame, over the panel.
-    const look = near.clone().lerp(far, 0.75).add(new Vector3(0, -0.45 * tall, 0));
-    const camera = new PerspectiveCamera();
-    camera.position.copy(position);
-    camera.lookAt(look);
-    const distance = position.distanceTo(far);
-    const fov = MathUtils.clamp(MathUtils.radToDeg(2 * Math.atan((1.1 * tall) / distance)), 20, 55);
-    return { position, quaternion: camera.quaternion.clone(), fov };
+    // The rule of thirds: the character's eyes where the upper third line of the part of the frame
+    // over the conversation panel crosses the third line away from the player, and the player's
+    // head on the other third line. The lens is as long as puts the two heads a third of the frame
+    // apart, as seen from over the player's shoulder.
+    const right = toward.clone().cross(new Vector3(0, 1, 0));
+    const across = side.dot(right) > 0 ? THIRDS : -THIRDS;
+    const seen = (head: Vector3) => Math.atan2(head.x - position.x, head.z - position.z);
+    const between = Math.abs(turnBetween(seen(near), seen(far)));
+    const lens = MathUtils.radToDeg(2 * Math.atan((3 * Math.tan(between / 2)) / this.camera.aspect));
+    const fov = MathUtils.clamp(lens, TWO_SHOT.fov.min, TWO_SHOT.fov.max);
+    const quaternion = aimAt(position, this.eyesOf(other, far), across, 1 - (2 * TWO_SHOT.clear) / 3, fov, this.camera.aspect);
+    return { position, quaternion, fov };
+  }
+
+  /** Where `model`'s eyes are, its head at `head`: as far under it as its face is under its `anchor_head`. */
+  private eyesOf(model: Object3D, head: Vector3): Vector3 {
+    const drop = this.head(model).y - this.faceOf(model).subject.y;
+    return head.clone().setY(head.y - Math.max(drop, 0));
   }
 
   /**
    * The close-up on a phone, its foot under the conversation panel: from the side, the two turned
    * BAND_SHOT.cheat from each other towards the camera, so both faces show, and their heads and
-   * shoulders in the band at the frame's top that the panel leaves clear. The lens is as wide as
-   * the whole frame needs for that band, aimed down so the band's middle is on them.
+   * shoulders in the band at the frame's top that the panel leaves clear, their eyes on the band's
+   * upper third line. The lens is as wide as the whole frame needs for that band.
    */
   private bandShot(
     hotspot: string,
@@ -2185,7 +2202,10 @@ export class Room {
     const top = Math.max(near.y + 0.12 * tall, far.y + 0.12 * ownTall(far, other));
     const foot = Math.min(near.y - shows * tall, far.y - shows * ownTall(far, other));
     const across = apart + 1.2 * tall;
-    const high = Math.max(top - foot, (band * across) / 2);
+    // The rule of thirds in the band: their eyes on its upper third line, so a third of it is over
+    // their eyes (the tops of their heads) and two thirds under (faces and shoulders).
+    const eyes = (this.eyesOf(player, near).y + this.eyesOf(other, far).y) / 2;
+    const high = Math.max(top - foot, (band * across) / 2, 3 * (top - eyes), 1.5 * (eyes - foot));
     const middle = near.clone().lerp(far, 0.5).setY((top + foot) / 2);
     // The whole frame is `high / band` tall there: the lens for it, at most maxFov.
     const half = MathUtils.degToRad(maxFov) / 2;
@@ -2195,13 +2215,9 @@ export class Room {
     distance = Math.min(distance, Math.max(room.dot(side) * 0.9, tall));
     const fov = MathUtils.radToDeg(2 * Math.atan(high / band / 2 / distance));
     const position = middle.clone().addScaledVector(side, distance).add(new Vector3(0, 0.15 * tall, 0));
-    const camera = new PerspectiveCamera();
-    camera.position.copy(position);
-    camera.lookAt(middle);
-    // Aimed down, so `middle` sits in the middle of the band, not of the frame.
-    const down = Math.atan((1 - band) * Math.tan(MathUtils.degToRad(fov) / 2));
-    camera.rotateX(-down);
-    return { position, quaternion: camera.quaternion.clone(), fov };
+    // Aimed so their eyes, between them, are on the band's upper third line, in the middle across.
+    const quaternion = aimAt(position, middle.clone().setY(eyes), 0, 1 - (2 * band) / 3, fov, this.camera.aspect);
+    return { position, quaternion, fov };
   }
 
   /** A model's `anchor_head`, else the top middle of its bounds. */

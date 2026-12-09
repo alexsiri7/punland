@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, Object3D, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { ModelId } from '../../src/domain';
 import type { SceneView } from '../../src/presentation/renderer';
@@ -30,6 +30,16 @@ function character(): Group {
   head.name = 'anchor_head';
   head.position.y = 1;
   body.add(mesh, head);
+  return body;
+}
+
+/** A character with eyes: a mesh in the `eyes` material, under the top of its head. */
+function eyed(): Group {
+  const body = character();
+  const eyes = new Mesh(new BoxGeometry(0.2, 0.05, 0.05), new MeshBasicMaterial({ name: 'eyes' }));
+  eyes.name = 'eyes';
+  eyes.position.set(0, 0.85, 0.15);
+  body.add(eyes);
   return body;
 }
 
@@ -70,6 +80,38 @@ describe('the 3D renderer, close-up', () => {
     expect(heads[0]!.rotation.y).toBeCloseTo(Math.PI / 2, 1);
     expect(heads[1]!.rotation.y).toBeCloseTo(-Math.PI / 2, 1);
     expect(r.anchor('player', 'head')).not.toEqual(playerAt);
+  });
+
+  it('frames the two on the rule of thirds, the character on the upper third line clear of the panel', async () => {
+    // Owner (2026-12-08): the camera angles in chats use the rule of thirds.
+    for (const [player, cop] of [
+      [400, 900],
+      [900, 400],
+    ] as const) {
+      const r = await Room.build(
+        {
+          room: 'street',
+          model: 'scene/street',
+          units: 'scene',
+          entities: [{ hotspot: 'cop', model: 'character/cop', at: { x: cop, y: 560 }, visible: true }],
+          player: { model: 'character/protagonist', at: { x: player, y: 560 }, visible: true },
+        } as SceneView,
+        fakeModels({ 'scene/street': sceneModel, 'character/protagonist': character, 'character/cop': eyed }),
+      );
+      r.setCloseUp('cop');
+      r.animate(CUT_MS);
+      const third = SCENE_WIDTH / 3;
+      const them = r.anchor('cop', 'head')!.x;
+      const me = r.anchor('player', 'head')!.x;
+      // The character on the third line on its own side, the player's head on the other.
+      expect(Math.abs(them - (cop > player ? 2 * third : third))).toBeLessThan(SCENE_WIDTH * 0.02);
+      expect(Math.abs(me - (cop > player ? third : 2 * third))).toBeLessThan(SCENE_WIDTH * 0.02);
+      // Its eyes on the upper third line of the part of the scene over the conversation panel,
+      // which covers the scene's last quarter.
+      const eyes = r.scene.getObjectByName('eyes')!.getWorldPosition(new Vector3()).project(r.view);
+      const y = ((1 - eyes.y) / 2) * SCENE_HEIGHT;
+      expect(Math.abs(y - (SCENE_HEIGHT * 0.75) / 3)).toBeLessThan(SCENE_HEIGHT * 0.02);
+    }
   });
 
   it('sways only a little with the characters as they move about, and slowly', async () => {
@@ -147,11 +189,13 @@ describe('the 3D renderer, close-up', () => {
     r.animate(CUT_MS);
     const cop = r.hotspotBounds('cop')!;
     expect(r.hotspotAt({ x: cop.x + cop.width / 2, y: cop.y + cop.height / 2 })).toBe('cop');
-    // The floor at the player's feet, drawn low in the close-up, is where the player stands.
-    const feet = r.anchor('player', 'head')!;
-    const below = r.floorAt({ x: feet.x, y: SCENE_HEIGHT - 2 });
+    // The floor drawn at the frame's foot under the player's head, a close-up framed from the
+    // chest up, is between the player and the cop, where the view looks.
+    const head = r.anchor('player', 'head')!;
+    const below = r.floorAt({ x: head.x, y: SCENE_HEIGHT - 2 });
     expect(below).not.toBeNull();
-    expect(Math.abs(below!.x - 400)).toBeLessThan(200);
+    expect(below!.x).toBeGreaterThan(400);
+    expect(below!.x).toBeLessThan(900);
   });
 });
 

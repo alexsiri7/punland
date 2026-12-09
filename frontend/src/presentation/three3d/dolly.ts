@@ -1,4 +1,4 @@
-import { MathUtils, PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { Euler, MathUtils, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 
 /**
  * The camera's moves on a face and on a singer, as pure functions of time.
@@ -7,6 +7,9 @@ import { MathUtils, PerspectiveCamera, Quaternion, Vector3 } from 'three';
  * changes: a thing `half` metres tall either side of the frame's middle fills the frame at
  * distance d = half / tan(fov / 2), so the camera backs away as the field of view narrows, and
  * everything nearer or further than the subject grows or shrinks around it.
+ *
+ * A conversation's shots follow the rule of thirds (THIRDS, `aimAt`): a face is put where the
+ * lines a third of the way across and down the frame cross, not in its middle.
  */
 
 /** The lens a dolly zoom starts with (wide, close) and ends with (narrow, far), in degrees. */
@@ -88,4 +91,31 @@ export function songPose(
   camera.position.copy(moved);
   camera.lookAt(centre);
   return { position: moved, quaternion: camera.quaternion.clone() };
+}
+
+/**
+ * The rule of thirds in normalised device coordinates (-1 to 1 across and up the frame): the
+ * lines a third of the way in from each edge are at -1/3 and +1/3.
+ */
+export const THIRDS = 1 / 3;
+
+/**
+ * The way a camera at `position`, with a `fov` degree lens on a frame `aspect` wide to 1 high,
+ * looks so that `target` is drawn at (`x`, `y`) in normalised device coordinates (-1 to 1, up is
+ * +y), level: turned and tilted only, never rolled, so the horizon stays flat.
+ */
+export function aimAt(position: Vector3, target: Vector3, x: number, y: number, fov: number, aspect: number): Quaternion {
+  const t = Math.tan(MathUtils.degToRad(fov) / 2);
+  // The target's direction as the camera sees it, and in the world.
+  const seen = new Vector3(x * aspect * t, y * t, -1);
+  const v = target.clone().sub(position);
+  const k = v.length() / seen.length();
+  const level = Math.hypot(v.x, v.z);
+  const across = MathUtils.clamp(k * seen.x, -level, level);
+  // Turned about the vertical so that, once tilted, the target is `across` to the side.
+  const ahead = -Math.sqrt(Math.max(level * level - across * across, 0));
+  const yaw = Math.atan2(v.x, v.z) - Math.atan2(across, ahead);
+  // Tilted so that the target is at its height.
+  const pitch = Math.atan2(v.y, ahead) - Math.atan2(k * seen.y, -k);
+  return new Quaternion().setFromEuler(new Euler(-pitch, yaw, 0, 'YXZ'));
 }
