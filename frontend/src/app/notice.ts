@@ -1,0 +1,231 @@
+import {
+  apart,
+  DOOR_MS,
+  type FidgetClock,
+  fidgetClock,
+  type FloorPoint,
+  FRESH_GREET,
+  type GameEvent,
+  glanceOf,
+  type Greet,
+  GREET_M,
+  type Greeting,
+  greetingOf,
+  type Hotspot,
+  type HotspotTarget,
+  isVisitingHotspot,
+  noticeSeed,
+  placedAt,
+  type Room,
+  stepFidget,
+  stepGreet,
+  stepTableChat,
+  type TableChat,
+  tableChat,
+  tablesOf,
+  walkSpace,
+} from '../domain';
+import type { Renderer } from '../presentation/renderer';
+import { createLineQueue } from '../presentation/ui/speech';
+import type { Patrols } from './patrol';
+import type { GameSession } from './session';
+
+/**
+ * The room's characters noticing the player and each other (#731), over what their rounds do
+ * (app/patrol.ts): they glance at him, greet him once a visit when they know him, fidget instead
+ * of standing frozen, chatter at their tables, and look at whoever says the line up.
+ */
+export interface Noticing {
+  /** The session's room is drawn: a new visit, every greeting fresh. */
+  shown(): void;
+  /** The hotspot under the pointer or focus: its character glances at the player. */
+  hovered(hotspot: string | null): void;
+  /** Looks, greets, fidgets and chatters on by `dtMs`. */
+  frame(dtMs: number): void;
+}
+
+/** A character of the room as it notices the player this visit. */
+interface Watcher {
+  hotspot: Hotspot & { target: Extract<HotspotTarget, { entity: string }> };
+  character: string;
+  /** Whom it glances at now, as the renderer was last told. */
+  looking: 'player' | string | null;
+  greet: Greet;
+  greeting: Greeting;
+  fidget: FidgetClock;
+  /** Placed standing with nothing to do and no rounds: it fidgets while idle. */
+  standing: boolean;
+}
+
+/** What one visit of a room notices with. */
+interface Visit {
+  room: Room;
+  watchers: Map<string, Watcher>;
+  tables: TableChat[];
+  /** Whom each character at a table looks at when nothing else draws its eye. */
+  companions: Map<string, string>;
+}
+
+/** A floor point of a room in `units`, in metres on the floor. */
+function inMetres(room: Room, at: FloorPoint): FloorPoint {
+  return room.units === 'metres' ? at : walkSpace('metres').from(walkSpace(room.units).to(at));
+}
+
+/** Whether the player has talked with the character (the `talked` record). */
+function knows(session: GameSession, character: string): boolean {
+  const { met, stamps } = session.state;
+  return (Object.hasOwn(met, character) && met[character]!.how === 'talked') || (stamps?.talked !== undefined && Object.hasOwn(stamps.talked, character));
+}
+
+/**
+ * Has the session's room's characters notice the player (#731), in the renderer: `glance` turns a
+ * head, `gesture` plays a greeting or a fidget once with the upper body, `play` a table's clip. All
+ * seeded from the week's seed, the day and the character. With reduced motion (`still`), only the
+ * glances: no once-clips, no chatter.
+ */
+export function notice(
+  session: GameSession,
+  renderer: Pick<Renderer, 'glance' | 'gesture' | 'play'>,
+  rounds: Pick<Patrols, 'where' | 'activity'>,
+  still: () => boolean = () => false,
+): Noticing {
+  let visit: Visit | null = null;
+  let clock = 0;
+  let hovered: string | null = null;
+  /** Who says the line up, as the speech line shows the lines: in turn. */
+  let speaking: string | null = null;
+  const lines = createLineQueue((line) => {
+    speaking = line?.by ?? null;
+  });
+  /** Characters on a cutscene's move or through a door, by hotspot: until when, on the clock. */
+  const moving = new Map<string, number>();
+  /** Characters performing (a `perform` effect): on stage, they keep their eyes on it. */
+  const performing = new Set<string>();
+
+  session.subscribe((event: GameEvent) => {
+    if (event.type === 'roomChanged') {
+      visit = null;
+      moving.clear();
+      performing.clear();
+    } else if (event.type === 'said') lines.say(event.line, event.by);
+    else if (event.type === 'hushed') lines.hush();
+    else if (event.type === 'skipped') lines.skip();
+    else if (event.type === 'entityMoved') {
+      performing.delete(event.hotspot);
+      if (event.ms > 0) moving.set(event.hotspot, clock + event.ms);
+    } else if (event.type === 'wentThrough' && event.who !== 'player') moving.set(event.who, clock + DOOR_MS * 2);
+    else if (event.type === 'performed' && event.who !== 'player') {
+      if (event.perform === null) performing.delete(event.who);
+      else performing.add(event.who);
+    }
+  });
+
+  const seedOf = (character: string, salt: number) => noticeSeed(session.state.weekSeed ?? 0, session.state.day ?? 0, character, salt);
+
+  /** Where the character of `hotspot` is now, in metres: on its rounds, where a `move` left it, or where it is placed. */
+  const whereOf = (room: Room, watcher: Watcher): FloorPoint => {
+    const { hotspot } = watcher;
+    const live = rounds.where(hotspot.id);
+    return inMetres(room, live ?? placedAt(session.state, session.state.room, hotspot.id, hotspot.target.at));
+  };
+
+  return {
+    shown() {
+      const { content, state } = session;
+      const room = content.rooms[state.room];
+      visit = null;
+      if (!room) return;
+      const watchers = new Map<string, Watcher>();
+      const sitters: { hotspot: string; seat?: string; at: FloorPoint }[] = [];
+      for (const h of room.hotspots) {
+        if (!('entity' in h.target) || h.memory !== undefined || !Object.hasOwn(content.characters, h.target.entity)) continue;
+        const target = h.target;
+        const moved = Object.hasOwn(state.placed, `${state.room}/${h.id}`);
+        const unscheduled = !target.patrol && !target.visit && !target.serves && !target.orders && !target.seats && h.routine === undefined;
+        const standing = unscheduled && target.pose === undefined && (moved || (target.seat === undefined && target.clip === undefined));
+        // Seated where it is placed, for good: it sits at a table with those seated near it.
+        if (unscheduled && !moved && target.seat !== undefined && !isVisitingHotspot(room, h) && session.isPresent(h)) {
+          sitters.push({ hotspot: h.id, seat: target.seat, at: inMetres(room, target.at) });
+        }
+        watchers.set(h.id, {
+          hotspot: h as Watcher['hotspot'],
+          character: target.entity,
+          looking: null,
+          greet: FRESH_GREET,
+          greeting: greetingOf(seedOf(target.entity, 1)),
+          fidget: fidgetClock(seedOf(target.entity, 2)),
+          standing,
+        });
+      }
+      const tables = tablesOf(sitters, room.seatGroups).map((members) => tableChat(members, seedOf(`table:${members.join(',')}`, 3)));
+      visit = { room, watchers, tables, companions: new Map() };
+    },
+    hovered(hotspot) {
+      hovered = hotspot;
+    },
+    frame(dtMs) {
+      clock += dtMs;
+      for (const [hotspot, until] of moving) if (until <= clock) moving.delete(hotspot);
+      const { content, state } = session;
+      if (!visit || content.rooms[state.room] !== visit.room) return;
+      const { room, watchers, companions } = visit;
+      const calm = !still();
+      const cutscene = state.cue !== null;
+      const busy = cutscene || state.talking !== undefined || state.chat !== undefined || state.choosing !== undefined;
+      const inConversation = (w: Watcher) => state.talking === w.character || state.chat === w.character;
+      const present = new Map<string, boolean>();
+      const isHere = (w: Watcher) => {
+        let here = present.get(w.hotspot.id);
+        if (here === undefined) present.set(w.hotspot.id, (here = session.isPresent(w.hotspot)));
+        return here;
+      };
+      const onStage = (w: Watcher) => performing.has(w.hotspot.id) || w.hotspot.target.pose === 'play';
+
+      // A table's chatter (#731): who talks, the clips they play, and whom each looks at.
+      for (let i = 0; i < visit.tables.length; i++) {
+        if (cutscene) break;
+        const stepped = stepTableChat(visit.tables[i]!, dtMs);
+        visit.tables[i] = stepped.chat;
+        for (const action of stepped.actions) {
+          const w = watchers.get(action.hotspot);
+          if (!w || !isHere(w) || inConversation(w) || onStage(w)) continue;
+          if (action.type === 'look') companions.set(action.hotspot, action.toward);
+          else if (calm) renderer.play(action.hotspot, action.clip);
+        }
+      }
+
+      const player = state.hidden ? null : inMetres(room, state.at);
+      let speaker: { who: string; at: FloorPoint } | null = null;
+      if (speaking === 'player') speaker = player && { who: 'player', at: player };
+      else if (speaking !== null) {
+        const by = [...watchers.values()].find((w) => w.character === speaking && isHere(w));
+        if (by) speaker = { who: by.hotspot.id, at: whereOf(room, by) };
+      }
+
+      for (const w of watchers.values()) {
+        const id = w.hotspot.id;
+        const here = isHere(w);
+        const activity = rounds.activity?.(id) ?? null;
+        const travelling = moving.has(id);
+        const free = here && !travelling && !onStage(w) && !activity?.walking && !activity?.hands;
+        const at = whereOf(room, w);
+        // 1 and 4: it glances at the speaker of the line up, the player near it or pointing at it, or its companion.
+        const toward = glanceOf({ hotspot: id, at, free, companion: companions.get(id) ?? null }, { player, hovered, speaker });
+        if (toward !== w.looking) {
+          w.looking = toward;
+          renderer.glance?.(id, toward);
+        }
+        // 2: the first time this visit the player comes near it, knowing it, it greets him once.
+        const near = here && player !== null && apart(at, player) <= GREET_M;
+        const greeted = stepGreet(w.greet, { near, knows: knows(session, w.character), busy: busy || travelling || onStage(w) });
+        w.greet = greeted.greet;
+        if (greeted.greets && calm) renderer.gesture?.(id, w.greeting);
+        // 3: standing idle with nothing to do, it fidgets now and then rather than stand frozen.
+        const idle = calm && here && !cutscene && !inConversation(w) && !travelling && !onStage(w) && (activity ? activity.idle : w.standing);
+        const fidgeted = stepFidget(w.fidget, dtMs, idle && !greeted.greets);
+        w.fidget = fidgeted.clock;
+        if (fidgeted.clip) renderer.gesture?.(id, fidgeted.clip);
+      }
+    },
+  };
+}

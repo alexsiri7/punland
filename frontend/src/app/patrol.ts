@@ -89,6 +89,7 @@ import {
   type StopCounterpart,
   takeProp,
   unblockQueues,
+  usesHands,
   VISIT_AWAY_MS,
   VISIT_STAY_MS,
   visitGroupLeader,
@@ -150,6 +151,13 @@ export interface Patrols {
   shown(): void;
   /** Walks the rounds on by `dtMs`, or stops the characters the player is dealing with. */
   frame(dtMs: number): void;
+  /**
+   * What the character of `hotspot` is at on its rounds now, for noticing the player (#731): on its
+   * way (`walking`: walking, coming, going, through its door or standing up), at a clip that keeps
+   * its hands busy (`hands`), or standing idle with nothing at all to do (`idle`: no rounds to walk,
+   * no table to serve, no seat, pose or group, in the room). Null for a character with no rounds.
+   */
+  activity?(hotspot: string): { walking: boolean; hands: boolean; idle: boolean } | null;
 }
 
 interface StopAction {
@@ -259,6 +267,8 @@ interface Round {
   nextBusy: number;
   /** When its clip is over and it stands idle again; 0 while it is not at it. */
   idleAt: number;
+  /** Until when its stop's clip keeps its hands (and eyes) busy (#731): a once-clip's end, Infinity for a loop till it walks on or stops for the player; 0 while none does. */
+  handsUntil?: number;
   /** Whether it is turned to the player, who dealt with it: it turns back to where it looks once they are done. */
   turned: boolean;
 }
@@ -382,6 +392,7 @@ export function patrols(
     round.idleAt = 0;
     round.nextBusy = 0;
     round.consuming = null;
+    round.handsUntil = 0;
     renderer.play(round.hotspot, 'idle');
   };
 
@@ -803,13 +814,17 @@ export function patrols(
       if (LOOPS.has(clip)) {
         renderer.play(round.hotspot, clip);
         round.nextBusy = Infinity;
+        round.handsUntil = usesHands(clip) ? Infinity : 0;
       } else if (GESTURE_CLIPS.has(clip)) {
         renderer.gesture?.(round.hotspot, clip);
         round.nextBusy = clock + GESTURE_EVERY_MS;
+        round.handsUntil = usesHands(clip) ? clock + ONCE_MS : 0;
       } else {
         renderer.play(round.hotspot, clip);
         round.idleAt = clock + ONCE_MS;
         round.nextBusy = clock + BUSY_EVERY_MS;
+        // At its work (`use`, `pickup`, ...) it keeps its eyes on it until the clip is done (#731).
+        round.handsUntil = usesHands(clip) ? round.idleAt : 0;
       }
     }
   };
@@ -1146,6 +1161,27 @@ export function patrols(
     },
     hovered(hotspot) {
       hovered = hotspot;
+    },
+    activity(hotspot) {
+      const round = rounds.get(hotspot);
+      if (!round) return null;
+      const phase = round.visitor?.phase;
+      const walking =
+        round.walking ||
+        phase === 'coming' ||
+        phase === 'going' ||
+        round.throughUntil !== undefined ||
+        (round.upAt !== undefined && clock < round.upAt);
+      const idle =
+        !walking &&
+        phase !== 'away' &&
+        !round.patroller &&
+        !round.server &&
+        round.groupLeader === undefined &&
+        round.seat === undefined &&
+        round.homePose === undefined &&
+        round.diningPlace === undefined;
+      return { walking, hands: !walking && clock < (round.handsUntil ?? 0), idle };
     },
     shown() {
       rounds = new Map();
@@ -1715,6 +1751,7 @@ export function patrols(
           round.walking = step.walking;
           round.idleAt = 0;
           round.nextBusy = 0;
+          round.handsUntil = 0;
           renderer.play(round.hotspot, step.walking ? 'walk' : 'idle');
         }
         for (const point of step.arrived) {

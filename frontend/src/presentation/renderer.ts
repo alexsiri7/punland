@@ -184,6 +184,13 @@ export interface Renderer {
    */
   gesture?(who: 'player' | string, clip: AnimationName): void;
   /**
+   * The character of `hotspot` turns its head (its `head` bone) toward the player ("player") or the
+   * character of another hotspot, or with null back to straight ahead (#731): eased over a few
+   * frames as the protagonist's gaze is, at most 60° either way and 20° up or down, over whatever
+   * its body plays and wherever it faces. Someone behind it, or out of sight, it doesn't look at.
+   */
+  glance?(hotspot: string, toward: 'player' | string | null): void;
+  /**
    * The character of `hotspot` performs `clip` (a `perform` effect), a loop played wherever it
    * would stand idle or talk, until a null, a `moveEntity` of it over time, or the next room drawn.
    * The player's performing is the app's (`play`).
