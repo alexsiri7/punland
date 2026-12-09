@@ -13,12 +13,60 @@
     {
       "id": "practice",
       "name": "Practice",
-      "start": 0
+      "start": 0,
+      "hidden": true
     },
     {
       "id": "instruments",
       "name": "Instruments",
-      "start": 1
+      "start": 1,
+      "hidden": true
+    },
+    {
+      "id": "money",
+      "name": "Money",
+      "start": 0
+    },
+    {
+      "id": "music-quality",
+      "name": "Music quality",
+      "start": 0,
+      "hidden": true
+    },
+    {
+      "id": "looks",
+      "name": "Looks",
+      "start": 0,
+      "hidden": true
+    },
+    {
+      "id": "online-presence",
+      "name": "Online presence",
+      "start": 0,
+      "hidden": true
+    },
+    {
+      "id": "lyrics",
+      "name": "Lyrics",
+      "start": 0,
+      "hidden": true
+    },
+    {
+      "id": "score",
+      "name": "Score",
+      "sumOf": [
+        "music-quality",
+        "looks",
+        "online-presence",
+        "lyrics"
+      ],
+      "hidden": true
+    },
+    {
+      "id": "street-buzz",
+      "name": "Street buzz",
+      "start": 0,
+      "hidden": true
     }
   ]
 }

@@ -1,0 +1,457 @@
+{
+  "ambience": "ambience/mayors-office",
+  "world": "street",
+  "model": "scene/detectives-office",
+  "label": "PUNLAND · STARCHY & HUSK, INVESTIGATIONS",
+  "place": {
+    "verb": "In",
+    "name": "Starchy & Husk's office"
+  },
+  "hint": "Two detectives, one desk, and no clients. Until now.",
+  "hints": [
+    {
+      "when": [
+        {
+          "not": {
+            "goal": "meet-detectives"
+          }
+        }
+      ],
+      "text": "Tell them who I really am, and ask them to clear my name. Or just show them the disguise."
+    },
+    {
+      "when": [
+        {
+          "not": {
+            "goal": "find-suspect"
+          }
+        },
+        {
+          "not": {
+            "has": "cop-keys"
+          }
+        }
+      ],
+      "text": "Husk is keeping the beet cop busy at the coach station. His keys open the crime scene."
+    },
+    {
+      "when": [
+        {
+          "not": {
+            "goal": "find-suspect"
+          }
+        }
+      ],
+      "text": "I've got the cop's keys. The Song Master's flat is on the High Street."
+    },
+    {
+      "when": [
+        {
+          "not": {
+            "goal": "find-motive"
+          }
+        }
+      ],
+      "text": "Bark Anthony's flat is on my map. Find out why he'd do it."
+    },
+    {
+      "when": [
+        {
+          "not": {
+            "flag": "act3-dreamed"
+          }
+        }
+      ],
+      "text": "Bark's show is tonight. Time for a kip."
+    },
+    {
+      "when": [
+        {
+          "not": {
+            "goal": "go-to-show"
+          }
+        }
+      ],
+      "text": "Bark's show at the Holding Pen. Down the steps outside The Three Crows."
+    }
+  ],
+  "start": {
+    "x": -0.25,
+    "z": -0.55
+  },
+  "walkable": [
+    {
+      "x": -3.85,
+      "z": -2.35
+    },
+    {
+      "x": -0.35,
+      "z": -2.35
+    },
+    {
+      "x": 0.45,
+      "z": -1.65
+    },
+    {
+      "x": 2.95,
+      "z": -1.65
+    },
+    {
+      "x": 3.85,
+      "z": -2.35
+    },
+    {
+      "x": 3.45,
+      "z": 0
+    },
+    {
+      "x": -3.45,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "door",
+      "name": "Door",
+      "verb": "Go out",
+      "target": {
+        "node": "door"
+      },
+      "walkTo": {
+        "x": -3.55,
+        "z": -2.15
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "map"
+            }
+          ]
+        }
+      ],
+      "door": true
+    },
+    {
+      "id": "case-board",
+      "name": "Case board",
+      "verb": "Look at",
+      "target": {
+        "node": "case-board"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -2.15
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "find-motive"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Red string from Bark's photo to a cheese, to a notepad, to a question mark. Starchy's been busy."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "find-suspect"
+            }
+          ],
+          "effects": [
+            {
+              "say": "A new photo, dead centre: Bark Anthony, circled twice. And a paw print, pinned up like a trophy."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Photos, notes and red string. Most of the cases are lost cats. Not my sort of lost cat."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sofa",
+      "name": "Sofa",
+      "verb": "Look at",
+      "target": {
+        "node": "sofa"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -2.05
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A sofa held together by gaffer tape and a blanket. Somebody sleeps here more than they'd admit."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "window",
+      "name": "Window",
+      "verb": "Look at",
+      "target": {
+        "node": "window"
+      },
+      "walkTo": {
+        "x": 0.3,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Gutter Lane through crooked blinds. A streetlight, a puddle, and nobody who wants to be seen."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "desk",
+      "name": "Starchy's desk",
+      "verb": "Look at",
+      "target": {
+        "node": "desk"
+      },
+      "walkTo": {
+        "x": 1.65,
+        "z": -1.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Takeaway boxes, a lamp that flickers, and a name plate: STARCHY. Husk doesn't get a desk."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "filing-cabinet",
+      "name": "Filing cabinets",
+      "verb": "Look at",
+      "target": {
+        "node": "filing-cabinet"
+      },
+      "walkTo": {
+        "x": 3.35,
+        "z": -1.85
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "One drawer is jammed open. It's full of menus."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "starchy",
+      "name": "Starchy",
+      "verb": "Talk to",
+      "target": {
+        "entity": "starchy",
+        "at": {
+          "x": 1.65,
+          "z": -1.4
+        }
+      },
+      "walkTo": {
+        "x": 0.4,
+        "z": -0.75
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "starchy"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "husk",
+      "name": "Husk",
+      "verb": "Talk to",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": -1.75,
+          "z": -1.6
+        }
+      },
+      "walkTo": {
+        "x": -0.45,
+        "z": -0.8
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "husk"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "meet-detectives"
+          }
+        },
+        {
+          "not": {
+            "flag": "met-detectives"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "A client! Husk, a client! Sit down, sit down. Mind the takeaway.",
+          "by": "husk",
+          "gesture": "wave"
+        },
+        {
+          "say": "Starchy and Husk, investigations. I'm Starchy. I deduce. He sniffs. And he hums. Same song, all week.",
+          "by": "starchy"
+        },
+        {
+          "say": "Husk's humming again. That's... my song. The one from the Holding Pen. He knows all the words."
+        },
+        {
+          "say": "Better not say my name too loud. But if anybody's going to clear it, it's these two."
+        },
+        {
+          "set": "met-detectives",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "goal": "find-motive"
+        },
+        {
+          "not": {
+            "flag": "act3-dreamed"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Bark's show isn't till tonight. You look like you haven't slept since Literal Village, kid. Take the sofa.",
+          "by": "starchy"
+        },
+        {
+          "say": "I'll wake you. I always wake up first. It's the nose.",
+          "by": "husk"
+        },
+        {
+          "say": "Just five minutes..."
+        },
+        {
+          "fade": "out",
+          "ms": 900
+        },
+        {
+          "set": "act3-dreaming",
+          "to": true
+        },
+        {
+          "fade": "in"
+        },
+        {
+          "goTo": "dream"
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "flag": "act3-dreamed"
+        },
+        {
+          "not": {
+            "goal": "go-to-show"
+          }
+        },
+        {
+          "not": {
+            "flag": "act3-woke"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "That wasn't five minutes. That was a whole song. My song. About me, for once."
+        },
+        {
+          "say": "Lovely. Hum it later. Bark Anthony is on in an hour, and we're going to be in the front row.",
+          "by": "starchy"
+        },
+        {
+          "say": "A brand-new song? And I heard it first? Down the steps outside The Three Crows. I can smell the cheese from here.",
+          "by": "husk"
+        },
+        {
+          "set": "act3-woke",
+          "to": true
+        },
+        {
+          "set": "bark-on-stage",
+          "to": true
+        },
+        {
+          "addGoal": "go-to-show"
+        }
+      ]
+    }
+  ]
+}

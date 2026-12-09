@@ -22,6 +22,9 @@ const allFiles: ContentFiles = { ...contentFiles, ...packagedSheets };
 
 type Json = Record<string, any>;
 
+/** A character's triggers on its packaged sheet, in order: the story's, so read rather than named. */
+const sheetTriggers = (character: string): { id: string }[] => (allFiles[`characters/${character}.json`] as { triggers: { id: string }[] }).triggers;
+
 function withEdit(path: string, edit: (file: Json) => void): ContentFiles {
   const copy = structuredClone(allFiles) as Record<string, Json>;
   edit(copy[path]!);
@@ -84,7 +87,7 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
     expect(validateContent(broken)).toEqual([
       {
         file: 'characters/bartender.json',
-        field: 'triggers[4].id',
+        field: `triggers[${sheetTriggers('bartender').length}].id`,
         message: '"extra-sheet-trigger" is not a trigger of "bartender" in content/characters.json',
       },
     ]);
@@ -98,7 +101,7 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
       {
         file: 'characters/bartender.json',
         field: 'triggers',
-        message: 'is missing trigger "serve-milk" from content/characters.json',
+        message: `is missing trigger "${sheetTriggers('bartender').at(-1)!.id}" from content/characters.json`,
       },
     ]);
   });
@@ -129,7 +132,7 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
       {
         file: 'characters/sheryl-caw.json',
         field: 'triggers[0].when',
-        message: 'does not match trigger "saw-broken-guitar" in content/characters.json',
+        message: `does not match trigger "${sheetTriggers('sheryl-caw')[0]!.id}" in content/characters.json`,
       },
     ]);
   });
@@ -142,7 +145,7 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
       {
         file: 'characters/sheryl-caw.json',
         field: 'triggers[0].condition',
-        message: 'does not match trigger "saw-broken-guitar" in content/characters.json',
+        message: `does not match trigger "${sheetTriggers('sheryl-caw')[0]!.id}" in content/characters.json`,
       },
     ]);
   });
@@ -289,7 +292,7 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
       {
         file: 'characters/sheryl-caw.json',
         field: 'triggers[1].notYet',
-        message: 'does not match trigger "saw-working-guitar" in content/characters.json',
+        message: `does not match trigger "${sheetTriggers('sheryl-caw')[1]!.id}" in content/characters.json`,
       },
     ]);
 
@@ -300,7 +303,7 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
       {
         file: 'characters/sheryl-caw.json',
         field: 'triggers[1].notYet',
-        message: 'does not match trigger "saw-working-guitar" in content/characters.json',
+        message: `does not match trigger "${sheetTriggers('sheryl-caw')[1]!.id}" in content/characters.json`,
       },
     ]);
 

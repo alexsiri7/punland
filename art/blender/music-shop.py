@@ -113,11 +113,11 @@ CORNICE = 14
 HOOKS = 140
 #: The guitars on the walls, after the art's five: (pixel column, shape, body material).
 GUITARS = (
-    (335, "dreadnought", "guitar"),
-    (455, "flying-v", "red-guitar"),
-    (575, "cutaway-acoustic", "spruce"),
-    (1055, "single-cut", "teal-guitar"),
-    (1175, "archtop", "guitar"),
+    (294, "dreadnought", "guitar"),
+    (390, "flying-v", "red-guitar"),
+    (486, "cutaway-acoustic", "spruce"),
+    (582, "archtop", "guitar"),
+    (1052, "single-cut", "teal-guitar"),
 )
 #: How much larger than life the guitars hang, as the art draws them, so they read from the door.
 GUITAR_SCALE = 1.35
@@ -658,6 +658,7 @@ def main() -> None:
     shop.walls()
     shop.shell()
     shop.door()
+    shop.back_door()
     shop.guitars()
     shop.poster()
     shop.strings()
@@ -708,13 +709,14 @@ class MusicShop:
         """`floor`, the floorboards from the back wall to the front of the walk line, the boards
         on in front of it, varied plank tones with seams, and a woven doormat inside the door."""
         room, wall, body, lens = self.room, self.wall, self.body, self.lens
+        fz = room.front
         room.floor([(-14, wall), (14, wall), (14, FRONT), (-14, FRONT)], "boards")
-        body.plate([(-14, 0, FRONT), (14, 0, FRONT), (14, 0, 4), (-14, 0, 4)], "boards", UP)
+        body.plate([(-14, 0, FRONT), (14, 0, FRONT), (14, 0, fz), (-14, 0, fz)], "boards", UP)
 
-        # Subtle alternating floorboard planks so the timber floor reads with handcrafted warmth.
+        # Subtle alternating floorboard planks carried all the way to the front wall for reverse.png.
         z, row = wall, 0
-        while z < 3.0:
-            z_next = z + 0.62
+        while z < fz - 0.05:
+            z_next = min(fz, z + 0.62)
             step = 4.0
             for idx, x in enumerate(range(-12 + 2 * (row % 2), 13, 4)):
                 if (row + idx) % 2 == 0:
@@ -731,6 +733,8 @@ class MusicShop:
                             "boards-alt",
                             UP,
                         )
+            if z >= 3.0:
+                body.plate([(-14, 0.002, z_next - 0.01), (14, 0.002, z_next - 0.01), (14, 0.002, z_next + 0.01), (-14, 0.002, z_next + 0.01)], "board-seams", UP)
             z += 0.64
             row += 1
 
@@ -801,7 +805,39 @@ class MusicShop:
         trim = {key: parts[key] for key in ("wainscot", "rail", "skirting")}
         room.dress(body, left, wall, 1.0, trim, rail, skirting)
         # Past the angled return wall, which stands on the first 2.8 m from the back corner.
-        room.dress(body, right, wall, -1.0, parts, rail, skirting, door=3.3, pictures=(4.9, 6.0), poster=7.2)
+        room.dress(body, right, wall, -1.0, parts, rail, skirting, pictures=(3.4, 4.9, 6.0), poster=7.2)
+        # Single-sided downward-facing ceiling plane over the front half (z >= 2.5 to fz) so
+        # reverse.png has a closed ceiling while overhead key light still hits the back wall & counter.
+        fz = room.front
+        body.plate([(left, height, 2.5), (right, height, 2.5), (right, height, fz), (left, height, fz)], "door-frame", (0, -1, 0))
+        # Dress the front wall behind cam_main (reverse.png): matching wainscot, dado rail, skirting,
+        # pilasters, crown cornice, vinyl display shelf, framed concert poster & gold record plaque.
+        add_box(body, (left, 0.0, fz - 0.035), (right, rail, fz), "wainscot")
+        add_box(body, (left, 0.0, fz - 0.060), (right, skirting, fz), "skirting", bevel=0.006)
+        add_box(body, (left, rail - 0.04, fz - 0.082), (right, rail + 0.055, fz), "rail", bevel=0.010)
+        add_box(body, (left, height - 0.14, fz - 0.10), (right, height, fz), "mahogany", bevel=0.008)
+        for px in (-4.4, -1.5, 1.5, 4.4):
+            add_box(body, (px - 0.075, rail, fz - 0.06), (px + 0.075, height - 0.12, fz), "mahogany", bevel=0.008)
+        # 1. Left: framed gig poster matching the shop's LIVE aesthetic
+        add_box(body, (-3.45, 1.48, fz - 0.045), (-2.45, 2.62, fz), "mahogany", bevel=0.008)
+        add_box(body, (-3.37, 1.56, fz - 0.052), (-2.53, 2.54, fz - 0.034), "poster")
+        add_box(body, (-3.29, 2.26, fz - 0.058), (-2.61, 2.46, fz - 0.046), "flyer-paper")
+        add_box(body, (-3.25, 1.72, fz - 0.058), (-2.65, 2.18, fz - 0.046), "sign-gold")
+        add_box(body, (-3.05, 1.80, fz - 0.064), (-2.85, 2.10, fz - 0.052), "door-frame")
+        # 2. Centre: wooden vinyl & sheet-music display ledges with sleeves
+        for sy in (1.42, 2.02):
+            add_box(body, (-1.18, sy, fz - 0.14), (1.18, sy + 0.045, fz), "rail", bevel=0.006)
+            add_box(body, (-1.18, sy + 0.04, fz - 0.14), (1.18, sy + 0.075, fz - 0.11), "mahogany", bevel=0.004)
+            for idx_s, sx in enumerate((-0.82, -0.28, 0.28, 0.82)):
+                col_s = ("price-tag", "poster", "flyer-paper", "sign-gold")[(idx_s + (1 if sy > 1.8 else 0)) % 4]
+                add_box(body, (sx - 0.20, sy + 0.045, fz - 0.105), (sx + 0.20, sy + 0.44, fz - 0.07), col_s, bevel=0.004)
+                add_box(body, (sx - 0.14, sy + 0.18, fz - 0.112), (sx + 0.14, sy + 0.34, fz - 0.10), "door-frame")
+        # 3. Right: framed gold vinyl plaque & vintage flyer
+        add_box(body, (2.35, 1.56, fz - 0.045), (3.15, 2.54, fz), "mahogany", bevel=0.008)
+        add_box(body, (2.42, 1.63, fz - 0.052), (3.08, 2.47, fz - 0.036), "green-door")
+        add_lathe(body, (2.75, 2.12, fz - 0.058), [(0.22, 0.0), (0.22, 0.008), (0.0, 0.008)], "sign-gold", sides=16, axis="z")
+        add_lathe(body, (2.75, 2.12, fz - 0.062), [(0.07, 0.0), (0.07, 0.006), (0.0, 0.006)], "price-tag", sides=12, axis="z")
+        add_box(body, (2.56, 1.72, fz - 0.060), (2.94, 1.82, fz - 0.048), "brass", bevel=0.003)
 
     def walls(self) -> None:
         """The dark blue back wall, stepped Victorian crown cornice and picture rail, vertical
@@ -861,7 +897,7 @@ class MusicShop:
         y_panel_top = lens.at(640, 412, wall).y
         y_panel_bot = lens.at(640, 460, wall).y
 
-        for px0, px1 in ((LEFT, 66), (214, 1254)):
+        for px0, px1 in ((LEFT, 66), (214, 1106), (1238, 1254)):
             wx0 = lens.at(px0, 480, wall).x
             wx1 = min(rx_corner, lens.at(px1, 480, wall).x)
             # Wainscot backing board
@@ -909,8 +945,7 @@ class MusicShop:
             (646, 750),
             (762, 868),
             (880, 986),
-            (1010, 1118),
-            (1130, 1236),
+            (1010, 1096),
         ]
         for bx0, bx1 in wainscot_bays:
             ax0 = lens.at(bx0, 480, wall).x
@@ -986,7 +1021,7 @@ class MusicShop:
         y_bat_top = lens.at(640, HOOKS - 8, wall).y
         y_bat_bot = lens.at(640, HOOKS + 9, wall).y
         y_bat_mid = 0.5 * (y_bat_top + y_bat_bot)
-        for px0, px1 in ((272, 618), (1012, 1232)):
+        for px0, px1 in ((262, 618), (1012, 1094)):
             bx0 = lens.at(px0, HOOKS, wall).x
             bx1 = lens.at(px1, HOOKS, wall).x
             add_moulding_x(
@@ -1400,6 +1435,129 @@ class MusicShop:
 
         leaf = door.finish("door")
         self.room.hotspot("door", leaf)
+        self.room.leaf(leaf, ["green-door"])
+
+    def back_door(self) -> None:
+        """The stockroom / rehearsal-room door on the right side of the back wall
+        (`hit_back-door`, `leaf_back-door`, `spawn_back-door`, px 1106..1238): dark timber
+        architrave matching the front door, solid panelled heritage green leaf with brass
+        kickplate and lever handle, and a framed BACK ROOM plaque above the lintel."""
+        lens, wall = self.lens, self.wall
+        door = self.room.body()
+
+        z_ref = wall + 0.06
+        x_out_l = lens.at(1106, 480, z_ref).x
+        x_in_l = lens.at(1118, 480, z_ref).x
+        x_in_r = lens.at(1226, 480, z_ref).x
+        x_out_r = lens.at(1238, 480, z_ref).x
+        cx = 0.5 * (x_in_l + x_in_r)
+        y_head_in = 2.22
+        y_head_top = 2.33
+        y_plinth = lens.at(1172, 452, z_ref).y
+
+        # Stepped dark timber architrave side jambs + plinth blocks (fixed when leaf swings)
+        for xl, xr in ((x_out_l, x_in_l), (x_in_r, x_out_r)):
+            add_box(door, (xl, 0.0, wall), (xr, y_plinth, wall + 0.066), "door-frame", bevel=0.006, segs=1)
+            add_box(door, (xl, y_plinth, wall), (xr, y_head_in, wall + 0.060), "door-frame", bevel=0.006, segs=1)
+            inner_x = xr if xl == x_out_l else xl
+            step_x = inner_x - 0.018 if xl == x_out_l else inner_x + 0.018
+            add_box(
+                door,
+                (min(inner_x, step_x), y_plinth, wall + 0.054),
+                (max(inner_x, step_x), y_head_in, wall + 0.068),
+                "door-frame",
+                bevel=0.004,
+                segs=1,
+            )
+
+        # Head lintel & modest cornice cap
+        add_box(door, (x_out_l, y_head_in, wall), (x_out_r, y_head_top, wall + 0.060), "door-frame", bevel=0.006, segs=1)
+        add_moulding_x(
+            door,
+            x_out_l - 0.02,
+            x_out_r + 0.02,
+            [
+                (y_head_top - 0.018, wall + 0.056),
+                (y_head_top - 0.004, wall + 0.066),
+                (y_head_top + 0.012, wall + 0.074),
+                (y_head_top + 0.020, wall + 0.074),
+                (y_head_top + 0.020, wall),
+                (y_head_top - 0.018, wall),
+            ],
+            "door-frame",
+        )
+
+        # Threshold sill under the leaf
+        add_box(door, (x_in_l, 0.0, wall), (x_in_r, 0.024, wall + 0.056), "skirting", bevel=0.004, segs=1)
+
+        # Solid heritage green door leaf (material "green-door" drives Room.leaf bounding box)
+        z_leaf = wall + 0.044
+        add_box(door, (x_in_l + 0.006, 0.026, wall + 0.002), (x_in_r - 0.006, y_head_in - 0.006, z_leaf), "green-door", bevel=0.004, segs=1)
+
+        # Two moulded recessed/fielded panels (upper & lower) swinging with the leaf
+        mbar = 0.026
+        px_l, px_r = x_in_l + 0.11, x_in_r - 0.11
+        for py_bot, py_top in ((0.22, 0.94), (1.14, 2.04)):
+            for lo, hi in (
+                ((px_l, py_top - mbar, z_leaf - 0.002), (px_r, py_top, z_leaf + 0.014)),
+                ((px_l, py_bot, z_leaf - 0.002), (px_r, py_bot + mbar, z_leaf + 0.014)),
+                ((px_l, py_bot, z_leaf - 0.002), (px_l + mbar, py_top, z_leaf + 0.014)),
+                ((px_r - mbar, py_bot, z_leaf - 0.002), (px_r, py_top, z_leaf + 0.014)),
+            ):
+                add_box(door, lo, hi, "door-trim", bevel=0.004, segs=1)
+            add_box(
+                door,
+                (px_l + mbar + 0.018, py_bot + mbar + 0.018, z_leaf - 0.002),
+                (px_r - mbar - 0.018, py_top - mbar - 0.018, z_leaf + 0.016),
+                "door-panel",
+                bevel=0.014,
+                segs=1,
+                smooth_bevel=False,
+            )
+
+        # Brushed brass kickplate along the bottom of the leaf
+        add_box(door, (x_in_l + 0.036, 0.036, z_leaf - 0.001), (x_in_r - 0.036, 0.155, z_leaf + 0.007), "brass", bevel=0.002, segs=1)
+
+        # Brass handle escutcheon, lever handle & deadbolt on the right stile (hinge on left)
+        hx = x_in_r - 0.095
+        hy = 1.03
+        add_box(door, (hx - 0.022, hy - 0.090, z_leaf - 0.002), (hx + 0.022, hy + 0.090, z_leaf + 0.010), "brass", bevel=0.003, segs=1)
+        add_curved_tube(
+            door,
+            [
+                (hx, hy + 0.020, z_leaf + 0.008),
+                (hx, hy + 0.020, z_leaf + 0.056),
+                (hx - 0.095, hy + 0.020, z_leaf + 0.056),
+            ],
+            [0.011, 0.011, 0.009],
+            "brass",
+            sides=8,
+            smooth=True,
+        )
+        add_lathe(
+            door,
+            (hx, hy - 0.048, z_leaf),
+            [(0.016, 0.0), (0.016, 0.010), (0.010, 0.014), (0.0, 0.014)],
+            "iron",
+            sides=10,
+            axis="z",
+        )
+
+        # Small framed "BACK ROOM" plaque above the lintel (fixed on wall, picked with hit_back-door)
+        py0, py1 = y_head_top + 0.07, y_head_top + 0.30
+        add_box(door, (cx - 0.36, py0, wall), (cx + 0.36, py1, wall + 0.034), "door-frame", bevel=0.006, segs=1)
+        add_box(door, (cx - 0.32, py0 + 0.032, wall + 0.024), (cx + 0.32, py1 - 0.032, wall + 0.044), "iron", bevel=0.003, segs=1)
+        plaque = self.room.sign(
+            "back-door-sign",
+            "BACK ROOM",
+            "sign-gold",
+            0.125,
+            (cx, 0.5 * (py0 + py1), wall + 0.048),
+            spacing=1.18,
+        )
+
+        leaf = door.finish("back-door")
+        self.room.hotspot("back-door", leaf, plaque, strict=False)
         self.room.leaf(leaf, ["green-door"])
 
     # --- The guitars on the walls. ---------------------------------------------------------------
@@ -2221,21 +2379,21 @@ class MusicShop:
         self.room.hotspot("amps", stack, combo, strict=False)
 
     def _build_amp_stack(self) -> None:
-        stack = self.lens.at(1130, 480, self.wall).x
-        self.amp(stack, 0.80, 0.0, 0.76, 0.40, speakers=4, has_feet=True)
-        self.amp(stack, 0.76, 0.76, 0.27, 0.34, speakers=0, has_feet=False)
+        stack = self.lens.at(1052, 480, self.wall).x
+        self.amp(stack, 0.68, 0.0, 0.72, 0.38, speakers=4, has_feet=True)
+        self.amp(stack, 0.64, 0.72, 0.26, 0.32, speakers=0, has_feet=False)
         # Draped 1/4-inch instrument patch cable connecting amp head down the right flank
-        cx = stack + 0.38
+        cx = stack + 0.32
         cz = self.wall + 0.24
         add_curved_tube(
             self.body,
             [
-                (stack + 0.28, 0.90, self.wall + 0.35),
-                (stack + 0.34, 0.89, self.wall + 0.38),
-                (cx + 0.03, 0.80, cz + 0.10),
-                (cx + 0.04, 0.54, cz + 0.06),
-                (cx + 0.02, 0.32, cz + 0.02),
-                (cx - 0.02, 0.44, cz - 0.04),
+                (stack + 0.23, 0.86, self.wall + 0.33),
+                (stack + 0.28, 0.85, self.wall + 0.36),
+                (cx + 0.03, 0.76, cz + 0.10),
+                (cx + 0.04, 0.52, cz + 0.06),
+                (cx + 0.02, 0.30, cz + 0.02),
+                (cx - 0.02, 0.42, cz - 0.04),
             ],
             [0.0085] * 6,
             "cord",
@@ -2244,7 +2402,7 @@ class MusicShop:
         # Brass 1/4" jack plug plugged into the amp head faceplate
         add_lathe(
             self.body,
-            (stack + 0.28, 0.90, self.wall + 0.34),
+            (stack + 0.23, 0.86, self.wall + 0.32),
             [(0.010, 0.0), (0.010, 0.024), (0.006, 0.030), (0.0, 0.030)],
             "brass",
             sides=8,
@@ -2868,13 +3026,13 @@ class MusicShop:
             )
 
     def _guitar_hardcase(self) -> None:
-        """Sculpted vintage contoured hardshell guitar case leaning beside the 4x12 amp stack
-        on the far right (`x=1222`, against the back wall/corner)."""
+        """Sculpted vintage contoured hardshell guitar case leaning neatly against the angled
+        right return wall beside the back door."""
         body, lens = self.body, self.lens
-        cx = lens.at(1224, 480, self.wall).x
-        cz = self.wall + 0.22
+        cx = lens.at(1254, 480, self.wall).x - 0.06
+        cz = self.wall + 0.78
         piv = (cx, 0.0, cz)
-        rot = (-8.0, -18.0, -4.0)
+        rot = (-4.5, -78.0, 0.0)
 
         # Contoured hardshell teardrop-body + neck-box silhouette (standing ~1.06 m tall)
         prof = [

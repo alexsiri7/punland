@@ -663,14 +663,14 @@ def head_and_neck(body: Body) -> None:
             head_surface_point(
                 dy0 + (dy1 - dy0) * t,
                 math.radians(back_deg + (4.0 if back_deg > 0 else -4.0) * math.sin(t * math.pi)),
-                0.0013 if 0 < t < 1 else -0.002,
+                0.0007 if 0 < t < 1 else -0.003,
             )
             for t in (0.0, 0.38, 0.74, 1.0)
         ]
         add_curved_tube(
             body,
             b_pts,
-            [(0.0014, 0.0040), (0.0015, 0.0062), (0.0015, 0.0058), (0.0012, 0.0032)],
+            [(0.0012, 0.0035), (0.0012, 0.0055), (0.0012, 0.0052), (0.0010, 0.0028)],
             "fur-stripe",
             "head",
             sides=3,
@@ -1032,8 +1032,8 @@ def torso_and_hood(body: Body) -> None:
 
 
 def arm(body: Body, side: str, x: int) -> None:
-    """Smoothly sloped hoodie sleeve curving down to a plush ribbed cuff and sculpted cat paw
-    hanging past the hoodie hem."""
+    """Teal shirt sleeve rolled up neatly past the elbow with a folded cuff, slim tapered black
+    panther forearm, and sculpted feline paw with three fingers and thumb."""
     shoulder, elbow, wrist, tip = (Vector(mirror(p, x)) for p in BIPED.arm)
     u_bone = f"upper_arm_{side}"
     f_bone = f"forearm_{side}"
@@ -1050,22 +1050,20 @@ def arm(body: Body, side: str, x: int) -> None:
     s_root = shoulder + Vector((-0.040 * x, 0.004, -0.004))
     s_cap = shoulder + Vector((0.004 * x, 0.002, 0.0))
     u_mid = shoulder.lerp(elbow, 0.48) + Vector((0.005 * x, 0.0, -0.003))
-    e_hi = shoulder.lerp(elbow, 0.88) + Vector((0.004 * x, 0.0, -0.002))
-    f_mid = elbow.lerp(wrist, 0.46) + Vector((0.002 * x, 0.0, 0.003))
-    f_blouse = wrist + Vector((0.0, 0.028, 0.0))
-    cuff_top = wrist + Vector((0.0, 0.014, 0.0))
-    cuff_bot = wrist + Vector((0.0, -0.022, 0.002))
+    cuff_top = shoulder.lerp(elbow, 0.86) + Vector((0.004 * x, 0.0, -0.002))
+    cuff_bot = elbow.lerp(wrist, 0.24) + Vector((0.003 * x, 0.0, 0.001))
+    fore_top = elbow.lerp(wrist, 0.28) + Vector((0.003 * x, 0.0, 0.002))
+    fore_mid = elbow.lerp(wrist, 0.64) + Vector((0.001 * x, 0.0, 0.003))
+    wrist_end = wrist + Vector((0.0, -0.018, 0.002))
 
-    sleeve_spine = [s_root, s_cap, u_mid, e_hi, f_mid, f_blouse, cuff_top, cuff_bot]
+    # Rolled teal shirt sleeve + distinct turned-back cuff
+    sleeve_spine = [s_root, s_cap, u_mid, cuff_top, cuff_bot]
     sleeve_radii = [
         (0.044, 0.048),
         (0.048, 0.051),
-        (0.045, 0.047),
-        (0.042, 0.044),
         (0.044, 0.046),
-        (0.047, 0.048),
-        (0.041, 0.042),
-        (0.037, 0.038),
+        (0.045, 0.047),
+        (0.043, 0.045),
     ]
     add_curved_tube(
         body,
@@ -1075,32 +1073,64 @@ def arm(body: Body, side: str, x: int) -> None:
         arm_skin,
         sides=8,
         up_hint=(0.0, 0.0, 1.0),
-        row_parts={3: "hoodie-band", 4: "fur", 5: "fur", 6: "fur", 7: "fur"},
+        row_parts={3: "hoodie-band"},
     )
 
-    # Cute sculpted ginger cat paw hanging past the hoodie hem
+    # Slender tapered black panther forearm emerging from inside the rolled cuff
+    forearm_spine = [cuff_top, fore_top, fore_mid, wrist_end]
+    forearm_radii = [
+        (0.032, 0.033),
+        (0.033, 0.034),
+        (0.028, 0.029),
+        (0.023, 0.022),
+    ]
+    add_curved_tube(
+        body,
+        [tuple(p) for p in forearm_spine],
+        forearm_radii,
+        "fur",
+        arm_skin,
+        sides=8,
+        up_hint=(0.0, 0.0, 1.0),
+    )
+
+    # Sculpted panther paw with palm, three curled digits and thumb
     hand_skin = blend((0.0, h_bone), (wrist.y - 0.008, f_bone), soft=0.018)
-    wrist_p = wrist + Vector((0.0, -0.015, 0.002))
-    palm_p = wrist.lerp(tip, 0.48) + Vector((-0.002 * x, 0.0, 0.002))
-    fingers_p = tip + Vector((-0.004 * x, 0.008, 0.004))
+    wrist_p = wrist + Vector((0.0, -0.014, 0.002))
+    palm_mid = wrist.lerp(tip, 0.34) + Vector((-0.001 * x, 0.0, 0.002))
+    knuckle_p = wrist.lerp(tip, 0.60) + Vector((-0.003 * x, 0.0, 0.004))
 
     add_curved_tube(
         body,
-        [tuple(wrist_p), tuple(palm_p), tuple(fingers_p)],
-        [(0.024, 0.022), (0.030, 0.023), (0.019, 0.014)],
+        [tuple(wrist_p), tuple(palm_mid), tuple(knuckle_p)],
+        [(0.022, 0.021), (0.028, 0.021), (0.025, 0.017)],
         "fur",
         hand_skin,
-        sides=8,
+        sides=7,
         up_hint=(0.0, 0.0, 1.0),
-        pole_end_extend=0.010,
+        pole_end_extend=0.006,
     )
-    thumb_root = palm_p + Vector((-0.012 * x, 0.010, 0.012))
-    thumb_mid = palm_p + Vector((-0.021 * x, -0.005, 0.021))
-    thumb_tip = palm_p + Vector((-0.019 * x, -0.019, 0.022))
+    for z_off, y_len, r_base in ((0.014, 0.036, 0.0082), (0.000, 0.041, 0.0085), (-0.014, 0.034, 0.0078)):
+        f0 = knuckle_p + Vector((0.002 * x, 0.004, z_off))
+        f1 = knuckle_p + Vector((-0.002 * x, -y_len * 0.55, z_off * 0.96 + 0.002))
+        f2 = knuckle_p + Vector((-0.008 * x, -y_len, z_off * 0.88 + 0.003))
+        add_curved_tube(
+            body,
+            [tuple(f0), tuple(f1), tuple(f2)],
+            [r_base, r_base * 0.86, r_base * 0.58],
+            "fur",
+            hand_skin,
+            sides=4,
+            up_hint=(0.0, 0.0, 1.0),
+            pole_end_extend=0.004,
+        )
+    thumb_root = palm_mid + Vector((-0.010 * x, 0.006, 0.013))
+    thumb_mid = palm_mid + Vector((-0.020 * x, -0.010, 0.024))
+    thumb_tip = palm_mid + Vector((-0.019 * x, -0.025, 0.026))
     add_curved_tube(
         body,
         [tuple(thumb_root), tuple(thumb_mid), tuple(thumb_tip)],
-        [0.011, 0.010, 0.0075],
+        [0.010, 0.009, 0.0066],
         "fur",
         hand_skin,
         sides=5,
@@ -1167,32 +1197,8 @@ def leg(body: Body, side: str, x: int) -> None:
         row_parts={4: "jeans-rip", 5: "jeans-rip"},  # subtle lighter-slate turned-up denim cuff!
     )
 
-    # Flush ripped knee patch + frayed threads on his RIGHT jeans knee (locked cleanly to thigh_r!)
-    if side == "r":
-        add_ellipsoid(
-            body,
-            (lx, 0.392, 0.0475),
-            (0.018, 0.009, 0.0038),
-            "jeans-rip",
-            thigh_b,
-            u_segs=6,
-            v_segs=3,
-        )
-        for dy in (-0.0028, 0.0028):
-            add_curved_tube(
-                body,
-                [
-                    (lx - 0.015, 0.392 + dy, 0.047),
-                    (lx, 0.392 + dy, 0.0518),
-                    (lx + 0.015, 0.392 + dy, 0.047),
-                ],
-                [0.0012, 0.0014, 0.0012],
-                "shoe-trim",
-                thigh_b,
-                sides=3,
-            )
-
-    # Iconic worn canvas high-top sneaker
+    # Dark work boot (replaces protagonist's canvas high-top patch with a stitched boot collar
+    # and heeled sole)
     ankle_skin = blend((0.0, foot_b), (0.095, shin_b), soft=0.025)
 
     shaft_stations = [
@@ -1292,7 +1298,7 @@ def leg(body: Body, side: str, x: int) -> None:
             sides=3,
         )
 
-    # Toe-cap bumper line + outer ankle patch
+    # Work-boot welt / toe-cap seam & subtle leather ankle collar (no sneaker patch)
     cap_pts = [
         (lx - 0.044, 0.036, 0.098),
         (lx - 0.024, 0.052, 0.114),
@@ -1300,24 +1306,22 @@ def leg(body: Body, side: str, x: int) -> None:
         (lx + 0.024, 0.052, 0.114),
         (lx + 0.044, 0.036, 0.098),
     ]
-    add_curved_tube(body, cap_pts, [0.0024] * len(cap_pts), "aglets", foot_b, sides=3)
+    add_curved_tube(body, cap_pts, [0.0024] * len(cap_pts), "shoe-trim", foot_b, sides=3)
 
-    add_ellipsoid(
-        body,
-        (lx + x * 0.042, 0.116, -0.002),
-        (0.0035, 0.014, 0.014),
-        "aglets",
-        ankle_skin,
-        u_segs=6,
-        v_segs=3,
-    )
+    collar_pts = [
+        (lx + 0.044 * math.sin(2 * math.pi * i / 8), 0.146, -0.002 + 0.048 * math.cos(2 * math.pi * i / 8))
+        for i in range(9)
+    ]
+    add_curved_tube(body, collar_pts, [0.0045] * len(collar_pts), "shoe-trim", ankle_skin, sides=4, up_hint=(0.0, 1.0, 0.0))
 
 
 def tail(body: Body) -> None:
     """Graceful S-curved plush ginger cat tail with warm tabby bands, smoothly subdivided
     along the 5 tail joints (plus a silky rounded hook guide at the tip) and blended cleanly
     across hips & tail_1..tail_4."""
-    tail_ctrl = list(TAIL)
+    # Start cleanly inside the rear hips under the shirt hem so the tail emerges organically
+    # clear of the apron tie knot.
+    tail_ctrl = [(0.010, 0.618, -0.068), *TAIL]
     smooth_pts = catmull_rom(tail_ctrl, subdivisions=2)
     n = len(smooth_pts)
 
@@ -1374,71 +1378,96 @@ def tail(body: Body) -> None:
 
 
 def apron(body: Body) -> None:
-    """A red waist apron tied on over the shirt's hem: a waistband with its ties knotted at her
-    back, and the apron hanging from it over her thighs, flared a little at its hem, with a
-    pocket. It moves with her hips."""
-    # The waistband, round her middle just over the shirt's hem.
+    """A red waist apron tied on over the shirt's hem: a waistband hugging her waist with its
+    ties knotted neatly at her back, and the apron hanging over her thighs with soft thigh-blended
+    skinning so her legs never clip through while walking."""
+    # The waistband, seated snugly round her waist just over the shirt's hem.
     band_y = 0.655
     segs = 16
-    band = [hoodie_surface_point(band_y, 2 * math.pi * i / segs, 0.006) for i in range(segs + 1)]
-    add_curved_tube(body, band, [0.011] * len(band), "apron-straps", "hips", sides=5, up_hint=(0.0, 1.0, 0.0))
-    # The ties' knot and their two tails at her back.
-    knot = hoodie_surface_point(band_y, math.pi, 0.016)
-    add_ellipsoid(body, knot, (0.020, 0.016, 0.012), "apron-straps", "hips", u_segs=8, v_segs=4)
+    band = [hoodie_surface_point(band_y, 2 * math.pi * i / segs, 0.002) for i in range(segs + 1)]
+    add_curved_tube(body, band, [0.0095] * len(band), "apron-straps", "hips", sides=5, up_hint=(0.0, 1.0, 0.0))
+    # Neat compact tie knot and short bow tails resting flush against the lower back above the tail.
+    knot = hoodie_surface_point(band_y, math.pi, 0.006)
+    add_ellipsoid(body, knot, (0.018, 0.013, 0.009), "apron-straps", "hips", u_segs=8, v_segs=4)
     for side in (-1, 1):
         tail_pts = [
-            (knot[0] + side * 0.006, knot[1] - 0.010, knot[2] - 0.004),
-            (knot[0] + side * 0.020, knot[1] - 0.070, knot[2] - 0.010),
-            (knot[0] + side * 0.028, knot[1] - 0.135, knot[2] - 0.006),
+            (knot[0] + side * 0.005, knot[1] - 0.006, knot[2] - 0.001),
+            (knot[0] + side * 0.022, knot[1] - 0.036, knot[2] + 0.002),
+            (knot[0] + side * 0.034, knot[1] - 0.072, knot[2] + 0.004),
         ]
-        add_curved_tube(body, tail_pts, [(0.012, 0.003)] * 3, "apron-straps", "hips", sides=4, up_hint=(0.0, 0.0, 1.0))
+        add_curved_tube(body, tail_pts, [(0.011, 0.003)] * 3, "apron-straps", "hips", sides=4, up_hint=(0.0, 0.0, 1.0))
+
+    # Soft apron skinning: top stays anchored to hips, lower panel gently yields to each thigh
+    # during stride so the trousers never poke through the apron fabric.
+    def apron_skin(p: Vector) -> dict[str, float]:
+        t_y = min(1.0, max(0.0, (0.625 - p.y) / 0.19))
+        leg_w = 0.55 * t_y
+        if leg_w <= 0.01:
+            return {"hips": 1.0}
+        # Smooth left/right handoff across x = 0
+        s_l = min(1.0, max(0.0, (p.x + 0.045) / 0.09))
+        s_r = 1.0 - s_l
+        out = {"hips": 1.0 - leg_w}
+        if leg_w * s_l > 0.01:
+            out["thigh_l"] = leg_w * s_l
+        if leg_w * s_r > 0.01:
+            out["thigh_r"] = leg_w * s_r
+        return out
+
     # The apron, a curved sheet across her front from the waistband to mid-thigh.
     rows_o: list[list[Point]] = []
     rows_i: list[list[Point]] = []
-    for y, half, front, flare in ((0.650, 0.150, 0.110, 0.0), (0.560, 0.154, 0.116, 0.004), (0.470, 0.158, 0.121, 0.010), (0.420, 0.160, 0.124, 0.014)):
+    for y, half, front, flare in (
+        (0.650, 0.150, 0.108, 0.000),
+        (0.560, 0.156, 0.118, 0.008),
+        (0.470, 0.162, 0.128, 0.016),
+        (0.420, 0.165, 0.134, 0.022),
+    ):
         ro, ri = [], []
-        for iu in range(7):
-            u = -1.0 + 2.0 * iu / 6
-            ang = u * math.radians(80.0)
+        for iu in range(9):
+            u = -1.0 + 2.0 * iu / 8
+            ang = u * math.radians(78.0)
             x = half * math.sin(ang) * (1.0 + flare)
-            z = front * math.cos(ang) - 0.010 * (1.0 - math.cos(ang)) + flare * 0.4
+            z = front * math.cos(ang) - 0.010 * (1.0 - math.cos(ang)) + flare * 0.45
             ro.append((x, y, z + 0.004))
-            ri.append((x * 0.985, y, z - 0.006))
+            ri.append((x * 0.985, y, z - 0.005))
         rows_o.append(ro)
         rows_i.append(ri)
-    add_solid_sheet(body, rows_o, rows_i, "apron", "hips", smooth=True)
-    # Its pocket, a patch on the front with a darker top edge.
+    add_solid_sheet(body, rows_o, rows_i, "apron", apron_skin, smooth=True)
+    # Its pocket, a patch on the front following the same apron skin.
     pocket_o, pocket_i = [], []
-    for y in (0.585, 0.520):
+    for y, front in ((0.585, 0.116), (0.520, 0.124)):
         ro, ri = [], []
-        for iu in range(4):
-            ang = math.radians(-26.0 + 52.0 * iu / 3)
-            x = 0.155 * math.sin(ang)
-            z = 0.117 * math.cos(ang) + 0.006
-            ro.append((x, y, z + 0.006))
-            ri.append((x, y, z))
+        for iu in range(5):
+            ang = math.radians(-26.0 + 52.0 * iu / 4)
+            x = 0.156 * math.sin(ang)
+            z = front * math.cos(ang) + 0.006
+            ro.append((x, y, z + 0.005))
+            ri.append((x, y, z - 0.001))
         pocket_o.append(ro)
         pocket_i.append(ri)
-    add_solid_sheet(body, pocket_o, pocket_i, "apron-straps", "hips", smooth=False)
+    add_solid_sheet(body, pocket_o, pocket_i, "apron-straps", apron_skin, smooth=False)
 
 
 def towel(body: Body) -> None:
-    """A folded bar towel, cream with two dusk-blue stripes, slung over her left shoulder: down
-    her chest in front and her shoulder blade behind."""
+    """A folded bar towel, cream with two dusk-blue stripes, draped snugly over her left shoulder:
+    hugging her chest in front and shoulder blade behind with no air gap."""
     path = [
-        (0.092, 0.905, 0.124),
-        (0.094, 0.990, 0.126),
-        (0.098, 1.060, 0.098),
-        (0.100, 1.106, 0.030),
-        (0.100, 1.094, -0.040),
-        (0.098, 1.035, -0.086),
-        (0.094, 0.940, -0.098),
+        hoodie_surface_point(0.895, math.radians(34.0), 0.008),
+        hoodie_surface_point(0.965, math.radians(36.0), 0.009),
+        hoodie_surface_point(1.030, math.radians(38.0), 0.011),
+        (0.098, 1.082, 0.072),
+        (0.098, 1.104, 0.022),
+        (0.098, 1.096, -0.028),
+        (0.096, 1.064, -0.068),
+        hoodie_surface_point(1.010, math.radians(136.0), 0.010),
+        hoodie_surface_point(0.935, math.radians(140.0), 0.008),
     ]
-    rows = {1: "towel-stripe", 5: "towel-stripe"}
+    rows = {1: "towel-stripe", 7: "towel-stripe"}
     add_curved_tube(
         body,
         path,
-        [(0.036, 0.008)] * len(path),
+        [(0.034, 0.008)] * len(path),
         "towel",
         "chest",
         sides=4,

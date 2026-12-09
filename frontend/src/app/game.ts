@@ -1,6 +1,18 @@
 import { picturesOf } from '../assets/pictures';
 import { sounds } from '../assets/sounds';
-import { type CharacterId, DOOR_MS, type Expression, type FloorPoint, type ModelId, type Pose, placedAt, stageClip, statValue } from '../domain';
+import {
+  type CharacterId,
+  DOOR_MS,
+  type Expression,
+  type FloorPoint,
+  isTownClockPaused,
+  isVisitingHotspot,
+  type ModelId,
+  type Pose,
+  placedAt,
+  stageClip,
+  statValue,
+} from '../domain';
 import { hiddenOnBegin } from '../rules';
 import { createWebAudio } from '../presentation/audio';
 import type { AnimationName, BandPage, Renderer, SceneEntity, SceneView } from '../presentation/renderer';
@@ -66,15 +78,22 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       const moved = Object.hasOwn(state.placed, `${state.room}/${h.id}`);
       const faces = target.faces !== undefined && target.faces !== 'camera' && !moved ? target.faces : undefined;
       // A song's candidate in a dream is drawn no bigger than the player, a coach too.
-      // On a seat of the scene (schema 1.39), unless a `move` took it from there: seated on it.
-      const seat = target.seat !== undefined && !moved ? target.seat : undefined;
+      // On a seat of the scene (schema 1.39), unless a `move` took it from there: seated on it,
+      // optionally playing a seated clip (`eat`, `drink`, `chat`, `laugh`, schema 1.56). Visiting
+      // characters (including `visit.with` companions) sit via `app/patrol.ts` once present so
+      // away visitors never start seated.
+      const visiting = isVisitingHotspot(current, h);
+      const seat = target.seat !== undefined && !moved && !visiting ? target.seat : undefined;
+      const seatedClip = !moved && !visiting ? target.clip : undefined;
+      const restPose = seatedClip ?? (seat !== undefined ? (pose ?? ('sit' as const)) : pose);
       return {
         hotspot: h.id,
         model,
         at,
         visible,
         ...(h.memory !== undefined && { fit: true as const }),
-        ...(seat !== undefined ? { pose: 'sit' as const, seat } : pose !== undefined && { pose }),
+        ...(restPose !== undefined && { pose: restPose }),
+        ...(seat !== undefined && { seat }),
         ...(faces && seat === undefined && { faces }),
       };
     }),
@@ -208,7 +227,7 @@ export async function playGame(
         clearTransientHold();
         explicitPlayerHold = event.model !== null;
       }
-      renderer.hold(event.who, event.model);
+      renderer.hold(event.who, event.model, event.state);
     } else if (event.type === 'roomChanged') {
       clearTransientHold();
       explicitPlayerHold = false;
@@ -419,6 +438,50 @@ export async function playGame(
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
     session.dispatch({ type: 'skip' });
   });
+  // The arrow keys walk the cat the way they point on screen, Shift to run, unless the player is
+  // typing or something over the room holds the input. Only a key going down or up dispatches,
+  // so holding one costs nothing a frame; letting go of them all stops him.
+  const ARROWS: Record<string, FloorPoint> = {
+    ArrowLeft: { x: -1, y: 0 },
+    ArrowRight: { x: 1, y: 0 },
+    ArrowUp: { x: 0, y: -1 },
+    ArrowDown: { x: 0, y: 1 },
+  };
+  const held = new Set<string>();
+  const steer = (run: boolean) => {
+    let x = 0;
+    let y = 0;
+    for (const key of held) [x, y] = [x + ARROWS[key]!.x, y + ARROWS[key]!.y];
+    session.dispatch({ type: 'walkToward', toward: { x, y }, ...(run && (x !== 0 || y !== 0) ? { run } : {}) });
+  };
+  const typing = (target: EventTarget | null) => {
+    const element = target as HTMLElement | null;
+    return !!element && (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT' || element.isContentEditable);
+  };
+  canvas.ownerDocument.addEventListener('keydown', (event) => {
+    if (!Object.hasOwn(ARROWS, event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.defaultPrevented || typing(event.target) || talking() || ui.locked?.()) return;
+    event.preventDefault();
+    if (event.repeat && held.has(event.key)) return;
+    held.add(event.key);
+    renderer.setHover?.(null);
+    ui.walked();
+    steer(event.shiftKey);
+  });
+  canvas.ownerDocument.addEventListener('keyup', (event) => {
+    if (!held.delete(event.key)) return;
+    steer(event.shiftKey);
+  });
+  // Keys let go of while the page is not looked at never come up: nothing is held any more.
+  const letGo = () => {
+    if (held.size === 0) return;
+    held.clear();
+    steer(false);
+  };
+  canvas.ownerDocument.defaultView?.addEventListener('blur', letGo);
+  session.subscribe((event) => {
+    if (event.type === 'roomChanged') held.clear();
+  });
   // A finger lifting off leaves the canvas: the tapped hotspot stays named.
   canvas.addEventListener('pointermove', (event) => {
     if (event.pointerType === 'touch') return;
@@ -448,7 +511,7 @@ export async function playGame(
   });
   renderer.frame((dtMs) => {
     // While a phone held upright is asked to be turned sideways, the game waits.
-    if ((session.state.walk || session.state.cue) && !ui.paused()) {
+    if ((session.state.walk || session.state.cue || !isTownClockPaused(session.state)) && !ui.paused()) {
       const others = session.state.walk && !session.state.cue ? rounds.walkers(session.state.walk.then?.hotspot) : undefined;
       session.dispatch({ type: 'tick', dtMs, ...(others && others.length > 0 ? { others } : {}) });
     }

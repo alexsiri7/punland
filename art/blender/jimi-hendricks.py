@@ -46,7 +46,9 @@ COLOURS = {
     "eyes": "#EAE6DE",         # warm ivory sclera
     "pupils": "#16161C",       # deep ink pupils
     "eye-shine": "#FFE3A0",    # electric stage catchlight
+    "eyelids": "#333644",      # soulful guitar-legend half-closed eyelids (`face.ts`)
     "brows": "#1B1B22",        # wild rockstar brows
+    "mouth": "#1A1418",        # dark inner beak mouth opening (`face.ts`)
 }
 
 HEIGHT = 1.48
@@ -378,23 +380,40 @@ def add_hen_head_and_headband(body: Body) -> None:
         (0.0, 1.216, 0.184),
     ]
     _add_tube(body, ubeak_pts, [0.028, 0.018, 0.004], "beak", "head", sides=7)
-    # Lower beak parted slightly open in rock-and-roll ecstasy!
+    # Lower beak parted slightly open in rock-and-roll ecstasy + dark inner `mouth`!
     lbeak_pts = [
         (0.0, 1.212, 0.092),
         (0.0, 1.202, 0.135),
         (0.0, 1.196, 0.162),
     ]
     _add_tube(body, lbeak_pts, [0.022, 0.014, 0.004], "beak-dark", "head", sides=7)
+    _add_tube(body, [(-0.016, 1.218, 0.106), (0.0, 1.216, 0.145), (0.016, 1.218, 0.106)], [0.005, 0.006, 0.005], "mouth", "head", sides=5)
     # Two plump crimson hen wattles hanging beneath chin
     for sx in (1, -1):
         _add_ellipsoid(body, (sx * 0.016, 1.186, 0.104), 0.013, 0.022, 0.013, "comb", "head", segs=7, rings=4, tilt_z=-sx * 0.15)
 
-    # === EXPRESSIVE ROCKSTAR EYES ===
+    # === EXPRESSIVE SOULFUL ROCKSTAR EYES WITH HALF-CLOSED `eyelids`! ===
     for sx in (1, -1):
         ex, ey, ez = sx * 0.048, 1.258, 0.092
-        _add_ellipsoid(body, (ex, ey, ez), 0.020, 0.022, 0.014, "eyes", "head", segs=8, rings=5, tilt_y=-sx * 0.36)
-        _add_ellipsoid(body, (ex + sx * 0.002, ey, ez + 0.010), 0.011, 0.012, 0.007, "pupils", "head", segs=7, rings=4, tilt_y=-sx * 0.36)
+        yaw = -sx * 0.36
+        _add_ellipsoid(body, (ex, ey, ez), 0.020, 0.022, 0.014, "eyes", "head", segs=8, rings=5, tilt_y=yaw)
+        _add_ellipsoid(body, (ex + sx * 0.002, ey, ez + 0.010), 0.011, 0.012, 0.007, "pupils", "head", segs=7, rings=4, tilt_y=yaw)
         _add_ellipsoid(body, (ex + sx * 0.005, ey + 0.006, ez + 0.014), 0.004, 0.004, 0.003, "eye-shine", "head", segs=5, rings=3)
+        # Soulful rock-legend upper eyelid (`eyelids` for face.ts blink/expressions!)
+        _add_ellipsoid(
+            body,
+            (ex + sx * 0.001, ey + 0.011, ez + 0.004),
+            0.021,
+            0.010,
+            0.015,
+            "eyelids",
+            "head",
+            segs=8,
+            rings=4,
+            tilt_x=0.14,
+            tilt_y=yaw,
+            tilt_z=-sx * 0.08,
+        )
         # Spirited tilted brows
         brow_pts = [
             (sx * 0.024, 1.280, 0.100),
@@ -522,33 +541,35 @@ def add_air_guitar_wings(body: Body) -> None:
         f_arm = f"forearm_{side}"
         hand_b = f"hand_{side}"
 
-        # Velvet shoulder + upper sleeve
-        _add_ellipsoid(body, tuple(sh), 0.048, 0.048, 0.046, "velvet", blend((0.0, "chest"), (0.04, u_arm)), segs=8, rings=5)
-        _add_tube(body, [tuple(sh), tuple(sh.lerp(el, 0.5)), tuple(el)], [0.046, 0.042, 0.040], "velvet", u_arm, sides=8)
-
-        # Velvet forearm sleeve + flared gold-braided hussar cuff + cream poet-shirt ruffle
+        # Velvet shoulder & continuous sleeve (smooth elbow blend!)
+        arm_skin = blend((0.0, hand_b), (wr.y, f_arm), (el.y, u_arm), (sh.y + 0.02, "chest"), axis=1, soft=0.04)
+        _add_ellipsoid(body, tuple(sh), 0.048, 0.048, 0.046, "velvet", blend((sh.y - 0.03, u_arm), (sh.y + 0.02, "chest"), soft=0.03), segs=8, rings=5)
         cuff_p = el.lerp(wr, 0.82)
-        _add_tube(body, [tuple(el), tuple(el.lerp(cuff_p, 0.5)), tuple(cuff_p)], [0.040, 0.036, 0.042], "velvet", f_arm, sides=8)
-        _add_tube(body, [tuple(cuff_p), tuple(el.lerp(wr, 0.90))], [0.044, 0.045], "pattern-gold", f_arm, sides=8)
+        _add_tube(body, [tuple(sh), tuple(sh.lerp(el, 0.5)), tuple(el), tuple(el.lerp(cuff_p, 0.5)), tuple(cuff_p)], [0.046, 0.042, 0.040, 0.037, 0.042], "velvet", arm_skin, sides=8)
+        _add_tube(body, [tuple(cuff_p), tuple(el.lerp(wr, 0.90))], [0.044, 0.045], "pattern-gold", f_arm, sides=8, smooth=False)
         _add_tube(body, [tuple(el.lerp(wr, 0.90)), tuple(wr)], [0.036, 0.032], "pattern-cream", f_arm, sides=7)
 
-        # Sculpted black-feathered hen wing-hand fanning cleanly in air-guitar pose!
+        # Sculpted black-feathered hen wing-hand fanning naturally in air-guitar pose!
         palm = wr.lerp(ft, 0.45)
         _add_tube(body, [tuple(wr), tuple(palm)], [0.025, 0.028], "feather", hand_b, sides=7)
-        _add_ellipsoid(body, tuple(palm), 0.032, 0.026, 0.038, "feather", hand_b, segs=8, rings=5)
+        _add_ellipsoid(body, tuple(palm), 0.032, 0.026, 0.036, "feather", hand_b, segs=8, rings=5)
 
-        # 4 fanned sculpted primary wing feathers (like shredding rockstar wing-fingers!)
+        # 4 gracefully arched sculpted primary wing feathers + thumb feather!
         wing_dir = (ft - wr).normalized()
-        for k, (dy_f, spread, flen, mat_f) in enumerate((
-            (0.016, 0.014, 0.095, "feather"),
-            (0.004, 0.006, 0.112, "feather-hi"),
-            (-0.010, -0.006, 0.105, "feather"),
-            (-0.024, -0.016, 0.086, "feather-hi"),
-        )):
+        for dy_f, spread, flen, curl_z, mat_f in (
+            (0.015, 0.012, 0.088, -0.012, "feather"),
+            (0.004, 0.005, 0.102, -0.016, "feather-hi"),
+            (-0.009, -0.005, 0.096, -0.015, "feather"),
+            (-0.021, -0.014, 0.078, -0.010, "feather-hi"),
+        ):
             f_base = palm + Vector((sx * spread, dy_f * 0.5, 0.0))
-            f_mid = f_base + wing_dir * (flen * 0.55) + Vector((0.0, dy_f * 0.6, 0.0))
-            f_tip = f_base + wing_dir * flen + Vector((-sx * 0.008, dy_f, 0.0))
-            _add_tube(body, [tuple(f_base), tuple(f_mid), tuple(f_tip)], [0.013, 0.012, 0.003], mat_f, hand_b, sides=6)
+            f_mid = f_base + wing_dir * (flen * 0.55) + Vector((0.0, dy_f * 0.45, curl_z * 0.4))
+            f_tip = f_base + wing_dir * flen + Vector((-sx * 0.006, dy_f * 0.75, curl_z))
+            _add_tube(body, [tuple(f_base), tuple(f_mid), tuple(f_tip)], [0.012, 0.010, 0.003], mat_f, hand_b, sides=6)
+        # Subtle expressive thumb feather above palm
+        th0 = palm + Vector((0.0, 0.020, 0.008))
+        th1 = th0 + wing_dir * 0.036 + Vector((0.0, 0.016, -0.006))
+        _add_tube(body, [tuple(th0), tuple(th1)], [0.009, 0.0035], "feather-hi", hand_b, sides=5)
 
 
 def add_legs_tail_and_boots(body: Body) -> None:
@@ -569,33 +590,40 @@ def add_legs_tail_and_boots(body: Body) -> None:
         hem = ank + Vector((0, -0.015, 0.010))
         _add_tube(body, [tuple(knee), tuple(knee.lerp(hem, 0.5)), tuple(knee.lerp(hem, 0.82)), tuple(hem)], [0.048, 0.052, 0.068, 0.082], "trousers", shin_b, sides=8)
 
-        # Worn brown suede 60s ankle boots grounded flush at y = 0.000
+        # SCULPTED 60s STACKED-HEEL BROWN SUEDE ROCKER BOOTS grounded flush at y = 0.000!
         bx = ank.x
-        boot_pts = [
-            (bx - 0.038, 0.022, -0.048), (bx + 0.038, 0.022, -0.048),
-            (bx - 0.042, 0.022, 0.052),  (bx + 0.042, 0.022, 0.052),
-            (bx - 0.030, 0.022, 0.125),  (bx + 0.030, 0.022, 0.125),
-            (bx, 0.024, 0.140),
-            (bx - 0.034, 0.082, -0.042), (bx + 0.034, 0.082, -0.042),
-            (bx - 0.036, 0.066, 0.048),  (bx + 0.036, 0.066, 0.048),
-            (bx - 0.022, 0.048, 0.118),  (bx + 0.022, 0.048, 0.118),
-            (bx, 0.042, 0.135),
+        sh_segs = 10
+        # Stacked dark Cuban rocker heel + forefoot sole
+        _add_loft(body, [_oval_ring(0.000, 0.030, 0.028, -0.038, bx, n=8), _oval_ring(0.030, 0.036, 0.032, -0.034, bx, n=8)], "boot-sole", foot_b, smooth=False)
+        sole_stations = [
+            (0.000, 0.043, 0.146, 0.012),
+            (0.016, 0.044, 0.147, 0.012),
         ]
-        faces = body.hull(boot_pts, "boot", foot_b)
-        for f in faces:
-            f.smooth = True
+        sole_rings = []
+        for y, w, fz, bz in sole_stations:
+            cz, rz = 0.5 * (fz + bz), 0.5 * (fz - bz)
+            sole_rings.append([
+                (bx + w * (0.68 if math.cos(2 * math.pi * i / sh_segs) > 0.65 else 0.96) * math.sin(2 * math.pi * i / sh_segs), y, cz + rz * math.cos(2 * math.pi * i / sh_segs))
+                for i in range(sh_segs)
+            ])
+        _add_loft(body, sole_rings, "boot-sole", foot_b, smooth=False)
 
-        sole_pts = [
-            (bx - 0.040, 0.000, -0.050), (bx + 0.040, 0.000, -0.050),
-            (bx - 0.044, 0.000, 0.052),  (bx + 0.044, 0.000, 0.052),
-            (bx - 0.031, 0.000, 0.128),  (bx + 0.031, 0.000, 0.128),
-            (bx, 0.000, 0.143),
-            (bx - 0.039, 0.024, -0.049), (bx + 0.039, 0.024, -0.049),
-            (bx - 0.043, 0.024, 0.052),  (bx + 0.043, 0.024, 0.052),
-            (bx - 0.030, 0.024, 0.127),  (bx + 0.030, 0.024, 0.127),
-            (bx, 0.024, 0.141),
+        # Sculpted suede 60s Beatle/Hendrix rocker boot vamp & tapered almond toe
+        boot_stations = [
+            (0.016, 0.041, 0.143, -0.048),
+            (0.034, 0.042, 0.138, -0.050),
+            (0.054, 0.039, 0.112, -0.046),
+            (0.076, 0.035, 0.066, -0.042),
+            (0.094, 0.033, 0.036, -0.038),
         ]
-        body.hull(sole_pts, "boot-sole", foot_b)
+        boot_rings = []
+        for y, w, fz, bz in boot_stations:
+            cz, rz = 0.5 * (fz + bz), 0.5 * (fz - bz)
+            boot_rings.append([
+                (bx + w * (0.66 if math.cos(2 * math.pi * i / sh_segs) > 0.65 else 0.95) * math.sin(2 * math.pi * i / sh_segs), y, cz + rz * math.cos(2 * math.pi * i / sh_segs))
+                for i in range(sh_segs)
+            ])
+        _add_loft(body, boot_rings, "boot", foot_b)
 
     # === FANNED BLACK-FEATHERED HEN TAIL (rigged to tail_1 / tail_2) ===
     tail_skin = blend((-0.12, "tail_2"), (-0.19, "tail_1"), axis=2, soft=0.05)

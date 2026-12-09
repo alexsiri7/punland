@@ -84,6 +84,8 @@ export interface Content {
   rankings: Readonly<Record<string, Ranking>>;
   /** Weekly cycle and week director (content/weeks.json, schema 1.49, #570, #571); none without one. */
   weeks?: WeeksConfig;
+  /** Daily NPC routines by character id (content/routines.json, schema 1.61, #684); none without one. */
+  routines?: Readonly<Record<string, Routine>>;
 }
 
 /**
@@ -1065,8 +1067,9 @@ export type Effect =
    * in front of them, ready to play, until a `putAway` or the room changes: the object's model goes
    * where its `anchor_grip` says, and a thing the holder carries that the object stands for (a
    * `carried_<name>` node, such as the cat's guitar on his back) is hidden while it is held.
+   * Optional `state` picks the object's `state_<name>` variant (schema 1.56, #598).
    */
-  | { hold: ObjectId; by?: CharacterId }
+  | { hold: ObjectId; by?: CharacterId; state?: PropState }
   /** The player, or the character `by`, puts away what they hold. */
   | { putAway: true; by?: CharacterId }
   /**
@@ -1190,6 +1193,14 @@ export interface RoomProp {
   becomes?: PropState;
   /** Time in ms until the prop becomes `becomes`; required with `becomes`, must be more than 0. */
   afterMs?: number;
+  /** The prop is placed in the room only while all of these hold; always, when left out (schema 1.56, #598). */
+  presentWhen?: Condition[];
+}
+
+/** A held object at a patrol stop, optionally with an explicit `state_<name>` variant (schema 1.56, #598). */
+export interface HeldProp {
+  object: ObjectId;
+  state?: PropState;
 }
 
 /** A patrol stop's state change on a prop standing at `place_<at>` (schema 1.45, #581). */
@@ -1272,13 +1283,30 @@ export type HotspotTarget =
       entity: CharacterId | ObjectId;
       at: FloorPoint;
       patrol?: Patrol;
+      /**
+       * Table or bar service config (schema 1.59, #582): instead of fixed patrol rounds, this
+       * server picks open customer orders from `from` to `tables`, else clears empties to `back`,
+       * else stands at `at`.
+       */
+      serves?: Serves;
       pose?: Pose;
       /**
-       * The seat of the room's scene it sits on (schema 1.39), with `pose: sit` or no pose: it is
-       * drawn on the seat, turned the way the seat faces, its hips at the seat's height; `at` stays
-       * where it stands for the rules (its footprint), normally the seat's front.
+       * The seat of the room's scene it sits on (schema 1.39), with `pose: sit`, a seated clip
+       * (`eat`, `drink`, `chat`, `laugh`, schema 1.56), or no pose: it is drawn on the seat,
+       * turned the way the seat faces, its hips at the seat's height; `at` stays where it stands
+       * for the rules (its footprint), normally the seat's front.
        */
       seat?: SeatId;
+      /**
+       * Candidate seats of the room's scene (schema 1.60, #583): claims an unclaimed seat on
+       * arrival (or adjacent seats for a `visit.with` group); cannot be combined with `seat`.
+       */
+      seats?: SeatId[];
+      /**
+       * Seated upper-body loop played over `sit` while resting on a seat or with `pose: sit`
+       * (schema 1.56, #598): `eat`, `drink`, `chat` or `laugh`.
+       */
+      clip?: SeatedClip;
       visit?: Visit;
       /**
        * A door hotspot of the room (schema 1.40): when its `presentWhen` comes to hold while the
@@ -1286,6 +1314,20 @@ export type HotspotTarget =
        */
       via?: HotspotId;
       faces?: Facing;
+      /**
+       * Table or bar place paired with this character's seat or leaning spot (schema 1.59, #582);
+       * defaults to `seat` (`seat_<id>` -> `place_<id>`) when omitted on a seated character.
+       */
+      place?: PlaceId;
+      /**
+       * Objects this customer orders once seated or leaning at the bar (schema 1.59, #582), e.g.
+       * `["pint", "plate-of-chips"]`.
+       */
+      orders?: ObjectId[];
+      /**
+       * Time in ms for each ordered prop to go `full -> half -> empty` (schema 1.59, #582).
+       */
+      consumeMs?: number;
     }
   /** A part of the scene, such as a door or a board. */
   | { node: string };
@@ -1299,11 +1341,16 @@ export type HotspotTarget =
  */
 export interface Patrol {
   /**
-   * Floor points in the room's units, each on the room's 3D floor, or stops: a point where it does
-   * something of its own. Between points on the walkable floor it walks round the dents; to and
-   * from one off it (behind a counter) it goes straight.
+   * Floor points, stops, or seeded `{ pick, from }` pools (schema 1.60, #583) in the room's units.
+   * Between points on the walkable floor it walks round the dents; to and from one off it (behind
+   * a counter) it goes straight.
    */
-  path: PatrolPoint[];
+  path: PatrolEntry[];
+  /**
+   * Errand mode (schema 1.60, #583): walk the stops once per visit instead of looping, then leave
+   * (for a visitor) or stand idle at the final stop.
+   */
+  once?: true;
   pauseMs?: number;
   /**
    * What it does at each point while it stands there, as a clip of the asset contract
@@ -1326,6 +1373,47 @@ export type Facing = FloorPoint | 'camera';
 export type PatrolPoint = FloorPoint | PatrolStop;
 
 /**
+ * A seeded stop pool inside a patrol or errand (schema 1.60, #583): deterministically picks `pick`
+ * distinct stops from `from` per visit (seeded from the clock, no `Math.random`).
+ */
+export interface PatrolPool {
+  pick: number;
+  from: PatrolPoint[];
+  /** Optional held-prop state progression applied to the picked stops in order (e.g. `['some', 'full']`). */
+  heldStates?: PropState[];
+}
+
+/** One entry in `Patrol.path`: a bare point, a stop, or a seeded stop pool. */
+export type PatrolEntry = PatrolPoint | PatrolPool;
+
+/** Single-occupancy queue configuration on a patrol/errand stop (schema 1.60, #583). */
+export interface QueueConfig {
+  /** Optional queue id to share one line across stops; defaults to the stop's floor coordinates. */
+  id?: string;
+  /** Minimum spacing between queued characters in metres on the floor (defaults to `KEEP_APART_M`). */
+  spacing?: number;
+  /** Maximum characters in the queue (front + waiting); unlimited when left out. */
+  max?: number;
+  /** Optional floor direction vector the line extends along behind the front stop. */
+  behind?: FloorPoint;
+  /** Optional cashier/attendant character id who responds when the front shopper arrives. */
+  cashier?: CharacterId;
+  /** Clip the cashier plays in response (defaults to `'take'`). */
+  cashierClip?: PatrolClip;
+}
+
+/** A responder character who plays a clip when a character arrives at a stop (schema 1.60, #583). */
+export interface StopCounterpart {
+  character: CharacterId;
+  clip: PatrolClip;
+}
+
+/** Whether a `PatrolEntry` is a seeded `{ pick, from }` stop pool. */
+export function isPatrolPool(entry: PatrolEntry): entry is PatrolPool {
+  return 'pick' in entry && 'from' in entry;
+}
+
+/**
  * A point of a character's rounds where it does something of its own: plays its own `clip` there
  * instead of the patrol's, turned to where it `faces` (schema 1.38: a floor point anywhere on the
  * room's 3D floor, or the camera; the back of the room when left out), and on arriving picks up an
@@ -1338,11 +1426,46 @@ export interface PatrolStop {
   faces?: Facing;
   /**
    * A seat of the room's scene it sits on while it stands at the stop (schema 1.39): arriving at
-   * `at` (the seat's front), it sits down (`sit_down`) and rests in `sit`; walking on, it stands
-   * up first (`stand_up`). Not with a `clip`.
+   * `at` (the seat's front), it sits down (`sit_down`) and rests in `sit` (or plays a seated
+   * `clip` — `eat`, `drink`, `chat`, `laugh` — over `sit`, schema 1.56); walking on, it stands
+   * up first (`stand_up`). Not with a non-seated `clip`.
    */
   seat?: SeatId;
-  hold?: ObjectId;
+  /**
+   * Candidate seats of the room's scene (schema 1.60, #583): claims an unclaimed seat at this
+   * stop; cannot be combined with `seat` or a non-seated `clip`.
+   */
+  seats?: SeatId[];
+  /** Per-stop pause duration in ms, overriding `patrol.pauseMs` (schema 1.60, #583). */
+  pauseMs?: number;
+  /**
+   * Updates the `state_<name>` variant of the object currently held by this character (schema
+   * 1.60, #583), e.g. `'some'` or `'full'`, or `'next'` to step to the next state node.
+   */
+  heldState?: PropState | 'next';
+  /**
+   * Single-occupancy queue at this stop (schema 1.60, #583): taken one at a time while others
+   * wait in line behind it spaced by `KEEP_APART_M` and facing it.
+   */
+  queue?: true | QueueConfig;
+  /** Optional responder character who plays a clip (e.g. cashier `take`) when this stop is reached (schema 1.60, #583). */
+  counterpart?: StopCounterpart;
+  /**
+   * Table or bar place paired with this stop's seat or leaning spot (schema 1.59, #582); defaults
+   * to `seat` (`seat_<id>` -> `place_<id>`) when omitted on a seated stop.
+   */
+  place?: PlaceId;
+  /** Objects this customer orders on arriving at this stop (schema 1.59, #582). */
+  orders?: ObjectId[];
+  /** Time in ms for each ordered prop to go `full -> half -> empty` (schema 1.59, #582). */
+  consumeMs?: number;
+  /**
+   * Object held on arrival: an object id, or `{ object, state? }` to pick a `state_<name>`
+   * variant (schema 1.56, #598).
+   */
+  hold?: ObjectId | HeldProp;
+  /** Optional `state_<name>` variant for a string `hold` (schema 1.56, #598); use either this or `hold: { object, state }`. */
+  state?: PropState;
   putAway?: true;
   /**
    * Leaves the held object standing on the room scene's `place_<at>` node (schema 1.45, #581)
@@ -1356,7 +1479,83 @@ export interface PatrolStop {
 }
 
 /**
- * A character that comes and goes (scenes spec, "Townsfolk come and go"): it walks in from `from`
+ * A service station (`from` or `back`) in a server's `serves` config (schema 1.59, #582): either a
+ * bare `PlaceId` (resolved from the scene's `place_<id>` node) or an explicit floor stop.
+ */
+export type ServicePoint = PlaceId | ServiceStop;
+
+export interface ServiceStop {
+  at: FloorPoint;
+  place?: PlaceId;
+  faces?: Facing;
+}
+
+/**
+ * One table or bar place a server looks after (schema 1.59, #582): a bare `PlaceId`, or a place
+ * paired with the floor point where the server stands to serve and clear it.
+ */
+export type ServiceTable = PlaceId | TableStop;
+
+export interface TableStop {
+  place: PlaceId;
+  at: FloorPoint;
+  faces?: Facing;
+}
+
+/**
+ * Table or bar service config on a server character (schema 1.59, #582): instead of fixed rounds,
+ * the server deterministically picks open customer orders from `from` to `tables`, else clears
+ * empties from `tables` to `back`, else stands at its idle spot (`at`).
+ */
+export interface Serves {
+  /** Hatch or bar station where orders are picked up. */
+  from: ServicePoint;
+  /** Table or bar places (`place_<id>` nodes) served by this character. */
+  tables: ServiceTable[];
+  /** Station where empties are returned; defaults to `from` when omitted. */
+  back?: ServicePoint;
+  /** Optional tray object id (e.g. `tray`, model `object/tray`) carried on service trips. */
+  tray?: ObjectId;
+  /** Maximum items carried per trip (defaults to 2 with `tray`, 1 without). */
+  capacity?: number;
+}
+
+/** The `PlaceId` named by a `ServicePoint`, if any. */
+export function servicePointPlace(point: ServicePoint): PlaceId | undefined {
+  return typeof point === 'string' ? point : point.place;
+}
+
+/** The explicit floor point of a `ServicePoint`, if any. */
+export function servicePointAt(point: ServicePoint): FloorPoint | undefined {
+  return typeof point === 'string' ? undefined : point.at;
+}
+
+/** The explicit facing of a `ServicePoint`, if any. */
+export function servicePointFaces(point: ServicePoint): Facing | undefined {
+  return typeof point === 'string' ? undefined : point.faces;
+}
+
+/** The `PlaceId` of a `ServiceTable` entry. */
+export function serviceTablePlace(table: ServiceTable): PlaceId {
+  return typeof table === 'string' ? table : table.place;
+}
+
+/** The explicit floor point of a `ServiceTable` entry, if any. */
+export function serviceTableAt(table: ServiceTable): FloorPoint | undefined {
+  return typeof table === 'string' ? undefined : table.at;
+}
+
+/** The explicit facing of a `ServiceTable` entry, if any. */
+export function serviceTableFaces(table: ServiceTable): Facing | undefined {
+  return typeof table === 'string' ? undefined : table.faces;
+}
+
+/** Maps a customer's seat or explicit `place` to its table/bar `PlaceId` (`seat_<id>` -> `place_<id>`). */
+export function seatPlace(seat?: SeatId, place?: PlaceId): PlaceId | undefined {
+  return place ?? seat;
+}
+
+/** A character that comes and goes (scenes spec, "Townsfolk come and go"): it walks in from `from`
  * (a door, on the room's 3D floor) to where it stands, stays about `stayMs` (VISIT_STAY_MS when
  * left out), walking its rounds if it has a patrol, walks back out to `from`, and is away about
  * `awayMs` (VISIT_AWAY_MS) before it comes again. It never leaves while the player deals with it.
@@ -1372,30 +1571,65 @@ export interface Visit {
   via?: HotspotId;
   stayMs?: number;
   awayMs?: number;
+  /**
+   * Companion characters who arrive and leave together with this character as a group (schema
+   * 1.60, #583): seated at adjacent table seats or bar spots, facing each other with idle chatter.
+   */
+  with?: CharacterId[];
+}
+
+/**
+ * Seated upper-body loops a character may play while seated on a placement or patrol stop
+ * (schema 1.56, #598): clips from #589 (`eat`, `drink`, `chat`, `laugh`), falling back to `idle`
+ * (or `sit`) when a model lacks them.
+ */
+export const SEATED_CLIPS = ['eat', 'drink', 'chat', 'laugh'] as const;
+export type SeatedClip = (typeof SEATED_CLIPS)[number];
+
+/** Whether `clip` is one of the seated upper-body loops (`eat`, `drink`, `chat`, `laugh`). */
+export function isSeatedClip(clip: string | undefined): clip is SeatedClip {
+  return clip !== undefined && (SEATED_CLIPS as readonly string[]).includes(clip);
 }
 
 /**
  * How a character may rest instead of standing idle (scenes spec, "Sitting and poses"), a looping
  * clip of its model: `sit`, on a seat about as high as its hips' bottom, its front edge at the
- * character's `at`; `play` (schema 1.37), on stage, the `clip` of the instrument it plays in the
+ * character's `at`; a seated clip (`eat`, `drink`, `chat`, `laugh`, schema 1.56) played over `sit`;
+ * `play` (schema 1.37), on stage, the `clip` of the instrument it plays in the
  * band, standing idle while it is not in the band or its instrument has none; `lean` (schema
  * 1.38), its forearms on a counter about 1 m high in front of it (the bar); or one of the stage
  * loops (PERFORMANCES, schema 1.38), playing whether or not it is in the band. Seated, it talks
  * in its seat (`talk` over its upper body, #496); otherwise it stands to talk. It goes back to its
  * pose after; a model without the clip stands idle.
  */
-export const POSES = ['sit', 'play', 'lean', ...PERFORMANCES] as const;
+export const POSES = ['sit', 'play', 'lean', ...SEATED_CLIPS, ...PERFORMANCES] as const;
 export type Pose = (typeof POSES)[number];
+
+/** Whether `pose` is a seated resting pose (`sit` or one of `SEATED_CLIPS`). */
+export function isSeatedPose(pose: string | undefined): boolean {
+  return pose === 'sit' || isSeatedClip(pose);
+}
 
 /** A spot where a song candidate turns up during `compose`, optionally resting in a pose (`sit`). */
 export type ComposeSpot = FloorPoint & { pose?: Pose };
 
 /**
  * The clips a character on its rounds may busy itself with at each point: once-clips (`use`,
- * `pickup`), the gestures (schema 1.38), and `lean`, a loop it keeps while it stands there.
+ * `pickup`), the gestures (schema 1.38), `lean` (a standing loop), and the seated loops
+ * (`eat`, `drink`, `chat`, `laugh`, schema 1.56).
  */
-export const PATROL_CLIPS = ['use', 'pickup', 'lean', ...GESTURES] as const;
+export const PATROL_CLIPS = ['use', 'pickup', 'lean', ...SEATED_CLIPS, ...GESTURES] as const;
 export type PatrolClip = (typeof PATROL_CLIPS)[number];
+
+/** Normalizes a patrol stop's `hold` (object id or `{ object, state? }`, plus optional sibling `state`). */
+export function heldOf(stop: Pick<PatrolStop, 'hold' | 'state'>): HeldProp | undefined {
+  if (stop.hold === undefined) return undefined;
+  if (typeof stop.hold === 'string') {
+    return stop.state !== undefined ? { object: stop.hold, state: stop.state } : { object: stop.hold };
+  }
+  const state = stop.hold.state ?? stop.state;
+  return state !== undefined ? { object: stop.hold.object, state } : { object: stop.hold.object };
+}
 
 export interface Hotspot {
   /** Unique in its room. */
@@ -1436,6 +1670,11 @@ export interface Hotspot {
    * drawn at the dream spot.
    */
   memoryModel?: ModelId;
+  /**
+   * Made by the game, never written in content (#685): the hotspot places a character with a daily
+   * routine, in this room, so it is there only while the routine puts the character here.
+   */
+  routine?: RoomId;
 }
 
 /**
@@ -1486,6 +1725,11 @@ export interface Room {
   walkable: FloorPoint[];
   hotspots: Hotspot[];
   /**
+   * Groups of adjacent seats (a table's seats or neighbouring bar stools, schema 1.60, #583) that
+   * `visit.with` groups can claim together.
+   */
+  seatGroups?: SeatId[][];
+  /**
    * Props standing on `place_<id>` nodes of the room's scene when entered (schema 1.45, #581):
    * presentation only (not saved; reset on room re-entry).
    */
@@ -1496,4 +1740,37 @@ export interface Room {
    * room (`goTo`, `goBack`), but has no `pickUp` or `talk`.
    */
   onStart?: Reaction[];
+}
+
+/**
+ * One scheduled window in a character's daily routine (`content/routines.json`, schema 1.61, #684).
+ * Active when every condition in `when` holds and the town clock falls in `[from, to)` (shifted
+ * deterministically by up to `±jitter` minutes when `jitter` is given).
+ */
+export interface RoutineSlot {
+  /** Optional stable slot id (unique per character when given); defaults to `slot-<index>`. */
+  id?: string;
+  /** Start minute of the day (0–1439), parsed from `"HH:MM"` or an integer minute. */
+  from: number;
+  /** End minute of the day (1–1440), strictly greater than `from`. */
+  to: number;
+  /** The room the character is in during this slot. */
+  room: RoomId;
+  /** Optional door hotspot (`door: true`) of `room` used to enter and exit for this slot. */
+  door?: HotspotId;
+  /** Optional errand id the character runs while in `room` (e.g. `"coop-shop"`). */
+  errand?: string;
+  /** Optional conditions; the slot is eligible only while all hold. */
+  when?: Condition[];
+  /**
+   * Optional deterministic timing jitter in minutes (`>= 0`, default 0): shifts `[from, to)` by
+   * a deterministic integer offset in `[-jitter, +jitter]` seeded from `(weekSeed, day, character, slotId)`.
+   */
+  jitter?: number;
+}
+
+/** A character's daily routine across rooms (`content/routines.json`, schema 1.61, #684). */
+export interface Routine {
+  character: CharacterId;
+  slots: readonly RoutineSlot[];
 }

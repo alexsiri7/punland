@@ -39,7 +39,8 @@ test('The bundles the scenarios serve hold together', async ({ page }) => {
   ] as const) {
     expect(validateContent(bundle.json), name).toEqual([]);
     const registry = (bundle.json['assets/models.json'] as Json).models as Json[];
-    expect(Object.keys(bundle.models).sort(), name).toEqual(registry.map((m) => m.model3d.file).sort());
+    // Several placeholders share one file.
+    expect(Object.keys(bundle.models).sort(), name).toEqual([...new Set(registry.map((m) => m.model3d.file as string))].sort());
     expect(bundle.manifest.files, name).toEqual(Object.keys(bundle.json).sort());
     const worlds = (bundle.json['content/worlds.json'] as Json).worlds as Json[];
     expect(bundle.manifest.world, name).toBe(worlds[0]!.id);

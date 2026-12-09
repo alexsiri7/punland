@@ -51,14 +51,16 @@ SHERYL_SPENT = [
     "sheryl-caw/saw-working-guitar",
 ]
 EDGAR_SPENT = ["second-crow/heard-own-song"]
-RUSSELL_SPENT = ["third-crow/saw-mayors-hair"]
+RUSSELL_SPENT = ["third-crow/saw-approval", "third-crow/saw-rosette"]
+# Sheryl Caw (or another crow) has told the cat how the crows decide.
+MET = {"crows-explained": True}
 
 SHERYL_BEFORE = facts(
     act="1",
     goals=ACT1_DONE,
     carrying=["guitar", "master-song", "map"],
     shown=["fix-guitar", "working-guitar"],
-    flags={"talked-sheryl-caw": True},
+    flags={**MET, "talked-sheryl-caw": True},
     fired=["sheryl-caw/saw-broken-guitar"],
     spent=["sheryl-caw/saw-broken-guitar"],
     pending=["sheryl-caw/saw-working-guitar"],
@@ -74,7 +76,7 @@ CASES = [
             goals=[*ACT1_DONE, "working-guitar", "convince-sheryl"],
             carrying=["guitar", "master-song", "map"],
             shown=["fix-guitar", "working-guitar"],
-            flags={"talked-sheryl-caw": True},
+            flags={**MET, "talked-sheryl-caw": True},
             fired=["sheryl-caw/saw-broken-guitar"],
             spent=SHERYL_SPENT,
         ),
@@ -87,7 +89,7 @@ CASES = [
             act="1",
             goals=[*ACT1_DONE, "working-guitar", "convince-sheryl"],
             carrying=["guitar", "master-song", "map"],
-            flags={"talked-sheryl-caw": True},
+            flags={**MET, "talked-sheryl-caw": True},
             fired=["sheryl-caw/saw-broken-guitar", "sheryl-caw/saw-working-guitar"],
             spent=SHERYL_SPENT,
         ),
@@ -120,6 +122,7 @@ CASES = [
         facts(
             act="1",
             goals=ACT1_DONE,
+            flags=MET,
             carrying=["guitar", "master-song"],
             shown=["own-song"],
             fired=["second-crow/asked-for-song"],
@@ -129,6 +132,7 @@ CASES = [
         facts(
             act="1",
             goals=[*ACT1_DONE, "own-song", "convince-edgar"],
+            flags=MET,
             carrying=["guitar", "master-song"],
             shown=["own-song"],
             fired=["second-crow/asked-for-song"],
@@ -140,6 +144,7 @@ CASES = [
         facts(
             act="1",
             goals=ACT1_DONE,
+            flags=MET,
             carrying=["guitar", "master-song"],
             fired=["second-crow/asked-for-song"],
             spent=["second-crow/asked-for-song"],
@@ -158,15 +163,17 @@ CASES = [
         facts(
             act="1",
             goals=ACT1_DONE,
+            flags=MET,
             carrying=["guitar"],
             shown=["lives-here"],
             fired=["third-crow/asked-for-proof"],
             spent=["third-crow/asked-for-proof"],
-            pending=RUSSELL_SPENT,
+            pending=["third-crow/saw-approval"],
         ),
         facts(
             act="1",
             goals=[*ACT1_DONE, "lives-here", "convince-russell"],
+            flags=MET,
             carrying=["guitar"],
             shown=["lives-here"],
             fired=["third-crow/asked-for-proof"],
@@ -178,10 +185,11 @@ CASES = [
         facts(
             act="1",
             goals=ACT1_DONE,
+            flags=MET,
             carrying=["guitar"],
             fired=["third-crow/asked-for-proof"],
             spent=["third-crow/asked-for-proof"],
-            pending=RUSSELL_SPENT,
+            pending=["third-crow/saw-approval"],
         ),
         facts(
             act="2",
@@ -273,24 +281,25 @@ CASES = [
     Case(
         "bartender",
         facts(
-            act="3",
-            carrying=["guitar"],
-            flags=AFTER_SHOW,
-            spent=["bartender/full-set"],
-            pending=["bartender/festival-word"],
+            act="1",
+            carrying=["broken-guitar"],
+            flags={"milk-served": True},
+            pending=["bartender/offered-job"],
         ),
         facts(
             act="4-band",
             carrying=["guitar"],
-            flags={**AFTER_SHOW, "milk-served": True, "drank-milk": True},
-            fired=["bartender/full-set", "bartender/festival-word", "bartender/serve-milk"],
-            # Her hints are answered or closed by the story (docs/CONVERSATIONS.md).
+            flags={**AFTER_SHOW, "milk-served": True, "drank-milk": True, "job-offered": True},
+            fired=["bartender/offered-job", "bartender/hired", "bartender/serve-milk"],
             closed=["where-string", "prove-local"],
+            known=["shop-strings", "meet-mayor", "trial-job", "job-hired", "prime-slot-ideas"],
             spent=[
+                "bartender/offered-job",
+                "bartender/hired",
+                "bartender/prime-slot-plan",
+                "bartender/booked-prime-slot",
                 "bartender/serve-milk",
-                "bartender/saw-mayors-hair",
-                "bartender/full-set",
-                "bartender/festival-word",
+                "bartender/milk-for-omelette",
             ],
         ),
     ),

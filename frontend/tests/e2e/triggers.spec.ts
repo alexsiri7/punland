@@ -30,11 +30,16 @@ import {
 test.use({ actionTimeout: 5_000 });
 
 /** In the pub, the crows met and explained, carrying the broken guitar (or `items`). */
-async function inThePub(page: Page, items: string[] = ['broken-guitar', 'map'], flags: Record<string, boolean> = {}): Promise<void> {
+async function inThePub(
+  page: Page,
+  items: string[] = ['broken-guitar', 'map'],
+  flags: Record<string, boolean> = {},
+  goals: string[] = [],
+): Promise<void> {
   await seedSave(page, {
     room: 'pub',
     act: '1',
-    goals: ['arrival', 'go-crows', 'meet-crows'],
+    goals: ['arrival', 'go-crows', 'meet-crows', ...goals],
     addedGoals: ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'convince-edgar', 'convince-russell'],
     stats: content.newStats,
     flags: { 'crows-explained': true, 'talked-sheryl-caw': true, ...flags },
@@ -141,7 +146,8 @@ test('Edgar hears a song the cat swears is his own, and agrees', async ({ page }
       [/sing/i, "Now that's a song of your own. I agree.", 'heard-own-song'],
     ]),
   );
-  await inThePub(page, ['guitar', 'master-song']);
+  // The Song Master's lesson, which the cheese got him into, is behind him.
+  await inThePub(page, ['guitar', 'master-song'], {}, ['bring-cheese']);
   await clickHotspot(page, content.secondCrow);
   await say(page, 'I wrote a song of my own.');
   await expect(conversation(page)).toContainText('Sing it.');
@@ -151,30 +157,33 @@ test('Edgar hears a song the cat swears is his own, and agrees', async ({ page }
   await expectReached(page, 'convince-edgar');
 });
 
-test('Russell sees the Mayor\'s hair on the guitar, and vouches for the cat', async ({ page }) => {
-  // Requirement: Objectives and triggers. Shown the guitar strung with the Mayor's hair, Russell
-  // Caw's trigger reaches proof that the cat lives here, and with it Russell's goal.
+/** Everything Russell's goal holds but the proof itself: the approval, the job and the address. */
+const russellsOtherGoals = ['get-approval', 'do-chores', 'hired', 'get-job', 'get-address'];
+
+test('Russell sees the Mayor\'s approval, and vouches for the cat', async ({ page }) => {
+  // Requirement: Objectives and triggers. Shown the Mayor's approval once the cat has a job and a
+  // room in town, Russell Caw's trigger reaches proof that the cat lives here, and with it his goal.
   test.setTimeout(90_000);
   await stubDialogue(
     page,
     crowSays([
       [/live here/i, "Everybody says that. I don't vouch for tourists."],
-      [/look/i, "The Mayor's own hair, on your string? Fine: I'll vouch for you.", 'saw-mayors-hair'],
+      [/look/i, "The Mayor's seal, a job and a key? Fine: I'll vouch for you.", 'saw-approval'],
     ]),
   );
-  await inThePub(page, ['guitar']);
+  await inThePub(page, ['guitar', 'mayors-approval', 'gutter-lane-key'], { 'room-rented': true }, russellsOtherGoals);
   await clickHotspot(page, content.thirdCrow);
   await say(page, 'I live here now, honest.');
   await expect(conversation(page)).toContainText("I don't vouch for tourists.");
   await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )lives-here( |$)/);
-  await say(page, 'Take a look at my guitar.');
+  await say(page, "Take a look at the Mayor's approval.");
   await expect(conversation(page)).toContainText("I'll vouch for you.");
   await expectReached(page, 'convince-russell');
 });
 
 test('Without the AI, the crows ask for their conditions and agree to the items shown', async ({ page }) => {
   // Requirement: Triggers without the AI. The broken guitar used on Edgar and on Russell sets off
-  // each one's asking trigger; the fixed guitar used on Russell sets off his agreeing one.
+  // each one's asking trigger.
   test.setTimeout(120_000);
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await inThePub(page);
@@ -182,17 +191,17 @@ test('Without the AI, the crows ask for their conditions and agree to the items 
   await expect(game(page)).toHaveAttribute('data-say', /song of your own/i, { timeout: 15_000 });
   await expect(goal(page, goalNamed('own-song'))).not.toBeChecked();
   await useItemOn(page, content.brokenGuitar, content.thirdCrow);
-  await expect(game(page)).toHaveAttribute('data-say', /prove you live here/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', /vouch for tourists/i, { timeout: 15_000 });
   await expect(goal(page, goalNamed('lives-here'))).not.toBeChecked();
 });
 
-test('Without the AI, the guitar shown to Russell', async ({ page }) => {
-  // Requirement: Triggers without the AI. The guitar used on Russell Caw sets off his trigger: he
-  // spots the Mayor's hair and vouches for the cat.
+test('Without the AI, the Mayor\'s approval shown to Russell', async ({ page }) => {
+  // Requirement: Triggers without the AI. The Mayor's approval used on Russell Caw, once the cat
+  // has a job and a room in town, sets off his trigger: he vouches for the cat.
   test.setTimeout(90_000);
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
-  await inThePub(page, ['guitar']);
-  await useItemOn(page, content.guitar, content.thirdCrow);
+  await inThePub(page, ['guitar', 'mayors-approval', 'gutter-lane-key'], { 'room-rented': true }, russellsOtherGoals);
+  await useItemOn(page, content.mayorsApproval, content.thirdCrow);
   await expect(game(page)).toHaveAttribute('data-say', /vouch for you/i, { timeout: 15_000 });
   await expectReached(page, 'convince-russell');
 });
@@ -327,7 +336,8 @@ async function inTheMusicShop(page: Page, items: string[], flags: Record<string,
     act: '1',
     goals: ['arrival', 'go-crows', 'meet-crows'],
     addedGoals: ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'convince-edgar', 'convince-russell', 'fix-guitar'],
-    stats: content.newStats,
+    // The 20 from the chef, which pays for the repair.
+    stats: { ...content.newStats, money: 20 },
     flags: {
       'crows-explained': true,
       'crows-marked': true,
@@ -340,6 +350,9 @@ async function inTheMusicShop(page: Page, items: string[], flags: Record<string,
   });
   await continueGame(page);
 }
+
+/** The Mayor's rosette, a hair from her mane braided through it. */
+const ROSETTE = /^mayor's rosette$/i;
 
 test('The Mayor gives a hair of her mane once the cat convinces her he is staying', async ({ page }) => {
   // Requirement: Objectives and triggers. The Mayor asks whether the cat is staying; passing
@@ -365,19 +378,22 @@ test('The Mayor gives a hair of her mane once the cat convinces her he is stayin
   await say(page, "I'm staying for good: a job, a home, my music, all in Punland.");
   await expect(conversation(page)).toContainText('a hair from my mane');
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  // She gives her rosette of approval, a hair from her mane braided through it: untied, the hair comes free.
+  await expect(inventoryItem(page, ROSETTE)).toBeAttached({ timeout: 15_000 });
+  await skipLines(page);
+  await clickItem(page, ROSETTE);
   await expect(inventoryItem(page, content.maneString)).toBeAttached({ timeout: 15_000 });
-  await expectReached(page, 'new-string');
 });
 
 test('Without the AI, the Mayor gives a hair for the guitar shown to her', async ({ page }) => {
   // Requirement: Triggers without the AI. The broken guitar used on the Mayor sets off her
-  // trigger: she gives the cat a hair from her mane.
+  // trigger: she gives the cat her rosette, a hair from her mane braided through it.
   test.setTimeout(90_000);
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await atTheMayors(page, ['broken-guitar', 'map']);
   await useItemOn(page, content.brokenGuitar, content.mayor);
-  await expect(game(page)).toHaveAttribute('data-say', /hair from my mane/i, { timeout: 15_000 });
-  await expect(inventoryItem(page, content.maneString)).toBeAttached({ timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', /rosette of approval/i, { timeout: 15_000 });
+  await expect(inventoryItem(page, ROSETTE)).toBeAttached({ timeout: 15_000 });
 });
 
 test('Mr P. Ano takes the guitar in, and strings it once handed the Mayor\'s hair', async ({ page }) => {

@@ -238,7 +238,7 @@ test('The Holding Pen from the street', async ({ page }) => {
     act: '2',
     goals: [],
     stats: content.newStats,
-    flags: { arrived: true, 'crows-marked': true, 'dog-sang-first': true, 'first-show-played': true },
+    flags: { arrived: true, 'crows-marked': true, 'crows-agreed': true, 'dog-sang-first': true, 'first-show-played': true },
     inventory: { items: ['guitar', 'map'], pickedUp: ['map'] },
   });
   await continueGame(page);
@@ -257,7 +257,7 @@ test('The crowd watches the stage', async ({ page }) => {
     act: '2',
     goals: [],
     stats: content.newStats,
-    flags: { arrived: true, 'crows-marked': true, 'dog-sang-first': true, 'first-show-played': true },
+    flags: { arrived: true, 'crows-marked': true, 'crows-agreed': true, 'dog-sang-first': true, 'first-show-played': true },
     inventory: { items: ['guitar', 'map'], pickedUp: ['map'] },
   });
   await continueGame(page);
@@ -272,9 +272,10 @@ test('The rival plays his song on stage', async ({ page }) => {
   await seedSave(page, {
     room: 'holding-pen',
     act: '1',
-    goals: [],
+    // All three crows have agreed: the dog sings first as the cat comes down.
+    goals: ['play-crows'],
     stats: content.newStats,
-    flags: { arrived: true, 'crows-marked': true },
+    flags: { arrived: true, 'crows-marked': true, 'crows-agreed': true },
     inventory: { items: ['guitar', 'map'], pickedUp: ['map'] },
   });
   await continueGame(page);
@@ -320,12 +321,46 @@ test('Walking', async ({ page }) => {
     .toBeLessThan(24);
 });
 
+test('Walking with the arrow keys', async ({ page }) => {
+  // Requirement: Click to walk. The arrow keys walk the cat too, the way they point on screen,
+  // while one is held, and he stops when it is let go.
+  await arrive(page);
+  const from = (await playerPosition(page))!;
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(async () => from.x - (await playerPosition(page))!.x, { timeout: 10_000 }).toBeGreaterThan(30);
+  await page.keyboard.up('ArrowLeft');
+  await expect(game(page)).toHaveAttribute('data-player-animation', 'idle', { timeout: 10_000 });
+  const stopped = (await playerPosition(page))!;
+  await page.waitForTimeout(500);
+  expect(await playerPosition(page)).toEqual(stopped);
+  await page.keyboard.down('ArrowUp');
+  await expect.poll(async () => stopped.y - (await playerPosition(page))!.y, { timeout: 10_000 }).toBeGreaterThan(5);
+  await page.keyboard.up('ArrowUp');
+});
+
 test('The player sits on the bench, and stands to walk off', async ({ page }) => {
   // Requirement: The player sits (#502). The coach station's bench is a seat: Sit on walks the
   // cat to it and sits him down (data-player-animation sit); a click on the floor stands him up
   // and walks him there.
   await arrive(page);
-  await clickHotspot(page, /^bench$/i);
+  // Snoop Hog sits in the middle of the bench: the cat points along it to a free end.
+  const bench = hotspot(page, /^bench$/i);
+  await expect.poll(() => bench.boundingBox()).not.toBeNull();
+  const box = (await bench.boundingBox())!;
+  let spot: { x: number; y: number } | null = null;
+  for (const fy of [0.6, 0.75, 0.45, 0.9]) {
+    for (const fx of [0.08, 0.15, 0.25, 0.92, 0.85, 0.75]) {
+      const at = { x: box.x + box.width * fx, y: box.y + box.height * fy };
+      await page.mouse.move(at.x, at.y);
+      if (/bench/i.test((await game(page).getAttribute('data-hover')) ?? '')) {
+        spot = at;
+        break;
+      }
+    }
+    if (spot) break;
+  }
+  expect(spot, 'a free end of the bench to point at').not.toBeNull();
+  await page.mouse.click(spot!.x, spot!.y);
   await expect(game(page)).toHaveAttribute('data-player-animation', 'sit', { timeout: 20_000 });
   const seated = await playerPosition(page);
   await clickScene(page, content.pavement);
@@ -794,11 +829,12 @@ test('Going into the kitchen', async ({ page }) => {
   test.slow(); // three walks across the kitchen, each to a line
   // Requirement: The kitchen. Through the swing door at the end of the bar, the kitchen: the
   // range, the sink and the dish rack to look at, and the door back out to the bar.
-  await seedSave(page, { room: 'pub', act: '1', goals: [], stats: content.newStats, flags: {} });
+  // By the bar, the kitchen's swing door in view at the end of the 27 m pub.
+  await seedSave(page, { room: 'pub', act: '1', goals: [], stats: content.newStats, flags: {}, at: { x: 2.5, z: -1.5 } });
   await continueGame(page);
   await clickHotspot(page, /^kitchen$/i);
-  // To the swing door, through it as it opens (#503), then the fade.
-  await expect(game(page)).toHaveAttribute('data-scene', 'kitchen', { timeout: 15_000 });
+  // Along the 27 m pub to the swing door, through it as it opens (#503), then the fade.
+  await expect(game(page)).toHaveAttribute('data-scene', 'kitchen', { timeout: 30_000 });
   for (const [name, line] of [
     [/^stove$/i, /range/],
     [/^sink$/i, /sink/],
@@ -985,7 +1021,9 @@ test('A room’s music', async ({ page }) => {
   await countDecodes(page);
   await startOutsidePub(page);
   await expect(game(page)).toHaveAttribute('data-music', '');
-  const jukebox = page.waitForResponse((r) => r.url().endsWith('/sounds/music/pub-jukebox.ogg') && r.ok());
+  const jukebox = page.waitForResponse((r) => r.url().endsWith('/sounds/music/pub-jukebox.ogg') && r.ok(), {
+    timeout: 60_000,
+  });
   await enterPub(page);
   await expect(game(page)).toHaveAttribute('data-music', 'music/pub-jukebox');
   const bytes = (await (await jukebox).body()).length;
@@ -1299,4 +1337,93 @@ test('Clicks on a static target win over a passing patroller', async ({ page }) 
     .toBe(true);
   await clickHotspot(page, /keeper/i);
   await expect(game(page)).toHaveAttribute('data-say', 'You clicked the patroller.', { timeout: 15_000 });
+});
+
+test('Conditional room props toggle on presentWhen and seated extras play drink over sit', async ({ page }) => {
+  // Requirement: Props on places and states (presentWhen) & Sitting and poses (seated clips, schema 1.56, #598).
+  test.slow();
+  const json: Record<string, unknown> = {
+    'content/worlds.json': { worlds: [{ id: 'w', name: 'World', start: 'pub' }] },
+    'content/items.json': { start: [], items: {} },
+    'content/characters.json': {
+      protagonist: { model: 'character/protagonist' },
+      characters: [{ id: 'regular', name: 'Regular', model: 'character/regular' }],
+    },
+    'content/objects.json': { objects: [{ id: 'pint', name: 'Pint', model: 'object/pint' }] },
+    'content/stats.json': { stats: [] },
+    'content/acts.json': { acts: [{ id: '1', name: 'Act 1', goals: [{ id: 'g', name: 'Goal' }] }] },
+    'content/rooms/pub.json': {
+      world: 'w',
+      model: 'scene/pub',
+      label: 'THE THREE CROWS',
+      place: { verb: 'Inside', name: 'The Three Crows' },
+      hint: 'Closing time soon.',
+      start: { x: -2.0, z: -0.6 },
+      walkable: [
+        { x: -3.8, z: -1.9 },
+        { x: 3.8, z: -1.9 },
+        { x: 3.2, z: 0 },
+        { x: -3.2, z: 0 },
+      ],
+      props: [
+        { object: 'pint', at: 'banquette-1', state: 'full', presentWhen: [{ not: { flag: 'closing' } }] },
+        { object: 'pint', at: 'banquette-1', state: 'empty', presentWhen: [{ flag: 'closing' }] },
+        { object: 'pint', at: 'banquette-2', state: 'full', presentWhen: [{ not: { flag: 'closing' } }] },
+      ],
+      hotspots: [
+        {
+          id: 'door',
+          name: 'Last orders',
+          verb: 'Call',
+          target: { node: 'door' },
+          walkTo: { x: -3.2, z: -1.4 },
+          interactions: [{ verb: 'look', effects: [{ set: 'closing', to: true }, { say: 'Closing up.' }] }],
+        },
+        {
+          id: 'regular',
+          name: 'Regular',
+          verb: 'Look at',
+          target: { entity: 'regular', at: { x: -2.6, z: -3.1 }, seat: 'banquette-1', pose: 'drink' },
+          walkTo: { x: -2.3, z: -1.8 },
+          interactions: [{ verb: 'look', effects: [{ say: 'Sipping quietly.' }] }],
+        },
+      ],
+    },
+    'assets/models.json': {
+      models: [
+        { id: 'scene/pub', kind: 'scene', model3d: { file: 'models/scenes/pub.glb', placeholder: false } },
+        { id: 'character/protagonist', kind: 'character', model3d: { file: 'models/characters/protagonist.glb', placeholder: false } },
+        { id: 'character/regular', kind: 'character', model3d: { file: 'models/characters/regular.glb', placeholder: false } },
+        { id: 'object/pint', kind: 'object', model3d: { file: 'models/objects/pint.glb', placeholder: false } },
+      ],
+    },
+  };
+  const version = `${SUPPORTED_SCHEMA.major}.${SUPPORTED_SCHEMA.minor}`;
+  const closingPub: Bundle = {
+    manifest: manifest('closing-pub', 'Closing Pub', version, 'w', json),
+    json,
+    models: {
+      'models/scenes/pub.glb': 'models/scenes/pub.glb',
+      'models/characters/protagonist.glb': 'models/characters/protagonist.glb',
+      'models/characters/regular.glb': 'models/characters/extra-leek.glb',
+      'models/objects/pint.glb': 'models/objects/pint.glb',
+    },
+  };
+  await serveBundle(page, 'closing-pub', closingPub);
+  await page.goto(bundleUrl('closing-pub'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'pub');
+
+  // Seated regular loops `drink` over `sit`, and both full pints appear before closing.
+  await expect(game(page)).toHaveAttribute('data-clips', /\bregular:sit\+drink\b/, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute(
+    'data-props',
+    'banquette-1:pint:full banquette-2:pint:full',
+    { timeout: 15_000 },
+  );
+
+  // Triggering `closing = true` swaps banquette-1 to empty and removes banquette-2.
+  await clickHotspot(page, /last orders/i);
+  await expect(game(page)).toHaveAttribute('data-say', 'Closing up.', { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-props', 'banquette-1:pint:empty', { timeout: 15_000 });
 });

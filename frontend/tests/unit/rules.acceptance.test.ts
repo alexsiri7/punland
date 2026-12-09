@@ -6,7 +6,8 @@ import { type Command, load, play } from './support/modules';
 // Acceptance tests for openspec/specs/architecture/spec.md, requirement "Rules as commands and
 // events". The commands and events are in docs/ARCHITECTURE.md, section 4.
 
-const INVITED = 'I buzz. A crackly voice: "Songwriting? Come on up."';
+// The Song Master lets nobody up without cheese: the first buzz sends the cat looking for some.
+const NO_CHEESE = '"No cheese, no visitors. Good day." Click.';
 const SHERYL_AGREES = 'A guitar that works. Caw! I agree: you can play.';
 const MAP_NO_USE = "The map won't help with that.";
 const SHERYL_TURNS_IT_DOWN = 'This guitar is broken! Come back when you have a properly fixed one.';
@@ -54,13 +55,13 @@ describe('Rules as commands and events', () => {
     ]);
     expect(played.state.room).toBe('high-street');
     expect(played.state.inventory.carried).toContain('lesson-flyer');
-    expect(played.state.flags).toMatchObject({ 'crows-marked': true, invited: true });
+    expect(played.state.flags).toMatchObject({ 'crows-marked': true, 'sm-wants-cheese': true });
     expect(played.events).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: 'roomChanged', room: 'map' }),
         expect.objectContaining({ type: 'roomChanged', room: 'music-shop' }),
         expect.objectContaining({ type: 'pickedUp', item: 'lesson-flyer', hotspot: 'lesson-flyer' }),
-        expect.objectContaining({ type: 'said', line: INVITED }),
+        expect.objectContaining({ type: 'said', line: NO_CHEESE }),
       ]),
     );
   });

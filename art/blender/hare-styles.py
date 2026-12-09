@@ -45,6 +45,7 @@ COLOURS = {
     "eyes": "#EAE6DE",        # warm ivory sclera
     "pupils": "#262023",      # deep warm espresso-ink pupils
     "eye-shine": "#FFE3A0",   # warm stage catchlight
+    "eyelids": "#825C43",     # charismatic relaxed pop-star eyelids (`face.ts`)
     "brows": "#3D2A24",       # expressive dark brows
     "mouth": "#3A2322",       # charming heartthrob smirk
 }
@@ -313,11 +314,18 @@ def add_head_and_ears(body: Body) -> None:
         (0.0, 1.368, 0.146),
     ]
     _add_tube(body, muzzle_pts, [0.046, 0.035, 0.022], "fur", "head", sides=8)
-    # Soft cream whisker-pad cheeks + lower chin
+    # Soft cream whisker-pad cheeks + lower chin + sleek swept-back cheek fur tufts!
     for sx in (1, -1):
         _add_ellipsoid(body, (sx * 0.020, 1.363, 0.132), 0.020, 0.016, 0.022, "fur-light", "head", segs=8, rings=5)
-        # Sleek cheek-fluff tufts sweeping slightly back
-        _add_ellipsoid(body, (sx * 0.068, 1.372, 0.038), 0.022, 0.016, 0.032, "fur-light", "head", segs=8, rings=5, tilt_y=-sx * 0.35)
+        # Sleek tapered cheek-fluff locks sweeping back along jaw (no round cheek-balls!)
+        _add_tube(
+            body,
+            [(sx * 0.062, 1.374, 0.046), (sx * 0.084, 1.368, 0.016), (sx * 0.088, 1.362, -0.016)],
+            [0.016, 0.012, 0.004],
+            "fur-light",
+            "head",
+            sides=6,
+        )
     _add_ellipsoid(body, (0.0, 1.348, 0.116), 0.024, 0.015, 0.024, "fur-light", "head", segs=8, rings=5)
 
     # Muted dusty-rose Y-nose at snout tip
@@ -332,12 +340,28 @@ def add_head_and_ears(body: Body) -> None:
     ]
     _add_tube(body, mouth_pts, [0.003, 0.0045, 0.0045, 0.003], "mouth", "head", sides=6)
 
-    # Expressive warm heartthrob eyes + dark brows
+    # Expressive warm heartthrob eyes with relaxed half-lidded `eyelids` + dark brows!
     for sx in (1, -1):
         ex, ey, ez = sx * 0.044, 1.416, 0.088
-        _add_ellipsoid(body, (ex, ey, ez), 0.018, 0.022, 0.014, "eyes", "head", segs=10, rings=6, tilt_y=-sx * 0.36)
-        _add_ellipsoid(body, (ex + sx * 0.002, ey - 0.001, ez + 0.010), 0.010, 0.012, 0.007, "pupils", "head", segs=8, rings=5, tilt_y=-sx * 0.36)
+        yaw = -sx * 0.36
+        _add_ellipsoid(body, (ex, ey, ez), 0.018, 0.022, 0.014, "eyes", "head", segs=10, rings=6, tilt_y=yaw)
+        _add_ellipsoid(body, (ex + sx * 0.002, ey - 0.001, ez + 0.010), 0.010, 0.012, 0.007, "pupils", "head", segs=8, rings=5, tilt_y=yaw)
         _add_ellipsoid(body, (ex + sx * 0.005, ey + 0.006, ez + 0.014), 0.004, 0.004, 0.003, "eye-shine", "head", segs=6, rings=4)
+        # Relaxed charismatic pop-star upper eyelid (`eyelids` for face.ts blink/expressions!)
+        _add_ellipsoid(
+            body,
+            (ex + sx * 0.001, ey + 0.012, ez + 0.004),
+            0.019,
+            0.010,
+            0.015,
+            "eyelids",
+            "head",
+            segs=8,
+            rings=4,
+            tilt_x=0.14,
+            tilt_y=yaw,
+            tilt_z=-sx * 0.08,
+        )
         # Expressive dark brow (left slightly cocked charmingly!)
         cock = 0.005 if sx == 1 else 0.0
         brow_pts = [
@@ -488,18 +512,23 @@ def add_suit_and_boa(body: Body) -> None:
         jfaces.append(bm.faces.new((outer_rows[r + 1][-1], outer_rows[r][-1], inner_rows[r][-1], inner_rows[r + 1][-1])))
     _assign_part_and_skin(body, jfaces, "suit", TORSO_SKIN, smooth=True)
 
-    # Wide 70s satin peak lapels in softer dusty-lilac + pearl double-breasted buttons
+    # Wide 70s satin peak lapels in softer dusty-lilac (sharp tailored planes!) + pearl buttons
     for sx in (1, -1):
-        lapel_pts = [
-            (sx * 0.026, 0.960, 0.088),
-            (sx * 0.068, 1.085, 0.098),
-            (sx * 0.098, 1.185, 0.096),
-            (sx * 0.068, 1.242, 0.072),
-        ]
-        _add_tube(body, lapel_pts, [0.010, 0.022, 0.024, 0.013], "suit-lapel", TORSO_SKIN, sides=6)
+        body.hull(
+            [
+                (sx * 0.020, 0.945, 0.090),
+                (sx * 0.068, 1.085, 0.100),
+                (sx * 0.114, 1.188, 0.096),  # wide sharp 70s peak lapel tip!
+                (sx * 0.068, 1.248, 0.072),
+                (sx * 0.020, 0.945, 0.078),
+                (sx * 0.102, 1.184, 0.084),
+            ],
+            "suit-lapel",
+            TORSO_SKIN,
+        )
         # Double-breasted pearl buttons at waist
         for by in (0.935, 0.855):
-            _add_ellipsoid(body, (sx * 0.036, by, 0.088), 0.007, 0.007, 0.005, "pearl", TORSO_SKIN, segs=6, rings=4)
+            _add_ellipsoid(body, (sx * 0.036, by, 0.090), 0.007, 0.007, 0.005, "pearl", TORSO_SKIN, segs=6, rings=4, smooth=False)
 
     # Crisp cream pocket square peeking from left breast pocket
     _add_tube(body, [(0.062, 1.118, 0.094), (0.095, 1.124, 0.088)], [0.009, 0.008], "shirt", TORSO_SKIN, sides=6)
@@ -536,31 +565,23 @@ def add_suit_and_boa(body: Body) -> None:
     boa_rads = [0.032, 0.040, 0.044, 0.046, 0.046, 0.044, 0.042, 0.044, 0.046, 0.045, 0.042, 0.032]
     _add_tube(body, boa_spine, boa_rads, "boa-main", boa_skin, sides=8)
 
-    # Layered fluffy feather plume puffs along the boa spine (alternating rose & light-rose!)
-    for idx, pt in enumerate(boa_spine):
-        v = Vector(pt)
-        # 2 offset feather puffs per node for lush organic boa fluff without blowing tri budget
+    # Layered overlapping angled FEATHER PLUMES cascading along the boa spine (lush glam silhouette!)
+    for idx in range(len(boa_spine)):
+        v = Vector(boa_spine[idx])
+        tang = (Vector(boa_spine[min(idx + 1, len(boa_spine) - 1)]) - Vector(boa_spine[max(idx - 1, 0)])).normalized()
         for k in (0, 1):
-            ang = idx * 1.9 + k * 3.14
-            off = Vector((0.022 * math.cos(ang), 0.012 * math.sin(ang * 1.3), 0.020 * math.sin(ang)))
+            ang = idx * 1.7 + k * math.pi
+            side_off = Vector((0.026 * math.cos(ang), -0.014, 0.024 * math.sin(ang)))
+            p0 = v + side_off * 0.45
+            p1 = v + side_off * 1.15 + Vector((0.0, -0.024, 0.006))
+            p2 = p1 + side_off * 0.55 + Vector((0.0, -0.032, 0.004))
             mat = "boa-light" if (idx + k) % 2 == 0 else "boa-main"
-            _add_ellipsoid(
-                body,
-                tuple(v + off),
-                0.030,
-                0.026,
-                0.030,
-                mat,
-                boa_skin,
-                segs=7,
-                rings=4,
-                tilt_x=ang * 0.4,
-                tilt_z=ang * 0.3,
-            )
+            _add_tube(body, [tuple(p0), tuple(p1), tuple(p2)], [0.020, 0.016, 0.004], mat, boa_skin, sides=5)
 
 
 def add_arms(body: Body) -> None:
-    """Slim tailored lavender sleeves, cream shirt cuffs, and lean brown hare hands with gold rings."""
+    """Smooth continuous tailored lavender sleeves (zero elbow kink!), cream French cuffs with
+    pearl cufflinks, and sculpted lean hare hands (thumb + 4 curved fingers + gold rings)."""
     for side, sx in SIDES.items():
         sh = Vector(mirror(BIPED.arm[0], sx))
         el = Vector(mirror(BIPED.arm[1], sx))
@@ -570,57 +591,43 @@ def add_arms(body: Body) -> None:
         u_arm = f"upper_arm_{side}"
         f_arm = f"forearm_{side}"
         hand_b = f"hand_{side}"
+        arm_skin = blend((0.0, hand_b), (wr.y, f_arm), (el.y, u_arm), (sh.y + 0.02, "chest"), axis=1, soft=0.045)
 
-        # Sleek shoulder cap
-        _add_ellipsoid(body, tuple(sh), 0.042, 0.042, 0.042, "suit", blend((0.0, "chest"), (0.04, u_arm)), segs=8, rings=5)
-
-        # Upper tailored sleeve
+        # Smooth shoulder cap & continuous tailored 70s sleeve from shoulder through elbow to cuff!
+        _add_ellipsoid(body, tuple(sh), 0.043, 0.043, 0.043, "suit", blend((sh.y - 0.03, u_arm), (sh.y + 0.02, "chest"), soft=0.03), segs=8, rings=5)
+        cuff_pos = el.lerp(wr, 0.89)
         _add_tube(
             body,
-            [tuple(sh), tuple(sh.lerp(el, 0.5)), tuple(el)],
-            [0.041, 0.036, 0.034],
+            [tuple(sh), tuple(sh.lerp(el, 0.5)), tuple(el), tuple(el.lerp(cuff_pos, 0.5)), tuple(cuff_pos)],
+            [0.042, 0.036, 0.034, 0.032, 0.034],
             "suit",
-            u_arm,
+            arm_skin,
             sides=8,
         )
-        # Forearm sleeve down to just above wrist
-        cuff_pos = el.lerp(wr, 0.90)
-        _add_tube(
-            body,
-            [tuple(el), tuple(el.lerp(cuff_pos, 0.5)), tuple(cuff_pos)],
-            [0.034, 0.031, 0.032],
-            "suit",
-            f_arm,
-            sides=8,
-        )
-        # Crisp cream shirt cuff peeking out + tiny pearl cufflink
-        _add_tube(
-            body,
-            [tuple(cuff_pos), tuple(wr)],
-            [0.027, 0.026],
-            "shirt",
-            f_arm,
-            sides=8,
-        )
+        # Crisp cream shirt cuff peeking out + pearl cufflink
+        _add_tube(body, [tuple(cuff_pos), tuple(wr)], [0.027, 0.026], "shirt", f_arm, sides=8, smooth=False)
         _add_ellipsoid(body, tuple(cuff_pos + Vector((sx * 0.030, 0.0, -0.008))), 0.005, 0.005, 0.005, "pearl", f_arm, segs=6, rings=4)
 
-        # Slender brown hare wrist + hand seamlessly joined
-        palm = wr.lerp(ft, 0.45)
-        _add_tube(body, [tuple(wr), tuple(palm)], [0.021, 0.023], "fur", hand_b, sides=7)
-        _add_ellipsoid(body, tuple(palm), 0.024, 0.032, 0.018, "fur", hand_b, segs=8, rings=5)
-        # Tapered hare fingers + thumb + signature gold rockstar ring!
-        finger_tip = wr.lerp(ft, 0.92)
-        _add_tube(body, [tuple(palm), tuple(finger_tip)], [0.020, 0.012], "fur", hand_b, sides=7)
+        # Sculpted lean hare hand: palm + opposable thumb + 4 graceful fingers + gold rings!
+        h_dir = (ft - wr).normalized()
+        palm = wr.lerp(ft, 0.42)
+        _add_tube(body, [tuple(wr), tuple(palm), tuple(palm + h_dir * 0.020)], [0.021, 0.023, 0.020], "fur", hand_b, sides=7)
+        for df, z_off, flen in ((-0.014, 0.002, 0.038), (-0.005, 0.006, 0.044), (0.005, 0.005, 0.042), (0.014, 0.000, 0.034)):
+            f0 = palm + Vector((sx * df, -0.010, z_off))
+            f1 = f0 + h_dir * (flen * 0.55) + Vector((-sx * 0.004, 0.0, 0.008))
+            f2 = f1 + h_dir * (flen * 0.45) + Vector((-sx * 0.005, 0.0, 0.008))
+            _add_tube(body, [tuple(f0), tuple(f1), tuple(f2)], [0.0062, 0.0052, 0.0034], "fur", hand_b, sides=5)
+        # Thumb
         _add_tube(
             body,
-            [tuple(palm + Vector((-sx * 0.016, 0.004, 0.010))), tuple(palm + Vector((-sx * 0.026, -0.018, 0.022)))],
-            [0.009, 0.007],
+            [tuple(palm + Vector((-sx * 0.016, 0.004, 0.010))), tuple(palm + Vector((-sx * 0.025, -0.016, 0.022))), tuple(palm + Vector((-sx * 0.022, -0.030, 0.026)))],
+            [0.008, 0.0065, 0.0042],
             "fur",
             hand_b,
-            sides=6,
+            sides=5,
         )
-        # Gold ring glinting on hand
-        _add_ellipsoid(body, tuple(palm.lerp(finger_tip, 0.42) + Vector((0, 0, 0.012))), 0.006, 0.006, 0.005, "gold", hand_b, segs=6, rings=4)
+        # Signature chunky gold rockstar ring glinting on hand
+        _add_ellipsoid(body, tuple(palm + h_dir * 0.030 + Vector((0, 0, 0.012))), 0.0065, 0.0065, 0.005, "gold", hand_b, segs=6, rings=4, smooth=False)
 
 
 def add_legs_and_boots(body: Body) -> None:
@@ -654,34 +661,40 @@ def add_legs_and_boots(body: Body) -> None:
             sides=8,
         )
 
-        # === SLEEK CREAM-TAUPE CHELSEA BOOTS (grounded flush at y = 0.000) ===
+        # === SLEEK HEELED 70s CREAM-TAUPE GLAM CHELSEA BOOTS (grounded flush at y = 0.000) ===
         bx = ank.x
-        boot_pts = [
-            (bx - 0.036, 0.022, -0.048), (bx + 0.036, 0.022, -0.048),
-            (bx - 0.040, 0.022, 0.048),  (bx + 0.040, 0.022, 0.048),
-            (bx - 0.026, 0.022, 0.132),  (bx + 0.026, 0.022, 0.132),
-            (bx, 0.024, 0.150),
-            (bx - 0.034, 0.088, -0.040), (bx + 0.034, 0.088, -0.040),
-            (bx - 0.036, 0.066, 0.044),  (bx + 0.036, 0.066, 0.044),
-            (bx - 0.020, 0.048, 0.126),  (bx + 0.020, 0.048, 0.126),
-            (bx, 0.042, 0.144),
+        sh_segs = 10
+        # Stacked dark Cuban heel block (y=0..0.030) + sleek forefoot sole (y=0..0.016)
+        _add_loft(body, [_oval_ring(0.000, 0.028, 0.028, -0.038, bx, n=8), _oval_ring(0.030, 0.034, 0.032, -0.034, bx, n=8)], "boot-sole", foot_b, smooth=False)
+        sole_stations = [
+            (0.000, 0.041, 0.156, 0.010),
+            (0.015, 0.042, 0.157, 0.010),
         ]
-        faces = body.hull(boot_pts, "boot", foot_b)
-        for f in faces:
-            f.smooth = True
+        sole_rings = []
+        for y, w, fz, bz in sole_stations:
+            cz, rz = 0.5 * (fz + bz), 0.5 * (fz - bz)
+            sole_rings.append([
+                (bx + w * (0.62 if math.cos(2 * math.pi * i / sh_segs) > 0.65 else 0.96) * math.sin(2 * math.pi * i / sh_segs), y, cz + rz * math.cos(2 * math.pi * i / sh_segs))
+                for i in range(sh_segs)
+            ])
+        _add_loft(body, sole_rings, "boot-sole", foot_b, smooth=False)
 
-        # Stacked dark heel + sleek sole flush at y = 0.000
-        sole_pts = [
-            (bx - 0.038, 0.000, -0.050), (bx + 0.038, 0.000, -0.050),
-            (bx - 0.042, 0.000, 0.050),  (bx + 0.042, 0.000, 0.050),
-            (bx - 0.027, 0.000, 0.135),  (bx + 0.027, 0.000, 0.135),
-            (bx, 0.000, 0.153),
-            (bx - 0.037, 0.024, -0.049), (bx + 0.037, 0.024, -0.049),
-            (bx - 0.041, 0.024, 0.049),  (bx + 0.041, 0.024, 0.049),
-            (bx - 0.026, 0.024, 0.134),  (bx + 0.026, 0.024, 0.134),
-            (bx, 0.024, 0.151),
+        # Sculpted sleek pointed-toe cream Chelsea boot upper
+        boot_stations = [
+            (0.016, 0.039, 0.153, -0.048),
+            (0.034, 0.040, 0.148, -0.050),
+            (0.054, 0.037, 0.118, -0.046),
+            (0.076, 0.034, 0.068, -0.042),
+            (0.098, 0.032, 0.036, -0.038),
         ]
-        body.hull(sole_pts, "boot-sole", foot_b)
+        boot_rings = []
+        for y, w, fz, bz in boot_stations:
+            cz, rz = 0.5 * (fz + bz), 0.5 * (fz - bz)
+            boot_rings.append([
+                (bx + w * (0.60 if math.cos(2 * math.pi * i / sh_segs) > 0.65 else 0.95) * math.sin(2 * math.pi * i / sh_segs), y, cz + rz * math.cos(2 * math.pi * i / sh_segs))
+                for i in range(sh_segs)
+            ])
+        _add_loft(body, boot_rings, "boot", foot_b)
 
 
 def add_hare_tail(body: Body) -> None:

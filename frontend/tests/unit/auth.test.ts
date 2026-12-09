@@ -1,16 +1,22 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { Capacitor } from '@capacitor/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   accountSaveKey,
   authConfig,
   authHeaders,
+  clearNativeSignIn,
   completeSignIn,
   currentSession,
   GOOGLE_AUTH,
   googleClientId,
+  isNativeAuth,
   PENDING_KEY,
   SESSION_KEY,
+  signIn,
+  signInNative,
   signOut,
   startSignIn,
+  type NativeGoogleSignIn,
 } from '../../src/services/auth';
 
 // Accounts spec: Sign-in to play, Signing out, Dev site for collaborators.
@@ -46,6 +52,10 @@ describe('sign-in', () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('is not set up while the backend has no client id', async () => {
@@ -123,5 +133,127 @@ describe('sign-in', () => {
     signOut({ storage: localStorage, now: NOW });
     expect(localStorage.getItem(SESSION_KEY)).toBeNull();
     expect(localStorage.getItem(accountSaveKey('acc'))).toBeNull();
+  });
+});
+
+describe('sign-in flow selection (web vs Capacitor native)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function fakeNative(
+    login: NativeGoogleSignIn['login'] = async () => 'google-id-token',
+    logout: NativeGoogleSignIn['logout'] = async () => {},
+  ): NativeGoogleSignIn {
+    return { login, logout };
+  }
+
+  it('picks the browser redirect flow when Capacitor.isNativePlatform() is false', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false);
+    expect(isNativeAuth()).toBe(false);
+    const p = page('https://punland.interstellarai.net/');
+    const login = vi.fn(async () => 'unused');
+    const api = backend(200, SESSION);
+
+    const result = await signIn('web-client-1', p.location, {
+      base: 'https://api',
+      fetch: api.fetch,
+      storage: localStorage,
+      pending: sessionStorage,
+      nativeGoogle: fakeNative(login),
+    });
+
+    expect(result).toBeNull();
+    expect(login).not.toHaveBeenCalled();
+    expect(api.calls).toEqual([]);
+    expect(p.assigned).toHaveLength(1);
+    expect(new URL(p.assigned[0]!).origin + new URL(p.assigned[0]!).pathname).toBe(GOOGLE_AUTH);
+  });
+
+  it('picks the native Credential Manager flow when Capacitor.isNativePlatform() is true', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    expect(isNativeAuth()).toBe(true);
+    const p = page('https://localhost/');
+    const seen: { clientId: string; nonce: string }[] = [];
+    const login: NativeGoogleSignIn['login'] = async (clientId, nonce) => {
+      seen.push({ clientId, nonce });
+      return 'native-id-token';
+    };
+    const api = backend(200, SESSION);
+
+    const result = await signIn('web-client-1', p.location, {
+      base: 'https://api',
+      fetch: api.fetch,
+      storage: localStorage,
+      pending: sessionStorage,
+      now: NOW,
+      nativeGoogle: fakeNative(login),
+    });
+
+    expect(p.assigned).toEqual([]);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.clientId).toBe('web-client-1');
+    expect(seen[0]!.nonce.length).toBeGreaterThanOrEqual(16);
+    expect(api.calls).toEqual([
+      {
+        url: 'https://api/auth/google/idtoken',
+        body: { credential: 'native-id-token', nonce: seen[0]!.nonce },
+      },
+    ]);
+    expect(result).toEqual({ session: SESSION, fresh: true });
+    expect(currentSession({ storage: localStorage, now: NOW })).toEqual(SESSION);
+  });
+
+  it('treats native cancellation as null and reports failures without crashing', async () => {
+    const api = backend(200, SESSION);
+    const cancelled = Object.assign(new Error('Google Sign-In cancelled by user'), { code: 'USER_CANCELLED' });
+    expect(
+      await signInNative('web-client-1', {
+        base: 'https://api',
+        fetch: api.fetch,
+        storage: localStorage,
+        native: true,
+        nativeGoogle: fakeNative(async () => {
+          throw cancelled;
+        }),
+      }),
+    ).toBeNull();
+    expect(api.calls).toEqual([]);
+
+    expect(
+      await signInNative('web-client-1', {
+        base: 'https://api',
+        fetch: api.fetch,
+        storage: localStorage,
+        native: true,
+        nativeGoogle: fakeNative(async () => {
+          throw new Error('Play Services error');
+        }),
+      }),
+    ).toEqual({ failed: "Google didn't sign you in." });
+
+    const refused = backend(401, { detail: 'not a valid Google sign-in' });
+    expect(
+      await signInNative('web-client-1', {
+        base: 'https://api',
+        fetch: refused.fetch,
+        storage: localStorage,
+        native: true,
+        nativeGoogle: fakeNative(async () => 'bad-token'),
+      }),
+    ).toHaveProperty('failed');
+  });
+
+  it('clears native Credential Manager state only when running natively', async () => {
+    const logout = vi.fn(async () => {});
+    await clearNativeSignIn({ native: false, nativeGoogle: fakeNative(undefined, logout) });
+    expect(logout).not.toHaveBeenCalled();
+    await clearNativeSignIn({ native: true, nativeGoogle: fakeNative(undefined, logout) });
+    expect(logout).toHaveBeenCalledTimes(1);
   });
 });

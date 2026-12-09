@@ -43,13 +43,19 @@ function character(): Group {
   back.name = 'anchor_back';
   back.position.z = -0.2;
   chest.add(back);
-  const carried = new Mesh(new BoxGeometry(0.3, 0.6, 0.1));
+  // A glTF node of several materials loads as a group of meshes named after it.
+  const carried = new Group();
   carried.name = 'carried_guitar';
+  const carriedPart = new Mesh(new BoxGeometry(0.3, 0.6, 0.1));
+  carriedPart.name = 'carried_guitar_1';
+  carried.add(carriedPart);
   const broken = new Mesh(new BoxGeometry(0.3, 0.5, 0.1));
   broken.name = 'carried_broken-guitar';
   const disguise = new Group();
   disguise.name = 'worn_cap-and-glasses';
-  disguise.add(new Mesh(new BoxGeometry(0.2, 0.1, 0.2)));
+  const disguisePart = new Mesh(new BoxGeometry(0.2, 0.1, 0.2));
+  disguisePart.name = 'worn_cap-and-glasses_1';
+  disguise.add(disguisePart);
   body.add(mesh, head, chest, carried, broken, disguise);
   return body;
 }
@@ -140,6 +146,8 @@ describe('a show on a stage, in 3D', () => {
     // Mending it: the broken guitar is taken and the guitar given.
     r.setCarried(['guitar']);
     expect([broken(r), mended(r)]).toEqual([false, true]);
+    // The guitar's parts, named after its node by the glTF loader, are drawn with it.
+    expect(playerOf(r).getObjectByName('carried_guitar_1')!.visible).toBe(true);
     // Held on the stage, then put away: back on his back, still mended.
     r.hold('player', guitar(), 'object/guitar');
     expect([broken(r), mended(r)]).toEqual([false, false]);
@@ -208,6 +216,8 @@ describe('a show on a stage, in 3D', () => {
     expect(worn(r)).toBe(false);
     r.setWorn(['cap-and-glasses']);
     expect(worn(r)).toBe(true);
+    // Its parts, named after it by the glTF loader, are drawn with it.
+    expect(playerOf(r).getObjectByName('worn_cap-and-glasses_1')!.visible).toBe(true);
     r.setWorn([]);
     expect(worn(r)).toBe(false);
     // The next room is drawn with what he wears.

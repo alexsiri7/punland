@@ -1,84 +1,12 @@
 {
   "models": [
     {
-      "id": "character/baa-no",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/baa-no.glb",
-        "placeholder": false,
-        "height": 1.54
-      }
-    },
-    {
       "id": "character/bartender",
       "kind": "character",
       "model3d": {
         "file": "models/characters/bartender.glb",
         "placeholder": false,
         "height": 1.75
-      }
-    },
-    {
-      "id": "character/bob-marrow",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/bob-marrow.glb",
-        "placeholder": false,
-        "height": 1.52
-      }
-    },
-    {
-      "id": "character/bouncer",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/bouncer.glb",
-        "placeholder": false,
-        "height": 1.76
-      }
-    },
-    {
-      "id": "character/broody-mars",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/broody-mars.glb",
-        "placeholder": false,
-        "height": 1.36
-      }
-    },
-    {
-      "id": "character/bruce-sproutsteen",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/bruce-sproutsteen.glb",
-        "placeholder": false,
-        "height": 1.18
-      }
-    },
-    {
-      "id": "character/bug-walker",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/bug-walker.glb",
-        "placeholder": false,
-        "height": 1.68
-      }
-    },
-    {
-      "id": "character/charli-d-emu-lio",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/charli-d-emu-lio.glb",
-        "placeholder": false,
-        "height": 1.72
-      }
-    },
-    {
-      "id": "character/cluck-berry",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/cluck-berry.glb",
-        "placeholder": false,
-        "height": 1.64
       }
     },
     {
@@ -100,12 +28,201 @@
       }
     },
     {
-      "id": "character/dolly-partridge",
+      "id": "character/mayor",
       "kind": "character",
       "model3d": {
-        "file": "models/characters/dolly-partridge.glb",
+        "file": "models/characters/mayor.glb",
         "placeholder": false,
-        "height": 1.45
+        "height": 1.8
+      }
+    },
+    {
+      "id": "character/protagonist",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/protagonist.glb",
+        "placeholder": false,
+        "height": 1.5
+      }
+    },
+    {
+      "id": "character/rival",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/rival.glb",
+        "placeholder": false,
+        "height": 1.6
+      }
+    },
+    {
+      "id": "character/song-master",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/song-master.glb",
+        "placeholder": false,
+        "height": 1.2
+      }
+    },
+    {
+      "id": "object/broken-guitar",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/broken-guitar.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/coach",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/coach.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/flyer",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/flyer.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/map-pin",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/map-pin.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/coach-station",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/coach-station.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/dream",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/dream.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/feed",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/feed.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/flat",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/flat.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/high-street",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/high-street.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/map",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/map.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/mayors-office",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/mayors-office.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/music-shop",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/music-shop.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/opening",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/opening.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/pub",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/pub.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "character/shop-owner",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/shop-owner.glb",
+        "placeholder": false,
+        "height": 1.4
+      }
+    },
+    {
+      "id": "scene/holding-pen",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/holding-pen.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/bathroom",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/bathroom.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/guitar",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/guitar.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/electric-guitar",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/electric-guitar.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "character/sheryl-caw",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/sheryl-caw.glb",
+        "placeholder": false,
+        "height": 1.55
       }
     },
     {
@@ -115,6 +232,245 @@
         "file": "models/characters/edgar-caw.glb",
         "placeholder": false,
         "height": 1.55
+      }
+    },
+    {
+      "id": "character/russell-caw",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/russell-caw.glb",
+        "placeholder": false,
+        "height": 1.48
+      }
+    },
+    {
+      "id": "scene/kitchen",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/kitchen.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/mop",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/mop.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/amps",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/placeholder.glb",
+        "placeholder": true
+      }
+    },
+    {
+      "id": "object/placeholder",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/placeholder.glb",
+        "placeholder": true
+      }
+    },
+    {
+      "id": "character/elvis-parsley",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/elvis-parsley.glb",
+        "placeholder": false,
+        "height": 1.65
+      }
+    },
+    {
+      "id": "character/dolly-partridge",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/dolly-partridge.glb",
+        "placeholder": false,
+        "height": 1.45
+      }
+    },
+    {
+      "id": "character/frank-sinatrout",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/frank-sinatrout.glb",
+        "placeholder": false,
+        "height": 1.32
+      }
+    },
+    {
+      "id": "character/melonia",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/melonia.glb",
+        "placeholder": false,
+        "height": 1.48
+      }
+    },
+    {
+      "id": "character/bob-marrow",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bob-marrow.glb",
+        "placeholder": false,
+        "height": 1.52
+      }
+    },
+    {
+      "id": "character/baa-no",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/baa-no.glb",
+        "placeholder": false,
+        "height": 1.54
+      }
+    },
+    {
+      "id": "character/starchy",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/starchy.glb",
+        "placeholder": false,
+        "height": 1.24
+      }
+    },
+    {
+      "id": "character/husk",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/husk.glb",
+        "placeholder": false,
+        "height": 1.58
+      }
+    },
+    {
+      "id": "character/bug-walker",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bug-walker.glb",
+        "placeholder": false,
+        "height": 1.68
+      }
+    },
+    {
+      "id": "character/snoop-hog",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/snoop-hog.glb",
+        "placeholder": false,
+        "height": 1.66
+      }
+    },
+    {
+      "id": "character/tina-turnip",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/tina-turnip.glb",
+        "placeholder": false,
+        "height": 1.46
+      }
+    },
+    {
+      "id": "character/bruce-sproutsteen",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bruce-sproutsteen.glb",
+        "placeholder": false,
+        "height": 1.18
+      }
+    },
+    {
+      "id": "character/tuna-turner",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/tuna-turner.glb",
+        "placeholder": false,
+        "height": 1.56
+      }
+    },
+    {
+      "id": "character/pike-turner",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/pike-turner.glb",
+        "placeholder": false,
+        "height": 1.64
+      }
+    },
+    {
+      "id": "character/hare-styles",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/hare-styles.glb",
+        "placeholder": false,
+        "height": 1.74
+      }
+    },
+    {
+      "id": "character/mariah-carrot",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/mariah-carrot.glb",
+        "placeholder": false,
+        "height": 1.7
+      }
+    },
+    {
+      "id": "character/kurt-cobbain",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/kurt-cobbain.glb",
+        "placeholder": false,
+        "height": 1.56
+      }
+    },
+    {
+      "id": "character/jimi-hendricks",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/jimi-hendricks.glb",
+        "placeholder": false,
+        "height": 1.48
+      }
+    },
+    {
+      "id": "character/ozzy-owlsbourne",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/ozzy-owlsbourne.glb",
+        "placeholder": false,
+        "height": 1.62
+      }
+    },
+    {
+      "id": "character/gordon-ram-sey",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/gordon-ram-sey.glb",
+        "placeholder": false,
+        "height": 1.56
+      }
+    },
+    {
+      "id": "character/henny-lennox",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/henny-lennox.glb",
+        "placeholder": false,
+        "height": 1.6
+      }
+    },
+    {
+      "id": "character/cluck-berry",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/cluck-berry.glb",
+        "placeholder": false,
+        "height": 1.64
       }
     },
     {
@@ -136,12 +492,483 @@
       }
     },
     {
-      "id": "character/elvis-parsley",
+      "id": "character/broody-mars",
       "kind": "character",
       "model3d": {
-        "file": "models/characters/elvis-parsley.glb",
+        "file": "models/characters/broody-mars.glb",
         "placeholder": false,
-        "height": 1.65
+        "height": 1.36
+      }
+    },
+    {
+      "id": "character/kale-ie-jenner",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/kale-ie-jenner.glb",
+        "placeholder": false,
+        "height": 1.74
+      }
+    },
+    {
+      "id": "character/pew-die-pie",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/pew-die-pie.glb",
+        "placeholder": false,
+        "height": 1.62
+      }
+    },
+    {
+      "id": "character/kim-kar-dachshund",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/kim-kar-dachshund.glb",
+        "placeholder": false,
+        "height": 1.44
+      }
+    },
+    {
+      "id": "character/charli-d-emu-lio",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/charli-d-emu-lio.glb",
+        "placeholder": false,
+        "height": 1.72
+      }
+    },
+    {
+      "id": "character/pidge-hilton",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/pidge-hilton.glb",
+        "placeholder": false,
+        "height": 1.48
+      }
+    },
+    {
+      "id": "scene/co-op",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/co-op.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/timeline",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/timeline.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/trending",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/trending.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/inbox",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/inbox.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/co-op-door",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/placeholder.glb",
+        "placeholder": true
+      }
+    },
+    {
+      "id": "object/online-tab",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/placeholder.glb",
+        "placeholder": true
+      }
+    },
+    {
+      "id": "object/supermeow",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/supermeow.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/drum-kit",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/drum-kit.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/keyboard-stand",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/keyboard-stand.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/guitar-stand",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/guitar-stand.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/ranking-board",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/ranking-board.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/microphone",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/microphone.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/bass-guitar",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/bass-guitar.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/ukulele",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/ukulele.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/plate",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/plate.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/tray",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/tray.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/glass-of-milk",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/glass-of-milk.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/followers-10",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/followers-10.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/followers-100",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/followers-100.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/followers-1000",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/followers-1000.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/photo-booth",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/photo-booth.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/comic-rack",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/comic-rack.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/bar-cloth",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/bar-cloth.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/cap-and-glasses",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/cap-and-glasses.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/mayors-approval",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/mayors-approval.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/mayors-rosette",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/mayors-rosette.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/empty-glass",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/empty-glass.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/trumpet",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/trumpet.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "character/bouncer",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bouncer.glb",
+        "placeholder": false,
+        "height": 1.76
+      }
+    },
+    {
+      "id": "character/rabbit-librarian",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/rabbit-librarian.glb",
+        "placeholder": false,
+        "height": 1.68
+      }
+    },
+    {
+      "id": "scene/burrow-library",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/burrow-library.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/double-bass",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/double-bass.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/fallen-frame",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/fallen-frame.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/glass-tray",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/glass-tray.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/hand-drums",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/hand-drums.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/jimi-guitar",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/jimi-guitar.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/mane-string",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/mane-string.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/map",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/map.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/master-song",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/master-song.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/overturned-chair",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/overturned-chair.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/own-song",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/own-song.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/pawn-ticket",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/pawn-ticket.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/repair-ticket",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/repair-ticket.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/scattered-sheet-music",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/scattered-sheet-music.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/smashed-lamp",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/smashed-lamp.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/tambourine",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/tambourine.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/toppled-music-stand",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/toppled-music-stand.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/pint",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/pint.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/wine-glass",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/wine-glass.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/champagne-flute",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/champagne-flute.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/plate-of-chips",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/plate-of-chips.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/plate-of-stew",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/plate-of-stew.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/basket",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/basket.glb",
+        "placeholder": false
       }
     },
     {
@@ -181,15 +1008,6 @@
       }
     },
     {
-      "id": "character/extra-onion",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/extra-onion.glb",
-        "placeholder": false,
-        "height": 1.38
-      }
-    },
-    {
       "id": "character/extra-radish",
       "kind": "character",
       "model3d": {
@@ -199,286 +1017,12 @@
       }
     },
     {
-      "id": "character/frank-sinatrout",
+      "id": "character/extra-onion",
       "kind": "character",
       "model3d": {
-        "file": "models/characters/frank-sinatrout.glb",
+        "file": "models/characters/extra-onion.glb",
         "placeholder": false,
-        "height": 1.32
-      }
-    },
-    {
-      "id": "character/gordon-ram-sey",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/gordon-ram-sey.glb",
-        "placeholder": false,
-        "height": 1.56
-      }
-    },
-    {
-      "id": "character/hare-styles",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/hare-styles.glb",
-        "placeholder": false,
-        "height": 1.74
-      }
-    },
-    {
-      "id": "character/henny-lennox",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/henny-lennox.glb",
-        "placeholder": false,
-        "height": 1.6
-      }
-    },
-    {
-      "id": "character/husk",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/husk.glb",
-        "placeholder": false,
-        "height": 1.58
-      }
-    },
-    {
-      "id": "character/jimi-hendricks",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/jimi-hendricks.glb",
-        "placeholder": false,
-        "height": 1.48
-      }
-    },
-    {
-      "id": "character/kale-ie-jenner",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/kale-ie-jenner.glb",
-        "placeholder": false,
-        "height": 1.74
-      }
-    },
-    {
-      "id": "character/kim-kar-dachshund",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/kim-kar-dachshund.glb",
-        "placeholder": false,
-        "height": 1.44
-      }
-    },
-    {
-      "id": "character/kurt-cobbain",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/kurt-cobbain.glb",
-        "placeholder": false,
-        "height": 1.56
-      }
-    },
-    {
-      "id": "character/mariah-carrot",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/mariah-carrot.glb",
-        "placeholder": false,
-        "height": 1.7
-      }
-    },
-    {
-      "id": "character/mayor",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/mayor.glb",
-        "placeholder": false,
-        "height": 1.8
-      }
-    },
-    {
-      "id": "character/melonia",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/melonia.glb",
-        "placeholder": false,
-        "height": 1.48
-      }
-    },
-    {
-      "id": "character/ozzy-owlsbourne",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/ozzy-owlsbourne.glb",
-        "placeholder": false,
-        "height": 1.62
-      }
-    },
-    {
-      "id": "character/pew-die-pie",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/pew-die-pie.glb",
-        "placeholder": false,
-        "height": 1.62
-      }
-    },
-    {
-      "id": "character/pidge-hilton",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/pidge-hilton.glb",
-        "placeholder": false,
-        "height": 1.48
-      }
-    },
-    {
-      "id": "character/pike-turner",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/pike-turner.glb",
-        "placeholder": false,
-        "height": 1.64
-      }
-    },
-    {
-      "id": "character/protagonist",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/protagonist.glb",
-        "placeholder": false,
-        "height": 1.5
-      }
-    },
-    {
-      "id": "character/rabbit-librarian",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/rabbit-librarian.glb",
-        "placeholder": false,
-        "height": 1.68
-      }
-    },
-    {
-      "id": "character/rival",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/rival.glb",
-        "placeholder": false,
-        "height": 1.6
-      }
-    },
-    {
-      "id": "character/russell-caw",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/russell-caw.glb",
-        "placeholder": false,
-        "height": 1.48
-      }
-    },
-    {
-      "id": "character/sheryl-caw",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/sheryl-caw.glb",
-        "placeholder": false,
-        "height": 1.55
-      }
-    },
-    {
-      "id": "character/shop-owner",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/shop-owner.glb",
-        "placeholder": false,
-        "height": 1.4
-      }
-    },
-    {
-      "id": "character/snoop-hog",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/snoop-hog.glb",
-        "placeholder": false,
-        "height": 1.66
-      }
-    },
-    {
-      "id": "character/song-master",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/song-master.glb",
-        "placeholder": false,
-        "height": 1.2
-      }
-    },
-    {
-      "id": "character/starchy",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/starchy.glb",
-        "placeholder": false,
-        "height": 1.24
-      }
-    },
-    {
-      "id": "character/tina-turnip",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/tina-turnip.glb",
-        "placeholder": false,
-        "height": 1.46
-      }
-    },
-    {
-      "id": "character/tuna-turner",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/tuna-turner.glb",
-        "placeholder": false,
-        "height": 1.56
-      }
-    },
-    {
-      "id": "object/bar-cloth",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/bar-cloth.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/basket",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/basket.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/bass-guitar",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/bass-guitar.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/beet-print",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/beet-print.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/broken-guitar",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/broken-guitar.glb",
-        "placeholder": false
+        "height": 1.38
       }
     },
     {
@@ -486,38 +1030,6 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/busking-pitch.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/butter-dish",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/butter-dish.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/cap-and-glasses",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/cap-and-glasses.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/champagne-flute",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/champagne-flute.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/cheese-bell",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/cheese-bell.glb",
         "placeholder": false
       }
     },
@@ -530,6 +1042,46 @@
       }
     },
     {
+      "id": "object/star-shades",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/star-shades.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/sequin-scarf",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/sequin-scarf.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/leather-jacket",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/leather-jacket.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/detectives-office",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/detectives-office.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/beet-print",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/beet-print.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/cheese-notepad",
       "kind": "object",
       "model3d": {
@@ -538,19 +1090,163 @@
       }
     },
     {
-      "id": "object/coach",
+      "id": "object/cop-keys",
       "kind": "object",
       "model3d": {
-        "file": "models/objects/coach.glb",
+        "file": "models/objects/cop-keys.glb",
         "placeholder": false
       }
     },
     {
-      "id": "object/comic-rack",
+      "id": "object/soulful-song",
       "kind": "object",
       "model3d": {
-        "file": "models/objects/comic-rack.glb",
+        "file": "models/objects/soulful-song.glb",
         "placeholder": false
+      }
+    },
+    {
+      "id": "object/incognito-glasses",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/incognito-glasses.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/pantry",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/pantry.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/bark-flat",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/bark-flat.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/alley",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/alley.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/paws-room",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/paws-room.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/literal-village",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/literal-village.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/butter-dish",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/butter-dish.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/cheese-bell",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/cheese-bell.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/strings-rack-full",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/strings-rack-full.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/pantry-closed",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/pantry-closed.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/rehearsal-room",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/rehearsal-room.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/wine-bottle",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/wine-bottle.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/egg",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/placeholder.glb",
+        "placeholder": true
+      }
+    },
+    {
+      "id": "object/herbs",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/placeholder.glb",
+        "placeholder": true
+      }
+    },
+    {
+      "id": "object/butter",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/placeholder.glb",
+        "placeholder": true
+      }
+    },
+    {
+      "id": "object/cheese",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/placeholder.glb",
+        "placeholder": true
+      }
+    },
+    {
+      "id": "object/gutter-lane-key",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/placeholder.glb",
+        "placeholder": true
+      }
+    },
+    {
+      "id": "object/pike-contract",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/placeholder.glb",
+        "placeholder": true
       }
     },
     {
@@ -566,590 +1262,6 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/coop-goods.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/cop-keys",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/cop-keys.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/double-bass",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/double-bass.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/drum-kit",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/drum-kit.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/electric-guitar",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/electric-guitar.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/empty-glass",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/empty-glass.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/fallen-frame",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/fallen-frame.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/flyer",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/flyer.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/followers-10",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/followers-10.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/followers-100",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/followers-100.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/followers-1000",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/followers-1000.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/glass-of-milk",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/glass-of-milk.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/glass-tray",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/glass-tray.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/guitar",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/guitar.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/guitar-stand",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/guitar-stand.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/hand-drums",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/hand-drums.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/incognito-glasses",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/incognito-glasses.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/jimi-guitar",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/jimi-guitar.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/keyboard-stand",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/keyboard-stand.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/leather-jacket",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/leather-jacket.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/mane-string",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/mane-string.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/map",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/map.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/map-pin",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/map-pin.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/master-song",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/master-song.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/mayors-approval",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/mayors-approval.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/mayors-rosette",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/mayors-rosette.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/microphone",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/microphone.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/mop",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/mop.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/overturned-chair",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/overturned-chair.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/own-song",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/own-song.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/pantry",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/pantry.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/pawn-ticket",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/pawn-ticket.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/pint",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/pint.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/plate",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/plate.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/plate-of-chips",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/plate-of-chips.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/plate-of-stew",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/plate-of-stew.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/ranking-board",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/ranking-board.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/repair-ticket",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/repair-ticket.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/scattered-sheet-music",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/scattered-sheet-music.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/sequin-scarf",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/sequin-scarf.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/smashed-lamp",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/smashed-lamp.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/star-shades",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/star-shades.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/soulful-song",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/soulful-song.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/strings-rack-full",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/strings-rack-full.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/supermeow",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/supermeow.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/tambourine",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/tambourine.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/toppled-music-stand",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/toppled-music-stand.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/tray",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/tray.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/trumpet",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/trumpet.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/ukulele",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/ukulele.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/wine-bottle",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/wine-bottle.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "object/wine-glass",
-      "kind": "object",
-      "model3d": {
-        "file": "models/objects/wine-glass.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/bark-flat",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/bark-flat.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/bathroom",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/bathroom.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/burrow-library",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/burrow-library.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/co-op",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/co-op.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/coach-station",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/coach-station.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/detectives-office",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/detectives-office.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/dream",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/dream.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/feed",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/feed.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/flat",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/flat.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/high-street",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/high-street.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/holding-pen",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/holding-pen.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/inbox",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/inbox.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/kitchen",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/kitchen.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/map",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/map.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/mayors-office",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/mayors-office.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/music-shop",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/music-shop.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/opening",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/opening.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/paws-room",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/paws-room.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/photo-booth",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/photo-booth.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/pub",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/pub.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/timeline",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/timeline.glb",
-        "placeholder": false
-      }
-    },
-    {
-      "id": "scene/trending",
-      "kind": "scene",
-      "model3d": {
-        "file": "models/scenes/trending.glb",
         "placeholder": false
       }
     }

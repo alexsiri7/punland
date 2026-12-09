@@ -33,6 +33,8 @@ describe('toSave', () => {
       stats: { followers: 10, musicians: 0, practice: 0, instruments: 1 },
       visited: ['coach-station'],
       met: { 'broken-guitar': { how: 'held', room: 'coach-station' } },
+      // A game with weeks keeps its seed, so the week director plays the same weeks after a load.
+      ...(state.weekSeed === undefined ? {} : { weekSeed: state.weekSeed }),
     });
   });
 
@@ -113,17 +115,17 @@ describe('fromSave', () => {
     expect(state.flags).toEqual({});
     expect(state.act).toBe(content.acts[0]?.id);
     expect(state.goals).toEqual([]);
-    expect(state.stats).toEqual({ followers: 0, musicians: 0, practice: 0, instruments: 1 });
+    expect(state.stats).toEqual(newGame(content).stats);
   });
 
   it('resumes the act, its reached goals and the stats', () => {
     const state = fromSave(
-      { version: 1, room: 'pub', act: '3', goals: ['act3-first'], stats: { followers: 5000, instruments: 2 } },
+      { version: 1, room: 'pub', act: '3', goals: ['clear-name'], stats: { followers: 5000, instruments: 2 } },
       content,
     );
     expect(state.act).toBe('3');
-    expect(state.goals).toEqual(['act3-first']);
-    expect(state.stats).toEqual({ followers: 5000, musicians: 0, practice: 0, instruments: 2 });
+    expect(state.goals).toEqual(['clear-name']);
+    expect(state.stats).toEqual({ ...newGame(content).stats, followers: 5000, instruments: 2 });
   });
 
   it('drops acts, goals and stats the content no longer has', () => {
@@ -131,12 +133,12 @@ describe('fromSave', () => {
     expect(gone.act).toBe(content.acts[0]?.id);
     expect(gone.goals).toEqual([]);
     const state = fromSave(
-      { version: 1, room: 'pub', act: '1', goals: ['working-guitar', 'act3-first', 'gone'], stats: { fame: 3 } },
+      { version: 1, room: 'pub', act: '1', goals: ['working-guitar', 'clear-name', 'gone'], stats: { fame: 3 } },
       content,
     );
     expect(state.act).toBe('1');
     expect(state.goals).toEqual(['working-guitar']);
-    expect(state.stats).toEqual({ followers: 0, musicians: 0, practice: 0, instruments: 1 });
+    expect(state.stats).toEqual(newGame(content).stats);
   });
 
   it('drops items and rooms the content no longer has, and keeps the flags', () => {

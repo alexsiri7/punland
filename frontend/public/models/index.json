@@ -94,6 +94,7 @@
     "models/objects/mop.glb",
     "models/objects/overturned-chair.glb",
     "models/objects/own-song.glb",
+    "models/objects/pantry-closed.glb",
     "models/objects/pantry.glb",
     "models/objects/pawn-ticket.glb",
     "models/objects/pint.glb",
@@ -117,6 +118,7 @@
     "models/objects/ukulele.glb",
     "models/objects/wine-bottle.glb",
     "models/objects/wine-glass.glb",
+    "models/scenes/alley.glb",
     "models/scenes/bark-flat.glb",
     "models/scenes/bathroom.glb",
     "models/scenes/burrow-library.glb",
@@ -130,6 +132,7 @@
     "models/scenes/holding-pen.glb",
     "models/scenes/inbox.glb",
     "models/scenes/kitchen.glb",
+    "models/scenes/literal-village.glb",
     "models/scenes/map.glb",
     "models/scenes/mayors-office.glb",
     "models/scenes/music-shop.glb",
@@ -138,6 +141,7 @@
     "models/scenes/photo-booth.glb",
     "models/scenes/placeholder.glb",
     "models/scenes/pub.glb",
+    "models/scenes/rehearsal-room.glb",
     "models/scenes/timeline.glb",
     "models/scenes/trending.glb"
   ]

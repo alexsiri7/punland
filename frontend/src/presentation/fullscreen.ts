@@ -7,9 +7,9 @@ import { holds, TOUCH_FIRST } from './layout';
  * (index.html's manifest and apple-* tags), and none of this does anything.
  */
 
-/** Whether the browser can put the page full screen. */
+/** Whether the browser can put the page full screen (the native app is immersive already). */
 export function fullscreenSupported(doc: Document): boolean {
-  return doc.fullscreenEnabled === true && typeof doc.documentElement.requestFullscreen === 'function';
+  return !__APP__ && doc.fullscreenEnabled === true && typeof doc.documentElement.requestFullscreen === 'function';
 }
 
 /** Whether the page is full screen now. */

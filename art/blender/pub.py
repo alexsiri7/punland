@@ -26,7 +26,8 @@ from mathutils import Vector
 
 from lib.build import Body, Point, blender
 from lib.export import arguments, empty_scene, export_glb
-from lib.scene import FRONT, UP, Room
+from lib.preview import render
+from lib.scene import FRONT, SCENE_HEIGHT, SCENE_WIDTH, UP, Room
 
 # STYLE.md's palette, and the reference art's own tones for the pub's wood, brick, brass and glass.
 COLOURS = {
@@ -113,14 +114,26 @@ COLOURS = {
     "poster-teal": "#5FA39A",
     "poster-red": "#C8483B",
     "poster-violet": "#8A7FA8",
+    # Fireside hearth & warm shimmer flames (three3d/room.ts SHIMMER_MATERIALS)
+    "flame": "#E8B566",
+    "flame-hot": "#FFE3A0",
 }
 
-#: The room's sides, in pixels at the back wall: where its side walls stand, MARGIN (3 m) and a
-#: little past the edges of the view (lib/scene.py, Room.sides()).
-LEFT, RIGHT = -370, 1650
+#: The room's sides in metres: a wider pub (~27 m across) that the following camera pans along
+#: (`camera: { follow: true, bounds: { minX: -9.0, maxX: 9.0 } }`), with varied seating zones
+#: flanking the classic Three Crows centre bay.
+LEFT_X, RIGHT_X = -13.5, 13.5
+#: Where the bar counter ends cleanly on the right, just past the kitchen door and hatch.
+BAR_RIGHT_X = 5.32
+#: The two new Victorian windows along the left wing's back wall (x0, x1 in metres).
+LEFT_WINDOWS = ((-9.20, -7.70), (-7.00, -5.50))
+#: The interior basement stairwell down to The Holding Pen, just past the bar's right end.
+STAIRS_X0, STAIRS_X1 = 5.65, 6.90
+#: The brick fireplace hearth centred in the far-right fireside snug.
+FIRESIDE_X = 12.0
 #: How deep the bar is, from its front on the boards (the art's row 512) to its back.
 BAR_DEPTH = 0.55
-#: Where the two lamps hang: their depth, between the banquettes and the walk line.
+#: Where the two centre lamps hang: their depth, between the banquettes and the walk line.
 LAMP_DEPTH = -1.2
 #: The front table's centre on the boards (x, z): in the dent the content's walkable floor makes
 #: for it at the front left (x -1.85..-0.15, z -0.85..0).
@@ -582,6 +595,63 @@ def _circle_xy(cx: float, cy: float, r: float, n: int) -> list[tuple[float, floa
     return [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
+def _rot_y(cx: float, cz: float, yaw_deg: float, lx: float, ly: float, lz: float) -> Point:
+    """Rotates local `(lx, ly, lz)` around `(cx, 0, cz)` by `yaw_deg` about +Y (glTF axes:
+    `yaw_deg=0` aligns local +Z to world +Z; `yaw_deg=+90` aligns local +Z to world +X)."""
+    a = math.radians(yaw_deg)
+    ca, sa = math.cos(a), math.sin(a)
+    return (cx + lx * ca + lz * sa, ly, cz - lx * sa + lz * ca)
+
+
+def add_oriented_box(
+    body: Body,
+    cx: float,
+    cz: float,
+    yaw_deg: float,
+    low: Point,
+    high: Point,
+    part: str,
+    *,
+    bevel: float = 0.0,
+    smooth: bool = False,
+) -> list[bmesh.types.BMFace]:
+    """A box defined in local `(low..high)` rotated by `yaw_deg` around `(cx, 0, cz)`."""
+    x0, y0, z0 = low
+    x1, y1, z1 = high
+
+    def xf(p: Point) -> Point:
+        return _rot_y(cx, cz, yaw_deg, p[0], p[1], p[2])
+
+    if bevel <= 0.0:
+        r0 = [xf((x0, y0, z0)), xf((x1, y0, z0)), xf((x1, y1, z0)), xf((x0, y1, z0))]
+        r1 = [xf((x0, y0, z1)), xf((x1, y0, z1)), xf((x1, y1, z1)), xf((x0, y1, z1))]
+        return add_loft(body, [r0, r1], part, cap_start=True, cap_end=True, smooth=smooth, flat_caps=True)
+
+    b = min(bevel, (x1 - x0) * 0.45, (y1 - y0) * 0.45, (z1 - z0) * 0.45)
+    eps = min(b * 0.15, 0.0005)
+
+    def ring_at(z: float, bi: float) -> list[Point]:
+        ci = max(eps, b - bi)
+        return [
+            xf((x0 + bi + ci, y0 + bi, z)),
+            xf((x1 - bi - ci, y0 + bi, z)),
+            xf((x1 - bi, y0 + bi + ci, z)),
+            xf((x1 - bi, y1 - bi - ci, z)),
+            xf((x1 - bi - ci, y1 - bi, z)),
+            xf((x0 + bi + ci, y1 - bi, z)),
+            xf((x0 + bi, y1 - bi - ci, z)),
+            xf((x0 + bi, y0 + bi + ci, z)),
+        ]
+
+    rings = [
+        ring_at(z0, b * 0.85),
+        ring_at(z0 + b, 0.0),
+        ring_at(z1 - b, 0.0),
+        ring_at(z1, b * 0.85),
+    ]
+    return add_loft(body, rings, part, cap_start=True, cap_end=True, smooth=smooth, flat_caps=True)
+
+
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
@@ -595,7 +665,9 @@ def main() -> None:
     pub.window()
     pub.door()
     pub.kitchen_door()
+    pub.stairs_to_holding_pen()
     pub.furniture()
+    pub.extra_furniture()
     pub.fame()
     pub.back_bar()
     pub.bar()
@@ -607,7 +679,9 @@ def main() -> None:
     room.camera()
     export_glb(os.path.abspath(args.out), cameras=True)
     if args.previews:
-        room.previews(os.path.abspath(args.previews))
+        folder = os.path.abspath(args.previews)
+        room.previews(folder)
+        pub.wing_previews(folder)
 
 
 class Pub:
@@ -640,22 +714,23 @@ class Pub:
         on in front of it, planked with warm tone variation, crisp seams, brass threshold, and a
         bordered coir doormat inside the street door."""
         room, lens, wall = self.room, self.lens, self.wall
-        room.floor([(-14, wall), (14, wall), (14, FRONT), (-14, FRONT)], "boards")
+        fz = room.front
+        room.floor([(LEFT_X, wall), (RIGHT_X, wall), (RIGHT_X, FRONT), (LEFT_X, FRONT)], "boards")
         body = self.body
-        body.plate([(-14, 0, FRONT), (14, 0, FRONT), (14, 0, 4), (-14, 0, 4)], "boards", UP)
+        body.plate([(LEFT_X, 0, FRONT), (RIGHT_X, 0, FRONT), (RIGHT_X, 0, fz), (LEFT_X, 0, fz)], "boards", UP)
 
-        # Planked floorboards running across the room with staggered end joints and subtle alt tone
-        plank_w = 0.50
+        # Planked floorboards running across the full 27 m room with staggered end joints & alt tone
+        plank_w = 0.56
         seam_w = 0.012
         z, row = wall, 0
-        while z < 3.4:
-            z_next = min(3.95, z + plank_w)
-            offset = -14.0 + (row * 1.45) % 2.8
-            x = -14.0
+        while z < fz - 0.05:
+            z_next = min(fz, z + plank_w)
+            offset = LEFT_X + (row * 1.65) % 3.2
+            x = LEFT_X
             col = 0
-            while x < 14.0:
-                p_len = (offset + 14.0) if col == 0 and offset > -13.6 else (2.7 + ((row * 3 + col * 7) % 3) * 0.72)
-                x_next = min(14.0, x + p_len)
+            while x < RIGHT_X:
+                p_len = (offset - LEFT_X) if col == 0 and offset > LEFT_X + 0.4 else (3.4 + ((row * 3 + col * 7) % 3) * 0.85)
+                x_next = min(RIGHT_X, x + p_len)
                 if (row + col) % 3 == 0 and x_next - x > 2 * seam_w:
                     body.plate(
                         [
@@ -668,7 +743,7 @@ class Pub:
                         UP,
                     )
                 # Staggered plank butt-joint seam
-                if x_next < 13.98:
+                if x_next < RIGHT_X - 0.02:
                     body.plate(
                         [
                             (x_next - seam_w * 0.55, 0.0022, z),
@@ -684,10 +759,10 @@ class Pub:
             # Horizontal plank seam across room
             body.plate(
                 [
-                    (-14, 0.0022, z_next - seam_w * 0.5),
-                    (14, 0.0022, z_next - seam_w * 0.5),
-                    (14, 0.0022, z_next + seam_w * 0.5),
-                    (-14, 0.0022, z_next + seam_w * 0.5),
+                    (LEFT_X, 0.0022, z_next - seam_w * 0.5),
+                    (RIGHT_X, 0.0022, z_next - seam_w * 0.5),
+                    (RIGHT_X, 0.0022, z_next + seam_w * 0.5),
+                    (LEFT_X, 0.0022, z_next + seam_w * 0.5),
                 ],
                 "board-seams",
                 UP,
@@ -733,36 +808,58 @@ class Pub:
             )
 
     def walls(self) -> None:
-        """The back wall in textured brick with 3D relief masonry courses, brick lintel over the
-        window, Victorian fluted pilasters, panelled wainscot with fielded panels, a contoured
-        dado rail, and a stepped skirting board."""
+        """The 27 m back wall in textured brick with 3D relief masonry courses, brick lintels over
+        all three street windows, an arched opening for the Holding Pen basement stairs, Victorian
+        fluted pilasters, panelled wainscot with fielded panels, a contoured dado rail, and a
+        stepped skirting board."""
         body, wall = self.body, self.wall
-        w_left, w_right = self.wx(LEFT), self.wx(RIGHT)
-        win_x0, win_x1 = self.wx(330), self.wx(454)
+        w_left, w_right = LEFT_X, RIGHT_X
         win_y_top, win_y_bot = self.y(116), self.y(272)
+        stairs_y_top = 2.48
         ceil_y = self.top
 
-        # Solid masonry back wall sections (0.28 m thick) leaving the window aperture open
-        for x0, x1, y0, y1 in (
-            (w_left, win_x0, 0.0, ceil_y),
-            (win_x1, w_right, 0.0, ceil_y),
-            (win_x0, win_x1, win_y_top, ceil_y),
-            (win_x0, win_x1, 0.0, win_y_bot),
-        ):
-            add_box(body, (x0, y0, wall - 0.28), (x1, y1, wall), "brick")
+        # All three Victorian street windows (sorted left to right)
+        windows = (*LEFT_WINDOWS, (self.wx(330), self.wx(454)))
+
+        # Solid masonry back wall sections (0.28 m thick) leaving the 3 windows and stairs open.
+        openings = [
+            *((x0, x1, win_y_bot, win_y_top) for x0, x1 in windows),
+            (STAIRS_X0, STAIRS_X1, 0.0, stairs_y_top),
+        ]
+        openings.sort(key=lambda o: o[0])
+        cur = w_left
+        for ox0, ox1, oy0, oy1 in openings:
+            if ox0 > cur + 0.005:
+                add_box(body, (cur, 0.0, wall - 0.28), (ox0, ceil_y, wall), "brick")
+            if oy0 > 0.005:
+                add_box(body, (ox0, 0.0, wall - 0.28), (ox1, oy0, wall), "brick")
+            if oy1 < ceil_y - 0.005:
+                add_box(body, (ox0, oy1, wall - 0.28), (ox1, ceil_y, wall), "brick")
+            cur = ox1
+        if w_right > cur + 0.005:
+            add_box(body, (cur, 0.0, wall - 0.28), (w_right, ceil_y, wall), "brick")
 
         # Recessed horizontal mortar joint strips across visible brick area (y from dado to ceiling)
         dado_y = self.y(378)
-        course_h = 0.125
+        course_h = 0.145
         y = dado_y + 0.04
         while y < ceil_y - 0.05:
-            spans = (
-                [(w_left, win_x0), (win_x1, w_right)]
-                if win_y_bot - 0.02 < y < win_y_top + 0.02
-                else [(w_left, w_right)]
-            )
+            spans: list[tuple[float, float]] = [(w_left, w_right)]
+            for ox0, ox1, oy0, oy1 in openings:
+                if oy0 - 0.02 < y < oy1 + 0.02:
+                    nxt: list[tuple[float, float]] = []
+                    for sx0, sx1 in spans:
+                        if sx1 <= ox0 or sx0 >= ox1:
+                            nxt.append((sx0, sx1))
+                        else:
+                            if sx0 < ox0:
+                                nxt.append((sx0, ox0))
+                            if sx1 > ox1:
+                                nxt.append((ox1, sx1))
+                    spans = nxt
             for sx0, sx1 in spans:
-                add_box(body, (sx0, y - 0.005, wall - 0.002), (sx1, y + 0.005, wall + 0.005), "mortar")
+                if sx1 - sx0 > 0.04:
+                    add_box(body, (sx0, y - 0.005, wall - 0.002), (sx1, y + 0.005, wall + 0.005), "mortar")
             y += course_h
 
         # 3D relief accent bricks (authentic English pub stretcher bond) catching upper-left light
@@ -771,81 +868,105 @@ class Pub:
         fame_y0, fame_y1 = self.y(344), self.y(140)
         sign_x0, sign_x1 = self.wx(852), self.wx(1198)
         sign_y0, sign_y1 = self.y(128), self.y(56)
+        kit_x0, kit_x1 = self.wx(1120) - 0.14, self.wx(1120) + 1.14
+        fire_x0, fire_x1 = FIRESIDE_X - 0.96, FIRESIDE_X + 0.96
 
-        brick_len = 0.275
-        brick_h = course_h - 0.014
-        y = dado_y + 0.04 + 0.007
+        brick_len = 0.30
+        brick_h = course_h - 0.016
+        y = dado_y + 0.04 + 0.008
         row_i = 0
         while y + brick_h < ceil_y - 0.08:
             stagger = (row_i % 2) * (brick_len * 0.5)
-            x = self.wx(-20) + stagger
+            x = w_left + 0.30 + stagger
             col_i = 0
-            while x + brick_len < self.wx(1300):
-                hval = (row_i * 41 + col_i * 23 + (row_i ^ col_i) * 13) % 31
-                if hval in (2, 9, 15, 22, 28):
+            while x + brick_len < w_right - 0.30:
+                hval = (row_i * 41 + col_i * 23 + (row_i ^ col_i) * 13) % 37
+                if hval in (2, 13, 24, 33):
                     bx0, bx1 = x, x + brick_len - 0.014
                     by0, by1 = y, y + brick_h
-                    overlaps_win = bx1 > win_x0 - 0.08 and bx0 < win_x1 + 0.08 and by1 > win_y_bot - 0.08 and by0 < win_y_top + 0.16
+                    overlaps_win = any(
+                        bx1 > wx0 - 0.10 and bx0 < wx1 + 0.10 and by1 > win_y_bot - 0.10 and by0 < win_y_top + 0.18
+                        for wx0, wx1 in windows
+                    )
                     overlaps_door = bx1 > door_x0 and bx0 < door_x1 and by0 < self.y(126)
                     overlaps_fame = bx1 > fame_x0 and bx0 < fame_x1 and by1 > fame_y0 and by0 < fame_y1
                     overlaps_sign = bx1 > sign_x0 and bx0 < sign_x1 and by1 > sign_y0 and by0 < sign_y1
-                    if not (overlaps_win or overlaps_door or overlaps_fame or overlaps_sign):
-                        tone = "brick-warm" if hval in (2, 15, 28) else "mortar"
-                        depth_out = 0.015 if tone == "brick-warm" else 0.011
-                        add_bevel_rect_z(
-                            body, bx0, bx1, by0, by1, wall - 0.004, wall + depth_out, 0.005, tone
-                        )
+                    overlaps_kit = bx1 > kit_x0 and bx0 < kit_x1 and by0 < 2.68
+                    overlaps_stairs = bx1 > STAIRS_X0 - 0.14 and bx0 < STAIRS_X1 + 0.14 and by0 < 2.95
+                    overlaps_fire = bx1 > fire_x0 and bx0 < fire_x1
+                    if not (
+                        overlaps_win
+                        or overlaps_door
+                        or overlaps_fame
+                        or overlaps_sign
+                        or overlaps_kit
+                        or overlaps_stairs
+                        or overlaps_fire
+                    ):
+                        tone = "brick-warm" if hval in (2, 24) else "mortar"
+                        depth_out = 0.014 if tone == "brick-warm" else 0.010
+                        add_box(body, (bx0, by0, wall - 0.004), (bx1, by1, wall + depth_out), tone)
                 x += brick_len
                 col_i += 1
             y += course_h
             row_i += 1
 
-        # Soldier-course brick lintel arch header over the window
-        lintel_n = 9
-        lx0, lx1 = win_x0 - 0.08, win_x1 + 0.08
-        lw = (lx1 - lx0) / lintel_n
-        for k in range(lintel_n):
-            bx0 = lx0 + k * lw + 0.005
-            bx1 = lx0 + (k + 1) * lw - 0.005
-            # Subtle keystone height lift in the middle
-            mid_lift = 0.025 if k == lintel_n // 2 else (0.010 if abs(k - lintel_n // 2) == 1 else 0.0)
-            tone = "brick-warm" if k % 2 == 0 else "mortar"
-            add_bevel_rect_z(
-                body,
-                bx0,
-                bx1,
-                win_y_top + 0.01,
-                win_y_top + 0.165 + mid_lift,
-                wall - 0.01,
-                wall + 0.028 + (0.01 if k == lintel_n // 2 else 0.0),
-                0.007,
-                tone,
-            )
+        # Soldier-course brick lintel arch headers over all three street windows
+        for wx0, wx1 in windows:
+            lintel_n = 9
+            lx0, lx1 = wx0 - 0.08, wx1 + 0.08
+            lw = (lx1 - lx0) / lintel_n
+            for k in range(lintel_n):
+                bx0 = lx0 + k * lw + 0.005
+                bx1 = lx0 + (k + 1) * lw - 0.005
+                mid_lift = 0.025 if k == lintel_n // 2 else (0.010 if abs(k - lintel_n // 2) == 1 else 0.0)
+                tone = "brick-warm" if k % 2 == 0 else "mortar"
+                add_bevel_rect_z(
+                    body,
+                    bx0,
+                    bx1,
+                    win_y_top + 0.01,
+                    win_y_top + 0.165 + mid_lift,
+                    wall - 0.01,
+                    wall + 0.028 + (0.01 if k == lintel_n // 2 else 0.0),
+                    0.007,
+                    tone,
+                )
 
-        # Victorian timber wall pilasters framing the bays (left of door, between fame & bar, far right)
-        pilaster_xs = (self.wx(20), self.wx(734), self.wx(1265))
+        # Victorian timber wall pilasters framing the bays along the full 27 m back wall
+        pilaster_xs = (
+            -13.28,
+            -10.05,
+            -7.35,
+            self.wx(20),
+            self.wx(734),
+            self.wx(1265),
+            7.22,
+            10.48,
+            13.28,
+        )
         for px in pilaster_xs:
             pw = 0.085
-            # Plinth base
             add_bevel_rect_z(body, px - pw * 1.18, px + pw * 1.18, 0.0, dado_y + 0.02, wall - 0.01, wall + 0.075, 0.012, "wood-dark")
-            # Main pilaster shaft from dado to wall beam
             add_bevel_rect_z(body, px - pw, px + pw, dado_y, ceil_y - 0.08, wall - 0.01, wall + 0.055, 0.010, "wainscot")
-            # Twin vertical flutes/recesses carved down the shaft
             for fx in (-pw * 0.34, pw * 0.34):
                 add_box(body, (px + fx - 0.011, dado_y + 0.12, wall + 0.052), (px + fx + 0.011, ceil_y - 0.24, wall + 0.062), "moulding")
-            # Moulded capital at top
             add_bevel_rect_z(body, px - pw * 1.25, px + pw * 1.25, ceil_y - 0.20, ceil_y - 0.12, wall - 0.01, wall + 0.085, 0.012, "rail")
             add_bevel_rect_z(body, px - pw * 1.4, px + pw * 1.4, ceil_y - 0.12, ceil_y - 0.04, wall - 0.01, wall + 0.11, 0.012, "wood-dark")
 
-        # Wainscoting (lower timber wall panelling) broken cleanly by the street door
+        # Wainscoting (lower timber wall panelling) broken cleanly by street door, stairs & hearth
         wain_top = self.y(384)
         skirt_top = self.y(460)
-        for sx0_px, sx1_px in ((LEFT, 60), (222, RIGHT)):
-            sx0, sx1 = self.wx(sx0_px), self.wx(sx1_px)
-            # Base wainscot backing board
+        wain_spans = (
+            (w_left, self.wx(60)),
+            (self.wx(222), STAIRS_X0 - 0.10),
+            (STAIRS_X1 + 0.10, FIRESIDE_X - 0.88),
+            (FIRESIDE_X + 0.88, w_right),
+        )
+        for sx0, sx1 in wain_spans:
+            if sx1 - sx0 < 0.05:
+                continue
             add_box(body, (sx0, 0.0, wall - 0.005), (sx1, wain_top, wall + 0.032), "wainscot")
-
-            # Contoured Victorian dado rail along top of wainscoting (extruded multi-step profile)
             rail_prof = [
                 (wain_top - 0.055, wall),
                 (wain_top - 0.055, wall + 0.048),
@@ -856,11 +977,8 @@ class Pub:
                 (wain_top + 0.072, wall + 0.060),
                 (wain_top + 0.076, wall),
             ]
-            add_extrude_x(body, sx0 - 0.02, sx1 + 0.02, rail_prof, "rail", smooth=True)
-            # Dark under-cove accent strip below the dado rail
+            add_extrude_x(body, sx0 - 0.01, sx1 + 0.01, rail_prof, "rail", smooth=True)
             add_box(body, (sx0, wain_top - 0.068, wall + 0.030), (sx1, wain_top - 0.048, wall + 0.046), "moulding")
-
-            # Stepped Victorian skirting board along the floor
             skirt_prof = [
                 (0.0, wall),
                 (0.0, wall + 0.068),
@@ -871,14 +989,27 @@ class Pub:
             ]
             add_extrude_x(body, sx0, sx1, skirt_prof, "skirting", smooth=False)
 
-        # Fielded Victorian wainscot panels across the exposed left & banquette wall
+        # Fielded Victorian wainscot panels across exposed left, centre, and right wing bays
         panel_y0 = skirt_top + 0.055
         panel_y1 = wain_top - 0.095
-        for px0, px1 in ((232, 348), (360, 476), (488, 604), (616, 720)):
+        panel_spans = (
+            (-9.88, -8.72),
+            (-8.58, -7.52),
+            (-7.18, -6.22),
+            (-6.08, -5.28),
+            (self.wx(232), self.wx(348)),
+            (self.wx(360), self.wx(476)),
+            (self.wx(488), self.wx(604)),
+            (self.wx(616), self.wx(720)),
+            (7.42, 8.32),
+            (8.46, 9.36),
+            (9.50, 10.30),
+        )
+        for px0, px1 in panel_spans:
             add_fielded_panel(
                 body,
-                self.wx(px0),
-                self.wx(px1),
+                px0,
+                px1,
                 panel_y0,
                 panel_y1,
                 wall + 0.032,
@@ -889,30 +1020,15 @@ class Pub:
                 part_recess="moulding",
                 part_field="wainscot-field",
             )
-        # Small panel to the left of the street door
-        add_fielded_panel(
-            body,
-            self.wx(-50),
-            self.wx(48),
-            panel_y0,
-            panel_y1,
-            wall + 0.032,
-            frame_w=0.032,
-            recess_d=0.016,
-            field_out=0.016,
-            field_bevel=0.012,
-            part_recess="moulding",
-            part_field="wainscot-field",
-        )
 
     def shell(self) -> None:
-        """The rest of the closed set (#232): the side walls at LEFT and RIGHT and the plain front
-        wall behind the camera, in brick, with the floor and ceiling carried to them. The right
-        wall, which the close-ups at the bar look at, is dressed like the back wall's lower half:
-        wainscot, dado rail and skirting, a staff door, and two framed photos of past acts;
-        the left one gets the wainscot only."""
+        """The rest of the closed set (#232): the side walls at LEFT_X and RIGHT_X and the front
+        wall behind the camera, in brick, with the floor and ceiling carried to them. Both side
+        walls and the front wall are dressed with wainscot, dado rail, skirting, pilasters,
+        framed pub art, dartboard cabinet, and warm brass wall sconces so close-ups and reverse
+        views anywhere along the 27 m pub read as a lived-in interior."""
         room, body, wall, top = self.room, self.body, self.wall, self.top
-        left, right = self.wx(LEFT), self.wx(RIGHT)
+        left, right = LEFT_X, RIGHT_X
         sides = room.sides(wall)
         if left > sides[0] or right < sides[1]:
             raise ValueError(f"the side walls {left:.2f}, {right:.2f} are inside {sides}")
@@ -931,31 +1047,91 @@ class Pub:
             "poster-mark": "cream",
         }
         rail, skirting = self.y(384), self.y(460)
-        trim = {key: parts[key] for key in ("wainscot", "rail", "skirting")}
-        room.dress(body, left, wall, 1.0, trim, rail, skirting)
-        # A staff door, two photos of past acts either side of it and a gig poster.
-        room.dress(body, right, wall, -1.0, parts, rail, skirting, door=2.2, pictures=(0.6, 3.8), poster=5.2)
+        left_parts = {key: parts[key] for key in ("wainscot", "rail", "skirting", "frame", "picture", "poster", "poster-mark")}
+        room.dress(body, left, wall, 1.0, left_parts, rail, skirting, pictures=(1.1, 3.6), poster=5.4)
+        room.dress(body, right, wall, -1.0, parts, rail, skirting, door=2.6, pictures=(0.7, 4.2), poster=5.6)
+        # Side-wall pilasters & warm brass wall sconces (left corner booth + right fireside snug)
+        for sx_w, inward, sz_sc in ((left, 1.0, wall + 2.35), (right, -1.0, wall + 1.85)):
+            px0, px1 = (sx_w, sx_w + 0.08) if inward > 0 else (sx_w - 0.08, sx_w)
+            add_box(body, (px0, rail, sz_sc - 0.09), (px1, top - 0.14, sz_sc + 0.09), "wood-dark", bevel=0.008)
+            bx0, bx1 = (sx_w + 0.07, sx_w + 0.10) if inward > 0 else (sx_w - 0.10, sx_w - 0.07)
+            add_box(body, (bx0, 1.94, sz_sc - 0.05), (bx1, 2.10, sz_sc + 0.05), "brass-warm", bevel=0.006)
+            add_ellipsoid(body, (sx_w + inward * 0.16, 2.07, sz_sc), (0.065, 0.085, 0.065), "bulbs", u_segs=10, v_segs=6)
+        # Dress the front wall behind cam_main (reverse.png): matching wainscot, dado rail, skirting,
+        # pilasters across all 27 m, pub dartboard cabinet, framed gig posters, and warm sconces.
+        fz = room.front
+        add_box(body, (left, 0.0, fz - 0.036), (right, rail, fz), "wainscot")
+        add_box(body, (left, 0.0, fz - 0.062), (right, skirting, fz), "skirting", bevel=0.006)
+        add_box(body, (left, rail - 0.04, fz - 0.084), (right, rail + 0.05, fz), "rail", bevel=0.010)
+        add_box(body, (left, top - 0.16, fz - 0.16), (right, top, fz), "wood-dark", bevel=0.010)
+        for px in (-10.4, -7.4, -4.4, -1.5, 1.5, 4.4, 7.4, 10.4):
+            add_box(body, (px - 0.075, rail, fz - 0.065), (px + 0.075, top - 0.14, fz), "wood-dark", bevel=0.008)
+        # Central pub dartboard in an open oak cabinet with chalkboard scoring doors
+        dcx, dcy = 0.0, 1.76
+        add_box(body, (dcx - 0.44, dcy - 0.44, fz - 0.11), (dcx + 0.44, dcy + 0.44, fz), "wood-dark", bevel=0.010)
+        add_box(body, (dcx - 0.38, dcy - 0.38, fz - 0.116), (dcx + 0.38, dcy + 0.38, fz - 0.08), "fascia")
+        for sx in (-1, 1):
+            dx0 = dcx + (0.44 if sx > 0 else -0.86)
+            dx1 = dcx + (0.86 if sx > 0 else -0.44)
+            add_box(body, (dx0, dcy - 0.44, fz - 0.065), (dx1, dcy + 0.44, fz), "wood-dark", bevel=0.008)
+            add_box(body, (dx0 + 0.05, dcy - 0.37, fz - 0.074), (dx1 - 0.05, dcy + 0.37, fz - 0.055), "fascia")
+            for k in range(4):
+                ly = dcy + 0.22 - k * 0.14
+                add_box(body, (dx0 + 0.09, ly, fz - 0.080), (dx1 - 0.12, ly + 0.025, fz - 0.070), "cream")
+        for r_db, col_db, z_off in (
+            (0.32, "fascia", 0.125),
+            (0.28, "poster-red", 0.132),
+            (0.25, "cream", 0.138),
+            (0.17, "door", 0.144),
+            (0.14, "cream", 0.150),
+            (0.055, "door", 0.156),
+            (0.026, "poster-red", 0.162),
+        ):
+            add_extrude_z(
+                body,
+                fz - z_off,
+                fz - z_off + 0.008,
+                [(dcx + r_db * math.cos(2 * math.pi * k / 16), dcy + r_db * math.sin(2 * math.pi * k / 16)) for k in range(16)],
+                col_db,
+            )
+        add_box(body, (dcx - 0.24, dcy + 0.54, fz - 0.14), (dcx + 0.24, dcy + 0.60, fz), "brass-warm", bevel=0.006)
+        add_box(body, (dcx - 0.18, dcy + 0.50, fz - 0.15), (dcx + 0.18, dcy + 0.55, fz - 0.08), "bulbs")
+        for fx_p, col_top, col_mid in (
+            (-8.9, "poster-teal", "sign-gold"),
+            (-2.95, "poster-red", "sign-gold"),
+            (2.95, "door", "brass-warm"),
+            (8.9, "poster-violet", "sign-gold"),
+        ):
+            add_box(body, (fx_p - 0.52, 1.38, fz - 0.05), (fx_p + 0.52, 2.34, fz), "frame", bevel=0.010)
+            add_box(body, (fx_p - 0.44, 1.46, fz - 0.058), (fx_p + 0.44, 2.26, fz - 0.038), "cream")
+            add_box(body, (fx_p - 0.38, 1.98, fz - 0.064), (fx_p + 0.38, 2.20, fz - 0.052), col_top)
+            add_box(body, (fx_p - 0.38, 1.54, fz - 0.064), (fx_p + 0.38, 1.90, fz - 0.052), col_mid)
+            add_box(body, (fx_p - 0.22, 1.62, fz - 0.070), (fx_p + 0.22, 1.82, fz - 0.058), "fascia")
+        for sx_p in (-7.4, -1.5, 1.5, 7.4):
+            add_box(body, (sx_p - 0.06, 1.92, fz - 0.09), (sx_p + 0.06, 2.08, fz - 0.06), "brass-warm", bevel=0.006)
+            add_ellipsoid(body, (sx_p, 2.08, fz - 0.15), (0.065, 0.085, 0.065), "bulbs", u_segs=10, v_segs=6)
 
     def ceiling(self) -> None:
         """The planked dark timber ceiling, moulded wall plate beam, chamfered heavy joists
         running out across the room, carved timber wall corbels, and iron strap brackets."""
         body, wall, top = self.body, self.wall, self.top
+        fz = self.room.front
+        w_left, w_right = LEFT_X, RIGHT_X
         # Single-sided downward-facing ceiling plane so overhead sun still illuminates the room
         body.plate(
-            [(-14, top, wall), (14, top, wall), (14, top, 4), (-14, top, 4)], "ceiling", (0, -1, 0)
+            [(w_left, top, wall), (w_right, top, wall), (w_right, top, fz), (w_left, top, fz)], "ceiling", (0, -1, 0)
         )
         # Ceiling plank seams running parallel to back wall
-        z = wall + 0.55
-        while z < 3.5:
+        z = wall + 0.60
+        while z < fz - 0.2:
             body.plate(
-                [(-14, top - 0.004, z), (14, top - 0.004, z), (14, top - 0.004, z + 0.025), (-14, top - 0.004, z + 0.025)],
+                [(w_left, top - 0.004, z), (w_right, top - 0.004, z), (w_right, top - 0.004, z + 0.025), (w_left, top - 0.004, z + 0.025)],
                 "ceiling-seam",
                 (0, -1, 0),
             )
-            z += 0.58
+            z += 0.65
 
         # Chamfered timber wall-plate cornice beam running along the top of the back wall
-        w_left, w_right = self.wx(LEFT), self.wx(RIGHT)
         beam_prof = [
             (top, wall - 0.02),
             (top - 0.145, wall - 0.02),
@@ -964,7 +1140,6 @@ class Pub:
             (top, wall + 0.18),
         ]
         add_extrude_x(body, w_left, w_right, beam_prof, "joists", smooth=False)
-        # Subtle warm wood cornice trim below the wall beam
         add_extrude_x(
             body,
             w_left,
@@ -973,13 +1148,20 @@ class Pub:
             "wood-dark",
         )
 
-        # Four heavy chamfered timber ceiling joists + carved wooden wall corbels + iron straps.
-        # Placed cleanly across structural bays so "THE THREE CROWS" is framed without occlusion.
+        # Heavy chamfered timber ceiling joists + carved wooden wall corbels + iron straps
         joist_w = 0.175
         joist_h = 0.275
         cham = 0.036
-        for x_px in (145, 470, 792, 1218):
-            cx = self.lens.at(x_px + 8, 40, wall).x
+        joist_xs = (
+            -12.60,
+            -10.05,
+            -7.35,
+            *(self.lens.at(x_px + 8, 40, wall).x for x_px in (145, 470, 792, 1218)),
+            7.22,
+            10.48,
+            12.90,
+        )
+        for cx in joist_xs:
             hw = joist_w * 0.5
             j_prof = [
                 (cx - hw, top),
@@ -991,7 +1173,6 @@ class Pub:
             ]
             add_extrude_z(body, wall, 4.0, j_prof, "joists", smooth=False)
 
-            # Carved curved timber corbel bracket supporting the joist against the brick wall
             cw = hw * 0.80
             corbel_yz = [
                 (top - joist_h + 0.02, wall),
@@ -1004,7 +1185,6 @@ class Pub:
             ]
             add_extrude_x(body, cx - cw, cx + cw, corbel_yz, "wood-dark", smooth=False)
 
-            # Wrought-iron U-strap collar & brass bolt heads wrapping the joist near the wall
             sw = hw + 0.012
             s_prof = [
                 (cx - sw, top - 0.02),
@@ -1022,21 +1202,26 @@ class Pub:
                         (cx + side * (sw + 0.005), by, wall + 0.27),
                         (0.012, 0.016, 0.016),
                         "brass-warm",
-                        u_segs=8,
+                        u_segs=6,
                         v_segs=4,
                     )
 
-    def window(self) -> None:
-        """The deep-set Victorian pub window over the banquette: brick reveal, moulded timber frame
-        with bevelled sash mullions and brass latch, thick bullnose corbelled sill, and cozy
-        windowsill pub accents (a terracotta ivy pot on the left and a bottle-candle on the right)."""
+    def _window(
+        self,
+        x0: float,
+        x1: float,
+        y_bot: float,
+        y_top: float,
+        *,
+        ivy_left: bool = False,
+        candle_right: bool = False,
+    ) -> None:
+        """One deep-set Victorian pub sash window with brick reveal, moulded timber frame,
+        sash mullions & brass latch, bullnose corbelled sill, and optional pub sill props."""
         body, wall = self.body, self.wall
-        x0, x1 = self.wx(330), self.wx(454)
-        y_top, y_bot = self.y(116), self.y(272)
         xm = 0.5 * (x0 + x1)
         ym = 0.5 * (y_top + y_bot)
 
-        # Deep inner reveal casing lining the brick aperture
         casing_t = 0.035
         z_in, z_out = wall - 0.26, wall + 0.015
         add_box(body, (x0, y_top - casing_t, z_in), (x1, y_top, z_out), "window-frame")
@@ -1044,7 +1229,6 @@ class Pub:
         add_box(body, (x0, y_bot, z_in), (x0 + casing_t, y_top, z_out), "window-frame")
         add_box(body, (x1 - casing_t, y_bot, z_in), (x1, y_top, z_out), "window-frame")
 
-        # Recessed outer perimeter frame lip standing slightly proud on the brick face
         trim_w = 0.042
         for tx0, tx1, ty0, ty1 in (
             (x0 - trim_w, x1 + trim_w, y_top - 0.01, y_top + trim_w * 0.85),
@@ -1053,21 +1237,16 @@ class Pub:
         ):
             add_bevel_rect_z(body, tx0, tx1, ty0, ty1, wall - 0.01, wall + 0.036, 0.008, "window-frame")
 
-        # Sash frame & bevelled glazing bars (central transom + mullion + subtle upper transom bar)
         z_sash = wall - 0.14
         bar_w = 0.034
-        # Outer sash rails inside the reveal
         add_box(body, (x0 + 0.02, y_top - 0.055, z_sash - 0.03), (x1 - 0.02, y_top - 0.015, z_sash + 0.035), "window-frame", bevel=0.006)
         add_box(body, (x0 + 0.02, y_bot + 0.015, z_sash - 0.03), (x1 - 0.02, y_bot + 0.055, z_sash + 0.035), "window-frame", bevel=0.006)
-        # Central vertical mullion & horizontal meeting rail (sash bar)
         add_box(body, (xm - bar_w * 0.5, y_bot + 0.02, z_sash - 0.025), (xm + bar_w * 0.5, y_top - 0.02, z_sash + 0.035), "window-frame", bevel=0.006)
         add_box(body, (x0 + 0.02, ym - bar_w * 0.65, z_sash - 0.02), (x1 - 0.02, ym + bar_w * 0.65, z_sash + 0.045), "window-frame", bevel=0.007)
-        # Slender brass sash-lock latch centred on the meeting rail
         add_box(body, (xm - 0.024, ym + bar_w * 0.55, z_sash + 0.01), (xm + 0.024, ym + bar_w * 0.55 + 0.028, z_sash + 0.055), "brass", bevel=0.005)
-        add_ellipsoid(body, (xm, ym + bar_w * 0.55 + 0.034, z_sash + 0.042), (0.014, 0.014, 0.014), "brass-warm", u_segs=8, v_segs=5)
+        add_ellipsoid(body, (xm, ym + bar_w * 0.55 + 0.034, z_sash + 0.042), (0.014, 0.014, 0.014), "brass-warm", u_segs=6, v_segs=4)
 
-        # Thick bullnose-moulded timber window sill overhanging the brick wall
-        sx0, sx1 = self.wx(312), self.wx(472)
+        sx0, sx1 = x0 - 0.145, x1 + 0.145
         sill_top = y_bot + 0.015
         sill_bot = self.y(284)
         sill_prof = [
@@ -1080,7 +1259,6 @@ class Pub:
             (sill_top, wall + 0.138),
         ]
         add_extrude_x(body, sx0, sx1, sill_prof, "sill", smooth=True)
-        # Stepped dark apron moulding + two carved wooden sill corbels underneath
         add_bevel_rect_z(body, sx0 + 0.03, sx1 - 0.03, sill_bot - 0.045, sill_bot + 0.004, wall - 0.01, wall + 0.065, 0.008, "wood-dark")
         for cx in (sx0 + 0.11, sx1 - 0.11):
             corbel = [
@@ -1093,72 +1271,75 @@ class Pub:
             ]
             add_extrude_x(body, cx - 0.035, cx + 0.035, corbel, "wood-dark")
 
-        # Cozy pub windowsill props (tucked at left & right corners, well clear of central mic stand)
-        # Left corner: small terracotta pot with lush stylised pub ivy leaves
-        px, pz = x0 + 0.11, wall + 0.02
-        pot_prof = [
-            (sill_top, 0.038),
-            (sill_top + 0.075, 0.054),
-            (sill_top + 0.078, 0.062),
-            (sill_top + 0.098, 0.062),
-            (sill_top + 0.098, 0.046),
-        ]
-        add_lathe(body, px, pz, pot_prof, "brick-warm", sides=12, smooth=True)
-        add_ellipsoid(body, (px, sill_top + 0.092, pz), (0.048, 0.018, 0.048), "wood-dark", u_segs=10, v_segs=4)
-        # Clustered ivy leaves & trailing vine tendrils draping over the wooden sill edge
-        for dx, dy, dz, rx, ry, rz, rot in (
-            (-0.025, 0.125, 0.015, 0.044, 0.028, 0.036, (10, 15, 25)),
-            (0.028, 0.138, -0.010, 0.046, 0.030, 0.036, (-12, -18, -20)),
-            (0.000, 0.160, 0.008, 0.040, 0.032, 0.036, (8, 5, 10)),
-            (0.040, 0.102, 0.050, 0.036, 0.022, 0.032, (28, 12, -25)),
-            (-0.038, 0.100, 0.045, 0.034, 0.020, 0.030, (25, -15, 30)),
-            (0.055, 0.058, 0.105, 0.030, 0.022, 0.022, (40, 20, -35)),
-            (0.068, 0.012, 0.145, 0.026, 0.024, 0.018, (55, 15, -20)),
-            (0.058, -0.036, 0.162, 0.022, 0.022, 0.016, (65, 10, -15)),
-        ):
-            add_ellipsoid(
-                body,
-                (px + dx, sill_top + dy, pz + dz),
-                (rx, ry, rz),
-                "bottle-green" if dy > 0.07 else "lamp-shade",
-                u_segs=8,
-                v_segs=5,
-                rot_xyz=rot,
-            )
+        if ivy_left:
+            px, pz = x0 + 0.11, wall + 0.02
+            pot_prof = [
+                (sill_top, 0.038),
+                (sill_top + 0.075, 0.054),
+                (sill_top + 0.078, 0.062),
+                (sill_top + 0.098, 0.062),
+                (sill_top + 0.098, 0.046),
+            ]
+            add_lathe(body, px, pz, pot_prof, "brick-warm", sides=10, smooth=True)
+            add_ellipsoid(body, (px, sill_top + 0.092, pz), (0.048, 0.018, 0.048), "wood-dark", u_segs=8, v_segs=4)
+            for dx, dy, dz, rx, ry, rz, rot in (
+                (-0.025, 0.125, 0.015, 0.044, 0.028, 0.036, (10, 15, 25)),
+                (0.028, 0.138, -0.010, 0.046, 0.030, 0.036, (-12, -18, -20)),
+                (0.000, 0.160, 0.008, 0.040, 0.032, 0.036, (8, 5, 10)),
+                (0.040, 0.102, 0.050, 0.036, 0.022, 0.032, (28, 12, -25)),
+                (-0.038, 0.100, 0.045, 0.034, 0.020, 0.030, (25, -15, 30)),
+                (0.055, 0.058, 0.105, 0.030, 0.022, 0.022, (40, 20, -35)),
+                (0.068, 0.012, 0.145, 0.026, 0.024, 0.018, (55, 15, -20)),
+            ):
+                add_ellipsoid(
+                    body,
+                    (px + dx, sill_top + dy, pz + dz),
+                    (rx, ry, rz),
+                    "bottle-green" if dy > 0.07 else "lamp-shade",
+                    u_segs=7,
+                    v_segs=4,
+                    rot_xyz=rot,
+                )
 
-        # Right corner: stubby green pub bottle holding a melted cream candle & glowing flame
-        bx, bz = x1 - 0.10, wall + 0.025
-        bot_prof = [
-            (sill_top, 0.038),
-            (sill_top + 0.008, 0.040),
-            (sill_top + 0.105, 0.040),
-            (sill_top + 0.135, 0.032),
-            (sill_top + 0.155, 0.016),
-            (sill_top + 0.195, 0.015),
-            (sill_top + 0.200, 0.019),
-            (sill_top + 0.208, 0.017),
-        ]
-        add_lathe(body, bx, bz, bot_prof, "bottle-green", sides=14, smooth=True)
-        # Dripping cream wax collar + candle stub
-        wax_prof = [
-            (sill_top + 0.190, 0.024),
-            (sill_top + 0.205, 0.022),
-            (sill_top + 0.215, 0.014),
-            (sill_top + 0.275, 0.013),
-            (sill_top + 0.282, 0.010),
-        ]
-        add_lathe(body, bx, bz, wax_prof, "cream", sides=10, smooth=True)
-        # Warm glowing candle flame teardrop
-        add_ellipsoid(body, (bx, sill_top + 0.305, bz), (0.011, 0.024, 0.011), "bulbs", u_segs=8, v_segs=5)
+        if candle_right:
+            bx, bz = x1 - 0.10, wall + 0.025
+            bot_prof = [
+                (sill_top, 0.038),
+                (sill_top + 0.008, 0.040),
+                (sill_top + 0.105, 0.040),
+                (sill_top + 0.135, 0.032),
+                (sill_top + 0.155, 0.016),
+                (sill_top + 0.195, 0.015),
+                (sill_top + 0.200, 0.019),
+                (sill_top + 0.208, 0.017),
+            ]
+            add_lathe(body, bx, bz, bot_prof, "bottle-green", sides=10, smooth=True)
+            wax_prof = [
+                (sill_top + 0.190, 0.024),
+                (sill_top + 0.205, 0.022),
+                (sill_top + 0.215, 0.014),
+                (sill_top + 0.275, 0.013),
+                (sill_top + 0.282, 0.010),
+            ]
+            add_lathe(body, bx, bz, wax_prof, "cream", sides=8, smooth=True)
+            add_ellipsoid(body, (bx, sill_top + 0.305, bz), (0.011, 0.024, 0.011), "bulbs", u_segs=6, v_segs=4)
+
+    def window(self) -> None:
+        """All three Victorian pub windows: the original over the banquette, plus two wider
+        street windows in the left wing behind the tall bar tables."""
+        y_top, y_bot = self.y(116), self.y(272)
+        self._window(self.wx(330), self.wx(454), y_bot, y_top, ivy_left=True, candle_right=True)
+        self._window(LEFT_WINDOWS[1][0], LEFT_WINDOWS[1][1], y_bot, y_top, ivy_left=False, candle_right=True)
+        self._window(LEFT_WINDOWS[0][0], LEFT_WINDOWS[0][1], y_bot, y_top, ivy_left=True, candle_right=False)
 
     def outside(self) -> None:
-        """The Punland evening through the window: multi-layered Victorian rooftops with
-        chimneys and warm glowing windows, far dusk towers in the STYLE.md depth ramp, and
-        the three-band dusk sky (dusk blue -> haze violet -> horizon clay)."""
+        """The Punland evening through all three windows: multi-layered Victorian rooftops with
+        chimneys and warm glowing windows, far dusk towers in the STYLE.md depth ramp, and the
+        three-band dusk sky extended across the full left wing so no camera angle sees void."""
         room, lens = self.room, self.lens
         city = room.body()
 
-        # Near-mid street buildings across the road (z = -16, depth-1) with pitched roofs & chimneys
+        # Near-mid street buildings across the road (z = -16, depth-1) visible through centre window
         near_z = -16.0
         for x, y, w, gable_h, wins in (
             (328, 198, 28, 14, ((336, 214), (346, 232))),
@@ -1166,17 +1347,47 @@ class Pub:
             (395, 222, 20, 10, ((402, 234),)),
             (419, 190, 35, 15, ((427, 206), (439, 206), (431, 230))),
         ):
-            # Main building block
             room.far(city, lens.box(x, y, w, 300 - y, near_z, 4))
-            # Pitched gable roof
             roof_pts = [(x - 2, y + 1), (x + w * 0.5, y - gable_h), (x + w + 2, y + 1)]
             room.far(city, lens.outline(roof_pts, near_z, 4))
-            # Chimney stack on side of roof
             cx_ch = x + w * 0.74
             room.far(city, lens.box(cx_ch, y - gable_h - 4, 5, gable_h + 6, near_z - 0.5, 1.5))
-            # Warm lit apartment windows glowing softly in the dusk
             for wx_p, wy_p in wins:
                 city.hull(lens.box(wx_p, wy_p, 5, 7, near_z + 0.08, 0.1), "window-glow")
+
+        # Extended Victorian street terraces at z = -16 behind the two left-wing windows,
+        # matching the exact scale, roof pitch, chimneys and warm window size of the centre window.
+        for bx0, bw, bh, gable_h, wins in (
+            (-15.5, 0.78, 2.05, 0.24, ((-15.28, 1.68), (-15.02, 1.44))),
+            (-14.62, 0.84, 2.28, 0.28, ((-14.40, 1.92), (-14.12, 1.92), (-14.34, 1.56))),
+            (-13.68, 0.64, 1.72, 0.18, ((-13.44, 1.40),)),
+            (-12.94, 0.88, 2.18, 0.26, ((-12.70, 1.82), (-12.40, 1.82), (-12.56, 1.48))),
+            (-11.96, 0.72, 1.96, 0.22, ((-11.72, 1.62), (-11.48, 1.38))),
+            (-11.14, 0.86, 2.34, 0.30, ((-10.90, 1.98), (-10.62, 1.98), (-10.86, 1.62), (-10.58, 1.40))),
+            (-10.18, 0.62, 1.68, 0.18, ((-9.94, 1.36),)),
+            (-9.46, 0.82, 2.14, 0.25, ((-9.22, 1.78), (-8.94, 1.78), (-9.10, 1.42))),
+            (-8.54, 0.76, 1.92, 0.22, ((-8.30, 1.58), (-8.06, 1.38))),
+            (-7.68, 0.86, 2.26, 0.28, ((-7.44, 1.90), (-7.16, 1.90), (-7.38, 1.54))),
+            (-6.72, 0.64, 1.74, 0.20, ((-6.48, 1.42),)),
+            (-5.98, 0.76, 2.08, 0.24, ((-5.74, 1.72), (-5.48, 1.46))),
+        ):
+            room.far(city, [(x, y, z) for x in (bx0, bx0 + bw) for y in (0.4, bh) for z in (near_z - 3.5, near_z)])
+            g_pts = [
+                (bx0 - 0.04, bh - 0.02, near_z),
+                (bx0 + bw * 0.5, bh + gable_h, near_z),
+                (bx0 + bw + 0.04, bh - 0.02, near_z),
+                (bx0 - 0.04, bh - 0.02, near_z - 3.5),
+                (bx0 + bw * 0.5, bh + gable_h, near_z - 3.5),
+                (bx0 + bw + 0.04, bh - 0.02, near_z - 3.5),
+            ]
+            room.far(city, g_pts)
+            cx_ch = bx0 + bw * 0.72
+            room.far(
+                city,
+                [(x, y, z) for x in (cx_ch, cx_ch + 0.11) for y in (bh - 0.04, bh + gable_h + 0.10) for z in (near_z - 1.8, near_z - 0.4)],
+            )
+            for wx_m, wy_m in wins:
+                add_box(city, (wx_m, wy_m, near_z + 0.02), (wx_m + 0.095, wy_m + 0.135, near_z + 0.10), "window-glow")
 
         # Far skyline silhouettes (z = -44, depth-2 / depth-3) with spires & stepped roofs
         far_z = -44.0
@@ -1189,12 +1400,37 @@ class Pub:
             room.far(city, lens.box(x, y, w, 300 - y, far_z, 6))
             if spire:
                 room.far(city, lens.outline([(x + 3, y), (x + w * 0.5, y - 16), (x + w - 3, y)], far_z, 4))
+        for fx0, fw, fh, spire in (
+            (-26.0, 1.15, 3.25, False),
+            (-24.2, 1.35, 3.72, True),
+            (-22.1, 0.95, 2.55, False),
+            (-20.4, 1.40, 3.50, True),
+            (-18.2, 1.10, 3.05, False),
+            (-16.4, 1.30, 3.65, True),
+            (-14.4, 0.95, 2.48, False),
+            (-12.8, 1.35, 3.42, True),
+        ):
+            room.far(city, [(x, y, z) for x in (fx0, fx0 + fw) for y in (-1.0, fh) for z in (far_z - 5.0, far_z)])
+            if spire:
+                s_pts = [
+                    (fx0 + 0.18, fh, far_z),
+                    (fx0 + fw * 0.5, fh + 0.62, far_z),
+                    (fx0 + fw - 0.18, fh, far_z),
+                    (fx0 + 0.18, fh, far_z - 3.5),
+                    (fx0 + fw * 0.5, fh + 0.62, far_z - 3.5),
+                    (fx0 + fw - 0.18, fh, far_z - 3.5),
+                ]
+                room.far(city, s_pts)
         city.finish("city")
 
-        # Three-band STYLE.md dusk sky gradient behind the city (dusk blue -> haze violet -> clay)
+        # Wide three-band STYLE.md dusk sky gradient behind the city (dusk blue -> haze violet -> clay),
+        # keeping the exact horizon bands of the original window across the entire left wing.
         sky = room.body()
-        for part, top_px, bot_px in (("night", 95, 150), ("haze", 150, 194), ("horizon", 194, 285)):
-            sky.hull(lens.box(310, top_px, 165, bot_px - top_px, -150, 1), part)
+        sky_z = -150.0
+        for part, top_px, bot_px in (("night", 70, 150), ("haze", 150, 194), ("horizon", 194, 300)):
+            y1 = lens.at(640, top_px, sky_z).y
+            y0 = lens.at(640, bot_px, sky_z).y
+            add_box(sky, (-75.0, y0, sky_z - 1.0), (25.0, y1, sky_z), part)
         sky.finish("sky")
 
     # --- The hotspots: `hit_door` and `hit_fame`. ------------------------------------
@@ -1238,7 +1474,7 @@ class Pub:
         # Solid recessed bottle-green pub door leaf (framed stiles + rails around upper glass opening)
         gx0, gx1 = self.wx(88), self.wx(194)
         gy_top, gy_bot = self.y(166), self.y(290)
-        dz_back, dz_front = wall - 0.01, wall + 0.036
+        dz_back, dz_front = wall + 0.004, wall + 0.040
         # Left & right stiles, top rail, lock rail & bottom half
         for rx0, rx1, ry0, ry1 in (
             (ix0, gx0, fy_bot, iy_top),
@@ -1249,7 +1485,7 @@ class Pub:
             add_bevel_rect_z(door, rx0, rx1, ry0, ry1, dz_back, dz_front, 0.006, "door")
 
         # Bevelled window-pane glazing surround & layered twilight street scene inside the glass
-        z_sky = wall + 0.008
+        z_sky = wall + 0.012
         # Two-tone dusk sky visible behind glass
         add_box(door, (gx0, gy_bot, z_sky - 0.006), (gx1, gy_top, z_sky), "night")
         add_box(door, (gx0, gy_bot, z_sky - 0.002), (gx1, gy_bot + (gy_top - gy_bot) * 0.34, z_sky + 0.003), "haze")
@@ -1388,6 +1624,108 @@ class Pub:
         room.hotspot("kitchen", leaf, plaque)
         room.leaf(leaf, ["kitchen-door"], beyond="window-glow")
 
+    def stairs_to_holding_pen(self) -> None:
+        """The interior basement stairwell (`hit_stairs`, `spawn_stairs`) down to The Holding Pen,
+        set into the back wall just past the right end of the bar: moulded oak archway, descending
+        chamfered oak/stone steps with brass nosing into warm basement light, wrought-iron safety
+        balustrade, brass wall handrail, and a bottle-green & gold 'THE HOLDING PEN' signboard."""
+        room, wall = self.room, self.wall
+        stairs = room.body()
+        x0, x1 = STAIRS_X0, STAIRS_X1
+        cx = 0.5 * (x0 + x1)
+        arch_top = 2.48
+        recess = 1.65
+
+        # Enclosed brick stairwell shaft behind the back wall so no sky leaks in from any angle
+        z_back = wall - recess
+        add_box(stairs, (x0 - 0.16, -1.25, z_back - 0.14), (x0, arch_top + 0.14, wall), "brick-dark")
+        add_box(stairs, (x1, -1.25, z_back - 0.14), (x1 + 0.16, arch_top + 0.14, wall), "brick-dark")
+        add_box(stairs, (x0 - 0.16, arch_top, z_back - 0.14), (x1 + 0.16, arch_top + 0.16, wall), "wood-dark")
+        # Solid dark-brick far stairwell wall with a recessed, oak-framed basement portal leading
+        # into The Holding Pen's warm amber venue light below.
+        add_box(stairs, (x0, -1.25, z_back - 0.24), (x1, arch_top + 0.04, z_back), "brick-dark")
+        # Subtle mortar/timber dado rails sloping down both inner side walls to visually cue the descent
+        for sx_d, dx_in in ((x0 + 0.015, 0.025), (x1 - 0.015, -0.025)):
+            add_tube(
+                stairs,
+                [(sx_d + dx_in * 0.5, 1.08, wall - 0.04), (sx_d + dx_in * 0.5, 0.10, z_back + 0.06)],
+                0.022,
+                "rail",
+                sides=6,
+            )
+        # Framed basement doorway at the bottom of the stairs (warm recessed amber glow inside oak jambs)
+        bx0, bx1, by_top = x0 + 0.18, x1 - 0.18, 0.88
+        add_bevel_rect_z(stairs, bx0 - 0.07, bx0 + 0.01, -1.20, by_top + 0.08, z_back - 0.02, z_back + 0.06, 0.008, "door-frame")
+        add_bevel_rect_z(stairs, bx1 - 0.01, bx1 + 0.07, -1.20, by_top + 0.08, z_back - 0.02, z_back + 0.06, 0.008, "door-frame")
+        add_bevel_rect_z(stairs, bx0 - 0.09, bx1 + 0.09, by_top - 0.01, by_top + 0.10, z_back - 0.02, z_back + 0.07, 0.010, "door-frame")
+        # Warm glowing Holding Pen basement interior behind the lower doorway frame
+        add_box(stairs, (bx0, -1.20, z_back - 0.02), (bx1, by_top, z_back + 0.025), "window-glow")
+        # Dark basement venue ceiling shadow & framed gig poster on the stairwell wall above
+        add_box(stairs, (bx0 + 0.01, by_top - 0.18, z_back + 0.022), (bx1 - 0.01, by_top, z_back + 0.032), "brass-warm")
+        # Vintage crimson-and-gold basement gig poster pinned above the lower doorway
+        add_bevel_rect_z(stairs, cx - 0.24, cx + 0.24, 1.08, 1.66, z_back - 0.005, z_back + 0.028, 0.006, "frame")
+        add_box(stairs, (cx - 0.20, 1.12, z_back + 0.020), (cx + 0.20, 1.62, z_back + 0.034), "photo")
+        add_box(stairs, (cx - 0.17, 1.42, z_back + 0.030), (cx + 0.17, 1.58, z_back + 0.038), "poster-red")
+        add_box(stairs, (cx - 0.17, 1.16, z_back + 0.030), (cx + 0.17, 1.34, z_back + 0.038), "poster-teal")
+        # Glowing brass bulkhead light strip high on the stairwell's far brick wall
+        add_box(stairs, (cx - 0.24, 1.88, z_back - 0.02), (cx + 0.24, 2.04, z_back + 0.06), "brass-warm", bevel=0.008)
+        add_box(stairs, (cx - 0.18, 1.91, z_back + 0.03), (cx + 0.18, 2.01, z_back + 0.09), "bulbs")
+
+        # Brass threshold plate at floor level + six descending basement steps with brass nosings
+        add_box(stairs, (x0 + 0.01, 0.0, wall - 0.02), (x1 - 0.01, 0.010, wall + 0.05), "brass-warm")
+        step_n = 6
+        step_d = recess / step_n
+        step_h = 0.185
+        for k in range(step_n):
+            sz_front = wall - k * step_d
+            sz_back = sz_front - step_d - 0.02
+            sy_top = -k * step_h
+            add_box(stairs, (x0, sy_top - step_h - 0.04, sz_back), (x1, sy_top, sz_front), "boards-alt")
+            add_box(stairs, (x0 + 0.02, sy_top - 0.014, sz_front - 0.035), (x1 - 0.02, sy_top + 0.004, sz_front + 0.004), "brass-warm")
+
+        # Moulded dark-oak Victorian archway jambs and stepped pediment lintel on the back wall
+        add_bevel_rect_z(stairs, x0 - 0.12, x0 + 0.02, 0.0, arch_top + 0.12, wall - 0.02, wall + 0.085, 0.012, "door-frame")
+        add_bevel_rect_z(stairs, x1 - 0.02, x1 + 0.12, 0.0, arch_top + 0.12, wall - 0.02, wall + 0.085, 0.012, "door-frame")
+        add_bevel_rect_z(stairs, x0 - 0.12, x1 + 0.12, arch_top - 0.02, arch_top + 0.14, wall - 0.02, wall + 0.092, 0.012, "door-frame")
+        cornice = [
+            (arch_top + 0.10, wall),
+            (arch_top + 0.10, wall + 0.095),
+            (arch_top + 0.15, wall + 0.135),
+            (arch_top + 0.19, wall + 0.140),
+            (arch_top + 0.19, wall),
+        ]
+        add_extrude_x(stairs, x0 - 0.16, x1 + 0.16, cornice, "wood-dark")
+
+        # Descending brass wall handrail along the inner left brick wall of the stairwell
+        add_tube(
+            stairs,
+            [(x0 + 0.07, 0.96, wall + 0.04), (x0 + 0.07, 0.92, wall - 0.10), (x0 + 0.07, -0.04, z_back + 0.16)],
+            0.016,
+            "brass",
+            sides=8,
+        )
+
+        # Wrought-iron safety balustrade & turned oak newel post guarding the right side of the stairs
+        rx = x1 + 0.06
+        rz_end = wall + 0.44
+        add_box(stairs, (rx - 0.045, 0.0, rz_end - 0.045), (rx + 0.045, 0.96, rz_end + 0.045), "wood-dark", bevel=0.010)
+        add_ellipsoid(stairs, (rx, 1.02, rz_end), (0.048, 0.052, 0.048), "brass", u_segs=8, v_segs=5)
+        add_tube(stairs, [(rx, 0.90, wall + 0.04), (rx, 0.90, rz_end)], 0.020, "brass", sides=8)
+        add_tube(stairs, [(rx, 0.12, wall + 0.04), (rx, 0.12, rz_end)], 0.012, "iron", sides=6)
+        for k in range(3):
+            bz = wall + 0.11 + k * 0.11
+            add_tube(stairs, [(rx, 0.12, bz), (rx, 0.89, bz)], 0.010, "iron", sides=6)
+
+        # Bottle-green & gold 'THE HOLDING PEN' signboard crowning the stairwell archway
+        sy0, sy1 = arch_top + 0.22, arch_top + 0.56
+        add_bevel_rect_z(stairs, cx - 0.68, cx + 0.68, sy0, sy1, wall - 0.01, wall + 0.052, 0.010, "wood-dark")
+        add_bevel_rect_z(stairs, cx - 0.63, cx + 0.63, sy0 + 0.04, sy1 - 0.04, wall + 0.036, wall + 0.062, 0.006, "fascia")
+        sign_main = room.sign("stairs-sign", "THE HOLDING PEN", "sign-gold", 0.125, (cx, 0.5 * (sy0 + sy1) + 0.042, wall + 0.065), spacing=1.15)
+        sign_sub = room.sign("stairs-sub", "LIVE MUSIC BELOW", "cream", 0.062, (cx, 0.5 * (sy0 + sy1) - 0.065, wall + 0.065), spacing=1.2)
+
+        room.hotspot("stairs", stairs.finish("stairs"), sign_main, sign_sub, strict=False)
+        room.spawn("stairs", (cx, 0.0, wall), (0.0, 0.0, -1.0))
+
     # --- The pub floor: banquettes, tables and stools (no stage: the first show is downstairs). --
 
     def furniture(self) -> None:
@@ -1437,6 +1775,454 @@ class Pub:
                     f"stool-{n}", (tx + 0.21 * math.sin(a), 0.56, tz + 0.21 * math.cos(a)), facing=turn + 180
                 )
         self.room.hotspot("banquette", seats.finish("furniture"), strict=False)
+
+    # --- Expanded pub seating zones: curved booth, window high tables, round bistro tables, ------
+    # --- long communal bench table, and fireside lounge with wingback armchairs (#672). ----------
+
+    def extra_furniture(self) -> None:
+        """All five varied seating zones across the expanded left and right wings of the pub,
+        each registering its `seat_<table>_<n>` and `place_<table>_<n>` nodes."""
+        body = self.body
+        self._corner_booth(body)
+        self._high_window_tables(body)
+        self._round_bistro_tables(body)
+        self._long_communal_table(body)
+        self._fireside_lounge(body)
+
+    def _corner_booth(self, body: Body) -> None:
+        """Far-left curved wrap-around corner booth (`booth`, 4 seats + 4 table places): dark-oak
+        panelled outer shell, cognac-tan plush curved seat & fluted high backrest hugging the left
+        and back walls, with an oval dark-oak twin-pedestal booth table nestled inside."""
+        # Spine along the front edge of the curved bench (glTF x, z) + inward normal toward table.
+        arc_cx, arc_cz, arc_r = -12.22, -2.55, 0.60
+        spine: list[tuple[float, float, float, float]] = [
+            (-12.82, -1.78, 1.0, 0.0),
+            (-12.82, -2.18, 1.0, 0.0),
+        ]
+        arc_steps = 6
+        for k in range(arc_steps + 1):
+            ang = math.pi - (math.pi / 2) * (k / arc_steps)  # 180 deg -> 90 deg
+            px = arc_cx + arc_r * math.cos(ang)
+            pz = arc_cz - arc_r * math.sin(ang)
+            nx = -math.cos(ang)
+            nz = math.sin(ang)
+            spine.append((px, pz, nx, nz))
+        spine.extend([
+            (-11.55, -3.15, 0.0, 1.0),
+            (-10.88, -3.15, 0.0, 1.0),
+            (-10.28, -3.15, 0.0, 1.0),
+        ])
+
+        def booth_strip(y0: float, y1: float, d_inner: float, d_outer: float, part: str, *, smooth: bool = False) -> None:
+            rings = []
+            for px, pz, nx, nz in spine:
+                ix, iz = px - nx * d_inner, pz - nz * d_inner
+                ox, oz = px - nx * d_outer, pz - nz * d_outer
+                rings.append([(ix, y0, iz), (ox, y0, oz), (ox, y1, oz), (ix, y1, iz)])
+            add_loft(body, rings, part, cap_start=True, cap_end=True, smooth=smooth, flat_caps=True)
+
+        # Dark-oak recessed plinth base, seat carcass, plush cognac seat cushion, tall fluted back & oak cap rail
+        booth_strip(0.0, 0.11, 0.06, 0.60, "wood-dark")
+        booth_strip(0.11, 0.38, 0.02, 0.62, "wood-mid")
+        booth_strip(0.38, 0.46, -0.01, 0.45, "wood-warm", smooth=True)
+        booth_strip(0.42, 1.04, 0.42, 0.56, "wood-warm", smooth=True)
+        booth_strip(0.38, 1.08, 0.55, 0.64, "wood-dark")
+        booth_strip(1.04, 1.11, 0.40, 0.65, "rail", smooth=True)
+
+        # Decorative dark corner spandrel shelf filling the triangular void behind the curved bend
+        add_box(body, (LEFT_X, 0.0, self.wall), (-12.70, 1.06, -3.12), "wood-dark")
+        add_box(body, (LEFT_X, 1.06, self.wall), (-12.66, 1.11, -3.08), "rail", bevel=0.010)
+
+        # Vertical channel-tuft ribs + brass stud accents along the curved booth backrest
+        for idx in range(1, len(spine) - 1):
+            px, pz, nx, nz = spine[idx]
+            rx, rz = px - nx * 0.415, pz - nz * 0.415
+            add_tube(body, [(rx, 0.48, rz), (rx, 1.00, rz)], 0.011, "wood-mid", sides=6)
+            add_ellipsoid(body, (rx + nx * 0.012, 0.94, rz + nz * 0.012), (0.012, 0.012, 0.012), "brass", u_segs=6, v_segs=4)
+
+        # Carved wooden end cheek panels capping both ends of the curved booth
+        add_box(body, (-13.45, 0.0, -1.78), (-12.80, 0.72, -1.70), "wood-dark", bevel=0.012)
+        add_box(body, (-10.28, 0.0, -3.82), (-10.20, 0.72, -3.13), "wood-dark", bevel=0.012)
+
+        # Oval dark-oak twin-pedestal booth table nestled inside the curve
+        tcx, tcz = -11.52, -2.44
+        rx, rz, th = 0.88, 0.44, 0.74
+        for dx_leg in (-0.42, 0.42):
+            add_lathe(
+                body,
+                tcx + dx_leg,
+                tcz,
+                [(0.0, 0.22), (0.03, 0.20), (0.07, 0.075), (th - 0.08, 0.048), (th - 0.04, 0.11)],
+                "iron",
+                sides=12,
+            )
+        add_tube(body, [(tcx - 0.42, 0.20, tcz), (tcx + 0.42, 0.20, tcz)], 0.016, "brass-warm", sides=8)
+        # Moulded oval tabletop (dark bevelled rim + warm oak top)
+        add_lathe(body, tcx, tcz, [(th - 0.042, rx - 0.02), (th - 0.018, rx)], "wood-dark", sides=22, scale_z=rz / rx)
+        add_lathe(body, tcx, tcz, [(th - 0.018, rx), (th, rx - 0.012)], "bar-top", sides=22, scale_z=rz / rx)
+
+        # Four booth seats (`seat_booth_1..4`) and matching tabletop places (`place_booth_1..4`)
+        booth_spots = (
+            (1, (-12.80, 0.46, -2.26), 84.0, (-12.14, th, -2.32)),
+            (2, (-12.60, 0.46, -2.96), 44.0, (-11.96, th, -2.66)),
+            (3, (-11.68, 0.46, -3.14), 6.0, (-11.58, th, -2.72)),
+            (4, (-10.84, 0.46, -3.14), -10.0, (-10.98, th, -2.68)),
+        )
+        for n, seat_pt, yaw, place_pt in booth_spots:
+            self.room.seat(f"booth_{n}", seat_pt, facing=yaw, kind="banquette")
+            self.room.place_node(f"booth_{n}", place_pt, facing=yaw)
+
+    def _high_stool(self, body: Body, cx: float, cz: float, yaw_deg: float) -> None:
+        """A tall pub bar stool with a curved wooden backrest hoop & bottle-green leather cushion,
+        distinct from the backless red counter stools along the bar."""
+        seat = 0.70
+        for k in range(4):
+            a = math.pi / 4 + k * math.pi / 2
+            top_p = _rot_y(cx, cz, yaw_deg, 0.11 * math.cos(a), seat - 0.04, 0.11 * math.sin(a))
+            foot_p = _rot_y(cx, cz, yaw_deg, 0.16 * math.cos(a), 0.0, 0.16 * math.sin(a))
+            add_tube(body, [foot_p, top_p], 0.016, "wood-dark", sides=6, smooth=False)
+        add_lathe(body, cx, cz, [(0.26, 0.142), (0.285, 0.142)], "brass", sides=14, cap_bottom=False, cap_top=False)
+        add_lathe(body, cx, cz, [(seat - 0.045, 0.14), (seat - 0.02, 0.168)], "wood-dark", sides=14)
+        add_lathe(body, cx, cz, [(seat - 0.02, 0.168), (seat + 0.032, 0.16), (seat + 0.046, 0.11), (seat + 0.05, 0.0)], "leather-light", sides=14)
+        # Low curved bentwood backrest hoop behind the stool (-Z local)
+        hoop = [
+            _rot_y(cx, cz, yaw_deg, -0.14, seat - 0.01, -0.12),
+            _rot_y(cx, cz, yaw_deg, -0.16, seat + 0.16, -0.16),
+            _rot_y(cx, cz, yaw_deg, -0.11, seat + 0.25, -0.19),
+            _rot_y(cx, cz, yaw_deg, 0.0, seat + 0.27, -0.20),
+            _rot_y(cx, cz, yaw_deg, 0.11, seat + 0.25, -0.19),
+            _rot_y(cx, cz, yaw_deg, 0.16, seat + 0.16, -0.16),
+            _rot_y(cx, cz, yaw_deg, 0.14, seat - 0.01, -0.12),
+        ]
+        add_tube(body, hoop, 0.015, "wood-mid", sides=6, smooth=True)
+        for lx in (-0.06, 0.06):
+            add_tube(
+                body,
+                [_rot_y(cx, cz, yaw_deg, lx, seat, -0.16), _rot_y(cx, cz, yaw_deg, lx, seat + 0.25, -0.195)],
+                0.009,
+                "wood-mid",
+                sides=5,
+            )
+
+    def _high_window_tables(self, body: Body) -> None:
+        """Two tall Victorian poseur pub tables (`high1`, `high2`) standing in front of the two
+        left-wing street windows, each with a brass footring and two tall backrest bar stools."""
+        height, radius = 1.02, 0.36
+        for name, cx, cz in (("high1", -6.25, -2.95), ("high2", -8.45, -2.95)):
+            # Cast-iron & turned dark-oak tall pedestal with brass footring
+            add_lathe(
+                body,
+                cx,
+                cz,
+                [
+                    (0.0, 0.27),
+                    (0.035, 0.25),
+                    (0.08, 0.10),
+                    (0.14, 0.058),
+                    (0.45, 0.068),
+                    (0.68, 0.052),
+                    (height - 0.08, 0.048),
+                    (height - 0.04, 0.12),
+                ],
+                "iron",
+                sides=14,
+            )
+            add_lathe(body, cx, cz, [(0.24, 0.22), (0.265, 0.22)], "brass", sides=16, cap_bottom=False, cap_top=False)
+            for k in range(3):
+                a = 2 * math.pi * k / 3
+                add_tube(body, [(cx, 0.252, cz), (cx + 0.22 * math.cos(a), 0.252, cz + 0.22 * math.sin(a))], 0.010, "brass-warm", sides=5)
+            # Chamfered oak top with gleaming brass edge trim
+            add_lathe(body, cx, cz, [(height - 0.045, radius - 0.015), (height - 0.022, radius + 0.004)], "wood-dark", sides=20)
+            add_lathe(body, cx, cz, [(height - 0.024, radius + 0.006), (height - 0.012, radius + 0.006)], "brass-warm", sides=20, cap_bottom=False, cap_top=False)
+            add_lathe(body, cx, cz, [(height - 0.016, radius), (height, radius - 0.010)], "bar-top", sides=20)
+
+            for n, dx, yaw in ((1, -0.58, 78.0), (2, 0.58, -78.0)):
+                sx, sz = cx + dx, cz + 0.03
+                self._high_stool(body, sx, sz, yaw)
+                rad = math.radians(yaw)
+                self.room.seat(f"{name}_{n}", (sx + 0.13 * math.sin(rad), 0.74, sz + 0.13 * math.cos(rad)), facing=yaw, kind="stool")
+                self.room.place_node(f"{name}_{n}", (cx + (0.19 if dx > 0 else -0.19), height, cz + 0.01), facing=yaw)
+
+    def _pub_chair(self, body: Body, cx: float, cz: float, yaw_deg: float) -> None:
+        """A carved Victorian bentwood / spindle-back pub café chair: splayed tapered oak legs,
+        H-stretcher, contoured wooden seat with green leather pad, and arched spindle backrest."""
+        seat = 0.45
+        for lx, lz in ((-0.17, -0.16), (0.17, -0.16), (-0.17, 0.16), (0.17, 0.16)):
+            foot = _rot_y(cx, cz, yaw_deg, lx * 1.15, 0.0, lz * 1.15)
+            top_l = _rot_y(cx, cz, yaw_deg, lx, seat - 0.03, lz)
+            add_tube(body, [foot, top_l], 0.016, "wood-mid", sides=6, smooth=False)
+        # Side & cross stretcher rails
+        for sx in (-0.18, 0.18):
+            add_tube(
+                body,
+                [_rot_y(cx, cz, yaw_deg, sx, 0.17, -0.16), _rot_y(cx, cz, yaw_deg, sx, 0.17, 0.16)],
+                0.010,
+                "wood-dark",
+                sides=5,
+            )
+        add_tube(
+            body,
+            [_rot_y(cx, cz, yaw_deg, -0.18, 0.17, 0.0), _rot_y(cx, cz, yaw_deg, 0.18, 0.17, 0.0)],
+            0.010,
+            "wood-dark",
+            sides=5,
+        )
+        # Rounded oak seat frame + slim bottle-green seat cushion
+        add_oriented_box(body, cx, cz, yaw_deg, (-0.20, seat - 0.04, -0.19), (0.20, seat - 0.005, 0.19), "wood-mid", bevel=0.012)
+        add_oriented_box(body, cx, cz, yaw_deg, (-0.17, seat - 0.008, -0.16), (0.17, seat + 0.018, 0.16), "leather", bevel=0.010)
+        # Gracefully arched bentwood backrest hoop (-Z local) + 3 vertical spindles
+        back_hoop = [
+            _rot_y(cx, cz, yaw_deg, -0.17, seat - 0.01, -0.16),
+            _rot_y(cx, cz, yaw_deg, -0.18, seat + 0.24, -0.20),
+            _rot_y(cx, cz, yaw_deg, -0.13, seat + 0.40, -0.22),
+            _rot_y(cx, cz, yaw_deg, 0.0, seat + 0.44, -0.23),
+            _rot_y(cx, cz, yaw_deg, 0.13, seat + 0.40, -0.22),
+            _rot_y(cx, cz, yaw_deg, 0.18, seat + 0.24, -0.20),
+            _rot_y(cx, cz, yaw_deg, 0.17, seat - 0.01, -0.16),
+        ]
+        add_tube(body, back_hoop, 0.016, "wood-mid", sides=6, smooth=True)
+        for lx in (-0.085, 0.0, 0.085):
+            top_y = seat + (0.43 if lx == 0.0 else 0.39)
+            add_tube(
+                body,
+                [_rot_y(cx, cz, yaw_deg, lx, seat, -0.17), _rot_y(cx, cz, yaw_deg, lx, top_y, -0.22)],
+                0.009,
+                "wood-warm",
+                sides=5,
+            )
+
+    def _round_bistro_tables(self, body: Body) -> None:
+        """Two intimate small round two-seat café/bistro tables (`round1` in left foreground,
+        `round2` in right foreground), each with a scrolled cast-iron tripod base, oak top,
+        and two carved Victorian bentwood pub chairs."""
+        height, radius = 0.74, 0.37
+        for name, cx, cz in (("round1", -6.80, -0.52), ("round2", 7.95, -0.52)):
+            # Three arched scrolled cast-iron feet + central fluted column with brass collar
+            for k in range(3):
+                a = math.pi / 6 + 2 * math.pi * k / 3
+                leg = [
+                    (cx + 0.27 * math.cos(a), 0.015, cz + 0.27 * math.sin(a)),
+                    (cx + 0.20 * math.cos(a), 0.08, cz + 0.20 * math.sin(a)),
+                    (cx + 0.09 * math.cos(a), 0.14, cz + 0.09 * math.sin(a)),
+                    (cx + 0.04 * math.cos(a), 0.20, cz + 0.04 * math.sin(a)),
+                ]
+                add_tube(body, leg, 0.018, "iron", sides=6)
+            add_lathe(
+                body,
+                cx,
+                cz,
+                [(0.12, 0.055), (0.24, 0.045), (height - 0.12, 0.038), (height - 0.04, 0.10)],
+                "iron",
+                sides=12,
+            )
+            add_lathe(body, cx, cz, [(0.36, 0.052), (0.40, 0.052)], "brass-warm", sides=12)
+            # Round oak tabletop with dark bevelled skirt
+            add_lathe(body, cx, cz, [(height - 0.04, radius - 0.018), (height - 0.018, radius)], "wood-dark", sides=20)
+            add_lathe(body, cx, cz, [(height - 0.018, radius), (height, radius - 0.010)], "bar-top", sides=20)
+
+            for n, dx, yaw in ((1, -0.58, 84.0), (2, 0.58, -84.0)):
+                sx, sz = cx + dx, cz
+                self._pub_chair(body, sx, sz, yaw)
+                rad = math.radians(yaw)
+                self.room.seat(f"{name}_{n}", (sx + 0.16 * math.sin(rad), 0.46, sz + 0.16 * math.cos(rad)), facing=yaw, kind="chair")
+                self.room.place_node(f"{name}_{n}", (cx + (0.18 if dx > 0 else -0.18), height, cz + 0.01), facing=yaw)
+
+    def _long_communal_table(self, body: Body) -> None:
+        """A chunky Victorian oak communal refectory/trestle table (`long`, 6 seats + 6 places)
+        in the mid-right dining hall, flanked by two long oak trestle benches."""
+        cx, cz = 8.85, -2.65
+        length, depth, height = 2.40, 0.88, 0.75
+        x0, x1 = cx - length * 0.5, cx + length * 0.5
+        z0, z1 = cz - depth * 0.5, cz + depth * 0.5
+
+        # Three thick bevelled oak planks forming the communal tabletop + recessed apron frame
+        plank_d = (depth - 0.024) / 3.0
+        for k in range(3):
+            pz0 = z0 + k * (plank_d + 0.012)
+            pz1 = pz0 + plank_d
+            add_box(body, (x0, height - 0.048, pz0), (x1, height, pz1), "bar-top" if k != 1 else "wood-warm", bevel=0.010)
+        add_box(body, (x0 + 0.06, height - 0.11, z0 + 0.06), (x1 - 0.06, height - 0.044, z1 - 0.06), "wood-dark")
+
+        # Heavy sculpted oak A-frame trestle legs at each end + pegged central stretcher beam
+        for lx in (x0 + 0.30, x1 - 0.30):
+            # Bottom foot runner beam
+            add_box(body, (lx - 0.055, 0.0, z0 + 0.05), (lx + 0.055, 0.085, z1 - 0.05), "wood-dark", bevel=0.012)
+            # Twin angled trestle uprights
+            for dz_l in (-0.28, 0.28):
+                add_tube(body, [(lx, 0.07, cz + dz_l * 1.15), (lx, height - 0.08, cz + dz_l * 0.85)], 0.044, "wood-mid", sides=6)
+            # Upper cross trestle bar
+            add_box(body, (lx - 0.05, height - 0.14, z0 + 0.07), (lx + 0.05, height - 0.05, z1 - 0.07), "wood-dark", bevel=0.008)
+        # Pegged central oak stretcher running through both trestles
+        add_box(body, (x0 + 0.14, 0.20, cz - 0.045), (x1 - 0.14, 0.29, cz + 0.045), "wood-dark", bevel=0.010)
+        for px in (x0 + 0.18, x1 - 0.18):
+            add_box(body, (px - 0.016, 0.16, cz - 0.025), (px + 0.016, 0.33, cz + 0.025), "brass-warm")
+
+        # Two long matching oak pub benches along the back (z=-3.36) and front (z=-1.94)
+        b_len, b_d, b_h = 2.20, 0.34, 0.46
+        bx0, bx1 = cx - b_len * 0.5, cx + b_len * 0.5
+        for bz in (cz - 0.71, cz + 0.71):
+            add_box(body, (bx0, b_h - 0.042, bz - b_d * 0.5), (bx1, b_h, bz + b_d * 0.5), "wood-warm", bevel=0.010)
+            add_box(body, (bx0 + 0.08, b_h - 0.09, bz - b_d * 0.32), (bx1 - 0.08, b_h - 0.04, bz + b_d * 0.32), "wood-dark")
+            for lx in (bx0 + 0.26, bx1 - 0.26):
+                add_box(body, (lx - 0.036, 0.0, bz - b_d * 0.46), (lx + 0.036, 0.055, bz + b_d * 0.46), "wood-dark", bevel=0.008)
+                for dz_b in (-0.11, 0.11):
+                    add_tube(body, [(lx, 0.04, bz + dz_b * 1.1), (lx, b_h - 0.06, bz + dz_b * 0.85)], 0.024, "wood-mid", sides=6)
+            add_box(body, (bx0 + 0.20, 0.14, bz - 0.024), (bx1 - 0.20, 0.19, bz + 0.024), "wood-dark")
+
+        # Six seats (`seat_long_1..3` on back bench facing +Z, `seat_long_4..6` on front bench facing -Z)
+        xs = (cx - 0.70, cx, cx + 0.70)
+        for idx, sx in enumerate(xs, start=1):
+            self.room.seat(f"long_{idx}", (sx, b_h, cz - 0.71 + b_d * 0.5), facing=0.0, kind="bench")
+            self.room.place_node(f"long_{idx}", (sx, height, cz - 0.22), facing=0.0)
+        for idx, sx in enumerate(xs, start=4):
+            self.room.seat(f"long_{idx}", (sx, b_h, cz + 0.71 - b_d * 0.5), facing=180.0, kind="bench")
+            self.room.place_node(f"long_{idx}", (sx, height, cz + 0.22), facing=180.0)
+
+    def _wingback_armchair(self, body: Body, cx: float, cz: float, yaw_deg: float) -> None:
+        """A plush oxblood/crimson Chesterfield wingback armchair (`kind='chair'`): turned dark-oak
+        feet, deep seat cushion, scrolled arms with brass stud trim, and high winged headrest."""
+        seat = 0.45
+        # Four turned oak cabriole/bun feet
+        for lx, lz in ((-0.28, -0.26), (0.28, -0.26), (-0.28, 0.24), (0.28, 0.24)):
+            fx, _, fz = _rot_y(cx, cz, yaw_deg, lx, 0.0, lz)
+            add_lathe(body, fx, fz, [(0.0, 0.026), (0.04, 0.036), (0.11, 0.030)], "wood-dark", sides=8)
+        # Upholstered seat base & plush front seat cushion
+        add_oriented_box(body, cx, cz, yaw_deg, (-0.36, 0.10, -0.34), (0.36, seat - 0.06, 0.30), "brick-dark", bevel=0.024)
+        add_oriented_box(body, cx, cz, yaw_deg, (-0.26, seat - 0.07, -0.20), (0.26, seat + 0.025, 0.31), "tap-red", bevel=0.028)
+        # Tall tufted backrest (-Z local) + rounded headrest crest
+        add_oriented_box(body, cx, cz, yaw_deg, (-0.34, seat - 0.06, -0.36), (0.34, 1.06, -0.18), "brick-dark", bevel=0.032)
+        add_oriented_box(body, cx, cz, yaw_deg, (-0.28, seat + 0.04, -0.22), (0.28, 1.00, -0.14), "tap-red", bevel=0.024)
+        # Sculpted side wings flanking the headrest
+        for side in (-1, 1):
+            wx0, wx1 = (0.26, 0.36) if side > 0 else (-0.36, -0.26)
+            add_oriented_box(body, cx, cz, yaw_deg, (wx0, 0.62, -0.34), (wx1, 1.02, -0.02), "brick-dark", bevel=0.022)
+        # Rolled side arms + brass stud trim along the front face of each arm
+        for side in (-1, 1):
+            ax0, ax1 = (0.24, 0.40) if side > 0 else (-0.40, -0.24)
+            add_oriented_box(body, cx, cz, yaw_deg, (ax0, 0.12, -0.34), (ax1, 0.62, 0.28), "brick-dark", bevel=0.026)
+            add_oriented_box(body, cx, cz, yaw_deg, (ax0 - 0.02, 0.56, -0.32), (ax1 + 0.02, 0.67, 0.31), "tap-red", bevel=0.030)
+            for k in range(4):
+                sx, sy, sz = _rot_y(cx, cz, yaw_deg, side * 0.32, 0.20 + k * 0.10, 0.305)
+                add_ellipsoid(body, (sx, sy, sz), (0.009, 0.009, 0.009), "brass", u_segs=6, v_segs=3)
+        # Tufted diamond buttons on the backrest
+        for bx, by in ((-0.12, 0.66), (0.12, 0.66), (0.0, 0.80), (-0.12, 0.90), (0.12, 0.90)):
+            px, py, pz = _rot_y(cx, cz, yaw_deg, bx, by, -0.135)
+            add_ellipsoid(body, (px, py, pz), (0.015, 0.015, 0.010), "brick-dark", u_segs=6, v_segs=3)
+
+    def _fireside_lounge(self, body: Body) -> None:
+        """Far-right fireside snug (`fireside`, 2 armchair seats + 2 table places): grand Victorian
+        brick & oak fireplace with glowing coals/shimmering flames, mantel clock & candlesticks,
+        brass fender & companion set, woven pub rug, low carved-oak coffee table, and two plush
+        Chesterfield wingback armchairs."""
+        wall, top = self.wall, self.top
+        fx = FIRESIDE_X
+
+        # --- Grand Victorian brick chimney breast & carved oak fireplace surround ---
+        add_box(body, (fx - 0.86, 0.0, wall - 0.04), (fx + 0.86, top, wall + 0.42), "brick")
+        # Staggered warm relief bricks up the chimney breast above the mantelpiece
+        for r, by in enumerate((1.62, 1.88, 2.16, 2.46, 2.74, 3.04)):
+            for dx in ((-0.64, 0.36) if r % 2 == 0 else (-0.42, 0.56)):
+                add_box(body, (fx + dx - 0.14, by, wall + 0.415), (fx + dx + 0.14, by + 0.11, wall + 0.432), "brick-warm" if r % 2 == 0 else "mortar")
+
+        # Raised dark-slate hearth slab + gleaming brass hearth fender rail
+        add_box(body, (fx - 0.98, 0.0, wall + 0.36), (fx + 0.98, 0.055, wall + 0.88), "iron", bevel=0.010)
+        fend_pts = [
+            (fx - 0.88, 0.13, wall + 0.44),
+            (fx - 0.88, 0.13, wall + 0.82),
+            (fx + 0.88, 0.13, wall + 0.82),
+            (fx + 0.88, 0.13, wall + 0.44),
+        ]
+        add_tube(body, fend_pts, 0.015, "brass", sides=8)
+        for px, pz in ((fx - 0.88, wall + 0.82), (fx + 0.88, wall + 0.82), (fx - 0.30, wall + 0.82), (fx + 0.30, wall + 0.82)):
+            add_tube(body, [(px, 0.05, pz), (px, 0.15, pz)], 0.012, "brass-warm", sides=6)
+            add_ellipsoid(body, (px, 0.165, pz), (0.022, 0.022, 0.022), "brass", u_segs=8, v_segs=4)
+
+        # Carved dark-oak mantelpiece jambs, frieze, corbels & overhanging oak mantel shelf
+        mantel_y = 1.34
+        for side in (-1, 1):
+            jx0, jx1 = (fx + 0.48, fx + 0.78) if side > 0 else (fx - 0.78, fx - 0.48)
+            add_bevel_rect_z(body, jx0, jx1, 0.05, mantel_y, wall + 0.40, wall + 0.56, 0.014, "wood-dark")
+            add_box(body, (jx0 + 0.08, 0.20, wall + 0.55), (jx1 - 0.08, mantel_y - 0.20, wall + 0.58), "wainscot-field")
+        add_bevel_rect_z(body, fx - 0.80, fx + 0.80, 1.02, mantel_y, wall + 0.40, wall + 0.56, 0.014, "wood-dark")
+        add_bevel_rect_z(body, fx - 0.42, fx + 0.42, 1.08, mantel_y - 0.06, wall + 0.55, wall + 0.59, 0.008, "wainscot-field")
+        add_box(body, (fx - 0.94, mantel_y, wall + 0.38), (fx + 0.94, mantel_y + 0.085, wall + 0.68), "rail", bevel=0.014)
+
+        # Recessed cast-iron firebox & basket grate with charred logs + glowing coals & flames
+        add_box(body, (fx - 0.48, 0.05, wall + 0.34), (fx + 0.48, 1.02, wall + 0.46), "iron")
+        add_box(body, (fx - 0.40, 0.08, wall + 0.44), (fx + 0.40, 0.94, wall + 0.48), "cord")
+        # Iron grate basket bars
+        for k in range(5):
+            gx = fx - 0.28 + k * 0.14
+            add_tube(body, [(gx, 0.14, wall + 0.62), (gx, 0.34, wall + 0.66)], 0.011, "iron", sides=5)
+        add_tube(body, [(fx - 0.34, 0.28, wall + 0.65), (fx + 0.34, 0.28, wall + 0.65)], 0.012, "iron", sides=6)
+        # Charred hearth logs + glowing ember bed + sculpted shimmering flames (`flame`, `flame-hot`)
+        add_tube(body, [(fx - 0.26, 0.20, wall + 0.54), (fx + 0.24, 0.24, wall + 0.58)], 0.048, "wood-dark", sides=7)
+        add_tube(body, [(fx - 0.20, 0.25, wall + 0.60), (fx + 0.26, 0.20, wall + 0.52)], 0.042, "wood-dark", sides=7)
+        add_ellipsoid(body, (fx, 0.20, wall + 0.56), (0.28, 0.08, 0.10), "poster-red", u_segs=8, v_segs=4)
+        for dx_f, dy_f, rx_f, ry_f, part_f in (
+            (-0.14, 0.36, 0.085, 0.16, "flame"),
+            (0.0, 0.44, 0.105, 0.22, "flame"),
+            (0.14, 0.34, 0.080, 0.15, "flame"),
+            (-0.06, 0.38, 0.060, 0.14, "flame-hot"),
+            (0.06, 0.36, 0.055, 0.13, "flame-hot"),
+        ):
+            add_ellipsoid(body, (fx + dx_f, dy_f, wall + 0.56), (rx_f, ry_f, 0.055), part_f, u_segs=7, v_segs=4)
+
+        # Mantelpiece props: arched oak clock, twin brass candlesticks, framed pub landscape above
+        my = mantel_y + 0.085
+        add_box(body, (fx - 0.16, my, wall + 0.46), (fx + 0.16, my + 0.22, wall + 0.60), "wood-dark", bevel=0.014)
+        add_extrude_z(body, wall + 0.59, wall + 0.61, _circle_xy(fx, my + 0.12, 0.075, 14), "cream")
+        for sx_c in (-0.68, 0.68):
+            add_lathe(body, fx + sx_c, wall + 0.54, [(my, 0.048), (my + 0.03, 0.022), (my + 0.14, 0.018), (my + 0.16, 0.032)], "brass", sides=10)
+            add_lathe(body, fx + sx_c, wall + 0.54, [(my + 0.16, 0.016), (my + 0.26, 0.015)], "cream", sides=8)
+            add_ellipsoid(body, (fx + sx_c, my + 0.285, wall + 0.54), (0.011, 0.022, 0.011), "bulbs", u_segs=6, v_segs=4)
+        # Framed pub print hanging over the fireplace mantel
+        add_bevel_rect_z(body, fx - 0.54, fx + 0.54, 1.88, 2.74, wall + 0.41, wall + 0.46, 0.012, "frame")
+        add_box(body, (fx - 0.46, 1.96, wall + 0.44), (fx + 0.46, 2.66, wall + 0.465), "night")
+        add_box(body, (fx - 0.46, 1.96, wall + 0.45), (fx + 0.46, 2.28, wall + 0.472), "haze")
+        add_box(body, (fx - 0.34, 1.96, wall + 0.46), (fx + 0.34, 2.16, wall + 0.478), "horizon")
+        add_box(body, (fx - 0.20, 2.02, wall + 0.468), (fx + 0.20, 2.44, wall + 0.482), "door")
+
+        # Brass fireside companion set (poker stand) beside the left hearth edge
+        px_st, pz_st = fx - 0.90, wall + 0.62
+        add_lathe(body, px_st, pz_st, [(0.055, 0.085), (0.08, 0.075), (0.10, 0.025)], "iron", sides=10)
+        add_tube(body, [(px_st, 0.08, pz_st), (px_st, 0.64, pz_st)], 0.012, "brass", sides=6)
+        add_ellipsoid(body, (px_st, 0.66, pz_st), (0.024, 0.024, 0.024), "brass-warm", u_segs=6, v_segs=4)
+
+        # --- Warm bordered woven pub hearth rug on the boards ---
+        add_box(body, (fx - 1.32, 0.0, -3.02), (fx + 1.28, 0.008, -1.16), "brick-dark", bevel=0.004)
+        add_box(body, (fx - 1.20, 0.006, -2.90), (fx + 1.16, 0.011, -1.28), "poster-red")
+        add_box(body, (fx - 1.06, 0.009, -2.76), (fx + 1.02, 0.013, -1.42), "sign-gold")
+        add_box(body, (fx - 0.98, 0.011, -2.68), (fx + 0.94, 0.015, -1.50), "brick-dark")
+
+        # --- Low carved-oak fireside coffee table (`fireside`) ---
+        tcx, tcz = fx, -2.08
+        tw, td, th = 0.94, 0.54, 0.52
+        add_box(body, (tcx - tw * 0.5, th - 0.042, tcz - td * 0.5), (tcx + tw * 0.5, th, tcz + td * 0.5), "bar-top", bevel=0.012)
+        add_box(body, (tcx - tw * 0.45, th - 0.095, tcz - td * 0.43), (tcx + tw * 0.45, th - 0.04, tcz + td * 0.43), "wood-dark")
+        # Lower magazine shelf
+        add_box(body, (tcx - tw * 0.42, 0.14, tcz - td * 0.38), (tcx + tw * 0.42, 0.17, tcz + td * 0.38), "wood-mid", bevel=0.006)
+        # Four turned oak baluster legs
+        for lx in (-tw * 0.42, tw * 0.42):
+            for lz in (-td * 0.38, td * 0.38):
+                add_lathe(
+                    body,
+                    tcx + lx,
+                    tcz + lz,
+                    [(0.0, 0.022), (0.06, 0.028), (0.16, 0.034), (0.28, 0.024), (0.38, 0.036), (th - 0.05, 0.028)],
+                    "wood-dark",
+                    sides=10,
+                )
+
+        # --- Two plush oxblood Chesterfield wingback armchairs flanking the fireside table ---
+        for n, acx, acz, yaw, pdx in (
+            (1, fx - 0.92, -2.02, 64.0, -0.26),
+            (2, fx + 0.92, -2.02, -64.0, 0.26),
+        ):
+            self._wingback_armchair(body, acx, acz, yaw)
+            sx, sy, sz = _rot_y(acx, acz, yaw, 0.0, 0.45, 0.26)
+            self.room.seat(f"fireside_{n}", (sx, sy, sz), facing=yaw, kind="chair")
+            self.room.place_node(f"fireside_{n}", (tcx + pdx, th, tcz), facing=yaw)
 
     def bar_stools(self) -> None:
         """Tall stools along the bar (`seat_bar-stool-<n>`), facing it, between its foot rail and
@@ -2072,11 +2858,11 @@ class Pub:
         top = lens.at(748, 385, front + 0.06).y
         bar_x0 = lens.at(748, 382, front).x
         top_x0 = lens.at(732, 356, front + 0.06).x
-        right = lens.at(RIGHT, 356, front).x
+        right = BAR_RIGHT_X
         z_back = front - BAR_DEPTH
 
         # Recessed dark plinth kick-board along bottom of bar (0..0.095m)
-        add_box(body, (bar_x0 + 0.03, 0.0, z_back + 0.02), (right, 0.095, front - 0.022), "wood-dark")
+        add_box(body, (bar_x0 + 0.03, 0.0, z_back + 0.02), (right - 0.03, 0.095, front - 0.022), "wood-dark")
         # Main oak bar carcass
         add_box(body, (bar_x0, 0.09, z_back), (right, under, front), "bar")
 
@@ -2093,9 +2879,10 @@ class Pub:
             (under + 0.022, front + 0.048),
             (under, front + 0.024),
         ]
-        add_extrude_x(top_body, top_x0, right, bar_top_prof, "bar-top", smooth=True)
-        # Bevelled left end-cap of bar top overhang
+        add_extrude_x(top_body, top_x0, right + 0.08, bar_top_prof, "bar-top", smooth=True)
+        # Bevelled left & right end-caps of bar top overhang
         add_box(top_body, (top_x0 - 0.004, under + 0.006, z_back - 0.04), (bar_x0 + 0.04, top, front + 0.058), "bar-top", bevel=0.016)
+        add_box(top_body, (right - 0.04, under + 0.006, z_back - 0.04), (right + 0.084, top, front + 0.058), "bar-top", bevel=0.016)
         self.room.hotspot("bar", top_body.finish("counter-top"), strict=False)
         # Stepped dark under-counter moulding apron running right beneath the bar lip
         apron_prof = [
@@ -2106,14 +2893,13 @@ class Pub:
             (under - 0.062, front + 0.004),
             (under - 0.062, front - 0.02),
         ]
-        add_extrude_x(body, bar_x0 - 0.015, right, apron_prof, "wood-dark", smooth=False)
+        add_extrude_x(body, bar_x0 - 0.015, right + 0.015, apron_prof, "wood-dark", smooth=False)
 
         # Fielded Victorian bar-front panels, fluted bay pilasters & carved under-bar corbels
         panel_y0 = 0.145
         panel_y1 = under - 0.095
-        bay_xs = list(range(772, RIGHT - 80, 160))
-        for i, bx_px in enumerate(bay_xs):
-            px_pil = lens.at(bx_px, 382, front).x
+        bay_xs = [lens.at(px, 382, front).x for px in (772, 932, 1092, 1252)] + [right - 0.08]
+        for i, px_pil in enumerate(bay_xs):
             # Fluted bar-front pilaster
             pw = 0.048
             add_bevel_rect_z(body, px_pil - pw, px_pil + pw, 0.09, under - 0.055, front - 0.005, front + 0.028, 0.008, "wood-dark")
@@ -2131,39 +2917,42 @@ class Pub:
 
             # Deeply fielded Victorian wood panel in the bay to the right of this pilaster
             if i + 1 < len(bay_xs):
-                px_next = lens.at(bay_xs[i + 1], 382, front).x
-                add_fielded_panel(
-                    body,
-                    px_pil + pw + 0.045,
-                    px_next - pw - 0.045,
-                    panel_y0,
-                    panel_y1,
-                    front,
-                    frame_w=0.032,
-                    recess_d=0.018,
-                    field_out=0.018,
-                    field_bevel=0.016,
-                    part_recess="bar-panel",
-                    part_field="bar-field",
-                )
+                px_next = bay_xs[i + 1]
+                if px_next - px_pil > 0.35:
+                    add_fielded_panel(
+                        body,
+                        px_pil + pw + 0.045,
+                        px_next - pw - 0.045,
+                        panel_y0,
+                        panel_y1,
+                        front,
+                        frame_w=0.032,
+                        recess_d=0.018,
+                        field_out=0.018,
+                        field_bevel=0.016,
+                        part_recess="bar-panel",
+                        part_field="bar-field",
+                    )
 
-        # Left side panel on the exposed end of the bar (visible from overview & left edge)
+        # Left & right exposed side panels of the bar counter
         add_box(body, (bar_x0 - 0.018, panel_y0, z_back + 0.06), (bar_x0 + 0.002, panel_y1, front - 0.06), "bar-panel", bevel=0.010)
+        add_box(body, (right - 0.002, panel_y0, z_back + 0.06), (right + 0.018, panel_y1, front - 0.06), "bar-panel", bevel=0.010)
 
-        # Smooth round brass foot rail (12-sided tube) + ball end-cap + curved cast-brass stanchions
+        # Smooth round brass foot rail (12-sided tube) + ball end-caps + curved cast-brass stanchions
         rail_y = lens.at(760, 492, front + 0.12).y
         rail_z = front + 0.115
         rail_x0 = lens.at(758, 492, rail_z).x
-        add_tube(body, [(rail_x0, rail_y, rail_z), (right, rail_y, rail_z)], 0.024, "brass", sides=12, smooth=True)
-        add_ellipsoid(body, (rail_x0 - 0.008, rail_y, rail_z), (0.032, 0.032, 0.032), "brass-warm", u_segs=10, v_segs=6)
-        for sx_px in range(790, RIGHT, 210):
-            sx = lens.at(sx_px, 492, rail_z).x
+        rail_x1 = right - 0.04
+        add_tube(body, [(rail_x0, rail_y, rail_z), (rail_x1, rail_y, rail_z)], 0.024, "brass", sides=12, smooth=True)
+        add_ellipsoid(body, (rail_x0 - 0.008, rail_y, rail_z), (0.032, 0.032, 0.032), "brass-warm", u_segs=8, v_segs=5)
+        add_ellipsoid(body, (rail_x1 + 0.008, rail_y, rail_z), (0.032, 0.032, 0.032), "brass-warm", u_segs=8, v_segs=5)
+        for sx in (1.02, 2.38, 3.74, rail_x1 - 0.10):
             # Collar ring hugging the brass foot rail
-            add_ellipsoid(body, (sx, rail_y, rail_z), (0.024, 0.034, 0.034), "brass-warm", u_segs=10, v_segs=6)
+            add_ellipsoid(body, (sx, rail_y, rail_z), (0.024, 0.034, 0.034), "brass-warm", u_segs=8, v_segs=5)
             # Horizontal brace into bar kick-board + vertical post down to circular floor flange
             add_tube(body, [(sx, rail_y, front - 0.01), (sx, rail_y, rail_z)], 0.014, "brass-warm", sides=8)
             add_tube(body, [(sx, 0.0, rail_z), (sx, rail_y, rail_z)], 0.015, "brass-warm", sides=8)
-            add_lathe(body, sx, rail_z, [(0.0, 0.038), (0.012, 0.036), (0.024, 0.020)], "brass-warm", sides=10)
+            add_lathe(body, sx, rail_z, [(0.0, 0.038), (0.012, 0.036), (0.024, 0.020)], "brass-warm", sides=8)
 
         # --- Victorian Brass Beer-Tap Font (Draft Tower) & Slotted Drip Tray (left end of bar) ---
         tz = front - 0.19
@@ -2320,80 +3109,74 @@ class Pub:
 
     # --- The lamps & wall dressing. --------------------------------------------------------------
 
+    def _pendant_lamp(self, cx: float, z: float, y_top: float, y_bot: float, r_rim: float) -> None:
+        """One classic Victorian green-enamel pendant pub lamp hanging from the ceiling."""
+        body = self.body
+        add_lathe(
+            body,
+            cx,
+            z,
+            [
+                (self.top, 0.085),
+                (self.top - 0.018, 0.082),
+                (self.top - 0.042, 0.045),
+                (self.top - 0.058, 0.022),
+            ],
+            "iron",
+            sides=12,
+            smooth=True,
+        )
+        add_lathe(body, cx, z, [(self.top - 0.054, 0.028), (self.top - 0.068, 0.020)], "brass", sides=8)
+        add_lathe(body, cx, z, [(y_top + 0.085, 0.011), (self.top - 0.062, 0.011)], "cord", sides=6, smooth=True)
+        gal_prof = [
+            (y_top + 0.095, 0.016),
+            (y_top + 0.085, 0.032),
+            (y_top + 0.065, 0.028),
+            (y_top + 0.052, 0.044),
+            (y_top + 0.038, 0.042),
+            (y_top + 0.018, 0.064),
+            (y_top - 0.002, 0.082),
+        ]
+        add_lathe(body, cx, z, gal_prof, "brass", sides=12, smooth=True)
+        h_sh = y_top - y_bot
+        shade_prof = [
+            (y_top + 0.005, 0.072),
+            (y_top - h_sh * 0.14, r_rim * 0.44),
+            (y_top - h_sh * 0.36, r_rim * 0.66),
+            (y_top - h_sh * 0.65, r_rim * 0.86),
+            (y_top - h_sh * 0.88, r_rim * 0.99),
+            (y_bot + 0.008, r_rim * 1.03),
+            (y_bot - 0.006, r_rim * 1.01),
+            (y_bot - 0.010, r_rim * 0.95),
+        ]
+        add_lathe(body, cx, z, shade_prof, "lamp-shade", sides=16, smooth=True, cap_bottom=False, cap_top=True)
+        inner_prof = [
+            (y_bot - 0.008, r_rim * 0.95),
+            (y_bot + 0.018, r_rim * 0.86),
+            (y_top - h_sh * 0.38, r_rim * 0.56),
+            (y_top - h_sh * 0.12, 0.065),
+        ]
+        add_lathe(body, cx, z, inner_prof, "lamp-inner", sides=14, smooth=True, cap_bottom=False, cap_top=True)
+        bulb_y = y_bot - 0.018
+        add_lathe(body, cx, z, [(y_bot + 0.055, 0.028), (y_bot + 0.015, 0.036)], "brass-warm", sides=8)
+        add_ellipsoid(body, (cx, bulb_y, z), (0.068, 0.056, 0.068), "bulbs", u_segs=10, v_segs=5)
+
     def lamps(self) -> None:
-        """The two classic Victorian green-enamel pendant pub lamps hanging from the ceiling
-        over the banquettes and room: ceiling rose canopies, braided cords, sculpted tiered brass
-        galleries, smoothly flared domed green shades with rolled rims & warm cream inner
-        reflectors, and rounded glowing filament bulbs."""
-        lens, body, z = self.lens, self.body, LAMP_DEPTH
+        """Classic Victorian green-enamel pendant pub lamps hanging from the ceiling over the
+        original centre banquettes and across the expanded left and right seating zones."""
+        lens, z = self.lens, LAMP_DEPTH
         metres = lens.metres(z)
+        ref_top = lens.at(300, 78, z).y
+        ref_bot = lens.at(300, 104, z).y
+        r_rim = 42.0 * metres
+        # Original two centre pendant lamps
         for x in (300, 640):
             top_p = lens.at(x, 78, z)
             bot_p = lens.at(x, 104, z)
-            cx = top_p.x
-            y_top = top_p.y
-            y_bot = bot_p.y
-            r_rim = 42.0 * metres
-
-            # Sculpted ceiling rose canopy flush against ceiling
-            add_lathe(
-                body,
-                cx,
-                z,
-                [
-                    (self.top, 0.085),
-                    (self.top - 0.018, 0.082),
-                    (self.top - 0.042, 0.045),
-                    (self.top - 0.058, 0.022),
-                ],
-                "iron",
-                sides=14,
-                smooth=True,
-            )
-            add_lathe(body, cx, z, [(self.top - 0.054, 0.028), (self.top - 0.068, 0.020)], "brass", sides=10)
-
-            # Smooth braided cord descending to the brass lamp gallery
-            add_lathe(body, cx, z, [(y_top + 0.085, 0.011), (self.top - 0.062, 0.011)], "cord", sides=8, smooth=True)
-
-            # Sculpted tiered brass lamp-holder gallery with decorative collar rings
-            gal_prof = [
-                (y_top + 0.095, 0.016),
-                (y_top + 0.085, 0.032),
-                (y_top + 0.065, 0.028),
-                (y_top + 0.052, 0.044),
-                (y_top + 0.038, 0.042),
-                (y_top + 0.018, 0.064),
-                (y_top - 0.002, 0.082),
-            ]
-            add_lathe(body, cx, z, gal_prof, "brass", sides=14, smooth=True)
-
-            # Smoothly flared domed Victorian green-enamel shade with rolled bottom rim
-            h_sh = y_top - y_bot
-            shade_prof = [
-                (y_top + 0.005, 0.072),
-                (y_top - h_sh * 0.14, r_rim * 0.44),
-                (y_top - h_sh * 0.36, r_rim * 0.66),
-                (y_top - h_sh * 0.65, r_rim * 0.86),
-                (y_top - h_sh * 0.88, r_rim * 0.99),
-                (y_bot + 0.008, r_rim * 1.03),
-                (y_bot - 0.006, r_rim * 1.01),
-                (y_bot - 0.010, r_rim * 0.95),
-            ]
-            add_lathe(body, cx, z, shade_prof, "lamp-shade", sides=20, smooth=True, cap_bottom=False, cap_top=True)
-
-            # Warm cream enamel inner reflector lining visible under the flared rim
-            inner_prof = [
-                (y_bot - 0.008, r_rim * 0.95),
-                (y_bot + 0.018, r_rim * 0.86),
-                (y_top - h_sh * 0.38, r_rim * 0.56),
-                (y_top - h_sh * 0.12, 0.065),
-            ]
-            add_lathe(body, cx, z, inner_prof, "lamp-inner", sides=18, smooth=True, cap_bottom=False, cap_top=True)
-
-            # Smooth rounded glowing filament bulb nestled warmly beneath the shade
-            bulb_y = y_bot - 0.018
-            add_lathe(body, cx, z, [(y_bot + 0.055, 0.028), (y_bot + 0.015, 0.036)], "brass-warm", sides=10)
-            add_ellipsoid(body, (cx, bulb_y, z), (0.068, 0.056, 0.068), "bulbs", u_segs=14, v_segs=7)
+            self._pendant_lamp(top_p.x, z, top_p.y, bot_p.y, r_rim)
+        # New wing pendant lamps over corner booth, window bay, communal table & fireside lounge
+        for cx, lz in ((-11.52, -2.44), (-7.35, -1.65), (8.85, -2.65), (12.0, -1.95)):
+            self._pendant_lamp(cx, lz, ref_top, ref_bot, r_rim * 0.96)
 
     def wall_props(self) -> None:
         """Cozy storytelling pub wall dressing in the open brick bays: a classic round Victorian
@@ -2536,6 +3319,51 @@ class Pub:
             half = (fx1 - fx0) * 0.5 * lw_f
             mx_f = 0.5 * (fx0 + fx1)
             add_box(body, (mx_f - half, ly - 0.011, wall + 0.024), (mx_f + half, ly + 0.011, wall + 0.030), tone)
+
+        # --- Expanded wing wall dressing: sconces, framed pub mirrors & vintage gig prints ---
+        def wall_sconce(sc_x: float, sc_y: float) -> None:
+            add_ellipsoid(body, (sc_x, sc_y, wall + 0.060), (0.052, 0.084, 0.016), "brass-warm", u_segs=8, v_segs=4)
+            add_tube(
+                body,
+                [(sc_x, sc_y - 0.01, wall + 0.068), (sc_x, sc_y - 0.03, wall + 0.14), (sc_x, sc_y + 0.04, wall + 0.18)],
+                0.010,
+                "brass",
+                sides=6,
+            )
+            add_lathe(body, sc_x, wall + 0.18, [(sc_y + 0.04, 0.030), (sc_y + 0.11, 0.062), (sc_y + 0.16, 0.054)], "bulbs", sides=10, smooth=True)
+
+        # Brass wall sconces on the pilasters between the left windows & framing the communal dining bay
+        for px_sc in (-10.05, -7.35, 7.22, 10.48):
+            wall_sconce(px_sc, 2.08)
+
+        # Framed vintage brass-trimmed pub mirror & poster above the far-left curved corner booth
+        add_bevel_rect_z(body, -12.35, -10.65, 1.56, 2.52, wall - 0.004, wall + 0.046, 0.012, "wood-dark")
+        add_box(body, (-12.24, 1.66, wall + 0.032), (-10.76, 2.42, wall + 0.050), "mirror")
+        add_box(body, (-12.18, 1.72, wall + 0.048), (-12.00, 2.36, wall + 0.054), "mirror-sheen")
+        add_box(body, (-11.62, 1.72, wall + 0.048), (-11.52, 2.36, wall + 0.054), "mirror-sheen")
+        add_box(body, (-12.26, 2.40, wall + 0.044), (-10.74, 2.44, wall + 0.056), "brass-warm")
+
+        # Framed vintage Punland gig prints & wooden tankard shelf behind the long communal table
+        for px_c, col_top, col_bot in ((8.05, "poster-teal", "sign-gold"), (9.65, "poster-red", "poster-violet")):
+            add_bevel_rect_z(body, px_c - 0.42, px_c + 0.42, 1.68, 2.58, wall - 0.004, wall + 0.034, 0.009, "frame")
+            add_box(body, (px_c - 0.35, 1.75, wall + 0.024), (px_c + 0.35, 2.51, wall + 0.040), "photo")
+            add_box(body, (px_c - 0.30, 2.24, wall + 0.036), (px_c + 0.30, 2.46, wall + 0.045), col_top)
+            add_box(body, (px_c - 0.30, 1.82, wall + 0.036), (px_c + 0.30, 2.16, wall + 0.045), col_bot)
+            add_box(body, (px_c - 0.16, 1.92, wall + 0.042), (px_c + 0.16, 2.08, wall + 0.050), "fascia")
+        # Oak trophy shelf between the two prints holding three brass pub tankards
+        add_box(body, (8.55, 1.88, wall - 0.005), (9.15, 1.94, wall + 0.20), "shelf", bevel=0.008)
+        for dx_t, col_t in ((-0.18, "brass-warm"), (0.0, "chrome"), (0.18, "brass")):
+            add_lathe(body, 8.85 + dx_t, wall + 0.11, [(1.94, 0.042), (2.08, 0.038), (2.10, 0.042)], col_t, sides=10)
+
+    def wing_previews(self, folder: str) -> None:
+        """Additional camera previews showing the expanded left and right wings from `cam_main`
+        panned to the recommended following-camera bounds (`minX=-9.0`, `maxX=9.0`)."""
+        cam = bpy.data.objects["cam_main"]
+        orig_x = cam.location.x
+        for name, shift_x in (("left-wing.png", -9.0), ("right-wing.png", 9.0)):
+            cam.location.x = orig_x + shift_x
+            render(os.path.join(folder, name), cam, SCENE_WIDTH, SCENE_HEIGHT)
+        cam.location.x = orig_x
 
 
 main()

@@ -1,6 +1,8 @@
 import {
   type Act,
+  advanceTownClock,
   allHold,
+  clampTownMinute,
   type GoalId,
   ANSWER_PREFIX,
   DEFAULT_REFER,
@@ -56,6 +58,7 @@ import {
   hasEndDay,
   hintAskPrompt,
   holds,
+  isVisitingHotspot,
   unlockedHints,
   type Hotspot,
   type InstrumentId,
@@ -65,7 +68,10 @@ import {
   commonActs,
   isCommonKnowledge,
   isGoalShown,
+  isSeatedPose,
   isShowNight,
+  isTownClockPaused,
+  routineAt,
   isValidSongScore,
   playsOf,
   memorable,
@@ -128,6 +134,9 @@ import {
   type Stamp,
   stampNow,
   stronger,
+  TOWN_MAX_MINUTE,
+  TOWN_MORNING_MINUTE,
+  TOWN_TRAVEL_MINUTES,
   type Offer,
   outcomeTrigger,
   type Trigger,
@@ -287,6 +296,10 @@ export function isPresent(content: Content, state: GameState, hotspot: Hotspot):
     return Boolean(state.composing?.memories) === isKnowledge && (state.composing?.candidates.includes(hotspot.memory) ?? false);
   }
   if (state.away?.includes(hotspot.id)) return false;
+  if (hotspot.routine !== undefined && 'entity' in hotspot.target) {
+    // A character with a daily routine is where its routine puts it, and nowhere else (#685).
+    if (routineAt(content, state, hotspot.target.entity)?.room !== hotspot.routine) return false;
+  }
   return allHold(content, state, hotspot.presentWhen);
 }
 
@@ -449,12 +462,13 @@ function syncWeeks(content: Content, before: GameState, next: GameState, events:
 }
 
 /** What the player does, which waits while a cutscene's `wait` counts down. */
-const INPUT = new Set<Command['type']>(['walk', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'begin', 'openBandName']);
+const INPUT = new Set<Command['type']>(['walk', 'walkToward', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'begin', 'openBandName']);
 
 function step(content: Content, state: GameState, command: Command, events: GameEvent[]): GameState {
   if ((state.cue || state.hidden) && INPUT.has(command.type)) return state;
   // While a song is being written, the player only deals with its candidates, and waits once they are in.
-  if (state.composing && INPUT.has(command.type)) {
+  // Walking stays free (by click or keys), so the player can reach candidates further off in a big room.
+  if (state.composing && INPUT.has(command.type) && !(command.type === 'walk' && !state.composing.asked)) {
     if (command.type !== 'activate' || state.composing.asked) return state;
     const hotspot = presentHotspot(content, state, command.hotspot);
     if (hotspot?.memory === undefined) return state;
@@ -477,6 +491,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const target = space.from(nearestFree(space.to(command.to), floor, around));
       return walkTo(select(state, null, events), target, null, events, command.run);
     }
+    case 'walkToward':
+      return walkToward(content, state, command.toward, events, command.run);
     case 'activate': {
       const hotspot = presentHotspot(content, state, command.hotspot);
       if (!hotspot) return state;
@@ -485,7 +501,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
         const cleared = hush(select(state, null, events), events);
         return interact(content, { ...cleared, walk: null }, hotspot, null, events);
       }
-      const moving = 'entity' in hotspot.target && (hotspot.target.patrol || hotspot.target.visit);
+      const moving = 'entity' in hotspot.target && (Boolean(hotspot.target.patrol) || isVisitingHotspot(roomOf(content, state.room), hotspot));
       const to = command.near && moving ? beside(content, state, command.near) : clearOfCharacters(content, state, hotspot.walkTo);
       return walkTo(select(state, null, events), to, { hotspot: hotspot.id, item }, events, command.run);
     }
@@ -622,8 +638,9 @@ function step(content: Content, state: GameState, command: Command, events: Game
 
 /** A character that comes and goes leaves the room or comes into it: its hotspot is hidden or shown. */
 function visit(content: Content, state: GameState, id: string, here: boolean, events: GameEvent[]): GameState {
-  const hotspot = roomOf(content, state.room).hotspots.find((h) => h.id === id);
-  if (!hotspot || !('entity' in hotspot.target) || !hotspot.target.visit) return state;
+  const room = roomOf(content, state.room);
+  const hotspot = room.hotspots.find((h) => h.id === id);
+  if (!hotspot || !isVisitingHotspot(room, hotspot)) return state;
   const away = state.away ?? [];
   if (away.includes(id) !== here) return state;
   const was = isPresent(content, state, hotspot);
@@ -690,7 +707,54 @@ function tick(
   others?: readonly OtherWalker[],
 ): GameState {
   const cued = state.cue ? countDown(content, state, state.cue, dtMs, events) : state;
-  return cued.walk ? walkOn(content, cued, cued.walk, dtMs, events, others) : cued;
+  const walked = cued.walk ? walkOn(content, cued, cued.walk, dtMs, events, others) : cued;
+  if (
+    dtMs <= 0 ||
+    !Number.isFinite(dtMs) ||
+    walked.room !== state.room ||
+    isTownClockPaused(state) ||
+    isTownClockPaused(walked)
+  ) {
+    return walked;
+  }
+  return routineComings(content, walked, stepTownClock(walked, dtMs), events);
+}
+
+/**
+ * As the town clock moves on, the routine characters of the room come in or go out (#685): their
+ * hotspots shown or hidden (and, with a door, walked through it by the app).
+ */
+function routineComings(content: Content, before: GameState, after: GameState, events: GameEvent[]): GameState {
+  if (after.townMinute === before.townMinute || !content.routines) return after;
+  const room = Object.hasOwn(content.rooms, after.room) ? content.rooms[after.room]! : undefined;
+  for (const h of room?.hotspots ?? []) {
+    if (h.routine === undefined) continue;
+    const was = isPresent(content, before, h);
+    const is = isPresent(content, after, h);
+    if (was !== is) events.push({ type: is ? 'hotspotShown' : 'hotspotHidden', hotspot: h.id });
+  }
+  return after;
+}
+
+/** Advance the town clock by `dtMs`, accumulating sub-minute remainders without floating-point drift. */
+function stepTownClock(state: GameState, dtMs: number): GameState {
+  const { townMinute, townClockMs } = advanceTownClock(state.townMinute, state.townClockMs ?? 0, dtMs);
+  if (townMinute === state.townMinute && townClockMs === (state.townClockMs ?? 0)) return state;
+  if (townClockMs > 0) return { ...state, townMinute, townClockMs };
+  const { townClockMs: _, ...rest } = state;
+  return { ...rest, townMinute };
+}
+
+/** Apply the +5 min travel bump on room travel, or keep morning when waking from `startDay`/`endDay` sleep. */
+function travelTownClock(state: GameState, movedRoom: boolean): GameState {
+  if (state.waking) {
+    const { waking: _, townClockMs: __, ...rest } = state;
+    return { ...rest, townMinute: TOWN_MORNING_MINUTE };
+  }
+  if (!movedRoom) return state;
+  const next = Math.min(TOWN_MAX_MINUTE, clampTownMinute(state.townMinute) + TOWN_TRAVEL_MINUTES);
+  const { townClockMs: _, ...rest } = state;
+  return { ...rest, townMinute: next };
 }
 
 /** A cutscene's effects, each line followed by a wait while it is up, so no click can hush the rest. */
@@ -1519,6 +1583,9 @@ export function pointsTo(content: Content, state: GameState, character: string, 
  * town" when no room has it.
  */
 export function whereIs(content: Content, state: GameState, character: string): string {
+  // A character with a daily routine is wherever its routine puts it right now (#685).
+  const now = routineAt(content, state, character);
+  if (now && Object.hasOwn(content.rooms, now.room)) return content.rooms[now.room]!.place.name.replace(/^The /, 'the ');
   const rooms = Object.values(content.rooms).filter((room) =>
     room.hotspots.some((h) => 'entity' in h.target && h.target.entity === character),
   );
@@ -2098,6 +2165,7 @@ function run(
       who,
       model: object ? object.model : null,
       ...('hold' in effect && object && { object: effect.hold }),
+      ...('hold' in effect && effect.state !== undefined && { state: effect.state }),
     });
     return state;
   }
@@ -2539,7 +2607,7 @@ function characterWay(content: Content, state: GameState, hotspot: string, a: Fl
   if (floor.length < 3) return [{ ...b }];
   const room = roomOf(content, state.room);
   const around = room.hotspots
-    .filter((h) => h.id !== hotspot && 'entity' in h.target && !h.target.patrol && !h.target.visit && isPresent(content, state, h))
+    .filter((h) => h.id !== hotspot && 'entity' in h.target && !h.target.patrol && !isVisitingHotspot(room, h) && isPresent(content, state, h))
     .map((h) => standingOn(state, h, space));
   if (!state.hidden) around.push(footprint(space.to(state.at)));
   const onA = insidePolygon(a, floor);
@@ -2577,8 +2645,10 @@ function enterWorld(content: Content, state: GameState, id: string, events: Game
 
 /** Into a room by an exit, the room left becoming where `goBack` returns to. */
 function go(content: Content, state: GameState, place: Place, events: GameEvent[]): GameState {
-  const back = place.room === state.room ? state.back : { room: state.room, at: { ...state.at } };
-  return arrive(content, { ...state, back }, place, events);
+  const movedRoom = place.room !== state.room;
+  const back = movedRoom ? { room: state.room, at: { ...state.at } } : state.back;
+  const clocked = travelTownClock(state, movedRoom);
+  return arrive(content, { ...clocked, back }, place, events);
 }
 
 /** Into another room: at `place.at`, or the room's start. Walking, the selection and speech end. */
@@ -3077,11 +3147,14 @@ function runPendingDay(content: Content, state: GameState, events: GameEvent[]):
     const startWithEffects = filterSafe(
       (dayConfig?.startWith ?? []).filter(({ when }) => allHold(content, beforeStart, when)).flatMap((r) => r.effects),
     );
+    const { townClockMs: _, waking: __, ...cleanStart } = beforeStart;
     const afterStart: GameState = {
-      ...beforeStart,
+      ...cleanStart,
       week,
       day: 1,
       weekStartDay: 1,
+      townMinute: TOWN_MORNING_MINUTE,
+      ...(dayConfig?.sleep !== undefined && { waking: true as const }),
     };
     const onMorningEffects = filterSafe(
       (dayConfig?.onMorning ?? []).filter(({ when }) => allHold(content, afterStart, when)).flatMap((r) => r.effects),
@@ -3103,10 +3176,13 @@ function runPendingDay(content: Content, state: GameState, events: GameEvent[]):
     (dayConfig?.onEnd ?? []).filter(({ when }) => allHold(content, beforeEnd, when)).flatMap((r) => r.effects),
   );
   const nextDay = (beforeEnd.day ?? 0) + 1;
+  const { townClockMs: _endClockMs, waking: _endWaking, ...cleanEnd } = beforeEnd;
   const afterEnd: GameState = {
-    ...beforeEnd,
+    ...cleanEnd,
     week,
     day: nextDay,
+    townMinute: TOWN_MORNING_MINUTE,
+    ...(dayConfig?.sleep !== undefined && { waking: true as const }),
   };
   const onMorningEffects = filterSafe(
     (dayConfig?.onMorning ?? []).filter(({ when }) => allHold(content, afterEnd, when)).flatMap((r) => r.effects),
@@ -3184,7 +3260,7 @@ function obstacles(content: Content, state: GameState): FloorPoint[][] {
   const space = walkSpace(room.units);
   return room.hotspots
     // A character on its rounds, or coming and going, is not where its hotspot stands it: the player walks past it.
-    .filter((h) => 'entity' in h.target && !h.target.patrol && !h.target.visit && isPresent(content, state, h))
+    .filter((h) => 'entity' in h.target && !h.target.patrol && !isVisitingHotspot(room, h) && isPresent(content, state, h))
     .map((h) => standingOn(state, h, space));
 }
 
@@ -3193,8 +3269,8 @@ function obstacles(content: Content, state: GameState): FloorPoint[][] {
  * it stands now, a seated character's bigger, over its knees and the seat's front (#495).
  */
 function standingOn(state: GameState, h: Hotspot, space: WalkSpace): FloorPoint[] {
-  const target = h.target as { at: FloorPoint; pose?: string };
-  const seated = target.pose === 'sit' && !Object.hasOwn(state.placed, `${state.room}/${h.id}`);
+  const target = h.target as { at: FloorPoint; pose?: string; seat?: string };
+  const seated = (isSeatedPose(target.pose) || target.seat !== undefined) && !Object.hasOwn(state.placed, `${state.room}/${h.id}`);
   return footprint(space.to(placedAt(state, state.room, h.id, target.at)), seated ? SEATED_FOOTPRINT : 1);
 }
 
@@ -3230,7 +3306,7 @@ function clearOfCharacters(content: Content, state: GameState, point: FloorPoint
   const room = roomOf(content, state.room);
   const characters = room.hotspots
     .filter((h) => 'entity' in h.target && Boolean(content.characters[h.target.entity]))
-    .filter((h) => !(h.target as { patrol?: unknown }).patrol && !(h.target as { visit?: unknown }).visit && isPresent(content, state, h))
+    .filter((h) => !(h.target as { patrol?: unknown }).patrol && !isVisitingHotspot(room, h) && isPresent(content, state, h))
     .map((h) => standingOn(state, h, space));
   if (!characters.some((o) => insideObstacle(at, o))) return point;
   const around = obstacles(content, state).filter((o) => !insideObstacle(space.to(state.at), o));
@@ -3242,6 +3318,50 @@ function walkingIn(content: Content, room: string): { floor: FloorPoint[]; space
   const { walkable, units } = roomOf(content, room);
   const space = walkSpace(units);
   return { floor: walkable.map((p) => space.to(p)), space, units };
+}
+
+/**
+ * The arrow keys (`walkToward`): the player walks the way `toward` points in the room's walk space
+ * (as the camera sees the floor: x right, y down the screen), to the farthest point straight that
+ * way that stays on the floor and clear of what stands on it. A diagonal blocked at once slides
+ * along whichever of its two ways is open. No way at all, or `{0, 0}`: a walk of the player's own
+ * stops where they are; one to a hotspot goes on.
+ */
+function walkToward(content: Content, state: GameState, toward: FloorPoint, events: GameEvent[], run?: boolean): GameState {
+  const stop = () => (state.walk && state.walk.then === null ? walkTo(state, state.at, null, events) : state);
+  const length = Math.hypot(toward.x, toward.y);
+  if (length < 1e-9) return stop();
+  const { floor, space } = walkingIn(content, state.room);
+  if (floor.length < 3) return stop();
+  const from = space.to(state.at);
+  const around = obstacles(content, state).filter((o) => !insideObstacle(from, o));
+  // As far as the floor reaches: no further than across its bounds.
+  const xs = floor.map((p) => p.x);
+  const ys = floor.map((p) => p.y);
+  const span = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 1;
+  const farthest = (dx: number, dy: number): { at: FloorPoint; far: number } => {
+    const along = (d: number) => ({ x: from.x + dx * d, y: from.y + dy * d });
+    // A straight way out of a point is blocked from some distance on, and stays blocked: halve it.
+    let [near, far] = [0, span];
+    if (segmentFree(from, along(far), floor, around)) near = far;
+    else for (let i = 0; i < 24 && far - near > 0.5; i++) {
+      const mid = (near + far) / 2;
+      if (segmentFree(from, along(mid), floor, around)) near = mid;
+      else far = mid;
+    }
+    return { at: along(near), far: near };
+  };
+  const unit = (dx: number, dy: number) => farthest(dx / Math.hypot(dx, dy), dy / Math.hypot(dx, dy));
+  let best = unit(toward.x, toward.y);
+  /** Less than this far (in walk space) is no way at all. */
+  const MIN_STEP = 2;
+  if (best.far < MIN_STEP && toward.x !== 0 && toward.y !== 0) {
+    const across = unit(toward.x, 0);
+    const down = unit(0, toward.y);
+    best = across.far >= down.far ? across : down;
+  }
+  if (best.far < MIN_STEP) return stop();
+  return walkTo(select(state, null, events), space.from(best.at), null, events, run);
 }
 
 function walkTo(

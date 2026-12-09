@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { GameSession } from '../../src/app/session';
 import { loadContent, SUPPORTED_SCHEMA, validateContent } from '../../src/content';
 import {
-  BAND_BANNER_DEFAULT,
   BAND_NAME_FALLBACK,
   BAND_NAME_MAX,
+  formatBandSub,
   type Content,
   fromSave,
   gameFacts,
@@ -191,6 +191,12 @@ describe('{band} text substitution and band naming rules', () => {
     expect(withBandName('Cheers for {band} — go {band}!', 'The Alley Cats')).toBe(
       'Cheers for The Alley Cats — go The Alley Cats!',
     );
+    expect(formatBandSub(0)).toBe('0 FOLLOWERS');
+    expect(formatBandSub(1)).toBe('1 FOLLOWER');
+    expect(formatBandSub(42)).toBe('42 FOLLOWERS');
+    expect(formatBandSub(-5)).toBe('0 FOLLOWERS');
+    expect(formatBandSub(42, 0)).toBe('42 FOLLOWERS · 0 POSTS');
+    expect(formatBandSub(1, 1)).toBe('1 FOLLOWER · 1 POST');
   });
 
   it('opens prompt via openBandName and nameBand, validates, renames, cancels and runs trailing effects', () => {
@@ -459,14 +465,14 @@ describe('BandNamePrompt and UI {band} substitution', () => {
     const weekView = createWeekResultsView(document, session, { turn: async () => null });
     document.body.replaceChildren(prompt.element, uiBar.element, progress.goals, weekView.element);
 
-    // Before naming: `{band}` falls back to "the band", banner hover shows [BAND NAME]
+    // Before naming: `{band}` falls back to "the band", banner hover shows "the band" (never [BAND NAME])
     uiBar.show(content.rooms.feed!);
     expect(uiBar.element.querySelector('.ui-bar-label')?.textContent).toBe('PAGE · the band');
     expect(uiBar.element.querySelector('.ui-bar-hint')?.textContent).toBe('Click the banner to name the band.');
     expect(progress.goals.textContent).toContain('Promote the band');
     uiBar.hoverBandName();
     expect(uiBar.element.querySelector('.ui-bar-verb')?.textContent).toBe('Name');
-    expect(uiBar.element.querySelector('.ui-bar-name')?.textContent).toBe(BAND_BANNER_DEFAULT);
+    expect(uiBar.element.querySelector('.ui-bar-name')?.textContent).toBe(BAND_NAME_FALLBACK);
 
     // Open prompt
     session.dispatch({ type: 'openBandName' });

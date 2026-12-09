@@ -45,6 +45,9 @@ COLOURS = {
     "eyes": "#F4EFE6",         # warm off-white sclera (consistent with cast)
     "pupils": "#16161A",       # deep ink pupils
     "eye-shine": "#FFE3A0",    # STYLE.md Bulb: warm upper-left catchlight
+    "eyelids": "#5E8646",      # face.ts: soft upper eyelids matching pea-shade
+    "brows": "#2F4A36",        # face.ts: warm arched eyebrows matching pod-stem
+    "mouth": "#2F4A36",        # face.ts: kindly shopkeeper smile
     "glasses": "#E3C58A",      # STYLE.md Sign gold: small round antique-brass spectacles & eighth-note pin
     "shoes": "#6E4038",        # STYLE.md Brick: warm russet leather shopkeeper oxfords
     "shoe-trim": "#5A332D",    # STYLE.md Brick shade: oxford toe-cap & heel counter
@@ -683,9 +686,9 @@ def head_pea_and_face(body: Body) -> None:
                 ri.append(tuple(eye_c + tx_vec * lx + up_vec * ly + fwd_vec * (lz_s - 0.0025)))
             lid_o.append(ro)
             lid_i.append(ri)
-        add_solid_sheet(body, lid_o, lid_i, "pea-shade", "head", smooth=True)
+        add_solid_sheet(body, lid_o, lid_i, "eyelids", "head", smooth=True)
 
-        # Crisp dark-stem upper lash arc
+        # Crisp upper lash arc moving with eyelids
         lash_pts = []
         for u in (-1.0, -0.45, 0.0, 0.45, 1.0):
             inward = -u * x
@@ -694,7 +697,7 @@ def head_pea_and_face(body: Body) -> None:
             lz = 0.0165 * math.sqrt(max(0.12, 1.0 - 0.65 * u * u)) + 0.0022
             lash_pts.append(tuple(eye_c + tx_vec * lx + up_vec * ly + fwd_vec * lz))
         add_curved_tube(
-            body, lash_pts, [0.0021, 0.0029, 0.0031, 0.0029, 0.0021], "pod-stem", "head", sides=3
+            body, lash_pts, [0.0021, 0.0029, 0.0031, 0.0029, 0.0021], "eyelids", "head", sides=3
         )
 
         # Warm arched expressive eyebrows hugging the upper pea brow
@@ -708,7 +711,7 @@ def head_pea_and_face(body: Body) -> None:
             brow_pts.append(tuple(eye_c + tx_vec * bx + up_vec * by + fwd_vec * bz))
             r_scale = 1.0 - 0.28 * (u * u)
             brow_rads.append((0.0044 * r_scale, 0.0052 * r_scale))
-        add_curved_tube(body, brow_pts, brow_rads, "pod-stem", "head", sides=3)
+        add_curved_tube(body, brow_pts, brow_rads, "brows", "head", sides=3)
 
         # 4. Crisp small round antique-brass spectacles with curved temple hooks
         lens_c = Vector((cx + x * 0.050, cy + 0.017, cz + 0.144))
@@ -777,7 +780,7 @@ def head_pea_and_face(body: Body) -> None:
         body,
         smile_pts,
         [0.0024, 0.0040, 0.0044, 0.0040, 0.0024],
-        "pod-stem",
+        "mouth",
         "head",
         sides=3,
     )
@@ -1250,42 +1253,60 @@ def sleeve_and_peas(body: Body, side: str, x: int) -> None:
         up_hint=(0.0, 0.0, 1.0),
     )
 
-    # 3. Plump round green peas peeking cleanly out from INSIDE both hollow pod-sleeve cuffs!
-    main_pea_c = wrist.lerp(tip, 0.62) + Vector((-0.006 * x, -0.006, 0.004))
-    add_ellipsoid(
+    # 3. Sculpted plump pea-green shopkeeper hand emerging cleanly from inside each hollow pod cuff:
+    #    rounded pea palm, three gently curled fingers and an articulated inner thumb (not floating balls).
+    hand_skin = blend((0.0, h_bone), (wrist.y + 0.006, f_bone), soft=0.020)
+    wrist_p = wrist + Vector((0.0, 0.004, 0.000))
+    palm_p = wrist.lerp(tip, 0.42) + Vector((-0.003 * x, 0.0, 0.004))
+    knuckle_p = wrist.lerp(tip, 0.68) + Vector((-0.006 * x, 0.0, 0.007))
+    add_curved_tube(
         body,
-        tuple(main_pea_c),
-        (0.046, 0.046, 0.046),
+        [tuple(wrist_p), tuple(palm_p), tuple(knuckle_p)],
+        [(0.026, 0.025), (0.032, 0.027), (0.027, 0.021)],
         "pea",
-        h_bone,
-        u_segs=12,
-        v_segs=6,
+        hand_skin,
+        sides=8,
         smooth=True,
+        up_hint=(0.0, 0.0, 1.0),
+        pole_end_extend=0.006,
     )
     add_ellipsoid(
         body,
-        tuple(main_pea_c + Vector((0.006 * x, -0.006, 0.042))),
-        (0.0085, 0.0055, 0.0028),
+        tuple(palm_p + Vector((0.016 * x, 0.004, 0.016))),
+        (0.0075, 0.0055, 0.0030),
         "pea-light",
         h_bone,
         u_segs=5,
         v_segs=2,
     )
-    if x > 0:
-        buddy_c = cuff_end + Vector((x * 0.025, -0.016, 0.036))
-        buddy_r = 0.028
-    else:
-        buddy_c = cuff_end + Vector((x * 0.022, -0.019, 0.036))
-        buddy_r = 0.026
-    add_ellipsoid(
+    for z_off, y_len, r_base in ((0.015, 0.034, 0.0095), (0.000, 0.039, 0.0100), (-0.015, 0.032, 0.0090)):
+        f0 = knuckle_p + Vector((0.002 * x, 0.004, z_off))
+        f1 = knuckle_p + Vector((-0.003 * x, -y_len * 0.54, z_off * 0.94 + 0.003))
+        f2 = knuckle_p + Vector((-0.011 * x, -y_len, z_off * 0.86 + 0.004))
+        add_curved_tube(
+            body,
+            [tuple(f0), tuple(f1), tuple(f2)],
+            [r_base, r_base * 0.85, r_base * 0.60],
+            "pea",
+            h_bone,
+            sides=4,
+            smooth=True,
+            up_hint=(0.0, 0.0, 1.0),
+            pole_end_extend=0.004,
+        )
+    thumb_root = palm_p + Vector((-0.012 * x, 0.008, 0.016))
+    thumb_mid = palm_p + Vector((-0.022 * x, -0.008, 0.028))
+    thumb_tip = palm_p + Vector((-0.022 * x, -0.022, 0.031))
+    add_curved_tube(
         body,
-        tuple(buddy_c),
-        (buddy_r, buddy_r, buddy_r),
+        [tuple(thumb_root), tuple(thumb_mid), tuple(thumb_tip)],
+        [0.0115, 0.0105, 0.0080],
         "pea",
         h_bone,
-        u_segs=10,
-        v_segs=5,
+        sides=5,
         smooth=True,
+        up_hint=(0.0, 0.0, 1.0),
+        pole_end_extend=0.004,
     )
 
 
@@ -1369,20 +1390,23 @@ def leg_and_oxford(body: Body, side: str, x: int) -> None:
     )
 
     sole_stations = [
-        (az - 0.060, 0.045),
-        (az + 0.012, 0.054),
-        (az + 0.092, 0.052),
-        (az + 0.142, 0.034),
+        (az - 0.060, 0.000, 0.022, 0.045),
+        (az - 0.018, 0.000, 0.022, 0.052),
+        (az + 0.008, 0.007, 0.022, 0.048),
+        (az + 0.036, 0.000, 0.022, 0.054),
+        (az + 0.096, 0.000, 0.022, 0.052),
+        (az + 0.142, 0.003, 0.021, 0.034),
     ]
     s_rings = []
-    for z, hw in sole_stations:
+    for z, yb, yt, hw in sole_stations:
+        ym = 0.5 * (yb + yt)
         s_rings.append([
-            (ax + hw * 0.92, 0.022, z),
-            (ax + hw, 0.011, z),
-            (ax + hw * 0.92, 0.000, z),
-            (ax - hw * 0.92, 0.000, z),
-            (ax - hw, 0.011, z),
-            (ax - hw * 0.92, 0.022, z),
+            (ax + hw * 0.92, yt, z),
+            (ax + hw, ym, z),
+            (ax + hw * 0.92, yb, z),
+            (ax - hw * 0.92, yb, z),
+            (ax - hw, ym, z),
+            (ax - hw * 0.92, yt, z),
         ])
     add_loft(
         body,

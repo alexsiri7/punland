@@ -9,7 +9,12 @@
       "id": "online",
       "name": "Online",
       "start": "feed",
-      "locked": "The band needs a name before it can go online."
+      "locked": "I'm not online. Not yet.",
+      "unlockWhen": [
+        {
+          "flag": "online-open"
+        }
+      ]
     },
     {
       "id": "dream",

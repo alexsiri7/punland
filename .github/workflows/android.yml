@@ -1,0 +1,93 @@
+name: Android
+
+# Builds the Android app (Capacitor, frontend/android) from the production game build.
+# Every PR that touches the frontend builds a debug APK, so a change that breaks the app
+# shows up before merge. On main, the APK is signed with the upload key once its secrets
+# (KEYSTORE_B64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD) are set, and a signed AAB is
+# built for Google Play. Publishing to Play is not wired yet.
+
+on:
+  pull_request:
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/android.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: android build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Version
+        run: |
+          echo "VERSION_CODE=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=0.1.0-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+      - name: Upload key
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "No upload key secrets yet: building unsigned/debug only."; exit 0; fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.p12"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload.p12" >> "$GITHUB_ENV"
+      # Each variant needs its own web build synced in first: the prod app (Punland) and the
+      # dev app (Punland Dev, net.interstellarai.punland.dev, with dev mode and the AI lab).
+      - name: Punland (prod) debug APK
+        run: npm run build:app && (cd android && ./gradlew assembleProdDebug --stacktrace)
+      - name: Punland (prod) signed APK and AAB
+        if: env.KEYSTORE_PATH != ''
+        working-directory: frontend/android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleProdRelease bundleProdRelease --stacktrace
+      - name: Punland Dev debug APK
+        run: npm run build:app:dev && (cd android && ./gradlew assembleDevDebug --stacktrace)
+      - name: Punland Dev signed APK
+        if: env.KEYSTORE_PATH != ''
+        working-directory: frontend/android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleDevRelease --stacktrace
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: punland-android-${{ env.VERSION_NAME }}
+          path: |
+            frontend/android/app/build/outputs/apk/**/*.apk
+            frontend/android/app/build/outputs/bundle/**/*.aab
+          if-no-files-found: error
+          retention-days: 30

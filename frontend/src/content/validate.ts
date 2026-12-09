@@ -40,8 +40,10 @@ import {
   type FlagValue,
   type FloorPoint,
   type FloorUnits,
+  formatTownTime,
   type Goal,
   type GoalId,
+  type HeldProp,
   HIGHEST_TIES,
   type HighestTie,
   type HintAfter,
@@ -52,6 +54,7 @@ import {
   type Interaction,
   type Instrument,
   type InstrumentId,
+  isSeatedClip,
   type Item,
   type ItemId,
   insidePolygon,
@@ -66,11 +69,22 @@ import {
   type ObjectId,
   type Patrol,
   type PatrolClip,
+  type PatrolEntry,
+  type PatrolPoint,
+  type PatrolPool,
   type PatrolStop,
+  parseTownTime,
   type PlaceId,
   type PropState,
   type PropStateChange,
+  type QueueConfig,
   type RoomProp,
+  type SeatId,
+  type Serves,
+  type ServicePoint,
+  type ServiceTable,
+  serviceTablePlace,
+  type StopCounterpart,
   type Visit,
   PATROL_CLIPS,
   PERFORMANCES,
@@ -96,6 +110,10 @@ import {
   type Room,
   type RoomCamera,
   type RoomId,
+  type Routine,
+  type RoutineSlot,
+  SEATED_CLIPS,
+  type SeatedClip,
   SKILL_MAX,
   SKILL_MIN,
   STAGE_CLIPS,
@@ -104,6 +122,8 @@ import {
   type StatId,
   type StatOffset,
   type Trigger,
+  TOWN_MAX_MINUTE,
+  TOWN_MINUTES_PER_DAY,
   VERBS,
   DEFAULT_SCORE_BANDS,
   type DirectorNewsTemplates,
@@ -117,6 +137,8 @@ import {
   type WeeksConfig,
   type WeekUnit,
   withMemories,
+  withRoutineVisitors,
+  errandPatrol,
   type World,
   type WorldId,
 } from '../domain';
@@ -163,6 +185,8 @@ const WATCHES_FILE = 'content/watches.json';
 const SAYS_FILE = 'content/says.json';
 /** Weekly cycle and week director (progress spec, "Weeks", "The week director", schema 1.49); a game may have none. */
 const WEEKS_FILE = 'content/weeks.json';
+/** Daily NPC routines across rooms (scenes spec, "Town clock and daily routines", schema 1.61); a game may have none. */
+const ROUTINES_FILE = 'content/routines.json';
 /** A room's id is its file name. */
 const ROOM_FILE = /^content\/rooms\/([^/]+)\.json$/;
 /** So is a conversation's. */
@@ -323,6 +347,10 @@ export function readContent(files: ContentFiles): ContentResult {
     files[WEEKS_FILE] !== undefined
       ? readWeeks(new Field(issues, WEEKS_FILE, '', files[WEEKS_FILE], warnings), known, rooms)
       : undefined;
+  const routines =
+    files[ROUTINES_FILE] !== undefined
+      ? readRoutines(new Field(issues, ROUTINES_FILE, '', files[ROUTINES_FILE], warnings), known, rooms)
+      : undefined;
   for (const { field, room } of read) checkExits(field, room, rooms, known);
   for (const [i, world] of worlds.entries()) {
     const room = Object.hasOwn(rooms, world.start) ? rooms[world.start] : undefined;
@@ -337,7 +365,7 @@ export function readContent(files: ContentFiles): ContentResult {
   if (issues.length > 0 || startRoom === undefined || acts.length === 0) return { content: null, issues, warnings };
   // A room that writes a song gets a hotspot for each of its candidates (domain/song.ts).
   return {
-    content: withMemories({
+    content: withMemories(withRoutineVisitors({
       worlds,
       rooms,
       items,
@@ -355,7 +383,8 @@ export function readContent(files: ContentFiles): ContentResult {
       watches,
       says,
       ...(weeks !== undefined && { weeks }),
-    }),
+      ...(routines !== undefined && { routines }),
+    })),
     issues: [],
     warnings,
   };
@@ -997,6 +1026,114 @@ function readSays(file: Field, known: Known): Says[] {
   });
 }
 
+/** Read a routine slot time: `"HH:MM"` (`00:00`–`23:59`, or `24:00` when `allowEnd`) or an integer minute. */
+function readRoutineTime(field: Field, allowEnd: boolean): { ok: boolean; value: number } {
+  const max = allowEnd ? TOWN_MINUTES_PER_DAY : TOWN_MAX_MINUTE;
+  const min = allowEnd ? 1 : 0;
+  const expected = allowEnd
+    ? `must be "HH:MM" (00:00–24:00) or a whole minute (${min}–${max})`
+    : `must be "HH:MM" (00:00–23:59) or a whole minute (${min}–${max})`;
+  if (typeof field.value === 'string') {
+    const parsed = parseTownTime(field.value, allowEnd);
+    if (parsed !== null && parsed >= min && parsed <= max) return { ok: true, value: parsed };
+    field.problem(expected);
+    return { ok: false, value: min };
+  }
+  if (typeof field.value === 'number' && Number.isInteger(field.value) && field.value >= min && field.value <= max) {
+    return { ok: true, value: field.value };
+  }
+  field.problem(expected);
+  return { ok: false, value: min };
+}
+
+/**
+ * content/routines.json (scenes spec, "Town clock and daily routines", schema 1.61, #684):
+ * per-character day schedules of room, optional door (`via`/`door`), optional `errand`, optional
+ * `when` conditions, and optional `jitter`.
+ */
+function readRoutines(
+  file: Field,
+  known: Known,
+  rooms: Readonly<Record<string, Room>>,
+): Record<string, Routine> | undefined {
+  if (!file.object()) return undefined;
+  const seenCharacters = new Set<string>();
+  const routines = file.get('routines').list((entry): Routine => {
+    if (!entry.object()) return { character: '' as CharacterId, slots: [] };
+    const charField = entry.get('character');
+    const character = charField.id('character', known.character);
+    if (isString(charField.value)) {
+      if (seenCharacters.has(character)) charField.problem('already has a routine');
+      seenCharacters.add(character);
+    }
+    const seenSlots = new Set<string>();
+    const unconditional: { from: number; to: number }[] = [];
+    const slots = entry.get('slots').list((slot): RoutineSlot => {
+      if (!slot.object()) return { from: 0, to: 1, room: '' as RoomId };
+      const idField = slot.get('id');
+      const id = idField.optional((f) => f.text());
+      if (id !== undefined) {
+        if (seenSlots.has(id)) idField.problem('is used by another slot');
+        seenSlots.add(id);
+      }
+      const from = readRoutineTime(slot.get('from'), false);
+      const to = readRoutineTime(slot.get('to'), true);
+      if (from.ok && to.ok && to.value <= from.value) {
+        slot.get('to').problem('must be later than from');
+      }
+      const room = slot.get('room').id('room', known.room);
+      const targetRoom = Object.hasOwn(rooms, room) ? rooms[room] : undefined;
+      const viaField = slot.get('via');
+      const doorField = slot.get('door');
+      if (viaField.present && doorField.present) {
+        doorField.problem('use either via or door, not both');
+      }
+      const activeDoorField = viaField.present ? viaField : doorField.present ? doorField : undefined;
+      let door: HotspotId | undefined;
+      if (activeDoorField) {
+        const doorId = activeDoorField.text();
+        if (targetRoom && isString(activeDoorField.value) && !targetRoom.hotspots.some((h) => h.id === doorId && h.door)) {
+          activeDoorField.problem(`"${doorId}" is not a door hotspot (door: true) of "${room}"`);
+        }
+        door = doorId as HotspotId;
+      }
+      const errand = slot.get('errand').optional((f) => f.text());
+      if (errand !== undefined && targetRoom && !errandPatrol(targetRoom, errand)) {
+        slot.get('errand').warn(`names no hotspot of "${room}" with a patrol, so the character stands by the door`);
+      }
+      const when = slot.get('when').optional((f) => conditions(f, known));
+      const jitter = slot.get('jitter').optional((f) => {
+        const n = f.number();
+        if (typeof f.value === 'number' && !(Number.isInteger(n) && n >= 0 && n <= TOWN_MINUTES_PER_DAY / 2)) {
+          f.problem(`must be a whole number of minutes, 0 to ${TOWN_MINUTES_PER_DAY / 2}`);
+        }
+        return n;
+      });
+      if ((!when || when.length === 0) && from.ok && to.ok && to.value > from.value) {
+        const overlap = unconditional.find((u) => u.from < to.value && from.value < u.to);
+        if (overlap) {
+          slot
+            .get('from')
+            .problem(`overlaps an earlier unconditional slot (${formatTownTime(overlap.from)}–${formatTownTime(overlap.to)})`);
+        }
+        unconditional.push({ from: from.value, to: to.value });
+      }
+      return {
+        ...(id !== undefined && { id }),
+        from: from.value,
+        to: to.value,
+        room,
+        ...(door !== undefined && { door }),
+        ...(errand !== undefined && { errand }),
+        ...(when !== undefined && { when }),
+        ...(jitter !== undefined && { jitter }),
+      };
+    });
+    return { character, slots };
+  });
+  return Object.fromEntries(routines.map((r) => [r.character, r]));
+}
+
 /** What a character plays in the band: known instruments, each listed once, skills in range, raises of known stats. */
 function readPlays(list: Field, known: Known): Plays[] {
   const seen = new Set<string>();
@@ -1570,12 +1707,45 @@ function readRoom(room: Field, everywhere: Known): Room {
     };
   });
 
+  // Validate `visit.with` group references across hotspots in this room (schema 1.60, #583).
+  const placedCharacters = new Set<string>();
+  for (const h of hotspots) {
+    if ('entity' in h.target && known.character.has(h.target.entity)) placedCharacters.add(h.target.entity);
+  }
+  const claimedCompanions = new Map<string, string>();
+  const hotspotFields = room.get('hotspots').elements;
+  hotspots.forEach((h, hi) => {
+    if (!('entity' in h.target) || !h.target.visit?.with) return;
+    const withField = hotspotFields[hi]?.get('target').get('visit').get('with');
+    h.target.visit.with.forEach((charId, wi) => {
+      const entryField = withField?.get(wi);
+      if (known.character.has(charId) && !placedCharacters.has(charId)) {
+        entryField?.problem(`"${charId}" is not placed in this room`);
+      } else if (claimedCompanions.has(charId)) {
+        entryField?.problem(`"${charId}" is already in another visit group in this room`);
+      } else {
+        claimedCompanions.set(charId, h.id);
+      }
+      const companionHotspot = hotspots.find((other) => 'entity' in other.target && other.target.entity === charId);
+      if (companionHotspot && 'entity' in companionHotspot.target && companionHotspot.target.visit?.with) {
+        entryField?.problem(`"${charId}" already has its own visit.with group`);
+      }
+    });
+  });
+
+  const seatGroups = room.get('seatGroups').optional((list) =>
+    list.list((group) => {
+      const seats = readSeatList(group);
+      return seats;
+    }),
+  );
+
   const props = room.get('props').optional((list) => {
-    const seen = new Set<string>();
+    const unconditional = new Set<string>();
     return list.list((entry) => {
-      const prop = readRoomProp(entry, known);
-      if (prop.at && seen.has(prop.at)) entry.get('at').problem(`place "${prop.at}" already has a prop`);
-      if (prop.at) seen.add(prop.at);
+      const prop = readRoomProp(entry, known, true);
+      if (prop.at && unconditional.has(prop.at)) entry.get('at').problem(`place "${prop.at}" already has a prop`);
+      if (prop.at && prop.presentWhen === undefined) unconditional.add(prop.at);
       return prop;
     });
   });
@@ -1605,6 +1775,7 @@ function readRoom(room: Field, everywhere: Known): Room {
     start,
     walkable: floor ?? [],
     hotspots,
+    ...(seatGroups !== undefined && { seatGroups }),
     ...(props !== undefined && { props }),
     ...(onStart !== undefined && { onStart }),
   };
@@ -1801,13 +1972,38 @@ function readTarget(target: Field, known: Known): HotspotTarget {
   const seat = target.get('seat').optional(readSeat);
   if (seat !== undefined && known.object.has(id) && !known.character.has(id)) {
     target.get('seat').problem('is where a character sits: only a hotspot that places a character has one');
-  } else if (seat !== undefined && pose !== undefined && pose !== 'sit') {
+  } else if (seat !== undefined && pose !== undefined && pose !== 'sit' && !isSeatedClip(pose)) {
     target.get('seat').problem(`is sat on, so not with the pose ${pose}`);
+  }
+  const seats = target.get('seats').optional(readSeatList);
+  if (seats !== undefined && known.object.has(id) && !known.character.has(id)) {
+    target.get('seats').problem('is where a character sits: only a hotspot that places a character has one');
+  } else if (seats !== undefined && seat !== undefined) {
+    target.get('seats').problem('use either seat or seats, not both');
+  } else if (seats !== undefined && pose !== undefined && pose !== 'sit' && !isSeatedClip(pose)) {
+    target.get('seats').problem(`is sat on, so not with the pose ${pose}`);
+  }
+  const clipField = target.get('clip');
+  const clip = clipField.optional((f) => SEATED_CLIPS.find((c) => c === f.value) as SeatedClip | undefined);
+  if (clipField.present && clip === undefined) {
+    clipField.problem(`must be ${SEATED_CLIPS.join(' or ')}`);
+  } else if (clip !== undefined && known.object.has(id) && !known.character.has(id)) {
+    clipField.problem('is how a seated character acts: only a hotspot that places a character has one');
+  } else if (clip !== undefined && seat === undefined && seats === undefined && pose !== 'sit') {
+    clipField.problem('goes only on a seated placement (with seat, seats, or pose "sit")');
+  } else if (clip !== undefined && pose !== undefined && pose !== 'sit') {
+    clipField.problem(`cannot be combined with pose "${pose}"`);
   }
   if (patrol !== undefined && known.object.has(id) && !known.character.has(id)) {
     target.get('patrol').problem('is a character\'s rounds: only a hotspot that places a character has one');
   }
-  const visit = target.get('visit').optional((field) => readVisit(field, known));
+  const serves = target.get('serves').optional((field) => readServes(field, known));
+  if (serves !== undefined && known.object.has(id) && !known.character.has(id)) {
+    target.get('serves').problem('is how a server serves tables: only a hotspot that places a character has one');
+  } else if (serves !== undefined && patrol !== undefined) {
+    target.get('serves').problem('replaces fixed rounds, so not with patrol');
+  }
+  const visit = target.get('visit').optional((field) => readVisit(field, known, id));
   if (visit !== undefined && known.object.has(id) && !known.character.has(id)) {
     target.get('visit').problem("is a character's coming and going: only a hotspot that places a character has one");
   }
@@ -1826,15 +2022,29 @@ function readTarget(target: Field, known: Known): HotspotTarget {
   if (faces !== undefined && known.object.has(id) && !known.character.has(id)) {
     facesField.problem("is where a character looks: only a hotspot that places a character has one");
   }
+  const place = target.get('place').optional(readPlace);
+  if (place !== undefined && known.object.has(id) && !known.character.has(id)) {
+    target.get('place').problem('is a table or bar place for a customer: only a hotspot that places a character has one');
+  }
+  const orders = readOrders(target, known, seat !== undefined || seats !== undefined || place !== undefined);
+  if (orders.orders !== undefined && known.object.has(id) && !known.character.has(id)) {
+    target.get('orders').problem('is what a customer orders: only a hotspot that places a character has one');
+  }
   return {
     entity: id as CharacterId | ObjectId,
     at,
     ...(patrol !== undefined && { patrol }),
+    ...(serves !== undefined && { serves }),
     ...(seat !== undefined && { seat }),
+    ...(seats !== undefined && { seats }),
     ...(pose !== undefined && { pose }),
+    ...(clip !== undefined && { clip }),
     ...(visit !== undefined && { visit }),
     ...(via !== undefined && { via }),
     ...(faces !== undefined && { faces }),
+    ...(place !== undefined && { place }),
+    ...(orders.orders !== undefined && { orders: orders.orders }),
+    ...(orders.consumeMs !== undefined && { consumeMs: orders.consumeMs }),
   };
 }
 
@@ -1860,8 +2070,8 @@ function readDoor(field: Field, known: Known): HotspotId {
   return door as HotspotId;
 }
 
-/** A character's coming and going: where it comes in from, in the room's units, and times of no less than 0 ms. */
-function readVisit(field: Field, known: Known): Visit | undefined {
+/** A character's coming and going: where it comes in from, in the room's units, times of no less than 0 ms, and optional `with` group companions. */
+function readVisit(field: Field, known: Known, selfId?: string): Visit | undefined {
   if (!field.object()) return undefined;
   // Where it comes in: a floor point, or a door of the room (schema 1.40).
   const via = field.get('via').optional((f) => readDoor(f, known));
@@ -1872,33 +2082,145 @@ function readVisit(field: Field, known: Known): Visit | undefined {
     if (ms !== undefined && ms < 0) field.get(key).problem('must not be less than 0');
     if (ms !== undefined) times[key] = ms;
   }
-  return { ...(from !== undefined && { from }), ...(via !== undefined && { via }), ...times };
+  const withField = field.get('with');
+  const companions = withField.optional((list) => {
+    const seen = new Set<string>();
+    const ids = list.list((entry) => {
+      const charId = entry.id('character', known.character);
+      if (selfId !== undefined && charId === selfId) entry.problem('cannot include the visiting character itself');
+      else if (seen.has(charId)) entry.problem(`lists "${charId}" twice`);
+      seen.add(charId);
+      return charId;
+    });
+    if (Array.isArray(list.value) && ids.length === 0) list.problem('must list at least one character');
+    return ids;
+  });
+  return {
+    ...(from !== undefined && { from }),
+    ...(via !== undefined && { via }),
+    ...times,
+    ...(companions !== undefined && { with: companions }),
+  };
+}
+
+/** A non-empty list of unique seat ids (schema 1.60, #583). */
+function readSeatList(field: Field): SeatId[] {
+  const seen = new Set<string>();
+  const seats = field.list((entry) => {
+    const id = readSeat(entry);
+    if (id && seen.has(id)) entry.problem(`lists seat "${id}" twice`);
+    if (id) seen.add(id);
+    return id;
+  });
+  if (Array.isArray(field.value) && seats.length === 0) field.problem('must list at least one seat');
+  return seats;
+}
+
+/** One point or stop in a patrol path or pool's `from` list. */
+function readPatrolPoint(point: Field, known: Known): PatrolPoint {
+  return isObject(point.value) && Object.hasOwn(point.value, 'at')
+    ? readPatrolStop(point, known)
+    : // Anywhere on the room's 3D floor, as `at` is (the asset validators check that): behind a
+      // counter too, where the player can't walk.
+      (point.checked((f) => f.point(known.units)) ?? NOWHERE);
+}
+
+/** A seeded `{ pick, from, heldStates? }` stop pool inside a patrol or errand (schema 1.60, #583). */
+function readPatrolPool(field: Field, known: Known): PatrolPool {
+  const pickField = field.get('pick');
+  const pick = pickField.number();
+  if (typeof pickField.value === 'number' && (!Number.isInteger(pick) || pick < 1)) {
+    pickField.problem('must be a whole number of at least 1');
+  }
+  const fromField = field.get('from');
+  const from = fromField.checked((list) => list.list((point) => readPatrolPoint(point, known))) ?? [];
+  if (fromField.present && Array.isArray(fromField.value) && from.length === 0) {
+    fromField.problem('must have at least one stop to pick from');
+  } else if (typeof pickField.value === 'number' && Number.isInteger(pick) && pick > from.length && from.length > 0) {
+    pickField.problem(`cannot pick ${pick} from only ${from.length} stop${from.length === 1 ? '' : 's'}`);
+  }
+  const heldStatesField = field.get('heldStates');
+  const heldStates = heldStatesField.optional((list) => {
+    const states = list.list((entry) => readPropState(entry));
+    if (Array.isArray(list.value) && states.length === 0) list.problem('must list at least one prop state');
+    return states;
+  });
+  return { pick, from, ...(heldStates !== undefined && { heldStates }) };
 }
 
 /**
- * A character's rounds: at least one point or stop, in the room's units, a pause of no less than
- * 0 ms, and a clip it may play there.
+ * A character's rounds (or one-shot errand with `once: true`): at least one point, stop or
+ * `{ pick, from }` pool, in the room's units, a pause of no less than 0 ms, and a clip it may play there.
  */
 function readPatrol(field: Field, known: Known): Patrol | undefined {
   if (!field.object()) return undefined;
   const pathField = field.get('path');
-  const path =
+  const path: PatrolEntry[] =
     pathField.checked((list) =>
-      list.list((point) =>
-        isObject(point.value) && Object.hasOwn(point.value, 'at')
-          ? readPatrolStop(point, known)
-          : // Anywhere on the room's 3D floor, as `at` is (the asset validators check that): behind a
-            // counter too, where the player can't walk.
-            (point.checked((f) => f.point(known.units)) ?? NOWHERE),
+      list.list((entry): PatrolEntry =>
+        isObject(entry.value) && (Object.hasOwn(entry.value, 'pick') || Object.hasOwn(entry.value, 'from'))
+          ? readPatrolPool(entry, known)
+          : readPatrolPoint(entry, known),
       ),
     ) ?? [];
   if (pathField.present && Array.isArray(pathField.value) && pathField.value.length === 0) {
     pathField.problem('must have at least one point to walk to');
   }
+  const onceField = field.get('once');
+  const once = onceField.optional((f) => {
+    if (f.value !== true) f.problem('must be true');
+    return true as const;
+  });
   const pauseMs = field.get('pauseMs').optional((f) => f.number());
   if (pauseMs !== undefined && pauseMs < 0) field.get('pauseMs').problem('must not be less than 0');
   const clip = readPatrolClip(field.get('clip'));
-  return { path, ...(pauseMs !== undefined && { pauseMs }), ...(clip !== undefined && { clip }) };
+  return {
+    path,
+    ...(once !== undefined && { once }),
+    ...(pauseMs !== undefined && { pauseMs }),
+    ...(clip !== undefined && { clip }),
+  };
+}
+
+/** Queue config on a patrol/errand stop (`queue: true` or `{ id?, spacing?, max?, behind?, cashier?, cashierClip? }`, schema 1.60). */
+function readQueue(field: Field, known: Known): true | QueueConfig {
+  if (field.value === true) return true;
+  if (!field.object()) return true;
+  const id = field.get('id').optional((f) => f.text());
+  const spacingField = field.get('spacing');
+  const spacing = spacingField.optional((f) => {
+    const value = f.number();
+    if (typeof f.value === 'number' && !(value > 0)) f.problem('must be more than 0');
+    return value;
+  });
+  const maxField = field.get('max');
+  const max = maxField.optional((f) => {
+    const value = f.number();
+    if (typeof f.value === 'number' && (!Number.isInteger(value) || value < 1)) {
+      f.problem('must be a whole number of at least 1');
+    }
+    return value;
+  });
+  const behindField = field.get('behind');
+  const behind = behindField.optional((f) => {
+    const pt = f.checked((p) => p.point(known.units)) ?? NOWHERE;
+    if (Math.hypot(pt.x, pt.y) < 1e-6) f.problem('must be a non-zero direction');
+    return pt;
+  });
+  const cashier = field.get('cashier').optional((f) => f.id('character', known.character));
+  const cashierClipField = field.get('cashierClip');
+  const cashierClip = readPatrolClip(cashierClipField);
+  if (cashierClip !== undefined && cashier === undefined) {
+    cashierClipField.problem('goes only with cashier');
+  }
+  return {
+    ...(id !== undefined && { id }),
+    ...(spacing !== undefined && { spacing }),
+    ...(max !== undefined && { max }),
+    ...(behind !== undefined && { behind }),
+    ...(cashier !== undefined && { cashier }),
+    ...(cashierClip !== undefined && { cashierClip }),
+  };
 }
 
 /** A stop of a character's rounds: its point, its own clip, and an object it picks up, puts down or changes state on there. */
@@ -1911,16 +2233,49 @@ function readPatrolStop(field: Field, known: Known): PatrolStop {
     f.value === 'camera' ? 'camera' : typeof f.value === 'string' ? NOWHERE : (f.checked((p) => p.point(known.units)) ?? NOWHERE),
   );
   if (typeof facesField.value === 'string' && facesField.value !== 'camera') facesField.problem('must be a floor point or "camera"');
-  const hold = field.get('hold').optional((f) => f.id('object', known.object));
+  const holdField = field.get('hold');
+  let hold: ObjectId | HeldProp | undefined;
+  if (holdField.present) {
+    if (isObject(holdField.value)) {
+      const extra = Object.keys(holdField.value).filter((key) => key !== 'object' && key !== 'state');
+      if (extra.length > 0) holdField.problem(`unknown field "${extra[0]}"; expected only "object" and "state"`);
+      const object = holdField.get('object').id('object', known.object);
+      const heldState = holdField.get('state').optional(readPropState);
+      hold = heldState !== undefined ? { object, state: heldState } : { object };
+    } else {
+      hold = holdField.id('object', known.object);
+    }
+  }
+  const stateField = field.get('state');
+  const state = stateField.optional(readPropState);
+  if (state !== undefined) {
+    if (hold === undefined) stateField.problem('goes only with hold');
+    else if (typeof hold === 'object' && hold.state !== undefined) {
+      stateField.problem('use either hold.state or state, not both');
+    }
+  }
   const seat = field.get('seat').optional(readSeat);
-  if (seat !== undefined && clip !== undefined) field.get('seat').problem('sits there, so not at a stop with a clip');
+  if (seat !== undefined && clip !== undefined && !isSeatedClip(clip)) {
+    field.get('seat').problem('sits there, so not at a stop with a clip');
+  }
+  const seats = field.get('seats').optional(readSeatList);
+  if (seats !== undefined && seat !== undefined) {
+    field.get('seats').problem('use either seat or seats, not both');
+  } else if (seats !== undefined && clip !== undefined && !isSeatedClip(clip)) {
+    field.get('seats').problem('sits there, so not at a stop with a clip');
+  }
+  const pauseMsField = field.get('pauseMs');
+  const pauseMs = pauseMsField.optional((f) => f.number());
+  if (pauseMs !== undefined && pauseMs < 0) pauseMsField.problem('must not be less than 0');
+  const place = field.get('place').optional(readPlace);
+  const orders = readOrders(field, known, seat !== undefined || seats !== undefined || place !== undefined);
   const putAwayField = field.get('putAway');
   if (putAwayField.present && putAwayField.value !== true) putAwayField.problem('must be true');
   else if (putAwayField.present && hold !== undefined) {
     putAwayField.problem('puts away what it holds, so not at a stop that holds something');
   }
   const putDownField = field.get('putDown');
-  const putDown = putDownField.optional((f) => readRoomProp(f, known));
+  const putDown = putDownField.optional((f) => readRoomProp(f, known, false));
   const pickUpField = field.get('pickUp');
   const pickUp = pickUpField.optional(readPlace);
   if (putDown !== undefined && (hold !== undefined || putAwayField.present || pickUp !== undefined)) {
@@ -1929,6 +2284,26 @@ function readPatrolStop(field: Field, known: Known): PatrolStop {
   if (pickUp !== undefined && (hold !== undefined || putAwayField.present)) {
     pickUpField.problem('picks up a prop, so not at a stop that also holds or puts away');
   }
+  const heldStateField = field.get('heldState');
+  const heldState = heldStateField.optional((f): PropState | 'next' =>
+    f.value === 'next' ? 'next' : readPropState(f),
+  );
+  if (heldState !== undefined && (putAwayField.present || putDown !== undefined)) {
+    heldStateField.problem('changes the held object state, so not at a stop that puts it away or down');
+  }
+  const queueField = field.get('queue');
+  const queue = queueField.optional((f) => readQueue(f, known));
+  if (queue !== undefined && (seat !== undefined || seats !== undefined)) {
+    queueField.problem('cannot be combined with seat or seats');
+  }
+  const counterpart = field.get('counterpart').optional((f): StopCounterpart => {
+    if (!f.object()) return { character: '' as CharacterId, clip: 'take' };
+    const character = f.get('character').id('character', known.character);
+    const cpClipField = f.get('clip');
+    const cpClip = readPatrolClip(cpClipField);
+    if (!cpClipField.present) cpClipField.problem('is missing');
+    return { character, clip: cpClip ?? 'take' };
+  });
   const propState = field.get('propState').optional((f): PropStateChange => {
     if (!f.object()) return { state: '', at: '' };
     return { state: readPropState(f.get('state')), at: readPlace(f.get('at')) };
@@ -1938,11 +2313,126 @@ function readPatrolStop(field: Field, known: Known): PatrolStop {
     ...(clip !== undefined && { clip }),
     ...(faces !== undefined && { faces }),
     ...(seat !== undefined && { seat }),
+    ...(seats !== undefined && { seats }),
+    ...(pauseMs !== undefined && { pauseMs }),
+    ...(place !== undefined && { place }),
+    ...(orders.orders !== undefined && { orders: orders.orders }),
+    ...(orders.consumeMs !== undefined && { consumeMs: orders.consumeMs }),
     ...(hold !== undefined && { hold }),
+    ...(state !== undefined && { state }),
+    ...(heldState !== undefined && { heldState }),
+    ...(queue !== undefined && { queue }),
+    ...(counterpart !== undefined && { counterpart }),
     ...(putAwayField.value === true && { putAway: true as const }),
     ...(putDown !== undefined && { putDown }),
     ...(pickUp !== undefined && { pickUp }),
     ...(propState !== undefined && { propState }),
+  };
+}
+
+/** Customer `orders` and `consumeMs` on a character placement or patrol stop (schema 1.59, #582). */
+function readOrders(
+  field: Field,
+  known: Known,
+  hasPlace: boolean,
+): { orders?: ObjectId[]; consumeMs?: number } {
+  const ordersField = field.get('orders');
+  const orders = ordersField.optional((list) => list.list((item) => item.id('object', known.object)));
+  if (ordersField.present && Array.isArray(ordersField.value) && ordersField.value.length === 0) {
+    ordersField.problem('must have at least one object id');
+  }
+  if (orders !== undefined && !hasPlace) {
+    ordersField.problem('requires seat or place so the server knows which place to serve');
+  }
+  const consumeField = field.get('consumeMs');
+  const consumeMs = consumeField.optional((f) => {
+    const value = f.number();
+    if (typeof f.value === 'number' && !(value > 0)) f.problem('must be more than 0');
+    return value;
+  });
+  if (consumeMs !== undefined && orders === undefined) {
+    consumeField.problem('goes only with orders');
+  }
+  return {
+    ...(orders !== undefined && { orders }),
+    ...(consumeMs !== undefined && { consumeMs }),
+  };
+}
+
+/** A service station (`from` or `back`) of `serves`: a bare `PlaceId` or `{ at, place?, faces? }` (schema 1.59, #582). */
+function readServicePoint(field: Field, known: Known): ServicePoint {
+  if (typeof field.value === 'string') return readPlace(field);
+  if (!field.object()) return '';
+  const at = field.get('at').checked((f) => f.point(known.units)) ?? NOWHERE;
+  const place = field.get('place').optional(readPlace);
+  const facesField = field.get('faces');
+  const faces = facesField.optional((f): Facing =>
+    f.value === 'camera' ? 'camera' : typeof f.value === 'string' ? NOWHERE : (f.checked((p) => p.point(known.units)) ?? NOWHERE),
+  );
+  if (typeof facesField.value === 'string' && facesField.value !== 'camera') {
+    facesField.problem('must be a floor point or "camera"');
+  }
+  return {
+    at,
+    ...(place !== undefined && { place }),
+    ...(faces !== undefined && { faces }),
+  };
+}
+
+/** One entry of `serves.tables`: a bare `PlaceId` or `{ place, at, faces? }` (schema 1.59, #582). */
+function readServiceTable(field: Field, known: Known): ServiceTable {
+  if (typeof field.value === 'string') return readPlace(field);
+  if (!field.object()) return '';
+  const place = readPlace(field.get('place'));
+  const at = field.get('at').checked((f) => f.point(known.units)) ?? NOWHERE;
+  const facesField = field.get('faces');
+  const faces = facesField.optional((f): Facing =>
+    f.value === 'camera' ? 'camera' : typeof f.value === 'string' ? NOWHERE : (f.checked((p) => p.point(known.units)) ?? NOWHERE),
+  );
+  if (typeof facesField.value === 'string' && facesField.value !== 'camera') {
+    facesField.problem('must be a floor point or "camera"');
+  }
+  return {
+    place,
+    at,
+    ...(faces !== undefined && { faces }),
+  };
+}
+
+/** Table or bar service configuration (`serves`, schema 1.59, #582). */
+function readServes(field: Field, known: Known): Serves | undefined {
+  if (!field.object()) return undefined;
+  const from = readServicePoint(field.get('from'), known);
+  const tablesField = field.get('tables');
+  const tables = tablesField.checked((list) => list.list((entry) => readServiceTable(entry, known))) ?? [];
+  if (tablesField.present && Array.isArray(tablesField.value) && tablesField.value.length === 0) {
+    tablesField.problem('must have at least one table place');
+  }
+  const seen = new Set<PlaceId>();
+  tables.forEach((entry, i) => {
+    const place = serviceTablePlace(entry);
+    if (!place) return;
+    if (seen.has(place)) {
+      tablesField.elements[i]?.problem(`place "${place}" is listed more than once`);
+    }
+    seen.add(place);
+  });
+  const back = field.get('back').optional((f) => readServicePoint(f, known));
+  const tray = field.get('tray').optional((f) => f.id('object', known.object));
+  const capacityField = field.get('capacity');
+  const capacity = capacityField.optional((f) => {
+    const value = f.number();
+    if (typeof f.value === 'number' && (!Number.isInteger(value) || value < 1)) {
+      f.problem('must be a whole number of at least 1');
+    }
+    return value;
+  });
+  return {
+    from,
+    tables,
+    ...(back !== undefined && { back }),
+    ...(tray !== undefined && { tray }),
+    ...(capacity !== undefined && { capacity }),
   };
 }
 
@@ -1982,8 +2472,8 @@ function readPropState(field: Field): PropState {
   return state;
 }
 
-/** A prop placed on a place of a room (`Room.props` or `PatrolStop.putDown`, schema 1.45, #581). */
-function readRoomProp(field: Field, known: Known): RoomProp {
+/** A prop placed on a place of a room (`Room.props` or `PatrolStop.putDown`, schema 1.45, #581; `presentWhen` schema 1.56, #598). */
+function readRoomProp(field: Field, known: Known, allowPresentWhen = false): RoomProp {
   if (!field.object()) return { object: '' as ObjectId, at: '' };
   const object = field.get('object').id('object', known.object);
   const at = readPlace(field.get('at'));
@@ -1997,12 +2487,18 @@ function readRoomProp(field: Field, known: Known): RoomProp {
   });
   if (becomes !== undefined && !afterMsField.present) afterMsField.problem('is required with becomes');
   else if (afterMsField.present && becomes === undefined) afterMsField.problem('goes only with becomes');
+  const presentWhenField = field.get('presentWhen');
+  const presentWhen = allowPresentWhen ? presentWhenField.optional((f) => conditions(f, known)) : undefined;
+  if (!allowPresentWhen && presentWhenField.present) {
+    presentWhenField.problem("goes only on a room's props");
+  }
   return {
     object,
     at,
     ...(state !== undefined && { state }),
     ...(becomes !== undefined && { becomes }),
     ...(afterMs !== undefined && { afterMs }),
+    ...(presentWhen !== undefined && { presentWhen }),
   };
 }
 
@@ -2602,7 +3098,12 @@ function readEffect(effect: Field, known: Known): Effect {
     }
     case 'hold': {
       const by = effect.get('by').optional((field) => field.id('character', known.character));
-      return { hold: effect.get('hold').id('object', known.object), ...(by !== undefined && { by }) };
+      const state = effect.get('state').optional(readPropState);
+      return {
+        hold: effect.get('hold').id('object', known.object),
+        ...(by !== undefined && { by }),
+        ...(state !== undefined && { state }),
+      };
     }
     case 'putAway': {
       const putAway = effect.get('putAway');

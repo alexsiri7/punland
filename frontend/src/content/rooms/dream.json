@@ -1,20 +1,13 @@
 {
+  "music": "music/dream",
   "world": "dream",
   "model": "scene/dream",
-  "music": "music/dream",
   "label": "TUNE STORY · THE DREAM",
   "place": {
     "verb": "Dreaming of",
     "name": "The stage"
   },
   "hint": "Things from the street turn up here as songs.",
-  "camera": {
-    "follow": true,
-    "bounds": {
-      "minX": -4.6,
-      "maxX": 4.8
-    }
-  },
   "start": {
     "x": -2.16,
     "z": -0.68
@@ -151,7 +144,7 @@
     {
       "id": "lounge",
       "name": "Listening lounge",
-      "verb": "Look at",
+      "verb": "Sink into",
       "target": {
         "node": "lounge"
       },
@@ -160,6 +153,22 @@
         "z": -1.05
       },
       "interactions": [
+        {
+          "verb": "write",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "effects": [
+            {
+              "say": "No song tonight. Just sleep, the deep kind with no dreams in it."
+            },
+            {
+              "endDay": true
+            }
+          ]
+        },
         {
           "verb": "look",
           "effects": [
@@ -173,7 +182,7 @@
     {
       "id": "songbook",
       "name": "Giant songbook",
-      "verb": "Look at",
+      "verb": "Write in",
       "target": {
         "node": "songbook"
       },
@@ -182,6 +191,85 @@
         "z": -1.45
       },
       "interactions": [
+        {
+          "verb": "write",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Three memories, one song. They'd better belong together."
+            },
+            {
+              "compose": 3,
+              "spots": [
+                {
+                  "x": -2.58,
+                  "z": -2.02
+                },
+                {
+                  "x": -0.65,
+                  "z": -2.72
+                },
+                {
+                  "x": 1.35,
+                  "z": -2.35
+                },
+                {
+                  "x": -1.45,
+                  "z": -1.35
+                },
+                {
+                  "x": 3.85,
+                  "z": -2.75
+                },
+                {
+                  "x": -3.35,
+                  "z": -1
+                },
+                {
+                  "x": 2.45,
+                  "z": -1.35
+                },
+                {
+                  "x": 1.5,
+                  "z": -0.85
+                },
+                {
+                  "x": -3.95,
+                  "z": -2.15
+                },
+                {
+                  "x": 0.3,
+                  "z": -0.95
+                }
+              ],
+              "memories": true,
+              "quality": "lyrics",
+              "needMore": "I need three memories to write a song. Better go and live a little first.",
+              "onWritten": [
+                {
+                  "set": "wrote-act2-song",
+                  "to": true
+                },
+                {
+                  "endDay": true
+                }
+              ]
+            },
+            {
+              "sing": "\"I didn't come to find a dream, / I brought my own from home.\""
+            },
+            {
+              "say": "That's it. That's a song. Eyes open."
+            },
+            {
+              "goBack": true
+            }
+          ]
+        },
         {
           "verb": "look",
           "effects": [
@@ -210,7 +298,14 @@
       "interactions": [],
       "presentWhen": [
         {
-          "flag": "lesson-dreaming"
+          "any": [
+            {
+              "flag": "lesson-dreaming"
+            },
+            {
+              "flag": "act3-dreaming"
+            }
+          ]
         }
       ]
     },
@@ -241,6 +336,9 @@
       ],
       "presentWhen": [
         {
+          "act": "1"
+        },
+        {
           "gathered": "same-song"
         },
         {
@@ -250,6 +348,70 @@
     }
   ],
   "onStart": [
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "act3-dreaming"
+        },
+        {
+          "not": {
+            "flag": "act3-dreamed"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 600
+        },
+        {
+          "say": "The dream again. But no stage lights this time. It smells like... home."
+        },
+        {
+          "say": "Literal Village. Where a door is just a door. Mum leaving the porch light on, Dad saying 'the city will eat you', and meaning it, literally."
+        },
+        {
+          "say": "A song is a house you built yourself. Anyone can copy a house. Nobody can copy why you built it.",
+          "by": "song-master"
+        },
+        {
+          "say": "And you built yours for the neighbours.",
+          "by": "song-master"
+        },
+        {
+          "say": "The bartender, handing me a glass of milk after my first show. 'That was excellent, kid. Really.' She meant it. Nobody was clapping. She just meant it."
+        },
+        {
+          "say": "And me, in glasses. Hiding. From the cop, sure. But I was hiding before that. In every song, behind whatever the crowd wanted."
+        },
+        {
+          "say": "A glass of milk, a light left on, a pair of glasses I don't need. That's it. That's the song."
+        },
+        {
+          "give": "soulful-song"
+        },
+        {
+          "set": "act3-dreamed",
+          "to": true
+        },
+        {
+          "set": "act3-dreaming",
+          "to": false
+        },
+        {
+          "fade": "out",
+          "ms": 900
+        },
+        {
+          "fade": "in"
+        },
+        {
+          "goTo": "detectives-office"
+        }
+      ]
+    },
     {
       "when": [
         {
@@ -474,6 +636,31 @@
           }
         }
       ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Back in the dream. Everything that happened to me is in here somewhere."
+        },
+        {
+          "say": "The songbook's open, if I've got a song in me. If not, those cushions look like a long, dreamless sleep."
+        }
+      ]
     }
-  ]
+  ],
+  "camera": {
+    "follow": true,
+    "bounds": {
+      "minX": -4.6,
+      "maxX": 4.8
+    }
+  }
 }

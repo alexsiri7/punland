@@ -1,0 +1,905 @@
+{
+  "actions": 6,
+  "unit": "days",
+  "show": {
+    "room": "holding-pen",
+    "hotspot": "stage"
+  },
+  "from": {
+    "act": "2"
+  },
+  "until": {
+    "flag": "prime-slot-booked"
+  },
+  "nudge": "Show night! Down to the Holding Pen: the crowd's in and the stage is lit.",
+  "onClose": [
+    {
+      "effects": [
+        {
+          "changeStat": "money",
+          "by": 5
+        },
+        {
+          "changeStat": "followers",
+          "by": 10
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "bandSize": {
+            "atLeast": 1
+          }
+        }
+      ],
+      "effects": [
+        {
+          "changeStat": "music-quality",
+          "by": 10
+        },
+        {
+          "changeStat": "money",
+          "by": 5
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "bandSize": {
+            "atLeast": 2
+          }
+        }
+      ],
+      "effects": [
+        {
+          "changeStat": "money",
+          "by": 5
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "bandSize": {
+            "atLeast": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "changeStat": "music-quality",
+          "by": 10
+        },
+        {
+          "changeStat": "looks",
+          "by": 10
+        },
+        {
+          "changeStat": "money",
+          "by": 5
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "bandSize": {
+            "atLeast": 4
+          }
+        }
+      ],
+      "effects": [
+        {
+          "changeStat": "money",
+          "by": 5
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "bandSize": {
+            "atLeast": 5
+          }
+        }
+      ],
+      "effects": [
+        {
+          "changeStat": "online-presence",
+          "by": 15
+        },
+        {
+          "changeStat": "followers",
+          "by": 20
+        },
+        {
+          "changeStat": "money",
+          "by": 5
+        }
+      ]
+    }
+  ],
+  "day": {
+    "endLine": "It's late, I need to go to work at the bar!",
+    "sleep": {
+      "room": "paws-room",
+      "at": {
+        "x": 0.4,
+        "z": -1
+      }
+    },
+    "onEnd": [
+      {
+        "effects": [
+          {
+            "say": "Pull pints, wipe tables, smile at the crows... and a few coins in the tip jar."
+          },
+          {
+            "changeStat": "money",
+            "by": 5
+          }
+        ]
+      }
+    ],
+    "onMorning": [
+      {
+        "effects": [
+          {
+            "set": "pub-closed",
+            "to": false
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "showNight": true
+          }
+        ],
+        "effects": [
+          {
+            "say": "Show night! Tonight the Holding Pen fills up, and the stage is ours."
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "not": {
+              "showNight": true
+            }
+          },
+          {
+            "any": [
+              {
+                "day": {
+                  "atLeast": 1,
+                  "atMost": 1
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 8,
+                  "atMost": 8
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 15,
+                  "atMost": 15
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 22,
+                  "atMost": 22
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 29,
+                  "atMost": 29
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 36,
+                  "atMost": 36
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 43,
+                  "atMost": 43
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 50,
+                  "atMost": 50
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 57,
+                  "atMost": 57
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 64,
+                  "atMost": 64
+                }
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "say": "Morning. The pipes are banging and the damp's winning. Six days until the show. One big thing today, then the bar tonight."
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "not": {
+              "showNight": true
+            }
+          },
+          {
+            "any": [
+              {
+                "day": {
+                  "atLeast": 2,
+                  "atMost": 2
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 9,
+                  "atMost": 9
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 16,
+                  "atMost": 16
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 23,
+                  "atMost": 23
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 30,
+                  "atMost": 30
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 37,
+                  "atMost": 37
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 44,
+                  "atMost": 44
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 51,
+                  "atMost": 51
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 58,
+                  "atMost": 58
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 65,
+                  "atMost": 65
+                }
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "say": "Morning. The pipes are banging and the damp's winning. Five days until the show. One big thing today, then the bar tonight."
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "not": {
+              "showNight": true
+            }
+          },
+          {
+            "any": [
+              {
+                "day": {
+                  "atLeast": 3,
+                  "atMost": 3
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 10,
+                  "atMost": 10
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 17,
+                  "atMost": 17
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 24,
+                  "atMost": 24
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 31,
+                  "atMost": 31
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 38,
+                  "atMost": 38
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 45,
+                  "atMost": 45
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 52,
+                  "atMost": 52
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 59,
+                  "atMost": 59
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 66,
+                  "atMost": 66
+                }
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "say": "Morning. The pipes are banging and the damp's winning. Four days until the show. One big thing today, then the bar tonight."
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "not": {
+              "showNight": true
+            }
+          },
+          {
+            "any": [
+              {
+                "day": {
+                  "atLeast": 4,
+                  "atMost": 4
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 11,
+                  "atMost": 11
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 18,
+                  "atMost": 18
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 25,
+                  "atMost": 25
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 32,
+                  "atMost": 32
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 39,
+                  "atMost": 39
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 46,
+                  "atMost": 46
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 53,
+                  "atMost": 53
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 60,
+                  "atMost": 60
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 67,
+                  "atMost": 67
+                }
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "say": "Morning. The pipes are banging and the damp's winning. Three days until the show. One big thing today, then the bar tonight."
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "not": {
+              "showNight": true
+            }
+          },
+          {
+            "any": [
+              {
+                "day": {
+                  "atLeast": 5,
+                  "atMost": 5
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 12,
+                  "atMost": 12
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 19,
+                  "atMost": 19
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 26,
+                  "atMost": 26
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 33,
+                  "atMost": 33
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 40,
+                  "atMost": 40
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 47,
+                  "atMost": 47
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 54,
+                  "atMost": 54
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 61,
+                  "atMost": 61
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 68,
+                  "atMost": 68
+                }
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "say": "Morning. The pipes are banging and the damp's winning. Two days until the show. One big thing today, then the bar tonight."
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "not": {
+              "showNight": true
+            }
+          },
+          {
+            "any": [
+              {
+                "day": {
+                  "atLeast": 6,
+                  "atMost": 6
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 13,
+                  "atMost": 13
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 20,
+                  "atMost": 20
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 27,
+                  "atMost": 27
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 34,
+                  "atMost": 34
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 41,
+                  "atMost": 41
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 48,
+                  "atMost": 48
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 55,
+                  "atMost": 55
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 62,
+                  "atMost": 62
+                }
+              },
+              {
+                "day": {
+                  "atLeast": 69,
+                  "atMost": 69
+                }
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "say": "Morning. The pipes are banging and the damp's winning. One day until the show. Tomorrow night's the night. One big thing today, then the bar tonight."
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "not": {
+              "showNight": true
+            }
+          },
+          {
+            "day": {
+              "atLeast": 71
+            }
+          }
+        ],
+        "effects": [
+          {
+            "say": "Morning. The pipes are banging and the damp's winning. The day's mine: one big thing today, then the bar tonight."
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "flag": "band-name-asked"
+          },
+          {
+            "not": {
+              "goal": "prime-slot"
+            }
+          },
+          {
+            "not": {
+              "flag": "charts-top-news"
+            }
+          },
+          {
+            "rank": "charts",
+            "entry": "paws",
+            "atMost": 1
+          },
+          {
+            "bandSize": {
+              "atLeast": 1
+            }
+          }
+        ],
+        "effects": [
+          {
+            "set": "charts-top-news",
+            "to": true
+          },
+          {
+            "announce": "New notification: you're Number One on the Punland Charts!",
+            "at": "online"
+          },
+          {
+            "say": "My phone's buzzing off the bedside table. A notification... Number One? On the Punland Charts? That can't be right."
+          },
+          {
+            "say": "I need to see this online. Now."
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "flag": "band-name-asked"
+          },
+          {
+            "not": {
+              "goal": "top-charts"
+            }
+          },
+          {
+            "rank": "charts",
+            "entry": "paws",
+            "atMost": 1
+          },
+          {
+            "bandSize": {
+              "atMost": 0
+            }
+          }
+        ],
+        "effects": [
+          {
+            "announce": "New notification: you're Number One on the Punland Charts!",
+            "at": "online"
+          },
+          {
+            "reachGoal": "top-charts"
+          },
+          {
+            "say": "My phone's buzzing. Number One on the Punland Charts! But the prime slot's for a band, not a cat on his own. I need somebody in mine first."
+          }
+        ]
+      }
+    ],
+    "startWith": [
+      {
+        "effects": [
+          {
+            "say": "Go on home, kid. Get some sleep. You start behind my bar tomorrow night.",
+            "by": "bartender"
+          },
+          {
+            "say": "Home. A room on Gutter Lane, the cheapest in Punland. The landlady calls the damp \"character\"."
+          }
+        ]
+      }
+    ]
+  },
+  "director": {
+    "ranking": "charts",
+    "rival": "rival",
+    "scores": [
+      "music-quality",
+      "looks",
+      "online-presence",
+      "lyrics"
+    ],
+    "maxSwing": 15,
+    "maxLeaves": 1,
+    "maxJoins": 1,
+    "maxMoves": 3,
+    "minBand": 1,
+    "ignoreSteps": 12,
+    "scoreBands": {
+      "rising": 200,
+      "strong": 500,
+      "huge": 800
+    },
+    "recruitable": [
+      {
+        "character": "jimi-hendricks",
+        "instrument": "bass",
+        "when": [
+          {
+            "talked": "jimi-hendricks"
+          },
+          {
+            "stat": "score",
+            "atLeast": 150
+          }
+        ]
+      },
+      {
+        "character": "bob-marrow",
+        "instrument": "ukulele",
+        "when": [
+          {
+            "talked": "bob-marrow"
+          },
+          {
+            "stat": "score",
+            "atLeast": 200
+          }
+        ]
+      },
+      {
+        "character": "ozzy-owlsbourne",
+        "instrument": "organ",
+        "when": [
+          {
+            "talked": "ozzy-owlsbourne"
+          },
+          {
+            "stat": "score",
+            "atLeast": 300
+          }
+        ]
+      },
+      {
+        "character": "elvis-parsley",
+        "instrument": "vocals",
+        "when": [
+          {
+            "talked": "elvis-parsley"
+          },
+          {
+            "stat": "score",
+            "atLeast": 400
+          }
+        ]
+      },
+      {
+        "character": "kurt-cobbain",
+        "instrument": "rhythm-guitar",
+        "when": [
+          {
+            "talked": "kurt-cobbain"
+          },
+          {
+            "stat": "score",
+            "atLeast": 450
+          }
+        ]
+      },
+      {
+        "character": "frank-sinatrout",
+        "instrument": "vocals",
+        "when": [
+          {
+            "talked": "frank-sinatrout"
+          },
+          {
+            "stat": "score",
+            "atLeast": 500
+          }
+        ]
+      },
+      {
+        "character": "mariah-carrot",
+        "instrument": "vocals",
+        "when": [
+          {
+            "talked": "mariah-carrot"
+          },
+          {
+            "stat": "score",
+            "atLeast": 600
+          }
+        ]
+      },
+      {
+        "character": "hare-styles",
+        "instrument": "vocals",
+        "when": [
+          {
+            "talked": "hare-styles"
+          },
+          {
+            "stat": "score",
+            "atLeast": 650
+          }
+        ]
+      }
+    ],
+    "news": {
+      "quiet": [
+        "A steady week on the Punland circuit. The basement still smells of last night's encore.",
+        "Nothing much changed this week, except the crowd learned the chorus."
+      ],
+      "leave": [
+        "{character} packed up after the show. \"It's not you, it's the band,\" they said, which is worse.",
+        "{character} has left {band}. The Holding Pen is a little quieter for it."
+      ],
+      "poach": [
+        "Bark Anthony was seen buying {character} a drink. Now {character} plays for the dog.",
+        "{character} has gone over to the dog's band. Ruff week."
+      ],
+      "join": [
+        "{character} caught the show and joined {band} on {instrument}!",
+        "After the encore, {character} asked to play {instrument} with the band. Yes, obviously."
+      ],
+      "swingUp": [
+        "Word on the High Street: more and more folk rate {band} for {score}.",
+        "Somebody chalked \"best {score} in Punland\" on the pub door, with three underlines. Probably a fan."
+      ],
+      "swingDown": [
+        "A tough crowd cooled on {band} this week, and the grumbles were all about {score}.",
+        "The pigeons online are muttering about the band's {score}. Ignore them. Mostly."
+      ]
+    }
+  }
+}

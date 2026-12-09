@@ -1,7 +1,7 @@
 {
+  "music": "music/flat",
   "world": "street",
   "model": "scene/flat",
-  "music": "music/flat",
   "label": "PUNLAND · THE SONG MASTER'S FLAT",
   "place": {
     "verb": "In",
@@ -42,7 +42,6 @@
         "x": -3.27,
         "z": -1.52
       },
-      "door": true,
       "interactions": [
         {
           "verb": "go",
@@ -60,7 +59,8 @@
             }
           ]
         }
-      ]
+      ],
+      "door": true
     },
     {
       "id": "song-master",
@@ -80,6 +80,21 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "flag": "fought-song-master"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Still here, star? Your audience is waiting.",
+              "by": "song-master",
+              "gesture": "point"
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "That's the lesson. Now go and play it.",
@@ -87,10 +102,426 @@
             }
           ]
         }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "act": "3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "crime-chair",
+      "name": "Overturned chair",
+      "verb": "Look at",
+      "target": {
+        "entity": "crime-chair",
+        "at": {
+          "x": 1.5,
+          "z": -1.55
+        }
+      },
+      "walkTo": {
+        "x": 1.1,
+        "z": -1.05
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "His chair, on its back. Somebody left in a hurry. Or was taken in one."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        }
+      ]
+    },
+    {
+      "id": "crime-lamp",
+      "name": "Smashed lamp",
+      "verb": "Look at",
+      "target": {
+        "entity": "crime-lamp",
+        "at": {
+          "x": -1.2,
+          "z": -1.85
+        }
+      },
+      "walkTo": {
+        "x": -1.6,
+        "z": -1.35
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The lamp's in bits. There was a fight. Or a very clumsy dance."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        }
+      ]
+    },
+    {
+      "id": "crime-sheets",
+      "name": "Sheet music",
+      "verb": "Look at",
+      "target": {
+        "entity": "crime-sheets",
+        "at": {
+          "x": 0.2,
+          "z": -1
+        }
+      },
+      "walkTo": {
+        "x": -0.2,
+        "z": -0.5
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "His lessons, all over the floor. The same lesson, a hundred times."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        }
+      ]
+    },
+    {
+      "id": "crime-stand",
+      "name": "Music stand",
+      "verb": "Look at",
+      "target": {
+        "entity": "crime-stand",
+        "at": {
+          "x": 2.9,
+          "z": -1.6
+        }
+      },
+      "walkTo": {
+        "x": 2.5,
+        "z": -1.1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A music stand, knocked flat."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        }
+      ]
+    },
+    {
+      "id": "beet-print",
+      "name": "Red puddle",
+      "verb": "Look at",
+      "target": {
+        "entity": "beet-print",
+        "at": {
+          "x": 0.9,
+          "z": -0.55
+        }
+      },
+      "walkTo": {
+        "x": 0.3,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "goal": "find-suspect"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The blood. There's so much of it. Wait... there's a print in it."
+            },
+            {
+              "say": "A paw print. Four toes, big claws, a pad like a saucer. That's not a cat's."
+            },
+            {
+              "say": "That's a dog, kid. And it's not you.",
+              "by": "starchy",
+              "gesture": "point"
+            },
+            {
+              "say": "Funny. Smells like... salad.",
+              "by": "husk"
+            },
+            {
+              "say": "Only one dog in this town had a grudge against the Song Master's best student. Bark Anthony. I've put his flat on your map.",
+              "by": "starchy"
+            },
+            {
+              "set": "bark-flat-marked",
+              "to": true
+            },
+            {
+              "reachGoal": "find-suspect"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A dog's paw print in the red. Bark Anthony was here."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        }
+      ]
+    },
+    {
+      "id": "starchy",
+      "name": "Starchy",
+      "verb": "Talk to",
+      "target": {
+        "entity": "starchy",
+        "at": {
+          "x": -1.7,
+          "z": -1.3
+        }
+      },
+      "walkTo": {
+        "x": -1.4,
+        "z": -0.8
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "starchy"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "find-suspect"
+          }
+        }
+      ]
+    },
+    {
+      "id": "husk",
+      "name": "Husk",
+      "verb": "Talk to",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": 3.2,
+          "z": -0.9
+        }
+      },
+      "walkTo": {
+        "x": 2.7,
+        "z": -0.5
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "husk"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "find-suspect"
+          }
+        }
       ]
     }
   ],
   "onStart": [
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "flag": "crime-scene-entered"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "The flat. Last time I was here, I slammed this door."
+        },
+        {
+          "say": "Touch nothing. Look at everything.",
+          "by": "starchy"
+        },
+        {
+          "set": "crime-scene-entered",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "goal": "prime-slot"
+        },
+        {
+          "not": {
+            "goal": "see-song-master"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": 0.38,
+            "z": -1.03
+          }
+        },
+        {
+          "say": "Well, well. The cat from Literal Village. Top of the charts, they tell me. Come back for another lesson?",
+          "by": "song-master",
+          "gesture": "wave",
+          "mood": "curious"
+        },
+        {
+          "say": "No lesson tonight. I've got the prime slot! Top spot in Punland. I wanted you to hear it from me.",
+          "mood": "smug"
+        },
+        {
+          "say": "I've heard your songs, kid. The whole street has. They're OK.",
+          "by": "song-master",
+          "gesture": "shrug",
+          "mood": "bored"
+        },
+        {
+          "say": "OK? Just OK?",
+          "mood": "surprised"
+        },
+        {
+          "say": "OK. Not great. Catchy, tidy, clever rhymes. But there's no feeling in them.",
+          "by": "song-master",
+          "gesture": "headshake"
+        },
+        {
+          "say": "No feeling? I put everything into those songs!"
+        },
+        {
+          "say": "You put the crowd into them. Every line's written for the audience: what they'll clap, what they'll share. Not one of them is for you. Remember the house you build yourself? You're building it for the neighbours.",
+          "by": "song-master",
+          "mood": "bored"
+        },
+        {
+          "say": "I know what's good! I made it to the top spot, didn't I? Past the dog, past everybody!",
+          "gesture": "point",
+          "mood": "panicked"
+        },
+        {
+          "say": "The top spot's a chart, kid. A chart isn't a song.",
+          "by": "song-master",
+          "mood": "smug"
+        },
+        {
+          "say": "You're just jealous. A one-lesson teacher with an out-of-tune piano!",
+          "mood": "panicked"
+        },
+        {
+          "say": "Then go and play it, star. And mind the third step on your way down.",
+          "by": "song-master",
+          "gesture": "point"
+        },
+        {
+          "say": "I'm going. And I'm not coming back!",
+          "mood": "panicked"
+        },
+        {
+          "expression": "surprised"
+        },
+        {
+          "say": "Somebody's thumping on the wall. \"Keep it DOWN in there!\" The whole building heard that."
+        },
+        {
+          "expression": "neutral"
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": -3.27,
+            "z": -1.52
+          }
+        },
+        {
+          "sound": "sfx/door"
+        },
+        {
+          "set": "fought-song-master",
+          "to": true
+        },
+        {
+          "reachGoal": "see-song-master"
+        },
+        {
+          "say": "Slammed it. Good. OK, not great? I'm top of the charts. Tonight they'll hear just how great."
+        },
+        {
+          "goTo": "high-street",
+          "at": {
+            "x": 0.72,
+            "z": -0.71
+          }
+        }
+      ]
+    },
     {
       "when": [
         {
@@ -114,6 +545,19 @@
             "x": 0.38,
             "z": -1.03
           }
+        },
+        {
+          "say": "Cheese! Real cheese! Do you know how hard it is to find cheese in this town? I have to buy the Co-op out every morning.",
+          "by": "song-master"
+        },
+        {
+          "take": "cheese"
+        },
+        {
+          "reachGoal": "bring-cheese"
+        },
+        {
+          "say": "So that's who... never mind."
         },
         {
           "say": "Ah, a new voice. Sit, sit. Here's the lesson I give everyone.",

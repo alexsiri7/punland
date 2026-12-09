@@ -1,0 +1,1447 @@
+{
+  "world": "street",
+  "model": "scene/co-op",
+  "music": "music/co-op",
+  "label": "PUNLAND · THE CO-OP",
+  "place": {
+    "verb": "In",
+    "name": "The Co-op"
+  },
+  "hint": "The High Street's supermarket. Every member of staff is a chicken.",
+  "start": {
+    "x": -2.35,
+    "z": -0.59
+  },
+  "walkable": [
+    {
+      "x": -9.3,
+      "z": -2.06
+    },
+    {
+      "x": -2.8,
+      "z": -2.06
+    },
+    {
+      "x": -2.8,
+      "z": -1.35
+    },
+    {
+      "x": -1,
+      "z": -1.35
+    },
+    {
+      "x": -1,
+      "z": -2.06
+    },
+    {
+      "x": 3.15,
+      "z": -2.06
+    },
+    {
+      "x": 3.15,
+      "z": -1.45
+    },
+    {
+      "x": 4.9,
+      "z": -1.45
+    },
+    {
+      "x": 4.9,
+      "z": -2.06
+    },
+    {
+      "x": 12.7,
+      "z": -2.06
+    },
+    {
+      "x": 12.7,
+      "z": 0
+    },
+    {
+      "x": -9.3,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "door",
+      "name": "Way out",
+      "verb": "Go out",
+      "target": {
+        "node": "door"
+      },
+      "walkTo": {
+        "x": -3.27,
+        "z": -1.52
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "high-street",
+              "at": {
+                "x": 8.3,
+                "z": -1.3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "supermeow",
+      "name": "SuperMeow comic",
+      "verb": "Read",
+      "target": {
+        "entity": "comic-rack",
+        "at": {
+          "x": -0.55,
+          "z": -2
+        }
+      },
+      "walkTo": {
+        "x": -0.55,
+        "z": -1.35
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "read-supermeow"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "hold": "supermeow"
+            },
+            {
+              "say": "A SuperMeow comic. \"Faster than a speeding mouse!\""
+            },
+            {
+              "say": "By day he's Claws Kent, a mild-mannered reporter. By night, SuperMeow. And the only difference is a pair of glasses."
+            },
+            {
+              "say": "And nobody at his newspaper ever recognises him? Ridiculous."
+            },
+            {
+              "putAway": true
+            },
+            {
+              "set": "read-supermeow",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "SuperMeow. Still ridiculous. It's just a pair of glasses!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "henny-lennox",
+      "name": "Henny Lennox",
+      "verb": "Talk to",
+      "target": {
+        "entity": "henny-lennox",
+        "at": {
+          "x": 1.2,
+          "z": -1.75
+        }
+      },
+      "walkTo": {
+        "x": 1.2,
+        "z": -1.2
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "shown": "get-egg"
+            },
+            {
+              "not": {
+                "has": "egg"
+              }
+            },
+            {
+              "not": {
+                "goal": "get-egg"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Excuse me. Do you have any eggs?"
+            },
+            {
+              "say": "An egg, for Gordon's kitchen? Sweet dreams are made of this. Hold on, love.",
+              "by": "henny-lennox"
+            },
+            {
+              "say": "*plop*"
+            },
+            {
+              "say": "Fresh today. Fresh this minute, in fact. On the house for Gordon.",
+              "by": "henny-lennox"
+            },
+            {
+              "give": "egg"
+            },
+            {
+              "say": "It's still warm. I'm not going to think about it."
+            },
+            {
+              "reachGoal": "get-egg"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "henny-lennox"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "egg-sheeran",
+      "name": "Egg Sheeran",
+      "verb": "Talk to",
+      "target": {
+        "entity": "egg-sheeran",
+        "at": {
+          "x": 0.3,
+          "z": -2.5
+        }
+      },
+      "walkTo": {
+        "x": 0.3,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "shown": "get-egg"
+            },
+            {
+              "not": {
+                "has": "egg"
+              }
+            },
+            {
+              "not": {
+                "goal": "get-egg"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Excuse me. Do you have any eggs?"
+            },
+            {
+              "say": "One egg? I'll do it acoustic. Give me a sec.",
+              "by": "egg-sheeran"
+            },
+            {
+              "say": "*plop*"
+            },
+            {
+              "say": "Fresh today. Fresh this minute, in fact. On the house for Gordon.",
+              "by": "egg-sheeran"
+            },
+            {
+              "give": "egg"
+            },
+            {
+              "say": "It's still warm. I'm not going to think about it."
+            },
+            {
+              "reachGoal": "get-egg"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "egg-sheeran"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eggy-pop",
+      "name": "Eggy Pop",
+      "verb": "Talk to",
+      "target": {
+        "entity": "eggy-pop",
+        "at": {
+          "x": -3.55,
+          "z": -2.4
+        }
+      },
+      "walkTo": {
+        "x": -3.3,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "shown": "get-egg"
+            },
+            {
+              "not": {
+                "has": "egg"
+              }
+            },
+            {
+              "not": {
+                "goal": "get-egg"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Excuse me. Do you have any eggs?"
+            },
+            {
+              "say": "An egg? I wanna be your... hang on. HNNNG.",
+              "by": "eggy-pop"
+            },
+            {
+              "say": "*plop*"
+            },
+            {
+              "say": "Fresh today. Fresh this minute, in fact. On the house for Gordon.",
+              "by": "eggy-pop"
+            },
+            {
+              "give": "egg"
+            },
+            {
+              "say": "It's still warm. I'm not going to think about it."
+            },
+            {
+              "reachGoal": "get-egg"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "eggy-pop"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cluck-berry",
+      "name": "Cluck Berry",
+      "verb": "Talk to",
+      "target": {
+        "entity": "cluck-berry",
+        "at": {
+          "x": -1.9,
+          "z": -2.4
+        }
+      },
+      "walkTo": {
+        "x": -1.9,
+        "z": -1.2
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "shown": "get-egg"
+            },
+            {
+              "not": {
+                "has": "egg"
+              }
+            },
+            {
+              "not": {
+                "goal": "get-egg"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Excuse me. Do you have any eggs?"
+            },
+            {
+              "say": "One egg, coming up. Go, Johnny, go... go!",
+              "by": "cluck-berry"
+            },
+            {
+              "say": "*plop*"
+            },
+            {
+              "say": "Fresh today. Fresh this minute, in fact. On the house for Gordon.",
+              "by": "cluck-berry"
+            },
+            {
+              "give": "egg"
+            },
+            {
+              "say": "It's still warm. I'm not going to think about it."
+            },
+            {
+              "reachGoal": "get-egg"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "cluck-berry"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "broody-mars",
+      "name": "Broody Mars",
+      "verb": "Talk to",
+      "target": {
+        "entity": "broody-mars",
+        "at": {
+          "x": 10.2,
+          "z": -1.95
+        }
+      },
+      "walkTo": {
+        "x": 10.2,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "shown": "get-egg"
+            },
+            {
+              "not": {
+                "has": "egg"
+              }
+            },
+            {
+              "not": {
+                "goal": "get-egg"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Excuse me. Do you have any eggs?"
+            },
+            {
+              "say": "For you? Just the way you are. One moment, please.",
+              "by": "broody-mars"
+            },
+            {
+              "say": "*plop*"
+            },
+            {
+              "say": "Fresh today. Fresh this minute, in fact. On the house for Gordon.",
+              "by": "broody-mars"
+            },
+            {
+              "give": "egg"
+            },
+            {
+              "say": "It's still warm. I'm not going to think about it."
+            },
+            {
+              "reachGoal": "get-egg"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "broody-mars"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "landlord",
+      "name": "Lionel Rent-chie",
+      "verb": "Talk to",
+      "target": {
+        "entity": "landlord",
+        "at": {
+          "x": 0.8,
+          "z": -0.8
+        },
+        "faces": {
+          "x": 0.3,
+          "z": -2.3
+        }
+      },
+      "walkTo": {
+        "x": 0.4,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "goal": "hired"
+            },
+            {
+              "not": {
+                "flag": "room-rented"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Excuse me. Somebody said you've got a room to let?"
+            },
+            {
+              "say": "Hello. Is it rent you're looking for? I can see it in your eyes.",
+              "by": "landlord"
+            },
+            {
+              "say": "I work behind the bar at The Three Crows now."
+            },
+            {
+              "say": "A working cat. Then the room on Gutter Lane is yours: small, damp, and all night long it's quiet. Mostly.",
+              "by": "landlord"
+            },
+            {
+              "say": "Rent comes out of your wages. Here's the key. And don't touch the boiler.",
+              "by": "landlord"
+            },
+            {
+              "give": "gutter-lane-key"
+            },
+            {
+              "set": "room-rented",
+              "to": true
+            },
+            {
+              "say": "A key. In Punland. I've got an address!"
+            },
+            {
+              "reachGoal": "get-address"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "landlord"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "act": "3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hare-styles",
+      "name": "Hare Styles",
+      "verb": "Talk to",
+      "target": {
+        "entity": "hare-styles",
+        "at": {
+          "x": 2,
+          "z": -1.35
+        },
+        "faces": {
+          "x": 2.6,
+          "z": -2.3
+        }
+      },
+      "walkTo": {
+        "x": 2,
+        "z": -0.8
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "hare-styles"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        }
+      ]
+    },
+    {
+      "id": "banner",
+      "name": "Banner",
+      "verb": "Look at",
+      "target": {
+        "node": "banner"
+      },
+      "walkTo": {
+        "x": 0,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "'Owned by our members. Laid by our staff.' I'm not going to ask."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "till",
+      "name": "Checkout",
+      "verb": "Look at",
+      "target": {
+        "node": "till"
+      },
+      "walkTo": {
+        "x": -1.9,
+        "z": -1.2
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The checkout. The belt's running and there's nothing on it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shelves",
+      "name": "Shelves",
+      "verb": "Look at",
+      "target": {
+        "node": "shelves"
+      },
+      "walkTo": {
+        "x": -0.3,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Tins, milk, bread, cat food. Straw on the floor by the eggs. I'm not asking about the eggs either."
+            },
+            {
+              "say": "The cheese shelf is bare. A sign: SORRY, NO CHEESE. A CUSTOMER BOUGHT IT ALL. AGAIN."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "produce",
+      "name": "Fresh produce",
+      "verb": "Look at",
+      "target": {
+        "node": "produce"
+      },
+      "walkTo": {
+        "x": 2.6,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "'Fresh produce: please ask the produce.' The shelf's empty. Not even a herb. Half this town is vegetables, so fair enough."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bakery",
+      "name": "Bakery",
+      "verb": "Look at",
+      "target": {
+        "node": "bakery"
+      },
+      "walkTo": {
+        "x": 3.6,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Fresh rolls, still warm. The whole shop smells of them."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "noticeboard",
+      "name": "Noticeboard",
+      "verb": "Look at",
+      "target": {
+        "node": "noticeboard"
+      },
+      "walkTo": {
+        "x": -8,
+        "z": -1.7
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "NOTICES. Lost hen, answers to 'Henrietta'. Guitar lessons, very patient teacher. And a card that says BAND WANTED, with every phone number torn off."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chillers",
+      "name": "Dairy fridges",
+      "verb": "Look at",
+      "target": {
+        "node": "chillers"
+      },
+      "walkTo": {
+        "x": 7,
+        "z": -1.7
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The dairy fridges. Milk, yoghurt, butter... and a gap where the cheese should be. Someone in this town REALLY likes cheese."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aisle",
+      "name": "Tins and cat food",
+      "verb": "Look at",
+      "target": {
+        "node": "aisle"
+      },
+      "walkTo": {
+        "x": 11.2,
+        "z": -1.7
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A whole shelf of cat food. I am not looking. I am absolutely not looking."
+            },
+            {
+              "say": "...Salmon in jelly. Focus. I'm here to be a musician."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shopper-radish",
+      "name": "Ruby Radish",
+      "verb": "Talk to",
+      "target": {
+        "entity": "coop-shopper-radish",
+        "at": {
+          "x": -3,
+          "z": -0.8
+        },
+        "patrol": {
+          "path": [
+            {
+              "at": {
+                "x": -3.9,
+                "z": -1.95
+              },
+              "clip": "take",
+              "faces": {
+                "x": -4.58,
+                "z": -3.65
+              },
+              "pickUp": "basket-stack"
+            },
+            {
+              "at": {
+                "x": -0.3,
+                "z": -1.95
+              },
+              "clip": "use"
+            },
+            {
+              "at": {
+                "x": 2.3,
+                "z": -1.95
+              },
+              "clip": "pickup"
+            },
+            {
+              "at": {
+                "x": 3.6,
+                "z": -1.4
+              },
+              "clip": "use"
+            },
+            {
+              "at": {
+                "x": -2.2,
+                "z": -1.3
+              },
+              "clip": "give",
+              "faces": {
+                "x": -2.22,
+                "z": -1.79
+              },
+              "putDown": {
+                "object": "basket",
+                "at": "till",
+                "state": "full"
+              }
+            },
+            {
+              "at": {
+                "x": -1.8,
+                "z": -1.25
+              },
+              "clip": "nod",
+              "faces": {
+                "x": -1.9,
+                "z": -2.4
+              }
+            },
+            {
+              "at": {
+                "x": -2.2,
+                "z": -1.3
+              },
+              "clip": "take",
+              "faces": {
+                "x": -2.22,
+                "z": -1.79
+              },
+              "pickUp": "till"
+            },
+            {
+              "at": {
+                "x": -3.9,
+                "z": -1.95
+              },
+              "clip": "give",
+              "faces": {
+                "x": -4.58,
+                "z": -3.65
+              },
+              "putDown": {
+                "object": "basket",
+                "at": "basket-stack",
+                "state": "empty"
+              }
+            }
+          ],
+          "pauseMs": 3000
+        },
+        "visit": {
+          "from": {
+            "x": -3.27,
+            "z": -1.52
+          },
+          "stayMs": 80000,
+          "awayMs": 30000
+        }
+      },
+      "walkTo": {
+        "x": -2.6,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "coop-shopper-radish"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shopper-onion",
+      "name": "Shallot Holmes",
+      "verb": "Talk to",
+      "target": {
+        "entity": "coop-shopper-onion",
+        "at": {
+          "x": 1.8,
+          "z": -0.6
+        },
+        "patrol": {
+          "path": [
+            {
+              "at": {
+                "x": 2.3,
+                "z": -1.95
+              },
+              "clip": "look"
+            },
+            {
+              "at": {
+                "x": 7,
+                "z": -1.95
+              },
+              "clip": "curious"
+            },
+            {
+              "at": {
+                "x": 10.8,
+                "z": -1.95
+              },
+              "clip": "pickup"
+            },
+            {
+              "at": {
+                "x": -0.1,
+                "z": -1.95
+              },
+              "clip": "pickup"
+            },
+            {
+              "at": {
+                "x": 3.6,
+                "z": -1.4
+              },
+              "clip": "curious"
+            }
+          ],
+          "pauseMs": 4000
+        },
+        "visit": {
+          "from": {
+            "x": -3.27,
+            "z": -1.52
+          },
+          "stayMs": 60000,
+          "awayMs": 50000
+        }
+      },
+      "walkTo": {
+        "x": 1.6,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "coop-shopper-onion"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "props": [
+    {
+      "object": "basket",
+      "at": "basket-stack",
+      "state": "empty"
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 1000
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 2
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "cluck-berry"
+        },
+        {
+          "say": "Milk for the star, on the house.",
+          "by": "cluck-berry"
+        },
+        {
+          "face": "player",
+          "by": "egg-sheeran"
+        },
+        {
+          "say": "And a selfie! And can I join the band? I know three chords!",
+          "by": "egg-sheeran"
+        },
+        {
+          "sound": "sfx/ui-click"
+        },
+        {
+          "face": "player",
+          "by": "eggy-pop"
+        },
+        {
+          "say": "Form an orderly queue for the cat, people. Orderly!",
+          "by": "eggy-pop"
+        },
+        {
+          "say": "Security is managing my fans. In the Co-op."
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 500
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 4
+        },
+        {
+          "flag": "fan-alt"
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "egg-sheeran"
+        },
+        {
+          "say": "If you ever need a second guitar, I know three chords, and all of them are sad.",
+          "by": "egg-sheeran"
+        },
+        {
+          "say": "Sad's good. I'll let you know, Egg."
+        },
+        {
+          "changeStat": "followers",
+          "by": 3
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        },
+        {
+          "set": "fan-alt",
+          "to": false
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 500
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 4
+        },
+        {
+          "not": {
+            "flag": "fan-alt"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "eggy-pop"
+        },
+        {
+          "say": "Security selfie. Strictly for the staff room wall.",
+          "by": "eggy-pop"
+        },
+        {
+          "gesture": "point",
+          "by": "eggy-pop"
+        },
+        {
+          "sound": "sfx/ui-click"
+        },
+        {
+          "say": "I've been photographed by security. In a good way, for once."
+        },
+        {
+          "changeStat": "followers",
+          "by": 5
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        },
+        {
+          "set": "fan-alt",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 200
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 7
+        },
+        {
+          "flag": "fan-alt"
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "egg-sheeran"
+        },
+        {
+          "gesture": "point",
+          "by": "egg-sheeran"
+        },
+        {
+          "say": "Can I get a selfie? Bob won't believe it.",
+          "by": "egg-sheeran"
+        },
+        {
+          "sound": "sfx/ui-click"
+        },
+        {
+          "say": "Tell Bob I said hi."
+        },
+        {
+          "changeStat": "followers",
+          "by": 3
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        },
+        {
+          "set": "fan-alt",
+          "to": false
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 200
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 7
+        },
+        {
+          "not": {
+            "flag": "fan-alt"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "henny-lennox"
+        },
+        {
+          "say": "Manager's special: one pint of milk, free, for our most famous customer.",
+          "by": "henny-lennox"
+        },
+        {
+          "gesture": "give",
+          "by": "henny-lennox"
+        },
+        {
+          "say": "Free milk from the manager. Today's a good day."
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        },
+        {
+          "set": "fan-alt",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 50
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 12
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "cluck-berry"
+        },
+        {
+          "say": "Carton of milk for the cat on the charts. On the house. Don't tell Henny.",
+          "by": "cluck-berry"
+        },
+        {
+          "gesture": "give",
+          "by": "cluck-berry"
+        },
+        {
+          "say": "I heard that, Cluck.",
+          "by": "henny-lennox"
+        },
+        {
+          "say": "Thanks, both of you!"
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        }
+      ]
+    }
+  ],
+  "camera": {
+    "follow": true,
+    "bounds": {
+      "minX": -5.5,
+      "maxX": 9
+    }
+  }
+}

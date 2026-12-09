@@ -1118,36 +1118,61 @@ class MapDiorama:
         # Each place's building picks its pin's hotspot too (`hit_<hotspot>`, Room.area).
         station, pub, terrace, hall = (self.room.body() for _ in range(4))
 
-        # 1) MINIATURE COACH STATION — Art-Deco hall, arched clerestories, tiny clock hands & blue coach!
+        # 1) MINIATURE COACH STATION — Art-Deco vaulted hall, arched clerestories, clock hands & blue coach!
         cs_x, cs_z = -3.32, -1.42
-        add_box(station, (cs_x - 0.62, 0.004, cs_z - 0.42), (cs_x + 0.56, 0.032, cs_z + 0.42), "pavement", bevel=0.007)
-        add_flat_rect(station, cs_x - 0.40, cs_x + 0.28, 0.034, cs_z + 0.08, cs_z + 0.37, "brass")
-        add_flat_rect(station, cs_x - 0.36, cs_x + 0.24, 0.0355, cs_z + 0.11, cs_z + 0.34, "pavement")
-        add_box(station, (cs_x - 0.55, 0.030, cs_z - 0.36), (cs_x + 0.48, 0.42, cs_z - 0.02), "hall", bevel=0.012)
-        add_box(station, (cs_x - 0.28, 0.41, cs_z - 0.34), (cs_x + 0.22, 0.50, cs_z - 0.04), "hall", bevel=0.009)
-        add_box(station, (cs_x - 0.58, 0.40, cs_z - 0.38), (cs_x + 0.51, 0.432, cs_z + 0.01), "stone")
-        for wx in (cs_x - 0.36, cs_x - 0.03, cs_x + 0.28):
-            add_arch_window_xy(station, wx, 0.305, 0.345, 0.092, 0.036, cs_z - 0.025, cs_z - 0.004, "window-glow", segs=6)
-        add_ellipsoid(station, (cs_x - 0.03, 0.458, cs_z - 0.025), (0.056, 0.056, 0.016), "sign-gold", u_segs=10, v_segs=4)
-        add_ellipsoid(station, (cs_x - 0.03, 0.458, cs_z - 0.012), (0.040, 0.040, 0.010), "paper-light", u_segs=10, v_segs=4)
+        add_box(station, (cs_x - 0.64, 0.004, cs_z - 0.44), (cs_x + 0.58, 0.034, cs_z + 0.44), "pavement", bevel=0.008)
+        add_flat_rect(station, cs_x - 0.40, cs_x + 0.28, 0.036, cs_z + 0.08, cs_z + 0.37, "brass")
+        add_flat_rect(station, cs_x - 0.36, cs_x + 0.24, 0.0375, cs_z + 0.11, cs_z + 0.34, "pavement")
+        add_box(station, (cs_x - 0.56, 0.032, cs_z - 0.37), (cs_x + 0.49, 0.41, cs_z - 0.02), "hall", bevel=0.014)
+        # Art-Deco barrel-vault roof shell with dark slate ribs & warm skylight ridge
+        cs_vault: list[list[Point]] = []
+        for vz in (cs_z - 0.37, cs_z - 0.02):
+            ring = [
+                (cs_x - 0.035 + 0.54 * math.cos(math.pi * i / 10), 0.405 + 0.14 * math.sin(math.pi * i / 10), vz)
+                for i in range(11)
+            ]
+            ring.append((cs_x - 0.575, 0.395, vz))
+            ring.append((cs_x + 0.505, 0.395, vz))
+            cs_vault.append(ring)
+        add_loft(station, cs_vault, "slate", cap_start=True, cap_end=True, smooth=True)
+        for rz in (cs_z - 0.30, cs_z - 0.195, cs_z - 0.09):
+            rib = [
+                (cs_x - 0.035 + 0.55 * math.cos(math.pi * i / 8), 0.405 + 0.15 * math.sin(math.pi * i / 8), rz)
+                for i in range(9)
+            ]
+            add_tube_3d(station, rib, 0.011, "slate-dark", sides=5, smooth=False)
+        add_box(station, (cs_x - 0.22, 0.525, cs_z - 0.33), (cs_x + 0.15, 0.568, cs_z - 0.06), "slate-dark", bevel=0.006)
+        add_box(station, (cs_x - 0.20, 0.538, cs_z - 0.31), (cs_x + 0.13, 0.558, cs_z - 0.055), "window-glow")
+        # Stepped front Art-Deco clock parapet & stone cornice
+        add_box(station, (cs_x - 0.26, 0.40, cs_z - 0.12), (cs_x + 0.20, 0.53, cs_z - 0.015), "hall", bevel=0.010)
+        add_box(station, (cs_x - 0.60, 0.392, cs_z - 0.39), (cs_x + 0.53, 0.426, cs_z + 0.015), "stone", bevel=0.005)
+        for wx in (cs_x - 0.38, cs_x - 0.03, cs_x + 0.30):
+            add_arch_window_xy(station, wx, 0.295, 0.335, 0.092, 0.038, cs_z - 0.025, cs_z - 0.004, "window-glow", segs=6)
+        add_ellipsoid(station, (cs_x - 0.03, 0.472, cs_z - 0.014), (0.062, 0.062, 0.016), "sign-gold", u_segs=10, v_segs=4)
+        add_ellipsoid(station, (cs_x - 0.03, 0.472, cs_z - 0.001), (0.044, 0.044, 0.010), "paper-light", u_segs=10, v_segs=4)
         # Tiny clock hands on miniature Coach Station dial!
-        add_box(station, (cs_x - 0.034, 0.456, cs_z - 0.004), (cs_x - 0.026, 0.488, cs_z + 0.002), "ink")
-        add_box(station, (cs_x - 0.032, 0.454, cs_z - 0.004), (cs_x - 0.004, 0.462, cs_z + 0.002), "ink")
-        add_box(station, (cs_x - 0.58, 0.22, cs_z - 0.02), (cs_x + 0.52, 0.272, cs_z + 0.24), "fascia", bevel=0.006)
-        add_box(station, (cs_x - 0.56, 0.240, cs_z + 0.22), (cs_x + 0.50, 0.258, cs_z + 0.252), "sign-gold")
-        for px in (cs_x - 0.44, cs_x - 0.04, cs_x + 0.38):
-            add_lathe(station, px, cs_z + 0.20, [(0.03, 0.016), (0.225, 0.013)], "slate", sides=7, smooth=False)
+        add_box(station, (cs_x - 0.034, 0.470, cs_z + 0.005), (cs_x - 0.026, 0.502, cs_z + 0.011), "ink")
+        add_box(station, (cs_x - 0.032, 0.468, cs_z + 0.005), (cs_x - 0.004, 0.476, cs_z + 0.011), "ink")
+        # Canopy with brass trim & cast-iron pillars
+        add_box(station, (cs_x - 0.60, 0.22, cs_z - 0.02), (cs_x + 0.53, 0.275, cs_z + 0.25), "fascia", bevel=0.007)
+        add_box(station, (cs_x - 0.58, 0.240, cs_z + 0.228), (cs_x + 0.51, 0.260, cs_z + 0.260), "sign-gold")
+        for px in (cs_x - 0.45, cs_x - 0.04, cs_x + 0.39):
+            add_lathe(station, px, cs_z + 0.205, [(0.032, 0.022), (0.055, 0.016), (0.225, 0.013)], "slate", sides=7, smooth=False)
         for wx in (cs_x - 0.36, cs_x - 0.08, cs_x + 0.22):
             add_box(station, (wx - 0.09, 0.06, cs_z - 0.025), (wx + 0.09, 0.19, cs_z - 0.005), "window-glow")
-        add_box(station, (cs_x - 0.32, 0.048, cs_z + 0.14), (cs_x + 0.20, 0.188, cs_z + 0.34), "coach-blue", bevel=0.016)
-        add_box(station, (cs_x - 0.28, 0.112, cs_z + 0.135), (cs_x + 0.16, 0.166, cs_z + 0.345), "window-glow")
-        add_box(station, (cs_x - 0.325, 0.086, cs_z + 0.135), (cs_x + 0.205, 0.102, cs_z + 0.345), "sign-gold")
-        add_ellipsoid(station, (cs_x + 0.205, 0.075, cs_z + 0.20), (0.012, 0.014, 0.014), "bulb", u_segs=6, v_segs=3)
-        add_ellipsoid(station, (cs_x + 0.205, 0.075, cs_z + 0.29), (0.012, 0.014, 0.014), "bulb", u_segs=6, v_segs=3)
+        # Detailed miniature blue coach with roof cap, headlights & hubcapped wheels
+        add_box(station, (cs_x - 0.33, 0.048, cs_z + 0.14), (cs_x + 0.21, 0.188, cs_z + 0.34), "coach-blue", bevel=0.018)
+        add_box(station, (cs_x - 0.30, 0.182, cs_z + 0.16), (cs_x + 0.18, 0.205, cs_z + 0.32), "paper-light", bevel=0.008)
+        add_box(station, (cs_x - 0.28, 0.112, cs_z + 0.135), (cs_x + 0.16, 0.166, cs_z + 0.346), "window-glow")
+        add_box(station, (cs_x - 0.335, 0.086, cs_z + 0.135), (cs_x + 0.215, 0.102, cs_z + 0.346), "sign-gold")
+        add_box(station, (cs_x + 0.19, 0.052, cs_z + 0.155), (cs_x + 0.228, 0.072, cs_z + 0.325), "stone", bevel=0.004)
+        add_ellipsoid(station, (cs_x + 0.215, 0.082, cs_z + 0.20), (0.014, 0.015, 0.015), "bulb", u_segs=6, v_segs=3)
+        add_ellipsoid(station, (cs_x + 0.215, 0.082, cs_z + 0.28), (0.014, 0.015, 0.015), "bulb", u_segs=6, v_segs=3)
         for wx in (cs_x - 0.20, cs_x + 0.08):
-            add_box(station, (wx - 0.035, 0.032, cs_z + 0.125), (wx + 0.035, 0.068, cs_z + 0.355), "road")
+            add_box(station, (wx - 0.038, 0.032, cs_z + 0.125), (wx + 0.038, 0.074, cs_z + 0.356), "road", bevel=0.006)
+            add_ellipsoid(station, (wx, 0.052, cs_z + 0.358), (0.016, 0.016, 0.008), "sign-gold", u_segs=6, v_segs=3)
 
-        # 2) MINIATURE THE THREE CROWS PUB — with golden-beaked crow silhouettes on the ridge!
+        # 2) MINIATURE THE THREE CROWS PUB — stone ridge cap, pub sign, A-board & three perched crows!
         pub_x, pub_z = -1.78, -2.76
         add_diorama_building(
             pub, pub_x, 0.004, pub_z, w=0.68, h=0.44, d=0.52,
@@ -1155,57 +1180,83 @@ class MapDiorama:
             shop_part="shopfront", arched_shop=True, trim_part="stone",
             win_cols=3, win_rows=1, lit_mask=[1, 1, 1], chimneys=2, lean_deg=2.2,
         )
+        # Bright stone ridge capping beam so the dark slate roof silhouette pops off the purple haze behind it!
+        add_box(pub, (pub_x - 0.36, 0.652, pub_z - 0.022), (pub_x + 0.36, 0.678, pub_z + 0.022), "stone", bevel=0.006)
         for bi in range(5):
             bx = pub_x - 0.24 + bi * 0.12
-            add_ellipsoid(pub, (bx, 0.185, pub_z + 0.298), (0.012, 0.012, 0.012), "bulb", u_segs=6, v_segs=3)
-        add_box(pub, (pub_x - 0.48, 0.34, pub_z + 0.20), (pub_x - 0.32, 0.36, pub_z + 0.22), "slate-dark")
-        add_box(pub, (pub_x - 0.47, 0.24, pub_z + 0.19), (pub_x - 0.37, 0.34, pub_z + 0.23), "fascia")
-        add_box(pub, (pub_x - 0.46, 0.26, pub_z + 0.225), (pub_x - 0.38, 0.32, pub_z + 0.236), "sign-gold")
-        for cx_off in (-0.13, 0.0, 0.13):
-            add_ellipsoid(pub, (pub_x + cx_off, 0.688, pub_z), (0.023, 0.030, 0.018), "road", u_segs=6, v_segs=4)
-            add_ellipsoid(pub, (pub_x + cx_off, 0.720, pub_z + 0.008), (0.015, 0.015, 0.015), "road", u_segs=6, v_segs=3)
-            add_ellipsoid(pub, (pub_x + cx_off + 0.014, 0.720, pub_z + 0.016), (0.008, 0.005, 0.006), "sign-gold", u_segs=5, v_segs=3)
+            add_ellipsoid(pub, (bx, 0.185, pub_z + 0.298), (0.013, 0.013, 0.013), "bulb", u_segs=6, v_segs=3)
+        # Overhanging Victorian swinging pub sign on left corner + tiny street A-board on front-right
+        add_box(pub, (pub_x - 0.49, 0.34, pub_z + 0.20), (pub_x - 0.32, 0.362, pub_z + 0.222), "slate-dark")
+        add_box(pub, (pub_x - 0.48, 0.235, pub_z + 0.19), (pub_x - 0.36, 0.342, pub_z + 0.232), "fascia", bevel=0.004)
+        add_box(pub, (pub_x - 0.465, 0.255, pub_z + 0.226), (pub_x - 0.375, 0.322, pub_z + 0.238), "sign-gold")
+        add_rot_box(pub, (pub_x + 0.42, 0.055, pub_z + 0.26), (0.075, 0.095, 0.024), (-14, -18, 0), "slate-dark", bevel=0.004)
+        add_rot_box(pub, (pub_x + 0.42, 0.058, pub_z + 0.272), (0.056, 0.072, 0.010), (-14, -18, 0), "paper-light")
+        for cx_off in (-0.14, 0.0, 0.14):
+            add_ellipsoid(pub, (pub_x + cx_off, 0.700, pub_z), (0.024, 0.032, 0.019), "road", u_segs=6, v_segs=4)
+            add_ellipsoid(pub, (pub_x + cx_off, 0.734, pub_z + 0.008), (0.016, 0.016, 0.016), "road", u_segs=6, v_segs=3)
+            add_ellipsoid(pub, (pub_x + cx_off + 0.015, 0.734, pub_z + 0.017), (0.009, 0.006, 0.007), "sign-gold", u_segs=5, v_segs=3)
 
-        # 3) MINIATURE HIGH STREET TERRACE (Music Shop + Song Master's Brick Flat)
+        # 3) MINIATURE HIGH STREET TERRACE (Music Shop + Co-op Storefront & Brick Flats, matching #674!)
         ms_x, ms_z = 2.02, -2.68
+        add_box(terrace, (ms_x - 0.30, 0.004, ms_z - 0.28), (ms_x + 0.70, 0.026, ms_z + 0.30), "pavement", bevel=0.006)
         add_diorama_building(
-            terrace, ms_x, 0.004, ms_z, w=0.46, h=0.38, d=0.44,
+            terrace, ms_x, 0.024, ms_z, w=0.46, h=0.38, d=0.44,
             wall_part="facade", roof_part="slate", roof_h=0.18, ridge_axis="x",
             shop_part="shopfront", awning_part="poster-red",
             win_cols=2, win_rows=1, lit_mask=[1, 1], chimneys=1,
         )
-        add_box(terrace, (ms_x - 0.34, 0.28, ms_z + 0.16), (ms_x - 0.22, 0.295, ms_z + 0.18), "slate-dark")
-        add_ellipsoid(terrace, (ms_x - 0.30, 0.24, ms_z + 0.17), (0.042, 0.042, 0.012), "fascia", u_segs=10, v_segs=4)
-        add_ellipsoid(terrace, (ms_x - 0.30, 0.24, ms_z + 0.180), (0.024, 0.024, 0.008), "sign-gold", u_segs=8, v_segs=3)
+        add_box(terrace, (ms_x - 0.24, 0.580, ms_z - 0.018), (ms_x + 0.24, 0.602, ms_z + 0.018), "stone", bevel=0.004)
+        # Hanging Music Shop guitar roundel sign on left corner
+        add_box(terrace, (ms_x - 0.35, 0.295, ms_z + 0.16), (ms_x - 0.22, 0.312, ms_z + 0.182), "slate-dark")
+        add_ellipsoid(terrace, (ms_x - 0.305, 0.252, ms_z + 0.172), (0.046, 0.046, 0.013), "fascia", u_segs=10, v_segs=4)
+        add_ellipsoid(terrace, (ms_x - 0.305, 0.252, ms_z + 0.184), (0.028, 0.028, 0.009), "sign-gold", u_segs=8, v_segs=3)
+        # Adjacent brick building with Co-op teal-awning storefront on the ground floor
         add_diorama_building(
-            terrace, ms_x + 0.44, 0.004, ms_z, w=0.40, h=0.42, d=0.42,
+            terrace, ms_x + 0.44, 0.024, ms_z, w=0.42, h=0.42, d=0.42,
             wall_part="brick", roof_part="slate-dark", roof_h=0.19, ridge_axis="x",
-            win_cols=2, win_rows=2, lit_mask=[1, 1, 0, 1], chimneys=1,
+            shop_part="shopfront", awning_part="dome-teal",
+            win_cols=2, win_rows=1, lit_mask=[1, 1], chimneys=1,
         )
+        add_box(terrace, (ms_x + 0.22, 0.628, ms_z - 0.018), (ms_x + 0.66, 0.650, ms_z + 0.018), "stone", bevel=0.004)
 
-        # 4) MINIATURE TOWN HALL / MAYOR'S OFFICE
+        # 4) MINIATURE TOWN HALL / MAYOR'S OFFICE — stepped civic stairs, ribbed verdigris dome & cypresses!
         mh_x, mh_z = 3.74, -3.08
-        add_box(hall, (mh_x - 0.32, 0.004, mh_z - 0.26), (mh_x + 0.32, 0.040, mh_z + 0.28), "stone")
-        add_box(hall, (mh_x - 0.28, 0.038, mh_z - 0.22), (mh_x + 0.28, 0.34, mh_z + 0.22), "stone-warm", bevel=0.010)
-        add_box(hall, (mh_x - 0.31, 0.32, mh_z - 0.25), (mh_x + 0.31, 0.365, mh_z + 0.25), "stone")
-        for col_x in (-0.18, -0.06, 0.06, 0.18):
+        add_box(hall, (mh_x - 0.38, 0.004, mh_z - 0.30), (mh_x + 0.38, 0.036, mh_z + 0.36), "stone", bevel=0.006)
+        add_box(hall, (mh_x - 0.26, 0.032, mh_z + 0.24), (mh_x + 0.26, 0.056, mh_z + 0.33), "paper-light", bevel=0.004)
+        add_box(hall, (mh_x - 0.22, 0.052, mh_z + 0.22), (mh_x + 0.22, 0.074, mh_z + 0.29), "stone", bevel=0.004)
+        add_box(hall, (mh_x - 0.30, 0.036, mh_z - 0.23), (mh_x + 0.30, 0.36, mh_z + 0.22), "stone-warm", bevel=0.012)
+        add_box(hall, (mh_x - 0.335, 0.34, mh_z - 0.265), (mh_x + 0.335, 0.388, mh_z + 0.265), "stone", bevel=0.006)
+        for col_x in (-0.19, -0.065, 0.065, 0.19):
             add_lathe(
-                hall, mh_x + col_x, mh_z + 0.23,
-                [(0.038, 0.022), (0.065, 0.016), (0.30, 0.015), (0.33, 0.022)],
-                "paper-light", sides=7, smooth=False,
+                hall, mh_x + col_x, mh_z + 0.24,
+                [(0.068, 0.024), (0.095, 0.017), (0.32, 0.016), (0.35, 0.024)],
+                "paper-light", sides=8, smooth=False,
             )
-        for wx in (-0.12, 0.0, 0.12):
-            add_box(hall, (mh_x + wx - 0.038, 0.09, mh_z + 0.212), (mh_x + wx + 0.038, 0.25, mh_z + 0.226), "window-glow")
-        add_extrude_xy(hall, [(mh_x - 0.28, 0.34), (mh_x + 0.28, 0.34), (mh_x, 0.47)], mh_z + 0.18, mh_z + 0.265, "paper-light")
-        add_pitched_roof(hall, mh_x, mh_z, 0.36, 0.58, 0.44, 0.10, "slate", ridge_axis="x", hip_taper=0.22)
+        for wx in (-0.13, 0.0, 0.13):
+            add_arch_window_xy(hall, mh_x + wx, 0.11, 0.24, 0.042, 0.035, mh_z + 0.212, mh_z + 0.228, "window-glow", segs=6)
+        add_extrude_xy(hall, [(mh_x - 0.30, 0.36), (mh_x + 0.30, 0.36), (mh_x, 0.50)], mh_z + 0.18, mh_z + 0.275, "paper-light")
+        add_ellipsoid(hall, (mh_x, 0.415, mh_z + 0.280), (0.032, 0.032, 0.010), "sign-gold", u_segs=8, v_segs=3)
+        add_pitched_roof(hall, mh_x, mh_z, 0.38, 0.62, 0.46, 0.11, "slate", ridge_axis="x", hip_taper=0.22)
         add_lathe(
             hall, mh_x, mh_z,
-            [(0.43, 0.155), (0.49, 0.145), (0.57, 0.125), (0.63, 0.08), (0.68, 0.001)],
-            "dome-teal", sides=12, smooth=True,
+            [(0.45, 0.165), (0.52, 0.155), (0.60, 0.130), (0.67, 0.085), (0.72, 0.001)],
+            "dome-teal", sides=14, smooth=True,
         )
-        add_lathe(hall, mh_x, mh_z, [(0.66, 0.032), (0.72, 0.022), (0.79, 0.001)], "sign-gold", sides=8, smooth=True)
-        add_lathe(hall, mh_x + 0.21, mh_z + 0.12, [(0.36, 0.008), (0.60, 0.006)], "brass", sides=6, smooth=False)
-        add_box(hall, (mh_x + 0.21, 0.49, mh_z + 0.112), (mh_x + 0.35, 0.58, mh_z + 0.128), "poster-red")
+        # Brass ribs over the miniature Town Hall dome mirroring the grand civic dome on the hill
+        for i in range(4):
+            ang = math.radians(45 + i * 90)
+            rib_pts = [
+                (mh_x + r * math.cos(ang), y, mh_z + r * math.sin(ang))
+                for y, r in ((0.46, 0.170), (0.53, 0.158), (0.61, 0.132), (0.68, 0.084))
+            ]
+            add_tube_3d(hall, rib_pts, 0.008, "brass", sides=4, smooth=False)
+        add_lathe(hall, mh_x, mh_z, [(0.70, 0.036), (0.76, 0.025), (0.84, 0.001)], "sign-gold", sides=8, smooth=True)
+        add_lathe(hall, mh_x + 0.22, mh_z + 0.12, [(0.38, 0.009), (0.64, 0.006)], "brass", sides=6, smooth=False)
+        add_rot_box(hall, (mh_x + 0.28, 0.56, mh_z + 0.120), (0.11, 0.082, 0.012), (0, -6, 0), "poster-red")
+        add_rot_box(hall, (mh_x + 0.36, 0.555, mh_z + 0.116), (0.075, 0.076, 0.012), (0, 8, 0), "poster-red")
+        # Twin miniature bollards flanking the civic steps
+        for bx in (-0.31, 0.31):
+            add_lathe(hall, mh_x + bx, mh_z + 0.31, [(0.034, 0.022), (0.095, 0.014), (0.115, 0.004)], "brass", sides=6, smooth=False)
 
         # 5) Outer-west cottages + East Park fountain & lush greenery
         add_diorama_building(
@@ -1255,6 +1306,29 @@ class MapDiorama:
         for tx, tz, sc, kind in perimeter_trees:
             add_mini_tree(mini, tx, 0.005, tz, sc, kind=kind)
 
+        # Miniature Victorian dusk streetlamps lining the main avenues (clear of pins & walk paths)
+        lamp_spots = (
+            (-1.46, -0.35), (-1.46, -1.35), (-1.46, -2.95),
+            (0.90, -0.35), (0.90, -1.35), (0.90, -2.95),
+            (-2.95, -0.52), (2.22, -0.52), (3.42, -1.90),
+        )
+        for lx, lz in lamp_spots:
+            add_lathe(mini, lx, lz, [(0.006, 0.020), (0.032, 0.011), (0.20, 0.007)], "slate-dark", sides=6, smooth=False)
+            add_ellipsoid(mini, (lx, 0.218, lz), (0.022, 0.025, 0.022), "bulb", u_segs=7, v_segs=4)
+            add_lathe(mini, lx, lz, [(0.236, 0.025), (0.262, 0.001)], "slate-dark", sides=6, smooth=False)
+
+        # Tiny vintage miniature vehicles cruising along the peripheral avenues (clear of pins!)
+        for vx, vz, vcol, yaw in ((2.02, -0.70, "poster-red", 2.0), (-3.85, -2.10, "coach-blue", -3.0)):
+            add_rot_box(mini, (vx, 0.036, vz), (0.20, 0.044, 0.088), (0, yaw, 0), vcol, bevel=0.010)
+            add_rot_box(mini, (vx - 0.01, 0.068, vz), (0.11, 0.034, 0.074), (0, yaw, 0), "paper-light", bevel=0.006)
+            add_rot_box(mini, (vx - 0.01, 0.066, vz), (0.095, 0.022, 0.080), (0, yaw, 0), "window-glow")
+            for wx_off in (-0.055, 0.055):
+                add_rot_box(mini, (vx + wx_off, 0.020, vz), (0.030, 0.028, 0.098), (0, yaw, 0), "road")
+
+        # Low miniature pocket bushes & park benches tucked into street-lot verges
+        for bx, bz, bsc in ((-2.30, -0.30, 0.55), (1.96, -0.32, 0.58), (-0.75, -1.68, 0.52), (3.18, -1.35, 0.54)):
+            add_bush(mini, bx, 0.005, bz, bsc)
+
         mini.finish("map-landmarks")
         for hotspot, body in (("coach-station", station), ("pub", pub), ("high-street", terrace), ("mayors-office", hall)):
             self.room.area(hotspot, body.finish(f"map-{hotspot}"))
@@ -1272,6 +1346,11 @@ class MapDiorama:
         for i in range(-18, 19):
             bx = i * 0.25
             add_flat_rect(body, bx - 0.08, bx + 0.08, 0.0285, z_near - 0.06, z_near - 0.016, "haze-mist")
+        # Side cartographic fog-of-war dashed boundary ticks
+        for i in range(13):
+            bz = z_near - 0.16 - i * 0.27
+            for sx_edge in (-x_half + 0.05, x_half - 0.05):
+                add_flat_rect(body, sx_edge - 0.025, sx_edge + 0.025, 0.0285, bz - 0.075, bz + 0.075, "haze-mist")
 
         for sz in (-4.65, -5.58, -6.58):
             add_flat_rect(body, -x_half + 0.12, x_half - 0.12, 0.028, sz - 0.095, sz + 0.095, "haze-street")
@@ -1317,6 +1396,11 @@ class MapDiorama:
 
         for sx, sz in ((-2.98, -6.12), (1.72, -6.98)):
             add_lathe(body, sx, sz, [(0.22, 0.11), (0.44, 0.04), (0.56, 0.001)], "haze-roof", sides=6, smooth=False)
+        # Subtle muted chimney stacks & courtyard silhouettes inside the uncharted quarter
+        for chx, chz, chh in ((-4.02, -5.06, 0.24), (-1.74, -5.08, 0.26), (1.72, -5.08, 0.28), (3.02, -6.04, 0.34), (-3.00, -7.02, 0.42)):
+            add_box(body, (chx - 0.032, 0.06, chz - 0.032), (chx + 0.032, chh, chz + 0.032), "haze-roof")
+        for mtx, mtz in ((-0.92, -5.58), (0.36, -5.58), (-2.18, -4.65), (2.22, -4.65)):
+            add_ellipsoid(body, (mtx, 0.065, mtz), (0.065, 0.055, 0.065), "haze-roof", u_segs=6, v_segs=3)
 
         # Cartographic mist curls softening the corners & edges of the uncharted fog-of-war
         mist_puffs = [
@@ -1415,9 +1499,18 @@ class MapDiorama:
                 step = 1.15
                 cur = cap_x0 + 0.65
                 while cur < cap_x1 - 0.55:
-                    add_box(city, (cur - 0.34, y_lo + 0.04, z_front + 0.05), (cur + 0.34, y_hi - 0.13, z_front + 0.088), "stone-deep")
-                    add_box(city, (cur - 0.44, y_lo, z_front + 0.05), (cur - 0.34, y_hi - 0.06, z_front + 0.115), "stone")
+                    add_arch_window_xy(
+                        city, cur, y_lo + 0.04, y_hi - 0.22, 0.32, 0.11, z_front + 0.05, z_front + 0.090, "stone-deep", segs=8
+                    )
+                    add_box(city, (cur - 0.04, y_hi - 0.13, z_front + 0.075), (cur + 0.04, y_hi - 0.06, z_front + 0.112), "stone")
+                    add_box(city, (cur - 0.44, y_lo, z_front + 0.05), (cur - 0.34, y_hi - 0.06, z_front + 0.118), "stone")
                     cur += step
+                # Crisp dark-iron promenade railing along the retaining wall parapet
+                add_box(city, (cap_x0, y_hi + 0.065, z_front + 0.04), (cap_x1, y_hi + 0.088, z_front + 0.068), "slate-dark")
+                post_x = cap_x0 + 0.25
+                while post_x < cap_x1 - 0.15:
+                    add_box(city, (post_x - 0.015, y_hi - 0.01, z_front + 0.04), (post_x + 0.015, y_hi + 0.075, z_front + 0.068), "slate-dark")
+                    post_x += 0.90
 
         add_hill_terrace(-1.72, -10.8, 0.12, 0.56, -8.38, -13.3, blind_arches=True)
         add_hill_terrace(1.72, 10.8, 0.12, 0.56, -8.38, -13.3, blind_arches=True)
@@ -1725,10 +1818,12 @@ class MapDiorama:
         add_lathe(city, th_x, th_z, [(th_y + 2.28, 0.16), (th_y + 2.46, 0.14), (th_y + 2.52, 0.17)], "paper-light", sides=10, smooth=True)
         add_lathe(city, th_x, th_z, [(th_y + 2.32, 0.15), (th_y + 2.44, 0.15)], "bulb", sides=10, smooth=False)
         add_lathe(city, th_x, th_z, [(th_y + 2.50, 0.15), (th_y + 2.66, 0.04), (th_y + 2.86, 0.001)], "sign-gold", sides=10, smooth=True)
-        # Twin crimson civic flags positioned cleanly INSIDE the 1280x640 viewport!
+        # Twin fluttering crimson civic flags positioned cleanly INSIDE the 1280x640 viewport!
         for fx in (th_x - 1.12, th_x + 1.06):
-            add_lathe(city, fx, th_z + 0.68, [(th_y + 1.02, 0.018), (th_y + 1.60, 0.012)], "brass", sides=6, smooth=False)
-            add_box(city, (fx, th_y + 1.35, th_z + 0.66), (fx + 0.32, th_y + 1.56, th_z + 0.70), "poster-red")
+            add_lathe(city, fx, th_z + 0.68, [(th_y + 1.02, 0.018), (th_y + 1.62, 0.012)], "brass", sides=6, smooth=False)
+            add_ellipsoid(city, (fx, th_y + 1.64, th_z + 0.68), (0.024, 0.024, 0.024), "sign-gold", u_segs=6, v_segs=3)
+            add_rot_box(city, (fx + 0.10, th_y + 1.46, th_z + 0.68), (0.20, 0.21, 0.024), (0, -8, 0), "poster-red")
+            add_rot_box(city, (fx + 0.26, th_y + 1.45, th_z + 0.66), (0.16, 0.19, 0.024), (0, 10, 0), "poster-red")
 
         add_diorama_building(
             city, 4.65, 0.90, -10.10, 0.86, 0.90, 0.76, "facade", "slate",

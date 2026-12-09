@@ -25,11 +25,11 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import type { Expression, FloorPoint, FloorUnits, Rect, RoomCamera } from '../../domain';
+import { type Expression, type FloorPoint, type FloorUnits, formatBandSub, type Rect, type RoomCamera, withBandName } from '../../domain';
 import type { AnimationName, PickOptions, RoomLight, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH } from '../theme';
 import { Actor } from './actor';
-import { type DollyShot, dollyPose, dollyShot, songPose } from './dolly';
+import { aimAt, type DollyShot, dollyPose, dollyShot, songPose, THIRDS } from './dolly';
 import { EXPRESSION_MS, setBlink, showFace } from './face';
 import { light } from './look';
 import { type Mirror, makeMirrors } from './mirror';
@@ -46,6 +46,21 @@ const PAGE_FACE_SIZE = 0.42;
  * and above it the camera is; how far from their reflected face toward their own it aims; its lens.
  */
 const MIRROR_SHOT = { back: 0.85, side: 0.3, up: 0.1, towardHead: 0.15, fov: 36 };
+
+/** How far over the top of a model its crown is taken to be, in metres (Room.crownOf): its fur, ears and hair. */
+const CROWN_OVER = 0.05;
+
+/**
+ * A close-up's over-the-shoulder shot on a desktop (Room.twoShot): how far behind and to the side
+ * of the player's head the camera stands, in the player's heights (a medium shot: the owner found a
+ * closer one "too zoomed in", 2026-12-09), the share of the frame's height,
+ * from its top, clear of the conversation panel (which covers the scene's last 160 of 640 px,
+ * style.css `.dialogue`), and the narrowest and widest lens, in degrees. Each head's top (Room.crownOf)
+ * stays at least `headroom` under the frame's top (in normalised device coordinates, 2 is the
+ * frame's height: 80 of 640 px, two lines of speech over it), and within `inside` of its middle across.
+ * The player's eyes stay at least `chin` over the panel's top, so their whole head shows.
+ */
+const TWO_SHOT = { back: 1.1, aside: 0.8, clear: 0.75, fov: { min: 30, max: 60 }, headroom: 0.25, inside: 0.8, chin: 0.35 };
 
 /** The prefix of a scene's pick-only proxies, parts of a `hit_<node>` that are picked but never drawn. */
 export const PROXY = 'proxy_';
@@ -111,6 +126,15 @@ export function isFrontHeld(object: Object3D, model?: string | null): boolean {
 const CARRIED = 'carried_';
 /** The name of the player's node for an item they wear: `worn_<item>`, drawn only while it is worn. */
 const WORN = 'worn_';
+
+/**
+ * Whether `node` is the player's `carried_<item>` or `worn_<item>` node itself, not one of its
+ * parts: a glTF node of several materials loads as a group whose meshes are named after it
+ * (`worn_star-shades_1`, `worn_star-shades_2`), and those parts must stay drawn under it.
+ */
+function isNamedNode(node: Object3D, prefix: string): boolean {
+  return node.name.startsWith(prefix) && !node.parent?.name.startsWith(prefix);
+}
 /** The prefix of a scene's prop placement anchors: `place_<id>` (schema 1.45, #581). */
 const PLACE_PREFIX = 'place_';
 /** The prefix of an object model's state variants: `state_<name>` (schema 1.45, #581). */
@@ -219,6 +243,8 @@ const pose = (camera: PerspectiveCamera): Pose => ({
  */
 /** A hovered material's colour: its own, brighter by a factor and a touch lighter, hue kept. */
 function lift(material: MeshToonMaterial, color: Color, brighter: number): void {
+  // A merged part's colours are on its vertices, under a white material: brighter scales them all.
+  if (material.vertexColors) return void material.color.copy(color).multiplyScalar(brighter + HOVER_LIGHTER);
   material.color.copy(color).multiplyScalar(brighter).offsetHSL(0, 0, HOVER_LIGHTER);
 }
 
@@ -344,6 +370,8 @@ export class Room {
    * they talk to. Picking and floor points always go by `cam_main`.
    */
   readonly view = new PerspectiveCamera();
+  /** How far each model's `anchor_head` floats over its crown (crownOf). */
+  private readonly crowns = new WeakMap<Object3D, number>();
   /** The hotspot the close-up is on, or null for the room's own view. */
   private closeUpOn: string | null = null;
   /**
@@ -410,7 +438,7 @@ export class Room {
   private carries: ReadonlySet<string> | null = null;
   /** The items the player wears: only their `worn_<item>` nodes are drawn. */
   private wears: ReadonlySet<string> = new Set();
-  /** Dynamic band-name sign on the feed's `band-name` node (schema 1.50, #602). */
+  /** Dynamic band-name sign on the feed's `band-name` node (schema 1.50, #602; `{band}` fallback schema 1.56, #598). */
   private bandSign: {
     node: Object3D;
     center: Vector3;
@@ -421,7 +449,8 @@ export class Room {
     mesh: Mesh<PlaneGeometry, MeshBasicMaterial> | null;
     texture: CanvasTexture | null;
   } | null = null;
-  private bandName: string | null = null;
+  private bandSignText = '';
+  private followerSubText = '';
   /** The feed's follower line and its four photo frames, drawn from the band's page (#608). */
   private page: {
     node: Object3D;
@@ -581,6 +610,11 @@ export class Room {
     for (const node of new Set(room.nodes.values())) {
       node.visible = [...room.nodes].some(([id, n]) => n === node && !room.hidden.has(id));
     }
+    room.setBandName(view.bandName ?? null);
+    if (room.page) {
+      room.page.node.visible = false;
+      room.followerSubText = formatBandSub(view.page?.followers ?? 0, view.page?.posts ?? 0);
+    }
     return room;
   }
 
@@ -593,6 +627,7 @@ export class Room {
   dispose(): void {
     this.disposed = true;
     this.disposeBandSignMesh();
+    this.disposePageMeshes();
     this.setHover(null);
     this.particles.dispose();
     for (const mat of this.hoverClones) mat.dispose();
@@ -1806,12 +1841,12 @@ export class Room {
       this.holding.delete(who);
       if (was.carried) was.carried.visible = this.carriedShown(who, was.carried);
     }
-    // Standing or walking, a holder carries what it holds with its arms up (#496, #542).
-    this.actors.get(who)?.hold(Boolean(holder && object));
+    // Standing or walking, a holder carries what it holds with its arms up (#496, #542, #582).
+    const shortName = model?.split('/').pop() ?? null;
+    this.actors.get(who)?.hold(Boolean(holder && object), shortName === 'tray');
     if (!holder || !object) return;
     applyPropState(object, state) ?? (state !== undefined ? applyPropState(object) : null);
     holder.updateMatrixWorld(true);
-    const shortName = model?.split('/').pop() ?? null;
     const frontHeld = isFrontHeld(object, model);
     const hand = frontHeld ? null : (holder.getObjectByName('anchor_hand_r') ?? null);
     const back = holder.getObjectByName('anchor_back');
@@ -1879,6 +1914,35 @@ export class Room {
     return stateNodesOf(entry.object).map((v) => v.name);
   }
 
+  /** The floor point (in the room's `units`) under `place_<at>`, or null if the scene has no such node (#582). */
+  placePoint(at: string): FloorPoint | null {
+    const anchor = this.model?.getObjectByName(`${PLACE_PREFIX}${at}`);
+    if (!anchor) return null;
+    anchor.updateWorldMatrix(true, false);
+    const pos = anchor.getWorldPosition(new Vector3());
+    if (this.units === 'metres') return { x: pos.x, y: pos.z };
+    const ground = this.groundBelow({ x: pos.x, y: pos.z }) ?? new Vector3(pos.x, 0, pos.z);
+    const ndc = ground.project(this.camera);
+    return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
+  }
+
+  /** The floor point (in the room's `units`) of `seat_<seat>`, or null if the scene has no such node (#583). */
+  seatPoint(seat: string): FloorPoint | null {
+    const place = this.seatOf(seat);
+    if (!place) return null;
+    if (this.units === 'metres') return { x: place.at.x, y: place.at.z };
+    const ground = this.groundBelow({ x: place.at.x, y: place.at.z }) ?? new Vector3(place.at.x, 0, place.at.z);
+    const ndc = ground.project(this.camera);
+    return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
+  }
+
+  /** The ordered `state_<name>` variants of the object currently held by `who`, or null if holding nothing (#583). */
+  heldStates(who: string): readonly string[] | null {
+    const entry = this.holding.get(who);
+    if (!entry) return null;
+    return stateNodesOf(entry.object).map((v) => v.name);
+  }
+
   /** What stands on `place_<at>` now (for tests). */
   propAt(at: string): { object: Object3D; model: string; state: string | null } | null {
     return this.placedProps.get(at) ?? null;
@@ -1893,7 +1957,7 @@ export class Room {
     this.carries = new Set(items);
     const held = this.holding.get('player')?.carried ?? null;
     this.player?.traverse((node) => {
-      if (node.name.startsWith(CARRIED)) node.visible = node !== held && this.carriedShown('player', node);
+      if (isNamedNode(node, CARRIED)) node.visible = node !== held && this.carriedShown('player', node);
     });
   }
 
@@ -1904,7 +1968,7 @@ export class Room {
   setWorn(items: readonly string[]): void {
     this.wears = new Set(items);
     this.player?.traverse((node) => {
-      if (node.name.startsWith(WORN)) node.visible = this.wears.has(node.name.slice(WORN.length));
+      if (isNamedNode(node, WORN)) node.visible = this.wears.has(node.name.slice(WORN.length));
     });
   }
 
@@ -2096,24 +2160,86 @@ export class Room {
     this.turnCharacter(hotspot, other, Math.atan2(-toward.x, -toward.z));
     const position = near
       .clone()
-      .addScaledVector(toward, -(0.35 * apart + 0.6 * tall))
-      .addScaledVector(side, 0.65 * tall)
+      .addScaledVector(toward, -(0.35 * apart + TWO_SHOT.back * tall))
+      .addScaledVector(side, TWO_SHOT.aside * tall)
       .add(new Vector3(0, 0.02 * tall, 0));
-    // Aimed below the far head, so the heads sit in the upper part of the frame, over the panel.
-    const look = near.clone().lerp(far, 0.75).add(new Vector3(0, -0.45 * tall, 0));
+    // The rule of thirds: the character's eyes where the upper third line of the part of the frame
+    // over the conversation panel crosses the third line away from the player, and the player's
+    // head towards the other third line. The lens is as long as puts the two heads a third of the
+    // frame apart, as seen from over the player's shoulder, but never narrower than
+    // TWO_SHOT.fov.min: a medium shot, not a close-up of one face.
+    const right = toward.clone().cross(new Vector3(0, 1, 0));
+    const across = side.dot(right) > 0 ? THIRDS : -THIRDS;
+    const seen = (head: Vector3) => Math.atan2(head.x - position.x, head.z - position.z);
+    const between = Math.abs(turnBetween(seen(near), seen(far)));
+    const lens = MathUtils.radToDeg(2 * Math.atan((3 * Math.tan(between / 2)) / this.camera.aspect));
+    // Never so long that a head, or a line said over it, leaves the frame: where a head would be
+    // too near the top, the view tilts up until it is TWO_SHOT.headroom under it, so long as the
+    // character's eyes stay in the upper half of the part clear of the panel; past that, and where
+    // a head would be out at a side, the lens widens.
+    const eyes = this.eyesOf(other, far);
+    const crowns = [this.crownOf(player, near), this.crownOf(other, far)];
+    const mine = this.eyesOf(player, near);
     const camera = new PerspectiveCamera();
+    camera.aspect = this.camera.aspect;
     camera.position.copy(position);
-    camera.lookAt(look);
-    const distance = position.distanceTo(far);
-    const fov = MathUtils.clamp(MathUtils.radToDeg(2 * Math.atan((1.1 * tall) / distance)), 20, 55);
-    return { position, quaternion: camera.quaternion.clone(), fov };
+    const third = 1 - (2 * TWO_SHOT.clear) / 3;
+    const lowest = 1 - TWO_SHOT.clear;
+    const shot = (fov: number): Quaternion | null => {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+      let y = third;
+      for (let i = 0; i < 4; i++) {
+        camera.quaternion.copy(aimAt(position, eyes, across, y, fov, this.camera.aspect));
+        camera.updateMatrixWorld(true);
+        const seen = crowns.map((crown) => crown.clone().project(camera));
+        if (seen.some((p) => Math.abs(p.x) > TWO_SHOT.inside)) return null;
+        const over = Math.max(...seen.map((p) => p.y)) - (1 - TWO_SHOT.headroom);
+        if (over <= 1e-3) {
+          // The player's whole head over the panel, not just the tips of their ears.
+          const face = mine.clone().project(camera).y;
+          return face >= 1 - 2 * TWO_SHOT.clear + TWO_SHOT.chin ? camera.quaternion.clone() : null;
+        }
+        y -= over;
+        if (y < lowest) return null;
+      }
+      return null;
+    };
+    let fov = MathUtils.clamp(lens, TWO_SHOT.fov.min, TWO_SHOT.fov.max);
+    let quaternion = shot(fov);
+    while (!quaternion && fov < TWO_SHOT.fov.max) {
+      fov = Math.min(fov + 1, TWO_SHOT.fov.max);
+      quaternion = shot(fov);
+    }
+    return { position, quaternion: quaternion ?? aimAt(position, eyes, across, third, fov, this.camera.aspect), fov };
+  }
+
+  /**
+   * The top of `model`'s head, its `anchor_head` at `head`: the anchor, or the top of the model a
+   * little over it where the anchor floats higher (the bartender's is a third of a metre over her
+   * ears), measured once.
+   */
+  private crownOf(model: Object3D, head: Vector3): Vector3 {
+    let drop = this.crowns.get(model);
+    if (drop === undefined) {
+      const top = new Box3().setFromObject(model).max.y;
+      drop = Number.isFinite(top) ? Math.max(this.head(model).y - (top + CROWN_OVER), 0) : 0;
+      this.crowns.set(model, drop);
+    }
+    return head.clone().setY(head.y - drop);
+  }
+
+  /** Where `model`'s eyes are, its head at `head`: as far under it as its face is under its `anchor_head`. */
+  private eyesOf(model: Object3D, head: Vector3): Vector3 {
+    const drop = this.head(model).y - this.faceOf(model).subject.y;
+    return head.clone().setY(head.y - Math.max(drop, 0));
   }
 
   /**
    * The close-up on a phone, its foot under the conversation panel: from the side, the two turned
    * BAND_SHOT.cheat from each other towards the camera, so both faces show, and their heads and
-   * shoulders in the band at the frame's top that the panel leaves clear. The lens is as wide as
-   * the whole frame needs for that band, aimed down so the band's middle is on them.
+   * shoulders in the band at the frame's top that the panel leaves clear, their eyes on the band's
+   * upper third line. The lens is as wide as the whole frame needs for that band.
    */
   private bandShot(
     hotspot: string,
@@ -2139,7 +2265,10 @@ export class Room {
     const top = Math.max(near.y + 0.12 * tall, far.y + 0.12 * ownTall(far, other));
     const foot = Math.min(near.y - shows * tall, far.y - shows * ownTall(far, other));
     const across = apart + 1.2 * tall;
-    const high = Math.max(top - foot, (band * across) / 2);
+    // The rule of thirds in the band: their eyes on its upper third line, so a third of it is over
+    // their eyes (the tops of their heads) and two thirds under (faces and shoulders).
+    const eyes = (this.eyesOf(player, near).y + this.eyesOf(other, far).y) / 2;
+    const high = Math.max(top - foot, (band * across) / 2, 3 * (top - eyes), 1.5 * (eyes - foot));
     const middle = near.clone().lerp(far, 0.5).setY((top + foot) / 2);
     // The whole frame is `high / band` tall there: the lens for it, at most maxFov.
     const half = MathUtils.degToRad(maxFov) / 2;
@@ -2149,13 +2278,9 @@ export class Room {
     distance = Math.min(distance, Math.max(room.dot(side) * 0.9, tall));
     const fov = MathUtils.radToDeg(2 * Math.atan(high / band / 2 / distance));
     const position = middle.clone().addScaledVector(side, distance).add(new Vector3(0, 0.15 * tall, 0));
-    const camera = new PerspectiveCamera();
-    camera.position.copy(position);
-    camera.lookAt(middle);
-    // Aimed down, so `middle` sits in the middle of the band, not of the frame.
-    const down = Math.atan((1 - band) * Math.tan(MathUtils.degToRad(fov) / 2));
-    camera.rotateX(-down);
-    return { position, quaternion: camera.quaternion.clone(), fov };
+    // Aimed so their eyes, between them, are on the band's upper third line, in the middle across.
+    const quaternion = aimAt(position, middle.clone().setY(eyes), 0, 1 - (2 * band) / 3, fov, this.camera.aspect);
+    return { position, quaternion, fov };
   }
 
   /** A model's `anchor_head`, else the top middle of its bounds. */
@@ -2340,22 +2465,27 @@ export class Room {
     this.bandSign.texture = null;
   }
 
+  private disposePageMeshes(): void {
+    if (!this.page) return;
+    for (const mesh of this.page.meshes.splice(0)) {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+      mesh.material.map?.dispose();
+      mesh.material.dispose();
+    }
+  }
+
   /**
-   * Draws `name` on the feed scene's `band-name` banner (hiding the static `[BAND NAME]` mesh),
-   * or restores `[BAND NAME]` when `name` is null or empty (schema 1.50, #602).
+   * Draws `{band}` substituted via `withBandName` (`"the band"` fallback when unnamed) on the feed
+   * scene's `band-name` banner, always hiding the static `[BAND NAME]` mesh (schema 1.50 / 1.56, #598).
    */
   setBandName(name: string | null): void {
     const clean = name?.trim() || null;
-    this.bandName = clean;
+    const label = withBandName('{band}', clean ?? undefined).toUpperCase();
+    this.bandSignText = label;
     const sign = this.bandSign;
     if (!sign) return;
-    if (!clean) {
-      this.disposeBandSignMesh();
-      sign.node.visible = true;
-      return;
-    }
     sign.node.visible = false;
-    const label = clean.toUpperCase();
     const renderCanvas = (): HTMLCanvasElement | null => {
       if (typeof document === 'undefined') return null;
       const canvas = document.createElement('canvas');
@@ -2381,7 +2511,7 @@ export class Room {
     };
 
     const applyTexture = (canvas: HTMLCanvasElement) => {
-      if (this.disposed || this.bandName !== clean || !this.bandSign) return;
+      if (this.disposed || this.bandSignText !== label || !this.bandSign) return;
       this.disposeBandSignMesh();
       const texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;
@@ -2407,7 +2537,7 @@ export class Room {
       // Redraw once self-hosted Bebas Neue finishes loading, if it wasn't ready yet.
       if (typeof document !== 'undefined' && document.fonts?.ready) {
         void document.fonts.ready.then(() => {
-          if (this.disposed || this.bandName !== clean) return;
+          if (this.disposed || this.bandSignText !== label) return;
           const refreshed = renderCanvas();
           if (refreshed) applyTexture(refreshed);
         });
@@ -2431,6 +2561,7 @@ export class Room {
       const hit = ray.intersectObject(model, true).find((at) => at.object.visible);
       if (hit) frames.push(new Vector3(x, PAGE_FRAME_Y, hit.point.z + 0.012));
     }
+    node.visible = false;
     this.page = {
       node,
       center: box.getCenter(new Vector3()),
@@ -2443,21 +2574,21 @@ export class Room {
   }
 
   /**
-   * Draws the band's page on the feed (#608): its follower line, and a face in each photo frame
-   * (`faces` are image URLs, the band's in order; a frame without one keeps its empty "+").
+   * Draws the band's page on the feed (#608, #598): its live follower and post line (hiding the
+   * static `follower-sub` mesh), and a face in each photo frame (`faces` are image URLs, the
+   * band's in order; a frame without one keeps its empty "+").
    */
   async setPage(page: { followers: number; posts: number }, faces: readonly (string | null)[]): Promise<void> {
     const at = this.page;
-    if (!at || typeof document === 'undefined') return;
+    if (!at) return;
+    const label = formatBandSub(page.followers, page.posts);
+    this.followerSubText = label;
+    at.node.visible = false;
+    if (typeof document === 'undefined') return;
     const key = JSON.stringify([page.followers, page.posts, faces]);
     if (key === this.pageKey) return;
     this.pageKey = key;
-    for (const mesh of at.meshes.splice(0)) {
-      mesh.removeFromParent();
-      mesh.geometry.dispose();
-      mesh.material.map?.dispose();
-      mesh.material.dispose();
-    }
+    this.disposePageMeshes();
     const add = (canvas: HTMLCanvasElement, width: number, height: number, center: Vector3, name: string) => {
       const texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;
@@ -2475,8 +2606,6 @@ export class Room {
     line.height = 96;
     const ctx = line.getContext('2d');
     if (ctx) {
-      at.node.visible = false;
-      const label = `${page.followers} ${page.followers === 1 ? 'FOLLOWER' : 'FOLLOWERS'} · ${page.posts} ${page.posts === 1 ? 'POST' : 'POSTS'}`;
       ctx.font = '400 64px "Bebas Neue", sans-serif';
       ctx.fillStyle = palette.mutedText;
       ctx.textAlign = 'center';
@@ -2508,6 +2637,17 @@ export class Room {
       }
     });
     await Promise.all(loads);
+  }
+
+  /** What the feed scene's banner signs currently display (for tests). */
+  get feedSign(): { band: string; sub: string; bandNodeVisible: boolean; subNodeVisible: boolean } | null {
+    if (!this.bandSign && !this.page) return null;
+    return {
+      band: this.bandSignText,
+      sub: this.followerSubText,
+      bandNodeVisible: this.bandSign?.node.visible ?? false,
+      subNodeVisible: this.page?.node.visible ?? false,
+    };
   }
 
   /** Whether a ray through `screen` hits the feed's `band-name` banner (schema 1.50, #602). */

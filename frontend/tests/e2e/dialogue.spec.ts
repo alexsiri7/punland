@@ -36,7 +36,7 @@ async function talkToBartender(page: Page): Promise<void> {
   await startOutsidePub(page);
   await enterPub(page);
   await clickHotspot(page, content.bartender);
-  await expect(conversation(page)).toBeVisible();
+  await expect(conversation(page)).toBeVisible({ timeout: 20_000 });
 }
 
 test('Starting a conversation', async ({ page }) => {
@@ -131,7 +131,7 @@ test('Talking to the beetroot cop', async ({ page }) => {
   // With an unmarked map, talking to him opens his conversation too: he marks it only once it is
   // handed over, by his trigger (tests/e2e/triggers.spec.ts).
   await clickHotspot(page, content.cop);
-  await expect(conversation(page)).toBeVisible();
+  await expect(conversation(page)).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => asked).toHaveLength(2);
   // Also the goals shown, the triggers fired and the story in words (dialogue spec, "The game in words").
   expect(asked).toMatchObject([
@@ -240,7 +240,7 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   // Nor does a click elsewhere: the room's buttons can't be reached while the conversation is open.
   await expect(page.locator('.hotspots')).toHaveAttribute('inert', '');
   await page.waitForTimeout(1_500);
-  await expect(conversation(page)).toBeVisible();
+  await expect(conversation(page)).toBeVisible({ timeout: 20_000 });
   await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
   await expect(game(page)).toHaveAttribute('data-close-up', closeUp!);
   expect(await playerPosition(page)).toEqual(at);
@@ -251,7 +251,12 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   await expect(conversation(page)).toBeHidden();
   await expect(game(page)).toHaveAttribute('data-close-up', '', { timeout: 15_000 });
   await expect(page.locator('.hotspots')).not.toHaveAttribute('inert');
-  await clickHotspot(page, content.secondCrow);
+  // Russell, back on his stool after his rounds, sits in front of Edgar in the bigger pub: Edgar's
+  // own button, from the keyboard. Out of the close-up's frame his button was hidden: it shows
+  // again once the view is back on the room.
+  await expect(edgar).toBeVisible({ timeout: 15_000 });
+  await edgar.focus();
+  await page.keyboard.press('Enter');
   await expect(conversation(page)).toHaveAccessibleName(content.secondCrow);
   await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
   expect(asked).toEqual(['sheryl-caw', 'second-crow']);

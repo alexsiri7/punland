@@ -1,32 +1,32 @@
 {
+  "music": "music/high-street-busker",
   "world": "street",
   "model": "scene/high-street",
-  "music": "music/high-street-busker",
   "label": "PUNLAND · HIGH STREET",
   "place": {
     "verb": "On",
     "name": "The High Street"
   },
-  "hint": "Shops, a buzzer marked S.M., and strings for sale.",
+  "hint": "Shops, a buzzer marked S.M., a busker, and the Co-op further along.",
   "start": {
     "x": -2.05,
     "z": -0.5
   },
   "walkable": [
     {
-      "x": -3.79,
+      "x": -14.6,
       "z": -1.56
     },
     {
-      "x": 3.79,
+      "x": 14.6,
       "z": -1.56
     },
     {
-      "x": 3.3,
+      "x": 14.6,
       "z": 0
     },
     {
-      "x": -3.3,
+      "x": -14.6,
       "z": 0
     }
   ],
@@ -42,7 +42,6 @@
         "x": -0.9,
         "z": -1.05
       },
-      "door": true,
       "interactions": [
         {
           "verb": "go",
@@ -60,7 +59,8 @@
             }
           ]
         }
-      ]
+      ],
+      "door": true
     },
     {
       "id": "intercom",
@@ -84,6 +84,60 @@
           ]
         },
         {
+          "verb": "use",
+          "item": "cheese",
+          "when": [
+            {
+              "not": {
+                "flag": "song-lesson"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "I hold the cheese up to the grille and buzz. A crackly voice: \"Is that... cheese? I can smell it from here.\""
+            },
+            {
+              "say": "\"Come up, come up! Mind the third step.\" The door clicks."
+            },
+            {
+              "set": "invited",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "say": "I buzz. Nothing. Somebody's taped a police notice over the \"S.M.\": MISSING, PRESUMED DEAD. HAVE YOU SEEN THIS RAT?"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "prime-slot"
+            },
+            {
+              "not": {
+                "goal": "see-song-master"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "I lean on the buzzer until it crackles. \"Who is it?\" \"The cat. Your old student. I'm top of the charts!\" A long pause. Then the door clicks."
+            }
+          ]
+        },
+        {
           "verb": "look",
           "when": [
             {
@@ -100,16 +154,67 @@
           "verb": "look",
           "when": [
             {
+              "flag": "invited"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The door's already open. Up I go."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "pickedUp": "lesson-flyer"
+            },
+            {
+              "has": "cheese"
+            }
+          ],
+          "effects": [
+            {
+              "say": "I buzz. A crackly voice: \"Cheese delivery?\""
+            },
+            {
+              "say": "...Yes! Cheese delivery!"
+            },
+            {
+              "say": "\"Come up, come up! Mind the third step.\" The door clicks."
+            },
+            {
+              "set": "invited",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
               "pickedUp": "lesson-flyer"
             }
           ],
           "effects": [
             {
-              "say": "I buzz. A crackly voice: \"Songwriting? Come on up.\""
+              "say": "I buzz. A crackly voice: \"Cheese delivery?\""
             },
             {
-              "set": "invited",
+              "say": "Er, no. I'm here about the songwriting lessons. On your flyer?"
+            },
+            {
+              "say": "\"No cheese, no visitors. Good day.\" Click."
+            },
+            {
+              "say": "Cheese. The Song Master wants cheese. Of course he does: he's a rat. And the Co-op's sold out."
+            },
+            {
+              "set": "sm-wants-cheese",
               "to": true
+            },
+            {
+              "addGoal": "bring-cheese"
             }
           ]
         },
@@ -134,8 +239,93 @@
         "x": 0.74,
         "z": -1.05
       },
-      "door": true,
       "interactions": [
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "has": "cop-keys"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The beet cop's keys. The big brass one fits."
+            },
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "flat",
+              "at": {
+                "x": -2.35,
+                "z": -0.59
+              },
+              "via": "door"
+            }
+          ],
+          "clip": "open_door"
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Locked, and a police notice across it: MISSING, PRESUMED DEAD. HAVE YOU SEEN THIS RAT? The neighbours heard us rowing that night. Every one of them."
+            }
+          ],
+          "clip": "knock"
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "goal": "prime-slot"
+            },
+            {
+              "not": {
+                "goal": "see-song-master"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "No lesson tonight. Tonight he hears I made it to the top."
+            },
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "flat",
+              "at": {
+                "x": -2.35,
+                "z": -0.59
+              },
+              "via": "door"
+            }
+          ],
+          "clip": "knock"
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "flag": "fought-song-master"
+            }
+          ],
+          "effects": [
+            {
+              "say": "I'm not going back up there. He made himself very clear."
+            }
+          ],
+          "clip": "knock"
+        },
         {
           "verb": "go",
           "when": [
@@ -173,13 +363,1637 @@
         },
         {
           "verb": "go",
+          "when": [
+            {
+              "flag": "sm-wants-cheese"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Locked. No cheese, no visitors."
+            }
+          ],
+          "clip": "knock"
+        },
+        {
+          "verb": "go",
           "effects": [
             {
               "say": "Locked. There's a buzzer next to it."
             }
           ]
         }
+      ],
+      "door": true
+    },
+    {
+      "id": "co-op-door",
+      "name": "The Co-op",
+      "verb": "Go in",
+      "target": {
+        "node": "co-op"
+      },
+      "walkTo": {
+        "x": 8.3,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "co-op"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "charity-shop",
+      "name": "Second Fiddle",
+      "verb": "Look at",
+      "target": {
+        "node": "charity-shop"
+      },
+      "walkTo": {
+        "x": -9.4,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "SECOND FIDDLE. A charity shop. Everything in the window looks like it used to belong to a band that split up."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "laundrette",
+      "name": "Spin Cycle",
+      "verb": "Look at",
+      "target": {
+        "node": "laundrette"
+      },
+      "walkTo": {
+        "x": -13.6,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "SPIN CYCLE laundrette. One machine is on its spin cycle and it's keeping better time than most drummers."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bakery",
+      "name": "Bun Intended",
+      "verb": "Look at",
+      "target": {
+        "node": "bakery"
+      },
+      "walkTo": {
+        "x": 13.6,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "BUN INTENDED. Shelves of loaves, every one with a pun iced on top. This town takes its wordplay very seriously."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bob-marrow",
+      "name": "Bob Marrow",
+      "verb": "Talk to",
+      "target": {
+        "entity": "bob-marrow",
+        "at": {
+          "x": -1.45,
+          "z": -1.45
+        }
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -0.85
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "bob-marrow"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "baa-no",
+      "name": "Baa-no",
+      "verb": "Talk to",
+      "target": {
+        "entity": "baa-no",
+        "at": {
+          "x": 2.6,
+          "z": -1.4
+        },
+        "visit": {
+          "from": {
+            "x": 15.5,
+            "z": -0.8
+          },
+          "stayMs": 45000,
+          "awayMs": 40000
+        }
+      },
+      "walkTo": {
+        "x": 2.4,
+        "z": -0.85
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "baa-no"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bug-walker",
+      "name": "The bug-walker",
+      "verb": "Talk to",
+      "target": {
+        "entity": "bug-walker",
+        "at": {
+          "x": 3,
+          "z": -0.45
+        },
+        "patrol": {
+          "path": [
+            {
+              "x": 3,
+              "z": -0.45
+            },
+            {
+              "x": 9.5,
+              "z": -0.5
+            },
+            {
+              "x": 3,
+              "z": -0.45
+            },
+            {
+              "x": -0.6,
+              "z": -0.4
+            },
+            {
+              "x": -9,
+              "z": -0.45
+            },
+            {
+              "x": 0.1,
+              "z": -0.5
+            }
+          ],
+          "pauseMs": 2500
+        },
+        "visit": {
+          "from": {
+            "x": 15.5,
+            "z": -0.4
+          },
+          "stayMs": 60000,
+          "awayMs": 30000
+        }
+      },
+      "walkTo": {
+        "x": 2.4,
+        "z": -0.4
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "bug-walker"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mariah-carrot",
+      "name": "Mariah Carrot",
+      "verb": "Talk to",
+      "target": {
+        "entity": "mariah-carrot",
+        "at": {
+          "x": 0,
+          "z": -1.45
+        }
+      },
+      "walkTo": {
+        "x": 0,
+        "z": -0.85
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "mariah-carrot"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        }
+      ]
+    },
+    {
+      "id": "passer-radish",
+      "name": "Ruby Radish",
+      "verb": "Look at",
+      "target": {
+        "entity": "coop-shopper-radish",
+        "at": {
+          "x": -4.7,
+          "z": -0.3
+        }
+      },
+      "walkTo": {
+        "x": -2.6,
+        "z": -0.5
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A radish with a shopping bag. Busy, busy."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "passer-fox",
+      "name": "Passer-by",
+      "verb": "Look at",
+      "target": {
+        "entity": "pub-regular-fox",
+        "at": {
+          "x": -4.7,
+          "z": -0.15
+        }
+      },
+      "walkTo": {
+        "x": -1.6,
+        "z": -0.4
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A fox on his lunch break, by the look of the chips."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "busking-pitch",
+      "name": "Busking pitch",
+      "verb": "Busk",
+      "target": {
+        "entity": "busking-pitch",
+        "at": {
+          "x": -2.1,
+          "z": -1.2
+        }
+      },
+      "walkTo": {
+        "x": -2.1,
+        "z": -1.5
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "has": "guitar"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Busking without a guitar is just standing in the street humming. I've tried it."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "busked-with-bob"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "hold": "guitar"
+            },
+            {
+              "perform": "strum"
+            },
+            {
+              "say": "I strike up next to Bob Marrow. He looks over, then starts strumming along."
+            },
+            {
+              "say": "Now that's a sound! A cat and a marrow, jamming on the High Street.",
+              "by": "bob-marrow"
+            },
+            {
+              "wait": 1500
+            },
+            {
+              "perform": null
+            },
+            {
+              "putAway": true
+            },
+            {
+              "say": "A few coins land in the case. Bob's grinning from rind to rind."
+            },
+            {
+              "say": "You've got it, little cat. Here, a gift for the duet: a bag of my herbs. Home-grown. Well, grown on me.",
+              "by": "bob-marrow"
+            },
+            {
+              "give": "herbs"
+            },
+            {
+              "changeStat": "money",
+              "by": 3
+            },
+            {
+              "say": "Fresh herbs! Just what Gordon's omelette needs. I'm not asking where on him they grew."
+            },
+            {
+              "set": "busked-with-bob",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "act": "1"
+              }
+            },
+            {
+              "not": {
+                "act": "2"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not now. I've got bigger things to sort out than tips."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "showNight": true
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not tonight. I'm saving my fingers for the show."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "street-buzz",
+              "atLeast": 2
+            },
+            {
+              "not": {
+                "stat": "street-buzz",
+                "atLeast": 3
+              }
+            },
+            {
+              "not": {
+                "inBand": "bob-marrow"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "hold": "guitar"
+            },
+            {
+              "perform": "strum"
+            },
+            {
+              "move": "passer-radish",
+              "to": {
+                "x": -2.85,
+                "z": -0.55
+              },
+              "from": {
+                "x": -4.7,
+                "z": -0.3
+              }
+            },
+            {
+              "face": "player",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "wait": 700
+            },
+            {
+              "gesture": "nod",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "move": "passer-fox",
+              "to": {
+                "x": -1.35,
+                "z": -0.45
+              },
+              "from": {
+                "x": -4.7,
+                "z": -0.15
+              }
+            },
+            {
+              "face": "player",
+              "by": "pub-regular-fox"
+            },
+            {
+              "gesture": "clap",
+              "by": "pub-regular-fox"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "gesture": "give",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "sound": "sfx/coins"
+            },
+            {
+              "wait": 500
+            },
+            {
+              "gesture": "give",
+              "by": "pub-regular-fox"
+            },
+            {
+              "sound": "sfx/coins"
+            },
+            {
+              "wait": 500
+            },
+            {
+              "perform": null
+            },
+            {
+              "putAway": true
+            },
+            {
+              "say": "Hear that, brother? The High Street's humming your tune. Come ask me again, and we jam for real.",
+              "by": "bob-marrow"
+            },
+            {
+              "changeStat": "money",
+              "by": 3
+            },
+            {
+              "changeStat": "followers",
+              "by": 1
+            },
+            {
+              "changeStat": "music-quality",
+              "by": 1
+            },
+            {
+              "changeStat": "street-buzz",
+              "by": 1
+            },
+            {
+              "move": "passer-radish",
+              "to": {
+                "x": -4.7,
+                "z": -0.3
+              }
+            },
+            {
+              "move": "passer-fox",
+              "to": {
+                "x": -4.7,
+                "z": -0.15
+              }
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "stat": "followers",
+              "atLeast": 100
+            }
+          ],
+          "effects": [
+            {
+              "hold": "guitar"
+            },
+            {
+              "perform": "strum"
+            },
+            {
+              "move": "passer-radish",
+              "to": {
+                "x": -2.85,
+                "z": -0.55
+              },
+              "from": {
+                "x": -4.7,
+                "z": -0.3
+              }
+            },
+            {
+              "face": "player",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "wait": 700
+            },
+            {
+              "gesture": "nod",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "move": "passer-fox",
+              "to": {
+                "x": -1.35,
+                "z": -0.45
+              },
+              "from": {
+                "x": -4.7,
+                "z": -0.15
+              }
+            },
+            {
+              "face": "player",
+              "by": "pub-regular-fox"
+            },
+            {
+              "gesture": "clap",
+              "by": "pub-regular-fox"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "gesture": "give",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "sound": "sfx/coins"
+            },
+            {
+              "wait": 500
+            },
+            {
+              "gesture": "give",
+              "by": "pub-regular-fox"
+            },
+            {
+              "sound": "sfx/coins"
+            },
+            {
+              "wait": 500
+            },
+            {
+              "perform": null
+            },
+            {
+              "putAway": true
+            },
+            {
+              "changeStat": "money",
+              "by": 5
+            },
+            {
+              "changeStat": "followers",
+              "by": 2
+            },
+            {
+              "changeStat": "music-quality",
+              "by": 2
+            },
+            {
+              "changeStat": "street-buzz",
+              "by": 1
+            },
+            {
+              "move": "passer-radish",
+              "to": {
+                "x": -4.7,
+                "z": -0.3
+              }
+            },
+            {
+              "move": "passer-fox",
+              "to": {
+                "x": -4.7,
+                "z": -0.15
+              }
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "stat": "followers",
+              "atLeast": 30
+            }
+          ],
+          "effects": [
+            {
+              "hold": "guitar"
+            },
+            {
+              "perform": "strum"
+            },
+            {
+              "move": "passer-radish",
+              "to": {
+                "x": -2.85,
+                "z": -0.55
+              },
+              "from": {
+                "x": -4.7,
+                "z": -0.3
+              }
+            },
+            {
+              "face": "player",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "wait": 700
+            },
+            {
+              "gesture": "nod",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "move": "passer-fox",
+              "to": {
+                "x": -1.35,
+                "z": -0.45
+              },
+              "from": {
+                "x": -4.7,
+                "z": -0.15
+              }
+            },
+            {
+              "face": "player",
+              "by": "pub-regular-fox"
+            },
+            {
+              "gesture": "clap",
+              "by": "pub-regular-fox"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "gesture": "give",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "sound": "sfx/coins"
+            },
+            {
+              "wait": 500
+            },
+            {
+              "perform": null
+            },
+            {
+              "putAway": true
+            },
+            {
+              "changeStat": "money",
+              "by": 4
+            },
+            {
+              "changeStat": "followers",
+              "by": 1
+            },
+            {
+              "changeStat": "music-quality",
+              "by": 2
+            },
+            {
+              "changeStat": "street-buzz",
+              "by": 1
+            },
+            {
+              "move": "passer-radish",
+              "to": {
+                "x": -4.7,
+                "z": -0.3
+              }
+            },
+            {
+              "move": "passer-fox",
+              "to": {
+                "x": -4.7,
+                "z": -0.15
+              }
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "hold": "guitar"
+            },
+            {
+              "perform": "strum"
+            },
+            {
+              "move": "passer-radish",
+              "to": {
+                "x": -2.85,
+                "z": -0.55
+              },
+              "from": {
+                "x": -4.7,
+                "z": -0.3
+              }
+            },
+            {
+              "face": "player",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "wait": 700
+            },
+            {
+              "gesture": "nod",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "gesture": "give",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "sound": "sfx/coins"
+            },
+            {
+              "wait": 500
+            },
+            {
+              "perform": null
+            },
+            {
+              "putAway": true
+            },
+            {
+              "changeStat": "money",
+              "by": 3
+            },
+            {
+              "changeStat": "followers",
+              "by": 1
+            },
+            {
+              "changeStat": "music-quality",
+              "by": 1
+            },
+            {
+              "changeStat": "street-buzz",
+              "by": 1
+            },
+            {
+              "move": "passer-radish",
+              "to": {
+                "x": -4.7,
+                "z": -0.3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clothes-rail",
+      "name": "Second-hand rail",
+      "verb": "Browse",
+      "target": {
+        "entity": "clothes-rail",
+        "at": {
+          "x": -10.8,
+          "z": -1.75
+        }
+      },
+      "walkTo": {
+        "x": -10.8,
+        "z": -1.1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "has": "guitar"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Second-hand stage clothes. No point dressing up for a stage while my guitar's in bits. Guitar first."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "has": "star-shades"
+            },
+            {
+              "has": "sequin-scarf"
+            },
+            {
+              "has": "leather-jacket"
+            }
+          ],
+          "effects": [
+            {
+              "say": "I've bought everything worth buying. The rest is a cardigan with a cat on it, and I am a cat. Too much."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "has": "star-shades"
+              }
+            },
+            {
+              "stat": "money",
+              "atLeast": 8
+            }
+          ],
+          "effects": [
+            {
+              "changeStat": "money",
+              "by": -8
+            },
+            {
+              "give": "star-shades"
+            },
+            {
+              "wear": "star-shades"
+            },
+            {
+              "say": "Eight coins in the honesty box. Star shades on. The street got darker and I got cooler."
+            },
+            {
+              "changeStat": "looks",
+              "by": 20
+            },
+            {
+              "changeStat": "followers",
+              "by": 2
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "has": "star-shades"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A rail of second-hand stage clothes. STAR SHADES, eight coins. SEQUIN SCARF, fifteen. LEATHER JACKET, twenty-five. I don't have eight coins. Busking, or shifts at the bar."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "has": "sequin-scarf"
+              }
+            },
+            {
+              "stat": "money",
+              "atLeast": 15
+            }
+          ],
+          "effects": [
+            {
+              "changeStat": "money",
+              "by": -15
+            },
+            {
+              "give": "sequin-scarf"
+            },
+            {
+              "wear": "sequin-scarf"
+            },
+            {
+              "say": "Fifteen coins for a scarf that sparkles when I breathe. Worth it. I'll be finding glitter for weeks."
+            },
+            {
+              "changeStat": "looks",
+              "by": 30
+            },
+            {
+              "changeStat": "followers",
+              "by": 3
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "has": "sequin-scarf"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The sequin scarf is fifteen coins. My pockets say no. The scarf says soon."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "has": "leather-jacket"
+              }
+            },
+            {
+              "stat": "money",
+              "atLeast": 25
+            }
+          ],
+          "effects": [
+            {
+              "changeStat": "money",
+              "by": -25
+            },
+            {
+              "give": "leather-jacket"
+            },
+            {
+              "wear": "leather-jacket"
+            },
+            {
+              "say": "Twenty-five coins. The jacket creaks when I move, like it's been on a hundred stages and wants one more."
+            },
+            {
+              "changeStat": "looks",
+              "by": 45
+            },
+            {
+              "changeStat": "followers",
+              "by": 5
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The leather jacket is twenty-five coins. One day, jacket. One day."
+            }
+          ]
+        }
       ]
     }
-  ]
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 1000
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 2
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "move": "passer-radish",
+          "to": {
+            "x": -2.85,
+            "z": -0.55
+          }
+        },
+        {
+          "move": "passer-fox",
+          "to": {
+            "x": -1.35,
+            "z": -0.45
+          }
+        },
+        {
+          "face": "player",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "say": "Selfie! Selfie! My eleven kids will go spare!",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "sound": "sfx/ui-click"
+        },
+        {
+          "face": "player",
+          "by": "pub-regular-fox"
+        },
+        {
+          "say": "Milk for the road, star. I got it from the bakery.",
+          "by": "pub-regular-fox"
+        },
+        {
+          "gesture": "give",
+          "by": "pub-regular-fox"
+        },
+        {
+          "say": "Can my eldest play in your band? She's very good at the triangle.",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "say": "There's a queue. For me. On the High Street."
+        },
+        {
+          "move": "passer-radish",
+          "to": {
+            "x": -4.7,
+            "z": -0.3
+          }
+        },
+        {
+          "move": "passer-fox",
+          "to": {
+            "x": -4.7,
+            "z": -0.15
+          }
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 500
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 4
+        },
+        {
+          "flag": "fan-alt"
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "move": "passer-radish",
+          "to": {
+            "x": -2.85,
+            "z": -0.55
+          }
+        },
+        {
+          "face": "player",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "say": "My eldest plays the triangle. Eleven kids, eleven triangles. You need a rhythm section?",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "say": "That's... a lot of triangle. I'll keep it in mind, Ruby."
+        },
+        {
+          "changeStat": "followers",
+          "by": 3
+        },
+        {
+          "move": "passer-radish",
+          "to": {
+            "x": -4.7,
+            "z": -0.3
+          }
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        },
+        {
+          "set": "fan-alt",
+          "to": false
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 500
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 4
+        },
+        {
+          "not": {
+            "flag": "fan-alt"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "move": "passer-radish",
+          "to": {
+            "x": -2.85,
+            "z": -0.55
+          }
+        },
+        {
+          "move": "passer-fox",
+          "to": {
+            "x": -1.35,
+            "z": -0.45
+          }
+        },
+        {
+          "face": "player",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "face": "player",
+          "by": "pub-regular-fox"
+        },
+        {
+          "say": "Both of us, both of us! Say cheese!",
+          "by": "pub-regular-fox"
+        },
+        {
+          "sound": "sfx/ui-click"
+        },
+        {
+          "gesture": "clap",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "say": "Two fans in one picture. That's a crowd."
+        },
+        {
+          "changeStat": "followers",
+          "by": 5
+        },
+        {
+          "move": "passer-radish",
+          "to": {
+            "x": -4.7,
+            "z": -0.3
+          }
+        },
+        {
+          "move": "passer-fox",
+          "to": {
+            "x": -4.7,
+            "z": -0.15
+          }
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        },
+        {
+          "set": "fan-alt",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 200
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 7
+        },
+        {
+          "flag": "fan-alt"
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "move": "passer-fox",
+          "to": {
+            "x": -1.35,
+            "z": -0.45
+          }
+        },
+        {
+          "face": "player",
+          "by": "pub-regular-fox"
+        },
+        {
+          "gesture": "point",
+          "by": "pub-regular-fox"
+        },
+        {
+          "say": "Hold still, star. One for the chip shop wall.",
+          "by": "pub-regular-fox"
+        },
+        {
+          "sound": "sfx/ui-click"
+        },
+        {
+          "say": "Do I do a face? I did a face."
+        },
+        {
+          "changeStat": "followers",
+          "by": 3
+        },
+        {
+          "move": "passer-fox",
+          "to": {
+            "x": -4.7,
+            "z": -0.15
+          }
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        },
+        {
+          "set": "fan-alt",
+          "to": false
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 200
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 7
+        },
+        {
+          "not": {
+            "flag": "fan-alt"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "move": "passer-radish",
+          "to": {
+            "x": -2.85,
+            "z": -0.55
+          }
+        },
+        {
+          "face": "player",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "say": "Here, I bought the kids' milk, but you have it. I've got eleven more at home.",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "gesture": "give",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "say": "Eleven more milks, or eleven more kids? Thanks, Ruby!"
+        },
+        {
+          "move": "passer-radish",
+          "to": {
+            "x": -4.7,
+            "z": -0.3
+          }
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        },
+        {
+          "set": "fan-alt",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "followers",
+          "atLeast": 50
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 12
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "move": "passer-radish",
+          "to": {
+            "x": -2.85,
+            "z": -0.55
+          }
+        },
+        {
+          "face": "player",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "say": "You're that singing cat! Here, have the kids' milk. They'll never know.",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "gesture": "give",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "say": "A stranger just bought me milk. I'm basically famous."
+        },
+        {
+          "move": "passer-radish",
+          "to": {
+            "x": -4.7,
+            "z": -0.3
+          }
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        }
+      ]
+    }
+  ],
+  "camera": {
+    "follow": true,
+    "bounds": {
+      "minX": -11,
+      "maxX": 11
+    }
+  }
 }

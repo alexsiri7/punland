@@ -35,6 +35,12 @@ export type Command =
   /** A floor click; the rules clamp it to the floor. `run` on a double click. */
   | { type: 'walk'; to: FloorPoint; run?: boolean }
   /**
+   * The arrow keys: walks the way `toward` points on screen (x right, y down; each -1, 0 or 1), as
+   * far as the floor goes straight that way, round nothing; `{x: 0, y: 0}` stops a walk of the
+   * player's own (one that goes to no hotspot). `run` with Shift.
+   */
+  | { type: 'walkToward'; toward: FloorPoint; run?: boolean }
+  /**
    * Walks to the hotspot, then runs its interaction, or uses the selected item on it. `near`: where
    * the character of a hotspot with a patrol is now, on its rounds (room units): the player walks
    * up beside it there instead of to the hotspot's `walkTo`.
@@ -240,9 +246,9 @@ export type GameEvent =
   | { type: 'faced'; who: string; toward: FloorPoint | 'player' | 'camera' }
   /**
    * The player ("player") or the character placed by the hotspot `who` holds the object's model
-   * (`hold`), or puts it away (null, `putAway`).
+   * (`hold`), optionally in a `state_<name>` variant (schema 1.56, #598), or puts it away (null, `putAway`).
    */
-  | { type: 'held'; who: string; model: string | null; object?: string }
+  | { type: 'held'; who: string; model: string | null; object?: string; state?: PropState }
   | { type: 'gathered'; material: string }
   /** The player talks to a character: the dialogue panel takes over. */
   /** With `item`, the conversation opened on the item used on the character, which the cat shows it. */

@@ -81,6 +81,14 @@ A memories song SHALL be scored 1 to 5 for how well its three memories hang toge
 - WHEN the player composes another song from the exact same three memories (in any order)
 - THEN nothing is added to the quality stat
 
+### Requirement: Walking while a song is written
+While a `compose` waits for the player's picks, the player SHALL still walk the room, by click or keys, to reach spots further off; other hotspots wait.
+
+#### Scenario: Walking while the song is written
+- GIVEN a `compose` is waiting for the player's picks
+- WHEN the player clicks the floor
+- THEN the player walks there, and clicking a hotspot that is not a pick still does nothing
+
 ### Requirement: Songs written count and onWritten
 The game SHALL track the count of songs actually written (`songsWritten`), saved with the game and incremented only when a `compose` succeeds, never when too few memories are known. A `{ "songs": { "atLeast": N } }` condition SHALL test the count in both the engine and backend. A `compose` MAY specify `onWritten` effects that run only on success; trailing effects keep their existing behaviour.
 

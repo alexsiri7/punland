@@ -4,16 +4,16 @@ import type { Page } from '@playwright/test';
 import { readGlb } from '../../src/assets/glb';
 import { roomsToMetres } from '../../src/assets/metres';
 import { expect, test } from './fixtures';
-import { clickScene, content, game, hotspot, playerPosition, tuneStoryBundle } from './play';
+import { clickHotspot, clickScene, content, game, hotspot, playerPosition, tuneStoryBundle } from './play';
 
 // Acceptance tests for "A room bigger than the view" in openspec/specs/scenes/spec.md and "Floor
 // points in metres" in openspec/specs/architecture/spec.md (#233): Tune Story with every room
-// converted to metres, and its High Street made a long street, 20 m of pavement, whose camera
-// follows the cat within 6 m either side of the middle.
+// converted to metres, and its High Street a long street (its own floor, 14.6 m either side of the
+// middle), whose camera follows the cat within 6 m either side of the middle.
 
 type Json = Record<string, any>;
 
-/** The page that plays Tune Story's rooms in metres from the High Street, its pavement 20 m long and followed. */
+/** The page that plays Tune Story's rooms in metres from the High Street, its own long pavement (to 14.6 m either side), followed within 6 m of the middle. */
 function longStreetUrl(): string {
   const bundle = tuneStoryBundle();
   const rooms: Record<string, Json> = {};
@@ -30,12 +30,6 @@ function longStreetUrl(): string {
   const converted = roomsToMetres(rooms, glbOf);
   if (converted.problems.length > 0) throw new Error(converted.problems.join('\n'));
   const street = converted.rooms['high-street']!;
-  street.walkable = [
-    { x: -10, z: -1.56 },
-    { x: 10, z: -1.56 },
-    { x: 10, z: 0 },
-    { x: -10, z: 0 },
-  ];
   street.camera = { follow: true, bounds: { minX: -6, maxX: 6 } };
   const files: Record<string, unknown> = { 'manifest.json': bundle.manifest };
   for (const [path, json] of Object.entries(bundle.json)) if (!path.startsWith('characters/')) files[path] = json;
@@ -106,4 +100,60 @@ test('Walking along a room bigger than the view', async ({ page }) => {
   expect((await playerPosition(page))!.x).toBeLessThanOrEqual(0);
   await expect.poll(async () => Math.abs(((await shop.boundingBox())?.x ?? -9999) - shopBefore.x)).toBeLessThan(500);
   await page.screenshot({ path: test.info().outputPath('long-street-back.png') });
+});
+
+/** Tune Story on the High Street outside The Co-op, with a `co-op` door hotspot (`door: true`). */
+function coOpDoorUrl(): string {
+  const bundle = tuneStoryBundle();
+  const rooms: Record<string, Json> = {};
+  for (const [path, json] of Object.entries(bundle.json)) {
+    const id = /^content\/rooms\/(.*)\.json$/.exec(path)?.[1];
+    if (id) rooms[id] = json as Json;
+  }
+  const registry = bundle.json['assets/models.json'] as { models: { id: string; model3d: { file: string } }[] };
+  const fileOf = Object.fromEntries(registry.models.map((m) => [m.id, m.model3d.file]));
+  const glbOf = (room: string) => {
+    const file = fileOf[rooms[room]?.model];
+    return file ? readGlb(new Uint8Array(readFileSync(new URL(`../../public/${file}`, import.meta.url)))) : null;
+  };
+  const converted = roomsToMetres(rooms, glbOf);
+  if (converted.problems.length > 0) throw new Error(converted.problems.join('\n'));
+  const street = converted.rooms['high-street']!;
+  street.start = { x: 8.8, z: -0.6 };
+  street.camera = { follow: true, bounds: { minX: -8, maxX: 8 } };
+  // In place of the story's own Co-op door (no door leaf to open), one that opens.
+  street.hotspots = street.hotspots.filter((h: Json) => h.target?.node !== 'co-op');
+  street.hotspots.push({
+    id: 'co-op',
+    name: 'The Co-op',
+    verb: 'Go in',
+    target: { node: 'co-op' },
+    walkTo: { x: 8.15, z: -1.05 },
+    door: true,
+    interactions: [{ verb: 'go', effects: [{ goTo: 'music-shop', at: { x: -2.35, z: -0.59 }, via: 'door' }] }],
+  });
+  const files: Record<string, unknown> = { 'manifest.json': bundle.manifest };
+  for (const [path, json] of Object.entries(bundle.json)) if (!path.startsWith('characters/')) files[path] = json;
+  for (const [id, room] of Object.entries(converted.rooms)) files[`content/rooms/${id}.json`] = room;
+  const packed = deflateRawSync(Buffer.from(JSON.stringify({ files, start: { room: 'high-street' } }))).toString('base64url');
+  return `/#draft=${packed}`;
+}
+
+test('High Street Co-op door opens in game (#683)', async ({ page }) => {
+  await page.goto(coOpDoorUrl());
+  await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
+  await expect.poll(() => hotspot(page, 'The Co-op').boundingBox()).not.toBeNull();
+  await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>('#game')!;
+    const log: string[] = [];
+    (window as unknown as { coopDoorLog: string[] }).coopDoorLog = log;
+    const note = () => log.push(`${el.dataset.scene}|${el.dataset.doors ?? ''}`);
+    new MutationObserver(note).observe(el, { attributes: true, attributeFilter: ['data-scene', 'data-doors'] });
+  });
+  await clickHotspot(page, 'The Co-op');
+  await expect(game(page)).toHaveAttribute('data-doors', /\bco-op\b/, { timeout: 20_000 });
+  await page.screenshot({ path: test.info().outputPath('coop-door-open.png') });
+  await expect(game(page)).toHaveAttribute('data-scene', 'music-shop', { timeout: 20_000 });
+  const log = await page.evaluate(() => (window as unknown as { coopDoorLog: string[] }).coopDoorLog);
+  expect(log.some((entry) => /^high-street\|.*\bco-op\b/.test(entry))).toBe(true);
 });

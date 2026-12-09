@@ -1,0 +1,1235 @@
+{
+  "ambience": "ambience/kitchen",
+  "world": "street",
+  "model": "scene/bark-flat",
+  "label": "PUNLAND · BARK ANTHONY'S FLAT",
+  "place": {
+    "verb": "In",
+    "name": "Bark Anthony's flat"
+  },
+  "hint": "Gold discs, cheese rinds, and my old band. They don't recognise me.",
+  "hints": [
+    {
+      "when": [
+        {
+          "not": {
+            "flag": "notepad-found"
+          }
+        }
+      ],
+      "text": "Something on the table smells even cheesier than the rest."
+    },
+    {
+      "when": [
+        {
+          "not": {
+            "flag": "clue-unfinished"
+          }
+        }
+      ],
+      "text": "My old band are here. Starchy can ask the questions while I stand behind my glasses."
+    }
+  ],
+  "start": {
+    "x": -3.15,
+    "z": -0.68
+  },
+  "walkable": [
+    {
+      "x": -3.9,
+      "z": -2.2
+    },
+    {
+      "x": 4.1,
+      "z": -2.2
+    },
+    {
+      "x": 3.5,
+      "z": 0
+    },
+    {
+      "x": -3.5,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "door",
+      "name": "Door",
+      "verb": "Go out",
+      "target": {
+        "node": "door"
+      },
+      "walkTo": {
+        "x": -3.75,
+        "z": -2
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "map"
+            }
+          ]
+        }
+      ],
+      "door": true
+    },
+    {
+      "id": "fridge",
+      "name": "Fridge",
+      "verb": "Look at",
+      "target": {
+        "node": "fridge"
+      },
+      "walkTo": {
+        "x": -2.55,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A fridge left wide open, glowing like a shrine. No food in it. Just cheese. Brie, cheddar, something blue that's looking back at me."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "posters",
+      "name": "Gold discs",
+      "verb": "Look at",
+      "target": {
+        "node": "posters"
+      },
+      "walkTo": {
+        "x": -0.6,
+        "z": -1.1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Bark's gold discs and posters. 'Sniff It', 'Lamp Post Love', 'Who's A Good Boy'. Every one about a smell."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dog-bed",
+      "name": "Dog bed",
+      "verb": "Look at",
+      "target": {
+        "node": "dog-bed"
+      },
+      "walkTo": {
+        "x": 0.98,
+        "z": -1.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A velvet dog bed with gold trim. There's a cheese rind in it, half chewed. Even his naps smell of cheddar."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "notepad",
+      "name": "Notepad",
+      "verb": "Look at",
+      "target": {
+        "node": "notepad"
+      },
+      "walkTo": {
+        "x": -0.6,
+        "z": -1.1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "notepad-found"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A notepad. Half-written songs, crossed out and written over. And it's covered in cheese."
+            },
+            {
+              "say": "These aren't Bark's words. 'A house you build yourself'... that's the Song Master. He said that to me, in his flat."
+            },
+            {
+              "say": "Cheese on the pages, and the Song Master's words in the lines. Somebody's writing Bark's songs for him.",
+              "by": "starchy"
+            },
+            {
+              "say": "And Bark gets the hits. That's a motive, kid.",
+              "by": "starchy"
+            },
+            {
+              "set": "notepad-found",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The cheesy notepad. The Song Master's words, Bark's name on top."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "starchy",
+      "name": "Starchy",
+      "verb": "Talk to",
+      "target": {
+        "entity": "starchy",
+        "at": {
+          "x": -1.6,
+          "z": -1.7
+        }
+      },
+      "walkTo": {
+        "x": -1.3,
+        "z": -1.1
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "starchy"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "husk",
+      "name": "Husk",
+      "verb": "Talk to",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": -1.9,
+          "z": -0.9
+        }
+      },
+      "walkTo": {
+        "x": -1.5,
+        "z": -0.5
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "not": {
+                "goal": "find-motive"
+              }
+            },
+            {
+              "not": {
+                "any": [
+                  {
+                    "flag": "bark-took-elvis-parsley"
+                  },
+                  {
+                    "flag": "bark-took-frank-sinatrout"
+                  },
+                  {
+                    "flag": "bark-took-bob-marrow"
+                  },
+                  {
+                    "flag": "bark-took-hare-styles"
+                  },
+                  {
+                    "flag": "bark-took-mariah-carrot"
+                  },
+                  {
+                    "flag": "bark-took-kurt-cobbain"
+                  },
+                  {
+                    "flag": "bark-took-jimi-hendricks"
+                  },
+                  {
+                    "flag": "bark-took-ozzy-owlsbourne"
+                  }
+                ]
+              }
+            },
+            {
+              "not": {
+                "flag": "clue-unfinished"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "No band here to question. Doesn't matter. My nose does the talking.",
+              "by": "husk"
+            },
+            {
+              "say": "Cheese on the sofa, cheese in the bin, cheese on the mic. He smells of it now, kid. And look: his old songs were all about smells. These new lyrics on the floor? Feelings. Laboratories. And a note: 'NEW SONG FOR TONIGHT, STILL NOT FINISHED'.",
+              "by": "husk"
+            },
+            {
+              "set": "clue-cheese",
+              "to": true
+            },
+            {
+              "set": "clue-smells",
+              "to": true
+            },
+            {
+              "set": "clue-unfinished",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "not": {
+                "goal": "find-motive"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Cheese. Everywhere. This dog has a problem, and the problem is cheese.",
+              "by": "husk"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "husk"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "elvis-parsley",
+      "name": "Elvis Parsley",
+      "verb": "Question",
+      "target": {
+        "entity": "elvis-parsley",
+        "at": {
+          "x": 1.8,
+          "z": -1.5
+        }
+      },
+      "walkTo": {
+        "x": 1.4,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-cheese"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Questions for the band, from Starchy & Husk. What's Bark been like lately?",
+              "by": "starchy"
+            },
+            {
+              "say": "He smells of cheese now. All the time. He never used to. He used to smell of dog, which, fine.",
+              "by": "elvis-parsley"
+            },
+            {
+              "set": "clue-cheese",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-smells"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Anything else? Anything about the songs?",
+              "by": "starchy"
+            },
+            {
+              "say": "And his songs! He used to only sing about smells. Lamp posts, bins, other dogs. Now it's all feelings and laboratories. Where did that come from?",
+              "by": "elvis-parsley"
+            },
+            {
+              "set": "clue-smells",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-unfinished"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "And the new song?",
+              "by": "starchy"
+            },
+            {
+              "say": "He promised us a new song for tonight. The big one. He still hasn't finished it. He keeps popping out to work on it, and comes back with a verse.",
+              "by": "elvis-parsley"
+            },
+            {
+              "set": "clue-unfinished",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Who's the cat in the glasses? Never mind. We've told you everything. Bark's playing the Holding Pen tonight, and he wants us there.",
+              "by": "elvis-parsley"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "bark-took-elvis-parsley"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "frank-sinatrout",
+      "name": "Frank Sinatrout",
+      "verb": "Question",
+      "target": {
+        "entity": "frank-sinatrout",
+        "at": {
+          "x": 2.5,
+          "z": -1.85
+        }
+      },
+      "walkTo": {
+        "x": 2.1,
+        "z": -1.25
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-cheese"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Questions for the band, from Starchy & Husk. What's Bark been like lately?",
+              "by": "starchy"
+            },
+            {
+              "say": "He smells of cheese now. All the time. He never used to. He used to smell of dog, which, fine.",
+              "by": "frank-sinatrout"
+            },
+            {
+              "set": "clue-cheese",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-smells"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Anything else? Anything about the songs?",
+              "by": "starchy"
+            },
+            {
+              "say": "And his songs! He used to only sing about smells. Lamp posts, bins, other dogs. Now it's all feelings and laboratories. Where did that come from?",
+              "by": "frank-sinatrout"
+            },
+            {
+              "set": "clue-smells",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-unfinished"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "And the new song?",
+              "by": "starchy"
+            },
+            {
+              "say": "He promised us a new song for tonight. The big one. He still hasn't finished it. He keeps popping out to work on it, and comes back with a verse.",
+              "by": "frank-sinatrout"
+            },
+            {
+              "set": "clue-unfinished",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Who's the cat in the glasses? Never mind. We've told you everything. Bark's playing the Holding Pen tonight, and he wants us there.",
+              "by": "frank-sinatrout"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "bark-took-frank-sinatrout"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bob-marrow",
+      "name": "Bob Marrow",
+      "verb": "Question",
+      "target": {
+        "entity": "bob-marrow",
+        "at": {
+          "x": 3.3,
+          "z": -1.5
+        }
+      },
+      "walkTo": {
+        "x": 2.8,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-cheese"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Questions for the band, from Starchy & Husk. What's Bark been like lately?",
+              "by": "starchy"
+            },
+            {
+              "say": "He smells of cheese now. All the time. He never used to. He used to smell of dog, which, fine.",
+              "by": "bob-marrow"
+            },
+            {
+              "set": "clue-cheese",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-smells"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Anything else? Anything about the songs?",
+              "by": "starchy"
+            },
+            {
+              "say": "And his songs! He used to only sing about smells. Lamp posts, bins, other dogs. Now it's all feelings and laboratories. Where did that come from?",
+              "by": "bob-marrow"
+            },
+            {
+              "set": "clue-smells",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-unfinished"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "And the new song?",
+              "by": "starchy"
+            },
+            {
+              "say": "He promised us a new song for tonight. The big one. He still hasn't finished it. He keeps popping out to work on it, and comes back with a verse.",
+              "by": "bob-marrow"
+            },
+            {
+              "set": "clue-unfinished",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Who's the cat in the glasses? Never mind. We've told you everything. Bark's playing the Holding Pen tonight, and he wants us there.",
+              "by": "bob-marrow"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "bark-took-bob-marrow"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hare-styles",
+      "name": "Hare Styles",
+      "verb": "Question",
+      "target": {
+        "entity": "hare-styles",
+        "at": {
+          "x": 2,
+          "z": -0.75
+        }
+      },
+      "walkTo": {
+        "x": 1.6,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-cheese"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Questions for the band, from Starchy & Husk. What's Bark been like lately?",
+              "by": "starchy"
+            },
+            {
+              "say": "He smells of cheese now. All the time. He never used to. He used to smell of dog, which, fine.",
+              "by": "hare-styles"
+            },
+            {
+              "set": "clue-cheese",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-smells"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Anything else? Anything about the songs?",
+              "by": "starchy"
+            },
+            {
+              "say": "And his songs! He used to only sing about smells. Lamp posts, bins, other dogs. Now it's all feelings and laboratories. Where did that come from?",
+              "by": "hare-styles"
+            },
+            {
+              "set": "clue-smells",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-unfinished"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "And the new song?",
+              "by": "starchy"
+            },
+            {
+              "say": "He promised us a new song for tonight. The big one. He still hasn't finished it. He keeps popping out to work on it, and comes back with a verse.",
+              "by": "hare-styles"
+            },
+            {
+              "set": "clue-unfinished",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Who's the cat in the glasses? Never mind. We've told you everything. Bark's playing the Holding Pen tonight, and he wants us there.",
+              "by": "hare-styles"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "bark-took-hare-styles"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mariah-carrot",
+      "name": "Mariah Carrot",
+      "verb": "Question",
+      "target": {
+        "entity": "mariah-carrot",
+        "at": {
+          "x": 2.9,
+          "z": -0.9
+        }
+      },
+      "walkTo": {
+        "x": 2.5,
+        "z": -0.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-cheese"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Questions for the band, from Starchy & Husk. What's Bark been like lately?",
+              "by": "starchy"
+            },
+            {
+              "say": "He smells of cheese now. All the time. He never used to. He used to smell of dog, which, fine.",
+              "by": "mariah-carrot"
+            },
+            {
+              "set": "clue-cheese",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-smells"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Anything else? Anything about the songs?",
+              "by": "starchy"
+            },
+            {
+              "say": "And his songs! He used to only sing about smells. Lamp posts, bins, other dogs. Now it's all feelings and laboratories. Where did that come from?",
+              "by": "mariah-carrot"
+            },
+            {
+              "set": "clue-smells",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-unfinished"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "And the new song?",
+              "by": "starchy"
+            },
+            {
+              "say": "He promised us a new song for tonight. The big one. He still hasn't finished it. He keeps popping out to work on it, and comes back with a verse.",
+              "by": "mariah-carrot"
+            },
+            {
+              "set": "clue-unfinished",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Who's the cat in the glasses? Never mind. We've told you everything. Bark's playing the Holding Pen tonight, and he wants us there.",
+              "by": "mariah-carrot"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "bark-took-mariah-carrot"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kurt-cobbain",
+      "name": "Kurt Cobb-ain",
+      "verb": "Question",
+      "target": {
+        "entity": "kurt-cobbain",
+        "at": {
+          "x": 3.4,
+          "z": -0.6
+        }
+      },
+      "walkTo": {
+        "x": 3,
+        "z": -0.25
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-cheese"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Questions for the band, from Starchy & Husk. What's Bark been like lately?",
+              "by": "starchy"
+            },
+            {
+              "say": "He smells of cheese now. All the time. He never used to. He used to smell of dog, which, fine.",
+              "by": "kurt-cobbain"
+            },
+            {
+              "set": "clue-cheese",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-smells"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Anything else? Anything about the songs?",
+              "by": "starchy"
+            },
+            {
+              "say": "And his songs! He used to only sing about smells. Lamp posts, bins, other dogs. Now it's all feelings and laboratories. Where did that come from?",
+              "by": "kurt-cobbain"
+            },
+            {
+              "set": "clue-smells",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-unfinished"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "And the new song?",
+              "by": "starchy"
+            },
+            {
+              "say": "He promised us a new song for tonight. The big one. He still hasn't finished it. He keeps popping out to work on it, and comes back with a verse.",
+              "by": "kurt-cobbain"
+            },
+            {
+              "set": "clue-unfinished",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Who's the cat in the glasses? Never mind. We've told you everything. Bark's playing the Holding Pen tonight, and he wants us there.",
+              "by": "kurt-cobbain"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "bark-took-kurt-cobbain"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "jimi-hendricks",
+      "name": "Jimi Hen-dricks",
+      "verb": "Question",
+      "target": {
+        "entity": "jimi-hendricks",
+        "at": {
+          "x": 3.7,
+          "z": -1.95
+        }
+      },
+      "walkTo": {
+        "x": 3.2,
+        "z": -1.4
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-cheese"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Questions for the band, from Starchy & Husk. What's Bark been like lately?",
+              "by": "starchy"
+            },
+            {
+              "say": "He smells of cheese now. All the time. He never used to. He used to smell of dog, which, fine.",
+              "by": "jimi-hendricks"
+            },
+            {
+              "set": "clue-cheese",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-smells"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Anything else? Anything about the songs?",
+              "by": "starchy"
+            },
+            {
+              "say": "And his songs! He used to only sing about smells. Lamp posts, bins, other dogs. Now it's all feelings and laboratories. Where did that come from?",
+              "by": "jimi-hendricks"
+            },
+            {
+              "set": "clue-smells",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-unfinished"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "And the new song?",
+              "by": "starchy"
+            },
+            {
+              "say": "He promised us a new song for tonight. The big one. He still hasn't finished it. He keeps popping out to work on it, and comes back with a verse.",
+              "by": "jimi-hendricks"
+            },
+            {
+              "set": "clue-unfinished",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Who's the cat in the glasses? Never mind. We've told you everything. Bark's playing the Holding Pen tonight, and he wants us there.",
+              "by": "jimi-hendricks"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "bark-took-jimi-hendricks"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ozzy-owlsbourne",
+      "name": "Ozzy Owlsbourne",
+      "verb": "Question",
+      "target": {
+        "entity": "ozzy-owlsbourne",
+        "at": {
+          "x": 1.3,
+          "z": -0.4
+        }
+      },
+      "walkTo": {
+        "x": 0.9,
+        "z": -0.2
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-cheese"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Questions for the band, from Starchy & Husk. What's Bark been like lately?",
+              "by": "starchy"
+            },
+            {
+              "say": "He smells of cheese now. All the time. He never used to. He used to smell of dog, which, fine.",
+              "by": "ozzy-owlsbourne"
+            },
+            {
+              "set": "clue-cheese",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-smells"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Anything else? Anything about the songs?",
+              "by": "starchy"
+            },
+            {
+              "say": "And his songs! He used to only sing about smells. Lamp posts, bins, other dogs. Now it's all feelings and laboratories. Where did that come from?",
+              "by": "ozzy-owlsbourne"
+            },
+            {
+              "set": "clue-smells",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-unfinished"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "And the new song?",
+              "by": "starchy"
+            },
+            {
+              "say": "He promised us a new song for tonight. The big one. He still hasn't finished it. He keeps popping out to work on it, and comes back with a verse.",
+              "by": "ozzy-owlsbourne"
+            },
+            {
+              "set": "clue-unfinished",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Who's the cat in the glasses? Never mind. We've told you everything. Bark's playing the Holding Pen tonight, and he wants us there.",
+              "by": "ozzy-owlsbourne"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "bark-took-ozzy-owlsbourne"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "not": {
+            "flag": "bark-flat-entered"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Bark's not home, and the door's on the latch. So this is how a number one lives."
+        },
+        {
+          "say": "Keep your glasses on and your mouth shut, kid. I'll ask the questions.",
+          "by": "starchy"
+        },
+        {
+          "set": "bark-flat-entered",
+          "to": true
+        }
+      ]
+    }
+  ]
+}

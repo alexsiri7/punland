@@ -49,8 +49,9 @@ COLOURS = {
     "eyes": "#EAE6DE",         # warm ivory sclera
     "pupils": "#18181E",       # ink pupils
     "eye-shine": "#FFE3A0",    # warm bakery catchlight
-    "lid": "#694131",          # smooth confident half-closed eyelids
+    "eyelids": "#694131",      # smooth confident half-closed eyelids (face.ts material name!)
     "brows": "#3E241C",        # smooth arched showbiz brows
+    "mouth": "#2A1C1A",        # beak parting line / smirk (face.ts material name!)
 }
 
 HEIGHT = 1.36
@@ -331,36 +332,36 @@ def _oval_ring(
 
 
 def add_broody_head_and_trilby(body: Body) -> None:
-    """Plump warm cinnamon-brown hen head with soft caramel cheeks, smooth confident half-lidded
-    eyes, neat crimson comb peeking out under a jaunty tilted Bruno Mars trilby with gold band."""
-    # Cozy plump feathered hen neck
+    """Sculpted angular cinnamon-brown hen head with soft caramel cheekbones, expressive half-lidded
+    eyes, 3-lobe crimson comb peeking out under a jaunty tilted Bruno Mars trilby with gold band."""
+    # Cozy plump feathered hen neck with hackle collar scallops
     neck_rings = [
-        _oval_ring(0.935, 0.088, 0.082, 0.008, n=12),
-        _oval_ring(0.995, 0.082, 0.078, 0.010, n=12),
-        _oval_ring(1.045, 0.092, 0.088, 0.012, n=12),
+        _oval_ring(0.935, 0.092, 0.084, 0.008, n=10),
+        _oval_ring(0.995, 0.082, 0.078, 0.010, n=10),
+        _oval_ring(1.045, 0.092, 0.088, 0.012, n=10),
     ]
-    _add_loft(body, neck_rings, "feather", blend((0.94, "chest"), (0.99, "neck"), (1.04, "head"), soft=0.03))
+    _add_loft(body, neck_rings, "feather", blend((0.94, "chest"), (0.99, "neck"), (1.04, "head"), soft=0.03), smooth=False)
 
-    # Plump round brown hen head
+    # Angular sculpted hen head with distinct brow & tapered cheeks
     head_rings = [
-        _oval_ring(1.035, 0.095, 0.094, 0.016, n=14),
-        _oval_ring(1.095, 0.118, 0.116, 0.016, n=14),
-        _oval_ring(1.155, 0.116, 0.114, 0.012, n=14),
-        _oval_ring(1.205, 0.098, 0.098, 0.006, n=14),
-        _oval_ring(1.238, 0.062, 0.062, 0.000, n=14),
+        _oval_ring(1.035, 0.092, 0.092, 0.016, n=12),
+        _oval_ring(1.095, 0.120, 0.118, 0.018, n=12),
+        _oval_ring(1.155, 0.114, 0.114, 0.014, n=12),
+        _oval_ring(1.205, 0.096, 0.096, 0.006, n=12),
+        _oval_ring(1.238, 0.060, 0.060, 0.000, n=12),
     ]
-    _add_loft(body, head_rings, "feather", "head")
+    _add_loft(body, head_rings, "feather", "head", smooth=False)
 
-    # Plump soft caramel cheek puffs
+    # Sculpted angular caramel cheek puffs & cream throat tuft
     for sx in (1, -1):
-        _add_ellipsoid(body, (sx * 0.088, 1.098, 0.068), 0.038, 0.032, 0.034, "feather-lt", "head", segs=8, rings=5)
+        _add_ellipsoid(body, (sx * 0.088, 1.096, 0.070), 0.038, 0.030, 0.034, "feather-lt", "head", segs=7, rings=4, smooth=False)
+    _add_ellipsoid(body, (0.0, 1.028, 0.088), 0.044, 0.036, 0.024, "feather-lt", "head", segs=7, rings=4, smooth=False)
 
-    # Scalloped crimson hen comb peeking jauntily beneath front-right of her trilby!
-    for cx_c, cy_c, cz_c in ((-0.025, 1.225, 0.068), (-0.005, 1.232, 0.088)):
-        _add_ellipsoid(body, (cx_c, cy_c, cz_c), 0.014, 0.022, 0.018, "comb", "head", segs=7, rings=4)
+    # 3-lobe scalloped crimson hen comb peeking jauntily beneath front-right of her trilby
+    for cx_c, cy_c, cz_c, ry_c in ((-0.032, 1.224, 0.056, 0.022), (-0.016, 1.234, 0.080, 0.026), (0.002, 1.226, 0.100, 0.020)):
+        _add_ellipsoid(body, (cx_c, cy_c, cz_c), 0.014, ry_c, 0.018, "comb", "head", segs=6, rings=4, smooth=False)
 
-    # === JAUNTY LITTLE TILTED CHARCOAL TRILBY HAT WITH GOLD BAND (reaches HEIGHT = 1.36!) ===
-    # Tilted rakishly to her left (+X) & slightly back!
+    # === JAUNTY LITTLE TILTED CHARCOAL TRILBY HAT WITH GOLD BAND (reaches HEIGHT = 1.36) ===
     hc = Vector((0.022, 1.242, 0.002))
     roll_h = -0.18
     pitch_h = -0.10
@@ -369,14 +370,12 @@ def add_broody_head_and_trilby(body: Body) -> None:
 
     def _hat_ring(ly: float, rx: float, rz: float, z_shift: float = 0.0, pinch: float = 0.0) -> list[Point]:
         pts = []
-        n = 14
+        n = 12
         for i in range(n):
             ang = 2.0 * math.pi * i / n
-            # Classic trilby front-crown pinch + upturned back brim!
             lx = rx * math.cos(ang) * (1.0 - pinch * max(0.0, math.sin(ang)))
             lz = z_shift + rz * math.sin(ang)
-            y_curv = ly + (0.018 * max(0.0, -math.sin(ang)) if rx > 0.12 else 0.0)
-            # Apply pitch then roll
+            y_curv = ly + (0.020 * max(0.0, -math.sin(ang)) if rx > 0.12 else 0.0)
             y1 = y_curv * cp - lz * sp
             z1 = y_curv * sp + lz * cp
             x2 = lx * cr - y1 * sr
@@ -384,73 +383,123 @@ def add_broody_head_and_trilby(body: Body) -> None:
             pts.append((hc.x + x2, hc.y + y2, hc.z + z1))
         return pts
 
-    # Little trilby snap brim (angled down in front, snapped up in back!)
-    _add_loft(body, [_hat_ring(-0.010, 0.145, 0.162, 0.010), _hat_ring(0.005, 0.142, 0.158, 0.010)], "trilby", "head")
-    # Pinched trilby crown rising cleanly to HEIGHT = 1.36
+    _add_loft(body, [_hat_ring(-0.010, 0.146, 0.164, 0.010), _hat_ring(0.006, 0.142, 0.158, 0.010)], "trilby", "head", smooth=False)
     crown_rings = [
         _hat_ring(0.000, 0.104, 0.118, 0.004, 0.0),
-        _hat_ring(0.045, 0.098, 0.112, 0.002, 0.12),
-        _hat_ring(0.095, 0.082, 0.096, 0.000, 0.22),
-        _hat_ring(0.112, 0.056, 0.074, 0.000, 0.26),
+        _hat_ring(0.045, 0.098, 0.112, 0.002, 0.14),
+        _hat_ring(0.095, 0.082, 0.096, 0.000, 0.24),
+        _hat_ring(0.112, 0.056, 0.074, 0.000, 0.28),
     ]
-    _add_loft(body, crown_rings, "trilby", "head")
-    # Gleaming 24K gold trilby hatband!
-    _add_loft(body, [_hat_ring(0.005, 0.107, 0.120, 0.004), _hat_ring(0.028, 0.104, 0.117, 0.003)], "gold", "head")
+    _add_loft(body, crown_rings, "trilby", "head", smooth=False)
+    _add_loft(body, [_hat_ring(0.005, 0.108, 0.121, 0.004), _hat_ring(0.028, 0.105, 0.118, 0.003)], "gold", "head", smooth=False)
+    # Tiny crimson showbiz feather tucked into left hatband
+    _add_tube(body, [(0.122, 1.242, 0.038), (0.146, 1.298, 0.008), (0.156, 1.334, -0.024)], [0.007, 0.013, 0.004], "comb", "head", sides=5, smooth=False)
 
-    # === SMOOTH SHOWBIZ EYES, HALF-LIDS & GOLDEN BEAK ===
+    # === SMOOTH SHOWBIZ EYES, HALF-LIDS (`eyelids`) & GOLDEN BEAK WITH `mouth` ===
     for sx in (1, -1):
         ex, ey, ez = sx * 0.052, 1.132, 0.112
-        _add_ellipsoid(body, (ex, ey, ez), 0.022, 0.022, 0.014, "eyes", "head", segs=8, rings=5, tilt_y=-sx * 0.30)
-        # Smooth confident half-closed showbiz eyelids
-        _add_ellipsoid(body, (ex, ey + 0.009, ez + 0.005), 0.024, 0.012, 0.014, "lid", "head", segs=8, rings=4, tilt_y=-sx * 0.30)
-        _add_ellipsoid(body, (ex + sx * 0.002, ey - 0.002, ez + 0.010), 0.011, 0.012, 0.007, "pupils", "head", segs=7, rings=4, tilt_y=-sx * 0.30)
-        _add_ellipsoid(body, (ex + sx * 0.005, ey + 0.003, ez + 0.014), 0.004, 0.004, 0.003, "eye-shine", "head", segs=5, rings=3)
-        _add_tube(body, [(sx * 0.026, 1.162, 0.122), (sx * 0.054, 1.168, 0.116), (sx * 0.082, 1.158, 0.098)], [0.005, 0.007, 0.005], "brows", "head", sides=5)
+        _add_ellipsoid(body, (ex, ey, ez), 0.022, 0.022, 0.014, "eyes", "head", segs=8, rings=5, tilt_y=-sx * 0.30, smooth=False)
+        _add_ellipsoid(body, (ex, ey + 0.009, ez + 0.005), 0.024, 0.012, 0.014, "eyelids", "head", segs=7, rings=4, tilt_y=-sx * 0.30, smooth=False)
+        _add_ellipsoid(body, (ex + sx * 0.002, ey - 0.002, ez + 0.010), 0.011, 0.012, 0.007, "pupils", "head", segs=6, rings=4, tilt_y=-sx * 0.30, smooth=False)
+        _add_ellipsoid(body, (ex + sx * 0.005, ey + 0.003, ez + 0.014), 0.004, 0.004, 0.003, "eye-shine", "head", segs=5, rings=3, smooth=False)
+        _add_tube(body, [(sx * 0.026, 1.162, 0.122), (sx * 0.054, 1.168, 0.116), (sx * 0.082, 1.158, 0.098)], [0.005, 0.007, 0.005], "brows", "head", sides=5, smooth=False)
 
-    # Golden hen beak with silky smirk + neat crimson wattle
-    _add_tube(body, [(0.0, 1.106, 0.118), (0.0, 1.100, 0.168), (0.0, 1.090, 0.198)], [0.028, 0.016, 0.004], "beak", "head", sides=7)
-    _add_tube(body, [(0.0, 1.086, 0.114), (0.0, 1.080, 0.156), (0.0, 1.078, 0.178)], [0.020, 0.012, 0.003], "beak", "head", sides=7)
+    # Sculpted angular golden hen beak (upper & lower mandibles + dark `mouth` parting line + crimson wattles)
+    _add_tube(body, [(0.0, 1.108, 0.116), (0.0, 1.104, 0.168), (0.0, 1.090, 0.204)], [0.030, 0.017, 0.004], "beak", "head", sides=6, smooth=False)
+    _add_tube(body, [(0.0, 1.084, 0.114), (0.0, 1.078, 0.156), (0.0, 1.077, 0.180)], [0.020, 0.012, 0.003], "beak", "head", sides=6, smooth=False)
+    # Dark beak parting smirk (`mouth`) so face.ts animates expressions cleanly
+    _add_tube(
+        body,
+        [(-0.024, 1.093, 0.130), (-0.012, 1.089, 0.166), (0.0, 1.088, 0.180), (0.012, 1.089, 0.166), (0.024, 1.093, 0.130)],
+        [0.004, 0.0045, 0.0045, 0.0045, 0.004],
+        "mouth",
+        "head",
+        sides=4,
+        smooth=False,
+    )
     for sx in (1, -1):
-        _add_ellipsoid(body, (sx * 0.016, 1.056, 0.124), 0.013, 0.020, 0.013, "comb", "head", segs=6, rings=4)
+        _add_ellipsoid(body, (sx * 0.016, 1.056, 0.124), 0.013, 0.020, 0.013, "comb", "head", segs=6, rings=4, smooth=False)
 
 
 def add_plump_body_apron_and_gold_chain(body: Body) -> None:
-    """Plump broody hen torso in a smooth burgundy silk shirt under a crisp cream baker's apron
-    with back bow & Co-op bakery badge, topped with a chunky 24K gold Cuban-link chain!"""
-    # Burgundy silk shirt torso (visible at shoulders, collar & sides)
+    """Plump broody hen torso in a burgundy silk shirt under a tailored open-back baker's apron
+    (so her tail never clips it and thighs drape it cleanly when sitting), with Co-op badge,
+    back waist bow with tails, and chunky 24K gold Cuban chain + medallion."""
+    # Burgundy silk shirt torso with gentle waist cinch & collar
     shirt_levels = [
-        (0.560, 0.178, 0.152, -0.006),
-        (0.695, 0.184, 0.158, -0.002),
-        (0.835, 0.174, 0.146, 0.004),
-        (0.925, 0.138, 0.118, 0.007),
+        (0.560, 0.174, 0.148, -0.006),
+        (0.675, 0.172, 0.150, -0.002),  # gentle waist
+        (0.830, 0.178, 0.150, 0.004),   # broad chest
+        (0.925, 0.142, 0.120, 0.007),
         (0.968, 0.092, 0.086, 0.008),
     ]
-    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=14) for y, rx, rz, zo in shirt_levels], "shirt", TORSO_SKIN)
+    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=12) for y, rx, rz, zo in shirt_levels], "shirt", TORSO_SKIN, smooth=False)
 
-    # Dark tailored pelvis under plump broody apron skirt
+    # Dark tailored pelvis & rear under the open-back apron
     pelvis_rings = [
-        _oval_ring(0.425, 0.156, 0.132, -0.006, n=12),
+        _oval_ring(0.425, 0.154, 0.130, -0.006, n=12),
         _oval_ring(0.515, 0.174, 0.148, -0.006, n=12),
-        _oval_ring(0.585, 0.176, 0.150, -0.005, n=12),
+        _oval_ring(0.595, 0.174, 0.148, -0.005, n=12),
     ]
-    _add_loft(body, pelvis_rings, "trousers", TORSO_SKIN)
+    _add_loft(body, pelvis_rings, "trousers", TORSO_SKIN, smooth=False)
 
-    # === CRISP CREAM BAKER'S APRON (bib front + plump flared wrap skirt + back bow!) ===
-    # Wrap skirt around front/sides from waist (y=0.68) down to knees (y=0.39)
-    skirt_levels = [
-        (0.385, 0.188, 0.165, 0.004),
-        (0.510, 0.188, 0.164, 0.002),
-        (0.640, 0.188, 0.164, 0.000),
-        (0.685, 0.184, 0.160, 0.000),
-    ]
-    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=14) for y, rx, rz, zo in skirt_levels], "apron", TORSO_SKIN)
+    # === OPEN-BACK WRAP BAKER'S APRON (front + sides, open behind for tail, leg-aware skinning for sit!) ===
+    def apron_skirt_skin(p: Vector) -> dict[str, float]:
+        # Above hip crease -> torso; below hip crease in front -> blends with thighs so sit drapes cleanly!
+        if p.y >= 0.55:
+            return TORSO_SKIN(p)
+        t = min(1.0, max(0.0, (0.55 - p.y) / 0.11))
+        front = min(1.0, max(0.0, (p.z + 0.02) / 0.14))
+        leg_w = 0.72 * t * front
+        hips_w = 1.0 - leg_w
+        # Smooth cross-blend near center so walk doesn't twist the apron center seam
+        x_t = min(1.0, max(0.0, (p.x + 0.06) / 0.12))
+        return {"hips": hips_w, "thigh_l": leg_w * x_t, "thigh_r": leg_w * (1.0 - x_t)}
 
-    # Front baker's apron bib rising from waist up to chest + apron neck loop!
     bm = body.bm
+    # Wrap skirt arc from -128 deg to +128 deg (open in back so hen tail emerges cleanly!)
+    skirt_levels = [
+        # (y, rx, rz, z_off, half_deg)
+        (0.440, 0.196, 0.174, 0.012, 122),
+        (0.495, 0.193, 0.171, 0.008, 126),
+        (0.585, 0.186, 0.164, 0.004, 130),
+        (0.670, 0.178, 0.158, 0.000, 134),
+    ]
+    n_sk = 12
+    sk_out, sk_in = [], []
+    for y, srx, srz, zo, hdeg in skirt_levels:
+        a0, a1 = math.radians(-hdeg), math.radians(hdeg)
+        orow, irow = [], []
+        for i in range(n_sk + 1):
+            u = i / n_sk
+            ang = a0 + u * (a1 - a0)
+            sa, ca = math.sin(ang), math.cos(ang)
+            orow.append(bm.verts.new(blender((srx * sa, y, zo + srz * ca))))
+            irow.append(bm.verts.new(blender(((srx - 0.010) * sa, y, zo + (srz - 0.010) * ca))))
+        sk_out.append(orow)
+        sk_in.append(irow)
+
+    sk_faces: list[bmesh.types.BMFace] = []
+    hem_faces: list[bmesh.types.BMFace] = []
+    for r in range(len(skirt_levels) - 1):
+        target_list = hem_faces if r == 0 else sk_faces
+        for i in range(n_sk):
+            target_list.append(bm.faces.new((sk_out[r][i], sk_out[r][i + 1], sk_out[r + 1][i + 1], sk_out[r + 1][i])))
+            target_list.append(bm.faces.new((sk_in[r][i + 1], sk_in[r][i], sk_in[r + 1][i], sk_in[r + 1][i + 1])))
+    for i in range(n_sk):
+        hem_faces.append(bm.faces.new((sk_out[0][i + 1], sk_out[0][i], sk_in[0][i], sk_in[0][i + 1])))
+        sk_faces.append(bm.faces.new((sk_out[-1][i], sk_out[-1][i + 1], sk_in[-1][i + 1], sk_in[-1][i])))
+    for r in range(len(skirt_levels) - 1):
+        sk_faces.append(bm.faces.new((sk_out[r][0], sk_out[r + 1][0], sk_in[r + 1][0], sk_in[r][0])))
+        sk_faces.append(bm.faces.new((sk_out[r + 1][-1], sk_out[r][-1], sk_in[r][-1], sk_in[r + 1][-1])))
+    _assign_part_and_skin(body, sk_faces, "apron", apron_skirt_skin, smooth=False)
+    _assign_part_and_skin(body, hem_faces, "apron-trim", apron_skirt_skin, smooth=False)
+
+    # Front baker's apron bib rising from waist up to chest + apron neck loop
     bib_levels = [
-        (0.675, 0.186, 0.164, 0.002, 52),
+        (0.665, 0.178, 0.158, 0.002, 50),
         (0.775, 0.184, 0.158, 0.005, 42),
-        (0.885, 0.162, 0.138, 0.008, 34),
+        (0.888, 0.164, 0.140, 0.008, 34),
     ]
     n_arc = 8
     o_rows, i_rows = [], []
@@ -474,7 +523,7 @@ def add_plump_body_apron_and_gold_chain(body: Body) -> None:
     for r in range(len(bib_levels) - 1):
         bfaces.append(bm.faces.new((o_rows[r][0], o_rows[r + 1][0], i_rows[r + 1][0], i_rows[r][0])))
         bfaces.append(bm.faces.new((o_rows[r + 1][-1], o_rows[r][-1], i_rows[r][-1], i_rows[r + 1][-1])))
-    _assign_part_and_skin(body, bfaces, "apron", TORSO_SKIN, smooth=True)
+    _assign_part_and_skin(body, bfaces, "apron", TORSO_SKIN, smooth=False)
 
     # Apron neck strap looping neatly behind neck
     strap_pts = [
@@ -484,34 +533,44 @@ def add_plump_body_apron_and_gold_chain(body: Body) -> None:
         (0.088, 0.960, 0.030),
         (0.084, 0.880, 0.120),
     ]
-    _add_tube(body, strap_pts, [0.010] * len(strap_pts), "apron", blend((0.85, "chest"), (0.96, "neck"), soft=0.03), sides=6)
+    _add_tube(body, strap_pts, [0.010] * len(strap_pts), "apron", blend((0.85, "chest"), (0.96, "neck"), soft=0.03), sides=5, smooth=False)
 
-    # Big front baker's apron pocket + Co-op teal bakery badge + tidy back waist bow!
-    _add_box(body, (0.0, 0.560, 0.168), 0.082, 0.052, 0.010, "apron-trim", TORSO_SKIN)
-    _add_box(body, (0.068, 0.838, 0.150), 0.026, 0.014, 0.005, "badge-coop", TORSO_SKIN, yaw=0.35)
-    # Waist sash + bow knot on back!
-    _add_loft(body, [_oval_ring(0.658, 0.190, 0.166, 0.000, n=14), _oval_ring(0.690, 0.188, 0.164, 0.000, n=14)], "apron-trim", TORSO_SKIN)
+    # Curved front baker's apron pocket + Co-op teal bakery badge + tidy back waist bow with ribbon tails
+    _add_box(body, (0.0, 0.568, 0.172), 0.076, 0.048, 0.010, "apron-trim", apron_skirt_skin)
+    _add_box(body, (0.068, 0.838, 0.152), 0.028, 0.015, 0.006, "badge-coop", TORSO_SKIN, yaw=0.35)
+    # Waist sash wrapping cleanly all the way around to the back bow ABOVE the tail!
+    _add_loft(body, [_oval_ring(0.652, 0.180, 0.158, 0.000, n=12), _oval_ring(0.686, 0.178, 0.156, 0.000, n=12)], "apron-trim", TORSO_SKIN, smooth=False)
+    _add_ellipsoid(body, (0.0, 0.668, -0.164), 0.018, 0.018, 0.016, "apron", TORSO_SKIN, segs=6, rings=4, smooth=False)
     for sx in (1, -1):
-        _add_ellipsoid(body, (sx * 0.038, 0.674, -0.176), 0.032, 0.020, 0.014, "apron", TORSO_SKIN, segs=6, rings=4, tilt_z=sx * 0.25)
+        _add_ellipsoid(body, (sx * 0.042, 0.674, -0.174), 0.036, 0.022, 0.014, "apron", TORSO_SKIN, segs=6, rings=4, tilt_z=sx * 0.25, smooth=False)
+        _add_tube(
+            body,
+            [(sx * 0.014, 0.660, -0.166), (sx * 0.038, 0.618, -0.172), (sx * 0.056, 0.578, -0.170)],
+            [0.012, 0.014, 0.010],
+            "apron",
+            TORSO_SKIN,
+            sides=4,
+            smooth=False,
+        )
 
-    # === CHUNKY 24K GOLD CUBAN-LINK CHAIN + MEDALLION OVER HER BAKER'S APRON! ===
+    # === CHUNKY 24K GOLD CUBAN-LINK CHAIN + EMBOSSED MEDALLION OVER HER BAKER'S APRON ===
     chain_pts = [
         (-0.095, 0.945, 0.045),
         (-0.098, 0.880, 0.118),
-        (-0.068, 0.805, 0.156),
-        (0.000, 0.770, 0.168),
-        (0.068, 0.805, 0.156),
+        (-0.068, 0.805, 0.158),
+        (0.000, 0.770, 0.170),
+        (0.068, 0.805, 0.158),
         (0.098, 0.880, 0.118),
         (0.095, 0.945, 0.045),
     ]
-    _add_tube(body, chain_pts, [0.014] * len(chain_pts), "gold", TORSO_SKIN, sides=7)
-    # Chunky round 24K gold medallion gleaming right over the white apron bib!
-    _add_ellipsoid(body, (0.0, 0.735, 0.172), 0.034, 0.034, 0.011, "gold", TORSO_SKIN, segs=10, rings=5)
+    _add_tube(body, chain_pts, [0.014] * len(chain_pts), "gold", TORSO_SKIN, sides=6, smooth=False)
+    _add_ellipsoid(body, (0.0, 0.735, 0.174), 0.036, 0.036, 0.011, "gold", TORSO_SKIN, segs=10, rings=4, smooth=False)
+    _add_ellipsoid(body, (0.0, 0.735, 0.181), 0.022, 0.022, 0.006, "beak", TORSO_SKIN, segs=8, rings=3, smooth=False)
 
 
 def add_arms_and_bread_roll_tray(body: Body) -> None:
-    """Rolled burgundy funk shirt sleeves, plump brown hen wings, with her left wing presenting
-    a gleaming silver baking tray loaded with 6 warm golden flour-dusted bread rolls!"""
+    """Smoothly blended rolled burgundy silk shirt sleeves, sculpted feathered hen wing-hands
+    with thumb and primary feathers, left wing presenting a gleaming baking tray of rolls."""
     for side, sx in SIDES.items():
         sh = Vector(mirror(BIPED.arm[0], sx))
         el = Vector(mirror(BIPED.arm[1], sx))
@@ -521,45 +580,55 @@ def add_arms_and_bread_roll_tray(body: Body) -> None:
         u_arm = f"upper_arm_{side}"
         f_arm = f"forearm_{side}"
         hand_b = f"hand_{side}"
+        sleeve_skin = blend((el.y, u_arm), (sh.y + 0.02, "chest"), axis=1, soft=0.04)
 
-        # Rolled burgundy funk shirt sleeve
-        _add_ellipsoid(body, tuple(sh), 0.052, 0.050, 0.048, "shirt", blend((0.0, "chest"), (0.04, u_arm)), segs=8, rings=5)
-        _add_tube(body, [tuple(sh), tuple(sh.lerp(el, 0.78))], [0.048, 0.044], "shirt", u_arm, sides=8)
-        _add_tube(body, [tuple(sh.lerp(el, 0.72)), tuple(el)], [0.050, 0.048], "shirt", u_arm, sides=8)
+        # Continuous smoothly blended burgundy shirt shoulder & rolled sleeve cuff
+        _add_ellipsoid(body, tuple(sh + Vector((-sx * 0.014, 0.004, 0.0))), 0.056, 0.054, 0.052, "shirt", sleeve_skin, segs=7, rings=4, smooth=False)
+        _add_tube(body, [tuple(sh), tuple(sh.lerp(el, 0.55)), tuple(sh.lerp(el, 0.82))], [0.050, 0.046, 0.044], "shirt", sleeve_skin, sides=7, smooth=False)
+        # Rolled cuff collar band at elbow
+        _add_tube(body, [tuple(sh.lerp(el, 0.76)), tuple(el)], [0.052, 0.050], "shirt", u_arm, sides=7, smooth=False)
 
-        # Plump cinnamon-brown feathered wing-forearm & hand
-        palm = wr.lerp(ft, 0.45)
-        _add_tube(body, [tuple(el), tuple(wr), tuple(palm)], [0.038, 0.028, 0.028], "feather", f_arm, sides=8)
-        _add_ellipsoid(body, tuple(palm), 0.032, 0.024, 0.036, "feather-lt", hand_b, segs=7, rings=5)
+        # Tapered cinnamon-brown feathered wing-forearm with covert ridge
+        palm = wr.lerp(ft, 0.44)
+        arm_dir = (ft - wr).normalized()
+        _add_tube(body, [tuple(el), tuple(el.lerp(wr, 0.5)), tuple(wr), tuple(palm)], [0.040, 0.034, 0.028, 0.026], "feather", f_arm, sides=7, smooth=False)
+        # Sculpted feathered wing-hand: palm + thumb-pinion + 3 layered primary finger-feathers!
+        _add_ellipsoid(body, tuple(palm), 0.030, 0.020, 0.032, "feather-lt", hand_b, segs=7, rings=4, smooth=False)
+        # Opposable thumb feather
+        t0 = palm + Vector((-sx * 0.018, 0.008, 0.004))
+        t1 = palm + Vector((-sx * 0.036, 0.022, 0.028))
+        _add_tube(body, [tuple(t0), tuple(t1)], [0.011, 0.006], "feather-lt", hand_b, sides=5, smooth=False)
+        # 3 fanned primary wing-fingers
+        for fi, (dx_f, dy_f, flen) in enumerate(((-0.016, 0.004, 0.95), (0.0, 0.0, 1.08), (0.016, -0.004, 0.92))):
+            f0 = palm + Vector((sx * dx_f, dy_f, 0.012))
+            f1 = palm + arm_dir * (0.048 * flen) + Vector((sx * dx_f * 1.2, dy_f - 0.004, 0.016))
+            _add_tube(body, [tuple(f0), tuple(f1)], [0.010, 0.005], "feather-dk" if fi == 2 else "feather", hand_b, sides=5, smooth=False)
 
         # === GLEAMING ALUMINUM BAKING TRAY OF WARM GOLDEN BREAD ROLLS in LEFT hand (`side == "l"`) ===
         if side == "l":
-            tc = palm + Vector((0.020, 0.028, 0.035))
-            thx, thz = 0.125, 0.095
-            # Silver flat baking tray base + raised lip rim
+            tc = palm + Vector((0.028, 0.026, 0.038))
+            thx, thz = 0.122, 0.092
             _add_box(body, tuple(tc), thx, 0.008, thz, "tray", hand_b, yaw=-0.18)
             for s_lip in (-1, 1):
                 _add_box(body, tuple(tc + Vector((0.0, 0.012, s_lip * (thz - 0.006)))), thx, 0.010, 0.006, "tray", hand_b, yaw=-0.18)
                 _add_box(body, tuple(tc + Vector((s_lip * (thx - 0.006), 0.012, 0.0))), 0.006, 0.010, thz, "tray", hand_b, yaw=-0.18)
 
-            # 6 plump warm golden-baked bread rolls with flour-dusted scored tops!
             cyw, syw = math.cos(-0.18), math.sin(-0.18)
             rolls = [
-                (-0.072, -0.038), (0.000, -0.038), (0.072, -0.038),
-                (-0.072, 0.038),  (0.000, 0.038),  (0.072, 0.038),
+                (-0.070, -0.036), (0.000, -0.036), (0.070, -0.036),
+                (-0.070, 0.036),  (0.000, 0.036),  (0.070, 0.036),
             ]
             for dx, dz in rolls:
                 rx_r = tc.x + dx * cyw + dz * syw
                 rz_r = tc.z - dx * syw + dz * cyw
-                ry_r = tc.y + 0.032
-                _add_ellipsoid(body, (rx_r, ry_r, rz_r), 0.034, 0.028, 0.034, "roll-crust", hand_b, segs=8, rings=5)
-                # Flour-dusted scored crown on each roll!
-                _add_ellipsoid(body, (rx_r, ry_r + 0.020, rz_r), 0.022, 0.010, 0.016, "roll-flour", hand_b, segs=6, rings=3)
+                ry_r = tc.y + 0.030
+                _add_ellipsoid(body, (rx_r, ry_r, rz_r), 0.033, 0.027, 0.033, "roll-crust", hand_b, segs=7, rings=4, smooth=False)
+                _add_ellipsoid(body, (rx_r, ry_r + 0.019, rz_r), 0.021, 0.010, 0.015, "roll-flour", hand_b, segs=6, rings=3, smooth=False)
 
 
 def add_legs_tail_and_loafers(body: Body) -> None:
-    """Dark trousers, sleek gold-snaffle dancing loafers grounded flush at y=0, and a plump
-    feathered brown hen tail fanning proudly over the apron bow."""
+    """Tailored dark trousers with knee shaping & cuffs, sleek dancing loafers with distinct heel
+    block, instep arch, vamp & gold horsebit snaffle, plus fanned brown hen tail."""
     for side, sx in SIDES.items():
         hip = Vector(mirror(BIPED.leg[0], sx))
         knee = Vector(mirror(BIPED.leg[1], sx))
@@ -568,41 +637,60 @@ def add_legs_tail_and_loafers(body: Body) -> None:
         thigh_b = f"thigh_{side}"
         shin_b = f"shin_{side}"
         foot_b = f"foot_{side}"
+        leg_skin = blend((0.0, foot_b), (ank.y + 0.02, shin_b), (knee.y, thigh_b), (hip.y + 0.02, "hips"), axis=1, soft=0.04)
 
-        _add_tube(body, [tuple(hip + Vector((0, 0.02, 0))), tuple(knee)], [0.068, 0.056], "trousers", thigh_b, sides=8)
-        _add_tube(body, [tuple(knee), tuple(ank + Vector((0, -0.005, 0)))], [0.054, 0.046], "trousers", shin_b, sides=8)
+        _add_tube(
+            body,
+            [tuple(hip + Vector((0, 0.02, 0))), tuple(hip.lerp(knee, 0.5)), tuple(knee), tuple(knee.lerp(ank, 0.6)), tuple(ank + Vector((0, 0.012, 0)))],
+            [0.068, 0.060, 0.054, 0.049, 0.047],
+            "trousers",
+            leg_skin,
+            sides=7,
+            smooth=False,
+        )
 
-        # Sleek dancing loafers with gold snaffle bit across instep, grounded flush at y = 0.000
+        # Sleek dancing loafers with separate heel block + instep arch cutout + moccasin apron + gold horsebit
         bx = ank.x
+        # Heel block flush at y = 0.000
+        heel_pts = [
+            (bx + s * w, y, z)
+            for y in (0.000, 0.022)
+            for w, z in ((0.040, -0.050), (0.042, -0.008))
+            for s in (-1, 1)
+        ]
+        body.hull(heel_pts, "sole", foot_b)
+        # Fore-sole flush at y = 0.000
+        foresole_pts = [
+            (bx + s * w, y, z)
+            for y in (0.000, 0.016)
+            for w, z in ((0.042, 0.014), (0.046, 0.062), (0.034, 0.122), (0.014, 0.140))
+            for s in (-1, 1)
+        ]
+        body.hull(foresole_pts, "sole", foot_b)
+        # Raised arch bridge
+        body.hull(
+            [(bx + s * 0.036, y, z) for y in (0.010, 0.020) for z in (-0.012, 0.018) for s in (-1, 1)],
+            "sole",
+            foot_b,
+        )
+        # Sculpted loafer upper
         shoe_pts = [
-            (bx - 0.042, 0.016, -0.046), (bx + 0.042, 0.016, -0.046),
-            (bx - 0.046, 0.016, 0.058),  (bx + 0.046, 0.016, 0.058),
-            (bx - 0.034, 0.016, 0.120),  (bx + 0.034, 0.016, 0.120),
+            (bx - 0.040, 0.020, -0.046), (bx + 0.040, 0.020, -0.046),
+            (bx - 0.044, 0.016, 0.060),  (bx + 0.044, 0.016, 0.060),
+            (bx - 0.032, 0.016, 0.120),  (bx + 0.032, 0.016, 0.120),
             (bx, 0.018, 0.136),
             (bx - 0.038, 0.068, -0.040), (bx + 0.038, 0.068, -0.040),
-            (bx - 0.040, 0.056, 0.052),  (bx + 0.040, 0.056, 0.052),
-            (bx - 0.026, 0.040, 0.114),  (bx + 0.026, 0.040, 0.114),
+            (bx - 0.038, 0.058, 0.052),  (bx + 0.038, 0.058, 0.052),
+            (bx - 0.024, 0.040, 0.114),  (bx + 0.024, 0.040, 0.114),
             (bx, 0.034, 0.130),
         ]
-        faces = body.hull(shoe_pts, "loafer", foot_b)
-        for f in faces:
-            f.smooth = True
+        body.hull(shoe_pts, "loafer", foot_b)
+        # Gold horsebit snaffle bar + side rings on instep
+        _add_box(body, (bx, 0.056, 0.064), 0.026, 0.006, 0.006, "gold", foot_b)
+        for rs in (-1, 1):
+            _add_ellipsoid(body, (bx + rs * 0.028, 0.054, 0.064), 0.007, 0.007, 0.008, "gold", foot_b, segs=5, rings=3, smooth=False)
 
-        sole_pts = [
-            (bx - 0.044, 0.000, -0.048), (bx + 0.044, 0.000, -0.048),
-            (bx - 0.048, 0.000, 0.058),  (bx + 0.048, 0.000, 0.058),
-            (bx - 0.035, 0.000, 0.122),  (bx + 0.035, 0.000, 0.122),
-            (bx, 0.000, 0.139),
-            (bx - 0.043, 0.018, -0.047), (bx + 0.043, 0.018, -0.047),
-            (bx - 0.047, 0.018, 0.058),  (bx + 0.047, 0.018, 0.058),
-            (bx - 0.034, 0.018, 0.121),  (bx + 0.034, 0.018, 0.121),
-            (bx, 0.018, 0.137),
-        ]
-        body.hull(sole_pts, "sole", foot_b)
-        # Gold snaffle loafer bar on instep!
-        _add_box(body, (bx, 0.054, 0.064), 0.024, 0.006, 0.006, "gold", foot_b)
-
-    # Plump fanned broody brown hen tail!
+    # Plump fanned broody brown hen tail emerging cleanly BELOW the open-back apron bow!
     for tx, ty_u, tz_b, mat_t in (
         (0.000, 0.075, 0.215, "feather-dk"),
         (0.044, 0.062, 0.195, "feather"),
@@ -617,6 +705,7 @@ def add_legs_tail_and_loafers(body: Body) -> None:
             mat_t,
             "tail_1",
             sides=6,
+            smooth=False,
         )
 
 

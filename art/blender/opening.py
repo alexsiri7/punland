@@ -788,8 +788,8 @@ class Street:
         street_road = room.body()
         street_road.plate(
             [
-                (-30, road, 6),
-                (30, road, 6),
+                (-30, road, 15.8),
+                (30, road, 15.8),
                 (30, road, FRONT),
                 (kerb_front[0], road, FRONT),
                 level(side.point(far, 0, SIDE_PAVEMENT), road),
@@ -1451,7 +1451,8 @@ class Street:
             add_box(door, (lx0, dy_transom - 0.09, leaf_z0), (lx1, dy_transom - 0.02, leaf_z1), "door")
             pane_x0, pane_x1 = lx0 + stile - 0.005, lx1 - stile + 0.005
             pane_y0, pane_y1 = y_mid_rail - 0.005, dy_transom - 0.085
-            add_box(door, (pane_x0, pane_y0, leaf_z0 - 0.015), (pane_x1, pane_y1, leaf_z0 + 0.012), "window-glow")
+            # Keep glazing inside [leaf_z0, leaf_z1] so it swings with leaf_door and stays ahead of doorway quad
+            add_box(door, (pane_x0, pane_y0, leaf_z0 + 0.004), (pane_x1, pane_y1, leaf_z0 + 0.016), "window-glow")
             for bx0, bx1, by0, by1 in (
                 (pane_x0, pane_x0 + 0.018, pane_y0, pane_y1),
                 (pane_x1 - 0.018, pane_x1, pane_y0, pane_y1),
@@ -2053,6 +2054,55 @@ class Street:
             p0 = lens.at(wx, wy + 5.0, fz + 0.2)
             p1 = lens.at(wx + 4.0, wy, fz + 0.2)
             add_box(city, (p0.x, p0.y, fz), (p1.x, p1.y, fz + 0.3), "window-glow")
+
+        # Opposite side of the High Street (z >= 15.5, behind both cam_main and overview) for reverse.png
+        opp = room.body()
+        road = -KERB
+        opp.plate([(-30, 0.0, 15.6), (30, 0.0, 15.6), (30, 0.0, 17.8), (-30, 0.0, 17.8)], "pavement", UP)
+        add_box(opp, (-30, road, 15.5), (30, 0.01, 15.72), "kerb", bevel=0.01)
+        # Terraced Punland dusk townhouses & shopfronts across the road (facing -Z toward the pub)
+        for bx0, bx1, bh, wall_mat, shop_mat, lit_set in (
+            (-18.5, -11.8, 7.6, "brick-shade", "shopfront", (0, 2)),
+            (-11.8, -5.2, 8.4, "facade-shade", "fascia", (1, 3)),
+            (-5.2, 1.4, 7.9, "brick", "shopfront-deep", (0, 1, 2)),
+            (1.4, 8.2, 8.8, "side-wall", "shopfront", (0, 3)),
+            (8.2, 15.4, 7.4, "facade-shade", "fascia", (1, 2)),
+            (15.4, 22.0, 8.1, "brick-shade", "shopfront-deep", (0, 2)),
+        ):
+            zf = 17.6
+            add_box(opp, (bx0, 0.0, zf), (bx1, bh, zf + 4.8), wall_mat)
+            # Stone string courses & cornice parapet catching the dusk light
+            add_box(opp, (bx0 - 0.06, 3.1, zf - 0.14), (bx1 + 0.06, 3.32, zf + 0.05), "cornice", bevel=0.01)
+            add_box(opp, (bx0 - 0.08, bh - 0.24, zf - 0.18), (bx1 + 0.08, bh + 0.08, zf + 0.08), "cornice", bevel=0.012)
+            # Pitched slate roof & chimney stack
+            add_box(opp, (bx0 + 0.1, bh, zf + 0.4), (bx1 - 0.1, bh + 1.1, zf + 3.6), "roof-slate")
+            add_box(opp, (bx0 + 0.9, bh + 0.6, zf + 1.2), (bx0 + 1.7, bh + 2.1, zf + 2.0), "brick-shade")
+            # Ground-floor shopfront fascia & warm glowing bay windows
+            add_box(opp, (bx0 + 0.18, 0.0, zf - 0.10), (bx1 - 0.18, 3.05, zf + 0.02), shop_mat, bevel=0.01)
+            add_box(opp, (bx0 + 0.48, 0.65, zf - 0.13), (bx1 - 0.48, 2.42, zf - 0.06), "window-glow")
+            add_box(opp, (bx0 + 0.48, 2.58, zf - 0.13), (bx1 - 0.48, 2.86, zf - 0.06), "sign-gold")
+            # Two storeys of framed sash windows above
+            cols = 3
+            cw = (bx1 - bx0 - 0.8) / cols
+            for row_i, wy0 in enumerate((3.85, 5.85)):
+                if wy0 + 1.35 > bh - 0.35:
+                    continue
+                for col_i in range(cols):
+                    wx0 = bx0 + 0.55 + col_i * cw
+                    wx1 = wx0 + cw - 0.45
+                    w_mat = "window-glow" if (row_i * 2 + col_i) in lit_set else "dark-pane"
+                    add_box(opp, (wx0 - 0.08, wy0 - 0.08, zf - 0.10), (wx1 + 0.08, wy0 + 1.38, zf + 0.02), "window-frame")
+                    add_box(opp, (wx0, wy0, zf - 0.12), (wx1, wy0 + 1.30, zf - 0.04), w_mat)
+                    add_box(opp, (wx0 - 0.12, wy0 - 0.14, zf - 0.16), (wx1 + 0.12, wy0 - 0.04, zf + 0.02), "sill")
+        # Opposite-side Victorian street lamps casting warm points of light in reverse.png
+        for lx in (-9.5, -1.2, 7.2):
+            add_tube(opp, [(lx, 0.0, 16.0), (lx, 3.9, 16.0)], [0.09, 0.055], "lamp-post", sides=6)
+            add_box(opp, (lx - 0.16, 3.9, 15.84), (lx + 0.16, 4.38, 16.16), "bulbs", bevel=0.01)
+            add_box(opp, (lx - 0.22, 4.38, 15.78), (lx + 0.22, 4.54, 16.22), "lamp-post", bevel=0.01)
+        # Dusk sky backdrop behind the opposite street (z = 48, facing -Z)
+        for part, y0, y1 in (("horizon", -2.0, 4.5), ("haze", 4.5, 9.5), ("dusk", 9.5, 38.0)):
+            opp.plate([(-60, y0, 48.0), (-60, y1, 48.0), (60, y1, 48.0), (60, y0, 48.0)], part, (0, 0, -1))
+        opp.finish("opposite-street")
 
         sky = room.body()
         for part, top_r, bot_r in (("dusk", -220, 82), ("depth-1", 82, 152), ("haze", 152, 245), ("horizon", 245, 520)):

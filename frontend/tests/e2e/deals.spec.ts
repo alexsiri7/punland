@@ -44,14 +44,24 @@ function dealsTuneStoryBundle(): Bundle {
   const bundle = tuneStoryBundle();
   const json = bundle.json as Record<string, Json>;
 
-  json['content/instruments.json'] = {
-    instruments: [
-      { id: 'guitar', name: 'Guitar', clip: 'strum' },
-      { id: 'bass', name: 'Bass', clip: 'bass' },
-      { id: 'vocals', name: 'Vocals', clip: 'sing' },
-    ],
-  };
+  // The story's own instruments, and the three this fixture's Elvis plays.
+  const instruments = (json['content/instruments.json']?.instruments ?? []) as Json[];
+  for (const added of [
+    { id: 'guitar', name: 'Guitar', clip: 'strum' },
+    { id: 'bass', name: 'Bass', clip: 'bass' },
+    { id: 'vocals', name: 'Vocals', clip: 'sing' },
+  ]) {
+    if (!instruments.some((i) => i.id === added.id)) instruments.push(added);
+  }
+  json['content/instruments.json'] = { instruments };
 
+  // This fixture's Elvis Parsley, in place of the story's own, and none of the story's watches
+  // that put him in the band on an instrument this one doesn't play.
+  const watches = json['content/watches.json'];
+  if (watches) watches.watches = (watches.watches as Json[]).filter((w) => !JSON.stringify(w).includes('elvis-parsley'));
+  json['content/characters.json'].characters = (json['content/characters.json'].characters as Json[]).filter(
+    (c) => c.id !== 'elvis-parsley',
+  );
   const characters = json['content/characters.json'].characters as Json[];
   characters.push({
     id: 'elvis-parsley',
@@ -148,6 +158,7 @@ function dealsTuneStoryBundle(): Bundle {
   };
 
   const pub = json['content/rooms/pub.json'];
+  pub.hotspots = (pub.hotspots as Json[]).filter((h) => h.id !== 'elvis-parsley' && h.target?.entity !== 'elvis-parsley');
   pub.hotspots.push(
     {
       id: 'elvis-parsley',
