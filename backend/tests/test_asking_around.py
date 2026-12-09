@@ -106,9 +106,10 @@ def test_the_prompt_has_its_goals_what_it_can_answer_and_what_it_cannot() -> Non
     assert "What you want for yourself: Find a cook for the kitchen." in text
     assert '- "Where do I get a string?": The music shop on the High Street sells strings.' in text
     assert '"Where are the musicians?". You don\'t know the answer: never invent one.' in text
-    # The cat's first open question is one of the suggested replies.
+    # The cat's first open question it can answer is one of the suggested replies; one it can't
+    # answer never is, so the cat isn't steered into a shrug.
     assert (
-        'Make the first of your 3 suggested replies the cat asking you: "Where are the musicians?"'
+        'Make the first of your 3 suggested replies the cat asking you: "Where do I get a string?"'
         in text
     )
 
@@ -283,3 +284,63 @@ def test_a_game_that_sends_no_objectives_gets_the_prompt_it_did() -> None:
     text = prepare(WORKER, Conversation(), "Hi.", facts=GameFacts()).messages[0]["content"]
     assert "trying to:" not in text
     assert "Ask about:" not in text
+
+
+def test_an_objective_it_cannot_help_with_is_never_a_suggested_reply() -> None:
+    # Play-test 2026-12-09: "Ask about: <goal>" was suggested to characters told they can't help.
+    asked = ("Ask about: Get a job in Punland", "Know anywhere I could play?")
+    conv = Conversation(history=tuple({"speaker": "cat", "text": t} for t in asked))
+    text = prepare(WORKER, conv, "Hi.", facts=objectives()).messages[0]["content"]
+    assert 'Find a room for the night"' in text  # still told it can't help
+    assert "the cat asking you" not in text
+
+
+GATED = character_from(
+    {
+        "name": "Gatekeeper",
+        "sheet": "You keep the gate.",
+        "canned": "Gate's shut.",
+        "brief": [],
+        "triggers": [
+            {
+                "id": "open-gate",
+                "condition": "the cat has asked you to open the gate",
+                "when": [{"act": "2"}, {"flag": "has-key"}],
+                "notYet": [{"text": "No key, no gate."}],
+            }
+        ],
+    },
+    "gatekeeper",
+    "test",
+)
+
+
+def test_not_yet_lines_are_only_for_triggers_of_the_act_being_played() -> None:
+    # Play-test 2026-12-09: Act 1 prompts carried an Act 2 refusal nobody had asked about.
+    act1 = prepare(GATED, Conversation(), "Hi.", facts=GameFacts(act="1"))
+    assert "can't happen yet" not in act1.messages[0]["content"]
+    act2 = prepare(GATED, Conversation(), "Hi.", facts=GameFacts(act="2"))
+    assert (
+        'If the cat asks for this, it can\'t happen yet: "the cat has asked you to open the gate". '
+        "Your reason: No key, no gate." in act2.messages[0]["content"]
+    )
+
+
+def test_a_trigger_spent_without_firing_is_not_told_as_having_happened() -> None:
+    spent = GameFacts(act="3", spent=["gatekeeper/open-gate"])
+    text = prepare(GATED, Conversation(), "Hi.", facts=spent).messages[0]["content"]
+    assert "Already settled" not in text
+    assert "No longer to do (it may have happened some other way" in text
+    fired = GameFacts(act="3", fired=["gatekeeper/open-gate"])
+    text = prepare(GATED, Conversation(), "Hi.", facts=fired).messages[0]["content"]
+    assert "Already happened between you and the cat:\n  - the cat has asked you to open" in text
+
+
+def test_of_nested_goals_it_helps_with_the_deepest_is_suggested_first() -> None:
+    star = {"id": "star", "name": "Become a star"}
+    mend = {"id": "mend", "name": "Get the guitar mended"}
+    facts = GameFacts.model_validate(
+        {"objectives": [star, mend], "helps": ["star", "mend"], "spent": [], "pending": []}
+    )
+    text = prepare(WORKER, Conversation(), "Hi.", facts=facts).messages[0]["content"]
+    assert 'the cat asking you: "Ask about: Get the guitar mended"' in text

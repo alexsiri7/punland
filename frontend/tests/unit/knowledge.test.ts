@@ -282,7 +282,8 @@ describe('asking about an open goal', () => {
   it("is not answered by a character who doesn't know an item answering it", () => {
     const c = asking();
     const state = { ...talking(c), talking: 'busker' };
-    expect(helpsWith(c, state, 'busker')).toEqual([]);
+    // Only the guitar goal, which using the guitar on the busker reaches (an interaction of this act).
+    expect(helpsWith(c, state, 'busker')).toEqual(['guitar']);
     expect(offers(c, state, 'busker')).not.toContainEqual(expect.objectContaining({ trigger: 'answer-work' }));
     expect(apply(c, state, { type: 'trigger', character: 'busker', trigger: 'answer-work' }).state).toBe(state);
   });
@@ -298,9 +299,25 @@ describe('asking about an open goal', () => {
       },
     );
     const state = newGame(c);
-    expect(helpsWith(c, state, 'busker')).toEqual(['job', 'apply']);
+    expect(helpsWith(c, state, 'busker')).toEqual(['guitar', 'job', 'apply']);
     expect(helpsWith(c, state, 'bartender')).toEqual([]);
-    expect(gameFacts(c, state, [], [], { open: openGoals(c, state), helps: helpsWith(c, state, 'busker') }).helps).toEqual(['job', 'apply']);
+    expect(gameFacts(c, state, [], [], { open: openGoals(c, state), helps: helpsWith(c, state, 'busker') }).helps).toEqual(['guitar', 'job', 'apply']);
+  });
+
+  it('can be helped with by a character whose trigger of this act reaches it later, whatever else the trigger waits for', () => {
+    // Play-test 2026-12-09: Mr P. Ano was told he can't help mend the guitar before the cat had the string.
+    const c = asking(
+      () => {},
+      (copy) => {
+        copy['content/characters.json'].characters[0].knows = [];
+        copy['content/characters.json'].characters[1].triggers = [
+          { id: 'hire', condition: 'the cat asks for work', when: [{ act: 'one' }, { flag: 'later' }], onFire: [{ effects: [{ reachGoal: 'job' }] }] },
+          { id: 'other-act', condition: 'never now', when: [{ not: { act: 'one' } }], onFire: [{ effects: [{ reachGoal: 'job' }] }] },
+        ];
+      },
+    );
+    expect(helpsWith(c, newGame(c), 'busker')).toEqual(['guitar', 'job']);
+    expect(helpsWith(c, { ...newGame(c), fired: ['busker/hire'] }, 'busker')).toEqual(['guitar']);
   });
 
   it('is never a topic with ask: false', () => {
