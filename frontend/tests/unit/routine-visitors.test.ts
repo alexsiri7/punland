@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { playGame } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
 import { readContent } from '../../src/content';
-import { type Content, type GameEvent, type GameState, newGame, pathFrom, routineHotspot, TOWN_MS_PER_MINUTE } from '../../src/domain';
+import {
+  type Content,
+  type GameEvent,
+  gameFacts,
+  type GameState,
+  newGame,
+  pathFrom,
+  routineHotspot,
+  TOWN_MS_PER_MINUTE,
+} from '../../src/domain';
 import { apply, isPresent, whereIs } from '../../src/rules';
 import { FakeRenderer } from './fakes/renderer';
 
@@ -313,5 +322,89 @@ describe('Characters move between rooms on their routines (#685)', () => {
     const shown = coopRenderer.calls.find((c) => c.method === 'show') as { view: { entities: { hotspot: string; visible: boolean }[] } };
     expect(shown.view.entities).toContainEqual(expect.objectContaining({ hotspot: tina, visible: true }));
     coopContainer.remove();
+  });
+});
+
+/** The fixture with Tina also on the pub's online-style poster (a room her routine never names) and a sign that says where she is. */
+function storyFiles(text = 'Tina? Try {where:tina}.'): Record<string, unknown> {
+  const files = withErrand(baseFiles(ROUTINE));
+  const pub = files['content/rooms/pub.json'] as { hotspots: unknown[] };
+  const street = files['content/rooms/street.json'] as { hotspots: { id: string }[] };
+  return {
+    ...files,
+    'content/rooms/pub.json': {
+      ...pub,
+      hotspots: [
+        ...pub.hotspots,
+        {
+          id: 'tina-poster',
+          name: 'Tina',
+          verb: 'Talk to',
+          target: { entity: 'tina', at: { x: 2, z: 0 } },
+          walkTo: { x: 2, z: 1 },
+          interactions: [{ verb: 'talk', effects: [{ talk: 'tina' }] }],
+          presentWhen: [{ stat: 'fame', atLeast: 1 }],
+        },
+      ],
+    },
+    'content/rooms/street.json': {
+      ...street,
+      hotspots: street.hotspots.map((h) =>
+        h.id === 'sign' ? { ...h, interactions: [{ verb: 'look', effects: [{ say: text }] }] } : h,
+      ),
+    },
+  };
+}
+
+function loadStory(text?: string): Content {
+  const result = readContent(storyFiles(text));
+  if (!result.content) throw new Error(result.issues.map((i) => `${i.file} ${i.field}: ${i.message}`).join('\n'));
+  return result.content;
+}
+
+function lookAtSign(content: Content, state: GameState): string[] {
+  let step = apply(content, state, { type: 'activate', hotspot: 'sign' });
+  const events: GameEvent[] = [...step.events];
+  while (step.state.walk || step.state.cue) {
+    step = apply(content, step.state, { type: 'tick', dtMs: 50 });
+    events.push(...step.events);
+  }
+  return events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+}
+
+describe('Story characters on routines (#733)', () => {
+  // Requirement: Characters move between rooms on their routines — Scenario: rooms a routine doesn't name
+  it('leaves the hotspots in rooms the routine never names to their own presentWhen', () => {
+    const content = loadStory();
+    const poster = hotspot(content, 'pub', 'tina-poster');
+    expect(poster.routine).toBeUndefined();
+    const famous = (minute: number) => ({ ...at(content, minute, 'pub'), stats: { fame: 1 } });
+    // Present by its own condition whatever the clock says, also while her routine has her elsewhere.
+    expect(isPresent(content, famous(570), poster)).toBe(true);
+    expect(isPresent(content, famous(800), poster)).toBe(true);
+    expect(isPresent(content, at(content, 570, 'pub'), poster)).toBe(false);
+  });
+
+  // Requirement: Characters move between rooms on their routines — Scenario: lines say where someone is
+  it('reads {where:<character>} in a line as where the routine has them right now', () => {
+    const content = loadStory();
+    expect(lookAtSign(content, at(content, 570))).toEqual(['Tina? Try street.']);
+    expect(lookAtSign(content, at(content, 630))).toEqual(['Tina? Try Co-op.']);
+    expect(lookAtSign(content, at(content, 800))).toEqual(['Tina? Try home.']);
+  });
+
+  it('refuses a {where:<id>} that names no character', () => {
+    const result = readContent(storyFiles('Try {where:nobody}.'));
+    expect(result.content).toBeNull();
+    expect(result.issues).toContainEqual(
+      expect.objectContaining({ file: 'content/rooms/street.json', message: '{where:nobody} names no character of the game' }),
+    );
+  });
+
+  // Requirement: Characters move between rooms on their routines — Scenario: anyone can say where someone is
+  it("tells the backend where routine characters are right now, but not the one talked to", () => {
+    const content = loadStory();
+    expect(gameFacts(content, at(content, 630)).whereabouts).toEqual([{ name: 'Tina Turnip', where: 'Co-op' }]);
+    expect(gameFacts(content, at(content, 630), [], [], { character: 'tina' }).whereabouts).toBeUndefined();
   });
 });

@@ -212,3 +212,26 @@ def test_missing_day_and_week_fields_default_to_zero_or_false() -> None:
     assert not holds(facts, {"ago": {"flag": "started"}, "steps": 1, "of": "day"})
     assert not holds(facts, {"dayOver": True})
     assert not holds(facts, {"showNight": True})
+
+
+def test_whereabouts_tell_where_people_in_town_are_right_now() -> None:
+    # Requirement: Characters move between rooms on their routines (#733):
+    # anyone can say where someone is.
+    from punland_api.characters import load_characters
+    from punland_api.conversation import game_state
+    from punland_api.facts import WHEREABOUTS_MAX, Whereabout
+
+    facts = GameFacts(
+        whereabouts=[
+            Whereabout(name="Kurt Cobb-ain", where="the Coach Station"),
+            Whereabout(name="Hare Styles", where="home"),
+        ]
+    )
+    text = game_state(load_characters()["bartender"], facts)
+    assert (
+        "- Where people in town are right now: Kurt Cobb-ain: the Coach Station; Hare Styles: home."
+        in text
+    )
+    assert "Where people in town" not in game_state(load_characters()["bartender"], GameFacts())
+    with pytest.raises(ValidationError):
+        GameFacts(whereabouts=[Whereabout(name="X", where="y")] * (WHEREABOUTS_MAX + 1))

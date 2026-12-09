@@ -32,7 +32,8 @@ export {
   routinesInRoom,
   slotWindow,
 } from './routine';
-export { errandPatrol, pathFrom, routineHotspot, withRoutineVisitors } from './visitors';
+export { errandPatrol, pathFrom, routineHotspot, routineRooms, withRoutineVisitors } from './visitors';
+export { AROUND_TOWN, AT_HOME, WHERE_PLACEHOLDER, whereaboutsNamed, whereIs, withWhereabouts } from './whereabouts';
 export { allHold, holds, type Placed, placeOf, rankOf, rankingsOf } from './conditions';
 export {
   characterDealNotYet,

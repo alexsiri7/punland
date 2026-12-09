@@ -87,6 +87,8 @@ import {
   type SongSource,
   validateBandName,
   withBandName,
+  whereIs,
+  withWhereabouts,
   nearestFree,
   nearestWalkable,
   placedAt,
@@ -1208,7 +1210,7 @@ function interact(
   }
   if (!interaction) {
     const noUse = item === null ? undefined : content.items[item]?.noUse;
-    return noUse === undefined ? state : say(state, noUse, 'player', events);
+    return noUse === undefined ? state : say(content, state, noUse, 'player', events);
   }
   events.push({ type: 'interacted', hotspot: hotspot.id, verb: interaction.verb, ...(interaction.clip !== undefined && { clip: interaction.clip }) });
   if (item !== null) events.push({ type: 'used', item, hotspot: hotspot.id });
@@ -1579,25 +1581,8 @@ export function pointsTo(content: Content, state: GameState, character: string, 
   return spreadOf(knowledge, gameSeed(state)).pointers[character];
 }
 
-/**
- * Where a character is to be found, in words for a pointer's line: the place name of the first room
- * with a hotspot on it (present now, if one is), "The" made "the" ("the High Street"); "around
- * town" when no room has it.
- */
-export function whereIs(content: Content, state: GameState, character: string): string {
-  // A character with a daily routine is wherever its routine puts it right now (#685).
-  const now = routineAt(content, state, character);
-  if (now && Object.hasOwn(content.rooms, now.room)) return content.rooms[now.room]!.place.name.replace(/^The /, 'the ');
-  const rooms = Object.values(content.rooms).filter((room) =>
-    room.hotspots.some((h) => 'entity' in h.target && h.target.entity === character),
-  );
-  const present = rooms.find((room) =>
-    room.hotspots.some((h) => 'entity' in h.target && h.target.entity === character && allHold(content, state, h.presentWhen)),
-  );
-  const room = present ?? rooms[0];
-  if (!room) return 'around town';
-  return room.place.name.replace(/^The /, 'the ');
-}
+/** Where a character is to be found, in words for a pointer's line (domain/whereabouts.ts, #733). */
+export { whereIs };
 
 /** A pointer's line for the knowledge item: its spread's `refer`, or DEFAULT_REFER, naming who knows and where. */
 function referLine(content: Content, state: GameState, knowledge: Knowledge, holder: CharacterId): string {
@@ -2204,7 +2189,7 @@ function run(
     return { ...next, hidden: false };
   }
   if ('say' in effect) {
-    const spoken = say(state, effect.say, effect.by ?? 'player', events, effect);
+    const spoken = say(content, state, effect.say, effect.by ?? 'player', events, effect);
     return effect.by !== undefined && Object.hasOwn(content.characters, effect.by) ? talkedTo(content, spoken, effect.by) : spoken;
   }
   if ('goTo' in effect) {
@@ -3466,8 +3451,15 @@ function select(state: GameState, item: string | null, events: GameEvent[]): Gam
   return { ...state, selected: item };
 }
 
-function say(state: GameState, line: string, by: Speaker, events: GameEvent[], body: { gesture?: Gesture; mood?: Mood } = {}): GameState {
-  const text = withBandName(line, state.bandName);
+function say(
+  content: Content,
+  state: GameState,
+  line: string,
+  by: Speaker,
+  events: GameEvent[],
+  body: { gesture?: Gesture; mood?: Mood } = {},
+): GameState {
+  const text = withWhereabouts(content, state, withBandName(line, state.bandName));
   events.push({
     type: 'said',
     line: text,
