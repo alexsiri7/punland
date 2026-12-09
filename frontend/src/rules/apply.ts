@@ -38,6 +38,7 @@ import {
   DOLLY_MS,
   DOOR_MS,
   FADE_MS,
+  CAPTION_MS,
   fallbackDirector,
   MUSIC_FADE_MS,
   type Effect,
@@ -1911,7 +1912,7 @@ function runEffects(
       }
       continue;
     }
-    if (('goTo' in effect || 'goBack' in effect) && entered < MAX_ENTERED) {
+    if (('goTo' in effect || 'goBack' in effect || 'enterWorld' in effect) && entered < MAX_ENTERED) {
       // Entering a room plays its cutscene, after the rest of these effects.
       const gone = run(content, next, effect, hotspot, events);
       const cutscene = gone.room === next.room ? undefined : beginning(content, gone);
@@ -1926,6 +1927,13 @@ function runEffects(
       // A wait right after a line holds that line up: "." may cut it short.
       const line = i > 0 && 'say' in effects[i - 1]! ? { line: true as const } : {};
       next = { ...next, cue: { ms: effect.wait, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null, ...line } };
+      break;
+    }
+    if ('caption' in effect) {
+      // A title card: the rest waits until it is gone (schema 1.62).
+      const ms = effect.ms ?? CAPTION_MS;
+      events.push({ type: 'captioned', text: withBandName(effect.caption, next.bandName), ms });
+      next = { ...next, cue: { ms, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null } };
       break;
     }
     if ('fade' in effect) {
@@ -2092,7 +2100,7 @@ function run(
   state: GameState,
   effect: Exclude<
     Effect,
-    { wait: number } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true }
+    { wait: number } | { caption: string } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true }
   >,
   hotspot: Hotspot | null,
   events: GameEvent[],
@@ -2109,6 +2117,7 @@ function run(
     events.push({ type: 'zoomed', hotspot: null });
     return state;
   }
+  if ('enterWorld' in effect) return intoWorld(content, state, effect.enterWorld, events);
   if ('announce' in effect) {
     events.push({ type: 'announced', text: withBandName(effect.announce, state.bandName), at: effect.at });
     return state;
@@ -2629,14 +2638,23 @@ function characterWay(content: Content, state: GameState, hotspot: string, a: Fl
   return units === 'metres' ? smoothPath(a, way, floor, around, ROUND_RADIUS, space) : way;
 }
 
-/** The player leaves this world where they stand, and comes back to the same spot; its start the first time. */
-function enterWorld(content: Content, state: GameState, id: string, events: GameEvent[]): GameState {
+/**
+ * The player leaves this world where they stand, and comes back to the same spot; its start the
+ * first time. A world that is locked, or the one they are in, leaves the state as it is.
+ */
+function intoWorld(content: Content, state: GameState, id: string, events: GameEvent[]): GameState {
   const world = content.worlds.find((w) => w.id === id);
   const current = roomOf(content, state.room).world;
   if (!world || !isUnlocked(content, state, world) || world.id === current) return state;
   const left = { ...state.journey.left, [current]: { room: state.room, at: { ...state.at } } };
   const place = left[world.id] ?? { room: world.start };
-  const next = arrive(content, { ...state, journey: { ...state.journey, left } }, place, events);
+  return arrive(content, { ...state, journey: { ...state.journey, left } }, place, events);
+}
+
+/** The world switcher's button: into the world, whose room then plays its cutscene. */
+function enterWorld(content: Content, state: GameState, id: string, events: GameEvent[]): GameState {
+  const next = intoWorld(content, state, id, events);
+  if (next === state) return state;
   const cutscene = beginning(content, next);
   if (cutscene) return runEffects(content, next, paced(cutscene.effects), null, events, 1);
   events.push({ type: 'saved' });

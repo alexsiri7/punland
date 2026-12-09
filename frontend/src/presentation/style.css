@@ -609,6 +609,39 @@ body {
 }
 
 /*
+ * A title card (ui/caption.ts), such as "Three months later.": sign letters in the middle of the
+ * view, over the fade. Its transition's duration is set as it comes up.
+ */
+.caption {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8%;
+  pointer-events: none;
+  font-family: var(--font-sign);
+  font-size: clamp(2.5rem, 7vw, 5.5rem);
+  letter-spacing: 0.06em;
+  line-height: 1.05;
+  text-align: center;
+  color: var(--ui-text);
+  /* A hard flat shadow, so it reads over the scene too. */
+  text-shadow: 0.05em 0.05em 0 var(--cast-shadow);
+  transition-property: opacity;
+  transition-timing-function: ease-in-out;
+}
+
+.caption[hidden] {
+  display: none;
+}
+
+.caption[data-over='white'] {
+  color: var(--cast-shadow);
+  text-shadow: none;
+}
+
+/*
  * The picture view (ui/picture.ts): a zoom on a part of the scene with pictures, such as the Wall
  * of Fame, over the whole game. The picture pans slowly under it, the line said is its caption,
  * and a click anywhere, Escape or Leave closes it.

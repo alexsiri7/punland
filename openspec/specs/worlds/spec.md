@@ -23,6 +23,13 @@ The game SHALL show the three worlds and let the player switch to any world that
 - AND WHEN the dog has played the Song Master's song on the pub stage
 - THEN the dream world unlocks
 
+### Requirement: Into a world by an effect
+An `enterWorld` effect SHALL take the player into that world as its button in the world switcher would: where they left it, or its start the first time, the world left keeping where they stood. The room arrived in SHALL play its cutscene after the rest of the effects. A locked world, or the one they are in, SHALL leave them where they are. Like `goTo`, it SHALL go only in a hotspot's interactions, a room's or act's `onStart` and the other places a `goTo` may.
+
+#### Scenario: A cutscene takes the player into another world
+- WHEN a cutscene in the village ends with the player going online
+- THEN they are in the online world's room, and the effects after it run there
+
 ### Requirement: Things cross worlds
 Items and facts from one world SHALL be usable in the others where the story allows.
 

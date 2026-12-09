@@ -199,8 +199,9 @@ function activateNow(content: Content, state: GameState, hotspot: string): GameS
 }
 
 describe('Schema 1.61 manifest', () => {
-  it('bumps SUPPORTED_SCHEMA to 1.61 and accepts 1.61 manifests', () => {
-    expect(SUPPORTED_SCHEMA).toEqual({ major: 1, minor: 61 });
+  it('supports schema 1.61 or later and accepts 1.61 manifests', () => {
+    expect(SUPPORTED_SCHEMA.major).toBe(1);
+    expect(SUPPORTED_SCHEMA.minor).toBeGreaterThanOrEqual(61);
     const res = readManifest({ game: 'living-town', name: 'Living Town', schemaVersion: '1.61', files: [] });
     expect(res.issues).toEqual([]);
     expect(res.manifest?.game).toBe('living-town');

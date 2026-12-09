@@ -647,6 +647,17 @@ A `fade` effect SHALL fade the whole view to its `colour` (`black`, the default,
 - WHEN a room's content fades a way other than `out` or `in`, to a colour other than `black` or `white`, or with an `ms` below 0
 - THEN the content check names the file and the field, and the game does not start
 
+### Requirement: A title card
+A `caption` effect SHALL show its text as a title card in large sign letters in the middle of the view, over a fade and under the lines said, for its `ms` (default 2500); the effects after it SHALL wait until it is gone, as after a `wait`. It SHALL take no clicks. With reduced motion asked for, it SHALL cut in and out instead of fading.
+
+#### Scenario: Time passes
+- WHEN a cutscene fades out, shows "Three months later." and fades in
+- THEN the words show over the dark view, go, and only then does the room fade in
+
+#### Scenario: A title card the engine can't play
+- WHEN a room's content gives a `caption` with no text, or an `ms` of 0 or less
+- THEN the content check names the file and the field, and the game does not start
+
 ### Requirement: Faces
 An `expression` effect SHALL put an expression on the face of the player, or of the character `by` in the room, over a moment, until another one for them or the room changes. `surprised` SHALL open the eyes wide with smaller pupils, raise the lids and brows and open the mouth; `neutral` SHALL be the model's own face. A model without the face's materials (asset contract) SHALL keep its face.
 

@@ -227,6 +227,8 @@ export type GameEvent =
   | { type: 'zoomed'; hotspot: string | null; dolly?: number }
   /** The view fades to `colour` and stays so (`out`), or back from it (`in`), over `ms` (a `fade` effect, or the cutscene ending faded). */
   | { type: 'faded'; fade: Fade; colour: FadeColour; ms: number }
+  /** A title card shows `text` for `ms` (a `caption` effect, schema 1.62). */
+  | { type: 'captioned'; text: string; ms: number }
   /** The face of the player ("player") or of the character placed by the hotspot `who` shows an expression. */
   | { type: 'expressed'; who: string; expression: Expression }
   /** The player ("player") or the character placed by the hotspot `who` plays a gesture once with its upper body (schema 1.38). */

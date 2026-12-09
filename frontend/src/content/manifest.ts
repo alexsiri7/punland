@@ -81,9 +81,11 @@ export interface Manifest {
  * daily routines (#684): `GameState.townMinute` / `SaveGame.townMinute` (morning start, ticked in
  * rooms and on travel, paused in chat and cutscenes, reset on `startDay`/`endDay`), optional
  * `content/routines.json` (per character, day slots of `from`, `to`, `room`, `via`/`door`,
- * `errand`, `when` and optional `jitter`), and pure `domain/routine.ts` (`routineAt`).
+ * `errand`, `when` and optional `jitter`), and pure `domain/routine.ts` (`routineAt`). And 62
+ * the `caption` effect (a title card, `ms` default CAPTION_MS) and the `enterWorld` effect (into a
+ * world as the world switcher takes the player, a hotspot-only effect like `goTo`).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 61 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 62 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

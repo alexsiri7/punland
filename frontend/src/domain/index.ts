@@ -164,6 +164,7 @@ export {
   FADE_COLOURS,
   DOOR_MS,
   FADE_MS,
+  CAPTION_MS,
   type FadeColour,
   FADES,
   MUSIC_FADE_MS,

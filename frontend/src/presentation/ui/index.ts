@@ -9,6 +9,7 @@ import { createCreditsView } from './credits';
 import { createDevTools, type DevStore } from './dev';
 import { createDialoguePanel, type DialogueBackend } from './dialogue';
 import { createFade } from './fade';
+import { createCaption } from './caption';
 import { createFullscreenToggle } from './fullscreen';
 import { createHotspotLayer } from './hotspots';
 import { createItemInspector } from './inspector';
@@ -136,6 +137,8 @@ export function mountUi(
     ...(mute ? [mute.element, mute.settings] : []),
     reveal.button,
     createFade(doc, session),
+    // Over the fade, under the lines said.
+    createCaption(doc, session),
     speech.element,
     conversation.element,
     callouts.element,
