@@ -874,8 +874,10 @@ def npc_model(
     # first, and a parent ("Fix the guitar") counts as helped whenever a goal under it is.
     objectives = objectives_of(character, facts)
     helped = (frozenset(facts.helps) | hinted) - answered
+    # Only questions it can answer or send him on with: one it can't would steer him into a shrug.
+    questions = character.questions or {}
     topics = (
-        open_questions(character, facts)
+        [questions[q] for q in facts.questions if q in questions and q in answered]
         + [objective_ask(o) for o in objectives if o.id in answered]
         + [objective_ask(o) for o in reversed(objectives) if o.id in helped]
     )

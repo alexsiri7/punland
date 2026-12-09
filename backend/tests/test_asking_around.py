@@ -106,9 +106,10 @@ def test_the_prompt_has_its_goals_what_it_can_answer_and_what_it_cannot() -> Non
     assert "What you want for yourself: Find a cook for the kitchen." in text
     assert '- "Where do I get a string?": The music shop on the High Street sells strings.' in text
     assert '"Where are the musicians?". You don\'t know the answer: never invent one.' in text
-    # The cat's first open question is one of the suggested replies.
+    # The cat's first open question it can answer is one of the suggested replies; one it can't
+    # answer never is, so the cat isn't steered into a shrug.
     assert (
-        'Make the first of your 3 suggested replies the cat asking you: "Where are the musicians?"'
+        'Make the first of your 3 suggested replies the cat asking you: "Where do I get a string?"'
         in text
     )
 
