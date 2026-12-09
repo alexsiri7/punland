@@ -932,6 +932,14 @@
       }
     },
     {
+      "id": "object/police-tape",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/police-tape.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/wine-glass",
       "kind": "object",
       "model3d": {
@@ -1023,6 +1031,15 @@
         "file": "models/characters/extra-onion.glb",
         "placeholder": false,
         "height": 1.38
+      }
+    },
+    {
+      "id": "character/landlord",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/landlord.glb",
+        "placeholder": false,
+        "height": 1.47
       }
     },
     {
