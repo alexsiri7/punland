@@ -810,7 +810,7 @@
               }
             }
           ],
-          "text": "The cat has no map yet. Whatever he asks about finding The Three Crows, you won't give directions out loud: tell him to grab a free map from the stand by the exit and hand it to you, and you'll mark the place on it properly."
+          "text": "The cat has no map yet. Whatever he asks about finding The Three Crows, say plainly that you're bad with directions and you'd rather show him on a map: tell him to grab a free map from the stand by the exit and hand it to you, and you'll mark the place on it."
         },
         {
           "when": [
@@ -823,7 +823,7 @@
               }
             }
           ],
-          "text": "The cat has a free map now, not marked yet. Ask him to hand it over so you can mark The Three Crows on it, properly. Never give the way in words. Only once he has actually handed you the map (not just said he has one) do you take it and mark the pub on it, drawing three little crows."
+          "text": "The cat has a free map now, not marked yet. Ask him to hand it over so you can show him on it where The Three Crows is: you're bad with directions, so a map is the way. Only once he has actually handed you the map (not just said he has one) do you take it and mark the pub on it, drawing three little crows."
         },
         {
           "when": [
