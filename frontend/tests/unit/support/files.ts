@@ -30,3 +30,8 @@ export const soundFiles: Record<string, Uint8Array> = Object.fromEntries(
     readBytes(path.slice(1)),
   ]),
 );
+
+/** Every picture under public/pictures/, by its path under public/. */
+export const pictureFiles: ReadonlySet<string> = new Set(
+  Object.keys(import.meta.glob('/public/pictures/**/*.webp')).map((path) => path.replace(/^\/public\//, '')),
+);

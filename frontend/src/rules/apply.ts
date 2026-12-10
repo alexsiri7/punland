@@ -328,7 +328,8 @@ function playing(state: GameState): boolean {
     state.composing !== undefined ||
     state.board !== undefined ||
     state.namingBand !== undefined ||
-    state.weekClosing !== undefined
+    state.weekClosing !== undefined ||
+    state.connecting !== undefined
   );
 }
 
@@ -555,6 +556,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
   if (state.board && INPUT.has(command.type)) return state;
   // While the band-name prompt is open, only saving or cancelling it does anything.
   if (state.namingBand && INPUT.has(command.type)) return state;
+  // While the string board is open, only tying string and closing it do anything.
+  if (state.connecting && INPUT.has(command.type)) return state;
   // While a week is closing (asking the director or showing the week's news), only closing it does anything.
   if (state.weekClosing && INPUT.has(command.type)) return state;
   // In a conversation, only its panel is played: the rest waits until the player leaves it.
@@ -718,9 +721,43 @@ function step(content: Content, state: GameState, command: Command, events: Game
           : (roomOf(content, state.room).hotspots.find((h) => h.id === namingBand.hotspot) ?? null);
       return namingBand.effects.length > 0 ? runEffects(content, rest, namingBand.effects, on, events) : rest;
     }
+    case 'tieString':
+      return tieString(state, command.a, command.b, events);
+    case 'closeStrings': {
+      if (!state.connecting) return state;
+      const { connecting, ...rest } = state;
+      events.push({ type: 'stringsClosed', solved: connecting.solved === true });
+      const on =
+        connecting.hotspot === null
+          ? null
+          : (roomOf(content, state.room).hotspots.find((h) => h.id === connecting.hotspot) ?? null);
+      const after = [...(connecting.solved ? connecting.onSolved : []), ...connecting.effects];
+      return after.length > 0 ? runEffects(content, rest, after, on, events) : rest;
+    }
     default:
       return command satisfies never;
   }
+}
+
+/**
+ * String tied between pins `a` and `b` on the open string board (schema 1.66): a link not yet
+ * tied stays, and the board is solved once every link is; any other pair snaps. Once solved, or
+ * with a pin the board lacks or a pin to itself, nothing happens.
+ */
+function tieString(state: GameState, a: string, b: string, events: GameEvent[]): GameState {
+  const board = state.connecting;
+  if (!board || board.solved || a === b) return state;
+  if (!board.pins.some((p) => p.id === a) || !board.pins.some((p) => p.id === b)) return state;
+  const link = board.links.findIndex(([x, y]) => (x === a && y === b) || (x === b && y === a));
+  if (link === -1 || board.tied.includes(link)) {
+    if (link === -1) events.push({ type: 'stringSnapped', a, b });
+    return state;
+  }
+  const tied = [...board.tied, link];
+  events.push({ type: 'stringTied', a, b });
+  if (tied.length < board.links.length) return { ...state, connecting: { ...board, tied } };
+  events.push({ type: 'stringsSolved' });
+  return { ...state, connecting: { ...board, tied, solved: true } };
 }
 
 /** A character that comes and goes leaves the room or comes into it: its hotspot is hidden or shown. */
@@ -2170,6 +2207,19 @@ function runEffects(
       }
       return finalizeWeekClose(content, { ...next, week: closingWeek }, closingWeek, null, after, events);
     }
+    if ('connect' in effect) {
+      // The string board opens, nothing tied, and the rest waits until it closes.
+      const connecting = {
+        pins: effect.connect,
+        links: effect.links,
+        tied: [],
+        onSolved: effect.onSolved ?? [],
+        effects: effects.slice(i + 1),
+        hotspot: hotspot?.id ?? null,
+      };
+      events.push({ type: 'stringsShown' });
+      return settle(content, before, { ...next, walk: null, connecting }, events, room);
+    }
     if ('nameBand' in effect) {
       const namingBand = { effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
       events.push({ type: 'bandNamePrompted' });
@@ -2206,7 +2256,7 @@ function run(
   state: GameState,
   effect: Exclude<
     Effect,
-    { wait: number } | { caption: string } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true }
+    { wait: number } | { caption: string } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true } | { connect: unknown }
   >,
   hotspot: Hotspot | null,
   events: GameEvent[],

@@ -870,6 +870,9 @@ function readReaction(
     if ('compose' in effect && effect.onWritten) {
       effect.onWritten.forEach((child, i) => check(field.get('onWritten').get(i), child));
     }
+    if ('connect' in effect && effect.onSolved) {
+      effect.onSolved.forEach((child, i) => check(field.get('onSolved').get(i), child));
+    }
   };
   const effects = readEffects(reaction.get('effects'), known, check);
   return { ...(when !== undefined && { when }), effects };
@@ -2917,6 +2920,7 @@ const EFFECTS = kindsOf<Effect>()([
   'propState',
   'closeWeek',
   'nameBand',
+  'connect',
   'startDay',
   'endDay',
 ]);
@@ -2960,6 +2964,61 @@ function soundId(field: Field, kind?: SoundKind): SoundId {
     field.problem(`must be a ${kind} sound (${kind}/…), not ${of}`);
   }
   return id;
+}
+
+/** What a string board's pin id may be. */
+const PIN_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** A pin's photo: a .webp under public/pictures/, as the picture registry's are. */
+const PIN_PICTURE = /^pictures\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/;
+
+/**
+ * A `connect` string board (schema 1.66): two or more pins, ids unique, each with a name and a
+ * photo; one or more links, each two different pins, no pair twice (a pin in no link is a red
+ * herring: string to it always snaps); `onSolved`
+ * effects as any others, but no `connect` inside them.
+ */
+function readConnect(effect: Field, known: Known): Effect {
+  for (const key of Object.keys(effect.value as object)) {
+    if (key !== 'connect' && key !== 'links' && key !== 'onSolved') effect.get(key).problem('is not part of a connect');
+  }
+  const pinsField = effect.get('connect');
+  const pins = pinsField.list((pin) => {
+    pin.object();
+    const id = pin.get('id').text();
+    if (typeof pin.get('id').value === 'string' && !PIN_ID.test(id)) pin.get('id').problem('must be lowercase-kebab-case');
+    const name = pin.get('name').text();
+    const picture = pin.get('picture').text();
+    if (typeof pin.get('picture').value === 'string' && !PIN_PICTURE.test(picture)) {
+      pin.get('picture').problem('must be the path of a .webp under pictures/, e.g. pictures/detectives-office/fridge.webp');
+    }
+    return { id, name, picture };
+  });
+  if (Array.isArray(pinsField.value) && pins.length < 2) pinsField.problem('must list at least two pins');
+  pins.forEach((pin, i) => {
+    if (pins.findIndex((p) => p.id === pin.id) !== i) pinsField.get(i).get('id').problem(`"${pin.id}" is another pin's id too`);
+  });
+  const ids = new Set(pins.map((p) => p.id));
+  const linksField = effect.get('links');
+  const links = linksField.list((link) => {
+    const ends = link.list((end) => {
+      const id = end.text();
+      if (typeof end.value === 'string' && !ids.has(id)) end.problem(`"${id}" is not one of the board's pins`);
+      return id;
+    });
+    if (Array.isArray(link.value) && (ends.length !== 2 || ends[0] === ends[1])) link.problem('must be two different pins');
+    return [ends[0] ?? '', ends[1] ?? ''] as [string, string];
+  });
+  if (Array.isArray(linksField.value) && links.length === 0) linksField.problem('must list at least one link');
+  const key = ([a, b]: [string, string]) => [a, b].sort().join(' ');
+  links.forEach((link, i) => {
+    if (links.findIndex((l) => key(l) === key(link)) !== i) linksField.get(i).problem('ties the same two pins as another link');
+  });
+  const onSolved = effect.get('onSolved').optional((field) =>
+    readEffects(field, known, (f, e) => {
+      if ('connect' in e) f.problem('cannot open another string board inside onSolved');
+    }),
+  );
+  return { connect: pins, links, ...(onSolved !== undefined && { onSolved }) };
 }
 
 function readEffect(effect: Field, known: Known): Effect {
@@ -3333,6 +3392,8 @@ function readEffect(effect: Field, known: Known): Effect {
       if (closeWeek.value !== true) closeWeek.problem('must be true');
       return { closeWeek: true };
     }
+    case 'connect':
+      return readConnect(effect, known);
     case 'nameBand': {
       const nameBand = effect.get('nameBand');
       if (nameBand.value !== true) nameBand.problem('must be true');

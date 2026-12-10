@@ -163,6 +163,10 @@ export type Command =
   | { type: 'setBandName'; name: string }
   /** Cancels the band-name prompt without changing `bandName`; any waiting effects continue (schema 1.50). */
   | { type: 'cancelBandName' }
+  /** On the string board (schema 1.66): the player ties string between pins `a` and `b`. */
+  | { type: 'tieString'; a: string; b: string }
+  /** The player closes the string board, solved or not; what waits for it goes on. */
+  | { type: 'closeStrings' }
   /**
    * From the conversation panel: a line the player heard that the rules didn't make, such as a
    * character's improv line; a stranger whose name it says is a stranger no more (`named`, schema 1.65).
@@ -335,7 +339,17 @@ export type GameEvent =
   | { type: 'bandNamed'; name: string }
   /** The player closed the band-name prompt without saving (schema 1.50). */
   | { type: 'bandNameCancelled' }
-  /** State worth persisting changed. */
+  /** A `connect` string board opened (schema 1.66). */
+  | { type: 'stringsShown' }
+  /** String tied between two pins a link names: it stays. */
+  | { type: 'stringTied'; a: string; b: string }
+  /** String tied between two pins no link names: it snaps and falls. */
+  | { type: 'stringSnapped'; a: string; b: string }
+  /** The board's last link was tied. */
+  | { type: 'stringsSolved' }
+  /** The string board closed, solved or not. */
+  | { type: 'stringsClosed'; solved: boolean }
   /** The player heard a stranger's name (schema 1.65, domain/names.ts): it is called by its name from now on. */
   | { type: 'named'; character: string }
+  /** State worth persisting changed. */
   | { type: 'saved' };

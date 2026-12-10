@@ -42,6 +42,11 @@ export function soundtrack(
       room(event.ms);
     } else if (event.type === 'sounded') {
       player.play(event.sound);
+    } else if (event.type === 'stringTied') {
+      // The string board (schema 1.66): a tack pressed home, or the string snapping.
+      player.play('sfx/ui-click');
+    } else if (event.type === 'stringSnapped') {
+      player.play('sfx/string-snap');
     } else if (event.type === 'moved') {
       if (session.state.hidden || session.state.room === 'map') return;
       const interval = session.state.walk?.run ? RUN_STEP_MS : WALK_STEP_MS;

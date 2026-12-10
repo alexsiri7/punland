@@ -1,4 +1,5 @@
-import type { ModelId } from '../domain';
+import type { Content, Effect, ModelId } from '../domain';
+import type { AssetIssue } from './registry';
 import file from './pictures.json';
 
 /**
@@ -52,4 +53,35 @@ if (problems.length > 0) throw new Error(`The picture registry doesn't hold toge
 /** The pictures of the scene's node, in order; none when it has none. */
 export function picturesOf(scene: ModelId, node: string): readonly string[] {
   return sets.find((s) => s.scene === scene && s.node === node)?.files ?? [];
+}
+
+/**
+ * The photos of every `connect` string board's pins (schema 1.66) in the content's rooms and
+ * items, each a file under public/ (`files`: paths under public/), with the problems: a photo
+ * that isn't there.
+ */
+export function validatePinPictures(content: Content, files: ReadonlySet<string>): AssetIssue[] {
+  const issues: AssetIssue[] = [];
+  const walk = (effects: readonly Effect[], file: string, at: string) =>
+    effects.forEach((effect, e) => {
+      if (!('connect' in effect)) return;
+      effect.connect.forEach((pin, p) => {
+        if (!files.has(pin.picture)) {
+          issues.push({ file, field: `${at}[${e}].connect[${p}].picture`, message: `"${pin.picture}" is not under public/` });
+        }
+      });
+      if (effect.onSolved) walk(effect.onSolved, file, `${at}[${e}].onSolved`);
+    });
+  for (const [id, room] of Object.entries(content.rooms)) {
+    const file = `content/rooms/${id}.json`;
+    room.hotspots.forEach((hotspot, h) =>
+      hotspot.interactions.forEach((interaction, i) => walk(interaction.effects, file, `hotspots[${h}].interactions[${i}].effects`)),
+    );
+    room.onStart?.forEach((reaction, r) => walk(reaction.effects, file, `onStart[${r}].effects`));
+  }
+  for (const [id, item] of Object.entries(content.items)) {
+    item.uses?.forEach((use, u) => walk(use.effects, 'content/items.json', `items.${id}.uses[${u}].effects`));
+    item.onUse?.forEach((reaction, r) => walk(reaction.effects, 'content/items.json', `items.${id}.onUse[${r}].effects`));
+  }
+  return issues;
 }
