@@ -635,6 +635,13 @@ def answers(character: Character, facts: GameFacts | None) -> list[tuple[Knowled
         if not asked:
             continue
         said = " or ".join(asked)
+        # Townsfolk's words about the character itself (play-test 2026-12-10: Lionel said "Lionel
+        # Rent-chie lets rooms" of himself).
+        yourself = (
+            " (that's you: say it as yourself, in the first person)"
+            if character.name in k.fact or character.name in k.line
+            else ""
+        )
         out.append(
             (
                 k,
@@ -642,7 +649,7 @@ def answers(character: Character, facts: GameFacts | None) -> list[tuple[Knowled
                     id=f"{ANSWER_PREFIX}{k.id}",
                     condition=(
                         f"the cat has asked you {said}, or as good as, and you have told him: "
-                        f"{k.fact}"
+                        f"{k.fact}{yourself}"
                     ),
                     line=k.line,
                 ),
