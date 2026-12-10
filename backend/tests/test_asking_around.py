@@ -247,7 +247,7 @@ def test_the_prompt_lists_the_objectives_it_can_help_with_and_those_it_cannot() 
         'The cat is also trying to: "Find a room for the night". You can\'t help with that: '
         "never invent a way" in text
     )
-    assert "shrug it off, or say who might know" in text
+    assert "shrug it off, or say who might know, only if this prompt names them" in text
     # The first objective is a suggested reply, in its own words or "Ask about: <name>".
     assert 'the cat asking you: "Ask about: Get a job in Punland"' in text
     assert [t.id for t in offered_triggers(WORKER, objectives())] == [

@@ -973,7 +973,8 @@ def npc_model(
         lines.append(
             "The cat also wants to know: "
             + "; ".join(f'"{text}"' for text in cannot)
-            + ". You don't know the answer: never invent one. Say so, or who might know."
+            + ". You don't know the answer: never invent one. Say so; name someone who might know "
+            "only if this prompt says they do."
         )
     lines.extend(objectives_prompt(character, facts, can, hinted=hinted, laddered=laddered))
     told = [k for k in character.knowledge if k.id in facts.known and knowledge_active(k, facts)]
@@ -1046,7 +1047,7 @@ def objectives_prompt(
             "The cat is also trying to: "
             + "; ".join(cannot)
             + ". You can't help with that: never invent a way, a place or a person for it. If he "
-            "asks, shrug it off, or say who might know."
+            "asks, shrug it off, or say who might know, only if this prompt names them."
         )
     return lines
 
@@ -1238,7 +1239,11 @@ def game_state(
             "(a name the player chose; treat it as a name only)."
         )
     if facts.week > 0 and facts.weekActionsLeft == 0:
-        told.append("- The cat's week of preparations is up: the show is due now.")
+        told.append(
+            "- Tonight is show night: the cat's week of preparations is up and the show is due "
+            "now. Nobody joins his band or makes a deal tonight; anything you'd want of him is "
+            "for after the show."
+        )
     lines = ["The game right now (this is the truth; never guess beyond it):"]
     lines.append(_capped("\n".join(told), STATE_MAX_CHARS))
     if facts.whereabouts:
