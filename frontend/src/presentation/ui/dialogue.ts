@@ -195,7 +195,37 @@ export function createDialoguePanel(
   showList.setAttribute('role', 'list');
   showList.setAttribute('aria-label', 'Items to show');
   showTray.append(showList);
-  panel.append(name, said, line, note, options, own, actions, showTray);
+  // The drawer (style.css .dialogue): who it is with and the buttons over the talk so far, the
+  // exchanges before this one in the log, then this one, the replies to pick and one's own.
+  const log = doc.createElement('ol');
+  log.className = 'dialogue-log';
+  log.setAttribute('aria-label', 'Said before');
+  const talk = doc.createElement('div');
+  talk.className = 'dialogue-talk';
+  talk.append(log, said, line, note);
+  const head = doc.createElement('header');
+  head.className = 'dialogue-head';
+  head.append(name, actions);
+  panel.append(head, talk, options, own, showTray);
+  /** Keeps the newest line in sight at the foot of the talk. */
+  const toFoot = () => {
+    talk.scrollTop = talk.scrollHeight;
+  };
+  /** Moves what is up now (one's own line, then the character's) into the log, above the next exchange. */
+  const archive = () => {
+    for (const [text, mine] of [
+      [said, true],
+      [line, false],
+    ] as const) {
+      const words = text.hidden ? '' : (text.textContent ?? '');
+      if (!words || words === '…') continue;
+      const entry = doc.createElement('li');
+      entry.className = mine ? 'dialogue-log-mine' : 'dialogue-log-theirs';
+      entry.textContent = words;
+      entry.style.color = text.style.color;
+      log.append(entry);
+    }
+  };
   // On a phone, the reply box stays in sight over the on-screen keyboard: a keyboard that lies
   // over the page (iOS) lifts the panel by its height (style.css, .ui.phone), and the panel
   // scrolls the box into view as the screen shrinks.
@@ -208,12 +238,6 @@ export function createDialoguePanel(
     }
     if (doc.activeElement === field) field.scrollIntoView?.({ block: 'nearest' });
   };
-  // On a phone the panel's height varies with its replies: the goals stop above it (style.css, --talk-panel).
-  if (view && 'ResizeObserver' in view) {
-    new view.ResizeObserver(() => {
-      if (!panel.hidden) panel.parentElement?.style.setProperty('--talk-panel', `${Math.ceil(panel.offsetHeight)}px`);
-    }).observe(panel);
-  }
   keyboard?.addEventListener('resize', keepInSight);
   view?.addEventListener('resize', keepInSight);
   field.addEventListener('focus', keepInSight);
@@ -277,6 +301,7 @@ export function createDialoguePanel(
     closeTray();
     clearSource();
     voice.stop();
+    log.replaceChildren();
     panel.hidden = true;
   };
 
@@ -417,6 +442,7 @@ export function createDialoguePanel(
     field.disabled = false;
     send.disabled = false;
     showButton.disabled = false;
+    toFoot();
     if (!session.state.namingBand) (options.querySelector('button') ?? (own.hidden ? leave : field)).focus();
   };
 
@@ -424,6 +450,7 @@ export function createDialoguePanel(
     const asked = conversation;
     closeTray();
     voice.stop();
+    archive();
     const shownName = show === undefined ? undefined : itemName(show.item);
     said.textContent = text ?? (shownName ? `(Shows: ${shownName})` : '');
     said.hidden = said.textContent === '';
@@ -433,6 +460,7 @@ export function createDialoguePanel(
     clearSource();
     panel.classList.remove('over');
     options.replaceChildren();
+    toFoot();
     field.disabled = true;
     send.disabled = true;
     showButton.disabled = true;
@@ -633,9 +661,11 @@ export function createDialoguePanel(
       if (scripted) {
         // The character's line, and the player's above it, as in a conversation.
         const mine = event.by === 'player';
+        archive();
         (mine ? said : line).textContent = event.line;
         (mine ? said : line).hidden = false;
-        if (!mine) said.hidden = true;
+        (mine ? line : said).hidden = true;
+        toFoot();
         voice.speak(event.by, event.line);
       }
     } else if (event.type === 'hushed') {

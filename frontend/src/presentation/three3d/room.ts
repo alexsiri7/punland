@@ -411,6 +411,13 @@ export class Room {
    * less on a phone, where the conversation panel lies over the frame's foot (setBand).
    */
   private band = 1;
+  /**
+   * The share of the frame's width, from its right, that the conversation drawer covers in a
+   * close-up (setAside), and how much of it the view is shifted by now: the close-up's centre is
+   * moved left by half of it, so the two are framed in the part left clear.
+   */
+  private aside = 0;
+  private asideNow = 0;
   /** The hotspot a `zoom` is on: it outranks the close-up. */
   private zoomOn: string | null = null;
   /** How long, in ms, the zoom has been held: a song's camera moves with it (dolly.ts, SONG). */
@@ -2117,6 +2124,30 @@ export class Room {
   }
 
   /**
+   * How much of the frame's width, from its right, the conversation drawer covers: a close-up is
+   * framed in the rest, its view shifted left by half of it (a lens shift, so nothing turns).
+   */
+  setAside(share: number): void {
+    this.aside = MathUtils.clamp(share, 0, 0.6);
+  }
+
+  /** Eases the lens shift towards the drawer's while in a close-up (not a zoom), or back to none. */
+  private shiftView(dtMs: number): boolean {
+    const target = this.closeUpOn !== null && this.zoomOn === null ? this.aside : 0;
+    const was = this.asideNow;
+    const k = dtMs >= CUT_MS ? 1 : 1 - Math.exp((-4 * dtMs) / CUT_MS);
+    this.asideNow += (target - this.asideNow) * k;
+    if (Math.abs(target - this.asideNow) < 1e-4) this.asideNow = target;
+    if (this.asideNow === 0) this.view.clearViewOffset();
+    else {
+      const high = 1000;
+      const wide = high * this.view.aspect;
+      this.view.setViewOffset(wide, high, (this.asideNow * wide) / 2, 0, wide, high);
+    }
+    return Math.abs(this.asideNow - was) > 1e-6;
+  }
+
+  /**
    * Points the view where it is going and moves it there by `dtMs`: over CUT_MS into a new shot,
    * and after a held shot's moving target (a close-up's or a zoom's) slowly, over DRIFT_MS.
    */
@@ -2125,6 +2156,7 @@ export class Room {
     const prevQuat = this.view.quaternion.clone();
     const prevFov = this.view.fov;
     const cutting = this.shot !== null || this.dolly !== null;
+    if (this.shiftView(dtMs)) this.moved = true;
     if (this.zoomOn !== null) this.zoomAge += dtMs;
     if (this.dolly) {
       // Its own path: the lens comes from the distance every frame, never eased on its own.
