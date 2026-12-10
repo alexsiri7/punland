@@ -64,6 +64,10 @@ async function defaultImportPlugin(cap?: CapacitorGlobalLike): Promise<LocalLlmP
   }
 }
 
+/** The last thing Gemini Nano reads: answer with the JSON object, nothing else. */
+export const JSON_REMINDER =
+  'Answer now as the character, with only the JSON object ({"line": ..., "options": [three replies], "mood": ...}): no other text, no code fence.';
+
 function formatConversationPrompt(messages: readonly ChatMessage[]): {
   instructions: string;
   prompt: string;
@@ -81,8 +85,9 @@ function formatConversationPrompt(messages: readonly ChatMessage[]): {
   }
   return {
     instructions: systemParts.join('\n\n'),
-    // `@capacitor/local-llm` requires a non-blank prompt string.
-    prompt: turns.join('\n').trim() || 'Begin the conversation.',
+    // `@capacitor/local-llm` requires a non-blank prompt string. A small model loses the format its
+    // long instructions asked for by the end of them, so the prompt ends by asking again.
+    prompt: `${turns.join('\n').trim() || 'Begin the conversation.'}\n\n${JSON_REMINDER}`,
   };
 }
 

@@ -226,7 +226,10 @@ export class DeviceDialogue {
     }
 
     if (!evaluated.parsed) {
-      return fallback('output did not parse');
+      // What the model wrote, for the device's log (logcat's Capacitor/Console, or the browser's console).
+      console.warn(`[character-ai] ${label} output did not parse:`, rawText.slice(0, 2000));
+      const why = !rawText.trim() ? 'empty' : (parsed.parseError ?? 'not line + 3 options');
+      return fallback(`output did not parse: ${shortError(why)}`);
     }
 
     return {
