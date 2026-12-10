@@ -95,7 +95,8 @@ GESTURES = ("nod", "headshake", "shrug", "point", "wave", "clap", "look")
 # item the cat carries as it is said, so the character never has to ask to see it.
 OPTION_MARKS = (
     'An option may end with one mark in brackets, which the game plays: "(leave)" when the cat '
-    'says goodbye or goes off to do something, which ends the chat, and "(show: <item>)" when '
+    "says goodbye, says he'll be back, or goes off to do something, which ends the chat (every "
+    'option like that MUST end in "(leave)"), and "(show: <item>)" when '
     "the cat hands over or holds up an item he carries, named as in what he carries. Once the "
     "chat has given the cat what he came for, or goes nowhere, make one option a short goodbye "
     'ending in "(leave)". When the cat would mention an item he carries that matters to you, '
@@ -148,15 +149,36 @@ class Option:
 OPTION_MARK = re.compile(r"\s*[(\[]\s*(leave|show\s*:\s*([^()\[\]]+?))\s*[)\]]\s*[.!?]*\s*$", re.I)
 
 
+# A goodbye the model left unmarked (play-test 2026-12-10: "I'll be back" that didn't leave): the
+# cat taking his leave, saying he'll come back, or going off to do something. A question isn't one.
+FAREWELL = re.compile(
+    r"\b(?:good\s*bye|bye|good\s*night|see\s+(?:you|ya)|catch\s+you|take\s+care|cheerio"
+    r"|talk\s+(?:to\s+you\s+)?(?:later|soon)|until\s+next\s+time|be\s+right\s+back"
+    r"|i(?:'|’)?ll\s+(?:be|come)\s+back|i(?:'|’)?ll\s+(?:go|head\s+off|get\s+going|leave|be\s+off)"
+    r"|i(?:'|’)?m\s+(?:off|leaving|heading\s+off|going\s+to\s+go)|i(?:'|’)?d\s+better\s+(?:go|get)"
+    r"|i\s+(?:should|must|gotta|have\s+to|need\s+to|ought\s+to)\s+(?:go|get\s+going|be\s+off)"
+    r"|(?:got|have)\s+to\s+go|let\s+me\s+go\s+(?:and|find|get|see|ask|try))\b"
+    r"|\blater[.!]*$",
+    re.I,
+)
+
+
+def is_farewell(text: str) -> bool:
+    """Whether an option takes the cat's leave, though it wasn't marked "(leave)"."""
+    said = text.strip()
+    return not said.endswith("?") and FAREWELL.search(said) is not None
+
+
 def option_of(text: str, carried: Iterable[str] = ()) -> Option:
     """An option from the model's text, its end mark taken off and played (OPTION_MARKS).
 
     A "(show: <item>)" mark counts only for an item the cat carries, by its name as the model was
-    told it; another item's mark is dropped and the option is a plain reply.
+    told it; another item's mark is dropped and the option is a plain reply. An unmarked goodbye
+    ("I'll be back", "See you") leaves all the same.
     """
     mark = OPTION_MARK.search(text)
     if mark is None:
-        return Option(text=text)
+        return Option(text=text, leave=is_farewell(text))
     said = text[: mark.start()].strip() or text.strip()
     if mark.group(2) is None:
         return Option(text=said, leave=True)
