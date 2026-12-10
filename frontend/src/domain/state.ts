@@ -91,6 +91,12 @@ export interface GameState {
    * band member's `onQuit`, in the order they came due; none when left out.
    */
   due?: string[];
+  /**
+   * The online world's hotspots the player has tried, by `<room>/<hotspot>`: which of its
+   * interactions (by index) were the ones to play right after the player last used it. One whose
+   * `when` holds now and isn't among them is news (rules `news`). Saved; none when left out.
+   */
+  checked?: Record<string, number[]>;
   /** Where `move` effects left placed entities, by `<room>/<hotspot>`; the rest stand where their hotspot puts them. */
   placed: Record<string, FloorPoint>;
   /**

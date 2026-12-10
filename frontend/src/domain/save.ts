@@ -90,6 +90,8 @@ export interface SaveGame {
   steps?: number;
   /** Clock stamps for flags set, goals shown, deals stated, and stats raised (#538, #553); absent in older saves: none. */
   stamps?: Stamps;
+  /** The online world's hotspots tried, and what each offered then (rules `news`); absent in older saves: none. */
+  checked?: Record<string, number[]>;
   /** Count of asks to any hint-giver per goal/deal target id (schema 1.55, #553); absent in older saves: 0. */
   hintAsks?: Record<string, number>;
   /** Current week number (0 before weeks begin, 1+ while active; #570). */
@@ -143,6 +145,8 @@ function isJourney(value: unknown): value is SavedJourney {
 }
 
 const isFlag = (value: unknown): boolean => ['boolean', 'number', 'string'].includes(typeof value);
+const cloneChecked = (checked: Record<string, number[]>): Record<string, number[]> =>
+  Object.fromEntries(Object.entries(checked).map(([key, seen]) => [key, [...seen]]));
 const isRecordOf = (value: unknown, ok: (v: unknown) => boolean): boolean =>
   isObject(value) && !Array.isArray(value) && Object.values(value).every(ok);
 const isFlags = (value: unknown): boolean => isRecordOf(value, isFlag);
@@ -264,6 +268,7 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.steps === undefined || isNonNegInt(value.steps)) &&
     (value.stamps === undefined || isStamps(value.stamps)) &&
     (value.hintAsks === undefined || isRecordOf(value.hintAsks, isNonNegInt)) &&
+    (value.checked === undefined || isRecordOf(value.checked, (v) => Array.isArray(v) && v.every(isNonNegInt))) &&
     (value.week === undefined || isNonNegInt(value.week)) &&
     (value.weekStartStep === undefined || isNonNegInt(value.weekStartStep)) &&
     (value.day === undefined || isNonNegInt(value.day)) &&
@@ -341,6 +346,7 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     ...(state.townMinute !== TOWN_MORNING_MINUTE && { townMinute: clampTownMinute(state.townMinute) }),
     ...(cloneStamps(state.stamps) && { stamps: cloneStamps(state.stamps)! }),
     ...(cloneHintAsks(state.hintAsks) && { hintAsks: cloneHintAsks(state.hintAsks)! }),
+    ...(state.checked && Object.keys(state.checked).length > 0 && { checked: cloneChecked(state.checked) }),
     ...(state.week !== undefined && state.week > 0 && { week: state.week }),
     ...(state.weekStartStep !== undefined && state.weekStartStep > 0 && { weekStartStep: state.weekStartStep }),
     ...(state.day !== undefined && state.day > 0 && { day: state.day }),
@@ -453,6 +459,7 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
         ? { stamps: game.stamps }
         : {}),
     ...(cloneHintAsks(save.hintAsks) && { hintAsks: cloneHintAsks(save.hintAsks)! }),
+    ...(save.checked && Object.keys(save.checked).length > 0 && { checked: cloneChecked(save.checked) }),
     ...(save.week !== undefined ? { week: save.week } : game.week !== undefined ? { week: game.week } : {}),
     ...(save.weekStartStep !== undefined
       ? { weekStartStep: save.weekStartStep }

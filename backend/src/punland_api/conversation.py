@@ -120,6 +120,14 @@ ANSWER_FORMAT = (
     'asterisks, no actions or stage directions, no lists. The options go only in "options". '
     f"{OPTION_MARKS} {CAT_KNOWS}"
 )
+# The cat's goals are his own business (play-test 2026-12-10: at the end of Act 3 everyone in
+# the basement talked about the stolen keys and the backstage pass, which only the game's goal
+# list told them): the lists keep a character from asking for what is done, not news it heard.
+OWN_PLANS = (
+    "Those two lists are the cat's own plans and deeds, not news you have heard: you know of "
+    "them only what your notes say or what he tells you. Never bring one up first, and never "
+    "say how he did something you didn't see."
+)
 # The player speaks first (dialogue spec, "The player speaks first"): the turn that opens a
 # conversation has no line of the character's, only three ways for the cat to begin.
 OPENING_FORMAT = (
@@ -1294,6 +1302,7 @@ def game_state(
     if story is not None:
         told.append(f"- The cat is working on: {_listed(story.active)}.")
         told.append(f"- The cat has already done: {_listed(story.reached)}.")
+        told.append(f"  {OWN_PLANS}")
     told.append(
         f"- The cat carries: {_listed(carrying)}. You know about an item only once the cat "
         "mentions it or shows it to you in this conversation."

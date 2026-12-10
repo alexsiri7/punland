@@ -1,5 +1,13 @@
 import type { Command, Content, GameEvent, GameState, Goal, Hotspot, MemberMood, Offer, Question, World } from '../domain';
 
+/** What is new in the online world, which the UI flashes (rules `news`). */
+export interface News {
+  /** The hotspots of the room the player is in that are new, or doors that lead to something new. */
+  hotspots: readonly string[];
+  /** The worlds, other than the player's, that hold something new. */
+  worlds: readonly string[];
+}
+
 /** The game session presentation plays (app/session.ts): it reads the state and sends commands. */
 export interface Session {
   readonly content: Content;
@@ -8,6 +16,8 @@ export interface Session {
   subscribe(listener: (event: GameEvent) => void): () => void;
   isPresent(hotspot: Hotspot): boolean;
   isUnlocked(world: World): boolean;
+  /** What is new in the online world now, to flash (rules `news`). */
+  news?(): News;
   /** What the player can still show or ask `character` for when the AI can't answer (rules `offers`). */
   offers?(character: string): Offer[];
   /** The player's open questions, in priority order (rules `openQuestions`, docs/CONVERSATIONS.md). */

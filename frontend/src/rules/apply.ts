@@ -197,7 +197,52 @@ export function apply(
   const s3 = syncWeeks(content, s2, watching(content, state, s2, events), events);
   const next = syncWeeks(content, s3, runPendingDay(content, s3, events), events);
   if (next !== state) placesMoved(content, state, next, events);
-  return { state: noticing(content, next, command, events), events };
+  return { state: noticing(content, checking(content, state, next, events), command, events), events };
+}
+
+/** The worlds whose rooms flash what is new in them, and the doors to it (rules `news`). */
+export const NEWS_WORLDS: readonly string[] = ['online'];
+
+/**
+ * The interactions a hotspot offers now without an item: for each verb, the index of the first
+ * whose conditions hold, the one that plays.
+ */
+export function faceOf(content: Content, state: GameState, hotspot: Hotspot): number[] {
+  const verbs = new Set<string>();
+  const face: number[] = [];
+  hotspot.interactions.forEach((interaction, i) => {
+    if (interaction.item !== undefined || verbs.has(interaction.verb)) return;
+    if (!interactionAvailable(content, state, interaction)) return;
+    verbs.add(interaction.verb);
+    face.push(i);
+  });
+  return face;
+}
+
+/**
+ * Notes, for each hotspot of a news world's room the player used in this command, or whose
+ * interaction's effects are still playing out (a wait) or just did, what it offers now
+ * (`checked`), so it is no longer news until it offers something else.
+ */
+function checking(content: Content, before: GameState, state: GameState, events: readonly GameEvent[]): GameState {
+  const room = before.room;
+  const there = content.rooms[room];
+  if (!there || !NEWS_WORLDS.includes(there.world)) return state;
+  const used = new Set(events.flatMap((e) => (e.type === 'interacted' ? [e.hotspot] : [])));
+  if (before.cue?.hotspot) used.add(before.cue.hotspot);
+  if (state.cue?.hotspot && state.room === room) used.add(state.cue.hotspot);
+  const checked: Record<string, number[]> = { ...state.checked };
+  let changed = false;
+  for (const id of used) {
+    const hotspot: Hotspot | undefined = there.hotspots.find((h) => h.id === id);
+    if (!hotspot) continue;
+    const face = faceOf(content, state, hotspot);
+    const key = `${room}/${hotspot.id}`;
+    if (checked[key]?.join() === face.join()) continue;
+    checked[key] = face;
+    changed = true;
+  }
+  return changed ? { ...state, checked } : state;
 }
 
 /** How many places a ranking's chart shows, unless it says (progress spec, "Ranking boards"). */

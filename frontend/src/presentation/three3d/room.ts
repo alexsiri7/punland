@@ -136,6 +136,34 @@ function isNamedNode(node: Object3D, prefix: string): boolean {
   return node.name.startsWith(prefix) && !node.parent?.name.startsWith(prefix);
 }
 /** The prefix of a scene's prop placement anchors: `place_<id>` (schema 1.45, #581). */
+/** How much of a photo's frame (room.photoCamera) what it is of fills, the larger way. */
+export const PHOTO_FILL = 0.78;
+/** The longest lens a photo uses, in degrees of view: a small thing is not blown up past this. */
+const PHOTO_MIN_FOV = 6;
+
+/** The box round what `object` draws: its shown meshes, not its pick-only `proxy_` parts; else its whole box. */
+function drawnBox(object: Object3D): Box3 {
+  const box = new Box3();
+  const visit = (node: Object3D) => {
+    if (!node.visible || node.name.startsWith(PROXY)) return;
+    if ((node as Mesh).isMesh) {
+      const mesh = node as Mesh;
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+      if (mesh.geometry.boundingBox) box.union(mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld));
+    }
+    for (const child of node.children) visit(child);
+  };
+  visit(object);
+  return box.isEmpty() ? new Box3().setFromObject(object) : box;
+}
+
+/** `camera` with the vertical field of view `fov`, its projection updated. */
+function withFov(camera: PerspectiveCamera, fov: number): PerspectiveCamera {
+  camera.fov = fov;
+  camera.updateProjectionMatrix();
+  return camera;
+}
+
 const PLACE_PREFIX = 'place_';
 /** The prefix of an object model's state variants: `state_<name>` (schema 1.45, #581). */
 const STATE_PREFIX = 'state_';
@@ -2199,6 +2227,52 @@ export class Room {
     camera.position.copy(position);
     camera.lookAt(centre);
     return { position, quaternion: camera.quaternion.clone(), fov: this.camera.fov };
+  }
+
+  /**
+   * A photo of a hotspot, as the online world shows what the player checks: the room's own
+   * camera, where it stands, turned to the hotspot and narrowed (a long lens) until what it is
+   * drawn as fills PHOTO_FILL of a frame of `aspect`. Staying where the room's camera is, it sees
+   * nothing the room's view doesn't, only closer. Null for a hotspot the room draws as nothing.
+   */
+  photoCamera(hotspot: string, aspect: number): PerspectiveCamera | null {
+    const object = this.hotspots.get(hotspot);
+    if (!object) return null;
+    object.updateMatrixWorld(true);
+    const box = drawnBox(object);
+    if (box.isEmpty()) return null;
+    const eye = this.roomPose();
+    const camera = new PerspectiveCamera(this.camera.fov, aspect, this.camera.near, this.camera.far);
+    camera.position.copy(eye.position);
+    camera.lookAt(box.getCenter(new Vector3()));
+    camera.updateMatrixWorld(true);
+    const inverse = camera.matrixWorldInverse;
+    let reach = 0;
+    const corner = new Vector3();
+    for (const x of [box.min.x, box.max.x]) {
+      for (const y of [box.min.y, box.max.y]) {
+        for (const z of [box.min.z, box.max.z]) {
+          corner.set(x, y, z).applyMatrix4(inverse);
+          // Behind or at the camera: it can't be framed from here; the widest lens will do.
+          if (corner.z > -1e-3) return withFov(camera, this.camera.fov);
+          reach = Math.max(reach, Math.abs(corner.y) / -corner.z, Math.abs(corner.x) / -corner.z / aspect);
+        }
+      }
+    }
+    const fov = MathUtils.radToDeg(2 * Math.atan(reach / PHOTO_FILL));
+    return withFov(camera, MathUtils.clamp(fov, PHOTO_MIN_FOV, this.camera.fov));
+  }
+
+  /** Draws the room without the player (who stands before what they check), for a photo. */
+  withoutPlayer<T>(draw: () => T): T {
+    const player = this.player;
+    const was = player?.visible ?? false;
+    if (player) player.visible = false;
+    try {
+      return draw();
+    } finally {
+      if (player) player.visible = was;
+    }
   }
 
   /** The mirror whose glass is part of `object` (a hotspot's `hit_<node>`), if any. */

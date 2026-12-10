@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 
 from punland_api.app import create_app
 from punland_api.characters import Says, load_characters, says_from
-from punland_api.conversation import Conversation, build_messages, prepare
+from punland_api.conversation import OWN_PLANS, Conversation, build_messages, prepare
 from punland_api.facts import GameFacts, Story
 
 PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
@@ -548,6 +548,23 @@ def test_built_prompt_never_contains_flag_names_or_values() -> None:
         "450",
     ):
         assert forbidden not in prompt
+
+
+def test_the_cats_goals_are_his_own_not_news() -> None:
+    # Requirement: The game in words (#530). The cat's goals are told so a character never asks
+    # for what is done, never as news it heard (play-test 2026-12-10: at the end of Act 3 the
+    # basement crowd talked about the cop's keys and the backstage pass, from the goal list).
+    bartender = load_characters()["bartender"]
+    facts = GameFacts(
+        story=Story(active=["Play the prime slot"], reached=["Get the cop's keys"], carrying=[]),
+    )
+    messages = build_messages(bartender, Conversation(), reply="Hi!", facts=facts)
+    system = messages[0]["content"]
+    done = system.index("- The cat has already done: Get the cop's keys.")
+    assert system.index(OWN_PLANS) > done
+    # Without a story there are no lists, and nothing to qualify.
+    bare = build_messages(bartender, Conversation(), reply="Hi!", facts=GameFacts())
+    assert OWN_PLANS not in bare[0]["content"]
 
 
 def test_game_wide_says_line_in_and_out_by_stat() -> None:

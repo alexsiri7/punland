@@ -1,0 +1,40 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { clickHotspot, continueGame, game, seedSave, skipLines } from './play';
+
+// Acceptance test for openspec/specs/worlds/spec.md, "Checking things online": what the player
+// looks at in the online world comes up as a post, a photo of it with the line as its caption.
+
+const post = (page: Page) => page.getByRole('figure');
+
+test('Checking something online shows a photo with a caption', async ({ page }) => {
+  // Requirement: Checking things online.
+  test.slow();
+  await seedSave(page, {
+    room: 'timeline',
+    act: '2',
+    goals: [],
+    flags: { 'page-made': true, 'online-open': true },
+    stats: { followers: 12, musicians: 0, practice: 0, instruments: 1 },
+  });
+  await page.goto('/');
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'timeline');
+  await skipLines(page);
+
+  await clickHotspot(page, 'Stories');
+  await expect(post(page)).toBeVisible({ timeout: 15_000 });
+  await expect(post(page)).toHaveAccessibleName('Stories');
+  await expect(post(page).locator('figcaption')).toHaveText(/stories/i);
+  // The photo is the renderer's, drawn as it came up.
+  const photo = post(page).locator('img');
+  await expect(photo).toHaveAttribute('src', /^data:image\/jpeg/);
+  expect(await photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(100);
+  // Not said over the player's head as well.
+  await expect(page.locator('.speech')).toBeHidden();
+  await page.screenshot({ path: test.info().outputPath('post-stories.png') });
+
+  // Skipping the line takes the post away with it.
+  await page.keyboard.press('.');
+  await expect(post(page)).toBeHidden();
+});

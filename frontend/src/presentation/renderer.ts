@@ -353,6 +353,13 @@ export interface Renderer {
    * current room has no `band-name` sign (schema 1.50, #602).
    */
   bandNameBounds?(): Rect | null;
+  /**
+   * A photo of the room's hotspot `hotspot`, as an image URL: what it is drawn as, from where the
+   * room's camera stands, filling a frame of `aspect` (width over height), without the player in
+   * front of it. The online world shows what the player checks this way (ui/post.ts). Null when
+   * the hotspot is drawn as nothing or the renderer can't take one.
+   */
+  photo?(hotspot: string, aspect: number): string | null;
   /** In scene pixels, for the DOM hotspot buttons. */
   hotspotBounds(hotspot: string): Rect | null;
   /**

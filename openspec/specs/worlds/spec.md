@@ -45,6 +45,23 @@ Items and facts from one world SHALL be usable in the others where the story all
 - WHEN the player enters the dream
 - THEN that thing appears there and can be used in a song
 
+### Requirement: Checking things online
+In the online world, what the player looks at SHALL come up as a post: a photo of it with the player's line as its caption, instead of a line over the player's head. Each of the look's lines SHALL be the caption in turn, for as long as it would be up over a head, and the post SHALL go with its last line, when the lines are hushed, or when the room changes. Looks in the other worlds SHALL be unchanged.
+
+#### Scenario: Checking something online shows a photo with a caption
+- GIVEN the player is in an online room
+- WHEN the player looks at something there
+- THEN a post comes up with a photo of it and the player's line as its caption, and no line shows over the player's head
+- AND once the lines are over, the post goes
+
+### Requirement: A post's photo
+A post's photo SHALL be the first picture of its scene part in the picture registry when it has one, else a photo the renderer takes of it from where the room's camera stands, without the player in front of it.
+
+#### Scenario: A post shows the renderer's photo
+- GIVEN the thing looked at online has no picture in the registry
+- WHEN its post comes up
+- THEN its photo is one the renderer took of it
+
 ### Requirement: A song from the dream
 A `compose` effect SHALL show met characters and objects (or, with `memories: true` in schema 1.48, learned memory knowledge items) at its spots. With memories, clicking one SHALL make the player reminisce and a separate "Add to the song" action SHALL add or remove it; the song is composed once three are added, and memories MAY be reused freely. A `write` verb MAY open the dream to write a new song; `sing` sings the latest song.
 
@@ -124,6 +141,26 @@ The game SHALL track the count of songs actually written (`songsWritten`), saved
 #### Scenario: Songs count survives a reload
 - WHEN a game with written songs is saved and resumed
 - THEN `songsWritten` is preserved and `{ "songs": { "atLeast": N } }` holds
+
+### Requirement: New things flash in the online world
+In the online world, a hotspot that offers something new SHALL flash a NEW tag until the player tries it: one that came into the room by its own conditions, or one whose interaction with conditions wasn't what it offered after the player last tried it. What the player tried is saved.
+
+#### Scenario: A daily action flashes until done, and again the next day
+- GIVEN the player is on the band's page in Act 2 and hasn't tagged the superfan today
+- WHEN the room is shown
+- THEN the superfan flashes, and after the player tags him it stops, until the next day
+
+#### Scenario: What was always there does not flash
+- WHEN the player is in an online room
+- THEN a hotspot whose only interactions have no conditions does not flash
+
+### Requirement: Doors to new things flash
+A door SHALL flash while the room it leads to, or any online room beyond it, holds something new; the Online world's button SHALL flash while the player is in another world and the online world holds something new.
+
+#### Scenario: Doors and the world lead to what is new
+- GIVEN something new two rooms away in the online world
+- WHEN the player is on the band's page, or on the street
+- THEN the door on the way to it flashes, or the Online world's button does
 
 ### Requirement: Placeholder worlds
 In the skeleton, the online and dream worlds SHALL each have at least one placeholder room.

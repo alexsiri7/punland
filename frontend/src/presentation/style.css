@@ -714,6 +714,64 @@ body {
   outline: none;
 }
 
+/*
+ * A post (ui/post.ts): in the online world, what the player checks comes up as a photo of it with
+ * the line as its caption, on a card of flyer paper over the middle of the scene. It takes no
+ * clicks: a click goes on to the room, as it would with a line over a head.
+ */
+.post {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--scene-height) * var(--s) / 2);
+  width: calc(440px * var(--s));
+  margin: 0;
+  padding: calc(12px * var(--s)) calc(12px * var(--s)) calc(14px * var(--s));
+  transform: translate(-50%, -50%) rotate(-1.2deg);
+  border-radius: calc(6px * var(--s));
+  background: var(--ui-text);
+  box-shadow: calc(8px * var(--s)) calc(10px * var(--s)) 0 rgb(20 18 24 / 0.45);
+  pointer-events: none;
+}
+
+.post-in {
+  animation: post-in 220ms ease-out;
+}
+
+@keyframes post-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%) rotate(-3deg) scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .post-in {
+    animation: none;
+  }
+}
+
+.post-name {
+  margin: 0 0 calc(8px * var(--s));
+  font: calc(22px * var(--s)) / 1 var(--font-sign);
+  letter-spacing: 0.04em;
+  color: var(--cast-shadow);
+}
+
+.post-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: calc(3px * var(--s));
+  background: var(--muted-text);
+}
+
+.post-caption {
+  margin: calc(10px * var(--s)) calc(2px * var(--s)) 0;
+  font: 500 calc(17px * var(--s)) / 1.35 var(--font-ui);
+  color: var(--ui-ground);
+}
+
 /* The UI bar under the scene (ui/uiBar.ts; STYLE.md, UI bar): location label, action line, hint. */
 .ui-bar {
   position: absolute;
@@ -802,6 +860,70 @@ body {
 .hotspots button:focus-visible {
   outline: 2px dashed var(--sign-gold);
   outline-offset: 2px;
+}
+
+/*
+ * News in the online world (rules `news`): a hotspot that is new, or a door that leads to
+ * something new, carries a flashing NEW tag over its top, like a notification; a world's button
+ * that holds news, a flashing dot.
+ */
+.hotspots button[data-new]::after,
+.worlds button[data-new]::after {
+  position: absolute;
+  pointer-events: none;
+  animation: news-flash 1s ease-in-out infinite;
+}
+
+.hotspots button[data-new]::after {
+  content: 'New';
+  top: 0;
+  left: 50%;
+  translate: -50% -50%;
+  padding: calc(3px * var(--s)) calc(8px * var(--s)) calc(1px * var(--s));
+  border: calc(2px * var(--s)) solid var(--ui-text);
+  border-radius: calc(10px * var(--s));
+  background: var(--poster-red);
+  color: var(--ui-text);
+  font: calc(16px * var(--s)) / 1 var(--font-sign);
+  letter-spacing: calc(1px * var(--s));
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 calc(2px * var(--s)) 0 var(--cast-shadow);
+}
+
+.worlds button[data-new] {
+  position: relative;
+}
+
+.worlds button[data-new]::after {
+  content: '';
+  top: calc(-6px * var(--s));
+  right: calc(-6px * var(--s));
+  width: calc(12px * var(--s));
+  height: calc(12px * var(--s));
+  border: calc(2px * var(--s)) solid var(--ui-ground);
+  border-radius: 50%;
+  background: var(--poster-red);
+}
+
+@keyframes news-flash {
+  0%,
+  100% {
+    opacity: 1;
+    scale: 1.08;
+  }
+
+  50% {
+    opacity: 0.45;
+    scale: 0.94;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hotspots button[data-new]::after,
+  .worlds button[data-new]::after {
+    animation: none;
+  }
 }
 
 /* Hotspot reveal overlay (ui/reveal.ts): crisp indie-dusk pill badges over every clickable hotspot. */
@@ -2302,6 +2424,23 @@ body {
 .ui.phone .dialogue-show-items img {
   width: 24px;
   height: 24px;
+}
+
+/* A phone held sideways: a post keeps inside the scene, at sizes in CSS pixels. */
+.ui.phone .post {
+  top: calc(var(--canvas-height) * 0.45);
+  width: min(46vw, calc(var(--canvas-height) * 0.6));
+  padding: 8px 8px 10px;
+}
+
+.ui.phone .post-name {
+  margin-bottom: 6px;
+  font-size: 16px;
+}
+
+.ui.phone .post-caption {
+  margin-top: 6px;
+  font-size: 13px;
 }
 
 /* A phone held sideways: the picture view covers the scene only, at sizes in CSS pixels. */

@@ -18,6 +18,7 @@ import { createMuteToggle } from './mute';
 import { createOverlay } from './overlay';
 import { createBoardView } from './board';
 import { createPictureView } from './picture';
+import { createPostView } from './post';
 import { createProgress, type Progress } from './progress';
 import { createHotspotReveal } from './reveal';
 import { createSongSheet } from './song';
@@ -61,7 +62,7 @@ export function mountUi(
   session: Session,
   renderer: Pick<
     Renderer,
-    'picksHotspots' | 'canvas' | 'onResize' | 'hotspotBounds' | 'bandNameBounds' | 'anchor' | 'frame' | 'panned' | 'thumbnail' | 'inspect'
+    'picksHotspots' | 'canvas' | 'onResize' | 'hotspotBounds' | 'bandNameBounds' | 'anchor' | 'frame' | 'panned' | 'thumbnail' | 'inspect' | 'photo'
   >,
   on: { hover(name: string): void; left(): void; ended?(): void; picture?(file: string): void; turn?(character: string, turn: DialogueTurn): void },
   dialogue: DialogueBackend,
@@ -90,6 +91,7 @@ export function mountUi(
     thumbnail,
   );
   const progress = createProgress(doc, session);
+  const post = createPostView(doc, session, renderer, picturesOf);
   const speech = createSpeech(
     doc,
     session,
@@ -99,6 +101,7 @@ export function mountUi(
       strip: bar.element,
     }),
     sound,
+    post.takes,
   );
   const dev = devStore ? createDevTools(doc, session, devStore) : null;
   const conversation = createDialoguePanel(
@@ -139,6 +142,7 @@ export function mountUi(
     createFade(doc, session),
     // Over the fade, under the lines said.
     createCaption(doc, session),
+    post.element,
     speech.element,
     conversation.element,
     callouts.element,
@@ -366,6 +370,14 @@ function createRoomControls(
       },
     });
     inventory.after(switcher.element);
+    markNews();
+  };
+  /** Flashes what is new in the online world, and the doors and worlds that lead to it (rules `news`). */
+  let marking = false;
+  const markNews = () => {
+    const now = session.news?.();
+    hotspots.mark(new Set(now?.hotspots ?? []));
+    switcher?.mark(new Set(now?.worlds ?? []));
   };
   showWorlds();
 
@@ -408,6 +420,14 @@ function createRoomControls(
     }
   });
   const unsubscribe = session.subscribe((event) => {
+    // Once per batch of events: a command's events come together.
+    if (!marking) {
+      marking = true;
+      queueMicrotask(() => {
+        marking = false;
+        markNews();
+      });
+    }
     if (event.type === 'entityMoved') {
       moving.set(event.hotspot, event.ms);
     } else if (event.type === 'hotspotShown') {
