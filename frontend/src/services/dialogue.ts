@@ -38,7 +38,9 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 const isOption = (value: unknown): boolean =>
   isObject(value) &&
   typeof value.text === 'string' &&
-  (value.reaches_goal === undefined || typeof value.reaches_goal === 'boolean');
+  (value.reaches_goal === undefined || typeof value.reaches_goal === 'boolean') &&
+  (value.leave === undefined || typeof value.leave === 'boolean') &&
+  (value.show === undefined || value.show === null || typeof value.show === 'string');
 
 const isFired = (value: unknown): boolean =>
   value === undefined ||
@@ -123,7 +125,11 @@ export class BackendDialogue {
       const { mood, gesture, goal_reached: _, options, ...rest } = turn as DialogueTurn & { goal_reached?: boolean };
       return {
         ...rest,
-        options: options.map(({ text }) => ({ text })),
+        options: options.map(({ text, leave, show }) => ({
+          text,
+          ...(leave === true && { leave }),
+          ...(typeof show === 'string' && show !== '' && { show }),
+        })),
         ...(typeof mood === 'string' && (MOODS as readonly string[]).includes(mood) && { mood }),
         ...(typeof gesture === 'string' && (GESTURES as readonly string[]).includes(gesture) && { gesture }),
       };

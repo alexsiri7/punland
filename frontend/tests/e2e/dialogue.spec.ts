@@ -74,6 +74,44 @@ test('Picking an option', async ({ page }) => {
   expect(replies).toEqual([null, OPTIONS[0]]);
 });
 
+test('Picking an option that shows an item', async ({ page }) => {
+  // The close-up is drawn in software WebGL in CI: slower frames.
+  test.slow();
+  // Requirement: Options that leave or show. An option may hold up an item the cat carries as he
+  // says it, so the character never has to ask to see it.
+  const turns: { reply: string | null; showing?: string }[] = [];
+  await stubDialogue(page, (body) => {
+    turns.push({ reply: body.reply, ...(body.showing !== undefined && { showing: body.showing }) });
+    if (body.showing) return reply('Strings gone. Shame.');
+    return reply('', { options: [{ text: "Here's my broken guitar", show: 'Broken guitar' }, { text: 'Nice pub.' }] });
+  });
+  await talkToBartender(page);
+  const show = conversation(page).getByRole('button', { name: /Here's my broken guitar/ });
+  await expect(show).toContainText('(Show: Broken guitar)');
+  await show.click();
+  await expect(conversation(page)).toContainText('Strings gone. Shame.');
+  expect(turns).toEqual([{ reply: null }, { reply: "Here's my broken guitar", showing: 'Broken guitar' }]);
+});
+
+test('Picking an option that leaves', async ({ page }) => {
+  // The close-up is drawn in software WebGL in CI: slower frames.
+  test.slow();
+  // Requirement: Options that leave or show. An option may say goodbye: the cat says it as he
+  // goes, and the conversation ends without another turn.
+  const replies: (string | null)[] = [];
+  await stubDialogue(page, (body) => {
+    replies.push(body.reply);
+    return reply('', { options: [{ text: "OK, I'm going to go write my own song", leave: true }, { text: 'Nice pub.' }] });
+  });
+  await talkToBartender(page);
+  const goodbye = conversation(page).getByRole('button', { name: /write my own song/ });
+  await expect(goodbye).toContainText('(Leave)');
+  await goodbye.click();
+  await expect(conversation(page)).toBeHidden();
+  await expect(game(page)).toHaveAttribute('data-say', "OK, I'm going to go write my own song");
+  expect(replies).toEqual([null]);
+});
+
 test('Listening while the player chooses', async ({ page }) => {
   // The close-up is drawn in software WebGL in CI: slower frames.
   test.slow();

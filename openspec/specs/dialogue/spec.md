@@ -202,6 +202,17 @@ Each turn SHALL offer three suggested replies and a box of several lines to type
 - WHEN the player types and sends their own reply
 - THEN the cat says it and the character answers
 
+### Requirement: Options that leave or show
+A suggested reply MAY also leave or show an item, marked on its button: one that leaves SHALL be said by the cat as he goes and end the conversation with no further turn, and one that shows SHALL hold up an item the cat carries as he says it, played as Show with that line, so the character never has to ask to see it. The model SHALL be asked to offer a goodbye once the chat has given the cat what he came for or goes nowhere, and to show an item the cat would mention. A show of an item the cat does not carry SHALL be a plain reply.
+
+#### Scenario: Picking an option that shows an item
+- WHEN the player picks "Here's my broken guitar (Show: Broken guitar)"
+- THEN the cat says it as he holds up the broken guitar, and the character answers to seeing it
+
+#### Scenario: Picking an option that leaves
+- WHEN the player picks "OK, I'm going to go write my own song (Leave)"
+- THEN the cat says it, the conversation ends, and the character gives no further turn
+
 ### Requirement: Speaker colours
 Each character's lines SHALL show in a colour of its own, the same in every room, over the speaker and in the conversation panel with its name; the player's lines SHALL keep the UI's own white, so it is clear who is speaking.
 

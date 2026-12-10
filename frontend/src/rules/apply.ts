@@ -577,7 +577,10 @@ function step(content: Content, state: GameState, command: Command, events: Game
       // What waited for the conversation's improvisation runs once the player leaves it. A
       // cutscene still running (its goal's, say) fades the view back in itself as it ends.
       const after = state.improv?.after ?? [];
-      const left = endTalk(state);
+      const ended = endTalk(state);
+      const goodbye = command.line?.trim();
+      if (goodbye) events.push({ type: 'said', line: goodbye, by: 'player' });
+      const left: GameState = goodbye ? { ...ended, saying: { line: goodbye, by: 'player' } } : ended;
       if (after.length > 0) return runEffects(content, left, after, null, events);
       return left.cue ? left : fadeIn(left, events);
     }

@@ -107,6 +107,11 @@ class TurnDebug(BaseModel):
 
 class TurnOption(BaseModel):
     text: str
+    # Picking it ends the chat once the cat has said it (dialogue spec, "Options that leave or
+    # show").
+    leave: bool = False
+    # An item the cat carries, by the name the model was told, which picking it holds up.
+    show: str | None = None
     # Compatibility shim for clients loaded before #533 (old `isOption` requires boolean
     # `reaches_goal`); remove one release after #533 ships.
     reaches_goal: bool = False
@@ -137,7 +142,7 @@ class TurnAnswer(BaseModel):
     def of(cls, outcome: Outcome, reason: Fallback | None = None) -> "TurnAnswer":
         return cls(
             line=outcome.line,
-            options=[TurnOption(text=o.text) for o in outcome.options],
+            options=[TurnOption(text=o.text, leave=o.leave, show=o.show) for o in outcome.options],
             ended=outcome.ended,
             fired=list(outcome.fired) if outcome.fired else None,
             choices=dict(outcome.choices) if outcome.choices else None,
