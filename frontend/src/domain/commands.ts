@@ -162,7 +162,12 @@ export type Command =
   /** Submits a candidate name in the band-name prompt; invalid names are ignored (schema 1.50). */
   | { type: 'setBandName'; name: string }
   /** Cancels the band-name prompt without changing `bandName`; any waiting effects continue (schema 1.50). */
-  | { type: 'cancelBandName' };
+  | { type: 'cancelBandName' }
+  /**
+   * From the conversation panel: a line the player heard that the rules didn't make, such as a
+   * character's improv line; a stranger whose name it says is a stranger no more (`named`, schema 1.65).
+   */
+  | { type: 'heard'; line: string };
 
 /** What changed, for the renderer, the UI and autosave. */
 export type GameEvent =
@@ -331,4 +336,6 @@ export type GameEvent =
   /** The player closed the band-name prompt without saving (schema 1.50). */
   | { type: 'bandNameCancelled' }
   /** State worth persisting changed. */
+  /** The player heard a stranger's name (schema 1.65, domain/names.ts): it is called by its name from now on. */
+  | { type: 'named'; character: string }
   | { type: 'saved' };

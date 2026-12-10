@@ -9,6 +9,8 @@ import {
   gameFacts,
   matchedHintTopics,
   type MemorySongPick,
+  nameOf,
+  namesIn,
   type Offer,
   type ShowMatch,
   type SongPick,
@@ -368,7 +370,11 @@ export function createDialoguePanel(
         line.hidden = false;
       }
     }
-    if (line.textContent && !fellBackLine && !keptScripted) voice.speak(character, line.textContent);
+    if (line.textContent && !fellBackLine && !keptScripted) {
+      voice.speak(character, line.textContent);
+      // A name said in an improv line is heard (schema 1.65): its stranger is called by it from now on.
+      if (namesIn(session.content, session.state, line.textContent).length > 0) session.dispatch({ type: 'heard', line: line.textContent });
+    }
     // Without the AI, what the character still holds for the player stays in reach (dialogue spec,
     // "Never silent while a character holds what you need"): the conversation stays open with it.
     const offered = !alreadyEnded && reason ? (session.offers?.(character) ?? []) : [];
@@ -554,7 +560,7 @@ export function createDialoguePanel(
   const open = (id: string, item?: string, openingLine?: string) => {
     close();
     character = id;
-    const title = session.content.characters[id]?.name ?? id;
+    const title = nameOf(session.content, session.state, id);
     name.textContent = title;
     panel.setAttribute('aria-label', title);
     // The character's colour for its name and lines, the player's for theirs.
@@ -572,7 +578,7 @@ export function createDialoguePanel(
     close();
     scripted = true;
     character = id;
-    const title = session.content.characters[id]?.name ?? id;
+    const title = nameOf(session.content, session.state, id);
     name.textContent = title;
     panel.setAttribute('aria-label', title);
     // The character's colour for its name and lines, the player's for theirs.
@@ -607,6 +613,13 @@ export function createDialoguePanel(
         if (!showTray.hidden) renderTray();
       }
     } else if (event.type === 'chatStarted') script(event.character);
+    else if (event.type === 'named') {
+      if (event.character === character && !panel.hidden) {
+        const title = nameOf(session.content, session.state, event.character);
+        name.textContent = title;
+        panel.setAttribute('aria-label', title);
+      }
+    }
     else if (event.type === 'chatEnded') {
       if (scripted) close();
     } else if (event.type === 'said') {

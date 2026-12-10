@@ -1,4 +1,4 @@
-import { allHold, type Hotspot, type Room, withBandName, withWhereabouts } from '../../domain';
+import { allHold, type Hotspot, hotspotName, type Room, withBandName, withWhereabouts } from '../../domain';
 import type { Session } from '../session';
 
 export interface UiBar {
@@ -58,17 +58,19 @@ export function createUiBar(doc: Document, session: Session, mirror: { hover(nam
   const hover = (h: Hotspot | null) => {
     hovered = h;
     onBanner = false;
-    mirror.hover(h ? sub(h.name) : '');
+    // A stranger is called by its description until the player hears its name (domain/names.ts).
+    const called = h ? hotspotName(session.content, session.state, h) : '';
+    mirror.hover(h ? sub(called) : '');
     const { selected } = session.state;
     if (selected !== null) {
       const item = itemName(selected);
-      setActionLine(h ? `Use ${item} on` : 'Use', h ? h.name : item);
+      setActionLine(h ? `Use ${item} on` : 'Use', h ? called : item);
     } else if (room) {
-      setActionLine(h ? h.verb : room.place.verb, h ? h.name : room.place.name);
+      setActionLine(h ? h.verb : room.place.verb, h ? called : room.place.name);
     }
   };
   session.subscribe((event) => {
-    if (event.type === 'selected') hover(hovered);
+    if (event.type === 'selected' || (event.type === 'named' && !onBanner)) hover(hovered);
     else if (event.type === 'bandNamed' && room) {
       label.textContent = sub(room.label);
       hint.textContent = roomHint(room);

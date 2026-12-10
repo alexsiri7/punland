@@ -17,6 +17,8 @@ export interface HotspotLayer {
   placePending(): void;
   /** Flashes the hotspots that are news (`data-new`), and stops flashing the rest. */
   mark(ids: ReadonlySet<string>): void;
+  /** Names every button again, as `label` names its hotspot now (a stranger whose name was just heard). */
+  relabel(): void;
   /** Marks a song's candidate as picked or not (`aria-pressed`). */
   press(id: string, pressed: boolean): void;
   destroy(): void;
@@ -35,6 +37,8 @@ export function createHotspotLayer(
   bounds: (h: Hotspot) => Rect | null,
   picksHotspots: boolean,
   on: { hover(h: Hotspot | null): void; activate(h: Hotspot, run?: boolean): void },
+  /** A hotspot's accessible name now: its name, or a stranger's description (domain/names.ts). */
+  label: (h: Hotspot) => string = (h) => h.name,
 ): HotspotLayer {
   const layer = doc.createElement('div');
   layer.className = 'hotspots';
@@ -58,7 +62,7 @@ export function createHotspotLayer(
   const createButton = (h: Hotspot, rect: Rect, pressed?: boolean) => {
     const button = doc.createElement('button');
     button.type = 'button';
-    button.setAttribute('aria-label', h.name);
+    button.setAttribute('aria-label', label(h));
     button.dataset.hotspot = h.id;
     // A song's candidate is a toggle: picked or not (worlds spec, "A song from the dream").
     if (h.memory !== undefined) button.setAttribute('aria-pressed', String(pressed ?? false));
@@ -130,6 +134,9 @@ export function createHotspotLayer(
     mark(ids) {
       news = ids;
       for (const { h, button } of buttons.values()) button.toggleAttribute('data-new', ids.has(h.id));
+    },
+    relabel() {
+      for (const { h, button } of buttons.values()) button.setAttribute('aria-label', label(h));
     },
     press(id, pressed) {
       const shown = buttons.get(id);

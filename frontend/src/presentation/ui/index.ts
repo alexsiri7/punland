@@ -1,4 +1,4 @@
-import { type DialogueTurn, DOOR_MS, formatBandSub, type Hotspot, type ModelId, type Room, statValue, withBandName } from '../../domain';
+import { type DialogueTurn, DOOR_MS, formatBandSub, type Hotspot, hotspotName, type ModelId, type Room, statValue, withBandName } from '../../domain';
 import type { SoundPlayer } from '../audio';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
@@ -317,6 +317,7 @@ function createRoomControls(
       hover: (h) => on.hover(h),
       activate: (h, run) => session.dispatch({ type: 'activate', hotspot: h.id, ...(run ? { run } : {}) }),
     },
+    (h) => hotspotName(session.content, session.state, h),
   );
   // Accessible button over the feed's `[BAND NAME]` sign when present in the scene (schema 1.50).
   const bannerHeight = SCENE_HEIGHT + UI_BAR_HEIGHT;
@@ -428,7 +429,9 @@ function createRoomControls(
         markNews();
       });
     }
-    if (event.type === 'entityMoved') {
+    if (event.type === 'named') {
+      hotspots.relabel();
+    } else if (event.type === 'entityMoved') {
       moving.set(event.hotspot, event.ms);
     } else if (event.type === 'hotspotShown') {
       const shown = room.hotspots.find((h) => h.id === event.hotspot);

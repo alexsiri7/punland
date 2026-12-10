@@ -1,4 +1,4 @@
-import { gameFacts, memoryName } from '../../domain';
+import { gameFacts, memoryName, nameOf as nameOfCharacter } from '../../domain';
 import type { Session } from '../session';
 import type { DialogueBackend } from './dialogue';
 
@@ -42,7 +42,11 @@ export function createSongSheet(doc: Document, session: Session, backend: Dialog
   sheet.append(title, status, list, focus);
 
   const nameOf = (id: string, memories: boolean) =>
-    memories ? memoryName(session.content, id) : ((session.content.characters[id] ?? session.content.objects[id])?.name ?? id);
+    memories
+      ? memoryName(session.content, id)
+      : Object.hasOwn(session.content.characters, id)
+        ? nameOfCharacter(session.content, session.state, id)
+        : (session.content.objects[id]?.name ?? id);
 
   const draw = () => {
     const composing = session.state.composing;
