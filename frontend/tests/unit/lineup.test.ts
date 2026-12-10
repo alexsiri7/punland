@@ -98,5 +98,6 @@ describe('sayList', () => {
     expect(sayList(['A'])).toBe('A');
     expect(sayList(['A', 'B'])).toBe('A and B');
     expect(sayList(['A', 'B', 'C'])).toBe('A, B and C');
+    expect(sayList(['Ozzy', 'Elvis and the Garnishes', 'Kurt'])).toBe('Ozzy, Elvis and the Garnishes, then Kurt');
   });
 });

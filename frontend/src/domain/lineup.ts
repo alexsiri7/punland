@@ -34,10 +34,14 @@ export function lineupOf(content: Content, state: GameState, rankingId: string):
     .sort((a, b) => b.place - a.place);
 }
 
-/** Names in a list, as said: "A", "A and B", "A, B and C". */
+/**
+ * Names in a list, as said: "A", "A and B", "A, B and C"; "A, B, then C" when a name has an "and"
+ * of its own ("Elvis Parsley and the Garnishes"), so the list still reads as three acts.
+ */
 export function sayList(names: readonly string[]): string {
   if (names.length <= 1) return names[0] ?? '';
-  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`;
+  const last = names.some((name) => / and /i.test(name)) ? ', then' : ' and';
+  return `${names.slice(0, -1).join(', ')}${last} ${names.at(-1)!}`;
 }
 
 /** `text` with each `{lineup:<ranking-id>}` replaced by the acts on after the player. */
