@@ -14,6 +14,8 @@ import { createRenderer, preloadRenderer } from './renderers';
 import { GameSession } from './session';
 import { signInGate } from './signin';
 import { initTitleScreen, refuseGame } from './title';
+import { playUpdate } from '../services/appUpdate';
+import { offerUpdate } from './update';
 import { type DevCharacterAi, createDevCharacterAi, devStore } from './dev';
 import type { DialogueBackend } from '../presentation/ui';
 
@@ -246,6 +248,10 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
         (annieFromHash !== null && !('problem' in annieFromHash) && annieFromHash.start !== null)));
   if (!skipsTitle && (__APP__ || !searchParams.has('bundle'))) {
     showTitleBackdrop(builtInGame().registry);
+  }
+  // The Play app offers Play's newer version, if there is one (Punland Dev isn't on Play).
+  if (__APP__ && !__DRAFTS__) {
+    void playUpdate().then((update) => update && offerUpdate(document, update));
   }
   // Nothing is played before sign-in (accounts spec).
   player = await signInGate(document);
