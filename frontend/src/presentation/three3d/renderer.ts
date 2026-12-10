@@ -398,8 +398,8 @@ export class Three3dRenderer implements Renderer {
     this.changed(450);
   }
 
-  thumbnail(model: ModelId, size: number): Promise<string | null> {
-    return this.thumbnails.render(model, size);
+  thumbnail(model: ModelId, size: number, framing: 'whole' | 'face' = 'whole'): Promise<string | null> {
+    return this.thumbnails.render(model, size, framing);
   }
 
   inspect(container: HTMLElement, model: ModelId): { destroy(): void } {

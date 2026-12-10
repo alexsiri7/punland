@@ -766,6 +766,11 @@ body {
   background: var(--muted-text);
 }
 
+/* A character a line names, drawn on its own against the online world's lavender. */
+.post-photo.post-portrait {
+  object-fit: contain;
+}
+
 .post-caption {
   margin: calc(10px * var(--s)) calc(2px * var(--s)) 0;
   font: 500 calc(17px * var(--s)) / 1.35 var(--font-ui);
