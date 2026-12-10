@@ -226,6 +226,11 @@
       "model": "object/overturned-chair"
     },
     {
+      "id": "broken-glass",
+      "name": "Broken glass",
+      "model": "object/broken-glass"
+    },
+    {
       "id": "crime-lamp",
       "name": "Smashed lamp",
       "model": "object/smashed-lamp"

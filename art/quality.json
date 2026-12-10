@@ -276,6 +276,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/beet-print"
     },
+    "object/broken-glass": {
+      "status": "passed",
+      "date": "2026-12-10",
+      "previews": "docs/screenshots/blender/broken-glass"
+    },
     "object/broken-guitar": {
       "status": "passed",
       "date": "2026-12-08",
