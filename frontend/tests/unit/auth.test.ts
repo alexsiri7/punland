@@ -235,7 +235,7 @@ describe('sign-in flow selection (web vs Capacitor native)', () => {
           throw new Error('Play Services error');
         }),
       }),
-    ).toEqual({ failed: "Google didn't sign you in." });
+    ).toEqual({ failed: "Google didn't sign you in (Play Services error)." });
 
     const refused = backend(401, { detail: 'not a valid Google sign-in' });
     expect(

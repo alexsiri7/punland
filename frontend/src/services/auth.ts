@@ -273,7 +273,9 @@ export async function signInNative(clientId: string, options: Partial<AuthOption
     credential = await opts.nativeGoogle.login(clientId, nonce);
   } catch (error) {
     if (isCancelled(error)) return null;
-    return { failed: "Google didn't sign you in." };
+    // Android's own reason (a missing OAuth client, no Google account, Play services) says what to fix.
+    const detail = isObject(error) && typeof error.message === 'string' ? error.message.trim().slice(0, 160) : '';
+    return { failed: detail ? `Google didn't sign you in (${detail}).` : "Google didn't sign you in." };
   }
   if (!credential) return { failed: "Google didn't sign you in." };
   return exchangeSession(`${opts.base}/auth/google/idtoken`, { credential, nonce }, opts);
