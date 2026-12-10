@@ -97,6 +97,19 @@ A hotspot SHALL be able to be a board of a ranking (`board`; `size`, ten places 
 - THEN the first line is said and the chart shows
 - AND only when the player closes the chart is the last line said
 
+### Requirement: The night's bill
+`{lineup:<ranking>}` in a line SHALL read as the acts on after the player: the three entries of that ranking placed nearest above the player, topped up with those nearest below when fewer are above, said smallest act first and the top act last ("A, B and C"). The player's own entry SHALL never be in it. A `{lineup:<id>}` that names no ranking SHALL be refused as content loads.
+
+#### Scenario: Next up after the show
+- GIVEN the MC's line "Don't go! Next up, {lineup:charts}!" and three acts placed just above the player on the charts
+- WHEN the line is said
+- THEN it names those three acts, the highest placed last
+
+#### Scenario: Near the top of the charts
+- GIVEN the player is placed second on the charts
+- WHEN a line with `{lineup:charts}` is said
+- THEN it names the act at the top last, after the two acts placed just below the player
+
 ### Requirement: Acts
 The game SHALL be divided into acts. Acts 1 to 3 SHALL be the same for every player; the last act SHALL be chosen from the player's decisions and stats, leading to different endings.
 
