@@ -173,6 +173,78 @@
               "value": 200
             }
           ]
+        },
+        {
+          "id": "rolling-scones",
+          "name": "The Rolling Scones",
+          "score": [
+            {
+              "value": 600
+            }
+          ]
+        },
+        {
+          "id": "moo-fighters",
+          "name": "Moo Fighters",
+          "score": [
+            {
+              "value": 500
+            }
+          ]
+        },
+        {
+          "id": "arctic-donkeys",
+          "name": "Arctic Donkeys",
+          "score": [
+            {
+              "value": 400
+            }
+          ]
+        },
+        {
+          "id": "coldplaice",
+          "name": "Coldplaice",
+          "score": [
+            {
+              "value": 350
+            }
+          ]
+        },
+        {
+          "id": "the-beetles",
+          "name": "The Beetles",
+          "score": [
+            {
+              "value": 300
+            }
+          ]
+        },
+        {
+          "id": "red-hot-chilli-puppers",
+          "name": "Red Hot Chilli Puppers",
+          "score": [
+            {
+              "value": 250
+            }
+          ]
+        },
+        {
+          "id": "durian-durian",
+          "name": "Durian Durian",
+          "score": [
+            {
+              "value": 150
+            }
+          ]
+        },
+        {
+          "id": "mice-girls",
+          "name": "The Mice Girls",
+          "score": [
+            {
+              "value": 100
+            }
+          ]
         }
       ]
     }

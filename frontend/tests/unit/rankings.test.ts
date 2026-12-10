@@ -303,3 +303,20 @@ describe('rankings.json', () => {
     ]);
   });
 });
+
+describe("the game's charts", () => {
+  // progress spec, "Rankings": the charts always list ten acts, however many musicians join the band.
+  it('lists ten acts with every charted musician in the band', () => {
+    const game = loadContent();
+    const charts = game.rankings.charts!;
+    const musicians = charts.entries.flatMap((e) => (e.character !== undefined && e.character !== 'rival' ? [e.character] : []));
+    const state: GameState = { ...newGame(game), act: '2', band: musicians.map((character) => ({ character, instrument: 'vocals' })) };
+    expect(rankOf(game, state, charts).length).toBeGreaterThanOrEqual(10);
+    expect(rankOf(game, newGame(game), charts).length).toBeGreaterThanOrEqual(10);
+  });
+
+  it('can be looked at online, on the Trending screen', () => {
+    const board = loadContent().rooms.trending!.hotspots.find((h) => h.board === 'charts');
+    expect(board?.size).toBe(10);
+  });
+});

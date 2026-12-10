@@ -22,6 +22,7 @@ export {
   hiddenOnBegin,
   isPresent,
   isUnlocked,
+  NEWS_WORLDS,
   MAX_WATCH_ROUNDS,
   offers,
   type Placed,
@@ -34,4 +35,5 @@ export {
   WALK_SPEED,
 } from './apply';
 export { meeting } from './meeting';
+export { isNews, type News, news } from './news';
 export type { Command, GameEvent } from '../domain';

@@ -1,0 +1,99 @@
+import type { Content, GameState, Hotspot } from "../domain";
+import { faceOf, isPresent, isUnlocked, NEWS_WORLDS } from "./apply";
+
+/**
+ * What is new for the player in a news world (the online world), which the UI flashes: the
+ * hotspots of the room the player is in that are news, the doors of that room that lead to news
+ * (through as many rooms as it takes), and the worlds other than the player's own that hold news.
+ */
+export interface News {
+  hotspots: string[];
+  worlds: string[];
+}
+
+/**
+ * Whether a present hotspot is news: it offers an interaction with conditions (one that came with
+ * the story, such as a daily action that is ready again) that it didn't offer after the player
+ * last used it; or, never used, it came into the room by its own conditions or offers such an
+ * interaction.
+ */
+export function isNews(
+  content: Content,
+  state: GameState,
+  room: string,
+  hotspot: Hotspot,
+): boolean {
+  const face = faceOf(content, state, hotspot);
+  const gated = face.filter(
+    (i) => (hotspot.interactions[i]!.when ?? []).length > 0,
+  );
+  const checked = state.checked?.[`${room}/${hotspot.id}`];
+  if (checked === undefined)
+    return gated.length > 0 || (hotspot.presentWhen ?? []).length > 0;
+  return gated.some((i) => !checked.includes(i));
+}
+
+/** The room a hotspot's `go` leads to now, if it is a door. */
+function doorTo(
+  content: Content,
+  state: GameState,
+  hotspot: Hotspot,
+): string | undefined {
+  for (const i of faceOf(content, state, hotspot)) {
+    const interaction = hotspot.interactions[i]!;
+    if (interaction.verb !== "go") continue;
+    for (const effect of interaction.effects)
+      if ("goTo" in effect && typeof effect.goTo === "string")
+        return effect.goTo;
+  }
+  return undefined;
+}
+
+/** What is new in the game now (see `News`). */
+export function news(content: Content, state: GameState): News {
+  const present = (room: string) =>
+    (content.rooms[room]?.hotspots ?? []).filter((h) =>
+      isPresent(content, state, h),
+    );
+  /** Whether `room` holds news, or a door of it leads to news, without going back through `past`. */
+  const holds = (room: string, past: Set<string>): boolean => {
+    past.add(room);
+    return present(room).some((h) => {
+      if (isNews(content, state, room, h)) return true;
+      const to = doorTo(content, state, h);
+      return (
+        to !== undefined &&
+        !past.has(to) &&
+        content.rooms[to]?.world === content.rooms[room]?.world &&
+        holds(to, past)
+      );
+    });
+  };
+  const here = content.rooms[state.room];
+  const hotspots =
+    here && NEWS_WORLDS.includes(here.world)
+      ? present(state.room).flatMap((h) => {
+          if (isNews(content, state, state.room, h)) return [h.id];
+          const to = doorTo(content, state, h);
+          return to !== undefined &&
+            content.rooms[to]?.world === here.world &&
+            holds(to, new Set([state.room]))
+            ? [h.id]
+            : [];
+        })
+      : [];
+  const away = content.worlds
+    .filter(
+      (w) =>
+        NEWS_WORLDS.includes(w.id) &&
+        w.id !== here?.world &&
+        isUnlocked(content, state, w),
+    )
+    .filter((w) =>
+      Object.entries(content.rooms).some(
+        ([id, r]) => r.world === w.id && holds(id, new Set()),
+      ),
+    )
+    .map((w) => w.id);
+  return { hotspots, worlds: away };
+}

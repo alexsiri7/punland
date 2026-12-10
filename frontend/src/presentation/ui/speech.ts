@@ -78,6 +78,8 @@ export function createSpeech(
   hud: () => { over: readonly Element[]; strip: Element | null } = () => ({ over: [], strip: null }),
   /** Optional sound player for pitched character voice blips when lines appear. */
   sound?: Pick<SoundPlayer, 'blip'>,
+  /** Whether a line the speaker says now goes elsewhere (an online post's caption, ui/post.ts), not over their head. */
+  elsewhere: (by: Speaker) => boolean = () => false,
 ): Speech {
   const element = doc.createElement('p');
   element.className = 'speech';
@@ -165,7 +167,7 @@ export function createSpeech(
   session.subscribe((event) => {
     if (event.type === 'chatStarted') chatting = true;
     else if (event.type === 'chatEnded' || event.type === 'roomChanged') chatting = false;
-    if (event.type === 'said' && drawn && !chatting) queue.say(event.line, event.by);
+    if (event.type === 'said' && drawn && !chatting && !elsewhere(event.by)) queue.say(event.line, event.by);
     else if (event.type === 'hushed') queue.hush();
     else if (event.type === 'skipped') queue.skip();
     else if (event.type === 'roomChanged') {

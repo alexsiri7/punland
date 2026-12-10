@@ -115,7 +115,8 @@ frontend/
                         mute.ts (the mute button, kept in localStorage),
                         turn.ts (the turn-your-phone-sideways prompt over the game on a phone held upright), picture.ts
                         (the picture view: a zoom on a node with pictures opens them full screen, one per line, panning
-                        slowly; a click, Escape or Leave closes it, and nothing behind it takes input meanwhile)
+                        slowly; a click, Escape or Leave closes it, and nothing behind it takes input meanwhile), post.ts (in the online world, a look comes up as a post: a photo of
+                        the thing, the registry's picture or Renderer.photo, with the line as its caption)
   src/presentation/three3d/  the only folder that imports three, the game's renderer: renderer.ts (Three3dRenderer
                         implements Renderer; a WebGL canvas with the scene over the UI bar, the grain overlay, a message on #game
                         without WebGL), room.ts (one SceneView: the room's scene model seen from its cam_main, the models

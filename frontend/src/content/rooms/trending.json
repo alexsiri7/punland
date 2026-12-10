@@ -110,6 +110,34 @@
       ]
     },
     {
+      "id": "charts-board",
+      "name": "The Punland Charts",
+      "verb": "Look at",
+      "target": {
+        "entity": "ranking-board",
+        "at": {
+          "x": -1.4,
+          "z": -0.8
+        }
+      },
+      "walkTo": {
+        "x": -1.4,
+        "z": -0.4
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The Punland Charts, live. Every act in town, ranked to the minute."
+            }
+          ]
+        }
+      ],
+      "board": "charts",
+      "size": 10
+    },
+    {
       "id": "to-timeline",
       "name": "The feed",
       "verb": "Go to",
