@@ -271,6 +271,12 @@ interface Round {
   handsUntil?: number;
   /** Whether it is turned to the player, who dealt with it: it turns back to where it looks once they are done. */
   turned: boolean;
+  /**
+   * Whether a cutscene's `face` turned it away from the player (to a point or the camera): it
+   * keeps looking there, not at him, until the cutscene and its lines are over, as when someone
+   * distracts it while the player picks its pocket.
+   */
+  lookedAway?: boolean;
 }
 
 /**
@@ -298,7 +304,8 @@ export function patrols(
     | 'placePoint'
     | 'seatPoint'
     | 'heldStates'
-  >,
+  > &
+    Partial<Pick<Renderer, 'setFacing'>>,
   random: () => number = () => Math.random(),
 ): Patrols {
   let rounds = new Map<string, Round>();
@@ -378,11 +385,31 @@ export function patrols(
   const dealtWith = (round: Round): boolean => {
     const { state } = session;
     return (
+      round.lookedAway === true ||
       hovered === round.hotspot ||
       state.walk?.then?.hotspot === round.hotspot ||
       state.talking === round.character ||
       state.chat === round.character
     );
+  };
+
+  /**
+   * It turns to the player who deals with it: not while a cutscene has it looking away, nor while
+   * he is about to pick its pocket (rules `stealsFrom`), which it doesn't notice.
+   */
+  const turnToPlayer = (round: Round) => {
+    if (round.lookedAway) {
+      if (session.state.cue !== null || clock < linesEnd) return;
+      // The cutscene is over: back to where it looked before, and on with its rounds.
+      round.lookedAway = false;
+      round.until = Math.min(round.until, clock);
+      renderer.setFacing?.(round.hotspot, round.homeFaces ?? null);
+      return;
+    }
+    const { state } = session;
+    if (state.talking !== round.character && state.chat !== round.character && session.stealsFrom(round.hotspot)) return;
+    renderer.face(round.hotspot, 'player');
+    round.turned = true;
   };
 
   /** It stands idle where it is (subscribed before app/animation.ts, so a `talk` it is given wins). */
@@ -876,8 +903,7 @@ export function patrols(
         if (dealtWith(m)) m.until = Math.max(m.until, clock + LINGER_MS);
         if (clock < m.until) {
           stop(m);
-          renderer.face(m.hotspot, 'player');
-          m.turned = true;
+          turnToPlayer(m);
           continue;
         }
         if (m.turned) {
@@ -927,8 +953,7 @@ export function patrols(
         if (clock < m.until) {
           anyHeld = true;
           stop(m);
-          renderer.face(m.hotspot, 'player');
-          m.turned = true;
+          turnToPlayer(m);
         }
       }
       if (anyHeld) {
@@ -998,8 +1023,7 @@ export function patrols(
         if (dealtWith(m)) m.until = Math.max(m.until, clock + LINGER_MS);
         if (clock < m.until) {
           stop(m);
-          renderer.face(m.hotspot, 'player');
-          m.turned = true;
+          turnToPlayer(m);
           continue;
         }
         if (m.turned) {
@@ -1099,6 +1123,15 @@ export function patrols(
       const round = event.by === 'player' ? undefined : roundOf(event.by);
       if (round) {
         round.until = Math.max(round.until, linesEnd + LINGER_MS);
+        stop(round);
+      }
+    } else if (event.type === 'faced' && event.toward !== 'player') {
+      // A cutscene turns it away from the player: it stops where it is and looks there.
+      const round = rounds.get(event.who);
+      if (round) {
+        round.lookedAway = true;
+        round.turned = false;
+        round.until = Math.max(round.until, clock + LINGER_MS);
         stop(round);
       }
     } else if (event.type === 'hushed') {
@@ -1521,8 +1554,7 @@ export function patrols(
         if (dealtWith(round)) round.until = Math.max(round.until, clock + LINGER_MS);
         if (clock < round.until) {
           stop(round);
-          renderer.face(round.hotspot, 'player');
-          round.turned = true;
+          turnToPlayer(round);
           continue;
         }
         if (round.turned) {

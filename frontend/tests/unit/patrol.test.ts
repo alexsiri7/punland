@@ -213,6 +213,48 @@ describe('a patrol (app)', () => {
     expect(clips()).toEqual(['walk', 'idle']);
   });
 
+  // Alex 2026-12-10: picking the beet cop's keys, the cop turned round to look at the cat.
+  describe('picking its pocket', () => {
+    const pocket = (effects: object[]) =>
+      editedRoom('pub', (room) => {
+        const busker = room.hotspots.find((h: { id: string }) => h.id === 'busker');
+        busker.target.patrol = { path: [{ x: 800, y: 520 }], pauseMs: 1000 };
+        busker.interactions.unshift({ verb: 'pickup', effects });
+      });
+    const atPlayer = () =>
+      renderer.calls.filter(
+        (c) => (c.method === 'face' || c.method === 'glance') && c.hotspot === 'busker' && c.toward === 'player',
+      );
+
+    it('it stops but neither turns nor glances at the player coming up behind it', async () => {
+      await start(pocket([{ say: 'Got it.' }]));
+      await frames(2000);
+      game.dispatch({ type: 'activate', hotspot: 'busker' });
+      const before = moves().length;
+      await frames(300);
+      expect(moves().length).toBe(before);
+      while (game.state.walk) await frames(100);
+      await frames(500);
+      expect(atPlayer()).toEqual([]);
+    });
+
+    it('a cutscene that turns it away keeps it looking there till its lines are over, then it walks on', async () => {
+      await start(pocket([{ face: { x: 900, y: 520 }, by: 'busker' }, { say: 'And then what, sir?', by: 'busker' }, { wait: 500 }]));
+      await frames(2000);
+      game.dispatch({ type: 'activate', hotspot: 'busker' });
+      while (game.state.walk) await frames(100);
+      expect(renderer.calls).toContainEqual({ method: 'setFacing', hotspot: 'busker', toward: { x: 900, y: 520 } });
+      const before = moves().length;
+      await frames(1000);
+      expect(moves().length).toBe(before);
+      expect(atPlayer()).toEqual([]);
+      // Over: back to where it looked, and on with its rounds.
+      await frames(LINGER_MS + 4000);
+      expect(renderer.calls).toContainEqual({ method: 'setFacing', hotspot: 'busker', toward: null });
+      expect(moves().length).toBeGreaterThan(before);
+    });
+  });
+
   it('stops and turns to the player when activated, the player walks up to where it stopped, and it walks on after', async () => {
     await start();
     await frames(2000);

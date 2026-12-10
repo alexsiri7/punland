@@ -1202,6 +1202,19 @@ function interactionAvailable(content: Content, state: GameState, interaction: I
 }
 
 /**
+ * Whether the player is about to take something off the character of `hotspot` (a pickpocket):
+ * activating it now, with nothing selected, runs a `pickup`. Its character doesn't notice him
+ * coming, so it neither turns to him nor glances at him (app/patrol.ts, app/notice.ts).
+ */
+export function stealsFrom(content: Content, state: GameState, hotspot: string): boolean {
+  if (state.selected !== null) return false;
+  const h = roomOf(content, state.room).hotspots.find((x) => x.id === hotspot);
+  if (!h || !('entity' in h.target)) return false;
+  const interaction = h.interactions.find((i) => i.item === undefined && interactionAvailable(content, state, i));
+  return interaction?.verb === 'pickup';
+}
+
+/**
  * Whether activating `hotspot` with no item selected exits the room right away (`go` verb whose
  * first matching interaction transitions via `goTo` or `goBack`): double-clicking or double-tapping
  * such an exit transitions immediately instead of walking across the room first.
