@@ -179,7 +179,7 @@ test("A bundle's characters talk from its sheets", async ({ page }) => {
         fired: [],
         spent: [],
         pending: [],
-        story: { active: ['Light the lamp'], reached: [], carrying: [], wearing: [] },
+        story: { active: ['Light the lamp'], reached: [], carrying: [], wearing: [], band: [], at: 'the jetty' },
         // The player's open questions and what he knows (docs/CONVERSATIONS.md): none in this bundle.
         known: [],
         talked: ['keeper'],
