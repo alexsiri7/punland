@@ -104,6 +104,8 @@ export function animate(
   let performing: AnimationName | null = null;
   /** Whether the player sits on a seat (a `sit` effect): they rest in `sit`, talking in it, until they stand. */
   let seated = false;
+  /** Whether the player lies on a seat (a `lie` effect, schema 1.63): they play `lie` for anything but a walk. */
+  let lying = false;
   /** The player's line is up. */
   let talking = false;
   let playing: AnimationName = 'idle';
@@ -121,9 +123,11 @@ export function animate(
       ? session.state.walk?.run
         ? 'run'
         : 'walk'
-      : once
-        ? once.clip
-        : (performing ?? (talking ? 'talk' : seated ? 'sit' : 'idle'));
+      : lying
+        ? 'lie'
+        : once
+          ? once.clip
+          : (performing ?? (talking ? 'talk' : seated ? 'sit' : 'idle'));
     if (clip !== playing) {
       playing = clip;
       play('player', clip);
@@ -217,9 +221,11 @@ export function animate(
         return;
       case 'sat':
         seated = true;
+        lying = event.lying === true;
         break;
       case 'stood':
         seated = false;
+        lying = false;
         break;
       case 'performed':
         if (event.who !== 'player') return;
@@ -264,6 +270,7 @@ export function animate(
         talker = null;
         performing = null;
         seated = false;
+        lying = false;
         break;
       default:
         return;

@@ -98,6 +98,8 @@ export type AnimationName =
   | 'panicked'
   /** Sitting, a loop: a placement's `pose`, played wherever `idle` would be. */
   | 'sit'
+  /** Lying curled on its side on a bed, a loop (a `lie` effect, schema 1.63): played for anything but a walk while it lies. */
+  | 'lie'
   /** Stage performance loops for band members and solo shows (an instrument's `clip`). */
   | 'strum'
   | 'sing'
@@ -227,9 +229,10 @@ export interface Renderer {
    * `seat_<id>` node, schema 1.39): it steps to the seat's front edge, turns the way the seat
    * faces, sits down (`sit_down`, when its model has it) and rests in `sit`, its hips at the seat's
    * height; with null it stands up (`stand_up`) and stands idle, a walk asked for meanwhile waiting
-   * until it is up. A seat the scene hasn't does nothing.
+   * until it is up. A seat the scene hasn't does nothing. `lying` (schema 1.63): it is put on the
+   * seat at once, lying in `lie` (`sit` for a model without it), its side on the seat's surface.
    */
-  sit?(who: 'player' | string, seat: string | null): void;
+  sit?(who: 'player' | string, seat: string | null, lying?: boolean): void;
   /**
    * A placed entity goes from `from` to `to` over `ms` (a `move` effect); points may be off-screen.
    * A character walks through `via` on the way (#494), easing in and out; an object glides straight.

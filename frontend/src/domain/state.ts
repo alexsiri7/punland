@@ -123,6 +123,11 @@ export interface GameState {
   hidden: boolean;
   /** The seat of the room the player sits on (a `sit` effect, schema 1.39), until they stand; not saved. */
   seated?: string;
+  /**
+   * The player lies on `seated` (a `lie` effect, schema 1.63): what they say to a click that would
+   * move them, and the hotspots whose interactions run where they lie; not saved.
+   */
+  lying?: { stay?: string; allow: string[] };
   /** Where a `goBack` effect returns to: where the player last left a room by `goTo` or `goBack`. */
   back: Place | null;
   selected: string | null;

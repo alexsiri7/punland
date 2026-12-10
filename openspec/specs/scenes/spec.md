@@ -522,6 +522,31 @@ The effect `{sit: <seat>}` SHALL sit the player on that seat of the room's scene
 - WHEN the seated player clicks the floor
 - THEN they stand up, then walk there
 
+### Requirement: The player lies down
+The effect `{lie: <seat>, stay?, allow?}` (schema 1.63) SHALL put the player on that seat of the room's scene at once, lying in `lie` (`sit` for a model without it). `{stand: true}`, a `move` of the player, hiding them or a room change SHALL get them up. Lying is not saved.
+
+#### Scenario: In bed as the act begins
+- WHEN a room's cutscene lies the player on its bed's seat
+- THEN they are drawn on the bed at once, curled up, and `data-player-animation` reads `lie`
+
+### Requirement: Clicks while lying
+While the player lies, a click on the floor, an arrow key or a click on a hotspot not in the `lie`'s `allow` SHALL leave them lying and say its `stay` line (nothing without one), and a click on a hotspot in `allow` SHALL run its interaction where they lie, without walking to it.
+
+#### Scenario: Too low to get up
+- WHEN the player lies on a bed with `stay: "Don't want to move right now."` and clicks the floor
+- THEN they stay lying, saying "Don't want to move right now.", and `data-player-animation` reads `lie`
+
+#### Scenario: The phone on the bed
+- WHEN the lying player clicks a hotspot the `lie` allows
+- THEN its interaction runs where they lie, and they stay lying
+
+### Requirement: Running in a cutscene
+A `move` of the player MAY say `run: true` (schema 1.63): the player SHALL run there, as a double click runs, and the effects after it wait as long as the run takes. `run` on anything but the player is refused by the content check.
+
+#### Scenario: Running for the coach
+- WHEN a cutscene moves the player to the coach with `run: true`
+- THEN the player runs there, `data-player-animation` reading `run`, quicker than a walk
+
 ### Requirement: Sitting on the rounds
 A patrol stop MAY name a `seat` (with no `clip`, or with a seated clip `eat`, `drink`, `chat` or `laugh`, schema 1.56): a character on its rounds SHALL sit down there for the stop, playing any seated clip over `sit` while keeping the seat's facing, and stand up (`STAND_MS`) before it walks on.
 

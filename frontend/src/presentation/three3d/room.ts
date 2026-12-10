@@ -730,12 +730,12 @@ export class Room {
    * The player or the character of `hotspot` sits on a seat of the scene (Renderer.sit), or with
    * null stands up from it.
    */
-  sit(who: string, seat: string | null): void {
+  sit(who: string, seat: string | null, lying = false): void {
     const object = who === 'player' ? this.player : this.entities.get(who);
     const actor = this.actors.get(who);
     if (!object || !actor) return;
     if (seat !== null) {
-      this.onSeat(who, object, seat, false);
+      this.onSeat(who, object, seat, lying, lying);
       return;
     }
     if (!this.sitting.has(who)) return;
@@ -750,15 +750,23 @@ export class Room {
     this.holds.set(object, { ms, total: ms, fromY: object.position.y });
   }
 
-  /** Puts `object` on the seat, sitting (at once as a room is drawn, else stepping onto it and sitting down). */
-  private onSeat(who: string, object: Object3D, seat: string, now: boolean): void {
+  /**
+   * Puts `object` on the seat, sitting (at once as a room is drawn, else stepping onto it and
+   * sitting down), or lying on it (`lying`, at once: the `lie` clip lies on the ground under it,
+   * so it is put on the seat's surface).
+   */
+  private onSeat(who: string, object: Object3D, seat: string, now: boolean, lying = false): void {
     const place = this.seatOf(seat);
     const actor = this.actors.get(who);
     if (!place || !actor) return;
     // Its hips at the seat's height: lifted for a high stool, lowered a little for a low bench.
-    const height = actor.seatHeight();
+    const height = lying ? 0 : actor.seatHeight();
     const floor = this.groundBelow({ x: place.at.x, y: place.at.z })?.y ?? 0;
-    const lift = height === null ? 0 : MathUtils.clamp(place.at.y - floor - height, -SEAT_LOWER_MAX, SEAT_LIFT_MAX);
+    const lift = lying
+      ? Math.max(0, place.at.y - floor)
+      : height === null
+        ? 0
+        : MathUtils.clamp(place.at.y - floor - height, -SEAT_LOWER_MAX, SEAT_LIFT_MAX);
     const goal = new Vector3(place.at.x, floor + lift, place.at.z);
     this.sitting.set(who, seat);
     this.seated.set(who, place.yaw);
@@ -767,14 +775,14 @@ export class Room {
       this.lags.delete(object);
       object.position.copy(goal);
       this.turn(object, place.yaw, true);
-      actor.sit(true);
+      actor.sit(true, lying);
       // Seated from the start, not sitting down as the room is first seen.
       actor.settle();
       return;
     }
     this.lags.set(object, { goal, turning: false });
     this.turn(object, place.yaw);
-    actor.sit(true);
+    actor.sit(true, lying);
   }
 
   /** Brings those standing up down off their seats, and lets them go once they are up. */

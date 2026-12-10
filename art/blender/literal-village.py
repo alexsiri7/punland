@@ -114,6 +114,7 @@ COLOURS = {
     "duvet-fold": "#DDD4C2",
     "phone-body": "#2B2C34",
     "screen-glow": "#8AC4C8",  # self-lit glow: glowing smartphone screen on pillow
+    "screen-glow.notice": "#EAF2EE",  # self-lit: the notification bars on its screen
     "cable": "#E8E4DC",
     "storage-box": "#6A7C74",
     # School jumper & Gran's knitted five-string guitar jumper
@@ -212,6 +213,7 @@ DEFAULT_CONTENT = {
     "hotspots": [
         {"id": "door", "target": {"node": "door"}, "walkTo": {"x": -3.6, "z": -1.6}},
         {"id": "bed", "target": {"node": "bed"}, "walkTo": {"x": -2.2, "z": -1.8}},
+        {"id": "phone", "target": {"node": "phone"}, "walkTo": {"x": -1.7, "z": -1.8}},
         {"id": "glasses", "target": {"node": "glasses"}, "walkTo": {"x": 3.2, "z": -1.9}},
         {"id": "comic", "target": {"node": "comic"}, "walkTo": {"x": 3.6, "z": -1.9}},
         {"id": "postcard", "target": {"node": "postcard"}, "walkTo": {"x": -1.2, "z": -1.9}},
@@ -514,6 +516,7 @@ class LiteralVillageRoom:
 
         self.bedroom_door()
         self.cat_bed()
+        self.bed_phone()
         self.punland_postcard()
         self.daylight_window()
         self.family_wardrobe()
@@ -1367,6 +1370,27 @@ class LiteralVillageRoom:
         # `seat_bed` empty (kind: "bench") at the front-center cushion/dipped entry of the cat bed, facing +Z
         self.room.seat("bed", (cx, 0.25, cz + 0.34), facing=0.0, kind="bench")
         self.room.hotspot("bed", bd.finish("bed"), strict=False)
+
+    # --- 8b. His phone on the blanket (`hit_phone`, Act 3) ---
+
+    def bed_phone(self) -> None:
+        """Paws's phone, face up on the blanket where it drapes over the front of the cat bed, in
+        front of his knees, its screen lit with notifications: three months of the feed he hasn't
+        dared look at (Act 3 opens with him lying here)."""
+        ph = self.room.body()
+        cx, cz = -2.23 + 0.24, self.wall + 0.68 + 0.56
+        y = 0.335
+        yaw, tilt = -18.0, 16.0
+        piv = (cx, y, cz)
+        turn = {"rot_x_deg": tilt, "rot_y_deg": yaw, "pivot": piv}
+        # A big-cat-sized phone: dark rounded body and a lit screen inset on top.
+        add_bevel_box(ph, (cx - 0.085, y, cz - 0.15), (cx + 0.085, y + 0.024, cz + 0.15), "phone-body", bevel=0.010, segs=2, **turn)
+        add_box(ph, (cx - 0.071, y + 0.023, cz - 0.13), (cx + 0.071, y + 0.027, cz + 0.13), "screen-glow", **turn)
+        # Notifications piling up on the screen: three pale bars near the top.
+        for i in range(3):
+            bz = cz - 0.105 + i * 0.036
+            add_box(ph, (cx - 0.055, y + 0.0265, bz), (cx + 0.046, y + 0.029, bz + 0.02), "screen-glow.notice", **turn)
+        self.room.hotspot("phone", ph.finish("phone"))
 
     # --- 9. Pinned postcard of Punland's lights (`hit_postcard`) ---
 

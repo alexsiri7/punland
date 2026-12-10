@@ -27,7 +27,7 @@ import bmesh
 from mathutils import Vector
 
 from lib.build import Body, Point, Skin, blend, blender, gltf
-from lib.clips import clips, sit_clip
+from lib.clips import clips, lie_clip, sit_clip
 from lib.export import arguments, empty_scene, export_glb
 from lib.palette import material
 from lib.rig import SIDES, Biped, anchors, armature, mirror
@@ -2615,6 +2615,7 @@ def main() -> None:
     anchors(rig, BIPED)
     clips(rig, BIPED)
     sit_clip(rig, BIPED)
+    lie_clip(rig, BIPED)
     export_glb(os.path.abspath(args.out))
     if args.previews:
         from lib.preview import previews
@@ -2623,7 +2624,7 @@ def main() -> None:
             rig,
             os.path.abspath(args.previews),
             HEIGHT,
-            clips=("idle", "talk", "walk"),
+            clips=("idle", "talk", "walk", "lie"),
         )
         # In disguise: the cap and glasses shown, the guitar on his back as he would carry it.
         import bpy

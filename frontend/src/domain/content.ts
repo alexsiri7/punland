@@ -609,6 +609,12 @@ export interface World {
   locked?: string;
   /** With `locked`, the world opens once all of these hold; without them a locked world stays locked. */
   unlockWhen?: Condition[];
+  /**
+   * Pressing the world's button in the world switcher (schema 1.63): the first reaction whose
+   * conditions hold runs instead of going in, as a hotspot's interaction would (a line the player
+   * says first, a flag that lets the next press in). With none holding, the button goes in.
+   */
+  press?: Reaction[];
 }
 
 /** A reusable thing a room can place (content/characters.json, content/objects.json). */
@@ -1005,9 +1011,10 @@ export type Effect =
    * A character or object a hotspot of the current room places, or the player ("player"), moves
    * to `to`, put at `from` first when given. The effects after it run once it gets there.
    * Points are scene points: a placed entity's may be off-screen, to come into or leave the frame;
-   * the player's are on the floor. Where an entity ends up is kept, and saved.
+   * the player's are on the floor. Where an entity ends up is kept, and saved. `run` (the player
+   * only, schema 1.63): they run there, as a double click runs, in half the time.
    */
-  | { move: string; to: FloorPoint; from?: FloorPoint }
+  | { move: string; to: FloorPoint; from?: FloorPoint; run?: true }
   /**
    * A character placed in the room walks in through the door hotspot `via` (schema 1.40): from
    * behind it, through it as it opens, to `to` (where it is placed when left out). It is present
@@ -1152,6 +1159,15 @@ export type Effect =
   | { sit: SeatId }
   /** The player stands up from the seat they sit on (`stand_up`); nothing happens if they don't sit. */
   | { stand: true }
+  /**
+   * The player lies on a seat of the current room's scene (its `seat_<id>` node, schema 1.63), at
+   * once, where they are drawn on it resting in `lie` (`sit` for a model without it): a bed for a
+   * cutscene's start. While they lie, a click on the floor or on a hotspot not in `allow` keeps
+   * them there and they say `stay` (nothing without it), and a hotspot in `allow` runs its
+   * interaction where they lie, without walking to it. A `stand`, a `move` of them, or a room
+   * change gets them up.
+   */
+  | { lie: SeatId; stay?: string; allow?: HotspotId[] }
   /**
    * Sets the state of the prop standing on the room scene's `place_<at>` node (schema 1.45, #581):
    * shows its `state_<propState>` variant. Presentation only; not saved.

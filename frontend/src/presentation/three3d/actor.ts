@@ -172,11 +172,20 @@ export class Actor {
    * (`stand_up` first, then stands idle); what it is asked to play meanwhile plays once it is done.
    * Returns how long that takes, in ms (0 without the clip).
    */
-  sit(seated: boolean): number {
-    const resting = this.rest !== undefined && (SEATED.has(this.rest) || SEATED_RESTS.has(this.rest));
-    if (seated === resting) return 0;
+  sit(seated: boolean, lying = false): number {
+    const resting = this.rest !== undefined && (this.rest === 'lie' || SEATED.has(this.rest) || SEATED_RESTS.has(this.rest));
+    if (seated && lying) {
+      // Lying (schema 1.63): put down at once, in `lie` (`sit` without it), with no way down to it.
+      this.rest = 'lie';
+      this.moving = null;
+      this.afterMoving = null;
+      this.playWith('idle', 0);
+      return 0;
+    }
+    if (seated === resting && this.rest !== 'lie') return 0;
+    const wasLying = this.rest === 'lie';
     this.rest = seated ? 'sit' : undefined;
-    const clip = this.find(seated ? 'sit_down' : 'stand_up');
+    const clip = wasLying ? null : this.find(seated ? 'sit_down' : 'stand_up');
     if (!clip) {
       this.moving = null;
       this.afterMoving = null;
@@ -313,6 +322,8 @@ export class Actor {
   }
 
   private playWith(name: AnimationName, fade?: number): void {
+    // Lying, it lies whatever it is asked to play, but a walk (which gets it up).
+    if (this.rest === 'lie' && name !== 'walk' && name !== 'run') name = this.find('lie') ? 'lie' : 'sit';
     let upper: AnimationName | null = null;
     if (name === 'idle' && this.rest) {
       if (this.top && SEATED_RESTS.has(this.rest) && this.find('sit') && this.find(this.rest)) {
