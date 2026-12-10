@@ -1724,6 +1724,10 @@ body {
   top: calc(24px * var(--s));
   left: calc(24px * var(--s));
   max-width: calc(420px * var(--s));
+  /* A long list scrolls in the body under the header, and never runs off the scene (or under a talk). */
+  max-height: calc((var(--scene-height) - 48px) * var(--s));
+  display: flex;
+  flex-direction: column;
   padding: calc(6px * var(--s)) calc(8px * var(--s)) calc(12px * var(--s));
   background: var(--ui-ground);
   border: calc(1px * var(--s)) solid var(--divider);
@@ -1741,7 +1745,17 @@ body {
 }
 
 .goals-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--divider) transparent;
   padding: calc(4px * var(--s)) calc(8px * var(--s)) 0;
+}
+
+/* While a conversation is open, the goals stop above its panel (which covers the scene's foot). */
+.ui:has(.dialogue:not([hidden])) .goals {
+  max-height: calc((var(--scene-height) - 160px - 40px) * var(--s));
 }
 
 .goals-toggle {
@@ -2334,10 +2348,17 @@ body {
   top: 8px;
   left: 8px;
   max-width: 40%;
+  /* The UI can run below the screen (the scene is drawn to fill it), so the screen bounds the list. */
+  max-height: calc(100dvh - 16px);
   padding: 0 4px 8px;
   border-width: 1px;
   border-radius: 8px;
   font-size: 12px;
+}
+
+/* ui/dialogue.ts sets --talk-panel to the conversation panel's height on a phone. */
+.ui.phone:has(.dialogue:not([hidden])) .goals {
+  max-height: calc(100dvh - var(--talk-panel, 236px) - 16px);
 }
 
 .ui.phone .goals.goals-folded {
