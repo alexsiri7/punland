@@ -707,11 +707,14 @@ A `caption` effect SHALL show its text as a title card in large sign letters in 
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: A string board
-A `connect` effect SHALL open a string board over the whole view: its pins, each a photo with its name under it, on a cork board, and the effects after it SHALL wait until the board closes. The player SHALL pick one pin and then another to tie red string between them: a pair one of the board's `links` names SHALL stay tied, either way round, and any other pair's string SHALL snap and fall, with a sound for each. Nothing on the board SHALL say which pins go together. Once every link is tied the board is solved: it SHALL hold a moment with every string tied, then close, and its `onSolved` effects SHALL run, then the effects after it. Leave or Escape SHALL close it unsolved, and then only the effects after it SHALL run. While it is open nothing behind it SHALL take a click or a key. The content check SHALL refuse a link to a pin the board lacks, a pin linked to itself, the same pair twice, a pin id twice, or a photo that is not a `.webp` under `pictures/`.
+A `connect` effect SHALL open a board of photo pins over the whole view, the effects after it waiting until it closes. Picking one pin and then another SHALL tie red string between them: a pair one of its `links` names SHALL stay tied, any other SHALL snap and fall, with a sound for each. Nothing on the board SHALL say which pins go together, and while it is open nothing behind it SHALL take a click or a key.
 
 #### Scenario: A right pair stays and a wrong one snaps
 - WHEN the board is open and the player ties string between two pins a link names, and then between two pins no link names
 - THEN the first string stays tied and the second snaps and falls
+
+### Requirement: A solved string board
+Once every link is tied the board SHALL hold a moment, close, and run its `onSolved` effects before the effects after it. Leave or Escape SHALL close it unsolved, and then only the effects after it SHALL run. The content check SHALL refuse a link to a pin the board lacks, a pin linked to itself, the same pair twice, a pin id twice, or a photo that is not a `.webp` under `pictures/`.
 
 #### Scenario: Solved, the board closes and the story goes on
 - WHEN the player ties the last link
