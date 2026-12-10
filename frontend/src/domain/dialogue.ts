@@ -120,7 +120,16 @@ export interface GameFacts {
    * character knows now"): the shown goals not reached yet, the reached ones, what the cat carries
    * and what of it he wears, by name.
    */
-  story: { active: string[]; reached: string[]; carrying: string[]; wearing?: string[] };
+  story: {
+    active: string[];
+    reached: string[];
+    carrying: string[];
+    wearing?: string[];
+    /** The band, in words: "<name> on <instrument>" each (play-test 2026-12-10). */
+    band?: string[];
+    /** Where the cat is now: the room's place name. */
+    at?: string;
+  };
   /** The knowledge items the player was given, for `known` conditions and what the character already told him. */
   known?: string[];
   /** The characters the player has talked with (from `state.met`, schema 1.43), for `talked` conditions. */
@@ -236,6 +245,12 @@ export function gameFacts(
       reached: shown.filter(({ goal }) => state.goals.includes(goal.id)).map(({ goal }) => goal.name),
       carrying: state.inventory.carried.map(itemName),
       wearing: (state.worn ?? []).map(itemName),
+      band: state.band.map(({ character, instrument }) => {
+        const who = Object.hasOwn(content.characters, character) ? content.characters[character]!.name : character;
+        const on = Object.hasOwn(content.instruments, instrument) ? content.instruments[instrument]!.name : instrument;
+        return `${who} on ${on.toLowerCase()}`;
+      }),
+      ...(Object.hasOwn(content.rooms, state.room) && { at: content.rooms[state.room]!.place.name }),
     },
     known: [...(state.known ?? [])],
     talked: Object.entries(state.met)

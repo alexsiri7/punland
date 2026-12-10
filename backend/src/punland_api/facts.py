@@ -40,6 +40,9 @@ class Story(BaseModel):
     carrying: list[Name] = Field(default_factory=list, max_length=MANY)
     # What of it the cat wears (a disguise, schema 1.36).
     wearing: list[Name] = Field(default_factory=list, max_length=MANY)
+    # The band in words ("<name> on <instrument>"), and where the cat is now (play-test 2026-12-10).
+    band: list[Annotated[str, Field(max_length=130)]] | None = Field(default=None, max_length=MANY)
+    at: Name | None = None
 
 
 class Referral(BaseModel):

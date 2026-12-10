@@ -1111,6 +1111,14 @@ def game_state(
     wearing = story.wearing if story is not None else facts.wearing
     if wearing:
         told.append(f"- The cat is wearing: {_listed(wearing)}.")
+    if story is not None and story.at:
+        told.append(f"- The cat is at: {story.at} (if you're talking face to face, so are you).")
+    if story is not None and story.band is not None and (story.band or character.deals):
+        members = _listed(story.band) if story.band else "nobody yet"
+        told.append(
+            f"- The cat's band right now: {members}. Anyone not listed is not in his band; "
+            "never say you play in it unless you're listed."
+        )
     if facts.band_name:
         told.append(
             f'- The cat\'s band is called: "{facts.band_name}" '

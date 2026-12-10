@@ -117,3 +117,15 @@ def test_the_cat_is_new_in_punland_only_while_he_hardly_knows_anyone() -> None:
     assert "new in Punland" in conversation.the_cat(GameFacts())
     known = GameFacts(talked=["bartender", "cop", "mayor"])
     assert "new in Punland" not in conversation.the_cat(known)
+
+
+def test_a_musician_is_told_the_band_line_up_and_where_the_cat_is() -> None:
+    # Requirement: characters know who is in the band (play-test 2026-12-10: Elvis claimed he was).
+    from test_deals import ELVIS
+
+    from punland_api.facts import GameFacts, Story
+
+    facts = GameFacts(story=Story(band=[], at="The Three Crows"))
+    system = prepare(ELVIS, Conversation(), "Hi!", facts=facts).messages[0]["content"]
+    assert "The cat's band right now: nobody yet" in system
+    assert "The cat is at: The Three Crows" in system
