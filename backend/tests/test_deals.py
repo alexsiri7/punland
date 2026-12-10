@@ -521,6 +521,14 @@ def test_choose_deal_offers_instrument_enum_and_returns_choice(
     assert "fired" not in res2
     assert "choices" not in res2
 
+    # No instrument named: the first of its plays, its best.
+    bare = calls(("fire_trigger", {"trigger": "give:join"}))
+    model3 = ScriptedModel(LINE, bare, {**LINE, "line": "Count me in, kid!"})
+    client3 = TestClient(create_app(settings(), model=model3))
+    post_turn(client3, "elvis-parsley", None, ready_state)
+    res3 = post_turn(client3, "elvis-parsley", "Join my band!", ready_state)
+    assert res3["choices"] == {"give:join": "guitar"}
+
 
 def test_show_deal_just_fired_tells_model_and_reacts_offline(
     monkeypatch: pytest.MonkeyPatch,

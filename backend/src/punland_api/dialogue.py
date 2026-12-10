@@ -35,6 +35,7 @@ from .conversation import (
     json_fire,
     parse_answer,
     prepare,
+    said_reveal,
     scripted,
 )
 from .dialogue_store import DialogueStore, TurnAllowance
@@ -186,6 +187,8 @@ async def ask(
     if not fired and answer is not None and (in_json := json_fire(reply.text)) is not None:
         # Set off in the JSON answer, not with the tool: the line is already said.
         fired = fired_triggers(in_json, prompt.offered)
+    if not fired and answer is not None and (terms := said_reveal(answer.line, prompt.offered)):
+        fired = fired_triggers(terms, prompt.offered)
     if not fired:
         return answer, (), None
     if answer is None:

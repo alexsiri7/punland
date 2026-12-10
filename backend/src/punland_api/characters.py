@@ -413,10 +413,12 @@ def deals_from_content(data: object, source: str) -> dict[str, tuple[Deal, ...]]
         plays = (
             tuple(
                 p["instrument"]
-                for p in raw_plays
-                if isinstance(p, dict)
-                and isinstance(p.get("instrument"), str)
-                and TRIGGER_ID.match(p["instrument"])
+                # Best first (stable on ties): a give with no instrument named takes the first.
+                for p in sorted(
+                    (p for p in raw_plays if isinstance(p, dict)),
+                    key=lambda p: -p["skill"] if isinstance(p.get("skill"), int) else 0,
+                )
+                if isinstance(p.get("instrument"), str) and TRIGGER_ID.match(p["instrument"])
             )
             if isinstance(raw_plays, list)
             else ()

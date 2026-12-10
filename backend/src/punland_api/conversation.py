@@ -526,8 +526,9 @@ def offered_triggers(character: Character, facts: GameFacts | None) -> tuple[Tri
                 Trigger(
                     id=f"{DEAL_REVEAL_PREFIX}{deal.id}",
                     condition=(
-                        "the cat has asked what it would take, and you have told him what you "
-                        f"want: {deal.asks}"
+                        "the cat has asked for it, or what it would take, and you have told "
+                        f"him what you want: {deal.asks}. Never just say not yet: say what you "
+                        "want, and set this off"
                     ),
                     line=deal.reveal_line or deal.asks,
                 )
@@ -634,6 +635,13 @@ def answers(character: Character, facts: GameFacts | None) -> list[tuple[Knowled
         if not asked:
             continue
         said = " or ".join(asked)
+        # Townsfolk's words about the character itself (play-test 2026-12-10: Lionel said "Lionel
+        # Rent-chie lets rooms" of himself).
+        yourself = (
+            " (that's you: say it as yourself, in the first person)"
+            if character.name in k.fact or character.name in k.line
+            else ""
+        )
         out.append(
             (
                 k,
@@ -641,7 +649,7 @@ def answers(character: Character, facts: GameFacts | None) -> list[tuple[Knowled
                     id=f"{ANSWER_PREFIX}{k.id}",
                     condition=(
                         f"the cat has asked you {said}, or as good as, and you have told him: "
-                        f"{k.fact}"
+                        f"{k.fact}{yourself}"
                     ),
                     line=k.line,
                 ),
@@ -1455,7 +1463,9 @@ def fired_triggers(reply: Reply, offered: tuple[Trigger, ...]) -> list[FiredActi
         choice: str | None = None
         if trigger.choices:
             raw_choice = args.get("instrument")
-            if raw_choice is None and len(trigger.choices) == 1:
+            # None named: its best (play-test 2026-12-10: Frank kept asking which instrument
+            # instead of joining). One it doesn't play is a refusal.
+            if raw_choice is None:
                 raw_choice = trigger.choices[0]
             if not isinstance(raw_choice, str) or raw_choice not in trigger.choices:
                 continue
@@ -1526,6 +1536,33 @@ def json_fire(text: str | None) -> Reply | None:
     if isinstance(data.get("instrument"), str):
         args["instrument"] = data["instrument"]
     return Reply(text=None, tool_calls=(ToolCall("json-trigger", FIRE_TRIGGER, json.dumps(args)),))
+
+
+# Words too common to say whether a line gives a deal's terms.
+COMMON_WORDS = frozenset(
+    "a an and are as at be but by for from get got have he her him his i if in is it its me my "
+    "no not of on or so that the then this to up us we what when who will with you your".split()
+)
+WORD = re.compile(r"[a-z']+")
+
+
+def _gist(text: str) -> set[str]:
+    return {w.strip("'") for w in WORD.findall(text.lower())} - COMMON_WORDS - {""}
+
+
+def said_reveal(line: str, offered: tuple[Trigger, ...]) -> Reply | None:
+    """A deal's terms the line gives without the tool call, as that call (play-test 2026-12-10:
+    musicians told the cat what it would take, and the game never knew). Stating terms gives
+    nothing away, so the line need only carry most of the reveal line's words."""
+    said = _gist(line)
+    for trigger in offered:
+        if not trigger.id.startswith(DEAL_REVEAL_PREFIX) or not trigger.line:
+            continue
+        terms = _gist(trigger.line)
+        if len(terms) >= 3 and len(terms & said) >= max(3, len(terms) // 2):
+            args = json.dumps({"trigger": trigger.id})
+            return Reply(text=None, tool_calls=(ToolCall("said-terms", FIRE_TRIGGER, args),))
+    return None
 
 
 def parse_answer(text: str, opening: bool = False) -> Answer | None:
