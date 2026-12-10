@@ -17,7 +17,7 @@
 // The client id is the backend's (GET /auth/config), so it is set in one place, and null there
 // means sign-in isn't set up yet.
 
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { apiBase } from './api';
 import { safeLocalStorage } from './storage';
 
@@ -82,7 +82,11 @@ export interface NativeGoogleSignIn {
   login(clientId: string, nonce: string): Promise<string | null>;
   /** Clears native Credential Manager sign-in state on sign-out. */
   logout(): Promise<void>;
+  /** The installed app's package and signing SHA-1, which Google matches to an Android OAuth client. */
+  signing?(): Promise<{ packageName: string; sha1: string } | null>;
 }
+
+const SigningInfo = registerPlugin<{ get(): Promise<{ packageName: string; sha1: string }> }>('SigningInfo');
 
 let initializedClientId: string | null = null;
 
@@ -106,6 +110,13 @@ const capacitorGoogleSignIn: NativeGoogleSignIn = {
   async logout(): Promise<void> {
     const { SocialLogin } = await import('@capgo/capacitor-social-login');
     await SocialLogin.logout({ provider: 'google' });
+  },
+  async signing() {
+    try {
+      return await SigningInfo.get();
+    } catch {
+      return null;
+    }
   },
 };
 
@@ -273,9 +284,13 @@ export async function signInNative(clientId: string, options: Partial<AuthOption
     credential = await opts.nativeGoogle.login(clientId, nonce);
   } catch (error) {
     if (isCancelled(error)) return null;
-    // Android's own reason (a missing OAuth client, no Google account, Play services) says what to fix.
-    const detail = isObject(error) && typeof error.message === 'string' ? error.message.trim().slice(0, 160) : '';
-    return { failed: detail ? `Google didn't sign you in (${detail}).` : "Google didn't sign you in." };
+    // Android's own reason (a missing OAuth client, no Google account, Play services) and this copy's
+    // package and signing SHA-1, the pair an Android OAuth client must name, say what to fix.
+    const message = isObject(error) && typeof error.message === 'string' ? error.message.trim() : '';
+    const reason = (message.split('.')[0] ?? '').trim().slice(0, 120);
+    const signing = (await opts.nativeGoogle.signing?.().catch(() => null)) ?? null;
+    const app = signing ? ` This app: ${signing.packageName}, SHA-1 ${signing.sha1}.` : '';
+    return { failed: `Google didn't sign you in${reason ? ` (${reason})` : ''}.${app}` };
   }
   if (!credential) return { failed: "Google didn't sign you in." };
   return exchangeSession(`${opts.base}/auth/google/idtoken`, { credential, nonce }, opts);
