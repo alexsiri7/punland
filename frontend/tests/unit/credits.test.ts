@@ -108,7 +108,7 @@ describe('Act 4 finale & credits presentation', () => {
 
     expect(view.open()).toBe(true);
     expect(view.element.dataset.ending).toBe('4-band');
-    expect(view.element.querySelector('.credits-headline')?.textContent).toBe('THE ALBUM DROPS');
+    expect(view.element.querySelector('.credits-headline')?.textContent).toBe('THE BOWL IS SOLD OUT');
     expect(view.element.querySelector('.credits-subtitle')?.textContent).toContain('band');
   });
 
