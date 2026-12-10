@@ -42,29 +42,51 @@ export function completedFinalAct(session: Pick<Session, 'content' | 'state'>): 
   return act.goals.every((g) => session.state.goals.includes(g.id)) ? act : null;
 }
 
+/** Tune Story's endings (docs: "Tune Story: the endings"), by final act. */
+const ENDINGS: Readonly<Record<string, Omit<EndingCopy, 'kicker' | 'isPunland'>>> = {
+  '4-star': {
+    theme: '4-star',
+    headline: 'HEADLINING PUNLAND',
+    subtitle:
+      "From the open mic at The Three Crows to Bark's old flat, gold discs on the wall. Every stray in Punland knows your name.",
+    epilogue: 'Thanks for playing Tune Story — solo spotlight secured.',
+  },
+  '4-band': {
+    theme: '4-band',
+    headline: 'THE BOWL IS SOLD OUT',
+    subtitle:
+      'A stadium singing your song back to you. You did not just find your sound — you found the band to play it with.',
+    epilogue: 'Thanks for playing Tune Story — see you on tour.',
+  },
+  '4-online': {
+    theme: 'custom',
+    headline: 'TRENDING FOREVER',
+    subtitle: 'Every post, every share, every photo: the whole of Punland scrolled past your band, and stopped.',
+    epilogue: 'Thanks for playing Tune Story — like and subscribe.',
+  },
+  '4-songwriter': {
+    theme: 'custom',
+    headline: 'THE SONGWRITER',
+    subtitle: "The Song Master's student, and now his partner. Every hit in Punland has your name somewhere in it.",
+    epilogue: 'Thanks for playing Tune Story — keep dreaming them up.',
+  },
+  '4-jingle': {
+    theme: 'custom',
+    headline: 'BETWEEN THE TINS',
+    subtitle: 'Your voice plays in the Co-op every hour, between the beans and the bargains. The money is good.',
+    epilogue: 'Thanks for playing Tune Story — try singing for yourself next time.',
+  },
+  '4-home': {
+    theme: 'custom',
+    headline: 'HOME',
+    subtitle: 'No songs, no followers: a coach ticket and a guitar. Back in Literal Village, with a future that is yours to write.',
+    epilogue: 'Thanks for playing Tune Story — the next song is yours.',
+  },
+};
+
 function endingCopy(act: Act): EndingCopy {
-  if (act.id === '4-star') {
-    return {
-      theme: '4-star',
-      kicker: 'Finale · Act 4: The Star',
-      headline: 'HEADLINING PUNLAND',
-      subtitle:
-        'Sold out at The Three Crows. The late slot is yours, the street is packed from kerb to awning, and every stray in Punland knows your name.',
-      epilogue: 'Thanks for playing Tune Story — solo spotlight secured.',
-      isPunland: true,
-    };
-  }
-  if (act.id === '4-band') {
-    return {
-      theme: '4-band',
-      kicker: 'Finale · Act 4: The Band',
-      headline: 'THE ALBUM DROPS',
-      subtitle:
-        'Fresh off the press and echoing down the High Street. You did not just find your sound — you found the band to play it with.',
-      epilogue: 'Thanks for playing Tune Story — see you on tour.',
-      isPunland: true,
-    };
-  }
+  const ending = ENDINGS[act.id];
+  if (ending) return { ...ending, kicker: `Finale · ${act.name}`, isPunland: true };
   return {
     theme: 'custom',
     kicker: act.name ? `Finale · ${act.name}` : 'Finale',

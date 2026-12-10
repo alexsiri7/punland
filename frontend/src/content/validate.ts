@@ -35,6 +35,8 @@ import {
   type Entity,
   type Fade,
   FADE_COLOURS,
+  ACT_FILTERS,
+  type ActFilter,
   type FadeColour,
   FADES,
   type FlagValue,
@@ -1667,6 +1669,14 @@ function readActs(file: Field, known: Known): Act[] {
         }
       }),
     );
+    // A look over the view while the act is played (schema 1.64).
+    const filter = act.get('filter').optional((field): ActFilter => {
+      const value = field.text();
+      if (typeof field.value === 'string' && !(ACT_FILTERS as readonly string[]).includes(value)) {
+        field.problem(`must be ${ACT_FILTERS.map((f) => `"${f}"`).join(' or ')}`);
+      }
+      return value as ActFilter;
+    });
     return {
       id: unique(act.get('id'), actIds, 'act') as ActId,
       name: act.get('name').text(),
@@ -1675,6 +1685,7 @@ function readActs(file: Field, known: Known): Act[] {
       ...(startWith !== undefined && { startWith }),
       ...(start !== undefined && { start }),
       ...(onStart !== undefined && { onStart }),
+      ...(filter !== undefined && { filter }),
     };
   });
   if (Array.isArray(list.value) && acts.length === 0) list.problem('must list at least one act');

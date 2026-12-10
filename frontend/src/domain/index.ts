@@ -168,6 +168,8 @@ export {
   PERFORMANCES,
   type Fade,
   FADE_COLOURS,
+  ACT_FILTERS,
+  type ActFilter,
   DOOR_MS,
   FADE_MS,
   CAPTION_MS,

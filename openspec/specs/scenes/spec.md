@@ -695,6 +695,17 @@ A `caption` effect SHALL show its text as a title card in large sign letters in 
 - WHEN a room's content gives a `caption` with no text, or an `ms` of 0 or less
 - THEN the content check names the file and the field, and the game does not start
 
+### Requirement: A look over an ending
+An act MAY give a `filter`, `glitter` or `sepia`, that SHALL lie over the scene for as long as that act is played, and only then: `sepia` SHALL turn the scene into an old photograph, and `glitter` SHALL brighten it and let sparkles drift over it (still, with reduced motion asked for). The UI over the scene SHALL stay as it is. The `#game` mirror SHALL say the current act's filter as `data-filter`.
+
+#### Scenario: The act's look follows the act
+- WHEN the act that is played has a `sepia` filter, and its last goal is reached so the next act, which has none, begins
+- THEN the scene shows as an old photograph until then, and plainly after
+
+#### Scenario: A look the engine hasn't got
+- WHEN an act's content gives a `filter` other than `glitter` or `sepia`
+- THEN the content check names the file and the field, and the game does not start
+
 ### Requirement: Faces
 An `expression` effect SHALL put an expression on the face of the player, or of the character `by` in the room, over a moment, until another one for them or the room changes. `surprised` SHALL open the eyes wide with smaller pupils, raise the lids and brows and open the mouth; `neutral` SHALL be the model's own face. A model without the face's materials (asset contract) SHALL keep its face.
 
