@@ -4,7 +4,9 @@ name: Android
 # Every PR that touches the frontend builds a debug APK, so a change that breaks the app
 # shows up before merge. On main, the APK is signed with the upload key once its secrets
 # (KEYSTORE_B64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD) are set, and a signed AAB is
-# built for Google Play. Publishing to Play is not wired yet.
+# built for Google Play. With PLAY_SERVICE_ACCOUNT_JSON set too, main uploads that AAB to the
+# Play internal testing track (Play's API can't take an app's very first upload: do that one by
+# hand in Play Console).
 
 on:
   pull_request:
@@ -91,3 +93,21 @@ jobs:
             frontend/android/app/build/outputs/bundle/**/*.aab
           if-no-files-found: error
           retention-days: 30
+      - name: Play upload check
+        id: play
+        if: env.KEYSTORE_PATH != '' && github.ref == 'refs/heads/main'
+        working-directory: .
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$PLAY_JSON" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "No PLAY_SERVICE_ACCOUNT_JSON yet: skipping the Play upload."; fi
+      - name: Upload to Google Play (internal testing)
+        if: steps.play.outputs.ready == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: net.interstellarai.punland
+          releaseFiles: frontend/android/app/build/outputs/bundle/prodRelease/*.aab
+          track: internal
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
