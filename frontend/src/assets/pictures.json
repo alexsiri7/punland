@@ -9,6 +9,17 @@
         "pictures/pub/fame-romaines.webp",
         "pictures/pub/fame-katty-purry.webp"
       ]
+    },
+    {
+      "scene": "scene/detectives-office",
+      "node": "case-board",
+      "files": [
+        "pictures/detectives-office/paw-print.webp",
+        "pictures/detectives-office/old-page.webp",
+        "pictures/detectives-office/fridge.webp",
+        "pictures/detectives-office/notepad.webp",
+        "pictures/detectives-office/handcuffs.webp"
+      ]
     }
   ]
 }
