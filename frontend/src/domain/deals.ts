@@ -19,6 +19,8 @@ export interface DealFact {
   state: DealState;
   /** Whether the model may fire `give:<id>` while `state === 'ready'`. */
   can_give?: boolean;
+  /** `done` only because its act is over: it never gave, the character is not in the band, and its goal was not reached. */
+  lapsed?: boolean;
 }
 
 /**
@@ -112,10 +114,19 @@ export function dealFacts(content: Content, state: GameState): Record<string, De
         id: deal.id,
         state: ds,
         ...(ds === 'ready' && dealCanGive(deal) && { can_give: true }),
+        ...(ds === 'done' && dealLapsed(state, id, deal) && { lapsed: true }),
       };
     });
   }
   return out;
+}
+
+/** Whether a done deal never happened: it never gave, `character` is not in the band, and its goal was not reached. */
+function dealLapsed(state: GameState, character: string, deal: Deal): boolean {
+  if (state.fired.includes(firedKey(character, deal.id))) return false;
+  if (state.band.some((m) => m.character === character)) return false;
+  const reached = [...state.goals, ...(state.pastGoals ?? [])];
+  return deal.reaches === undefined || !reached.includes(deal.reaches);
 }
 
 /** Whether `goal` is reached now, in `pastGoals`, or belongs to an act that is over. */

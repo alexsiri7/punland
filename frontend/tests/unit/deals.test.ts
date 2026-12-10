@@ -5,6 +5,7 @@ import { readContent, SUPPORTED_SCHEMA, validateContent } from '../../src/conten
 import {
   type Content,
   type Deal,
+  dealFacts,
   dealNotYet,
   dealState,
   fromSave,
@@ -349,6 +350,14 @@ describe('dealState state table (#545, third crow vouch)', () => {
     ],
   ])('%s', (_label, patch, expected) => {
     expect(dealState(content, stateAt(content, patch), 'third-crow', vouch)).toBe(expected);
+  });
+
+  it('marks a deal done only because its act is over as lapsed, never one that gave or reached its goal', () => {
+    const facts = (patch: Partial<GameState>) =>
+      dealFacts(content, stateAt(content, patch))['third-crow']?.find((d) => d.id === 'vouch');
+    expect(facts({ act: 'two', goals: [], pastGoals: [] })).toEqual({ id: 'vouch', state: 'done', lapsed: true });
+    expect(facts({ act: 'two', fired: ['third-crow/vouch'] })).toEqual({ id: 'vouch', state: 'done' });
+    expect(facts({ act: 'one', goals: ['lives-here'] })).toEqual({ id: 'vouch', state: 'done' });
   });
 
   it('returns hidden when `when` fails and the gated act is not over', () => {

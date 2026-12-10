@@ -1,0 +1,39 @@
+"""What a character is told about the cat and the game, and the replies it may suggest."""
+
+from test_deals import ELVIS
+
+from punland_api.conversation import MET_BEFORE, SIGN_OFF, Conversation, prepare, real_asks
+from punland_api.facts import GameFacts
+
+
+def test_a_made_up_ask_about_reply_is_swapped_for_a_real_one() -> None:
+    # Requirement: replies never ask about what the cat isn't after (play-test 2026-12-10).
+    asks = ("Ask about: Fix the guitar",)
+    options = ("Ask about: Convince Russell Caw", "Ask about: Fix the guitar", "Bye.")
+    assert real_asks(options, asks) == (SIGN_OFF, "Ask about: Fix the guitar", "Bye.")
+    assert real_asks(("ask about the weather", "Hi.", "Bye."), ("Where's Bob?",)) == (
+        "Where's Bob?",
+        "Hi.",
+        "Bye.",
+    )
+
+
+def test_someone_the_cat_has_met_is_greeted_as_known_unless_he_is_disguised() -> None:
+    def system(facts: GameFacts) -> str:
+        return prepare(ELVIS, Conversation(), None, facts=facts).messages[0]["content"]
+
+    assert MET_BEFORE not in system(GameFacts())
+    assert MET_BEFORE in system(GameFacts(talked=["elvis-parsley"]))
+    assert MET_BEFORE not in system(
+        GameFacts(talked=["elvis-parsley"], wearing=["incognito-glasses"])
+    )
+
+
+def test_the_chart_is_told_in_words() -> None:
+    # Requirement: characters never misplace anyone on the chart (play-test 2026-12-10).
+    from punland_api.facts import Story
+
+    chart = "Charts: #1 Hare Styles, #2 Bark Anthony, #3 Mariah Carrot; the cat is #7"
+    facts = GameFacts(story=Story(charts=[chart]))
+    system = prepare(ELVIS, Conversation(), "Who's top?", facts=facts).messages[0]["content"]
+    assert f"never move anyone up or down): {chart}." in system

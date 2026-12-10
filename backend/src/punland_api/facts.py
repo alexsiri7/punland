@@ -40,6 +40,11 @@ class Story(BaseModel):
     carrying: list[Name] = Field(default_factory=list, max_length=MANY)
     # What of it the cat wears (a disguise, schema 1.36).
     wearing: list[Name] = Field(default_factory=list, max_length=MANY)
+    # The band in words ("<name> on <instrument>"), and where the cat is now (play-test 2026-12-10).
+    band: list[Annotated[str, Field(max_length=130)]] | None = Field(default=None, max_length=MANY)
+    at: Name | None = None
+    # Each ranking in words: its top three and the cat's place.
+    charts: list[Annotated[str, Field(max_length=300)]] | None = Field(default=None, max_length=10)
 
 
 class Referral(BaseModel):
@@ -117,6 +122,8 @@ class DealFact(BaseModel):
     id: Id
     state: DealState
     can_give: bool = False
+    # Done only because its act is over: it never gave, and its goal was not reached (deals.ts).
+    lapsed: bool = False
 
 
 class GameFacts(BaseModel):

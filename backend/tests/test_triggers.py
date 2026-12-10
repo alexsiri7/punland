@@ -142,6 +142,25 @@ def test_a_turn_without_a_firing_has_no_fired(client_for) -> None:
     assert "fired" not in say(client, "Can I play?", facts())
 
 
+def test_a_trigger_set_off_in_the_json_answer_fires_with_its_line(client_for) -> None:
+    # Haiku sometimes says a trigger's line without calling the tool (play-test 2026-12-10).
+    model = ToolModel(LINE, Reply(text=json.dumps({**FIRING, "trigger": "saw-broken-guitar"})))
+    client = client_for(model)
+    say(client, None, facts())
+    result = say(client, "Here's my guitar!", facts())
+    assert result["fired"] == ["saw-broken-guitar"]
+    assert result["line"] == FIRING["line"]
+    assert len(model.calls) == 2
+    assert '"trigger": "<id>"' in model.calls[1]["messages"][0]["content"]
+
+
+def test_a_json_trigger_that_was_not_offered_is_not_fired(client_for) -> None:
+    model = ToolModel(LINE, Reply(text=json.dumps({**FIRING, "trigger": "saw-working-guitar"})))
+    client = client_for(model)
+    say(client, None, facts())
+    assert "fired" not in say(client, "Here's my guitar!", facts())
+
+
 def test_no_trigger_is_offered_once_fired_or_when_its_conditions_fail(client_for) -> None:
     for state in (facts(fired=["sheryl-caw/saw-broken-guitar"]), facts(shown=["fix-guitar"])):
         model = ToolModel(LINE, json.dumps(LINE))

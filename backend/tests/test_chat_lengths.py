@@ -63,7 +63,7 @@ def test_the_character_says_the_trimmed_line(monkeypatch: pytest.MonkeyPatch) ->
 def test_the_prompt_asks_for_short_lines() -> None:
     cop = load_characters()["cop"]
     system = prepare(cop, Conversation(), None).messages[0]["content"]
-    assert "short sentences" in system
+    assert "Say ONE short sentence, under 120 characters" in system
 
 
 def test_each_call_is_sent_only_the_last_exchanges(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -100,3 +100,32 @@ def test_the_model_is_asked_for_at_most_max_tokens(monkeypatch: pytest.MonkeyPat
 
     asyncio.run(model([{"role": "user", "content": "hi"}]))
     assert sent[0]["max_tokens"] == 123
+
+
+def test_a_long_line_is_cut_at_its_first_sentences_not_the_hard_limit() -> None:
+    # Requirement: characters answer in about one line (play-test 2026-12-10).
+    first = "Grab a broom and the mop, kid: the cellar won't sweep itself."
+    rest = "And then the kegs want rolling, and the glasses, which want a good long "
+    line = f"{first} {rest}hot soapy washing before all the doors open."
+    assert len(line) > conversation.SOFT_MAX
+    assert trim_line(line) == first
+
+
+def test_the_cat_is_new_in_punland_only_while_he_hardly_knows_anyone() -> None:
+    from punland_api.facts import GameFacts
+
+    assert "new in Punland" in conversation.the_cat(GameFacts())
+    known = GameFacts(talked=["bartender", "cop", "mayor"])
+    assert "new in Punland" not in conversation.the_cat(known)
+
+
+def test_a_musician_is_told_the_band_line_up_and_where_the_cat_is() -> None:
+    # Requirement: characters know who is in the band (play-test 2026-12-10: Elvis claimed he was).
+    from test_deals import ELVIS
+
+    from punland_api.facts import GameFacts, Story
+
+    facts = GameFacts(story=Story(band=[], at="The Three Crows"))
+    system = prepare(ELVIS, Conversation(), "Hi!", facts=facts).messages[0]["content"]
+    assert "The cat's band right now: nobody yet" in system
+    assert "The cat is at: The Three Crows" in system
