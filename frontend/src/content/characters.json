@@ -597,10 +597,6 @@
                 },
                 {
                   "say": "Twenty! My first Punland wages."
-                },
-                {
-                  "changeStat": "followers",
-                  "by": 60
                 }
               ]
             }

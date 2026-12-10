@@ -711,13 +711,6 @@
           "learn": "mem-first-follower"
         },
         {
-          "say": "Ping, ping... Somebody filmed my show downstairs and shared it. Thirty new followers! Mostly regulars from the pub, but it's a start."
-        },
-        {
-          "changeStat": "followers",
-          "by": 30
-        },
-        {
           "changeStat": "online-presence",
           "by": 100
         },
@@ -726,6 +719,23 @@
         },
         {
           "say": "And a banner across the top that just says [BAND NAME]. One day I'll click it and think of something."
+        },
+        {
+          "wait": 5000
+        },
+        {
+          "sound": "sfx/ui-click"
+        },
+        {
+          "announce": "Hare Styles shared your page!",
+          "at": "online"
+        },
+        {
+          "changeStat": "followers",
+          "by": 29
+        },
+        {
+          "say": "Hare shared my page with his fans! Thirty followers now. Thirty!"
         }
       ]
     },

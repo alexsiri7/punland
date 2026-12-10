@@ -728,10 +728,6 @@
           "atLeast": 20
         },
         {
-          "stat": "followers",
-          "atLeast": 60
-        },
-        {
           "stat": "music-quality",
           "atLeast": 60
         },
