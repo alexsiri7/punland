@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { capacitorConfig, DEV_APP_HOSTNAME } from '../../capacitor.config';
 import { apiBase, PROD_API } from '../../src/services/api';
-import { buildFlags, devSiteCsp } from '../../vite.config';
+import { buildFlags, devSiteCsp, WEBLLM_ORIGINS } from '../../vite.config';
 
 describe('app build flags', () => {
   it('sets __APP__ true and turns off dev site and drafts for PUNLAND_APP=1', () => {
@@ -87,6 +87,39 @@ describe('app build flags', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('dev site CSP for the device AI (#702)', () => {
+  const PUBLIC_HEADERS = readFileSync(join(__dirname, '../../public/_headers'), 'utf8');
+  function built(env: NodeJS.ProcessEnv): string {
+    const dir = mkdtempSync(join(tmpdir(), 'punland-csp-webllm-'));
+    try {
+      writeFileSync(join(dir, '_headers'), PUBLIC_HEADERS);
+      const plugin = devSiteCsp(env);
+      const writeBundle = typeof plugin.writeBundle === 'function' ? plugin.writeBundle : plugin.writeBundle?.handler;
+      writeBundle?.call({} as never, { dir } as never, {} as never);
+      return readFileSync(join(dir, '_headers'), 'utf8');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  const csp = (headers: string) => /Content-Security-Policy: (.*)/.exec(headers)![1]!;
+  const directive = (headers: string, name: string) =>
+    csp(headers).split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `))!;
+
+  it('lets the dev site fetch the WebGPU Gemma and run its WebAssembly', () => {
+    for (const env of [{ CF_PAGES: '1', PUNLAND_DEV_SITE: '1' }, {}]) {
+      const headers = built(env);
+      for (const origin of WEBLLM_ORIGINS) expect(directive(headers, 'connect-src')).toContain(origin);
+      expect(directive(headers, 'script-src')).toBe("script-src 'self' 'wasm-unsafe-eval'");
+    }
+  });
+
+  it('keeps the production site and branch previews on the CSP as written', () => {
+    expect(built({ CF_PAGES: '1' })).toBe(PUBLIC_HEADERS);
+    expect(csp(PUBLIC_HEADERS)).not.toContain('huggingface');
+    expect(csp(PUBLIC_HEADERS)).not.toContain('wasm-unsafe-eval');
   });
 });
 

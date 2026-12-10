@@ -29,7 +29,20 @@ export interface ChromeDownloadMonitor {
   addEventListener(type: 'downloadprogress', listener: (event: ChromeDownloadProgressEvent) => void): void;
 }
 
+export interface ChromeExpectedIo {
+  type: 'text';
+  languages: string[];
+}
+
+/** The game talks in English: Chrome asks pages to name the languages in and out (Prompt API docs). */
+export const CHROME_LANGUAGES: { expectedInputs: ChromeExpectedIo[]; expectedOutputs: ChromeExpectedIo[] } = {
+  expectedInputs: [{ type: 'text', languages: ['en'] }],
+  expectedOutputs: [{ type: 'text', languages: ['en'] }],
+};
+
 export interface ChromeLanguageModelCreateOptions {
+  expectedInputs?: ChromeExpectedIo[];
+  expectedOutputs?: ChromeExpectedIo[];
   initialPrompts?: ChromePromptMessage[];
   systemPrompt?: string;
   monitor?: (monitor: ChromeDownloadMonitor) => void;
@@ -100,7 +113,7 @@ export function createChromeProvider(options: ChromeProviderOptions = {}): Dialo
         return { state: 'unavailable', label: 'not available (no Prompt API)' };
       }
       try {
-        const status = await api.availability();
+        const status = await api.availability(CHROME_LANGUAGES);
         if (status === 'available' || status === 'readily') {
           return availabilityWithQuota('available', 'ready');
         }
@@ -123,6 +136,7 @@ export function createChromeProvider(options: ChromeProviderOptions = {}): Dialo
         return { state: 'unavailable', label: 'not available (no Prompt API)' };
       }
       const instance = await api.create({
+        ...CHROME_LANGUAGES,
         monitor(monitor) {
           monitor.addEventListener('downloadprogress', (event) => {
             const loaded = event.loaded ?? 0;
@@ -160,6 +174,7 @@ export function createChromeProvider(options: ChromeProviderOptions = {}): Dialo
 
       const start = now();
       const createOpts: ChromeLanguageModelCreateOptions = {
+        ...CHROME_LANGUAGES,
         ...(initialPrompts.length > 0 ? { initialPrompts } : {}),
         ...(input.signal ? { signal: input.signal } : {}),
       };

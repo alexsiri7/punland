@@ -8,10 +8,24 @@ import { defineConfig } from 'vitest/config';
 const ANNIE_ORIGIN = 'https://annie.interstellarai.net';
 
 /**
- * Lets the dev site, and only it, reach Annie: dist/_headers gains Annie in connect-src when this
- * build is the dev site (the Cloudflare Pages project punland-dev, built from main with
- * PUNLAND_DEV_SITE=1), or no Pages build at all (CI and local, so the e2e tests can play from
- * Annie). Production and every branch preview keep the CSP as written in public/_headers.
+ * Where WebLLM (the dev toggle's and the AI lab's WebGPU Gemma, services/providerWebGpu.ts) fetches
+ * a model: its weights and tokenizer from Hugging Face, which redirects the large files to its CDN
+ * and Xet storage (*.hf.co), and its compiled WebGPU library from GitHub's raw files.
+ */
+export const WEBLLM_ORIGINS = [
+  'https://huggingface.co',
+  'https://*.huggingface.co',
+  'https://*.hf.co',
+  'https://raw.githubusercontent.com',
+] as const;
+
+/**
+ * Lets the dev site, and only it, reach Annie and run the dev-only WebGPU model: dist/_headers gains
+ * Annie and WebLLM's origins in connect-src, and 'wasm-unsafe-eval' in script-src (WebLLM compiles
+ * its WebAssembly runtime), when this build is the dev site (the Cloudflare Pages project
+ * punland-dev, built from main with PUNLAND_DEV_SITE=1), or no Pages build at all (CI and local, so
+ * the e2e tests can play from Annie). Production and every branch preview keep the CSP as written in
+ * public/_headers.
  */
 export function devSiteCsp(env: NodeJS.ProcessEnv = process.env): Plugin {
   return {
@@ -23,10 +37,15 @@ export function devSiteCsp(env: NodeJS.ProcessEnv = process.env): Plugin {
       const headers = readFileSync(file, 'utf8');
       const widened = headers.replace(
         /^(\s+Content-Security-Policy:.*?connect-src [^;\n]*)/m,
-        (directive: string) => `${directive} ${ANNIE_ORIGIN}`,
+        (directive: string) => `${directive} ${ANNIE_ORIGIN} ${WEBLLM_ORIGINS.join(' ')}`,
       );
       if (widened === headers) throw new Error('dist/_headers has no connect-src to widen');
-      writeFileSync(file, widened);
+      const withWasm = widened.replace(
+        /^(\s+Content-Security-Policy:.*?script-src [^;\n]*)/m,
+        (directive: string) => `${directive} 'wasm-unsafe-eval'`,
+      );
+      if (withWasm === widened) throw new Error('dist/_headers has no script-src to widen');
+      writeFileSync(file, withWasm);
     },
   };
 }
