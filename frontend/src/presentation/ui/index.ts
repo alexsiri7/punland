@@ -7,6 +7,7 @@ import { createBandNamePrompt } from './bandName';
 import { type Callouts, createCallouts } from './callout';
 import { createCreditsView } from './credits';
 import { createDevTools, type DevStore } from './dev';
+import type { CharacterAiStore } from './characterAi';
 import { createDialoguePanel, type DialogueBackend } from './dialogue';
 import { createFade } from './fade';
 import { createCaption } from './caption';
@@ -29,7 +30,8 @@ import { createWeekResultsView } from './weekResults';
 import { createWorldSwitcher, type WorldSwitcher } from './worlds';
 
 export type { DialogueBackend } from './dialogue';
-export type { CharacterAiOption, CharacterAiStore, DevStore } from './dev';
+export type { DevStore } from './dev';
+export type { CharacterAiOption, CharacterAiStore } from './characterAi';
 
 export interface Ui {
   /** The renderer has drawn the session's room and takes input there: lay the room's controls over it. */
@@ -73,6 +75,8 @@ export function mountUi(
   /** The game's sound, for the mute button, audio settings, UI clicks and voice blips; none, no controls. */
   sound?: Pick<SoundPlayer, 'muted' | 'setMuted' | 'volume' | 'setVolume' | 'voicesEnabled' | 'setVoicesEnabled' | 'blip'> &
     Partial<Pick<SoundPlayer, 'play'>>,
+  /** Which model answers the characters, chosen in the Settings menu; none, no Character AI choice there. */
+  characterAi?: CharacterAiStore,
 ): Ui {
   const doc = container.ownerDocument;
   const uiClick = () => sound?.play?.('sfx/ui-click', 0.45);
@@ -118,7 +122,7 @@ export function mountUi(
     sound,
   );
   const fullscreen = createFullscreenToggle(doc);
-  const mute = sound ? createMuteToggle(doc, sound) : null;
+  const mute = sound ? createMuteToggle(doc, sound, characterAi) : null;
   const reveal = createHotspotReveal(doc, session, renderer);
   const picture = createPictureView(doc, session, picturesOf, on);
   const board = createBoardView(doc, session);

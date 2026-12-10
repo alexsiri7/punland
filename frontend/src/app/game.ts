@@ -17,7 +17,7 @@ import { hiddenOnBegin } from '../rules';
 import { createWebAudio } from '../presentation/audio';
 import type { AnimationName, BandPage, Renderer, SceneEntity, SceneView } from '../presentation/renderer';
 import { SCENE_WIDTH } from '../presentation/theme';
-import { type DevStore, type DialogueBackend, mountUi } from '../presentation/ui';
+import { type CharacterAiStore, type DevStore, type DialogueBackend, mountUi } from '../presentation/ui';
 import { animate, ONCE_MS } from './animation';
 import { frameShots } from './framing';
 import { createMirror } from './mirror';
@@ -144,6 +144,8 @@ export async function playGame(
   begin: Begin = {},
   /** Dev mode's store, where there is a dev mode (app/dev.ts). */
   devStore?: DevStore,
+  /** The Settings menu's Character AI choice (app/characterAi.ts). */
+  characterAi?: CharacterAiStore,
 ): Promise<void> {
   const mirror = createMirror(container, session);
   // Before the animation's subscription: a character on its rounds stops before it is told to talk.
@@ -282,6 +284,7 @@ export async function playGame(
     picturesOf,
     devStore,
     sound,
+    characterAi,
   );
   await renderer.mount(container);
 
