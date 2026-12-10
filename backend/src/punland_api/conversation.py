@@ -56,6 +56,26 @@ THE_CAT = (
     "You are talking to a teenage cat from Literal Village, new in Punland, "
     "who wants to make it as a musician."
 )
+# A line is one line on screen (play-test 2026-12-10: Haiku wrote an answer, a restatement and a
+# pun tag, over 140 characters in more than half its lines).
+LENGTH = (
+    "Stay in character. Say ONE short sentence, under 120 characters, with any pun inside it, "
+    "never tacked on after; a second sentence only if the first can't carry the answer."
+)
+SOFT_MAX = 150
+# He is new in Punland only while he hardly knows anyone (play-test 2026-12-10: his own employer
+# and, in Act 3, everyone heard "new in Punland" and greeted him as a stranger).
+NEW_WHILE_TALKED = 3
+
+
+def the_cat(facts: GameFacts) -> str:
+    if len(facts.talked) < NEW_WHILE_TALKED:
+        return THE_CAT
+    return (
+        "You are talking to a teenage cat from Literal Village who wants to make it as a musician."
+    )
+
+
 # Punland runs on puns (dialogue spec, "Characters pun on who they are"): each character puns on
 # its own nature (a beetroot cop on root vegetables, a crow on birds), now and then, never at the
 # cost of the conversation, and only in its own line: the cat is from Literal Village.
@@ -748,8 +768,8 @@ def build_messages(
     sub = lambda text: with_band_name(text, band, quoted=True)  # noqa: E731
     system = [
         sub(sheet_text(character, facts)),
-        THE_CAT,
-        "Stay in character; say one or two short sentences.",
+        the_cat(facts),
+        LENGTH,
         PUNS,
     ]
     if done:
@@ -1047,14 +1067,16 @@ def deals_brief(
                 if deal.choices:
                     choice_list = ", ".join(deal.choices)
                     lines.append(
-                        f"Deal (ready): You asked for {asks}. If the cat asks and you agree, "
-                        f"call {FIRE_TRIGGER} with {DEAL_GIVE_PREFIX}{deal.id} and the chosen "
-                        f"instrument ({choice_list})."
+                        f"Deal (ready): You asked for {asks}, and the game says the cat now has "
+                        "it: don't ask for it again. When he asks, say yes and call "
+                        f"{FIRE_TRIGGER} with {DEAL_GIVE_PREFIX}{deal.id} and the chosen "
+                        f"instrument ({choice_list}) as you say it."
                     )
                 else:
                     lines.append(
-                        f"Deal (ready): You asked for {asks}. If the cat persuades you, "
-                        f"agree and call {FIRE_TRIGGER} with {DEAL_GIVE_PREFIX}{deal.id}."
+                        f"Deal (ready): You asked for {asks}, and the game says the cat now has "
+                        "it: don't ask for it again. When he asks, say yes and call "
+                        f"{FIRE_TRIGGER} with {DEAL_GIVE_PREFIX}{deal.id} as you say it."
                     )
             else:
                 lines.append(
@@ -1130,6 +1152,14 @@ def game_state(
         if skip == f"{DEAL_GIVE_PREFIX}{deal.id}":
             continue
         if fact.state == "done":
+            if fact.lapsed:
+                # Done only because its act is over (deals.ts `lapsed`): it never
+                # happened (play-test 2026-12-10: in Act 3 Elvis said he played in the cat's band).
+                passed_text = f"What you once asked of the cat: {deal.asks}"
+                if passed_text not in told:
+                    told.add(passed_text)
+                    passed.append(passed_text)
+                continue
             done_text = deal.done or f"You already agreed to {deal.asks}"
             if done_text not in told:
                 told.add(done_text)
@@ -1427,6 +1457,14 @@ def trim_line(line: str, limit: int | None = None) -> str:
     A line with no sentence end within the limit is cut at its last word, with an ellipsis.
     """
     limit = LINE_MAX if limit is None else limit
+    soft_max = min(SOFT_MAX, limit)
+    if len(line) <= soft_max:
+        return line
+    # Past SOFT_MAX, keep the sentences that fit in it, if a sentence ends there: the answer comes
+    # first, and what follows is a restatement or a pun tacked on.
+    soft = [m.end() for m in SENTENCE_END.finditer(line[:soft_max])]
+    if soft and soft[-1] >= soft_max // 3:
+        return line[: soft[-1]].rstrip()
     if len(line) <= limit:
         return line
     head = line[:limit]

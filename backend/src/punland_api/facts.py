@@ -117,6 +117,8 @@ class DealFact(BaseModel):
     id: Id
     state: DealState
     can_give: bool = False
+    # Done only because its act is over: it never gave, and its goal was not reached (deals.ts).
+    lapsed: bool = False
 
 
 class GameFacts(BaseModel):

@@ -447,6 +447,18 @@ def test_deal_states_drive_prompt_tools_reveal_line_not_yet_and_settledness(
     assert "You vouched for him: he's a Punlander." in p_done.messages[0]["content"]
     assert p_done.settled == ("vouch",)
 
+    # Done only because its act is over (lapsed): it never happened, so it's no longer to do.
+    lapsed = GameFacts(
+        act="2",
+        spent=["third-crow/vouch"],
+        deals={"third-crow": [DealFact(id="vouch", state="done", lapsed=True)]},
+    )
+    p_lapsed = prepare(RUSSELL_DEALS, Conversation(), "Hi again!", facts=lapsed)
+    lapsed_prompt = p_lapsed.messages[0]["content"]
+    assert "You vouched for him" not in lapsed_prompt
+    assert "- No longer to do" in lapsed_prompt
+    assert "What you once asked of the cat: proof you live here" in lapsed_prompt
+
     # Settledness change marks prior talk as past (#546).
     conv, _ = conclude(
         Conversation(history=({"speaker": "cat", "text": "Can I play?"},), settled=()),
