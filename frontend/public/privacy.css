@@ -1,0 +1,44 @@
+/* The privacy policy page (privacy.html). Colours from style.css's tokens (docs/design/STYLE.md). */
+:root {
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  background: #1c1d22; /* --ui-ground */
+  color: #e8e4dc; /* --ui-text */
+  font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 4rem;
+}
+h1,
+h2 {
+  color: #e3c58a; /* --sign-gold */
+  line-height: 1.2;
+}
+h1 {
+  font-size: 2.2rem;
+  margin: 0 0 0.5rem;
+}
+h2 {
+  font-size: 1.25rem;
+  margin: 2.2rem 0 0.5rem;
+}
+.updated {
+  color: #a9a6b2; /* --muted-text */
+  margin-top: 0;
+}
+a {
+  color: #5fa39a; /* --spray-teal */
+}
+a:hover {
+  color: #f2ddb0; /* --sign-gold-hover */
+}
+li {
+  margin: 0.3rem 0;
+}
+.back {
+  margin-top: 3rem;
+}
