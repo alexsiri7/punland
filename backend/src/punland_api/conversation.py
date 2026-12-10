@@ -261,6 +261,10 @@ class Prompt:
     # The "Ask about: ..." replies the cat really has (his open objectives): any other the model
     # makes up is swapped out (play-test 2026-12-10: "Ask about: Convince Russell Caw" from Lionel).
     asks: tuple[str, ...] = ()
+    # Items the cat carries, by name, that a trigger of this character taking them could fire for
+    # now: a reply always offers to show one (play-test 2026-12-10: Edgar never got the Song
+    # Master's song, because no reply showed it).
+    shows: tuple[str, ...] = ()
 
     @property
     def opening(self) -> bool:
@@ -529,7 +533,35 @@ def prepare(
         asks=tuple(objective_ask(o, character) for o in objectives_of(character, facts))
         if facts
         else (),
+        shows=() if just_fired is not None else to_show(character, facts),
     )
+
+
+def to_show(character: Character, facts: GameFacts | None) -> tuple[str, ...]:
+    """The names of carried items that the character's triggers which may fire now take."""
+    if facts is None or facts.story is None or len(facts.story.carrying) != len(facts.carrying):
+        return ()
+    names = dict(zip(facts.carrying, facts.story.carrying, strict=True))
+    wanted = [t.use_item for t in offered_triggers(character, facts) if t.use_item in names]
+    return tuple(dict.fromkeys(names[w] for w in wanted if w is not None))
+
+
+# The reply that shows an item a trigger takes, when the model offered none that does.
+SHOW_LINE = "I've brought you something."
+
+
+def with_shows(options: tuple[Option, ...], shows: tuple[str, ...]) -> tuple[Option, ...]:
+    """The options, the last that isn't a goodbye swapped for showing each item in `shows` that no
+    option shows yet."""
+    out = list(options)
+    for item in shows:
+        if any(o.show == item for o in out):
+            continue
+        spare = [i for i, o in enumerate(out) if not o.leave and o.show is None]
+        if not spare:
+            break
+        out[spare[-1]] = Option(text=SHOW_LINE, show=item)
+    return tuple(out)
 
 
 def deal_states(character: Character, facts: GameFacts | None) -> list[tuple[Deal, DealFact]]:
@@ -853,8 +885,9 @@ def conclude(
         history.append(cat_entry)
         history.append({"speaker": "character", "text": line})
 
-    offered = tuple(
-        option_of(text, prompt.carried) for text in real_asks(answer.options, prompt.asks)
+    offered = with_shows(
+        tuple(option_of(text, prompt.carried) for text in real_asks(answer.options, prompt.asks)),
+        prompt.shows,
     )
     after = replace(conv, history=tuple(history[-HISTORY_LIMIT:]))
     return after, Outcome(
