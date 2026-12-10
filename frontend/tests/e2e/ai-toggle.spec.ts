@@ -166,6 +166,6 @@ test('Playing a turn with a selected device model, and falling back to the serve
   await panel.getByRole('button', { name: 'Trigger fallback now.' }).click();
   await expect(panel).toContainText('Server stepped in cleanly.');
   await expect(badge).toHaveClass(/fallback/);
-  await expect(badge).toContainText('Server (fallback: Browser: output did not parse)');
+  await expect(badge).toContainText('Server (fallback: Browser: output did not parse: No JSON object found');
   expect(serverCalls).toBe(1);
 });

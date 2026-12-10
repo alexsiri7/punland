@@ -10,7 +10,7 @@ import {
   parseDeviceOutput,
   toolsToPromptInstructions,
 } from '../../src/services/aiProvider';
-import { createAndroidProvider } from '../../src/services/providerAndroid';
+import { createAndroidProvider, JSON_REMINDER } from '../../src/services/providerAndroid';
 import { createChromeProvider } from '../../src/services/providerChrome';
 import { createServerProvider } from '../../src/services/providerServer';
 import { createWebGpuProvider, ENGINE_LOST_MESSAGE, engineLost, WEBGPU_GEMMA_MODELS } from '../../src/services/providerWebGpu';
@@ -85,6 +85,36 @@ describe('aiProvider helpers', () => {
     expect(bad.jsonParsed).toBe(false);
     expect(bad.parseError).toBeTruthy();
     expect(bad.toolCalls).toEqual([]);
+  });
+});
+
+describe('mending a small model\'s answer', () => {
+  const answer = (raw: string) => {
+    const parsed = parseDeviceOutput(raw, [FIRE_TOOL]);
+    return parsed.jsonParsed ? (JSON.parse(parsed.textForEvaluate) as Record<string, unknown>) : null;
+  };
+
+  it('closes an answer cut off mid-string, and an unclosed code fence', () => {
+    expect(answer('```json\n{"line": "Evening, love.", "options": ["Hi.", "Milk?", "Bye. (leave)"], "mood": "cur')).toEqual({
+      line: 'Evening, love.',
+      options: ['Hi.', 'Milk?', 'Bye. (leave)'],
+      mood: 'cur',
+    });
+  });
+
+  it('drops a key cut off before its value, and trailing commas', () => {
+    expect(answer('Character: {"line": "Evening.", "options": ["A", "B", "C",], "gest')).toEqual({
+      line: 'Evening.',
+      options: ['A', 'B', 'C'],
+    });
+  });
+
+  it('takes options as objects or as one string, and keys in any case', () => {
+    expect(answer('{"Line": "Hi.", "Options": [{"text": "A"}, {"text": "B"}, {"text": "C"}]}')).toEqual({
+      line: 'Hi.',
+      options: ['A', 'B', 'C'],
+    });
+    expect(answer('{"reply": "Hi.", "options": "1. A\\n2. B\\n3. C"}')).toMatchObject({ line: 'Hi.', options: ['A', 'B', 'C'] });
   });
 });
 
@@ -285,7 +315,7 @@ describe('model providers', () => {
     expect(out.rawText).toContain('Purr.');
     expect(calls).toEqual([
       {
-        prompt: 'Cat: Hi!',
+        prompt: `Cat: Hi!\n\n${JSON_REMINDER}`,
         instructions: 'You are a cat.',
         options: { temperature: 0.7, maximumOutputTokens: 256 },
       },

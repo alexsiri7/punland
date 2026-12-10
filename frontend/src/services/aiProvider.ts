@@ -180,13 +180,87 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/**
+ * The JSON object in a small model's output, as written or mended: in a code fence or not, after
+ * any preamble ("Character: ..."), and, when the model ran out of tokens mid-object, closed off
+ * (an open string, array or object), with trailing commas dropped.
+ */
 function extractJsonObject(rawText: string): string | null {
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(rawText);
+  const fenced = /```(?:json)?\s*([\s\S]*?)(?:```|$)/i.exec(rawText);
   const candidate = fenced?.[1]?.trim() ?? rawText;
   const start = candidate.indexOf('{');
+  if (start === -1) return null;
   const end = candidate.lastIndexOf('}');
-  if (start === -1 || end === -1 || end < start) return null;
-  return candidate.slice(start, end + 1);
+  const whole = end > start ? candidate.slice(start, end + 1) : null;
+  if (whole !== null && parses(whole)) return whole;
+  const mended = mendJson(candidate.slice(start));
+  if (parses(mended)) return mended;
+  // Cut off in a key: drop the last unfinished entry instead.
+  const shorter = mendJson(candidate.slice(start), true);
+  if (parses(shorter)) return shorter;
+  return whole ?? mended;
+}
+
+function parses(text: string): boolean {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Closes what a cut-off JSON object left open, and drops trailing commas. */
+export function mendJson(text: string, dropLast = false): string {
+  const closers: string[] = [];
+  let inString = false;
+  let escaped = false;
+  let out = '';
+  for (const ch of text) {
+    out += ch;
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === '{') closers.push('}');
+    else if (ch === '[') closers.push(']');
+    else if (ch === '}' || ch === ']') {
+      closers.pop();
+      if (closers.length === 0) break;
+    }
+  }
+  if (inString) out += escaped ? '\\"' : '"';
+  // A key with no value yet, or a dangling comma or colon, goes before closing.
+  out = out.replace(/,\s*"[^"]*"\s*:\s*$/, '').replace(/[,:]\s*$/, '');
+  if (dropLast) out = out.replace(/,\s*"[^"]*"\s*$/, '');
+  out += closers.reverse().join('');
+  return out.replace(/,\s*([}\]])/g, '$1');
+}
+
+/**
+ * A small model's answer in the shape the server expects: `line` (or reply/response/text/say),
+ * `options` as three strings (from strings, `{text}` objects, or one string a line each), keys in
+ * any case. Anything else it wrote (mood, gesture, tool calls) stays.
+ */
+function normalizeAnswer(parsed: Record<string, unknown>): Record<string, unknown> {
+  const lower: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(parsed)) lower[key.toLowerCase()] = value;
+  const line = ['line', 'reply', 'response', 'text', 'say', 'dialogue'].map((k) => lower[k]).find((v) => typeof v === 'string');
+  let options = lower.options ?? lower.replies ?? lower.choices;
+  if (typeof options === 'string') options = options.split(/\n+/).map((o) => o.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim()).filter(Boolean);
+  if (Array.isArray(options)) {
+    options = options
+      .map((o) => (typeof o === 'string' ? o : isRecord(o) ? (o.text ?? o.reply ?? o.option) : undefined))
+      .filter((o): o is string => typeof o === 'string');
+  }
+  return {
+    ...lower,
+    ...(typeof line === 'string' && { line }),
+    ...(options !== undefined && { options }),
+  };
 }
 
 function normalizeToolCall(entry: unknown): RawToolCall | null {
@@ -263,7 +337,7 @@ export function parseDeviceOutput(rawText: string, tools: readonly ToolDefinitio
   return {
     jsonParsed: true,
     parseError: null,
-    textForEvaluate: extracted,
+    textForEvaluate: JSON.stringify(normalizeAnswer(parsed)),
     toolCalls,
   };
 }

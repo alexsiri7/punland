@@ -363,7 +363,7 @@ describe('DeviceDialogue: device turn flow and server fallback', () => {
     const res = await dialogue.turn('bartender', 'Hi.', []);
     expect(turn).toHaveBeenCalledTimes(1);
     expect(res.line).toBe('Server line.');
-    expect(res.source).toEqual({ model: 'Server', fallback: 'Browser: output did not parse' });
+    expect(res.source).toEqual({ model: 'Server', fallback: 'Browser: output did not parse: No JSON object found in model output' });
   });
 
   it('delegates song composition and week direction directly to server', async () => {
