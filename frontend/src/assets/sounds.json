@@ -143,6 +143,24 @@
       "kind": "sfx",
       "file": "sounds/sfx/ui-click.ogg",
       "loop": false
+    },
+    {
+      "id": "sfx/buzzer",
+      "kind": "sfx",
+      "file": "sounds/sfx/buzzer.ogg",
+      "loop": false
+    },
+    {
+      "id": "sfx/door-release",
+      "kind": "sfx",
+      "file": "sounds/sfx/door-release.ogg",
+      "loop": false
+    },
+    {
+      "id": "sfx/camera-shutter",
+      "kind": "sfx",
+      "file": "sounds/sfx/camera-shutter.ogg",
+      "loop": false
     }
   ]
 }

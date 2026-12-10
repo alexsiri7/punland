@@ -95,16 +95,28 @@
           ],
           "effects": [
             {
-              "say": "I hold the cheese up to the grille and buzz. A crackly voice: \"Is that... cheese? I can smell it from here.\""
+              "sound": "sfx/buzzer"
             },
             {
-              "say": "\"Come up, come up! Mind the third step.\" The door clicks."
+              "wait": 1300
+            },
+            {
+              "say": "Is that... cheese? I can smell it from here!",
+              "by": "song-master"
+            },
+            {
+              "say": "Come up, come up! Mind the third step.",
+              "by": "song-master"
+            },
+            {
+              "sound": "sfx/door-release"
             },
             {
               "set": "invited",
               "to": true
             }
-          ]
+          ],
+          "clip": "reach_mid"
         },
         {
           "verb": "look",
@@ -115,9 +127,20 @@
           ],
           "effects": [
             {
-              "say": "I buzz. Nothing. Somebody's taped a police notice over the \"S.M.\": MISSING, PRESUMED DEAD. HAVE YOU SEEN THIS RAT?"
+              "sound": "sfx/buzzer"
+            },
+            {
+              "wait": 1800
+            },
+            {
+              "say": "Nothing.",
+              "gesture": "shrug"
+            },
+            {
+              "say": "Somebody's taped a police notice over the \"S.M.\": MISSING, PRESUMED DEAD. HAVE YOU SEEN THIS RAT?"
             }
-          ]
+          ],
+          "clip": "reach_mid"
         },
         {
           "verb": "look",
@@ -133,9 +156,32 @@
           ],
           "effects": [
             {
-              "say": "I lean on the buzzer until it crackles. \"Who is it?\" \"The cat. Your old student. I'm top of the charts!\" A long pause. Then the door clicks."
+              "sound": "sfx/buzzer"
+            },
+            {
+              "wait": 700
+            },
+            {
+              "sound": "sfx/buzzer"
+            },
+            {
+              "wait": 1300
+            },
+            {
+              "say": "Who is it?",
+              "by": "song-master"
+            },
+            {
+              "say": "The cat. Your old student. I'm top of the charts!"
+            },
+            {
+              "wait": 2000
+            },
+            {
+              "sound": "sfx/door-release"
             }
-          ]
+          ],
+          "clip": "reach_mid"
         },
         {
           "verb": "look",
@@ -146,9 +192,22 @@
           ],
           "effects": [
             {
-              "say": "I buzz. And buzz. Nobody's home any more."
+              "sound": "sfx/buzzer"
+            },
+            {
+              "wait": 1500
+            },
+            {
+              "sound": "sfx/buzzer"
+            },
+            {
+              "wait": 1800
+            },
+            {
+              "say": "Nobody's home any more."
             }
-          ]
+          ],
+          "clip": "reach_mid"
         },
         {
           "verb": "look",
@@ -175,19 +234,31 @@
           ],
           "effects": [
             {
-              "say": "I buzz. A crackly voice: \"Cheese delivery?\""
+              "sound": "sfx/buzzer"
+            },
+            {
+              "wait": 1300
+            },
+            {
+              "say": "Cheese delivery?",
+              "by": "song-master"
             },
             {
               "say": "...Yes! Cheese delivery!"
             },
             {
-              "say": "\"Come up, come up! Mind the third step.\" The door clicks."
+              "say": "Come up, come up! Mind the third step.",
+              "by": "song-master"
+            },
+            {
+              "sound": "sfx/door-release"
             },
             {
               "set": "invited",
               "to": true
             }
-          ]
+          ],
+          "clip": "reach_mid"
         },
         {
           "verb": "look",
@@ -198,13 +269,21 @@
           ],
           "effects": [
             {
-              "say": "I buzz. A crackly voice: \"Cheese delivery?\""
+              "sound": "sfx/buzzer"
+            },
+            {
+              "wait": 1300
+            },
+            {
+              "say": "Cheese delivery?",
+              "by": "song-master"
             },
             {
               "say": "Er, no. I'm here about the songwriting lessons. On your flyer?"
             },
             {
-              "say": "\"No cheese, no visitors. Good day.\" Click."
+              "say": "No cheese, no visitors. Good day.",
+              "by": "song-master"
             },
             {
               "say": "Cheese. The Song Master wants cheese. Of course he does: he's a rat. And the Co-op's sold out."
@@ -216,7 +295,8 @@
             {
               "addGoal": "bring-cheese"
             }
-          ]
+          ],
+          "clip": "reach_mid"
         },
         {
           "verb": "look",
