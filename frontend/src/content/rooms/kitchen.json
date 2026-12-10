@@ -210,7 +210,7 @@
           ],
           "effects": [
             {
-              "say": "No egg, no omelette. Every one of the Co-op's staff is a hen. I'll just... ask nicely."
+              "say": "No egg, no omelette."
             }
           ]
         },
@@ -225,7 +225,7 @@
           ],
           "effects": [
             {
-              "say": "Gordon was very clear about the herbs. The Co-op's produce shelf is empty, though. Who in this town has herbs?"
+              "say": "Gordon was very clear about the herbs. The Co-op's produce shelf is empty, though."
             }
           ]
         },
@@ -240,7 +240,7 @@
           ],
           "effects": [
             {
-              "say": "Butter first, then the egg. There's a butter dish in Gordon's pantry."
+              "say": "Butter first, then the egg."
             }
           ]
         },
@@ -255,7 +255,7 @@
           ],
           "effects": [
             {
-              "say": "A splash of milk makes it fluffy. The bartender pours milk for cats, on the house."
+              "say": "A splash of milk makes it fluffy. I haven't got any milk."
             }
           ]
         },

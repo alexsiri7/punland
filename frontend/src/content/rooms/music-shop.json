@@ -168,7 +168,8 @@
               "sound": "sfx/string-snap"
             },
             {
-              "say": "The Mayor's hair is the string he's missing. I should give him that."
+              "say": "And what am I meant to string it with, young sir?",
+              "by": "shop-owner"
             }
           ],
           "clip": "give"
