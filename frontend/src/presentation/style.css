@@ -4129,3 +4129,40 @@ body {
   overflow-y: auto;
 }
 
+
+/* The Play app's "new version" card (app/update.ts), over the title screen or the game. */
+.update-offer {
+  position: fixed;
+  z-index: 1000;
+  right: 1rem;
+  bottom: 1rem;
+  max-width: 20rem;
+  padding: 0.875rem 1rem;
+  background: var(--slot);
+  border: 1px solid var(--slot-edge);
+  box-shadow: 6px 6px 0 var(--cast-shadow);
+  color: var(--ui-text);
+  font-family: var(--font-ui);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.update-offer p {
+  margin: 0 0 0.75rem;
+}
+
+.update-offer button {
+  margin-right: 0.5rem;
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  background: var(--sign-gold);
+  color: var(--ui-ground);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.update-offer button.later {
+  background: transparent;
+  color: var(--muted-text);
+}

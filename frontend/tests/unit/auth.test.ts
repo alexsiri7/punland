@@ -237,6 +237,24 @@ describe('sign-in flow selection (web vs Capacitor native)', () => {
       }),
     ).toEqual({ failed: "Google didn't sign you in (Play Services error)." });
 
+    expect(
+      await signInNative('web-client-1', {
+        base: 'https://api',
+        fetch: api.fetch,
+        storage: localStorage,
+        native: true,
+        nativeGoogle: {
+          ...fakeNative(async () => {
+            throw new Error('Google Sign-In failed: [16] Account reauth failed. The plugin retried once.');
+          }),
+          signing: async () => ({ packageName: 'net.interstellarai.punland', sha1: 'C4:4A' }),
+        },
+      }),
+    ).toEqual({
+      failed:
+        "Google didn't sign you in (Google Sign-In failed: [16] Account reauth failed). This app: net.interstellarai.punland, SHA-1 C4:4A.",
+    });
+
     const refused = backend(401, { detail: 'not a valid Google sign-in' });
     expect(
       await signInNative('web-client-1', {
