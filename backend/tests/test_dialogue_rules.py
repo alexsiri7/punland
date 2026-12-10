@@ -154,7 +154,7 @@ def test_answer_matches_the_frontend_wire_shape() -> None:
     result = turn(client, "cop")
     assert result.keys() == {"line", "options", "goal_reached", "ended"}
     assert result["goal_reached"] is False
-    assert [o.keys() for o in result["options"]] == [{"text", "reaches_goal"}] * 3
+    assert [o.keys() for o in result["options"]] == [{"text", "leave", "reaches_goal"}] * 3
     assert all(o["reaches_goal"] is False for o in result["options"])
 
 

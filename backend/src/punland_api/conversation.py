@@ -22,6 +22,7 @@ chat; and when what is settled changes, the talk before it is kept as past, not 
 
 import json
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -89,6 +90,17 @@ PUNS = (
 # feel"): the game plays them on its body and face. Anything else is dropped.
 MOODS = ("neutral", "bored", "curious", "smug", "panicked", "surprised")
 GESTURES = ("nod", "headshake", "shrug", "point", "wave", "clap", "look")
+# What picking an option also does (dialogue spec, "Options that leave or show"): an option that
+# ends in "(leave)" says goodbye and ends the chat; one that ends in "(show: <item>)" holds up an
+# item the cat carries as it is said, so the character never has to ask to see it.
+OPTION_MARKS = (
+    'An option may end with one mark in brackets, which the game plays: "(leave)" when the cat '
+    'says goodbye or goes off to do something, which ends the chat, and "(show: <item>)" when '
+    "the cat hands over or holds up an item he carries, named as in what he carries. Once the "
+    "chat has given the cat what he came for, or goes nowhere, make one option a short goodbye "
+    'ending in "(leave)". When the cat would mention an item he carries that matters to you, '
+    "make that option show it, so you never need to ask to see it."
+)
 ANSWER_FORMAT = (
     "Answer only with JSON: "
     '{"line": "<what you say>", "options": ["<reply>", "<reply>", "<reply>"], '
@@ -96,7 +108,8 @@ ANSWER_FORMAT = (
     f"The mood is one of {', '.join(MOODS)}; the gesture, which you may leave out, is one of "
     f"{', '.join(GESTURES)}. The options are three short replies the cat could say next. "
     "Write the line and the options as plain spoken words, as said out loud: no markdown, no "
-    'asterisks, no actions or stage directions, no lists. The options go only in "options".'
+    'asterisks, no actions or stage directions, no lists. The options go only in "options". '
+    f"{OPTION_MARKS}"
 )
 # The player speaks first (dialogue spec, "The player speaks first"): the turn that opens a
 # conversation has no line of the character's, only three ways for the cat to begin.
@@ -116,6 +129,31 @@ MET_BEFORE = (
 @dataclass(frozen=True)
 class Option:
     text: str
+    # Picking it ends the chat once the cat has said it (an option that ends in "(leave)").
+    leave: bool = False
+    # The name of an item the cat carries, which picking it holds up as it is said ("(show: x)").
+    show: str | None = None
+
+
+# An option's mark at its end: "(leave)" or "(show: <item>)", any case, with or without spaces.
+OPTION_MARK = re.compile(r"\s*[(\[]\s*(leave|show\s*:\s*([^()\[\]]+?))\s*[)\]]\s*[.!?]*\s*$", re.I)
+
+
+def option_of(text: str, carried: Iterable[str] = ()) -> Option:
+    """An option from the model's text, its end mark taken off and played (OPTION_MARKS).
+
+    A "(show: <item>)" mark counts only for an item the cat carries, by its name as the model was
+    told it; another item's mark is dropped and the option is a plain reply.
+    """
+    mark = OPTION_MARK.search(text)
+    if mark is None:
+        return Option(text=text)
+    said = text[: mark.start()].strip() or text.strip()
+    if mark.group(2) is None:
+        return Option(text=said, leave=True)
+    wanted = _item_key(mark.group(2))
+    item = next((c for c in carried if _item_key(c) == wanted), None)
+    return Option(text=said, show=item)
 
 
 @dataclass(frozen=True)
@@ -185,6 +223,8 @@ class Prompt:
     # First holding `notYet` text of a deal in state `stated`, shown on the no-AI path instead of
     # only the canned line.
     not_yet_line: str | None = None
+    # What the model was told the cat carries, by name, for options that show an item.
+    carried: tuple[str, ...] = ()
     # The player's chosen band name when set (schema 1.50, #602), for `{band}` substitution.
     band_name: str | None = None
     # The "Ask about: ..." replies the cat really has (his open objectives): any other the model
@@ -289,6 +329,13 @@ def scripted(
             ended=not prompt.triggers_left,
         )
     return conv, canned(character, prompt.done, prompt.not_yet_line, prompt.band_name)
+
+
+def told_carrying(carrying: Iterable[str], facts: GameFacts | None) -> list[str]:
+    """What the model is told the cat carries: the story's item names when the game sends them."""
+    if facts is None:
+        return sorted(carrying)
+    return list(facts.story.carrying if facts.story is not None else facts.carrying)
 
 
 def _item_key(text: str) -> str:
@@ -446,6 +493,7 @@ def prepare(
         just_fired=just_fired,
         triggers_left=triggers_left,
         not_yet_line=not_yet_line,
+        carried=tuple(told_carrying(carrying, facts)),
         band_name=facts.band_name if facts is not None else None,
         asks=tuple(objective_ask(o) for o in objectives_of(character, facts)) if facts else (),
     )
@@ -620,7 +668,7 @@ def objectives_of(character: Character, facts: GameFacts) -> list[Objective]:
 
 
 # What the cat says in place of a made-up "Ask about: ..." reply, once his real ones are used.
-SIGN_OFF = "Thanks. See you around."
+SIGN_OFF = "Thanks. See you around. (leave)"
 
 
 def real_asks(options: tuple[str, ...], asks: tuple[str, ...]) -> tuple[str, ...]:
@@ -749,7 +797,9 @@ def conclude(
         history.append(cat_entry)
         history.append({"speaker": "character", "text": line})
 
-    offered = tuple(Option(text=text) for text in real_asks(answer.options, prompt.asks))
+    offered = tuple(
+        option_of(text, prompt.carried) for text in real_asks(answer.options, prompt.asks)
+    )
     after = replace(conv, history=tuple(history[-HISTORY_LIMIT:]))
     return after, Outcome(
         line=line,
@@ -1149,7 +1199,7 @@ def game_state(
     conditions whose `when` holds.
     """
     story = facts.story
-    carrying = story.carrying if story is not None else facts.carrying
+    carrying = told_carrying(facts.carrying, facts)
     told = []
     if story is not None:
         told.append(f"- The cat is working on: {_listed(story.active)}.")

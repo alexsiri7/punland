@@ -128,8 +128,12 @@ export type Command =
   | { type: 'closeBoard' }
   /** From the conversation panel: the player picks the option numbered `option` of the choice offered (`choiceOffered`). */
   | { type: 'choose'; option: number }
-  /** From the dialogue panel: the player leaves the conversation (Leave or Escape), or the character ended it. */
-  | { type: 'leave' }
+  /**
+   * From the dialogue panel: the player leaves the conversation (Leave or Escape), or the character
+   * ended it. `line`: what the cat says as it goes, a suggested reply that leaves (dialogue spec,
+   * "Options that leave or show").
+   */
+  | { type: 'leave'; line?: string }
   /**
    * During a memories `compose` (schema 1.48): adds `memory` to the song, or removes it before
    * the third memory is added. Clicking the memory object in the dream reminisces instead.

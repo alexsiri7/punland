@@ -598,3 +598,43 @@ def test_says_from_refuses_malformed_data_and_unknown_conditions() -> None:
         says_from({"says": [{"when": [], "text": "  "}]}, "says.json")
     with pytest.raises(ValueError, match="unknown condition"):
         says_from({"says": [{"when": [{"bogus": True}], "text": "Hi."}]}, "says.json")
+
+
+class MarkedModel:
+    """Answers with options that end in the marks the game plays: (show: <item>) and (leave)."""
+
+    async def __call__(self, messages: list[dict[str, str]]) -> str:
+        return json.dumps(
+            {
+                "line": "Hm.",
+                "options": [
+                    "Here's my broken guitar (show: broken-guitar)",
+                    "Here's my map (show: map)",
+                    "OK, I'm going to go write my own song (leave).",
+                ],
+            }
+        )
+
+
+def test_options_that_leave_or_show() -> None:
+    # Requirement: Options that leave or show. An option may say goodbye and end the chat, or
+    # hold up an item the cat carries as it is said; a mark for an item it doesn't carry is dropped.
+    model = FakeModel()
+    turn(dialogue_client(model), "sheryl-caw")
+    assert "(leave)" in system_prompt(model)
+    assert "(show: <item>)" in system_prompt(model)
+    answer = turn(dialogue_client(MarkedModel()), "sheryl-caw", "Hi.", ["broken-guitar"])
+    assert answer["options"] == [
+        {
+            "text": "Here's my broken guitar",
+            "leave": False,
+            "show": "broken-guitar",
+            "reaches_goal": False,
+        },
+        {"text": "Here's my map", "leave": False, "reaches_goal": False},
+        {
+            "text": "OK, I'm going to go write my own song",
+            "leave": True,
+            "reaches_goal": False,
+        },
+    ]

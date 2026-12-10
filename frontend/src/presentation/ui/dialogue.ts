@@ -272,7 +272,7 @@ export function createDialoguePanel(
     panel.hidden = true;
   };
 
-  const button = (text: string, onClick: () => void, i: number) => {
+  const button = (text: string, onClick: () => void, i: number, mark?: string) => {
     const b = doc.createElement('button');
     b.type = 'button';
     const number = doc.createElement('span');
@@ -280,6 +280,13 @@ export function createDialoguePanel(
     number.setAttribute('aria-hidden', 'true');
     number.textContent = String(i + 1);
     b.append(number, text);
+    if (mark) {
+      // What picking it also does: "(Show: Broken guitar)", "(Leave)".
+      const tag = doc.createElement('span');
+      tag.className = 'dialogue-mark';
+      tag.textContent = `(${mark})`;
+      b.append(tag);
+    }
     b.addEventListener('click', onClick);
     const item = doc.createElement('li');
     item.append(b);
@@ -380,12 +387,21 @@ export function createDialoguePanel(
       if (session.state.talking === character) session.dispatch({ type: 'leave' });
       on.ended?.();
     }
-    const replies = over ? [] : turn.options.map((option) => [sub(option.text), () => void reply(option.text)] as const);
+    // A reply may also leave, or hold up an item the cat carries (dialogue spec, "Options that
+    // leave or show"); a show of an item no longer carried is a plain reply.
+    const replies = over
+      ? []
+      : turn.options.map((option): readonly [string, () => void, string?] => {
+          const shown = option.show === undefined ? undefined : carriedItem(option.show);
+          if (shown !== undefined) return [sub(option.text), () => void showItem(shown, option.text), `Show: ${itemName(shown)}`];
+          if (option.leave === true) return [sub(option.text), () => leaveConversation(sub(option.text)), 'Leave'];
+          return [sub(option.text), () => void reply(option.text)];
+        });
     // With the AI too, a deal's face stays in reach as a button (#608): "Will you join my band?"
     // asked of a musician, and Ask to join once they are ready, not left to free typing.
     const faces = over || reason ? [] : (session.offers?.(character) ?? []).filter((offer) => offer.kind === 'deal' && offer.joins === true);
-    const shows = [...offered, ...faces].map((offer) => [sub(offerText(offer)), () => pick(offer)] as const);
-    options.replaceChildren(...[...replies, ...shows].map(([text, onClick], i) => button(text, onClick, i)));
+    const shows = [...offered, ...faces].map((offer): readonly [string, () => void, string?] => [sub(offerText(offer)), () => pick(offer)]);
+    options.replaceChildren(...[...replies, ...shows].map(([text, onClick, mark], i) => button(text, onClick, i, mark)));
     field.disabled = false;
     send.disabled = false;
     showButton.disabled = false;
@@ -442,7 +458,14 @@ export function createDialoguePanel(
     }
   };
 
-  const showItem = (itemId: string): ShowReaction | null => {
+  /** The carried item an option names, by its name or id, any case. */
+  const carriedItem = (named: string): string | undefined => {
+    const key = (text: string) => text.trim().toLowerCase().split(/[\s_-]+/).join(' ');
+    return session.state.inventory.carried.find((id) => key(id) === key(named) || key(itemName(id)) === key(named));
+  };
+
+  /** Shows the item, the cat saying `text` as it holds it up (or nothing, from the Show tray). */
+  const showItem = (itemId: string, text?: string): ShowReaction | null => {
     if (scripted || isOver || showButton.disabled) return null;
     closeTray();
     const asked = conversation;
@@ -469,7 +492,7 @@ export function createDialoguePanel(
       scripted = false;
       panel.hidden = false;
     }
-    void reply(null, reaction, endedByEffects);
+    void reply(text ?? null, reaction, endedByEffects);
     return reaction;
   };
 
@@ -507,12 +530,13 @@ export function createDialoguePanel(
     counted();
     void reply(text);
   });
-  const leaveConversation = () => {
+  /** Leaves the conversation: with Leave or Escape, or a reply that leaves, which the cat says as he goes. */
+  const leaveConversation = (goodbye?: string) => {
     close();
-    session.dispatch({ type: 'leave' });
+    session.dispatch(goodbye ? { type: 'leave', line: goodbye } : { type: 'leave' });
     on.left();
   };
-  leave.addEventListener('click', leaveConversation);
+  leave.addEventListener('click', () => leaveConversation());
   panel.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       if (!showTray.hidden) {
