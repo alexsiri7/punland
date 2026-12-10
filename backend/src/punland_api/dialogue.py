@@ -32,6 +32,7 @@ from .conversation import (
     conclude,
     fire_tool,
     fired_triggers,
+    json_fire,
     parse_answer,
     prepare,
     scripted,
@@ -177,6 +178,9 @@ async def ask(
         reply = Reply(text=str(reply))
     fired = fired_triggers(reply, prompt.offered)
     answer = parse_answer(reply.text, opening=opening) if reply.text else None
+    if not fired and answer is not None and (in_json := json_fire(reply.text)) is not None:
+        # Set off in the JSON answer, not with the tool: the line is already said.
+        fired = fired_triggers(in_json, prompt.offered)
     if not fired:
         return answer, (), None
     if answer is None:

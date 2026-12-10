@@ -1,5 +1,6 @@
 import { playsOf } from './band';
 import { cloneStamp, type Stamp } from './clock';
+import { rankOf } from './conditions';
 import { type CharacterId, type Content, type Gesture, type Goal, goalTree, type Mood, SKILL_MIN } from './content';
 import { type DealFact, dealFacts } from './deals';
 import { settled } from './settled';
@@ -129,6 +130,8 @@ export interface GameFacts {
     band?: string[];
     /** Where the cat is now: the room's place name. */
     at?: string;
+    /** Each ranking in words: its top three and the cat's place (play-test 2026-12-10). */
+    charts?: string[];
   };
   /** The knowledge items the player was given, for `known` conditions and what the character already told him. */
   known?: string[];
@@ -251,6 +254,7 @@ export function gameFacts(
         return `${who} on ${on.toLowerCase()}`;
       }),
       ...(Object.hasOwn(content.rooms, state.room) && { at: content.rooms[state.room]!.place.name }),
+      ...chartsInWords(content, state),
     },
     known: [...(state.known ?? [])],
     talked: Object.entries(state.met)
@@ -295,6 +299,22 @@ export function gameFacts(
     ...(Object.keys(hintAsks).length > 0 && { hint_asks: hintAsks }),
     ...(Object.keys(deals).length > 0 && { deals }),
   };
+}
+
+/** How many of a ranking's top places a turn names. */
+const CHART_TOP = 3;
+
+/** Each ranking with anyone on it, in words: "<name>: #1 A, #2 B, #3 C; the cat is #7". */
+function chartsInWords(content: Content, state: GameState): { charts?: string[] } {
+  const charts = Object.values(content.rankings).flatMap((ranking) => {
+    const placed = rankOf(content, state, ranking);
+    if (placed.length === 0) return [];
+    const top = placed.slice(0, CHART_TOP).map((p) => `#${p.place} ${p.entry.player ? 'the cat' : p.name}`);
+    const cat = placed.find((p) => p.entry.player);
+    const tail = cat && cat.place > CHART_TOP ? `; the cat is #${cat.place}` : '';
+    return [`${ranking.name}: ${top.join(', ')}${tail}`];
+  });
+  return charts.length > 0 ? { charts } : {};
 }
 
 /** Most characters a turn says the whereabouts of (#733), to keep the prompt short. */

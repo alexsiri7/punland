@@ -105,6 +105,13 @@ OPENING_FORMAT = (
     "short ways the cat could start talking to you."
 )
 
+# On an opening with someone the cat has talked to before (play-test 2026-12-10: "Hi, I'm the cat
+# from Literal Village" to his own employer).
+MET_BEFORE = (
+    "You and the cat have talked before: he greets you as someone he knows, "
+    "never introduces himself."
+)
+
 
 @dataclass(frozen=True)
 class Option:
@@ -180,6 +187,9 @@ class Prompt:
     not_yet_line: str | None = None
     # The player's chosen band name when set (schema 1.50, #602), for `{band}` substitution.
     band_name: str | None = None
+    # The "Ask about: ..." replies the cat really has (his open objectives): any other the model
+    # makes up is swapped out (play-test 2026-12-10: "Ask about: Convince Russell Caw" from Lionel).
+    asks: tuple[str, ...] = ()
 
     @property
     def opening(self) -> bool:
@@ -437,6 +447,7 @@ def prepare(
         triggers_left=triggers_left,
         not_yet_line=not_yet_line,
         band_name=facts.band_name if facts is not None else None,
+        asks=tuple(objective_ask(o) for o in objectives_of(character, facts)) if facts else (),
     )
 
 
@@ -608,6 +619,24 @@ def objectives_of(character: Character, facts: GameFacts) -> list[Objective]:
     return [o for o in facts.objectives if o.id not in questions][:STATE_ITEMS]
 
 
+# What the cat says in place of a made-up "Ask about: ..." reply, once his real ones are used.
+SIGN_OFF = "Thanks. See you around."
+
+
+def real_asks(options: tuple[str, ...], asks: tuple[str, ...]) -> tuple[str, ...]:
+    """The options, each "Ask about: ..." that isn't one of `asks` swapped for a real ask not
+    among them yet, else a sign-off."""
+    spare = [a for a in asks if a not in options]
+    out = []
+    for option in options:
+        if option.lower().startswith("ask about") and option not in asks:
+            option = spare.pop(0) if spare else SIGN_OFF
+            if option in out:
+                option = SIGN_OFF
+        out.append(option)
+    return tuple(out)
+
+
 def objective_ask(objective: Objective) -> str:
     """How the cat asks about an objective: its own words, else "Ask about: <name>"."""
     return objective.ask or f"Ask about: {objective.name}"
@@ -720,7 +749,7 @@ def conclude(
         history.append(cat_entry)
         history.append({"speaker": "character", "text": line})
 
-    offered = tuple(Option(text=text) for text in answer.options)
+    offered = tuple(Option(text=text) for text in real_asks(answer.options, prompt.asks))
     after = replace(conv, history=tuple(history[-HISTORY_LIMIT:]))
     return after, Outcome(
         line=line,
@@ -788,7 +817,12 @@ def build_messages(
     system.extend(deals_brief(character, facts, just_fired=just_fired))
     active_hints = unlocked_hints(character, facts, hints)
     hinted_ids = frozenset(ladder.id for ladder, _, _ in active_hints)
-    system.extend(npc_model(character, conv, facts, hinted=hinted_ids))
+    laddered = (
+        frozenset(ladder.id for ladder in collect_hints(hints, {character.id: character}))
+        if character.gives_hints
+        else frozenset()
+    )
+    system.extend(npc_model(character, conv, facts, hinted=hinted_ids, laddered=laddered))
     system.extend(hints_brief(character, facts, hints))
     if just_fired is not None:
         said = f' Say this, in your own words: "{sub(just_fired.line)}"' if just_fired.line else ""
@@ -804,6 +838,9 @@ def build_messages(
     system.append(ANSWER_FORMAT)
     if reply is None and not showing:
         system.append(OPENING_FORMAT)
+        # Not in a disguise (Act 3's glasses): then he's a stranger on purpose.
+        if facts is not None and character.id in facts.talked and not facts.wearing:
+            system.append(MET_BEFORE)
 
     current = [entry for entry in conv.history if not entry.get("past")]
     if len(current) < len(conv.history):
@@ -843,6 +880,7 @@ def npc_model(
     conv: Conversation,
     facts: GameFacts,
     hinted: frozenset[str] = frozenset(),
+    laddered: frozenset[str] = frozenset(),
 ) -> list[str]:
     """The character's own goals, and the cat's open questions: those it can answer, with what it
     may say, those it can't, and what it already told him (docs/CONVERSATIONS.md, "How the prompt
@@ -879,7 +917,7 @@ def npc_model(
             + "; ".join(f'"{text}"' for text in cannot)
             + ". You don't know the answer: never invent one. Say so, or who might know."
         )
-    lines.extend(objectives_prompt(character, facts, can, hinted=hinted))
+    lines.extend(objectives_prompt(character, facts, can, hinted=hinted, laddered=laddered))
     told = [k for k in character.knowledge if k.id in facts.known and knowledge_active(k, facts)]
     if told:
         lines.append(
@@ -912,21 +950,33 @@ def objectives_prompt(
     facts: GameFacts,
     can: list[tuple[Knowledge, Trigger]],
     hinted: frozenset[str] = frozenset(),
+    laddered: frozenset[str] = frozenset(),
 ) -> list[str]:
     """The cat's open objectives the character can help with beyond what it knows (its triggers
     reach them: the game says which), and those it can't help with, so it never invents a way.
     Those its knowledge answers are listed with its answers already."""
     answered = {q for k, _ in can for q in k.answers}
     helps = frozenset(facts.helps)
-    by_trigger, cannot = [], []
+    by_trigger, nudge, cannot = [], [], []
     for o in objectives_of(character, facts):
         if o.id in answered:
             continue
         if o.id in helps:
             by_trigger.append(f'"{o.name}"')
+        elif o.id in laddered and o.id not in hinted:
+            nudge.append(f'"{o.name}"')
         elif o.id not in hinted:
             cannot.append(f'"{o.name}"')
     lines = []
+    if nudge:
+        # A hint-giver whose hint hasn't unlocked yet (play-test 2026-12-10: the detectives
+        # shrugged off their own case).
+        lines.append(
+            "The cat is also trying to: "
+            + "; ".join(nudge)
+            + ". You're with him on that: encourage him and tell him to keep looking, but don't "
+            "solve it for him, and never invent a way, a place or a person for it."
+        )
     if by_trigger:
         lines.append(
             "The cat is also trying to: "
@@ -1119,6 +1169,11 @@ def game_state(
             f"- The cat's band right now: {members}. Anyone not listed is not in his band; "
             "never say you play in it unless you're listed."
         )
+    if story is not None and story.charts:
+        told.extend(
+            f"- The chart right now (the truth; never move anyone up or down): {c}."
+            for c in story.charts
+        )
     if facts.band_name:
         told.append(
             f'- The cat\'s band is called: "{facts.band_name}" '
@@ -1282,6 +1337,9 @@ def triggers_brief(offered: tuple[Trigger, ...], band_name: str | None = None) -
         "not because you expect it, and not from what the cat carries alone. "
         "Showing an item is an action the game handles itself: you are told directly when the "
         "cat holds an item up, so never judge from typed words whether an item was shown. "
+        "Saying a trigger's line, or its gist, IS setting it off: never say it without setting "
+        "it off in the same answer. If you don't call the tool, add its id to your JSON instead, "
+        'as "trigger": "<id>". '
         "Triggers:"
     ]
     for t in offered:
@@ -1401,6 +1459,23 @@ def after_firing(
         },
         *tool_messages,
     ]
+
+
+def json_fire(text: str | None) -> Reply | None:
+    """A `"trigger": "<id>"` the model put in its JSON answer instead of calling the tool
+    (play-test 2026-12-10: Haiku said trigger lines without the call), as a tool call."""
+    if not text:
+        return None
+    try:
+        data = json.loads(text[text.index("{") : text.rindex("}") + 1])
+    except ValueError:
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("trigger"), str):
+        return None
+    args = {"trigger": data["trigger"]}
+    if isinstance(data.get("instrument"), str):
+        args["instrument"] = data["instrument"]
+    return Reply(text=None, tool_calls=(ToolCall("json-trigger", FIRE_TRIGGER, json.dumps(args)),))
 
 
 def parse_answer(text: str, opening: bool = False) -> Answer | None:

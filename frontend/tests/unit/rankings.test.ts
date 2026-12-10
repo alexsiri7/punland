@@ -131,6 +131,13 @@ describe('the rank condition', () => {
       charts: ['dog', 'crows', 'paws', 'hum'],
     });
   });
+
+  it('tells the characters each chart in words: its top three, and the cat below them', () => {
+    const third = at({ stats: { fame: 80, skill: 1 } });
+    expect(gameFacts(charts, third).story.charts).toEqual(['Charts: #1 Dog, #2 The Crows, #3 the cat']);
+    const fourth = at({ stats: { fame: 10, skill: 1 } });
+    expect(gameFacts(charts, fourth).story.charts).toEqual(['Charts: #1 The Crows, #2 Dog, #3 The Hum; the cat is #4']);
+  });
 });
 
 describe('rankChanged', () => {
