@@ -30,6 +30,7 @@ export {
   rankingsOf,
   rivalStandingOf,
   RUN_SPEED,
+  stealsFrom,
   WALK_SPEED,
 } from './apply';
 export { meeting } from './meeting';

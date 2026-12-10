@@ -17,6 +17,7 @@ import {
   closedQuestions,
   helpsWith,
   isPresent,
+  stealsFrom,
   isUnlocked,
   memberMoodOf,
   offers,
@@ -110,6 +111,11 @@ export class GameSession {
 
   isPresent(hotspot: Hotspot): boolean {
     return isPresent(this.content, this.current, hotspot);
+  }
+
+  /** Whether clicking the hotspot now would pick its character's pocket (rules `stealsFrom`). */
+  stealsFrom(hotspot: string): boolean {
+    return stealsFrom(this.content, this.current, hotspot);
   }
 
   isUnlocked(world: World): boolean {

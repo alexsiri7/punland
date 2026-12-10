@@ -101,12 +101,15 @@ export function notice(
   const moving = new Map<string, number>();
   /** Characters performing (a `perform` effect): on stage, they keep their eyes on it. */
   const performing = new Set<string>();
+  /** Characters a cutscene's `face` turned away from the player: they look there, not at him, till it is over. */
+  const lookingAway = new Set<string>();
 
   session.subscribe((event: GameEvent) => {
     if (event.type === 'roomChanged') {
       visit = null;
       moving.clear();
       performing.clear();
+      lookingAway.clear();
     } else if (event.type === 'said') lines.say(event.line, event.by);
     else if (event.type === 'hushed') lines.hush();
     else if (event.type === 'skipped') lines.skip();
@@ -114,7 +117,10 @@ export function notice(
       performing.delete(event.hotspot);
       if (event.ms > 0) moving.set(event.hotspot, clock + event.ms);
     } else if (event.type === 'wentThrough' && event.who !== 'player') moving.set(event.who, clock + DOOR_MS * 2);
-    else if (event.type === 'performed' && event.who !== 'player') {
+    else if (event.type === 'faced') {
+      if (event.toward === 'player') lookingAway.delete(event.who);
+      else lookingAway.add(event.who);
+    } else if (event.type === 'performed' && event.who !== 'player') {
       if (event.perform === null) performing.delete(event.who);
       else performing.add(event.who);
     }
@@ -194,6 +200,7 @@ export function notice(
         }
       }
 
+      if (!cutscene && speaking === null) lookingAway.clear();
       const player = state.hidden ? null : inMetres(room, state.at);
       let speaker: { who: string; at: FloorPoint } | null = null;
       if (speaking === 'player') speaker = player && { who: 'player', at: player };
@@ -210,13 +217,18 @@ export function notice(
         const free = here && !travelling && !onStage(w) && !activity?.walking && !activity?.hands;
         const at = whereOf(room, w);
         // 1 and 4: it glances at the speaker of the line up, the player near it or pointing at it, or its companion.
-        const toward = glanceOf({ hotspot: id, at, free, companion: companions.get(id) ?? null }, { player, hovered, speaker });
+        // Turned away by a cutscene, or about to have its pocket picked, it doesn't see the player.
+        const unaware = lookingAway.has(id) || (!inConversation(w) && session.stealsFrom(id));
+        const toward = glanceOf(
+          { hotspot: id, at, free, companion: companions.get(id) ?? null },
+          { player: unaware ? null : player, hovered: unaware ? null : hovered, speaker },
+        );
         if (toward !== w.looking) {
           w.looking = toward;
           renderer.glance?.(id, toward);
         }
         // 2: the first time this visit the player comes near it, knowing it, it greets him once.
-        const near = here && player !== null && apart(at, player) <= GREET_M;
+        const near = here && !unaware && player !== null && apart(at, player) <= GREET_M;
         const greeted = stepGreet(w.greet, { near, knows: knows(session, w.character), busy: busy || travelling || onStage(w) });
         w.greet = greeted.greet;
         if (greeted.greets && calm) renderer.gesture?.(id, w.greeting);
