@@ -327,8 +327,9 @@ export interface Renderer {
   /**
    * Renders an object model once off-screen as a square `size` px image on a transparent ground
    * in the renderer's look, cached by model and size, or null when missing or unavailable.
+   * `face`: just a character's head and shoulders, as on the band page and in an online post.
    */
-  thumbnail?(model: ModelId, size: number): Promise<string | null>;
+  thumbnail?(model: ModelId, size: number, framing?: 'whole' | 'face'): Promise<string | null>;
   /**
    * Mounts an interactive 3D turntable preview for `model` inside `container` (drag to rotate,
    * keyboard arrows, gentle auto-spin respecting reduced motion). Returns a handle whose
