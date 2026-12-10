@@ -225,7 +225,22 @@
               "say": "Right, {band}: everyone in front of the camera. Guitars on show, chins up."
             },
             {
-              "say": "Click. Click. Now a moody one. Click. With this many of us, we look like a proper band."
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "wait": 1400
+            },
+            {
+              "say": "Now a moody one."
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "wait": 1400
+            },
+            {
+              "say": "With this many of us, we look like a proper band."
             },
             {
               "changeStat": "followers",
@@ -265,7 +280,19 @@
               "say": "Right, {band}: everyone in front of the camera. Guitars on show, chins up."
             },
             {
-              "say": "Click. Click. Now a moody one. Click."
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "wait": 1400
+            },
+            {
+              "say": "Now a moody one."
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "wait": 1400
             },
             {
               "changeStat": "followers",

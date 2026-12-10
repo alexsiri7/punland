@@ -7,7 +7,7 @@ import { type Command, load, play } from './support/modules';
 // events". The commands and events are in docs/ARCHITECTURE.md, section 4.
 
 // The Song Master lets nobody up without cheese: the first buzz sends the cat looking for some.
-const NO_CHEESE = '"No cheese, no visitors. Good day." Click.';
+const NO_CHEESE = 'No cheese, no visitors. Good day.';
 const SHERYL_AGREES = 'A guitar that works. Caw! I agree: you can play.';
 const MAP_NO_USE = "The map won't help with that.";
 const SHERYL_TURNS_IT_DOWN = 'This guitar is broken! Come back when you have a properly fixed one.';

@@ -58,7 +58,7 @@ describe('the Annie snapshots', () => {
 
     expect(description(fresh)).toEqual(['A buzzer marked "S.M.". Whoever that is.']);
     expect(description({ ...fresh, flags: { 'song-lesson': true } })).toEqual([
-      "I buzz. And buzz. Nobody's home any more.",
+      "Nobody's home any more.",
     ]);
   });
 });
