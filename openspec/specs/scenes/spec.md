@@ -695,6 +695,21 @@ A `caption` effect SHALL show its text as a title card in large sign letters in 
 - WHEN a room's content gives a `caption` with no text, or an `ms` of 0 or less
 - THEN the content check names the file and the field, and the game does not start
 
+### Requirement: A string board
+A `connect` effect SHALL open a string board over the whole view: its pins, each a photo with its name under it, on a cork board, and the effects after it SHALL wait until the board closes. The player SHALL pick one pin and then another to tie red string between them: a pair one of the board's `links` names SHALL stay tied, either way round, and any other pair's string SHALL snap and fall, with a sound for each. Nothing on the board SHALL say which pins go together. Once every link is tied the board is solved: it SHALL hold a moment with every string tied, then close, and its `onSolved` effects SHALL run, then the effects after it. Leave or Escape SHALL close it unsolved, and then only the effects after it SHALL run. While it is open nothing behind it SHALL take a click or a key. The content check SHALL refuse a link to a pin the board lacks, a pin linked to itself, the same pair twice, a pin id twice, or a photo that is not a `.webp` under `pictures/`.
+
+#### Scenario: A right pair stays and a wrong one snaps
+- WHEN the board is open and the player ties string between two pins a link names, and then between two pins no link names
+- THEN the first string stays tied and the second snaps and falls
+
+#### Scenario: Solved, the board closes and the story goes on
+- WHEN the player ties the last link
+- THEN the board closes by itself a moment later, and its `onSolved` effects run before the effects after it
+
+#### Scenario: Left unsolved
+- WHEN the player leaves the board before every link is tied
+- THEN it closes, `onSolved` does not run, and the effects after it do
+
 ### Requirement: A look over an ending
 An act MAY give a `filter`, `glitter` or `sepia`, that SHALL lie over the scene for as long as that act is played, and only then: `sepia` SHALL turn the scene into an old photograph, and `glitter` SHALL brighten it and let sparkles drift over it (still, with reduced motion asked for). The UI over the scene SHALL stay as it is. The `#game` mirror SHALL say the current act's filter as `data-filter`.
 

@@ -18,6 +18,7 @@ import { createInventoryBar, type InventoryBar } from './inventory';
 import { createMuteToggle } from './mute';
 import { createOverlay } from './overlay';
 import { createBoardView } from './board';
+import { createStringsView } from './strings';
 import { createPictureView } from './picture';
 import { createPostView } from './post';
 import { createProgress, type Progress } from './progress';
@@ -126,6 +127,7 @@ export function mountUi(
   const reveal = createHotspotReveal(doc, session, renderer);
   const picture = createPictureView(doc, session, picturesOf, on);
   const board = createBoardView(doc, session);
+  const strings = createStringsView(doc, session);
   const weekResults = createWeekResultsView(doc, session, dialogue);
   const bandName = createBandNamePrompt(doc, session);
   const credits = createCreditsView(doc, session);
@@ -153,6 +155,7 @@ export function mountUi(
     // Over everything else: while it is open, nothing behind it takes a click.
     picture.element,
     board.element,
+    strings.element,
     weekResults.element,
     bandName.element,
     inspector.element,
@@ -175,12 +178,13 @@ export function mountUi(
   });
   // In a conversation, or a cutscene's chat, the room's buttons, the inventory and the worlds
   // can't be reached, by pointer or keyboard: only the conversation panel and Leave are played.
-  // Nor while the picture view, a ranking's chart, the 3D item inspector, or the finale credits overlay is open.
+  // Nor while the picture view, a ranking's chart, the string board, the 3D item inspector, or the finale credits overlay is open.
   const isLocked = () =>
     session.state.talking !== undefined ||
     session.state.chat !== undefined ||
     picture.open() ||
     board.open() ||
+    strings.open() ||
     weekResults.open() ||
     bandName.open() ||
     inspector.open() ||

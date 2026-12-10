@@ -1,6 +1,6 @@
 import type { BandMember } from './band';
 import { type Stamps, TOWN_MORNING_MINUTE } from './clock';
-import type { Content, Effect, FadeColour, FlagValue, PlacedGoal, PlayMode } from './content';
+import type { Content, Effect, FadeColour, FlagValue, PlacedGoal, PlayMode, StringPin } from './content';
 import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
 import type { Composing, Met, Song } from './song';
@@ -84,6 +84,20 @@ export interface GameState {
    * effects after it wait until the player saves or cancels. Not saved.
    */
   namingBand?: { effects: Effect[]; hotspot: string | null };
+  /**
+   * A `connect` string board is open (schema 1.66): its pins and links, the links tied so far (by
+   * index), `solved` once all are, and what waits for it to close: `onSolved` (only if solved),
+   * then `effects`. Nothing else takes input meanwhile. Not saved.
+   */
+  connecting?: {
+    pins: StringPin[];
+    links: [string, string][];
+    tied: number[];
+    solved?: true;
+    onSolved: Effect[];
+    effects: Effect[];
+    hotspot: string | null;
+  };
   /** The watches without `repeat` that have fired, which never fire again; none when left out. */
   watched?: string[];
   /**

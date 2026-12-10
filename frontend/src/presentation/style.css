@@ -13,6 +13,7 @@
   --spray-teal: #5fa39a;
   --poster-red: #c8483b;
   --poster-violet: #8a7fa8;
+  --lamp-amber: #c99a54;
   --cast-shadow: #141218;
   --font-ui: 'Inter', system-ui, sans-serif;
   --font-sign: 'Bebas Neue', Impact, sans-serif;
@@ -2938,6 +2939,193 @@ body {
 
 .board-place[aria-current] .board-at {
   color: var(--sign-gold);
+}
+
+/*
+ * The string board (ui/strings.ts, `connect`, schema 1.66): the pins' photos on a cork board over
+ * the whole view, red string between their tacks. A picked photo lifts; a snapped string falls.
+ */
+.strings-view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10px * var(--s));
+  pointer-events: auto;
+  background: rgb(20 18 24 / 0.8);
+}
+
+.strings-view[hidden] {
+  display: none;
+}
+
+.game.busy .strings-view,
+.game.busy .strings-view * {
+  cursor: default !important;
+}
+
+.game.busy .strings-view .strings-pin {
+  cursor: pointer !important;
+}
+
+.strings-board {
+  position: relative;
+  width: min(92%, calc(1080px * var(--s)));
+  aspect-ratio: 16 / 9;
+  max-height: 84%;
+  border: calc(10px * var(--s)) solid var(--slot-edge);
+  border-radius: calc(6px * var(--s));
+  /* Cork: lamp amber, lit from the upper left. */
+  background:
+    radial-gradient(ellipse at 30% 20%, rgb(255 227 160 / 0.18), transparent 60%),
+    radial-gradient(circle at 70% 80%, rgb(20 18 24 / 0.35), transparent 70%),
+    var(--lamp-amber);
+  box-shadow: calc(10px * var(--s)) calc(10px * var(--s)) 0 var(--cast-shadow);
+}
+
+.strings-pins,
+.strings-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.strings-lines {
+  overflow: visible;
+  pointer-events: none;
+}
+
+.strings-line {
+  fill: none;
+  stroke: var(--poster-red);
+  stroke-width: calc(3px * var(--s));
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(calc(2px * var(--s)) calc(2px * var(--s)) 0 rgb(20 18 24 / 0.5));
+}
+
+.strings-line.snapped {
+  animation: strings-snap 700ms ease-in forwards;
+}
+
+@keyframes strings-snap {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(12%);
+  }
+}
+
+.strings-pin {
+  position: absolute;
+  width: 22%;
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--s));
+  padding: calc(8px * var(--s)) calc(8px * var(--s)) calc(10px * var(--s));
+  border: none;
+  border-radius: 2px;
+  background: var(--ui-text);
+  box-shadow: calc(6px * var(--s)) calc(6px * var(--s)) 0 rgb(20 18 24 / 0.45);
+  transform: translateX(-50%) rotate(var(--tilt, 0deg));
+  transform-origin: 50% 0;
+  cursor: pointer;
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.strings-pin:hover {
+  box-shadow: calc(8px * var(--s)) calc(8px * var(--s)) 0 rgb(20 18 24 / 0.5);
+}
+
+.strings-pin:focus-visible {
+  outline: calc(2px * var(--s)) dashed var(--sign-gold);
+  outline-offset: calc(2px * var(--s));
+}
+
+.strings-pin[aria-pressed='true'] {
+  transform: translateX(-50%) rotate(0deg) scale(1.06);
+  box-shadow: calc(12px * var(--s)) calc(12px * var(--s)) 0 rgb(20 18 24 / 0.5);
+  outline: calc(3px * var(--s)) solid var(--sign-gold);
+  outline-offset: calc(2px * var(--s));
+}
+
+.strings-tack {
+  position: absolute;
+  top: calc(-6px * var(--s));
+  left: 50%;
+  width: calc(14px * var(--s));
+  height: calc(14px * var(--s));
+  margin-left: calc(-7px * var(--s));
+  border-radius: 50%;
+  background: var(--poster-red);
+  box-shadow: calc(2px * var(--s)) calc(2px * var(--s)) 0 rgb(20 18 24 / 0.5);
+}
+
+.strings-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--slot);
+  pointer-events: none;
+}
+
+.strings-label {
+  font: 400 calc(18px * var(--s)) / 1 var(--font-sign);
+  letter-spacing: 0.03em;
+  color: var(--ui-ground);
+  text-align: center;
+}
+
+.strings-board.solved .strings-line {
+  stroke: var(--sign-gold);
+  transition: stroke 400ms ease-out;
+}
+
+/* Said to a screen reader only: the board itself shows what happened. */
+.strings-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.strings-leave {
+  position: absolute;
+  top: calc(16px * var(--s));
+  left: calc(16px * var(--s));
+  padding: calc(9px * var(--s)) calc(16px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(8px * var(--s));
+  background: var(--slot);
+  font: 500 calc(16px * var(--s)) / 1.25 var(--font-ui);
+  color: var(--muted-text);
+  cursor: pointer;
+}
+
+.strings-leave:hover,
+.strings-leave:focus-visible {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strings-line.snapped {
+    animation-duration: 1ms;
+  }
 }
 
 /*

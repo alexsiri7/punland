@@ -1205,7 +1205,24 @@ export type Effect =
    * (while weeks are active), increments `day`, counts one action toward the week when `weeks.unit`
    * is `"days"`, and plays the day-end sequence (`weeks.day`).
    */
-  | { endDay: true };
+  | { endDay: true }
+  /**
+   * The string board (schema 1.66): the `connect` pins, each a photo, over the whole view, and
+   * the player ties red string between two of them at a time. A pair that `links` names stays
+   * tied; any other pair's string snaps and falls. Once every link is tied the board is solved,
+   * and as it closes `onSolved` runs, then the effects after this one. Closed unsolved (Leave or
+   * Escape), only the effects after this one run. No line says which pins go together.
+   */
+  | { connect: StringPin[]; links: [string, string][]; onSolved?: Effect[] };
+
+/** A pin on a `connect` string board (schema 1.66): its id, its name (the photo's label) and its photo. */
+export interface StringPin {
+  id: string;
+  /** What the photo shows, under it and for a screen reader: "A carton of Beet It!". */
+  name: string;
+  /** The photo's path under public/, a `.webp` under pictures/ (assets/pictures.ts). */
+  picture: string;
+}
 
 /**
  * A seat of a room's scene model: the `<id>` of its `seat_<id>` node (asset contract), an empty at

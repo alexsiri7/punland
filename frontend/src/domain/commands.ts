@@ -162,7 +162,11 @@ export type Command =
   /** Submits a candidate name in the band-name prompt; invalid names are ignored (schema 1.50). */
   | { type: 'setBandName'; name: string }
   /** Cancels the band-name prompt without changing `bandName`; any waiting effects continue (schema 1.50). */
-  | { type: 'cancelBandName' };
+  | { type: 'cancelBandName' }
+  /** On the string board (schema 1.66): the player ties string between pins `a` and `b`. */
+  | { type: 'tieString'; a: string; b: string }
+  /** The player closes the string board, solved or not; what waits for it goes on. */
+  | { type: 'closeStrings' };
 
 /** What changed, for the renderer, the UI and autosave. */
 export type GameEvent =
@@ -330,5 +334,15 @@ export type GameEvent =
   | { type: 'bandNamed'; name: string }
   /** The player closed the band-name prompt without saving (schema 1.50). */
   | { type: 'bandNameCancelled' }
+  /** A `connect` string board opened (schema 1.66). */
+  | { type: 'stringsShown' }
+  /** String tied between two pins a link names: it stays. */
+  | { type: 'stringTied'; a: string; b: string }
+  /** String tied between two pins no link names: it snaps and falls. */
+  | { type: 'stringSnapped'; a: string; b: string }
+  /** The board's last link was tied. */
+  | { type: 'stringsSolved' }
+  /** The string board closed, solved or not. */
+  | { type: 'stringsClosed'; solved: boolean }
   /** State worth persisting changed. */
   | { type: 'saved' };

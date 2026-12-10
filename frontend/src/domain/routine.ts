@@ -76,7 +76,7 @@ export function hasRoutines(content: Pick<Content, 'routines'>): boolean {
 export function isTownClockPaused(
   state: Pick<
     GameState,
-    'talking' | 'chat' | 'choosing' | 'cue' | 'hidden' | 'composing' | 'board' | 'namingBand' | 'weekClosing'
+    'talking' | 'chat' | 'choosing' | 'cue' | 'hidden' | 'composing' | 'board' | 'namingBand' | 'weekClosing' | 'connecting'
   >,
 ): boolean {
   return (
@@ -88,7 +88,8 @@ export function isTownClockPaused(
     state.composing !== undefined ||
     state.board !== undefined ||
     state.namingBand !== undefined ||
-    state.weekClosing !== undefined
+    state.weekClosing !== undefined ||
+    state.connecting !== undefined
   );
 }
 
