@@ -240,9 +240,9 @@ export class Three3dRenderer implements Renderer {
     this.room?.perform(hotspot, clip);
   }
 
-  sit(who: string, seat: string | null): void {
+  sit(who: string, seat: string | null, lying?: boolean): void {
     this.changed(1000);
-    this.room?.sit(who, seat);
+    this.room?.sit(who, seat, lying);
   }
 
   drawn(): { clips: Record<string, string>; notes: number; doors: string[]; props: Record<string, string> } {

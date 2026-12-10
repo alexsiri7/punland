@@ -487,6 +487,9 @@ function step(content: Content, state: GameState, command: Command, events: Game
   if (state.weekClosing && INPUT.has(command.type)) return state;
   // In a conversation, only its panel is played: the rest waits until the player leaves it.
   if ((state.talking !== undefined || state.chat !== undefined) && INPUT.has(command.type)) return state;
+  if (state.lying && (command.type === 'walk' || command.type === 'walkToward' || command.type === 'activate')) {
+    return whileLying(content, state, command, events);
+  }
   switch (command.type) {
     case 'walk': {
       // To the nearest point of the floor that nothing stands on (or that the player stands in).
@@ -2200,6 +2203,7 @@ function run(
     return { ...standing, hidden: true, walk: null };
   }
   if ('sit' in effect) return sitDown(content, state, effect.sit, events);
+  if ('lie' in effect) return sitDown(content, state, effect.lie, events, { stay: effect.stay, allow: effect.allow ?? [] });
   if ('stand' in effect) return standUp(state, events);
   if ('propState' in effect) {
     events.push({ type: 'propStateChanged', at: effect.at, state: effect.propState });
@@ -2545,9 +2549,10 @@ function move(
     // As long as the walk takes: in a room in metres round its bends, eased in and out (#494).
     const way = units === 'metres' ? smoothPath(start, corners, floor, around, ROUND_RADIUS, space) : corners;
     const length = groundLength(start, way, space);
-    const pace = paceIn(units, 'player');
+    // Running (schema 1.63) at the pace a double click runs at (ticks walk with `walk.run`).
+    const pace = paceIn(units, 'player') * (effect.run ? RUN_SCALE : 1);
     const ms = units === 'metres' ? easedMs(length, pace) : (length / pace) * 1000;
-    return { state: { ...next, walk: { target: space.from(target), then: null } }, ms };
+    return { state: { ...next, walk: { target: space.from(target), then: null, ...(effect.run && { run: true as const }) } }, ms };
   }
   const room = roomOf(content, state.room);
   const hotspot = room.hotspots.find((h) => h.id === effect.move);
@@ -2666,8 +2671,14 @@ function intoWorld(content: Content, state: GameState, id: string, events: GameE
   return arrive(content, { ...state, journey: { ...state.journey, left } }, place, events);
 }
 
-/** The world switcher's button: into the world, whose room then plays its cutscene. */
+/**
+ * The world switcher's button: its first `press` reaction that holds runs instead (schema 1.63),
+ * else into the world, whose room then plays its cutscene.
+ */
 function enterWorld(content: Content, state: GameState, id: string, events: GameEvent[]): GameState {
+  const world = content.worlds.find((w) => w.id === id);
+  const press = world && isUnlocked(content, state, world) ? world.press?.find((r) => allHold(content, state, r.when)) : undefined;
+  if (press) return runEffects(content, hush(select(state, null, events), events), exchange(press.effects), null, events, 0, 0, state);
   const next = intoWorld(content, state, id, events);
   if (next === state) return state;
   const cutscene = beginning(content, next);
@@ -2693,7 +2704,7 @@ function arrive(content: Content, state: GameState, place: Place, events: GameEv
   events.push({ type: 'roomChanged', room: place.room, at });
   if (room.world !== from) events.push({ type: 'worldChanged', world: room.world });
   const visited = next.visited.includes(place.room) ? next.visited : [...next.visited, place.room];
-  const { away: _, seated: __, ...entered } = endTalk(endChat(next, events));
+  const { away: _, seated: __, lying: ___, ...entered } = endTalk(endChat(next, events));
   return { ...entered, room: place.room, at, walk: null, visited };
 }
 
@@ -3451,11 +3462,37 @@ function walkTo(
   };
 }
 
+/**
+ * A click while the player lies (a `lie` effect, schema 1.63): a hotspot it allows runs its
+ * interaction where they lie, and anything else keeps them there, saying its `stay` line. A
+ * `walkToward` with no way to go (the keys let go) does nothing.
+ */
+function whileLying(
+  content: Content,
+  state: GameState,
+  command: Extract<Command, { type: 'walk' | 'walkToward' | 'activate' }>,
+  events: GameEvent[],
+): GameState {
+  const lying = state.lying;
+  if (!lying) return state;
+  if (command.type === 'walkToward' && Math.hypot(command.toward.x, command.toward.y) < 1e-9) return state;
+  if (command.type === 'activate') {
+    const hotspot = presentHotspot(content, state, command.hotspot);
+    if (!hotspot) return state;
+    if (lying.allow.includes(hotspot.id)) {
+      const item = state.selected;
+      return interact(content, { ...hush(select(state, null, events), events), walk: null }, hotspot, item, events);
+    }
+  }
+  if (lying.stay === undefined) return state;
+  return runEffects(content, hush(select(state, null, events), events), [{ say: lying.stay }], null, events);
+}
+
 /** The player stands up from the seat they sit on, if they sit (schema 1.39). */
 function standUp(state: GameState, events: GameEvent[]): GameState {
   if (state.seated === undefined) return state;
   events.push({ type: 'stood' });
-  const { seated: _, ...standing } = state;
+  const { seated: _, lying: __, ...standing } = state;
   return standing;
 }
 
@@ -3463,15 +3500,26 @@ function standUp(state: GameState, events: GameEvent[]): GameState {
  * The player sits on a seat of the room (a `sit` effect, schema 1.39), unless they are out of the
  * scene, already sit there, or a character placed in the room sits on it.
  */
-function sitDown(content: Content, state: GameState, seat: string, events: GameEvent[]): GameState {
-  if (state.hidden || state.seated === seat) return state;
+function sitDown(
+  content: Content,
+  state: GameState,
+  seat: string,
+  events: GameEvent[],
+  lying?: { stay: string | undefined; allow: string[] },
+): GameState {
+  if (state.hidden || (state.seated === seat && Boolean(state.lying) === Boolean(lying))) return state;
   const taken = roomOf(content, state.room).hotspots.some(
     (h) => 'entity' in h.target && h.target.seat === seat && isPresent(content, state, h),
   );
   if (taken) return state;
   const standing = standUp(state, events);
-  events.push({ type: 'sat', seat });
-  return { ...standing, seated: seat, walk: null };
+  if (!lying) {
+    events.push({ type: 'sat', seat });
+    return { ...standing, seated: seat, walk: null };
+  }
+  events.push({ type: 'sat', seat, lying: true });
+  const { stay, allow } = lying;
+  return { ...standing, seated: seat, lying: { ...(stay !== undefined && { stay }), allow }, walk: null };
 }
 
 function select(state: GameState, item: string | null, events: GameEvent[]): GameState {

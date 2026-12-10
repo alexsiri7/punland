@@ -23,6 +23,13 @@ The game SHALL show the three worlds and let the player switch to any world that
 - AND WHEN the dog has played the Song Master's song on the pub stage
 - THEN the dream world unlocks
 
+### Requirement: A world's button answers first
+A world MAY list `press` reactions (schema 1.63), checked as a hotspot's interactions are: pressing its button in the world switcher SHALL run the first whose conditions hold instead of going in, and go in when none holds. A `press` may use the effects a hotspot's interaction may, `talk`, `pickUp`, `compose` and `converse` aside.
+
+#### Scenario: Not checked in months
+- WHEN the online world's `press` says a line and sets a flag while that flag is unset, and the player presses Online
+- THEN the player says the line and stays where they are; pressing Online again goes in
+
 ### Requirement: Into a world by an effect
 An `enterWorld` effect SHALL take the player into that world as its button in the world switcher would: where they left it, or its start the first time, the world left keeping where they stood. The room arrived in SHALL play its cutscene after the rest of the effects. A locked world, or the one they are in, SHALL leave them where they are. Like `goTo`, it SHALL go only in a hotspot's interactions, a room's or act's `onStart` and the other places a `goTo` may.
 

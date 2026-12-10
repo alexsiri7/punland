@@ -1364,3 +1364,52 @@ def perched_sit_clip(rig: Rig, _biped: Biped, style: Style | None = None) -> Non
             96: {**base, "head": {"turn": (hx - 2, hy, hz)}, "tail_2": {"turn": (0, 0, 5)}},
         },
     )
+
+
+def lie_clip(rig: Rig, biped: Biped, style: Style | None = None) -> None:
+    """`lie`: lying curled on its side on a bed, a loop (Punland's `lie` effect, schema 1.63).
+
+    It rolls onto its right side, its head to its right (screen left, facing the camera), the
+    knees drawn up towards its chest, the arms folded in front of it and the tail curled round its
+    feet, and it breathes slowly, its ears and tail twitching now and then. Its hips are a hand's
+    width off the ground, so the lowest of it rests on the ground under its root: the game puts that
+    on the bed's surface.
+    """
+    style = style or Style()
+    k = biped.leg_length / PILOT_LEG
+    hx, hy, hz = style.head
+    curled = {
+        **legs(-92, 118, -20, -80, 110, -16),
+        # Rolled a quarter turn onto its right side, a little back so the curl sits over the root.
+        "hips": {"move": (0.22 * k, -0.47 * k, -0.04 * k), "turn": (0, 0, 88)},
+        "spine": {"turn": (18, 0, 0)},
+        "chest": {"turn": (12, 0, 0)},
+        "head": {"turn": (hx - 8, hy, hz - 14)},
+        # The top arm lies along its side, the paw in front of its tummy; the lower one is tucked
+        # in front of its chest.
+        "upper_arm_l": {"turn": (-18, 0, -14)},
+        "upper_arm_r": {"turn": (-38, 0, -6)},
+        "forearm_l": {"turn": (-62, 0, 0)},
+        "forearm_r": {"turn": (-96, 0, 0)},
+        "tail_1": {"turn": (-20, 0, -40)},
+        "tail_2": {"turn": (0, 0, -35)},
+        "tail_3": {"turn": (0, 0, -30)},
+        "tail_4": {"turn": (0, 0, -20)},
+    }
+    breath_in = {
+        **curled,
+        "spine": {"turn": (16.5, 0, 0)},
+        "chest": {"turn": (10.5, 0, 0)},
+        "head": {"turn": (hx - 7, hy + 1.5, hz - 14)},
+        "tail_3": {"turn": (0, 0, -24)},
+    }
+    rig.clip(
+        "lie",
+        {
+            0: curled,
+            24: breath_in,
+            48: {**curled, "ear_l": {"turn": (0, 0, 10)}, "tail_4": {"turn": (0, 0, -8)}},
+            72: breath_in,
+            96: curled,
+        },
+    )

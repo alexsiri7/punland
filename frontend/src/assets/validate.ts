@@ -428,6 +428,7 @@ function seatsOf(room: Room): { seat: string; field: string }[] {
   const effects = (list: readonly Effect[], at: string) =>
     list.forEach((effect, i) => {
       if ('sit' in effect) seats.push({ seat: effect.sit, field: `${at}[${i}].sit` });
+      if ('lie' in effect) seats.push({ seat: effect.lie, field: `${at}[${i}].lie` });
       if ('compose' in effect && effect.onWritten) effects(effect.onWritten, `${at}[${i}].onWritten`);
     });
   room.seatGroups?.forEach((group, g) => {

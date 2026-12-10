@@ -83,9 +83,13 @@ export interface Manifest {
  * `content/routines.json` (per character, day slots of `from`, `to`, `room`, `via`/`door`,
  * `errand`, `when` and optional `jitter`), and pure `domain/routine.ts` (`routineAt`). And 62
  * the `caption` effect (a title card, `ms` default CAPTION_MS) and the `enterWorld` effect (into a
- * world as the world switcher takes the player, a hotspot-only effect like `goTo`).
+ * world as the world switcher takes the player, a hotspot-only effect like `goTo`). And 63 a
+ * `move`'s `run` (the player runs there), the `lie` effect (the player lies on a seat, at once;
+ * while they lie, a click that would move them says its `stay` line, and its `allow` hotspots
+ * run where they lie), and a world's `press` reactions (its button's first one that holds runs
+ * instead of going in).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 62 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 63 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

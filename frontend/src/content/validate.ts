@@ -503,12 +503,16 @@ function readWorlds(file: Field, known: Known): World[] {
     const locked = world.get('locked').optional((field) => field.text());
     const unlockWhen = world.get('unlockWhen').optional((field) => conditions(field, known));
     if (unlockWhen !== undefined && locked === undefined) world.get('unlockWhen').problem('goes only with locked');
+    const press = world
+      .get('press')
+      .optional((field) => field.list((reaction) => readReaction(reaction, known, ['goTo', 'goBack', 'enterWorld'], true)));
     return {
       id: id as WorldId,
       name: world.get('name').text(),
       start: world.get('start').id('room', known.room),
       ...(locked !== undefined && { locked }),
       ...(unlockWhen !== undefined && { unlockWhen }),
+      ...(press !== undefined && { press }),
     };
   });
 }
@@ -2895,6 +2899,7 @@ const EFFECTS = kindsOf<Effect>()([
   'perform',
   'sit',
   'stand',
+  'lie',
   'propState',
   'closeWeek',
   'nameBand',
@@ -3044,7 +3049,12 @@ function readEffect(effect: Field, known: Known): Effect {
       };
       const to = point(effect.get('to'));
       const from = effect.get('from').optional(point);
-      return { move, to, ...(from !== undefined && { from }) };
+      const run = effect.get('run').optional((field) => {
+        if (field.value !== true) field.problem('must be true');
+        else if (move !== 'player') field.problem('goes only with the player: only the player runs');
+        return true as const;
+      });
+      return { move, to, ...(from !== undefined && { from }), ...(run && { run }) };
     }
     case 'hide': {
       if (effect.get('hide').value !== 'player') effect.get('hide').problem('must be "player"');
@@ -3285,6 +3295,18 @@ function readEffect(effect: Field, known: Known): Effect {
     }
     case 'sit':
       return { sit: readSeat(effect.get('sit')) };
+    case 'lie': {
+      const lie = readSeat(effect.get('lie'));
+      const stay = effect.get('stay').optional((field) => named(field.text(), known));
+      const allow = effect.get('allow').optional((field) =>
+        field.list((entry) => {
+          const id = entry.text();
+          if (typeof entry.value === 'string' && known.hotspot && !known.hotspot.has(id)) entry.problem("must be a hotspot of the room");
+          return id as HotspotId;
+        }),
+      );
+      return { lie, ...(stay !== undefined && { stay }), ...(allow !== undefined && { allow }) };
+    }
     case 'stand': {
       const stand = effect.get('stand');
       if (stand.value !== true) stand.problem('must be true');
