@@ -71,3 +71,54 @@ def test_a_line_that_gives_a_deals_terms_sets_off_its_reveal() -> None:
     assert said_reveal("Hoo, half awake on my night shift, mate.", (reveal,)) is None
     give = Trigger(id="give:join", condition="you agree", line=reveal.line)
     assert said_reveal(said, (give,)) is None
+
+
+def test_a_reply_always_offers_the_item_a_trigger_takes() -> None:
+    # Requirement: the cat can always hand over what a character's trigger waits for (play-test
+    # 2026-12-10: Edgar never got the Song Master's song, because no reply showed it).
+    from punland_api.characters import character_from
+    from punland_api.conversation import SHOW_LINE, Answer, conclude
+    from punland_api.facts import Story
+
+    edgar = character_from(
+        {
+            "name": "Edgar Allan Caw",
+            "sheet": "S",
+            "canned": "C",
+            "triggers": [
+                {
+                    "id": "heard-own-song",
+                    "condition": "the cat has sung you a song of his own",
+                    "when": [{"has": "master-song"}],
+                    "onFire": [{"effects": []}],
+                    "useItem": "master-song",
+                }
+            ],
+        },
+        "second-crow",
+        "test",
+    )
+    facts = GameFacts(
+        carrying=["map", "master-song"],
+        story=Story(carrying=["Map", "The Song Master's song"]),
+    )
+    answer = Answer(
+        line="Sing it, then.", options=("Here goes.", "It's about a pub.", "Bye. (leave)")
+    )
+    for reply in (None, "I wrote a song."):
+        prompt = prepare(edgar, Conversation(), reply, facts=facts)
+        _, outcome = conclude(Conversation(), prompt, answer)
+        assert [(o.text, o.show, o.leave) for o in outcome.options] == [
+            ("Here goes.", None, False),
+            (SHOW_LINE, "The Song Master's song", False),
+            ("Bye.", None, True),
+        ]
+    # Not once the trigger is spent, nor when the model already shows it.
+    spent = GameFacts(**{**facts.model_dump(), "spent": ["second-crow/heard-own-song"]})
+    _, outcome = conclude(
+        Conversation(), prepare(edgar, Conversation(), "Hi.", facts=spent), answer
+    )
+    assert all(o.show is None for o in outcome.options)
+    shown = Answer(line="Well?", options=("Here. (show: The Song Master's song)", "Hm.", "Bye."))
+    _, outcome = conclude(Conversation(), prepare(edgar, Conversation(), "Hi.", facts=facts), shown)
+    assert [o.show for o in outcome.options].count("The Song Master's song") == 1
