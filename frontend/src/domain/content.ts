@@ -484,7 +484,8 @@ export interface Goal {
   onReach?: Reaction[];
   /**
    * How the player asks characters about it while it is shown and not reached (schema 1.31,
-   * docs/CONVERSATIONS.md): left out, "Ask about: <name>"; a string, those words; `false`, never
+   * docs/CONVERSATIONS.md): left out, the name as a question ("How do I convince Russell Caw?");
+   * a string, those words; `false`, never
    * (a parent goal, or one nobody could help with).
    */
   ask?: string | false;
@@ -509,9 +510,16 @@ export interface HintStep {
   text: string;
 }
 
-/** The player's words asking a character about an open goal (its `ask`, else "Ask about: <name>"). */
+/**
+ * The player's words asking a character about an open goal: its `ask`, else its name as a question
+ * ("Convince Russell Caw" -> "How do I convince Russell Caw?"; play-test 2026-12-10: "Ask about:
+ * <goal>" didn't sound like anyone talking).
+ */
 export function goalAsk(goal: Goal): string {
-  return typeof goal.ask === 'string' ? goal.ask : `Ask about: ${goal.name}`;
+  if (typeof goal.ask === 'string') return goal.ask;
+  let name = goal.name.trim().replace(/[.!?]+$/, '');
+  if (/^[A-Z][a-z]/.test(name)) name = name[0]!.toLowerCase() + name.slice(1);
+  return `How do I ${name}?`;
 }
 
 /** A goal in its act's tree, with the goals above it, top first. */

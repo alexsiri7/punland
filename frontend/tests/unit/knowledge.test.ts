@@ -269,10 +269,10 @@ describe('asking about an open goal', () => {
     expect(helpsWith(c, fired.state, 'bartender')).toEqual([]);
   });
 
-  it('offers it without the AI as "Ask about: <goal>", saying the item\'s line and running its effects', () => {
+  it('offers it without the AI as "How do I <goal>?", saying the item\'s line and running its effects', () => {
     const c = asking();
     const state = talking(c);
-    expect(offers(c, state, 'bartender')).toContainEqual({ kind: 'say', trigger: 'answer-work', text: 'Ask about: Get a job' });
+    expect(offers(c, state, 'bartender')).toContainEqual({ kind: 'say', trigger: 'answer-work', text: 'How do I get a job?' });
     const asked = play(c, state, [{ type: 'offer', character: 'bartender', trigger: 'answer-work' }]);
     expect(lines(asked.events)).toContain('bartender: We need a barman. Start Monday?');
     expect(asked.state.known).toEqual(['work']);
