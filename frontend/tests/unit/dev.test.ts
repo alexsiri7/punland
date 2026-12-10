@@ -123,6 +123,32 @@ describe('dev mode (ui)', () => {
     expect(npc.textContent).toContain('tip');
   });
 
+  it("shows the band's state: stats, each member's mood and clocks, and who left", () => {
+    const game = loadContent();
+    const state = {
+      ...newGame(game),
+      act: '2',
+      week: 1,
+      day: 5,
+      bandName: 'The Whiskers',
+      band: [{ character: 'bob-marrow', instrument: 'ukulele' }],
+      stats: { ...newGame(game).stats, followers: 42 },
+      stamps: { joined: { 'bob-marrow': { step: 0, day: 1 } }, left: { 'jimi-hendricks': { step: 0, day: 4 } } },
+    };
+    const session = new GameSession(game, state, { save: async () => {} });
+    const dev = createDevTools(document, session, { on: () => true, set: () => {} });
+    const band = dev.element.querySelector<HTMLElement>('.dev-band')!;
+    expect(band.hidden).toBe(false);
+    expect(band.textContent).toContain('The Whiskers');
+    expect(band.textContent).toContain('Followers42');
+    const bob = band.querySelector<HTMLElement>('.dev-band-members li')!;
+    // Joined on day 1 and never talked to since: four days on, he is neglected.
+    expect(bob.dataset.mood).toBe('unhappy');
+    expect(bob.textContent).toContain('talked 4d ago');
+    expect(bob.textContent).toContain('has been ignored too long');
+    expect(band.querySelector('.dev-band-left')!.textContent).toContain('can rejoin in 1d');
+  });
+
   it('is there on the dev site and in local builds only', () => {
     expect(devStore(false)).toBeUndefined();
     expect(devStore(true, null)?.on()).toBe(false);

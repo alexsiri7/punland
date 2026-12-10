@@ -155,6 +155,50 @@ export interface DirectorMemberFact {
   neglected: boolean;
 }
 
+/** One band member as dev mode shows it (rules `bandStatusOf`). Clocks are in `BandStatus.unit`. */
+export interface BandMemberStatus {
+  character: string;
+  name: string;
+  /** The instrument's name. */
+  instrument: string;
+  mood: MemberMood;
+  reasons: string[];
+  /** Still settling in: can't turn restless, leave or be poached. */
+  settling: boolean;
+  /** How long until settled, while settling. */
+  settlingLeft: number;
+  neglected: boolean;
+  /** Since the player last talked with them (or they joined). */
+  sinceTalked: number;
+  /** `sinceTalked` from which they turn uneasy, and unhappy (neglected). */
+  uneasyAt: number;
+  neglectedAt: number;
+  /** Whether their personality's `happyWhen` holds; null when they have none. */
+  termsMet: boolean | null;
+}
+
+/** A character who left the band and is not back. */
+export interface BandLeaverStatus {
+  character: string;
+  name: string;
+  /** How long ago they left. */
+  ago: number;
+  /** How long until the week director may bring them back (0: now). */
+  rejoinIn: number;
+}
+
+/** The band's state for dev mode (rules `bandStatusOf`). */
+export interface BandStatus {
+  /** What the clocks count. */
+  unit: 'days' | 'steps';
+  name?: string;
+  week: number;
+  day: number;
+  rivalStanding: RivalStanding;
+  members: BandMemberStatus[];
+  left: BandLeaverStatus[];
+}
+
 /** One score's qualitative standing (band, never a raw number so prompts never leak digits). */
 export interface DirectorScoreFact {
   stat: string;

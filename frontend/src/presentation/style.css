@@ -2645,9 +2645,29 @@ body {
   max-height: calc((var(--scene-height) - 120px) * var(--s));
 }
 
+.dev-items,
 .dev-places,
 .dev-goals {
   margin-top: calc(12px * var(--s));
+}
+
+/* A band member: their mood, clocks and why, one block each. */
+.dev-band-members li,
+.dev-band-left li {
+  margin-bottom: calc(6px * var(--s));
+}
+
+.dev-band-members li[data-mood='uneasy'] strong {
+  color: var(--sign-gold);
+}
+
+.dev-band-members li[data-mood='unhappy'] strong {
+  color: var(--poster-red);
+}
+
+.dev-band-why {
+  color: var(--label-text);
+  font-size: calc(11px * var(--s));
 }
 
 /* An objective's own objectives, under it. */
@@ -2664,6 +2684,7 @@ body {
 
 .dev-lists[hidden],
 .dev-ai[hidden],
+.dev-band[hidden],
 .dev-items[hidden],
 .dev-places[hidden],
 .dev-goals[hidden],

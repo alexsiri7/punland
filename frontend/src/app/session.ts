@@ -6,6 +6,7 @@ import {
   type GameState,
   type Goal,
   type Hotspot,
+  type BandStatus,
   type MemberMood,
   type Offer,
   type Question,
@@ -19,6 +20,7 @@ import {
   isPresent,
   stealsFrom,
   isUnlocked,
+  bandStatusOf,
   memberMoodOf,
   news,
   offers,
@@ -109,6 +111,10 @@ export class GameSession {
 
   memberMood(character: string): MemberMood {
     return memberMoodOf(this.content, this.current, character).mood;
+  }
+
+  bandStatus(): BandStatus {
+    return bandStatusOf(this.content, this.current);
   }
 
   isPresent(hotspot: Hotspot): boolean {
