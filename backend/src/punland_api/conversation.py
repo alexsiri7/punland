@@ -101,6 +101,14 @@ OPTION_MARKS = (
     'ending in "(leave)". When the cat would mention an item he carries that matters to you, '
     "make that option show it, so you never need to ask to see it."
 )
+# The cat's options are his words, so they hold only what he knows (play-test 2026-12-10: his first
+# words to the cop asked for The Three Crows, which only the cop knew; he is looking for where the
+# musicians play).
+CAT_KNOWS = (
+    "The cat's options hold only what he knows: what he is trying to do, what he carries, and "
+    "what has been said to him. What you know, he hasn't heard until you say it, so never put a "
+    "name, a place or a fact of yours in his mouth before you have said it."
+)
 ANSWER_FORMAT = (
     "Answer only with JSON: "
     '{"line": "<what you say>", "options": ["<reply>", "<reply>", "<reply>"], '
@@ -109,13 +117,14 @@ ANSWER_FORMAT = (
     f"{', '.join(GESTURES)}. The options are three short replies the cat could say next. "
     "Write the line and the options as plain spoken words, as said out loud: no markdown, no "
     'asterisks, no actions or stage directions, no lists. The options go only in "options". '
-    f"{OPTION_MARKS}"
+    f"{OPTION_MARKS} {CAT_KNOWS}"
 )
 # The player speaks first (dialogue spec, "The player speaks first"): the turn that opens a
 # conversation has no line of the character's, only three ways for the cat to begin.
 OPENING_FORMAT = (
     'The cat has not said anything yet: make "line" empty ("") and make the options three '
-    "short ways the cat could start talking to you."
+    "short ways the cat could start talking to you, each from what he is trying to do right "
+    "now, in his own plain words, or a plain hello."
 )
 
 # On an opening with someone the cat has talked to before (play-test 2026-12-10: "Hi, I'm the cat
