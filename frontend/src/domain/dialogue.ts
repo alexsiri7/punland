@@ -9,12 +9,23 @@ import { type GameState, isGoalShown } from './state';
 import { weekActionsLeft } from './weeks';
 import { whereIs } from './whereabouts';
 
+/**
+ * One suggested reply (dialogue spec, "Options that leave or show"): its words, and what picking it
+ * also does. `leave`: the cat says it and the conversation ends. `show`: the name (or id) of an
+ * item the cat carries, held up as the cat says it.
+ */
+export interface DialogueOption {
+  text: string;
+  leave?: boolean;
+  show?: string;
+}
+
 /** One turn of a conversation, as the backend's POST /dialogue/turn answers it (#6). */
 export interface DialogueTurn {
   /** What the character says. */
   line: string;
   /** The suggested replies, in the order they are offered. */
-  options: { text: string }[];
+  options: DialogueOption[];
   /** The conversation is over: no more replies. */
   ended: boolean;
   /**

@@ -1286,6 +1286,15 @@ body {
   color: var(--sign-gold);
 }
 
+/* What picking a reply also does: "(Show: Broken guitar)", "(Leave)". */
+.dialogue-mark {
+  margin-left: auto;
+  padding-left: calc(8px * var(--s));
+  color: var(--sign-gold);
+  opacity: 0.8;
+  white-space: nowrap;
+}
+
 .dialogue-own {
   grid-column: 2;
   display: flex;

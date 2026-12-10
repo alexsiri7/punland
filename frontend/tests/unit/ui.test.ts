@@ -947,6 +947,37 @@ describe('the DOM UI', () => {
       expect(field.value).toBe('');
     });
 
+    it('plays a reply that shows a carried item: the cat says it as he holds the item up', async () => {
+      // Requirement: Options that leave or show.
+      const { game, panel, options } = talk();
+      const dispatch = vi.spyOn(game, 'dispatch');
+      await answer(
+        turn('Evening.', {
+          options: [{ text: "Here's my guitar", show: 'guitar' }, { text: "Here's my map", show: 'Map' }, { text: 'Nice pub.' }],
+        }),
+      );
+      // The guitar is carried; the map is not, so that one is a plain reply.
+      expect(options()).toEqual(["1Here's my guitar(Show: Guitar)", "2Here's my map", '3Nice pub.']);
+      panel.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+      expect(dispatch).toHaveBeenCalledWith({ type: 'show', character: 'bartender', item: 'guitar' });
+      expect(panel.querySelector('.dialogue-said')?.textContent).toBe("Here's my guitar");
+      expect(asked.at(-1)).toEqual({ character: 'bartender', reply: "Here's my guitar", carrying: ['guitar'], showing: 'Guitar' });
+    });
+
+    it('plays a reply that leaves: the cat says it as he goes, and the conversation ends', async () => {
+      // Requirement: Options that leave or show.
+      const { game, panel, options } = talk();
+      const left = vi.spyOn(game, 'dispatch');
+      await answer(turn('Evening.', { options: [{ text: "I'm off to write my own song", leave: true }, { text: 'Nice pub.' }] }));
+      expect(options()).toEqual(["1I'm off to write my own song(Leave)", '2Nice pub.']);
+      panel.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+      expect(left).toHaveBeenCalledWith({ type: 'leave', line: "I'm off to write my own song" });
+      expect(panel.hidden).toBe(true);
+      expect(game.state.talking).toBeUndefined();
+      expect(game.state.saying).toEqual({ line: "I'm off to write my own song", by: 'player' });
+      expect(asked.map((a) => a.reply)).toEqual([null]);
+    });
+
     it('limits a typed reply to 300 characters and counts them as the player types', async () => {
       const { panel, field } = talk();
       await answer(turn('Evening.'));
