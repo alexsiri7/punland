@@ -437,6 +437,39 @@ export class Three3dRenderer implements Renderer {
     return this.room?.hotspotBounds(hotspot) ?? null;
   }
 
+  /**
+   * Draws the photo into the top left of the canvas and copies it out in the same task, before
+   * the browser shows the canvas, then draws the room back over it: the player never sees it.
+   */
+  photo(hotspot: string, aspect: number): string | null {
+    const { room, gl } = this;
+    const doc = this.container?.ownerDocument;
+    if (!room || !gl || !doc || !(aspect > 0)) return null;
+    const camera = room.photoCamera(hotspot, aspect);
+    if (!camera) return null;
+    const { width, height } = this.size;
+    const h = Math.floor(Math.min(this.sceneHeight, width / aspect));
+    const w = Math.floor(h * aspect);
+    if (w < 1 || h < 1) return null;
+    const ratio = gl.getPixelRatio();
+    const out = doc.createElement('canvas');
+    out.width = Math.max(1, Math.floor(w * ratio));
+    out.height = Math.max(1, Math.floor(h * ratio));
+    const context = out.getContext('2d');
+    if (!context) return null;
+    room.withoutPlayer(() => {
+      gl.setScissorTest(true);
+      gl.setViewport(0, height - h, w, h);
+      gl.setScissor(0, height - h, w, h);
+      gl.setClearColor(room.sky);
+      gl.clear();
+      gl.render(room.scene, camera);
+      context.drawImage(gl.domElement, 0, 0, out.width, out.height, 0, 0, out.width, out.height);
+    });
+    this.draw();
+    return out.toDataURL('image/jpeg', 0.9);
+  }
+
   anchor(who: string, name: 'head' | 'hand_r'): ScenePoint | null {
     return this.room?.anchor(who, name) ?? null;
   }
