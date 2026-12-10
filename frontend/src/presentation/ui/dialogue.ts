@@ -208,6 +208,12 @@ export function createDialoguePanel(
     }
     if (doc.activeElement === field) field.scrollIntoView?.({ block: 'nearest' });
   };
+  // On a phone the panel's height varies with its replies: the goals stop above it (style.css, --talk-panel).
+  if (view && 'ResizeObserver' in view) {
+    new view.ResizeObserver(() => {
+      if (!panel.hidden) panel.parentElement?.style.setProperty('--talk-panel', `${Math.ceil(panel.offsetHeight)}px`);
+    }).observe(panel);
+  }
   keyboard?.addEventListener('resize', keepInSight);
   view?.addEventListener('resize', keepInSight);
   field.addEventListener('focus', keepInSight);

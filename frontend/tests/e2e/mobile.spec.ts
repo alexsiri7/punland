@@ -211,6 +211,29 @@ test('Held sideways: a conversation a finger can use', async ({ page }) => {
   await page.screenshot({ path: test.info().outputPath('sideways-conversation.png') });
 });
 
+test('Held sideways: the goals scroll above a conversation', async ({ page }) => {
+  // Requirement: Playing on a phone. The goals, opened during a conversation, stop above its panel,
+  // and a list longer than that space scrolls.
+  await talkToBartender(page);
+  const goals = page.locator('.goals');
+  const toggle = page.locator('.goals-toggle');
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await expect(page.locator('.goals-body')).toBeVisible();
+  // A long act: more goals than fit (the list's own rows, repeated).
+  await page.locator('.goals-list').first().evaluate((list) => {
+    const row = list.querySelector('li');
+    for (let i = 0; row && i < 14; i++) list.append(row.cloneNode(true));
+  });
+  const body = page.locator('.goals-body');
+  expect(await body.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
+  const panel = await conversation(page).boundingBox();
+  await expect
+    .poll(async () => ((await goals.boundingBox())?.y ?? 0) + ((await goals.boundingBox())?.height ?? 0))
+    .toBeLessThanOrEqual((panel?.y ?? 0) + 1);
+  expect(await page.locator('.goals-body').evaluate((e) => getComputedStyle(e).overflowY)).toBe('auto');
+  await page.screenshot({ path: test.info().outputPath('sideways-goals-in-talk.png') });
+});
+
 test('Typing a reply', async ({ page }) => {
   // Requirement: Playing on a phone. With the reply box focused and the screen 45% shorter (the
   // keyboard), the panel keeps its sizes and the box stays on screen. (On iOS, where the keyboard
