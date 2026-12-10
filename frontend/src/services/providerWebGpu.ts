@@ -16,10 +16,14 @@ import {
   type ProviderModelOption,
 } from './aiProvider';
 
-/** Small Gemma models from WebLLM's prebuiltAppConfig (ordered with Gemma 2 2B as the default). */
+/**
+ * Small Gemma models from WebLLM's prebuiltAppConfig, the default first: Gemma 3 1B, the one WebLLM
+ * marks low-resource (~0.7 GB of GPU memory, 512-token prefill chunks). The bigger ones need ~2-3.5 GB
+ * of GPU memory, and a GPU that runs out drops the model mid-reply (WebGPU's device is lost).
+ */
 export const WEBGPU_GEMMA_MODELS: readonly ProviderModelOption[] = [
-  { id: 'gemma-2-2b-it-q4f16_1-MLC', label: 'Gemma 2 2B (q4f16, ~1.9 GB)', contextWindow: 4096 },
   { id: 'gemma3-1b-it-q4f16_1-MLC', label: 'Gemma 3 1B (q4f16, ~0.7 GB)', contextWindow: 4096 },
+  { id: 'gemma-2-2b-it-q4f16_1-MLC', label: 'Gemma 2 2B (q4f16, ~1.9 GB)', contextWindow: 4096 },
   { id: 'gemma-4-E2B-it-q4f16_1-MLC', label: 'Gemma 4 E2B (q4f16, ~3.4 GB)', contextWindow: 4096 },
   { id: 'gemma-2-2b-it-q4f32_1-MLC', label: 'Gemma 2 2B (q4f32, ~2.5 GB)', contextWindow: 4096 },
 ];
@@ -60,6 +64,25 @@ export interface WebGpuProviderOptions {
   now?: () => number;
   initialModelId?: string;
 }
+
+/**
+ * Whether WebLLM's error means the engine has lost its model: WebGPU's device was lost mid-reply
+ * (usually out of GPU memory), which fails the pending read with a mapAsync error and makes WebLLM
+ * unload the model, so every later request says the model is not loaded.
+ */
+export function engineLost(err: unknown): boolean {
+  const name = err instanceof Error ? err.name : '';
+  const message = err instanceof Error ? err.message : String(err);
+  return (
+    name === 'ModelNotLoadedError' ||
+    name === 'DeviceLostError' ||
+    /mapAsync|device (was )?lost|model not loaded/i.test(message)
+  );
+}
+
+/** What a tester reads when the GPU dropped the model: the Load button is back to reload it. */
+export const ENGINE_LOST_MESSAGE =
+  'The GPU dropped the model mid-reply (usually out of GPU memory). Press Load to load it again, or pick a smaller model (Gemma 3 1B).';
 
 function defaultHasWebGpu(): boolean {
   return typeof navigator !== 'undefined' && 'gpu' in navigator && Boolean((navigator as { gpu?: unknown }).gpu);
@@ -161,19 +184,31 @@ export function createWebGpuProvider(options: WebGpuProviderOptions = {}): Dialo
       const start = now();
       let rawText = '';
       let ttftMs: number | null = null;
-      const stream = await engine.chat.completions.create({
-        messages: input.messages.map((m) => ({ role: m.role, content: m.content })),
-        stream: true,
-        temperature: 0.7,
-        max_tokens: 512,
-      });
-      for await (const chunk of stream) {
-        if (input.signal?.aborted) break;
-        const delta = chunk.choices?.[0]?.delta?.content ?? '';
-        if (!delta) continue;
-        if (ttftMs === null) ttftMs = Math.max(0, Math.round(now() - start));
-        rawText += delta;
-        input.onChunk?.(rawText);
+      const running = engine;
+      try {
+        const stream = await running.chat.completions.create({
+          messages: input.messages.map((m) => ({ role: m.role, content: m.content })),
+          stream: true,
+          temperature: 0.7,
+          max_tokens: 512,
+        });
+        for await (const chunk of stream) {
+          if (input.signal?.aborted) break;
+          const delta = chunk.choices?.[0]?.delta?.content ?? '';
+          if (!delta) continue;
+          if (ttftMs === null) ttftMs = Math.max(0, Math.round(now() - start));
+          rawText += delta;
+          input.onChunk?.(rawText);
+        }
+      } catch (err) {
+        if (!engineLost(err)) throw err;
+        // WebLLM has unloaded the model: show Load again instead of failing every later turn.
+        if (engine === running) {
+          engine = null;
+          loadedModelId = null;
+        }
+        void running.unload?.().catch(() => undefined);
+        throw new Error(ENGINE_LOST_MESSAGE);
       }
       const totalMs = Math.max(0, Math.round(now() - start));
       return {
