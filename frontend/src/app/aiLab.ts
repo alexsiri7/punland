@@ -435,6 +435,12 @@ export function mountAiLab(
     } catch (err) {
       turnView.streaming = false;
       turnView.error = err instanceof Error ? err.message : String(err);
+      // A failed turn can leave the model unloaded (the GPU dropped it): ask again, so Load comes back.
+      try {
+        col.availability = await col.provider.checkAvailability();
+      } catch {
+        // Keep the last availability.
+      }
     } finally {
       applyAvailability(col, col.availability);
       render();
@@ -555,6 +561,12 @@ export function mountAiLab(
         col.state.lastPromptTokens = err.promptTokens;
       }
       turnView.error = err instanceof Error ? err.message : String(err);
+      // A failed turn can leave the model unloaded (the GPU dropped it): ask again, so Load comes back.
+      try {
+        col.availability = await col.provider.checkAvailability();
+      } catch {
+        // Keep the last availability.
+      }
     } finally {
       applyAvailability(col, col.availability);
       render();

@@ -13,7 +13,7 @@ import {
 import { createAndroidProvider } from '../../src/services/providerAndroid';
 import { createChromeProvider } from '../../src/services/providerChrome';
 import { createServerProvider } from '../../src/services/providerServer';
-import { createWebGpuProvider } from '../../src/services/providerWebGpu';
+import { createWebGpuProvider, ENGINE_LOST_MESSAGE, engineLost, WEBGPU_GEMMA_MODELS } from '../../src/services/providerWebGpu';
 
 const FIRE_TOOL: ToolDefinition = {
   type: 'function',
@@ -214,6 +214,47 @@ describe('model providers', () => {
         estimatedTokens: 5000,
       }),
     ).rejects.toBeInstanceOf(ContextWindowExceededError);
+  });
+
+  it('WebGPU Gemma defaults to the low-resource Gemma 3 1B and offers Load again when the GPU drops the model', async () => {
+    expect(WEBGPU_GEMMA_MODELS[0]!.id).toBe('gemma3-1b-it-q4f16_1-MLC');
+    let calls = 0;
+    const unload = vi.fn(async () => undefined);
+    const provider = createWebGpuProvider({
+      hasWebGpu: () => true,
+      loadWebLlm: async () => ({
+        CreateMLCEngine: async () => ({
+          unload,
+          chat: {
+            completions: {
+              create: async () => {
+                calls += 1;
+                throw new Error(
+                  calls === 1
+                    ? "Failed to execute 'mapAsync' on 'GPUBuffer': Buffer was unmapped before mapping was resolved."
+                    : 'Model not loaded before trying to complete ChatCompletionRequest.',
+                );
+              },
+            },
+          },
+        }),
+      }),
+    });
+    expect(provider.selectedModel?.()).toBe('gemma3-1b-it-q4f16_1-MLC');
+    await provider.load?.();
+    expect((await provider.checkAvailability()).state).toBe('available');
+    const turn = { messages: [{ role: 'user' as const, content: 'Hi' }], tools: [], estimatedTokens: 100 };
+    await expect(provider.generate(turn)).rejects.toThrow(ENGINE_LOST_MESSAGE);
+    expect(unload).toHaveBeenCalled();
+    expect((await provider.checkAvailability()).state).toBe('not-loaded');
+    await expect(provider.generate(turn)).rejects.toThrow('click Load first');
+  });
+
+  it('tells a lost WebGPU engine from other errors', () => {
+    expect(engineLost(new Error("Failed to execute 'mapAsync' on 'GPUBuffer': Buffer was unmapped"))).toBe(true);
+    expect(engineLost(Object.assign(new Error('x'), { name: 'ModelNotLoadedError' }))).toBe(true);
+    expect(engineLost(new Error('Device was lost. This can happen due to insufficient memory'))).toBe(true);
+    expect(engineLost(new Error('Network error'))).toBe(false);
   });
 
   it('Android Gemini Nano 4 shows app only on the web and runs via plugin on native Android', async () => {
