@@ -869,6 +869,14 @@ describe('content validation', () => {
       field: 'characters[0].triggers[0].onFire[0].effects[0]',
       message: /goes only in a hotspot's interactions/,
     },
+    // scenes spec, "A look over an ending"
+    {
+      problem: 'a look over an act the engine has not got',
+      file: ACTS,
+      edit: (file) => (file.acts[0].filter = 'vhs'),
+      field: 'acts[0].filter',
+      message: /must be "glitter" or "sepia"/,
+    },
     {
       problem: 'an unknown act to start next',
       file: ACTS,

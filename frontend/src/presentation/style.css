@@ -572,6 +572,65 @@ body {
   background: url('/textures/grain.svg') repeat;
 }
 
+/*
+ * An act's look over the view (schema 1.64; app/mirror.ts writes data-filter on #game): "sepia"
+ * turns the scene into an old photograph; "glitter" brightens it and lets sparkles drift over the
+ * grain. Only the scene changes: the UI over it stays as it is.
+ */
+.game[data-filter='sepia'] canvas {
+  filter: sepia(0.85) saturate(0.85) contrast(1.05);
+}
+
+.game[data-filter='glitter'] canvas {
+  filter: saturate(1.35) brightness(1.06);
+}
+
+.game[data-filter='glitter'] .grain {
+  background:
+    radial-gradient(circle at 12% 18%, rgb(255 255 255 / 0.85) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 67% 9%, rgb(255 236 170 / 0.8) 0 1px, transparent 2px),
+    radial-gradient(circle at 38% 62%, rgb(255 255 255 / 0.75) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 84% 47%, rgb(255 220 240 / 0.8) 0 1px, transparent 2px),
+    radial-gradient(circle at 22% 83%, rgb(255 236 170 / 0.7) 0 1px, transparent 2px),
+    url('/textures/grain.svg') repeat;
+  background-size:
+    220px 180px,
+    260px 200px,
+    300px 240px,
+    180px 260px,
+    240px 220px,
+    auto;
+  animation: glitter-drift 14s linear infinite;
+}
+
+@keyframes glitter-drift {
+  from {
+    background-position:
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      0 0;
+  }
+
+  to {
+    background-position:
+      0 220px,
+      40px 200px,
+      -30px 240px,
+      20px 260px,
+      0 -220px,
+      0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game[data-filter='glitter'] .grain {
+    animation: none;
+  }
+}
+
 /* Said on #game when the renderer can't draw at all, such as 3D without WebGL. */
 .game-message {
   margin: 0;

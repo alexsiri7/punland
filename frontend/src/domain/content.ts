@@ -456,7 +456,17 @@ export interface Act {
    * `talk` or `compose`.
    */
   onStart?: Effect[];
+  /**
+   * A look over the whole view while this act is played (schema 1.64): "glitter" (bright, with
+   * sparkles drifting over the scene) or "sepia" (an old photograph). For an ending told some
+   * time later. Left out, none.
+   */
+  filter?: ActFilter;
 }
+
+/** The looks an act may lay over the view (schema 1.64). */
+export const ACT_FILTERS = ['glitter', 'sepia'] as const;
+export type ActFilter = (typeof ACT_FILTERS)[number];
 
 /**
  * An objective (progress spec, "Goals as a tree"). A goal with `goals` is reached the moment

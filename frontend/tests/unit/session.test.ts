@@ -15,9 +15,9 @@ const V1_SAVE: SaveGame = {
   journey: { left: { dream: { room: 'dream' } }, gathered: ['open-mic'] },
 };
 
-function session(state = newGame(content)) {
+function session(state = newGame(content), played = content) {
   const saves: SaveGame[] = [];
-  const game = new GameSession(content, state, { save: async (save) => void saves.push(save) }, () => NOW);
+  const game = new GameSession(played, state, { save: async (save) => void saves.push(save) }, () => NOW);
   const events: GameEvent[] = [];
   game.subscribe((event) => events.push(event));
   return { game, saves, events };
@@ -153,6 +153,20 @@ describe('the #game mirror', () => {
     createMirror(container, game).shown();
     game.dispatch({ type: 'devGoal', goal: 'job', reached: true });
     expect(container.dataset.act).toBe('two');
+  });
+
+  // scenes spec, "A look over an ending": Scenario: The act's look follows the act
+  it("lays the act's filter over the view, and takes it off with the next act", () => {
+    const filtered = {
+      ...content,
+      acts: content.acts.map((act) => (act.id === 'one' ? { ...act, filter: 'sepia' as const } : act)),
+    };
+    const { game } = session({ ...newGame(filtered), room: 'pub', goals: ['guitar'] }, filtered);
+    createMirror(container, game).shown();
+    expect(container.dataset.filter).toBe('sepia');
+    game.dispatch({ type: 'devGoal', goal: 'job', reached: true });
+    expect(container.dataset.act).toBe('two');
+    expect(container.dataset.filter).toBeUndefined();
   });
 
   it('follows the player as they walk, and changes room only when the view shows the new one', () => {
