@@ -2,7 +2,14 @@
 
 from test_deals import ELVIS
 
-from punland_api.conversation import MET_BEFORE, SIGN_OFF, Conversation, prepare, real_asks
+from punland_api.conversation import (
+    CAT_KNOWS,
+    MET_BEFORE,
+    SIGN_OFF,
+    Conversation,
+    prepare,
+    real_asks,
+)
 from punland_api.facts import GameFacts
 
 
@@ -27,6 +34,16 @@ def test_someone_the_cat_has_met_is_greeted_as_known_unless_he_is_disguised() ->
     assert MET_BEFORE not in system(
         GameFacts(talked=["elvis-parsley"], wearing=["incognito-glasses"])
     )
+
+
+def test_the_cats_options_hold_only_what_he_knows() -> None:
+    # Requirement: his first words to the cop never name The Three Crows, which only the cop
+    # knows; he asks where the musicians play (play-test 2026-12-10).
+    for reply in (None, "Hi."):
+        system = prepare(ELVIS, Conversation(), reply, facts=GameFacts()).messages[0]["content"]
+        assert CAT_KNOWS in system
+    opening = prepare(ELVIS, Conversation(), None, facts=GameFacts()).messages[0]["content"]
+    assert "from what he is trying to do right now" in opening
 
 
 def test_the_chart_is_told_in_words() -> None:
