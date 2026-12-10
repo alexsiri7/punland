@@ -204,10 +204,10 @@ describe('Act 1 to Act 2 with no AI but one answer, by the map', () => {
     expect(dog.state.room).toBe('bathroom');
     expect(dog.state.at.y).toBeLessThan(-1.8);
     expect(dog.state.flags['dream-open']).toBe(true);
-    let state = play(dog.state, [{ type: 'enterWorld', world: 'dream' }]).state;
-    const picks = (state.composing?.candidates ?? []).slice(0, 4).map((id) => activate(`memory:${id}`));
-    state = play(state, [...picks, { type: 'songComposed', lines: null }, { type: 'enterWorld', world: 'street' }]).state;
-    state = play(state, [activate('door')]).state;
+    let state = play(dog.state, [{ type: 'enterWorld', world: 'dream' }, activate('songbook')]).state;
+    const picks = (state.composing?.candidates ?? []).slice(0, 3).map((memory): Command => ({ type: 'songPick', memory }));
+    state = play(state, [...picks, { type: 'songComposed', lines: null }]).state;
+    expect(state.room).toBe('holding-pen');
     const cat = play(state, use('own-song', 'stage'));
     expect(zooms(cat.events)).toEqual(['player', null]);
   });
@@ -218,18 +218,20 @@ describe('Act 1 to Act 2 with no AI but one answer, by the map', () => {
       expect(state.goals).toEqual(expect.arrayContaining(['working-guitar', 'own-song', 'lives-here']));
       // The last yes leads down to the Holding Pen, where the dog sings first and the cat runs to the bathroom.
       expect(state.room).toBe('bathroom');
-      // In the dream he picks four of what he came across, and without the AI the game composes
-      // the song from them (worlds spec, "A song from the dream").
-      state = play(state, [{ type: 'enterWorld', world: 'dream' }]).state;
+      // In the dream he writes in the songbook as in every act: three memories make a song, and
+      // without the AI the game composes it from their lines (worlds spec, "A song from the dream").
+      state = play(state, [{ type: 'enterWorld', world: 'dream' }, activate('songbook')]).state;
+      expect(state.composing).toMatchObject({ need: 3, memories: true });
       const candidates = state.composing?.candidates ?? [];
-      expect(candidates.length).toBeGreaterThanOrEqual(4);
-      const picks = candidates.slice(0, 4);
-      state = play(state, [...picks.map((id) => activate(`memory:${id}`)), { type: 'songComposed', lines: null }]).state;
-      expect(state.song?.picks).toEqual(picks);
-      state = play(state, [{ type: 'enterWorld', world: 'street' }]).state;
+      expect(candidates.length).toBeGreaterThanOrEqual(3);
+      const picks = candidates.slice(0, 3);
+      state = play(state, [...picks.map((memory): Command => ({ type: 'songPick', memory })), { type: 'songComposed', lines: null }]).state;
+      expect(state.song?.memories).toEqual(picks);
+      // Eyes open: he wakes back in the street, by the Holding Pen's stage.
+      expect(state.room).toBe('holding-pen');
       expect(state.inventory.carried).toContain('own-song');
       // On the stage he sings the song he dreamed.
-      const show = play(state, [activate('door'), ...use('own-song', 'stage')]);
+      const show = play(state, use('own-song', 'stage'));
       const said = show.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
       expect(said).toContain(`"${state.song!.lines[0]} / ${state.song!.lines[1]}"`);
       expect(show.events).toContainEqual(expect.objectContaining({ type: 'goalReached', goal: 'first-show' }));

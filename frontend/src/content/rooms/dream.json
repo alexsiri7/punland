@@ -7,7 +7,7 @@
     "verb": "Dreaming of",
     "name": "The stage"
   },
-  "hint": "Things from the street turn up here as songs.",
+  "hint": "Things that happened to you turn up here as memories. Write three of them into the songbook to make a song.",
   "start": {
     "x": -2.16,
     "z": -0.68
@@ -195,6 +195,87 @@
           "verb": "write",
           "when": [
             {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "wrote-song"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Three memories, one song. They'd better belong together."
+            },
+            {
+              "compose": 3,
+              "spots": [
+                {
+                  "x": 0.6,
+                  "z": -0.45
+                },
+                {
+                  "x": 1.65,
+                  "z": -0.45
+                },
+                {
+                  "x": 2.7,
+                  "z": -0.45
+                },
+                {
+                  "x": 3.65,
+                  "z": -0.45
+                },
+                {
+                  "x": 6.3,
+                  "z": -0.6
+                },
+                {
+                  "x": 6.6,
+                  "z": -2.2
+                },
+                {
+                  "x": 3.85,
+                  "z": -2.75
+                },
+                {
+                  "x": 1.35,
+                  "z": -2.35
+                },
+                {
+                  "x": 0.3,
+                  "z": -1.3
+                },
+                {
+                  "x": -0.65,
+                  "z": -2.72
+                }
+              ],
+              "memories": true,
+              "quality": "lyrics",
+              "needMore": "I need three memories to write a song. Better go and live a little first.",
+              "onWritten": [
+                {
+                  "give": "own-song"
+                },
+                {
+                  "set": "wrote-song",
+                  "to": true
+                }
+              ]
+            },
+            {
+              "sing": "\"I didn't come to find a dream, / I brought my own from home. / My guitar's strung with a lucky mane, / and this song is mine alone.\""
+            },
+            {
+              "goBack": true
+            }
+          ]
+        },
+        {
+          "verb": "write",
+          "when": [
+            {
               "act": "2"
             }
           ],
@@ -206,44 +287,44 @@
               "compose": 3,
               "spots": [
                 {
-                  "x": -2.58,
-                  "z": -2.02
+                  "x": 0.6,
+                  "z": -0.45
                 },
                 {
-                  "x": -0.65,
-                  "z": -2.72
+                  "x": 1.65,
+                  "z": -0.45
                 },
                 {
-                  "x": 1.35,
-                  "z": -2.35
+                  "x": 2.7,
+                  "z": -0.45
                 },
                 {
-                  "x": -1.45,
-                  "z": -1.35
+                  "x": 3.65,
+                  "z": -0.45
+                },
+                {
+                  "x": 6.3,
+                  "z": -0.6
+                },
+                {
+                  "x": 6.6,
+                  "z": -2.2
                 },
                 {
                   "x": 3.85,
                   "z": -2.75
                 },
                 {
-                  "x": -3.35,
-                  "z": -1
-                },
-                {
-                  "x": 2.45,
-                  "z": -1.35
-                },
-                {
-                  "x": 1.5,
-                  "z": -0.85
-                },
-                {
-                  "x": -3.95,
-                  "z": -2.15
+                  "x": 1.35,
+                  "z": -2.35
                 },
                 {
                   "x": 0.3,
-                  "z": -0.95
+                  "z": -1.3
+                },
+                {
+                  "x": -0.65,
+                  "z": -2.72
                 }
               ],
               "memories": true,
@@ -261,9 +342,6 @@
             },
             {
               "sing": "\"I didn't come to find a dream, / I brought my own from home.\""
-            },
-            {
-              "say": "That's it. That's a song. Eyes open."
             },
             {
               "goBack": true
@@ -408,7 +486,11 @@
           "fade": "in"
         },
         {
-          "goTo": "detectives-office"
+          "goTo": "detectives-office",
+          "at": {
+            "x": -1.45,
+            "z": -2.05
+          }
         }
       ]
     },
@@ -494,85 +576,7 @@
           "say": "The dog, passing off the Song Master's song as his own. But I didn't come to the city to find a dream: I brought my own."
         },
         {
-          "say": "Everyone and everything I came across tonight is here. Four of them make a song."
-        },
-        {
-          "compose": 4,
-          "essentials": [
-            "rival",
-            "song-master",
-            "coach",
-            "guitar"
-          ],
-          "spots": [
-            {
-              "x": -2.58,
-              "z": -2.02,
-              "pose": "sit"
-            },
-            {
-              "x": -0.65,
-              "z": -2.72,
-              "pose": "sit"
-            },
-            {
-              "x": 1.35,
-              "z": -2.35
-            },
-            {
-              "x": -1.45,
-              "z": -1.35
-            },
-            {
-              "x": 3.85,
-              "z": -2.75,
-              "pose": "sit"
-            },
-            {
-              "x": -5.9,
-              "z": -2.15,
-              "pose": "sit"
-            },
-            {
-              "x": 2.45,
-              "z": -1.35
-            },
-            {
-              "x": 5.05,
-              "z": -2.75,
-              "pose": "sit"
-            },
-            {
-              "x": -3.95,
-              "z": -2.15,
-              "pose": "sit"
-            },
-            {
-              "x": 5.65,
-              "z": -1.75
-            },
-            {
-              "x": -5.35,
-              "z": -0.95
-            },
-            {
-              "x": 0.45,
-              "z": -0.95
-            }
-          ]
-        },
-        {
-          "say": "That's a line. And another."
-        },
-        {
-          "sing": "\"I didn't come to find a dream, / I brought my own from home. / My guitar's strung with a lucky mane, / and this song is mine alone.\""
-        },
-        {
-          "give": "own-song"
-        },
-        {
-          "set": "wrote-song",
-          "to": true
+          "say": "Everything that happened to me is in here somewhere. The songbook's open: three memories make one song."
         }
       ]
     },
