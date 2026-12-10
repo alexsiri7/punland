@@ -1,6 +1,6 @@
 """Acceptance tests for the dev-only AI lab routes: POST /dialogue/prompt and /dialogue/evaluate.
 
-Requirement: Dev-only prompt inspection and device reply evaluation (openspec/specs/dialogue).
+Requirement: Prompt inspection and device reply evaluation (openspec/specs/dialogue).
 Both routes run on dev-site sessions (or local test_login dev servers), never on the production
 site, never call the server model, and never store conversation state or consume turn allowance.
 """
@@ -32,7 +32,7 @@ class RecordingModel:
 
 
 def test_dev_only_routes_refuse_production_and_unauthenticated_requests() -> None:
-    # Requirement: Dev-only prompt inspection and device reply evaluation.
+    # Requirement: Prompt inspection and device reply evaluation.
     # Production sessions are always refused (403); unauthenticated requests get 401.
     client = TestClient(
         create_app(settings(environment="production"), model=RecordingModel(), rules=[])
@@ -72,7 +72,7 @@ def test_dev_only_routes_refuse_production_and_unauthenticated_requests() -> Non
 
 
 def test_prompt_matches_turn_without_calling_model_or_storing_history() -> None:
-    # Requirement: Dev-only prompt inspection and device reply evaluation.
+    # Requirement: Prompt inspection and device reply evaluation.
     # POST /dialogue/prompt returns the exact chat messages and tools that POST /dialogue/turn
     # sends to the model for the same state and history, without calling the model or storing state.
     model = RecordingModel()
@@ -134,7 +134,7 @@ def test_prompt_matches_turn_without_calling_model_or_storing_history() -> None:
 
 
 def test_evaluate_runs_parse_answer_and_fired_triggers_statelessly() -> None:
-    # Requirement: Dev-only prompt inspection and device reply evaluation.
+    # Requirement: Prompt inspection and device reply evaluation.
     # POST /dialogue/evaluate applies parse_answer (including plain-speech cleaning and mood/gesture
     # validation) and fired_triggers against the offered triggers for that turn.
     model = RecordingModel()
@@ -211,7 +211,7 @@ def test_evaluate_runs_parse_answer_and_fired_triggers_statelessly() -> None:
 
 
 def test_evaluate_reports_unparseable_output_and_opening_turn() -> None:
-    # Requirement: Dev-only prompt inspection and device reply evaluation.
+    # Requirement: Prompt inspection and device reply evaluation.
     # Unparseable raw output sets parsed=False and returns the scripted fallback; a fired trigger
     # still fires and provides its line; opening turns accept an empty line.
     client = TestClient(create_app(settings(), model=RecordingModel(), rules=[]))
@@ -282,21 +282,21 @@ def test_evaluate_reports_unparseable_output_and_opening_turn() -> None:
 
 
 def test_use_store_and_record_keep_conversation_consistent_across_device_and_server_turns() -> None:
-    # Requirement: Dev-only character AI toggle (#702).
+    # Requirement: Character AI setting (#702; players too since the Settings menu).
     # Device turns use /dialogue/prompt (use_store=True) and /dialogue/evaluate (record=True) so
     # DialogueStore stays consistent across mixed device and server turns, while unparseable device
     # output leaves the store untouched for a clean server fallback.
     model = RecordingModel()
     client = TestClient(create_app(settings(environment="production"), model=model, rules=[]))
 
-    # Production sessions are refused even with use_store/record.
+    # Production sessions play device turns too: their own conversation (use_store/record) only.
     assert (
         client.post(
             "/dialogue/prompt",
             headers=PROD,
             json={"character": "bartender", "reply": "Hi.", "use_store": True},
         ).status_code
-        == 403
+        == 200
     )
     assert (
         client.post(
@@ -309,7 +309,7 @@ def test_use_store_and_record_keep_conversation_consistent_across_device_and_ser
                 "record": True,
             },
         ).status_code
-        == 403
+        == 200
     )
 
     # Turn 1 (device): prompt from store, then record valid device reply.

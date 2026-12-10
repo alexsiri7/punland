@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CHARACTER_AI_KEY, createDevCharacterAi, devStore } from '../../src/app/dev';
+import { CHARACTER_AI_KEY, createCharacterAi } from '../../src/app/characterAi';
+import { devStore } from '../../src/app/dev';
+import { createMuteToggle } from '../../src/presentation/ui/mute';
 import { GameSession } from '../../src/app/session';
 import { type CharacterId, type DialogueTurn, newGame } from '../../src/domain';
-import { createDevTools } from '../../src/presentation/ui/dev';
 import { createDialoguePanel } from '../../src/presentation/ui/dialogue';
 import type { AiLabApi, LabEvaluateRequest, LabPromptRequest } from '../../src/services/aiLabApi';
 import { ContextWindowExceededError, type DialogueModelProvider, type ProviderId } from '../../src/services/aiProvider';
@@ -11,9 +12,9 @@ import type { BackendDialogue } from '../../src/services/dialogue';
 import { buildFlags } from '../../vite.config';
 import { content } from './fixtures/content';
 
-// Dialogue spec, "Dev-only character AI toggle" (#702):
+// Dialogue spec, "Character AI setting" (#702, the Settings menu):
 // Selection, persistence, device-first turn flow, fallback on unavailable/error/timeout/unparseable,
-// dialogue panel dev-only badge, and gating (never offered in production web or production app).
+// the dialogue panel's model badge, and which models each build offers.
 
 function memoryStorage(): Storage {
   const map = new Map<string, string>();
@@ -116,10 +117,11 @@ function makeDeviceProvider(
   };
 }
 
-describe('Character AI dev toggle: selection & persistence', () => {
+describe('Character AI setting: selection & persistence', () => {
   it('defaults to server, persists selection in localStorage, and clears key when back to server', () => {
     const storage = memoryStorage();
-    const ai = createDevCharacterAi(true, { storage, providers: {} })!;
+    const providers = { chrome: makeDeviceProvider('chrome') };
+    const ai = createCharacterAi({ drafts: false, app: false }, { storage, providers });
     expect(ai.selected()).toBe('server');
 
     ai.select('chrome');
@@ -127,12 +129,16 @@ describe('Character AI dev toggle: selection & persistence', () => {
     expect(storage.getItem(CHARACTER_AI_KEY)).toBe('chrome');
 
     // A fresh instance reads the persisted choice.
-    const reloaded = createDevCharacterAi(true, { storage, providers: {} })!;
+    const reloaded = createCharacterAi({ drafts: false, app: false }, { storage, providers });
     expect(reloaded.selected()).toBe('chrome');
 
-    // Invalid ids are ignored.
+    // Invalid ids, and models this build doesn't offer, are ignored.
     reloaded.select('bogus');
+    reloaded.select('webgpu');
     expect(reloaded.selected()).toBe('chrome');
+
+    // A choice kept from a build that offered it falls back to Server where it isn't offered.
+    expect(createCharacterAi({ drafts: false, app: false }, { storage, providers: {} }).selected()).toBe('server');
 
     // Returning to server removes the dev key.
     reloaded.select('server');
@@ -161,10 +167,13 @@ describe('Character AI dev toggle: selection & persistence', () => {
       checkAvailability: async () => ({ state: 'app-only', label: 'app only' }),
     });
 
-    const ai = createDevCharacterAi(true, {
-      storage: memoryStorage(),
-      providers: { chrome, webgpu, android },
-    })!;
+    const ai = createCharacterAi(
+      { drafts: true, app: false },
+      {
+        storage: memoryStorage(),
+        providers: { chrome, webgpu, android },
+      },
+    );
 
     const before = await ai.options();
     expect(before).toEqual([
@@ -377,9 +386,8 @@ describe('DeviceDialogue: device turn flow and server fallback', () => {
   });
 });
 
-describe('Dev UI Character AI selector & dialogue panel dev-only badge', () => {
+describe('Settings menu Character AI selector & dialogue panel badge', () => {
   it('renders Character AI radios, disables unavailable options with reason, and lets user select or load', async () => {
-    const session = new GameSession(content, newGame(content), { save: async () => {} });
     let choice = 'server';
     const loadSpy = vi.fn(async () => [
       { id: 'server', label: 'Server', available: true },
@@ -387,10 +395,8 @@ describe('Dev UI Character AI selector & dialogue panel dev-only badge', () => {
       { id: 'webgpu', label: 'WebGPU Gemma', available: true },
       { id: 'android', label: 'On-device', available: false, reason: 'Android app only' },
     ]);
-    const dev = createDevTools(document, session, {
-      on: () => true,
-      set: () => {},
-      ai: {
+    const sound = { muted: () => false, setMuted: () => {} };
+    const { settings: dev } = createMuteToggle(document, sound, {
         selected: () => choice,
         select: (id) => {
           choice = id;
@@ -402,24 +408,24 @@ describe('Dev UI Character AI selector & dialogue panel dev-only badge', () => {
           { id: 'android', label: 'On-device', available: false, reason: 'Android app only' },
         ],
         load: loadSpy,
-      },
     });
+    expect(dev.querySelector('.audio-settings-toggle')?.getAttribute('aria-label')).toBe('Settings');
 
     await vi.waitFor(() => {
-      expect(dev.element.querySelectorAll('.dev-ai-options input[type="radio"]')).toHaveLength(4);
+      expect(dev.querySelectorAll('.character-ai-options input[type="radio"]')).toHaveLength(4);
     });
 
-    const androidRadio = dev.element.querySelector<HTMLInputElement>('input[value="android"]')!;
+    const androidRadio = dev.querySelector<HTMLInputElement>('input[value="android"]')!;
     expect(androidRadio.disabled).toBe(true);
     expect(androidRadio.closest('li')?.textContent).toContain('Android app only');
 
-    const chromeRadio = dev.element.querySelector<HTMLInputElement>('input[value="chrome"]')!;
+    const chromeRadio = dev.querySelector<HTMLInputElement>('input[value="chrome"]')!;
     expect(chromeRadio.disabled).toBe(false);
     chromeRadio.checked = true;
     chromeRadio.dispatchEvent(new Event('change'));
     expect(choice).toBe('chrome');
 
-    const loadBtn = dev.element.querySelector<HTMLButtonElement>('.dev-ai-load')!;
+    const loadBtn = dev.querySelector<HTMLButtonElement>('.character-ai-load')!;
     loadBtn.click();
     await vi.waitFor(() => expect(loadSpy).toHaveBeenCalledWith('webgpu', expect.any(Function)));
   });
@@ -478,9 +484,13 @@ describe('Dev UI Character AI selector & dialogue panel dev-only badge', () => {
   });
 });
 
-describe('Production gating: no device path in production web or production app builds', () => {
-  it('disables devStore and createDevCharacterAi when __DRAFTS__ is false', () => {
-    expect(createDevCharacterAi(false)).toBeUndefined();
+describe('Which models each build offers', () => {
+  it('offers Server and Chrome everywhere, On-device in the app, and WebGPU Gemma only with dev tools', async () => {
+    const ids = async (build: { drafts: boolean; app: boolean }) =>
+      (await createCharacterAi(build, { storage: memoryStorage() }).options()).map((o) => o.id);
+    expect(await ids({ drafts: false, app: false })).toEqual(['server', 'chrome']);
+    expect(await ids({ drafts: false, app: true })).toEqual(['server', 'chrome', 'android']);
+    expect(await ids({ drafts: true, app: false })).toEqual(['server', 'chrome', 'webgpu', 'android']);
     expect(devStore(false)).toBeUndefined();
     expect(buildFlags({ CF_PAGES: '1' }).__DRAFTS__).toBe(false);
     expect(buildFlags({ PUNLAND_APP: '1' }).__DRAFTS__).toBe(false);

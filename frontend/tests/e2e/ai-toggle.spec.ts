@@ -1,14 +1,14 @@
 import { expect, test } from './fixtures';
 import { clickHotspot, content, conversation, enterPub, startOutsidePub } from './play';
 
-// Acceptance test for openspec/specs/dialogue/spec.md, "Dev-only character AI toggle" (#702):
-// Selecting a device model in Dev mode routes turns through /dialogue/prompt -> device model ->
-// /dialogue/evaluate (recording history), shows the dev-only badge on the dialogue panel, and
+// Acceptance test for openspec/specs/dialogue/spec.md, "Character AI setting" (#702):
+// Selecting a device model in the Settings menu routes turns through /dialogue/prompt -> device model ->
+// /dialogue/evaluate (recording history), shows the model badge on the dialogue panel, and
 // falls back to /dialogue/turn with the fallback reason when the device model fails to parse.
 
 test.use({ actionTimeout: 8_000 });
 
-test('Dev toggle plays with Browser AI and falls back to Server on unparseable output', async ({ page }) => {
+test('Playing a turn with a selected device model, and falling back to the server', async ({ page }) => {
   test.slow();
 
   let promptCalls = 0;
@@ -127,9 +127,10 @@ test('Dev toggle plays with Browser AI and falls back to Server on unparseable o
   await startOutsidePub(page);
   await enterPub(page);
 
-  // Open Dev mode and switch Character AI to Browser.
-  await page.locator('.dev-toggle').click();
-  const aiSection = page.locator('.dev-ai');
+  // Open the Settings menu and switch Character AI to Browser.
+  const settingsButton = page.getByRole('button', { name: 'Settings' });
+  await settingsButton.click();
+  const aiSection = page.getByRole('region', { name: 'Settings' }).locator('.character-ai');
   await expect(aiSection).toBeVisible();
   await expect(aiSection.locator('input[value="server"]')).toBeChecked();
   await expect(aiSection.locator('input[value="android"]')).toBeDisabled();
@@ -139,8 +140,9 @@ test('Dev toggle plays with Browser AI and falls back to Server on unparseable o
   await expect(chromeRadio).toBeEnabled();
   await chromeRadio.check();
   await expect(chromeRadio).toBeChecked();
-  // Dev mode's lists off again (the choice stays): they would cover the bartender in the bigger pub.
-  await page.locator('.dev-toggle').click();
+  await page.screenshot({ path: '/tmp/punland-settings.png' });
+  // The menu closed again (the choice stays).
+  await page.keyboard.press('Escape');
   await expect(aiSection).toBeHidden();
 
   // Talk to the bartender: opening turn uses Browser AI.

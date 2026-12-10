@@ -581,14 +581,14 @@ A goal or deal MAY have hints in steps, each unlocked after a number of story st
 - THEN the conversation offers "Ask: any ideas about <goal>?"
 - AND picking it has the hint-giver say the highest unlocked hint step as a canned line
 
-### Requirement: Dev-only prompt inspection and device reply evaluation
-On dev sessions and local development servers only (never production), the backend SHALL expose `POST /dialogue/prompt` to build the exact chat messages and tools without calling a model, and `POST /dialogue/evaluate` to judge a device reply through `parse_answer`, `fired_triggers`, and `conclude`. Both SHALL be stateless by default, and MAY read (`use_store: true`) and record cleanly parsed turns (`record: true`) in `DialogueStore`. Production sessions SHALL be refused.
+### Requirement: Prompt inspection and device reply evaluation
+The backend SHALL expose `POST /dialogue/prompt` (a turn's exact messages and tools, no model call) and `POST /dialogue/evaluate` (a device reply judged by the server's rules). With a conversation sent in the body they SHALL serve dev and local sessions only. With the account's own conversation (`use_store`, `record`), as the game uses them, they SHALL serve any signed-in session.
 
 #### Scenario: Building a prompt without calling the model
 - GIVEN a dev-site session or local development server
 - WHEN a client posts a character, game state, reply and conversation history to `POST /dialogue/prompt`
 - THEN the backend answers with the exact chat messages and tool definitions `POST /dialogue/turn` would send to the model, without calling the model, spending turn allowance, or storing history
-- AND a production-site session calling the route is refused with 403
+- AND a production-site session posting a conversation of its own is refused with 403
 
 #### Scenario: Evaluating a device model reply through the server's rules
 - GIVEN a dev-site session or local development server
@@ -596,25 +596,26 @@ On dev sessions and local development servers only (never production), the backe
 - THEN the backend runs `parse_answer` and `fired_triggers` against that turn's offered triggers, returns whether the JSON parsed, the cleaned line, options, mood, gesture, accepted triggers, rejected tool calls, and updated stateless history, without storing anything
 - AND unparseable raw output sets `parsed` to false and returns the scripted fallback with `reason` `"unavailable"`
 
-#### Scenario: Recording device turns in the conversation store during dev play
-- GIVEN a dev-site or dev Android app session playing the game with a device model
+#### Scenario: Recording device turns in the conversation store
+- GIVEN any signed-in session playing the game with a device model
 - WHEN a turn requests `POST /dialogue/prompt` with `use_store: true` and posts a valid device reply to `POST /dialogue/evaluate` with `record: true`
 - THEN the backend persists the concluded turn in `DialogueStore` so subsequent server or device turns see the full conversation history
 - AND an unparseable device reply with `record: true` leaves `DialogueStore` unchanged so a fallback `POST /dialogue/turn` runs cleanly
 
-### Requirement: Dev-only character AI toggle
-In dev mode on the dev site, dev Android app, and local builds only (never production), the game SHALL offer a `localStorage`-backed "Character AI" setting (Server, Browser, WebGPU Gemma, On-device), disabling unavailable options with their reason. Device turns SHALL run `/dialogue/prompt` → device model → `/dialogue/evaluate`, falling back to `/dialogue/turn` on failure with a small dev-only model/fallback badge on the dialogue panel.
+### Requirement: Character AI setting
+The game's Settings menu SHALL offer a kept "Character AI" choice of which model answers the characters: Server by default, or a model on the player's device. Options the device can't run SHALL be disabled with their reason, and one that must be downloaded SHALL offer Load. Device turns SHALL run `/dialogue/prompt`, the device model, then `/dialogue/evaluate`, falling back to `/dialogue/turn` on failure, with a badge on the dialogue panel naming the model that answered.
 
 #### Scenario: Playing a turn with a selected device model
-- GIVEN dev mode is available and the tester selects an available device model under "Character AI"
+- GIVEN the player selects an available device model under "Character AI" in the Settings menu
 - WHEN the player talks to a character
-- THEN the turn runs through `/dialogue/prompt`, the device model, and `/dialogue/evaluate` (recording history), applies the result identically to a server turn, and shows a dev-only badge naming that device model on the dialogue panel
+- THEN the turn runs through `/dialogue/prompt`, the device model, and `/dialogue/evaluate` (recording history), applies the result identically to a server turn, and shows a badge naming that device model on the dialogue panel
 
 #### Scenario: Falling back to the server when a device model fails
 - GIVEN a device model is selected under "Character AI"
 - WHEN the device model is unavailable, throws an error, times out, or emits unparseable output on a turn
-- THEN that turn falls back to `/dialogue/turn` on the server and the dialogue panel shows a dev-only badge naming Server and why the device model fell back
+- THEN that turn falls back to `/dialogue/turn` on the server and the dialogue panel's badge names Server and why the device model fell back
 
-#### Scenario: Never offered in production builds
-- GIVEN a production web build or production Android app build
-- THEN the Character AI setting, device dialogue client, and dev-only dialogue badge are not present
+#### Scenario: Only the models a build can run
+- GIVEN the production web build
+- THEN the Character AI choice offers Server and Browser only, the Android app adds On-device, and only builds with dev tools add WebGPU Gemma
+- AND with Server selected no badge is shown

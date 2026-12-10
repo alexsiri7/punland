@@ -1,32 +1,10 @@
 import { type DialogueTurn, firedKey, type GameEvent, type Goal, statValue } from '../../domain';
 import type { Session } from '../session';
 
-/** One selectable model option in the dev-mode Character AI setting (issue #702). */
-export interface CharacterAiOption {
-  readonly id: string;
-  readonly label: string;
-  /** True when the option can be selected on this device (ready or explicitly loadable). */
-  readonly available: boolean;
-  /** True when the model is supported here but must be loaded/downloaded before answering. */
-  readonly loadable?: boolean;
-  /** Short reason shown next to an unavailable or not-yet-loaded option. */
-  readonly reason?: string;
-}
-
-/** Dev-only store for which model answers character dialogue (app/dev.ts; never in production). */
-export interface CharacterAiStore {
-  selected(): string;
-  select(id: string): void;
-  options(): Promise<readonly CharacterAiOption[]>;
-  load?(id: string, onProgress?: (text: string) => void): Promise<readonly CharacterAiOption[]>;
-}
-
 /** Whether dev mode is on, kept between visits (app/game.ts gives it the browser's storage). */
 export interface DevStore {
   on(): boolean;
   set(on: boolean): void;
-  /** Dev-only Character AI selector; omitted when unavailable. */
-  ai?: CharacterAiStore;
 }
 
 export interface DevTools {
@@ -76,116 +54,14 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
   aiLabLink.className = 'dev-ai-lab-link';
   aiLabLink.href = '?ai-lab';
   aiLabLink.textContent = 'AI Lab →';
-  const aiSection = doc.createElement('section');
-  aiSection.className = 'dev-ai';
-  aiSection.setAttribute('aria-label', 'Dev: Character AI');
-  aiSection.hidden = true;
   /** The lists, one panel under the button that scrolls. */
   const lists = doc.createElement('div');
   lists.className = 'dev-lists';
-  lists.append(aiLabLink, aiSection, band, items, places, goals);
+  lists.append(aiLabLink, band, items, places, goals);
   element.append(toggle, lists, npc);
 
   let on = store.on();
   let last: { character: string; turn: DialogueTurn } | null = null;
-  let aiOptions: readonly CharacterAiOption[] = [];
-  let aiLoadingId: string | null = null;
-  let aiStatusText = '';
-  let aiRefreshToken = 0;
-
-  const renderAi = () => {
-    const ai = store.ai;
-    aiSection.hidden = !on || !ai;
-    if (aiSection.hidden || !ai) return;
-    const heading = doc.createElement('h3');
-    heading.textContent = 'Character AI';
-    const list = doc.createElement('ul');
-    list.className = 'dev-ai-options';
-    const current = ai.selected();
-    for (const option of aiOptions) {
-      const entry = doc.createElement('li');
-      const label = doc.createElement('label');
-      if (!option.available) label.className = 'disabled';
-      const radio = doc.createElement('input');
-      radio.type = 'radio';
-      radio.name = 'dev-character-ai';
-      radio.value = option.id;
-      radio.checked = current === option.id;
-      radio.disabled = !option.available;
-      radio.addEventListener('change', () => {
-        if (!radio.checked) return;
-        ai.select(option.id);
-        renderAi();
-      });
-      const text = doc.createElement('span');
-      text.textContent = ` ${option.label}`;
-      label.append(radio, text);
-      if (option.reason) {
-        const reason = doc.createElement('span');
-        reason.className = 'dev-ai-reason';
-        reason.textContent = ` (${option.reason})`;
-        label.append(reason);
-      }
-      entry.append(label);
-      if (option.loadable && ai.load) {
-        const loadBtn = doc.createElement('button');
-        loadBtn.type = 'button';
-        loadBtn.className = 'dev-ai-load';
-        loadBtn.textContent = aiLoadingId === option.id ? 'Loading…' : 'Load';
-        loadBtn.disabled = aiLoadingId !== null;
-        loadBtn.addEventListener('click', () => {
-          if (aiLoadingId !== null || !ai.load) return;
-          aiLoadingId = option.id;
-          aiStatusText = `Loading ${option.label}…`;
-          renderAi();
-          void ai
-            .load(option.id, (progressText) => {
-              aiStatusText = progressText;
-              const statusEl = aiSection.querySelector<HTMLElement>('.dev-ai-status');
-              if (statusEl) {
-                statusEl.textContent = aiStatusText;
-                statusEl.hidden = !aiStatusText;
-              }
-            })
-            .then((updated) => {
-              aiOptions = updated;
-              aiStatusText = '';
-            })
-            .catch((err) => {
-              aiStatusText = err instanceof Error ? err.message : String(err);
-            })
-            .finally(() => {
-              aiLoadingId = null;
-              renderAi();
-            });
-        });
-        entry.append(loadBtn);
-      }
-      list.append(entry);
-    }
-    const status = doc.createElement('p');
-    status.className = 'dev-ai-status';
-    status.textContent = aiStatusText;
-    status.hidden = aiStatusText === '';
-    aiSection.replaceChildren(heading, list, status);
-  };
-
-  const refreshAi = () => {
-    const ai = store.ai;
-    if (!ai) return;
-    const token = ++aiRefreshToken;
-    void ai
-      .options()
-      .then((opts) => {
-        if (token !== aiRefreshToken) return;
-        aiOptions = opts;
-        renderAi();
-      })
-      .catch(() => {
-        // Keep existing options if probing fails.
-      });
-  };
-
   const itemList = () => {
     const heading = doc.createElement('h3');
     heading.textContent = 'Items';
@@ -366,15 +242,12 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
   const render = () => {
     toggle.setAttribute('aria-pressed', String(on));
     toggle.setAttribute('aria-label', on ? 'Dev mode: on' : 'Dev mode: off');
-    aiSection.hidden = !on || !store.ai;
     band.hidden = !on;
     items.hidden = !on;
     places.hidden = !on;
     goals.hidden = !on;
     lists.hidden = !on;
     if (on) {
-      renderAi();
-      refreshAi();
       bandState();
       itemList();
       placeList();

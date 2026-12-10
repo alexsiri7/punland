@@ -16,15 +16,15 @@ import { signInGate } from './signin';
 import { initTitleScreen, refuseGame } from './title';
 import { playUpdate } from '../services/appUpdate';
 import { offerUpdate } from './update';
-import { type DevCharacterAi, createDevCharacterAi, devStore } from './dev';
+import { createCharacterAi } from './characterAi';
+import { devStore } from './dev';
 import type { DialogueBackend } from '../presentation/ui';
 
-/** Dev-only Character AI controller (null in production web and production app builds). */
-const devAi: DevCharacterAi | undefined = __DRAFTS__ ? createDevCharacterAi(__DRAFTS__) : undefined;
+/** Which model answers the characters: the Settings menu's Character AI choice. */
+const characterAi = createCharacterAi();
 
 function createDialogue(options: { game: string | null; annie?: { project: string; token: string } }): DialogueBackend {
-  const server = new BackendDialogue(options);
-  return __DRAFTS__ && devAi ? devAi.wrap(server, options) : server;
+  return characterAi.wrap(new BackendDialogue(options), options);
 }
 
 /** Live 3D dusk title backdrop, disposed before the main game renderer mounts. */
@@ -104,7 +104,7 @@ async function playFrom(game: Game, start: DraftStart, container: HTMLElement, d
   document.querySelector<HTMLElement>('#title-screen')?.setAttribute('hidden', '');
   container.hidden = false;
   const session = new GameSession(game.content, state.state, NO_SAVES);
-  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start), devStore(__DRAFTS__, undefined, devAi));
+  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start), devStore(), characterAi);
 }
 
 /** The title screen for `game`: New game, or Continue its save. */
@@ -128,7 +128,7 @@ async function offer(game: Game, container: HTMLElement, dialogue: DialogueBacke
       const session = new GameSession(content, save ? fromSave(save, content) : newGame(content), store);
       session.save();
       // A new game begins with its act's onStart; a resumed one doesn't play it again.
-      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore(__DRAFTS__, undefined, devAi));
+      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore(), characterAi);
     },
   });
 }

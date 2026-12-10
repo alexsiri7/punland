@@ -112,7 +112,7 @@ frontend/
                         the AI asked for the song), progress.ts (career stats, the act's goals),
                         dev.ts (dev mode, dev site and local builds only: every item to carry or not, and the
                         state of the character being talked to, from the backend's dev-only `debug`),
-                        mute.ts (the mute button, kept in localStorage),
+                        mute.ts (the mute button, and the Settings menu: audio, and characterAi.ts's Character AI choice),
                         turn.ts (the turn-your-phone-sideways prompt over the game on a phone held upright), picture.ts
                         (the picture view: a zoom on a node with pictures opens them full screen, one per line, panning
                         slowly; a click, Escape or Leave closes it, and nothing behind it takes input meanwhile), post.ts (in the online world, a look comes up as a post: a photo of
@@ -138,6 +138,8 @@ frontend/
                         session.ts (GameSession: the state, dispatch/subscribe, autosave on `saved`),
                         sound.ts (soundtrack: the room's music and ambience, the `music` and `sound` effects, to the SoundPlayer),
                         dev.ts (dev mode's store, where there is a dev mode: `__DRAFTS__`),
+                        characterAi.ts (the Character AI choice: Server, or a model on the device, each turn wrapped in
+                        services/deviceDialogue.ts with the server as fallback),
                         notice.ts (drives domain/notice.ts each frame: Renderer.glance, gestures and clips),
                         patrol.ts (patrols: walks the room's characters round their `patrol` in the renderer, and stops
                         each one the player points at, goes to or talks with, turned to the player),

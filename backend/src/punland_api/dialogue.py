@@ -508,8 +508,14 @@ def router(
 
     @api.post("/dialogue/prompt", response_model_exclude_none=True)
     async def build_prompt(body: PromptRequest, account: SignedIn) -> PromptResponse:
-        """Dev-only: the exact chat messages and tools for a turn, without calling the model."""
-        dev_only(account, allow_local=allow_local_dev)
+        """The exact chat messages and tools for a turn, without calling the model.
+
+        Reading the account's own conversation (`use_store`) is how the game plays a turn with a
+        model on the player's device (the Character AI setting), on any site. A conversation sent
+        in the body (the AI lab's) is dev-only.
+        """
+        if not body.use_store:
+            dev_only(account, allow_local=allow_local_dev)
         annie_on_dev_only(body.annie, account)
         game, character, world_says, game_hints = await _load_turn_context(
             body, characters, says, hints, bundles, annie
@@ -541,8 +547,13 @@ def router(
 
     @api.post("/dialogue/evaluate", response_model_exclude_none=True)
     async def evaluate(body: EvaluateRequest, account: SignedIn) -> EvaluateResponse:
-        """Dev-only: run a device model's raw output through parse_answer and fired_triggers."""
-        dev_only(account, allow_local=allow_local_dev)
+        """Run a device model's raw output through parse_answer and fired_triggers.
+
+        Recording it in the account's own conversation (`record`) is the game playing a turn with a
+        model on the player's device, on any site; anything else (the AI lab's) is dev-only.
+        """
+        if not body.record:
+            dev_only(account, allow_local=allow_local_dev)
         annie_on_dev_only(body.annie, account)
         game, character, world_says, game_hints = await _load_turn_context(
             body, characters, says, hints, bundles, annie

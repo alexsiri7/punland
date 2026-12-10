@@ -1,4 +1,5 @@
 import type { AudioChannel, SoundPlayer } from '../audio';
+import { type CharacterAiStore, createCharacterAiSection } from './characterAi';
 import { remember, remembered } from './remember';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -31,7 +32,7 @@ const CHANNELS: readonly { channel: AudioChannel; label: string }[] = [
 
 export interface MuteToggle {
   readonly element: HTMLButtonElement;
-  /** Companion audio settings button and popover (channel sliders + voice blips toggle). */
+  /** The Settings button and its menu: audio (channel sliders, voice blips) and the Character AI. */
   readonly settings: HTMLElement;
 }
 
@@ -52,10 +53,10 @@ function readStoredVolume(doc: Document, channel: AudioChannel): number | null {
 
 /**
  * A button that turns the game's sound off and on again, beside the full-screen button, with a
- * companion audio-settings toggle that opens a compact popover for Music, Ambience, SFX volume and
- * character voice blips. All choices are kept for the next visit.
+ * Settings button that opens a compact menu: Music, Ambience, SFX volume and character voice blips,
+ * and, given a store, which AI answers the characters. All choices are kept for the next visit.
  */
-export function createMuteToggle(doc: Document, player: AudioControlPlayer): MuteToggle {
+export function createMuteToggle(doc: Document, player: AudioControlPlayer, ai?: CharacterAiStore): MuteToggle {
   const element = doc.createElement('button');
   element.type = 'button';
   element.className = 'mute-toggle';
@@ -99,8 +100,8 @@ export function createMuteToggle(doc: Document, player: AudioControlPlayer): Mut
   const toggle = doc.createElement('button');
   toggle.type = 'button';
   toggle.className = 'audio-settings-toggle';
-  toggle.setAttribute('aria-label', 'Audio settings');
-  toggle.title = 'Audio settings';
+  toggle.setAttribute('aria-label', 'Settings');
+  toggle.title = 'Settings';
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', popoverId);
   const slidersIcon = doc.createElementNS(SVG, 'svg');
@@ -122,7 +123,7 @@ export function createMuteToggle(doc: Document, player: AudioControlPlayer): Mut
   popover.id = popoverId;
   popover.className = 'audio-settings-popover';
   popover.setAttribute('role', 'region');
-  popover.setAttribute('aria-label', 'Audio settings');
+  popover.setAttribute('aria-label', 'Settings');
   popover.hidden = true;
 
   const heading = doc.createElement('p');
@@ -193,6 +194,12 @@ export function createMuteToggle(doc: Document, player: AudioControlPlayer): Mut
   voiceRow.append(voiceBox, voiceText);
 
   popover.append(divider, voiceRow);
+  const characterAi = ai ? createCharacterAiSection(doc, ai) : null;
+  if (characterAi) {
+    const aiDivider = doc.createElement('hr');
+    aiDivider.className = 'audio-settings-divider';
+    popover.append(aiDivider, characterAi.element);
+  }
   settings.append(toggle, popover);
 
   let open = false;
@@ -201,7 +208,10 @@ export function createMuteToggle(doc: Document, player: AudioControlPlayer): Mut
     open = next;
     popover.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
-    if (open) firstSlider?.focus();
+    if (open) {
+      characterAi?.refresh();
+      firstSlider?.focus();
+    }
     else if (restoreFocus) toggle.focus();
   };
 
