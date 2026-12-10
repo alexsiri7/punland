@@ -19,12 +19,14 @@ import {
   isPresent,
   isUnlocked,
   memberMoodOf,
+  news,
   offers,
   openGoals,
   openQuestions,
   referredTo,
   rankingsOf,
 } from '../rules';
+import type { News } from '../presentation/session';
 import type { SaveStore } from '../services/save';
 
 export type Listener = (event: GameEvent) => void;
@@ -114,6 +116,10 @@ export class GameSession {
 
   isUnlocked(world: World): boolean {
     return isUnlocked(this.content, this.current, world);
+  }
+
+  news(): News {
+    return news(this.content, this.current);
   }
 
   /** Saves the state now, stamped with the time: the rules read no clock. */

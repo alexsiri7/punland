@@ -118,6 +118,26 @@ The game SHALL track the count of songs actually written (`songsWritten`), saved
 - WHEN a game with written songs is saved and resumed
 - THEN `songsWritten` is preserved and `{ "songs": { "atLeast": N } }` holds
 
+### Requirement: New things flash in the online world
+In the online world, a hotspot that offers something new SHALL flash a NEW tag until the player tries it: one that came into the room by its own conditions, or one whose interaction with conditions wasn't what it offered after the player last tried it. What the player tried is saved.
+
+#### Scenario: A daily action flashes until done, and again the next day
+- GIVEN the player is on the band's page in Act 2 and hasn't tagged the superfan today
+- WHEN the room is shown
+- THEN the superfan flashes, and after the player tags him it stops, until the next day
+
+#### Scenario: What was always there does not flash
+- WHEN the player is in an online room
+- THEN a hotspot whose only interactions have no conditions does not flash
+
+### Requirement: Doors to new things flash
+A door SHALL flash while the room it leads to, or any online room beyond it, holds something new; the Online world's button SHALL flash while the player is in another world and the online world holds something new.
+
+#### Scenario: Doors and the world lead to what is new
+- GIVEN something new two rooms away in the online world
+- WHEN the player is on the band's page, or on the street
+- THEN the door on the way to it flashes, or the Online world's button does
+
 ### Requirement: Placeholder worlds
 In the skeleton, the online and dream worlds SHALL each have at least one placeholder room.
 

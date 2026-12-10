@@ -2,6 +2,8 @@ import type { World } from '../../domain';
 
 export interface WorldSwitcher {
   readonly element: HTMLElement;
+  /** Flashes the worlds that hold news (`data-new`), and stops flashing the rest. */
+  mark(ids: ReadonlySet<string>): void;
   destroy(): void;
 }
 
@@ -47,6 +49,11 @@ export function createWorldSwitcher(
   }
   return {
     element: nav,
+    mark(ids) {
+      for (const button of nav.querySelectorAll<HTMLButtonElement>('button[data-world]')) {
+        button.toggleAttribute('data-new', ids.has(button.dataset.world!));
+      }
+    },
     destroy() {
       listening.abort();
       nav.remove();

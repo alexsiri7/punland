@@ -366,6 +366,14 @@ function createRoomControls(
       },
     });
     inventory.after(switcher.element);
+    markNews();
+  };
+  /** Flashes what is new in the online world, and the doors and worlds that lead to it (rules `news`). */
+  let marking = false;
+  const markNews = () => {
+    const now = session.news?.();
+    hotspots.mark(new Set(now?.hotspots ?? []));
+    switcher?.mark(new Set(now?.worlds ?? []));
   };
   showWorlds();
 
@@ -408,6 +416,14 @@ function createRoomControls(
     }
   });
   const unsubscribe = session.subscribe((event) => {
+    // Once per batch of events: a command's events come together.
+    if (!marking) {
+      marking = true;
+      queueMicrotask(() => {
+        marking = false;
+        markNews();
+      });
+    }
     if (event.type === 'entityMoved') {
       moving.set(event.hotspot, event.ms);
     } else if (event.type === 'hotspotShown') {
