@@ -203,11 +203,15 @@ Each turn SHALL offer three suggested replies and a box of several lines to type
 - THEN the cat says it and the character answers
 
 ### Requirement: Options that leave or show
-The game SHALL play a suggested reply marked to leave by having the cat say it as he goes and ending the conversation with no further turn, and one marked to show an item he carries by holding that item up as he says it, played as Show with that line. The mark SHALL show on the reply's button. A show of an item the cat does not carry SHALL be a plain reply. The model SHALL be asked for a goodbye once the chat has run its course.
+The game SHALL play a suggested reply marked to leave by having the cat say it as he goes and ending the conversation with no further turn, and one marked to show an item he carries by holding that item up as he says it, played as Show with that line. The mark SHALL show on the reply's button. A show of an item the cat does not carry SHALL be a plain reply. The model SHALL be asked for a goodbye once the chat has run its course. An unmarked goodbye SHALL leave too.
 
 #### Scenario: Picking an option that shows an item
 - WHEN the player picks "Here's my broken guitar (Show: Broken guitar)"
 - THEN the cat says it as he holds up the broken guitar, and the character answers to seeing it
+
+#### Scenario: An unmarked goodbye
+- WHEN the model suggests "I'll be back." without marking it to leave
+- THEN the reply is still offered as one that leaves
 
 #### Scenario: Picking an option that leaves
 - WHEN the player picks "OK, I'm going to go write my own song (Leave)"
