@@ -161,6 +161,9 @@ class GameFacts(BaseModel):
     known: list[Id] = Field(default_factory=list, max_length=MANY)
     # Characters the player has talked with (state.met with how == "talked"), for `talked`.
     talked: list[Id] = Field(default_factory=list, max_length=MANY)
+    # The characters whose names the cat hasn't heard yet (schema 1.65): he calls them by how they
+    # look until one of them, or someone else, says the name.
+    strangers: list[Id] = Field(default_factory=list, max_length=MANY)
     questions: list[Id] = Field(default_factory=list, max_length=MANY)
     # The questions closed for good (answered, or by the story), by id.
     closed: list[Id] = Field(default_factory=list, max_length=MANY)

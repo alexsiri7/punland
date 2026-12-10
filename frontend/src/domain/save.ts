@@ -70,6 +70,8 @@ export interface SaveGame {
   /** The knowledge items given and the questions an `ask` opened (docs/CONVERSATIONS.md); absent in older saves, and when none: none. */
   known?: string[];
   asked?: string[];
+  /** The strangers whose names the player has heard (schema 1.65); absent in older saves, where everyone talked to counts. */
+  named?: string[];
   /** Who is in the band and what each plays; absent in older saves, and when none are: none. Their raises are in `stats`. */
   band?: BandMember[];
   /** The player's chosen name for the band (schema 1.50, #602); absent while unnamed. */
@@ -257,6 +259,7 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.fired === undefined || isStrings(value.fired)) &&
     (value.stated === undefined || isStrings(value.stated)) &&
     (value.known === undefined || isStrings(value.known)) &&
+    (value.named === undefined || isStrings(value.named)) &&
     (value.asked === undefined || isStrings(value.asked)) &&
     (value.band === undefined || isBand(value.band)) &&
     (value.bandName === undefined || typeof value.bandName === 'string') &&
@@ -331,6 +334,7 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     ...((state.stated ?? []).length > 0 && { stated: [...state.stated!] }),
     ...((state.known ?? []).length > 0 && { known: [...state.known!] }),
     ...((state.asked ?? []).length > 0 && { asked: [...state.asked!] }),
+    ...(state.named !== undefined && { named: [...state.named] }),
     ...(state.band.length > 0 && { band: state.band.map((member) => ({ ...member })) }),
     ...(state.bandName !== undefined && { bandName: state.bandName }),
     ...((state.watched ?? []).length > 0 && { watched: [...state.watched!] }),
@@ -400,6 +404,9 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
   const band = (save.band ?? [])
     .filter(({ character, instrument }) => playsOf(content, character, instrument))
     .map(({ character, instrument }) => ({ character, instrument }));
+  const met: Record<string, Met> = save.met
+    ? Object.fromEntries(Object.entries(save.met).map(([id, m]) => [id, { ...m }]))
+    : metBefore(save, content);
   return {
     ...game,
     room: room ? save.room : game.room,
@@ -432,6 +439,12 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
     ...(save.stated && { stated: [...save.stated] }),
     ...(save.known && { known: [...save.known] }),
     ...(save.asked && { asked: [...save.asked] }),
+    // A save from before names were heard (schema 1.65) knows the name of everyone it talked to.
+    ...(save.named
+      ? { named: [...save.named] }
+      : game.named && {
+          named: Object.entries(met).flatMap(([id, m]) => (m.how === 'talked' && Object.hasOwn(content.characters, id) ? [id] : [])),
+        }),
     band,
     ...(save.bandName !== undefined && isValidBandName(save.bandName) && { bandName: save.bandName.trim() }),
     ...(save.watched && { watched: [...save.watched] }),
@@ -445,9 +458,7 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
         return at ? [[key, at]] : [];
       }),
     ),
-    met: save.met
-      ? Object.fromEntries(Object.entries(save.met).map(([id, met]) => [id, { ...met }]))
-      : metBefore(save, content),
+    met,
     song: save.song ? cloneSong(save.song) : (save.songs?.at(-1) ? cloneSong(save.songs.at(-1)!) : null),
     ...((save.songs ?? []).length > 0 && { songs: save.songs!.map(cloneSong) }),
     songsWritten: save.songsWritten ?? (save.songs ? save.songs.length : save.song ? 1 : 0),

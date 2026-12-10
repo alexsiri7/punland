@@ -3,6 +3,7 @@ import { cloneStamp, type Stamp } from './clock';
 import { rankOf } from './conditions';
 import { type CharacterId, type Content, type Gesture, type Goal, goalTree, type Mood, SKILL_MIN } from './content';
 import { type DealFact, dealFacts } from './deals';
+import { strangers } from './names';
 import { settled } from './settled';
 import { spreadOf } from './spread';
 import { statValue } from './stats';
@@ -148,6 +149,8 @@ export interface GameFacts {
   known?: string[];
   /** The characters the player has talked with (from `state.met`, schema 1.43), for `talked` conditions. */
   talked?: string[];
+  /** The characters whose names the player hasn't heard yet (schema 1.65, domain/names.ts); left out when none. */
+  strangers?: string[];
   /** The player's open questions (rules `openQuestions`), by id, in priority order: the character's sheet has their words. */
   questions?: string[];
   /** The questions closed for good (answered, or by the story), by id: what a character knows stops being left for the cat. */
@@ -271,6 +274,7 @@ export function gameFacts(
     talked: Object.entries(state.met)
       .filter(([, m]) => m.how === 'talked')
       .map(([id]) => id),
+    ...(strangers(content, state).length > 0 && { strangers: strangers(content, state) }),
     questions: [...questions],
     closed: [...closed],
     objectives: (objectives.open ?? []).map((goal) => ({

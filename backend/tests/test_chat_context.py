@@ -5,6 +5,7 @@ from test_deals import ELVIS
 from punland_api.conversation import (
     CAT_KNOWS,
     MET_BEFORE,
+    NAME_UNKNOWN,
     SIGN_OFF,
     Conversation,
     prepare,
@@ -23,6 +24,18 @@ def test_a_made_up_ask_about_reply_is_swapped_for_a_real_one() -> None:
         "Hi.",
         "Bye.",
     )
+
+
+def test_a_character_whose_name_the_cat_has_not_heard_introduces_itself() -> None:
+    # Requirement: scenes spec, "Strangers until they say their name" (schema 1.65): while the
+    # game calls a character by its description, it is told the cat doesn't know its name.
+    def system(facts: GameFacts, reply: str | None) -> str:
+        return prepare(ELVIS, Conversation(), reply, facts=facts).messages[0]["content"]
+
+    for reply in (None, "Hello?"):
+        assert NAME_UNKNOWN in system(GameFacts(strangers=["elvis-parsley"]), reply)
+        assert NAME_UNKNOWN not in system(GameFacts(strangers=["third-crow"]), reply)
+        assert NAME_UNKNOWN not in system(GameFacts(), reply)
 
 
 def test_someone_the_cat_has_met_is_greeted_as_known_unless_he_is_disguised() -> None:

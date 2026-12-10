@@ -88,9 +88,11 @@ export interface Manifest {
  * while they lie, a click that would move them says its `stay` line, and its `allow` hotspots
  * run where they lie), and a world's `press` reactions (its button's first one that holds runs
  * instead of going in). And 64 an act's `filter` ("glitter" or "sepia"), a look over the whole
- * view while the act is played.
+ * view while the act is played. And 65 `Character.stranger`: what the player calls a character
+ * (on hover, its hotspot's button, the conversation panel) until its name is said in a line they
+ * hear (`GameState.named`, domain/names.ts).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 64 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 65 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

@@ -143,6 +143,14 @@ MET_BEFORE = (
     "never introduces himself."
 )
 
+# The cat doesn't know the name of someone he hasn't met (Alex, 2026-12-10: "having a conversation
+# for the first time with someone, we shouldn't know their name"): the game calls them by how they
+# look until he hears it, so the character says it once, and his options never use it before then.
+NAME_UNKNOWN = (
+    "The cat doesn't know your name yet. Tell it to him once, early and naturally, in your own "
+    "words, the way you'd introduce yourself; until you have, his options never use your name."
+)
+
 
 @dataclass(frozen=True)
 class Option:
@@ -988,6 +996,8 @@ def build_messages(
         # Not in a disguise (Act 3's glasses): then he's a stranger on purpose.
         if facts is not None and character.id in facts.talked and not facts.wearing:
             system.append(MET_BEFORE)
+    if character.id in facts.strangers:
+        system.append(NAME_UNKNOWN)
 
     current = [entry for entry in conv.history if not entry.get("past")]
     if len(current) < len(conv.history):
