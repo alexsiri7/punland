@@ -804,6 +804,70 @@ body {
   outline-offset: 2px;
 }
 
+/*
+ * News in the online world (rules `news`): a hotspot that is new, or a door that leads to
+ * something new, carries a flashing NEW tag over its top, like a notification; a world's button
+ * that holds news, a flashing dot.
+ */
+.hotspots button[data-new]::after,
+.worlds button[data-new]::after {
+  position: absolute;
+  pointer-events: none;
+  animation: news-flash 1s ease-in-out infinite;
+}
+
+.hotspots button[data-new]::after {
+  content: 'New';
+  top: 0;
+  left: 50%;
+  translate: -50% -50%;
+  padding: calc(3px * var(--s)) calc(8px * var(--s)) calc(1px * var(--s));
+  border: calc(2px * var(--s)) solid var(--ui-text);
+  border-radius: calc(10px * var(--s));
+  background: var(--poster-red);
+  color: var(--ui-text);
+  font: calc(16px * var(--s)) / 1 var(--font-sign);
+  letter-spacing: calc(1px * var(--s));
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 calc(2px * var(--s)) 0 var(--cast-shadow);
+}
+
+.worlds button[data-new] {
+  position: relative;
+}
+
+.worlds button[data-new]::after {
+  content: '';
+  top: calc(-6px * var(--s));
+  right: calc(-6px * var(--s));
+  width: calc(12px * var(--s));
+  height: calc(12px * var(--s));
+  border: calc(2px * var(--s)) solid var(--ui-ground);
+  border-radius: 50%;
+  background: var(--poster-red);
+}
+
+@keyframes news-flash {
+  0%,
+  100% {
+    opacity: 1;
+    scale: 1.08;
+  }
+
+  50% {
+    opacity: 0.45;
+    scale: 0.94;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hotspots button[data-new]::after,
+  .worlds button[data-new]::after {
+    animation: none;
+  }
+}
+
 /* Hotspot reveal overlay (ui/reveal.ts): crisp indie-dusk pill badges over every clickable hotspot. */
 .hotspot-reveal {
   position: absolute;

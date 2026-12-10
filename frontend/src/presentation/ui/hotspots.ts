@@ -15,6 +15,8 @@ export interface HotspotLayer {
   hasPending(): boolean;
   /** Tries to place any added hotspots still waiting for their bounds. */
   placePending(): void;
+  /** Flashes the hotspots that are news (`data-new`), and stops flashing the rest. */
+  mark(ids: ReadonlySet<string>): void;
   /** Marks a song's candidate as picked or not (`aria-pressed`). */
   press(id: string, pressed: boolean): void;
   destroy(): void;
@@ -45,6 +47,7 @@ export function createHotspotLayer(
   const { signal } = listening;
   const buttons = new Map<string, { h: Hotspot; button: HTMLButtonElement }>();
   const pending = new Map<string, { h: Hotspot; pressed?: boolean }>();
+  let news: ReadonlySet<string> = new Set();
   const lay = (button: HTMLButtonElement, rect: Rect) => {
     button.hidden = !inScene(rect);
     button.style.left = `${(100 * rect.x) / SCENE_WIDTH}%`;
@@ -59,6 +62,7 @@ export function createHotspotLayer(
     button.dataset.hotspot = h.id;
     // A song's candidate is a toggle: picked or not (worlds spec, "A song from the dream").
     if (h.memory !== undefined) button.setAttribute('aria-pressed', String(pressed ?? false));
+    button.toggleAttribute('data-new', news.has(h.id));
     lay(button, rect);
     button.addEventListener('pointerenter', () => on.hover(h), { signal });
     button.addEventListener('focus', () => on.hover(h), { signal });
@@ -122,6 +126,10 @@ export function createHotspotLayer(
     },
     placePending() {
       for (const id of [...pending.keys()]) place(id);
+    },
+    mark(ids) {
+      news = ids;
+      for (const { h, button } of buttons.values()) button.toggleAttribute('data-new', ids.has(h.id));
     },
     press(id, pressed) {
       const shown = buttons.get(id);
