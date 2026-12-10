@@ -142,6 +142,7 @@ import {
   type World,
   type WorldId,
   whereaboutsNamed,
+  lineupsNamed,
 } from '../domain';
 import { PROTAGONIST } from './protagonist';
 import { readSheet, SHEET_FILE } from './sheets';
@@ -171,6 +172,19 @@ function checkWhereabouts(issues: ContentIssue[], file: string, field: string, v
     value.forEach((v, i) => checkWhereabouts(issues, file, `${field}[${i}]`, v, characters));
   } else if (isObject(value)) {
     for (const [k, v] of Object.entries(value)) checkWhereabouts(issues, file, field ? `${field}.${k}` : k, v, characters);
+  }
+}
+
+/** Each `{lineup:<id>}` in the strings of `value` must name a ranking of the game. */
+function checkLineups(issues: ContentIssue[], file: string, field: string, value: unknown, rankings: ReadonlySet<string>): void {
+  if (typeof value === 'string') {
+    for (const id of lineupsNamed(value)) {
+      if (!rankings.has(id)) issues.push({ file, field, message: `{lineup:${id}} names no ranking of the game` });
+    }
+  } else if (Array.isArray(value)) {
+    value.forEach((v, i) => checkLineups(issues, file, `${field}[${i}]`, v, rankings));
+  } else if (isObject(value)) {
+    for (const [k, v] of Object.entries(value)) checkLineups(issues, file, field ? `${field}.${k}` : k, v, rankings);
   }
 }
 
@@ -378,6 +392,8 @@ export function readContent(files: ContentFiles): ContentResult {
 
   // `{where:<character>}` in any text names a character of the game (#733).
   for (const [path, value] of Object.entries(files)) checkWhereabouts(issues, path, '', value, known.character);
+  // `{lineup:<ranking>}` in any text names a ranking of the game.
+  for (const [path, value] of Object.entries(files)) checkLineups(issues, path, '', value, known.ranking);
 
   if (issues.length > 0 || startRoom === undefined || acts.length === 0) return { content: null, issues, warnings };
   // A room that writes a song gets a hotspot for each of its candidates (domain/song.ts).

@@ -89,6 +89,7 @@ import {
   validateBandName,
   withBandName,
   whereIs,
+  withLineup,
   withWhereabouts,
   nearestFree,
   nearestWalkable,
@@ -3487,7 +3488,7 @@ function say(
   events: GameEvent[],
   body: { gesture?: Gesture; mood?: Mood } = {},
 ): GameState {
-  const text = withWhereabouts(content, state, withBandName(line, state.bandName));
+  const text = withLineup(content, state, withWhereabouts(content, state, withBandName(line, state.bandName)));
   events.push({
     type: 'said',
     line: text,
