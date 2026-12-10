@@ -37,3 +37,20 @@ def test_the_chart_is_told_in_words() -> None:
     facts = GameFacts(story=Story(charts=[chart]))
     system = prepare(ELVIS, Conversation(), "Who's top?", facts=facts).messages[0]["content"]
     assert f"never move anyone up or down): {chart}." in system
+
+
+def test_a_line_that_gives_a_deals_terms_sets_off_its_reveal() -> None:
+    # Requirement: terms said without the tool call still count (play-test 2026-12-10).
+    from punland_api.characters import Trigger
+    from punland_api.conversation import said_reveal
+
+    reveal = Trigger(
+        id="reveal:join",
+        condition="the cat has asked",
+        line="Whooo? A band? Be loud enough to keep an old owl awake past dawn, mate.",
+    )
+    said = "Flattered, mate, but you're not loud enough to keep this old owl awake past dawn."
+    assert said_reveal(said, (reveal,)) is not None
+    assert said_reveal("Hoo, half awake on my night shift, mate.", (reveal,)) is None
+    give = Trigger(id="give:join", condition="you agree", line=reveal.line)
+    assert said_reveal(said, (give,)) is None
