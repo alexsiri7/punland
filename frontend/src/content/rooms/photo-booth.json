@@ -153,7 +153,13 @@
               "to": true
             },
             {
-              "say": "Chin up, whiskers out, guitar on show... click!"
+              "say": "Chin up, whiskers out, guitar on show."
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "wait": 1400
             },
             {
               "changeStat": "looks",
