@@ -38,6 +38,15 @@ Items and facts from one world SHALL be usable in the others where the story all
 - WHEN the player enters the dream
 - THEN that thing appears there and can be used in a song
 
+### Requirement: Checking things online
+In the online world, what the player looks at SHALL come up as a post: a photo of it, with what the player says about it as the photo's caption, instead of a line over the player's head. The photo SHALL be the first picture of its scene part in the picture registry when it has one, else a photo the renderer takes of it from where the room's camera stands, without the player in front of it. Each of the look's lines SHALL be the caption in turn, for as long as it would be up over a head; skipping a line SHALL skip its caption, and the post SHALL go with its last line, when the lines are hushed, or when the room changes. Lines other characters say meanwhile SHALL be said over their heads as ever, and looks in the other worlds SHALL be unchanged.
+
+#### Scenario: Checking something online shows a photo with a caption
+- GIVEN the player is in an online room
+- WHEN the player looks at something there
+- THEN a post comes up with a photo of it and the player's line as its caption, and no line shows over the player's head
+- AND once the lines are over, the post goes
+
 ### Requirement: A song from the dream
 A `compose` effect SHALL show met characters and objects (or, with `memories: true` in schema 1.48, learned memory knowledge items) at its spots. With memories, clicking one SHALL make the player reminisce and a separate "Add to the song" action SHALL add or remove it; the song is composed once three are added, and memories MAY be reused freely. A `write` verb MAY open the dream to write a new song; `sing` sings the latest song.
 
