@@ -638,6 +638,12 @@ export interface Entity {
 export interface Character extends Entity {
   id: CharacterId;
   /**
+   * What the player calls the character until its name is said in a line they hear (scenes spec,
+   * "Strangers until they say their name", schema 1.65), e.g. "Glamorous crow". Without it the
+   * player knows the name from the start (domain/names.ts).
+   */
+  stranger?: string;
+  /**
    * What the player is trying to do, as the character is told it in a conversation (dialogue
    * spec, "Objectives and triggers"), e.g. "get a slot to play on your stage". For the backend.
    */

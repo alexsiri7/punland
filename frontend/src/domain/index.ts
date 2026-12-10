@@ -522,3 +522,4 @@ export {
   type SteerResult,
   steerStep,
 } from './giveway';
+export { hotspotName, isNamed, nameOf, namesIn, saysName, strangers } from './names';

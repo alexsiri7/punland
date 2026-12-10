@@ -94,6 +94,7 @@ import {
   whereIs,
   withLineup,
   withWhereabouts,
+  namesIn,
   nearestFree,
   nearestWalkable,
   placedAt,
@@ -200,7 +201,30 @@ export function apply(
   const s3 = syncWeeks(content, s2, watching(content, state, s2, events), events);
   const next = syncWeeks(content, s3, runPendingDay(content, s3, events), events);
   if (next !== state) placesMoved(content, state, next, events);
-  return { state: noticing(content, checking(content, state, next, events), command, events), events };
+  const noticed = noticing(content, checking(content, state, next, events), command, events);
+  return { state: naming(content, noticed, command, events), events };
+}
+
+/**
+ * The strangers whose names were said in a line the player heard in this command (schema 1.65,
+ * domain/names.ts): any line said, captioned or announced, or the line a `heard` brings.
+ */
+function naming(content: Content, state: GameState, command: Command, events: GameEvent[]): GameState {
+  const lines: string[] = command.type === 'heard' ? [command.line] : [];
+  for (const event of events) {
+    if (event.type === 'said' || event.type === 'fellBack' || event.type === 'itemShown') {
+      if (event.line) lines.push(event.line);
+    } else if (event.type === 'captioned' || event.type === 'announced') lines.push(event.text);
+  }
+  let next = state;
+  for (const line of lines) {
+    for (const character of namesIn(content, next, line)) {
+      next = { ...next, named: [...(next.named ?? []), character] };
+      events.push({ type: 'named', character });
+    }
+  }
+  if (next !== state && !events.some((e) => e.type === 'saved')) events.push({ type: 'saved' });
+  return next;
 }
 
 /** The worlds whose rooms flash what is new in them, and the doors to it (rules `news`). */
@@ -684,6 +708,9 @@ function step(content: Content, state: GameState, command: Command, events: Game
       }
       return settle(content, state, named, events, roomOf(content, state.room));
     }
+    case 'heard':
+      // Its line is heard after the step, with every other line of this command (`naming`).
+      return state;
     case 'cancelBandName': {
       if (!state.namingBand) return state;
       const { namingBand, ...rest } = state;

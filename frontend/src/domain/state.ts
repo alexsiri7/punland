@@ -75,6 +75,11 @@ export interface GameState {
   known?: string[];
   /** The questions an `ask` opened; none when left out. */
   asked?: string[];
+  /**
+   * The characters with a `stranger` description whose names the player has heard (schema 1.65,
+   * domain/names.ts), first heard first; none when left out.
+   */
+  named?: string[];
   /** Who is in the band, in the order they joined, and what each plays in it; their raises are in `stats`. */
   band: BandMember[];
   /** The player's chosen name for the band (schema 1.50, #602); absent while unnamed. Saved. */
@@ -263,6 +268,8 @@ export function newGame(content: Content, weekSeed?: number): GameState {
     addedGoals: [],
     visited: [content.start.room],
     fired: [],
+    // Names heard (schema 1.65): kept only where the game has strangers (domain/names.ts).
+    ...(Object.values(content.characters).some((c) => c.stranger) && { named: [] }),
     band: [],
     placed: {},
     met: Object.fromEntries(content.start.items.map((item) => [item, { how: 'held', room: content.start.room }])),

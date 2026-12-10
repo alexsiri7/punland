@@ -900,6 +900,14 @@
       }
     },
     {
+      "id": "object/broken-glass",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/broken-glass.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/smashed-lamp",
       "kind": "object",
       "model3d": {

@@ -341,7 +341,10 @@ export function readContent(files: ContentFiles): ContentResult {
     const onQuit = entry.get('onQuit').optional((field) => readEffects(field, known));
     const personality = entry.get('personality').optional((field) => readPersonality(field, known));
     const givesHints = entry.get('givesHints').optional((field) => field.boolean());
+    // What the player calls them until they hear the name (schema 1.65, domain/names.ts).
+    const stranger = entry.get('stranger').optional((field) => field.text());
     return {
+      ...(stranger !== undefined && { stranger }),
       ...(playerObjective !== undefined && { playerObjective }),
       ...(briefs !== undefined && { briefs }),
       ...(triggers !== undefined && { triggers }),

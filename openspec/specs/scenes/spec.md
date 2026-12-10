@@ -139,6 +139,17 @@ Rooms SHALL contain hotspots (objects and characters) that show their name on ho
 - WHEN the player first walks into the music shop and the dog buys the last guitar string
 - THEN the last pack of strings hanging on the rack is gone as he buys it, and stays gone
 
+### Requirement: Strangers until they say their name
+A character with a `stranger` description SHALL be called by it (on hover, on its button and over the conversation panel) until a line the player hears says its name or first name, and by its name from then on, also when the game is resumed. A character without one SHALL be called by its name from the start. In a conversation, a character whose name the player hasn't heard SHALL be told so, so that it introduces itself.
+
+#### Scenario: Talking to someone for the first time
+- WHEN the player hovers over, and starts talking to, a character with a `stranger` description whose name they haven't heard
+- THEN the character is called by its description, not its name
+
+#### Scenario: Hearing the name
+- WHEN a line the player hears says the character's name
+- THEN the character is called by its name from then on, and still after the game is saved and resumed
+
 ### Requirement: Playing on a phone
 On a phone held sideways the room SHALL fill the screen, with the UI over its foot at sizes a finger can use: text at least 12 px (a conversation's line 14 px, its reply box 16 px), and controls at least 44 px each way. On a phone held upright the game SHALL ask for it to be turned sideways, and wait. The page SHALL NOT scroll under the finger, and the game SHALL draw at most two pixels per CSS pixel each way. A conversation's reply box SHALL stay on screen with the on-screen keyboard up.
 
