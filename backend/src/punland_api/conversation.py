@@ -504,7 +504,9 @@ def prepare(
         not_yet_line=not_yet_line,
         carried=tuple(told_carrying(carrying, facts)),
         band_name=facts.band_name if facts is not None else None,
-        asks=tuple(objective_ask(o) for o in objectives_of(character, facts)) if facts else (),
+        asks=tuple(objective_ask(o, character) for o in objectives_of(character, facts))
+        if facts
+        else (),
     )
 
 
@@ -702,9 +704,24 @@ def real_asks(options: tuple[str, ...], asks: tuple[str, ...]) -> tuple[str, ...
     return tuple(out)
 
 
-def objective_ask(objective: Objective) -> str:
-    """How the cat asks about an objective: its own words, else "Ask about: <name>"."""
-    return objective.ask or f"Ask about: {objective.name}"
+def natural_ask(name: str) -> str:
+    """A goal's name as the cat would ask about it ("Convince Russell Caw" -> "How do I convince
+    Russell Caw?"): play-test 2026-12-10, "Ask about: <goal>" didn't sound like anyone talking."""
+    name = name.strip().rstrip(".!?")
+    if len(name) > 1 and name[0].isupper() and name[1].islower():
+        name = name[0].lower() + name[1:]
+    return f"How do I {name}?"
+
+
+def objective_ask(objective: Objective, character: Character | None = None) -> str:
+    """How the cat asks about an objective: its own words, else its name as a question; put to
+    the character it names, that name is "you" ("How do I convince you?")."""
+    ask = objective.ask
+    if not ask or ask.lower().startswith("ask about"):
+        ask = natural_ask(objective.name)
+    if character is not None and character.name and character.name in ask:
+        ask = ask.replace(f"{character.name}'s", "your").replace(character.name, "you")
+    return ask
 
 
 def open_questions(character: Character, facts: GameFacts) -> list[str]:
@@ -1004,8 +1021,8 @@ def npc_model(
     questions = character.questions or {}
     topics = (
         [questions[q] for q in facts.questions if q in questions and q in answered]
-        + [objective_ask(o) for o in objectives if o.id in answered]
-        + [objective_ask(o) for o in reversed(objectives) if o.id in helped]
+        + [objective_ask(o, character) for o in objectives if o.id in answered]
+        + [objective_ask(o, character) for o in reversed(objectives) if o.id in helped]
     )
     suggest = next((q for q in topics if q not in asked_before), None)
     if suggest:

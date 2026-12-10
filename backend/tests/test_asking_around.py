@@ -248,8 +248,8 @@ def test_the_prompt_lists_the_objectives_it_can_help_with_and_those_it_cannot() 
         "never invent a way" in text
     )
     assert "shrug it off, or say who might know, only if this prompt names them" in text
-    # The first objective is a suggested reply, in its own words or "Ask about: <name>".
-    assert 'the cat asking you: "Ask about: Get a job in Punland"' in text
+    # The first objective is a suggested reply, in its own words or its name as a question.
+    assert 'the cat asking you: "How do I get a job in Punland?"' in text
     assert [t.id for t in offered_triggers(WORKER, objectives())] == [
         "book-gig",
         "answer-kitchen-work",
@@ -257,7 +257,7 @@ def test_the_prompt_lists_the_objectives_it_can_help_with_and_those_it_cannot() 
 
 
 def test_an_objective_is_asked_in_its_own_words_once_the_first_was_asked() -> None:
-    conv = Conversation(history=({"speaker": "cat", "text": "Ask about: Get a job in Punland"},))
+    conv = Conversation(history=({"speaker": "cat", "text": "How do I get a job in Punland?"},))
     text = prepare(WORKER, conv, "Hi.", facts=objectives()).messages[0]["content"]
     assert 'the cat asking you: "Know anywhere I could play?"' in text
 
@@ -288,7 +288,7 @@ def test_a_game_that_sends_no_objectives_gets_the_prompt_it_did() -> None:
 
 def test_an_objective_it_cannot_help_with_is_never_a_suggested_reply() -> None:
     # Play-test 2026-12-09: "Ask about: <goal>" was suggested to characters told they can't help.
-    asked = ("Ask about: Get a job in Punland", "Know anywhere I could play?")
+    asked = ("How do I get a job in Punland?", "Know anywhere I could play?")
     conv = Conversation(history=tuple({"speaker": "cat", "text": t} for t in asked))
     text = prepare(WORKER, conv, "Hi.", facts=objectives()).messages[0]["content"]
     assert 'Find a room for the night"' in text  # still told it can't help
@@ -343,4 +343,24 @@ def test_of_nested_goals_it_helps_with_the_deepest_is_suggested_first() -> None:
         {"objectives": [star, mend], "helps": ["star", "mend"], "spent": [], "pending": []}
     )
     text = prepare(WORKER, Conversation(), "Hi.", facts=facts).messages[0]["content"]
-    assert 'the cat asking you: "Ask about: Get the guitar mended"' in text
+    assert 'the cat asking you: "How do I get the guitar mended?"' in text
+
+
+def test_an_objective_is_asked_as_the_cat_would_say_it() -> None:
+    # Requirement: objectives are asked in natural words, never "Ask about: <goal>"; put to the
+    # character the goal names, that name is "you" (play-test 2026-12-10).
+    from punland_api.conversation import objective_ask
+    from punland_api.facts import Objective
+
+    russell = Objective(id="convince-russell", name="Convince Russell Caw")
+    assert objective_ask(russell) == "How do I convince Russell Caw?"
+    assert objective_ask(
+        russell,
+        character_from({"name": "Russell Caw", "sheet": "S", "canned": "C"}, "russell", "t"),
+    ) == ("How do I convince you?")
+    song = Objective(id="edgar-song", name="Bring Edgar Allan Caw's ears a song")
+    assert objective_ask(
+        song, character_from({"name": "Edgar Allan Caw", "sheet": "S", "canned": "C"}, "edgar", "t")
+    ) == ("How do I bring your ears a song?")
+    own = Objective(id="work", name="Get a job", ask="Is there any work going?")
+    assert objective_ask(own) == "Is there any work going?"

@@ -152,7 +152,7 @@ Every shown goal not reached SHALL be a topic the player can ask any character a
 
 #### Scenario: Asking someone who can help
 - GIVEN an open goal and a character who can give a knowledge item that answers it
-- WHEN the character judges it asked in a conversation, or the player picks "Ask about: <goal>" (or the goal's `ask` words) without the AI
+- WHEN the character judges it asked in a conversation, or the player asks about the goal (its `ask` words, or its name as a question: "How do I <goal>?") without the AI
 - THEN the character says the item's line, the item is known and its effects run
 
 #### Scenario: Asking someone who can't help

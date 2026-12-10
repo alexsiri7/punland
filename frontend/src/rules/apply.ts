@@ -1445,7 +1445,7 @@ function bumpHintAsk(state: GameState, target: string): GameState {
 }
 
 /**
- * Records an "Ask about <goal>" question put to a hint-giver during a conversation (#553).
+ * Records a question about a goal ("How do I <goal>?") put to a hint-giver during a conversation (#553).
  * Ignored for characters without `givesHints: true` or when not talking to that character.
  */
 function askHint(
