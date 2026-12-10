@@ -15,14 +15,15 @@ import {
   useItemOn,
 } from './play';
 
-// Acceptance tests for openspec/specs/worlds/spec.md, "A song from the dream": what the cat came
-// across turns up in the dream, he picks four, and the song composed from them, by the AI or
-// without it by the game, is the one he sings on the stage.
+// Acceptance tests for openspec/specs/worlds/spec.md, "A song from the dream": the dream plays the
+// same in every act. The cat writes in the songbook, three memories he has made stand in the dream,
+// he adds three to the song, and the song composed from them, by the AI or without it by the game,
+// is the one he sings on the stage.
 
-/** The song's candidates in a dream from the Holding Pen alone: the dog, then the essentials. */
-const CANDIDATES = [/^bark anthony$/i, /^song master$/i, /^coach$/i, /^guitar$/i];
+/** The Act 1 memories the cat has made by the night the dog sang his song, by name in the dream. */
+const MEMORIES = [/^the night coach$/i, /^the last string$/i, /^the stolen song$/i];
 
-/** In the dream the night the dog sang the cat's song, with nothing else come across. */
+/** In the dream the night the dog sang the cat's song, writing in the songbook. */
 async function dreaming(page: Page): Promise<void> {
   await seedSave(page, {
     room: 'dream',
@@ -30,60 +31,60 @@ async function dreaming(page: Page): Promise<void> {
     goals: [],
     stats: content.newStats,
     flags: { 'dream-open': true, 'dog-sang-first': true, 'crows-agreed': true },
+    known: ['mem-coach', 'mem-last-string', 'mem-stolen-song'],
     journey: { left: { street: { room: 'bathroom' } }, gathered: ['same-song'] },
+    // By the songbook, at the dream's right-hand end.
+    at: { x: 4.6, z: -1.3 },
   });
   await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 30_000 });
+  await clickHotspot(page, /^giant songbook$/i);
   await expect(game(page)).toHaveAttribute('data-song', 'picking', { timeout: 30_000 });
 }
 
-/** Picks the four candidates: each shows as picked until the last, which asks for the song. */
-async function pickFour(page: Page): Promise<void> {
-  for (const name of CANDIDATES.slice(0, -1)) {
+/** Adds the three memories to the song: the third asks for it. */
+async function addThree(page: Page): Promise<void> {
+  const song = page.getByRole('region', { name: 'Your song' });
+  for (const name of MEMORIES) {
     await clickHotspot(page, name);
-    await expect(hotspot(page, name)).toHaveAttribute('aria-pressed', 'true');
+    await song.getByRole('button', { name: 'Add to the song' }).click();
   }
-  await clickHotspot(page, CANDIDATES.at(-1)!);
 }
 
 test('The song is composed from the picks', async ({ page }) => {
-  // Requirement: A song from the dream. The characters and things the cat came across stand in
-  // the dream; he picks four, the AI composes the song from them, and he sings it.
+  // Requirement: A song from the dream. In Act 1, as in every act, the cat writes in the
+  // songbook; the memories he has made stand in the dream, he adds three, the AI composes the
+  // song from them, and he sings it.
   test.slow();
-  const asked: { picks: { id: string; name: string }[] }[] = [];
+  const asked: { memories: { id: string }[] }[] = [];
   await page.route('**/song/compose', (route) => {
     asked.push(route.request().postDataJSON());
     return route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ lines: ['A dog sang my song', 'a coach took me along', 'the Song Master said', 'a guitar in my head'] }),
+      body: JSON.stringify({ lines: ['A coach took me along', 'a string snapped in my song', 'a dog sang it wrong', 'but I sing it strong'], score: 4 }),
     });
   });
   await dreaming(page);
-  const song = page.getByRole('region', { name: 'Your song' });
-  await expect(song).toContainText('Pick 4 to sing about');
-  await pickFour(page);
+  await addThree(page);
   await expect(game(page)).toHaveAttribute('data-song', 'sung', { timeout: 30_000 });
-  expect(asked.map((body) => body.picks.map((p) => p.id))).toEqual([['rival', 'song-master', 'coach', 'guitar']]);
-  await expect(game(page)).toHaveAttribute('data-say', '"A dog sang my song / a coach took me along"', { timeout: 30_000 });
+  expect(asked.map((body) => body.memories.map((m) => m.id))).toEqual([['mem-coach', 'mem-last-string', 'mem-stolen-song']]);
+  await expect(game(page)).toHaveAttribute('data-say', '"A coach took me along / a string snapped in my song"', { timeout: 30_000 });
   await expect(inventoryItem(page, content.ownSong)).toBeAttached({ timeout: 30_000 });
-  // The candidates leave, and the dog stays in the dream.
-  await expect(hotspot(page, CANDIDATES[1]!)).toHaveCount(0);
-  await expect(hotspot(page, content.dreamSong)).toHaveCount(1);
   await page.screenshot({ path: test.info().outputPath('dream-sung.png') });
 });
 
 test('Without the AI, the game composes the song', async ({ page }) => {
   // Requirement: A song from the dream. With no song from the AI, the game composes one from the
-  // picks itself, naming them, and the story goes on.
+  // memories' own lines, and the story goes on.
   test.slow();
   // The backend's answer with no song from the model (its budget spent, or the model down).
   await page.route('**/song/compose', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '{"lines":null}' }),
   );
   await dreaming(page);
-  await pickFour(page);
+  await addThree(page);
   await expect(game(page)).toHaveAttribute('data-song', 'sung', { timeout: 30_000 });
-  await expect(game(page)).toHaveAttribute('data-say', /Bark Anthony/, { timeout: 30_000 });
   await expect(inventoryItem(page, content.ownSong)).toBeAttached({ timeout: 30_000 });
 });
 

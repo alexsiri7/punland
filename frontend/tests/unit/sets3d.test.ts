@@ -90,16 +90,23 @@ describe('a closed set', () => {
 });
 
 describe('dream compose picking', () => {
-  it('picks every one of the first 4 composing memories unobstructed in the expanded dream', async () => {
+  it('picks every one of the first 4 memories unobstructed from the songbook in the expanded dream', async () => {
     const dream = rooms['/src/content/rooms/dream.json']! as unknown as {
       model: ModelId;
       camera?: { follow: true; bounds?: { minX: number; maxX: number } };
       start: { x: number; z: number };
       walkable: { x: number; z: number }[];
-      hotspots: { id: string; target: { node?: string } }[];
-      onStart: { effects: { compose?: number; spots?: { x: number; z: number; pose?: 'sit' }[] }[] }[];
+      hotspots: {
+        id: string;
+        target: { node?: string };
+        walkTo?: { x: number; z: number };
+        interactions: { effects: { compose?: number; spots?: { x: number; z: number; pose?: 'sit' }[] }[] }[];
+      }[];
     };
-    const spots = dream.onStart.flatMap((r) => r.effects).find((e) => e.compose)?.spots ?? [];
+    // In every act the song is written at the songbook: its memories stand in view of it.
+    const songbook = dream.hotspots.find((h) => h.id === 'songbook')!;
+    const spots = songbook.interactions.flatMap((i) => i.effects).find((e) => e.compose)?.spots ?? [];
+    expect(spots.length).toBeGreaterThanOrEqual(4);
     const cast = ['rival', 'sheryl-caw', 'second-crow', 'third-crow'] as const;
     const room = await Room.build(
       {
@@ -120,7 +127,7 @@ describe('dream compose picking', () => {
             ...(spots[i]!.pose && { pose: spots[i]!.pose }),
           })),
         ],
-        player: { model: 'character/protagonist' as ModelId, at: floor(dream.start), visible: true },
+        player: { model: 'character/protagonist' as ModelId, at: floor(songbook.walkTo!), visible: true },
       },
       realModels,
     );

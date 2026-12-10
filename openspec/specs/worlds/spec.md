@@ -65,6 +65,11 @@ A `compose` effect SHALL show met characters and objects (or, with `memories: tr
 - AND WHEN the player uses "Add to the song" on three memories
 - THEN the song is composed and the effects after `compose` run
 
+#### Scenario: The dream plays the same in every act
+- GIVEN the player is in the dream to write a song, in Act 1 or Act 2
+- WHEN the player writes in the dream's songbook
+- THEN the song is written the same way in each act: from three learned memories, reminisced and added to the song, and the player wakes once it is sung
+
 #### Scenario: Reusing memories in a later song
 - GIVEN the player composed a song from three memories
 - WHEN the player opens the dream again (such as via a `write` action at their place to stay)
