@@ -1,4 +1,4 @@
-import type { Command, Content, GameEvent, GameState, Goal, Hotspot, MemberMood, Offer, Question, World } from '../domain';
+import type { BandStatus, Command, Content, GameEvent, GameState, Goal, Hotspot, MemberMood, Offer, Question, World } from '../domain';
 
 /** What is new in the online world, which the UI flashes (rules `news`). */
 export interface News {
@@ -34,4 +34,6 @@ export interface Session {
   rankings?(): Record<string, string[]>;
   /** A band member's current mood (rules `memberMoodOf`), for in-week hints (#571). */
   memberMood?(character: string): MemberMood;
+  /** The band's state for dev mode: moods and why, clocks, leavers (rules `bandStatusOf`). */
+  bandStatus?(): BandStatus;
 }

@@ -1,4 +1,4 @@
-import { type DialogueTurn, firedKey, type GameEvent, type Goal } from '../../domain';
+import { type DialogueTurn, firedKey, type GameEvent, type Goal, statValue } from '../../domain';
 import type { Session } from '../session';
 
 /** One selectable model option in the dev-mode Character AI setting (issue #702). */
@@ -69,6 +69,9 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
   const goals = doc.createElement('section');
   goals.className = 'dev-goals';
   goals.setAttribute('aria-label', 'Dev: objectives');
+  const band = doc.createElement('section');
+  band.className = 'dev-band';
+  band.setAttribute('aria-label', 'Dev: band');
   const aiLabLink = doc.createElement('a');
   aiLabLink.className = 'dev-ai-lab-link';
   aiLabLink.href = '?ai-lab';
@@ -80,7 +83,7 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
   /** The lists, one panel under the button that scrolls. */
   const lists = doc.createElement('div');
   lists.className = 'dev-lists';
-  lists.append(aiLabLink, aiSection, items, places, goals);
+  lists.append(aiLabLink, aiSection, band, items, places, goals);
   element.append(toggle, lists, npc);
 
   let on = store.on();
@@ -250,6 +253,72 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
     return [dt, dd];
   };
 
+  /** The band's state: every stat, each member's mood and why, their clocks, and who left. */
+  const bandState = () => {
+    band.hidden = !on;
+    if (!on) return;
+    const heading = doc.createElement('h3');
+    heading.textContent = 'Band';
+    const status = session.bandStatus?.();
+    const facts = doc.createElement('dl');
+    if (status) {
+      facts.append(
+        ...row('Name', status.name ?? '—'),
+        ...row('Week', status.week ? `${status.week}${status.unit === 'days' ? `, day ${status.day}` : ''}` : '—'),
+        ...row('Vs rival', status.rivalStanding.replace('_', ' ')),
+      );
+    }
+    for (const stat of session.content.stats) {
+      const value = statValue(session.content, session.state, stat.id);
+      facts.append(...row(stat.hidden ? `${stat.name} (hidden)` : stat.name, String(value)));
+    }
+    const children: HTMLElement[] = [heading, facts];
+    if (status) {
+      const unit = status.unit === 'days' ? 'd' : ' steps';
+      const members = doc.createElement('ul');
+      members.className = 'dev-band-members';
+      for (const m of status.members) {
+        const entry = doc.createElement('li');
+        entry.dataset.mood = m.mood;
+        const title = doc.createElement('strong');
+        title.textContent = `${m.name} (${m.instrument}): ${m.mood}`;
+        const clock = doc.createElement('div');
+        clock.textContent = [
+          `talked ${m.sinceTalked}${unit} ago (uneasy at ${m.uneasyAt}, unhappy at ${m.neglectedAt})`,
+          m.settling ? `settling in, ${m.settlingLeft}${unit} left` : '',
+          m.termsMet === null ? '' : `terms ${m.termsMet ? 'met' : 'NOT met'}`,
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        entry.append(title, clock);
+        if (m.reasons.length > 0) {
+          const why = doc.createElement('div');
+          why.className = 'dev-band-why';
+          why.textContent = m.reasons.join('; ');
+          entry.append(why);
+        }
+        members.append(entry);
+      }
+      if (status.members.length === 0) {
+        const none = doc.createElement('li');
+        none.textContent = 'No one in the band yet.';
+        members.append(none);
+      }
+      children.push(members);
+      if (status.left.length > 0) {
+        const left = doc.createElement('ul');
+        left.className = 'dev-band-left';
+        for (const l of status.left) {
+          const entry = doc.createElement('li');
+          entry.textContent = `Left: ${l.name}, ${l.ago}${unit} ago${l.rejoinIn > 0 ? `, can rejoin in ${l.rejoinIn}${unit}` : ''}`;
+          left.append(entry);
+        }
+        children.push(left);
+      }
+    }
+    band.replaceChildren(...children);
+  };
+
   const npcState = () => {
     npc.hidden = !on || last === null || session.state.talking !== last.character;
     if (npc.hidden || !last) return;
@@ -298,6 +367,7 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
     toggle.setAttribute('aria-pressed', String(on));
     toggle.setAttribute('aria-label', on ? 'Dev mode: on' : 'Dev mode: off');
     aiSection.hidden = !on || !store.ai;
+    band.hidden = !on;
     items.hidden = !on;
     places.hidden = !on;
     goals.hidden = !on;
@@ -305,6 +375,7 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
     if (on) {
       renderAi();
       refreshAi();
+      bandState();
       itemList();
       placeList();
       goalList();
@@ -322,6 +393,7 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
     if (event.type === 'itemAdded' || event.type === 'itemRemoved' || event.type === 'pickedUp' || event.type === 'used') itemList();
     // Each change of state ends in a save: places and objectives follow it.
     if (event.type === 'saved' || event.type === 'actStarted') {
+      bandState();
       placeList();
       goalList();
     }

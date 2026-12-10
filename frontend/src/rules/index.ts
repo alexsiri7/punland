@@ -15,6 +15,7 @@ export {
   hasActionEffect,
   helpsWith,
   holds,
+  bandStatusOf,
   memberMoodOf,
   openGoals,
   openQuestions,

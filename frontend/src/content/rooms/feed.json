@@ -7,7 +7,7 @@
     "verb": "Scrolling",
     "name": "The bird place"
   },
-  "hint": "No posts yet. Plenty of followers, though.",
+  "hint": "No posts yet. A few followers, though.",
   "start": {
     "x": -2.05,
     "z": -0.42
@@ -711,11 +711,11 @@
           "learn": "mem-first-follower"
         },
         {
-          "say": "Ping, ping, ping... Somebody filmed my show downstairs, and it's going round. Nine hundred new followers!"
+          "say": "Ping, ping... Somebody filmed my show downstairs and shared it. Thirty new followers! Mostly regulars from the pub, but it's a start."
         },
         {
           "changeStat": "followers",
-          "by": 900
+          "by": 30
         },
         {
           "changeStat": "online-presence",

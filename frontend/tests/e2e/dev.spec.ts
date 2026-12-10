@@ -3,6 +3,7 @@ import {
   arrive,
   clickHotspot,
   content,
+  continueGame,
   conversation,
   enterPub,
   expectReached,
@@ -10,6 +11,8 @@ import {
   inventoryItem,
   openInventory,
   openMap,
+  seedSave,
+  skipLines,
   startOutsidePub,
   stubDialogue,
 } from './play';
@@ -89,4 +92,32 @@ test('Seeing a character\'s state', async ({ page }) => {
   await page.screenshot({ path: 'test-results/dev-mode.png' });
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await expect(state).toBeHidden();
+});
+
+test("Seeing the band's state", async ({ page }) => {
+  // Requirement: Dev mode. With dev mode on, the band's state is shown: the stats, and each band
+  // member's mood, why, and how long since the player talked with them.
+  await seedSave(page, {
+    room: 'feed',
+    act: '2',
+    goals: [],
+    flags: { 'page-made': true },
+    week: 1,
+    day: 5,
+    weekStartDay: 0,
+    band: [{ character: 'bob-marrow', instrument: 'ukulele' }],
+    stats: { followers: 42, musicians: 1, practice: 0, instruments: 1 },
+    stamps: { joined: { 'bob-marrow': { step: 0, day: 1 } } },
+  });
+  await page.goto('/');
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'feed');
+  await skipLines(page);
+  await page.getByRole('button', { name: /^Dev mode/ }).click();
+  const band = page.getByRole('region', { name: 'Dev: band' });
+  await expect(band).toContainText('Followers42');
+  await expect(band).toContainText(/Bob Marrow \(Ukulele\): unhappy/i);
+  await expect(band).toContainText('has been ignored too long');
+  await band.locator('.dev-band-members').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/dev-mode-band.png' });
 });

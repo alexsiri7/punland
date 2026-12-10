@@ -79,6 +79,9 @@ import {
   memorable,
   memoryCandidates,
   memoryHotspot,
+  type BandLeaverStatus,
+  type BandMemberStatus,
+  type BandStatus,
   type MemberMood,
   memorySongPicks,
   memoryTagScore,
@@ -3022,7 +3025,7 @@ function memberClock(content: Content, state: GameState, characterId: string) {
   const sinceTalked = now - (Number.isFinite(last) ? last : weekStart);
   const settle = days ? SETTLE_DAYS : Math.ceil(ignore / 2);
   const settling = joinedAt !== undefined && now - joinedAt < settle;
-  return { ignore, sinceTalked, settling };
+  return { ignore, sinceTalked, settling, settle, days, now, joinedAt };
 }
 
 /** Days (or, counting steps, half the neglect threshold) a new band member settles in before they can turn restless or quit (#608). */
@@ -3063,6 +3066,56 @@ export function memberMoodOf(
     if (rivalStanding === 'behind') reasons.push('sees the rival ahead on the chart');
   }
   return { mood, reasons, dislikesInBand, neglected, settling };
+}
+
+/**
+ * The band's state for dev mode (scenes spec, "Dev mode"): each member's mood and why, their
+ * neglect and settling-in clocks, who left and when they can come back, and the rival's standing.
+ * Clocks count days when weeks count days, else story steps.
+ */
+export function bandStatusOf(content: Content, state: GameState): BandStatus {
+  const rivalStanding = rivalStandingOf(content, state);
+  const days = content.weeks?.unit === 'days';
+  const now = days ? (state.day ?? 0) : state.steps;
+  const members: BandMemberStatus[] = state.band.map((m) => {
+    const { mood, reasons, neglected, settling } = memberMoodOf(content, state, m.character, rivalStanding);
+    const clock = memberClock(content, state, m.character);
+    const terms = content.characters[m.character]?.personality?.happyWhen;
+    return {
+      character: m.character,
+      name: content.characters[m.character]?.name ?? m.character,
+      instrument: content.instruments[m.instrument]?.name ?? m.instrument,
+      mood,
+      reasons,
+      settling,
+      settlingLeft: settling && clock.joinedAt !== undefined ? clock.settle - (clock.now - clock.joinedAt) : 0,
+      neglected,
+      sinceTalked: clock.sinceTalked,
+      uneasyAt: Math.ceil(clock.ignore / 2),
+      neglectedAt: clock.ignore,
+      termsMet: terms === undefined ? null : allHold(content, state, terms),
+    };
+  });
+  const left: BandLeaverStatus[] = Object.entries(state.stamps?.left ?? {})
+    .filter(([character]) => !state.band.some((m) => m.character === character))
+    .map(([character, stamp]) => {
+      const ago = now - (days ? (stamp.day ?? 0) : stamp.step);
+      return {
+        character,
+        name: content.characters[character]?.name ?? character,
+        ago,
+        rejoinIn: days ? Math.max(0, REJOIN_DAYS - ago) : 0,
+      };
+    });
+  return {
+    unit: days ? 'days' : 'steps',
+    ...(state.bandName !== undefined && { name: state.bandName }),
+    week: state.week ?? 0,
+    day: state.day ?? 0,
+    rivalStanding,
+    members,
+    left,
+  };
 }
 
 /** Gather facts and compute the legal move set and bounds for the week director (#571). */

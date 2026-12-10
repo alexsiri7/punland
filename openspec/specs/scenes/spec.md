@@ -904,3 +904,10 @@ With dev mode on, while the player talks with a character, the game SHALL show w
 #### Scenario: Seeing a character's state
 - WHEN dev mode is on and the player talks with a character on the dev site
 - THEN the character's brief and triggers are shown beside the conversation
+
+### Requirement: Dev mode shows the band's state
+With dev mode on, the game SHALL show the band's state: the band's name, the week and day, where the band stands against the rival, every stat with its value (hidden ones too), each band member's mood and the reasons for it, how long since the player talked with them against the thresholds that make them uneasy and unhappy, whether they are still settling in, whether their terms hold, and who left the band and when they can come back.
+
+#### Scenario: Seeing the band's state
+- WHEN dev mode is on and a band member has gone unspoken to past the threshold
+- THEN the band's stats are listed, and the member shows as unhappy, with the reason and how long since the player talked with them
