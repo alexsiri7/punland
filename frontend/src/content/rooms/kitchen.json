@@ -354,28 +354,6 @@
       ]
     },
     {
-      "id": "dish-rack",
-      "name": "Dish rack",
-      "verb": "Look at",
-      "target": {
-        "node": "dish-rack"
-      },
-      "walkTo": {
-        "x": 3.5,
-        "z": -1.9
-      },
-      "interactions": [
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Plates drying in a rack. Mostly saucers. Somebody here knows what a cat likes."
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "pantry-closed",
       "name": "Pantry",
       "verb": "Open",
