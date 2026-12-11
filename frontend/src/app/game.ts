@@ -115,7 +115,8 @@ export const PAGE_FACES = 4;
 
 /**
  * The band's page as the feed scene shows it (#608): the followers, the songs written as its
- * posts, and the faces of the band, the player's first and then each member's, as many as fit.
+ * posts, and the faces of the band, the player's first and then each member's, as many as fit,
+ * the player's in the outfit they wear now.
  */
 export function bandPage(session: Pick<GameSession, 'content' | 'state'>): BandPage {
   const { content, state } = session;
@@ -124,7 +125,12 @@ export function bandPage(session: Pick<GameSession, 'content' | 'state'>): BandP
     const model = Object.hasOwn(content.characters, character) ? content.characters[character]!.model : undefined;
     return model ? [model] : [];
   });
-  return { followers, posts: state.songsWritten, faces: [content.protagonist.model, ...members].slice(0, PAGE_FACES) };
+  return {
+    followers,
+    posts: state.songsWritten,
+    faces: [content.protagonist.model, ...members].slice(0, PAGE_FACES),
+    wears: [...(state.worn ?? [])],
+  };
 }
 
 /**

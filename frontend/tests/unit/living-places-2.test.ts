@@ -446,7 +446,7 @@ describe('living places round 2 runtime (rules & app)', () => {
     expect(renderer.calls).toContainEqual({ method: 'hold', who: 'player', model: 'object/basket', state: 'empty' });
     expect(renderer.calls).toContainEqual({
       method: 'setPage',
-      page: { followers: 5, posts: 0, faces: ['character/protagonist'] },
+      page: { followers: 5, posts: 0, faces: ['character/protagonist'], wears: [] },
     });
 
     // Patrol: seated eat clip plays without turning away, then holds basket empty -> some -> putDown preserving 'some'.

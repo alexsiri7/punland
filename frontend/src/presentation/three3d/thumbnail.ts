@@ -1,4 +1,15 @@
-import { Box3, type Object3D, PerspectiveCamera, Scene, Sphere, Vector3, WebGLRenderer } from 'three';
+import {
+  Box3,
+  InstancedMesh,
+  Mesh,
+  type Object3D,
+  PerspectiveCamera,
+  Scene,
+  SkinnedMesh,
+  Sphere,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
 import type { ModelId } from '../../domain';
 import { light } from './look';
 import type { Models } from './models';
@@ -15,6 +26,17 @@ const FACE_SHARE = 0.36;
 
 /** How a thumbnail frames its model: whole, as the bag shows items, or just the face of a character. */
 export type Framing = 'whole' | 'face';
+
+/**
+ * How a character is dressed in its photo: the items it wears, whose `worn_<item>` nodes are drawn
+ * and no others, and nothing it carries (its `carried_<item>` nodes are hidden). Left out, a
+ * model is drawn as its file has it.
+ */
+export interface Dress {
+  wears: readonly string[];
+}
+const WORN = 'worn_';
+const CARRIED = 'carried_';
 const UP = new Vector3(0, 1, 0);
 const FOV = 30;
 /** Margin around the framed prop so it breathes inside the square slot tile. */
@@ -44,13 +66,14 @@ export class Thumbnails {
     this.factory = factory ?? new OffscreenRenderer(getDocument);
   }
 
-  render(model: ModelId, size: number, framing: Framing = 'whole'): Promise<string | null> {
+  render(model: ModelId, size: number, framing: Framing = 'whole', dress?: Dress): Promise<string | null> {
     if (this.disposed) return Promise.resolve(null);
     const px = Math.max(1, Math.round(size));
-    const key = framing === 'whole' ? `${model}@${px}` : `${model}@${px}/${framing}`;
+    let key = framing === 'whole' ? `${model}@${px}` : `${model}@${px}/${framing}`;
+    if (dress) key += `/wears:${[...new Set(dress.wears)].sort().join(',')}`;
     const cached = this.cache.get(key);
     if (cached) return cached;
-    const pending = this.build(model, px, framing);
+    const pending = this.build(model, px, framing, dress);
     this.cache.set(key, pending);
     return pending;
   }
@@ -61,9 +84,10 @@ export class Thumbnails {
     this.factory.dispose();
   }
 
-  private async build(model: ModelId, size: number, framing: Framing): Promise<string | null> {
+  private async build(model: ModelId, size: number, framing: Framing, dress?: Dress): Promise<string | null> {
     const instance = await this.models.instance(model);
     if (this.disposed || !instance) return null;
+    if (dress) dressUp(instance, dress);
     const camera = framing === 'face' ? frameFace(instance) : frameModel(instance);
     if (!camera) return null;
     const scene = new Scene();
@@ -77,10 +101,41 @@ export class Thumbnails {
   }
 }
 
+/**
+ * Shows of `model`'s `worn_<item>` nodes only those `dress` wears, and hides its `carried_<item>`
+ * nodes. A node of several materials loads as a group whose meshes are named after it
+ * (`worn_star-shades_1`), so only the named node itself is switched, never its parts.
+ */
+export function dressUp(model: Object3D, dress: Dress): void {
+  const wears = new Set(dress.wears);
+  model.traverse((node) => {
+    const own = (prefix: string) => node.name.startsWith(prefix) && !node.parent?.name.startsWith(prefix);
+    if (own(WORN)) node.visible = wears.has(node.name.slice(WORN.length));
+    else if (own(CARRIED)) node.visible = false;
+  });
+}
+
+/** The box round the meshes of `model` that are drawn: a hidden worn or carried node takes no room. */
+function visibleBox(model: Object3D): Box3 {
+  const box = new Box3();
+  const part = new Box3();
+  model.traverseVisible((node) => {
+    if (node instanceof SkinnedMesh || node instanceof InstancedMesh) {
+      node.computeBoundingBox();
+      if (node.boundingBox) box.union(part.copy(node.boundingBox).applyMatrix4(node.matrixWorld));
+    } else if (node instanceof Mesh) {
+      const geometry = node.geometry;
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      if (geometry.boundingBox) box.union(part.copy(geometry.boundingBox).applyMatrix4(node.matrixWorld));
+    }
+  });
+  return box;
+}
+
 /** Frames the face of a character, the top of `model`, inside a square camera from the front (#608). */
 export function frameFace(model: Object3D): PerspectiveCamera | null {
   model.updateMatrixWorld(true);
-  const whole = new Box3().setFromObject(model);
+  const whole = visibleBox(model);
   if (whole.isEmpty()) return null;
   const top = whole.max.y - (whole.max.y - whole.min.y) * FACE_SHARE;
   const box = new Box3(new Vector3(whole.min.x, top, whole.min.z), whole.max.clone());

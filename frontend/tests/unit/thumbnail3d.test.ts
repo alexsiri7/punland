@@ -13,7 +13,13 @@ import {
 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { ModelId } from '../../src/domain';
-import { frameModel, type ThumbnailFactory, Thumbnails } from '../../src/presentation/three3d/thumbnail';
+import {
+  dressUp,
+  frameFace,
+  frameModel,
+  type ThumbnailFactory,
+  Thumbnails,
+} from '../../src/presentation/three3d/thumbnail';
 
 function prop(width: number, height: number, depth: number): Object3D {
   const mesh = new Mesh(new BoxGeometry(width, height, depth), new MeshToonMaterial());
@@ -120,5 +126,60 @@ describe('the 3D thumbnail renderer', () => {
 
   it('returns null when framing an empty model', () => {
     expect(frameModel(new Group())).toBeNull();
+  });
+
+  /** A cat 1 m tall wearing shades, with a jacket and a guitar on its back that it may not have on. */
+  function dressedCat(): Object3D {
+    const cat = prop(0.5, 1, 0.4);
+    const part = (name: string, y: number, width: number) => {
+      const node = new Group();
+      node.name = name;
+      const mesh = new Mesh(new BoxGeometry(width, 0.1, 0.1), new MeshToonMaterial());
+      mesh.name = `${name}_1`;
+      node.add(mesh);
+      node.position.y = y;
+      cat.add(node);
+      return node;
+    };
+    part('worn_star-shades', 0.85, 0.4);
+    part('worn_leather-jacket', 0.4, 0.6);
+    part('carried_guitar', 1.6, 0.3);
+    return cat;
+  }
+
+  it('dresses a photo in what is worn now, and nothing carried', () => {
+    const cat = dressedCat();
+    dressUp(cat, { wears: ['star-shades'] });
+    expect(cat.getObjectByName('worn_star-shades')!.visible).toBe(true);
+    expect(cat.getObjectByName('worn_star-shades_1')!.visible).toBe(true);
+    expect(cat.getObjectByName('worn_leather-jacket')!.visible).toBe(false);
+    expect(cat.getObjectByName('carried_guitar')!.visible).toBe(false);
+  });
+
+  it("frames a face by what is drawn: a hidden guitar above the head doesn't push it away", () => {
+    const cat = dressedCat();
+    const dressed = frameFace(cat)!;
+    dressUp(cat, { wears: [] });
+    const bare = frameFace(cat)!;
+    // Without the guitar standing over its head, the face fills the photo: the camera is nearer.
+    expect(bare.position.length()).toBeLessThan(dressed.position.length());
+  });
+
+  it('renders the same face again for each outfit', async () => {
+    const factory: ThumbnailFactory = {
+      render: (scene) => {
+        const shades = scene.getObjectByName('worn_star-shades');
+        return `shades:${shades?.visible ?? 'none'}`;
+      },
+      dispose: () => {},
+    };
+    const instance = vi.fn(async () => dressedCat());
+    const thumbnails = new Thumbnails({ instance }, () => document, factory);
+    await expect(thumbnails.render('character/protagonist', 64, 'face', { wears: [] })).resolves.toBe('shades:false');
+    await expect(thumbnails.render('character/protagonist', 64, 'face', { wears: ['star-shades'] })).resolves.toBe(
+      'shades:true',
+    );
+    await expect(thumbnails.render('character/protagonist', 64, 'face', { wears: [] })).resolves.toBe('shades:false');
+    expect(instance).toHaveBeenCalledTimes(2);
   });
 });
