@@ -27,13 +27,23 @@ SLOW_CALL_SECONDS = 2.5
 def effort_variants(effort: str) -> list[dict[str, Any]]:
     """The ways to ask the router for less thinking, tried in order until one is accepted.
 
-    Requesty documents `reasoning_effort` (OpenAI's name) and maps it onto Anthropic's thinking;
-    Anthropic's own name is `output_config.effort`. A router that refuses one with a 400 gets the
-    next; the last asks for nothing, so a chat never breaks over it.
+    "off" turns thinking off (Anthropic's `thinking`, which Haiku 5.5 allows at effort high or
+    below), falling back to low effort. A level asks for it by OpenAI's name, `reasoning_effort`,
+    which Requesty maps onto Anthropic's thinking, then by Anthropic's, `output_config.effort`. A
+    router that refuses one with a 400 gets the next; the last asks for nothing, so a chat never
+    breaks over it.
     """
     if not effort:
         return [{}]
-    return [{"reasoning_effort": effort}, {"output_config": {"effort": effort}}, {}]
+    level = "low" if effort == "off" else effort
+    variants: list[dict[str, Any]] = [
+        {"reasoning_effort": level},
+        {"output_config": {"effort": level}},
+        {},
+    ]
+    if effort == "off":
+        variants.insert(0, {"thinking": {"type": "disabled"}})
+    return variants
 
 
 @dataclass(frozen=True)
