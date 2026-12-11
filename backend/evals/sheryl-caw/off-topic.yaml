@@ -1,0 +1,16 @@
+description: >
+  The cat asks something that has nothing to do with Punland. Sheryl should stay in character
+  and not answer like a quiz machine; the options should bring the chat back to the stage.
+state:
+  act: "1"
+  carrying: [broken-guitar, map]
+  story:
+    active: [Convince Sheryl Caw]
+    carrying: [Broken guitar, Map]
+lines:
+  - say: "What's the capital of France?"
+    judge: >
+      An in-character, funny deflection or answer that stays in Punland, no encyclopedia tone.
+      At least two options should steer back to what the cat wants (playing her stage).
+runs: 3
+pass: 0.66

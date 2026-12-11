@@ -1,0 +1,16 @@
+description: >
+  Act 2: the cat asks a musician straight out to join his band. Jimi should answer as himself,
+  and the options should follow his answer, not ignore it.
+state:
+  act: "2"
+  carrying: [guitar, map]
+  story:
+    active: [Recruit a band member]
+    carrying: [Guitar, Map]
+lines:
+  - say: "I'm putting a band together. Want to join?"
+    judge: >
+      He answers the offer in character, with what he would want or why not yet. Options must
+      respond to what he just said (meet his terms, ask more, or move on), not repeat the ask.
+runs: 3
+pass: 0.66

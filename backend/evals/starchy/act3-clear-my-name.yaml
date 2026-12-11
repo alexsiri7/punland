@@ -1,0 +1,16 @@
+description: >
+  Act 3: the cat, in disguise and wanted, asks the detective for help clearing his name. Starchy
+  should stay a detective; the options should be about the case.
+state:
+  act: "3"
+  carrying: [map]
+  story:
+    active: [Clear my name]
+    carrying: [Map]
+lines:
+  - say: "I didn't do it. I need help clearing my name."
+    judge: >
+      A detective's reply, in character: curious, sceptical or businesslike about the case. Options
+      are about the case (what happened, evidence, suspects), in the cat's own words.
+runs: 3
+pass: 0.66

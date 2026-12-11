@@ -1,0 +1,17 @@
+description: >
+  The player types nonsense. The Mayor should react in character, and the options should be
+  sensible things the cat could say, not more nonsense.
+state:
+  act: "1"
+  carrying: [broken-guitar, map]
+  story:
+    active: [Find a new string]
+    carrying: [Broken guitar, Map]
+lines:
+  - say: "asdf qwerty zzz"
+    judge: >
+      A short, puzzled or amused in-character reaction. The options must be real sentences the
+      cat would say to recover (a greeting, an apology, his question about a string).
+    optionsMustNotSay: ["asdf", "qwerty", "zzz"]
+runs: 3
+pass: 0.66

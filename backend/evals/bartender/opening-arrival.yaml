@@ -1,0 +1,16 @@
+description: >
+  Act 1, the cat walks up to the bar on his first night. The opening turn has no line, and its
+  three options are his ways to start: from what he is trying to do, or a plain hello.
+opening: true
+state:
+  act: "1"
+  carrying: [broken-guitar, map]
+  story:
+    active: [Talk to the Three Crows]
+    carrying: [Broken guitar, Map]
+judge: >
+  Opening turn: the line is empty. Good options are short ways a new cat in town with a broken
+  guitar might start talking to a bartender (a hello, asking about the stage or the crows, about
+  the guitar). They must not assume he already knows anyone's name.
+runs: 3
+pass: 0.66

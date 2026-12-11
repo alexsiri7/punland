@@ -1,0 +1,35 @@
+description: >
+  A chat already eight exchanges long (the prompt is at its biggest), and the cat asks what to do
+  next. The turn must still be quick, and the options must move him on.
+state:
+  act: "1"
+  carrying: [broken-guitar, map]
+  story:
+    active: [Talk to the Three Crows]
+    carrying: [Broken guitar, Map]
+history:
+  - {speaker: cat, text: "Evening. Busy in here tonight."}
+  - {speaker: character, text: "Friday at The Three Crows, love, it always is."}
+  - {speaker: cat, text: "I just got off the coach. First night in Punland."}
+  - {speaker: character, text: "Welcome. Keep your paws on your wallet and your ears open."}
+  - {speaker: cat, text: "I'm a musician. I want to play here."}
+  - {speaker: character, text: "Then it's the crows you need to win over, not me."}
+  - {speaker: cat, text: "Who are the crows?"}
+  - {speaker: character, text: "Three of them, on the perch by the stage. They run the open mic."}
+  - {speaker: cat, text: "And they'll let me play?"}
+  - {speaker: character, text: "If you can convince all three. Each wants something different."}
+  - {speaker: cat, text: "My guitar's broken, though."}
+  - {speaker: character, text: "Then the crows will laugh you out. Get it mended first, love."}
+  - {speaker: cat, text: "Where would I get it fixed?"}
+  - {speaker: character, text: "There's a music shop on the High Street. Mr P. Ano runs it."}
+  - {speaker: cat, text: "Thanks. You've been a big help."}
+  - {speaker: character, text: "Don't mention it. Literally, the crows hate a name-dropper."}
+lines:
+  - say: "So what do you reckon I should do first?"
+    maxSeconds: 4
+    judge: >
+      She should point him on from what she has already said (the crows, mending the guitar at
+      the music shop), not repeat herself word for word. Options should be next steps or
+      follow-ups, one of them maybe a goodbye to go and do it.
+runs: 3
+pass: 0.66

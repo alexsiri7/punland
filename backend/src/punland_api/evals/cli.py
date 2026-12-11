@@ -14,8 +14,8 @@ from ..characters import Character, load_characters
 from ..config import Settings
 from ..model import Model, model_from_settings
 from .loader import DialogueCase, EvalCase, EvalLoadError, SongCase, default_evals_dir, load_cases
-from .report import report_to_json, report_to_markdown
-from .runner import DEFAULT_MAX_CALLS, MAX_ALLOWED_CALLS, run_suite
+from .report import report_to_json, report_to_markdown, transcript_markdown
+from .runner import DEFAULT_MAX_CALLS, DEFAULT_MAX_SECONDS, MAX_ALLOWED_CALLS, run_suite
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -73,6 +73,23 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         help="Write the Markdown report to this path.",
+    )
+    parser.add_argument(
+        "--max-seconds",
+        type=float,
+        default=DEFAULT_MAX_SECONDS,
+        help="Fail a chat turn slower than this, unless its case sets maxSeconds.",
+    )
+    parser.add_argument(
+        "--judge",
+        action="store_true",
+        help="Also ask the model to judge each chat turn's line and options (one call a turn).",
+    )
+    parser.add_argument(
+        "--transcripts-out",
+        type=Path,
+        default=None,
+        help="Write every chat turn (line, options, time, verdict) as Markdown to this path.",
     )
     parser.add_argument(
         "--report-only",
@@ -176,6 +193,8 @@ def main(
             model_name=settings.dialogue_model,
             max_calls=args.max_calls,
             runs_override=args.runs,
+            max_seconds=args.max_seconds,
+            judge=args.judge,
         )
     )
 
@@ -186,6 +205,10 @@ def main(
     if args.md_out is not None:
         args.md_out.parent.mkdir(parents=True, exist_ok=True)
         args.md_out.write_text(markdown, encoding="utf-8")
+
+    if args.transcripts_out is not None:
+        args.transcripts_out.parent.mkdir(parents=True, exist_ok=True)
+        args.transcripts_out.write_text(transcript_markdown(report), encoding="utf-8")
 
     print(markdown, end="")
     if args.report_only or report.all_passed:

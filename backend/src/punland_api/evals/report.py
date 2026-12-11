@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from .runner import CaseResult, DialogueRunResult, EvalReport, SongRunResult
+from .runner import CaseResult, DialogueRunResult, EvalReport, SongRunResult, TurnResult
 
 
 def _run_to_dict(run: DialogueRunResult | SongRunResult) -> dict[str, Any]:
@@ -19,8 +19,11 @@ def _run_to_dict(run: DialogueRunResult | SongRunResult) -> dict[str, Any]:
                 {
                     "say": t.say,
                     "line": t.line,
+                    "options": list(t.options),
                     "fired": list(t.fired),
+                    **({"seconds": round(t.seconds, 2)} if t.seconds is not None else {}),
                     **({"reason": t.reason} if t.reason is not None else {}),
+                    **({"verdict": t.verdict} if t.verdict is not None else {}),
                 }
                 for t in run.turns
             ],
@@ -70,6 +73,7 @@ def report_to_dict(report: EvalReport) -> dict[str, Any]:
         "passed_cases": report.passed_cases,
         "failed_cases": report.failed_cases,
         "all_passed": report.all_passed,
+        **({"latency": report.latency} if report.latency else {}),
         "cases": [_case_to_dict(c) for c in report.cases],
     }
 
@@ -96,6 +100,38 @@ def _escape_cell(text: str) -> str:
     return text.replace("|", "\\|").replace("\n", " ")
 
 
+def _turn_lines(turn: TurnResult) -> list[str]:
+    fired = f" [fired: {', '.join(turn.fired)}]" if turn.fired else ""
+    secs = f" ({turn.seconds:.1f} s)" if turn.seconds is not None else ""
+    say = repr(turn.say) if turn.say is not None else "(walks up)"
+    out = [f"  - Cat: {say} → {turn.line!r}{fired}{secs}"]
+    if turn.options:
+        out.append(f"    - Options: {' / '.join(turn.options)}")
+    if turn.verdict:
+        out.append(f"    - Judge: {turn.verdict}")
+    return out
+
+
+def transcript_markdown(report: EvalReport) -> str:
+    """Every chat turn of the run, with its options, time and verdict, to read through."""
+    lines = ["# Chat transcripts", ""]
+    for case in report.cases:
+        if case.kind != "dialogue" or not case.runs:
+            continue
+        lines.append(f"## `{case.case_id}`")
+        if case.description:
+            lines.append(f"_{case.description.strip()}_")
+        for run in case.runs:
+            if not isinstance(run, DialogueRunResult):
+                continue
+            mark = "pass" if run.passed else "FAIL: " + "; ".join(run.failures)
+            lines.append(f"- Run {run.run} ({mark})")
+            for turn in run.turns:
+                lines.extend(_turn_lines(turn))
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def report_to_markdown(report: EvalReport) -> str:
     status = "PASS" if report.all_passed else "FAIL"
     lines = [
@@ -106,6 +142,14 @@ def report_to_markdown(report: EvalReport) -> str:
             f" · **Cases:** {report.passed_cases}/{len(report.cases)} passed"
             f" · **Calls:** {report.calls_used}/{report.max_calls}"
             + (" (capped)" if report.capped else "")
+        ),
+        *(
+            [
+                f"- **Chat turns:** {lat['turns']:g} · p50 {lat['p50']} s · p90 {lat['p90']} s"
+                f" · slowest {lat['max']} s"
+            ]
+            if (lat := report.latency)
+            else []
         ),
         "",
         "| Case | Kind | Pass rate | Threshold | Status | Notes |",
@@ -137,8 +181,7 @@ def report_to_markdown(report: EvalReport) -> str:
                 lines.append(f"- Run {run.run}: {reasons}")
                 if isinstance(run, DialogueRunResult):
                     for turn in run.turns:
-                        fired = f" [fired: {', '.join(turn.fired)}]" if turn.fired else ""
-                        lines.append(f"  - Cat: {turn.say!r} → {turn.line!r}{fired}")
+                        lines.extend(_turn_lines(turn))
                 elif isinstance(run, SongRunResult) and run.lines:
                     score_part = f" (score={run.score})" if run.score is not None else ""
                     lines.append(f"  - Lyrics{score_part}: {' / '.join(run.lines[:4])}")
