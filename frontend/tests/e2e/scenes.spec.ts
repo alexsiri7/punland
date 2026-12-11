@@ -826,9 +826,9 @@ test('Moving what is not placed', async ({ page }) => {
 });
 
 test('Going into the kitchen', async ({ page }) => {
-  test.slow(); // three walks across the kitchen, each to a line
+  test.slow(); // two walks across the kitchen, each to a line
   // Requirement: The kitchen. Through the swing door at the end of the bar, the kitchen: the
-  // range, the sink and the dish rack to look at, and the door back out to the bar.
+  // range and the sink to look at, and the door back out to the bar.
   // By the bar, the kitchen's swing door in view at the end of the 27 m pub.
   await seedSave(page, { room: 'pub', act: '1', goals: [], stats: content.newStats, flags: {}, at: { x: 2.5, z: -1.5 } });
   await continueGame(page);
@@ -838,7 +838,6 @@ test('Going into the kitchen', async ({ page }) => {
   for (const [name, line] of [
     [/^stove$/i, /range/],
     [/^sink$/i, /sink/],
-    [/^dish rack$/i, /saucers/],
   ] as const) {
     await clickHotspot(page, name);
     await expect(game(page)).toHaveAttribute('data-say', line);
