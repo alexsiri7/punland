@@ -33,8 +33,8 @@ async function dreaming(page: Page): Promise<void> {
     flags: { 'dream-open': true, 'dog-sang-first': true, 'crows-agreed': true },
     known: ['mem-coach', 'mem-last-string', 'mem-stolen-song'],
     journey: { left: { street: { room: 'bathroom' } }, gathered: ['same-song'] },
-    // By the songbook, at the dream's right-hand end.
-    at: { x: 4.6, z: -1.3 },
+    // By the songbook, just behind where the cat comes into the dream.
+    at: { x: -2.16, z: -0.68 },
   });
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 30_000 });
