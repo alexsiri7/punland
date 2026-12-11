@@ -150,6 +150,13 @@ A character with a `stranger` description SHALL be called by it (on hover, on it
 - WHEN a line the player hears says the character's name
 - THEN the character is called by its name from then on, and still after the game is saved and resumed
 
+### Requirement: A thing goes by what the player knows it as
+A hotspot MAY have `names`, each a name with conditions. It SHALL be called (on hover and on its button) by the first of them whose conditions hold, and by its own name while none does, so that a thing is named only as the player could know it by then.
+
+#### Scenario: A door before the player knows whose it is
+- WHEN the player hovers over a hotspot whose `names` say "Song Master's door" once he has the flyer, and he hasn't
+- THEN it is called by its own name, "Door", and by "Song Master's door" once he has picked the flyer up
+
 ### Requirement: Playing on a phone
 On a phone held sideways the room SHALL fill the screen, with the UI over its foot at sizes a finger can use: text at least 12 px (a conversation's line 14 px, its reply box 16 px), and controls at least 44 px each way. On a phone held upright the game SHALL ask for it to be turned sideways, and wait. The page SHALL NOT scroll under the finger, and the game SHALL draw at most two pixels per CSS pixel each way. A conversation's reply box SHALL stay on screen with the on-screen keyboard up.
 

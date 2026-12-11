@@ -110,3 +110,36 @@ describe('a stranger', () => {
     expect(nameOf(c, fromSave(old, c), 'busker')).toBe('Bob Marrow');
   });
 });
+
+// Scenes spec, "A thing goes by what the player knows it as" (schema 1.67): a hotspot's `names`
+// call it something else while their conditions hold, the first that holds.
+describe("a hotspot's names", () => {
+  const withNames = (names: unknown) =>
+    given((copy) => {
+      const hotspot = copy['content/rooms/pub.json'].hotspots.find((h: { id: string }) => h.id === 'busker');
+      hotspot.names = names;
+    });
+
+  it('is its name until a name of its holds, then the first that holds', () => {
+    const c = withNames([
+      { when: [{ flag: 'tip-taken' }], name: 'Bob Marrow, tip taken' },
+      { when: [{ visited: 'pub' }], name: 'Bob Marrow by the door' },
+    ]);
+    const state = { ...inPub(c), named: ['busker'] };
+    expect(hotspotName(c, { ...state, visited: [] }, busker(c))).toBe('Bob Marrow');
+    expect(hotspotName(c, state, busker(c))).toBe('Bob Marrow by the door');
+    expect(hotspotName(c, { ...state, flags: { ...state.flags, 'tip-taken': true } }, busker(c))).toBe(
+      'Bob Marrow, tip taken',
+    );
+  });
+
+  it('still calls a stranger by its description inside the name', () => {
+    const c = withNames([{ when: [{ visited: 'pub' }], name: 'Bob Marrow by the door' }]);
+    expect(hotspotName(c, inPub(c), busker(c))).toBe('Busker in a scarf by the door');
+  });
+
+  it('refuses a name without conditions or text', () => {
+    expect(() => withNames([{ name: 'Busker' }])).toThrow(/when/);
+    expect(() => withNames([{ when: [] }])).toThrow(/name/);
+  });
+});

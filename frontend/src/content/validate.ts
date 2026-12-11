@@ -1736,6 +1736,9 @@ function readRoom(room: Field, everywhere: Known): Room {
     if (seen.has(id)) idField.problem('is used by another hotspot in this room');
     seen.add(id);
     const presentWhen = hotspot.get('presentWhen').optional((field) => conditions(field, known));
+    const names = hotspot.get('names').optional((field) =>
+      field.list((entry) => ({ when: conditions(entry.get('when'), known), name: entry.get('name').text() })),
+    );
     const board = hotspot.get('board').optional((field) => field.id('ranking', known.ranking));
     const size = hotspot.get('size').optional(boardSize);
     if (size !== undefined && board === undefined) hotspot.get('size').problem('goes only with board');
@@ -1754,6 +1757,7 @@ function readRoom(room: Field, everywhere: Known): Room {
       target: readTarget(hotspot.get('target'), known),
       walkTo: onFloor(hotspot.get('walkTo')),
       interactions: hotspot.get('interactions').list((interaction) => readInteraction(interaction, known)),
+      ...(names !== undefined && { names }),
       ...(presentWhen !== undefined && { presentWhen }),
       ...(board !== undefined && { board }),
       ...(size !== undefined && { size }),

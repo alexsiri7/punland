@@ -92,9 +92,10 @@ export interface Manifest {
  * (on hover, its hotspot's button, the conversation panel) until its name is said in a line they
  * hear (`GameState.named`, domain/names.ts). And 66 the `connect` effect: a string board of photo
  * pins (`id`, `name`, `picture`) the player ties red string between, its `links`, and `onSolved`
- * effects once every link is tied.
+ * effects once every link is tied. And 67 a hotspot's `names`: what the player calls it while
+ * their conditions hold (the first that holds), so a thing goes by only what he could know it as.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 66 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 67 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 
