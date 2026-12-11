@@ -1,6 +1,6 @@
 """Gordon's larder pantry cupboard, object/pantry (#647) and object/pantry-closed (#687): a tall
-Victorian wooden larder cupboard (~1.98 m tall, ~1.24 m wide) standing at (-2.4, -2.0) in the
-kitchen.
+Victorian wooden larder cupboard (~1.98 m tall, ~1.24 m wide) standing at (3.6, -1.9) in the
+kitchen, at the dish rack's end, clear of Gordon's rounds between the stove and the hatch.
 
 By default builds the open variant (`object/pantry`) with both fielded doors swung wide open,
 stocked with plump flour sacks and onions on the bottom shelf, colourful tins and onions on the
