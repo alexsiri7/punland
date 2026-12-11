@@ -74,7 +74,9 @@ def test_requesty_model_request() -> None:
         return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
 
     messages = [{"role": "user", "content": "Hi."}]
-    model = RequestyModel("k", "some/model", "https://router.example/v1", httpx.MockTransport(ok))
+    model = RequestyModel(
+        "k", "some/model", "https://router.example/v1", httpx.MockTransport(ok), effort="low"
+    )
     assert asyncio.run(model(messages)) == "{}"
     assert seen[0].method == "POST"
     assert str(seen[0].url) == "https://router.example/v1/chat/completions"

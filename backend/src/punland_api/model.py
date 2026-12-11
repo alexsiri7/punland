@@ -5,6 +5,7 @@ if any, and the tools it called. A model called without tools still answers with
 """
 
 import asyncio
+import json
 import logging
 import time
 from collections.abc import Awaitable, Callable
@@ -25,25 +26,91 @@ SLOW_CALL_SECONDS = 2.5
 
 
 def effort_variants(effort: str) -> list[dict[str, Any]]:
-    """The ways to ask the router for less thinking, tried in order until one is accepted.
+    """The ways to ask chat completions for less thinking, tried in order until one is accepted.
 
-    "off" turns thinking off (Anthropic's `thinking`, which Haiku 5.5 allows at effort high or
-    below), falling back to low effort. A level asks for it by OpenAI's name, `reasoning_effort`,
-    which Requesty maps onto Anthropic's thinking, then by Anthropic's, `output_config.effort`. A
-    router that refuses one with a 400 gets the next; the last asks for nothing, so a chat never
-    breaks over it.
+    A level asks for it by OpenAI's name, `reasoning_effort`, which Requesty maps onto Anthropic's
+    thinking, then by Anthropic's, `output_config.effort`. "off" asks for "low" here: chat
+    completions has no way to turn thinking off (Requesty drops `thinking`), so "off" goes to the
+    Messages endpoint instead (RequestyModel). A router that refuses one with a 400 gets the next;
+    the last asks for nothing, so a chat never breaks over it.
     """
     if not effort:
         return [{}]
     level = "low" if effort == "off" else effort
-    variants: list[dict[str, Any]] = [
-        {"reasoning_effort": level},
-        {"output_config": {"effort": level}},
-        {},
-    ]
-    if effort == "off":
-        variants.insert(0, {"thinking": {"type": "disabled"}})
-    return variants
+    return [{"reasoning_effort": level}, {"output_config": {"effort": level}}, {}]
+
+
+# A chat answer's shape (conversation.py's ANSWER_FORMAT, and "trigger" for json_fire), asked of
+# the Messages endpoint as structured output: it has no JSON mode, and without one Haiku sometimes
+# answered in plain words.
+ANSWER_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "line": {"type": "string"},
+        "options": {"type": "array", "items": {"type": "string"}},
+        "mood": {"type": "string"},
+        "gesture": {"type": "string"},
+        "trigger": {"type": "string"},
+    },
+    "required": ["line", "options", "mood"],
+    "additionalProperties": False,
+}
+
+
+def to_messages_api(
+    messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None, tool_choice: str
+) -> dict[str, Any]:
+    """Chat-completions messages and tools as an Anthropic Messages request's fields."""
+    system: list[str] = []
+    out: list[dict[str, Any]] = []
+    for m in messages:
+        role = m.get("role")
+        content = m.get("content") or ""
+        if role == "system":
+            system.append(str(content))
+        elif role == "tool":
+            block = {
+                "type": "tool_result",
+                "tool_use_id": str(m.get("tool_call_id", "")),
+                "content": str(content),
+            }
+            if out and out[-1]["role"] == "user" and isinstance(out[-1]["content"], list):
+                out[-1]["content"].append(block)
+            else:
+                out.append({"role": "user", "content": [block]})
+        elif role == "assistant" and m.get("tool_calls"):
+            blocks: list[dict[str, Any]] = [{"type": "text", "text": content}] if content else []
+            for call in m["tool_calls"]:
+                fn = call.get("function") or {}
+                try:
+                    args = json.loads(fn.get("arguments") or "{}")
+                except ValueError:
+                    args = {}
+                blocks.append(
+                    {
+                        "type": "tool_use",
+                        "id": call.get("id", ""),
+                        "name": fn.get("name", ""),
+                        "input": args,
+                    }
+                )
+            out.append({"role": "assistant", "content": blocks})
+        else:
+            out.append({"role": role, "content": str(content)})
+    fields: dict[str, Any] = {"messages": out}
+    if system:
+        fields["system"] = "\n\n".join(system)
+    if tools:
+        fields["tools"] = [
+            {
+                "name": t["function"]["name"],
+                "description": t["function"].get("description", ""),
+                "input_schema": t["function"]["parameters"],
+            }
+            for t in tools
+        ]
+        fields["tool_choice"] = {"type": "none" if tool_choice == "none" else "auto"}
+    return fields
 
 
 @dataclass(frozen=True)
@@ -69,7 +136,14 @@ class ModelUnusable(Exception):
 
 
 class RequestyModel:
-    """Requesty's OpenAI-compatible chat completions. The key never leaves the backend."""
+    """Requesty's OpenAI-compatible chat completions. The key never leaves the backend.
+
+    A chat line with thinking "off" goes to Requesty's Anthropic Messages endpoint instead, the
+    one way through the router that turns Haiku 5.5's thinking off (measured 2026-12-11 with
+    scripts/chat_probe.py: a trigger turn's median 3.7 s and ~600 tokens at the default, 1.3 s and
+    ~110 tokens with thinking off). Should that endpoint refuse a call (4xx), chat completions at
+    low effort takes over for good.
+    """
 
     def __init__(
         self,
@@ -83,7 +157,9 @@ class RequestyModel:
         self._model = model
         self._base_url = base_url.rstrip("/")
         self._transport = transport
-        self._variants = effort_variants(config.DIALOGUE_EFFORT if effort is None else effort)
+        effort = config.DIALOGUE_EFFORT if effort is None else effort
+        self._variants = effort_variants(effort)
+        self._thinking_off = effort == "off"
         # One client, kept open, so each call reuses the router's connection instead of opening
         # a new TLS one (per event loop: a client can't outlive the loop it was made in).
         self._client: httpx.AsyncClient | None = None
@@ -105,6 +181,10 @@ class RequestyModel:
     ) -> str | Reply:
         # A caller's own cap (a song's), else the dialogue's, larger when it offers triggers.
         cap = max_tokens or (config.TRIGGER_MAX_TOKENS if tools else config.MAX_TOKENS)
+        if self._thinking_off and max_tokens is None:
+            reply = await self._without_thinking(messages, tools, tool_choice, cap)
+            if reply is not None:
+                return reply
         body: dict[str, Any] = {
             "model": self._model,
             "messages": messages,
@@ -141,6 +221,66 @@ class RequestyModel:
             and isinstance(call["function"].get("name"), str)
         )
         return Reply(text=message.get("content"), tool_calls=calls)
+
+    async def _without_thinking(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None,
+        tool_choice: str,
+        cap: int,
+    ) -> str | Reply | None:
+        """The answer from the Messages endpoint with thinking off, or None to use chat
+        completions instead (the endpoint refused the call, and is not asked again)."""
+        body = {
+            "model": self._model,
+            "max_tokens": cap,
+            "thinking": {"type": "disabled"},
+            "output_config": {"format": {"type": "json_schema", "schema": ANSWER_SCHEMA}},
+            **to_messages_api(messages, tools, tool_choice),
+        }
+        started = time.monotonic()
+        res = await self._http().post(
+            f"{self._base_url}/messages",
+            headers={
+                "Authorization": f"Bearer {self._api_key}",
+                "x-api-key": self._api_key,
+                "anthropic-version": "2023-06-01",
+            },
+            json=body,
+        )
+        if 400 <= res.status_code < 500 and res.status_code != 429:
+            log.warning(
+                "messages endpoint refused a call, now chat completions: %s",
+                f"{res.status_code} {res.text[:300]}",
+            )
+            self._thinking_off = False
+            return None
+        res.raise_for_status()
+        data = res.json()
+        seconds = time.monotonic() - started
+        if seconds >= SLOW_CALL_SECONDS:
+            usage = data.get("usage") if isinstance(data, dict) else None
+            log.warning("slow model call: %.1f s, thinking off, usage %s", seconds, usage)
+        blocks = data.get("content") if isinstance(data, dict) else None
+        if not isinstance(blocks, list):
+            error = data.get("error") if isinstance(data, dict) else None
+            raise ModelUnusable(f"no message (error: {str(error)[:200]})")
+        blocks = [b for b in blocks if isinstance(b, dict)]
+        text = "".join(str(b.get("text", "")) for b in blocks if b.get("type") == "text")
+        if not tools:
+            if not text:
+                raise ModelUnusable(f"no content (stop_reason: {data.get('stop_reason')})")
+            return text
+        calls = tuple(
+            ToolCall(
+                id=str(b.get("id", "")),
+                name=str(b["name"]),
+                arguments=json.dumps(b.get("input") or {}),
+            )
+            for b in blocks
+            if b.get("type") == "tool_use" and isinstance(b.get("name"), str)
+        )
+        return Reply(text=text or None, tool_calls=calls)
 
     async def _post(self, body: dict[str, Any], lower_effort: bool) -> Any:
         extra = self._variants[0] if lower_effort else {}

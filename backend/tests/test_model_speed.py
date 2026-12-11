@@ -10,7 +10,7 @@ import json
 
 import httpx
 
-from punland_api.model import RequestyModel
+from punland_api.model import Reply, RequestyModel, ToolCall, to_messages_api
 
 MESSAGES = [{"role": "user", "content": "Hi."}]
 
@@ -33,26 +33,97 @@ def test_a_chat_line_asks_for_low_effort() -> None:
     assert seen[0]["reasoning_effort"] == "low"
 
 
-def test_off_turns_thinking_off_first() -> None:
-    seen: list[dict] = []
-    model = RequestyModel("k", "m", "https://router.example/v1", answering(seen), effort="off")
-    asyncio.run(model(MESSAGES))
-    assert seen[0]["thinking"] == {"type": "disabled"}
-    assert "reasoning_effort" not in seen[0]
+def messages_answer(seen: list[httpx.Request], blocks: list[dict]) -> httpx.MockTransport:
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.path.endswith("/messages"):
+            return httpx.Response(200, json={"content": blocks, "stop_reason": "end_turn"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
+
+    return httpx.MockTransport(handle)
 
 
-def test_off_refused_falls_back_to_low_effort() -> None:
-    seen: list[dict] = []
-    transport = answering(seen, refuse="thinking")
+def test_off_asks_the_messages_endpoint_with_thinking_disabled() -> None:
+    seen: list[httpx.Request] = []
+    transport = messages_answer(seen, [{"type": "text", "text": '{"line": "Hi."}'}])
     model = RequestyModel("k", "m", "https://router.example/v1", transport, effort="off")
+    messages = [{"role": "system", "content": "Be a cat."}, *MESSAGES]
+    assert asyncio.run(model(messages)) == '{"line": "Hi."}'
+    assert str(seen[0].url) == "https://router.example/v1/messages"
+    body = json.loads(seen[0].content)
+    assert body["thinking"] == {"type": "disabled"}
+    assert body["output_config"]["format"]["type"] == "json_schema"
+    assert body["system"] == "Be a cat."
+    assert body["messages"] == MESSAGES
+
+
+def test_off_sends_triggers_as_tools_and_reads_tool_use() -> None:
+    seen: list[httpx.Request] = []
+    blocks = [{"type": "tool_use", "id": "t1", "name": "fire_trigger", "input": {"trigger": "x"}}]
+    model = RequestyModel(
+        "k", "m", "https://router.example/v1", messages_answer(seen, blocks), effort="off"
+    )
+    tool = {
+        "type": "function",
+        "function": {"name": "fire_trigger", "description": "d", "parameters": {"type": "object"}},
+    }
+    reply = asyncio.run(model(MESSAGES, tools=[tool]))
+    assert reply == Reply(
+        text=None, tool_calls=(ToolCall("t1", "fire_trigger", '{"trigger": "x"}'),)
+    )
+    body = json.loads(seen[0].content)
+    assert body["tools"] == [
+        {"name": "fire_trigger", "description": "d", "input_schema": {"type": "object"}}
+    ]
+    assert body["tool_choice"] == {"type": "auto"}
+
+
+def test_tool_results_go_back_as_one_user_message() -> None:
+    messages = [
+        *MESSAGES,
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {"id": "a", "function": {"name": "fire_trigger", "arguments": '{"trigger": "x"}'}},
+                {"id": "b", "function": {"name": "fire_trigger", "arguments": '{"trigger": "y"}'}},
+            ],
+        },
+        {"role": "tool", "tool_call_id": "a", "content": "Done: x."},
+        {"role": "tool", "tool_call_id": "b", "content": "Done: y."},
+    ]
+    fields = to_messages_api(messages, None, "none")
+    assert fields["messages"][1]["content"][0] == {
+        "type": "tool_use",
+        "id": "a",
+        "name": "fire_trigger",
+        "input": {"trigger": "x"},
+    }
+    assert [b["tool_use_id"] for b in fields["messages"][2]["content"]] == ["a", "b"]
+    assert len(fields["messages"]) == 3
+
+
+def test_a_refused_messages_endpoint_hands_over_to_low_effort() -> None:
+    seen: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.path.endswith("/messages"):
+            return httpx.Response(404, json={"error": "no such endpoint"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
+
+    model = RequestyModel(
+        "k", "m", "https://router.example/v1", httpx.MockTransport(handle), effort="off"
+    )
 
     async def two_turns() -> None:
-        await model(MESSAGES)
-        await model(MESSAGES)
+        assert await model(MESSAGES) == "{}"
+        assert await model(MESSAGES) == "{}"
 
     asyncio.run(two_turns())
-    assert seen[2]["reasoning_effort"] == "low"
-    assert "thinking" not in seen[2]
+    paths = [r.url.path for r in seen]
+    assert paths == ["/v1/messages", "/v1/chat/completions", "/v1/chat/completions"]
+    assert json.loads(seen[1].content)["reasoning_effort"] == "low"
 
 
 def test_a_song_keeps_the_models_own_effort() -> None:
