@@ -79,7 +79,12 @@ function normalizeEvaluatedTurn(raw: DialogueTurn): DialogueTurn {
   const { mood, gesture, options, ...rest } = raw;
   return {
     ...rest,
-    options: options.map(({ text }) => ({ text })),
+    // A reply that leaves or shows keeps its mark: the game plays it rather than sending it to the model.
+    options: options.map(({ text, leave, show }) => ({
+      text,
+      ...(leave === true && { leave }),
+      ...(typeof show === 'string' && show !== '' && { show }),
+    })),
     ...(typeof mood === 'string' && (MOODS as readonly string[]).includes(mood) && { mood }),
     ...(typeof gesture === 'string' && (GESTURES as readonly string[]).includes(gesture) && { gesture }),
   };
