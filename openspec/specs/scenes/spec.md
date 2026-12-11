@@ -907,11 +907,11 @@ The pub SHALL have three crows behind the bar, a pub floor of leather banquettes
 - AND the pub has no stage to look at
 
 ### Requirement: The kitchen
-The pub SHALL have a kitchen, through a swing door at the end of the bar, where the cat and the dog will work: a range with pots on it, a prep counter, a sink, a dish rack and Gordon's pantry at the far end, clear of the chef's rounds between the range and the hatch, the cat able to look at the range and the sink, and a door back to the bar.
+The pub SHALL have a kitchen, through a swing door at the end of the bar, where the cat and the dog will work: a range with pots on it, a prep counter, a sink, a dish rack and, against the bare wall past it, Gordon's pantry, clear of the chef's rounds between the range and the hatch, the cat able to look at the range, the sink and the dish rack, and a door back to the bar.
 
 #### Scenario: Going into the kitchen
 - WHEN the player goes through the kitchen door in the pub
-- THEN the player is in the kitchen, can look at the range and the sink, and can go back out to the bar
+- THEN the player is in the kitchen, can look at the range, the sink and the dish rack, and can go back out to the bar
 
 ### Requirement: Placeholder art
 The skeleton SHALL work with placeholder art, and replacing a room's art MUST NOT require changing game logic. A room's art is its art layer files while rooms are drawn in 2D, and its scene model once they are drawn in 3D (models spec).
