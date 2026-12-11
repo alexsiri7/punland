@@ -2346,9 +2346,11 @@ class Bathroom:
 
     def last_stall(self) -> None:
         """Builds the right-hand cubicle door twice as swappable hotspot nodes:
-        - `hit_last-stall`: door shut tight with a crooked hand-written 'OUT OF ORDER' taped paper
-          sign (Bebas Neue lettering + corner masking tape), a sagging caution cord across the door,
-          and a toilet plunger leaning against it (all clear of the walkable floor).
+        - `hit_last-stall`: door shut tight, a toilet plunger leaning against it (all clear of the
+          walkable floor).
+        - `hit_out-of-order`: on that door, a crooked hand-written 'OUT OF ORDER' taped paper sign
+          (Bebas Neue lettering + corner masking tape) and a sagging caution cord: a node of its own,
+          drawn only while a hotspot on it is present (from the night the stall gets blocked).
         - `hit_last-stall-open`: the exact same door swung wide open inward (+82 deg) revealing the
           empty stall interior (also completely clear of the walkable floor)."""
         _x_start, x_mid, x_end, z_front, y_bot, y_top, post_w = self._cubicle_metrics()
@@ -2360,6 +2362,9 @@ class Bathroom:
         shut = self.room.body()
         self._build_cubicle_door(shut, dx0, dx1, z_front, y_bot, y_top, 0.0, "tap-hot")
 
+        # The OUT OF ORDER sign and cord are a hotspot node of their own (`hit_out-of-order`), so the
+        # stall can stand in working order until the night Paws flushes the basement's mess down it.
+        sign = self.room.body()
         # Crooked scrappy paper sheet taped across the upper-middle front of the shut door
         tilt = -6.0
         ang = math.radians(tilt)
@@ -2369,10 +2374,10 @@ class Bathroom:
         pw, ph = 0.58, 0.40
         pz0, pz1 = z_front + 0.026, z_front + 0.035
         piv = (pcx, pcy, 0.5 * (pz0 + pz1))
-        add_box(shut, (pcx - pw * 0.5, pcy - ph * 0.5, pz0), (pcx + pw * 0.5, pcy + ph * 0.5, pz1), "cream", bevel=0.002, rot_xyz=(0.0, 0.0, tilt), pivot=piv)
+        add_box(sign, (pcx - pw * 0.5, pcy - ph * 0.5, pz0), (pcx + pw * 0.5, pcy + ph * 0.5, pz1), "cream", bevel=0.002, rot_xyz=(0.0, 0.0, tilt), pivot=piv)
         # Scrappy hand-drawn red marker top/bottom bars framing the lettering
-        add_box(shut, (pcx - pw * 0.42, pcy + ph * 0.36, pz1 - 0.001), (pcx + pw * 0.42, pcy + ph * 0.41, pz1 + 0.004), "poster-red", rot_xyz=(0.0, 0.0, tilt), pivot=piv)
-        add_box(shut, (pcx - pw * 0.40, pcy - ph * 0.41, pz1 - 0.001), (pcx + pw * 0.40, pcy - ph * 0.36, pz1 + 0.004), "poster-red", rot_xyz=(0.0, 0.0, tilt), pivot=piv)
+        add_box(sign, (pcx - pw * 0.42, pcy + ph * 0.36, pz1 - 0.001), (pcx + pw * 0.42, pcy + ph * 0.41, pz1 + 0.004), "poster-red", rot_xyz=(0.0, 0.0, tilt), pivot=piv)
+        add_box(sign, (pcx - pw * 0.40, pcy - ph * 0.41, pz1 - 0.001), (pcx + pw * 0.40, pcy - ph * 0.36, pz1 + 0.004), "poster-red", rot_xyz=(0.0, 0.0, tilt), pivot=piv)
 
         # Four diagonal buff masking-tape strips holding the corners of the crooked sheet
         for sx, sy, tape_ang in (
@@ -2386,7 +2391,7 @@ class Bathroom:
             tx = pcx + lx * math.cos(ang) - ly * math.sin(ang)
             ty = pcy + lx * math.sin(ang) + ly * math.cos(ang)
             add_box(
-                shut,
+                sign,
                 (tx - 0.052, ty - 0.017, pz1 - 0.001),
                 (tx + 0.052, ty + 0.017, pz1 + 0.007),
                 "tape",
@@ -2412,7 +2417,7 @@ class Bathroom:
         cord_x0, cord_x1 = dx0 - 0.030, dx1 + 0.030
         cord_y = 1.03
         for hx in (cord_x0, cord_x1):
-            add_ellipsoid(shut, (hx, cord_y, z_front + 0.024), (0.018, 0.018, 0.014), "brass-warm", u_segs=8, v_segs=4)
+            add_ellipsoid(sign, (hx, cord_y, z_front + 0.024), (0.018, 0.018, 0.014), "brass-warm", u_segs=8, v_segs=4)
         cord_pts = []
         steps = 12
         for i in range(steps + 1):
@@ -2422,13 +2427,13 @@ class Bathroom:
             cy = cord_y - 0.17 * sag
             cz = z_front + 0.034 + 0.026 * sag
             cord_pts.append((cx, cy, cz))
-        add_tube(shut, cord_pts, 0.011, "poster-red", sides=8)
+        add_tube(sign, cord_pts, 0.011, "poster-red", sides=8)
         # Small brass clip collars along the sagging cord
         for u in (0.18, 0.50, 0.82):
             cx = cord_x0 + (cord_x1 - cord_x0) * u
             sag = 4.0 * u * (1.0 - u)
             add_ellipsoid(
-                shut, (cx, cord_y - 0.17 * sag, z_front + 0.034 + 0.026 * sag),
+                sign, (cx, cord_y - 0.17 * sag, z_front + 0.034 + 0.026 * sag),
                 (0.016, 0.016, 0.016), "brass", u_segs=8, v_segs=4,
             )
 
@@ -2447,7 +2452,9 @@ class Bathroom:
         add_lathe(shut, pl_x, pl_z, [(0.122, 0.022), (0.145, 0.021)], "brass", sides=10)
 
         shut_obj = shut.finish("last-stall-shut")
-        self.room.hotspot("last-stall", shut_obj, sign_out, sign_order, strict=False)
+        self.room.hotspot("last-stall", shut_obj, strict=False)
+        sign_obj = sign.finish("last-stall-sign")
+        self.room.hotspot("out-of-order", sign_obj, sign_out, sign_order, strict=False)
 
         # --- 2) Swung-open last stall (`hit_last-stall-open`) ---
         opened = self.room.body()

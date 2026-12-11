@@ -127,6 +127,12 @@
       "loop": false
     },
     {
+      "id": "sfx/flush",
+      "kind": "sfx",
+      "file": "sounds/sfx/flush.ogg",
+      "loop": false
+    },
+    {
       "id": "sfx/pickup",
       "kind": "sfx",
       "file": "sounds/sfx/pickup.ogg",

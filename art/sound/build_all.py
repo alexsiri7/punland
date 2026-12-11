@@ -38,6 +38,7 @@ ITEMS: list[tuple[str, str]] = [
     ("sfx", "shop-bell"),
     ("sfx", "coins"),
     ("sfx", "string-snap"),
+    ("sfx", "flush"),
     ("sfx", "pickup"),
     ("sfx", "footstep"),
     ("sfx", "ui-click"),
