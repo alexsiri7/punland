@@ -383,7 +383,13 @@ describe("the band's page", () => {
       followers: 40,
       posts: 2,
       faces: ['character/protagonist', 'character/busker'],
+      wears: [],
     });
+  });
+
+  it('dresses the player in what they wear now', () => {
+    const state: GameState = { ...newGame(game), worn: ['star-shades', 'leather-jacket'] };
+    expect(bandPage({ content: game, state }).wears).toEqual(['star-shades', 'leather-jacket']);
   });
 
   it('fills no more frames than the page has', () => {

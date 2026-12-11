@@ -52,6 +52,11 @@ export interface BandPage {
   followers: number;
   posts: number;
   faces: readonly ModelId[];
+  /**
+   * The items the player wears now: the player's photo (the first face) shows their `worn_<item>`
+   * nodes and no others, so the page shows the outfit the player has on.
+   */
+  wears?: readonly string[];
 }
 
 /**

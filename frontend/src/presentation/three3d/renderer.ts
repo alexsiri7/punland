@@ -374,7 +374,12 @@ export class Three3dRenderer implements Renderer {
     const page = this.page;
     const room = this.room;
     if (!page || !room) return;
-    void Promise.all(page.faces.map((model) => this.thumbnails.render(model, PAGE_FACE_PX, 'face'))).then((faces) => {
+    // The player's photo, the first, shows the outfit they wear now and nothing they carry.
+    const wears = page.wears ?? this.wears;
+    const photos = page.faces.map((model, slot) =>
+      this.thumbnails.render(model, PAGE_FACE_PX, 'face', slot === 0 ? { wears } : undefined),
+    );
+    void Promise.all(photos).then((faces) => {
       if (this.room !== room || this.page !== page) return;
       return room.setPage(page, faces).then(() => {
         if (this.room === room) this.changed();
