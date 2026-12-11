@@ -19,26 +19,44 @@ import httpx
 
 from punland_api import config
 from punland_api.characters import load_characters, load_hints, load_says
-from punland_api.conversation import Conversation, prepare
+from punland_api.conversation import Conversation, fire_tool, prepare
+from punland_api.facts import GameFacts
 from punland_api.model import REQUESTY_BASE_URL
 
 VARIANTS: dict[str, dict] = {
     "default": {},
     "off": {"thinking": {"type": "disabled"}},
     "low": {"reasoning_effort": "low"},
+    "none": {"reasoning_effort": "none"},
     "output-low": {"output_config": {"effort": "low"}},
 }
 REPLIES = ["Hi there, what's going on tonight?", "Tell me about yourself."]
 
 
-async def call(client: httpx.AsyncClient, model: str, messages: list, extra: dict) -> dict:
+# A chat already under way, so the prompt carries history as the game's do (3-4k tokens).
+HISTORY = tuple(
+    entry
+    for n in range(6)
+    for entry in (
+        {"speaker": "cat", "text": f"Question {n}: what do you think of the music round here?"},
+        {"speaker": "character", "text": "Oh, it's loud, love, and getting louder every night."},
+    )
+)
+
+
+async def call(
+    client: httpx.AsyncClient, model: str, messages: list, extra: dict, tools: list
+) -> dict:
     body = {
         "model": model,
         "messages": messages,
         "response_format": {"type": "json_object"},
-        "max_tokens": config.MAX_TOKENS,
+        "max_tokens": config.TRIGGER_MAX_TOKENS if tools else config.MAX_TOKENS,
         **extra,
     }
+    if tools:
+        body["tools"] = tools
+        body["tool_choice"] = "auto"
     headers = {}
     if key := os.environ.get("REQUESTY_API_KEY"):
         headers["Authorization"] = f"Bearer {key}"
@@ -50,7 +68,10 @@ async def call(client: httpx.AsyncClient, model: str, messages: list, extra: dic
     data = res.json()
     usage = data.get("usage") or {}
     choice = (data.get("choices") or [{}])[0]
-    content = (choice.get("message") or {}).get("content") or ""
+    message = choice.get("message") or {}
+    content = message.get("content") or ""
+    if not content and message.get("tool_calls"):
+        content = json.dumps({"line": f"(tool call) {message['tool_calls'][0]['function']}"})
     try:
         line = json.loads(content).get("line", "")
     except (ValueError, AttributeError):
@@ -75,15 +96,16 @@ async def main() -> None:
     says, hints = load_says(), load_hints(characters)
     prompts = []
     for cid in args.characters.split(","):
-        for reply in REPLIES:
-            p = prepare(characters[cid], Conversation(), reply, says=says, hints=hints)
-            prompts.append((cid, p.messages))
+        for reply, conv in ((REPLIES[0], Conversation()), (REPLIES[1], Conversation(HISTORY))):
+            p = prepare(characters[cid], conv, reply, facts=GameFacts(), says=says, hints=hints)
+            tools = [fire_tool(p.offered)] if p.offered else []
+            prompts.append((cid, p.messages, tools))
     async with httpx.AsyncClient(timeout=30) as client:
         for name in args.variants.split(","):
             results = []
             for _ in range(args.reps):
-                for cid, messages in prompts:
-                    r = await call(client, args.model, messages, VARIANTS[name])
+                for cid, messages, tools in prompts:
+                    r = await call(client, args.model, messages, VARIANTS[name], tools)
                     results.append((cid, r))
             ok = [r for _, r in results if "error" not in r]
             print(f"\n== {name} {VARIANTS[name]}: {len(ok)}/{len(results)} answered")
@@ -96,7 +118,7 @@ async def main() -> None:
                 )
             for cid, r in results[: len(prompts)]:
                 shown = r.get("error") or f"[{r['completion']} tok] {r['line'][:110]}"
-                print(f"   {cid:12} {r['seconds']:.2f}s {shown}")
+                print(f"   {cid:12} {r['seconds']:.2f}s p{r.get('prompt')} {shown}")
 
 
 if __name__ == "__main__":

@@ -64,11 +64,11 @@ HISTORY_EXCHANGES = _int("PUNLAND_HISTORY_EXCHANGES", 10)
 MAX_TOKENS = _int("PUNLAND_DIALOGUE_MAX_TOKENS", 1024)
 TRIGGER_MAX_TOKENS = _int("PUNLAND_TRIGGER_MAX_TOKENS", 1024)
 # How hard the model thinks before a chat line (model.py): Haiku 5.5 thinks by default at "medium",
-# and that thinking was most of a turn's wait (p50 2-4 s, p90 5-6 s, 2026-12-11). At "low" it
-# still wrote 350-700 tokens for a ~100-token answer (3-4.5 s a call), so chat lines turn it "off"
-# (low effort where the router refuses that). A level (low, medium, ...) asks for that effort; ""
-# sends nothing and leaves the model's default. Songs and the week's director keep the default:
-# they pass their own max_tokens.
+# and that thinking was most of a turn's wait (p50 2-4 s, p90 5-6 s, 2026-12-11). "off" (Alex's
+# call, 2026-12-11: good context, no thinking) sends chat lines to Requesty's Messages endpoint
+# with thinking disabled; chat completions can't turn it off. A level (low, medium, ...) asks chat
+# completions for that effort; "" sends nothing and leaves the model's default. Songs and the
+# week's director keep the default: they pass their own max_tokens.
 DIALOGUE_EFFORT = os.environ.get("PUNLAND_DIALOGUE_EFFORT", "off").strip()
 # The model's max_tokens for a song from the dream (song.py): eight short lines and the JSON round
 # them, with room for the model's thinking. Haiku 5.5 spends 1,000 to 2,000 tokens on a song: at

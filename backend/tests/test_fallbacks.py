@@ -125,7 +125,7 @@ def test_the_accounts_turns_used_up_says_turns(caplog: pytest.LogCaptureFixture)
 
 def requesty(body: dict) -> RequestyModel:
     transport = httpx.MockTransport(lambda _request: httpx.Response(200, json=body))
-    return RequestyModel("k", "some/model", "https://router.example/v1", transport)
+    return RequestyModel("k", "some/model", "https://router.example/v1", transport, effort="low")
 
 
 @pytest.mark.parametrize(

@@ -232,7 +232,7 @@ def test_requesty_sends_the_tools_and_reads_a_tool_call() -> None:
         return httpx.Response(200, json={"choices": [{"message": message}]})
 
     model = RequestyModel(
-        "k", "some/model", "https://router.example/v1", httpx.MockTransport(answer)
+        "k", "some/model", "https://router.example/v1", httpx.MockTransport(answer), effort="low"
     )
     reply = asyncio.run(model([{"role": "user", "content": "hi"}], tools=[{"type": "function"}]))
     assert reply == Reply(

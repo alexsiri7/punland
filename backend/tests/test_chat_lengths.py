@@ -95,7 +95,7 @@ def test_the_model_is_asked_for_at_most_max_tokens(monkeypatch: pytest.MonkeyPat
         sent.append(json.loads(request.content))
         return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
 
-    model = RequestyModel("key", "m", transport=httpx.MockTransport(handler))
+    model = RequestyModel("key", "m", transport=httpx.MockTransport(handler), effort="low")
     import asyncio
 
     asyncio.run(model([{"role": "user", "content": "hi"}]))

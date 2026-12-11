@@ -172,7 +172,7 @@ def test_the_song_asks_the_model_for_its_own_max_tokens() -> None:
         sent.append(json.loads(request.content))
         return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
 
-    model = RequestyModel("key", "m", transport=httpx.MockTransport(handler))
+    model = RequestyModel("key", "m", transport=httpx.MockTransport(handler), effort="low")
     asyncio.run(model([{"role": "user", "content": "hi"}], max_tokens=777))
     asyncio.run(model([{"role": "user", "content": "hi"}]))
     assert [body["max_tokens"] for body in sent] == [777, config.MAX_TOKENS]
