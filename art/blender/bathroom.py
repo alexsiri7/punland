@@ -2207,7 +2207,7 @@ class Bathroom:
         """Two classic British Victorian pub toilet cubicles in warm dark oak/mahogany along the
         right side of the bathroom (distinct from the bottle-green exit door!), raised 0.24 m on
         turned brass feet: left cubicle closed (crimson ENGAGED indicator) with toilet inside,
-        right cubicle interior left empty for its separate shut/open door nodes (`hit_last-stall` /
+        right cubicle with its own WC behind its separate shut/open door nodes (`hit_last-stall` /
         `hit_last-stall-open`), high-mounted cast-iron overhead flush cisterns connected to the
         copper main line, and a clear circular exhaust vent fan centered cleanly between them."""
         body, wall = self.body, self.wall
@@ -2244,30 +2244,24 @@ class Bathroom:
             z_front, y_bot, y_top, 0.0, "tap-hot",
         )
 
-        # Inside left cubicle: porcelain WC. Inside right cubicle: left empty (floor clear for Song Master).
+        # A porcelain WC in each cubicle: the last stall's is the one Paws flushes the bathroom's mess down in Act 1.
         # Both cubicles keep their high-level overhead cast-iron cisterns & copper plumbing.
         pipe_top_y = self.ceil_y - 0.370
         for idx_s, stall_cx in enumerate((0.5 * (x_start + x_mid), 0.5 * (x_mid + x_end))):
-            if idx_s == 0:
-                tz = wall + 0.34
-                add_lathe(
-                    body, stall_cx, tz,
-                    [(0.0, 0.148), (0.04, 0.140), (0.14, 0.104), (0.28, 0.125), (0.38, 0.184), (0.43, 0.194)],
-                    "porcelain", sides=14, scale_z=1.18,
-                )
-                add_lathe(body, stall_cx, tz + 0.01, [(0.43, 0.198), (0.46, 0.202), (0.465, 0.172)], "wood-warm", sides=14, scale_z=1.18)
-                add_ellipsoid(
-                    body, (stall_cx, 0.64, wall + 0.14), (0.178, 0.205, 0.020),
-                    "wood-mid", u_segs=14, v_segs=5, rot_xyz=(-10.0, 0.0, 0.0),
-                )
+            tz = wall + 0.34
+            add_lathe(
+                body, stall_cx, tz,
+                [(0.0, 0.148), (0.04, 0.140), (0.14, 0.104), (0.28, 0.125), (0.38, 0.184), (0.43, 0.194)],
+                "porcelain", sides=14, scale_z=1.18,
+            )
+            add_lathe(body, stall_cx, tz + 0.01, [(0.43, 0.198), (0.46, 0.202), (0.465, 0.172)], "wood-warm", sides=14, scale_z=1.18)
+            add_ellipsoid(
+                body, (stall_cx, 0.64, wall + 0.14), (0.178, 0.205, 0.020),
+                "wood-mid", u_segs=14, v_segs=5, rot_xyz=(-10.0, 0.0, 0.0),
+            )
 
             # Vertical copper flush downpipe with curved brass elbow & wall mounting clips up to cistern!
             add_tube(body, [(stall_cx, 0.36, wall + 0.072), (stall_cx, 2.38, wall + 0.072)], 0.021, "copper", sides=10)
-            if idx_s == 1:
-                # Neat brass elbow & wall escutcheon cap so the empty stall's flush pipe terminates cleanly into the wall
-                add_tube(body, [(stall_cx, 0.36, wall + 0.072), (stall_cx, 0.36, wall + 0.008)], 0.021, "copper", sides=10)
-                add_ellipsoid(body, (stall_cx, 0.36, wall + 0.072), (0.026, 0.026, 0.026), "brass-warm", u_segs=8, v_segs=4)
-                add_box(body, (stall_cx - 0.036, 0.324, wall + 0.018), (stall_cx + 0.036, 0.396, wall + 0.032), "brass", bevel=0.003)
             add_box(body, (stall_cx - 0.034, 2.18, wall + 0.01), (stall_cx + 0.034, 2.22, wall + 0.095), "brass-warm", bevel=0.004)
             # Vertical slim copper feed pipe connecting overhead copper main (at wall + 0.072) straight into cistern!
             add_tube(body, [(stall_cx - 0.18, 2.72, wall + 0.072), (stall_cx - 0.18, pipe_top_y, wall + 0.072)], 0.014, "copper-dark", sides=8)
