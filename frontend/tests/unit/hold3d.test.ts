@@ -6,7 +6,7 @@ import type { ModelId } from '../../src/domain';
 import type { SceneView } from '../../src/presentation/renderer';
 import type { Models } from '../../src/presentation/three3d/models';
 import { Three3dRenderer } from '../../src/presentation/three3d/renderer';
-import { HOLD_DROP, isFrontHeld, Room } from '../../src/presentation/three3d/room';
+import { HOLD_DROP, holdingHand, isFrontHeld, Room } from '../../src/presentation/three3d/room';
 import { modelFiles } from './support/files';
 
 // Carrying something on the rounds (scenes spec, "Stops on the rounds"): a stop that puts a prop
@@ -251,5 +251,34 @@ describe('the 3D renderer, holding', () => {
       room.scene.updateMatrixWorld(true);
       expect(prop.parent).toBe(chest);
     }
+  });
+});
+
+describe('the hand a character holds a prop in', () => {
+  function hands(busy: boolean): { holder: Group; right: Object3D; left: Object3D } {
+    const holder = new Group();
+    const right = new Object3D();
+    right.name = 'anchor_hand_r';
+    if (busy) right.userData = { busy: true };
+    const left = new Object3D();
+    left.name = 'anchor_hand_l';
+    holder.add(right, left);
+    return { holder, right, left };
+  }
+
+  it('is the right hand', () => {
+    const { holder, right } = hands(false);
+    expect(holdingHand(holder)).toBe(right);
+  });
+
+  it('is the left hand when the right says it is busy (the Song Master and his baton)', () => {
+    const { holder, left } = hands(true);
+    expect(holdingHand(holder)).toBe(left);
+  });
+
+  it('stays the right hand on a rig with no left hand', () => {
+    const { holder, right, left } = hands(true);
+    holder.remove(left);
+    expect(holdingHand(holder)).toBe(right);
   });
 });

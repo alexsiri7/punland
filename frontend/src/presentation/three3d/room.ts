@@ -106,6 +106,16 @@ const FRONT_HELD = new Set([
   'hand-drums',
 ]);
 
+/**
+ * The hand a character holds a prop in: `anchor_hand_r`, unless that node says its hand is taken
+ * (glTF extras `busy: true`, e.g. the Song Master's baton) and the rig has an `anchor_hand_l`.
+ */
+export function holdingHand(holder: Object3D): Object3D | null {
+  const right = holder.getObjectByName('anchor_hand_r') ?? null;
+  if (!(right?.userData as { busy?: unknown } | undefined)?.busy) return right;
+  return holder.getObjectByName('anchor_hand_l') ?? right;
+}
+
 function hasTwoHanded(node: Object3D | null | undefined): boolean {
   return Boolean((node?.userData as { two_handed?: unknown } | undefined)?.two_handed);
 }
@@ -1960,7 +1970,8 @@ export class Room {
 
   /**
    * The player ("player") or the entity of `hotspot` holds `object`, or with null puts away what
-   * they hold. Handheld props align `anchor_grip` to the holder's `anchor_hand_r` (with the grip's
+   * they hold. Handheld props align `anchor_grip` to the holder's `anchor_hand_r`, or `anchor_hand_l`
+   * while the right hand is `busy` (holdingHand) (with the grip's
    * axes aligned to the holder's facing frame, riding the right-hand bone so it swings naturally).
    * Two-handed props (declared by an `anchor_grip_front` node, a `two_handed` glTF custom
    * property, or the legacy instrument set — and rigs without `anchor_hand_r`) place their grip on
@@ -1983,7 +1994,7 @@ export class Room {
     applyPropState(object, state) ?? (state !== undefined ? applyPropState(object) : null);
     holder.updateMatrixWorld(true);
     const frontHeld = isFrontHeld(object, model);
-    const hand = frontHeld ? null : (holder.getObjectByName('anchor_hand_r') ?? null);
+    const hand = frontHeld ? null : holdingHand(holder);
     const back = holder.getObjectByName('anchor_back');
     const bone = (hand ? hand.parent : back?.parent) ?? holder;
     object.position.set(0, 0, 0);

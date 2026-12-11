@@ -1673,6 +1673,9 @@ def main() -> None:
     build_body(body)
     body.finish("song-master-body", rig.object)
     anchors(rig, BIPED)
+    # The baton fills his right paw, so what he's given to hold (his glass) goes in the left
+    # (glTF extras `busy`, frontend holdingHand).
+    next(c for c in rig.object.children if c.name == "anchor_hand_r")["busy"] = True
     style = Style(stride=0.6, knee=0.7, head=(8, 0, 0))
     clips(rig, BIPED, style)
     sit_clip(rig, BIPED, style)
