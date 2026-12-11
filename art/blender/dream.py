@@ -2035,14 +2035,15 @@ class Dream:
 
         room.hotspot("turntable", tt.finish("turntable"))
 
-    # --- Zone 2 (Center): Dream Upright Piano (`hit_dream-piano`) & Verse Sign -------------------
+    # --- Zone 2 (Center): Giant Songbook (`hit_songbook`, built in songbook()) & Verse Sign -----------
 
     def dream_piano(self) -> None:
-        """Center zone: Surreal Victorian dream upright piano with brass sconces, sheet music,
-        floating notes, and a velvet bench aligned to seated compose spot 1 (`x = -0.65, z = -2.72`)."""
+        """Right zone: Surreal Victorian dream upright piano with brass sconces, sheet music,
+        floating notes and a velvet bench, at x = +6.45 by the metronome. It swapped places with
+        the songbook (Alex, 2026-12-11), so the songbook is the first thing behind the player."""
         room = self.room
         piano = room.body()
-        px, pz = -0.65, -3.44  # piano back at -3.72, keyboard front around -3.14
+        px, pz = 6.45, -2.62  # piano back at -2.90, keyboard front around -2.32
         pw = 1.38
         # Lower base plinth & 3 brass pedals
         add_box(
@@ -2197,9 +2198,9 @@ class Dream:
             sides=5,
         )
 
-        # Piano Bench directly in front (seat top y = 0.45 m, front edge at z = -2.72 -> Spot 1!)
-        bz_front = -2.72
-        bz_back = -3.04
+        # Piano Bench directly in front (seat top y = 0.45 m)
+        bz_front = pz + 0.72
+        bz_back = pz + 0.40
         add_box(
             piano,
             (px - 0.36, 0.37, bz_back),
@@ -2220,7 +2221,7 @@ class Dream:
 
         room.hotspot("dream-piano", piano.finish("dream-piano"))
 
-    # --- Zone 3 (Right): Listening Lounge (`hit_lounge`), Songbook (`hit_songbook`) & Landmark ---
+    # --- Zone 3 (Right): Listening Lounge (`hit_lounge`), Dream Piano (`hit_dream-piano`) & Landmark -
 
     def lounge(self) -> None:
         """Right zone: Curved indie-dusk velvet banquette / dream couch, low mid-century coffee
@@ -2433,12 +2434,13 @@ class Dream:
         room.hotspot("lounge", lng.finish("lounge"))
 
     def songbook(self) -> None:
-        """Right zone: Open glowing giant songbook on a tilted pedestal (`hit_songbook`) at
-        x = +6.35, z = -2.20."""
+        """Center zone: Open glowing giant songbook on a tilted pedestal (`hit_songbook`) at
+        x = -0.65, z = -2.95, right behind where the player comes in, so it's plain what the dream
+        is for."""
         room = self.room
         sb = room.body()
-        cx, cz = 6.35, -2.20
-        yaw_deg = -24.0
+        cx, cz = -0.65, -2.95
+        yaw_deg = -12.0
         yaw = math.radians(yaw_deg)
         cy, sy = math.cos(yaw), math.sin(yaw)
 
