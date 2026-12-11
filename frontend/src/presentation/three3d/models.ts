@@ -166,6 +166,11 @@ const KEPT = ['hit_', 'state_', 'worn_', 'carried_', 'leaf_', 'spawn_', 'seat_',
 const APART = ['proxy_', 'mirror_', 'floor_'];
 /** A character's face parts, which face.ts and the gaze find by material. */
 const FACE = new Set(['eyes', 'pupils', 'eye-shine', 'eyelids', 'brows', 'mouth']);
+/**
+ * Placeholder lettering the room hides and writes over at run time (the feed's `[BAND NAME]`
+ * banner and its follower line, room.ts): merged, hiding the node would leave its letters drawn.
+ */
+const REDRAWN = new Set(['band-name', 'follower-sub']);
 
 /**
  * Draws each part of a model that is in one flat toon colour together with its neighbours, in
@@ -187,6 +192,7 @@ export function merged(model: Object3D): void {
     if (Object.keys(geometry.morphAttributes).length > 0 || geometry.getAttribute('color')) return;
     if (!geometry.getAttribute('position') || !geometry.getAttribute('normal')) return;
     if ([...KEPT, ...APART].some((p) => object.name.startsWith(p)) || object.name === 'floor') return;
+    if (REDRAWN.has(object.name)) return;
     let holder: Object3D = model;
     for (let o: Object3D | null = object.parent; o && o !== model; o = o.parent) {
       if (APART.some((p) => o!.name.startsWith(p)) || o.name === 'floor') return;

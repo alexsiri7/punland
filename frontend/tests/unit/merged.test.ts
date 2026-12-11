@@ -61,6 +61,30 @@ describe('merging a model’s flat colours', () => {
     expect((wall.material as Material).visible).toBe(false);
   });
 
+  it('leaves the placeholder lettering the room writes over unmerged, so hiding it hides it', () => {
+    // The feed's `[BAND NAME]` banner and follower line sit under `hit_page` with the frame round
+    // them: merged with it, the placeholder letters stayed drawn under the band's real name.
+    const model = new Group();
+    const page = new Group();
+    page.name = 'hit_page';
+    model.add(page);
+    const board = part('fascia', '#222222', 0);
+    const letters = part('gold', '#ccaa33', 0.2);
+    letters.name = 'band-name';
+    const sub = part('gold', '#ccaa33', 0.4);
+    sub.name = 'follower-sub';
+    page.add(board, letters, sub);
+    merged(model);
+    expect(letters.material).not.toHaveProperty('visible', false);
+    letters.visible = false;
+    sub.visible = false;
+    const shown: Mesh[] = [];
+    model.traverseVisible((o) => {
+      if (o instanceof Mesh && (o.material as Material).visible) shown.push(o);
+    });
+    expect(shown).toEqual([board]);
+  });
+
   it('keeps each merged part where it stood', () => {
     const { model, door } = room();
     door.position.set(2, 0, 0);
