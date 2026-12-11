@@ -286,9 +286,6 @@
               "by": "song-master"
             },
             {
-              "say": "Cheese. The Song Master wants cheese. Of course he does: he's a rat. And the Co-op's sold out."
-            },
-            {
               "set": "sm-wants-cheese",
               "to": true
             },

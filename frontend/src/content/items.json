@@ -11,7 +11,7 @@
           "item": "mane-string",
           "effects": [
             {
-              "say": "I'd only make a knot of it. The music shop could mend the guitar, with her hair for the string."
+              "say": "I'd only make a knot of it."
             },
             {
               "sound": "sfx/string-snap"
@@ -42,7 +42,7 @@
           ],
           "effects": [
             {
-              "say": "A map's no use if I don't know which bit is The Three Crows. That cop looks like he knows his way around."
+              "say": "A map's no use if I don't know which bit is The Three Crows."
             }
           ]
         },
@@ -270,7 +270,7 @@
     },
     "cheese": {
       "name": "Wedge of cheese",
-      "noUse": "Gordon's cheese, borrowed forever. Somebody in this town must want it badly."
+      "noUse": "Gordon's cheese, borrowed forever."
     },
     "herb-omelette": {
       "name": "Herb omelette",
