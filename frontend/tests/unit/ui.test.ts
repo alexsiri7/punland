@@ -1104,7 +1104,8 @@ describe('the DOM UI', () => {
       panel.querySelector<HTMLButtonElement>('.dialogue-leave')!.click();
       expect(panel.hidden).toBe(true);
       await answer(turn('Too late.'));
-      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('…');
+      // The answer is dropped: the closed panel holds nothing of the talk (nor carries it into the next).
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('');
 
       game.dispatch({ type: 'activate', hotspot: 'bartender' });
       game.dispatch({ type: 'tick', dtMs: 100 });

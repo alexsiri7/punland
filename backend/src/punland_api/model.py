@@ -4,6 +4,9 @@ Given tools (a character's triggers, conversation.py), it answers with a Reply i
 if any, and the tools it called. A model called without tools still answers with text alone.
 """
 
+import asyncio
+import logging
+import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
@@ -14,6 +17,23 @@ from . import config
 from .config import Settings
 
 REQUESTY_BASE_URL = "https://router.requesty.ai/v1"
+
+log = logging.getLogger(__name__)
+
+# A call slower than this is logged, with its token usage, so slow turns show in the logs.
+SLOW_CALL_SECONDS = 2.5
+
+
+def effort_variants(effort: str) -> list[dict[str, Any]]:
+    """The ways to ask the router for less thinking, tried in order until one is accepted.
+
+    Requesty documents `reasoning_effort` (OpenAI's name) and maps it onto Anthropic's thinking;
+    Anthropic's own name is `output_config.effort`. A router that refuses one with a 400 gets the
+    next; the last asks for nothing, so a chat never breaks over it.
+    """
+    if not effort:
+        return [{}]
+    return [{"reasoning_effort": effort}, {"output_config": {"effort": effort}}, {}]
 
 
 @dataclass(frozen=True)
@@ -47,11 +67,24 @@ class RequestyModel:
         model: str,
         base_url: str = REQUESTY_BASE_URL,
         transport: httpx.AsyncBaseTransport | None = None,
+        effort: str | None = None,
     ) -> None:
         self._api_key = api_key
         self._model = model
         self._base_url = base_url.rstrip("/")
         self._transport = transport
+        self._variants = effort_variants(config.DIALOGUE_EFFORT if effort is None else effort)
+        # One client, kept open, so each call reuses the router's connection instead of opening
+        # a new TLS one (per event loop: a client can't outlive the loop it was made in).
+        self._client: httpx.AsyncClient | None = None
+        self._client_loop: asyncio.AbstractEventLoop | None = None
+
+    def _http(self) -> httpx.AsyncClient:
+        loop = asyncio.get_running_loop()
+        if self._client is None or self._client_loop is not loop or self._client.is_closed:
+            self._client = httpx.AsyncClient(transport=self._transport, timeout=15)
+            self._client_loop = loop
+        return self._client
 
     async def __call__(
         self,
@@ -71,14 +104,8 @@ class RequestyModel:
         if tools:
             body["tools"] = tools
             body["tool_choice"] = tool_choice
-        async with httpx.AsyncClient(transport=self._transport, timeout=15) as client:
-            res = await client.post(
-                f"{self._base_url}/chat/completions",
-                headers={"Authorization": f"Bearer {self._api_key}"},
-                json=body,
-            )
-            res.raise_for_status()
-            data = res.json()
+        # A chat line asks for less thinking; a caller with its own cap (a song) keeps the default.
+        data = await self._post(body, lower_effort=max_tokens is None)
         choices = data.get("choices") if isinstance(data, dict) else None
         choice = choices[0] if isinstance(choices, list) and choices else None
         message = choice.get("message") if isinstance(choice, dict) else None
@@ -104,6 +131,33 @@ class RequestyModel:
             and isinstance(call["function"].get("name"), str)
         )
         return Reply(text=message.get("content"), tool_calls=calls)
+
+    async def _post(self, body: dict[str, Any], lower_effort: bool) -> Any:
+        extra = self._variants[0] if lower_effort else {}
+        started = time.monotonic()
+        res = await self._send({**body, **extra})
+        if res.status_code == 400 and extra:
+            # Refused: is it this way of lowering the effort? The same call without it tells.
+            plain = await self._send(body)
+            if plain.status_code != 400:
+                log.warning("model refused %s, now dropped: %s", list(extra), res.text[:300])
+                if self._variants and self._variants[0] is extra:
+                    self._variants.pop(0)
+            res = plain
+        res.raise_for_status()
+        data = res.json()
+        seconds = time.monotonic() - started
+        if seconds >= SLOW_CALL_SECONDS:
+            usage = data.get("usage") if isinstance(data, dict) else None
+            log.warning("slow model call: %.1f s, effort %s, usage %s", seconds, extra, usage)
+        return data
+
+    async def _send(self, body: dict[str, Any]) -> httpx.Response:
+        return await self._http().post(
+            f"{self._base_url}/chat/completions",
+            headers={"Authorization": f"Bearer {self._api_key}"},
+            json=body,
+        )
 
 
 class NoModel:

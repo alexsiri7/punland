@@ -302,6 +302,11 @@ export function createDialoguePanel(
     clearSource();
     voice.stop();
     log.replaceChildren();
+    // Nothing of this conversation carries into the next one's log.
+    said.textContent = '';
+    said.hidden = true;
+    line.textContent = '';
+    line.hidden = true;
     panel.hidden = true;
   };
 
