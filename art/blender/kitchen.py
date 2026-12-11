@@ -2,8 +2,9 @@
 and the dog will work. Quarry-tiled floor, cream wall tiles under plaster, the swing door back to
 the bar on the left (`hit_door`), a shelf of pots and flour sacks, a black iron range with a
 stockpot simmering under a copper hood (`hit_stove`), a butcher-block prep counter with a rack of
-pans over it, a deep farmhouse sink under a little window on the dusk (`hit_sink`) and a dish
-rack of plates drying beside it (`hit_dish-rack`). story/CANON.md (Places): the pub's kitchen.
+pans over it, a deep farmhouse sink under a little window on the dusk (`hit_sink`), a dish rack
+of plates drying beside it (`hit_dish-rack`) where the counter ends, and bare wall past it for
+Gordon's pantry, a placed object. story/CANON.md (Places): the pub's kitchen.
 
     blender -b --factory-startup --python art/blender/kitchen.py -- \\
         --out frontend/public/models/scenes/kitchen.glb \\
@@ -106,6 +107,10 @@ WALL_Z = -2.85
 CEILING = 3.3
 #: The counters' working height.
 TOP = 0.92
+#: The sink counter's right end: past it, free wall for Gordon's pantry (object/pantry, placed by
+#: the room's content at PANTRY_X, clear of his rounds between the stove and the hatch).
+COUNTER_END = 3.24
+PANTRY_X = 3.90
 #: The staff's two tall stools, in front of the prep counter (x -0.05..1.45) with their backs to
 #: it, between the stove's and the sink's walk-to points (x -1 and 2.2): their middles' x, their
 #: z, and the seat's height.
@@ -885,7 +890,7 @@ class Kitchen:
         """The counter the sink stands in: fielded Victorian cupboards (including twin under-sink
         doors), stainless top with upstand splash lip, and a red striped tea towel on a brass rail."""
         body, wall = self.body, self.wall
-        x0, x1, d = 1.45, self.frame_right + 1.0, 0.66
+        x0, x1, d = 1.45, COUNTER_END, 0.66
         add_box(body, (x0, 0.0, wall + 0.02), (x1, 0.10, wall + d - 0.06), "skirting")
         add_box(body, (x0, 0.10, wall + 0.02), (x1, TOP - 0.05, wall + d - 0.03), "wood-dark", bevel=0.01)
         # Twin under-sink cupboard doors (y = 0.13 .. 0.54) so the sink never floats over an empty void
@@ -908,7 +913,7 @@ class Kitchen:
             kx = ux1 - 0.06 if k == 0 else ux0 + 0.06
             add_ellipsoid(body, (kx, 0.45, wall + d + 0.015), (0.018, 0.018, 0.016), "brass", u_segs=8, v_segs=4)
         # Main fielded cupboard doors to the right of the sink
-        doors = [(2.82, 3.60), (3.66, 4.44), (4.50, 5.28)]
+        doors = [(2.74, 3.20)]
         for k, (cx0, cx1) in enumerate(doors):
             add_fielded_panel(
                 body,
@@ -931,12 +936,12 @@ class Kitchen:
         add_box(body, (x0, TOP - 0.05, wall + 0.01), (x1, TOP, wall + d + 0.025), "steel", bevel=0.008)
         add_box(body, (x0, TOP, wall + 0.01), (x1, TOP + 0.08, wall + 0.045), "steel-light", bevel=0.005)
         # Brass tea towel rail with brackets and folded red-and-cream pub towel
-        add_tube(body, [(2.90, 0.78, wall + d + 0.04), (3.50, 0.78, wall + d + 0.04)], 0.012, "brass", sides=8)
-        for bx in (2.92, 3.48):
+        add_tube(body, [(2.78, 0.78, wall + d + 0.04), (3.18, 0.78, wall + d + 0.04)], 0.012, "brass", sides=8)
+        for bx in (2.80, 3.16):
             add_tube(body, [(bx, 0.78, wall + d - 0.01), (bx, 0.78, wall + d + 0.04)], 0.010, "brass-dark", sides=6)
-        add_box(body, (3.00, 0.42, wall + d + 0.022), (3.32, 0.80, wall + d + 0.055), "towel-red", bevel=0.012)
+        add_box(body, (2.88, 0.42, wall + d + 0.022), (3.12, 0.80, wall + d + 0.055), "towel-red", bevel=0.012)
         for sy in (0.48, 0.54):
-            add_box(body, (3.00, sy, wall + d + 0.052), (3.32, sy + 0.024, wall + d + 0.058), "cream")
+            add_box(body, (2.88, sy, wall + d + 0.052), (3.12, sy + 0.024, wall + d + 0.058), "cream")
 
     def window(self) -> None:
         """A deep-framed four-pane window over the sink onto the pub alley dusk, with glowing
@@ -1044,7 +1049,9 @@ class Kitchen:
                 "iron",
             )
         # Framed pub-kitchen chalkboard & brass order-ticket rail on the upper-right wall
-        bx0, bx1, by0, by1 = 3.08, 4.24, 2.26, 2.86
+        # Over the pantry (PANTRY_X, its crown at 2.02 m), clear above it.
+        bx0, bx1 = PANTRY_X - 0.58, PANTRY_X + 0.58
+        by0, by1 = 2.41, 3.01
         add_bevel_rect_z(body, bx0, bx1, by0, by1, wall, wall + 0.042, 0.010, "wood-dark")
         add_bevel_rect_z(body, bx0 + 0.05, bx1 - 0.05, by0 + 0.05, by1 - 0.05, wall + 0.036, wall + 0.048, 0.004, "chalkboard")
         # Chalk menu header bar and handwritten-style chalk lines
@@ -1056,21 +1063,21 @@ class Kitchen:
         add_box(body, (bx0 + 0.04, by0 - 0.015, wall + 0.03), (bx1 - 0.04, by0 + 0.025, wall + 0.085), "wood-mid", bevel=0.004)
         add_box(body, (bx0 + 0.20, by0 + 0.025, wall + 0.05), (bx0 + 0.29, by0 + 0.042, wall + 0.068), "cream")
         # Brass order-ticket clip rail just below the chalkboard with 4 cream kitchen order slips
-        ty = 2.15
-        add_box(body, (3.08, ty, wall + 0.02), (4.24, ty + 0.045, wall + 0.055), "brass", bevel=0.004)
-        for k, sx in enumerate((3.18, 3.44, 3.74, 4.02)):
-            sh = 0.16 + 0.035 * (k % 2)
+        ty = 2.30
+        add_box(body, (bx0, ty, wall + 0.02), (bx1, ty + 0.045, wall + 0.055), "brass", bevel=0.004)
+        for k, sx in enumerate((bx0 + 0.10, bx0 + 0.36, bx0 + 0.66, bx0 + 0.94)):
+            sh = 0.12 + 0.03 * (k % 2)
             add_box(body, (sx - 0.065, ty - sh, wall + 0.036), (sx + 0.065, ty + 0.005, wall + 0.044), "cream")
             add_box(body, (sx - 0.042, ty - 0.055, wall + 0.044), (sx + 0.035, ty - 0.042, wall + 0.047), "towel-red" if k == 1 else "iron-mid")
             add_box(body, (sx - 0.042, ty - 0.095, wall + 0.044), (sx + 0.042, ty - 0.084, wall + 0.047), "iron-mid")
-        # Brass utensil rail with end bosses and hanging ladles/spoons
+        # Brass utensil rail with end bosses and hanging ladles/spoons, over the dish rack
         ry = 1.90
-        add_tube(body, [(3.05, ry, wall + 0.065), (4.30, ry, wall + 0.065)], 0.014, "brass", sides=8)
-        for ex in (3.05, 4.30):
+        add_tube(body, [(2.84, ry, wall + 0.065), (COUNTER_END - 0.04, ry, wall + 0.065)], 0.014, "brass", sides=8)
+        for ex in (2.84, COUNTER_END - 0.04):
             add_tube(body, [(ex, ry, wall), (ex, ry, wall + 0.065)], 0.012, "brass-dark", sides=6)
             add_ellipsoid(body, (ex, ry, wall + 0.068), (0.022, 0.022, 0.018), "brass", u_segs=8, v_segs=4)
-        for k in range(6):
-            ux = 3.15 + k * 0.21
+        for k in range(2):
+            ux = 2.94 + k * 0.16
             length = 0.30 + 0.055 * (k % 3)
             add_tube(body, [(ux, ry, wall + 0.072), (ux, ry - length, wall + 0.072)], 0.010, "steel" if k % 2 else "wood-mid", sides=6)
             if k % 2:
@@ -1378,7 +1385,7 @@ class Kitchen:
         mugs with curved handles."""
         room, wall = self.room, self.wall
         r = room.body()
-        x0, x1 = 2.98, 3.95
+        x0, x1 = 2.72, COUNTER_END - 0.06
         z0, z1 = wall + 0.20, wall + 0.58
         # Bevelled drainboard tray with raised drainage ribs
         add_box(r, (x0, TOP, z0), (x1, TOP + 0.032, z1), "steel-light", bevel=0.008)
@@ -1386,8 +1393,8 @@ class Kitchen:
             rz = z0 + 0.05 + k * (z1 - z0 - 0.10) / 5
             add_box(r, (x0 + 0.04, TOP + 0.030, rz - 0.006), (x1 - 0.04, TOP + 0.040, rz + 0.006), "steel")
         # Arched wire dividers & side rails
-        for k in range(9):
-            wx = x0 + 0.05 + k * (x1 - x0 - 0.10) / 8
+        for k in range(6):
+            wx = x0 + 0.05 + k * (x1 - x0 - 0.10) / 5
             add_tube(
                 r,
                 [(wx, TOP + 0.032, z0 + 0.04), (wx, TOP + 0.21, z0 + 0.04), (wx, TOP + 0.23, 0.5 * (z0 + z1)), (wx, TOP + 0.21, z1 - 0.04), (wx, TOP + 0.032, z1 - 0.04)],
@@ -1398,15 +1405,15 @@ class Kitchen:
         for wz in (z0 + 0.04, z1 - 0.04):
             add_tube(r, [(x0 + 0.04, TOP + 0.21, wz), (x1 - 0.04, TOP + 0.21, wz)], 0.007, "steel-light", sides=6)
         # Saucers and plates with bevelled turquoise rims & cream centers
-        plates = ((3.10, 0.115), (3.24, 0.13), (3.40, 0.15), (3.56, 0.145), (3.72, 0.12))
+        plates = ((2.83, 0.10), (2.94, 0.12))
         for k, (px, pr) in enumerate(plates):
             pz = z0 + 0.11 + 0.065 * (k % 2)
             add_extrude_z(r, pz, pz + 0.018, circle(px, TOP + 0.034 + pr, pr), "porcelain-shade")
             add_extrude_z(r, pz + 0.018, pz + 0.025, circle(px, TOP + 0.034 + pr, pr * 0.88), "plate-rim")
             add_extrude_z(r, pz + 0.025, pz + 0.030, circle(px, TOP + 0.034 + pr, pr * 0.76), "cream")
-        # Two ceramic mugs with curved C-handles beside/at the end of the rack
-        for cx, col in ((3.86, "cream"), (4.08, "porcelain")):
-            base_y = TOP + 0.032 if cx < 3.95 else TOP
+        # A ceramic mug with a curved C-handle at the end of the rack
+        for cx, col in ((x1 - 0.05, "cream"),):
+            base_y = TOP + 0.032
             add_lathe(r, cx, wall + 0.39, [(base_y, 0.056), (base_y + 0.115, 0.048)], col, sides=14)
             add_tube(
                 r,

@@ -354,19 +354,41 @@
       ]
     },
     {
+      "id": "dish-rack",
+      "name": "Dish rack",
+      "verb": "Look at",
+      "target": {
+        "node": "dish-rack"
+      },
+      "walkTo": {
+        "x": 2.95,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Plates drying in a rack. Mostly saucers. Somebody here knows what a cat likes."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "pantry-closed",
       "name": "Pantry",
       "verb": "Open",
       "target": {
         "entity": "pantry-closed",
         "at": {
-          "x": 3.6,
-          "z": -1.9
+          "x": 3.9,
+          "z": -2.59
         }
       },
       "walkTo": {
-        "x": 3.0,
-        "z": -1.5
+        "x": 3.85,
+        "z": -1.95
       },
       "interactions": [
         {
@@ -414,13 +436,13 @@
       "target": {
         "entity": "pantry",
         "at": {
-          "x": 3.6,
-          "z": -1.9
+          "x": 3.9,
+          "z": -2.59
         }
       },
       "walkTo": {
-        "x": 3.0,
-        "z": -1.5
+        "x": 3.85,
+        "z": -1.95
       },
       "interactions": [
         {
@@ -450,13 +472,13 @@
       "target": {
         "entity": "butter-dish",
         "at": {
-          "x": 3.15,
-          "z": -1.85
+          "x": 3.45,
+          "z": -2.54
         }
       },
       "walkTo": {
-        "x": 2.8,
-        "z": -1.5
+        "x": 3.45,
+        "z": -1.95
       },
       "interactions": [
         {
@@ -519,13 +541,13 @@
       "target": {
         "entity": "cheese-bell",
         "at": {
-          "x": 4.05,
-          "z": -1.85
+          "x": 4.35,
+          "z": -2.54
         }
       },
       "walkTo": {
-        "x": 3.2,
-        "z": -1.5
+        "x": 4.0,
+        "z": -2.0
       },
       "interactions": [
         {
