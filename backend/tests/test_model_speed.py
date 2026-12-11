@@ -33,6 +33,28 @@ def test_a_chat_line_asks_for_low_effort() -> None:
     assert seen[0]["reasoning_effort"] == "low"
 
 
+def test_off_turns_thinking_off_first() -> None:
+    seen: list[dict] = []
+    model = RequestyModel("k", "m", "https://router.example/v1", answering(seen), effort="off")
+    asyncio.run(model(MESSAGES))
+    assert seen[0]["thinking"] == {"type": "disabled"}
+    assert "reasoning_effort" not in seen[0]
+
+
+def test_off_refused_falls_back_to_low_effort() -> None:
+    seen: list[dict] = []
+    transport = answering(seen, refuse="thinking")
+    model = RequestyModel("k", "m", "https://router.example/v1", transport, effort="off")
+
+    async def two_turns() -> None:
+        await model(MESSAGES)
+        await model(MESSAGES)
+
+    asyncio.run(two_turns())
+    assert seen[2]["reasoning_effort"] == "low"
+    assert "thinking" not in seen[2]
+
+
 def test_a_song_keeps_the_models_own_effort() -> None:
     seen: list[dict] = []
     model = RequestyModel("k", "m", "https://router.example/v1", answering(seen), effort="low")
