@@ -1,3 +1,4 @@
+import { allHold } from './conditions';
 import type { CharacterId, Content, Hotspot } from './content';
 import type { GameState } from './state';
 
@@ -58,14 +59,16 @@ export function namesIn(content: Content, state: GameState, line: string): Chara
 }
 
 /**
- * A hotspot's name as the player knows it now: a character still a stranger is its `stranger`
- * description, wherever its name stands in the hotspot's name; anything else, the hotspot's name.
+ * A hotspot's name as the player knows it now: the first of its `names` whose conditions hold
+ * (schema 1.67), else its name; and in that, a character still a stranger is its `stranger`
+ * description, wherever its name stands.
  */
 export function hotspotName(content: Content, state: GameState, hotspot: Hotspot): string {
+  const name = hotspot.names?.find((n) => allHold(content, state, n.when))?.name ?? hotspot.name;
   const target = hotspot.target;
   const entity = 'entity' in target ? target.entity : undefined;
-  if (entity === undefined || isNamed(content, state, entity)) return hotspot.name;
+  if (entity === undefined || isNamed(content, state, entity)) return name;
   const c = content.characters[entity as CharacterId]!;
-  if (hotspot.name === c.name) return c.stranger!;
-  return hotspot.name.includes(c.name) ? hotspot.name.split(c.name).join(c.stranger!) : hotspot.name;
+  if (name === c.name) return c.stranger!;
+  return name.includes(c.name) ? name.split(c.name).join(c.stranger!) : name;
 }

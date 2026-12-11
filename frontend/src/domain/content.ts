@@ -1703,11 +1703,23 @@ export function heldOf(stop: Pick<PatrolStop, 'hold' | 'state'>): HeldProp | und
   return state !== undefined ? { object: stop.hold.object, state } : { object: stop.hold.object };
 }
 
+/** A hotspot's name while all of `when` holds (schema 1.67, `Hotspot.names`). */
+export interface HotspotName {
+  when: Condition[];
+  name: string;
+}
+
 export interface Hotspot {
   /** Unique in its room. */
   id: HotspotId;
   /** Accessible name, shown on hover. */
   name: string;
+  /**
+   * What the player calls it at points in the story (schema 1.67): the first entry whose `when`
+   * holds names it, else `name`. So a thing is called only what the player could know it as by
+   * now, e.g. a plain "Door" until he learns whose it is.
+   */
+  names?: HotspotName[];
   /** Shown before the name in the UI bar's action line on hover, e.g. "Go in". */
   verb: string;
   target: HotspotTarget;

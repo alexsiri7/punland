@@ -213,6 +213,7 @@ export {
   type DealJudge,
   type DealReveal,
   type Hotspot,
+  type HotspotName,
   type HotspotId,
   type HotspotTarget,
   type Interaction,
