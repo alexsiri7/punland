@@ -196,13 +196,20 @@ export interface Knowledge {
   id: KnowledgeId;
   /**
    * The questions it answers, and the goals (schema 1.31): a goal it answers is a topic the
-   * character can help with while the goal is open. No question shares a goal's id.
+   * character can help with while the goal is open. No question shares a goal's id. None for a
+   * fact the player finds out by himself (schema 1.68): a `learn` effect gives it.
    */
   answers: (QuestionId | GoalId)[];
   /** What the model is told it may say. For the backend, which has it in the character's sheet. */
   fact: string;
-  /** What the character says giving it without the model's words. */
+  /** What the character says giving it without the model's words; empty for a fact that answers nothing. */
   line: string;
+  /**
+   * The words that give it away (schema 1.68), e.g. "cheese" for "The Song Master wants cheese":
+   * a line, name or chat sheet that says one of them is meant for a player who knows it. For
+   * checking content, as Annie's lint does; the game itself doesn't read them.
+   */
+  mentions?: string[];
   /** Whether every character (unless in its `doesNotKnow`) can give this item; may take `{ acts?: ActId[] }` (schema 1.53, #532). */
   common?: KnowledgeCommon;
   /** When `common` is `true`, limits common knowledge to these acts (schema 1.53, #532). */

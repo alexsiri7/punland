@@ -182,6 +182,43 @@ describe('a character who knows the answer', () => {
   });
 });
 
+// Facts the player finds out (schema 1.68; progress spec, "Facts the player finds out"): a knowledge
+// item that answers nothing needs no line; a learn effect gives it and known holds after, as for any.
+describe('a fact the player finds out', () => {
+  const FACT = { id: 'sm-wants-cheese', fact: 'The Song Master wants cheese.', mentions: ['cheese', 'no visitors'] };
+
+  it('needs no answers or line, and keeps the words that give it away', () => {
+    const c = given({ ...KNOWLEDGE, knowledge: [...KNOWLEDGE.knowledge, FACT] });
+    expect(c.knowledge['sm-wants-cheese']).toEqual({ ...FACT, answers: [], line: '' });
+  });
+
+  it('is learned by an effect and then holds a known condition, and is never an answer', () => {
+    const c = given({ ...KNOWLEDGE, knowledge: [...KNOWLEDGE.knowledge, FACT] }, (copy) => {
+      copy['content/rooms/pub.json'].hotspots.find((h: { id: string }) => h.id === 'bar').interactions[0].effects.push({ learn: 'sm-wants-cheese' });
+      copy['content/characters.json'].characters[0].knows.push('sm-wants-cheese');
+    });
+    const before = inPub(c, { at: { x: 800, y: 550 } });
+    expect(offers(c, talking(c), 'bartender')).not.toContainEqual(expect.objectContaining({ trigger: 'answer-sm-wants-cheese' }));
+    const after = play(c, before, [{ type: 'activate', hotspot: 'bar' }]).state;
+    expect(after.known).toEqual(['sm-wants-cheese']);
+  });
+
+  it('still needs a line when it answers something, and refuses an empty giveaway word', () => {
+    const copy = structuredClone(files);
+    copy['content/knowledge.json'] = {
+      questions: [{ id: 'q', text: 'Q?' }],
+      knowledge: [
+        { id: 'k', answers: ['q'], fact: 'f' },
+        { id: 'fact', fact: 'f', mentions: [''] },
+      ],
+    };
+    expect(validateContent(copy)).toEqual([
+      expect.objectContaining({ file: 'content/knowledge.json', field: 'knowledge[0].line' }),
+      expect.objectContaining({ file: 'content/knowledge.json', field: 'knowledge[1].mentions[0]' }),
+    ]);
+  });
+});
+
 describe('knowledge.json', () => {
   it('may be left out: no questions, no knowledge', () => {
     const c = loadContent(files);

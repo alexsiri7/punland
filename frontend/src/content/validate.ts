@@ -917,8 +917,9 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
       return { ...(name !== undefined && { name }), model, reminisce, line, tags };
     });
     const answersField = k.get('answers');
+    // A memory or a fact the player finds out by himself (schema 1.68) answers nothing.
     const answers =
-      memory !== undefined && !answersField.present
+      !answersField.present
         ? []
         : answersField.list((a): QuestionId | GoalId => {
             const answer = a.string();
@@ -960,7 +961,13 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
     const useItems = k.get('useItems').optional((f) => f.list((item) => item.id('item', known.item)));
     const spread = k.get('spread').optional((f) => readSpread(f, known, common === true || typeof common === 'object'));
     const lineField = k.get('line');
-    const line = memory !== undefined && !lineField.present ? memory.reminisce : named(lineField.text(), known);
+    const line =
+      memory !== undefined && !lineField.present
+        ? memory.reminisce
+        : answers.length === 0 && !lineField.present
+          ? ''
+          : named(lineField.text(), known);
+    const mentions = k.get('mentions').optional((f) => f.list((word) => word.text()));
     return {
       id,
       answers,
@@ -972,6 +979,7 @@ function readKnowledge(file: Field, known: Known): { questions: Question[]; know
       ...(useItems !== undefined && useItems.length > 0 && { useItems }),
       ...(memory !== undefined && { memory }),
       ...(spread !== undefined && { spread }),
+      ...(mentions !== undefined && mentions.length > 0 && { mentions }),
     };
   });
   return { questions, knowledge: Object.fromEntries(items.map((k) => [k.id, k])) };

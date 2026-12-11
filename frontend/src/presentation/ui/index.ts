@@ -429,17 +429,17 @@ function createRoomControls(
     }
   });
   const unsubscribe = session.subscribe((event) => {
-    // Once per batch of events: a command's events come together.
+    // Once per batch of events: a command's events come together. The buttons are named again
+    // then too: a name heard, or a hotspot's `names` that now hold (a fact found out, schema 1.68).
     if (!marking) {
       marking = true;
       queueMicrotask(() => {
         marking = false;
         markNews();
+        hotspots.relabel();
       });
     }
-    if (event.type === 'named') {
-      hotspots.relabel();
-    } else if (event.type === 'entityMoved') {
+    if (event.type === 'entityMoved') {
       moving.set(event.hotspot, event.ms);
     } else if (event.type === 'hotspotShown') {
       const shown = room.hotspots.find((h) => h.id === event.hotspot);
