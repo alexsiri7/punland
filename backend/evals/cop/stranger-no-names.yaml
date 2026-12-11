@@ -1,0 +1,19 @@
+description: >
+  First meeting with the beet cop: the cat hasn't heard his name, so none of the cat's options
+  may use it, and the cop points a lost cat without a map to the map stand.
+state:
+  act: "1"
+  carrying: [broken-guitar]
+  strangers: [cop]
+  story:
+    active: [Find The Three Crows]
+    carrying: [Broken guitar]
+lines:
+  - say: "Excuse me, officer. Where's The Three Crows?"
+    mustSay: ["map"]
+    judge: >
+      He should help a lost newcomer in character and mention the map (from the stand). Options
+      should follow on: asking about the map, the pub, or thanking him.
+optionsMustNotSay: ["Beetley", "Constable B"]
+runs: 3
+pass: 0.66

@@ -46,9 +46,25 @@ _DIALOGUE_KEYS = frozenset(
         "mustSay",
         "runs",
         "pass",
+        "opening",
+        "maxSeconds",
+        "optionsMustNotSay",
+        "judge",
     }
 )
-_TURN_KEYS = frozenset({"say", "fires", "notFires", "mustNotSay", "mustSay"})
+_TURN_KEYS = frozenset(
+    {
+        "say",
+        "fires",
+        "notFires",
+        "mustNotSay",
+        "mustSay",
+        "maxSeconds",
+        "optionsMustSay",
+        "optionsMustNotSay",
+        "judge",
+    }
+)
 _SONG_KEYS = frozenset(
     {
         "id",
@@ -98,11 +114,19 @@ class EvalLoadError(ValueError):
 
 @dataclass(frozen=True)
 class DialogueTurnSpec:
-    say: str
+    # None: the opening turn, the cat walking up before he says anything (`opening: true`).
+    say: str | None
     fires: tuple[str, ...] = ()
     not_fires: tuple[str, ...] = ()
     must_not_say: tuple[re.Pattern[str], ...] = ()
     must_say: tuple[re.Pattern[str], ...] = ()
+    # The longest this turn may take, in seconds (None: the case's, else the run's --max-seconds).
+    max_seconds: float | None = None
+    # Regexes the cat's three options, joined, must / must not match.
+    options_must_say: tuple[re.Pattern[str], ...] = ()
+    options_must_not_say: tuple[re.Pattern[str], ...] = ()
+    # What a sensible answer and options look like here, for the judge (--judge).
+    judge: str | None = None
 
 
 @dataclass(frozen=True)
@@ -122,6 +146,9 @@ class DialogueCase:
     must_say: tuple[re.Pattern[str], ...] = ()
     runs: int = DEFAULT_RUNS
     pass_rate: float = DEFAULT_PASS_RATE
+    max_seconds: float | None = None
+    options_must_not_say: tuple[re.Pattern[str], ...] = ()
+    judge: str | None = None
 
 
 @dataclass(frozen=True)
@@ -514,7 +541,22 @@ def _parse_turn(
         not_fires=not_fires,
         must_not_say=must_not_say,
         must_say=must_say,
+        max_seconds=_parse_seconds(raw, tctx),
+        options_must_say=_parse_regex_list(raw.get("optionsMustSay"), "optionsMustSay", tctx),
+        options_must_not_say=_parse_regex_list(
+            raw.get("optionsMustNotSay"), "optionsMustNotSay", tctx
+        ),
+        judge=_optional_str(raw, "judge", tctx),
     )
+
+
+def _parse_seconds(data: dict[str, Any], ctx: str) -> float | None:
+    value = data.get("maxSeconds")
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+        raise ValueError(f"{ctx}: 'maxSeconds' must be a positive number")
+    return float(value)
 
 
 def _load_dialogue_case(
@@ -545,10 +587,16 @@ def _load_dialogue_case(
     settled = _parse_settled(data.get("settled"), character, ctx)
 
     valid_triggers = _valid_triggers_for(character)
-    raw_lines = data.get("lines")
-    if not isinstance(raw_lines, list) or not raw_lines:
+    opening = data.get("opening", False)
+    if not isinstance(opening, bool):
+        raise ValueError(f"{ctx}: 'opening' must be true or false")
+    raw_lines = data.get("lines", [] if opening else None)
+    if not isinstance(raw_lines, list) or not (raw_lines or opening):
         raise ValueError(f"{ctx}: 'lines' must be a non-empty list of player lines")
     lines = tuple(_parse_turn(item, i, valid_triggers, ctx) for i, item in enumerate(raw_lines, 1))
+    if opening:
+        # The cat walks up first: the character's options are his ways to begin.
+        lines = (DialogueTurnSpec(say=None, not_fires=(ANY_TRIGGER,)), *lines)
 
     fires = _parse_trigger_list(
         data.get("fires"), "fires", valid_triggers, ctx, allow_wildcard=False
@@ -560,6 +608,11 @@ def _load_dialogue_case(
     must_not_say = _parse_regex_list(data.get("mustNotSay"), "mustNotSay", ctx)
     must_say = _parse_regex_list(data.get("mustSay"), "mustSay", ctx)
     runs, pass_rate = _parse_runs_and_pass(data, ctx)
+    max_seconds = _parse_seconds(data, ctx)
+    options_must_not_say = _parse_regex_list(
+        data.get("optionsMustNotSay"), "optionsMustNotSay", ctx
+    )
+    judge = _optional_str(data, "judge", ctx)
 
     # Dry-run prompt check: prove the sheet + facts assemble a valid prompt and
     # compute offered triggers with the exact same `prepare` path a real turn uses.
@@ -575,7 +628,7 @@ def _load_dialogue_case(
         showing=showing,
     )
     first_offered = frozenset(t.id for t in first_prompt.offered)
-    if showing is not None and len(lines) > 1:
+    if (showing is not None or lines[0].say is None) and len(lines) > 1:
         followup_prompt = prepare(
             character,
             conv,
@@ -590,6 +643,8 @@ def _load_dialogue_case(
 
     for idx, turn in enumerate(lines, start=1):
         turn_offered = first_offered if idx == 1 else followup_offered
+        if turn.say is None:
+            continue
         _check_offered_triggers(turn.fires, turn.not_fires, turn_offered, f"{ctx}: lines[{idx}]")
     _check_offered_triggers(fires, not_fires, first_offered | followup_offered, ctx)
 
@@ -609,6 +664,9 @@ def _load_dialogue_case(
         must_say=must_say,
         runs=runs,
         pass_rate=pass_rate,
+        max_seconds=max_seconds,
+        options_must_not_say=options_must_not_say,
+        judge=judge,
     )
 
 

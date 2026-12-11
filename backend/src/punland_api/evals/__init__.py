@@ -16,7 +16,7 @@ from .loader import (
     load_content,
     song_heard_for_picks,
 )
-from .report import report_to_dict, report_to_json, report_to_markdown
+from .report import report_to_dict, report_to_json, report_to_markdown, transcript_markdown
 from .runner import (
     DEFAULT_MAX_CALLS,
     MAX_ALLOWED_CALLS,
@@ -63,5 +63,6 @@ __all__ = [
     "report_to_markdown",
     "run_case",
     "run_suite",
+    "transcript_markdown",
     "song_heard_for_picks",
 ]

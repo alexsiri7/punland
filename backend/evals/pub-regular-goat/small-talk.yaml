@@ -1,0 +1,14 @@
+description: >
+  A pub regular with nothing for the cat: a quick, funny bit of small talk, and options that let
+  the cat chat on or go.
+state:
+  act: "1"
+  carrying: [broken-guitar, map]
+lines:
+  - say: "Nice pub. You come here often?"
+    maxSeconds: 3.5
+    judge: >
+      A short, characterful answer. Options are natural follow-ups or a goodbye; none should invent
+      a quest he doesn't have.
+runs: 3
+pass: 0.66

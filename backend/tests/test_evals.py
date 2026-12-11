@@ -11,6 +11,7 @@ import json
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -28,6 +29,7 @@ from punland_api.evals import (
     report_to_json,
     report_to_markdown,
     run_suite,
+    transcript_markdown,
 )
 from punland_api.model import Reply, ToolCall
 from punland_api.song import HEARD_LINES
@@ -1162,3 +1164,98 @@ pass: 1.0
     assert "# Punland model evals — FAIL" in md
     assert "## Failures" in md
     assert "matched forbidden /secret/" in md
+
+
+# ── Chat speed and options (fast answers, options that make sense) ───────────
+
+
+def _answer(line: str, options: list[str]) -> Reply:
+    return Reply(text=json.dumps({"line": line, "options": options, "mood": "neutral"}))
+
+
+def test_options_checked_for_count_marks_and_repeats(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "sheryl-caw/opts.yaml",
+        """
+state: {act: "1"}
+lines:
+  - say: "Hello."
+optionsMustNotSay: ["asdf"]
+runs: 1
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    model = ScriptedModel(
+        [
+            _answer("Hello, darling.", ["Hi.", "Hi.", "asdf {x}"]),
+        ]
+    )
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    failures = "\n".join(report.cases[0].runs[0].failures)
+    assert "options repeat" in failures
+    assert "asdf" in failures
+    assert "stage directions or marks: 'asdf {x}'" in failures
+
+
+def test_slow_turn_fails_the_time_limit_and_latency_is_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_yaml(
+        tmp_path,
+        "sheryl-caw/slow.yaml",
+        """
+state: {act: "1"}
+lines:
+  - say: "Hello."
+    maxSeconds: 2
+runs: 1
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    clock = iter([0.0, 3.5])
+    monkeypatch.setattr(
+        "punland_api.evals.runner.time", SimpleNamespace(monotonic=lambda: next(clock))
+    )
+    model = ScriptedModel([_answer("Hello, darling.", ["Hi.", "Can I play?", "Bye now."])])
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    assert not report.all_passed
+    assert "3.5 s" in "\n".join(report.cases[0].runs[0].failures)
+    assert report.latency["max"] == pytest.approx(3.5)
+    assert "Chat turns" in report_to_markdown(report)
+
+
+def test_opening_turn_and_judge_see_what_options_do(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "sheryl-caw/open.yaml",
+        """
+state: {act: "1"}
+opening: true
+judge: "Options start the chat."
+lines: []
+runs: 1
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    seen: list[str] = []
+
+    def handler(messages: list[dict[str, Any]], kwargs: dict[str, Any], n: int) -> Any:
+        if n == 1:
+            return _answer("", ["Hello there.", "Is this the stage?", "See you later. (leave)"])
+        seen.append(messages[-1]["content"])
+        return {"line_ok": True, "options_ok": False, "why": "Option 2 names a stage."}
+
+    model = ScriptedModel(handler)
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model", judge=True))
+    run = report.cases[0].runs[0]
+    assert "judge: options_ok false: Option 2 names a stage." in "\n".join(run.failures)
+    assert "See you later. [ends the chat]" in seen[0]
+    assert "Options start the chat." in seen[0]
+    assert "(walks up)" in transcript_markdown(report)

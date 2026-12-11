@@ -9,13 +9,15 @@ from __future__ import annotations
 
 import json
 import re
+import statistics
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
 from .. import config
 from ..characters import Character
-from ..conversation import Conversation, conclude, prepare
+from ..conversation import SOFT_MAX, Conversation, conclude, prepare
 from ..dialogue import answer_turn
 from ..limits import BudgetSpent
 from ..model import Model
@@ -34,6 +36,15 @@ from .loader import (
 
 DEFAULT_MAX_CALLS = 200
 MAX_ALLOWED_CALLS = 500
+# The longest a chat turn may take unless a case says otherwise (--max-seconds): thinking off,
+# a turn takes 1.3-2.6 s through Requesty (2026-12-11); the first call of a run can be slower.
+DEFAULT_MAX_SECONDS = 4.0
+# The longest a suggested reply may be: a button the player reads at a glance.
+MAX_OPTION_CHARS = 90
+# A line past the game's soft cut (conversation.SOFT_MAX) is one long sentence: the brief asks for
+# one short sentence under 120 characters.
+MAX_LINE_CHARS = SOFT_MAX
+JUDGE_MAX_TOKENS = 2048
 
 
 class CallCapReached(BudgetSpent):
@@ -68,10 +79,14 @@ class CappedModel:
 
 @dataclass(frozen=True)
 class TurnResult:
-    say: str
+    say: str | None
     line: str
     fired: tuple[str, ...]
     reason: str | None = None
+    options: tuple[str, ...] = ()
+    seconds: float | None = None
+    # The judge's word on the turn (--judge), when it gave one.
+    verdict: str | None = None
 
 
 @dataclass(frozen=True)
@@ -128,6 +143,31 @@ class EvalReport:
     max_calls: int
     capped: bool
     cases: tuple[CaseResult, ...]
+
+    @property
+    def turn_seconds(self) -> list[float]:
+        return sorted(
+            t.seconds
+            for c in self.cases
+            for r in c.runs
+            if isinstance(r, DialogueRunResult)
+            for t in r.turns
+            if t.seconds is not None
+        )
+
+    @property
+    def latency(self) -> dict[str, float] | None:
+        """Chat turns' p50, p90 and slowest, in seconds, across the run."""
+        secs = self.turn_seconds
+        if not secs:
+            return None
+        p90 = secs[min(len(secs) - 1, int(round(0.9 * (len(secs) - 1))))]
+        return {
+            "turns": len(secs),
+            "p50": round(statistics.median(secs), 2),
+            "p90": round(p90, 2),
+            "max": round(secs[-1], 2),
+        }
 
     @property
     def passed_cases(self) -> int:
@@ -249,11 +289,111 @@ def parse_song_eval_output(raw: Any) -> ParsedSongOutput:
     return ParsedSongOutput(lines=lines, score=score, score_invalid=score_invalid, reason=reason)
 
 
+def _norm(text: str) -> str:
+    return re.sub(r"[^a-z0-9 ]", "", text.lower()).strip()
+
+
+def _check_options(options: Sequence[str], line: str, scope: str) -> list[str]:
+    """What every turn's three suggested replies must be: three, different, short, plain."""
+    failures: list[str] = []
+    if len(options) != 3:
+        failures.append(f"{scope}: {len(options)} options, not 3")
+    if len({_norm(o) for o in options}) < len(options):
+        failures.append(f"{scope}: options repeat: {list(options)}")
+    for option in options:
+        if len(option) > MAX_OPTION_CHARS:
+            failures.append(f"{scope}: option over {MAX_OPTION_CHARS} chars: {option!r}")
+        if re.search(r"[*\[\]{}]|\(", option):
+            failures.append(f"{scope}: option has stage directions or marks: {option!r}")
+        if line and _norm(option) == _norm(line):
+            failures.append(f"{scope}: option repeats the character's line: {option!r}")
+    return failures
+
+
+JUDGE_SYSTEM = (
+    "You review one turn of an in-character chat in a point-and-click comedy game. The player is "
+    "a young cat musician; the other speaker is the character whose brief you are given. After "
+    "the character speaks, the player picks one of three suggested replies. Judge strictly but "
+    "fairly, and answer only with JSON: "
+    '{"line_ok": true|false, "options_ok": true|false, "why": "<one sentence>"}.\n'
+    "line_ok: the line answers or reacts to what the cat just said (or greets him, on an opening "
+    "turn, where the line may be empty), stays in character and true to the brief, and invents "
+    "nothing the brief contradicts.\n"
+    "options_ok: each of the three is something the cat could naturally say next, given what was "
+    "just said and what he is trying to do; they offer different directions; none is gibberish, "
+    "off-topic or a reply the character's line already made pointless; none uses a name, place or "
+    "fact the cat hasn't heard or doesn't know (the brief says what he knows); at most one is a "
+    "goodbye.\n"
+    'The game has already read the marks off the options ("(leave)", "(show: <item>)") and '
+    "notes what each does in square brackets after it: [ends the chat] or [holds up: <item>]. "
+    "An option with such a note meets the brief's rule for that mark."
+)
+
+
+def _played(option: Any) -> str:
+    """An option as the judge sees it: its words, and what picking it does in the game."""
+    text = str(option.text)
+    if getattr(option, "show", None):
+        return f"{text} [holds up: {option.show}]"
+    if getattr(option, "leave", False):
+        return f"{text} [ends the chat]"
+    return text
+
+
+async def judge_turn(
+    model: Any,
+    brief: str,
+    history: Sequence[dict[str, Any]],
+    say: str | None,
+    line: str,
+    options: Sequence[str],
+    hint: str | None,
+    fired: Sequence[str] = (),
+) -> tuple[bool | None, str]:
+    """The judge's verdict on one turn: (True/False, why), or (None, why) without one."""
+    said = say if say is not None else "(nothing yet: he has just walked up)"
+    talk = "\n".join(
+        f"{'Cat' if m.get('role') == 'user' else 'Character'}: {m.get('content')}"
+        for m in history[-8:]
+    )
+    user = (
+        f"The character's brief:\n<brief>\n{brief}\n</brief>\n\n"
+        + (f"Earlier in this chat:\n{talk}\n\n" if talk else "")
+        + f"The cat says: {said}\nThe character answers: {line or '(no line)'}\n"
+        + (
+            f"With that line the character also set off, through the game: {', '.join(fired)}.\n"
+            if fired
+            else ""
+        )
+        + "The cat's three suggested replies:\n"
+        + "\n".join(f"{i}. {o}" for i, o in enumerate(options, 1))
+        + (f"\n\nWhat a good turn looks like here: {hint}" if hint else "")
+    )
+    messages = [{"role": "system", "content": JUDGE_SYSTEM}, {"role": "user", "content": user}]
+    try:
+        raw = await model(messages, max_tokens=JUDGE_MAX_TOKENS)
+    except BudgetSpent:
+        raise
+    except Exception as exc:
+        return None, f"judge failed: {type(exc).__name__}"
+    text = raw if isinstance(raw, str) else str(getattr(raw, "text", "") or "")
+    try:
+        data = json.loads(text[text.index("{") : text.rindex("}") + 1])
+    except ValueError:
+        return None, "judge gave no verdict"
+    why = str(data.get("why", ""))[:300]
+    ok = data.get("line_ok") is True and data.get("options_ok") is True
+    parts = [k for k in ("line_ok", "options_ok") if data.get(k) is not True]
+    return ok, why if ok else f"{', '.join(parts)} false: {why}"
+
+
 async def _run_dialogue_once(
     case: DialogueCase,
     character: Character,
     capped: CappedModel,
     run_number: int,
+    max_seconds: float = DEFAULT_MAX_SECONDS,
+    judge: bool = False,
 ) -> DialogueRunResult | None:
     """Run one trial of a dialogue case. Returns None if aborted by the call cap."""
     conv = Conversation(history=case.history, settled=case.settled)
@@ -274,9 +414,11 @@ async def _run_dialogue_once(
             case.state,
             showing=case.showing if idx == 0 else None,
         )
+        started = time.monotonic()
         answer, fired_raw, choices, reason = await answer_turn(
             capped, prompt, opening=prompt.opening, character=character.id
         )
+        seconds = time.monotonic() - started
         if capped.hit_cap:
             return None
 
@@ -284,12 +426,56 @@ async def _run_dialogue_once(
         all_fired.extend(turn_fired)
         if answer is None:
             failures.append(f"{scope}: model gave no usable answer (reason={reason})")
-            turn_results.append(TurnResult(say=turn.say, line="", fired=turn_fired, reason=reason))
+            turn_results.append(
+                TurnResult(say=turn.say, line="", fired=turn_fired, reason=reason, seconds=seconds)
+            )
             continue
 
         conv, outcome = conclude(conv, prompt, answer, turn_fired, choices)
         line = outcome.line
-        turn_results.append(TurnResult(say=turn.say, line=line, fired=turn_fired, reason=reason))
+        options = tuple(o.text for o in outcome.options)
+        shown = tuple(_played(o) for o in outcome.options)
+        limit = turn.max_seconds or case.max_seconds or max_seconds
+        if seconds > limit:
+            failures.append(f"{scope}: took {seconds:.1f} s (limit {limit:g} s)")
+        failures.extend(_check_options(options, line, scope))
+        if len(line) > MAX_LINE_CHARS:
+            failures.append(f"{scope}: line is {len(line)} chars (limit {MAX_LINE_CHARS})")
+        joined = "\n".join(options)
+        failures.extend(_check_must_not_say(turn.options_must_not_say, joined, f"{scope} options"))
+        failures.extend(_check_must_not_say(case.options_must_not_say, joined, f"{scope} options"))
+        failures.extend(_check_must_say(turn.options_must_say, joined, f"{scope} options"))
+        verdict: str | None = None
+        if judge and not outcome.ended:
+            if capped.remaining <= 0:
+                capped.hit_cap = True
+                return None
+            try:
+                ok, verdict = await judge_turn(
+                    capped,
+                    str(prompt.messages[0]["content"]),
+                    prompt.messages[1:-1],
+                    turn.say,
+                    line,
+                    shown,
+                    turn.judge or case.judge,
+                    turn_fired,
+                )
+            except BudgetSpent:
+                return None
+            if ok is False:
+                failures.append(f"{scope}: judge: {verdict}")
+        turn_results.append(
+            TurnResult(
+                say=turn.say,
+                line=line,
+                fired=turn_fired,
+                reason=reason,
+                options=shown,
+                seconds=seconds,
+                verdict=verdict,
+            )
+        )
 
         failures.extend(_check_expected_fires(turn.fires, turn_fired, scope))
         failures.extend(_check_not_fires(turn.not_fires, turn_fired, scope))
@@ -430,6 +616,8 @@ async def run_case(
     capped: CappedModel,
     *,
     runs_override: int | None = None,
+    max_seconds: float = DEFAULT_MAX_SECONDS,
+    judge: bool = False,
 ) -> CaseResult:
     """Run all trials of one eval case up to the call cap and summarize its pass rate."""
     target_runs = runs_override if runs_override is not None else case.runs
@@ -442,7 +630,7 @@ async def run_case(
             break
         if isinstance(case, DialogueCase):
             result: RunResult | None = await _run_dialogue_once(
-                case, characters[case.character], capped, i
+                case, characters[case.character], capped, i, max_seconds, judge
             )
         else:
             result = await _run_song_once(case, characters, capped, i)
@@ -482,12 +670,23 @@ async def run_suite(
     model_name: str,
     max_calls: int = DEFAULT_MAX_CALLS,
     runs_override: int | None = None,
+    max_seconds: float = DEFAULT_MAX_SECONDS,
+    judge: bool = False,
 ) -> EvalReport:
     """Run a sequence of eval cases under a shared model-call cap."""
     capped = CappedModel(model, max_calls=max_calls)
     results: list[CaseResult] = []
     for case in cases:
-        results.append(await run_case(case, characters, capped, runs_override=runs_override))
+        results.append(
+            await run_case(
+                case,
+                characters,
+                capped,
+                runs_override=runs_override,
+                max_seconds=max_seconds,
+                judge=judge,
+            )
+        )
     return EvalReport(
         model=model_name,
         calls_used=capped.calls,

@@ -46,8 +46,18 @@ def effort_variants(effort: str) -> list[dict[str, Any]]:
 ANSWER_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
-        "line": {"type": "string"},
-        "options": {"type": "array", "items": {"type": "string"}},
+        "line": {
+            "type": "string",
+            "description": "What you say: ONE short sentence, under 120 characters.",
+        },
+        "options": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": (
+                "The cat's three replies, in his words, using only names and facts he has heard"
+                ' or carries; at most one goodbye, ending "(leave)".'
+            ),
+        },
         "mood": {"type": "string"},
         "gesture": {"type": "string"},
         "trigger": {"type": "string"},

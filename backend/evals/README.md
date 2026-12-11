@@ -20,6 +20,9 @@ REQUESTY_API_KEY=... punland-evals --json-out eval-report.json --md-out eval-rep
 # Filter to a subset or smoke-test with 1 run per case:
 REQUESTY_API_KEY=... punland-evals --filter sheryl-caw --runs 1
 
+# Chat quality pass: an AI judge reads every turn, and the transcripts are written out to read:
+REQUESTY_API_KEY=... punland-evals --judge --runs 1 --transcripts-out chats.md
+
 # Report-only mode (used by nightly CI: exit 0 on case failures, non-zero only on harness errors):
 REQUESTY_API_KEY=... punland-evals --report-only --json-out eval-report.json --md-out eval-report.md
 ```
@@ -51,6 +54,25 @@ mustNotSay:                     # case-insensitive regexes forbidden in every ch
 runs: 5
 pass: 0.8
 ```
+
+### Speed and options
+
+Every dialogue turn is also checked for what the player sees:
+
+- **Speed.** Each turn must answer within `maxSeconds` (on the turn, else the case, else
+  `--max-seconds`, 4 s by default). The report gives the turns' p50, p90 and slowest time.
+- **Options.** Exactly three, all different, at most 90 characters, no stage directions or
+  brackets left in them (the game reads the `(leave)` and `(show: item)` marks off first), and none
+  repeats the character's line. `optionsMustSay` / `optionsMustNotSay` (regexes, on a turn or the
+  whole case) check their words, e.g. that the cat never names a stranger he hasn't heard of.
+- **Opening.** `opening: true` starts the case with the opening turn: the cat walks up, the
+  character says nothing yet, and the options are the player's ways to start.
+- **Judge** (`--judge`). An AI judge (the same model, with thinking) reads the brief, the chat so
+  far, the line and the options, each marked with what it does (`[ends the chat]`,
+  `[holds up: item]`), and says whether the line fits and the options make sense: things the cat
+  could say next, in different directions, using nothing he doesn't know. `judge:` on a case or a
+  turn tells it what a good turn looks like there. Judge verdicts are a run's failures like any
+  other, so keep `pass` below 1.0 on judged cases.
 
 ## Song cases (`song/*.yaml`)
 

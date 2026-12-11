@@ -1,0 +1,17 @@
+description: >
+  The cat walks into the music shop holding up his broken guitar. Mr P. Ano should react to the
+  guitar itself, and the options should be about mending it.
+showing: broken-guitar
+state:
+  act: "1"
+  carrying: [broken-guitar, map]
+  story:
+    active: [Mend the guitar]
+    carrying: [Broken guitar, Map]
+lines:
+  - say: "Can you fix this?"
+    judge: >
+      He reacts to the broken guitar he is being shown, in character. Options are about getting it
+      mended (what it needs, the cost, how long) or leaving it with him.
+runs: 3
+pass: 0.66
