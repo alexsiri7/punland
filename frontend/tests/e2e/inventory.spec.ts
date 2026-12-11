@@ -83,7 +83,7 @@ test('Using an item on another item', async ({ page }) => {
   });
   await continueGame(page);
   await useItemOnItem(page, content.maneString, content.brokenGuitar);
-  await expect(game(page)).toHaveAttribute('data-say', /music shop could mend/i);
+  await expect(game(page)).toHaveAttribute('data-say', /make a knot of it/i);
   await expect(inventoryItem(page, content.brokenGuitar)).toBeAttached();
   await expect(inventoryItem(page, content.maneString)).toBeAttached();
   await expect(inventoryItem(page, content.guitar)).toHaveCount(0);
