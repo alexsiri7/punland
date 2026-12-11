@@ -94,8 +94,11 @@ export interface Manifest {
  * pins (`id`, `name`, `picture`) the player ties red string between, its `links`, and `onSolved`
  * effects once every link is tied. And 67 a hotspot's `names`: what the player calls it while
  * their conditions hold (the first that holds), so a thing goes by only what he could know it as.
+ * And 68 facts: a knowledge item that answers nothing is a fact the player finds out (a `learn`
+ * effect gives it, `known` holds after), with no `answers` or `line`, and any knowledge item's
+ * `mentions`, the words that give it away, for checking lines that use it before it is known.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 67 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 68 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

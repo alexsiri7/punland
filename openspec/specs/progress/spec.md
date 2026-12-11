@@ -369,6 +369,13 @@ A `talked` condition SHALL hold once the player has talked with the character (a
 - WHEN a game starts in that act
 - THEN the character counts as talked to and the condition holds
 
+### Requirement: Facts the player finds out
+A knowledge item that answers no question or goal SHALL be a fact the player finds out by himself: it needs no `line`, no character offers it, a `learn` effect gives it, and the `known` condition holds for it from then on, in the save too. Any knowledge item MAY list `mentions`, the words that give it away, so that content using them can be checked against when the fact is known.
+
+#### Scenario: Finding something out
+- WHEN the player does something whose effects learn a fact, and a hotspot's `names` hold only once that fact is known
+- THEN the hotspot goes by its own name before, and by the name for the known fact after
+
 ### Requirement: Story steps
 The game SHALL count story steps (actions taken) and remember at which step each flag was set, each character talked with and each goal shown, and the value then of each counter stat, week and day. An `ago` condition SHALL hold once that happened at least the given number of steps ago, counted in actions, in weeks (`of: week`), in days (`of: day`), or on the named counter stat.
 
