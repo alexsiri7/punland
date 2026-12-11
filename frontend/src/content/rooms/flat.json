@@ -293,7 +293,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "A dog's paw print in the red. Bark Anthony was here."
+              "say": "A dog's paw print in the red."
             }
           ]
         }

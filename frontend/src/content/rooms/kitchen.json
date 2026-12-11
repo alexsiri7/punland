@@ -225,7 +225,7 @@
           ],
           "effects": [
             {
-              "say": "Gordon was very clear about the herbs. The Co-op's produce shelf is empty, though."
+              "say": "Gordon was very clear about the herbs."
             }
           ]
         },
@@ -561,10 +561,10 @@
           ],
           "effects": [
             {
-              "say": "A whole wheel of cheese under a glass bell, gleaming like a trophy. A little tag: RESERVED. The Co-op's been out of cheese for weeks."
+              "say": "A whole wheel of cheese under a glass bell, gleaming like a trophy. A little tag: RESERVED."
             },
             {
-              "say": "Reserved for something special. I've got something special: a songwriting lesson. Gordon's got his back to me..."
+              "say": "Gordon's got his back to me..."
             },
             {
               "give": "cheese"
