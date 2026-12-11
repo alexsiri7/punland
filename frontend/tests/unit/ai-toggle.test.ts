@@ -247,6 +247,28 @@ describe('DeviceDialogue: device turn flow and server fallback', () => {
     expect(res.source).toEqual({ model: 'Browser' });
   });
 
+  it("keeps a device turn's leave and show marks, so the game plays them and doesn't send them to the model", async () => {
+    const { server } = makeServer();
+    const { api } = makeApi({
+      evaluate: vi.fn(async () => ({
+        parsed: true,
+        outcome: {
+          line: 'Anything else?',
+          options: [{ text: 'Look at this.', show: 'broken-guitar' }, { text: 'What?' }, { text: "I'll be off.", leave: true }],
+          ended: false,
+        },
+        fired: [],
+        rejected_tool_calls: [],
+        offered: [],
+        opening: false,
+        history: [],
+      })),
+    });
+    const dialogue = new DeviceDialogue({ game: null, server, api, providers: { chrome: makeDeviceProvider('chrome') }, selected: () => 'chrome' });
+    const res = await dialogue.turn('bartender', 'Hi', ['broken-guitar']);
+    expect(res.options).toEqual([{ text: 'Look at this.', show: 'broken-guitar' }, { text: 'What?' }, { text: "I'll be off.", leave: true }]);
+  });
+
   it('falls back to server when device model is unavailable or not loaded', async () => {
     const { server, turn } = makeServer();
     const { api, prompt } = makeApi();
