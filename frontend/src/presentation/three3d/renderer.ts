@@ -1,7 +1,7 @@
 import { BasicShadowMap, Color, Matrix4, WebGLRenderer } from 'three';
 import type { Registry } from '../../assets/registry';
 import type { Expression, FloorPoint, ModelId, PlaceId, PropState, Rect } from '../../domain';
-import { holds, PHONE_LANDSCAPE, phoneBand } from '../layout';
+import { DRAWER, holds, PHONE_DRAWER, PHONE_LANDSCAPE } from '../layout';
 import type { AnimationName, BandPage, Pick, PickOptions, Renderer, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
 import { type InspectorHandle, mountModelInspector } from './inspector';
@@ -80,8 +80,8 @@ export class Three3dRenderer implements Renderer {
   private size = { width: 0, height: 0 };
   /** The scene's height on the canvas, in CSS pixels. */
   private sceneHeight = 0;
-  /** The share of the scene's height a close-up has clear of the conversation panel (Room.setBand). */
-  private band = 1;
+  /** The share of the scene's width, from its right, the conversation drawer covers in a close-up (Room.setAside). */
+  private aside = DRAWER;
   private readonly resized = new Set<() => void>();
   private readonly frames = new Set<(dtMs: number) => void>();
   /** Until when the room counts as changing, on the animation loop's clock (performance.now). */
@@ -179,7 +179,7 @@ export class Three3dRenderer implements Renderer {
     if (this.carries) room.setCarried(this.carries);
     room.setWorn(this.wears);
     room.play('player', this.playerClip);
-    room.setBand(this.band);
+    room.setAside(this.aside);
     room.setCloseUp(this.closeUp);
     room.setBandName(this.bandName);
     this.room = room;
@@ -522,9 +522,9 @@ export class Three3dRenderer implements Renderer {
     this.drawnAt = -Infinity;
     this.size = { width, height };
     this.sceneHeight = phone ? SCENE_HEIGHT * scale : (height * SCENE_HEIGHT) / HEIGHT;
-    // On a phone the conversation panel lies over the scene's foot; elsewhere it is under the scene.
-    this.band = phone ? phoneBand(this.sceneHeight) : 1;
-    this.room?.setBand(this.band);
+    // The conversation drawer lies over the scene's right: a close-up frames the two left of it.
+    this.aside = phone ? PHONE_DRAWER : DRAWER;
+    this.room?.setAside(this.aside);
     const canvas = gl.domElement;
     canvas.style.marginLeft = `${Math.floor((clientWidth - width) / 2)}px`;
     canvas.style.marginTop = `${Math.floor((clientHeight - height) / 2)}px`;

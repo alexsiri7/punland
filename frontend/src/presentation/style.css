@@ -1447,59 +1447,110 @@ body {
 }
 
 /*
- * The conversation panel (ui/dialogue.ts) over the UI bar and the foot of the scene: who speaks
- * and their line on the left, the numbered replies, one's own reply and Leave on the right.
+ * The conversation drawer (ui/dialogue.ts) down the right of the scene and the UI bar, as wide as
+ * layout.ts DRAWER: who it is with and Leave/Show at its head; the talk so far, scrolling, the
+ * newest exchange at its foot (one's own lines on the right, the character's on the left); the
+ * replies to pick as chips; and one's own reply. A close-up frames the two left of it.
  */
 .dialogue {
   position: absolute;
-  top: calc((var(--scene-height) - 160px) * var(--s));
-  left: 0;
-  width: 100%;
-  height: calc((var(--ui-bar-height) + 160px) * var(--s));
-  padding: calc(24px * var(--s)) calc(32px * var(--s));
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  /* The name, what was said, the line, then the note on why the AI didn't answer or that it's over. */
-  grid-template-rows: auto auto auto 1fr;
-  column-gap: calc(40px * var(--s));
-  align-content: start;
+  top: 0;
+  right: 0;
+  width: calc(430px * var(--s));
+  height: calc((var(--scene-height) + var(--ui-bar-height)) * var(--s));
+  padding: calc(16px * var(--s)) calc(18px * var(--s));
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--s));
   background: var(--ui-ground);
-  border-top: calc(1px * var(--s)) solid var(--divider);
+  border-left: calc(1px * var(--s)) solid var(--divider);
   pointer-events: auto;
 }
 
+.dialogue-head {
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--s));
+}
+
 .dialogue-name {
-  grid-column: 1;
-  margin: 0 0 calc(8px * var(--s));
+  flex: 1;
+  min-width: 0;
+  margin: 0;
   font: 400 calc(30px * var(--s)) / 1 var(--font-sign);
   letter-spacing: calc(2px * var(--s));
   text-transform: uppercase;
   color: var(--sign-gold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The talk so far: the log of earlier exchanges, then this one, kept at the foot (ui/dialogue.ts toFoot). */
+.dialogue-talk {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--divider) transparent;
+  display: flex;
+  flex-direction: column;
+  gap: calc(8px * var(--s));
+}
+
+/* Short talks sit at the foot, by the replies, as a chat does. */
+.dialogue-log {
+  margin: auto 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: calc(8px * var(--s));
+}
+
+.dialogue-log li,
+.dialogue-said,
+.dialogue-line {
+  max-width: 88%;
+  margin: 0;
+  padding: calc(7px * var(--s)) calc(11px * var(--s));
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* The character's lines on the left, on a slot; one's own on the right, outlined. */
+.dialogue-log-theirs,
+.dialogue-line {
+  align-self: flex-start;
+  background: var(--slot);
+  border-radius: calc(12px * var(--s)) calc(12px * var(--s)) calc(12px * var(--s)) calc(3px * var(--s));
+}
+
+.dialogue-log-mine,
+.dialogue-said {
+  align-self: flex-end;
+  border: calc(1px * var(--s)) solid var(--slot-edge);
+  border-radius: calc(12px * var(--s)) calc(12px * var(--s)) calc(3px * var(--s)) calc(12px * var(--s));
+}
+
+.dialogue-log li {
+  font-size: calc(15px * var(--s));
+  opacity: 0.8;
 }
 
 .dialogue-said {
-  grid-column: 1;
-  margin: 0 0 calc(10px * var(--s));
   font-size: calc(15px * var(--s));
-  font-style: italic;
-  color: var(--muted-text);
 }
 
 .dialogue-line {
-  grid-column: 1;
-  margin: 0;
-  font-size: calc(20px * var(--s));
+  font-size: calc(18px * var(--s));
   font-weight: 500;
-  line-height: 1.35;
-  color: var(--ui-text);
 }
 
 .dialogue-note {
-  grid-column: 1;
-  grid-row: 4;
-  align-self: start;
-  margin: calc(10px * var(--s)) 0 0;
-  font-size: calc(14px * var(--s));
+  margin: 0;
+  font-size: calc(13px * var(--s));
   font-style: italic;
   line-height: 1.35;
   color: var(--muted-text);
@@ -1510,15 +1561,55 @@ body {
   opacity: 0.85;
 }
 
+/*
+ * Over, the room is the player's again: the drawer folds to a card at the foot of its column, over
+ * the UI bar, with the last line, the note and Leave; clicks go through it to the room.
+ */
+.dialogue.over {
+  top: auto;
+  bottom: 0;
+  height: auto;
+  max-height: calc(var(--ui-bar-height) * var(--s));
+  pointer-events: none;
+}
+
+.dialogue.over button {
+  pointer-events: auto;
+}
+
+.dialogue.over .dialogue-log,
+.dialogue.over .dialogue-said,
+.dialogue.over .dialogue-options,
+.dialogue.over .dialogue-own {
+  display: none;
+}
+
+.dialogue.over .dialogue-name {
+  font-size: calc(20px * var(--s));
+}
+
+.dialogue.over {
+  gap: calc(6px * var(--s));
+  padding-top: calc(10px * var(--s));
+  padding-bottom: calc(10px * var(--s));
+}
+
+.dialogue.over .dialogue-line {
+  font-size: calc(15px * var(--s));
+}
+
+/* The replies to pick, as chips that wrap. */
 .dialogue-options {
-  grid-column: 2;
-  grid-row: 1 / span 4;
   margin: 0;
   padding: 0;
   list-style: none;
   display: flex;
-  flex-direction: column;
-  gap: calc(8px * var(--s));
+  flex-wrap: wrap;
+  gap: calc(6px * var(--s));
+}
+
+.dialogue-options:empty {
+  display: none;
 }
 
 .dialogue-options button,
@@ -1527,7 +1618,7 @@ body {
 .dialogue-leave,
 .dialogue-show,
 .dialogue-show-items button {
-  font: 500 calc(16px * var(--s)) / 1.25 var(--font-ui);
+  font: 500 calc(15px * var(--s)) / 1.25 var(--font-ui);
   border: 1px solid var(--slot-edge);
   border-radius: calc(8px * var(--s));
   background: var(--slot);
@@ -1536,9 +1627,10 @@ body {
 
 .dialogue-options button {
   display: flex;
-  gap: calc(12px * var(--s));
-  width: 100%;
-  padding: calc(9px * var(--s)) calc(14px * var(--s));
+  align-items: center;
+  gap: calc(7px * var(--s));
+  padding: calc(7px * var(--s)) calc(12px * var(--s));
+  border-radius: calc(18px * var(--s));
   text-align: left;
   cursor: pointer;
 }
@@ -1549,22 +1641,16 @@ body {
 
 /* What picking a reply also does: "(Show: Broken guitar)", "(Leave)". */
 .dialogue-mark {
-  margin-left: auto;
-  padding-left: calc(8px * var(--s));
+  padding-left: calc(2px * var(--s));
   color: var(--sign-gold);
   opacity: 0.8;
   white-space: nowrap;
 }
 
 .dialogue-own {
-  grid-column: 2;
+  position: relative;
   display: flex;
   gap: calc(8px * var(--s));
-  position: absolute;
-  right: calc(32px * var(--s));
-  bottom: calc(24px * var(--s));
-  /* A percentage of its grid column, which holds it, not of the panel. */
-  width: 100%;
 }
 
 .dialogue-own textarea {
@@ -1581,16 +1667,13 @@ body {
 .dialogue-own button,
 .dialogue-leave,
 .dialogue-show {
-  padding: calc(9px * var(--s)) calc(16px * var(--s));
+  padding: calc(7px * var(--s)) calc(14px * var(--s));
   cursor: pointer;
 }
 
 .dialogue-actions {
-  position: absolute;
-  left: calc(32px * var(--s));
-  bottom: calc(24px * var(--s));
   display: flex;
-  gap: calc(8px * var(--s));
+  gap: calc(6px * var(--s));
   align-items: center;
 }
 
@@ -1607,13 +1690,13 @@ body {
 .dialogue-source {
   display: inline-flex;
   align-items: center;
-  max-width: calc(360px * var(--s));
+  max-width: calc(120px * var(--s));
   padding: calc(4px * var(--s)) calc(9px * var(--s));
   border: 1px solid var(--slot-edge);
   border-radius: calc(999px * var(--s));
   background: var(--slot);
   color: var(--muted-text);
-  font: 500 calc(12px * var(--s)) / 1.25 var(--font-ui);
+  font: 500 calc(11px * var(--s)) / 1.25 var(--font-ui);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1631,10 +1714,10 @@ body {
 /* Carried-item picker opened by Show in the conversation panel (dialogue spec, "Showing a character an item"). */
 .dialogue-show-tray {
   position: absolute;
-  left: calc(32px * var(--s));
-  bottom: calc(74px * var(--s));
+  left: calc(18px * var(--s));
+  right: calc(18px * var(--s));
+  bottom: calc(72px * var(--s));
   z-index: 2;
-  max-width: calc(560px * var(--s));
   max-height: calc(240px * var(--s));
   overflow-y: auto;
   padding: calc(10px * var(--s));
@@ -1725,7 +1808,7 @@ body {
   top: calc(24px * var(--s));
   left: calc(24px * var(--s));
   max-width: calc(420px * var(--s));
-  /* A long list scrolls in the body under the header, and never runs off the scene (or under a talk). */
+  /* A long list scrolls in the body under the header, and never runs off the scene. */
   max-height: calc((var(--scene-height) - 48px) * var(--s));
   display: flex;
   flex-direction: column;
@@ -1752,11 +1835,6 @@ body {
   scrollbar-width: thin;
   scrollbar-color: var(--divider) transparent;
   padding: calc(4px * var(--s)) calc(8px * var(--s)) 0;
-}
-
-/* While a conversation is open, the goals stop above its panel (which covers the scene's foot). */
-.ui:has(.dialogue:not([hidden])) .goals {
-  max-height: calc((var(--scene-height) - 160px - 40px) * var(--s));
 }
 
 .goals-toggle {
@@ -2357,11 +2435,6 @@ body {
   font-size: 12px;
 }
 
-/* ui/dialogue.ts sets --talk-panel to the conversation panel's height on a phone. */
-.ui.phone:has(.dialogue:not([hidden])) .goals {
-  max-height: calc(100dvh - var(--talk-panel, 236px) - 16px);
-}
-
 .ui.phone .goals.goals-folded {
   padding-bottom: 0;
 }
@@ -2440,47 +2513,60 @@ body {
 
 .ui.phone .dialogue {
   position: fixed;
-  top: auto;
+  top: 0;
   /* Above an on-screen keyboard that lies over the page (iOS): ui/dialogue.ts sets --keyboard. */
   bottom: var(--keyboard, 0px);
-  left: 0;
-  width: 100%;
+  right: 0;
+  /* layout.ts PHONE_DRAWER: a close-up frames the two in the rest. */
+  width: 42vw;
   height: auto;
-  max-height: calc(100% - var(--keyboard, 0px));
+  /* On a short screen (a keyboard up) the drawer scrolls as a whole, keeping the reply box in reach. */
   overflow-y: auto;
-  padding: 10px 12px;
-  /* The name, what was said and the line, then room to spare, then Leave and one's own reply. */
-  grid-template-rows: auto auto auto 1fr auto;
-  column-gap: 16px;
-  border-top: 1px solid var(--divider);
+  padding: 8px 10px max(8px, env(safe-area-inset-bottom)) 10px;
+  padding-right: max(10px, env(safe-area-inset-right));
+  gap: 6px;
+  border-left: 1px solid var(--divider);
+}
+
+.ui.phone .dialogue.over {
+  top: auto;
+  max-height: 45vh;
 }
 
 .ui.phone .dialogue-name {
-  grid-row: 1;
-  margin-bottom: 4px;
   font-size: 22px;
   letter-spacing: 1px;
 }
 
+.ui.phone .dialogue-talk {
+  gap: 6px;
+}
+
+.ui.phone .dialogue-log {
+  gap: 6px;
+}
+
+.ui.phone .dialogue-log li,
+.ui.phone .dialogue-said,
+.ui.phone .dialogue-line {
+  padding: 6px 9px;
+  border-width: 1px;
+}
+
+.ui.phone .dialogue-log li,
 .ui.phone .dialogue-said {
-  grid-row: 2;
-  margin-bottom: 6px;
   font-size: 13px;
 }
 
 .ui.phone .dialogue-line {
-  grid-row: 3;
   font-size: 15px;
 }
 
 .ui.phone .dialogue-note {
-  grid-row: 4;
-  margin-top: 4px;
   font-size: 12px;
 }
 
 .ui.phone .dialogue-options {
-  grid-row: 1 / span 4;
   gap: 6px;
 }
 
@@ -2496,18 +2582,14 @@ body {
 }
 
 .ui.phone .dialogue-options button {
-  align-items: center;
-  gap: 10px;
+  min-width: 44px;
+  gap: 6px;
   padding: 6px 12px;
+  border-radius: 22px;
 }
 
-/* One's own reply under the replies, and Leave beside it on the left, in the grid's last row. */
 .ui.phone .dialogue-own {
-  grid-row: 5;
-  position: static;
-  width: auto;
   gap: 6px;
-  margin-top: 6px;
 }
 
 .ui.phone .dialogue-own textarea {
@@ -2537,23 +2619,16 @@ body {
 .ui.phone .dialogue-own button,
 .ui.phone .dialogue-leave,
 .ui.phone .dialogue-show {
-  min-width: 64px;
-  padding: 0 14px;
+  min-width: 56px;
+  padding: 0 12px;
 }
 
 .ui.phone .dialogue-actions {
-  position: static;
-  grid-column: 1;
-  grid-row: 5;
-  justify-self: start;
-  align-self: end;
-  flex-wrap: wrap;
   gap: 6px;
-  margin-top: 10px;
 }
 
 .ui.phone .dialogue-source {
-  max-width: 100%;
+  max-width: 90px;
   padding: 4px 8px;
   border-radius: 999px;
   font-size: 11px;
@@ -2561,8 +2636,9 @@ body {
 
 .ui.phone .dialogue-show-tray {
   position: fixed;
-  left: 12px;
-  right: 12px;
+  left: auto;
+  right: 10px;
+  width: calc(42vw - 20px);
   bottom: calc(var(--keyboard, 0px) + 64px);
   max-width: none;
   max-height: 45vh;
@@ -2772,6 +2848,20 @@ body {
   text-transform: uppercase;
   cursor: pointer;
   pointer-events: auto;
+}
+
+/* In a conversation, out of the drawer's way: at the foot of the scene, left of the drawer. */
+.ui:has(.dialogue:not([hidden])) .dev-toggle {
+  top: auto;
+  bottom: calc(16px * var(--s));
+  right: calc(446px * var(--s));
+}
+
+.ui.phone:has(.dialogue:not([hidden])) .dev-toggle {
+  /* The UI runs below a phone's screen: by its top, then. */
+  top: 8px;
+  bottom: auto;
+  right: calc(42vw + 8px);
 }
 
 .dev-toggle[aria-pressed='true'],

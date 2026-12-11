@@ -211,26 +211,25 @@ test('Held sideways: a conversation a finger can use', async ({ page }) => {
   await page.screenshot({ path: test.info().outputPath('sideways-conversation.png') });
 });
 
-test('Held sideways: the goals scroll above a conversation', async ({ page }) => {
-  // Requirement: Playing on a phone. The goals, opened during a conversation, stop above its panel,
-  // and a list longer than that space scrolls.
+test('Held sideways: the goals scroll beside a conversation', async ({ page }) => {
+  // Requirement: Playing on a phone. The goals, opened during a conversation, stay clear of its
+  // drawer down the right, and a list longer than the screen scrolls.
   await talkToBartender(page);
   const goals = page.locator('.goals');
   const toggle = page.locator('.goals-toggle');
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-  await expect(page.locator('.goals-body')).toBeVisible();
+  const body = page.locator('.goals-body');
+  await expect(body).toBeVisible();
   // A long act: more goals than fit (the list's own rows, repeated).
   await page.locator('.goals-list').first().evaluate((list) => {
     const row = list.querySelector('li');
-    for (let i = 0; row && i < 14; i++) list.append(row.cloneNode(true));
+    for (let i = 0; row && i < 30; i++) list.append(row.cloneNode(true));
   });
-  const body = page.locator('.goals-body');
   expect(await body.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
-  const panel = await conversation(page).boundingBox();
-  await expect
-    .poll(async () => ((await goals.boundingBox())?.y ?? 0) + ((await goals.boundingBox())?.height ?? 0))
-    .toBeLessThanOrEqual((panel?.y ?? 0) + 1);
-  expect(await page.locator('.goals-body').evaluate((e) => getComputedStyle(e).overflowY)).toBe('auto');
+  const drawer = (await conversation(page).boundingBox())!;
+  const box = (await goals.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(drawer.x + 1);
+  expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height + 1);
   await page.screenshot({ path: test.info().outputPath('sideways-goals-in-talk.png') });
 });
 

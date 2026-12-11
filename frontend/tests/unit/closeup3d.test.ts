@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { ModelId } from '../../src/domain';
 import type { SceneView } from '../../src/presentation/renderer';
@@ -206,6 +206,46 @@ describe('the 3D renderer, close-up', () => {
     expect(below).not.toBeNull();
     expect(below!.x).toBeGreaterThan(400);
     expect(below!.x).toBeLessThan(900);
+  });
+});
+
+describe('the 3D renderer, close-up beside the conversation drawer', () => {
+  it('frames both faces in the part of the frame the drawer leaves clear on the right', async () => {
+    const r = await room();
+    const aside = 0.42;
+    r.setAside(aside);
+    r.setCloseUp('cop');
+    r.animate(CUT_MS);
+    for (const who of ['player', 'cop']) {
+      const head = r.anchor(who, 'head')!;
+      expect(head.x).toBeGreaterThan(0);
+      expect(head.x).toBeLessThan((1 - aside) * SCENE_WIDTH);
+      expect(head.y).toBeGreaterThan(0);
+      expect(head.y).toBeLessThan(SCENE_HEIGHT);
+    }
+  });
+
+  it('shifts the lens only: the camera stands and looks where it would without the drawer', async () => {
+    const shot = async (aside: number) => {
+      const r = await room();
+      r.setAside(aside);
+      r.setCloseUp('cop');
+      r.animate(CUT_MS);
+      return { at: r.view.getWorldPosition(new Vector3()), facing: r.view.getWorldQuaternion(new Quaternion()) };
+    };
+    const [clear, beside] = [await shot(0), await shot(0.42)];
+    expect(beside.at.distanceTo(clear.at)).toBeLessThan(1e-9);
+    expect(Math.abs(beside.facing.dot(clear.facing))).toBeGreaterThan(1 - 1e-9);
+  });
+
+  it('goes back to the full frame out of the close-up', async () => {
+    const r = await room();
+    r.setAside(0.42);
+    r.setCloseUp('cop');
+    r.animate(CUT_MS);
+    r.setCloseUp(null);
+    r.animate(CUT_MS);
+    expect(r.view.view === null || r.view.view.enabled === false).toBe(true);
   });
 });
 
