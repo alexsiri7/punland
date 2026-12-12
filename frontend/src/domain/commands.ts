@@ -272,10 +272,13 @@ export type GameEvent =
   | { type: 'gestured'; who: string; gesture: Gesture }
   /** The player ("player") or the character placed by the hotspot `who` performs a stage loop, or with null stops (schema 1.38). */
   | { type: 'performed'; who: string; perform: Performance | null }
-  /** The player sits on the seat of the room's scene `seat` (schema 1.39), or lies on it (`lying`, schema 1.63). */
-  | { type: 'sat'; seat: string; lying?: true }
-  /** The player stands up from where they sat. */
-  | { type: 'stood' }
+  /**
+   * The player sits on the seat of the room's scene `seat` (schema 1.39), or lies on it (`lying`,
+   * schema 1.63); with `who`, the character placed by that hotspot sits there (schema 1.76).
+   */
+  | { type: 'sat'; seat: string; lying?: true; who?: string }
+  /** The player stands up from where they sat; with `who`, that character does (schema 1.76). */
+  | { type: 'stood'; who?: string }
   /** The prop standing on `place_<at>` changes to `state` (a `propState` effect, schema 1.45, #581). */
   | { type: 'propStateChanged'; at: PlaceId; state: PropState }
   /**

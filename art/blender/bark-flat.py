@@ -159,8 +159,8 @@ DEFAULT_CONTENT = {
         {"id": "door", "target": {"node": "door"}, "walkTo": {"x": -4.00, "z": -2.05}},
         {"id": "fridge-closed", "target": {"node": "fridge-closed"}, "walkTo": {"x": -2.55, "z": -1.80}},
         {"id": "fridge", "target": {"node": "fridge"}, "walkTo": {"x": -2.55, "z": -1.80}},
-        {"id": "posters", "target": {"node": "posters"}, "walkTo": {"x": -0.60, "z": -1.10}},
-        {"id": "notepad", "target": {"node": "notepad"}, "walkTo": {"x": -0.60, "z": -1.10}},
+        {"id": "posters", "target": {"node": "posters"}, "walkTo": {"x": -0.60, "z": -0.70}},
+        {"id": "notepad", "target": {"node": "notepad"}, "walkTo": {"x": -0.60, "z": -0.70}},
         {"id": "dog-bed", "target": {"node": "dog-bed"}, "walkTo": {"x": 0.98, "z": -1.95}},
         {"id": "handcuffs", "target": {"node": "handcuffs"}, "walkTo": {"x": 2.25, "z": -2.05}},
         # Preview close-up placements in the rehearsal corner (proves closed set #232).
@@ -1718,6 +1718,8 @@ class BarkFlat:
             cx0 = x0 + 0.22 + i * cw + 0.010
             cx1 = x0 + 0.22 + (i + 1) * cw - 0.010
             add_box(body, (cx0, 0.32, z_back + 0.23), (cx1, 0.49, z_front + 0.04), "sofa-cushion", bevel=0.038, segs=2, smooth=True)
+            # `seat_sofa-<n>`: the front-centre edge of each cushion, facing the room.
+            self.room.seat(f"sofa-{i + 1}", ((cx0 + cx1) / 2, 0.49, z_front + 0.04), facing=0.0, kind="bench")
 
         # Sculpted pinched/plumped throw pillows (tapered pillow loft, NOT flat cubes!)
         def add_pillow(center: Point, half_w: float, half_h: float, half_d: float, part: str, trim: str, rot: tuple[float, float, float]) -> None:
@@ -1796,8 +1798,9 @@ class BarkFlat:
 
     def coffee_table(self) -> None:
         body = self.body
+        # Clear of the sofa by a stride, so a guest can walk along to a seat (#4-star interview).
         x0, x1 = -1.46, 0.04
-        z0, z1 = -2.18, -1.48
+        z0, z1 = -1.78, -1.08
         top_y = 0.46
         # Four splayed dark-walnut legs with tapered brass ferrule feet
         for sx, lx in ((-1, x0 + 0.14), (1, x1 - 0.14)):
@@ -2553,7 +2556,7 @@ class BarkFlat:
 
     def notepad(self) -> None:
         n = self.room.body()
-        cx, cy, cz = -0.64, 0.46, -1.78
+        cx, cy, cz = -0.64, 0.46, -1.38
         yaw = -14.0
         piv = (cx, cy, cz)
         # Cardboard backing + layered cream songwriting pages with slightly fanned top leaf

@@ -2623,6 +2623,21 @@ function run(
     events.push({ type: 'playerHidden' });
     return { ...standing, hidden: true, walk: null };
   }
+  if ('sit' in effect && effect.by !== undefined) {
+    const who = holder(content, state, effect.by);
+    const taken =
+      state.seated === effect.sit ||
+      roomOf(content, state.room).hotspots.some(
+        (h) => h.id !== who && 'entity' in h.target && h.target.seat === effect.sit && isPresent(content, state, h),
+      );
+    if (who !== null && !taken) events.push({ type: 'sat', seat: effect.sit, who });
+    return state;
+  }
+  if ('stand' in effect && effect.by !== undefined) {
+    const who = holder(content, state, effect.by);
+    if (who !== null) events.push({ type: 'stood', who });
+    return state;
+  }
   if ('sit' in effect) return sitDown(content, state, effect.sit, events);
   if ('lie' in effect) return sitDown(content, state, effect.lie, events, { stay: effect.stay, allow: effect.allow ?? [] });
   if ('stand' in effect) return standUp(state, events);
