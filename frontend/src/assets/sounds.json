@@ -133,6 +133,12 @@
       "loop": false
     },
     {
+      "id": "sfx/plop",
+      "kind": "sfx",
+      "file": "sounds/sfx/plop.ogg",
+      "loop": false
+    },
+    {
       "id": "sfx/pickup",
       "kind": "sfx",
       "file": "sounds/sfx/pickup.ogg",
