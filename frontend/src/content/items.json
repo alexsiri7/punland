@@ -313,7 +313,13 @@
           ],
           "effects": [
             {
-              "say": "Not behind his back. If I'm breaking this contract, I hand it to the Colonel and tell him to his face."
+              "take": "pike-contract"
+            },
+            {
+              "give": "torn-contract"
+            },
+            {
+              "say": "I tear the Colonel's contract in half, then in half again. Now he needs to see it."
             }
           ]
         },
@@ -414,6 +420,11 @@
       "name": "Phone",
       "noUse": "That's not what a phone's for.",
       "model": "object/placeholder"
+    },
+    "torn-contract": {
+      "name": "Broken contract",
+      "noUse": "Torn in four. Now the Colonel needs to see it.",
+      "model": "object/pike-contract"
     }
   }
 }

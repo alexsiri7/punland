@@ -195,13 +195,17 @@
           "item": "pike-contract",
           "effects": [
             {
+              "set": "contract-handed",
+              "to": true
+            },
+            {
               "say": "Colonel. Your contract."
             },
             {
               "gesture": "give"
             },
             {
-              "say": "I'm breaking it. Keep the songs. Keep the followers. I'm going home."
+              "say": "I quit. Keep the songs. Keep the followers. I'm going home."
             },
             {
               "say": "You walk out that door, kitten, you're nobody from nowhere.",
@@ -219,108 +223,70 @@
           ]
         },
         {
-          "verb": "talk",
+          "verb": "use",
+          "item": "torn-contract",
           "effects": [
             {
-              "say": "Clock's ticking, kitten. You sing the jingle, the money keeps coming. That's the deal.",
+              "set": "contract-handed",
+              "to": true
+            },
+            {
+              "gesture": "give"
+            },
+            {
+              "say": "Torn in four. Well, well, kitten. You walk out that door, you're nobody from nowhere.",
               "by": "colonel"
             },
             {
-              "prompt": "Sing the jingle?",
-              "options": [
-                {
-                  "text": "Say yes",
-                  "effects": [
-                    {
-                      "say": "Fine. I'll do it."
-                    },
-                    {
-                      "say": "Good kitten. Red light's on.",
-                      "by": "colonel"
-                    },
-                    {
-                      "set": "signed-jingle",
-                      "to": true
-                    },
-                    {
-                      "reachGoal": "studio-choice"
-                    }
-                  ]
-                },
-                {
-                  "text": "Hand back the contract",
-                  "when": [
-                    {
-                      "has": "pike-contract"
-                    }
-                  ],
-                  "effects": [
-                    {
-                      "say": "Colonel. Your contract."
-                    },
-                    {
-                      "gesture": "give"
-                    },
-                    {
-                      "say": "I'm breaking it. Keep the songs. Keep the followers. I'm going home."
-                    },
-                    {
-                      "say": "You walk out that door, kitten, you're nobody from nowhere.",
-                      "by": "colonel"
-                    },
-                    {
-                      "say": "Then I'll be nobody I chose to be."
-                    },
-                    {
-                      "take": "pike-contract"
-                    },
-                    {
-                      "reachGoal": "studio-choice"
-                    }
-                  ]
-                },
-                {
-                  "text": "Break the contract",
-                  "when": [
-                    {
-                      "not": {
-                        "has": "pike-contract"
-                      }
-                    }
-                  ],
-                  "effects": [
-                    {
-                      "say": "No more jingles, Colonel. I tore up my copy of your contract. Keep the songs. Keep the followers. I'm going home."
-                    },
-                    {
-                      "say": "You walk out that door, kitten, you're nobody from nowhere.",
-                      "by": "colonel"
-                    },
-                    {
-                      "say": "Then I'll be nobody I chose to be."
-                    },
-                    {
-                      "reachGoal": "studio-choice"
-                    }
-                  ]
-                },
-                {
-                  "text": "Ask what if I don't",
-                  "effects": [
-                    {
-                      "say": "And if I don't?"
-                    },
-                    {
-                      "say": "Then you're a nobody from Literal Village again. The songs are mine, and your followers follow the jingles, not you.",
-                      "by": "colonel"
-                    }
-                  ]
-                },
-                {
-                  "text": "Not yet",
-                  "effects": []
-                }
-              ]
+              "say": "I quit. Keep the songs. Keep the followers. I'm going home. I'll be nobody I chose to be."
+            },
+            {
+              "take": "torn-contract"
+            },
+            {
+              "reachGoal": "studio-choice"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "act": "4-studio"
+            },
+            {
+              "not": {
+                "has": "pike-contract"
+              }
+            },
+            {
+              "not": {
+                "has": "torn-contract"
+              }
+            },
+            {
+              "not": {
+                "flag": "contract-handed"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "give": "torn-contract"
+            },
+            {
+              "say": "The pieces of my contract are still in my pocket. Torn in four."
+            },
+            {
+              "talk": "colonel"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "colonel"
             }
           ]
         }

@@ -1716,7 +1716,7 @@
       "goals": [
         {
           "id": "studio-choice",
-          "name": "Tell the Colonel: sing his jingle, or break the contract",
+          "name": "Tell the Colonel: sing his jingle, or quit",
           "ask": false,
           "hints": [
             {
@@ -1729,7 +1729,7 @@
               "after": {
                 "steps": 2
               },
-              "text": "The contract is still in the guitar case. Sing the Colonel's jingle, or hand him back his contract."
+              "text": "The contract is still in the guitar case. Tell the Colonel I'm ready to sing, or tear up the contract and show him."
             }
           ]
         }
