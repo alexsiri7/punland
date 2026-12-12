@@ -52,7 +52,7 @@ describe('interacting (rules)', () => {
       step = apply(given, step.state, { type: 'tick', dtMs: 100 });
       events = [...events, ...step.events];
     }
-    expect(events).toContainEqual({ type: 'interacted', hotspot: 'sign', verb: 'look', clip: 'point' });
+    expect(events).toContainEqual({ type: 'interacted', hotspot: 'sign', verb: 'look', clip: 'point', post: { node: 'sign' } });
   });
 });
 

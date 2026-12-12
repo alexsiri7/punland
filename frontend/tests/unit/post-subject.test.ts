@@ -1,28 +1,69 @@
 import { describe, expect, it } from 'vitest';
 import type { Content, GameEvent, GameState } from '../../src/domain';
 import type { Session } from '../../src/presentation/session';
-import { createPostView, subjectOf } from '../../src/presentation/ui/post';
+import { namedIn, postSubject } from '../../src/domain';
+import { createPostView } from '../../src/presentation/ui/post';
 
-// worlds spec, "A post's photo": a line about a character shows that character.
+// worlds spec, "A post's photo": a post shows who or what it is about.
 const content = {
+  protagonist: { name: 'Paws', model: 'character/protagonist' },
+  objects: { lamp: { name: 'Lamp', model: 'object/lamp' } },
   characters: {
     rival: { name: 'Bark Anthony', model: 'character/rival' },
     'song-master': { name: 'Song Master', model: 'character/song-master' },
     bob: { name: 'Bob', model: 'character/bob' },
     'bob-marrow': { name: 'Bob Marrow', model: 'character/bob-marrow' },
+    starchy: { name: 'Starchy', model: 'character/starchy' },
+    husk: { name: 'Husk', model: 'character/husk' },
+    ruby: { name: 'Ruby Radish', model: 'character/extra-radish' },
+    wanted: { name: 'The wanted cat', model: 'character/protagonist' },
   },
-} as unknown as Pick<Content, 'characters'>;
+} as unknown as Pick<Content, 'characters' | 'objects' | 'protagonist'>;
 
-describe('subjectOf', () => {
-  it('finds the character a line names', () => {
-    expect(subjectOf(content, 'CHARTS: Bark Anthony, Number One, twelve weeks running.')?.id).toBe('rival');
+const says = (...lines: string[]) => ({ effects: lines.map((say) => ({ say })) });
+
+describe('namedIn', () => {
+  it('finds the characters a line names, in order', () => {
+    expect(namedIn(content, 'CHARTS: Bark Anthony, Number One, twelve weeks running.')).toEqual(['rival']);
+    expect(namedIn(content, 'An ad: STARCHY & HUSK, PRIVATE DETECTIVES.')).toEqual(['starchy', 'husk']);
   });
-  it('takes the first named, and the longest name where two start at once', () => {
-    expect(subjectOf(content, 'Bob Marrow and the Song Master')?.id).toBe('bob-marrow');
-    expect(subjectOf(content, 'the song master left, Bark Anthony stayed')?.id).toBe('song-master');
+  it('takes the longest name where two start at once', () => {
+    expect(namedIn(content, 'Bob Marrow and the Song Master')).toEqual(['bob-marrow', 'song-master']);
+  });
+  it('knows an online handle', () => {
+    expect(namedIn(content, 'Fan mail, from @RubyRadish: "u were SO good!!"')).toEqual(['ruby']);
+  });
+  it('knows a name in a hashtag', () => {
+    expect(namedIn(content, 'Still #FindTheSongMaster. Still nobody.')).toEqual(['song-master']);
   });
   it('names nobody inside another word', () => {
-    expect(subjectOf(content, 'A thread. Bobbing along.')).toBeNull();
+    expect(namedIn(content, 'A thread. Bobbing along.')).toEqual([]);
+  });
+});
+
+describe('postSubject', () => {
+  const node = { target: { node: 'suggested' } } as never;
+  it('is whoever the first line that names anyone names, though the look opens on nobody', () => {
+    const ad = says("'Suggested for you.' For once, it's right.", 'An ad: STARCHY & HUSK, PRIVATE DETECTIVES.', 'Talk to us.');
+    expect(postSubject(content, node, ad as never)).toEqual({ characters: ['starchy', 'husk'] });
+  });
+  it('is the band when a line is about the band', () => {
+    expect(postSubject(content, node, says('Number two in Punland. Only one act left above us now.') as never)).toEqual({ band: true });
+    expect(postSubject(content, node, says("{band}'s page.") as never)).toEqual({ band: true });
+  });
+  it('is the character, object or part of the scene looked at, when the lines name nobody', () => {
+    const lines = says('A lamp that will not stop sneezing.');
+    expect(postSubject(content, { target: { entity: 'husk', at: { x: 0, z: 0 } } } as never, lines as never)).toEqual({ characters: ['husk'] });
+    expect(postSubject(content, { target: { entity: 'lamp', at: { x: 0, z: 0 } } } as never, lines as never)).toEqual({ object: 'lamp' });
+    expect(postSubject(content, { target: { entity: 'wanted', at: { x: 0, z: 0 } } } as never, lines as never)).toEqual({ characters: ['player'] });
+    expect(postSubject(content, node, lines as never)).toEqual({ node: 'suggested' });
+  });
+  it('is the character looked at, with whoever its line names with it, before anyone else named', () => {
+    const husk = { target: { entity: 'husk', at: { x: 0, z: 0 } } } as never;
+    expect(postSubject(content, husk, says('Husk, the bigger half of Starchy & Husk.') as never)).toEqual({ characters: ['husk', 'starchy'] });
+    expect(postSubject(content, husk, says('He reposted us. Bark Anthony is cross.') as never)).toEqual({ characters: ['husk'] });
+    const wanted = { target: { entity: 'wanted', at: { x: 0, z: 0 } } } as never;
+    expect(postSubject(content, wanted, says('WANTED: the cat who stormed out on the Song Master.') as never)).toEqual({ characters: ['player'] });
   });
 });
 
@@ -56,17 +97,19 @@ describe('the post view', () => {
     return { view, send };
   }
 
-  it('shows the prop, then whoever a line names, kept while later lines name nobody', async () => {
+  it('opens on its subject, then whoever a later line names, kept while later lines name nobody', async () => {
     const { view, send } = online();
     const img = () => view.element.querySelector('img')!.getAttribute('src');
-    send({ type: 'interacted', hotspot: 'stories', verb: 'look' });
+    send({ type: 'interacted', hotspot: 'stories', verb: 'look', post: { characters: ['song-master'] } });
     expect(view.takes('player')).toBe(true);
     // A look's lines all come at once, and are captions in turn.
     send({ type: 'said', line: 'Stories, spinning round.', by: 'player' });
     send({ type: 'said', line: 'CHARTS: Bark Anthony, Number One.', by: 'player' });
     send({ type: 'said', line: 'And a photo of his new band.', by: 'player' });
     expect(view.element.hidden).toBe(false);
-    expect(img()).toBe('data:prop/stories');
+    await new Promise((r) => setTimeout(r, 0));
+    // Never the room around the stories: the one they are about, from the first line.
+    expect(img()).toBe('data:portrait/character/song-master');
     send({ type: 'skipped' });
     await new Promise((r) => setTimeout(r, 0));
     expect(img()).toBe('data:portrait/character/rival');
@@ -76,5 +119,12 @@ describe('the post view', () => {
     expect(view.element.querySelector('figcaption')!.textContent).toBe('And a photo of his new band.');
     send({ type: 'hushed' });
     expect(view.element.hidden).toBe(true);
+  });
+
+  it('shows the part of the scene for a look about nothing else', () => {
+    const { view, send } = online();
+    send({ type: 'interacted', hotspot: 'stories', verb: 'look', post: { node: 'stories' } });
+    send({ type: 'said', line: 'A rack of stories, spinning round.', by: 'player' });
+    expect(view.element.querySelector('img')!.getAttribute('src')).toBe('data:prop/stories');
   });
 });

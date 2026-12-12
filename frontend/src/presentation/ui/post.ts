@@ -1,4 +1,4 @@
-import type { Content, ModelId, Speaker } from '../../domain';
+import { namedIn, type ModelId, type PostSubject, type Speaker } from '../../domain';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
 import { createLineQueue } from './speech';
@@ -9,25 +9,48 @@ export const POST_WORLD = 'online';
 export const POST_ASPECT = 4 / 3;
 /** How big a character's portrait (head and shoulders) is drawn for a post, in px. */
 const PORTRAIT_PX = 512;
+/** A group photo's size, in px: the post's frame. */
+const GROUP_W = 1024;
+const GROUP_H = GROUP_W / POST_ASPECT;
+/** The most faces a group photo holds. */
+const GROUP_MAX = 6;
 
 /**
- * Who a line is about: the character whose name it says first (the longest name where two start
- * at once), so a story about Bark Anthony shows Bark Anthony. Null when it names nobody.
+ * Portraits side by side in one photo, overlapping a little as a group does, on a clear ground; the
+ * first portrait alone where there is no canvas to draw on.
  */
-export function subjectOf(content: Pick<Content, 'characters'>, line: string): { id: string; model: ModelId } | null {
-  let best: { id: string; model: ModelId; at: number; length: number } | null = null;
-  for (const [id, character] of Object.entries(content.characters)) {
-    const name = character.name?.trim();
-    if (!name || !character.model) continue;
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const found = new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`, 'iu').exec(line);
-    if (!found) continue;
-    const at = found.index + found[1]!.length;
-    if (!best || at < best.at || (at === best.at && name.length > best.length)) {
-      best = { id, model: character.model, at, length: name.length };
-    }
+async function group(doc: Document, portraits: readonly string[]): Promise<string | null> {
+  if (portraits.length <= 1) return portraits[0] ?? null;
+  const canvas = doc.createElement('canvas');
+  let context: CanvasRenderingContext2D | null = null;
+  try {
+    context = canvas.getContext('2d');
+  } catch {
+    context = null;
   }
-  return best && { id: best.id, model: best.model };
+  if (!context) return portraits[0]!;
+  canvas.width = GROUP_W;
+  canvas.height = GROUP_H;
+  const images = await Promise.all(
+    portraits.map(
+      (src) =>
+        new Promise<HTMLImageElement | null>((resolve) => {
+          const image = new (doc.defaultView ?? window).Image();
+          image.onload = () => resolve(image);
+          image.onerror = () => resolve(null);
+          image.src = src;
+        }),
+    ),
+  );
+  const drawn = images.filter((image): image is HTMLImageElement => image !== null);
+  if (drawn.length === 0) return null;
+  const slot = GROUP_W / drawn.length;
+  const size = Math.min(GROUP_H * 0.95, slot * 1.3);
+  drawn.forEach((image, i) => {
+    const x = slot * (i + 0.5) - size / 2;
+    context!.drawImage(image, x, GROUP_H - size, size, size);
+  });
+  return canvas.toDataURL('image/png');
 }
 
 export interface PostView {
@@ -39,10 +62,11 @@ export interface PostView {
 /**
  * The post (worlds spec, "Checking things online"): in the online world, what the player looks at
  * comes up as a post, a photo of it with what they say about it as its caption, instead of the
- * player saying it over their head. The photo is the first picture of its scene node in the
- * picture registry if it has one, else the renderer's photo of it; but while a line names a
- * character (a story about Bark Anthony), it is that character's portrait, until a line names
- * someone else. Each of the look's lines is the
+ * player saying it over their head. The photo is the look's subject (worlds spec, "A post's photo",
+ * domain/post.ts), which the `interacted` event brings: characters as portraits, several in one
+ * photo, the band as its faces, an object drawn on its own, a part of the scene as its picture in
+ * the registry or else the renderer's photo of it. On a part of the scene, a later line that names
+ * someone else shows them. Each of the look's lines is the
  * caption in turn, for as long as a line over a head would be up; skipping a line skips a
  * caption, and the post goes with the last one, on `hushed`, or when the room changes. Lines
  * others say meanwhile, and lines after a look's `wait`, are said as ever.
@@ -69,11 +93,16 @@ export function createPostView(
   element.append(header, photo, caption);
 
   /** The hotspot a look is on, in the online world, until its lines are said (or it had none). */
-  let armed: { hotspot: string; name: string } | null = null;
+  let armed: { hotspot: string; name: string; subject: PostSubject | undefined; onNode: boolean } | null = null;
+
+  /** What the post shows now (domain/post.ts), by key, so the same subject is not drawn twice. */
+  let shown: string | null = null;
+  /** Each photo asked for: a newer one wins over a slower older one. */
+  let asked = 0;
 
   const close = () => {
     element.hidden = true;
-    subject = null;
+    shown = null;
     asked += 1;
     photo.classList.remove('post-portrait');
     photo.removeAttribute('src');
@@ -81,13 +110,13 @@ export function createPostView(
     on.post?.('');
   };
 
-  const open = (hotspot: string, name: string) => {
+  const open = (hotspot: string, name: string, subject: PostSubject | undefined) => {
     header.textContent = name;
     element.setAttribute('aria-label', name);
-    const src = photoOf(hotspot);
-    photo.hidden = src === null;
-    if (src === null) photo.removeAttribute('src');
-    else photo.src = src;
+    photo.hidden = true;
+    photo.removeAttribute('src');
+    photo.classList.remove('post-portrait');
+    show(subject ?? null, hotspot);
     element.hidden = false;
     // Played afresh each time, so one post after another still comes up.
     element.classList.remove('post-in');
@@ -96,8 +125,14 @@ export function createPostView(
     on.post?.(hotspot);
   };
 
+  const put = (src: string, portrait: boolean) => {
+    photo.src = src;
+    photo.hidden = false;
+    photo.classList.toggle('post-portrait', portrait);
+  };
+
   /** The registry's picture of the hotspot's scene node, if it has one, else the renderer's photo. */
-  const photoOf = (hotspot: string): string | null => {
+  const sceneShot = (hotspot: string): string | null => {
     const room = session.content.rooms[session.state.room];
     const target = room?.hotspots.find((h) => h.id === hotspot)?.target;
     const picture = room && target && 'node' in target ? picturesOf(room.model, target.node)[0] : undefined;
@@ -109,30 +144,72 @@ export function createPostView(
     }
   };
 
-  /** Who the photo shows now, when a line named someone; a newer line's photo wins over a slower older one. */
-  let subject: string | null = null;
-  let asked = 0;
-  const portrait = (who: { id: string; model: ModelId }) => {
-    if (who.id === subject || !renderer.thumbnail) return;
-    subject = who.id;
+  /** The models of the characters `ids` name ("player" is the protagonist), those that have one. */
+  const modelsOf = (ids: readonly string[]): ModelId[] => {
+    const { content } = session;
+    return ids.flatMap((id): ModelId[] => {
+      if (id === 'player') return [content.protagonist.model];
+      const model = Object.hasOwn(content.characters, id) ? content.characters[id]!.model : undefined;
+      return model ? [model] : [];
+    });
+  };
+
+  /** The band's faces: the player's, then each member's. */
+  const bandModels = (): ModelId[] => [
+    session.content.protagonist.model,
+    ...modelsOf(session.state.band.map((member) => member.character)),
+  ];
+
+  /**
+   * Shows `subject` (worlds spec, "A post's photo"): characters as portraits, a group of them as
+   * one photo, the band as its faces, an object drawn on its own, a part of the scene as the
+   * registry's picture of it or the renderer's photo. A drawing that fails falls back to the photo
+   * of the hotspot, so a post is never blank.
+   */
+  const show = (subject: PostSubject | null, hotspot: string) => {
+    const key = JSON.stringify(subject);
+    if (key === shown) return;
+    shown = key;
     const ask = ++asked;
-    void renderer.thumbnail(who.model, PORTRAIT_PX, 'face').then(
+    const fallback = () => {
+      if (ask !== asked || element.hidden) return;
+      const src = sceneShot(hotspot);
+      if (src) put(src, false);
+    };
+    if (subject === null || 'node' in subject) {
+      const src = sceneShot(hotspot);
+      if (src) put(src, false);
+      return;
+    }
+    const thumbnail = renderer.thumbnail?.bind(renderer);
+    if (!thumbnail) return fallback();
+    const models =
+      'object' in subject
+        ? []
+        : ('band' in subject ? bandModels() : modelsOf(subject.characters)).slice(0, GROUP_MAX);
+    const drawing =
+      'object' in subject
+        ? thumbnail(session.content.objects[subject.object]?.model ?? (`object/${subject.object}` as ModelId), PORTRAIT_PX, 'whole')
+        : Promise.all(models.map((model) => thumbnail(model, PORTRAIT_PX, 'face'))).then((portraits) =>
+            group(doc, portraits.filter((src): src is string => !!src)),
+          );
+    void drawing.then(
       (src) => {
-        if (ask !== asked || element.hidden || !src) return;
-        photo.src = src;
-        photo.hidden = false;
-        photo.classList.add('post-portrait');
+        if (ask !== asked || element.hidden) return;
+        if (src) put(src, true);
+        else fallback();
       },
-      () => {},
+      () => fallback(),
     );
   };
 
   const queue = createLineQueue((line) => {
     if (!line) return close();
     caption.textContent = line.text;
-    // A line about someone shows them; one about nobody keeps the photo up.
-    const who = subjectOf(session.content, line.text);
-    if (who) portrait(who);
+    // On a part of the scene (the stories), a later line about someone else shows them; one about
+    // nobody keeps the photo up. A post of a character stays on them.
+    const named = namedIn(session.content, line.text);
+    if (named.length > 0 && armed?.onNode) show({ characters: named }, armed.hotspot);
   });
 
   session.subscribe((event) => {
@@ -144,13 +221,13 @@ export function createPostView(
         return;
       }
       queue.hush();
-      armed = { hotspot: hotspot.id, name: hotspot.name };
+      armed = { hotspot: hotspot.id, name: hotspot.name, subject: event.post, onNode: 'node' in hotspot.target };
       // A look that says nothing leaves nothing armed for whatever is said next.
       queueMicrotask(() => {
         if (element.hidden) armed = null;
       });
     } else if (event.type === 'said' && armed && event.by === 'player') {
-      if (element.hidden) open(armed.hotspot, armed.name);
+      if (element.hidden) open(armed.hotspot, armed.name, armed.subject);
       queue.say(event.line, event.by);
     } else if (event.type === 'hushed' || event.type === 'roomChanged' || event.type === 'chatStarted') {
       queue.hush();
