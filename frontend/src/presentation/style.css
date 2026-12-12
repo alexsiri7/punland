@@ -3379,6 +3379,10 @@ body {
   background: var(--sign-gold-hover);
 }
 
+.strings-board .strings-card[hidden] {
+  display: none;
+}
+
 .strings-card-text {
   font: 600 calc(13px * var(--s)) / 1.25 var(--font-ui);
   color: var(--ui-ground);

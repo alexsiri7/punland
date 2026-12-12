@@ -178,7 +178,7 @@ export class BackendDialogue {
         body: JSON.stringify({
           game: this.options.game,
           by: ask.by,
-          pairs: ask.pairs,
+          groups: ask.groups,
           right: ask.right,
           state: facts,
           ...(this.options.annie ? { annie: this.options.annie } : {}),

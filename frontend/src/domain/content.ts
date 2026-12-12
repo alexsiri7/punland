@@ -1164,7 +1164,14 @@ export type Effect =
    * `zoom` is: for a moment of realisation.
    */
   | { dollyZoom: HotspotId | "player"; ms?: number }
-  /** The camera goes back to the room's own view (after a `zoom` or a `dollyZoom`). */
+  /**
+   * The camera pulls back from where it is to the scene's camera `cam_<pullBack>` (schema 1.77),
+   * easing over `ms` (PULL_BACK_MS when not given), and is held there until a `zoomOut` or the room
+   * changes: for a reveal, such as the band's stage turning out to be the end of a whole stadium.
+   * The effects after it run at once; a `wait` holds the cutscene on the shot.
+   */
+  | { pullBack: string; ms?: number }
+  /** The camera goes back to the room's own view (after a `zoom`, a `dollyZoom` or a `pullBack`). */
   | { zoomOut: true }
   /**
    * The view fades to `colour` (black when left out) and stays so (`out`), or fades back (`in`),
@@ -1335,13 +1342,14 @@ export type Effect =
    * one string (tying it again moves it), and only once there are as many strings as links are
    * they judged, all at once: every one a link, solved; otherwise every string snaps.
    *
-   * With `cards` (schema 1.74) the board is a deduction: next to the photos hang cards, each a
-   * conclusion in words, and a string runs from a photo to a card (never photo to photo or card to
-   * card). Each photo takes one string, a card any number, and every `links` pair is a photo and a
-   * card it belongs with (a photo may belong with more than one). Nothing snaps: once every photo
-   * is strung the player asks for the `story`, which its teller tells from the strings as they
-   * are, by the AI or, without it, from its `right` or `wrong` lines. A right board is solved
-   * once told; told wrong, every string comes off and the player starts again. A `middle` photo
+   * With `cards` (schema 1.74) the board is a deduction: the cards are conclusions in words, which
+   * the player works out, so they stay hidden until the story is told right. Strings run from photo
+   * to photo (tying a strung pair again unties it), tying the photos into groups, and every `links`
+   * pair is a photo and the one card it proves; a card has two photos or more. Nothing snaps: once
+   * every photo is strung the player asks for the `story`, which its teller tells from the groups,
+   * by the AI or, without it, from its `right` or `wrong` lines. It is right when each group is
+   * exactly one card's photos: then it is solved and the cards show; told wrong, every string comes
+   * off and the player starts again. A `middle` photo
    * hangs in the middle of the board with no string.
    */
   | {
@@ -1532,6 +1540,9 @@ export const DOOR_MS = 1500;
 
 /** How long a `dollyZoom` takes when its effect gives no `ms`. */
 export const DOLLY_MS = 3000;
+
+/** How long a `pullBack` takes when its effect gives no `ms`. */
+export const PULL_BACK_MS = 8000;
 
 /** What a hotspot is in the scene: a placed character or object, or a part of the scene itself. */
 export type HotspotTarget =
