@@ -446,7 +446,7 @@ describe('living places round 2 runtime (rules & app)', () => {
     expect(renderer.calls).toContainEqual({ method: 'hold', who: 'player', model: 'object/basket', state: 'empty' });
     expect(renderer.calls).toContainEqual({
       method: 'setPage',
-      page: { followers: 5, posts: 0, faces: ['character/protagonist'], wears: [] },
+      page: { followers: 5, posts: 0, likes: 5, faces: ['character/protagonist'], wears: [] },
     });
 
     // Patrol: seated eat clip plays without turning away, then holds basket empty -> some -> putDown preserving 'some'.
@@ -711,6 +711,8 @@ describe('living places round 2 in 3D (seated clips, held basket state, co-op do
       bandNodeVisible: false,
       subNodeVisible: false,
     });
+    // The static "0" on the like counter gives way to the page's likes: none yet.
+    expect(r.likeCount).toBe('0');
 
     // Updating band name and page stats updates both lines live.
     r.setBandName('The Alley Cats');
@@ -724,6 +726,11 @@ describe('living places round 2 in 3D (seated clips, held basket state, co-op do
 
     await r.setPage({ followers: 250, posts: 3 }, []);
     expect(r.feedSign?.sub).toBe('250 FOLLOWERS · 3 POSTS');
+    // The like counter follows the page too: every follower likes the page and each post.
+    expect(r.likeCount).toBe('1000');
+    await r.setPage({ followers: 4000, posts: 4 }, []);
+    expect(r.likeCount).toBe('20.0K');
+    await r.setPage({ followers: 250, posts: 3 }, []);
 
     // Clearing band name reverts to "THE BAND", never the static "[BAND NAME]" mesh.
     r.setBandName(null);

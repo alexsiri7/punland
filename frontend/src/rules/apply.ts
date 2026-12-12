@@ -202,7 +202,7 @@ export function apply(
   const s3 = syncWeeks(content, s2, watching(content, state, s2, events), events);
   const next = syncWeeks(content, s3, runPendingDay(content, s3, events), events);
   if (next !== state) placesMoved(content, state, next, events);
-  const noticed = noticing(content, checking(content, state, next, events), command, events);
+  const noticed = noticing(content, seeing(content, checking(content, state, next, events)), command, events);
   return { state: naming(content, noticed, command, events), events };
 }
 
@@ -271,6 +271,28 @@ function checking(content: Content, before: GameState, state: GameState, events:
     changed = true;
   }
   return changed ? { ...state, checked } : state;
+}
+
+/**
+ * The first time the player is in a news world, notes what every present hotspot of its rooms
+ * offers then (`checked`), and that the world is seen: what was already there is not news, only
+ * what comes or changes after (rules `isNews`).
+ */
+function seeing(content: Content, state: GameState): GameState {
+  const world = content.rooms[state.room]?.world;
+  if (world === undefined || !NEWS_WORLDS.includes(world)) return state;
+  const marker = `@${world}`;
+  if (state.checked?.[marker] !== undefined) return state;
+  const checked: Record<string, number[]> = { ...state.checked, [marker]: [] };
+  for (const [id, room] of Object.entries(content.rooms)) {
+    if (room.world !== world) continue;
+    for (const hotspot of room.hotspots) {
+      const key = `${id}/${hotspot.id}`;
+      if (checked[key] !== undefined || !isPresent(content, state, hotspot)) continue;
+      checked[key] = faceOf(content, state, hotspot);
+    }
+  }
+  return { ...state, checked };
 }
 
 /** How many places a ranking's chart shows, unless it says (progress spec, "Ranking boards"). */

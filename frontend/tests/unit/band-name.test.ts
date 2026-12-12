@@ -5,6 +5,8 @@ import {
   BAND_NAME_FALLBACK,
   BAND_NAME_MAX,
   formatBandSub,
+  formatLikes,
+  pageLikes,
   type Content,
   fromSave,
   gameFacts,
@@ -507,5 +509,23 @@ describe('BandNamePrompt and UI {band} substitution', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     expect(prompt.open()).toBe(false);
     expect(session.state.bandName).toBe('The Alley Cats');
+  });
+});
+
+describe('the band page likes', () => {
+  it('start at none and grow with followers and posts', () => {
+    expect(pageLikes(0, 0)).toBe(0);
+    expect(pageLikes(0, 5)).toBe(0);
+    expect(pageLikes(30, 0)).toBe(30);
+    expect(pageLikes(30, 2)).toBe(90);
+    expect(pageLikes(-4, 1)).toBe(0);
+  });
+
+  it('show in full below ten thousand, then in thousands and millions', () => {
+    expect(formatLikes(0)).toBe('0');
+    expect(formatLikes(9999)).toBe('9999');
+    expect(formatLikes(12_345)).toBe('12.3K');
+    expect(formatLikes(250_000)).toBe('250K');
+    expect(formatLikes(4_560_000)).toBe('4.5M');
   });
 });

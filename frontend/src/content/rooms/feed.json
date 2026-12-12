@@ -727,15 +727,15 @@
           "sound": "sfx/ui-click"
         },
         {
-          "announce": "Hare Styles shared your page!",
+          "announce": "Hare Styles posted a video of your first show!",
           "at": "online"
         },
         {
           "changeStat": "followers",
-          "by": 29
+          "by": 49
         },
         {
-          "say": "Hare shared my page with his fans! Thirty followers now. Thirty!"
+          "say": "Hare filmed my first show and shared it with all his fans! Fifty followers now. Fifty!"
         }
       ]
     },
