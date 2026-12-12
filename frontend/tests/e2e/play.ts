@@ -146,7 +146,8 @@ export const content = {
     return scenePoint('music-shop', musicShop.start);
   },
   intercom: /intercom/i,
-  flatDoor: /song master's door/i,
+  // Just a door until the lesson flyer names whose it is.
+  flatDoor: /^(door|song master's door)$/i,
   songMaster: /song master$/i,
   musicShop: /music shop/i,
   strings: named(musicShop.hotspots.find((h: { id: string }) => h.id === 'strings').name),
@@ -301,11 +302,16 @@ export const openingSceneModel = '/models/scenes/opening.glb';
 /** The protagonist's model, which the renderer draws the player with in every room. */
 export const playerModel = '/models/characters/protagonist.glb';
 
+/** The Arrival: the coach station's start that marks the cat arrived (Act 3's return is another). */
+const arrival: { effects: { say?: unknown; move?: unknown; set?: unknown }[] } = coachStation.onStart.find(
+  (start: { effects: { set?: unknown }[] }) => start.effects.some((effect) => effect.set === 'arrived'),
+);
+
 /**
  * The Arrival's lines, in order: the player has control once the last has gone. They are the
  * story's (authored in Annie), read from the coach station's content, not copied here.
  */
-export const ARRIVAL: readonly string[] = coachStation.onStart[0].effects.flatMap((effect: { say?: unknown }) =>
+export const ARRIVAL: readonly string[] = arrival.effects.flatMap((effect: { say?: unknown }) =>
   'say' in effect && typeof effect.say === 'string' ? [effect.say.replaceAll('{protagonist}', PROTAGONIST.name)] : [],
 );
 
@@ -315,11 +321,11 @@ export const ARRIVAL: readonly string[] = coachStation.onStart[0].effects.flatMa
  */
 export const ARRIVAL_END: { x: number; y: number } = scenePoint(
   'coach-station',
-  [...coachStation.onStart[0].effects].reverse().find((effect: { move?: unknown }) => effect.move === 'player').to,
+  ([...arrival.effects].reverse().find((effect) => effect.move === 'player') as { to: { x: number; z: number } }).to,
 );
 
 /** What the Arrival leaves behind, read from its effects: the goals it reaches and adds, and the flags it sets. */
-const arrivalEffects: { reachGoal?: string; addGoal?: string; set?: string; to?: boolean }[] = coachStation.onStart[0].effects;
+const arrivalEffects = arrival.effects as { reachGoal?: string; addGoal?: string; set?: string; to?: boolean }[];
 const ARRIVED: Pick<Save, 'goals' | 'addedGoals' | 'flags'> = {
   goals: arrivalEffects.flatMap((effect) => (effect.reachGoal ? [effect.reachGoal] : [])),
   addedGoals: arrivalEffects.flatMap((effect) => (effect.addGoal ? [effect.addGoal] : [])),
@@ -682,9 +688,15 @@ export async function stubSaves(page: Page, store: Map<string, string>): Promise
 
 /** A saved game, as the title screen's Continue loads it, with the fields the tests set; seedSave stamps the rest. */
 export type Save = Required<Pick<SaveGame, 'room' | 'act' | 'goals' | 'stats'>> &
-  Pick<SaveGame, 'flags' | 'inventory' | 'gameId' | 'addedGoals' | 'journey' | 'song' | 'fired' | 'at'>;
+  Pick<SaveGame, 'flags' | 'inventory' | 'gameId' | 'addedGoals' | 'journey' | 'song' | 'fired' | 'at' | 'named'>;
 
 let seeds = 0;
+
+/** Every character of the built-in game: a seeded save has heard all their names unless it says otherwise. */
+const EVERYONE: string[] = (() => {
+  const characters = JSON.parse(readFileSync(new URL('../../src/content/characters.json', import.meta.url), 'utf8'));
+  return (Array.isArray(characters) ? characters : characters.characters).map((c: { id: string }) => c.id);
+})();
 
 /**
  * Puts a saved game where Continue finds it: in this browser and behind the backend's saves.
@@ -692,7 +704,10 @@ let seeds = 0;
  * reload finds, until the next call.
  */
 export async function seedSave(page: Page, save: Save): Promise<void> {
-  const game = JSON.stringify({ version: 1, savedAt: new Date().toISOString(), ...save });
+  // Strangers (schema 1.65) are called by a description until their name is heard; the tests that
+  // seed a save find characters by name, so the built-in game's saves know everyone unless they say.
+  const named = save.named ?? (save.gameId ? undefined : EVERYONE);
+  const game = JSON.stringify({ version: 1, savedAt: new Date().toISOString(), ...save, ...(named && { named }) });
   // Init scripts rerun, in order, on every navigation. The tab's sessionStorage remembers
   // which seeds were already written, so a reload doesn't overwrite what the game saved.
   const seed = `punland.e2e.seed.${++seeds}`;
