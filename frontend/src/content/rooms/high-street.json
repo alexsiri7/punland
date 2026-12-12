@@ -1406,7 +1406,7 @@
               "wear": "star-shades"
             },
             {
-              "say": "Eight coins in the honesty box. Star shades on. The street got darker and I got cooler."
+              "say": "Eight Punds in the honesty box. Star shades on. The street got darker and I got cooler."
             },
             {
               "changeStat": "looks",
@@ -1429,7 +1429,7 @@
           ],
           "effects": [
             {
-              "say": "A rail of second-hand stage clothes. STAR SHADES, eight coins. SEQUIN SCARF, fifteen. LEATHER JACKET, twenty-five. I don't have eight coins. Busking, or shifts at the bar."
+              "say": "A rail of second-hand stage clothes. STAR SHADES, eight Punds. SEQUIN SCARF, fifteen. LEATHER JACKET, twenty-five. I don't have eight Punds. Busking, or shifts at the bar."
             }
           ]
         },
@@ -1458,7 +1458,7 @@
               "wear": "sequin-scarf"
             },
             {
-              "say": "Fifteen coins for a scarf that sparkles when I breathe. Worth it. I'll be finding glitter for weeks."
+              "say": "Fifteen Punds for a scarf that sparkles when I breathe. Worth it. I'll be finding glitter for weeks."
             },
             {
               "changeStat": "looks",
@@ -1481,7 +1481,7 @@
           ],
           "effects": [
             {
-              "say": "The sequin scarf is fifteen coins. My pockets say no. The scarf says soon."
+              "say": "The sequin scarf is fifteen Punds. My pockets say no. The scarf says soon."
             }
           ]
         },
@@ -1510,7 +1510,7 @@
               "wear": "leather-jacket"
             },
             {
-              "say": "Twenty-five coins. The jacket creaks when I move, like it's been on a hundred stages and wants one more."
+              "say": "Twenty-five Punds. The jacket creaks when I move, like it's been on a hundred stages and wants one more."
             },
             {
               "changeStat": "looks",
@@ -1526,7 +1526,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "The leather jacket is twenty-five coins. One day, jacket. One day."
+              "say": "The leather jacket is twenty-five Punds. One day, jacket. One day."
             }
           ]
         }
