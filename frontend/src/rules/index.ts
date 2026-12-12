@@ -25,6 +25,7 @@ export {
   isPresent,
   isUnlocked,
   NEWS_WORLDS,
+  seenBefore,
   MAX_WATCH_ROUNDS,
   offers,
   type Placed,
