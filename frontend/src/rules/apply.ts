@@ -850,9 +850,10 @@ function tieString(state: GameState, a: string, b: string, events: GameEvent[]):
 }
 
 /**
- * String tied on a deduction board (schema 1.74): from a photo to a card, in either order, and
- * any other pair (or any string while its story is being told) does nothing. A photo already
- * strung gives up its old string. Nothing is judged until the player asks for the story.
+ * String tied on a deduction board (schema 1.74): from one photo to another, in either order; the
+ * cards are the conclusions, hidden until the story is told right, so a string never runs to one.
+ * Tying a pair already strung takes its string off. A photo may take strings to several others, so
+ * the strings tie the photos into groups. Nothing is judged until the player asks for the story.
  */
 function tieToCard(
   state: GameState,
@@ -862,38 +863,54 @@ function tieToCard(
   events: GameEvent[],
 ): GameState {
   if (board.telling && !board.telling.lines) return state;
-  const isCard = (id: string) => board.cards!.some((c) => c.id === id);
-  if (isCard(a) === isCard(b)) return state;
-  const [photo, card] = isCard(a) ? [b, a] : [a, b];
-  const strung: [string, string][] = [];
-  for (const pair of board.strung ?? []) {
-    if (pair[0] === photo) {
-      if (pair[1] === card) return state;
-      events.push({ type: 'stringUntied', a: pair[0], b: pair[1] });
-    } else strung.push(pair);
-  }
-  strung.push([photo, card]);
-  events.push({ type: 'stringTied', a: photo, b: card });
+  const isPhoto = (id: string) => board.pins.some((p) => p.id === id);
+  if (!isPhoto(a) || !isPhoto(b)) return state;
+  const same = ([x, y]: [string, string]) => (x === a && y === b) || (x === b && y === a);
   const { telling: _told, ...rest } = board;
-  return { ...state, connecting: { ...rest, strung } };
+  const strung = board.strung ?? [];
+  if (strung.some(same)) {
+    events.push({ type: 'stringUntied', a, b });
+    return { ...state, connecting: { ...rest, strung: strung.filter((pair) => !same(pair)) } };
+  }
+  events.push({ type: 'stringTied', a, b });
+  return { ...state, connecting: { ...rest, strung: [...strung, [a, b]] } };
+}
+
+/** The groups a deduction board's strings tie its photos into, each in the board's order. */
+function photoGroups(pins: readonly { id: string }[], strung: readonly [string, string][]): string[][] {
+  const group = new Map(pins.map((pin) => [pin.id, pin.id]));
+  const root = (id: string): string => (group.get(id) === id ? id : root(group.get(id)!));
+  for (const [a, b] of strung) group.set(root(a), root(b));
+  const groups = new Map<string, string[]>();
+  for (const pin of pins) groups.set(root(pin.id), [...(groups.get(root(pin.id)) ?? []), pin.id]);
+  return [...groups.values()];
 }
 
 /**
  * The player asks a deduction board for its story (schema 1.74): once every photo is strung, and
- * not while one is being told, it is asked for (`storyRequested`), right if every string is a link.
+ * not while one is being told, it is asked for (`storyRequested`). It is right when each group of
+ * photos the strings make is all the photos of one card; only then are the cards' words sent.
  */
 function tellStory(content: Content, state: GameState, events: GameEvent[]): GameState {
   const board = state.connecting;
   if (!board?.cards || !board.story || board.solved || (board.telling && !board.telling.lines)) return state;
   const strung = board.strung ?? [];
-  if (!board.pins.every((pin) => strung.some(([photo]) => photo === pin.id))) return state;
-  const right = strung.every(([photo, card]) => board.links.some(([x, y]) => (x === photo && y === card) || (x === card && y === photo)));
-  const pairs = board.pins.map((pin) => {
-    const card = strung.find(([photo]) => photo === pin.id)![1];
-    return { photo: pin.name, card: board.cards!.find((c) => c.id === card)?.text ?? card };
-  });
+  if (!board.pins.every((pin) => strung.some((pair) => pair.includes(pin.id)))) return state;
+  const photosOf = (card: string) => board.links.flatMap(([x, y]) => (x === card ? [y] : y === card ? [x] : []));
+  const groups = photoGroups(board.pins, strung);
+  const cardOf = (group: string[]) =>
+    board.cards!.find((card) => {
+      const photos = photosOf(card.id);
+      return photos.length === group.length && group.every((photo) => photos.includes(photo));
+    });
+  const right = groups.every((group) => cardOf(group) !== undefined);
+  const name = (id: string) => board.pins.find((pin) => pin.id === id)?.name ?? id;
+  const asked = groups.map((group) => ({
+    photos: group.map(name),
+    ...(right && { conclusion: cardOf(group)!.text }),
+  }));
   const by = (Object.hasOwn(content.characters, board.story.by) && content.characters[board.story.by]!.name) || board.story.by;
-  events.push({ type: 'storyRequested', by, pairs, right });
+  events.push({ type: 'storyRequested', by, groups: asked, right });
   return { ...state, connecting: { ...board, telling: { right, by } } };
 }
 
