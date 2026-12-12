@@ -70,8 +70,9 @@ export function news(content: Content, state: GameState): News {
     });
   };
   const here = content.rooms[state.room];
+  // Nothing in the room flashes while a cutscene plays: the band turning up for a photo shoot isn't news.
   const hotspots =
-    here && NEWS_WORLDS.includes(here.world)
+    here && NEWS_WORLDS.includes(here.world) && state.cue === null
       ? present(state.room).flatMap((h) => {
           if (isNews(content, state, state.room, h)) return [h.id];
           const to = doorTo(content, state, h);

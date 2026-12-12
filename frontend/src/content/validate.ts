@@ -99,6 +99,7 @@ import {
   type Performance,
   PLAY_MODES,
   type PlayMode,
+  type PromptOption,
   type Plays,
   type Says,
   type Watch,
@@ -872,6 +873,11 @@ function readReaction(
     }
     if ('connect' in effect && effect.onSolved) {
       effect.onSolved.forEach((child, i) => check(field.get('onSolved').get(i), child));
+    }
+    if ('prompt' in effect) {
+      effect.options.forEach((option, o) =>
+        option.effects.forEach((child, i) => check(field.get('options').get(o).get('effects').get(i), child)),
+      );
     }
   };
   const effects = readEffects(reaction.get('effects'), known, check);
@@ -2940,6 +2946,7 @@ const EFFECTS = kindsOf<Effect>()([
   'closeWeek',
   'nameBand',
   'connect',
+  'prompt',
   'startDay',
   'endDay',
 ]);
@@ -2996,6 +3003,29 @@ const PIN_PICTURE = /^pictures\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/;
  * herring: string to it always snaps); `onSolved`
  * effects as any others, but no `connect` inside them; `check` "end" or left out (schema 1.69).
  */
+/**
+ * A `prompt` (schema 1.72): its question, and one or more options, each a text, optional
+ * conditions and its effects, which may not open another prompt.
+ */
+function readPrompt(effect: Field, known: Known): Effect {
+  for (const key of Object.keys(effect.value as object)) {
+    if (key !== 'prompt' && key !== 'options') effect.get(key).problem('is not part of a prompt');
+  }
+  const prompt = named(effect.get('prompt').text(), known);
+  const optionsField = effect.get('options');
+  const options = optionsField.list((option): PromptOption => {
+    option.object();
+    const text = named(option.get('text').text(), known);
+    const when = option.get('when').optional((field) => conditions(field, known));
+    const effects = readEffects(option.get('effects'), known, (f, e) => {
+      if ('prompt' in e) f.problem('cannot open another prompt inside a prompt');
+    });
+    return { text, ...(when !== undefined && { when }), effects };
+  });
+  if (Array.isArray(optionsField.value) && options.length === 0) optionsField.problem('must list at least one option');
+  return { prompt, options };
+}
+
 function readConnect(effect: Field, known: Known): Effect {
   for (const key of Object.keys(effect.value as object)) {
     if (key !== 'connect' && key !== 'links' && key !== 'onSolved' && key !== 'check') effect.get(key).problem('is not part of a connect');
@@ -3415,6 +3445,8 @@ function readEffect(effect: Field, known: Known): Effect {
     }
     case 'connect':
       return readConnect(effect, known);
+    case 'prompt':
+      return readPrompt(effect, known);
     case 'nameBand': {
       const nameBand = effect.get('nameBand');
       if (nameBand.value !== true) nameBand.problem('must be true');

@@ -329,7 +329,8 @@ function playing(state: GameState): boolean {
     state.board !== undefined ||
     state.namingBand !== undefined ||
     state.weekClosing !== undefined ||
-    state.connecting !== undefined
+    state.connecting !== undefined ||
+    state.prompting !== undefined
   );
 }
 
@@ -556,6 +557,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
   if (state.board && INPUT.has(command.type)) return state;
   // While the band-name prompt is open, only saving or cancelling it does anything.
   if (state.namingBand && INPUT.has(command.type)) return state;
+  // While a prompt is open, only answering it does anything.
+  if (state.prompting && INPUT.has(command.type)) return state;
   // While the string board is open, only tying string and closing it do anything.
   if (state.connecting && INPUT.has(command.type)) return state;
   // While a week is closing (asking the director or showing the week's news), only closing it does anything.
@@ -721,6 +724,15 @@ function step(content: Content, state: GameState, command: Command, events: Game
           ? null
           : (roomOf(content, state.room).hotspots.find((h) => h.id === namingBand.hotspot) ?? null);
       return namingBand.effects.length > 0 ? runEffects(content, rest, namingBand.effects, on, events) : rest;
+    }
+    case 'answer': {
+      const prompting = state.prompting;
+      const picked = prompting?.options[command.option];
+      if (!prompting || !picked) return state;
+      const { prompting: _, ...rest } = state;
+      events.push({ type: 'answered', option: command.option });
+      const on = prompting.hotspot === null ? null : (roomOf(content, state.room).hotspots.find((h) => h.id === prompting.hotspot) ?? null);
+      return runEffects(content, rest, [...picked.effects, ...prompting.effects], on, events, 0, 0, state);
     }
     case 'tieString':
       return tieString(state, command.a, command.b, events);
@@ -2304,6 +2316,17 @@ function runEffects(
       events.push({ type: 'stringsShown' });
       return settle(content, before, { ...next, walk: null, connecting }, events, room);
     }
+    if ('prompt' in effect) {
+      // The question opens with the options that hold now; with none, it is skipped.
+      const options = effect.options
+        .filter(({ when }) => allHold(content, next, when))
+        .map(({ text, effects: picked }) => ({ text: withBandName(text, next.bandName), effects: picked }));
+      if (options.length === 0) continue;
+      const text = withBandName(effect.prompt, next.bandName);
+      const prompting = { text, options, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
+      events.push({ type: 'prompted', text, options: options.map((o) => o.text) });
+      return settle(content, before, { ...next, walk: null, prompting }, events, room);
+    }
     if ('nameBand' in effect) {
       const namingBand = { effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
       events.push({ type: 'bandNamePrompted' });
@@ -2340,7 +2363,7 @@ function run(
   state: GameState,
   effect: Exclude<
     Effect,
-    { wait: number } | { caption: string } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true } | { connect: unknown }
+    { wait: number } | { caption: string } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true } | { connect: unknown } | { prompt: string }
   >,
   hotspot: Hotspot | null,
   events: GameEvent[],

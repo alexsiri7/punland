@@ -90,6 +90,11 @@ export interface GameState {
    */
   namingBand?: { effects: Effect[]; hotspot: string | null };
   /**
+   * A `prompt` is open (schema 1.72): its question, the options offered with what each does, and
+   * the effects after it, which wait until the player picks one. Not saved.
+   */
+  prompting?: { text: string; options: { text: string; effects: Effect[] }[]; effects: Effect[]; hotspot: string | null };
+  /**
    * A `connect` string board is open (schema 1.66): its pins and links, the links tied so far (by
    * index), `solved` once all are, and what waits for it to close: `onSolved` (only if solved),
    * then `effects`. Nothing else takes input meanwhile. Not saved. With `check: "end"` (schema

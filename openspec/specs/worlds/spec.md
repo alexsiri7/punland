@@ -159,6 +159,10 @@ In the online world, a hotspot that offers something new SHALL flash a NEW tag u
 - WHEN the player is in an online room
 - THEN a hotspot whose only interactions have no conditions does not flash
 
+#### Scenario: Nothing flashes during a cutscene
+- WHEN a cutscene plays in an online room, such as the band turning up for a photo shoot
+- THEN no hotspot in the room flashes until it is over
+
 ### Requirement: Doors to new things flash
 A door SHALL flash while the room it leads to, or any online room beyond it, holds something new; the Online world's button SHALL flash while the player is in another world and the online world holds something new.
 
@@ -166,6 +170,14 @@ A door SHALL flash while the room it leads to, or any online room beyond it, hol
 - GIVEN something new two rooms away in the online world
 - WHEN the player is on the band's page, or on the street
 - THEN the door on the way to it flashes, or the Online world's button does
+
+### Requirement: A band photo shoot
+In Act 2, with at least one musician in the band, clicking the photo place's camera SHALL ask the player "Should we do a photo shoot?" (a `prompt`, schema 1.72). Saying yes SHALL bring the whole band into the picture with the player, strike a few poses to the camera's shutter, and post the result: it counts as a post on the band's page (the `posts` stat, added to the songs written), raises followers and online presence, and takes the day. "Not now" (or Escape) SHALL do nothing.
+
+#### Scenario: The camera asks, and the band poses
+- GIVEN the player is in the photo place in Act 2 with musicians in the band
+- WHEN the player clicks the camera
+- THEN "Should we do a photo shoot?" is asked, "Not now" leaves everything as it was, and "Yes" brings every band member in to pose for the shots, and the shoot is posted
 
 ### Requirement: Placeholder worlds
 In the skeleton, the online and dream worlds SHALL each have at least one placeholder room.

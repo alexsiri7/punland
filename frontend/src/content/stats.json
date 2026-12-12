@@ -52,6 +52,12 @@
       "hidden": true
     },
     {
+      "id": "posts",
+      "name": "Posts",
+      "start": 0,
+      "hidden": true
+    },
+    {
       "id": "score",
       "name": "Score",
       "sumOf": [

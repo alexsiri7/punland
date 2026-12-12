@@ -126,6 +126,7 @@ function effectSounds(effects: readonly Effect[], at: string, named: (id: SoundI
     if ('sound' in effect) named(effect.sound, null, `${at}[${e}].sound`);
     if ('music' in effect && effect.music !== null) named(effect.music, 'music', `${at}[${e}].music`);
     if ('connect' in effect && effect.onSolved) effectSounds(effect.onSolved, `${at}[${e}].onSolved`, named);
+    if ('prompt' in effect) effect.options.forEach((o, n) => effectSounds(o.effects, `${at}[${e}].options[${n}].effects`, named));
   });
 }
 

@@ -119,8 +119,8 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
 export const PAGE_FACES = 4;
 
 /**
- * The band's page as the feed scene shows it (#608): the followers, the songs written as its
- * posts, and the faces of the band, the player's first and then each member's, as many as fit,
+ * The band's page as the feed scene shows it (#608): the followers, its posts (the songs written,
+ * plus the content's `posts` stat where it has one: a band photo shoot is a post), and the faces of the band, the player's first and then each member's, as many as fit,
  * the player's in the outfit they wear now.
  */
 export function bandPage(session: Pick<GameSession, 'content' | 'state'>): BandPage {
@@ -132,7 +132,7 @@ export function bandPage(session: Pick<GameSession, 'content' | 'state'>): BandP
   });
   return {
     followers,
-    posts: state.songsWritten,
+    posts: state.songsWritten + statValue(content, state, 'posts'),
     faces: [content.protagonist.model, ...members].slice(0, PAGE_FACES),
     wears: [...(state.worn ?? [])],
   };
@@ -394,9 +394,12 @@ export async function playGame(
       options,
     );
   };
-  /** In a conversation, cutscene chat, or band-name prompt, the room takes no canvas clicks. */
+  /** In a conversation, cutscene chat, band-name prompt or a `prompt`, the room takes no canvas clicks. */
   const talking = () =>
-    session.state.talking !== undefined || session.state.chat !== undefined || session.state.namingBand !== undefined;
+    session.state.talking !== undefined ||
+    session.state.chat !== undefined ||
+    session.state.namingBand !== undefined ||
+    session.state.prompting !== undefined;
   /** The last tap on a touch screen that walked or activated, for a double tap to run. */
   let lastTap: { time: number; x: number; y: number } | null = null;
   /** Whether the last pointer down came from a touch: the browser's dblclick after it is not the player's. */

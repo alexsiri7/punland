@@ -163,6 +163,8 @@ export type Command =
   | { type: 'setBandName'; name: string }
   /** Cancels the band-name prompt without changing `bandName`; any waiting effects continue (schema 1.50). */
   | { type: 'cancelBandName' }
+  /** The player picks the option numbered `option` of the open `prompt` (schema 1.72). */
+  | { type: 'answer'; option: number }
   /** On the string board (schema 1.66): the player ties string between pins `a` and `b`. */
   | { type: 'tieString'; a: string; b: string }
   /** The player closes the string board, solved or not; what waits for it goes on. */
@@ -336,6 +338,10 @@ export type GameEvent =
   | { type: 'weekResultsDismissed'; week: number }
   /** The band-name prompt opened (`nameBand` effect or clicking the feed banner, schema 1.50). */
   | { type: 'bandNamePrompted' }
+  /** A `prompt` opened (schema 1.72): its question and the options offered, in order. */
+  | { type: 'prompted'; text: string; options: string[] }
+  /** The player picked option `option` of the `prompt`, which closed. */
+  | { type: 'answered'; option: number }
   /** The player named (or renamed) the band (schema 1.50). */
   | { type: 'bandNamed'; name: string }
   /** The player closed the band-name prompt without saving (schema 1.50). */
