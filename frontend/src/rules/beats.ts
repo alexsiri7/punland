@@ -13,6 +13,7 @@ const BEAT = new Set([
   'announce',
   'zoom',
   'dollyZoom',
+  'zoomOut',
   'wear',
   'takeOff',
 ]);
@@ -25,7 +26,6 @@ const SEEN = new Set([
   ...BEAT,
   'say',
   'sing',
-  'zoomOut',
   'move',
   'enter',
   'exit',

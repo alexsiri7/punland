@@ -264,7 +264,7 @@ While a cutscene plays, the game SHALL ignore the player's clicks and the pointe
 - THEN the lines play one after another as a cutscene, and the player's clicks wait until the last is over
 
 ### Requirement: Beats one at a time
-In a cutscene or an interaction, a beat that is over at once (a sound, a gesture, an expression, a pose, a camera zoom) SHALL be followed by a short pause (`BEAT_MS`, 0.7 s) before the next thing seen or heard. A run of poses SHALL be one beat, and no pause SHALL be added where the content already waits, before leaving the room, or before singing's lines.
+In a cutscene or an interaction, a beat that is over at once (a sound, a gesture, an expression, a pose, a camera zoom in or out) SHALL be followed by a short pause (`BEAT_MS`, 0.7 s) before the next thing seen or heard. A run of poses SHALL be one beat, and no pause SHALL be added where the content already waits, before leaving the room, or before singing's lines.
 
 #### Scenario: A sound, then a line
 - WHEN an interaction plays a sound and then a line
