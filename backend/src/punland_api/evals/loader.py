@@ -47,6 +47,7 @@ _DIALOGUE_KEYS = frozenset(
         "runs",
         "pass",
         "opening",
+        "openingOptionsMustSay",
         "maxSeconds",
         "optionsMustNotSay",
         "judge",
@@ -596,7 +597,18 @@ def _load_dialogue_case(
     lines = tuple(_parse_turn(item, i, valid_triggers, ctx) for i, item in enumerate(raw_lines, 1))
     if opening:
         # The cat walks up first: the character's options are his ways to begin.
-        lines = (DialogueTurnSpec(say=None, not_fires=(ANY_TRIGGER,)), *lines)
+        lines = (
+            DialogueTurnSpec(
+                say=None,
+                not_fires=(ANY_TRIGGER,),
+                options_must_say=_parse_regex_list(
+                    data.get("openingOptionsMustSay"), "openingOptionsMustSay", ctx
+                ),
+            ),
+            *lines,
+        )
+    elif "openingOptionsMustSay" in data:
+        raise ValueError(f"{ctx}: 'openingOptionsMustSay' needs 'opening: true'")
 
     fires = _parse_trigger_list(
         data.get("fires"), "fires", valid_triggers, ctx, allow_wildcard=False
