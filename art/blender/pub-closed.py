@@ -5,7 +5,7 @@ A PLACEHOLDER until the proper scene is built and passed (punland #767,
 docs/design/MODEL_QUALITY.md): the pub's script (art/blender/pub.py) built again, so room
 `pub-closed` keeps the floor, `cam_main` and hit nodes it was laid out with when it borrowed
 scene/pub. Last orders have gone: the tables are cleared, the stools and chairs are up on them
-legs in the air, and the lights are turned down (every tone but the glowing ones darker).
+legs in the air, but for the one stool kept at the bar in front of the bartender, and the lights are turned down (every tone but the glowing ones darker).
 Hit nodes as the pub's: `hit_door`, `hit_fame` and the rest.
 
     blender -b --factory-startup --python art/blender/pub-closed.py -- \\
@@ -69,9 +69,10 @@ class PubClosed(base.Pub):
         """Up on the tables (`_table`)."""
 
     def _bar_stool(self, body, cx, cz) -> None:
-        # Up on the counter, except beside where the bartender stands (room pub-closed, x 2.9),
-        # which stays clear of her.
+        # Up on the counter, except the one in front of the bartender (room pub-closed, x 2.9),
+        # kept down for Paws: "Pull up a stool, kid."
         if abs(cx - BARTENDER_X) < 0.7:
+            super()._bar_stool(body, cx, cz)
             return
         front = self.lens.depth_at(512)
         top = self.lens.at(748, 385, front + 0.06).y
