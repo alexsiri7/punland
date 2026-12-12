@@ -110,7 +110,7 @@ export interface Manifest {
  * And 74 a `connect` board's `cards` and `story`: photos strung to conclusion cards, and once all
  * are strung a character tells the story they make (the AI, else the board's own lines).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 74 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 75 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 
