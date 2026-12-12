@@ -110,6 +110,16 @@ CAT_KNOWS = (
     "what has been said to him. What you know, he hasn't heard until you say it, so never put a "
     "name, a place or a fact of yours in his mouth before you have said it."
 )
+# The three options are three different things to say, not one said three ways (Alex 2026-12-12:
+# the cop's opening offered "Where do the musicians play?" three times over): each takes the chat
+# somewhere else, in intent and in tone.
+DISTINCT_OPTIONS = (
+    "The three options must be three different moves, never one idea said three ways: no two "
+    "may ask the same thing or make the same point. Make one go after what the cat is trying to "
+    "do; one follow something else, such as what you just said, you yourself or where you are, "
+    "out of curiosity; and one in another tone, cheeky, doubtful or warm, or a goodbye when "
+    "that fits."
+)
 ANSWER_FORMAT = (
     "Answer only with JSON: "
     '{"line": "<what you say>", "options": ["<reply>", "<reply>", "<reply>"], '
@@ -118,7 +128,7 @@ ANSWER_FORMAT = (
     f"{', '.join(GESTURES)}. The options are three short replies the cat could say next. "
     "Write the line and the options as plain spoken words, as said out loud: no markdown, no "
     'asterisks, no actions or stage directions, no lists. The options go only in "options". '
-    f"{OPTION_MARKS} {CAT_KNOWS}"
+    f"{DISTINCT_OPTIONS} {OPTION_MARKS} {CAT_KNOWS}"
 )
 # The cat's goals are his own business (play-test 2026-12-10: at the end of Act 3 everyone in
 # the basement talked about the stolen keys and the backstage pass, which only the game's goal
@@ -132,8 +142,10 @@ OWN_PLANS = (
 # conversation has no line of the character's, only three ways for the cat to begin.
 OPENING_FORMAT = (
     'The cat has not said anything yet: make "line" empty ("") and make the options three '
-    "short ways the cat could start talking to you, each from what he is trying to do right "
-    "now, in his own plain words, or a plain hello."
+    "short, different ways the cat could start talking to you, in his own plain words: one that "
+    "asks straight out for what he is trying to do right now, one that starts with you or this "
+    "place instead (a question, or something he notices), and one plain hello or friendly "
+    "remark that asks for nothing."
 )
 
 # On an opening with someone the cat has talked to before (play-test 2026-12-10: "Hi, I'm the cat
