@@ -533,3 +533,4 @@ export {
   steerStep,
 } from './giveway';
 export { hotspotName, isNamed, nameOf, namesIn, saysName, strangers } from './names';
+export { namedIn, postSubject, type PostSubject } from './post';

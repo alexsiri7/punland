@@ -165,6 +165,8 @@ import {
   MUSICIANS_STAT,
   statValue,
   sumsOf,
+  postSubject,
+  type PostSubject,
 } from '../domain';
 import { meeting } from './meeting';
 
@@ -1504,6 +1506,12 @@ function isFastExit(content: Content, state: GameState, hotspot: Hotspot): boole
  * item whose conditions hold, or with `item`, its first `use` of that item whose conditions
  * hold, else the item's refusal.
  */
+/** A look's post subject, as the `interacted` event's `post`, when it has one. */
+function lookSubject(content: Content, hotspot: Hotspot, interaction: Interaction): { post?: PostSubject } {
+  const post = postSubject(content, hotspot, interaction);
+  return post ? { post } : {};
+}
+
 function interact(
   content: Content,
   state: GameState,
@@ -1557,6 +1565,7 @@ function interact(
     verb: interaction.verb,
     ...(interaction.clip !== undefined && { clip: interaction.clip }),
     ...(talks !== undefined && { talks }),
+    ...(interaction.verb === 'look' && lookSubject(content, hotspot, interaction)),
   });
   if (item !== null) events.push({ type: 'used', item, hotspot: hotspot.id });
   const isShowSpot =

@@ -55,17 +55,27 @@ In the online world, what the player looks at SHALL come up as a post: a photo o
 - AND once the lines are over, the post goes
 
 ### Requirement: A post's photo
-A post's photo SHALL show what the line is about. While a line names a character, the photo SHALL be that character, until a line names someone else. Otherwise it SHALL be the first picture of the thing's scene part in the picture registry when it has one, else a photo the renderer takes of it from where the room's camera stands, without the player in front of it.
+A post's photo SHALL show who or what the post is about, never just the room around it. Each look in the online world SHALL have a subject: a character looked at (with whoever the line that names it names with it); else the characters named in the first of the look's lines that names any, together in one photo when a line names several; else the band, as its faces, when a line is about the band (its name, "the band", "us", "our"); else the object looked at, drawn on its own; else the part of the scene looked at. A character is named by name, by online handle (`@RubyRadish`) or inside a hashtag (`#FindTheSongMaster`). Characters SHALL be shown as portraits. A part of the scene SHALL be the first picture of it in the picture registry when it has one, else a photo the renderer takes of it from where the room's camera stands, without the player in front of it, or from straight above when it lies flat on the floor. On a part of the scene, a later line that names someone else SHALL show them, until a line names someone else again.
 
 #### Scenario: A story about someone shows them
 - GIVEN the player looks at the Stories online
 - WHEN a line of it names Bark Anthony
 - THEN the post's photo is Bark Anthony, not the stories rack
 
+#### Scenario: A post about two characters shows both
+- GIVEN the detectives' ad is suggested to the player online
+- WHEN the player looks at it
+- THEN the post's photo shows Starchy and Husk together, from its first line, though that line names nobody
+
 #### Scenario: A post shows the renderer's photo
-- GIVEN the thing looked at online has no picture in the registry
+- GIVEN the thing looked at online names nobody and has no picture in the registry
 - WHEN its post comes up
 - THEN its photo is one the renderer took of it
+
+#### Scenario: Every online post has a subject
+- GIVEN the game's content, in every act
+- WHEN each look in the online world is checked
+- THEN each has a subject, and one whose lines name a character never shows just the scene
 
 ### Requirement: A song from the dream
 A `compose` effect SHALL show met characters and objects (or, with `memories: true` in schema 1.48, learned memory knowledge items) at its spots. With memories, clicking one SHALL make the player reminisce and a separate "Add to the song" action SHALL add or remove it; the song is composed once three are added, and memories MAY be reused freely. A `write` verb MAY open the dream to write a new song; `sing` sings the latest song.

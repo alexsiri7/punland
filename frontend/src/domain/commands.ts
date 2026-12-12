@@ -14,6 +14,7 @@ import type {
 import type { FloorPoint } from './geometry';
 import type { OtherWalker } from './giveway';
 import type { MemorySongPick, SongPick, SongSource } from './song';
+import type { PostSubject } from './post';
 import type { Speaker } from './state';
 import type { WeekDirectorInput, WeekDirectorProposal, WeekResult } from './weeks';
 
@@ -215,7 +216,11 @@ export type GameEvent =
    * it out, the clip it names or the one the engine picks for the verb. `talks`: the character the
    * interaction goes on to talk or chat with, so its lines lead into that chat (in the chat drawer).
    */
-  | { type: 'interacted'; hotspot: string; verb: Verb; clip?: InteractClip; talks?: CharacterId }
+  /**
+   * `post`: on a look, what a post of it shows, should the look come up as one (worlds spec, "A
+   * post's photo", domain/post.ts).
+   */
+  | { type: 'interacted'; hotspot: string; verb: Verb; clip?: InteractClip; talks?: CharacterId; post?: PostSubject }
   | { type: 'said'; line: string; by: Speaker; gesture?: Gesture; mood?: Mood }
   | { type: 'hushed' }
   /** The line up was skipped: show the next one now. */
