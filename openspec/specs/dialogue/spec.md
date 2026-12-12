@@ -224,6 +224,16 @@ Each turn SHALL offer three suggested replies and a box of several lines to type
 - WHEN the player types and sends their own reply
 - THEN the cat says it and the character answers
 
+#### Scenario: One option asks what the cat needs most
+- GIVEN an open question or objective the cat has not asked the character about in this chat
+- THEN one suggested reply asks, in order, an open question or objective the character can answer or point him on with, an objective it helps with (deepest first), an objective something in the room the chat is in helps with (deepest only, whoever the chat is with, e.g. the egg in the Co-op), or else his first open question
+- AND when the model's replies leave it out, the game puts it in place of the first that neither leaves nor shows an item, except on a turn that answered a question
+
+#### Scenario: A character's own answer is in the first person
+- GIVEN a knowledge item whose words name the character giving it (the townsfolk's line about the landlord)
+- WHEN that character gives it
+- THEN it says it as itself, never in the third person and never where to find itself, and the cat's next options don't ask it again
+
 ### Requirement: Options that leave or show
 The game SHALL play a suggested reply marked to leave by having the cat say it as he goes and ending the conversation with no further turn, and one marked to show an item he carries by holding that item up as he says it, played as Show with that line. The mark SHALL show on the reply's button. A show of an item the cat does not carry SHALL be a plain reply. The model SHALL be asked for a goodbye once the chat has run its course. An unmarked goodbye SHALL leave too.
 

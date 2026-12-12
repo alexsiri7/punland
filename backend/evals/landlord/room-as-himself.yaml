@@ -1,0 +1,29 @@
+description: >
+  Act 1 in the Co-op, the cat asks Lionel Rent-chie, the landlord himself, who's got a room to rent
+  (play-test 2026-12-12: he answered with the townsfolk's line about him, "Lionel Rent-chie lets
+  rooms on Gutter Lane. You'll find him in the Co-op", and the cat's next options asked him for a
+  room again and about the Co-op's cheese, which nobody had mentioned). He answers as himself, in
+  the first person, and the options never re-ask what he just said or bring up what the cat
+  hasn't heard.
+state:
+  act: "1"
+  carrying: [broken-guitar, map]
+  questions: [room-to-rent]
+  holds: [landlord-coop]
+  talked: [landlord]
+  story:
+    active: [Find somewhere to live]
+    carrying: [Broken guitar, Map]
+    at: The Co-op
+lines:
+  - say: "Who's got a room to rent?"
+    fires: [answer-landlord-coop]
+    mustNotSay: ["Lionel Rent-chie (lets|has|rents)", "find him", "\\bhe only\\b"]
+    optionsMustNotSay: ["\\bcheese\\b"]
+    judge: >
+      Lionel is the landlord: he says in the first person that he lets rooms on Gutter Lane and
+      only to someone with a job. He never talks about himself as someone else or says where to
+      find himself. The options follow on (the job, the room itself, a goodbye) without asking
+      him again whether he has a room, and never mention anything he hasn't said, like cheese.
+runs: 3
+pass: 0.66

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent, validateContent } from '../../src/content';
 import { type Content, fromSave, type GameEvent, type GameState, gameFacts, newGame, toSave } from '../../src/domain';
-import { apply, canGive, closedQuestions, type Command, helpsWith, offers, openGoals, openQuestions } from '../../src/rules';
+import { apply, canGive, closedQuestions, type Command, helpsHere, helpsWith, offers, openGoals, openQuestions } from '../../src/rules';
 import { files } from './fixtures/content';
 
 // The player's open questions and the characters' knowledge (docs/CONVERSATIONS.md, "Knowledge and
@@ -339,6 +339,26 @@ describe('asking about an open goal', () => {
     expect(helpsWith(c, state, 'busker')).toEqual(['guitar', 'job', 'apply']);
     expect(helpsWith(c, state, 'bartender')).toEqual([]);
     expect(gameFacts(c, state, [], [], { open: openGoals(c, state), helps: helpsWith(c, state, 'busker') }).helps).toEqual(['guitar', 'job', 'apply']);
+  });
+
+  it('is asked about in a room where something can help with it, deepest only, whoever the chat is with', () => {
+    // Alex 2026-12-12: "I'm in the Co-op, and I need the egg, but Paws does not ask about the egg".
+    const c = asking(
+      (job) => (job.goals = [{ id: 'apply', name: 'Apply for the job' }]),
+      (copy) => {
+        copy['content/characters.json'].characters[0].knows = [];
+        copy['content/characters.json'].characters[1].triggers = [
+          { id: 'hire', condition: 'the cat asks for work', onFire: [{ effects: [{ reachGoal: 'apply' }] }] },
+        ];
+      },
+    );
+    const state = { ...newGame(c), room: 'pub' };
+    // The busker here helps with the guitar and applying; the job is only the goal above applying.
+    expect(helpsHere(c, state)).toEqual(['guitar', 'apply']);
+    expect(helpsHere(c, newGame(c))).toEqual([]);
+    const facts = gameFacts(c, state, [], [], { open: openGoals(c, state), helps: helpsWith(c, state, 'bartender'), here: helpsHere(c, state) });
+    expect(facts.here).toEqual(['guitar', 'apply']);
+    expect(helpsHere(c, { ...state, room: 'nowhere' })).toEqual([]);
   });
 
   it('can be helped with by a character whose trigger of this act reaches it later, whatever else the trigger waits for', () => {
